@@ -7,17 +7,14 @@ import sys
 
 from graph_origami.evidence import GRAPH, ROOT, encode, parse, publish, require, sha, verified
 from kstart.admission import preflight
-from kstart.dispatch import checked
 from kstart.frame import PATTERNS
+from kstart.gates import BARE_GATE, LOST, checked
 from kstart.identify import bitwise
 from kstart.model import price
 from kstart.register import EDITS, graph
 from kstart.registry import BASE, STORE
 from kstart.statistics_panel import METHODS
 from kstart.worker import IDENTITY
-
-
-BARE_GATE = '36782c86d42d9538317fb65972c056e75b4d1221'
 
 
 def verify_tranche(combined, original):
@@ -100,13 +97,15 @@ def forecast(row, kernel, data, rates):
 
 
 def build(panel_pin, raw_pin):
-    gates = checked('gate', panel_pin, raw_pin)
+    gates = checked(panel_pin, raw_pin)
     gate_raw = verified(STORE / 'gate-raw.json', raw_pin)
     verify_tranche(parse(gate_raw), parse(verified(STORE / 'gate-bare-raw.json', BARE_GATE)))
     panel_raw = verified(STORE / 'panel.json', panel_pin)
     panel = parse(panel_raw)
     rows = [forecast(row, panel['kernels'][row['uid']], gates[row['id']], panel['rates']) for row in panel['rows']]
     counts = Counter(item['refusal'] or 'priced' for item in rows)
+    require(counts[LOST] == 9 and all((item['refusal'] == LOST) == (item['key']['lane'] == 'scheduled')
+                                      for item in rows), 'changed T11 exclusions')
     freeze = dict(schema='codex-kstart/forecast/1', panel=panel_pin, plan_sha256=sha(panel_raw), gate=raw_pin,
                   gate_sha256=sha(gate_raw), bare_gate=BARE_GATE, method=panel['method'],
                   constants=panel['constants'], rates=panel['rates'], constants_sha256=panel['constants_sha256'],

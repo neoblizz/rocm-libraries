@@ -460,3 +460,69 @@ SHA-256 `83174f60da05546b9f43b0d8b84a4d65bc130813d5ac30445a0c2f2dda78c383`.
 Three `kstart.test_gates` tests pass, including tampering and partial
 evidence. Only a private CPU draft was prepared from the published K6a
 receipts while the job waited. No final freeze or panel timing yet.
+
+## K7. Frozen held-out forecasts [before any panel timing]
+
+Request **`APPROVED freeze` on this commit** for just the ten bare
+gates. T11/T11a: `cd0366ab542d33573b263f988def83dcf38516eb` published
+the combined raw gates first. `T/forecast.py:build` now calls
+`T/gates.py:checked` for that exact T11 frame. This replays the ten K6a
+attempts and all nine exclusions, then applies K5's unchanged pricing
+and timing support rules. Missing rows carry the distinct schedule veto
+`not_acquired:transport_lost_before_first_exchange`, with **no** gate
+signature, validation, model endpoints, prediction or timing. Coverage
+is at most 10/19, so full-coverage success is impossible. The four
+prices and descriptive endpoints are still prospective. K5's entire
+`method`, including the contrasts, tail threshold and intervals, remains
+in `G/forecast.json:method`.
+
+**CPU replay** from `polymorphic-tensile/` with the K1 environment,
+release in `~/pt-data/codex-kstart/inputs` and K0 keys (`T/registry.py:audit`):
+
+```bash
+panel=a2e253e85ea02c9543be480745e585ba735ebb71
+gates=cd0366ab542d33573b263f988def83dcf38516eb
+python3 -B -m kstart.forecast "$panel" "$gates"
+python3 -B -m unittest kstart.test_{admission,forecast,gates,probe,statistics}
+```
+
+25 tests passed. Use qualified modules: discovery with `-s tools/kstart`
+shadows demand's `panel` import. `ruff check tools/kstart` clean.
+Reproduced `G/forecast.json` SHA-256
+`1e8011262b90945fc464e5c8981f3c37c5d76a0a664b5b0e543427e7b8d2345c`
+and `graph/edits/codex-kstart-freeze.json` SHA-256
+`7a04106e6051ce434f7ecc7df1347ddd131ead3f3fc218308d1ec3c6937c190c`.
+All ten bare forecast rows exactly match the private K6a CPU draft.
+
+**Prediction, not measurement.** `G/forecast.json:rows[].endpoints`:
+for *each* row the three native cycle values (stock, ext, ext+kstart)
+are equal **exactly** across S, A and C. The common value is printed once
+per UID below, rounded to .001 cycle. Zero has before = after = 1.
+Therefore all four predict 0% for USO1/OFF and 0% for R/C. Only ext+kstart
+= ext follows from K4. In particular, S vs A changes the arguments hash
+on 10/10, native concentration on 7/10 and L2-miss and MALL-read bytes
+on 2/10 (`T/model.py:endpoint`, `tools/graph_origami/extensions.py:observations`);
+the total price still ties. A rank test on a constant forecast is undefined.
+
+| Index | Driver | Starts | Q before | Common cycles | OFF row/col unequal |
+|---:|:--:|---:|---:|---:|---:|
+| 54 | M | 8 | .87197 | 97219.776 | 768/0 |
+| 39 | M | 8 | .87500 | 46621.577 | 0/0 |
+| 142 | N | 2 | .49977 | 306489.696 | 0/0 |
+| 109 | M | 4 | .74074 | 34914.042 | 0/0 |
+| 37 | M | 2 | .50000 | 22252.251 | 0/0 |
+| 15 | M | 4 | .75000 | 18590.061 | 0/0 |
+| 2 | N | 8 | .87473 | 3064669.656 | 0/8096 |
+| 41 | M | 8 | .87190 | 183062.053 | 768/0 |
+| 159 | N | 2 | .50000 | 25266.461 | 0/0 |
+| 12 | M | 2 | .49778 | 18058.459 | 0/0 |
+
+**Observed gates only.** `G/forecast.json:rows[].validation`: A and C
+both have 0/0 unequal elements on 10/10 tested, C matches A on every
+pattern, S matches actual OFF. General input hashes change for 10/10.
+This is 7/14 M and 3/5 N tested, not 19/19. No universal guarantee.
+
+After approval and the two-clock check, use K5 dispatch for `measure`,
+one integration case (54), then only unattempted cases, with no decision
+on timing values. One attempt per case. Publish raw before score. As
+before, no tuning, substitutions, new coefficients or scheduled requests.

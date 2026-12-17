@@ -1,0 +1,533 @@
+{
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "der:StaggerU->SU_eff",
+    "der:DepthU->SU_eff",
+    "der:strideShift->SU_eff",
+    "der:GlobalSplitU->SU_eff",
+    "der:SU_eff->K_START_SPREAD",
+    "der:StaggerUMapping->K_START_SPREAD",
+    "der:tiles0->K_START_SPREAD",
+    "der:tiles1->K_START_SPREAD",
+    "perf:StaggerU->K_START_SPREAD",
+    "breaks:row",
+    "breaks:col",
+    "perf:K_START_SPREAD->TIME"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)"
+  ],
+  "evidence": {
+    "constants": "a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+    "forecast": "graph/origami/kstart/forecast.json",
+    "gates": "cd0366ab542d33573b263f988def83dcf38516eb",
+    "panel": "a2e253e85ea02c9543be480745e585ba735ebb71",
+    "sha256": "1e8011262b90945fc464e5c8981f3c37c5d76a0a664b5b0e543427e7b8d2345c"
+  },
+  "id": "codex-kstart-freeze",
+  "measured_delta": null,
+  "nodes": [
+    "COL_UNIFORM",
+    "DepthU",
+    "GlobalSplitU",
+    "K_START_SPREAD",
+    "ROW_UNIFORM",
+    "SU_eff",
+    "StaggerU",
+    "StaggerUMapping",
+    "TIME",
+    "USO",
+    "strideShift",
+    "tiles0",
+    "tiles1"
+  ],
+  "predicted_delta": {
+    "control": "one start to USO1; no spread change",
+    "pairs": [
+      {
+        "active_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "axis": "M",
+        "body": "a78c396d3e603377a7dfc1d97f09f96cb965f6522fd5ee6aa307155a381ca0fe",
+        "id": "ks-0b4da5a81fabbf97",
+        "identity": "f7d2f42f00c2aa194fbb4354b8b15e8a3fec1627a91840e571799dc7938d9f09",
+        "index": 54,
+        "lane": "bare",
+        "macro": "gfx942|bf16|128|128|64",
+        "problem": "gfx942|2176|2176|2176|1",
+        "refusal": null,
+        "sham_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "spread": 0.8719723183391004,
+        "starts": 8,
+        "symbol": "f8ccd824f3d778d7eba5ea0ec6e873b6ba568e0ebfef97d56e8633e83a88dc9e",
+        "uid": "0uR2vphzEL35"
+      },
+      {
+        "axis": "M",
+        "body": "2d2aef56787ab70383d67780ccffea0e755f662f91e55d62fd438e41a8127c97",
+        "id": "ks-12ed8d1be50468e4",
+        "index": 19,
+        "lane": "scheduled",
+        "macro": "gfx942|bf16|64|64|128",
+        "problem": "gfx942|1024|1024|1024|1",
+        "refusal": "not_acquired:transport_lost_before_first_exchange",
+        "starts": 8,
+        "symbol": "11a77aba0dcf34482fc3171e5349646e967998f91ab160bbbf02f38f7fca3c12",
+        "uid": "0uR2vpi05T7T"
+      },
+      {
+        "active_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "axis": "M",
+        "body": "91771287c55f930f718b3b75d315045271d4fbcf76a96bc3a570c91c1dc174f5",
+        "id": "ks-140b5891d6c7a8bb",
+        "identity": "f12f552522f1bea4af7f7bddefe82cd1360096f35beb045616562e8abad82e40",
+        "index": 39,
+        "lane": "bare",
+        "macro": "gfx942|bf16|64|128|128",
+        "problem": "gfx942|1536|1536|1536|1",
+        "refusal": null,
+        "sham_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "spread": 0.875,
+        "starts": 8,
+        "symbol": "26a0a2746fcec5060c0144a22a54a13a79ac13c018ceeee35a08080041a0cc09",
+        "uid": "0uR2vphz1tUT"
+      },
+      {
+        "axis": "M",
+        "body": "d997f55c46e9fcc40e7568750d46a2b4a78967bf49689faf820e6e84cf9d0c9c",
+        "id": "ks-225ee6fb25d5458a",
+        "index": 62,
+        "lane": "scheduled",
+        "macro": "gfx942|bf16|32|16|128",
+        "problem": "gfx942|384|384|384|1",
+        "refusal": "not_acquired:transport_lost_before_first_exchange",
+        "starts": 2,
+        "symbol": "bad3856f726ffa19650990d3ed5095e049a8bbd6ce7ea906d55c6c285598537b",
+        "uid": "0uR2vphxzRxz"
+      },
+      {
+        "active_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "axis": "N",
+        "body": "634d843d63bee383236efaa848e60547a44395c1e9b7fa95e08f71b2e155c6dc",
+        "id": "ks-3622d3aadda97a41",
+        "identity": "3ae5c6f116a7b6b8922f58a79cc07864af5fe47da5e46ebf543a48c8b48a42f1",
+        "index": 142,
+        "lane": "bare",
+        "macro": "gfx942|bf16|192|128|64",
+        "problem": "gfx942|1024|5905|5120|1",
+        "refusal": null,
+        "sham_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "spread": 0.4997736532367587,
+        "starts": 2,
+        "symbol": "18ee8e3591e62c5b2a32230a7702b54cb68935cea78596e195ebd8e90908bc23",
+        "uid": "0uR2vphvNV1t"
+      },
+      {
+        "active_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "axis": "M",
+        "body": "c6f405a2a3337d2958aceda5b071670e88ec268a995f86fededf355c9cd2988f",
+        "id": "ks-51c68f7e2603b8bc",
+        "identity": "c7434b0458985833ef9b6b745368ed3791a8b5d630f22619653ac51589ead80d",
+        "index": 109,
+        "lane": "bare",
+        "macro": "gfx942|bf16|128|128|64",
+        "problem": "gfx942|1152|4096|576|1",
+        "refusal": null,
+        "sham_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "spread": 0.7407407407407407,
+        "starts": 4,
+        "symbol": "7aeb987c780e0d4c0590702be7f2260bb72cd8c3076da0098e3e08a0010b29af",
+        "uid": "0uR2vphxGDRd"
+      },
+      {
+        "axis": "N",
+        "body": "a6b1fbfe02232572211bd0de777360b3f2e1d99da11c9c74dd7abdb2928e4b80",
+        "id": "ks-676ed43fe4eb55d9",
+        "index": 85,
+        "lane": "scheduled",
+        "macro": "gfx942|bf16|224|224|64",
+        "problem": "gfx942|8192|7168|8192|1",
+        "refusal": "not_acquired:transport_lost_before_first_exchange",
+        "starts": 8,
+        "symbol": "1c14b68db0e6c81ac488f21bf5093e3825147abd41493da1d7261cc5ca4601fc",
+        "uid": "0uR2vphyDmsA"
+      },
+      {
+        "axis": "M",
+        "body": "86fc244d1bb052947313422bb6e1876da813485de3b4d60824e02ec658012f88",
+        "id": "ks-6df3fbfbecc39ad4",
+        "index": 44,
+        "lane": "scheduled",
+        "macro": "gfx942|bf16|64|64|128",
+        "problem": "gfx942|1536|768|6144|1",
+        "refusal": "not_acquired:transport_lost_before_first_exchange",
+        "starts": 8,
+        "symbol": "a695ded15cc7c95a916b460e49d45c79e4005f0d2451f43a0fc3cb5e225c8165",
+        "uid": "0uR2vphzBhO5"
+      },
+      {
+        "active_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "axis": "M",
+        "body": "3ef7752d73d897f630d345ac49812ab7815562c10056f2c103072b084f07316b",
+        "id": "ks-71466050404ed51d",
+        "identity": "dd5b7b29a183ea4fb92af00fb5c0bdeb1699661667e63ff6f62a9fabac0a3ecb",
+        "index": 37,
+        "lane": "bare",
+        "macro": "gfx942|bf16|64|128|128",
+        "problem": "gfx942|6144|384|384|1",
+        "refusal": null,
+        "sham_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "spread": 0.5,
+        "starts": 2,
+        "symbol": "25f093e9e5885722f016f52f6a8157e47618085c4c5869cba801dc987e7c21f9",
+        "uid": "0uR2vphzCAnm"
+      },
+      {
+        "axis": "M",
+        "body": "e4fd6e265f2beba5c7b8c8bb44110856cabf52b620085e64f2d3dbcb7d2f66ed",
+        "id": "ks-759c8b0b29cf22cd",
+        "index": 69,
+        "lane": "scheduled",
+        "macro": "gfx942|bf16|32|16|128",
+        "problem": "gfx942|16384|2|2304|1",
+        "refusal": "not_acquired:transport_lost_before_first_exchange",
+        "starts": 4,
+        "symbol": "af509cea381ad9405bfd36495770af16e9b932f074c30cfa49df1169031ca70f",
+        "uid": "0uR2vphyL3CI"
+      },
+      {
+        "active_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "axis": "M",
+        "body": "7341c3b4c43f96ab40a0e11274421617cae668a0adddadfe7c4f4e31d36a65c1",
+        "id": "ks-7a5c88eedc23d3d1",
+        "identity": "90d31ff87dc0ac7182eb552b33378bb57cb1d2de3d841d493d8312e07255d12c",
+        "index": 15,
+        "lane": "bare",
+        "macro": "gfx942|bf16|64|32|128",
+        "problem": "gfx942|462|768|768|1",
+        "refusal": null,
+        "sham_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "spread": 0.75,
+        "starts": 4,
+        "symbol": "2ad50978335cb8cd9a4af63dca09f62449a119fed2b140214d1e2ecc1566bd22",
+        "uid": "0uR2vpi0bEA0"
+      },
+      {
+        "active_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "axis": "N",
+        "body": "0615161e9a34f4592ddbf8acaab838948fbb11cc617bcd68009fcb82fb2b8230",
+        "id": "ks-7ea5aa0fcb138ca0",
+        "identity": "565b4569b589faa3ee85c3070dfcc117eb0ab48fda68b5b7d8f4a71f3549e6bf",
+        "index": 2,
+        "lane": "bare",
+        "macro": "gfx942|bf16|224|224|64",
+        "problem": "gfx942|3584|16384|8192|1",
+        "refusal": null,
+        "sham_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "spread": 0.8747260774287802,
+        "starts": 8,
+        "symbol": "4ac865a26c5c2dd358400ab0b84c5163ddb73bb3b092968e04d3466a4e049992",
+        "uid": "0uR2vphzk6gW"
+      },
+      {
+        "axis": "M",
+        "body": "b07ddd43c58f91b0a758fd90525a7f90488fce5c51281ee1e65c698448188171",
+        "id": "ks-881dc8666eb82e3a",
+        "index": 63,
+        "lane": "scheduled",
+        "macro": "gfx942|bf16|32|32|128",
+        "problem": "gfx942|512|512|512|1",
+        "refusal": "not_acquired:transport_lost_before_first_exchange",
+        "starts": 4,
+        "symbol": "7bbf7bfb4f7b99be645a107ec7eb3f91a0efbbcc038ef90b0cb22083b45cb274",
+        "uid": "0uR2vphyPnJr"
+      },
+      {
+        "axis": "N",
+        "body": "d0adc169bc9e0832be5015606c0b627a9465c8675d026855fd68ed37788734df",
+        "id": "ks-a4a335438ea56c90",
+        "index": 130,
+        "lane": "scheduled",
+        "macro": "gfx942|bf16|192|128|64",
+        "problem": "gfx942|1024|5905|6144|1",
+        "refusal": "not_acquired:transport_lost_before_first_exchange",
+        "starts": 8,
+        "symbol": "9027356b79f5c5ea975e5ba762765021521f9333017105608ba00d6dcd5fdfc8",
+        "uid": "0uR2vphvwSBn"
+      },
+      {
+        "active_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "axis": "M",
+        "body": "a0dab5c2115786b0b2f285763ed317d7be2ef25c7801678fa4d39a508c7d79f1",
+        "id": "ks-c287f546e4ead32a",
+        "identity": "22fd677cfabe2d52da2d9f2bb65648e6eedd9fdd2d45074f22fb1b0612ca95b4",
+        "index": 41,
+        "lane": "bare",
+        "macro": "gfx942|bf16|128|224|64",
+        "problem": "gfx942|2816|2816|2816|1",
+        "refusal": null,
+        "sham_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "spread": 0.871900826446281,
+        "starts": 8,
+        "symbol": "286985af9fa5ba3a1032f3892a9f28dda60ae3816fd0490e112912284db4826d",
+        "uid": "0uR2vphywBWz"
+      },
+      {
+        "axis": "M",
+        "body": "9ad6984980af7d371ec7d15fa3723163998b2483b1f4c8f9635f30dfd8877481",
+        "id": "ks-d00155553a2bd06d",
+        "index": 51,
+        "lane": "scheduled",
+        "macro": "gfx942|bf16|64|16|128",
+        "problem": "gfx942|16384|8|13312|1",
+        "refusal": "not_acquired:transport_lost_before_first_exchange",
+        "starts": 8,
+        "symbol": "37100f57152f3283bf8081c193862d3f2b0f05595f2fcd81057d5670b22d5c57",
+        "uid": "0uR2vphzNlnz"
+      },
+      {
+        "active_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "axis": "N",
+        "body": "27548837821bbd57455aa923c1aa8040cb129764f164e1bd61f5318664fd7f86",
+        "id": "ks-e38da18e46173ec1",
+        "identity": "6dca26203ff361899794152c1ccf94d212af4cd97629727e682934e70e251d8e",
+        "index": 159,
+        "lane": "bare",
+        "macro": "gfx942|bf16|128|80|32",
+        "problem": "gfx942|1475|5905|128|1",
+        "refusal": null,
+        "sham_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "spread": 0.5,
+        "starts": 2,
+        "symbol": "9ea8b675ea07914f30f1484f06fa2f2571e26a6ebf2e4ecec283848dbba0f8f1",
+        "uid": "0uR2vphvEf0i"
+      },
+      {
+        "active_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "axis": "M",
+        "body": "5e74972f9a9908c1076a38785c03209f6d52de7d052bac68b602abb7c3520000",
+        "id": "ks-e4fc097d79390484",
+        "identity": "dba7c5424c8ddfc67ad6445c3b1554dbd811fc03b8e4a5d3cfc1823ab0a77210",
+        "index": 12,
+        "lane": "bare",
+        "macro": "gfx942|bf16|32|32|128",
+        "problem": "gfx942|462|768|384|1",
+        "refusal": null,
+        "sham_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "spread": 0.49777777777777776,
+        "starts": 2,
+        "symbol": "40dda37e83520ec4438e2b8b322222988537b59d849edd5b5395135049975186",
+        "uid": "0uR2vpi0g0rh"
+      },
+      {
+        "axis": "M",
+        "body": "40625cb42244abdefdd501545d4404ba113d1e9ff2e09d4f586ecc1dd465249c",
+        "id": "ks-f377381c47a6c367",
+        "index": 65,
+        "lane": "scheduled",
+        "macro": "gfx942|bf16|64|32|128",
+        "problem": "gfx942|768|768|768|1",
+        "refusal": "not_acquired:transport_lost_before_first_exchange",
+        "starts": 4,
+        "symbol": "4753cc6d0167eee9f8ccf417179f5fec425efa4d3b45ef3c91843649054093d6",
+        "uid": "0uR2vphyHvte"
+      }
+    ],
+    "path": "USO1 -> packed StaggerU=0 -> Q=0; Origami(after)-Origami(before), same body",
+    "route": {
+      "aggregation": "joint_once",
+      "candidate": {
+        "confidence": "unrated",
+        "enabled": false,
+        "hypothesis": {
+          "Q": "(floor(K/DU)*DU/K) * (1 - sum(p_start**2))",
+          "form": "log(T/ext) = -rate[axis] * Q",
+          "rate": {
+            "M": null,
+            "N": null
+          }
+        },
+        "id": "perf:K_START_SPREAD->TIME",
+        "incremental_log": 0.0,
+        "magnitude": {
+          "form": "unpriced"
+        },
+        "null_policy": "identity, not physical zero",
+        "provenance": [
+          {
+            "at": "tools/graph_origami/kstart.hpp:estimate_with_kstart",
+            "type": "code"
+          },
+          {
+            "at": "graph/origami/kstart/constants.json#axes",
+            "commit": "a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+            "sha256": "5c84a3a17101117e93dd85393dc1dc27863334fe854273b4a3e800da076a21ef",
+            "type": "measurement"
+          }
+        ],
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "buffer_load": true,
+          "cu": 304,
+          "dtype": "bf16",
+          "gsu": 1,
+          "mapping": [
+            0,
+            1
+          ],
+          "matcher": "Equality",
+          "release": "20170ea133898dd78da6228e8724ca14aea0cdabd880e334ee82aa7bd0304f8d",
+          "static_grid": true,
+          "transpose": "TN"
+        },
+        "sign": "+/-",
+        "source": "K_START_SPREAD",
+        "target": "TIME",
+        "type": "perf"
+      },
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift",
+        "der:StaggerU->SU_eff",
+        "der:DepthU->SU_eff",
+        "der:strideShift->SU_eff",
+        "der:GlobalSplitU->SU_eff",
+        "der:SU_eff->K_START_SPREAD",
+        "der:StaggerUMapping->K_START_SPREAD",
+        "der:tiles0->K_START_SPREAD",
+        "der:tiles1->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "breaks:row",
+        "breaks:col"
+      ],
+      "edit": "add_node(USO,mode=1)",
+      "graph": "graph/graph-v2.json",
+      "nodes": [
+        "COL_UNIFORM",
+        "DepthU",
+        "GlobalSplitU",
+        "K_START_SPREAD",
+        "ROW_UNIFORM",
+        "SU_eff",
+        "StaggerU",
+        "StaggerUMapping",
+        "TIME",
+        "USO",
+        "strideShift",
+        "tiles0",
+        "tiles1"
+      ],
+      "schema": "polymorphic-tensile/graph-v2/3",
+      "sha256": "5f9f15ab4e2d55ee79e6c5b8a54c825bf15787472e014539afeaf398e40dd6a9"
+    },
+    "signed_log_rate": {
+      "M": null,
+      "N": null
+    }
+  },
+  "regime": "MI300X gfx942, 304 CU, static GSU1 BF16 TN single batch, dense, buffer load, one body per pair",
+  "schema": "codex-kstart/edit/1"
+}
