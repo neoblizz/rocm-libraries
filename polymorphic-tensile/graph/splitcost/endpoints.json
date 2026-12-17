@@ -1,0 +1,169 @@
+{
+  "arches": {
+    "gfx1201": {
+      "reference_cycles_per_us": 2970.0,
+      "transfer": {
+        "bridge2": {
+          "g": 2,
+          "measured_median_pct": -29.413,
+          "measured_range_pct": [
+            -45.155,
+            0.515
+          ],
+          "median_predicted_over_observed": {
+            "ext_before": 1.206059,
+            "ext_cost_after": 1.256991
+          },
+          "n": 19,
+          "predicted_median_pct": -39.201,
+          "predicted_range_pct": [
+            -46.472,
+            10.108
+          ],
+          "resolved_faster": 18,
+          "resolved_slower": 0,
+          "sign_hits": 16,
+          "sign_resolved": 18
+        },
+        "long4": {
+          "g": 4,
+          "measured_median_pct": -42.285,
+          "measured_range_pct": [
+            -65.069,
+            -1.774
+          ],
+          "median_predicted_over_observed": {
+            "ext_before": 1.43275,
+            "ext_cost_after": 1.229863
+          },
+          "n": 19,
+          "predicted_median_pct": -51.418,
+          "predicted_range_pct": [
+            -70.412,
+            -6.296
+          ],
+          "resolved_faster": 19,
+          "resolved_slower": 0,
+          "sign_hits": 19,
+          "sign_resolved": 19
+        },
+        "near2": {
+          "g": 2,
+          "measured_median_pct": 7.594,
+          "measured_range_pct": [
+            -23.163,
+            31.068
+          ],
+          "median_predicted_over_observed": {
+            "ext_before": 1.218789,
+            "ext_cost_after": 1.181336
+          },
+          "n": 19,
+          "predicted_median_pct": 3.732,
+          "predicted_range_pct": [
+            -21.347,
+            52.336
+          ],
+          "resolved_faster": 3,
+          "resolved_slower": 13,
+          "sign_hits": 12,
+          "sign_resolved": 16
+        }
+      }
+    },
+    "gfx942": {
+      "reference_cycles_per_us": 2100.0,
+      "transfer": {
+        "bridge2": {
+          "g": 2,
+          "measured_median_pct": -22.297,
+          "measured_range_pct": [
+            -35.006,
+            14.411
+          ],
+          "median_predicted_over_observed": {
+            "ext_before": 1.397547,
+            "ext_cost_after": 1.038941
+          },
+          "n": 25,
+          "predicted_median_pct": -41.587,
+          "predicted_range_pct": [
+            -44.684,
+            -17.708
+          ],
+          "resolved_faster": 22,
+          "resolved_slower": 3,
+          "sign_hits": 22,
+          "sign_resolved": 25
+        },
+        "long4": {
+          "g": 4,
+          "measured_median_pct": -19.306,
+          "measured_range_pct": [
+            -57.826,
+            16.227
+          ],
+          "median_predicted_over_observed": {
+            "ext_before": 1.446793,
+            "ext_cost_after": 1.032562
+          },
+          "n": 25,
+          "predicted_median_pct": -39.869,
+          "predicted_range_pct": [
+            -69.687,
+            -8.875
+          ],
+          "resolved_faster": 20,
+          "resolved_slower": 3,
+          "sign_hits": 20,
+          "sign_resolved": 23
+        },
+        "near2": {
+          "g": 2,
+          "measured_median_pct": 60.978,
+          "measured_range_pct": [
+            3.466,
+            95.26
+          ],
+          "median_predicted_over_observed": {
+            "ext_before": 1.057876,
+            "ext_cost_after": 0.978699
+          },
+          "n": 25,
+          "predicted_median_pct": 42.447,
+          "predicted_range_pct": [
+            -0.476,
+            63.889
+          ],
+          "resolved_faster": 0,
+          "resolved_slower": 25,
+          "sign_hits": 24,
+          "sign_resolved": 25
+        }
+      }
+    }
+  },
+  "delta": "percent latency change vs direct USO1; negative faster; ext+cost; resolved if abs(change)>floor",
+  "edit": "codex-splitcost-test",
+  "evidence": {
+    "graph/splitcost/constants.json": {
+      "pin": "b04e7717bee83b9e641a08ae41ea64ae15e22614",
+      "sha256": "820e374f7307418b2faf398c4ec3ef4c2ee22b25e90acf4fa4df98ecd1b5612f"
+    },
+    "graph/splitcost/scores.json": {
+      "pin": "2fd12d31f983ea421453aad768e7916ecc25f0d2",
+      "sha256": "e1b4bf351f6554e001d0cb3345dae70843d12ae95319fbf52feba4a373ae1433"
+    },
+    "graph/splitcost/test-freeze.json": {
+      "pin": "b34ec47cc06df57bcfaf2dd76e9a6d07fd76a592",
+      "sha256": "46235eeeb8f917a582b78918ec0b6572104c0cc25e252bb0cf2130dcb9c95248"
+    },
+    "graph/splitcost/test.json": {
+      "pin": "b4ea5453b86f4b03cc5839043786142e71a8e685",
+      "sha256": "548709bd6d0e6fcf3a250d1693b86fc15e7ced2e5b4fbd369142a2248aa137d6"
+    }
+  },
+  "ratio": "median over cases of (frozen endpoint cycles / reference cycles per microsecond) / median of eight observed arm block means in microseconds; not the paired delta estimator",
+  "schema": "splitcost/endpoints/1",
+  "status": "post hoc descriptive; no refit, promotion or selection"
+}

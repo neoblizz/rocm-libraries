@@ -1,0 +1,7 @@
+{
+  "arch": "gfx1201",
+  "freeze_sha256": "46235eeeb8f917a582b78918ec0b6572104c0cc25e252bb0cf2130dcb9c95248",
+  "plan_sha256": "eaabfc7b3b0391545655e51c6650c40085b0b80efafeebaa72ca4f9b9253e37a",
+  "stage": "test",
+  "supplement_sha256": "0e1343c5e7be3e61fd487e9f4416cb24752939a2f3c12a6ed3cdc367b774aff8"
+}

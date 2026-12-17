@@ -1,0 +1,23 @@
+{
+  "amendment": "gfx942 host-only rebuild; unchanged tables, compiled GPU code and probes source",
+  "base": "d611b122582978d5cc43b7bc5c80854277527d26",
+  "candidates_sha256": "823d93f89c8091e841a22cc72a80fd0a8aa139b13530f5e93efcd851000832e0",
+  "design": "d6719b7c22e9f6301c204bff254338840666afd1",
+  "executables": {
+    "gfx1201": "81a8dd75c6ab7c5ffbc8f7bbe4019b5ded094039cf5b36b57019c564e577f37c",
+    "gfx942": "70df857c7671480e7b159db7872b2a44425e5070de83986d8260b6024ca94bcd"
+  },
+  "libraries": {
+    "gfx1201": {
+      "library/libhipblaslt.so": "f6710f9044e502b846c8d9061785e512b24d100dd4e8c957cf36ebe63f2730df",
+      "tensilelite/libtensilelite-host.so": "83b9879ee66a53d831866deb9bd9e7e8417e0e985dfb1ccf68e6b9bb75c4afed"
+    },
+    "gfx942": {
+      "library/libhipblaslt.so": "7789d3971ea53ffb03b7502433ad4feb6a13aaaff49c9d277d750e331daf6f5c",
+      "tensilelite/libtensilelite-host.so": "30637f70750cc42861fa2bdaa6e96e7b336eaec7f3293a493bdcd4113318d9fc"
+    }
+  },
+  "plan_sha256": "eaabfc7b3b0391545655e51c6650c40085b0b80efafeebaa72ca4f9b9253e37a",
+  "schema": "splitcost/runtime/1",
+  "source_sha256": "04490c88d80307b0f0f18d2625a4e8c7ddbb5de090dd6e89cf559438b590e299"
+}

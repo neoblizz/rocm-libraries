@@ -53,6 +53,8 @@ The external fill check also helps underfilled grids only, not overall;
 its projection came after timing began (`notes/codex-mech.md:799–843`).
 Use this evidence to prioritize short checks only (`notes/codex-review-4.md:R68`).
 
+MI300X BF16 USO1 transfer vs GSU1 (observed, not causal): underfilled long K mostly faster (long4 g=4: −19.31%, 20/25 resolved faster; bridge2 g=2: −22.30%, 22/25); near2 (near-full, g=2, K < 6144) +60.98%, 25/25 slower. No established ext+cost gain vs zero on transfer UIDs (H1 −.045 [−.139, +.082]); magnitude unpriced. Post hoc: relative to the split endpoint, the unsplit underfilled base is overpriced by about 30-40%; which arm carries the absolute error is not identified; the per-CU bandwidth idea is a hypothesis (`graph/patterns/graph-core-uso1-split.json:qualification,limits`, `notes/codex-splitcost.md:C17`).
+
 Offline, from `polymorphic-tensile/` after fetching origin:
 
 ```sh
