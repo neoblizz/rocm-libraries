@@ -974,3 +974,36 @@ no choosing favorite subset). For M4 demand frozen E forecasts **before**
 timing including the GSU chain, as in A2; verify any bit checks bind
 precisely the priced arm. For D0 verify no-pricing-drift and graph schema
 from source, including partial/unpriced terms and constants.
+
+## R26 — matched split checks close on the final mechanism branch
+
+[R] `tools/codex_review_fill_cross4.py 8bf40fa2e9a ac875819498` joins
+24 exact keys to R23 forecasts and R25 repeat ledgers. All **240** paired
+intervals (5 panels × 2 endpoints × 4 controls × 6 alternatives) agree
+with `1937bc5e0ca:graph/codex-mech/peer-split-score.json:panels,directly_paired`.
+The 32–63 group is one problem, not a resolved contrast. On all eight,
+omitting a single problem changes the sign in either direction (peer
+minus zero range −.036732 to +.020242; direct −.049527 to +.034897).
+`059a56b7b5e` adds only `post_hoc_dependence` to that score: verified
+equal-kernel gap **+.037931** [−.459088,+.222696] over six pins. Three
+of four underfilled problems use 10591; removing it leaves a peer
+advantage of .001771 (.005116 direct) on **one** problem. No selection.
+
+[R/D] `tools/codex_review_fill_cross4.py:witness`,
+`1937bc5e0ca:graph/edits/codex-mech-cross-fill.json:order_witness`:
+on 10591 g2 the common post service is 4,194,304 logical bytes and
+the main term cancels; short minus long K is +.984820 to +3.939281 pp
+for every shared exposure in [0,1]. Observed −18.413736 pp against
+USO1 (−16.688936 after adding both floor proxies, not a CI). The graph
+needs more than a shared idle coefficient; the residual does not identify
+which physics to add. No peer M2 correction remains.
+
+[D] Next: independently recover the E price and gate per MID from
+`8bf40fa2e9a` before using its summary. Separate actual zero prices,
+partial and fully abstained edits. R0 plus the declared 2,000-draw
+protocol; also show **fixed** p3 on E without cap, without K12, without
+either, with numeric non-placeholder index, with measured per-cell floor,
+and without legacy exposure (row mask and whole-problem exclusion).
+No thresholds selected on losses. Challenge the scorer with damaged
+freeze/ledger/gate copies, identical-price controls, and check that E
+labels cannot change the frozen price. Next M4/D0 as R25.

@@ -28,6 +28,16 @@
     "retained_problems": 8, "split_contrasts": 24, "median_floor_pct_all_arms": 1.0731,
     "vs_shipped": {"wgp": 0.183468, "zero": 0.186305, "nofill": 0.334701, "wgp_minus_zero_ci95": [-0.951679,0.140425]},
     "vs_clamp": {"peer": 0.185132, "wgp": 0.201060, "zero": 0.193377, "peer_minus_wgp_ci95": [-0.081964,0.155133]},
+    "fixed_price_audit": {
+      "protocol": "5660af03a73", "matched_intervals": 240,
+      "equal_kernel_peer_minus_zero": 0.037931, "ci95": [-0.459088,0.222696],
+      "underfilled_kernel_problem_counts": {"10591": 3, "10638": 1},
+      "ordering": {"pin": 10591, "M": 2048, "N": 128, "K": [11008,24576], "g": 2,
+        "path": "SummationSplit -> IDLE_SERVICE + common post -> TIME, short minus long K vs clamp",
+        "shared_exposure_implied_pp": [0.984820,3.939281], "observed_pp": -18.413736,
+        "interpretation": "post hoc counterexample, no shared exposure coefficient suffices"},
+      "sources": ["1937bc5e0ca:graph/edits/codex-mech-cross-fill.json:order_witness", "059a56b7b5e:graph/codex-mech/peer-split-score.json:post_hoc_dependence", "tools/codex_review_fill_cross4.py:audit"]
+    },
     "peer_timing_order": "frozen rule but explicit peer projection follows six process starts",
     "bitwise_claim": false, "recommendation": "no general latency or enablement conclusion"
   },

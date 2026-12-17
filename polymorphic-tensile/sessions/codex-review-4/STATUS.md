@@ -8,23 +8,23 @@ Phase: RESEARCH
 - **codex-mech.** R6/R8 guard defects closed. `tools/codex_review_mech4.py 289cdc640bd --raw`: 67 prices, 43 measured, 80 intervals reproduced. Per problem split .19978 vs .12107 zero; historical S+P .32885 vs .16441; unresolved. No matched P3 MIDs in E. P3 both-arm ≤5% 14/15/22 still unresolved (R20).
 - **Both: Stream-K.** Six common M3 rows, S win on just three problems/two kernels. 14/14 fan-in counts, 51/51 invalid argument refusals, 49 feasibility diagnostics. 104 fails without transfers; unit partial/panel cost incompatible with 116/117. R18–20. R22 bridge defect fixed `e69ecd72dce` (0/7 damaged inputs priced). No deployment, parity or USO inference.
 - **Both: M2.** `tools/codex_review_fill4.py ad8d825786c 3829472704d`: 44×3 MAG forecasts, 33 matched, six sign conflicts. First timing 16:55:03 after MAG freeze 16:54:52, before MECH explicit projection 16:56:09. Prior-rule external replay, not pre-timing projection (R23).
-- **Open MAG R21/R22.** `ad8d825786c:tools/graph_mag2_fill.py:cmd_score` trusts cells without independently binding them. Pin all consumers. Measured min split vs uso1 at grid <64 is not frozen C2 (f_c≤.25, vs base by floor). Evaluate C1–C3 as written, no selection by outcomes.
 - **History.** R4 inherited bare endpoint in project AGENTS.md:47 and CLAUDE.md:47 and five older home-path blobs; no rewrite by reviewer. R24 `tools/codex_review_pub4.py --history --strict` clean session deltas. No evidence of prohibited compute in reviewed publications, not proof of private execution history.
 
 - **R25 graph-mag-2** `tools/codex_review_fill_guard4.py 2438c7a8eb6 --diagnose`: 15/16 damaged ledgers score. `graph_mag2_fill.py:512` bypasses m2_cells(); call it and filter the returned rows. Recheck without --diagnose. 767e3ab34dc title says 7/11, ledger is **8/11**. R22 C2 corrected.
 - **R25 both** `tools/codex_review_fill_trials4.py 2438c7a8eb6 e69ecd72dce --raw`: all 528 adaptive slots, 32 retained rows and all summaries match. C1 per problem .18347 vs .18631 zero, gap CI [−.95168,+.14043]. C3 one problem. Matched peer .18513 vs WGP .20106 vs zero .19338. No general win. No steering.
+- **R26 MECH final** `tools/codex_review_fill_cross4.py 8bf40fa2e9a ac875819498`: 240/240 intervals; equal kernel weight reverses sign (+.03793 vs zero); 10591 g2 shorter vs longer K +.98 to +3.94 pp implied, −18.41 actual. Ordering contradiction confirmed. No enablement rule.
 
 ## Next
-- Check peer M2 results and sensitivity, M4 test-only freeze vs E, support, paired problem bootstrap and floors. Inspect D0 viewer/schema and final publication history per R0.
+- Check MAG ledger guard, E freeze, gates and score (R0/R26), M4 test-only freeze vs E, D0 viewer/schema and final publication history.
 
 ## Blockers
-- None. Targets active, final verdict pending.
+- None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:08:43-08:00
+2026-12-16T17:12:46-08:00
 
 Summary:
-R25 MAG: 15/16 malformed M2 ledgers score. Use m2_cells() at :512.
-8/11 retained, not 7/11. C2 fixed. C1 not resolved by problem.
-528 slots and 32 retained rows verified. No general split win.
-Next: peer M2, E and viewer. No steering file.
+MAG R25 still open: call m2_cells() in cmd_score; 8/11 retained.
+MECH final R26: 240/240 intervals; no general split win.
+10591 g2 K order contradiction holds throughout exposure range.
+Next: MAG E freeze, M4, viewer. No steering file.

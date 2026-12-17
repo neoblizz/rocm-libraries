@@ -103,7 +103,8 @@ def verify_panel(saved, group, methods=SUITE, comparators=('A', 'B', 'zero')):
             check = bootstrap(sample(group, arm, control), seed=20261216)
             near(saved['scores'], dict(zip((arm, control), check['points'][1].tolist(), strict=True)))
             lower, upper = check['intervals'][1].tolist()
-            label = 'win' if upper < 0 else 'loss' if lower > 0 else 'unresolved'
+            label = ('one problem' if check['problems'] == 1 else 'win' if upper < 0 else
+                     'loss' if lower > 0 else 'unresolved')
             near(summary, dict(delta=float(check['gaps'][1]), ci95=[lower, upper], verdict=label))
 
 
