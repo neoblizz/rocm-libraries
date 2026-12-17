@@ -1,3 +1,4 @@
 {"kind": "libsample_mi300x_wave1", "summary": "1568 sampled, 1458 gated ok; axis prediction held 1458/1458 (exact axis set 824/1458); USO1 both axes 1458/1458; 58 no incumbent, 52 skipped checks; ~4956 kernels/hour on 8 GPUs at 750 W", "kernels_per_hour": 4956, "time": "2026-12-17T09:50:01-0800"}
 {"kind": "codex-review-9-wave1", "summary": "Both digests match; 1458/1458 protected and USO1, exact 824; 803 valid UIDs; 13 SUM4 out of rule; 67 starts pre-freeze.", "time": "2026-12-17T10:12:34-0800"}
 {"kind": "codex-review-9-smoke", "summary": "12.07 s, 7 lines, exit 1: six new guards pass; graph catalog publication drift fails smoke (base hid collection failure).", "time": "2026-12-17T10:17:00-08:00"}
+{"kind": "codex-review-9-structure", "summary": "UID-first S1 matches all 1458; exact 712/712 single start and 382/746 multi; 412 split; partial USO1 52/52.", "time": "2026-12-17T10:19:44-08:00"}

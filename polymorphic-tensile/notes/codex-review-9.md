@@ -162,3 +162,51 @@ git commit -m 'Freeze predictions before timing'
   rejects changed publication `graph/patterns/graph-core-uso1-split.json` (also reproduced
   independently before guard edits). This meets the output and fail-fast wall budget,
   not a green result or an all-pass runtime estimate. No test or evidence pin relaxed.
+
+## Steering S1 — structural and branch cross-checks
+
+`tools/review_starts.py:catalog,resolve,main` is independent of `pt/claude-steer-8`
+`c791834ee50:tools/steer8/{wave1,regime}.py`. Run `python3 -B tools/review_starts.py
+~/pt-data/codex-detaxis/device` here; append the JSON from `python3 -B -m steer8.wave1
+--out FILE` to compare by ID. Read-only local serialized copies, not a remote byte audit.
+Joined all 1,510 picks by library and UID, then required index, name prefix, SU and SUM.
+Recomputed split count from `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:getNumWorkGroups,calculateAutoGSU`
+with 304 CUs, batch one and `include/Tensile/ContractionSolution.hpp:106,113` under that
+component (409,600 × 16 synchronizer bound). Enumerated each split's loop length and used a
+bit-length clamp and driver residue count per `tensilelite/KernelWriterAssembly.py:declareStaggerParms`.
+Not a claim of measured packets or cross-library equivalence.
+
+* All 1,458 comparable GSU, starts and protected sets match S1. One start: **712/712** exact.
+  Multiple: **746/746** preserved, **382/746** exact. 391 automatic and 21 fixed splits
+  resolve above one, including every SUM=4. Thus only **1,046** satisfy the single-split
+  restriction of `freeze.json:uso1_rule` under this reconstruction; 1,458 is empirical.
+  S1's permissive capacity fallback did not affect this panel (max split GA3 usage 933,888);
+  `wave1.py:join` counts rather than refuses wrong identities. Sent both cautions.
+* Confirmed 538 bf16 valid rows on Equality (78:218, 157:213, 0:72, 81:20, 11:13, 86:2);
+  source MT triple agrees 5/538 versus 917/920 f16 GridBased. This does **not** establish
+  bf16 GridBased incumbent coverage. `sample_logic.py:DT`, `libsample_worker2.py:problem`
+  and `projects/hipblaslt/clients/bench/src/client.cpp:1136` explain all 454 HSS→HHS
+  and 247 BSS→BBS valid rows: `--precision` alone sets A/B/C/D. All checks have 16-bit output.
+* For the plain `Alik_Bljk_{BBS,BSS}_BH_Bias_HAS_SAV_UserArgs.yaml` under
+  `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased`,
+  `^  SolutionIndex:` counts 1,000 and 889; `^- SolutionIndex:` counts zero in both.
+  `sample_logic.py:sols` therefore drops both TN tables before sampling.
+* `projects/hipblaslt/clients/common/include/testing_matmul.hpp:3413` skips the unit axis.
+  Separate salvage, not a change to the primary denominator: remaining axis USO1 52/52;
+  OFF protected 33/33, at-risk 18/19 pass. All 58 missing picks used Equality; wrong
+  library as the **cause** remains a hypothesis without discovery logs or a controlled replay.
+
+Branch snapshots (reviewed read-only, findings sent as dated session steering):
+
+* `pt/codex-split8` `78df517cb6a:graph/split8/plan.json:rows`: 177 unique UIDs, symbols
+  and bodies; 94 typed macros. Direct intersections against all wave-1 UIDs, all M/N/K
+  triples and both source/runtime typed MT triples are empty. `tools/split8/screen.py:exclusions`
+  also blocks skipped picks and refusal shapes. Not a timing verdict.
+* `pt/codex-gfx1201-axis` `6e719b8d326:tools/gfx1201_axis/worker.py:check_frozen,run,gate`:
+  sample SHA matches `orchestration/libsample/gfx1201/freeze.json`; locked chunks and exact
+  warning amendment preserve the first three invalid records. Do not replace the pinned
+  launcher mid-run. This checkout's strengthened ptq also needs a committed portable registry.
+* `pt/codex-poolbatch` `d5573b1dcf9:orchestration/libsample/pool_replay.py:prepare,compare`:
+  panel hash and ID order checked, but local comparison results not independently pinned by
+  the code. Preserve the distinction between the exact holdout and broad-panel flips in
+  `notes/codex-poolbatch.md:Measurements`; rows/hour is not a GEMM speedup.
