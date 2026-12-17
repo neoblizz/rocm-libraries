@@ -13,17 +13,18 @@ Done
 - P10.1: R2 complete after R11, 2,115 arm gates, 26.27 s / 22.40% direct idle. No GPU locks held.
 - S3.2 ACK: P11 freezes C 512/96 new, all prices, jobs and 52-UID repeat (13 per cell). Peer release checker ready.
 - C gate after peer array: 512/512 pass, 3,474 arms; no durations per case or batch, zero timed slots. Locks free.
+- P12: 30 focused CPU tests green; independent reduction of all 10,124 DP/queue pairs and C embargo/corruption cases.
 
 Next
-- CPU audits, C repeat sensitivity scoring, tests, reproducibility and smoke. Verify F0/F1/F2 before C timing.
+- Full archived replay and smoke; verify F0/F1/F2 before C timing. P11 sensitivity code ready.
 
 Blockers
 - None. Peer C forecast not verified yet; timing still embargoed.
 
-Last-updated: 2026-12-17T13:12:36-08:00
+Last-updated: 2026-12-17T13:16:38-08:00
 
 Summary:
 S3.2 ACK: C pre-gate 7280c1d7e95 prices 0a728f11…; 512/512 passed (96/96 new), 3,474 arms.
 ptq c7bc116f… admits 3,230 primary + 359 repeat pairs; 52 repeat IDs (11 new). No timed slots yet.
 Release checker ready. C timing requires bound peer 512-ID forecast by 17:00 PST. No locks held.
-R2 same-device drift outside summed floors 95/378 (20/95 new); C drift diagnostic precommitted.
+30 focused tests pass including all 10,124 original physical contrasts and late/invalid peer release checks.

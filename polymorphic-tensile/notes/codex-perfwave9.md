@@ -559,3 +559,67 @@ SHA-256 `c7bc116f659d80ed0b0ca266d18eaf597990d9ac8a12e225a7a59b404b2b6756`.
 This freeze alone does **not** permit timing. Once the independent prices
 are published, run `python3 -B -m perfwave9.cohort_c release REVISION FILE.json --write`
 with `PYTHONPATH=tools`, commit and push the receipt, then stage.
+
+## P12. How to audit this result [CPU only]
+
+**No hardware or untracked timings needed to score.** From
+`polymorphic-tensile/`, with Git history and the repository Python test
+dependencies available, omit `--write` to compare to published bytes.
+`tools/perfwave9/test_perfwave9.py` independently reduces all 10,124
+original physical DP and queue pairs from slots and endpoint cycles.
+It also covers malformed peer receipts, changed identities, incorrect
+helper counts, slot corruption, protected axes, the repair threshold,
+same-device assignment and leave-one-UID-out uncertainty. New C pairs
+are not in that 10,124. `noise.py:estimate,diagnose` uses the P11 rule
+separately from the score and never changes a price or a primary floor.
+
+```sh
+export PYTHONPATH=tools HIP_VISIBLE_DEVICES=-1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python3 -B -m pytest -q -p no:cacheprovider tools/perfwave9
+for lane in dp sk; do
+  for part in A B both; do python3 -B -m perfwave9.score "$lane" "$part"; done
+done
+for lane in dp sk c; do python3 -B -m perfwave9.freeze "$lane"; done
+for step in prepare score audit prepare2 audit2; do python3 -B -m perfwave9.repeat "$step"; done
+python3 -B -m perfwave9.gains
+python3 -B -m perfwave9.patterns
+python3 -B -m perfwave9.cohort_c commit
+```
+
+**Rebuild evidence where the archived inputs exist.** The untracked
+`~/pt-data/codex-perfwave9` retains the device releases, normalized CPU
+packets, generator digests, launch logs, clock brackets and batch
+transcripts. `tools/perfwave9/build.sh:prepare,build,pack,queue` applies
+the reviewable patches to split8 and builds in the pool CPU-only sandbox;
+`queue` needs the device *metadata* under a lock. `tools/perfwave9/queue.sh`
+constructs the scoped queue images. Pricing uses the separate CPU-only
+stock and native builds described in `notes/codex-splitx.md` with source
+and binary hashes in `prices.json:stock,native`. Commands for byte replay:
+
+```sh
+archive=$HOME/pt-data/codex-perfwave9
+for run in gates A1 B1 qgate qa qb repeat repeat2 cgates; do
+  python3 -B -m perfwave9.trace "$archive/$run"
+done
+python3 -B -m perfwave9.panel
+python3 -B -m perfwave9.queue_registry
+python3 -B -m perfwave9.panel_c
+export PYTHONPATH=tools:$HOME/pt-data/codex-splitx/ext/py
+python3 -B -m perfwave9.forecast
+python3 -B -m perfwave9.schedule
+python3 -B -m perfwave9.queue_price
+python3 -B -m perfwave9.forecast --cohort C
+python3 -B -m perfwave9.schedule --cohort C
+```
+
+**Why pin the graph engine?** The authorized `3da32409cae` merge added
+serialized libsample guards (`orchestration/libsample/libsample_worker2.py:check,predict`)
+and changed graph handling of automatic GSU. Repricing A/B using that
+code changes only warnings and diagnostic digests on four rows, not a
+single cycle or delta. To reproduce *even those bytes*, A/B pricing loads
+the original `graph_core.py` Git blob in an isolated process and checks
+its ID (`tools/perfwave9/forecast.py:graph_blob,replay_ab`). Queue and C
+use the post-merge engine. `stage.py:staged_hashes` reads historical blobs
+only for audit of a past freeze; `worker.py:check` always checks the
+actual committed staged files before a new launch. Never remeasure these
+panels as fresh holdouts.

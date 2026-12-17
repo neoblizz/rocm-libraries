@@ -1,0 +1,152 @@
+"""Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/perfwave9  # CPU; no private data or remote calls"""
+
+from collections import Counter
+import math
+from statistics import median
+
+import numpy as np
+import pytest
+
+from graph_origami.evidence import encode, parse, sha
+from perfwave9 import worker
+from perfwave9.cohort_c import COMMITMENT, commitment
+from perfwave9.freeze import contract
+from perfwave9.inventory import OUT
+from perfwave9.noise import diagnose, uid_drifts
+from perfwave9.panel import compact
+from perfwave9.protocol import plan, uid_number
+from perfwave9.repeat import sample
+from perfwave9.schedule import repair
+from perfwave9.score import recovery
+from perfwave9.trace import decode, slots, validate_gate
+
+
+@pytest.mark.parametrize('lane', ['dp', 'sk', 'c'])
+def test_freeze_reproduces(lane):
+    assert encode(contract(lane, historical=True)) == worker.filenames(lane)[2].read_bytes()
+
+
+def test_gate_only_and_replay_contracts():
+    assert encode(commitment()) == COMMITMENT.read_bytes()
+    for lane in ('repeat', 'repeat2'):
+        assert compact(sample(same_device=lane == 'repeat2')) == worker.filenames(lane)[0].read_bytes()
+    evidence = parse((OUT / 'c-gate.json').read_bytes())
+    assert 'windows' not in evidence and not evidence['ledger']
+    assert all(batch.keys() == {'stdout', 'sha256'} for batch in evidence['batches'].values())
+    assert all(not row['failed'] and not row['pairs'] for row in evidence['rows'].values())
+    assert sum(len(row['gates']) for row in evidence['rows'].values()) == 3474
+
+
+@pytest.mark.parametrize('lane,cohort', [('dp', 'AB'), ('c', 'C')])
+def test_every_dp_launch_matches_serialized_identity_and_geometry(lane, cohort):
+    frame = plan(cohort)
+    jobs = parse(worker.filenames(lane)[0].read_bytes())['jobs']
+    for row in frame['rows']:
+        identity, arms, _ = decode(jobs[row['id']]['command'])
+        assert identity == row['id']
+        for arm, (binding, space, launches, _) in arms.items():
+            assert binding.split() == [arm, str(row['index']), str(uid_number(row['uid'])), row['symbol']]
+            split = row['parts'] if arm in 'GHTU' else row['natural']
+            assert len(launches) == 1 + int(row['ga'] == 2 and split > 1)
+            main = launches[0].split()
+            assert int(main[5]) == row['tiles'] * split
+            assert int(main[6]) == frame['kernels'][row['uid']]['threads']
+            cell = row['cell']
+            assert int(space) == (4 * row['tiles'] * split * cell['MT0'] * cell['MT1'] if split > 1 else 0)
+
+
+@pytest.mark.parametrize('lane,tranche,expected', [('dp', 'A', 3777), ('dp', 'B', 1269), ('sk', 'A', 3841),
+                                                    ('sk', 'B', 1237)])
+def test_prices_slots_and_floors_independently(lane, tranche, expected):
+    path = OUT / (lane + '-' + tranche)
+    rows = parse(path.with_suffix('.json').read_bytes())['rows']
+    prices = parse(worker.filenames(lane)[1].read_bytes())['rows']
+    physical = list(map(parse, path.with_name(path.name + '-pairs.jsonl').read_bytes().splitlines()))
+    assert len(physical) == len({(row['case'], row['pair']) for row in physical}) == expected
+    slots = np.array([rows[row['case']]['pairs'][row['pair']][0] for row in physical]).reshape(-1, 8, 4)
+    slots[:, 1::2] = slots[:, 1::2, [1, 0, 3, 2]]
+    ratios = slots[:, :, 1:3].sum(axis=2) / slots[:, :, [0, 3]].sum(axis=2)
+    observed = np.median(ratios, axis=1)
+    mirrors = [np.median(200 * abs(slots[:, :, left] - slots[:, :, right])
+                         / (slots[:, :, left] + slots[:, :, right]), axis=1) for left, right in ((0, 3), (1, 2))]
+    assert 100 * (observed - 1) == pytest.approx([row['observed'] for row in physical], abs=1.e-10)
+    assert np.maximum(*mirrors) == pytest.approx([row['floor'] for row in physical], abs=1.e-10)
+    for row, ratio in zip(physical, observed):
+        before, after = [prices[row['case']]['cycles'][arm] for arm in row['pair']]
+        expected_delta = [100 * (end / start - 1) for start, end in zip(before, after)]
+        assert row['prices'] == pytest.approx([*expected_delta, 0], abs=1.e-9)
+        assert row['r'] == pytest.approx(math.log(ratio * before[1] / after[1]), abs=1.e-12)
+
+
+@pytest.mark.parametrize('defect', ('extra', 'missing', 'body', 'uid', 'empty', 'digest', 'duplicate'))
+def test_peer_forecast_rejects_malformed_even_if_rehashed(defect):
+    frame = plan('C')
+    rows = {row['id']: {'uid': row['uid'], 'body': row['body']} for row in frame['rows']}
+    case = next(iter(rows))
+    if defect in ('uid', 'body'):
+        rows[case][defect] = 'alien'
+    elif defect == 'missing':
+        del rows[case]
+    elif defect == 'extra':
+        rows['pw9-0000000000000000'] = rows[case]
+    elif defect == 'empty':
+        rows[case] = {}
+    raw = compact(dict(rows=rows))
+    if defect == 'duplicate':
+        raw = raw.replace(b'"rows":', b'"rows":{},"rows":')
+    release = dict(forecast_sha256=sha(raw) if defect != 'digest' else sha(b''))
+    with pytest.raises(ValueError):
+        worker.validate_peer('C', release, raw, frame)
+
+
+@pytest.mark.parametrize('decision,observed', [('fallback', '2026-12-17T16:02:00-08:00'),
+                                               ('released', '2026-12-17T17:00:01-08:00')])
+def test_no_c_fallback_or_late_release(tmp_path, monkeypatch, decision, observed):
+    monkeypatch.setattr(worker, 'RECORDS', tmp_path)
+    monkeypatch.setattr(worker, 'committed', lambda path: None)
+    monkeypatch.setattr(worker, 'output', lambda *args: '2026-12-17T17:00:03-08:00')
+    (tmp_path / 'c-plan.json').write_bytes((OUT / 'c-plan.json').read_bytes())
+    receipt = dict(decision=decision, first_observed=observed, registration=worker.C_PIN, plan_sha256=worker.C_BOUND)
+    (tmp_path / 'release-c.json').write_bytes(encode(receipt))
+    with pytest.raises(ValueError, match='C embargo'):
+        worker.check_release('C')
+
+
+@pytest.mark.parametrize('column,damage', [(1, '1'), (2, '1'), (3, '1'), (4, '47'), (5, '60'), (6, '61'),
+                                          (7, 'nan'), (8, '-1')])
+def test_corrupt_first_slot_rejected(column, damage):
+    slot = 'SLOT 0 0 0 48 61 0 2.0 1.2'.split()
+    slot[column] = damage
+    with pytest.raises(ValueError):
+        slots(iter([' '.join(slot)]), 'AG', Counter(A=8, G=8), {'G'})
+
+
+def test_bitwise_and_protected_gate():
+    assert validate_gate('GATE S 1 8 27 8 27 1', 'S', 1, 3) == [8, 27]
+    assert validate_gate('GATE A 1 10 27 10 27 1', 'A', 1, 2) == [10, 27]
+    for mutation in ('GATE S 1 8 27 8 26 1', 'GATE S 1 10 27 10 27 1', 'GATE C 1 8 27 8 27 1'):
+        with pytest.raises(ValueError):
+            validate_gate(mutation, 'S', 1, 3)
+
+
+def test_repair_threshold_hits_and_rescues():
+    assert repair(dict(edit=[0, 1.83, 0], repaired=[0, 0, 0])) == 'no_recovery_needed'
+    assert repair(dict(edit=[0, 2, 0])) == 'no_distinct_band'
+    assert repair(dict(edit=[0, 2, 0], repaired=[0, 2, 0])) == 'propose'
+    repairs = recovery([dict(action=action, edit=dict(observed=cost, floor=1.), repaired=dict(observed=1., floor=1.))
+                        for action, cost in [('no_recovery_needed', 7.), ('propose', 1.), ('propose', 3.)]])
+    assert (repairs['proposals'], repairs['hits'], repairs['losses'], repairs['rescues']) == (2, 2, 1, 1)
+
+
+def test_repeat_floor_is_uid_weighted_and_never_self_trained():
+    units = uid_drifts([dict(case=case, dp_pct=0., repeat_pct=gap)
+                        for case, gap in [('first', 40), ('first', 20), ('second', 1), ('third', 2)]])
+    assert units['first'] == pytest.approx(median([math.log(1.4), math.log(1.2)]))
+    row = dict(case='first', pair='AG', prices=[0, 2, 0], labels=['gsu.edit'], novel_macro=True, observed=2., floor=1.)
+    repeat = dict(case='first', pair='AG', dp_pct=2., dp_floor=1., repeat_pct=2., repeat_floor=1.)
+    result = diagnose(row, repeat, units)
+    assert result['floor'] == pytest.approx(102 * (math.sqrt(1.01 * 1.02) - 1))
+    assert result['sensitivity'] and not diagnose(row, None, units)['sensitivity']
+    assert not diagnose(row, {**repeat, 'repeat_pct': -2.}, units)['sensitivity']
+    with pytest.raises(ValueError):
+        diagnose(row, repeat, {'first': 0.})
