@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
 - Merged base cc9208a86bb without rewriting the freeze. Checked the phase 8 brief, working practices and wave-1 ledger: 1,458 valid rows but only 803 distinct UIDs.
@@ -13,17 +13,18 @@ Done:
 - Through g0599: 597 bitwise receipts, 816/816 protected, 512/597 exact, 597/597 USO1 both. g0592–g0599 passed the locked preflight and receipts but returned busy on postflight at 10:35:29. Stopped, audited all 600, recorded both outcomes with ptq. Device clear at 10:35:41. No retries.
 - Acknowledged S2 after g0767. The 392 vs 391 difference is g0001, exposed at 10:13:19.561286 PST, invalid under the original rule. At 600 all 85 extra matches were at-risk driver ties: 60 bf16, 25 f16, 0 f32. Added postflight sensitivity, seven targeted tests passed.
 - Acknowledged S2 timestamp correction to 10:38:36 PST. Paused after g0847, verified the 5ec8ac6967c cross-arch registration and chained exposure/tie checks. g0263 straddled 10:28:36; use launch time, not exit, for conservative unexposed counts.
+- Finished all 1,300 at 10:49:11. Published receipts, joint strata, summary and ptq report. CPU replay verified all 1,297 valid UIDs/symbols, 2,594 unit-reference hashes, all 823 strata and 11 prefix hashes. Both f32 scopes: 391/391 driver breaks, including 294/294 unlaunched at steering freeze. All 163 exact misses were driver ties. No protected or USO1 failure.
 
 Next:
-- Complete from g0848, audit the 392/391 scopes, timestamps, ties by destination, exclusions and joint strata. No timing or reruns.
+- Write the final verdict in the note and graph, check history, push. No further GPU work.
 
 Blockers:
 - None. The 10:14:42 shared-device stop occurred before g0003. Kept the idle guard; WSL SMI unavailable, no counters.
 
-Last-updated: 2026-12-17T10:41:46-08:00
+Last-updated: 2026-12-17T10:50:21-08:00
 
 Summary:
-848/1,300 attempted: 845 valid UIDs, 3 invalid. Raw-log replay passed.
-1,187/1,187 protected axes, 729/845 exact, 845/845 USO1 both.
-S1 interim: active f32 drivers broke 239/239. S2: g0001 exposed, refused.
-First 600: all 85 exact misses were extra matches (60 bf16 + 25 f16).
+1,300/1,300 attempted: 1,297 valid UIDs, 3 invalid. 2,168.7 gated/hour gross.
+1,833/1,833 protected axes, 1,134/1,297 exact, 1,297/1,297 USO1 both.
+Active driver breaks: f32 391/391, f16 140/184, bf16 67/186.
+All 163 misses were extra matches. No timing, substitutions or retries.
