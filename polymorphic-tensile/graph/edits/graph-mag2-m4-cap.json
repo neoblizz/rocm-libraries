@@ -1,0 +1,263 @@
+{
+ "schema": "polymorphic-tensile/graph-edit-record/1",
+ "session": "graph-mag-2",
+ "name": "m4-col-band-cap",
+ "pattern": "remove the N-tile StaggerU driver for column-only determinism (add_node(USO,mode=2), which re-aims the stagger on M tiles and spreads two K starts to 32) => modify StaggerU (set(StaggerU=2)): the cap restores two starts inside the WGM band",
+ "evidence_scope": "one-sided: no slowdown against StaggerU on beyond the floor (C4); within one launch, 512 equal column hashes at the gate's alpha 2^-10 with replicated columns (C5). Not equivalence at every alpha, across launches, or between arms (R36/R40).",
+ "edits": {
+  "C/A": {
+   "ops": "add_node(USO,mode=2)",
+   "cells": {
+    "cap14336x512x4096": {
+     "predicted_p3_pct": -0.246638,
+     "mechanism_edge_ids": [
+      "clamp:USO2->StaggerUMapping",
+      "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+      "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+      "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+      "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+      "der:SU_eff->K_START_SPREAD",
+      "der:StaggerUMapping->K_START_SPREAD",
+      "der:SummationSplit->K_START_SPREAD",
+      "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+      "der:iters_per_wg->PHASE_LOCK",
+      "der:rho->MEMORY_BOUNDNESS",
+      "perf:CHANNEL_CAMPING->TIME",
+      "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+      "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+      "perf:PHASE_LOCK->CHANNEL_CAMPING",
+      "perf:StaggerU->K_START_SPREAD"
+     ],
+     "priced_terms": [
+      {
+       "mechanism": "CHANNEL_CAMPING",
+       "dlog": -0.00246943
+      }
+     ],
+     "state": {
+      "base": {
+       "S": 2,
+       "D_g": 2
+      },
+      "edit": {
+       "S": 32,
+       "D_g": 16
+      }
+     },
+     "measured_pct": -1.5479,
+     "floor_pct": 6.7623,
+     "resolved": false,
+     "p3_sign_right": null,
+     "abs_log_p3": 0.013131,
+     "abs_log_zero": 0.0156
+    },
+    "cap8192x512x8192": {
+     "predicted_p3_pct": -0.187925,
+     "mechanism_edge_ids": [
+      "clamp:USO2->StaggerUMapping",
+      "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+      "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+      "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+      "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+      "der:SU_eff->K_START_SPREAD",
+      "der:StaggerUMapping->K_START_SPREAD",
+      "der:SummationSplit->K_START_SPREAD",
+      "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+      "der:iters_per_wg->PHASE_LOCK",
+      "der:rho->MEMORY_BOUNDNESS",
+      "perf:CHANNEL_CAMPING->TIME",
+      "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+      "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+      "perf:PHASE_LOCK->CHANNEL_CAMPING",
+      "perf:StaggerU->K_START_SPREAD"
+     ],
+     "priced_terms": [
+      {
+       "mechanism": "CHANNEL_CAMPING",
+       "dlog": -0.00188102
+      }
+     ],
+     "state": {
+      "base": {
+       "S": 2,
+       "D_g": 2
+      },
+      "edit": {
+       "S": 32,
+       "D_g": 16
+      }
+     },
+     "measured_pct": 6.4748,
+     "floor_pct": 3.8043,
+     "resolved": true,
+     "p3_sign_right": false,
+     "abs_log_p3": 0.064619,
+     "abs_log_zero": 0.062738
+    },
+    "cap28672x512x8192": {
+     "predicted_p3_pct": -0.160433,
+     "mechanism_edge_ids": [
+      "clamp:USO2->StaggerUMapping",
+      "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+      "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+      "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+      "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+      "der:SU_eff->K_START_SPREAD",
+      "der:StaggerUMapping->K_START_SPREAD",
+      "der:SummationSplit->K_START_SPREAD",
+      "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+      "der:iters_per_wg->PHASE_LOCK",
+      "der:rho->MEMORY_BOUNDNESS",
+      "perf:CHANNEL_CAMPING->TIME",
+      "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+      "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+      "perf:PHASE_LOCK->CHANNEL_CAMPING",
+      "perf:StaggerU->K_START_SPREAD"
+     ],
+     "priced_terms": [
+      {
+       "mechanism": "CHANNEL_CAMPING",
+       "dlog": -0.00160562
+      }
+     ],
+     "state": {
+      "base": {
+       "S": 2,
+       "D_g": 2
+      },
+      "edit": {
+       "S": 32,
+       "D_g": 16
+      }
+     },
+     "measured_pct": 11.4307,
+     "floor_pct": 9.6655,
+     "resolved": true,
+     "p3_sign_right": false,
+     "abs_log_p3": 0.109838,
+     "abs_log_zero": 0.108233
+    }
+   }
+  },
+  "F/A": {
+   "ops": "add_node(USO,mode=2);set(StaggerU=2)",
+   "cells": {
+    "cap14336x512x4096": {
+     "predicted_p3_pct": 0.0,
+     "mechanism_edge_ids": [
+      "clamp:USO2->StaggerUMapping"
+     ],
+     "priced_terms": [],
+     "state": {
+      "base": {
+       "S": 2,
+       "D_g": 2
+      },
+      "edit": {
+       "S": 2,
+       "D_g": 2
+      }
+     },
+     "measured_pct": 1.6447,
+     "floor_pct": 6.7623,
+     "resolved": false,
+     "p3_sign_right": null,
+     "abs_log_p3": 0.016313,
+     "abs_log_zero": 0.016313
+    },
+    "cap8192x512x8192": {
+     "predicted_p3_pct": 0.0,
+     "mechanism_edge_ids": [
+      "clamp:USO2->StaggerUMapping"
+     ],
+     "priced_terms": [],
+     "state": {
+      "base": {
+       "S": 2,
+       "D_g": 2
+      },
+      "edit": {
+       "S": 2,
+       "D_g": 2
+      }
+     },
+     "measured_pct": -4.942,
+     "floor_pct": 3.8043,
+     "resolved": true,
+     "p3_sign_right": null,
+     "abs_log_p3": 0.050683,
+     "abs_log_zero": 0.050683
+    },
+    "cap28672x512x8192": {
+     "predicted_p3_pct": 0.0,
+     "mechanism_edge_ids": [
+      "clamp:USO2->StaggerUMapping"
+     ],
+     "priced_terms": [],
+     "state": {
+      "base": {
+       "S": 2,
+       "D_g": 2
+      },
+      "edit": {
+       "S": 2,
+       "D_g": 2
+      }
+     },
+     "measured_pct": 0.1996,
+     "floor_pct": 9.6655,
+     "resolved": false,
+     "p3_sign_right": null,
+     "abs_log_p3": 0.001994,
+     "abs_log_zero": 0.001994
+    }
+   }
+  },
+  "F/C": {
+   "ops": "set(StaggerU=2) on top of add_node(USO,mode=2) (F against C)",
+   "cells": {
+    "cap14336x512x4096": {
+     "predicted_p3_pct": 0.247248,
+     "measured_pct": 1.9713,
+     "floor_pct": 6.7623,
+     "resolved": false,
+     "p3_sign_right": null,
+     "abs_log_p3": 0.017052,
+     "abs_log_zero": 0.019521
+    },
+    "cap8192x512x8192": {
+     "predicted_p3_pct": 0.188279,
+     "measured_pct": -8.6766,
+     "floor_pct": 3.8043,
+     "resolved": true,
+     "p3_sign_right": false,
+     "abs_log_p3": 0.092644,
+     "abs_log_zero": 0.090763
+    },
+    "cap28672x512x8192": {
+     "predicted_p3_pct": 0.160691,
+     "measured_pct": -11.3108,
+     "floor_pct": 9.6655,
+     "resolved": true,
+     "p3_sign_right": false,
+     "abs_log_p3": 0.121638,
+     "abs_log_zero": 0.120032
+    }
+   }
+  }
+ },
+ "frozen": {
+  "path": "graph/edits/graph-mag2-m4-frozen.json",
+  "sha256": "7341bed1ff15da6da2ba68820e9450bf82ef944dbd49ae50efe1ad2dbe678922"
+ },
+ "score": {
+  "path": "graph/eval/graph-mag2-m4-score.json"
+ },
+ "verdict": {
+  "C1_cap_direction": false,
+  "C2_magnitude": false,
+  "C3_path_transfer": true,
+  "C4_parity": true,
+  "C5_bitwise": true
+ }
+}

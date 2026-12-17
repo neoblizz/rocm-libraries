@@ -1,0 +1,50 @@
+{
+ "schema": "polymorphic-tensile/graph-additions/1",
+ "doc": "graph/schema-v2.md, section 'Graph additions ledger'",
+ "records": "graph/edits/graph-core-retro-*.json",
+ "historical": {
+  "commit": "4b7f69db69d",
+  "path": "graph/graph-v2.json",
+  "sha256": "fe082c97d356a284e5c0cab8116abc72955513385a5b22d780ffc5ee3ac8c1aa",
+  "nodes": 80,
+  "edges": 208,
+  "topology_sha256": "28a4b3d531b9ab6338c1eca8faa953c9aecf741d5f671ce0599515d7417a5206"
+ },
+ "additions": [
+  {
+   "commit": "e5091c57a69",
+   "what": "MALL_RESIDENCY: the camping roofline sees the MALL tier (graph-mag-2 M1)",
+   "nodes": [
+    "MALL_RESIDENCY"
+   ],
+   "edges": [
+    "der:mall_bytes->MALL_RESIDENCY",
+    "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+   ]
+  },
+  {
+   "commit": "a203ffda77e",
+   "what": "GRID_FILL: an under-filled grid of active workgroups (graph-mag-2 M2)",
+   "nodes": [
+    "GRID_FILL"
+   ],
+   "edges": [
+    "der:archCaps.CUCount->GRID_FILL",
+    "der:CONCURRENCY_WINDOW->GRID_FILL",
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+   ]
+  },
+  {
+   "commit": "368b0573440",
+   "what": "GRID_FILL fill_wgp form: compute fill on WGPs (graph-mag-2 M2)",
+   "nodes": [
+    "archCaps.FillSlots"
+   ],
+   "edges": [
+    "der:archCaps.FillSlots->GRID_FILL",
+    "der:WorkGroup->GRID_FILL"
+   ]
+  }
+ ]
+}

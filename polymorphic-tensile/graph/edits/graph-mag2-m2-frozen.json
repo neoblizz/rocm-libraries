@@ -1,0 +1,2269 @@
+{
+ "schema": "polymorphic-tensile/graph-mag2-m2-frozen/1",
+ "freeze_ts": "2026-12-16T16:54:39-08:00",
+ "edit": {
+  "ops": [
+   "add_node(GRID_FILL)",
+   "add_edge(perf:SummationSplit->GRID_FILL)",
+   "add_edge(perf:GRID_FILL->TIME)",
+   "add_edge(der:CONCURRENCY_WINDOW->GRID_FILL)",
+   "add_edge(der:archCaps.CUCount->GRID_FILL)"
+  ],
+  "measured_edits": {
+   "uso1": "add_node(USO,mode=1)",
+   "s2": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+   "s4": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+   "s8": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)"
+  },
+  "graph_path": "add_node(SummationSplit,g) -> GRID_FILL (W -> g*W, f_c, f_m) -> TIME, against REDUCTION_TRAFFIC + EXTRA_LAUNCH + SPLIT_OVERHEAD; the USO=1 clamp via CHANNEL_CAMPING"
+ },
+ "primary": "fill_wgp",
+ "camping": "M1 flat arm constants (phase-2 ID triple, mall_bw_ratio 1)",
+ "claims": [
+  "C1: on the split arms (s2, s4, s8) the primary's median |log| is below nofill's and below zero's",
+  "C2: every problem whose base grid fills at most a quarter of the WGPs (fill_wgp f_c <= 0.25) has a split arm faster than base by more than its floor",
+  "C3: on problems the two fill forms separate (base W between 32 and 63: under-filled on CUs, full on WGPs), fill_wgp's |log| on the split arms is below fill_cu's"
+ ],
+ "inputs": {
+  "set": {
+   "path": "data/graph_mag2_m2_set_gfx1201.csv",
+   "sha256": "f8fb26acd8b24c1681f3f074ebcfb420f4ca07c05ac002cdaf24b1f5b3e28f50"
+  },
+  "probe": {
+   "path": "data/graph_mag2_m2_probe_gfx1201.csv",
+   "sha256": "6048b55f4937305b63c8949ecad40ec463fa27864ea142466a6d6c348f4431a6"
+  },
+  "constants": {
+   "path": "graph/graph-mag2-fill-constants.json",
+   "sha256": "bb723ade32fbc327392e8fb438cc6584483a38dd228569bfc72c6650e7923f73"
+  },
+  "graph_core": {
+   "path": "tools/graph_core.py",
+   "sha256": "c9609b93064c51d4ce3e1033c94bcdf560dc7e4d08edbbe022a9d0c11ec614a1"
+  }
+ },
+ "cells": [
+  {
+   "cell_id": "m2-f16-1536x128x14336",
+   "pin": 10445,
+   "kernel_key": "MT32x128x128",
+   "base_grid": 48,
+   "resident": 64,
+   "arms": {
+    "uso1": {
+     "nofill": 11.1031,
+     "fill_cu": 11.1031,
+     "fill_wgp": 11.1031
+    },
+    "s2": {
+     "nofill": 12.8363,
+     "fill_cu": -2.927,
+     "fill_wgp": 8.4665
+    },
+    "s4": {
+     "nofill": 27.0048,
+     "fill_cu": 9.6626,
+     "fill_wgp": 22.2474
+    },
+    "s8": {
+     "nofill": 56.5371,
+     "fill_cu": 35.8569,
+     "fill_wgp": 51.0097
+    }
+   },
+   "wg_waves": 4,
+   "paths": {
+    "uso1": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.105288,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     }
+    ],
+    "s2": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.048916,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -0.040538,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.017656,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.055237,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s4": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.049085,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -0.040538,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.035006,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.157324,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s8": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.04917,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -0.040538,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.068829,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.334714,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cell_id": "m2-f16-2048x128x11008",
+   "pin": 10591,
+   "kernel_key": "MT256x256x32",
+   "base_grid": 8,
+   "resident": 32,
+   "arms": {
+    "uso1": {
+     "nofill": 0.6503,
+     "fill_cu": 0.6503,
+     "fill_wgp": 0.6503
+    },
+    "s2": {
+     "nofill": 8.7553,
+     "fill_cu": -45.5461,
+     "fill_wgp": -45.5549
+    },
+    "s4": {
+     "nofill": 23.0438,
+     "fill_cu": -68.4645,
+     "fill_wgp": -69.1547
+    },
+    "s8": {
+     "nofill": 53.1598,
+     "fill_cu": -60.5648,
+     "fill_wgp": -61.5069
+    }
+   },
+   "wg_waves": 16,
+   "paths": {
+    "uso1": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.006482,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     }
+    ],
+    "s2": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.006616,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -0.693147,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.023316,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.055237,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s4": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.006685,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -1.386294,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.046101,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.157324,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s8": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.00672,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -1.386294,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.09017,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.334714,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cell_id": "m2-f16-1024x256x12288",
+   "pin": 10604,
+   "kernel_key": "MT32x128x64",
+   "base_grid": 64,
+   "resident": 128,
+   "arms": {
+    "uso1": {
+     "nofill": 3.089,
+     "fill_cu": 3.089,
+     "fill_wgp": 3.089
+    },
+    "s2": {
+     "nofill": 12.6962,
+     "fill_cu": 12.7806,
+     "fill_wgp": 12.8819
+    },
+    "s4": {
+     "nofill": 26.6168,
+     "fill_cu": 27.0646,
+     "fill_wgp": 27.0621
+    },
+    "s8": {
+     "nofill": 60.7715,
+     "fill_cu": 61.923,
+     "fill_wgp": 61.8486
+    }
+   },
+   "wg_waves": 4,
+   "paths": {
+    "uso1": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.030422,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     }
+    ],
+    "s2": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.030834,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.0351,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.055237,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s4": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.013171,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.06901,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.157324,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s8": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.013213,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.133564,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.334714,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cell_id": "m2-f16-2048x128x24576",
+   "pin": 10591,
+   "kernel_key": "MT256x256x32",
+   "base_grid": 8,
+   "resident": 32,
+   "arms": {
+    "uso1": {
+     "nofill": 9.2498,
+     "fill_cu": 9.2498,
+     "fill_wgp": 9.2498
+    },
+    "s2": {
+     "nofill": 17.0939,
+     "fill_cu": -41.3292,
+     "fill_wgp": -41.4066
+    },
+    "s4": {
+     "nofill": 31.2039,
+     "fill_cu": -66.3419,
+     "fill_wgp": -67.1374
+    },
+    "s8": {
+     "nofill": 59.8356,
+     "fill_cu": -58.7575,
+     "fill_wgp": -59.894
+    }
+   },
+   "wg_waves": 16,
+   "paths": {
+    "uso1": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.088467,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     }
+    ],
+    "s2": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.092788,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -0.693147,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.010574,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.055237,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s4": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.095099,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -1.386294,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.021037,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.157324,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s8": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.096294,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -1.386294,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.041641,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.334714,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cell_id": "m2-f16-3584x128x8192",
+   "pin": 10613,
+   "kernel_key": "MT64x64x64",
+   "base_grid": 112,
+   "resident": 64,
+   "arms": {
+    "uso1": {
+     "nofill": 10.5023,
+     "fill_cu": 10.5023,
+     "fill_wgp": 10.5023
+    },
+    "s2": {
+     "nofill": 20.4704,
+     "fill_cu": 20.5821,
+     "fill_wgp": 20.6556
+    },
+    "s4": {
+     "nofill": 37.4162,
+     "fill_cu": 37.9483,
+     "fill_wgp": 37.8706
+    },
+    "s8": {
+     "nofill": 73.5826,
+     "fill_cu": 74.9301,
+     "fill_wgp": 74.681
+    }
+   },
+   "wg_waves": 4,
+   "paths": {
+    "uso1": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.099867,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     }
+    ],
+    "s2": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.100659,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.031873,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.055237,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s4": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.10106,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.062761,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.157324,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s8": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.101262,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.121815,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.334714,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cell_id": "m2-f16-768x128x16384",
+   "pin": 10515,
+   "kernel_key": "MT32x32x256",
+   "base_grid": 96,
+   "resident": 64,
+   "arms": {
+    "uso1": {
+     "nofill": 5.5095,
+     "fill_cu": 5.5095,
+     "fill_wgp": 5.5095
+    },
+    "s2": {
+     "nofill": 9.6029,
+     "fill_cu": 9.8113,
+     "fill_wgp": 9.7047
+    },
+    "s4": {
+     "nofill": 21.7185,
+     "fill_cu": 22.4179,
+     "fill_wgp": 21.9791
+    },
+    "s8": {
+     "nofill": 49.1369,
+     "fill_cu": 50.8121,
+     "fill_wgp": 49.7604
+    }
+   },
+   "wg_waves": 4,
+   "paths": {
+    "uso1": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.053631,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     }
+    ],
+    "s2": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.022993,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.014391,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.055237,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s4": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.012777,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.028579,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.157324,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s8": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.01279,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.056363,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.334714,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cell_id": "m2-f16-1280x128x12288",
+   "pin": 10553,
+   "kernel_key": "MT128x32x128",
+   "base_grid": 40,
+   "resident": 64,
+   "arms": {
+    "uso1": {
+     "nofill": 10.9,
+     "fill_cu": 10.9,
+     "fill_wgp": 10.9
+    },
+    "s2": {
+     "nofill": 12.7746,
+     "fill_cu": -14.6561,
+     "fill_wgp": -5.623
+    },
+    "s4": {
+     "nofill": 23.6165,
+     "fill_cu": -6.121,
+     "fill_wgp": 3.5953
+    },
+    "s8": {
+     "nofill": 51.1828,
+     "fill_cu": 15.3759,
+     "fill_wgp": 26.9987
+    }
+   },
+   "wg_waves": 4,
+   "paths": {
+    "uso1": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.103458,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     }
+    ],
+    "s2": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.045879,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -0.179226,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.020236,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.055237,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s4": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.017153,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -0.179226,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.040071,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.157324,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s8": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.004921,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -0.179226,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.078598,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.334714,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cell_id": "m2-f16-2560x128x10240",
+   "pin": 10638,
+   "kernel_key": "MT64x128x64",
+   "base_grid": 40,
+   "resident": 64,
+   "arms": {
+    "uso1": {
+     "nofill": 10.6208,
+     "fill_cu": 10.6208,
+     "fill_wgp": 10.6208
+    },
+    "s2": {
+     "nofill": 19.8628,
+     "fill_cu": -10.9664,
+     "fill_wgp": 1.206
+    },
+    "s4": {
+     "nofill": 35.9198,
+     "fill_cu": 1.2908,
+     "fill_wgp": 14.9433
+    },
+    "s8": {
+     "nofill": 69.8081,
+     "fill_cu": 27.1065,
+     "fill_wgp": 43.9844
+    }
+   },
+   "wg_waves": 4,
+   "paths": {
+    "uso1": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.100938,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     }
+    ],
+    "s2": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.101935,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -0.170498,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.025314,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.055237,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s4": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.102441,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -0.170498,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.050003,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.157324,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s8": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.102695,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -0.170498,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.097624,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.334714,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cell_id": "m2-f16-1536x256x8192",
+   "pin": 10463,
+   "kernel_key": "MT32x128x128",
+   "base_grid": 96,
+   "resident": 64,
+   "arms": {
+    "uso1": {
+     "nofill": 2.5878,
+     "fill_cu": 2.5878,
+     "fill_wgp": 2.5878
+    },
+    "s2": {
+     "nofill": 12.6385,
+     "fill_cu": 12.5987,
+     "fill_wgp": 12.9017
+    },
+    "s4": {
+     "nofill": 31.1375,
+     "fill_cu": 31.3341,
+     "fill_wgp": 31.7649
+    },
+    "s8": {
+     "nofill": 71.8799,
+     "fill_cu": 72.5082,
+     "fill_wgp": 73.4045
+    }
+   },
+   "wg_waves": 4,
+   "paths": {
+    "uso1": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.025549,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     }
+    ],
+    "s2": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.010819,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.05529,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.055237,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s4": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.010842,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.107683,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.157324,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s8": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.010854,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.204889,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.334714,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cell_id": "m2-f16-2048x64x16384",
+   "pin": 10591,
+   "kernel_key": "MT256x256x32",
+   "base_grid": 8,
+   "resident": 32,
+   "arms": {
+    "uso1": {
+     "nofill": 14.1777,
+     "fill_cu": 14.1777,
+     "fill_wgp": 14.1777
+    },
+    "s2": {
+     "nofill": 22.0613,
+     "fill_cu": -38.832,
+     "fill_wgp": -38.926
+    },
+    "s4": {
+     "nofill": 36.4343,
+     "fill_cu": -58.9194,
+     "fill_wgp": -65.833
+    },
+    "s8": {
+     "nofill": 65.4585,
+     "fill_cu": -49.8769,
+     "fill_wgp": -58.4964
+    }
+   },
+   "wg_waves": 16,
+   "paths": {
+    "uso1": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.132586,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     }
+    ],
+    "s2": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.136636,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -0.693147,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.00819,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.055237,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s4": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.138748,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -1.386294,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.016313,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.157324,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s8": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.139828,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "GRID_FILL",
+      "dlog": -1.386294,
+      "edge_ids": [
+       "der:archCaps.CUCount->GRID_FILL",
+       "der:CONCURRENCY_WINDOW->GRID_FILL",
+       "der:archCaps.FillSlots->GRID_FILL",
+       "der:WorkGroup->GRID_FILL",
+       "perf:SummationSplit->GRID_FILL",
+       "perf:GRID_FILL->TIME",
+       "der:rho->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.032363,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.334714,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cell_id": "m2-f16-1024x192x14336",
+   "pin": 10603,
+   "kernel_key": "MT32x96x128",
+   "base_grid": 64,
+   "resident": 64,
+   "arms": {
+    "uso1": {
+     "nofill": 6.1101,
+     "fill_cu": 6.1101,
+     "fill_wgp": 6.1101
+    },
+    "s2": {
+     "nofill": 10.9805,
+     "fill_cu": 11.1318,
+     "fill_wgp": 11.1208
+    },
+    "s4": {
+     "nofill": 25.6452,
+     "fill_cu": 26.2362,
+     "fill_wgp": 25.9958
+    },
+    "s8": {
+     "nofill": 56.5881,
+     "fill_cu": 58.0408,
+     "fill_wgp": 57.4324
+    }
+   },
+   "wg_waves": 4,
+   "paths": {
+    "uso1": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.059307,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     }
+    ],
+    "s2": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.026198,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.024012,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.055237,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s4": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.026293,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.047461,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.157324,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ],
+    "s8": [
+     {
+      "mechanism": "CHANNEL_CAMPING",
+      "dlog": 0.026341,
+      "edge_ids": [
+       "perf:StaggerU->K_START_SPREAD",
+       "der:SU_eff->K_START_SPREAD",
+       "der:StaggerUMapping->K_START_SPREAD",
+       "der:SummationSplit->K_START_SPREAD",
+       "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+       "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+       "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+       "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+       "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+       "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+       "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+       "perf:PHASE_LOCK->CHANNEL_CAMPING",
+       "der:iters_per_wg->PHASE_LOCK",
+       "perf:CHANNEL_CAMPING->TIME",
+       "der:rho->MEMORY_BOUNDNESS",
+       "der:mall_bytes->MALL_RESIDENCY",
+       "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"
+      ]
+     },
+     {
+      "mechanism": "REDUCTION_TRAFFIC",
+      "dlog": 0.092771,
+      "edge_ids": [
+       "perf:SummationSplit->REDUCTION_TRAFFIC",
+       "perf:REDUCTION_TRAFFIC->TIME"
+      ]
+     },
+     {
+      "mechanism": "SPLIT_OVERHEAD",
+      "dlog": 0.334714,
+      "edge_ids": [
+       "perf:SummationSplit->SPLIT_OVERHEAD",
+       "perf:SPLIT_OVERHEAD->TIME"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

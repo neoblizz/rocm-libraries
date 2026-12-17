@@ -1,0 +1,15 @@
+{
+ "options": {
+  "stat": "mean",
+  "s2": false,
+  "reduction": "pct"
+ },
+ "manifest": {
+  "path": "data/graph_mag2_m2_raw_manifest.txt",
+  "sha256": "0eb32833e30411f496800b48dcf2c4b4543abe720bf9f8ccd609ceec94619d3f"
+ },
+ "cells": {
+  "path": "data/graph_mag2_m2_cells_gfx1201.csv",
+  "sha256": "1fd251c0af04e2096e7f2320c76f39c1308abd98097ba5e1d697c98b42bbe8a6"
+ }
+}

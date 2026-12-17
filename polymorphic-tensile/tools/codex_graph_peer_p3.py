@@ -20,6 +20,7 @@ from codex_graph_external import BASE
 from codex_graph_external_score import score_rows
 from codex_graph_model import spearman, widths
 from codex_graph_p3 import ARMS
+from graph_viz.p3_record import same_record
 
 
 FREEZE = '880050e8a71'
@@ -94,7 +95,7 @@ def configuration(plan, arch):
 
 
 def rebuild(directory, frozen, refit):
-    check(frozen['model_commit'] == MODEL and text(FREEZE, RECORD) == text(SCORE, RECORD), 'mutated freeze')
+    check(frozen['model_commit'] == MODEL and same_record(text(FREEZE, RECORD), text(SCORE, RECORD)), 'mutated freeze')
     core, ingest = load_peer(directory, MODEL)
     train = training(frozen)
     constants = {}

@@ -13,7 +13,14 @@ from replay import core, evidence, export_cases, require
 
 HERE = Path(__file__).resolve().parent
 GRAPH_DIR = HERE.parents[1] / "graph"
+EVIDENCE = HERE / "evidence.sha256"
+PIN = re.compile(r"([0-9a-f]{64})  (graph/[A-Za-z0-9_.\-/]+)")
 V2 = "polymorphic-tensile/graph-v2/3"
+# param-graph.json: schema 1 derives edge ids here; schema 2 stores them with a rating
+# (graph/schema-v2.md, tools/param_graph_migrate.py).
+PARAM_GRAPH = {1, 2}
+CONFIDENCE = ("high", "medium", "low", "unrated")
+RATING = ("id", "confidence", "confidence_basis")
 CODEX = "codex.delta/1"
 NATIVE_PATTERN = "polymorphic-tensile/graph-v2-pattern/1"
 CATALOGUE = {"recovery-pattern/1", "polymorphic-tensile/graph-recovery-pattern/1"}
@@ -35,14 +42,20 @@ class Inputs:
     def __init__(self, directory):
         self.directory = Path(directory)
         self.hashes = {}
+        self.raw = {}
 
     def verify_evidence(self):
-        """Historical observations and forecasts are immutable; v2 topology is live."""
-        manifest = (HERE / "evidence.sha256").read_text(encoding="utf-8")
-        pins = {
-            name: digest
-            for digest, name in (line.split("  ") for line in manifest.splitlines())
-        }
+        """Historical observations and forecasts are immutable; v2 topology is live.
+
+        Exactly one well-formed line per file: a malformed line, or a second line for the same
+        file (even with the same digest), is refused, never resolved to one of them."""
+        pins = {}
+        for line in EVIDENCE.read_text(encoding="utf-8").splitlines():
+            match = PIN.fullmatch(line)
+            require(match, f"malformed evidence pin: {line!r}")
+            digest, name = match.groups()
+            require(name not in pins, f"duplicate evidence pin: {name}")
+            pins[name] = digest
         actual = {
             "graph/" + name: digest
             for name, digest in self.hashes.items()
@@ -53,6 +66,7 @@ class Inputs:
 
     def text(self, name):
         content = (self.directory / name).read_bytes()
+        self.raw[name] = content
         self.hashes[name] = hashlib.sha256(content).hexdigest()
         return content.decode("utf-8")
 
@@ -116,7 +130,8 @@ def check_links(item, nodes, edges, name):
 
 
 def read_base(inputs, overlay):
-    base = inputs.read("param-graph.json", 1)
+    """Schema 1: derive each edge id. Schema 2: use the stored id and rating, fail closed."""
+    base = inputs.read("param-graph.json", PARAM_GRAPH)
     binding = overlay["overlay_of"]
     require(
         binding["sha256_16"] == inputs.hashes["param-graph.json"][:16]
@@ -126,13 +141,33 @@ def read_base(inputs, overlay):
     )
     for key, node in base["nodes"].items():
         require(key == node["id"], f"v1 node key mismatch: {key}")
+    seen = set()
     for edge in base["edges"]:
         require(
             edge["src"] in base["nodes"] and edge["dst"] in base["nodes"],
             "dangling v1 edge",
         )
-        require("id" not in edge, "unexpected v1 edge id")
-        edge["id"] = f"v1:{edge['kind']}:{edge['src']}->{edge['dst']}"
+        derived = f"v1:{edge['kind']}:{edge['src']}->{edge['dst']}"
+        if base["schema"] == 1:
+            require(
+                not set(RATING) & set(edge),
+                f"schema-1 edge with schema-2 fields: {derived}",
+            )
+            edge["id"] = derived
+        else:
+            require("id" in edge, f"missing v1 edge id: {derived}")
+            require(
+                edge["id"] == derived, f"v1 edge id {edge['id']!r} is not {derived!r}"
+            )
+            basis = edge.get("confidence_basis")
+            require(
+                edge.get("confidence") in CONFIDENCE
+                and isinstance(basis, str)
+                and basis.strip(),
+                f"invalid confidence on {derived}: {edge.get('confidence')!r}",
+            )
+        require(edge["id"] not in seen, f"duplicate v1 edge id: {edge['id']}")
+        seen.add(edge["id"])
     return base
 
 

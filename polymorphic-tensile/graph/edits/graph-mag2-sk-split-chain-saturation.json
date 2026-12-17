@@ -1,0 +1,1103 @@
+{
+ "schema": "polymorphic-tensile/graph-mag2-sk-edit/2",
+ "session": "graph-mag-2",
+ "name": "graph-mag2-sk-split-chain-saturation",
+ "edit": {
+  "ops": [
+   "add_node(SPLIT_CHAIN)",
+   "add_edge(der:k_split_depth->SPLIT_CHAIN)",
+   "add_edge(perf:SPLIT_CHAIN->TIME)",
+   "add_node(DEVICE_SATURATION)",
+   "add_edge(der:active_workgroups->DEVICE_SATURATION)",
+   "add_edge(perf:DEVICE_SATURATION->TAIL_WAVE_FILL)",
+   "set_const(PARTIAL_TILE_FIXUP.fix_gamma)"
+  ],
+  "graph_path": "add_node(StreamK) -> host grid rule (feature_enable.sk_grid: grid G, split f = G/tiles) -> [k-split] SPLIT_CHAIN (ceil(log2 f) levels x split_us) -> TIME; -> TAIL_WAVE_FILL ratio (sk_path*u(G) + fix_gamma*c_fix)/(ceil(I/g)*(full + u(tail))) with DEVICE_SATURATION u(n) = max(sat_rho, n/slots) -> TIME; BW_SATURATION floor (tier traffic; variant B also compulsory A+B bytes at eta_dram*DRAM, DRAM_FIRST_TOUCH) -> TIME",
+  "variant_used_for_E": "A"
+ },
+ "nodes": {
+  "sat_rho": "DEVICE_SATURATION (edge active workgroups -> per-CU iteration time; corrects TAIL_WAVE_FILL)",
+  "fix_gamma": "PARTIAL_TILE_FIXUP (c_fix, the partial tile at mainloop-byte equivalence, scaled)",
+  "split_us": "SPLIT_CHAIN (node on the k-split edge grid > tiles): split_us per unit of the PROXY depth ceil(log2 f), a hypothesis for the EXPOSED cost of the fixup chain, not the decoded dependency depth (the compiled _SKFTR0_ owner consumes its f-1 peer partials serially; see PROXIES)",
+  "eta_dram": "DRAM_FIRST_TOUCH (edge compulsory A+B bytes -> DRAM at eta * peak: the first touch of every byte under a cold cache, whatever tier re-reads hit)",
+  "t_fixed_us": "KERNEL_FIXED_LATENCY",
+  "sk_fixed_us": "SK_SETUP_COST",
+  "sk_tile_us": "PERSISTENT_TILE_OVERHEAD"
+ },
+ "proxies": {
+  "split_depth": "ceil(log2 f) with f = grid/tiles is a HYPOTHESIS for the exposed cost of the k-split fixup, not the decoded dependency depth: the compiled kernels carry _SKFTR0_ (StreamKFixupTreeReduction 0), whose owner workgroup waits on and consumes its f-1 peer partials one after another (projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:1475 and the linear branch 1708-1806); parallel(DP) reduction converts separately (src/StreamK.cpp computeParallelReductionSplit). The host's 'tree' is origami's reduction choice for the grid ladder, not a tree in the kernel.",
+  "interior_cuts": "graph_core.streamk_structure counts cuts at multiples of L = ceil(T*I/G) (n_inside, fix_bytes, segs); the launch distributes the remainder either globally (first-extra prefix) or per tile (src/StreamK.cpp:443 usePerTileSplit, conditional on the solution's capability and the launch). Reviewer R14: cells 201/202/206 have 35/160/213 proxy cuts, 37/183/235 global, 20/144/200 per tile; peak segments per tile 1, not 2; 207-210 peak 2, not 3, under either scheme. Not a captured launch packet.",
+  "parallel_transfers": "parallel(DP) cells 204/205 have 176/91 internal cuts (the proxy's n_inside) but 192/104 partial transfers including the owners (reviewer R14).",
+  "use": "No frozen price changes: these quantities enter the prices as proxies (segs via sk_tile_us, fix_bytes via the tier floor, split depth via split_us) and are labelled as such; their exact values are not claimed as measured or decoded launch bits."
+ },
+ "proxy_sources": {
+  "linear_fixup": "projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:1475 (StreamKFixupTreeReduction == 1 branch) and 1708-1806 (else: linear reduction; the owner loops over its peers' partials, fixupStep per peer)",
+  "per_tile_rule": "projects/hipblaslt/tensilelite/src/StreamK.cpp:443-468 usePerTileSplit",
+  "parallel_split": "projects/hipblaslt/tensilelite/src/StreamK.cpp:27 computeParallelReductionSplit",
+  "global_mapping": "shared/origami/include/origami/streamk.hpp static_split (global first-E mapping)",
+  "proxy_geometry": "tools/graph_core.py streamk_structure (L = ceil(T*I/G), segs, n_inside, fix_bytes = n_inside*2*MT0*MT1*ws_bpe)",
+  "reviewer": "codex-review-4 R14 (counts), R10 (two-arm floor), R2 (validation skips), R17 (design-A/B counterfactual)"
+ },
+ "touched": {
+  "nodes": [
+   "SPLIT_CHAIN",
+   "DEVICE_SATURATION",
+   "PARTIAL_TILE_FIXUP",
+   "TAIL_WAVE_FILL",
+   "BW_SATURATION"
+  ],
+  "edges": [
+   "add_edge(der:k_split_depth->SPLIT_CHAIN)",
+   "add_edge(perf:SPLIT_CHAIN->TIME)",
+   "add_edge(der:active_workgroups->DEVICE_SATURATION)",
+   "add_edge(perf:DEVICE_SATURATION->TAIL_WAVE_FILL)"
+  ]
+ },
+ "regime": "MI300X (gfx942, 304 CUs), Stream-K (sk3 edit of the incumbent, static grid from the host rule) on five incumbents of the scoped feature-enable p3 build; strata S (S1 k-split, tiles < CU) and P (S2 partial-tile streaming) measured new; W and C from phase 2",
+ "admissibility": {
+  "rule": "inc_valid == sk3_valid == 'pass' at the probe (fe2_run --verify_strict); skipped(size) rows are geometry only",
+  "why": "codex-review-4 R14 (with R10): validation PASS on BOTH arms is required for every admissible identification fit, model choice, transfer and score; refitted before E was scored. Supersedes graph/graph-mag2-sk-constants.json (kept with the f2a9605eb73 E freeze as the protocol-replay diagnostic).",
+  "rows": {
+   "retained": 40,
+   "admissible_passpass": 30,
+   "excluded_not_passpass": [
+    105,
+    108,
+    109,
+    110,
+    114,
+    115,
+    118,
+    119,
+    120,
+    210
+   ],
+   "by_stratum": {
+    "W": {
+     "retained": 10,
+     "passpass": 6,
+     "passpass_new": 0
+    },
+    "P": {
+     "retained": 14,
+     "passpass": 8,
+     "passpass_new": 3
+    },
+    "C": {
+     "retained": 3,
+     "passpass": 3,
+     "passpass_new": 0
+    },
+    "S": {
+     "retained": 13,
+     "passpass": 13,
+     "passpass_new": 6
+    }
+   }
+  }
+ },
+ "frozen_before_measurement": {
+  "commit": "3ad736bf4c1",
+  "files": {
+   "graph/edits/graph-mag2-sk-frozen.json": "54e8d0c82d3a422451dff3f01803c7e1400329c3d2ca4d52429868504209a640",
+   "graph/eval/graph-mag2-sk-id-predictions.csv": "6990d946b324be3b4486bbc9bcedd4b7fefa2b3a5d9a8edf36ba08c295ed8aa2"
+  },
+  "design_constants": {
+   "A": {
+    "t_fixed_us": 8.999999999999993,
+    "sk_fixed_us": 0.9804396148025597,
+    "sk_tile_us": -0.4462931551181492,
+    "sat_rho": 0.38310968262409056,
+    "fix_gamma": 0.22972415901418985,
+    "split_us": 7.189595995533163,
+    "eta_dram": 0.0,
+    "ws_probe_us": 0.0
+   },
+   "B": {
+    "t_fixed_us": 2.531991582592682e-11,
+    "sk_fixed_us": 0.7721980097208965,
+    "sk_tile_us": -0.2653819478040542,
+    "sat_rho": 0.45909824367223523,
+    "fix_gamma": 0.28009134571276,
+    "split_us": 9.556325174275068e-11,
+    "eta_dram": 0.6104204969586552,
+    "ws_probe_us": 0.0
+   }
+  },
+  "note": "the design constants were identified on all 30 phase-2 cells, nine of them skipped(size) on both arms; they are frozen predictions and are not refitted"
+ },
+ "measured": {
+  "cells": {
+   "path": "data/graph_mag2_sk_cells_gfx942.csv",
+   "sha256": "95bce63d123f983d385577af07f0f57a636dfe2c7a4d28bd39530844e0e42978"
+  },
+  "raw_manifest": {
+   "path": "data/graph_mag2_sk_raw_manifest.txt",
+   "sha256": "ff4e8f60624b99a7c81ef7c033d6ac9569a3a37c44a56dfab3b595be6dc5aec3"
+  }
+ },
+ "frozen_test_vs_zero": {
+  "primary_passpass": {
+   "all": {
+    "n": 9,
+    "cells": [
+     201,
+     202,
+     203,
+     204,
+     205,
+     206,
+     207,
+     208,
+     209
+    ],
+    "zero": 0.28850908099576184,
+    "resolved": 8,
+    "A_anchored": 0.37430042847700995,
+    "A_anchored_sign_right": 4,
+    "A_structure": 0.5628379231695184,
+    "A_structure_sign_right": 1,
+    "B_anchored": 0.3573163269045146,
+    "B_anchored_sign_right": 7,
+    "B_structure": 0.43094570409080146,
+    "B_structure_sign_right": 1,
+    "phase2_anchored": 0.14703598678782362,
+    "phase2_anchored_sign_right": 8,
+    "phase2_structure": 0.25942343789261957,
+    "phase2_structure_sign_right": 8
+   },
+   "P": {
+    "n": 3,
+    "cells": [
+     207,
+     208,
+     209
+    ],
+    "zero": 0.026406265399535833,
+    "resolved": 2,
+    "A_anchored": 0.10235685721157195,
+    "A_anchored_sign_right": 1,
+    "A_structure": 0.08998098447689688,
+    "A_structure_sign_right": 1,
+    "B_anchored": 0.12450763695784525,
+    "B_anchored_sign_right": 1,
+    "B_structure": 0.12652498773617288,
+    "B_structure_sign_right": 1,
+    "phase2_anchored": 0.14703598678782362,
+    "phase2_anchored_sign_right": 2,
+    "phase2_structure": 0.0449371746685994,
+    "phase2_structure_sign_right": 2
+   },
+   "S": {
+    "n": 6,
+    "cells": [
+     201,
+     202,
+     203,
+     204,
+     205,
+     206
+    ],
+    "zero": 0.4739059948095868,
+    "resolved": 6,
+    "A_anchored": 0.6762798538323049,
+    "A_anchored_sign_right": 3,
+    "A_structure": 1.086096011271688,
+    "A_structure_sign_right": 0,
+    "B_anchored": 0.4767202294753381,
+    "B_anchored_sign_right": 6,
+    "B_structure": 0.6884908453046923,
+    "B_structure_sign_right": 0,
+    "phase2_anchored": 0.14351567289610384,
+    "phase2_anchored_sign_right": 6,
+    "phase2_structure": 0.49272302694604564,
+    "phase2_structure_sign_right": 6
+   }
+  },
+  "replay_all_retained": {
+   "all": {
+    "n": 10,
+    "zero": 0.26461943380925507,
+    "resolved": 9,
+    "A_anchored": 0.3099212538676017,
+    "A_anchored_sign_right": 5,
+    "A_structure": 0.4981075093862435,
+    "A_structure_sign_right": 2,
+    "B_anchored": 0.26310798801862734,
+    "B_anchored_sign_right": 8,
+    "B_structure": 0.4233263216381118,
+    "B_structure_sign_right": 2,
+    "phase2_anchored": 0.1266162457342078,
+    "phase2_anchored_sign_right": 9,
+    "phase2_structure": 0.1666951383728525,
+    "phase2_structure_sign_right": 9
+   },
+   "P": {
+    "n": 4,
+    "zero": 0.07464922779326096,
+    "resolved": 3,
+    "A_anchored": 0.08462479555720584,
+    "A_anchored_sign_right": 2,
+    "A_structure": 0.07118822864283017,
+    "A_structure_sign_right": 2,
+    "B_anchored": 0.11772236144001907,
+    "B_anchored_sign_right": 2,
+    "B_structure": 0.1188945129352407,
+    "B_structure_sign_right": 2,
+    "phase2_anchored": 0.11440730954189915,
+    "phase2_anchored_sign_right": 3,
+    "phase2_structure": 0.059452006760842405,
+    "phase2_structure_sign_right": 3
+   },
+   "S": {
+    "n": 6,
+    "zero": 0.4739059948095868,
+    "resolved": 6,
+    "A_anchored": 0.6762798538323049,
+    "A_anchored_sign_right": 3,
+    "A_structure": 1.086096011271688,
+    "A_structure_sign_right": 0,
+    "B_anchored": 0.4767202294753381,
+    "B_anchored_sign_right": 6,
+    "B_structure": 0.6884908453046923,
+    "B_structure_sign_right": 0,
+    "phase2_anchored": 0.14351567289610384,
+    "phase2_anchored_sign_right": 6,
+    "phase2_structure": 0.49272302694604564,
+    "phase2_structure_sign_right": 6
+   }
+  }
+ },
+ "identified": {
+  "primary": {
+   "role": "primary (pass/pass, reviewer R14)",
+   "path": "graph/graph-mag2-sk-constants-passpass.json",
+   "sha256": "b78811f52e94f396b5ffbd0e2f0ee842fc4e86c1f3e43aba5feeaa7d465070ae",
+   "commit": "048df86e664",
+   "selected": "A",
+   "constants": {
+    "sk_fixed_us": 0.11422162176450906,
+    "t_fixed_us": 7.499146213495102,
+    "sk_tile_us": 0.4096792301597527,
+    "ws_probe_us": 0.0,
+    "sat_rho": 0.2911441463856858,
+    "fix_gamma": 0.14472143433938725,
+    "split_us": 0.28471609310703144,
+    "eta_dram": 0.0
+   },
+   "variants": {
+    "A": {
+     "constants": {
+      "t_fixed_us": 7.499146213495102,
+      "sk_fixed_us": 0.11422162176450906,
+      "sk_tile_us": 0.4096792301597527,
+      "sat_rho": 0.2911441463856858,
+      "fix_gamma": 0.14472143433938725,
+      "split_us": 0.28471609310703144
+     },
+     "at_bound": {},
+     "pooled_lopo": 0.039200122932943074,
+     "pooled_zero": 0.06500782090406328
+    },
+    "B": {
+     "constants": {
+      "t_fixed_us": 2.7180720158965235,
+      "sk_fixed_us": -0.35032190908592287,
+      "sk_tile_us": 1.025492668512484,
+      "sat_rho": 0.5951215407188529,
+      "fix_gamma": 0.34322995970294723,
+      "split_us": 1.5140061006925003,
+      "eta_dram": 0.6841934313158059
+     },
+     "at_bound": {},
+     "pooled_lopo": 0.06217636989958692,
+     "pooled_zero": 0.06500782090406328
+    }
+   },
+   "gate": {
+    "W": {
+     "n": 6,
+     "problems": 6,
+     "new_cells": 0,
+     "cells": [
+      101,
+      102,
+      103,
+      104,
+      106,
+      107
+     ],
+     "zero": 0.012856411311534859,
+     "lopo": 0.02559350389097268,
+     "in_sample": 0.024747174859015942,
+     "priced": false
+    },
+    "P": {
+     "n": 8,
+     "problems": 8,
+     "new_cells": 3,
+     "cells": [
+      111,
+      112,
+      113,
+      116,
+      117,
+      207,
+      208,
+      209
+     ],
+     "zero": 0.04565768647764472,
+     "lopo": 0.018855176661941454,
+     "in_sample": 0.013756725711763612,
+     "priced": true
+    },
+    "C": {
+     "n": 3,
+     "problems": 3,
+     "new_cells": 0,
+     "cells": [
+      121,
+      122,
+      123
+     ],
+     "zero": 0.04130219920352842,
+     "lopo": 0.019561165794868544,
+     "in_sample": 0.007131688785578951,
+     "priced": true
+    },
+    "S": {
+     "n": 13,
+     "problems": 13,
+     "new_cells": 6,
+     "cells": [
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206
+     ],
+     "zero": 0.42971271972615704,
+     "lopo": 0.2002899909844168,
+     "in_sample": 0.16672239441214956,
+     "priced": true
+    },
+    "G": {
+     "n": 0,
+     "problems": 0,
+     "priced": false,
+     "why": "no Stream-K identification data in the GSU-incumbent strata S4/S4w"
+    }
+   }
+  },
+  "replay": {
+   "role": "protocol replay (all retained rows)",
+   "path": "graph/graph-mag2-sk-constants.json",
+   "sha256": "f8af43bf9200e4d3c5e9d2602d5985f4f549de59169893120590d70b7debf4a3",
+   "commit": "cadbe20211f",
+   "selected": "A",
+   "constants": {
+    "t_fixed_us": 8.132743999341269,
+    "sk_fixed_us": 0.5110886474640746,
+    "sk_tile_us": 0.046951960772071644,
+    "sat_rho": 0.2909653805528678,
+    "fix_gamma": 0.15797882140996616,
+    "split_us": 0.13468340260031844,
+    "eta_dram": 0.0
+   },
+   "variants": {
+    "A": {
+     "constants": {
+      "t_fixed_us": 8.132743999341269,
+      "sk_fixed_us": 0.5110886474640746,
+      "sk_tile_us": 0.046951960772071644,
+      "sat_rho": 0.2909653805528678,
+      "fix_gamma": 0.15797882140996616,
+      "split_us": 0.13468340260031844
+     },
+     "at_bound": {},
+     "pooled_lopo": 0.02219139744869056,
+     "pooled_zero": 0.05951845798947198
+    },
+    "B": {
+     "constants": {
+      "t_fixed_us": 4.349429071215082,
+      "sk_fixed_us": 0.6220219567994649,
+      "sk_tile_us": 0.02855246440884474,
+      "sat_rho": 0.47233006856886134,
+      "fix_gamma": 0.2946901188785031,
+      "split_us": 1.1655234865754085,
+      "eta_dram": 0.683796573735315
+     },
+     "at_bound": {},
+     "pooled_lopo": 0.05169545188151271,
+     "pooled_zero": 0.05951845798947198
+    }
+   },
+   "gate": {
+    "W": {
+     "n": 10,
+     "problems": 10,
+     "new_cells": 0,
+     "zero": 0.007322745980358791,
+     "lopo": 0.01475235376149961,
+     "in_sample": 0.01416215731738214,
+     "priced": false
+    },
+    "P": {
+     "n": 14,
+     "problems": 14,
+     "new_cells": 4,
+     "zero": 0.0696103096910705,
+     "lopo": 0.02189569060027741,
+     "in_sample": 0.01863135494682821,
+     "priced": true
+    },
+    "C": {
+     "n": 3,
+     "problems": 3,
+     "new_cells": 0,
+     "zero": 0.04130219920352842,
+     "lopo": 0.016348192937047982,
+     "in_sample": 0.004944990055709813,
+     "priced": true
+    },
+    "S": {
+     "n": 13,
+     "problems": 13,
+     "new_cells": 6,
+     "zero": 0.42971271972615704,
+     "lopo": 0.16787861751030422,
+     "in_sample": 0.15366034674381052,
+     "priced": true
+    },
+    "G": {
+     "n": 0,
+     "problems": 0,
+     "priced": false,
+     "why": "no Stream-K identification data in the GSU-incumbent strata S4/S4w"
+    }
+   }
+  },
+  "sensitivity_twoarm": {
+   "rule": "admissible rows with max(1%, A/A null, edit null) <= 5.0%",
+   "dropped": [
+    121,
+    130
+   ],
+   "n_rows": 28,
+   "selected": "B",
+   "constants": {
+    "sk_fixed_us": -0.1829606570543355,
+    "t_fixed_us": 2.7230586714958274,
+    "sk_tile_us": 0.8106966827458509,
+    "ws_probe_us": 0.0,
+    "sat_rho": 0.478756372331241,
+    "fix_gamma": 0.26462451541236764,
+    "split_us": 1.5874993362308123,
+    "eta_dram": 0.6865719596341285
+   },
+   "gate": {
+    "W": {
+     "n": 6,
+     "problems": 6,
+     "new_cells": 0,
+     "cells": [
+      101,
+      102,
+      103,
+      104,
+      106,
+      107
+     ],
+     "zero": 0.012856411311534859,
+     "lopo": 0.033189363586154604,
+     "in_sample": 0.0311185829320494,
+     "priced": false
+    },
+    "P": {
+     "n": 8,
+     "problems": 8,
+     "new_cells": 3,
+     "cells": [
+      111,
+      112,
+      113,
+      116,
+      117,
+      207,
+      208,
+      209
+     ],
+     "zero": 0.04565768647764472,
+     "lopo": 0.04640027595916271,
+     "in_sample": 0.04148160655734036,
+     "priced": false
+    },
+    "C": {
+     "n": 2,
+     "problems": 2,
+     "new_cells": 0,
+     "cells": [
+      122,
+      123
+     ],
+     "zero": 0.028031362338376446,
+     "lopo": 0.0053741377365580075,
+     "in_sample": 0.0038091938274065775,
+     "priced": true
+    },
+    "S": {
+     "n": 12,
+     "problems": 12,
+     "new_cells": 6,
+     "cells": [
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206
+     ],
+     "zero": 0.4193249241638502,
+     "lopo": 0.07612984144174181,
+     "in_sample": 0.01509683473233757,
+     "priced": true
+    },
+    "G": {
+     "n": 0,
+     "problems": 0,
+     "priced": false,
+     "why": "no Stream-K identification data in the GSU-incumbent strata S4/S4w"
+    }
+   },
+   "variants": {
+    "A": {
+     "constants": {
+      "t_fixed_us": 7.559188962757777,
+      "sk_fixed_us": -0.15811150516214456,
+      "sk_tile_us": 0.576366076584887,
+      "sat_rho": 0.274564588146317,
+      "fix_gamma": 0.12827416654256196,
+      "split_us": 0.16880712963230715
+     },
+     "pooled_lopo": 0.046332960687135716,
+     "pooled_zero": 0.06461827548668181
+    },
+    "B": {
+     "constants": {
+      "t_fixed_us": 2.7230586714958274,
+      "sk_fixed_us": -0.1829606570543355,
+      "sk_tile_us": 0.8106966827458509,
+      "sat_rho": 0.478756372331241,
+      "fix_gamma": 0.26462451541236764,
+      "split_us": 1.5874993362308123,
+      "eta_dram": 0.6865719596341285
+     },
+     "pooled_lopo": 0.039721799720951495,
+     "pooled_zero": 0.06461827548668181
+    }
+   }
+  },
+  "provenance": "the pass/pass constants' inputs.this_tool digest is the tool of the primary freeze commit with CONST_PP_SHA reset to None; model_commit is the HEAD at fit time (the fit code was not yet committed)"
+ },
+ "e_predictions": {
+  "primary": {
+   "path": "graph/eval/graph-mag2-sk-e-predictions-passpass.csv",
+   "sha256": "157638f5ef3cca9dbad82fcff11484d6ac0910ce8e5e66f4b9c962df82f9544f",
+   "rows": 52,
+   "commit": "048df86e664",
+   "priced": {
+    "gfx942|C|priced": 2,
+    "gfx942|G|abstain": 10,
+    "gfx942|S|priced": 3,
+    "gfx942|W|abstain": 9,
+    "gfx950|C|priced": 7,
+    "gfx950|W|abstain": 6,
+    "gfx950|S|priced": 2,
+    "gfx950|G|abstain": 10,
+    "gfx942|P|priced": 3
+   },
+   "sensitivity_columns": "sens_*: the two-arm floor sensitivity fit and its own gate"
+  },
+  "replay": {
+   "path": "graph/eval/graph-mag2-sk-e-predictions.csv",
+   "sha256": "44fe51c55cc166f97a994875bf83d0e5766c2d5669f8a8914ec0d92ce5035291",
+   "rows": 52,
+   "commit": "f2a9605eb73",
+   "priced": {
+    "gfx942|C|priced": 2,
+    "gfx942|G|abstain": 10,
+    "gfx942|S|priced": 3,
+    "gfx942|W|abstain": 9,
+    "gfx950|C|priced": 7,
+    "gfx950|W|abstain": 6,
+    "gfx950|S|priced": 2,
+    "gfx950|G|abstain": 10,
+    "gfx942|P|priced": 3
+   }
+  },
+  "primary_vs_replay": {
+   "changed_any": 47,
+   "changed_gated": 14,
+   "gate_changed": 0,
+   "by_column": {
+    "gate_priced": 0,
+    "p3_anchored_pct": 47,
+    "p3_structure_pct": 47,
+    "p3_gated_anchored_pct": 14,
+    "p3_gated_structure_pct": 14
+   }
+  }
+ },
+ "r14_forecast": {
+  "path": "graph/eval/graph-mag2-sk-r14-forecast.json",
+  "sha256": "1d21d9630955c5495dc9b00f42036f5f08445256ce4fd3834be0dedb1df48a2e",
+  "label": "[D]",
+  "declared_in": "d6954fb6253",
+  "max_abs_pp": {
+   "design_A": {
+    "pp": 3.287573,
+    "cell": 201,
+    "scenario": "pertile",
+    "arm": "structure",
+    "change": "both"
+   },
+   "design_B": {
+    "pp": 5.800502,
+    "cell": 201,
+    "scenario": "pertile",
+    "arm": "structure",
+    "change": "both"
+   },
+   "replay_A": {
+    "pp": -0.369471,
+    "cell": 201,
+    "scenario": "pertile",
+    "arm": "structure",
+    "change": "both"
+   },
+   "passpass_A": {
+    "pp": -3.392985,
+    "cell": 201,
+    "scenario": "pertile",
+    "arm": "structure",
+    "change": "both"
+   },
+   "sens_B": {
+    "pp": -11.108153,
+    "cell": 201,
+    "scenario": "pertile",
+    "arm": "structure",
+    "change": "both"
+   }
+  },
+  "note": "forecast only: no refit, no score, no price of this record changed"
+ },
+ "cells": [
+  {
+   "cell": 201,
+   "kernel": "K19",
+   "problem": [
+    16,
+    1920,
+    2176
+   ],
+   "stratum": "S",
+   "admissible_passpass": true,
+   "validation": {
+    "incumbent": "pass",
+    "streamk": "pass"
+   },
+   "regime": {
+    "tiles": 20,
+    "iters": 17,
+    "grid": 40,
+    "split_f": 2.0,
+    "proxy_depth": 1,
+    "proxy_segs": 2,
+    "proxy_interior_cuts": 35,
+    "slots": 304,
+    "reduction": "tree",
+    "host_stratum": "S1 k-split"
+   },
+   "base_us": 18.8878,
+   "predicted_frozen_pct": {
+    "A_anchored": 14.2902,
+    "A_structure": 38.0034,
+    "B_anchored": -45.0115,
+    "B_structure": 19.1219,
+    "phase2_anchored": -26.0283,
+    "phase2_structure": -18.2913
+   },
+   "measured_pct": -21.3946,
+   "noise_pct": 1.0,
+   "twoarm_floor_pct": 1.0
+  },
+  {
+   "cell": 202,
+   "kernel": "K14",
+   "problem": [
+    16,
+    1536,
+    4224
+   ],
+   "stratum": "S",
+   "admissible_passpass": true,
+   "validation": {
+    "incumbent": "pass",
+    "streamk": "pass"
+   },
+   "regime": {
+    "tiles": 48,
+    "iters": 33,
+    "grid": 192,
+    "split_f": 4.0,
+    "proxy_depth": 2,
+    "proxy_segs": 2,
+    "proxy_interior_cuts": 160,
+    "slots": 304,
+    "reduction": "tree",
+    "host_stratum": "S1 k-split"
+   },
+   "base_us": 20.4363,
+   "predicted_frozen_pct": {
+    "A_anchored": 40.16,
+    "A_structure": 65.7595,
+    "B_anchored": -59.1572,
+    "B_structure": 17.6498,
+    "phase2_anchored": -42.3133,
+    "phase2_structure": -32.1905
+   },
+   "measured_pct": -30.8788,
+   "noise_pct": 1.0,
+   "twoarm_floor_pct": 1.1547
+  },
+  {
+   "cell": 203,
+   "kernel": "K11",
+   "problem": [
+    2,
+    1920,
+    6144
+   ],
+   "stratum": "S",
+   "admissible_passpass": true,
+   "validation": {
+    "incumbent": "pass",
+    "streamk": "pass"
+   },
+   "regime": {
+    "tiles": 30,
+    "iters": 24,
+    "grid": 90,
+    "split_f": 3.0,
+    "proxy_depth": 2,
+    "proxy_segs": 1,
+    "proxy_interior_cuts": 60,
+    "slots": 304,
+    "reduction": "tree",
+    "host_stratum": "S1 k-split"
+   },
+   "base_us": 28.678,
+   "predicted_frozen_pct": {
+    "A_anchored": 6.9438,
+    "A_structure": 105.2405,
+    "B_anchored": -63.8826,
+    "B_structure": 30.5554,
+    "phase2_anchored": -42.7922,
+    "phase2_structure": -12.7285
+   },
+   "measured_pct": -43.9263,
+   "noise_pct": 1.0,
+   "twoarm_floor_pct": 1.0
+  },
+  {
+   "cell": 204,
+   "kernel": "K14",
+   "problem": [
+    16,
+    512,
+    12288
+   ],
+   "stratum": "S",
+   "admissible_passpass": true,
+   "validation": {
+    "incumbent": "pass",
+    "streamk": "pass"
+   },
+   "regime": {
+    "tiles": 16,
+    "iters": 96,
+    "grid": 192,
+    "split_f": 12.0,
+    "proxy_depth": 4,
+    "proxy_segs": 1,
+    "proxy_interior_cuts": 176,
+    "slots": 304,
+    "reduction": "parallel",
+    "host_stratum": "S1 k-split"
+   },
+   "base_us": 50.8013,
+   "predicted_frozen_pct": {
+    "A_anchored": -13.2331,
+    "A_structure": 153.243,
+    "B_anchored": -83.2119,
+    "B_structure": 21.7665,
+    "phase2_anchored": -74.2629,
+    "phase2_structure": -26.5476
+   },
+   "measured_pct": -66.4385,
+   "noise_pct": 1.0,
+   "twoarm_floor_pct": 1.0
+  },
+  {
+   "cell": 205,
+   "kernel": "K11",
+   "problem": [
+    2,
+    832,
+    16384
+   ],
+   "stratum": "S",
+   "admissible_passpass": true,
+   "validation": {
+    "incumbent": "pass",
+    "streamk": "pass"
+   },
+   "regime": {
+    "tiles": 13,
+    "iters": 64,
+    "grid": 104,
+    "split_f": 8.0,
+    "proxy_depth": 3,
+    "proxy_segs": 1,
+    "proxy_interior_cuts": 91,
+    "slots": 304,
+    "reduction": "parallel",
+    "host_stratum": "S1 k-split"
+   },
+   "base_us": 68.3873,
+   "predicted_frozen_pct": {
+    "A_anchored": -43.339,
+    "A_structure": 153.3752,
+    "B_anchored": -86.3776,
+    "B_structure": 28.42,
+    "phase2_anchored": -74.6834,
+    "phase2_structure": -16.7996
+   },
+   "measured_pct": -77.2341,
+   "noise_pct": 1.0,
+   "twoarm_floor_pct": 1.3278
+  },
+  {
+   "cell": 206,
+   "kernel": "K19",
+   "problem": [
+    16,
+    3840,
+    6272
+   ],
+   "stratum": "S",
+   "admissible_passpass": true,
+   "validation": {
+    "incumbent": "pass",
+    "streamk": "pass"
+   },
+   "regime": {
+    "tiles": 40,
+    "iters": 49,
+    "grid": 240,
+    "split_f": 6.0,
+    "proxy_depth": 3,
+    "proxy_segs": 2,
+    "proxy_interior_cuts": 213,
+    "slots": 304,
+    "reduction": "tree",
+    "host_stratum": "S1 k-split"
+   },
+   "base_us": 47.2008,
+   "predicted_frozen_pct": {
+    "A_anchored": -4.2057,
+    "A_structure": 15.5887,
+    "B_anchored": -36.1382,
+    "B_structure": 15.308,
+    "phase2_anchored": -66.5349,
+    "phase2_structure": -56.4647
+   },
+   "measured_pct": -25.062,
+   "noise_pct": 1.0,
+   "twoarm_floor_pct": 3.1317
+  },
+  {
+   "cell": 207,
+   "kernel": "K8",
+   "problem": [
+    3360,
+    3680,
+    384
+   ],
+   "stratum": "P",
+   "admissible_passpass": true,
+   "validation": {
+    "incumbent": "pass",
+    "streamk": "pass"
+   },
+   "regime": {
+    "tiles": 315,
+    "iters": 12,
+    "grid": 210,
+    "split_f": 0.6667,
+    "proxy_depth": 0,
+    "proxy_segs": 3,
+    "proxy_interior_cuts": 105,
+    "slots": 304,
+    "reduction": "tree",
+    "host_stratum": "S2 streaming"
+   },
+   "base_us": 49.8392,
+   "predicted_frozen_pct": {
+    "A_anchored": -7.3138,
+    "A_structure": -6.1596,
+    "B_anchored": -9.3443,
+    "B_structure": -9.527,
+    "phase2_anchored": 18.9392,
+    "phase2_structure": 7.395
+   },
+   "measured_pct": 2.6758,
+   "noise_pct": 1.0,
+   "twoarm_floor_pct": 1.0
+  },
+  {
+   "cell": 208,
+   "kernel": "K8",
+   "problem": [
+    3360,
+    3680,
+    2048
+   ],
+   "stratum": "P",
+   "admissible_passpass": true,
+   "validation": {
+    "incumbent": "pass",
+    "streamk": "pass"
+   },
+   "regime": {
+    "tiles": 315,
+    "iters": 64,
+    "grid": 210,
+    "split_f": 0.6667,
+    "proxy_depth": 0,
+    "proxy_segs": 3,
+    "proxy_interior_cuts": 105,
+    "slots": 304,
+    "reduction": "tree",
+    "host_stratum": "S2 streaming"
+   },
+   "base_us": 164.6375,
+   "predicted_frozen_pct": {
+    "A_anchored": -20.9101,
+    "A_structure": -19.3842,
+    "B_anchored": -25.3076,
+    "B_structure": -25.3363,
+    "phase2_anchored": -15.3297,
+    "phase2_structure": -15.2441
+   },
+   "measured_pct": -11.5641,
+   "noise_pct": 1.0,
+   "twoarm_floor_pct": 3.5435
+  },
+  {
+   "cell": 209,
+   "kernel": "K26",
+   "problem": [
+    4608,
+    4992,
+    640
+   ],
+   "stratum": "P",
+   "admissible_passpass": true,
+   "validation": {
+    "incumbent": "pass",
+    "streamk": "pass"
+   },
+   "regime": {
+    "tiles": 312,
+    "iters": 10,
+    "grid": 208,
+    "split_f": 0.6667,
+    "proxy_depth": 0,
+    "proxy_segs": 3,
+    "proxy_interior_cuts": 104,
+    "slots": 304,
+    "reduction": "tree",
+    "host_stratum": "S2 streaming"
+   },
+   "base_us": 69.7844,
+   "predicted_frozen_pct": {
+    "A_anchored": 0.1643,
+    "A_structure": -0.9298,
+    "B_anchored": 1.0186,
+    "B_structure": 0.9041,
+    "phase2_anchored": 46.0521,
+    "phase2_structure": 30.1086
+   },
+   "measured_pct": 0.3783,
+   "noise_pct": 1.0,
+   "twoarm_floor_pct": 2.2412
+  },
+  {
+   "cell": 210,
+   "kernel": "K26",
+   "problem": [
+    4608,
+    4992,
+    2560
+   ],
+   "stratum": "P",
+   "admissible_passpass": false,
+   "validation": {
+    "incumbent": "skipped(size)",
+    "streamk": "skipped(size)"
+   },
+   "regime": {
+    "tiles": 312,
+    "iters": 40,
+    "grid": 208,
+    "split_f": 0.6667,
+    "proxy_depth": 0,
+    "proxy_segs": 3,
+    "proxy_interior_cuts": 104,
+    "slots": 304,
+    "reduction": "tree",
+    "host_stratum": "S2 streaming"
+   },
+   "base_us": 203.439,
+   "predicted_frozen_pct": {
+    "A_anchored": -18.4817,
+    "A_structure": -17.2913,
+    "B_anchored": -21.9942,
+    "B_structure": -22.0197,
+    "phase2_anchored": -5.415,
+    "phase2_structure": -6.151
+   },
+   "measured_pct": -12.8422,
+   "noise_pct": 1.0,
+   "twoarm_floor_pct": 1.0
+  }
+ ],
+ "evidence": "notes/graph-mag2-sk.md"
+}

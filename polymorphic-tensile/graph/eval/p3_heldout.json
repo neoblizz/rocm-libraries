@@ -10,7 +10,7 @@
   "data/feature_enable_p3_frozen_gfx950.csv": "8ac957414a88f084bb64d50b1ef9480145f488ff829d8dc29648a4b0c5499a16"
  },
  "trusted_snapshot": {
-  "rule": "working bytes == bytes at the pinned commit == pin (tables also == graph/measurements.sources.json); the frozen record is touched only by the freeze commit; enforced before scoring",
+  "rule": "working bytes == bytes at the pinned commit == pin (tables also == graph/measurements.sources.json); the frozen record is touched only by the freeze commit and by the metadata-only commit 3a01f1bedde, which added its schema key and nothing else (tools/graph_viz/p3_record.py --check: those bytes minus the key == the frozen bytes); enforced before scoring",
   "pins": {
    "graph/edits/graph-core-p3-frozen.json": {
     "commit": "880050e8a71",

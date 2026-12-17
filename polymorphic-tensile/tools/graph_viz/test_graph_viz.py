@@ -8,6 +8,7 @@ import io
 from html import unescape
 from html.parser import HTMLParser
 import json
+import math
 from pathlib import Path
 import tempfile
 import unittest
@@ -15,13 +16,76 @@ from unittest.mock import patch
 from urllib.parse import unquote
 
 import generate
-from replay import core, row_cell
+import p3_record
+from replay import P3, core, row_cell, topology_sha256, without
 
 ROOT = generate.GRAPH_DIR
+RATING = generate.RATING
+QUEUE = set(core.MECH_EDGES["QUEUE"])
+KRING = "perf:KRing->SCALAR_LOOP_OVERHEAD"
+SPLIT = "add_node(SummationSplit,g=2,GSUC=0,GA=2)"
+# The M2 split witness (codex-review-4 R32): m2-f16-2048x128x11008 as tools/graph_mag2_fill.py
+# graph_cell builds it from data/graph_mag2_m2_{set,probe}_gfx1201.csv, priced at the frozen
+# graph/graph-mag2-p3-constants.json p3_constants. USO=1 with g=2 against the shipped kernel
+# moves GRID_FILL by -ln 2; an overlay without perf:GRID_FILL->TIME cuts that term.
+M2_KEY = "m2-f16-2048x128x11008"
+M2_CELL = {
+    "arch": "gfx1201", "dtype": "f16", "transA": "T", "transB": "N", "layoutA": "natural",
+    "M": 2048, "N": 128, "K": 11008, "batch": 1, "MT0": 256, "MT1": 256, "DU": 32, "SU": 32,
+    "shift": 2, "mapping": 0, "WGM": 8, "bpe_d": 2, "PGR": 2, "resident_wg": 32, "wg_waves": 16,
+}  # fmt: skip
+M2_EDIT = "add_node(USO,mode=1);" + SPLIT
+
+
+def downgrade(graph):
+    """The schema-1 twin of a schema-2 param graph: the same edges without id and rating."""
+    old = json.loads(json.dumps(graph))
+    old["schema"] = 1
+    for edge in old["edges"]:
+        for field in RATING:
+            edge.pop(field, None)
+    return old
+
+
+def strip_metadata(payload):
+    """A payload without the fields a metadata-only update may change, keys in one order."""
+    data = json.loads(json.dumps(payload, sort_keys=True))
+    for edge in data["base"]["edges"]:
+        edge.pop("confidence", None)
+        edge.pop("confidence_basis", None)
+    data["base"].pop("schema")
+    data["graph"]["overlay_of"].pop("sha256_16")
+    for name in ("param-graph.json", "graph-v2.json", P3):
+        data["sha256"].pop(name)
+    return data
 
 
 def read(name):
     return json.loads((ROOT / name).read_text(encoding="utf-8"))
+
+
+def live_graph():
+    return core.Graph(ROOT / "graph-v2.json", ROOT / "param-graph.json")
+
+
+def price(cell, edit, graph, constants=None):
+    constants = constants or core.load_constants(ROOT / "constants-v2.json")
+    return core.predict(
+        dict(cell),
+        core.parse_edit(edit),
+        k=constants,
+        base_us=cell.get("base_us"),
+        graph=graph,
+    )
+
+
+def m2_constants():
+    prior = {name: item["value"] for name, item in core.PRIOR_CONSTANTS.items()}
+    return prior | read("graph-mag2-p3-constants.json")["p3_constants"]
+
+
+def term_sum(result):
+    return math.fsum(term["dlog"] for term in result["structured"]["priced_terms"])
 
 
 def as_json(value):
@@ -86,8 +150,14 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(payload["graph"], read("graph-v2.json"))
         self.assertEqual(payload["graph"]["schema"], core.SCHEMA_V2)
         base = read("param-graph.json")
+        self.assertIn(base["schema"], generate.PARAM_GRAPH)
         for edge in base["edges"]:
-            edge["id"] = f"v1:{edge['kind']}:{edge['src']}->{edge['dst']}"
+            derived = f"v1:{edge['kind']}:{edge['src']}->{edge['dst']}"
+            if base["schema"] == 1:
+                edge["id"] = derived
+            self.assertEqual(edge["id"], derived)
+            if base["schema"] == 2:
+                self.assertIn(edge["confidence"], generate.CONFIDENCE)
         self.assertEqual(payload["base"], base)
         codex = read("edits/codex-graph-recovery.json")
         codex["evidence"]["join"] = codex["evidence"]["join"].replace(
@@ -238,6 +308,282 @@ class SnapshotTests(unittest.TestCase):
                 self.assertNotEqual(entry["launched_grid"], entry["priced_grid"])
                 self.assertNotIn("anchored_error_pp", entry)
 
+    def test_partial_prices_are_flagged_and_abstain(self):
+        edges = {edge["id"] for edge in self.payload["graph"]["edges"]}
+        partial = 0
+        for item in self.payload["cases"]:
+            structured = item["prediction"]["structured"]
+            mid = item["row"]["mid"]
+            self.assertEqual(structured["schema"], core.PREDICT_SCHEMA, mid)
+            self.assertTrue(set(structured["mechanism_edge_ids"]) <= edges, mid)
+            text = any("unpriced" in path for path, _ in item["prediction"]["paths"])
+            self.assertEqual(bool(structured["unpriced_nodes"]), text, mid)
+            if structured["partial"]:
+                partial += 1
+                self.assertTrue(item["abstain"], mid)
+                self.assertFalse(item["menus"], mid)
+            if structured["unpriced_nodes"]:
+                self.assertEqual(
+                    item["abstain"],
+                    "Unpriced path · the partial model sum is not an end-to-end price",
+                    mid,
+                )
+                self.assertEqual(
+                    [node["node"] for node in structured["unpriced_nodes"]],
+                    ["SCALAR_LOOP_OVERHEAD"],
+                )
+            if item["row"]["case"] == "codegen_kring":
+                self.assertTrue(structured["partial"], mid)
+        self.assertGreater(partial, 0)
+        kring = core.predict(
+            self.payload["cases"][0]["base"], core.parse_edit("add_node(KRing)")
+        )["structured"]
+        self.assertTrue(kring["partial"])
+        self.assertIn("perf:KRing->SCALAR_LOOP_OVERHEAD", kring["mechanism_edge_ids"])
+
+    def test_checked_in_overlay_is_current(self):
+        """graph/graph-v2.json is what tools/graph_core.py builds today: a stale overlay
+        silently cuts a newer TIME term (codex-review-4 R30, R32)."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "graph-v2.json"
+            core.build_graph(str(path))
+            self.assertEqual(
+                path.read_bytes(),
+                (ROOT / "graph-v2.json").read_bytes(),
+                "graph/graph-v2.json is stale: run tools/graph_viz/rebuild.sh",
+            )
+
+    def test_grid_fill_witness(self):
+        """A nonzero GRID_FILL term through the checked-in overlay equals the compiled price;
+        the same overlay without perf:GRID_FILL->TIME prices what the stale overlay did.
+        """
+        constants, overlay = m2_constants(), read("graph-v2.json")
+        live = price(M2_CELL, M2_EDIT, live_graph(), constants)
+        compiled = price(M2_CELL, M2_EDIT, None, constants)
+        self.assertEqual(live["delta_pct"], compiled["delta_pct"])
+        self.assertAlmostEqual(live["delta_pct"], -47.789463, places=5)
+        self.assertEqual(live["cut_terms"], [])
+        fill = [
+            term
+            for term in live["structured"]["priced_terms"]
+            if term["mechanism"] == "GRID_FILL"
+        ]
+        self.assertEqual(len(fill), 1)
+        self.assertAlmostEqual(fill[0]["dlog"], -math.log(2), places=9)
+        self.assertIn("perf:GRID_FILL->TIME", live["structured"]["mechanism_edge_ids"])
+        stale = dict(
+            overlay,
+            edges=[
+                edge
+                for edge in overlay["edges"]
+                if edge["id"] != "perf:GRID_FILL->TIME"
+            ],
+        )
+        cut = price(M2_CELL, M2_EDIT, stale, constants)
+        self.assertEqual(cut["cut_terms"], ["GRID_FILL"])
+        self.assertAlmostEqual(cut["delta_pct"], 4.421074, places=5)
+        self.assertNotIn(
+            "perf:GRID_FILL->TIME", cut["structured"]["mechanism_edge_ids"]
+        )
+        self.assertIn("perf:GRID_FILL->TIME", cut["structured"]["cut_edge_ids"])
+
+    def test_grid_fill_witness_is_the_m2_cell(self):
+        data = ROOT.parent / "data"
+        tables = [
+            data / f"graph_mag2_m2_{kind}_gfx1201.csv" for kind in ("set", "probe")
+        ]
+        try:
+            import graph_mag2_fill
+        except ImportError:
+            graph_mag2_fill = None
+        if graph_mag2_fill is None or not all(path.is_file() for path in tables):
+            self.skipTest("the M2 tables are not in this snapshot")
+        rows = []
+        for path in tables:
+            with path.open(encoding="utf-8", newline="") as stream:
+                rows.append(
+                    next(
+                        row
+                        for row in csv.DictReader(stream)
+                        if row["cell_id"] == M2_KEY
+                    )
+                )
+        self.assertEqual(graph_mag2_fill.graph_cell(*rows), M2_CELL)
+
+    def test_unpriced_feature_both_directions(self):
+        """KRing is reached without a price whether an edit switches it on or off, alone or
+        with priced changes (R32); a pure unknown is told apart from a numerical zero.
+        """
+        graph = live_graph()
+        cases = {item["row"]["mid"]: item for item in self.payload["cases"]}
+        base = cases["m18d5e5c734"]["base"]
+        on = price(base, "add_node(KRing)", graph)
+        ring = on["edited"]
+        self.assertTrue(ring["kring"])
+        results = {
+            "on": on,
+            "off": price(ring, "remove_node(KRing)", graph),
+            "off with USO removal": price(
+                ring, "remove_node(KRing);remove_node(USO)", graph
+            ),
+            "off with a split": price(ring, "remove_node(KRing);" + SPLIT, graph),
+            "on with a split": price(base, "add_node(KRing);" + SPLIT, graph),
+        }
+        for label, result in results.items():
+            record = result["structured"]
+            with self.subTest(edit=label):
+                self.assertEqual(
+                    [node["node"] for node in record["unpriced_nodes"]],
+                    ["SCALAR_LOOP_OVERHEAD"],
+                )
+                self.assertIn(KRING, record["mechanism_edge_ids"])
+                self.assertTrue(record["partial"])
+                op = "add_node" if label.startswith("on") else "remove_node"
+                self.assertIn(
+                    (f"{op}(KRing) -> SCALAR_LOOP_OVERHEAD -> TIME (unpriced: 0)", 0.0),
+                    result["paths"],
+                )
+                self.assertAlmostEqual(term_sum(result), result["dlog"], places=12)
+        for label in ("on", "off", "off with USO removal"):
+            record = results[label]["structured"]
+            self.assertTrue(record["unpriced"], label)
+            self.assertEqual(record["priced_terms"], [], label)
+            self.assertEqual(results[label]["delta_pct"], 0.0, label)
+        zero = price(ring, "remove_node(USO)", graph)
+        self.assertEqual(zero["delta_pct"], 0.0)
+        self.assertFalse(
+            zero["structured"]["partial"] or zero["structured"]["unpriced"]
+        )
+        for label, cell in (("off with a split", ring), ("on with a split", base)):
+            alone = price(cell, SPLIT, graph)
+            record = results[label]["structured"]
+            self.assertFalse(record["unpriced"], label)
+            self.assertFalse(alone["structured"]["partial"], label)
+            self.assertNotEqual(alone["delta_pct"], 0.0, label)
+            self.assertEqual(results[label]["delta_pct"], alone["delta_pct"], label)
+            self.assertEqual(
+                record["priced_terms"], alone["structured"]["priced_terms"], label
+            )
+
+    def test_stealing_toggles_name_the_queue_edges(self):
+        """Every priced edit that switches stealing on or off names the QUEUE edges, with zero
+        dlog (R32, R44); structural queue cycles compose; a cut edge is not linked (R45).
+        """
+        toggles = 0
+        for item in self.payload["cases"]:
+            result = item["prediction"]
+            if result["dlog"] is None or bool(item["base"].get("WQS")) == bool(
+                result["edited"].get("WQS")
+            ):
+                continue
+            toggles += 1
+            record = result["structured"]
+            self.assertLessEqual(QUEUE, set(record["mechanism_edge_ids"]))
+            queue = [
+                t["dlog"] for t in record["priced_terms"] if t["mechanism"] == "QUEUE"
+            ]
+            self.assertEqual(queue, [0.0], item["row"]["mid"])
+            self.assertAlmostEqual(term_sum(result), result["dlog"], places=12)
+        self.assertEqual(toggles, 54)
+        graph, overlay = live_graph(), read("graph-v2.json")
+        cut = dict(
+            overlay,
+            edges=[e for e in overlay["edges"] if e["id"] != "perf:QUEUE_ATOMIC->TIME"],
+        )
+        rows = [
+            item["row"]
+            for item in self.payload["cases"]
+            if item["row"]["edit_id"] in ("ws_SQ", "p3_SQ")
+        ]
+        self.assertEqual(len(rows), 27)
+        for row in rows:
+            original = {k: v for k, v in row_cell(row).items() if k != "base_us"}
+            first = price(original, row["base_edit"], graph)
+            forward = price(first["edited"], row["edit"], graph)
+            reverse = price(forward["edited"], "remove_node(WorkQueueStealing)", graph)
+            direct = price(original, row["base_edit"] + ";" + row["edit"], graph)
+            with self.subTest(mid=row["mid"]):
+                for result in (forward, reverse, direct):
+                    self.assertLessEqual(
+                        QUEUE, set(result["structured"]["mechanism_edge_ids"])
+                    )
+                    self.assertFalse(result["structured"]["partial"])
+                self.assertEqual(
+                    core._sk_key(reverse["edited"]), core._sk_key(first["edited"])
+                )
+                self.assertLess(abs(forward["dlog"] + reverse["dlog"]), 1e-11)
+                self.assertLess(
+                    abs(first["dlog"] + forward["dlog"] - direct["dlog"]), 1e-11
+                )
+                step = price(first["edited"], row["edit"], cut)
+                self.assertIn("QUEUE_ATOMIC", step["cut_terms"])
+                self.assertAlmostEqual(step["dlog"], 0.0, places=12)
+                for result in (
+                    step,
+                    price(original, row["base_edit"] + ";" + row["edit"], cut),
+                ):
+                    record = result["structured"]
+                    self.assertNotIn(
+                        "perf:QUEUE_ATOMIC->TIME", record["mechanism_edge_ids"]
+                    )
+                    self.assertIn("perf:QUEUE_ATOMIC->TIME", record["cut_edge_ids"])
+                    self.assertIn("QUEUE_ATOMIC", record["cut_terms"])
+        on = forward["edited"]
+        anchored = dict(on, base_us=float(rows[0]["base_us"] or 1.0))
+        refused = price(anchored, "remove_node(StreamK)", graph)
+        self.assertIsNone(refused["dlog"])
+        self.assertEqual(refused["structured"]["priced_terms"], [])
+        self.assertTrue(refused["structured"]["unpriced"])
+
+    def test_metadata_only_update_changes_no_price(self):
+        """Old inputs (schema-1 param graph, keyless P3 record) and new ones replay alike."""
+        base = read("param-graph.json")
+        self.assertEqual(base["schema"], 2)
+        old_base = json.dumps(downgrade(base), indent=1, sort_keys=True).encode()
+        overlay = read("graph-v2.json")
+        overlay["overlay_of"]["sha256_16"] = hashlib.sha256(old_base).hexdigest()[:16]
+        record = (ROOT / P3).read_bytes()
+        old_record = p3_record.frozen_bytes(record)
+        self.assertNotEqual(old_record, record)
+        manifest = generate.EVIDENCE.read_text(encoding="utf-8").replace(
+            hashlib.sha256(record).hexdigest(), hashlib.sha256(old_record).hexdigest()
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = Path(directory)
+            for path in ROOT.iterdir():
+                if path.name not in ("param-graph.json", "graph-v2.json", "edits"):
+                    (snapshot / path.name).symlink_to(path)
+            (snapshot / "edits").mkdir()
+            for path in (ROOT / "edits").iterdir():
+                if path.name != Path(P3).name:
+                    (snapshot / "edits" / path.name).symlink_to(path)
+            (snapshot / P3).write_bytes(old_record)
+            (snapshot / "param-graph.json").write_bytes(old_base)
+            (snapshot / "graph-v2.json").write_text(
+                json.dumps(overlay), encoding="utf-8"
+            )
+            (snapshot / "evidence.sha256").write_text(manifest, encoding="utf-8")
+            with patch.object(generate, "EVIDENCE", snapshot / "evidence.sha256"):
+                old = generate.build_payload(snapshot)
+        self.assertEqual(old["base"]["schema"], 1)
+        self.assertFalse(
+            any(set(RATING[1:]) & set(edge) for edge in old["base"]["edges"])
+        )
+        new, before = strip_metadata(self.payload), strip_metadata(old)
+        for key in new:
+            self.assertEqual(before[key], new[key], key)
+        self.assertEqual(
+            [
+                [item["abstain"], item["prediction"]["delta_pct"], list(item["menus"])]
+                for item in old["cases"]
+            ],
+            [
+                [item["abstain"], item["prediction"]["delta_pct"], list(item["menus"])]
+                for item in self.payload["cases"]
+            ],
+        )
+        self.assertEqual(generate.render(before), generate.render(new))
+
     def test_offline_document(self):
         self.assertEqual(self.document.sources, [])
         self.assertEqual(set(self.document.scripts), {"graph-data", "viewer"})
@@ -342,7 +688,9 @@ class RefusalTests(unittest.TestCase):
                 "graph-v2.json",
                 lambda record: record.update(schema="polymorphic-tensile/graph-v2/4"),
             ),
-            ("param-graph.json", lambda record: record.update(schema=2)),
+            ("param-graph.json", lambda record: record.update(schema=3)),
+            ("param-graph.json", lambda record: record.update(schema="2")),
+            ("param-graph.json", lambda record: record.update(schema=True)),
             (
                 "edits/codex-graph-recovery.json",
                 lambda record: record.update(schema_version="codex.delta/2"),
@@ -358,6 +706,16 @@ class RefusalTests(unittest.TestCase):
             (
                 "edits/graph-core-p3-frozen.json",
                 lambda record: record.update(schema_version=1),
+            ),
+            (
+                "edits/graph-core-p3-frozen.json",
+                lambda record: record.update(
+                    schema="polymorphic-tensile/graph-core-p3-frozen/2"
+                ),
+            ),
+            (
+                "edits/graph-core-p3-frozen.json",
+                lambda record: record["predictions"][0].update(pred_anchored_pct=7.125),
             ),
             ("constants-v2.json", lambda record: record.update(schema="unknown")),
             (
@@ -381,6 +739,275 @@ class RefusalTests(unittest.TestCase):
                 generate.Inputs, "text", mutated
             ), self.assertRaises(ValueError):
                 generate.build_payload()
+
+    def test_param_graph_ids_and_ratings_fail_closed(self):
+        original = generate.Inputs.text
+
+        def mutated(inputs, name):
+            text = original(inputs, name)
+            if name == "param-graph.json":
+                record = json.loads(text)
+                mutate(record["edges"])
+                return json.dumps(record)
+            return text
+
+        def duplicate(edges):
+            edges[-1] = dict(edges[0])
+
+        for message, mutate in (
+            ("missing v1 edge id", lambda edges: edges[0].pop("id")),
+            ("duplicate v1 edge id", duplicate),
+            ("is not", lambda edges: edges[0].update(id="v1:constraint:a->b")),
+            ("invalid confidence", lambda edges: edges[0].update(confidence="certain")),
+            ("invalid confidence", lambda edges: edges[0].pop("confidence")),
+            ("invalid confidence", lambda edges: edges[0].update(confidence_basis=" ")),
+            ("invalid confidence", lambda edges: edges[0].update(confidence=None)),
+        ):
+            with self.subTest(message=message), patch.object(
+                generate.Inputs, "text", mutated
+            ), self.assertRaisesRegex(ValueError, message):
+                generate.build_payload()
+
+        def downgraded(inputs, name):
+            text = original(inputs, name)
+            if name == "param-graph.json":
+                record = json.loads(text)
+                record["schema"] = 1
+                return json.dumps(record)
+            return text
+
+        with patch.object(generate.Inputs, "text", downgraded), self.assertRaisesRegex(
+            ValueError, "schema-1 edge with schema-2 fields"
+        ):
+            generate.build_payload()
+
+    def test_graph_additions_ledger_fails_closed(self):
+        """Records are checked against today's overlay minus the ledger's additions, which
+        must be the historical topology the records were written against (R30, R41)."""
+        original = generate.Inputs.text
+        option_b = "edits/graph-core-retro-option-b.json"
+        stored = read(option_b)["edits"][0]["edge_ids"][0]
+        overlay = read("graph-v2.json")
+        stale = "stale graph references: graph-v2.json minus graph-additions.json has"
+
+        def mutated(inputs, name):
+            text = original(inputs, name)
+            if name == target:
+                data = json.loads(text)
+                mutate(data)
+                return json.dumps(data)
+            return text
+
+        def entry(ledger, commit="a203ffda77e"):
+            return next(
+                item for item in ledger["additions"] if item["commit"] == commit
+            )
+
+        def forge(ledger):
+            """Re-derive the historical block, so only the records can catch the change."""
+            ids = [
+                {item for entry in ledger["additions"] for item in entry[kind]}
+                for kind in ("nodes", "edges")
+            ]
+            past = without(overlay, *ids)
+            ledger["historical"].update(
+                nodes=len(past["nodes"]),
+                edges=len(past["edges"]),
+                topology_sha256=topology_sha256(past),
+            )
+
+        def hide(ledger):
+            entry(ledger)["edges"].remove("perf:SummationSplit->GRID_FILL")
+
+        def hidden_and_forged(ledger):
+            hide(ledger)
+            forge(ledger)
+
+        def claims_stored(ledger):
+            entry(ledger)["edges"].append(stored)
+            forge(ledger)
+
+        def first_action(record):
+            return record["edits"][0]
+
+        ledger_cases = (
+            (stale, hide),
+            (stale, lambda ledger: ledger["additions"].pop(0)),
+            (stale, lambda ledger: ledger["historical"].update(nodes=79)),
+            (stale, lambda ledger: ledger["historical"].update(edges=207)),
+            (
+                stale,
+                lambda ledger: ledger["historical"].update(topology_sha256="0" * 64),
+            ),
+            ("stale graph references: " + option_b, hidden_and_forged),
+            ("lists an id that edits/graph-core-retro-", claims_stored),
+            (
+                "perf:Bogus->TIME is absent from graph-v2.json",
+                lambda ledger: entry(ledger)["edges"].append("perf:Bogus->TIME"),
+            ),
+            (
+                "BOGUS is absent from graph-v2.json",
+                lambda ledger: entry(ledger)["nodes"].append("BOGUS"),
+            ),
+            (
+                "duplicate id perf:GRID_FILL->TIME",
+                lambda ledger: entry(ledger, "368b0573440")["edges"].append(
+                    "perf:GRID_FILL->TIME"
+                ),
+            ),
+            (
+                "duplicate commit",
+                lambda ledger: ledger["additions"].append(dict(entry(ledger))),
+            ),
+            (
+                "duplicate commit",
+                lambda ledger: entry(ledger).update(commit="4b7f69db69d"),
+            ),
+            (
+                "unsupported schema",
+                lambda ledger: ledger.update(
+                    schema="polymorphic-tensile/graph-additions/2"
+                ),
+            ),
+            ("malformed graph-additions.json", lambda ledger: ledger.pop("doc")),
+            ("malformed graph-additions.json", lambda ledger: ledger.update(note="")),
+            (
+                "malformed graph-additions.json",
+                lambda ledger: ledger.update(additions={}),
+            ),
+            (
+                "malformed graph-additions.json",
+                lambda ledger: ledger.update(records="graph/edits/*.json"),
+            ),
+            ("malformed graph-additions.json", lambda ledger: ledger.pop("historical")),
+            (
+                "malformed .* historical",
+                lambda ledger: ledger["historical"].update(
+                    path="graph/param-graph.json"
+                ),
+            ),
+            (
+                "malformed .* historical",
+                lambda ledger: ledger["historical"].update(commit="HEAD"),
+            ),
+            (
+                "malformed .* historical",
+                lambda ledger: ledger["historical"].update(sha256="0" * 63),
+            ),
+            (
+                "malformed .* historical",
+                lambda ledger: ledger["historical"].update(nodes=True),
+            ),
+            (
+                "malformed .* historical",
+                lambda ledger: ledger["historical"].update(edges=0),
+            ),
+            (
+                "malformed .* historical",
+                lambda ledger: ledger["historical"].update(note=""),
+            ),
+            ("malformed .* entry", lambda ledger: entry(ledger).pop("what")),
+            ("malformed .* entry", lambda ledger: entry(ledger).update(commit="HEAD")),
+            (
+                "malformed .* entry",
+                lambda ledger: entry(ledger).update(edges="perf:GRID_FILL->TIME"),
+            ),
+            ("malformed .* entry", lambda ledger: entry(ledger).update(nodes=[1])),
+            (
+                "malformed .* entry",
+                lambda ledger: entry(ledger).update(nodes=[], edges=[]),
+            ),
+        )
+        record_cases = (
+            (
+                "stale graph references: " + option_b,
+                lambda record: first_action(record)["edge_ids"].pop(0),
+            ),
+            (
+                "stale graph references: " + option_b,
+                lambda record: first_action(record)["edge_ids"].append(
+                    "perf:Bogus->TIME"
+                ),
+            ),
+            (
+                f"graph-additions.json: lists an id that {option_b} stores",
+                lambda record: first_action(record)["edge_ids"].append(
+                    "perf:SummationSplit->GRID_FILL"
+                ),
+            ),
+        )
+        for target, cases in (
+            ("graph-additions.json", ledger_cases),
+            (option_b, record_cases),
+        ):
+            for message, mutate in cases:
+                with self.subTest(file=target, message=message), patch.object(
+                    generate.Inputs, "text", mutated
+                ), self.assertRaisesRegex(ValueError, message):
+                    generate.build_payload()
+
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = Path(directory)
+            for path in ROOT.iterdir():
+                if path.name != "graph-additions.json":
+                    (snapshot / path.name).symlink_to(path)
+            with self.assertRaisesRegex(ValueError, "missing graph-additions.json"):
+                generate.build_payload(snapshot)
+
+    def test_duplicate_or_malformed_evidence_pins_are_refused(self):
+        """One well-formed line per file in evidence.sha256 (codex-review-4 R42)."""
+        manifest = generate.EVIDENCE.read_text(encoding="utf-8")
+        first = manifest.splitlines()[0]
+        digest, name = first.split("  ")
+        conflicting = ("0" if digest[0] != "0" else "1") + digest[1:]
+        for message, text in (
+            ("duplicate evidence pin: " + name, f"{conflicting}  {name}\n" + manifest),
+            ("duplicate evidence pin: " + name, manifest + first + "\n"),
+            ("malformed evidence pin", manifest + f"{digest} {name}\n"),
+            ("malformed evidence pin", manifest + f"{digest[:-1]}  {name}\n"),
+            ("malformed evidence pin", manifest + "\n"),
+        ):
+            with tempfile.TemporaryDirectory() as directory:
+                pins = Path(directory) / "evidence.sha256"
+                pins.write_text(text, encoding="utf-8")
+                with self.subTest(message=message), patch.object(
+                    generate, "EVIDENCE", pins
+                ), self.assertRaisesRegex(ValueError, message):
+                    generate.build_payload()
+
+    def test_p3_record_accepts_only_the_schema_key(self):
+        record = (ROOT / P3).read_bytes()
+        frozen = p3_record.frozen_bytes(record)
+        self.assertEqual(hashlib.sha256(frozen).hexdigest(), p3_record.FREEZE_SHA256)
+        self.assertEqual(p3_record.frozen_bytes(frozen), frozen)
+        self.assertEqual(p3_record.add_schema(frozen), record)
+        self.assertTrue(p3_record.same_record(frozen.decode(), record.decode()))
+        line = p3_record.SCHEMA_LINE
+        data = json.loads(record)
+        for label, bad in (
+            ("other value", record.replace(b"frozen/1", b"frozen/2", 1)),
+            (
+                "key last",
+                b"{"
+                + record[len(b"{" + line) :].rstrip()[:-1]
+                + b',\n "schema": "'
+                + p3_record.SCHEMA.encode()
+                + b'"\n}\n',
+            ),
+            (
+                "price",
+                record.replace(b'"pred_anchored_pct": ', b'"pred_anchored_pct": 1', 1),
+            ),
+            ("whitespace", record + b"\n"),
+            ("duplicate key", b"{" + line + record[1:]),
+            ("compact", json.dumps(data).encode()),
+            ("second key", record.replace(line, line + b'\n "note": "",', 1)),
+        ):
+            with self.subTest(case=label):
+                self.assertNotEqual(bad, record)
+                with self.assertRaises(ValueError):
+                    p3_record.frozen_bytes(bad)
+                self.assertFalse(p3_record.same_record(frozen.decode(), bad.decode()))
 
     def test_missing_graph_does_not_build_one(self):
         with tempfile.TemporaryDirectory() as directory:

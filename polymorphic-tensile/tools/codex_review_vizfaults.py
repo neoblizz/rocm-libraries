@@ -24,7 +24,7 @@ FOLDS = 'eval/folds.json'
 
 @contextmanager
 def viewer(root):
-    names = (*MODULES, 'generate', 'replay')
+    names = (*MODULES, 'generate', 'replay', 'p3_record')
     originals = {name: sys.modules.pop(name) for name in names if name in sys.modules}
     path = sys.path.copy()
     sys.path.insert(0, str(root / VIEWER))

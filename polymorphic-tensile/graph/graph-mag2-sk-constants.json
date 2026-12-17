@@ -1,0 +1,2796 @@
+{
+ "schema": "polymorphic-tensile/graph-mag2-sk-constants/1",
+ "session": "graph-mag-2",
+ "model_commit": "3ac7df0ecfaf7d219b51482c4254a185f700d503",
+ "inputs": {
+  "phase2_cells": {
+   "path": "data/graph_mag_sk_cells_gfx942.csv",
+   "sha256": "bd0719a2d1cfe51e55b98695e457440f61a21e568265c79879623c5658c6c2b7"
+  },
+  "new_cells": {
+   "path": "data/graph_mag2_sk_cells_gfx942.csv",
+   "sha256": "95bce63d123f983d385577af07f0f57a636dfe2c7a4d28bd39530844e0e42978"
+  },
+  "frozen": {
+   "path": "graph/edits/graph-mag2-sk-frozen.json",
+   "sha256": "54e8d0c82d3a422451dff3f01803c7e1400329c3d2ca4d52429868504209a640"
+  },
+  "this_tool": {
+   "path": "tools/graph_mag2_sk.py",
+   "sha256": "910d36077fa3d1c6db2e6a5502b86d8b4b29dad3312f25f608b69c3d760010b5"
+  }
+ },
+ "nodes": {
+  "sat_rho": "DEVICE_SATURATION (edge active workgroups -> per-CU iteration time; corrects TAIL_WAVE_FILL)",
+  "fix_gamma": "PARTIAL_TILE_FIXUP (c_fix, the partial tile at mainloop-byte equivalence, scaled)",
+  "split_us": "SPLIT_CHAIN (node on the k-split edge grid > tiles: one reduction level of a tile split f ways, depth ceil(log2 f))",
+  "eta_dram": "DRAM_FIRST_TOUCH (edge compulsory A+B bytes -> DRAM at eta * peak: the first touch of every byte under a cold cache, whatever tier re-reads hit)",
+  "t_fixed_us": "KERNEL_FIXED_LATENCY",
+  "sk_fixed_us": "SK_SETUP_COST",
+  "sk_tile_us": "PERSISTENT_TILE_OVERHEAD"
+ },
+ "bounds": {
+  "t_fixed_us": [
+   0.0,
+   9.0
+  ],
+  "sk_fixed_us": [
+   -2.0,
+   10.0
+  ],
+  "sk_tile_us": [
+   -1.0,
+   5.0
+  ],
+  "sat_rho": [
+   0.05,
+   1.0
+  ],
+  "fix_gamma": [
+   0.0,
+   2.0
+  ],
+  "split_us": [
+   0.0,
+   20.0
+  ],
+  "eta_dram": [
+   0.2,
+   1.0
+  ]
+ },
+ "objective": "soft_l1 least squares of (pred_log - meas_log)/sqrt(floor^2 + TAU^2), anchored arm, three declared starts, max_nfev 400; LOPO = refit without the left-out problem",
+ "others": "graph_core priors (graph_core.PRIOR_CONSTANTS); ws_probe_us at its prior (no Stream-K identification data cover stealing)",
+ "n_rows": 40,
+ "n_problems": 40,
+ "selection_rule": "lower pooled LOPO median |log| on all ID rows; tie -> A",
+ "selected": "A",
+ "constants": {
+  "t_fixed_us": 8.132743999341269,
+  "sk_fixed_us": 0.5110886474640746,
+  "sk_tile_us": 0.046951960772071644,
+  "sat_rho": 0.2909653805528678,
+  "fix_gamma": 0.15797882140996616,
+  "split_us": 0.13468340260031844,
+  "eta_dram": 0.0
+ },
+ "ws_probe_us": 0.0,
+ "gate": {
+  "W": {
+   "n": 10,
+   "problems": 10,
+   "new_cells": 0,
+   "zero": 0.007322745980358791,
+   "lopo": 0.01475235376149961,
+   "in_sample": 0.01416215731738214,
+   "priced": false
+  },
+  "P": {
+   "n": 14,
+   "problems": 14,
+   "new_cells": 4,
+   "zero": 0.0696103096910705,
+   "lopo": 0.02189569060027741,
+   "in_sample": 0.01863135494682821,
+   "priced": true
+  },
+  "C": {
+   "n": 3,
+   "problems": 3,
+   "new_cells": 0,
+   "zero": 0.04130219920352842,
+   "lopo": 0.016348192937047982,
+   "in_sample": 0.004944990055709813,
+   "priced": true
+  },
+  "S": {
+   "n": 13,
+   "problems": 13,
+   "new_cells": 6,
+   "zero": 0.42971271972615704,
+   "lopo": 0.16787861751030422,
+   "in_sample": 0.15366034674381052,
+   "priced": true
+  },
+  "G": {
+   "n": 0,
+   "problems": 0,
+   "priced": false,
+   "why": "no Stream-K identification data in the GSU-incumbent strata S4/S4w"
+  }
+ },
+ "variants": {
+  "A": {
+   "fitted": [
+    "t_fixed_us",
+    "sk_fixed_us",
+    "sk_tile_us",
+    "sat_rho",
+    "fix_gamma",
+    "split_us"
+   ],
+   "constants": {
+    "t_fixed_us": 8.132743999341269,
+    "sk_fixed_us": 0.5110886474640746,
+    "sk_tile_us": 0.046951960772071644,
+    "sat_rho": 0.2909653805528678,
+    "fix_gamma": 0.15797882140996616,
+    "split_us": 0.13468340260031844
+   },
+   "at_bound": {},
+   "cost": 203.46932727996227,
+   "pooled_lopo": 0.02219139744869056,
+   "pooled_zero": 0.05951845798947198,
+   "pooled_in_sample": 0.01577884825067074,
+   "gate": {
+    "W": {
+     "n": 10,
+     "problems": 10,
+     "new_cells": 0,
+     "zero": 0.007322745980358791,
+     "lopo": 0.01475235376149961,
+     "in_sample": 0.01416215731738214,
+     "priced": false
+    },
+    "P": {
+     "n": 14,
+     "problems": 14,
+     "new_cells": 4,
+     "zero": 0.0696103096910705,
+     "lopo": 0.02189569060027741,
+     "in_sample": 0.01863135494682821,
+     "priced": true
+    },
+    "C": {
+     "n": 3,
+     "problems": 3,
+     "new_cells": 0,
+     "zero": 0.04130219920352842,
+     "lopo": 0.016348192937047982,
+     "in_sample": 0.004944990055709813,
+     "priced": true
+    },
+    "S": {
+     "n": 13,
+     "problems": 13,
+     "new_cells": 6,
+     "zero": 0.42971271972615704,
+     "lopo": 0.16787861751030422,
+     "in_sample": 0.15366034674381052,
+     "priced": true
+    },
+    "G": {
+     "n": 0,
+     "problems": 0,
+     "priced": false,
+     "why": "no Stream-K identification data in the GSU-incumbent strata S4/S4w"
+    }
+   },
+   "folds": [
+    {
+     "left_out": 101,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      2560,
+      4864,
+      1088
+     ],
+     "constants": {
+      "t_fixed_us": 8.079109204270418,
+      "sk_fixed_us": 0.5526457245766595,
+      "sk_tile_us": 0.03728828173516847,
+      "sat_rho": 0.2911137386348715,
+      "fix_gamma": 0.1578929704800817,
+      "split_us": 0.1384309652553119
+     },
+     "at_bound": {},
+     "pred_pct": 0.9849519344980853,
+     "meas_pct": -0.4596
+    },
+    {
+     "left_out": 102,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      5120,
+      4864,
+      544
+     ],
+     "constants": {
+      "t_fixed_us": 8.049668987258247,
+      "sk_fixed_us": 0.48831069343345496,
+      "sk_tile_us": 0.08516872813814609,
+      "sat_rho": 0.29105158715556045,
+      "fix_gamma": 0.15648995256634826,
+      "split_us": 0.1491999916220208
+     },
+     "at_bound": {},
+     "pred_pct": 0.9097400395993084,
+     "meas_pct": -1.8223
+    },
+    {
+     "left_out": 103,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      5120,
+      9728,
+      256
+     ],
+     "constants": {
+      "t_fixed_us": 8.05350391553378,
+      "sk_fixed_us": 0.45473702728586485,
+      "sk_tile_us": 0.10412634230739673,
+      "sat_rho": 0.29098753203405187,
+      "fix_gamma": 0.15603649085036161,
+      "split_us": 0.1520816117862542
+     },
+     "at_bound": {},
+     "pred_pct": 0.8932979222149343,
+     "meas_pct": -2.5803
+    },
+    {
+     "left_out": 104,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      10240,
+      9728,
+      256
+     ],
+     "constants": {
+      "t_fixed_us": 7.893478436568197,
+      "sk_fixed_us": 0.3184414796512692,
+      "sk_tile_us": 0.22297855873103428,
+      "sat_rho": 0.2909233344429335,
+      "fix_gamma": 0.1521920256141348,
+      "split_us": 0.1917320264072068
+     },
+     "at_bound": {},
+     "pred_pct": 1.099346829978485,
+     "meas_pct": -2.9487
+    },
+    {
+     "left_out": 105,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      12160,
+      16384,
+      256
+     ],
+     "constants": {
+      "t_fixed_us": 7.868768517688513,
+      "sk_fixed_us": 0.2802462996467662,
+      "sk_tile_us": 0.2496732734420462,
+      "sat_rho": 0.2908727289988836,
+      "fix_gamma": 0.1514209387189947,
+      "split_us": 0.2000270254844753
+     },
+     "at_bound": {},
+     "pred_pct": 1.1750948798300982,
+     "meas_pct": -3.6376
+    },
+    {
+     "left_out": 106,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      3648,
+      6144,
+      1216
+     ],
+     "constants": {
+      "t_fixed_us": 8.11613889146206,
+      "sk_fixed_us": 0.5239365315581339,
+      "sk_tile_us": 0.04396414916294033,
+      "sat_rho": 0.29101130646044543,
+      "fix_gamma": 0.15795233622433374,
+      "split_us": 0.13584822515845452
+     },
+     "at_bound": {},
+     "pred_pct": 0.8491972795829126,
+     "meas_pct": 0.3468
+    },
+    {
+     "left_out": 107,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      6144,
+      7296,
+      640
+     ],
+     "constants": {
+      "t_fixed_us": 8.04639315663409,
+      "sk_fixed_us": 0.4874553757755521,
+      "sk_tile_us": 0.08660955269448413,
+      "sat_rho": 0.29105474991141234,
+      "fix_gamma": 0.15643354307250307,
+      "split_us": 0.14977687061872308
+     },
+     "at_bound": {},
+     "pred_pct": 0.7805349962602324,
+     "meas_pct": -0.7295
+    },
+    {
+     "left_out": 108,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      7296,
+      12288,
+      512
+     ],
+     "constants": {
+      "t_fixed_us": 8.08693159058601,
+      "sk_fixed_us": 0.47750423260911434,
+      "sk_tile_us": 0.08104622752894082,
+      "sat_rho": 0.2909797342728727,
+      "fix_gamma": 0.1568228488802663,
+      "split_us": 0.14474853505200222
+     },
+     "at_bound": {},
+     "pred_pct": 0.5716347411493384,
+     "meas_pct": -0.1621
+    },
+    {
+     "left_out": 109,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      12288,
+      14592,
+      512
+     ],
+     "constants": {
+      "t_fixed_us": 8.076734957630135,
+      "sk_fixed_us": 0.45873004536917233,
+      "sk_tile_us": 0.09524476963736195,
+      "sat_rho": 0.2909621458512449,
+      "fix_gamma": 0.1564013054165524,
+      "split_us": 0.1481809434155209
+     },
+     "at_bound": {},
+     "pred_pct": 0.4283853021986449,
+     "meas_pct": -0.7297
+    },
+    {
+     "left_out": 110,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      14592,
+      24576,
+      512
+     ],
+     "constants": {
+      "t_fixed_us": 8.11735099263881,
+      "sk_fixed_us": 0.494356716022576,
+      "sk_tile_us": 0.06190847230911041,
+      "sat_rho": 0.2909625109715503,
+      "fix_gamma": 0.1574984064875182,
+      "split_us": 0.13857021954510979
+     },
+     "at_bound": {},
+     "pred_pct": 0.26566908701935965,
+     "meas_pct": -0.0767
+    },
+    {
+     "left_out": 111,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      3840,
+      3840,
+      512
+     ],
+     "constants": {
+      "t_fixed_us": 8.183241532062778,
+      "sk_fixed_us": 0.5441719189253301,
+      "sk_tile_us": 0.011023755058940272,
+      "sat_rho": 0.2911049615050247,
+      "fix_gamma": 0.15774189980941136,
+      "split_us": 0.12588304396473912
+     },
+     "at_bound": {},
+     "pred_pct": 1.9544200276360275,
+     "meas_pct": 2.5679
+    },
+    {
+     "left_out": 112,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      5440,
+      5376,
+      512
+     ],
+     "constants": {
+      "t_fixed_us": 8.29718028020398,
+      "sk_fixed_us": 0.6152882636121209,
+      "sk_tile_us": -0.06023936974126426,
+      "sat_rho": 0.2904985942262848,
+      "fix_gamma": 0.15919855160106192,
+      "split_us": 0.09507151487258376
+     },
+     "at_bound": {},
+     "pred_pct": 5.279559016131265,
+     "meas_pct": 7.8977
+    },
+    {
+     "left_out": 113,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      4160,
+      4096,
+      1536
+     ],
+     "constants": {
+      "t_fixed_us": 8.117831072523648,
+      "sk_fixed_us": 0.5053312553801883,
+      "sk_tile_us": 0.05389102844919393,
+      "sat_rho": 0.2910120063375658,
+      "fix_gamma": 0.15795619925243962,
+      "split_us": 0.13804717313501183
+     },
+     "at_bound": {},
+     "pred_pct": 4.475707256446641,
+     "meas_pct": 3.8827
+    },
+    {
+     "left_out": 114,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      3840,
+      3840,
+      4096
+     ],
+     "constants": {
+      "t_fixed_us": 8.145482835950654,
+      "sk_fixed_us": 0.4997741708111129,
+      "sk_tile_us": 0.0555245389162533,
+      "sat_rho": 0.29051658088358334,
+      "fix_gamma": 0.1575822986803548,
+      "split_us": 0.12843379646828593
+     },
+     "at_bound": {},
+     "pred_pct": -6.644064294865617,
+     "meas_pct": -7.1501
+    },
+    {
+     "left_out": 115,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      5120,
+      5120,
+      8192
+     ],
+     "constants": {
+      "t_fixed_us": 8.120121763204121,
+      "sk_fixed_us": 0.5257322042767958,
+      "sk_tile_us": 0.036269800703881507,
+      "sat_rho": 0.2914968541288814,
+      "fix_gamma": 0.15859530251019174,
+      "split_us": 0.1411953330037921
+     },
+     "at_bound": {},
+     "pred_pct": -7.6499840571863365,
+     "meas_pct": -6.2965
+    },
+    {
+     "left_out": 116,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      5376,
+      5376,
+      512
+     ],
+     "constants": {
+      "t_fixed_us": 7.9309817463163625,
+      "sk_fixed_us": 0.5653278646941009,
+      "sk_tile_us": 0.006309902217731697,
+      "sat_rho": 0.2915011334888708,
+      "fix_gamma": 0.1674431551655486,
+      "split_us": 0.18121849340112947
+     },
+     "at_bound": {},
+     "pred_pct": 30.57544382697933,
+     "meas_pct": 23.5369
+    },
+    {
+     "left_out": 117,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      4992,
+      4992,
+      768
+     ],
+     "constants": {
+      "t_fixed_us": 8.107785922440284,
+      "sk_fixed_us": 0.5366530347340197,
+      "sk_tile_us": 0.02248975795845784,
+      "sat_rho": 0.29104563472511835,
+      "fix_gamma": 0.16477200276429546,
+      "split_us": 0.14014903589753372
+     },
+     "at_bound": {},
+     "pred_pct": 7.7520836944259415,
+     "meas_pct": 5.4665
+    },
+    {
+     "left_out": 118,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      6912,
+      6912,
+      1024
+     ],
+     "constants": {
+      "t_fixed_us": 8.142542325187854,
+      "sk_fixed_us": 0.5210661980016991,
+      "sk_tile_us": 0.03852514120499421,
+      "sat_rho": 0.29100224313175244,
+      "fix_gamma": 0.15743063881324867,
+      "split_us": 0.1325146780896658
+     },
+     "at_bound": {},
+     "pred_pct": 2.493046805821321,
+     "meas_pct": 3.0398
+    },
+    {
+     "left_out": 119,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      5760,
+      5760,
+      4096
+     ],
+     "constants": {
+      "t_fixed_us": 8.11106417087012,
+      "sk_fixed_us": 0.5110423102892531,
+      "sk_tile_us": 0.0493723690279921,
+      "sat_rho": 0.29122210330979026,
+      "fix_gamma": 0.15934404789234602,
+      "split_us": 0.14095760605295982
+     },
+     "at_bound": {},
+     "pred_pct": 2.824458205313799,
+     "meas_pct": -7.1581
+    },
+    {
+     "left_out": 120,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      4992,
+      4992,
+      22528
+     ],
+     "constants": {
+      "t_fixed_us": 8.168668882846793,
+      "sk_fixed_us": 0.5049593559515815,
+      "sk_tile_us": 0.04756963201193206,
+      "sat_rho": 0.29023259753558484,
+      "fix_gamma": 0.15761566734404425,
+      "split_us": 0.12153520892986744
+     },
+     "at_bound": {},
+     "pred_pct": -13.12399747943848,
+     "meas_pct": -15.0761
+    },
+    {
+     "left_out": 121,
+     "src": "phase-2",
+     "stratum": "C",
+     "problem": [
+      8,
+      9472,
+      1024
+     ],
+     "constants": {
+      "t_fixed_us": 8.168551767780999,
+      "sk_fixed_us": 0.48345703227023734,
+      "sk_tile_us": 0.05337443332207228,
+      "sat_rho": 0.29086633073178764,
+      "fix_gamma": 0.15803571134442487,
+      "split_us": 0.13215417545670605
+     },
+     "at_bound": {},
+     "pred_pct": 3.7878388822883027,
+     "meas_pct": 5.5487
+    },
+    {
+     "left_out": 122,
+     "src": "phase-2",
+     "stratum": "C",
+     "problem": [
+      2,
+      18944,
+      1280
+     ],
+     "constants": {
+      "t_fixed_us": 8.435179132008214,
+      "sk_fixed_us": 0.2802514088250846,
+      "sk_tile_us": 0.1005747036450146,
+      "sat_rho": 0.2901287037654996,
+      "fix_gamma": 0.15844804683303185,
+      "split_us": 0.11269799935022029
+     },
+     "at_bound": {},
+     "pred_pct": 2.52679635384732,
+     "meas_pct": 4.2167
+    },
+    {
+     "left_out": 123,
+     "src": "phase-2",
+     "stratum": "C",
+     "problem": [
+      16,
+      28416,
+      768
+     ],
+     "constants": {
+      "t_fixed_us": 8.090899246794088,
+      "sk_fixed_us": 0.5434941370845735,
+      "sk_tile_us": 0.039416641043937994,
+      "sat_rho": 0.2910811262579711,
+      "fix_gamma": 0.15791191304037386,
+      "split_us": 0.13761123605661585
+     },
+     "at_bound": {},
+     "pred_pct": 2.054455919812894,
+     "meas_pct": 1.487
+    },
+    {
+     "left_out": 124,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      16,
+      14592,
+      3840
+     ],
+     "constants": {
+      "t_fixed_us": 8.29718664222679,
+      "sk_fixed_us": 0.48813727995141987,
+      "sk_tile_us": 0.04319881581148222,
+      "sat_rho": 0.2905819823643365,
+      "fix_gamma": 0.1581616897172713,
+      "split_us": 0.09960484005699739
+     },
+     "at_bound": {},
+     "pred_pct": 1.1534765538907832,
+     "meas_pct": 2.0927
+    },
+    {
+     "left_out": 125,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      16,
+      7296,
+      7680
+     ],
+     "constants": {
+      "t_fixed_us": 8.205483223562531,
+      "sk_fixed_us": 0.5213667464127177,
+      "sk_tile_us": 0.0310064664625973,
+      "sat_rho": 0.29776320365059505,
+      "fix_gamma": 0.16400461419951032,
+      "split_us": 0.16429425377136894
+     },
+     "at_bound": {},
+     "pred_pct": -13.018269439857086,
+     "meas_pct": -11.0807
+    },
+    {
+     "left_out": 126,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      16,
+      3648,
+      15232
+     ],
+     "constants": {
+      "t_fixed_us": 8.152943435431869,
+      "sk_fixed_us": 0.6467560730780442,
+      "sk_tile_us": -0.06261017291431281,
+      "sat_rho": 0.2986758865899113,
+      "fix_gamma": 0.16736432525329384,
+      "split_us": 0.16562367289502072
+     },
+     "at_bound": {},
+     "pred_pct": -52.41945085865897,
+     "meas_pct": -34.9304
+    },
+    {
+     "left_out": 127,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      16,
+      1824,
+      30208
+     ],
+     "constants": {
+      "t_fixed_us": 8.221925475856082,
+      "sk_fixed_us": 0.670579351251962,
+      "sk_tile_us": -0.07364355787800167,
+      "sat_rho": 0.29766265281132637,
+      "fix_gamma": 0.16675397323532054,
+      "split_us": 0.13571723139896497
+     },
+     "at_bound": {},
+     "pred_pct": -74.98230094026988,
+     "meas_pct": -65.749
+    },
+    {
+     "left_out": 128,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      2,
+      9728,
+      23040
+     ],
+     "constants": {
+      "t_fixed_us": 8.00629636621341,
+      "sk_fixed_us": 0.5291848657561696,
+      "sk_tile_us": 0.0491316959748308,
+      "sat_rho": 0.2912614324930584,
+      "fix_gamma": 0.15789555019661458,
+      "split_us": 0.16171063411594847
+     },
+     "at_bound": {},
+     "pred_pct": 0.6279900087595831,
+     "meas_pct": -33.5644
+    },
+    {
+     "left_out": 129,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      2,
+      4864,
+      45824
+     ],
+     "constants": {
+      "t_fixed_us": 8.217320337569776,
+      "sk_fixed_us": 0.4141582462920741,
+      "sk_tile_us": 0.10311648011461824,
+      "sat_rho": 0.2804845744185021,
+      "fix_gamma": 0.14824318302193812,
+      "split_us": 0.03947265168634994
+     },
+     "at_bound": {},
+     "pred_pct": -9.449447235950684,
+     "meas_pct": -45.0875
+    },
+    {
+     "left_out": 130,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      2,
+      1216,
+      131072
+     ],
+     "constants": {
+      "t_fixed_us": 8.361300427896781,
+      "sk_fixed_us": 0.451375928578069,
+      "sk_tile_us": 0.056765442414716934,
+      "sat_rho": 0.28213861479147967,
+      "fix_gamma": 0.15132287137479777,
+      "split_us": 0.029259852474503342
+     },
+     "at_bound": {},
+     "pred_pct": -76.42451787505222,
+     "meas_pct": -87.999
+    },
+    {
+     "left_out": 201,
+     "src": "new",
+     "stratum": "S",
+     "problem": [
+      16,
+      1920,
+      2176
+     ],
+     "constants": {
+      "t_fixed_us": 7.2406384857775565,
+      "sk_fixed_us": 0.9225042113720754,
+      "sk_tile_us": -0.3800414040869604,
+      "sat_rho": 0.29043016454421017,
+      "fix_gamma": 0.17183384729166226,
+      "split_us": 0.3234446246301187
+     },
+     "at_bound": {},
+     "pred_pct": -25.986556626774988,
+     "meas_pct": -21.3946
+    },
+    {
+     "left_out": 202,
+     "src": "new",
+     "stratum": "S",
+     "problem": [
+      16,
+      1536,
+      4224
+     ],
+     "constants": {
+      "t_fixed_us": 7.429030840955682,
+      "sk_fixed_us": 0.23154356297537157,
+      "sk_tile_us": 0.344727645417814,
+      "sat_rho": 0.2904112434263385,
+      "fix_gamma": 0.14692249661134546,
+      "split_us": 0.3048881989281114
+     },
+     "at_bound": {},
+     "pred_pct": -18.243926306172714,
+     "meas_pct": -30.8788
+    },
+    {
+     "left_out": 203,
+     "src": "new",
+     "stratum": "S",
+     "problem": [
+      2,
+      1920,
+      6144
+     ],
+     "constants": {
+      "t_fixed_us": 8.722739510650415,
+      "sk_fixed_us": 0.6063000088844336,
+      "sk_tile_us": -0.04571820373724881,
+      "sat_rho": 0.289838536811056,
+      "fix_gamma": 0.16031135005186387,
+      "split_us": 0.00851155709906443
+     },
+     "at_bound": {},
+     "pred_pct": -43.236394914515955,
+     "meas_pct": -43.9263
+    },
+    {
+     "left_out": 204,
+     "src": "new",
+     "stratum": "S",
+     "problem": [
+      16,
+      512,
+      12288
+     ],
+     "constants": {
+      "t_fixed_us": 8.383709979741626,
+      "sk_fixed_us": 0.529245582690686,
+      "sk_tile_us": 0.04210762875632295,
+      "sat_rho": 0.28987338621909264,
+      "fix_gamma": 0.1572244307219308,
+      "split_us": 5.529014246821795e-16
+     },
+     "at_bound": {
+      "split_us": "lower"
+     },
+     "pred_pct": -67.13339929704603,
+     "meas_pct": -66.4385
+    },
+    {
+     "left_out": 205,
+     "src": "new",
+     "stratum": "S",
+     "problem": [
+      2,
+      832,
+      16384
+     ],
+     "constants": {
+      "t_fixed_us": 8.891297839697724,
+      "sk_fixed_us": 0.5892355702496196,
+      "sk_tile_us": -0.0651761114088533,
+      "sat_rho": 0.28952583236237883,
+      "fix_gamma": 0.16143499344786405,
+      "split_us": 1.5412837663037636e-15
+     },
+     "at_bound": {
+      "split_us": "lower"
+     },
+     "pred_pct": -73.0793670580802,
+     "meas_pct": -77.2341
+    },
+    {
+     "left_out": 206,
+     "src": "new",
+     "stratum": "S",
+     "problem": [
+      16,
+      3840,
+      6272
+     ],
+     "constants": {
+      "t_fixed_us": 8.701572085207957,
+      "sk_fixed_us": 0.7544908254068967,
+      "sk_tile_us": -0.18614492649028982,
+      "sat_rho": 0.29433190650643165,
+      "fix_gamma": 0.16822300100082896,
+      "split_us": 1.265202608119969e-17
+     },
+     "at_bound": {
+      "split_us": "lower"
+     },
+     "pred_pct": -40.36752482328332,
+     "meas_pct": -25.062
+    },
+    {
+     "left_out": 207,
+     "src": "new",
+     "stratum": "P",
+     "problem": [
+      3360,
+      3680,
+      384
+     ],
+     "constants": {
+      "t_fixed_us": 8.165065280990836,
+      "sk_fixed_us": 0.6076824108043144,
+      "sk_tile_us": -0.052602834118261006,
+      "sat_rho": 0.29107155857427275,
+      "fix_gamma": 0.15541749803634422,
+      "split_us": 0.13138728074061876
+     },
+     "at_bound": {},
+     "pred_pct": -5.281490409179169,
+     "meas_pct": 2.6758
+    },
+    {
+     "left_out": 208,
+     "src": "new",
+     "stratum": "P",
+     "problem": [
+      3360,
+      3680,
+      2048
+     ],
+     "constants": {
+      "t_fixed_us": 8.074964310855957,
+      "sk_fixed_us": 0.5610273886118599,
+      "sk_tile_us": 0.0052088538264279316,
+      "sat_rho": 0.29213573833161094,
+      "fix_gamma": 0.15890661722921873,
+      "split_us": 0.15658381053599668
+     },
+     "at_bound": {},
+     "pred_pct": -16.23760959246782,
+     "meas_pct": -11.5641
+    },
+    {
+     "left_out": 209,
+     "src": "new",
+     "stratum": "P",
+     "problem": [
+      4608,
+      4992,
+      640
+     ],
+     "constants": {
+      "t_fixed_us": 8.11272836648571,
+      "sk_fixed_us": 0.48905461300076253,
+      "sk_tile_us": 0.07003604837562599,
+      "sat_rho": 0.2907653287310469,
+      "fix_gamma": 0.15239199213293028,
+      "split_us": 0.13774957270041804
+     },
+     "at_bound": {},
+     "pred_pct": -0.41005684080725835,
+     "meas_pct": 0.3783
+    },
+    {
+     "left_out": 210,
+     "src": "new",
+     "stratum": "P",
+     "problem": [
+      4608,
+      4992,
+      2560
+     ],
+     "constants": {
+      "t_fixed_us": 8.058293872956327,
+      "sk_fixed_us": 0.5150255218636841,
+      "sk_tile_us": 0.05142708204694483,
+      "sat_rho": 0.29174339320141845,
+      "fix_gamma": 0.15590094219616304,
+      "split_us": 0.15659474685241023
+     },
+     "at_bound": {},
+     "pred_pct": -14.768712747177961,
+     "meas_pct": -12.8422
+    }
+   ],
+   "rows": [
+    {
+     "cell": 101,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -0.4596,
+     "base_us": 59.8947,
+     "fit_pct": 0.9317,
+     "lopo_pct": 0.985,
+     "depth": 0
+    },
+    {
+     "cell": 102,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -1.8223,
+     "base_us": 72.3996,
+     "fit_pct": 0.8356,
+     "lopo_pct": 0.9097,
+     "depth": 0
+    },
+    {
+     "cell": 103,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -2.5803,
+     "base_us": 97.531,
+     "fit_pct": 0.7166,
+     "lopo_pct": 0.8933,
+     "depth": 0
+    },
+    {
+     "cell": 104,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -2.9487,
+     "base_us": 191.229,
+     "fit_pct": 0.4637,
+     "lopo_pct": 1.0993,
+     "depth": 0
+    },
+    {
+     "cell": 105,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -3.6376,
+     "base_us": 363.802,
+     "fit_pct": 0.347,
+     "lopo_pct": 1.1751,
+     "depth": 0
+    },
+    {
+     "cell": 106,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": 0.3468,
+     "base_us": 66.875,
+     "fit_pct": 0.8345,
+     "lopo_pct": 0.8492,
+     "depth": 0
+    },
+    {
+     "cell": 107,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -0.7295,
+     "base_us": 84.6438,
+     "fit_pct": 0.7148,
+     "lopo_pct": 0.7805,
+     "depth": 0
+    },
+    {
+     "cell": 108,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -0.1621,
+     "base_us": 140.245,
+     "fit_pct": 0.4983,
+     "lopo_pct": 0.5716,
+     "depth": 0
+    },
+    {
+     "cell": 109,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -0.7297,
+     "base_us": 284.951,
+     "fit_pct": 0.3112,
+     "lopo_pct": 0.4284,
+     "depth": 0
+    },
+    {
+     "cell": 110,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -0.0767,
+     "base_us": 558.9255,
+     "fit_pct": 0.2258,
+     "lopo_pct": 0.2657,
+     "depth": 0
+    },
+    {
+     "cell": 111,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": 2.5679,
+     "base_us": 58.126,
+     "fit_pct": 2.1055,
+     "lopo_pct": 1.9544,
+     "depth": 0
+    },
+    {
+     "cell": 112,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": 7.8977,
+     "base_us": 93.8344,
+     "fit_pct": 5.5983,
+     "lopo_pct": 5.2796,
+     "depth": 0
+    },
+    {
+     "cell": 113,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": 3.8827,
+     "base_us": 130.1005,
+     "fit_pct": 4.464,
+     "lopo_pct": 4.4757,
+     "depth": 0
+    },
+    {
+     "cell": 114,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": -7.1501,
+     "base_us": 296.1335,
+     "fit_pct": -6.6778,
+     "lopo_pct": -6.6441,
+     "depth": 0
+    },
+    {
+     "cell": 115,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": -6.2965,
+     "base_us": 902.625,
+     "fit_pct": -7.6268,
+     "lopo_pct": -7.65,
+     "depth": 0
+    },
+    {
+     "cell": 116,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": 23.5369,
+     "base_us": 62.391,
+     "fit_pct": 29.3474,
+     "lopo_pct": 30.5754,
+     "depth": 0
+    },
+    {
+     "cell": 117,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": 5.4665,
+     "base_us": 79.3089,
+     "fit_pct": 7.1863,
+     "lopo_pct": 7.7521,
+     "depth": 0
+    },
+    {
+     "cell": 118,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": 3.0398,
+     "base_us": 152.2825,
+     "fit_pct": 2.533,
+     "lopo_pct": 2.493,
+     "depth": 0
+    },
+    {
+     "cell": 119,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": -7.1581,
+     "base_us": 330.7065,
+     "fit_pct": 2.7996,
+     "lopo_pct": 2.8245,
+     "depth": 0
+    },
+    {
+     "cell": 120,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": -15.0761,
+     "base_us": 1551.025,
+     "fit_pct": -13.1717,
+     "lopo_pct": -13.124,
+     "depth": 0
+    },
+    {
+     "cell": 121,
+     "src": "phase-2",
+     "stratum": "C",
+     "meas_pct": 5.5487,
+     "base_us": 14.1725,
+     "fit_pct": 3.9375,
+     "lopo_pct": 3.7878,
+     "depth": 0
+    },
+    {
+     "cell": 122,
+     "src": "phase-2",
+     "stratum": "C",
+     "meas_pct": 4.2167,
+     "base_us": 15.0715,
+     "fit_pct": 3.7026,
+     "lopo_pct": 2.5268,
+     "depth": 0
+    },
+    {
+     "cell": 123,
+     "src": "phase-2",
+     "stratum": "C",
+     "meas_pct": 1.487,
+     "base_us": 28.373,
+     "fit_pct": 1.9668,
+     "lopo_pct": 2.0545,
+     "depth": 0
+    },
+    {
+     "cell": 124,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": 2.0927,
+     "base_us": 66.0025,
+     "fit_pct": 1.2474,
+     "lopo_pct": 1.1535,
+     "depth": 1
+    },
+    {
+     "cell": 125,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": -11.0807,
+     "base_us": 77.186,
+     "fit_pct": -11.3502,
+     "lopo_pct": -13.0183,
+     "depth": 2
+    },
+    {
+     "cell": 126,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": -34.9304,
+     "base_us": 108.448,
+     "fit_pct": -51.4072,
+     "lopo_pct": -52.4195,
+     "depth": 3
+    },
+    {
+     "cell": 127,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": -65.749,
+     "base_us": 208.3075,
+     "fit_pct": -74.5079,
+     "lopo_pct": -74.9823,
+     "depth": 4
+    },
+    {
+     "cell": 128,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": -33.5644,
+     "base_us": 149.453,
+     "fit_pct": 0.5963,
+     "lopo_pct": 0.628,
+     "depth": 1
+    },
+    {
+     "cell": 129,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": -45.0875,
+     "base_us": 191.9965,
+     "fit_pct": -12.4515,
+     "lopo_pct": -9.4494,
+     "depth": 2
+    },
+    {
+     "cell": 130,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": -87.999,
+     "base_us": 516.2175,
+     "fit_pct": -77.0285,
+     "lopo_pct": -76.4245,
+     "depth": 4
+    },
+    {
+     "cell": 201,
+     "src": "new",
+     "stratum": "S",
+     "meas_pct": -21.3946,
+     "base_us": 18.8878,
+     "fit_pct": -22.4903,
+     "lopo_pct": -25.9866,
+     "depth": 1
+    },
+    {
+     "cell": 202,
+     "src": "new",
+     "stratum": "S",
+     "meas_pct": -30.8788,
+     "base_us": 20.4363,
+     "fit_pct": -20.1204,
+     "lopo_pct": -18.2439,
+     "depth": 2
+    },
+    {
+     "cell": 203,
+     "src": "new",
+     "stratum": "S",
+     "meas_pct": -43.9263,
+     "base_us": 28.678,
+     "fit_pct": -43.8098,
+     "lopo_pct": -43.2364,
+     "depth": 2
+    },
+    {
+     "cell": 204,
+     "src": "new",
+     "stratum": "S",
+     "meas_pct": -66.4385,
+     "base_us": 50.8013,
+     "fit_pct": -66.5601,
+     "lopo_pct": -67.1334,
+     "depth": 4
+    },
+    {
+     "cell": 205,
+     "src": "new",
+     "stratum": "S",
+     "meas_pct": -77.2341,
+     "base_us": 68.3873,
+     "fit_pct": -73.4528,
+     "lopo_pct": -73.0794,
+     "depth": 3
+    },
+    {
+     "cell": 206,
+     "src": "new",
+     "stratum": "S",
+     "meas_pct": -25.062,
+     "base_us": 47.2008,
+     "fit_pct": -39.1864,
+     "lopo_pct": -40.3675,
+     "depth": 3
+    },
+    {
+     "cell": 207,
+     "src": "new",
+     "stratum": "P",
+     "meas_pct": 2.6758,
+     "base_us": 49.8392,
+     "fit_pct": -4.7042,
+     "lopo_pct": -5.2815,
+     "depth": 0
+    },
+    {
+     "cell": 208,
+     "src": "new",
+     "stratum": "P",
+     "meas_pct": -11.5641,
+     "base_us": 164.6375,
+     "fit_pct": -16.1277,
+     "lopo_pct": -16.2376,
+     "depth": 0
+    },
+    {
+     "cell": 209,
+     "src": "new",
+     "stratum": "P",
+     "meas_pct": 0.3783,
+     "base_us": 69.7844,
+     "fit_pct": 0.121,
+     "lopo_pct": -0.4101,
+     "depth": 0
+    },
+    {
+     "cell": 210,
+     "src": "new",
+     "stratum": "P",
+     "meas_pct": -12.8422,
+     "base_us": 203.439,
+     "fit_pct": -14.6609,
+     "lopo_pct": -14.7687,
+     "depth": 0
+    }
+   ]
+  },
+  "B": {
+   "fitted": [
+    "t_fixed_us",
+    "sk_fixed_us",
+    "sk_tile_us",
+    "sat_rho",
+    "fix_gamma",
+    "split_us",
+    "eta_dram"
+   ],
+   "constants": {
+    "t_fixed_us": 4.349429071215082,
+    "sk_fixed_us": 0.6220219567994649,
+    "sk_tile_us": 0.02855246440884474,
+    "sat_rho": 0.47233006856886134,
+    "fix_gamma": 0.2946901188785031,
+    "split_us": 1.1655234865754085,
+    "eta_dram": 0.683796573735315
+   },
+   "at_bound": {},
+   "cost": 120.10858992410421,
+   "pooled_lopo": 0.05169545188151271,
+   "pooled_zero": 0.05951845798947198,
+   "pooled_in_sample": 0.026052289696948012,
+   "gate": {
+    "W": {
+     "n": 10,
+     "problems": 10,
+     "new_cells": 0,
+     "zero": 0.007322745980358791,
+     "lopo": 0.01612308173270427,
+     "in_sample": 0.015361534850911376,
+     "priced": false
+    },
+    "P": {
+     "n": 14,
+     "problems": 14,
+     "new_cells": 4,
+     "zero": 0.0696103096910705,
+     "lopo": 0.10376111422207643,
+     "in_sample": 0.08238416421880954,
+     "priced": false
+    },
+    "C": {
+     "n": 3,
+     "problems": 3,
+     "new_cells": 0,
+     "zero": 0.04130219920352842,
+     "lopo": 0.00919326183498709,
+     "in_sample": 0.007909896620229985,
+     "priced": true
+    },
+    "S": {
+     "n": 13,
+     "problems": 13,
+     "new_cells": 6,
+     "zero": 0.42971271972615704,
+     "lopo": 0.0843366185947937,
+     "in_sample": 0.01940535084680473,
+     "priced": true
+    },
+    "G": {
+     "n": 0,
+     "problems": 0,
+     "priced": false,
+     "why": "no Stream-K identification data in the GSU-incumbent strata S4/S4w"
+    }
+   },
+   "folds": [
+    {
+     "left_out": 101,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      2560,
+      4864,
+      1088
+     ],
+     "constants": {
+      "t_fixed_us": 4.3174924670575985,
+      "sk_fixed_us": 0.6622902460213627,
+      "sk_tile_us": 0.021849215680293587,
+      "sat_rho": 0.47237971952187674,
+      "fix_gamma": 0.29438759633518785,
+      "split_us": 1.1645625533317383,
+      "eta_dram": 0.6834456552227715
+     },
+     "at_bound": {},
+     "pred_pct": 1.1422370622136075,
+     "meas_pct": -0.4596
+    },
+    {
+     "left_out": 102,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      5120,
+      4864,
+      544
+     ],
+     "constants": {
+      "t_fixed_us": 4.299055119874601,
+      "sk_fixed_us": 0.5794385285711733,
+      "sk_tile_us": 0.08887004762516526,
+      "sat_rho": 0.47258884234236204,
+      "fix_gamma": 0.2924282340939287,
+      "split_us": 1.1644263729005224,
+      "eta_dram": 0.6832612105503684
+     },
+     "at_bound": {},
+     "pred_pct": 1.0458326065634365,
+     "meas_pct": -1.8223
+    },
+    {
+     "left_out": 103,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      5120,
+      9728,
+      256
+     ],
+     "constants": {
+      "t_fixed_us": 4.329005391539856,
+      "sk_fixed_us": 0.5387617774650862,
+      "sk_tile_us": 0.11568795104569418,
+      "sat_rho": 0.4726942250122025,
+      "fix_gamma": 0.2918556359352033,
+      "split_us": 1.1595308238940472,
+      "eta_dram": 0.6835979625119428
+     },
+     "at_bound": {},
+     "pred_pct": 1.0268669260520846,
+     "meas_pct": -2.5803
+    },
+    {
+     "left_out": 104,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      10240,
+      9728,
+      256
+     ],
+     "constants": {
+      "t_fixed_us": 4.013263824969959,
+      "sk_fixed_us": 0.2710171299485209,
+      "sk_tile_us": 0.37515117922775093,
+      "sat_rho": 0.47396886888622325,
+      "fix_gamma": 0.2841857701267587,
+      "split_us": 1.2315744506393504,
+      "eta_dram": 0.6851081269106689
+     },
+     "at_bound": {},
+     "pred_pct": 1.7111560295616872,
+     "meas_pct": -2.9487
+    },
+    {
+     "left_out": 105,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      12160,
+      16384,
+      256
+     ],
+     "constants": {
+      "t_fixed_us": 3.950572677399199,
+      "sk_fixed_us": 0.2042337646382292,
+      "sk_tile_us": 0.4335679574661039,
+      "sat_rho": 0.4742458047932488,
+      "fix_gamma": 0.28254423367201853,
+      "split_us": 1.2462565935171361,
+      "eta_dram": 0.6853698316129948
+     },
+     "at_bound": {},
+     "pred_pct": 1.9629691656714026,
+     "meas_pct": -3.6376
+    },
+    {
+     "left_out": 106,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      3648,
+      6144,
+      1216
+     ],
+     "constants": {
+      "t_fixed_us": 4.3390412158997265,
+      "sk_fixed_us": 0.6362652432065531,
+      "sk_tile_us": 0.026097133696157394,
+      "sat_rho": 0.47234532493096915,
+      "fix_gamma": 0.29458664118313727,
+      "split_us": 1.1649934973832334,
+      "eta_dram": 0.6836824003587154
+     },
+     "at_bound": {},
+     "pred_pct": 0.9904484140601237,
+     "meas_pct": 0.3468
+    },
+    {
+     "left_out": 107,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      6144,
+      7296,
+      640
+     ],
+     "constants": {
+      "t_fixed_us": 4.303221914552548,
+      "sk_fixed_us": 0.5766249716294168,
+      "sk_tile_us": 0.09260432117961975,
+      "sat_rho": 0.47261001502371514,
+      "fix_gamma": 0.29230565573867157,
+      "split_us": 1.1629297515943573,
+      "eta_dram": 0.6833085345096163
+     },
+     "at_bound": {},
+     "pred_pct": 0.9000465645311994,
+     "meas_pct": -0.7295
+    },
+    {
+     "left_out": 108,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      7296,
+      12288,
+      512
+     ],
+     "constants": {
+      "t_fixed_us": 4.354509491471631,
+      "sk_fixed_us": 0.5537562885685896,
+      "sk_tile_us": 0.09733574431647428,
+      "sat_rho": 0.4725354012852551,
+      "fix_gamma": 0.292310529456818,
+      "split_us": 1.1567366307787696,
+      "eta_dram": 0.6838760612937889
+     },
+     "at_bound": {},
+     "pred_pct": 0.6724655180822755,
+     "meas_pct": -0.1621
+    },
+    {
+     "left_out": 109,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      12288,
+      14592,
+      512
+     ],
+     "constants": {
+      "t_fixed_us": 4.316773914577781,
+      "sk_fixed_us": 0.5434099534362338,
+      "sk_tile_us": 0.10567689997691943,
+      "sat_rho": 0.4726334475444351,
+      "fix_gamma": 0.2922247470317746,
+      "split_us": 1.1647773312788041,
+      "eta_dram": 0.6834593436879117
+     },
+     "at_bound": {},
+     "pred_pct": 0.48739086834283685,
+     "meas_pct": -0.7297
+    },
+    {
+     "left_out": 110,
+     "src": "phase-2",
+     "stratum": "W",
+     "problem": [
+      14592,
+      24576,
+      512
+     ],
+     "constants": {
+      "t_fixed_us": 4.3761390010196894,
+      "sk_fixed_us": 0.5928398307519251,
+      "sk_tile_us": 0.058225318458572775,
+      "sat_rho": 0.4724908586899297,
+      "fix_gamma": 0.2938123542552114,
+      "split_us": 1.1578670161079236,
+      "eta_dram": 0.6841015790028571
+     },
+     "at_bound": {},
+     "pred_pct": 0.27274563892488873,
+     "meas_pct": -0.0767
+    },
+    {
+     "left_out": 111,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      3840,
+      3840,
+      512
+     ],
+     "constants": {
+      "t_fixed_us": 4.226443853842341,
+      "sk_fixed_us": 0.7356511514889664,
+      "sk_tile_us": -0.09267927214873341,
+      "sat_rho": 0.4745203033749761,
+      "fix_gamma": 0.29012933893725945,
+      "split_us": 1.2024570456300467,
+      "eta_dram": 0.6824795261225256
+     },
+     "at_bound": {},
+     "pred_pct": -3.4345678529713943,
+     "meas_pct": 2.5679
+    },
+    {
+     "left_out": 112,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      5440,
+      5376,
+      512
+     ],
+     "constants": {
+      "t_fixed_us": 4.378774727846274,
+      "sk_fixed_us": 0.7467467012835597,
+      "sk_tile_us": -0.0916859371797043,
+      "sat_rho": 0.47386158425323804,
+      "fix_gamma": 0.2932647705454271,
+      "split_us": 1.1691634508224145,
+      "eta_dram": 0.6841360245970868
+     },
+     "at_bound": {},
+     "pred_pct": 4.401202550027177,
+     "meas_pct": 7.8977
+    },
+    {
+     "left_out": 113,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      4160,
+      4096,
+      1536
+     ],
+     "constants": {
+      "t_fixed_us": 4.205501459516351,
+      "sk_fixed_us": 0.6458351196160151,
+      "sk_tile_us": 0.004063912479238252,
+      "sat_rho": 0.47538443497385313,
+      "fix_gamma": 0.29516531326509743,
+      "split_us": 1.1995330374496258,
+      "eta_dram": 0.68219950576974
+     },
+     "at_bound": {},
+     "pred_pct": -0.4086246428959328,
+     "meas_pct": 3.8827
+    },
+    {
+     "left_out": 114,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      3840,
+      3840,
+      4096
+     ],
+     "constants": {
+      "t_fixed_us": 4.2220356162858526,
+      "sk_fixed_us": 0.6424650258415064,
+      "sk_tile_us": 0.008739282375553688,
+      "sat_rho": 0.4777318822096911,
+      "fix_gamma": 0.297193175618118,
+      "split_us": 1.1958246861634843,
+      "eta_dram": 0.6823622807182091
+     },
+     "at_bound": {},
+     "pred_pct": -17.447747484877635,
+     "meas_pct": -7.1501
+    },
+    {
+     "left_out": 115,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      5120,
+      5120,
+      8192
+     ],
+     "constants": {
+      "t_fixed_us": 4.278476527397866,
+      "sk_fixed_us": 0.6083578089808147,
+      "sk_tile_us": 0.04121814936642151,
+      "sat_rho": 0.47632342836747515,
+      "fix_gamma": 0.2967011905092116,
+      "split_us": 1.1807308845567457,
+      "eta_dram": 0.682991089989226
+     },
+     "at_bound": {},
+     "pred_pct": -14.25432668480455,
+     "meas_pct": -6.2965
+    },
+    {
+     "left_out": 116,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      5376,
+      5376,
+      512
+     ],
+     "constants": {
+      "t_fixed_us": 4.192220089363213,
+      "sk_fixed_us": 0.7571851636393311,
+      "sk_tile_us": -0.11088093443637197,
+      "sat_rho": 0.4756277993934321,
+      "fix_gamma": 0.3749555663452648,
+      "split_us": 1.2057532205150283,
+      "eta_dram": 0.6812794695630243
+     },
+     "at_bound": {},
+     "pred_pct": 42.99806707853381,
+     "meas_pct": 23.5369
+    },
+    {
+     "left_out": 117,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      4992,
+      4992,
+      768
+     ],
+     "constants": {
+      "t_fixed_us": 4.206408846821892,
+      "sk_fixed_us": 0.7062595513076113,
+      "sk_tile_us": -0.058678716298278304,
+      "sat_rho": 0.4744702649798978,
+      "fix_gamma": 0.3647885880904195,
+      "split_us": 1.2001220266099035,
+      "eta_dram": 0.6815347308474217
+     },
+     "at_bound": {},
+     "pred_pct": 12.472226903938834,
+     "meas_pct": 5.4665
+    },
+    {
+     "left_out": 118,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      6912,
+      6912,
+      1024
+     ],
+     "constants": {
+      "t_fixed_us": 4.199228269571342,
+      "sk_fixed_us": 0.6494543627149368,
+      "sk_tile_us": 0.005251783218831427,
+      "sat_rho": 0.4730431870890343,
+      "fix_gamma": 0.2891434429724946,
+      "split_us": 1.1988516697060876,
+      "eta_dram": 0.6821886768823313
+     },
+     "at_bound": {},
+     "pred_pct": 0.41207466262497794,
+     "meas_pct": 3.0398
+    },
+    {
+     "left_out": 119,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      5760,
+      5760,
+      4096
+     ],
+     "constants": {
+      "t_fixed_us": 4.250680692342375,
+      "sk_fixed_us": 0.6236586778403039,
+      "sk_tile_us": 0.029992703516918958,
+      "sat_rho": 0.4740716960058283,
+      "fix_gamma": 0.30233800262102695,
+      "split_us": 1.184386754528913,
+      "eta_dram": 0.6826292742791935
+     },
+     "at_bound": {},
+     "pred_pct": 5.256313432431671,
+     "meas_pct": -7.1581
+    },
+    {
+     "left_out": 120,
+     "src": "phase-2",
+     "stratum": "P",
+     "problem": [
+      4992,
+      4992,
+      22528
+     ],
+     "constants": {
+      "t_fixed_us": 4.25950260053765,
+      "sk_fixed_us": 0.6115421300675634,
+      "sk_tile_us": 0.042201283712238254,
+      "sat_rho": 0.47698847703235425,
+      "fix_gamma": 0.2968773557302977,
+      "split_us": 1.1832462053958852,
+      "eta_dram": 0.6827844331514415
+     },
+     "at_bound": {},
+     "pred_pct": -23.664819612120404,
+     "meas_pct": -15.0761
+    },
+    {
+     "left_out": 121,
+     "src": "phase-2",
+     "stratum": "C",
+     "problem": [
+      8,
+      9472,
+      1024
+     ],
+     "constants": {
+      "t_fixed_us": 4.321225621543085,
+      "sk_fixed_us": 0.5934533075645211,
+      "sk_tile_us": 0.04369672378937135,
+      "sat_rho": 0.47228247933664314,
+      "fix_gamma": 0.2942294944998931,
+      "split_us": 1.1737221760966805,
+      "eta_dram": 0.6834883320618751
+     },
+     "at_bound": {},
+     "pred_pct": 4.495678471362803,
+     "meas_pct": 5.5487
+    },
+    {
+     "left_out": 122,
+     "src": "phase-2",
+     "stratum": "C",
+     "problem": [
+      2,
+      18944,
+      1280
+     ],
+     "constants": {
+      "t_fixed_us": 4.211194789517699,
+      "sk_fixed_us": 0.6883443268768635,
+      "sk_tile_us": 0.015055358372984088,
+      "sat_rho": 0.47228332163612025,
+      "fix_gamma": 0.29403503707626566,
+      "split_us": 1.1798236041678531,
+      "eta_dram": 0.6822743399370422
+     },
+     "at_bound": {},
+     "pred_pct": 4.667084797464409,
+     "meas_pct": 4.2167
+    },
+    {
+     "left_out": 123,
+     "src": "phase-2",
+     "stratum": "C",
+     "problem": [
+      16,
+      28416,
+      768
+     ],
+     "constants": {
+      "t_fixed_us": 4.316946727154569,
+      "sk_fixed_us": 0.6668561465987652,
+      "sk_tile_us": 0.02099003195244291,
+      "sat_rho": 0.4723769131308217,
+      "fix_gamma": 0.2943508663014749,
+      "split_us": 1.163552426532787,
+      "eta_dram": 0.6834398106121393
+     },
+     "at_bound": {},
+     "pred_pct": 2.4242983771585975,
+     "meas_pct": 1.487
+    },
+    {
+     "left_out": 124,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      16,
+      14592,
+      3840
+     ],
+     "constants": {
+      "t_fixed_us": 4.1287913967985945,
+      "sk_fixed_us": 0.6416293686256654,
+      "sk_tile_us": 0.030958401361089787,
+      "sat_rho": 0.4724478406762026,
+      "fix_gamma": 0.29435396298283667,
+      "split_us": 1.2158113046588397,
+      "eta_dram": 0.6825066460441777
+     },
+     "at_bound": {},
+     "pred_pct": 3.2553032419116072,
+     "meas_pct": 2.0927
+    },
+    {
+     "left_out": 125,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      16,
+      7296,
+      7680
+     ],
+     "constants": {
+      "t_fixed_us": 4.019204544537254,
+      "sk_fixed_us": 0.6851484889936512,
+      "sk_tile_us": -0.02906227128705618,
+      "sat_rho": 0.47254773268443356,
+      "fix_gamma": 0.296476227310677,
+      "split_us": 1.2439064810754623,
+      "eta_dram": 0.6801362530402547
+     },
+     "at_bound": {},
+     "pred_pct": -9.987433700271497,
+     "meas_pct": -11.0807
+    },
+    {
+     "left_out": 126,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      16,
+      3648,
+      15232
+     ],
+     "constants": {
+      "t_fixed_us": 4.491923005774191,
+      "sk_fixed_us": 0.6370031223273406,
+      "sk_tile_us": 0.012122191238493266,
+      "sat_rho": 0.4722378387626575,
+      "fix_gamma": 0.2950679236080171,
+      "split_us": 1.1316414085064697,
+      "eta_dram": 0.6853775448654833
+     },
+     "at_bound": {},
+     "pred_pct": -35.44885272544225,
+     "meas_pct": -34.9304
+    },
+    {
+     "left_out": 127,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      16,
+      1824,
+      30208
+     ],
+     "constants": {
+      "t_fixed_us": 4.5811694835734755,
+      "sk_fixed_us": 0.6212806291520817,
+      "sk_tile_us": 0.027072395222588058,
+      "sat_rho": 0.47224103759260627,
+      "fix_gamma": 0.2946634107079335,
+      "split_us": 1.1068891534687335,
+      "eta_dram": 0.6863767579126967
+     },
+     "at_bound": {},
+     "pred_pct": -66.01127859628335,
+     "meas_pct": -65.749
+    },
+    {
+     "left_out": 128,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      2,
+      9728,
+      23040
+     ],
+     "constants": {
+      "t_fixed_us": 4.2219202732380925,
+      "sk_fixed_us": 0.6436116666430893,
+      "sk_tile_us": 0.022527587481458233,
+      "sat_rho": 0.4723896795779522,
+      "fix_gamma": 0.2947466894341031,
+      "split_us": 1.191746647076128,
+      "eta_dram": 0.682566845002442
+     },
+     "at_bound": {},
+     "pred_pct": 1.4977197221421565,
+     "meas_pct": -33.5644
+    },
+    {
+     "left_out": 129,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      2,
+      4864,
+      45824
+     ],
+     "constants": {
+      "t_fixed_us": 3.557742816227835,
+      "sk_fixed_us": 0.6410739065252461,
+      "sk_tile_us": 0.0774272934257425,
+      "sat_rho": 0.9999999999999999,
+      "fix_gamma": 0.46942458431432454,
+      "split_us": 1.3955529478420912,
+      "eta_dram": 0.6823131408540317
+     },
+     "at_bound": {
+      "sat_rho": "upper"
+     },
+     "pred_pct": -64.16337919728606,
+     "meas_pct": -45.0875
+    },
+    {
+     "left_out": 130,
+     "src": "phase-2",
+     "stratum": "S",
+     "problem": [
+      2,
+      1216,
+      131072
+     ],
+     "constants": {
+      "t_fixed_us": 4.142533781578447,
+      "sk_fixed_us": 0.7806404008951011,
+      "sk_tile_us": -0.11203402963610122,
+      "sat_rho": 0.38958761780300066,
+      "fix_gamma": 0.23561041879845931,
+      "split_us": 1.238673669513429,
+      "eta_dram": 0.6820830619550599
+     },
+     "at_bound": {},
+     "pred_pct": -82.14745947203319,
+     "meas_pct": -87.999
+    },
+    {
+     "left_out": 201,
+     "src": "new",
+     "stratum": "S",
+     "problem": [
+      16,
+      1920,
+      2176
+     ],
+     "constants": {
+      "t_fixed_us": 4.002177904555265,
+      "sk_fixed_us": 0.8016495961675999,
+      "sk_tile_us": -0.21791781196345789,
+      "sat_rho": 0.4709683582358983,
+      "fix_gamma": 0.3017976739813356,
+      "split_us": 1.2771943561554044,
+      "eta_dram": 0.6798980110890346
+     },
+     "at_bound": {},
+     "pred_pct": -27.752062435101436,
+     "meas_pct": -21.3946
+    },
+    {
+     "left_out": 202,
+     "src": "new",
+     "stratum": "S",
+     "problem": [
+      16,
+      1536,
+      4224
+     ],
+     "constants": {
+      "t_fixed_us": 7.125179767582195,
+      "sk_fixed_us": 0.2856726556223668,
+      "sk_tile_us": 0.26863921105655636,
+      "sat_rho": 0.47348954896516626,
+      "fix_gamma": 0.28892215389676285,
+      "split_us": 0.4917842561068433,
+      "eta_dram": 0.6976836338419244
+     },
+     "at_bound": {},
+     "pred_pct": -21.594172790111752,
+     "meas_pct": -30.8788
+    },
+    {
+     "left_out": 203,
+     "src": "new",
+     "stratum": "S",
+     "problem": [
+      2,
+      1920,
+      6144
+     ],
+     "constants": {
+      "t_fixed_us": 3.634354021249555,
+      "sk_fixed_us": 0.19361226859688435,
+      "sk_tile_us": 0.4047175076006444,
+      "sat_rho": 0.4725233531449539,
+      "fix_gamma": 0.28152380466052523,
+      "split_us": 1.1596312518035938,
+      "eta_dram": 0.6760832266338087
+     },
+     "at_bound": {},
+     "pred_pct": -47.17725523462224,
+     "meas_pct": -43.9263
+    },
+    {
+     "left_out": 204,
+     "src": "new",
+     "stratum": "S",
+     "problem": [
+      16,
+      512,
+      12288
+     ],
+     "constants": {
+      "t_fixed_us": 4.76950345927345,
+      "sk_fixed_us": 0.27755498510969684,
+      "sk_tile_us": 0.3957307735533372,
+      "sat_rho": 0.4720060025697993,
+      "fix_gamma": 0.28272883184515546,
+      "split_us": 0.6916176880099629,
+      "eta_dram": 0.678694622100632
+     },
+     "at_bound": {},
+     "pred_pct": -69.63843645476663,
+     "meas_pct": -66.4385
+    },
+    {
+     "left_out": 205,
+     "src": "new",
+     "stratum": "S",
+     "problem": [
+      2,
+      832,
+      16384
+     ],
+     "constants": {
+      "t_fixed_us": 4.81108502213926,
+      "sk_fixed_us": 0.7033564281804858,
+      "sk_tile_us": -0.029128664639176165,
+      "sat_rho": 0.47275144947953757,
+      "fix_gamma": 0.2980285028462042,
+      "split_us": 1.11250612556799,
+      "eta_dram": 0.6889227635972037
+     },
+     "at_bound": {},
+     "pred_pct": -75.11182141200021,
+     "meas_pct": -77.2341
+    },
+    {
+     "left_out": 206,
+     "src": "new",
+     "stratum": "S",
+     "problem": [
+      16,
+      3840,
+      6272
+     ],
+     "constants": {
+      "t_fixed_us": 4.273572703490098,
+      "sk_fixed_us": 0.6736027696574474,
+      "sk_tile_us": -0.019290813641816614,
+      "sat_rho": 0.47198433209893964,
+      "fix_gamma": 0.29577618793777977,
+      "split_us": 1.1718426833743045,
+      "eta_dram": 0.6829458459729645
+     },
+     "at_bound": {},
+     "pred_pct": -25.52975690028235,
+     "meas_pct": -25.062
+    },
+    {
+     "left_out": 207,
+     "src": "new",
+     "stratum": "P",
+     "problem": [
+      3360,
+      3680,
+      384
+     ],
+     "constants": {
+      "t_fixed_us": 4.243356438772279,
+      "sk_fixed_us": 0.716759118618711,
+      "sk_tile_us": -0.0802110116019159,
+      "sat_rho": 0.4730395651223443,
+      "fix_gamma": 0.2861707709484081,
+      "split_us": 1.2059597072789043,
+      "eta_dram": 0.6827048769824903
+     },
+     "at_bound": {},
+     "pred_pct": -7.9475038504424695,
+     "meas_pct": 2.6758
+    },
+    {
+     "left_out": 208,
+     "src": "new",
+     "stratum": "P",
+     "problem": [
+      3360,
+      3680,
+      2048
+     ],
+     "constants": {
+      "t_fixed_us": 4.1830533883416745,
+      "sk_fixed_us": 0.6700781102788538,
+      "sk_tile_us": -0.02149898920959818,
+      "sat_rho": 0.4770789761667651,
+      "fix_gamma": 0.2953972517104284,
+      "split_us": 1.2073408569040855,
+      "eta_dram": 0.6819507183442955
+     },
+     "at_bound": {},
+     "pred_pct": -24.974679497568864,
+     "meas_pct": -11.5641
+    },
+    {
+     "left_out": 209,
+     "src": "new",
+     "stratum": "P",
+     "problem": [
+      4608,
+      4992,
+      640
+     ],
+     "constants": {
+      "t_fixed_us": 4.221745732348629,
+      "sk_fixed_us": 0.7313573916731392,
+      "sk_tile_us": -0.0935953859880777,
+      "sat_rho": 0.4765870767276174,
+      "fix_gamma": 0.3834745271553241,
+      "split_us": 1.2015280682455032,
+      "eta_dram": 0.681522586365285
+     },
+     "at_bound": {},
+     "pred_pct": 11.035128846615198,
+     "meas_pct": 0.3783
+    },
+    {
+     "left_out": 210,
+     "src": "new",
+     "stratum": "P",
+     "problem": [
+      4608,
+      4992,
+      2560
+     ],
+     "constants": {
+      "t_fixed_us": 4.231182672265204,
+      "sk_fixed_us": 0.6237633414531495,
+      "sk_tile_us": 0.029698606530121265,
+      "sat_rho": 0.47644181639796374,
+      "fix_gamma": 0.28994791442779816,
+      "split_us": 1.1906346510633499,
+      "eta_dram": 0.6825354948806749
+     },
+     "at_bound": {},
+     "pred_pct": -21.81079258026068,
+     "meas_pct": -12.8422
+    }
+   ],
+   "rows": [
+    {
+     "cell": 101,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -0.4596,
+     "base_us": 59.8947,
+     "fit_pct": 1.0862,
+     "lopo_pct": 1.1422,
+     "depth": 0
+    },
+    {
+     "cell": 102,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -1.8223,
+     "base_us": 72.3996,
+     "fit_pct": 0.938,
+     "lopo_pct": 1.0458,
+     "depth": 0
+    },
+    {
+     "cell": 103,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -2.5803,
+     "base_us": 97.531,
+     "fit_pct": 0.7549,
+     "lopo_pct": 1.0269,
+     "depth": 0
+    },
+    {
+     "cell": 104,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -2.9487,
+     "base_us": 191.229,
+     "fit_pct": 0.4447,
+     "lopo_pct": 1.7112,
+     "depth": 0
+    },
+    {
+     "cell": 105,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -3.6376,
+     "base_us": 363.802,
+     "fit_pct": 0.2966,
+     "lopo_pct": 1.963,
+     "depth": 0
+    },
+    {
+     "cell": 106,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": 0.3468,
+     "base_us": 66.875,
+     "fit_pct": 0.9728,
+     "lopo_pct": 0.9904,
+     "depth": 0
+    },
+    {
+     "cell": 107,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -0.7295,
+     "base_us": 84.6438,
+     "fit_pct": 0.8023,
+     "lopo_pct": 0.9,
+     "depth": 0
+    },
+    {
+     "cell": 108,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -0.1621,
+     "base_us": 140.245,
+     "fit_pct": 0.525,
+     "lopo_pct": 0.6725,
+     "depth": 0
+    },
+    {
+     "cell": 109,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -0.7297,
+     "base_us": 284.951,
+     "fit_pct": 0.2985,
+     "lopo_pct": 0.4874,
+     "depth": 0
+    },
+    {
+     "cell": 110,
+     "src": "phase-2",
+     "stratum": "W",
+     "meas_pct": -0.0767,
+     "base_us": 558.9255,
+     "fit_pct": 0.193,
+     "lopo_pct": 0.2727,
+     "depth": 0
+    },
+    {
+     "cell": 111,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": 2.5679,
+     "base_us": 58.126,
+     "fit_pct": -2.6429,
+     "lopo_pct": -3.4346,
+     "depth": 0
+    },
+    {
+     "cell": 112,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": 7.8977,
+     "base_us": 93.8344,
+     "fit_pct": 4.886,
+     "lopo_pct": 4.4012,
+     "depth": 0
+    },
+    {
+     "cell": 113,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": 3.8827,
+     "base_us": 130.1005,
+     "fit_pct": -0.1788,
+     "lopo_pct": -0.4086,
+     "depth": 0
+    },
+    {
+     "cell": 114,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": -7.1501,
+     "base_us": 296.1335,
+     "fit_pct": -17.1463,
+     "lopo_pct": -17.4477,
+     "depth": 0
+    },
+    {
+     "cell": 115,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": -6.2965,
+     "base_us": 902.625,
+     "fit_pct": -14.1236,
+     "lopo_pct": -14.2543,
+     "depth": 0
+    },
+    {
+     "cell": 116,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": 23.5369,
+     "base_us": 62.391,
+     "fit_pct": 33.4974,
+     "lopo_pct": 42.9981,
+     "depth": 0
+    },
+    {
+     "cell": 117,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": 5.4665,
+     "base_us": 79.3089,
+     "fit_pct": 6.8281,
+     "lopo_pct": 12.4722,
+     "depth": 0
+    },
+    {
+     "cell": 118,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": 3.0398,
+     "base_us": 152.2825,
+     "fit_pct": 0.7012,
+     "lopo_pct": 0.4121,
+     "depth": 0
+    },
+    {
+     "cell": 119,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": -7.1581,
+     "base_us": 330.7065,
+     "fit_pct": 5.1255,
+     "lopo_pct": 5.2563,
+     "depth": 0
+    },
+    {
+     "cell": 120,
+     "src": "phase-2",
+     "stratum": "P",
+     "meas_pct": -15.0761,
+     "base_us": 1551.025,
+     "fit_pct": -23.4317,
+     "lopo_pct": -23.6648,
+     "depth": 0
+    },
+    {
+     "cell": 121,
+     "src": "phase-2",
+     "stratum": "C",
+     "meas_pct": 5.5487,
+     "base_us": 14.1725,
+     "fit_pct": 4.5904,
+     "lopo_pct": 4.4957,
+     "depth": 0
+    },
+    {
+     "cell": 122,
+     "src": "phase-2",
+     "stratum": "C",
+     "meas_pct": 4.2167,
+     "base_us": 15.0715,
+     "fit_pct": 4.3166,
+     "lopo_pct": 4.6671,
+     "depth": 0
+    },
+    {
+     "cell": 123,
+     "src": "phase-2",
+     "stratum": "C",
+     "meas_pct": 1.487,
+     "base_us": 28.373,
+     "fit_pct": 2.2929,
+     "lopo_pct": 2.4243,
+     "depth": 0
+    },
+    {
+     "cell": 124,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": 2.0927,
+     "base_us": 66.0025,
+     "fit_pct": 3.1448,
+     "lopo_pct": 3.2553,
+     "depth": 1
+    },
+    {
+     "cell": 125,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": -11.0807,
+     "base_us": 77.186,
+     "fit_pct": -10.202,
+     "lopo_pct": -9.9874,
+     "depth": 2
+    },
+    {
+     "cell": 126,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": -34.9304,
+     "base_us": 108.448,
+     "fit_pct": -35.339,
+     "lopo_pct": -35.4489,
+     "depth": 3
+    },
+    {
+     "cell": 127,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": -65.749,
+     "base_us": 208.3075,
+     "fit_pct": -65.8975,
+     "lopo_pct": -66.0113,
+     "depth": 4
+    },
+    {
+     "cell": 128,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": -33.5644,
+     "base_us": 149.453,
+     "fit_pct": 1.4695,
+     "lopo_pct": 1.4977,
+     "depth": 1
+    },
+    {
+     "cell": 129,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": -45.0875,
+     "base_us": 191.9965,
+     "fit_pct": -44.0115,
+     "lopo_pct": -64.1634,
+     "depth": 2
+    },
+    {
+     "cell": 130,
+     "src": "phase-2",
+     "stratum": "S",
+     "meas_pct": -87.999,
+     "base_us": 516.2175,
+     "fit_pct": -84.9592,
+     "lopo_pct": -82.1475,
+     "depth": 4
+    },
+    {
+     "cell": 201,
+     "src": "new",
+     "stratum": "S",
+     "meas_pct": -21.3946,
+     "base_us": 18.8878,
+     "fit_pct": -25.8506,
+     "lopo_pct": -27.7521,
+     "depth": 1
+    },
+    {
+     "cell": 202,
+     "src": "new",
+     "stratum": "S",
+     "meas_pct": -30.8788,
+     "base_us": 20.4363,
+     "fit_pct": -28.5821,
+     "lopo_pct": -21.5942,
+     "depth": 2
+    },
+    {
+     "cell": 203,
+     "src": "new",
+     "stratum": "S",
+     "meas_pct": -43.9263,
+     "base_us": 28.678,
+     "fit_pct": -45.2767,
+     "lopo_pct": -47.1773,
+     "depth": 2
+    },
+    {
+     "cell": 204,
+     "src": "new",
+     "stratum": "S",
+     "meas_pct": -66.4385,
+     "base_us": 50.8013,
+     "fit_pct": -66.8846,
+     "lopo_pct": -69.6384,
+     "depth": 4
+    },
+    {
+     "cell": 205,
+     "src": "new",
+     "stratum": "S",
+     "meas_pct": -77.2341,
+     "base_us": 68.3873,
+     "fit_pct": -75.5057,
+     "lopo_pct": -75.1118,
+     "depth": 3
+    },
+    {
+     "cell": 206,
+     "src": "new",
+     "stratum": "S",
+     "meas_pct": -25.062,
+     "base_us": 47.2008,
+     "fit_pct": -25.3862,
+     "lopo_pct": -25.5298,
+     "depth": 3
+    },
+    {
+     "cell": 207,
+     "src": "new",
+     "stratum": "P",
+     "meas_pct": 2.6758,
+     "base_us": 49.8392,
+     "fit_pct": -6.8808,
+     "lopo_pct": -7.9475,
+     "depth": 0
+    },
+    {
+     "cell": 208,
+     "src": "new",
+     "stratum": "P",
+     "meas_pct": -11.5641,
+     "base_us": 164.6375,
+     "fit_pct": -24.663,
+     "lopo_pct": -24.9747,
+     "depth": 0
+    },
+    {
+     "cell": 209,
+     "src": "new",
+     "stratum": "P",
+     "meas_pct": 0.3783,
+     "base_us": 69.7844,
+     "fit_pct": 2.6375,
+     "lopo_pct": 11.0351,
+     "depth": 0
+    },
+    {
+     "cell": 210,
+     "src": "new",
+     "stratum": "P",
+     "meas_pct": -12.8422,
+     "base_us": 203.439,
+     "fit_pct": -21.4627,
+     "lopo_pct": -21.8108,
+     "depth": 0
+    }
+   ]
+  }
+ }
+}

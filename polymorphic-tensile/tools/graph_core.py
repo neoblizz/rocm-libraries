@@ -61,6 +61,16 @@ ARCH = {
         # table in notes/graph-core.md shows 128-512 B within the same fit quality.
         "granule": 256,
         "cu_fill_bytes_per_clk": 64,
+        # graph-mag-2 M2 (GRID_FILL, fill_wgp form): TensileLite kernels run in WGP mode here.
+        # rocisa emits no .amdhsa_workgroup_processor_mode (rocisa/include/code.hpp:1424-1468),
+        # so the gfx10+ assembler default applies (WGP mode unless -mcumode). One workgroup then
+        # spreads its waves over the 4 SIMD32 of a WGP: 32 compute slots of 4 SIMDs each.
+        "fill_slots": 32, "fill_slot_simds": 4,
+        # graph-mag-2 M1 (notes/graph-mag-2.md section 3): the camping roofline sees the MALL
+        # tier when the warm working set fits it (MALL_RESIDENCY).  Its bandwidth ratio over
+        # DRAM is NOT public (no figure found, 2026-12-16): the constant mall_bw_ratio is
+        # identified on gfx1201 identification cells only, so the tier is enabled here only.
+        "mall_tier_camping": True,
         "provenance": "AMD RX 9070 XT spec sheet (peak dense matrix TFLOPs, 640 GB/s, 64 MB "
                       "Infinity Cache, 256-bit GDDR6); granule = hypothesis",
     },
@@ -182,6 +192,33 @@ PRIOR_CONSTANTS = {
                                "grow by exactly G: notes/codex-ws.md:254-258), so its cost is a "
                                "fixed time on the critical path, not a fraction",
                     "provenance": "untrained prior 0"},
+    "mall_bw_ratio": {"value": 1.0, "unit": "x DRAM bandwidth",
+                      "meaning": "MALL_RESIDENCY: when the warm working set batch*(A+B+D) fits "
+                                 "the MALL (Infinity Cache) the memory side of the camping "
+                                 "roofline is served by that tier, r = rho/(rho0*m); m is its "
+                                 "effective bandwidth over DRAM (arch flag mall_tier_camping; "
+                                 "cell field cache=cold disables the tier)",
+                      "provenance": "prior 1 = no tier (the phase-2 form; every phase-2 price is "
+                                    "unchanged at the prior).  No public gfx1201 MALL bandwidth "
+                                    "figure, so m is identified on graph-mag-2 identification "
+                                    "cells only (notes/graph-mag-2.md section 3)",
+                      "prior_kind": "untrained"},
+    "fill_bw_frac": {"value": 0.0, "unit": "x (DRAM bandwidth / CUs) per active workgroup",
+                     "meaning": "GRID_FILL (graph-mag-2 M2): an under-filled grid of W active "
+                                "workgroups (W = min(tiles x batch x GSU, resident window)) "
+                                "reaches compute fill f_c = min(1, W/CUs) and memory fill "
+                                "f_m = min(1, W*fill_bw_frac/CUs); time = smax(r/f_m, 1/f_c) "
+                                "over smax(r, 1).  0 disables the term (the phase-2 form)",
+                     "provenance": "prior 0 = term off; identified on gfx1201 split "
+                                   "identification cells only (notes/graph-mag-2.md section 4)",
+                     "prior_kind": "untrained"},
+    "fill_wgp": {"value": 0.0, "unit": "switch (0 or 1)",
+                 "meaning": "GRID_FILL compute-fill basis: 0 = CUs (f_c = min(1, W/CUs)); 1 = the "
+                            "arch's fill slots (WGPs in WGP mode: f_c = min(1, W*cover/slots), "
+                            "cover = min(1, waves per workgroup / SIMDs per slot))",
+                 "provenance": "structural choice, frozen per arm before the M2 timing "
+                               "(notes/graph-mag-2.md section 4)",
+                 "prior_kind": "untrained"},
     "pow2_alias": {"value": 0.0, "unit": "fraction",
                    "meaning": "empirical stagger cost at compute-bound power-of-two K*bpe",
                    "provenance": "empirical edge; magnitude only from measurements in the "
@@ -307,6 +344,9 @@ def regime(cell):
     g = max(1, int(cell.get("GSU") or 1)) if str(cell.get("GSU", 1)).lstrip("-").isdigit() else 1
     wg = t0 * t1 * batch * g
     iters = (ceil_div(K, du) if du else 0)
+    cache = cell.get("cache")
+    if cache not in (None, "", "warm", "cold"):
+        raise ValueError(f"cache must be warm or cold, got {cache!r}")
     return {
         "bpe": bpe, "bpe_b": bpe_b, "bpe_d": bpe_d, "bytes": by, "flops": fl,
         "t_mem_us": t_mem, "t_comp_us": t_comp, "rho": t_mem / t_comp if t_comp else 0.0,
@@ -314,6 +354,11 @@ def regime(cell):
         "tiles0": t0, "tiles1": t1, "wg": wg, "occupancy": wg / a["cu"],
         "iters": iters, "iters_per_wg": (iters // g if g else iters),
         "a_bytes": M * K * bpe, "a_fits_mall": (M * K * bpe) <= a["mall_mb"] * 2 ** 20,
+        # MALL_RESIDENCY (graph-mag-2 M1): the whole warm working set fits the MALL.  A warm
+        # repeated call (every bench in this campaign) keeps it resident; cache=cold (e.g.
+        # weights streamed once per call in production) prices the DRAM tier instead.
+        "mall_resident": (cache != "cold" and bool(a.get("mall_tier_camping")) and
+                          by <= (a.get("mall_mb") or 0) * 2 ** 20),
         "tokens": N, "token_band": token_band(N), "k_band": k_band(K),
     }
 
@@ -438,6 +483,17 @@ V2_NODES = [
           expr="r = rho/rho0; memory-side inflation x enters as the roofline ratio "
                "smax(r*(1+x),1)/smax(r,1), smax = 4-norm (roof_log; the legacy weight "
                "phi = rho^2/(rho^2+rho0^2) is not used by log_cost)"),
+    _node("MALL_RESIDENCY", "mechanism", symbol="m",
+          expr="resident = cache != cold and batch*(M*K*bpe_A + N*K*bpe_B + M*N*bpe_D) <= "
+               "mall_bytes (arch flag mall_tier_camping); when resident the memory side of the "
+               "camping roofline is the MALL tier: r = rho/(rho0*m), m = mall_bw_ratio",
+          at=["notes/graph-mag-2.md section 3 (M1)"]),
+    _node("GRID_FILL", "mechanism", symbol="f",
+          expr="W = min(tiles0*tiles1*batch*GSU, resident window); f_c = min(1, W/CUs) "
+               "(fill_wgp 0) or min(1, W*cover/fill_slots) (fill_wgp 1, WGP mode), "
+               "f_m = min(1, W*fill_bw_frac/CUs); dlnT = ln(smax(r/f_m, 1/f_c)/smax(r, 1)), "
+               "r = the camping roofline's r (tier-aware)",
+          at=["notes/graph-mag-2.md section 4 (M2)"]),
     _node("CHANNEL_CAMPING", "mechanism",
           expr="dlnT = ln(smax(r*(1 + kappa_camp*sigma*h(D_g)), 1)/smax(r, 1)), r = rho/rho0, "
                "h(D)=(C/D-1)/(C-1), smax = 4-norm"),
@@ -601,6 +657,34 @@ V2_EDGES = [
     _edge("der:ROW_CHUNK_SPAN->WG_CHANNEL_SPAN", "ROW_CHUNK_SPAN", "WG_CHANNEL_SPAN",
           "derivation"),
     _edge("der:rho->MEMORY_BOUNDNESS", "rho", "MEMORY_BOUNDNESS", "derivation"),
+    _edge("der:archCaps.CUCount->GRID_FILL", "archCaps.CUCount", "GRID_FILL", "derivation"),
+    _edge("der:CONCURRENCY_WINDOW->GRID_FILL", "CONCURRENCY_WINDOW", "GRID_FILL", "derivation",
+          note="active workgroups = min(grid, resident window)"),
+    _edge("der:archCaps.FillSlots->GRID_FILL", "archCaps.FillSlots", "GRID_FILL", "derivation",
+          note="fill_wgp form: compute slots = WGPs in WGP mode (gfx1201: 32 x 4 SIMD32)"),
+    _edge("der:WorkGroup->GRID_FILL", "WorkGroup", "GRID_FILL", "derivation",
+          note="fill_wgp form: a workgroup covers min(1, waves/SIMDs per slot) of its slot"),
+    _edge("perf:SummationSplit->GRID_FILL", "SummationSplit", "GRID_FILL", "perf", sign="-",
+          magnitude={"form": "W -> g*W: f_c, f_m rise toward 1 on an under-filled grid",
+                     "params": ["fill_bw_frac"]},
+          regime={"under_filled": "tiles0*tiles1*batch < CUs (f < 1)"},
+          provenance=[{"type": "measurement",
+                       "at": "data/graph_mag_split_cells_gfx1201.csv (1792x128x12800: s2-s8 "
+                             "faster than base); notes/graph-mag-2.md 4"}],
+          confidence="low"),
+    _edge("perf:GRID_FILL->TIME", "GRID_FILL", "TIME", "perf", sign="+",
+          magnitude={"form": "ln(smax(r/f_m, 1/f_c)/smax(r, 1))", "params": ["fill_bw_frac"]},
+          regime={"under_filled": True}, confidence="low"),
+    _edge("der:mall_bytes->MALL_RESIDENCY", "mall_bytes", "MALL_RESIDENCY", "derivation",
+          note="working set batch*(A+B+D) bytes against the arch's MALL capacity"),
+    _edge("perf:MALL_RESIDENCY->MEMORY_BOUNDNESS", "MALL_RESIDENCY", "MEMORY_BOUNDNESS", "perf",
+          sign="-", magnitude={"form": "r = rho/(rho0*m) when resident (m = mall_bw_ratio >= 1)",
+                               "params": ["mall_bw_ratio"]},
+          regime={"mall_resident": True, "arch": "gfx1201 (mall_tier_camping)"},
+          provenance=[{"type": "measurement",
+                       "at": "data/graph_mag_probe_gfx1201.csv ID cells (graph-mag-2 design: "
+                             "N>=128 clamp costs ~0 inside the MALL); notes/graph-mag-2.md 3"}],
+          confidence="low"),
     _edge("der:iters_per_wg->PHASE_LOCK", "iters_per_wg", "PHASE_LOCK", "derivation"),
     # --- breaks (correctness predicates; the axis theorem) -----------------------------------------
     _edge("breaks:row", "K_START_SPREAD", "ROW_UNIFORM", "breaks",
@@ -1726,7 +1810,9 @@ def _mechanism_state(cell):
     wa = ba / float(ba + bb) if (ba + bb) else 1.0
     S_split = len({(y * bpe) % P // gran for y in split}) if g > 1 else 1
     S_classes = len({(o * bpe) % P // gran for o in k_offsets})
-    return {"SU_eff": su_eff, "S_stagger": s_stag, "S_split": S_split, "S": len(k_offsets),
+    n_cap = n_res if CONCURRENCY != "rectangle" else a["cu"]
+    return {"n_wg": rg["wg"], "n_res_cap": n_cap,
+            "SU_eff": su_eff, "S_stagger": s_stag, "S_split": S_split, "S": len(k_offsets),
             "S_classes": S_classes,
             "reuse_excess": reuse_excess, "n_resident": len(res3),
             "S_panel": (min(C, t0, P // max(gran, pad)) if pad else 1),
@@ -1771,6 +1857,8 @@ def log_cost(cell, k, base_us=None, st=None):
         st = mechanism_state(cell, k)
     rg = st["regime"]
     r = rg["rho"] / k["rho0"]
+    if rg.get("mall_resident"):                 # MALL_RESIDENCY -> MEMORY_BOUNDNESS (M1)
+        r /= max(1.0, k.get("mall_bw_ratio", 1.0))
     sg = sigma(st["iters_per_wg"], k["I0"])
     out = {}
     hg = st["w_A"] * h_camp(st["D_g"], st["C"]) + (1 - st["w_A"]) * h_camp(st["D_g_B"], st["C"])
@@ -1784,6 +1872,20 @@ def log_cost(cell, k, base_us=None, st=None):
     t_base = base_us or cell.get("base_us") or rg["t_est_us"]
     g = st["g"]
     a = arch_of(cell)
+    fb = k.get("fill_bw_frac", 0.0)
+    if fb and fb > 0:                            # GRID_FILL (graph-mag-2 M2)
+        n_act = max(1, min(st["n_wg"], st["n_res_cap"]))
+        if k.get("fill_wgp", 0.0) >= 0.5 and a.get("fill_slots"):
+            w = cell.get("wg_waves")
+            cover = min(1.0, float(w) / a["fill_slot_simds"]) if w else 1.0
+            f_c = min(1.0, n_act * cover / a["fill_slots"])
+        else:
+            f_c = min(1.0, n_act / a["cu"])
+        f_m = min(1.0, n_act * fb / a["cu"])
+        out["GRID_FILL"] = (math.log(_smax(r / f_m, 1.0 / f_c) / _smax(r, 1.0))
+                            if r > 0 else math.log(1.0 / f_c))
+    else:
+        out["GRID_FILL"] = 0.0
     if g > 1:
         acc = 4
         red_bytes = 2.0 * g * int(cell["M"]) * int(cell["N"]) * acc * int(cell.get("batch", 1) or 1)
@@ -2011,11 +2113,133 @@ def _sk_transition(base_cell, edited, k, base_us, off, sk_cut, trace, refusals):
             "closure": trace, "refusals": refusals, "edited": edited, "cut_terms": cut}
 
 
+# graph-v2 edge ids each priced mechanism term travels (graph-mag-2 D0: the viewer's request for
+# machine-readable paths; graph/schema-v2.md "predict output").  A term's ids are the edges from
+# the knobs it reads to TIME; MEMORY_BOUNDNESS-modulated terms add the MALL edges when resident.
+_MB = ["der:rho->MEMORY_BOUNDNESS"]
+_MALL = ["der:mall_bytes->MALL_RESIDENCY", "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"]
+MECH_EDGES = {
+    "CHANNEL_CAMPING": ["perf:StaggerU->K_START_SPREAD", "der:SU_eff->K_START_SPREAD",
+                        "der:StaggerUMapping->K_START_SPREAD", "der:SummationSplit->K_START_SPREAD",
+                        "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                        "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                        "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                        "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                        "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                        "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                        "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING", "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                        "der:iters_per_wg->PHASE_LOCK", "perf:CHANNEL_CAMPING->TIME"] + _MB,
+    "WG_SPAN_PENALTY": ["der:ROW_PHASE_DIVERSITY->WG_CHANNEL_SPAN",
+                        "der:ROW_CHUNK_SPAN->WG_CHANNEL_SPAN", "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+                        "perf:WG_SPAN_PENALTY->TIME"] + _MB,
+    "SHARED_OPERAND_REUSE": ["der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                             "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                             "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                             "perf:SHARED_OPERAND_REUSE->TIME"] + _MB,
+    "GRID_FILL": ["der:archCaps.CUCount->GRID_FILL", "der:CONCURRENCY_WINDOW->GRID_FILL",
+                  "der:archCaps.FillSlots->GRID_FILL", "der:WorkGroup->GRID_FILL",
+                  "perf:SummationSplit->GRID_FILL", "perf:GRID_FILL->TIME"] + _MB,
+    "REDUCTION_TRAFFIC": ["perf:SummationSplit->REDUCTION_TRAFFIC", "perf:REDUCTION_TRAFFIC->TIME"],
+    "EXTRA_LAUNCH": ["perf:SummationSplit->EXTRA_LAUNCH", "perf:EXTRA_LAUNCH->TIME"],
+    "SPLIT_OVERHEAD": ["perf:SummationSplit->SPLIT_OVERHEAD", "perf:SPLIT_OVERHEAD->TIME"],
+    "POW2_K_ALIAS": ["perf:StaggerU->POW2_K_ALIAS", "perf:POW2_K_ALIAS->TIME"],
+    "PACKING_COST": ["perf:StripA->PACKING_COST", "perf:PanelPitchA->PACKING_COST",
+                     "perf:PACKING_COST->TIME"],
+    "STREAMK": ["clamp:StreamK->GlobalSplitU", "perf:StreamK->TAIL_WAVE_FILL",
+                "perf:TAIL_WAVE_FILL->TIME", "perf:StreamK->PARTIAL_TILE_FIXUP",
+                "perf:PARTIAL_TILE_FIXUP->TIME", "perf:BW_SATURATION->TIME",
+                "perf:KERNEL_FIXED_LATENCY->TIME", "perf:StreamK->SK_SETUP_COST",
+                "perf:SK_SETUP_COST->TIME", "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+                "perf:PERSISTENT_TILE_OVERHEAD->TIME"],
+    "QUEUE": ["perf:WorkQueueStealing->QUEUE_ATOMIC", "perf:QUEUE_ATOMIC->TIME",
+              "perf:WorkQueueStealing->STEAL_BOUND", "perf:STEAL_BOUND->TIME"],
+}
+UNPRICED_NODES = {   # feature -> (mechanism node, edge ids, reason): present in the graph, no price
+    "KRing": ("SCALAR_LOOP_OVERHEAD", ["perf:KRing->SCALAR_LOOP_OVERHEAD"],
+              "no magnitude on the graph (codex-col-parity: scalar instructions per iteration "
+              "not modeled); the total is a partial sum without it"),
+}
+PREDICT_SCHEMA = "polymorphic-tensile/graph-core-predict/1"
+
+
+def _stealing_toggles(base_cell, edited):
+    """The edit switches work-queue stealing on or off: the WQS flag, or the active stealing of a
+    Stream-K cell (removing Stream-K also ends its stealing)."""
+    return (bool(base_cell.get("WQS")) != bool(edited.get("WQS"))
+            or _sk_key(base_cell)[4] != _sk_key(edited)[4])
+
+
+def _live_edge_ids(graph):
+    """Edge ids of the supplied graph (a Graph, a graph-v2 dict or an edge list); None for the
+    compiled graph, where every id is live."""
+    if graph is None:
+        return None
+    src = (graph.v2["edges"] if isinstance(graph, Graph)
+           else graph.get("edges", []) if isinstance(graph, dict) else graph)
+    return {e["id"] for e in src}
+
+
+def _structured(res, base_cell, edited, terms, closure, graph=None):
+    """Machine-readable companion of predict()'s path text (schema PREDICT_SCHEMA): every priced
+    term with its dlog and edge ids, every unpriced node the edit reaches, `partial` = the total
+    omits at least one reached mechanism, `unpriced` = no term is priced at all.
+
+    Never changes a price.  A priced edit that switches stealing on or off names the QUEUE edges
+    as a zero-dlog term (the queue's price, if any, is inside the STREAMK term), on every return
+    path.  An unpriced feature is reached in either direction (switched on or off, alone or in a
+    composite edit); its path text is written here, so the text and the record agree.  Only
+    edges of the supplied graph are linked: an id that the graph lacks (a cut, e.g. a removed
+    `perf:<M>->TIME`) is listed in `cut_edge_ids` instead, next to the result's `cut_terms`; an
+    unpriced node none of whose edges is in the graph is not reached."""
+    resident = bool(regime(base_cell).get("mall_resident") or regime(edited).get("mall_resident"))
+    live = _live_edge_ids(graph)
+    cut_ids = {f"perf:{m}->TIME" for m in res.get("cut_terms") or ()}
+
+    def linked(ids):
+        cut_ids.update(i for i in ids if live is not None and i not in live)
+        return [i for i in ids if live is None or i in live]
+    if (res.get("dlog") is not None and _stealing_toggles(base_cell, edited)
+            and all(m != "QUEUE" for m, _ in terms)):
+        terms = [*terms, ("QUEUE", 0.0)]
+    priced = []
+    for m, d in terms:
+        ids = list(MECH_EDGES.get(m, [f"perf:{m}->TIME"]))
+        if resident and _MB[0] in ids:
+            ids += _MALL
+        priced.append({"mechanism": m, "dlog": d, "edge_ids": linked(ids)})
+    unpriced = []
+    for feat, (node, ids, why) in UNPRICED_NODES.items():
+        flag = feat.lower()
+        if bool(edited.get(flag)) == bool(base_cell.get(flag)):
+            continue
+        ids = linked(ids)
+        if not ids:
+            continue                             # the supplied graph cut every edge it travels
+        unpriced.append({"feature": feat, "node": node, "edge_ids": ids, "reason": why})
+        op = "add_node" if edited.get(flag) else "remove_node"
+        text = f"{op}({feat}) -> {node} -> TIME (unpriced: 0)"
+        if all(path != text for path, _ in res["paths"]):
+            res["paths"].append((text, 0.0))
+    clo = [t[0] for t in closure or [] if isinstance(t, tuple) and isinstance(t[0], str)
+           and t[0].split(":")[0] in ("clamp", "gate")]
+    ids = sorted({i for p in priced for i in p["edge_ids"]} | {i for u in unpriced
+                                                              for i in u["edge_ids"]} | set(clo))
+    res["structured"] = {"schema": PREDICT_SCHEMA, "priced_terms": priced,
+                         "unpriced_nodes": unpriced, "closure_edge_ids": clo,
+                         "mechanism_edge_ids": ids,
+                         "cut_terms": list(res.get("cut_terms") or []),
+                         "cut_edge_ids": sorted(cut_ids),
+                         "partial": bool(unpriced) or res.get("dlog") is None,
+                         "unpriced": res.get("dlog") is None or (not priced and bool(unpriced))}
+    return res
+
+
 def predict(base_cell, ops, k=None, base_us=None, graph=None):
     """Predicted delta of an edit (ops) applied to base_cell.
 
     Returns {'delta_pct', 'dlog', 'paths': [(path, dlog)], 'closure', 'refusals',
-             'edited', 'state_base', 'state_edit', 'correctness', 'cut_terms'}.
+             'edited', 'state_base', 'state_edit', 'correctness', 'cut_terms',
+             'structured'} (structured: see _structured / graph/schema-v2.md).
     """
     k = k or load_constants()
     edited, trace, refusals = apply_edit(base_cell, ops, graph)
@@ -2034,8 +2258,10 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
     if edited.get("TPS") == "SK" and not base_sk:
         sk = streamk_delta(edited, k, base_us, off=off)
         if sk is None:
-            return {"delta_pct": None, "dlog": None, "error": "streamk model undefined",
-                    "paths": [], "closure": trace, "refusals": refusals, "edited": edited}
+            return _structured({"delta_pct": None, "dlog": None,
+                                "error": "streamk model undefined", "paths": [],
+                                "closure": trace, "refusals": refusals, "edited": edited},
+                               base_cell, edited, [], trace, graph)
         cut += sk_cut + sk.get("cut_terms", [])
         d = sk["delta"]
         paths.append(("add_node(StreamK) -> [clamp GSU:=1] -> TAIL_WAVE_FILL (path "
@@ -2044,14 +2270,20 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
                       f"KERNEL_FIXED_LATENCY -> TIME (stratum={sk['stratum'][:3]})",
                       math.log1p(max(-0.99, d))))
         dlog = math.log1p(max(-0.99, d))
-        return {"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
-                "closure": trace, "refusals": refusals, "edited": edited, "streamk": sk,
-                "cut_terms": cut}
+        terms = [("STREAMK", dlog)] + ([("QUEUE", 0.0)] if edited.get("WQS") else [])
+        return _structured({"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
+                            "closure": trace, "refusals": refusals, "edited": edited,
+                            "streamk": sk, "cut_terms": cut}, base_cell, edited, terms, trace,
+                           graph)
     if base_sk and _sk_key(base_cell) != _sk_key(edited):
-        return _sk_transition(base_cell, edited, k, base_us, off, sk_cut, trace, refusals)
+        r = _sk_transition(base_cell, edited, k, base_us, off, sk_cut, trace, refusals)
+        return _structured(r, base_cell, edited,
+                           [("STREAMK", r["dlog"])] if r.get("dlog") is not None else [], trace,
+                           graph)
     cb, sb = log_cost(base_cell, k, base_us)
     ce, se = log_cost(edited, k, base_us)
     dlog = 0.0
+    terms = []
     for m in sorted(set(cb) | set(ce)):
         dm = ce.get(m, 0.0) - cb.get(m, 0.0)
         if on is not None and m not in on:
@@ -2060,12 +2292,14 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
             continue                             # term switched off by the supplied graph
         if abs(dm) > 1e-12:
             paths.append((_path_text(m, sb, se, ops), dm))
+            terms.append((m, dm))
             dlog += dm
-    if edited.get("kring") and not base_cell.get("kring"):
-        paths.append(("add_node(KRing) -> SCALAR_LOOP_OVERHEAD -> TIME (unpriced: 0)", 0.0))
-    return {"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths, "closure": trace,
-            "refusals": refusals, "edited": edited, "state_base": _brief(sb),
-            "state_edit": _brief(se), "correctness": correctness(edited), "cut_terms": cut}
+    # An unpriced feature (KRing) adds its "(unpriced: 0)" path in _structured, either direction.
+    return _structured({"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
+                        "closure": trace, "refusals": refusals, "edited": edited,
+                        "state_base": _brief(sb), "state_edit": _brief(se),
+                        "correctness": correctness(edited), "cut_terms": cut},
+                       base_cell, edited, terms, trace, graph)
 
 
 def _brief(st):
@@ -2084,6 +2318,9 @@ def _path_text(m, sb, se, ops):
                 f"{se['iters_per_wg']})) -> TIME")
     if m == "WG_SPAN_PENALTY":
         return f"[{opstr}] -> ROW_CHUNK_SPAN -> WG_CHANNEL_SPAN (D_l {sb['D_l']}->{se['D_l']}) -> TIME"
+    if m == "GRID_FILL":
+        return (f"[{opstr}] -> SummationSplit(g={se['g']}) -> GRID_FILL (W {sb['n_wg']}->"
+                f"{se['n_wg']} of {se['n_res_cap']} resident) -> TIME")
     if m in ("REDUCTION_TRAFFIC", "EXTRA_LAUNCH", "SPLIT_OVERHEAD"):
         return f"[{opstr}] -> SummationSplit(g={se['g']}) -> {m} -> TIME"
     if m == "POW2_K_ALIAS":

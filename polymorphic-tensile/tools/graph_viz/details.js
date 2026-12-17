@@ -114,6 +114,7 @@ function edgePanel(edge) {
   endpoints.append(button(edge.source, () => inspectNode(edge.source), "link"), el("span", edge.directed === false ? "—" : "→"),
     button(edge.target, () => inspectNode(edge.target), "link"));
   inspector.append(endpoints, pair("Confidence", confidence(edge)));
+  if (edge.confidence_basis) inspector.append(pair("Confidence basis", edge.confidence_basis));
   if (edge.sign != null) inspector.append(pair("Component sign", edge.sign));
   if (magnitude(edge)) inspector.append(el("h3", "Magnitude"), el("pre", magnitude(edge)));
   if (magnitude(edge) === "unpriced") {
@@ -195,6 +196,32 @@ function recoveryMenu(menu) {
   }
 }
 
+function edgeLinks(ids) {
+  const links = el("div", null, "row");
+  for (const id of new Set(ids)) {
+    links.append(graph.edges.has(id) ? button(id, () => inspectEdge(id), "link") : el("code", id));
+  }
+  return links;
+}
+
+function priceCoverage(structured) {
+  const box = el("div", null, "group");
+  box.append(el("span", "Price coverage", "eyebrow"), el("strong",
+    structured.unpriced ? "Unpriced · no reached mechanism carries a price"
+      : structured.partial ? "Partial · the sum omits a reached mechanism"
+        : "Complete · every reached mechanism is priced"));
+  for (const node of structured.unpriced_nodes) {
+    box.append(el("p", `${node.feature} → ${node.node} has no price: ${node.reason}`, "caution"), edgeLinks(node.edge_ids));
+  }
+  for (const term of structured.priced_terms) {
+    box.append(pair(term.mechanism, `Δlog ${number(term.dlog, 4)}`), edgeLinks(term.edge_ids));
+  }
+  const all = el("details");
+  all.append(el("summary", `Mechanism edges · ${structured.mechanism_edge_ids.length}`), edgeLinks(structured.mechanism_edge_ids));
+  box.append(all);
+  return box;
+}
+
 function editPanel(item) {
   if (!item) {
     inspector.append(el("h2", "No matching cases"), el("p", "Change the regime filters to select a recorded cell."));
@@ -215,6 +242,7 @@ function editPanel(item) {
     metric(queue ? "Measured vs Q" : "Measured vs base", row.meas_pct, "None"));
   inspector.append(metrics, el("p", "Latency change · negative is faster", "hint"));
   if (abstain) inspector.append(el("p", abstain, "caution"));
+  inspector.append(priceCoverage(prediction.structured));
   inspector.append(el("p", `Current graph · full-fit constants · ${base.base_us ? `anchored on ${queue ? "queue Q" : "base"} (${base.base_us} µs)` : "no measured time anchor"}`, "hint"));
   if (row.noise_pct) inspector.append(el("p", `Noise ${row.noise_pct}% · ${row.noise_kind}`, "hint"));
   inspector.append(el("p", `Grid occupancy ${number(item.occupancy, 2)} WG/CU · batch ${row.batch}`, "hint"),

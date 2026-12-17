@@ -1,0 +1,1674 @@
+{
+ "schema": "polymorphic-tensile/graph-mag2-sk-r14-forecast/1",
+ "label": "[D]",
+ "declaration": {
+  "what": "forecast-only: how far the frozen anchored and structure-arm prices of the ten new cells move when the proxy geometry of graph_core.streamk_structure is replaced by the launch partition; parameters frozen, no refit, no score, no E price changes",
+  "parameter_sets": "design A and design B (graph/edits/graph-mag2-sk-frozen.json), replay A (graph/graph-mag2-sk-constants.json), pass/pass primary and two-arm sensitivity (graph/graph-mag2-sk-constants-passpass.json)",
+  "partition": "global: origami streamk.hpp static_split first-E mapping (TI//G iterations per workgroup, the first TI%G one longer); per tile: src/StreamK.cpp:443 usePerTileSplit (tree, grid % tiles == 0, f <= I, I % f != 0; conditional on the solution's perTileExtraIters capability, not captured), each tile's I iterations over its f workgroups, the first I%f one longer; parallel(DP): each tile over f workgroups, every workgroup incl. the owner transfers its partial. Scenario 'pertile' uses per tile where the rule applies; 'global' never does; others are the same in both",
+  "changes": "(seg) segs := peak tile segments of any workgroup; (traffic) traffic_sk += 2*MT0*MT1*ws_bpe (8*MT0*MT1 bytes at ws_bpe 4) x (transfers - proxy interior cuts n_inside), transfers = interior cuts for tree, T*f for parallel; (both) the two together. Change in pp = 100 x (delta2(changed) - delta2(frozen geometry)) at the same t_base: 100 x (sk_tile_us x segment difference + change of max(work x ratio, floors)) / t_base",
+  "held": "fix (c_fix), the split-depth proxy, regime, stratum, slots, ratio inputs and every coefficient",
+  "asserted": "the partition reproduces the reviewer's counts; added bytes never decrease and removed bytes never increase a price; a floor nonbinding before and after gives exactly 0",
+  "reported": "per cell, arm (anchored at the measured T_base; structure), scenario and set: the three changes in pp; the largest absolute change per set. Not used for any price, gate, selection or score"
+ },
+ "geometry": {
+  "201": {
+   "pertile": {
+    "cuts": 20,
+    "peak_segs": 1,
+    "transfers": 20,
+    "scheme": "pertile"
+   },
+   "global": {
+    "cuts": 37,
+    "peak_segs": 2,
+    "transfers": 37,
+    "scheme": "global"
+   },
+   "proxy": {
+    "cuts": 35,
+    "segs": 2
+   }
+  },
+  "202": {
+   "pertile": {
+    "cuts": 144,
+    "peak_segs": 1,
+    "transfers": 144,
+    "scheme": "pertile"
+   },
+   "global": {
+    "cuts": 183,
+    "peak_segs": 2,
+    "transfers": 183,
+    "scheme": "global"
+   },
+   "proxy": {
+    "cuts": 160,
+    "segs": 2
+   }
+  },
+  "203": {
+   "pertile": {
+    "cuts": 60,
+    "peak_segs": 1,
+    "transfers": 60,
+    "scheme": "global"
+   },
+   "global": {
+    "cuts": 60,
+    "peak_segs": 1,
+    "transfers": 60,
+    "scheme": "global"
+   },
+   "proxy": {
+    "cuts": 60,
+    "segs": 1
+   }
+  },
+  "204": {
+   "pertile": {
+    "cuts": 176,
+    "peak_segs": 1,
+    "transfers": 192,
+    "scheme": "parallel"
+   },
+   "global": {
+    "cuts": 176,
+    "peak_segs": 1,
+    "transfers": 192,
+    "scheme": "parallel"
+   },
+   "proxy": {
+    "cuts": 176,
+    "segs": 1
+   }
+  },
+  "205": {
+   "pertile": {
+    "cuts": 91,
+    "peak_segs": 1,
+    "transfers": 104,
+    "scheme": "parallel"
+   },
+   "global": {
+    "cuts": 91,
+    "peak_segs": 1,
+    "transfers": 104,
+    "scheme": "parallel"
+   },
+   "proxy": {
+    "cuts": 91,
+    "segs": 1
+   }
+  },
+  "206": {
+   "pertile": {
+    "cuts": 200,
+    "peak_segs": 1,
+    "transfers": 200,
+    "scheme": "pertile"
+   },
+   "global": {
+    "cuts": 235,
+    "peak_segs": 2,
+    "transfers": 235,
+    "scheme": "global"
+   },
+   "proxy": {
+    "cuts": 213,
+    "segs": 2
+   }
+  },
+  "207": {
+   "pertile": {
+    "cuts": 105,
+    "peak_segs": 2,
+    "transfers": 105,
+    "scheme": "global"
+   },
+   "global": {
+    "cuts": 105,
+    "peak_segs": 2,
+    "transfers": 105,
+    "scheme": "global"
+   },
+   "proxy": {
+    "cuts": 105,
+    "segs": 3
+   }
+  },
+  "208": {
+   "pertile": {
+    "cuts": 105,
+    "peak_segs": 2,
+    "transfers": 105,
+    "scheme": "global"
+   },
+   "global": {
+    "cuts": 105,
+    "peak_segs": 2,
+    "transfers": 105,
+    "scheme": "global"
+   },
+   "proxy": {
+    "cuts": 105,
+    "segs": 3
+   }
+  },
+  "209": {
+   "pertile": {
+    "cuts": 104,
+    "peak_segs": 2,
+    "transfers": 104,
+    "scheme": "global"
+   },
+   "global": {
+    "cuts": 104,
+    "peak_segs": 2,
+    "transfers": 104,
+    "scheme": "global"
+   },
+   "proxy": {
+    "cuts": 104,
+    "segs": 3
+   }
+  },
+  "210": {
+   "pertile": {
+    "cuts": 104,
+    "peak_segs": 2,
+    "transfers": 104,
+    "scheme": "global"
+   },
+   "global": {
+    "cuts": 104,
+    "peak_segs": 2,
+    "transfers": 104,
+    "scheme": "global"
+   },
+   "proxy": {
+    "cuts": 104,
+    "segs": 3
+   }
+  }
+ },
+ "cells": [
+  {
+   "cell": 201,
+   "stratum": "S",
+   "passpass": true,
+   "base_us": 18.8878,
+   "MT": [
+    16,
+    96
+   ],
+   "changes_pp": {
+    "pertile": {
+     "design_A": {
+      "anchored": {
+       "seg": 2.362865,
+       "traffic": 0.0,
+       "both": 2.362865
+      },
+      "structure": {
+       "seg": 3.287573,
+       "traffic": 0.0,
+       "both": 3.287573
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 1.405044,
+       "traffic": 0.0,
+       "both": 1.405044
+      },
+      "structure": {
+       "seg": 5.800502,
+       "traffic": 0.0,
+       "both": 5.800502
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": -0.248584,
+       "traffic": 0.0,
+       "both": -0.248584
+      },
+      "structure": {
+       "seg": -0.369471,
+       "traffic": 0.0,
+       "both": -0.369471
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": -2.169015,
+       "traffic": 0.0,
+       "both": -2.169015
+      },
+      "structure": {
+       "seg": -3.392985,
+       "traffic": 0.0,
+       "both": -3.392985
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": -4.292171,
+       "traffic": 0.0,
+       "both": -4.292171
+      },
+      "structure": {
+       "seg": -11.108153,
+       "traffic": 0.0,
+       "both": -11.108153
+      }
+     }
+    },
+    "global": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     }
+    }
+   },
+   "delta_segs": {
+    "pertile": -1,
+    "global": 0
+   },
+   "delta_bytes": {
+    "pertile": -184320.0,
+    "global": 24576.0
+   }
+  },
+  {
+   "cell": 202,
+   "stratum": "S",
+   "passpass": true,
+   "base_us": 20.4363,
+   "MT": [
+    16,
+    32
+   ],
+   "changes_pp": {
+    "pertile": {
+     "design_A": {
+      "anchored": {
+       "seg": 2.183826,
+       "traffic": 0.0,
+       "both": 2.183826
+      },
+      "structure": {
+       "seg": 2.77294,
+       "traffic": 0.0,
+       "both": 2.77294
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 1.298581,
+       "traffic": 0.0,
+       "both": 1.298581
+      },
+      "structure": {
+       "seg": 3.740629,
+       "traffic": 0.0,
+       "both": 3.740629
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": -0.229748,
+       "traffic": 0.0,
+       "both": -0.229748
+      },
+      "structure": {
+       "seg": -0.30834,
+       "traffic": 0.0,
+       "both": -0.30834
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": -2.004664,
+       "traffic": 0.0,
+       "both": -2.004664
+      },
+      "structure": {
+       "seg": -2.807228,
+       "traffic": 0.0,
+       "both": -2.807228
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": -3.966945,
+       "traffic": 0.0,
+       "both": -3.966945
+      },
+      "structure": {
+       "seg": -8.257552,
+       "traffic": 0.0,
+       "both": -8.257552
+      }
+     }
+    },
+    "global": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     }
+    }
+   },
+   "delta_segs": {
+    "pertile": -1,
+    "global": 0
+   },
+   "delta_bytes": {
+    "pertile": -65536.0,
+    "global": 94208.0
+   }
+  },
+  {
+   "cell": 203,
+   "stratum": "S",
+   "passpass": true,
+   "base_us": 28.678,
+   "MT": [
+    16,
+    64
+   ],
+   "changes_pp": {
+    "pertile": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     }
+    },
+    "global": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     }
+    }
+   },
+   "delta_segs": {
+    "pertile": 0,
+    "global": 0
+   },
+   "delta_bytes": {
+    "pertile": 0.0,
+    "global": 0.0
+   }
+  },
+  {
+   "cell": 204,
+   "stratum": "S",
+   "passpass": true,
+   "base_us": 50.8013,
+   "MT": [
+    16,
+    32
+   ],
+   "changes_pp": {
+    "pertile": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.023808,
+       "both": 0.023808
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.025172,
+       "both": 0.025172
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.026272,
+       "both": 0.026272
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     }
+    },
+    "global": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.023808,
+       "both": 0.023808
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.025172,
+       "both": 0.025172
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.026272,
+       "both": 0.026272
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     }
+    }
+   },
+   "delta_segs": {
+    "pertile": 0,
+    "global": 0
+   },
+   "delta_bytes": {
+    "pertile": 65536.0,
+    "global": 65536.0
+   }
+  },
+  {
+   "cell": 205,
+   "stratum": "S",
+   "passpass": true,
+   "base_us": 68.3873,
+   "MT": [
+    16,
+    64
+   ],
+   "changes_pp": {
+    "pertile": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.048816,
+       "both": 0.048816
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.052399,
+       "both": 0.052399
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.055368,
+       "both": 0.055368
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     }
+    },
+    "global": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.048816,
+       "both": 0.048816
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.052399,
+       "both": 0.052399
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.055368,
+       "both": 0.055368
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     }
+    }
+   },
+   "delta_segs": {
+    "pertile": 0,
+    "global": 0
+   },
+   "delta_bytes": {
+    "pertile": 106496.0,
+    "global": 106496.0
+   }
+  },
+  {
+   "cell": 206,
+   "stratum": "S",
+   "passpass": true,
+   "base_us": 47.2008,
+   "MT": [
+    16,
+    96
+   ],
+   "changes_pp": {
+    "pertile": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.94552,
+       "traffic": 0.0,
+       "both": 0.94552
+      },
+      "structure": {
+       "seg": 1.269988,
+       "traffic": 0.0,
+       "both": 1.269988
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.56224,
+       "traffic": 0.0,
+       "both": 0.56224
+      },
+      "structure": {
+       "seg": 1.015174,
+       "traffic": 0.0,
+       "both": 1.015174
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": -0.099473,
+       "traffic": 0.0,
+       "both": -0.099473
+      },
+      "structure": {
+       "seg": -0.136989,
+       "traffic": 0.0,
+       "both": -0.136989
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": -0.86795,
+       "traffic": 0.0,
+       "both": -0.86795
+      },
+      "structure": {
+       "seg": -1.217809,
+       "traffic": 0.0,
+       "both": -1.217809
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": -1.717549,
+       "traffic": 0.0,
+       "both": -1.717549
+      },
+      "structure": {
+       "seg": -2.80862,
+       "traffic": 0.0,
+       "both": -2.80862
+      }
+     }
+    },
+    "global": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      },
+      "structure": {
+       "seg": 0.0,
+       "traffic": 0.0,
+       "both": 0.0
+      }
+     }
+    }
+   },
+   "delta_segs": {
+    "pertile": -1,
+    "global": 0
+   },
+   "delta_bytes": {
+    "pertile": -159744.0,
+    "global": 270336.0
+   }
+  },
+  {
+   "cell": 207,
+   "stratum": "P",
+   "passpass": true,
+   "base_us": 49.8392,
+   "MT": [
+    160,
+    256
+   ],
+   "changes_pp": {
+    "pertile": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.895466,
+       "traffic": 0.0,
+       "both": 0.895466
+      },
+      "structure": {
+       "seg": 2.303296,
+       "traffic": 0.0,
+       "both": 2.303296
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.532476,
+       "traffic": 0.0,
+       "both": 0.532476
+      },
+      "structure": {
+       "seg": 2.557582,
+       "traffic": 0.0,
+       "both": 2.557582
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": -0.094207,
+       "traffic": 0.0,
+       "both": -0.094207
+      },
+      "structure": {
+       "seg": -0.253671,
+       "traffic": 0.0,
+       "both": -0.253671
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": -0.822002,
+       "traffic": 0.0,
+       "both": -0.822002
+      },
+      "structure": {
+       "seg": -2.291857,
+       "traffic": 0.0,
+       "both": -2.291857
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": -1.626625,
+       "traffic": 0.0,
+       "both": -1.626625
+      },
+      "structure": {
+       "seg": -6.188835,
+       "traffic": 0.0,
+       "both": -6.188835
+      }
+     }
+    },
+    "global": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.895466,
+       "traffic": 0.0,
+       "both": 0.895466
+      },
+      "structure": {
+       "seg": 2.303296,
+       "traffic": 0.0,
+       "both": 2.303296
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.532476,
+       "traffic": 0.0,
+       "both": 0.532476
+      },
+      "structure": {
+       "seg": 2.557582,
+       "traffic": 0.0,
+       "both": 2.557582
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": -0.094207,
+       "traffic": 0.0,
+       "both": -0.094207
+      },
+      "structure": {
+       "seg": -0.253671,
+       "traffic": 0.0,
+       "both": -0.253671
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": -0.822002,
+       "traffic": 0.0,
+       "both": -0.822002
+      },
+      "structure": {
+       "seg": -2.291857,
+       "traffic": 0.0,
+       "both": -2.291857
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": -1.626625,
+       "traffic": 0.0,
+       "both": -1.626625
+      },
+      "structure": {
+       "seg": -6.188835,
+       "traffic": 0.0,
+       "both": -6.188835
+      }
+     }
+    }
+   },
+   "delta_segs": {
+    "pertile": -1,
+    "global": -1
+   },
+   "delta_bytes": {
+    "pertile": 0.0,
+    "global": 0.0
+   }
+  },
+  {
+   "cell": 208,
+   "stratum": "P",
+   "passpass": true,
+   "base_us": 164.6375,
+   "MT": [
+    160,
+    256
+   ],
+   "changes_pp": {
+    "pertile": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.271076,
+       "traffic": 0.0,
+       "both": 0.271076
+      },
+      "structure": {
+       "seg": 0.693646,
+       "traffic": 0.0,
+       "both": 0.693646
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.161192,
+       "traffic": 0.0,
+       "both": 0.161192
+      },
+      "structure": {
+       "seg": 0.479547,
+       "traffic": 0.0,
+       "both": 0.479547
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": -0.028518,
+       "traffic": 0.0,
+       "both": -0.028518
+      },
+      "structure": {
+       "seg": -0.073972,
+       "traffic": 0.0,
+       "both": -0.073972
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": -0.248837,
+       "traffic": 0.0,
+       "both": -0.248837
+      },
+      "structure": {
+       "seg": -0.651947,
+       "traffic": 0.0,
+       "both": -0.651947
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": -0.492413,
+       "traffic": 0.0,
+       "both": -0.492413
+      },
+      "structure": {
+       "seg": -1.396231,
+       "traffic": 0.0,
+       "both": -1.396231
+      }
+     }
+    },
+    "global": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.271076,
+       "traffic": 0.0,
+       "both": 0.271076
+      },
+      "structure": {
+       "seg": 0.693646,
+       "traffic": 0.0,
+       "both": 0.693646
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.161192,
+       "traffic": 0.0,
+       "both": 0.161192
+      },
+      "structure": {
+       "seg": 0.479547,
+       "traffic": 0.0,
+       "both": 0.479547
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": -0.028518,
+       "traffic": 0.0,
+       "both": -0.028518
+      },
+      "structure": {
+       "seg": -0.073972,
+       "traffic": 0.0,
+       "both": -0.073972
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": -0.248837,
+       "traffic": 0.0,
+       "both": -0.248837
+      },
+      "structure": {
+       "seg": -0.651947,
+       "traffic": 0.0,
+       "both": -0.651947
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": -0.492413,
+       "traffic": 0.0,
+       "both": -0.492413
+      },
+      "structure": {
+       "seg": -1.396231,
+       "traffic": 0.0,
+       "both": -1.396231
+      }
+     }
+    }
+   },
+   "delta_segs": {
+    "pertile": -1,
+    "global": -1
+   },
+   "delta_bytes": {
+    "pertile": 0.0,
+    "global": 0.0
+   }
+  },
+  {
+   "cell": 209,
+   "stratum": "P",
+   "passpass": true,
+   "base_us": 69.7844,
+   "MT": [
+    192,
+    384
+   ],
+   "changes_pp": {
+    "pertile": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.639531,
+       "traffic": 0.0,
+       "both": 0.639531
+      },
+      "structure": {
+       "seg": 1.779064,
+       "traffic": 0.0,
+       "both": 1.779064
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.380288,
+       "traffic": 0.0,
+       "both": 0.380288
+      },
+      "structure": {
+       "seg": 1.649786,
+       "traffic": 0.0,
+       "both": 1.649786
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": -0.067281,
+       "traffic": 0.0,
+       "both": -0.067281
+      },
+      "structure": {
+       "seg": -0.193867,
+       "traffic": 0.0,
+       "both": -0.193867
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": -0.587064,
+       "traffic": 0.0,
+       "both": -0.587064
+      },
+      "structure": {
+       "seg": -1.737034,
+       "traffic": 0.0,
+       "both": -1.737034
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": -1.161716,
+       "traffic": 0.0,
+       "both": -1.161716
+      },
+      "structure": {
+       "seg": -4.310175,
+       "traffic": 0.0,
+       "both": -4.310175
+      }
+     }
+    },
+    "global": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.639531,
+       "traffic": 0.0,
+       "both": 0.639531
+      },
+      "structure": {
+       "seg": 1.779064,
+       "traffic": 0.0,
+       "both": 1.779064
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.380288,
+       "traffic": 0.0,
+       "both": 0.380288
+      },
+      "structure": {
+       "seg": 1.649786,
+       "traffic": 0.0,
+       "both": 1.649786
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": -0.067281,
+       "traffic": 0.0,
+       "both": -0.067281
+      },
+      "structure": {
+       "seg": -0.193867,
+       "traffic": 0.0,
+       "both": -0.193867
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": -0.587064,
+       "traffic": 0.0,
+       "both": -0.587064
+      },
+      "structure": {
+       "seg": -1.737034,
+       "traffic": 0.0,
+       "both": -1.737034
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": -1.161716,
+       "traffic": 0.0,
+       "both": -1.161716
+      },
+      "structure": {
+       "seg": -4.310175,
+       "traffic": 0.0,
+       "both": -4.310175
+      }
+     }
+    }
+   },
+   "delta_segs": {
+    "pertile": -1,
+    "global": -1
+   },
+   "delta_bytes": {
+    "pertile": 0.0,
+    "global": 0.0
+   }
+  },
+  {
+   "cell": 210,
+   "stratum": "P",
+   "passpass": false,
+   "base_us": 203.439,
+   "MT": [
+    192,
+    384
+   ],
+   "changes_pp": {
+    "pertile": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.219374,
+       "traffic": 0.0,
+       "both": 0.219374
+      },
+      "structure": {
+       "seg": 0.608498,
+       "traffic": 0.0,
+       "both": 0.608498
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.130448,
+       "traffic": 0.0,
+       "both": 0.130448
+      },
+      "structure": {
+       "seg": 0.412446,
+       "traffic": 0.0,
+       "both": 0.412446
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": -0.023079,
+       "traffic": 0.0,
+       "both": -0.023079
+      },
+      "structure": {
+       "seg": -0.064783,
+       "traffic": 0.0,
+       "both": -0.064783
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": -0.201377,
+       "traffic": 0.0,
+       "both": -0.201377
+      },
+      "structure": {
+       "seg": -0.570246,
+       "traffic": 0.0,
+       "both": -0.570246
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": -0.398496,
+       "traffic": 0.0,
+       "both": -0.398496
+      },
+      "structure": {
+       "seg": -1.208796,
+       "traffic": 0.0,
+       "both": -1.208796
+      }
+     }
+    },
+    "global": {
+     "design_A": {
+      "anchored": {
+       "seg": 0.219374,
+       "traffic": 0.0,
+       "both": 0.219374
+      },
+      "structure": {
+       "seg": 0.608498,
+       "traffic": 0.0,
+       "both": 0.608498
+      }
+     },
+     "design_B": {
+      "anchored": {
+       "seg": 0.130448,
+       "traffic": 0.0,
+       "both": 0.130448
+      },
+      "structure": {
+       "seg": 0.412446,
+       "traffic": 0.0,
+       "both": 0.412446
+      }
+     },
+     "replay_A": {
+      "anchored": {
+       "seg": -0.023079,
+       "traffic": 0.0,
+       "both": -0.023079
+      },
+      "structure": {
+       "seg": -0.064783,
+       "traffic": 0.0,
+       "both": -0.064783
+      }
+     },
+     "passpass_A": {
+      "anchored": {
+       "seg": -0.201377,
+       "traffic": 0.0,
+       "both": -0.201377
+      },
+      "structure": {
+       "seg": -0.570246,
+       "traffic": 0.0,
+       "both": -0.570246
+      }
+     },
+     "sens_B": {
+      "anchored": {
+       "seg": -0.398496,
+       "traffic": 0.0,
+       "both": -0.398496
+      },
+      "structure": {
+       "seg": -1.208796,
+       "traffic": 0.0,
+       "both": -1.208796
+      }
+     }
+    }
+   },
+   "delta_segs": {
+    "pertile": -1,
+    "global": -1
+   },
+   "delta_bytes": {
+    "pertile": 0.0,
+    "global": 0.0
+   }
+  }
+ ],
+ "max_abs_pp": {
+  "design_A": {
+   "pp": 3.287573,
+   "cell": 201,
+   "scenario": "pertile",
+   "arm": "structure",
+   "change": "both"
+  },
+  "design_B": {
+   "pp": 5.800502,
+   "cell": 201,
+   "scenario": "pertile",
+   "arm": "structure",
+   "change": "both"
+  },
+  "replay_A": {
+   "pp": -0.369471,
+   "cell": 201,
+   "scenario": "pertile",
+   "arm": "structure",
+   "change": "both"
+  },
+  "passpass_A": {
+   "pp": -3.392985,
+   "cell": 201,
+   "scenario": "pertile",
+   "arm": "structure",
+   "change": "both"
+  },
+  "sens_B": {
+   "pp": -11.108153,
+   "cell": 201,
+   "scenario": "pertile",
+   "arm": "structure",
+   "change": "both"
+  }
+ }
+}

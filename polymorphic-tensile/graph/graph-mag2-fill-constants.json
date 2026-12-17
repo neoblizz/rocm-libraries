@@ -1,0 +1,105 @@
+{
+ "schema": "polymorphic-tensile/graph-mag2-fill-constants/1",
+ "inputs": {
+  "phase2_split_cells": {
+   "path": "data/graph_mag_split_cells_gfx1201.csv",
+   "sha256": "137d8ed06f0cbfaacde6f29de2bd00abdb817854d69658a3e8e06e086da5b427"
+  },
+  "m1_flat_constants": {
+   "kappa_camp": 0.1694312557797646,
+   "rho0": 2.31631982559553,
+   "I0": 8191.99999999998,
+   "mall_bw_ratio": 1.0
+  },
+  "graph_core": {
+   "sha256": "c9609b93064c51d4ce3e1033c94bcdf560dc7e4d08edbbe022a9d0c11ec614a1"
+  }
+ },
+ "rows": 20,
+ "problems": 5,
+ "arms": {
+  "nofill": {
+   "fitted": [
+    "split_wg_cost",
+    "reduce_eff",
+    "launch_us"
+   ],
+   "constants": {
+    "split_wg_cost": 0.05634843158216965,
+    "reduce_eff": 0.37529611916990263,
+    "launch_us": 5.0537446089153475e-12,
+    "fill_bw_frac": 0.0,
+    "fill_wgp": 0.0
+   },
+   "cost": 86.83309603659039,
+   "in_sample": {
+    "n": 20,
+    "med_abs_log": 0.06595782965430576,
+    "zero": 0.13863552103776372,
+    "spearman": 0.5007518796992482
+   },
+   "lopo": {
+    "n": 20,
+    "med_abs_log": 0.07043859743260882,
+    "zero": 0.13863552103776372,
+    "spearman": 0.45112781954887216
+   }
+  },
+  "fill_cu": {
+   "fitted": [
+    "split_wg_cost",
+    "reduce_eff",
+    "launch_us",
+    "fill_bw_frac"
+   ],
+   "constants": {
+    "split_wg_cost": 0.059216035970864625,
+    "reduce_eff": 0.3532039701644422,
+    "launch_us": 2.520337102955574e-07,
+    "fill_bw_frac": 3.704433632452112,
+    "fill_wgp": 0.0
+   },
+   "cost": 64.64499241802675,
+   "in_sample": {
+    "n": 20,
+    "med_abs_log": 0.06954506204639323,
+    "zero": 0.13863552103776372,
+    "spearman": 0.8616541353383457
+   },
+   "lopo": {
+    "n": 20,
+    "med_abs_log": 0.06997101105526236,
+    "zero": 0.13863552103776372,
+    "spearman": 0.8586466165413533
+   }
+  },
+  "fill_wgp": {
+   "fitted": [
+    "split_wg_cost",
+    "reduce_eff",
+    "launch_us",
+    "fill_bw_frac"
+   ],
+   "constants": {
+    "split_wg_cost": 0.05679153716549618,
+    "reduce_eff": 0.3891324795030862,
+    "launch_us": 8.39285424636576e-17,
+    "fill_bw_frac": 1.2516751164375632,
+    "fill_wgp": 1.0
+   },
+   "cost": 64.33086839958756,
+   "in_sample": {
+    "n": 20,
+    "med_abs_log": 0.054742914098254436,
+    "zero": 0.13863552103776372,
+    "spearman": 0.863157894736842
+   },
+   "lopo": {
+    "n": 20,
+    "med_abs_log": 0.06901073628208305,
+    "zero": 0.13863552103776372,
+    "spearman": 0.7909774436090224
+   }
+  }
+ }
+}

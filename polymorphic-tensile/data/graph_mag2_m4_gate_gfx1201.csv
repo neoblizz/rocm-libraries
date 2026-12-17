@@ -1,0 +1,10 @@
+cell,arm,uso,ran,uniform,nonuniform,refused,algo_lines,distinct_max,first_diffs,nonfinite_max,hashes,kernel_ok,passes
+cap14336x512x4096,OFF,0,1,0,1,0,3,2,256,0,eac7cf362d7c2383,1,0
+cap14336x512x4096,COL,2,1,1,0,0,3,1,-1,0,cf9b66a3f95d5b83,1,1
+cap14336x512x4096,E1,2,1,1,0,0,3,1,-1,0,3305a8bc06bfdb83,1,1
+cap8192x512x8192,OFF,0,1,0,1,0,3,2,256,0,a08801320abead83,1,0
+cap8192x512x8192,COL,2,1,1,0,0,3,1,-1,0,de7696e53a9f6f83,1,1
+cap8192x512x8192,E1,2,1,1,0,0,3,1,-1,0,dc3aade209ab6383,1,1
+cap28672x512x8192,OFF,0,1,0,1,0,3,2,256,0,906c730aba7bb983,1,0
+cap28672x512x8192,COL,2,1,1,0,0,3,1,-1,0,0c3b2bf813c78b83,1,1
+cap28672x512x8192,E1,2,1,1,0,0,3,1,-1,0,55caa56179186383,1,1

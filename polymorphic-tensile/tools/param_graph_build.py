@@ -27,7 +27,12 @@ Sources, and the edge kind each produces:
               from two knobs that merely differ per data type.
 
 Node fields: id, subsystem, default, values, defined_at, default_at, codegen_refs,
-shipped (per-arch distribution summary). Edge fields: src, dst, kind, evidence.
+shipped (per-arch distribution summary). Edge fields: src, dst, kind, directed,
+weight, evidence, and (schema 2) id, confidence, confidence_basis. The id is
+v1:{kind}:{src}->{dst}; confidence is one of high/medium/low/unrated, set by
+rate_edge() from the edge's own kind and evidence (rule and counts in
+graph/schema-v2.md). tools/param_graph_migrate.py --check proves the committed
+schema-2 file is the last schema-1 file plus exactly those three fields.
 
 Run logic_param_stats.py first so --stats has per-arch JSON; without it the graph
 is built from code alone and carries no empirical edges (verified: 3603 edges,
@@ -701,6 +706,70 @@ def extract_codegen_refs(roots, known):
 
 
 
+# ---- schema 2: a stable id and an explicit confidence on every edge.
+#
+# Schema 2 adds exactly three edge fields and changes nothing else. The id is the
+# one consumers derived locally from schema 1 (v1:{kind}:{src}->{dst}), so every
+# reference minted against schema 1 still resolves. The confidence rates how
+# directly the edge's own evidence shows that the two parameters are related; it
+# is not a rating of how much the relation matters for performance.
+
+PARAM_GRAPH_SCHEMA = 2
+CONFIDENCE_LEVELS = ("high", "medium", "low", "unrated")
+SCHEMA2_EDGE_FIELDS = ("id", "confidence", "confidence_basis")
+
+
+def edge_id(edge):
+    """The stable id of an edge: v1:{kind}:{src}->{dst} (undirected edges keep min->max)."""
+    return f"v1:{edge['kind']}:{edge['src']}->{edge['dst']}"
+
+
+def rate_edge(edge):
+    """(confidence, confidence_basis) of one edge, from its kind and evidence only.
+
+    derivation  high when every site is recorded and is a pure expression over
+                solution fields (re-evaluable, see _is_pure); else medium.
+    constraint  medium: a static reject site, but guard attribution can name a
+                parameter the guard reads without deciding the outcome.
+    codegen     low: two parameters read in the same kernel-generation function.
+    empirical   low when class-conditioned NMI survives on at least one arch;
+                unrated when every arch's pooled NMI weakens or is family
+                structure once problem class is held fixed.
+    The basis string starts with the rule tag, then the counts it was decided on.
+    """
+    kind, evidence, sites = edge["kind"], edge["evidence"], edge["weight"]
+    if kind == "derivation":
+        pure = sum(1 for ev in evidence if ev.get("pure"))
+        if pure == sites:
+            return "high", f"derivation-pure: all {sites} site(s) pure"
+        return "medium", f"derivation-not-pure: {pure} of {sites} site(s) pure"
+    if kind == "constraint":
+        return "medium", f"constraint-static: {sites} reject site(s), guard attribution unverified"
+    if kind == "codegen":
+        (ev,) = evidence
+        return "low", f"codegen-cooccurrence: {ev['count']} function(s)"
+    if kind == "empirical":
+        survives = sorted(ev["arch"] for ev in evidence if ev.get("verdict") == "survives")
+        if survives:
+            return "low", f"empirical-survives: {','.join(survives)}"
+        verdicts = sorted({ev.get("verdict") or "unconditioned" for ev in evidence})
+        return "unrated", f"empirical-no-survivor: {','.join(verdicts)}"
+    raise ValueError(f"no confidence rule for edge kind {kind!r}")
+
+
+def annotate_edges(edges):
+    """Add the schema-2 fields to every edge in place. Refuses a duplicate id."""
+    seen = set()
+    for edge in edges:
+        eid = edge_id(edge)
+        if eid in seen:
+            raise ValueError(f"duplicate edge id {eid}")
+        seen.add(eid)
+        edge["id"] = eid
+        edge["confidence"], edge["confidence_basis"] = rate_edge(edge)
+    return edges
+
+
 # ----------------------------------------------------------------------- build
 
 
@@ -939,9 +1008,10 @@ def main():
             add(a, b, "empirical", ev, False)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
+    annotate_edges(edges)
     kinds = Counter(e["kind"] for e in edges)
     graph = {
-        "schema": 1,
+        "schema": PARAM_GRAPH_SCHEMA,
         "generated_by": "polymorphic-tensile/tools/param_graph_build.py",
         "sources": {
             "validParameters": os.path.relpath(tl / "Common/ValidParameters.py", REPO),

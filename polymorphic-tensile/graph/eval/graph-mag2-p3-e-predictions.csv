@@ -1,0 +1,306 @@
+mid,family,kind,arch,problem,rho_band,token_band,tier,solution,macro_key,source,p3_anchored_pct,p3_structure_pct,p3_gated_anchored_pct,p3_gated_structure_pct,p3_gated_abstain,p3_gate_reason
+m33ecfeb12f,su_removal,camp,gfx1201,gfx1201|8192|2048|8192|1,compute,t2048,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.033146,0.033146,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+me457bf0918,su_removal,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.983375,0.983375,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m7bd823fd57,su_removal,camp,gfx1201,gfx1201|8192|64|8192|1,memory,t64,DRAM,1524,gfx1201|bf8|128|64|128,graph_core,21.047809,21.047809,21.047809,21.047809,0,rho band memory priced
+mc1733ce0b1,su_removal,camp,gfx1201,gfx1201|8192|8192|8192|1,compute,t8192,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.006557,0.006557,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m3d62ca4aa8,su_removal,camp,gfx1201,gfx1201|4096|2048|14336|1,compute,t2048,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.008953,0.008953,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+mff6545a08b,su_removal,camp,gfx1201,gfx1201|4096|64|14336|1,memory,t64,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m58111024a6,su_removal,camp,gfx1201,gfx1201|4096|8192|14336|1,compute,t8192,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.001484,0.001484,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+ma5ac0a3e48,su_removal,camp,gfx1201,gfx1201|14336|2048|4096|1,compute,t2048,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.138334,0.138334,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m137f3d3ee6,su_removal,camp,gfx1201,gfx1201|14336|512|4096|1,transition,t512,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,1.936937,1.936937,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m764bc41041,su_removal,camp,gfx1201,gfx1201|14336|64|4096|1,memory,t64,MALL,1524,gfx1201|bf8|128|64|128,graph_core,5.035166,5.035166,5.035166,5.035166,0,rho band memory priced
+ma015009eba,su_removal,camp,gfx1201,gfx1201|14336|8192|4096|1,compute,t8192,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.046712,0.046712,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+md7daea07e3,su_removal,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.018883,0.018883,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m58fc5692fd,su_removal,camp,gfx1201,gfx1201|1024|8192|4096|1,transition,t8192,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.454742,0.454742,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m2358af064b,su_removal,camp,gfx1201,gfx1201|4096|128|4096|1,memory,t128,MALL,1524,gfx1201|bf8|128|64|128,graph_core,0.553561,0.553561,0.553561,0.553561,0,rho band memory priced
+mec61596f5f,su_removal,camp,gfx1201,gfx1201|4096|2048|4096|1,compute,t2048,MALL,1520,gfx1201|bf8|128|256|64,graph_core,0.000657,0.000657,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m6535d5f0fc,su_removal,camp,gfx1201,gfx1201|4096|64|4096|1,memory,t64,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mc4728b08a4,su_removal,camp,gfx1201,gfx1201|4096|8192|4096|1,compute,t8192,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.081337,0.081337,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m96fdc1de90,su_removal,camp,gfx1201,gfx1201|3584|2048|18944|1,compute,t2048,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.000938,0.000938,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+mb4b9b68217,su_removal,camp,gfx1201,gfx1201|3584|64|18944|1,memory,t64,DRAM,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+me46a7b4067,su_removal,camp,gfx1201,gfx1201|3584|8192|18944|1,compute,t8192,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.000144,0.000144,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m224924ba5b,su_removal,camp,gfx1201,gfx1201|18944|2048|3584|1,compute,t2048,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.009962,0.009962,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m24202f63ac,su_removal,camp,gfx1201,gfx1201|18944|512|3584|1,transition,t512,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.116133,0.116133,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+me44ad2aaaf,su_removal,camp,gfx1201,gfx1201|18944|64|3584|1,memory,t64,DRAM,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mc04948d4ce,su_removal,camp,gfx1201,gfx1201|18944|8192|3584|1,compute,t8192,DRAM,1520,gfx1201|bf8|128|256|64,graph_core,0.003685,0.003685,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m05eddcb87a,su_removal,camp,gfx1201,gfx1201|1024|128|4096|1,memory,t128,MALL,10541,gfx1201|f16|32|64|128,graph_core,0.554115,0.554115,0.554115,0.554115,0,rho band memory priced
+mca32745d27,su_removal,camp,gfx1201,gfx1201|1024|16|4096|1,memory,t16,MALL,10446,gfx1201|f16|16|64|128,graph_core,21.799088,21.799088,21.799088,21.799088,0,rho band memory priced
+mecd4101804,su_removal,camp,gfx1201,gfx1201|1024|64|4096|1,memory,t64,MALL,10446,gfx1201|f16|16|64|128,graph_core,5.201483,5.201483,5.201483,5.201483,0,rho band memory priced
+m8a20e1433b,su_removal,camp,gfx1201,gfx1201|8192|64|8192|1,memory,t64,DRAM,7896,gfx1201|fp8|128|64|128,graph_core,21.047809,21.047809,21.047809,21.047809,0,rho band memory priced
+m93cf5e6dff,su_removal,camp,gfx1201,gfx1201|14336|64|4096|1,memory,t64,MALL,7896,gfx1201|fp8|128|64|128,graph_core,5.035166,5.035166,5.035166,5.035166,0,rho band memory priced
+me3ab4eb3c8,su_removal,camp,gfx1201,gfx1201|4096|128|4096|1,memory,t128,MALL,7896,gfx1201|fp8|128|64|128,graph_core,0.553561,0.553561,0.553561,0.553561,0,rho band memory priced
+ma510205493,su_removal,camp,gfx1201,gfx1201|8192|64|8192|1,memory,t64,DRAM,9478,gfx1201|fp8|128|64|128,graph_core,21.047809,21.047809,21.047809,21.047809,0,rho band memory priced
+m71f2c37c88,su_removal,camp,gfx1201,gfx1201|14336|64|4096|1,memory,t64,MALL,9478,gfx1201|fp8|128|64|128,graph_core,5.035166,5.035166,5.035166,5.035166,0,rho band memory priced
+m4afb067f8c,su_removal,camp,gfx1201,gfx1201|4096|128|4096|1,memory,t128,MALL,9478,gfx1201|fp8|128|64|128,graph_core,0.553561,0.553561,0.553561,0.553561,0,rho band memory priced
+m333ba7a903,column_mode,camp,gfx1201,gfx1201|4096|64|14336|1,memory,t64,MALL,1514,gfx1201|bf8|64|64|128,graph_core,-1.649632,-1.649632,-1.649632,-1.649632,0,rho band memory priced
+m7e0ebe7c96,su_removal,camp,gfx1201,gfx1201|4096|64|14336|1,memory,t64,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mc58fa823be,column_mode,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m387156ec19,su_removal,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.018883,0.018883,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mcc7d740c3e,column_mode,camp,gfx1201,gfx1201|4096|64|4096|1,memory,t64,MALL,1514,gfx1201|bf8|64|64|128,graph_core,-4.940646,-4.940646,-4.940646,-4.940646,0,rho band memory priced
+m2fa0a06b10,su_removal,camp,gfx1201,gfx1201|4096|64|4096|1,memory,t64,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m416019382f,column_mode,camp,gfx1201,gfx1201|3584|64|18944|1,memory,t64,DRAM,1514,gfx1201|bf8|64|64|128,graph_core,-1.253248,-1.253248,-1.253248,-1.253248,0,rho band memory priced
+me278b3ee9e,su_removal,camp,gfx1201,gfx1201|3584|64|18944|1,memory,t64,DRAM,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m26737d0047,column_mode,camp,gfx1201,gfx1201|18944|64|3584|1,memory,t64,DRAM,1514,gfx1201|bf8|64|64|128,graph_core,-1.443738,-1.443738,-1.443738,-1.443738,0,rho band memory priced
+m7fb35ae29e,su_removal,camp,gfx1201,gfx1201|18944|64|3584|1,memory,t64,DRAM,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mf3ba4b29cb,column_mode,camp,gfx1201,gfx1201|4096|128|4096|1,memory,t128,MALL,9478,gfx1201|fp8|128|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m3cbf15ebca,su_removal,camp,gfx1201,gfx1201|4096|128|4096|1,memory,t128,MALL,9478,gfx1201|fp8|128|64|128,graph_core,0.553561,0.553561,0.553561,0.553561,0,rho band memory priced
+m321a0d3000,su_removal,camp,gfx1201,gfx1201|1024|128|4096|1,memory,t128,MALL,,gfx1201|f16|32|64|128,graph_core,0.554115,0.554115,0.554115,0.554115,0,rho band memory priced
+m480afe5841,column_mode,camp,gfx1201,gfx1201|1024|128|4096|1,memory,t128,MALL,,gfx1201|f16|32|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mb0a9277d0b,column_mode,camp,gfx1201,gfx1201|1024|128|4096|1,memory,t128,MALL,,gfx1201|f16|32|64|128,graph_core,0.218936,0.218936,0.218936,0.218936,0,rho band memory priced
+m57eab1e766,su_removal,camp,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.231653,0.231653,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mba5c433399,column_mode,camp,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.160433,-0.160433,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m6c709700ed,column_mode,camp,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m0523d25fb3,su_removal,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.271078,0.271078,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+me894cf66de,column_mode,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.187925,-0.187925,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m8877e0c158,column_mode,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m108770aa3a,su_removal,camp,gfx1201,gfx1201|4096|512|14336|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.244393,0.244393,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m9522a5a6d6,column_mode,camp,gfx1201,gfx1201|4096|512|14336|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.175443,-0.175443,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m24af3419d0,column_mode,camp,gfx1201,gfx1201|4096|512|14336|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mb9bdcf3275,su_removal,camp,gfx1201,gfx1201|14336|512|4096|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.366272,0.366272,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m3c038999fa,column_mode,camp,gfx1201,gfx1201|14336|512|4096|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.246638,-0.246638,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m63666b2c47,column_mode,camp,gfx1201,gfx1201|14336|512|4096|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mc19514533e,su_removal,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,10614,gfx1201|f16|64|256|32,graph_core,0.004484,0.004484,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m572c4dcf84,column_mode,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,10614,gfx1201|f16|64|256|32,graph_core,-0.002992,-0.002992,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m890acc42e3,column_mode,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,10614,gfx1201|f16|64|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m6b64a82545,su_removal,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,0.001571,0.001571,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+ma9d849b889,column_mode,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,-0.001048,-0.001048,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mea359f1c94,column_mode,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mefef066b4e,column_mode,camp,gfx1201,gfx1201|1024|128|4096|1,memory,t128,MALL,,gfx1201|f16|32|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m2f853302ff,su_removal,camp,gfx1201,gfx1201|1024|128|4096|1,memory,t128,MALL,,gfx1201|f16|32|64|128,graph_core,0.554115,0.554115,0.554115,0.554115,0,rho band memory priced
+m923c07f5dd,column_mode,camp,gfx1201,gfx1201|1024|128|4096|1,memory,t128,MALL,,gfx1201|f16|32|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mfe30050953,su_removal,camp,gfx1201,gfx1201|1024|128|4096|1,memory,t128,MALL,,gfx1201|f16|32|64|128,graph_core,0.554115,0.554115,0.554115,0.554115,0,rho band memory priced
+m6a900ddc7d,column_mode,camp,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.160433,-0.160433,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m3541ee8ce5,column_mode,camp,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.160433,-0.160433,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m2c1dc9adc2,su_removal,camp,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.231653,0.231653,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+md94e72e969,column_mode,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.187925,-0.187925,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+md5e47b334f,column_mode,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.187925,-0.187925,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m464340d3f5,su_removal,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.271078,0.271078,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m9be16508d8,column_mode,camp,gfx1201,gfx1201|4096|512|14336|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.175443,-0.175443,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m6c31f518c0,column_mode,camp,gfx1201,gfx1201|4096|512|14336|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.175443,-0.175443,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+md162379ea4,su_removal,camp,gfx1201,gfx1201|4096|512|14336|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.244393,0.244393,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+ma8b4a946c5,column_mode,camp,gfx1201,gfx1201|14336|512|4096|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.246638,-0.246638,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m4ef0d4d166,column_mode,camp,gfx1201,gfx1201|14336|512|4096|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.246638,-0.246638,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m34d0f2e488,su_removal,camp,gfx1201,gfx1201|14336|512|4096|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.366272,0.366272,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m251e5b4f40,column_mode,camp,gfx1201,gfx1201|1024|128|4096|1,memory,t128,MALL,9950,gfx1201|f16|16|128|32,graph_core,-0.476157,-0.476157,-0.476157,-0.476157,0,rho band memory priced
+m6619fa2022,column_mode,camp,gfx1201,gfx1201|1024|128|4096|1,memory,t128,MALL,9950,gfx1201|f16|16|128|32,graph_core,-0.476157,-0.476157,-0.476157,-0.476157,0,rho band memory priced
+mfbc40f7a7c,su_removal,camp,gfx1201,gfx1201|1024|128|4096|1,memory,t128,MALL,9950,gfx1201|f16|16|128|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mf17ea7fba7,column_mode,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,10614,gfx1201|f16|64|256|32,graph_core,-0.002992,-0.002992,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m2ffcb37ffb,column_mode,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,10614,gfx1201|f16|64|256|32,graph_core,-0.002992,-0.002992,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mb6db0d1148,su_removal,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,10614,gfx1201|f16|64|256|32,graph_core,0.004484,0.004484,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mf621d33c4e,column_mode,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,-0.001048,-0.001048,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mea427d9ce0,column_mode,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,-0.001048,-0.001048,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mcfcbc7bb86,su_removal,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,0.001571,0.001571,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mb3f8954f1c,streamk+ws,sk,gfx942,gfx942|48|317440|512|1,memory,t8192,,5,gfx942|bf8|48|256|64,m3_sk_freeze_passpass,0.000000,0.000000,0.000000,0.000000,0,stratum C priced (M3 gate)
+m5f2598e925,streamk+ws,sk,gfx942,gfx942|256|768|16384|1,compute,t512,,298,gfx942|c128|128|48|16,m3_sk_freeze_passpass,0.782459,0.739113,0.000000,0.000000,1,stratum G abstains (M3 gate)
+mbf3d98a30b,streamk+ws,sk,gfx942,gfx942|2240|1|80|1,memory,t1,,384,gfx942|c128|16|16|16,m3_sk_freeze_passpass,8.069945,6.325791,8.069945,6.325791,0,stratum C priced (M3 gate)
+m879352cfbc,streamk+ws,sk,gfx942,gfx942|128|128|640|1,memory,t128,,1,gfx942|fp8|16|64|16,m3_sk_freeze_passpass,-39.118599,10.914269,-39.118599,10.914269,0,stratum S priced (M3 gate)
+m28783bf4b5,streamk+ws,sk,gfx942,gfx942|1|128|640|1,memory,t128,,3,gfx942|f16|16|64|32,m3_sk_freeze_passpass,-18.678331,8.581974,-18.678331,8.581974,0,stratum S priced (M3 gate)
+m766cf14897,streamk+ws,sk,gfx942,gfx942|2|8448|1024|1,memory,t8192,,1578,gfx942|f32|16|64|64,m3_sk_freeze_passpass,5.832780,5.262233,5.832780,5.262233,0,stratum S priced (M3 gate)
+m4067567e90,streamk+ws,sk,gfx942,gfx942|2432|3072|32768|1,compute,t2048,,351,gfx942|fp8|128|96|256,m3_sk_freeze_passpass,0.194228,0.339494,0.000000,0.000000,1,stratum W abstains (M3 gate)
+m67d4e7bbca,streamk+ws,sk,gfx942,gfx942|2432|21504|2048|1,compute,t8192,,416,gfx942|fp8|128|224|128,m3_sk_freeze_passpass,1.137374,2.065652,0.000000,0.000000,1,stratum W abstains (M3 gate)
+meb624d6fc1,streamk+ws,sk,gfx942,gfx942|608|48640|2048|1,transition,t8192,,325,gfx942|bf16|320|160|32,m3_sk_freeze_passpass,0.329036,0.667523,0.000000,0.000000,1,stratum W abstains (M3 gate)
+m88b5810394,streamk+ws,sk,gfx942,gfx942|1280|154|1280|1,compute,t128,,13,gfx942|f32|64|32|64,m3_sk_freeze_passpass,6.678306,7.332026,0.000000,0.000000,1,stratum G abstains (M3 gate)
+m46b2966ba5,streamk+ws,sk,gfx942,gfx942|1|16|8192|1,memory,t16,,8,gfx942|f16|16|64|128,m3_sk_freeze_passpass,226.128688,54.936107,0.000000,0.000000,1,stratum G abstains (M3 gate)
+me6b0fa496b,streamk+ws,sk,gfx942,gfx942|14592|432|32768|1,compute,t512,,473,gfx942|f16|192|224|64,m3_sk_freeze_passpass,0.462104,0.535517,0.000000,0.000000,1,stratum G abstains (M3 gate)
+m4b6f176912,streamk+ws,sk,gfx942,gfx942|208|1216|8192|1,transition,t2048,,334,gfx942|fp8|64|32|512,m3_sk_freeze_passpass,4.414653,42.882070,0.000000,0.000000,1,stratum G abstains (M3 gate)
+mf5a5837101,streamk+ws,sk,gfx942,gfx942|464|2432|8192|1,transition,t2048,,184,gfx942|bf8|64|128|256,m3_sk_freeze_passpass,2.886075,29.471247,0.000000,0.000000,1,stratum G abstains (M3 gate)
+mff6e741a69,streamk+ws,sk,gfx942,gfx942|16|224|16384|1,memory,t128,,244,gfx942|bf8|16|16|1024,m3_sk_freeze_passpass,26.785083,21.944705,0.000000,0.000000,1,stratum G abstains (M3 gate)
+mf4412db62e,streamk+ws,sk,gfx942,gfx942|16|224|4096|1,memory,t128,,72,gfx942|fp8|16|16|256,m3_sk_freeze_passpass,47.829229,15.568838,0.000000,0.000000,1,stratum G abstains (M3 gate)
+m628ecee33f,streamk+ws,sk,gfx942,gfx942|222|20|1511680|1,memory,t16,,29,gfx942|bf16|256|32|64,m3_sk_freeze_passpass,2.185568,2.025538,0.000000,0.000000,1,stratum G abstains (M3 gate)
+mb24f8ddc0a,streamk+ws,sk,gfx942,gfx942|512|128|32768|1,memory,t128,,429,gfx942|bf8|32|32|512,m3_sk_freeze_passpass,6.386042,25.025105,0.000000,0.000000,1,stratum G abstains (M3 gate)
+me7f55df3bf,streamk+ws,sk,gfx950,gfx950|68032|1280|1024|1,compute,t2048,,609,gfx950|bf16|256|256|64,m3_sk_freeze_passpass,0.000000,0.000000,0.000000,0.000000,0,stratum C priced (M3 gate)
+m02c13bbcca,streamk+ws,sk,gfx950,gfx950|240|120|3072|1,memory,t128,,138,gfx950|bf16|16|16|512,m3_sk_freeze_passpass,3.914674,6.627962,3.914674,6.627962,0,stratum C priced (M3 gate)
+maea33418db,streamk+ws,sk,gfx950,gfx950|240|120|3072|1,memory,t128,,138,gfx950|bf16|16|16|512,m3_sk_freeze_passpass,3.914674,6.627962,3.914674,6.627962,0,stratum C priced (M3 gate)
+m72706ce0a8,streamk+ws,sk,gfx950,gfx950|16|16|2|1,memory,t16,,0,gfx950|c64|16|16|8,m3_sk_freeze_passpass,9.535873,6.985714,9.535873,6.985714,0,stratum C priced (M3 gate)
+m172cd7b4e1,streamk+ws,sk,gfx950,gfx950|16|16|2|1,memory,t16,,0,gfx950|c64|16|16|8,m3_sk_freeze_passpass,9.535873,6.985714,9.535873,6.985714,0,stratum C priced (M3 gate)
+m066d68225f,streamk+ws,sk,gfx950,gfx950|1|1|1|1,memory,t1,,203,gfx950|f16|32|32|32,m3_sk_freeze_passpass,9.343693,6.986139,9.343693,6.986139,0,stratum C priced (M3 gate)
+m5808dd23da,streamk+ws,sk,gfx950,gfx950|1|1|1|1,memory,t1,,203,gfx950|f16|32|32|32,m3_sk_freeze_passpass,9.343693,6.986139,9.343693,6.986139,0,stratum C priced (M3 gate)
+m68ba7df813,streamk+ws,sk,gfx950,gfx950|240|512|1280|1,memory,t512,,137,gfx950|bf16|32|16|256,m3_sk_freeze_passpass,6.331893,6.642753,0.000000,0.000000,1,stratum W abstains (M3 gate)
+m179ad46e7c,streamk+ws,sk,gfx950,gfx950|240|512|1280|1,memory,t512,,137,gfx950|bf16|32|16|256,m3_sk_freeze_passpass,6.331893,6.642753,0.000000,0.000000,1,stratum W abstains (M3 gate)
+m462b585268,streamk+ws,sk,gfx950,gfx950|2048|2048|2048|1,compute,t2048,,1,gfx950|i8|128|128|128,m3_sk_freeze_passpass,2.998002,4.233439,0.000000,0.000000,1,stratum W abstains (M3 gate)
+m81eabcb836,streamk+ws,sk,gfx950,gfx950|2048|2048|2048|1,compute,t2048,,1,gfx950|i8|128|128|128,m3_sk_freeze_passpass,2.998002,4.233439,0.000000,0.000000,1,stratum W abstains (M3 gate)
+mb5d20c5e31,streamk+ws,sk,gfx950,gfx950|8192|128|3584|1,memory,t128,,4,gfx950|fp8|64|64|512,m3_sk_freeze_passpass,4.576752,3.969416,0.000000,0.000000,1,stratum W abstains (M3 gate)
+me284649288,streamk+ws,sk,gfx950,gfx950|8192|128|3584|1,memory,t128,,4,gfx950|fp8|64|64|512,m3_sk_freeze_passpass,4.576752,3.969416,0.000000,0.000000,1,stratum W abstains (M3 gate)
+m7352a40c5c,streamk+ws,sk,gfx950,gfx950|128|128|1024|1,transition,t128,,0,gfx950|f64|16|16|16,m3_sk_freeze_passpass,-8.374198,12.478537,-8.374198,12.478537,0,stratum S priced (M3 gate)
+mb0baa33347,streamk+ws,sk,gfx950,gfx950|128|128|1024|1,transition,t128,,0,gfx950|f64|16|16|16,m3_sk_freeze_passpass,-8.374198,12.478537,-8.374198,12.478537,0,stratum S priced (M3 gate)
+mae026b713a,streamk+ws,sk,gfx950,gfx950|128|128|1024|1,transition,t128,,1,gfx950|f64|16|16|16,m3_sk_freeze_passpass,5.020514,13.550975,0.000000,0.000000,1,stratum G abstains (M3 gate)
+mba0f535ab2,streamk+ws,sk,gfx950,gfx950|128|128|1024|1,transition,t128,,1,gfx950|f64|16|16|16,m3_sk_freeze_passpass,5.020514,13.550975,0.000000,0.000000,1,stratum G abstains (M3 gate)
+md228ccc764,streamk+ws,sk,gfx950,gfx950|128|128|1024|1,transition,t128,,1,gfx950|f64|16|16|16,m3_sk_freeze_passpass,5.024813,13.550975,0.000000,0.000000,1,stratum G abstains (M3 gate)
+m53e55124b8,streamk+ws,sk,gfx950,gfx950|128|128|1024|1,transition,t128,,1,gfx950|f64|16|16|16,m3_sk_freeze_passpass,5.024813,13.550975,0.000000,0.000000,1,stratum G abstains (M3 gate)
+m5e946d438c,streamk+ws,sk,gfx950,gfx950|1280|128|8192|1,memory,t128,,1,gfx950|fp8|64|64|512,m3_sk_freeze_passpass,4.851563,12.531015,0.000000,0.000000,1,stratum G abstains (M3 gate)
+m7cd3ea86c8,streamk+ws,sk,gfx950,gfx950|1280|128|8192|1,memory,t128,,1,gfx950|fp8|64|64|512,m3_sk_freeze_passpass,4.851563,12.531015,0.000000,0.000000,1,stratum G abstains (M3 gate)
+m3bb37ab07d,streamk+ws,sk,gfx950,gfx950|1280|128|8192|1,memory,t128,,0,gfx950|fp8|64|64|512,m3_sk_freeze_passpass,4.841671,12.531015,0.000000,0.000000,1,stratum G abstains (M3 gate)
+mff39417298,streamk+ws,sk,gfx950,gfx950|1280|128|8192|1,memory,t128,,0,gfx950|fp8|64|64|512,m3_sk_freeze_passpass,4.841671,12.531015,0.000000,0.000000,1,stratum G abstains (M3 gate)
+mfe7b8eea90,streamk+ws,sk,gfx950,gfx950|1024|1024|1024|1,transition,t2048,,3,gfx950|i8|128|128|32,m3_sk_freeze_passpass,23.967657,16.451085,0.000000,0.000000,1,stratum G abstains (M3 gate)
+mcb3bc6c3dc,streamk+ws,sk,gfx950,gfx950|1024|1024|1024|1,transition,t2048,,3,gfx950|i8|128|128|32,m3_sk_freeze_passpass,23.967657,16.451085,0.000000,0.000000,1,stratum G abstains (M3 gate)
+m858bd1c2ad,streamk+ws,sk,gfx942,gfx942|48|317440|512|1,memory,t8192,,ws-cell3,gfx942|bf8|48|256|64,m3_sk_freeze_passpass,1.167235,1.684517,0.000000,0.000000,1,stratum W abstains (M3 gate)
+mac7af7e2ed,streamk+ws,sk,gfx942,gfx942|48|317440|512|1,memory,t8192,,ws-cell3,gfx942|bf8|48|256|64,m3_sk_freeze_passpass,1.167235,1.684517,0.000000,0.000000,1,stratum W abstains (M3 gate)
+mbc1f81d0d0,streamk+ws,ws,gfx942,gfx942|48|317440|512|1,memory,t8192,,ws-cell3,gfx942|bf8|48|256|64,m3_sk_freeze_passpass,0.000000,0.000000,0.000000,0.000000,1,stratum W abstains (M3 gate)
+m0e6ae03eb4,streamk+ws,sk,gfx942,gfx942|128|128|640|1,memory,t128,,ws-cell12,gfx942|fp8|16|64|16,m3_sk_freeze_passpass,-39.753075,10.914269,-39.753075,10.914269,0,stratum P priced (M3 gate)
+ma296b9935e,streamk+ws,sk,gfx942,gfx942|128|128|640|1,memory,t128,,ws-cell12,gfx942|fp8|16|64|16,m3_sk_freeze_passpass,-39.753075,10.914269,-39.753075,10.914269,0,stratum P priced (M3 gate)
+mcf75b74273,streamk+ws,ws,gfx942,gfx942|128|128|640|1,memory,t128,,ws-cell12,gfx942|fp8|16|64|16,m3_sk_freeze_passpass,0.000000,0.000000,0.000000,0.000000,0,stratum P priced (M3 gate)
+m033e0f9117,streamk+ws,sk,gfx942,gfx942|2432|21504|2048|1,compute,t8192,,ws-cell24,gfx942|fp8|128|224|128,m3_sk_freeze_passpass,1.132573,2.065652,0.000000,0.000000,1,stratum W abstains (M3 gate)
+m75bdf86288,streamk+ws,sk,gfx942,gfx942|2432|21504|2048|1,compute,t8192,,ws-cell24,gfx942|fp8|128|224|128,m3_sk_freeze_passpass,1.132573,2.065652,0.000000,0.000000,1,stratum W abstains (M3 gate)
+m01683b15b5,streamk+ws,ws,gfx942,gfx942|2432|21504|2048|1,compute,t8192,,ws-cell24,gfx942|fp8|128|224|128,m3_sk_freeze_passpass,0.000000,0.000000,0.000000,0.000000,1,stratum W abstains (M3 gate)
+md10eae001f,su_removal,camp,gfx1201,gfx1201|704|64|2048|1,memory,t64,MALL,,gfx1201|bf16|16|16|32,graph_core,0.330360,0.330360,0.330360,0.330360,0,rho band memory priced
+m626f8a45db,su_removal,camp,gfx1201,gfx1201|3072|1|4096|1,memory,t1,MALL,,gfx1201|bf16|32|16|128,graph_core,22.159123,22.159123,22.159123,22.159123,0,rho band memory priced
+ma5002a4f6b,su_removal,camp,gfx1201,gfx1201|576|8768|512|1,transition,t8192,MALL,,gfx1201|f16|64|64|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mc14d5bf8d4,su_removal,camp,gfx1201,gfx1201|1|64|1024|1,memory,t64,MALL,,gfx1201|f32|16|16|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+ma9e569ae1b,su_removal,camp,gfx1201,gfx1201|320|2112|2048|1,transition,t2048,MALL,,gfx1201|bf16|64|64|32,graph_core,0.029961,0.029961,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m4c8dc6019a,su_removal,camp,gfx1201,gfx1201|1600|192|1024|1,memory,t128,MALL,,gfx1201|bf16|64|64|32,graph_core,0.064658,0.064658,0.064658,0.064658,0,rho band memory priced
+m53a510cd6f,su_removal,camp,gfx1201,gfx1201|20544|64|8192|1,memory,t64,DRAM,,gfx1201|bf16|16|32|128,graph_core,20.961877,20.961877,20.961877,20.961877,0,rho band memory priced
+m1830c09858,su_removal,camp,gfx1201,gfx1201|1216|64|2048|1,memory,t64,MALL,,gfx1201|f16|64|64|32,graph_core,0.176719,0.176719,0.176719,0.176719,0,rho band memory priced
+m960037c535,su_removal,camp,gfx1201,gfx1201|1344|960|256|1,memory,t512,MALL,,gfx1201|f16|64|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mdcef555328,su_removal,camp,gfx1201,gfx1201|640|256|2048|1,memory,t512,MALL,,gfx1201|i8|64|64|64,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m9bc3dd0a13,su_removal,camp,gfx1201,gfx1201|448|1088|2048|1,transition,t2048,MALL,,gfx1201|bf16|64|64|32,graph_core,0.012013,0.012013,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mb88ffc85e4,su_removal,camp,gfx1201,gfx1201|3136|3136|1024|1,transition,t2048,MALL,,gfx1201|i8|128|128|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mca0e07180f,su_removal,camp,gfx1201,gfx1201|3648|576|2048|1,transition,t512,MALL,,gfx1201|bf16|128|128|32,graph_core,0.005451,0.005451,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+med248d4339,su_removal,camp,gfx1201,gfx1201|4096|576|512|1,transition,t512,MALL,,gfx1201|bf16|128|128|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mfc81366fe5,su_removal,camp,gfx1201,gfx1201|1|256|256|1,memory,t512,MALL,,gfx1201|f32|16|16|32,graph_core,3.050617,3.050617,3.050617,3.050617,0,rho band memory priced
+md890794c14,su_removal,camp,gfx1201,gfx1201|896|128|256|1,memory,t128,MALL,,gfx1201|bf16|32|64|128,graph_core,0.110249,0.110249,0.110249,0.110249,0,rho band memory priced
+m3670298b67,su_removal,camp,gfx1201,gfx1201|1216|1216|1024|1,transition,t2048,MALL,,gfx1201|bf16|64|256|32,graph_core,0.003417,0.003417,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+me15ee2966d,su_removal,camp,gfx1201,gfx1201|832|192|2048|1,memory,t128,MALL,,gfx1201|bf16|32|32|256,graph_core,0.098416,0.098416,0.098416,0.098416,0,rho band memory priced
+m7c520e2e2d,su_removal,camp,gfx1201,gfx1201|896|64|256|1,memory,t64,MALL,,gfx1201|bf16|32|32|64,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mfb7cb06d97,su_removal,camp,gfx1201,gfx1201|1536|1024|512|1,transition,t2048,MALL,,gfx1201|bf16|32|64|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m5642d24ed1,su_removal,camp,gfx1201,gfx1201|2048|85|768|1,memory,t64,MALL,,gfx1201|f32|64|32|32,graph_core,0.028024,0.028024,0.028024,0.028024,0,rho band memory priced
+mbe7425437d,su_removal,camp,gfx1201,gfx1201|3072|256|1024|1,transition,t512,MALL,,gfx1201|f32|128|64|16,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m12410c67df,su_removal,camp,gfx1201,gfx1201|3072|4096|1024|1,compute,t8192,DRAM,,gfx1201|f32|256|128|16,graph_core,0.005724,0.005724,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+me3bb427a8d,su_removal,camp,gfx1201,gfx1201|1088|64|256|1,memory,t64,MALL,,gfx1201|f16|16|64|128,graph_core,0.510794,0.510794,0.510794,0.510794,0,rho band memory priced
+m113fb89e24,su_removal,camp,gfx1201,gfx1201|320|1728|256|1,memory,t2048,MALL,,gfx1201|bf16|64|128|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m691f0de6b9,su_removal,camp,gfx1201,gfx1201|7744|2112|512|1,transition,t2048,MALL,,gfx1201|bf16|128|128|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+me0f55b1c2f,su_removal,camp,gfx1201,gfx1201|64|64|512|1,memory,t64,MALL,,gfx1201|i8|16|64|64,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mb7c7ea4fbd,su_removal,camp,gfx1201,gfx1201|1472|576|256|1,memory,t512,MALL,,gfx1201|bf16|64|64|16,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+ma474fac44b,su_removal,camp,gfx1201,gfx1201|512|2560|512|1,memory,t2048,MALL,,gfx1201|i8|32|64|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+me51e35e338,su_removal,camp,gfx1201,gfx1201|256|64|256|1,memory,t64,MALL,,gfx1201|f16|16|32|128,graph_core,0.753275,0.753275,0.753275,0.753275,0,rho band memory priced
+m7001def937,su_removal,camp,gfx1201,gfx1201|2368|832|2048|1,transition,t512,MALL,,gfx1201|f16|64|256|32,graph_core,0.003134,0.003134,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mb8f0632506,su_removal,camp,gfx1201,gfx1201|64|64|64|1,memory,t64,MALL,,gfx1201|f64|64|64|8,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m40abe338f3,su_removal,camp,gfx1201,gfx1201|2560|1024|1024|1,transition,t2048,MALL,,gfx1201|bf16|64|32|32,graph_core,0.000429,0.000429,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mc0bb77f21f,su_removal,camp,gfx1201,gfx1201|320|2880|1024|1,transition,t2048,MALL,,gfx1201|f16|64|64|32,graph_core,0.017625,0.017625,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m837873131a,su_removal,camp,gfx1201,gfx1201|64|4672|8192|1,memory,t8192,DRAM,,gfx1201|bf16|64|64|128,graph_core,20.753316,20.753316,20.753316,20.753316,0,rho band memory priced
+m0ec2861eb7,su_removal,camp,gfx1201,gfx1201|3072|1|1024|1,memory,t1,MALL,,gfx1201|f32|32|16|32,graph_core,0.006730,0.006730,0.006730,0.006730,0,rho band memory priced
+m8ea74bcc39,su_removal,camp,gfx1201,gfx1201|4096|3136|512|1,transition,t2048,MALL,,gfx1201|f16|64|64|16,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m8caaf6104e,su_removal,camp,gfx1201,gfx1201|3392|3648|1024|1,transition,t2048,MALL,,gfx1201|bf16|128|128|32,graph_core,0.000357,0.000357,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m8050b1399e,su_removal,camp,gfx1201,gfx1201|64|64|4096|1,memory,t64,MALL,,gfx1201|i8|16|64|64,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m0338c90249,su_removal,camp,gfx1201,gfx1201|1536|512|256|1,transition,t512,MALL,,gfx1201|bf16|64|32|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+maf40b09857,su_removal,camp,gfx1201,gfx1201|2880|320|1024|1,transition,t512,MALL,,gfx1201|bf16|64|64|32,graph_core,0.001455,0.001455,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m549759bd34,su_removal,camp,gfx1201,gfx1201|3392|3904|1024|1,transition,t2048,DRAM,,gfx1201|bf16|128|128|32,graph_core,0.250065,0.250065,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mf48580c1cd,su_removal,camp,gfx1201,gfx1201|64|8192|1024|1,memory,t8192,MALL,,gfx1201|f32|64|64|16,graph_core,0.325294,0.325294,0.325294,0.325294,0,rho band memory priced
+m6c627b41b6,su_removal,camp,gfx1201,gfx1201|3392|1600|512|1,transition,t2048,MALL,,gfx1201|f16|64|64|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m65370f03c2,su_removal,camp,gfx1201,gfx1201|1536|1536|2048|1,transition,t2048,MALL,,gfx1201|bf16|64|32|32,graph_core,0.000546,0.000546,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m6dae5267eb,su_removal,camp,gfx1201,gfx1201|1536|512|512|1,transition,t512,MALL,,gfx1201|f16|64|32|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m649c1af37d,su_removal,camp,gfx1201,gfx1201|2560|1536|512|1,memory,t2048,MALL,,gfx1201|i8|64|32|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+ma4c3e5b108,su_removal,camp,gfx1201,gfx1201|832|4096|1024|1,transition,t8192,MALL,,gfx1201|f16|16|32|64,graph_core,0.003242,0.003242,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mc4842cdf5e,su_removal,camp,gfx1201,gfx1201|960|960|512|1,transition,t512,MALL,,gfx1201|f16|16|256|16,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m7ef29761e9,su_removal,camp,gfx1201,gfx1201|1088|64|8192|1,memory,t64,MALL,,gfx1201|f16|32|32|128,graph_core,0.217625,0.217625,0.217625,0.217625,0,rho band memory priced
+m7b6b74bfa8,su_removal,camp,gfx1201,gfx1201|3904|832|512|1,transition,t512,MALL,,gfx1201|bf16|64|64|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m206490bdb5,su_removal,camp,gfx1201,gfx1201|4096|2624|1024|1,compute,t2048,MALL,,gfx1201|bf16|128|128|32,graph_core,0.000075,0.000075,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m62c257a082,su_removal,camp,gfx1201,gfx1201|1024|2560|1024|1,transition,t2048,MALL,,gfx1201|i8|64|32|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mb026f0c540,su_removal,camp,gfx1201,gfx1201|2560|2560|2048|1,transition,t2048,MALL,,gfx1201|i8|64|32|64,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m27e4f52456,su_removal,camp,gfx1201,gfx1201|1856|192|1024|1,memory,t128,MALL,,gfx1201|f16|64|64|32,graph_core,0.005486,0.005486,0.005486,0.005486,0,rho band memory priced
+m2123dfd628,su_removal,camp,gfx1201,gfx1201|256|64|4096|1,memory,t64,MALL,,gfx1201|i8|16|32|256,graph_core,7.018435,7.018435,7.018435,7.018435,0,rho band memory priced
+m0994f09ac6,su_removal,camp,gfx1201,gfx1201|1600|1216|1024|1,transition,t2048,MALL,,gfx1201|f16|64|128|32,graph_core,0.000365,0.000365,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m49613e2cb9,su_removal,camp,gfx1201,gfx1201|64|64|64|1,memory,t64,MALL,,gfx1201|f64|64|64|8,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m34b5a077b7,su_removal,camp,gfx1201,gfx1201|576|5696|8192|1,transition,t8192,MALL,,gfx1201|i8|64|64|128,graph_core,0.000150,0.000150,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m32346f9be6,su_removal,camp,gfx1201,gfx1201|4096|4096|4096|1,compute,t8192,DRAM,,gfx1201|i8|128|128|64,graph_core,0.073061,0.073061,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m83f1d4a0e8,su_removal,camp,gfx1201,gfx1201|1024|2048|1024|1,transition,t2048,MALL,,gfx1201|i8|32|64|64,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m33caa004fc,su_removal,camp,gfx1201,gfx1201|960|1088|512|1,transition,t2048,MALL,,gfx1201|bf16|64|64|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mc7658806ea,su_removal,camp,gfx1201,gfx1201|7744|2624|512|1,memory,t2048,DRAM,,gfx1201|i8|128|128|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mca035d5d35,su_removal,camp,gfx1201,gfx1201|1216|576|1024|1,transition,t512,MALL,,gfx1201|bf16|64|128|32,graph_core,0.002020,0.002020,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m1540e0e3de,su_removal,camp,gfx1201,gfx1201|1600|5696|512|1,transition,t8192,MALL,,gfx1201|bf16|128|128|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mb7ab41b12d,su_removal,camp,gfx1201,gfx1201|1048576|128|256|1,memory,t128,DRAM,,gfx1201|f16|256|48|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m491004d1ab,su_removal,camp,gfx1201,gfx1201|2368|1600|256|1,memory,t2048,MALL,,gfx1201|f16|64|64|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+md9645d2b4a,su_removal,camp,gfx1201,gfx1201|320|960|256|1,memory,t512,MALL,,gfx1201|bf16|64|64|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mb60145c12d,su_removal,camp,gfx1201,gfx1201|1600|192|4096|1,transition,t128,MALL,,gfx1201|bf16|32|32|256,graph_core,0.052401,0.052401,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m2f21340411,su_removal,camp,gfx1201,gfx1201|3648|32|256|1,memory,t64,MALL,,gfx1201|bf16|64|64|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mebfeb9083e,su_removal,camp,gfx1201,gfx1201|1472|64|256|1,memory,t64,MALL,,gfx1201|bf16|32|32|128,graph_core,0.721904,0.721904,0.721904,0.721904,0,rho band memory priced
+mea31c98472,su_removal,camp,gfx1201,gfx1201|4096|64|1024|1,memory,t64,MALL,,gfx1201|f16|16|32|64,graph_core,0.033471,0.033471,0.033471,0.033471,0,rho band memory priced
+m8e90410481,su_removal,camp,gfx1201,gfx1201|1216|192|1024|1,memory,t128,MALL,,gfx1201|bf16|64|64|32,graph_core,0.048774,0.048774,0.048774,0.048774,0,rho band memory priced
+md9231c7696,su_removal,camp,gfx1201,gfx1201|5120|77|1280|1,memory,t64,MALL,,gfx1201|f16|256|32|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mb0eb330fcc,su_removal,camp,gfx1201,gfx1201|10304|64|512|1,memory,t64,MALL,,gfx1201|f16|64|64|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mb96a695c73,su_removal,camp,gfx1201,gfx1201|192|32|2048|1,memory,t64,MALL,,gfx1201|bf16|16|16|128,graph_core,19.251816,19.251816,19.251816,19.251816,0,rho band memory priced
+mf0468fe0fb,su_removal,camp,gfx1201,gfx1201|2368|320|2048|1,transition,t512,MALL,,gfx1201|bf16|128|128|32,graph_core,0.018152,0.018152,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m8852d508c0,su_removal,camp,gfx1201,gfx1201|11328|64|512|1,memory,t64,MALL,,gfx1201|f16|64|64|16,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m41e4ad4767,su_removal,camp,gfx1201,gfx1201|13376|64|512|1,memory,t64,MALL,,gfx1201|bf16|64|64|32,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m57077f1d7e,su_removal,camp,gfx1201,gfx1201|512|1|128|1,memory,t1,MALL,,gfx1201|f32|16|16|16,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mf630f881ff,su_removal,camp,gfx1201,gfx1201|28672|2048|8192|1,compute,t2048,DRAM,4170,gfx1201|bf16|256|256|32,graph_core,0.003331,0.003331,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+mdd654d808c,su_removal,camp,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,4237,gfx1201|bf16|256|256|32,graph_core,0.392716,0.392716,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mb40dc6b20e,su_removal,camp,gfx1201,gfx1201|28672|8192|8192|1,compute,t8192,DRAM,4170,gfx1201|bf16|256|256|32,graph_core,0.000116,0.000116,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m48034cb33c,su_removal,camp,gfx1201,gfx1201|8192|2048|8192|1,compute,t2048,DRAM,4170,gfx1201|bf16|256|256|32,graph_core,0.005529,0.005529,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+md84b16465e,su_removal,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,4237,gfx1201|bf16|256|256|32,graph_core,0.459868,0.459868,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m9f7e8fdba2,su_removal,camp,gfx1201,gfx1201|8192|8192|8192|1,compute,t8192,DRAM,4170,gfx1201|bf16|256|256|32,graph_core,0.000346,0.000346,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m29378bf15e,su_removal,camp,gfx1201,gfx1201|4096|2048|14336|1,compute,t2048,DRAM,4000,gfx1201|bf16|96|128|64,graph_core,0.008282,0.008282,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+mede110c88a,su_removal,camp,gfx1201,gfx1201|4096|512|14336|1,transition,t512,DRAM,4194,gfx1201|bf16|128|96|64,graph_core,0.527350,0.527350,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+ma72ec5199b,su_removal,camp,gfx1201,gfx1201|4096|8192|14336|1,compute,t8192,DRAM,4000,gfx1201|bf16|96|128|64,graph_core,0.000723,0.000723,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m19a9d1f0b9,su_removal,camp,gfx1201,gfx1201|14336|2048|4096|1,compute,t2048,DRAM,4003,gfx1201|bf16|96|128|64,graph_core,0.010410,0.010410,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+mbd8e0c61c7,su_removal,camp,gfx1201,gfx1201|14336|8192|4096|1,compute,t8192,DRAM,4198,gfx1201|bf16|96|128|64,graph_core,0.000909,0.000909,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m489d3e481b,su_removal,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,4194,gfx1201|bf16|128|96|64,graph_core,0.002819,0.002819,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m6d41892c0b,su_removal,camp,gfx1201,gfx1201|4096|8192|4096|1,compute,t8192,DRAM,4000,gfx1201|bf16|96|128|64,graph_core,0.003490,0.003490,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m8da87bbda1,su_removal,camp,gfx1201,gfx1201|4096|2048|4096|1,compute,t2048,MALL,4000,gfx1201|bf16|96|128|64,graph_core,0.000070,0.000070,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+ma82dd0c8a7,su_removal,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,4194,gfx1201|bf16|128|96|64,graph_core,0.002819,0.002819,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m08032078eb,su_removal,camp,gfx1201,gfx1201|8192|2048|8192|1,compute,t2048,DRAM,4170,gfx1201|bf16|256|256|32,graph_core,0.005529,0.005529,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m93d58b9247,su_removal,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,4237,gfx1201|bf16|256|256|32,graph_core,0.459868,0.459868,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mfba8cb1e6c,su_removal,camp,gfx1201,gfx1201|8192|8192|8192|1,compute,t8192,DRAM,4170,gfx1201|bf16|256|256|32,graph_core,0.000346,0.000346,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+md67a6493c1,su_removal,camp,gfx1201,gfx1201|28672|2048|8192|1,compute,t2048,DRAM,4170,gfx1201|bf16|256|256|32,graph_core,0.003331,0.003331,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+mebc2a732f0,su_removal,camp,gfx1201,gfx1201|28672|8192|8192|1,compute,t8192,DRAM,4170,gfx1201|bf16|256|256|32,graph_core,0.000116,0.000116,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m96fd3661ec,su_removal,camp,gfx1201,gfx1201|8192|2048|8192|1,compute,t2048,DRAM,4170,gfx1201|bf16|256|256|32,graph_core,0.005529,0.005529,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+ma983779626,su_removal,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,4237,gfx1201|bf16|256|256|32,graph_core,0.459868,0.459868,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m9038adb950,su_removal,camp,gfx1201,gfx1201|8192|8192|8192|1,compute,t8192,DRAM,4170,gfx1201|bf16|256|256|32,graph_core,0.000346,0.000346,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m3c260847d0,su_removal,camp,gfx1201,gfx1201|4096|2048|14336|1,compute,t2048,DRAM,4000,gfx1201|bf16|96|128|64,graph_core,0.008282,0.008282,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m00c679d2f9,su_removal,camp,gfx1201,gfx1201|4096|8192|14336|1,compute,t8192,DRAM,4000,gfx1201|bf16|96|128|64,graph_core,0.000723,0.000723,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m1563a3672c,su_removal,camp,gfx1201,gfx1201|14336|2048|4096|1,compute,t2048,DRAM,4003,gfx1201|bf16|96|128|64,graph_core,0.010410,0.010410,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+mef65442520,su_removal,camp,gfx1201,gfx1201|14336|512|4096|1,transition,t512,DRAM,4237,gfx1201|bf16|256|256|32,graph_core,0.614425,0.614425,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+ma1f66ce6b4,su_removal,camp,gfx1201,gfx1201|14336|8192|4096|1,compute,t8192,DRAM,4198,gfx1201|bf16|96|128|64,graph_core,0.000909,0.000909,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+mbe26f250ba,su_removal,camp,gfx1201,gfx1201|4096|2048|4096|1,compute,t2048,MALL,4000,gfx1201|bf16|96|128|64,graph_core,0.000070,0.000070,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m9c773ac869,su_removal,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,4194,gfx1201|bf16|128|96|64,graph_core,0.002819,0.002819,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m02f87ea1ba,su_removal,camp,gfx1201,gfx1201|4096|8192|4096|1,compute,t8192,DRAM,4000,gfx1201|bf16|96|128|64,graph_core,0.003490,0.003490,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m5d2c04c0f5,su_removal,camp,gfx1201,gfx1201|4096|2048|4096|1,compute,t2048,MALL,4000,gfx1201|bf16|96|128|64,graph_core,0.000070,0.000070,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+mb612c49ccc,su_removal,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,4194,gfx1201|bf16|128|96|64,graph_core,0.002819,0.002819,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+ma5e7c3316c,su_removal,camp,gfx1201,gfx1201|4096|8192|4096|1,compute,t8192,DRAM,4000,gfx1201|bf16|96|128|64,graph_core,0.003490,0.003490,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m4337afc61b,su_removal,camp,gfx1201,gfx1201|8192|2048|8192|1,compute,t2048,DRAM,4170,gfx1201|bf16|256|256|32,graph_core,0.005529,0.005529,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m5a31b113bd,su_removal,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,4237,gfx1201|bf16|256|256|32,graph_core,0.459868,0.459868,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m317542d44c,su_removal,camp,gfx1201,gfx1201|8192|8192|8192|1,compute,t8192,DRAM,4170,gfx1201|bf16|256|256|32,graph_core,0.000346,0.000346,0.000000,0.000000,1,rho band compute not priced: camping-type terms cut
+m5f663e21cd,su_removal,camp,gfx1201,gfx1201|28672|1|8192|1,memory,t1,DRAM,10793,gfx1201|f16|1|1|1,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+me646073eda,su_removal,camp,gfx1201,gfx1201|8192|1|8192|1,memory,t1,DRAM,10793,gfx1201|f16|1|1|1,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m915b951ba9,su_removal,camp,gfx1201,gfx1201|4096|1|14336|1,memory,t1,DRAM,10793,gfx1201|f16|1|1|1,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mce58a38658,su_removal,camp,gfx1201,gfx1201|14336|1|4096|1,memory,t1,DRAM,10793,gfx1201|f16|1|1|1,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m100d871ecc,su_removal,camp,gfx1201,gfx1201|3584|1|18944|1,memory,t1,DRAM,10793,gfx1201|f16|1|1|1,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+m88163e39cf,su_removal,camp,gfx1201,gfx1201|18944|1|3584|1,memory,t1,DRAM,10793,gfx1201|f16|1|1|1,graph_core,0.000000,0.000000,0.000000,0.000000,0,rho band memory priced
+mee650e753a,su_removal,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,4237,gfx1201|bf16|256|256|32,graph_core,0.459868,0.459868,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m3fb2925019,su_removal,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,4237,gfx1201|bf16|256|256|32,graph_core,0.459868,0.459868,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m8ae8c3390f,kernel_substitution,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,4237,gfx1201|bf16|256|256|32,graph_core,0.249206,0.249206,0.000000,0.000000,1,kernel_substitution: unpriced mechanism (always abstains)
+m8f4044ccfa,kernel_substitution,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,4237,gfx1201|bf16|256|256|32,graph_core,0.459868,0.459868,0.000000,0.000000,1,kernel_substitution: unpriced mechanism (always abstains)
+m108f745fa1,column_mode,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m18d5e5c734,codegen_kring,kring,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,1,codegen_kring: unpriced mechanism (always abstains)
+mba93766300,codegen_kring,kring,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,1,codegen_kring: unpriced mechanism (always abstains)
+m64911592c6,column_mode,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,-0.001048,-0.001048,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m68fe73bc2f,codegen_kring,kring,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,codegen_kring: unpriced mechanism (always abstains)
+m1a502261ad,codegen_kring,kring,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,-0.001048,-0.001048,0.000000,0.000000,1,codegen_kring: unpriced mechanism (always abstains)
+mbf17fd7b02,column_mode,camp,gfx1201,gfx1201|14336|512|4096|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.246638,-0.246638,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mbfcc93db3b,codegen_kring,kring,gfx1201,gfx1201|14336|512|4096|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,codegen_kring: unpriced mechanism (always abstains)
+m1ba6b37010,codegen_kring,kring,gfx1201,gfx1201|14336|512|4096|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.246638,-0.246638,0.000000,0.000000,1,codegen_kring: unpriced mechanism (always abstains)
+mdc1cdcd6e1,column_mode,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.187925,-0.187925,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m228bd0bdc1,codegen_kring,kring,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,codegen_kring: unpriced mechanism (always abstains)
+ma15a91834a,codegen_kring,kring,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.187925,-0.187925,0.000000,0.000000,1,codegen_kring: unpriced mechanism (always abstains)
+mf33dd38a05,column_mode,camp,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.160433,-0.160433,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m37059b4526,codegen_kring,kring,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,codegen_kring: unpriced mechanism (always abstains)
+m792cd8c938,codegen_kring,kring,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.160433,-0.160433,0.000000,0.000000,1,codegen_kring: unpriced mechanism (always abstains)
+me49c0f2717,col_stagger_cap,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mab267e3ae4,col_stagger_cap,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m620f18bc9b,col_stagger_cap,camp,gfx1201,gfx1201|14336|512|4096|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mf83f99abce,col_stagger_cap,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mb107fb33b2,col_stagger_cap,camp,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mf6ef6a4945,column_mode,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m9923fbf716,col_stagger_cap,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m86901c27a4,su_removal,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,1514,gfx1201|bf8|64|64|128,graph_core,0.018883,0.018883,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m4883e9d4c7,column_mode,camp,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.160433,-0.160433,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m8aeb547056,col_stagger_cap,camp,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m6e36d56dd1,su_removal,camp,gfx1201,gfx1201|28672|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.231653,0.231653,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+ma3d57469a8,column_mode,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,-0.187925,-0.187925,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m58ef794166,col_stagger_cap,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mffac202c2b,su_removal,camp,gfx1201,gfx1201|8192|512|8192|1,transition,t512,DRAM,10555,gfx1201|f16|128|256|32,graph_core,0.271078,0.271078,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mbe4b966f68,column_mode,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,-0.001048,-0.001048,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m9716e1f795,col_stagger_cap,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m3d66cc764e,su_removal,camp,gfx1201,gfx1201|4096|512|4096|1,transition,t512,MALL,10555,gfx1201|f16|128|256|32,graph_core,0.001571,0.001571,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+m3cd5b5c8f0,column_mode,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,10614,gfx1201|f16|64|256|32,graph_core,-0.002992,-0.002992,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mc974527809,col_stagger_cap,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,10614,gfx1201|f16|64|256|32,graph_core,0.000000,0.000000,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut
+mb980d41f73,su_removal,camp,gfx1201,gfx1201|1024|512|4096|1,transition,t512,MALL,10614,gfx1201|f16|64|256|32,graph_core,0.004484,0.004484,0.000000,0.000000,1,rho band transition not priced: camping-type terms cut

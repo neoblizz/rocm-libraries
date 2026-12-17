@@ -1,0 +1,4 @@
+name,a_type,b_type,d_type,N_out,tokens,K,solution_index
+cap14336x512x4096,f16_r,f16_r,f16_r,14336,512,4096,10555
+cap8192x512x8192,f16_r,f16_r,f16_r,8192,512,8192,10555
+cap28672x512x8192,f16_r,f16_r,f16_r,28672,512,8192,10555

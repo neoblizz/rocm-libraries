@@ -16,6 +16,7 @@ from codex_review_graphrows import Snapshot, delta, exact, positive
 from codex_review_library import unique
 from codex_review_phase3 import CELLS, keyed
 from codex_review_queue import require
+from graph_viz.p3_record import same_record
 
 
 BASE, CORE, PEER = '8f4c2e40182', '880050e8a71', '91115f46382'
@@ -107,7 +108,7 @@ def external(score):
                 blob = subprocess.check_output(['git', 'show', f'{source.rev}:polymorphic-tensile/{name}'])
                 require(sha256(blob).hexdigest() == digest, (source.rev, name))
         require(sorted(saved['absent']) == sorted('gfx942:20:' + arm for arm in ARMS), 'unscored cells')
-    require(score.text(FROZEN) == core.text(FROZEN), 'mutated prices')
+    require(same_record(core.text(FROZEN), score.text(FROZEN)), 'mutated prices')
     locked = json.loads(core.text(FROZEN), object_pairs_hook=unique)
     require(locked['model_commit'] == saved['frozen_model_commit'] == '59a75479b6f', 'frozen model')
     plans = {}

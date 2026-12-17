@@ -1,0 +1,315 @@
+{
+ "schema": "polymorphic-tensile/graph-mag2-p3-constants/1",
+ "rule": "A3: lowest LOPO per-problem median |log| on identification rows only; gate 1.4: band priced iff >= 6 ID problems and LOPO rows median |log| < zero's",
+ "id_rows": {
+  "p2_id": 92,
+  "p2_split": 5,
+  "m1": 19,
+  "m2": 8
+ },
+ "id_problems": 99,
+ "inputs": {
+  "graph_core": "c9609b93064c51d4ce3e1033c94bcdf560dc7e4d08edbbe022a9d0c11ec614a1",
+  "m1_freeze": "439a55c26ed2c13020baddbffbbe5001d92966235dc389615efbc2d2edbb6e50",
+  "m1_cells": "75aafe46768eae271cf9cdae23ea67500d10333d2b13ddacd003f7f79c8ae0bd",
+  "m2_cells": "1fd251c0af04e2096e7f2320c76f39c1308abd98097ba5e1d697c98b42bbe8a6",
+  "m2_manifest": "0eb32833e30411f496800b48dcf2c4b4543abe720bf9f8ccd609ceec94619d3f"
+ },
+ "camping": {
+  "flat": {
+   "constants": {
+    "kappa_camp": 0.19436733673435444,
+    "rho0": 1.8399702518875747,
+    "I0": 539.1606941224959,
+    "mall_bw_ratio": 1.0
+   },
+   "at_bound": {
+    "kappa_camp": "",
+    "rho0": "",
+    "I0": ""
+   },
+   "cost": 407.0016815727119,
+   "in_sample": {
+    "rows": 124,
+    "problems": 99,
+    "rows_med_abs_log": 0.022304074405054677,
+    "zero_rows_med_abs_log": 0.023356546762124272,
+    "problems_med_abs_log": 0.025073502421182024,
+    "zero_problems_med_abs_log": 0.025435751028735593,
+    "spearman": 0.5057668816059974
+   },
+   "lopo": {
+    "rows": 124,
+    "problems": 99,
+    "rows_med_abs_log": 0.023694442251782626,
+    "zero_rows_med_abs_log": 0.023356546762124272,
+    "problems_med_abs_log": 0.027861524333466677,
+    "zero_problems_med_abs_log": 0.025435751028735593,
+    "spearman": 0.48600731372008865
+   },
+   "lopo_by_rho_band": {
+    "compute": {
+     "rows": 8,
+     "problems": 8,
+     "rows_med_abs_log": 0.0035827161225172057,
+     "zero_rows_med_abs_log": 0.0035478095596664675,
+     "problems_med_abs_log": 0.0035827161225172057,
+     "zero_problems_med_abs_log": 0.0035478095596664675,
+     "spearman": 0.04761904761904763,
+     "priced": false
+    },
+    "memory": {
+     "rows": 78,
+     "problems": 59,
+     "rows_med_abs_log": 0.03654430016497656,
+     "zero_rows_med_abs_log": 0.04582192230870402,
+     "problems_med_abs_log": 0.0433507399618854,
+     "zero_problems_med_abs_log": 0.051395305775717014,
+     "spearman": 0.2962218185073048,
+     "priced": true
+    },
+    "transition": {
+     "rows": 38,
+     "problems": 32,
+     "rows_med_abs_log": 0.019345780198990054,
+     "zero_rows_med_abs_log": 0.013560614402921037,
+     "problems_med_abs_log": 0.021097421753956437,
+     "zero_problems_med_abs_log": 0.013756360357744883,
+     "spearman": 0.2670970565707408,
+     "priced": false
+    }
+   },
+   "lopo_by_source": {
+    "p2_id": {
+     "rows": 92,
+     "problems": 67,
+     "rows_med_abs_log": 0.019986047028707418,
+     "zero_rows_med_abs_log": 0.019543741684181482,
+     "problems_med_abs_log": 0.021667657495316343,
+     "zero_problems_med_abs_log": 0.018190544274588744,
+     "spearman": 0.41088215232597175
+    },
+    "p2_split": {
+     "rows": 5,
+     "problems": 5,
+     "rows_med_abs_log": 0.01752959055620466,
+     "zero_rows_med_abs_log": 0.04687595228192819,
+     "problems_med_abs_log": 0.01752959055620466,
+     "zero_problems_med_abs_log": 0.04687595228192819,
+     "spearman": -0.09999999999999999
+    },
+    "m1": {
+     "rows": 19,
+     "problems": 19,
+     "rows_med_abs_log": 0.04593301702188023,
+     "zero_rows_med_abs_log": 0.09073061869432655,
+     "problems_med_abs_log": 0.04593301702188023,
+     "zero_problems_med_abs_log": 0.09073061869432655,
+     "spearman": 0.29473684210526313
+    },
+    "m2": {
+     "rows": 8,
+     "problems": 8,
+     "rows_med_abs_log": 0.055918322100774326,
+     "zero_rows_med_abs_log": 0.01633904485295866,
+     "problems_med_abs_log": 0.055918322100774326,
+     "zero_problems_med_abs_log": 0.01633904485295866,
+     "spearman": 0.3571428571428572
+    }
+   }
+  },
+  "tier": {
+   "constants": {
+    "kappa_camp": 0.2308659415243871,
+    "rho0": 1.752143550286135,
+    "I0": 764.5486199341009,
+    "mall_bw_ratio": 4.2496059041284795
+   },
+   "at_bound": {
+    "kappa_camp": "",
+    "rho0": "",
+    "I0": "",
+    "mall_bw_ratio": ""
+   },
+   "cost": 377.69284182401407,
+   "in_sample": {
+    "rows": 124,
+    "problems": 99,
+    "rows_med_abs_log": 0.020401465162954047,
+    "zero_rows_med_abs_log": 0.023356546762124272,
+    "problems_med_abs_log": 0.02190221558315173,
+    "zero_problems_med_abs_log": 0.025435751028735593,
+    "spearman": 0.6731472288778402
+   },
+   "lopo": {
+    "rows": 124,
+    "problems": 99,
+    "rows_med_abs_log": 0.022087626138560128,
+    "zero_rows_med_abs_log": 0.023356546762124272,
+    "problems_med_abs_log": 0.02543658660617499,
+    "zero_problems_med_abs_log": 0.025435751028735593,
+    "spearman": 0.6258917092475385
+   },
+   "lopo_by_rho_band": {
+    "compute": {
+     "rows": 8,
+     "problems": 8,
+     "rows_med_abs_log": 0.003601590360317761,
+     "zero_rows_med_abs_log": 0.0035478095596664675,
+     "problems_med_abs_log": 0.003601590360317761,
+     "zero_problems_med_abs_log": 0.0035478095596664675,
+     "spearman": 0.04761904761904763,
+     "priced": false
+    },
+    "memory": {
+     "rows": 78,
+     "problems": 59,
+     "rows_med_abs_log": 0.03012426743349622,
+     "zero_rows_med_abs_log": 0.04582192230870402,
+     "problems_med_abs_log": 0.03552510462538944,
+     "zero_problems_med_abs_log": 0.051395305775717014,
+     "spearman": 0.5161335370507097,
+     "priced": true
+    },
+    "transition": {
+     "rows": 38,
+     "problems": 32,
+     "rows_med_abs_log": 0.015415851547483272,
+     "zero_rows_med_abs_log": 0.013560614402921037,
+     "problems_med_abs_log": 0.013925116188641892,
+     "zero_problems_med_abs_log": 0.013756360357744883,
+     "spearman": 0.5115439325965642,
+     "priced": false
+    }
+   },
+   "lopo_by_source": {
+    "p2_id": {
+     "rows": 92,
+     "problems": 67,
+     "rows_med_abs_log": 0.018501950751910256,
+     "zero_rows_med_abs_log": 0.019543741684181482,
+     "problems_med_abs_log": 0.017606875684735304,
+     "zero_problems_med_abs_log": 0.018190544274588744,
+     "spearman": 0.6276925147734436
+    },
+    "p2_split": {
+     "rows": 5,
+     "problems": 5,
+     "rows_med_abs_log": 0.02666912066896539,
+     "zero_rows_med_abs_log": 0.04687595228192819,
+     "problems_med_abs_log": 0.02666912066896539,
+     "zero_problems_med_abs_log": 0.04687595228192819,
+     "spearman": -0.3
+    },
+    "m1": {
+     "rows": 19,
+     "problems": 19,
+     "rows_med_abs_log": 0.08089961115473286,
+     "zero_rows_med_abs_log": 0.09073061869432655,
+     "problems_med_abs_log": 0.08089961115473286,
+     "zero_problems_med_abs_log": 0.09073061869432655,
+     "spearman": 0.6000000000000001
+    },
+    "m2": {
+     "rows": 8,
+     "problems": 8,
+     "rows_med_abs_log": 0.05473721032774687,
+     "zero_rows_med_abs_log": 0.01633904485295866,
+     "problems_med_abs_log": 0.05473721032774687,
+     "zero_problems_med_abs_log": 0.01633904485295866,
+     "spearman": 0.1666666666666667
+    }
+   }
+  }
+ },
+ "fill": {
+  "nofill": {
+   "constants": {
+    "split_wg_cost": 9.436279411639235e-16,
+    "reduce_eff": 0.2733376813191637,
+    "launch_us": 8.697898568839518e-21,
+    "fill_bw_frac": 0.0,
+    "fill_wgp": 0.0
+   },
+   "cost": 988.0870760481679,
+   "in_sample": {
+    "rows": 52,
+    "problems": 13,
+    "rows_med_abs_log": 0.10100991192826808,
+    "problems_med_abs_log": 0.12747108756131253,
+    "zero_problems_med_abs_log": 0.15801850476918705
+   },
+   "lopo": {
+    "rows": 52,
+    "problems": 13,
+    "rows_med_abs_log": 0.10726041582016314,
+    "problems_med_abs_log": 0.13689945169960488,
+    "zero_problems_med_abs_log": 0.15801850476918705
+   }
+  },
+  "fill_cu": {
+   "constants": {
+    "split_wg_cost": 0.041959851603995,
+    "reduce_eff": 0.6109345262049398,
+    "launch_us": 7.228590034212097e-12,
+    "fill_bw_frac": 0.6067551717658696,
+    "fill_wgp": 0.0
+   },
+   "cost": 311.87755943123284,
+   "in_sample": {
+    "rows": 52,
+    "problems": 13,
+    "rows_med_abs_log": 0.1191706631365114,
+    "problems_med_abs_log": 0.11778842340101353,
+    "zero_problems_med_abs_log": 0.15801850476918705
+   },
+   "lopo": {
+    "rows": 52,
+    "problems": 13,
+    "rows_med_abs_log": 0.15977084618411452,
+    "problems_med_abs_log": 0.1622890545007292,
+    "zero_problems_med_abs_log": 0.15801850476918705
+   }
+  },
+  "fill_wgp": {
+   "constants": {
+    "split_wg_cost": 0.04402860069070888,
+    "reduce_eff": 6.90953987867902e-12,
+    "launch_us": 2.0350500211437695e-12,
+    "fill_bw_frac": 0.6220650065203475,
+    "fill_wgp": 1.0
+   },
+   "cost": 279.7623604123706,
+   "in_sample": {
+    "rows": 52,
+    "problems": 13,
+    "rows_med_abs_log": 0.0857137939391117,
+    "problems_med_abs_log": 0.08239382067404752,
+    "zero_problems_med_abs_log": 0.15801850476918705
+   },
+   "lopo": {
+    "rows": 52,
+    "problems": 13,
+    "rows_med_abs_log": 0.09858128529016713,
+    "problems_med_abs_log": 0.09629425862990262,
+    "zero_problems_med_abs_log": 0.15801850476918705
+   }
+  }
+ },
+ "chosen_camping": "tier",
+ "priced_rho_bands": [
+  "memory"
+ ],
+ "chosen_fill": "fill_wgp",
+ "p3_constants": {
+  "kappa_camp": 0.2308659415243871,
+  "rho0": 1.752143550286135,
+  "I0": 764.5486199341009,
+  "mall_bw_ratio": 4.2496059041284795,
+  "split_wg_cost": 0.04402860069070888,
+  "reduce_eff": 6.90953987867902e-12,
+  "launch_us": 2.0350500211437695e-12,
+  "fill_bw_frac": 0.6220650065203475,
+  "fill_wgp": 1.0
+ }
+}

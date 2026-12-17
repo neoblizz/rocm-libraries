@@ -7,7 +7,7 @@ viewer is part of this deliverable.
 
 | File | Content | Writer |
 |---|---|---|
-| `graph/param-graph.json` | v1 parameter graph: 456 nodes, 4023 edges (unchanged; referenced by sha256) | pt/param-graph |
+| `graph/param-graph.json` | v1 parameter graph, schema 2: 456 nodes, 4023 edges, each edge with a stable id and a confidence rating (referenced by sha256) | `tools/param_graph_build.py`; `tools/param_graph_migrate.py` (schema 1 to 2) |
 | `graph/graph-v2.json` | v2 overlay: nodes, edges, arch constants, prior constants | `tools/graph_core.py build` |
 | `graph/constants-v2.json` | calibrated constants (in-sample fit) with bounds and provenance | `tools/graph_core_eval.py` |
 | `graph/measurements.csv` | every ingested measured delta, cited by file:line or file#key | `tools/graph_core_ingest.py` |
@@ -24,6 +24,59 @@ counts), `folded` (edges folded from `graph-delta.json` and `streamk-graph-edit.
 
 The v1 graph is not copied. `graph_core.Graph` merges v1 and v2, and on a shared id the v2 node
 fields override the v1 node.
+
+## `param-graph.json` schema 2: edge ids and confidence
+
+Schema 2 adds three fields to every v1 edge and changes nothing else (`tools/param_graph_build.py`
+`edge_id`, `rate_edge`, `annotate_edges`):
+
+| Field | Value |
+|---|---|
+| `id` | exactly `v1:{kind}:{src}->{dst}`. An undirected edge keeps the builder's `(min, max)` order, so the id is the one consumers derived locally from schema 1. Unique. |
+| `confidence` | `high`, `medium`, `low` or `unrated` |
+| `confidence_basis` | the rule tag, a colon, and the counts the rating was decided on |
+
+The rating says how directly the edge's own evidence shows that the two parameters are related.
+It is not a rating of how much the relation matters for performance. Counts are for the
+committed graph (4023 edges):
+
+| Kind | Rule | Confidence | Basis tag | Edges |
+|---|---|---|---|---:|
+| derivation | every site is recorded (`weight` sites) and is a pure expression over solution fields (re-evaluable; `_is_pure`) | high | `derivation-pure` | 658 |
+| derivation | otherwise (189 with no pure site, 22 with some) | medium | `derivation-not-pure` | 211 |
+| constraint | always: a static reject site, but guard attribution can name a parameter the guard reads without deciding it (the builder's `constraint_derivation` caveat) | medium | `constraint-static` | 618 |
+| codegen | always: two parameters read in the same kernel-generation function | low | `codegen-cooccurrence` | 2116 |
+| empirical | class-conditioned NMI verdict `survives` on at least one arch (the basis lists the arches) | low | `empirical-survives` | 312 |
+| empirical | no arch survives: every verdict is `weakened` (60 edges at best) or `family-structure` (48) | unrated | `empirical-no-survivor` | 108 |
+
+Totals: high 658, medium 829, low 2428, unrated 108. The planned rule held on the data. Every
+derivation edge records all of its sites (no derivation edge reaches the 12-item evidence cap),
+and every empirical evidence item carries a verdict. The rule still requires all sites to be
+recorded before it says `high`, and it rates an empirical item without a verdict
+`unconditioned`, so a later rebuild cannot inflate a rating.
+
+**Migration.** The committed file was migrated, not rebuilt (a rebuild needs the TensileLite
+source and the shipped-logic statistics). `tools/param_graph_migrate.py --check` reads the
+schema-1 bytes at c477dc8dae1 (sha256 `9520120628b7…`, pinned in the tool) and proves:
+
+- every v1 edge is kept, in order, with identical `src`, `dst`, `kind`, `directed`, `weight` and
+  `evidence`;
+- the ids are unique and equal the derived ids;
+- each confidence and basis equals the rule applied to the schema-1 edge;
+- every other top-level field is unchanged, and `schema` goes from 1 to 2;
+- the file is byte-identical to migrating the pinned bytes again.
+
+`--self-test` makes 16 tampered copies (an evidence value, a weight, an id, an extra field, a
+dropped or reordered edge, a top-level field and others) and requires the verifier to refuse each.
+
+**Readers.** `graph_core.Graph` reads only `src`, `dst`, `kind` and `weight`, so schema 2 is
+transparent to pricing. The viewer accepts schema 1 or 2 and refuses anything else:
+
+- with schema 1 it derives the ids;
+- with schema 2 it uses the stored ids and ratings;
+- it refuses a missing, duplicate or non-derived id;
+- it refuses a confidence outside the four levels, or an empty basis;
+- it refuses a schema-1 edge that carries schema-2 fields.
 
 ## Nodes
 
@@ -51,9 +104,9 @@ Every node has `id` (stable and unique; the build rejects duplicates), `kind`, `
 | `contract` | 2 | caller obligations a compensation may need | PREPACKED_WEIGHTS, WORKSPACE |
 | `correctness` | 3 | uniformity clauses | ROW_UNIFORM, COL_UNIFORM, RUN_TO_RUN (see below) |
 | `gate_clause` | 5 | host refusals of USO | GATE_ATOMIC_GSU, GATE_STREAMK, GATE_PACKED_INDEX, GATE_MX, GATE_HANDWRITTEN |
-| `mechanism` | 26 | performance mechanisms on the path to TIME | K_START_SPREAD, CHANNEL_CAMPING, SHARED_OPERAND_REUSE, TAIL_WAVE_FILL, PERSISTENT_TILE_OVERHEAD, ... |
+| `mechanism` | 28 | performance mechanisms on the path to TIME | K_START_SPREAD, CHANNEL_CAMPING, SHARED_OPERAND_REUSE, GRID_FILL, TAIL_WAVE_FILL, PERSISTENT_TILE_OVERHEAD, ... |
 | `regime` | 14 | regime variables | tokens, N_out, Ksize, dtype_bpe, rho, occupancy, tiles0, tiles1, ... |
-| `external` | 13 | endpoints of folded policy and dispatch edges that are not v1 nodes; `declared_by` and `referenced_by` say why | `api.streamKTileSchedulingMode`, `archCaps.NumXCD`, ... |
+| `external` | 14 | endpoints of folded policy and dispatch edges that are not v1 nodes; `declared_by` and `referenced_by` say why | `api.streamKTileSchedulingMode`, `archCaps.NumXCD`, `archCaps.FillSlots`, ... |
 
 ## Edges
 
@@ -220,6 +273,39 @@ itself ("keep") as a candidate.
 
 **Pattern lookup.** `pattern_lookup()` re-prices the recovery patterns on a new cell.
 
+## Predict output (`polymorphic-tensile/graph-core-predict/1`)
+
+`predict()` returns `structured` with every result, on every return path (`tools/graph_core.py`
+`_structured`, `MECH_EDGES`, `UNPRICED_NODES`, `PREDICT_SCHEMA`). It is the machine-readable
+companion of the `paths` text, so a consumer never parses path strings.
+
+| Field | Meaning |
+|---|---|
+| `schema` | `polymorphic-tensile/graph-core-predict/1` |
+| `priced_terms` | `[{mechanism, dlog, edge_ids}]`, one per priced term, in pricing order: each mechanism with a non-zero contribution, or for Stream-K one `STREAMK` term. A priced edit that switches work-queue stealing on or off (the `WQS` flag, or the active stealing of a Stream-K cell), or that enters Stream-K with stealing on, adds a zero-dlog `QUEUE` term that names the stealing edges: the queue's price, if any, is inside `STREAMK`, so the total is unchanged. This holds on every return path: entering Stream-K, Stream-K to Stream-K transitions (adding or removing stealing, anchored or structural) and the generic branch. The ids are the edges from the knobs the term reads to TIME (`MECH_EDGES`; a mechanism without an entry gets `perf:<M>->TIME`). A term that reads `MEMORY_BOUNDNESS` also gets `der:mall_bytes->MALL_RESIDENCY` and `perf:MALL_RESIDENCY->MEMORY_BOUNDNESS` when the base or the edited cell is MALL-resident. Only edges of the supplied graph are listed (see `cut_edge_ids`). |
+| `unpriced_nodes` | `[{feature, node, edge_ids, reason}]`: nodes the edit reaches that carry no price. Today only `KRing -> SCALAR_LOOP_OVERHEAD` (`perf:KRing->SCALAR_LOOP_OVERHEAD`), listed when the edit switches KRing on **or off**, alone or inside a composite edit. The path text names it too: `add_node(KRing) -> ...` or `remove_node(KRing) -> SCALAR_LOOP_OVERHEAD -> TIME (unpriced: 0)`. A node none of whose edges is in the supplied graph is not reached. |
+| `closure_edge_ids` | the clamp and gate edges the closure fired (`clamp:*`, `gate:*`) |
+| `mechanism_edge_ids` | the sorted union of the three lists above: only ids of the supplied graph, so every id links |
+| `cut_terms` | the result's `cut_terms`: terms the supplied graph cuts (no `perf:<M>->TIME`) |
+| `cut_edge_ids` | the ids a reached term would link but the supplied graph lacks: `perf:<M>->TIME` for each cut term, and any other canonical id of a priced term or unpriced node that is absent. Empty on the compiled graph and on the committed overlay. |
+| `partial` | the total omits at least one reached mechanism: `unpriced_nodes` is non-empty, or there is no price (`dlog` null) |
+| `unpriced` | no price at all: `dlog` is null, or no term is priced and an unpriced node is reached |
+
+A `delta_pct` of 0 means two different things, told apart by the flags. With `unpriced` true
+(for example `remove_node(KRing)` alone) it is a pure unknown: only unpriced nodes are reached
+and the 0 is not a price. With `partial` and `unpriced` false (for example `remove_node(USO)` on
+a cell where no term moves) it is a numerical zero: a priced 0. A refused or unpriced Stream-K
+transition (`dlog` null) lists no priced term, `QUEUE` included. Schema `/1` is unchanged: the
+fields are additive and no price moved (graph-mag-2 D0, codex-review-4 R32, R44, R45).
+
+**Viewer.** `tools/graph_viz/replay.py` requires this schema. It abstains with "Unpriced path"
+when `unpriced_nodes` is non-empty; a test checks that this flag matches the old path-text test
+on every ledger case. It refuses a `mechanism_edge_ids` entry that is absent from
+`graph-v2.json` (a stale graph). The edit panel shows the coverage (complete, partial or
+unpriced), each priced term with its Δlog and edge links, each unpriced node with its reason,
+and the full id list. Menus show `compensate()` rows, which keep their own `unpriced` flag but do
+not carry `structured`.
+
 ## Recovery patterns (`polymorphic-tensile/graph-v2-pattern/1`)
 
 ```json
@@ -309,6 +395,26 @@ A retrodiction (a prediction made after the data existed) is labelled as one. Th
 (`graph-core-p3-frozen.json`) is a problem-purged historical transfer with prior aggregate
 disclosure; see `notes/graph-core.md`.
 
+**P3 record schema key.** The P3 freeze (880050e8a71, sha256 `6b3f88e1…`) wrote no schema. The
+metadata-only commit 3a01f1bedde added one line, the first key, and changed no other byte:
+`"schema": "polymorphic-tensile/graph-core-p3-frozen/1"` (new sha256 `cc632cc5…`). Every reader
+goes through one verifier, `tools/graph_viz/p3_record.py`. Its `frozen_bytes()` accepts the
+frozen bytes, or the frozen bytes plus exactly that line, and returns the frozen bytes. It
+compares bytes and digests, then repeats the check on canonical JSON: the record minus the key
+equals the frozen record, with the same key order and no duplicate key.
+
+- `p3_record.py --check` verifies the working file and every commit that touched it since the
+  freeze.
+- `graph_core_freeze.py score-p3` (`verify_trusted`) uses it. Its `TRUSTED` pin is
+  (3a01f1bedde, `cc632cc5…`), and the record's history must be exactly that commit and the
+  freeze.
+- The viewer uses it too (`replay.p3_scores`): the frozen digest, or the current one after a
+  re-score, must equal the pin in `graph/eval/p3_heldout.json`.
+- `codex_graph_peer_p3.py` and `codex_review_external.py` use `same_record()` where they compared
+  the record at the score commit with the record at the freeze commit.
+- `graph/eval/p3_heldout.json` keeps the pins it verified when it was scored. Its
+  `trusted_snapshot.rule` names the metadata-only commit and the verifier.
+
 **Retrodiction records** (`graph-core-retro-<family>.json`, written by
 `tools/graph_core_records.py`) are nested. Each record holds:
 
@@ -385,6 +491,79 @@ its case's gate record. Every scored USO arm must also meet three conditions:
 
 Otherwise the row is ingested invalid (`remap_gate_faults`).
 
+## Rebuild
+
+`tools/graph_viz/rebuild.sh [-o OUT.html] [--no-browser]` is the one rebuild command. It works
+from `polymorphic-tensile/` and stops at the first failure. In order:
+
+1. `python3 tools/graph_core.py build` writes `graph/graph-v2.json`. Its `overlay_of` pins
+   `param-graph.json` by sha256 prefix and by node and edge counts.
+2. **Pins.** It checks that `overlay_of` binds the param graph and prints the digests of both
+   live files. It refreshes any `evidence.sha256` line for those two files; today there is none,
+   because the viewer treats them as live inputs. It runs `p3_record.py --check` and
+   `additions.py --check` (the graph additions ledger against git, below). It never rewrites
+   the historical pins: a mismatch there is a finding. The viewer refuses a malformed line in
+   `evidence.sha256`, and a second line for the same file even with the same digest (R42).
+3. It regenerates the viewer (`tools/graph_viz/generate.py -o OUT`, by default outside the
+   repository).
+4. It runs `tools/graph_viz/test_graph_viz.py`, then `check_browser.py` when Playwright and a
+   Chromium are installed.
+
+The rebuilt `graph-v2.json` is a tracked file: review its `git diff` before committing it. A
+viewer test requires the committed `graph-v2.json` to equal what `tools/graph_core.py` builds
+today, and a witness prices a nonzero `GRID_FILL` term through it: the M2 cell
+`m2-f16-2048x128x11008` at the frozen `graph-mag2-p3-constants.json` p3 constants, `USO=1; g=2`,
+-47.789463% through the overlay and the compiled graph alike. The stale overlay, which lacked
+`perf:GRID_FILL->TIME`, priced +4.421074% with `cut_terms=['GRID_FILL']` (codex-review-4 R32).
+
+## Graph additions ledger (`polymorphic-tensile/graph-additions/1`)
+
+The retrodiction records (`graph/edits/graph-core-retro-*.json`) are evidence-pinned and are
+never re-minted. Each action stores the node and edge ids that `touched()`
+(`tools/graph_core_records.py`) returned against the overlay of its day. Later commits added
+overlay nodes and edges, among them `perf:SummationSplit->GRID_FILL`, an edge sourced at an
+option-B edit root. `graph/graph-additions.json` records them:
+
+```json
+{"schema": "polymorphic-tensile/graph-additions/1",
+ "doc": "graph/schema-v2.md, section 'Graph additions ledger'",
+ "records": "graph/edits/graph-core-retro-*.json",
+ "historical": {"commit": "4b7f69db69d", "path": "graph/graph-v2.json", "sha256": "fe082c97...",
+                "nodes": 80, "edges": 208, "topology_sha256": "28a4b3d5..."},
+ "additions": [{"commit": "e5091c57a69", "what": "...", "nodes": ["MALL_RESIDENCY"],
+                "edges": ["der:mall_bytes->MALL_RESIDENCY", "..."]}, "..."]}
+```
+
+- `historical` is the overlay the records were written against: `graph/graph-v2.json` at the
+  newest commit that wrote a record. `topology_sha256` is the sha256 of the overlay's topology
+  text (`tools/graph_viz/replay.py:topology`): one JSON array per line, `["node", id]` for each
+  node, then `["edge", id, type, source, target]` for each edge, each sorted by id.
+- `additions` lists, per commit and in commit order, every overlay node and edge added since:
+  `MALL_RESIDENCY` and two edges (`e5091c57a69`, M1); `GRID_FILL` and four edges
+  (`a203ffda77e`, M2); `archCaps.FillSlots` and two edges (`368b0573440`, the fill_wgp form).
+  Nothing was removed or retyped.
+
+**Viewer** (`replay.py:additions`, offline). It refuses a missing or malformed ledger, a
+duplicate commit or id, and an id absent from `graph-v2.json`. It forms today's overlay minus
+the listed ids and checks every record action against it: the stored ids must equal
+`touched(edit, today minus additions)`, and no stored id may be a listed one. That overlay may
+not have more nodes or edges than `historical` (an addition missing from the ledger); with the
+same counts it must have `topology_sha256`. Fewer is a live what-if cut, such as a removed
+`perf:<M>->TIME`, and the records still decide.
+
+**Git** (`tools/graph_viz/additions.py --check`, run by `rebuild.sh`). The historical commit
+must be the newest commit writing a record. The blob there must have the ledger's sha256, counts
+and topology digest. The committed overlay minus the additions must have exactly its node ids
+and edge (id, type, source, target). Each entry's commit must descend from the previous one and
+be on HEAD's history. Each entry must list exactly what its commit added: `tools/graph_core.py
+build` at the commit minus the same build at its parent, each from that commit's graph inputs.
+`--self-test` runs a positive control and refuses six damaged ledgers that the offline check
+accepts.
+
+A later overlay change needs a ledger entry in the same commit, and the ledger's pin in
+`tools/graph_viz/evidence.sha256` must be updated with it. A change to a historical node or edge
+fails both checks.
+
 ## Changelog
 
 - **graph-v2/1** (a5dd3377f7b): the overlay, the edit algebra, the delta model and
@@ -433,3 +612,26 @@ Otherwise the row is ingested invalid (`remap_gate_faults`).
       clauses are explicit;
     - an unpriced trigger propagates through `compensate` and `pattern_lookup` with its
       reason.
+- **graph-mag-2 D0** (no graph-v2 schema change):
+  - `param-graph.json` schema 2 (edge `id`, `confidence`, `confidence_basis`; the rule above);
+  - the P3 record's schema key and its verifier;
+  - `predict()['structured']` (`graph-core-predict/1`);
+  - `rebuild.sh`;
+  - `graph-v2.json` rebuilt to bind schema 2 and to carry the M1 `MALL_RESIDENCY` node, its
+    two edges, the `mall_bw_ratio` prior and the gfx1201 `mall_tier_camping` flag.
+- **graph-mag-2 D0, codex-review-4 R30, R32, R42, R44, R45** (no graph-v2 schema change, no
+  price change):
+  - `graph-v2.json` rebuilt at the final `tools/graph_core.py`: 83 nodes and 216 edges, with
+    `GRID_FILL`, `archCaps.FillSlots` and the fill edges (R30). A test requires the committed
+    file to equal today's build, and the M2 witness prices a nonzero `GRID_FILL` term (R32).
+  - The graph additions ledger `graph/graph-additions.json`, its offline check in the viewer
+    and its git check `tools/graph_viz/additions.py`. The retrodiction records and their pins
+    are unchanged.
+  - `predict()['structured']`: a zero-dlog `QUEUE` term on every priced stealing toggle
+    (R32, R44); `KRing` unpriced in both directions, alone or in a composite edit (R32); only
+    live edge ids, with `cut_terms` and `cut_edge_ids` for a supplied cut graph (R45).
+    Schema `/1` is unchanged: the fields are additive. No `dlog`, `delta_pct` or other result
+    field moved on any of the 1,026 ledger rows (anchored and structural, overlay and
+    compiled). The path text gains `remove_node(KRing) -> ... (unpriced: 0)` for a removal,
+    which no ledger row has.
+  - `evidence.sha256` refuses a malformed line and a duplicate filename (R42).

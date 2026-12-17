@@ -28,7 +28,8 @@ def check_map(page, source):
         base = read("param-graph.json")
         nodes.update(base["nodes"])
         edges.update(
-            f"v1:{edge['kind']}:{edge['src']}->{edge['dst']}" for edge in base["edges"]
+            edge.get("id", f"v1:{edge['kind']}:{edge['src']}->{edge['dst']}")
+            for edge in base["edges"]
         )
     for field, expected in (("node", nodes), ("edge", edges)):
         actual = page.locator(f"#network [data-{field}-id]").evaluate_all(
