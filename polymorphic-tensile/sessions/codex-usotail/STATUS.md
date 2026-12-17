@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done:
 - Checked phase 6 item 2, T47–48 and demand A1–A10. Base d611b122582.
@@ -23,17 +23,18 @@ Done:
 - U15: one T12 reader batch under ea59a4ce365; 960/960 output tags complete. Raw before decode. First staging attempt lacked empty input directory; no READY, request or launch.
 - U16: unpriced — mechanism inputs unidentified. 1,432/7,680 XCD labels wrong. T10/T12 stop. No GEMM acquisition, freeze or panel score.
 - T13 acknowledged: verdict accepted. Review R17 independently decoded U15; R18 reproduced U16. U17 adds U11 provenance only. 16 session and 21 viewer tests pass; 14 U3 prices unchanged.
+- Pushed U17. Confirmed current origin/polymorphic-tensile ancestor. orchestration/finalize-history.sh codex-usotail: pt/codex-usotail tip=692adbb1921 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Finalize history after pushing the verdict table and additional scoped receipts. No further device work.
+- None this phase. Future study only: independently identify per-page channel phase before pricing.
 
 Blockers:
 - None for the registered stop verdict. The channel map failed; the 8+32 bodies remain untimed.
 
-Last-updated: 2026-12-17T05:09:00-08:00
+Last-updated: 2026-12-17T05:09:27-08:00
 
 Summary:
-T13 accepted, review R17–18 verified: USO1→TIME unpriced, not zero.
-No timed MI300X GEMM or fitting. Local median +6.62%, descriptive only.
-Graph evidence: 40/40 TT USO1 clean. OFF rows fail 0/40, columns 36/40.
-U17 verdict and receipts ready. 37 tests pass. Finalizing history.
+USO1→TIME unpriced, not zero: 288 + 1,144 channel errors. T13 and R17–18 verified.
+No MI300X GEMM timing or fitting on 8+32. Local median +6.62%, descriptive.
+Graph provenance: 40/40 TT USO1 clean. OFF rows fail 0/40, columns 36/40.
+Verdict in notes/codex-usotail.md. 37 tests pass. History clean. No product fix.
