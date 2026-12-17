@@ -7,7 +7,7 @@
 //   with the optional <N> <MT1> the B operand (N x K, K contiguous) is replayed as well.
 //   SU* are EFFECTIVE stagger values (after the device clamp, graph_core.effective_su).
 //
-// Session graph-mag-2, mechanism M1 (notes/graph-mag-2.md section 2): an A-operand READ REPLAY.
+// Session graph-mag-2, mechanism M1 (notes/graph-mag-2.md section 3): an A-operand READ REPLAY.
 // No hipBLASLt kernel runs here.  For a TN GEMM (A is M x K, K contiguous, row pitch K*bpe) the
 // kernel replays only the A global-read stream of a macro-tile kernel: workgroup serial s is
 // mapped to its tile (t0, t1) by DefaultWGM (graph_core.wgm_tile, WorkGroupMappingAlgos.py:

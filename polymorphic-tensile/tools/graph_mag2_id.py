@@ -8,7 +8,7 @@
        graph_mag2_id.py score                    score the frozen predictions on retained cells
        graph_mag2_id.py check                    re-derive set, probe admission and freeze inputs
 
-Session graph-mag-2, mechanism M1 (notes/graph-mag-2.md section 2): the MALL_RESIDENCY edit of
+Session graph-mag-2, mechanism M1 (notes/graph-mag-2.md section 3): the MALL_RESIDENCY edit of
 the USO-clamp camping cost (tools/graph_core.py: r = rho/(rho0*m) when the warm working set fits
 the 64 MiB MALL).  New gfx1201 cells, measured with the phase-2 driver unchanged
 (bench/gfx1201/graph_mag_id.sh/2, --set data/graph_mag2_m1_set_gfx1201.csv, solution = the

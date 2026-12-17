@@ -4,7 +4,7 @@
 """Usage: graph_mag2_camp.py configs [--b] > cfg.txt      (replay configs of the phase-2 ID cells)
        graph_mag2_camp.py summary A.out AB.out [--out data/graph_mag2_camp_replay_gfx1201.csv]
 
-Session graph-mag-2, M1 design probe (notes/graph-mag-2.md section 2.2): does a MEMORY-ONLY replay
+Session graph-mag-2, M1 design probe (notes/graph-mag-2.md section 3): does a MEMORY-ONLY replay
 of the operand read streams (bench/gfx1201/camp_replay.cpp; no hipBLASLt kernel runs) reproduce
 the USO-clamp cost of the phase-2 identification cells?  `configs` turns every retained phase-2
 ID cell (tools/graph_mag_id.py load_rows; WGM and occupancy from the pinned probe csv) into one

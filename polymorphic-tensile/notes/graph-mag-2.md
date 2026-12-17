@@ -109,3 +109,35 @@ Every arm's E prices are frozen (committed with sha256) before E is scored.
 4. Identification of the new constants on the new identification data only; freeze p3 and
    p3_gated on E; score (section 7); cross-compare with pt/codex-mech after both freezes
    (section 8).
+
+### 1.7 Amendments (each committed before the step it governs; none moves E)
+
+- **A1, disclosure correction (2026-12-16, before any p3 price exists).** Section 1.2 says no
+  other measured value of a candidate E row was read before E was committed. That is not right.
+  At 16:06 (before `ebf1d9b8718`, 16:12) I read `handoff/col-band-cap.md` lines 1-80. They print
+  three cap-versus-shipped medians (F/A) for the cap problems: 14336x512x4096 -1.480%,
+  8192x512x8192 -1.297% and 28672x512x8192 +0.034%. I also read
+  `graph/patterns/graph-core-col-band-cap.json` without its `measured_recovery` field. All
+  three problems are in E on gfx1201: 48 rows, 36 on kernel 10555. By family: su_removal 18,
+  column_mode 17, codegen_kring 6, col_stagger_cap 5, kernel_substitution 2. E stays fixed.
+  Every arm is also reported on **E minus the three cap problems** (257 rows, 142 problems) as a
+  disclosed-contamination sensitivity, next to the other sensitivities below. No constant is fitted
+  on these values.
+- **A2, M4 is a test only (before any M4 measurement).** The cap pins run kernel 10555, which is
+  an E kernel. Their M4 measurements are taken only after the p3 and p3_gated E prices are
+  frozen. No constant fitted on M4 data enters any E price. M4 is scored as a frozen-prediction
+  test of the cap/reuse edit (section 6) and nothing else.
+- **A3, forms after M1 (before M2's freeze).** The M1 test (section 3) falsified part of the tier
+  form. Any camping form considered after it is identification on identification rows only
+  (phase-2 ID, M1 and M2 cells; all kernel-disjoint from E). Every candidate is listed with its
+  leave-one-problem-out score in section 3. p3 takes the candidate with the best LOPO
+  per-problem |log| on those rows, chosen before the E freeze. No E value is read.
+- **A4, sensitivities (codex-review-4 R1/R5; reported, none replaces E).**
+  - E minus the four K12 rows (lines 96, 139-141): the peer-disjoint ceiling of 301 rows and 144
+    problems, if pt/codex-mech identifies on K12.
+  - E restricted to rows with a numeric solution index.
+  - Whole problems: problems with no row excluded by kernel overlap.
+  - The legacy arms (p1_loco, p2_*) flagged on the rows where their own fold's fit touched the
+    same kernel key.
+- **A5, numbering.** M1 is section 3, M2 section 4, M3 section 5 and M4 section 6. Tool
+  docstrings that said "section 2" for M1 mean section 3.

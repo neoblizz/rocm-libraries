@@ -61,7 +61,7 @@ ARCH = {
         # table in notes/graph-core.md shows 128-512 B within the same fit quality.
         "granule": 256,
         "cu_fill_bytes_per_clk": 64,
-        # graph-mag-2 M1 (notes/graph-mag-2.md section 2): the camping roofline sees the MALL
+        # graph-mag-2 M1 (notes/graph-mag-2.md section 3): the camping roofline sees the MALL
         # tier when the warm working set fits it (MALL_RESIDENCY).  Its bandwidth ratio over
         # DRAM is NOT public (no figure found, 2026-12-16): the constant mall_bw_ratio is
         # identified on gfx1201 identification cells only, so the tier is enabled here only.
@@ -196,7 +196,7 @@ PRIOR_CONSTANTS = {
                       "provenance": "prior 1 = no tier (the phase-2 form; every phase-2 price is "
                                     "unchanged at the prior).  No public gfx1201 MALL bandwidth "
                                     "figure, so m is identified on graph-mag-2 identification "
-                                    "cells only (notes/graph-mag-2.md section 2)",
+                                    "cells only (notes/graph-mag-2.md section 3)",
                       "prior_kind": "untrained"},
     "pow2_alias": {"value": 0.0, "unit": "fraction",
                    "meaning": "empirical stagger cost at compute-bound power-of-two K*bpe",
@@ -466,7 +466,7 @@ V2_NODES = [
           expr="resident = cache != cold and batch*(M*K*bpe_A + N*K*bpe_B + M*N*bpe_D) <= "
                "mall_bytes (arch flag mall_tier_camping); when resident the memory side of the "
                "camping roofline is the MALL tier: r = rho/(rho0*m), m = mall_bw_ratio",
-          at=["notes/graph-mag-2.md section 2 (M1)"]),
+          at=["notes/graph-mag-2.md section 3 (M1)"]),
     _node("CHANNEL_CAMPING", "mechanism",
           expr="dlnT = ln(smax(r*(1 + kappa_camp*sigma*h(D_g)), 1)/smax(r, 1)), r = rho/rho0, "
                "h(D)=(C/D-1)/(C-1), smax = 4-norm"),
@@ -638,7 +638,7 @@ V2_EDGES = [
           regime={"mall_resident": True, "arch": "gfx1201 (mall_tier_camping)"},
           provenance=[{"type": "measurement",
                        "at": "data/graph_mag_probe_gfx1201.csv ID cells (graph-mag-2 design: "
-                             "N>=128 clamp costs ~0 inside the MALL); notes/graph-mag-2.md 2"}],
+                             "N>=128 clamp costs ~0 inside the MALL); notes/graph-mag-2.md 3"}],
           confidence="low"),
     _edge("der:iters_per_wg->PHASE_LOCK", "iters_per_wg", "PHASE_LOCK", "derivation"),
     # --- breaks (correctness predicates; the axis theorem) -----------------------------------------
