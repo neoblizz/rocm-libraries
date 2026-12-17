@@ -16,6 +16,10 @@
   },
   "measured_delta": {
     "first_pair": {"baseline_rows_h": 4582.07, "batched_rows_h": 32364.10, "baseline_mean_gpu_pct": 5.81, "batched_mean_gpu_pct": 1.71, "baseline_vs_wave1_flips": 23, "batched_vs_wave1_flips": 25},
+    "second_pair": {"baseline_rows_h": 4708.86, "batched_rows_h": 32223.78, "baseline_mean_gpu_pct": 5.92, "batched_mean_gpu_pct": 2.06, "baseline_vs_wave1_flips": 25, "batched_vs_wave1_flips": 23},
+    "ratio_of_mean_throughputs": 6.9517,
+    "mean_gpu_use_delta_percentage_points": -3.984,
+    "verdict": "Throughput target exceeded; mean use fell. No identity, status, USO1 or protected-axis changes. Broad exact replay failed in both modes on unprotected axes with fresh norm_dist seeds.",
     "disjoint_replay": {"rows_matched": 171, "checks_matched": 684, "pass": 678, "FAIL": 4, "skip": 2, "changes": 0}
   },
   "followup_freeze": {
@@ -24,5 +28,5 @@
     "sha256_json_dumps_sort_keys_true_flattened": "fad9b2caf938faef4d04ba123ec19d054455910a8bae27385858d845ab2dd76b",
     "prediction": "All 684 checks match on the separate subset. Original throughput panel repeats at >2x with no incumbent, protected-axis or USO change; unprotected exactness is not guaranteed."
   },
-  "evidence": ["orchestration/libsample/freeze.json", "orchestration/libsample/libsample_worker2.py:incumbent,uniform", "orchestration/ledger/ledger.jsonl:libsample_mi300x_wave1"]
+  "evidence": ["orchestration/libsample/freeze.json", "orchestration/libsample/libsample_worker2.py:incumbent,uniform", "orchestration/ledger/ledger.jsonl:libsample_mi300x_wave1", "orchestration/ledger/ledger.jsonl:codex-poolbatch-baseline,codex-poolbatch-batch,codex-poolbatch-batch-holdout", "notes/codex-poolbatch.md"]
 }
