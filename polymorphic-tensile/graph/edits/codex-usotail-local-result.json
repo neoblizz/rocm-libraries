@@ -1,0 +1,90 @@
+{
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "perf:StaggerU->K_START_SPREAD",
+    "K_START_SPREAD -> TIME"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)"
+  ],
+  "evidence": {
+    "path": "graph/origami/usotail/local-score.json",
+    "sha256": "96767be696c61fbe2f779f69b0db8fe57bb3b897edaae3f1dede62820198cbce"
+  },
+  "measured_delta": {
+    "u-166cb2a4cf9bbb2c": {
+      "direction": "not resolved",
+      "floor": 2.2395656697212125,
+      "pct": 0.7145834012534991
+    },
+    "u-39612ef49a0fb060": {
+      "direction": "slower",
+      "floor": 1.781383379632387,
+      "pct": 5.996864690393933
+    },
+    "u-a248c434a7f93d22": {
+      "direction": "slower",
+      "floor": 0.7737923955560335,
+      "pct": 0.8425976971142557
+    },
+    "u-b25afcf2d698a531": {
+      "direction": "slower",
+      "floor": 2.45735533683696,
+      "pct": 7.238849669716174
+    },
+    "u-b56893461b4bbe86": {
+      "direction": "slower",
+      "floor": 1.7209335096371325,
+      "pct": 17.049050159699686
+    },
+    "u-bddc9fc056d9e010": {
+      "direction": "slower",
+      "floor": 1.2541427369073126,
+      "pct": 9.231993992609855
+    }
+  },
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "K_START_SPREAD",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "path": "USO1 -> clamp -> same incumbent analytical Origami(after) - Origami(before)",
+    "percent": {
+      "u-166cb2a4cf9bbb2c": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "u-39612ef49a0fb060": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "u-a248c434a7f93d22": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "u-b25afcf2d698a531": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "u-b56893461b4bbe86": {
+        "ext": 7.844815503754733,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "u-bddc9fc056d9e010": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      }
+    }
+  },
+  "regime": "Gated gfx1201 natural FP16 TN g=1 K=2048 only; descriptive, exposed.",
+  "schema": "codex-usotail/replication/1",
+  "transfer": "none; not calibration and not an independent test of a subsequent channel term"
+}

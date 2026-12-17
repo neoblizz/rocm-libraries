@@ -650,6 +650,18 @@ A later overlay change needs a ledger entry in the same commit, and the ledger's
 `tools/graph_viz/evidence.sha256` must be updated with it. A change to a historical node or edge
 fails both checks.
 
+### Measurement provenance without topology changes
+
+`tools/graph_core.py:uso1_observation` appends a SHA256-bound `measurement`
+to the three USO1 clamps and `breaks:row` / `breaks:col`. Its `observed`,
+`scope`, `regime`, `receipts` and `qualification` fields describe the
+**post-clamp** duplicate-axis checks in `graph/edits/codex-usotail-determinism.json`.
+Only `facts.<scope>.cases` count as observations. The B observations use
+USO1 on both sides of a split edit, with no OFF comparison at g>1.
+These fields are not predicates, a time price or an amendment to gate
+logic. No topology ids were added; the additions ledger and its pin are
+unchanged.
+
 ## Changelog
 
 - **graph-v2/1** (a5dd3377f7b): the overlay, the edit algebra, the delta model and

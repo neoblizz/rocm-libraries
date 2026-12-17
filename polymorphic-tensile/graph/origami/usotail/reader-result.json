@@ -1,0 +1,243 @@
+{
+  "arch": "gfx942",
+  "decision": "unpriced: mechanism inputs unidentified",
+  "descriptive": {
+    "collision_status_changes_per_xcd": [
+      8656,
+      8656,
+      8656,
+      8656,
+      8656,
+      8656,
+      8656,
+      8656
+    ],
+    "first_changed_pair": {
+      "dispatch_ordinals": [
+        [
+          1,
+          21
+        ],
+        [
+          481,
+          501
+        ]
+      ],
+      "labels": [
+        [
+          [
+            3,
+            11,
+            3,
+            11,
+            11,
+            3,
+            11,
+            3
+          ],
+          [
+            3,
+            11,
+            3,
+            11,
+            11,
+            3,
+            11,
+            3
+          ]
+        ],
+        [
+          [
+            6,
+            14,
+            6,
+            14,
+            14,
+            6,
+            14,
+            6
+          ],
+          [
+            7,
+            15,
+            7,
+            15,
+            15,
+            7,
+            15,
+            7
+          ]
+        ]
+      ],
+      "offsets": [
+        0,
+        2097152
+      ],
+      "same_channel": [
+        [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      ]
+    },
+    "min_dominance": {
+      "TCC_READ": 0.976706827309237,
+      "TCC_REQ": 0.9748471790760598
+    },
+    "per_region": [
+      {
+        "differing_relative_labels_across_xcd": 0,
+        "errors": {
+          "double": {
+            "first_wrong": 25165824,
+            "offsets": 325,
+            "offsets_wrong": 1,
+            "xcd_wrong": 8
+          },
+          "random": {
+            "first_wrong": 200207732,
+            "offsets": 128,
+            "offsets_wrong": 35,
+            "xcd_wrong": 280
+          },
+          "zero_and_single": {
+            "first_wrong": null,
+            "offsets": 27,
+            "offsets_wrong": 0,
+            "xcd_wrong": 0
+          }
+        },
+        "one_hot_miss_bits": [],
+        "origin": [
+          3,
+          11,
+          3,
+          11,
+          11,
+          3,
+          11,
+          3
+        ],
+        "region": 0
+      },
+      {
+        "differing_relative_labels_across_xcd": 0,
+        "errors": {
+          "double": {
+            "first_wrong": 2097156,
+            "offsets": 325,
+            "offsets_wrong": 49,
+            "xcd_wrong": 392
+          },
+          "random": {
+            "first_wrong": 200207732,
+            "offsets": 128,
+            "offsets_wrong": 92,
+            "xcd_wrong": 736
+          },
+          "zero_and_single": {
+            "first_wrong": 2097152,
+            "offsets": 27,
+            "offsets_wrong": 2,
+            "xcd_wrong": 16
+          }
+        },
+        "one_hot_miss_bits": [
+          21,
+          23
+        ],
+        "origin": [
+          6,
+          14,
+          6,
+          14,
+          14,
+          6,
+          14,
+          6
+        ],
+        "region": 1
+      }
+    ],
+    "unordered_pairs_per_xcd": 114960
+  },
+  "dispatches": 960,
+  "evidence": {
+    "graph/edits/codex-usotail-reader.json": {
+      "commit": "f3f0086ffe6d62b6e04576328a3266cfc38f5f80",
+      "sha256": "b8524b5a63bd9eea48fe2106508dabaa6cea87c3f81c9491b885408d15d50185"
+    },
+    "graph/origami/usotail/reader-raw.json": {
+      "commit": "31d4b6c271bc8a6fd3f86e1bb782c2f72d8d17b9",
+      "sha256": "1e4180e3c1a62d699de6eb5659f3cae7eb540abf6b22d93411e4dd8f478579a4"
+    },
+    "graph/origami/usotail/tagged-permit.json": {
+      "commit": "ea59a4ce365da3062bd736d41ab6ed779122d06a",
+      "sha256": "e66f228205a5a9690c9febbc543c20ba20c7addf023ac15ad9068ebd019a4d0b"
+    },
+    "graph/origami/usotail/tagged.json": {
+      "commit": "f3f0086ffe6d62b6e04576328a3266cfc38f5f80",
+      "sha256": "0ba1e69d42fdde1cbff431ba2455cdd9d9715c8d1f548cd642f7e318d3f13f43"
+    }
+  },
+  "rule": {
+    "columns": null,
+    "diagnostics": {
+      "errors": [
+        288,
+        1144
+      ],
+      "labels": 16,
+      "xor_hypothesis": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        4,
+        12,
+        0,
+        0,
+        0,
+        1,
+        2,
+        4,
+        12,
+        0,
+        0,
+        0,
+        1,
+        6,
+        4,
+        12,
+        0,
+        0
+      ]
+    },
+    "dominance_failures": 0,
+    "identified": false,
+    "min_dominance": 0.9748471790760598,
+    "reason": "XOR/coverage/sector check failed"
+  },
+  "schema": "usotail/channel-readout/1",
+  "xcd_observations": 7680
+}

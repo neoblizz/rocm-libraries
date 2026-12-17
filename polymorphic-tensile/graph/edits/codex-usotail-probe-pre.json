@@ -1,0 +1,75 @@
+{
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "perf:StaggerU->K_START_SPREAD",
+    "K_START_SPREAD -> TIME"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)"
+  ],
+  "evidence": {
+    "path": "graph/origami/usotail/probe-pre.json",
+    "sha256": "ff4d47d9d511432ad37b40461ec4d7104b149bbfbee827ee6478a4f345312cf3"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "K_START_SPREAD",
+    "L2_REQUEST_BALANCE",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "path": "USO1 -> clamp -> Origami(after) - Origami(before), same physical incumbent",
+    "percent": {
+      "u-07a636fd08f97584": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "u-172eeec4e439a4d4": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "u-5f1bc708b971a427": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "u-ba0217c4d3f3f883": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "u-cd7d0b85d9a3be39": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "u-d722c2bf3c4a698f": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "u-ea318fc56171dd53": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "u-f132cd2fef787d73": {
+        "ext": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      }
+    }
+  },
+  "regime": {
+    "GSU": 1,
+    "K": 2048,
+    "arch": "gfx942",
+    "cohort": "probe",
+    "dtype": "f16"
+  },
+  "schema": "codex-usotail/pre/1"
+}

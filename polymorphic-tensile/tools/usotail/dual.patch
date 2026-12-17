@@ -1,0 +1,170 @@
+--- fresh_probe.cpp
++++ frame.cpp
+@@ -1 +1 @@
+-// Usage: tools/origami_eval.py device {build,gate,measure}; never run the device stages unlocked.
++// Usage: python3 -B -m usotail.worker via gpu-lock.sh, with a registered frame.
+@@ -6,0 +7 @@
++#include <strings.h>
+@@ -133 +134 @@
+-    require(size == 152, "packet length");
++    require(size == 192 || size == 204 || size == 208, "packet length");
+@@ -151 +152 @@
+-                 bool repeated, unsigned salt)
++                 bool repeated, unsigned salt, unsigned pitch)
+@@ -153,2 +154,5 @@
+-    std::vector<Half> data(size_t(outer) * depth);
+-    for(size_t index = 0; index < data.size(); ++index)
++    const unsigned width = contiguous ? depth : outer;
++    require(pitch >= width, "layout");
++    std::vector<Half> data(size_t(contiguous ? outer : depth) * pitch);
++    std::memset(data.data(), 0xff, data.size() * sizeof(Half));
++    for(size_t index = 0; index < size_t(outer) * depth; ++index)
+@@ -157 +161,2 @@
+-        data[index] = exact ? Half(1) : sample((repeated ? inner : unsigned(index)) ^ salt);
++        data[index / width * pitch + index % width]
++            = exact ? Half(1) : sample((repeated ? inner : unsigned(index)) ^ salt);
+@@ -192,0 +198,13 @@
++static void counters(Packet (&packets)[2])
++{
++    for(unsigned block = 0; block < 10; ++block)
++        for(unsigned slot = 0; slot < 4; ++slot)
++        {
++            const unsigned arm = unsigned(slot == 1 || slot == 2) ^ (block % 2);
++            for(unsigned repeat = 0; repeat < 3; ++repeat)
++                packets[arm].replay();
++            check(hipStreamSynchronize(packets[arm].stream));
++            std::printf("COUNTER %u %u %u 3\n", block, slot, arm);
++        }
++}
++
+@@ -195 +213 @@
+-    require(argc == 12 && std::getenv("PT_F_LOCKED"), "run via device driver");
++    require(argc == 18 && std::getenv("PT_USOTAIL_LOCKED"), "run via device driver");
+@@ -197 +215,2 @@
+-    require(measure || std::string(argv[1]) == "gate", "stage");
++    const bool profile = std::string(argv[1]) == "counter";
++    require(measure || profile || std::string(argv[1]) == "gate", "stage");
+@@ -199 +218 @@
+-    const bool transposed = std::string(argv[5]) == "T";
++    const bool remote = std::string(argv[5]) == "gfx942";
+@@ -203,0 +223,16 @@
++    const unsigned threads = std::stoul(argv[12]), mapping = std::stoul(argv[13]);
++    const std::string prior = argv[16];
++    int visible = 0;
++    check(hipGetDeviceCount(&visible));
++    char bus[64]{};
++    check(hipDeviceGetPCIBusId(bus, sizeof(bus), 0));
++    const char* expectedBus = std::getenv("PT_USOTAIL_BUS");
++    require(visible == 1 && expectedBus && !strcasecmp(bus, expectedBus), "visible GPU mismatch");
++    std::printf("SINGLE 1 BUS_MATCH 1\n");
++    const unsigned pad = std::stoul(argv[17]);
++    require(pad == 0 || pad == 64, "unregistered padding");
++    const unsigned lda = depth + pad, ldb = remote ? cols + pad : depth;
++    const size_t spanA = size_t(lda) * rows, spanB = size_t(ldb) * (remote ? depth : cols);
++    require((remote || (!profile && std::string(argv[5]) == "gfx1201"))
++                && (threads == 64 || threads == 128 || threads == 256)
++                && (measure || profile ? prior.size() == 64 : prior == "-"), "registered launch");
+@@ -210,3 +245,4 @@
+-    require(std::string(properties.gcnArchName).substr(0, std::strcspn(properties.gcnArchName, ":")) == "gfx1201"
+-                && properties.multiProcessorCount == 32, "device");
+-    std::printf("DEVICE gfx1201 32 %d %d %d\n", runtime, driver, properties.clockRate);
++    require(std::string(properties.gcnArchName).substr(0, std::strcspn(properties.gcnArchName, ":")) == argv[5]
++                && properties.multiProcessorCount == (remote ? 304 : 32)
++                && properties.warpSize == (remote ? 64 : 32), "device");
++    std::printf("DEVICE %s %d %d %d %d\n", argv[5], properties.multiProcessorCount, runtime, driver, properties.clockRate);
+@@ -218,3 +254,3 @@
+-    check(hipblasLtMatrixLayoutCreate(&left, HIP_R_16F, transposed ? depth : rows,
+-                                       transposed ? rows : depth, transposed ? depth : rows));
+-    check(hipblasLtMatrixLayoutCreate(&right, HIP_R_16F, depth, cols, depth));
++    check(hipblasLtMatrixLayoutCreate(&left, HIP_R_16F, depth, rows, lda));
++    check(hipblasLtMatrixLayoutCreate(&right, HIP_R_16F, remote ? cols : depth,
++                                      remote ? depth : cols, ldb));
+@@ -221,0 +258,11 @@
++    auto stride = [](hipblasLtMatrixLayout_t layout, int64_t elements) {
++        check(hipblasLtMatrixLayoutSetAttribute(layout, HIPBLASLT_MATRIX_LAYOUT_STRIDED_BATCH_OFFSET,
++                                                 &elements, sizeof(elements)));
++    };
++    stride(left, spanA);
++    stride(right, spanB);
++    stride(output, int64_t(rows) * cols);
++    Buffer bias(size_t(rows) * sizeof(Half));
++    check(hipMemset(bias.ptr, 0, size_t(rows) * sizeof(Half)));
++    const auto epilogue = HIPBLASLT_EPILOGUE_BIAS;
++    const auto biasType = HIP_R_16F;
+@@ -223 +270 @@
+-    hipblasOperation_t operation = transposed ? HIPBLAS_OP_T : HIPBLAS_OP_N;
++    hipblasOperation_t operation = HIPBLAS_OP_T, operationB = remote ? HIPBLAS_OP_T : HIPBLAS_OP_N;
+@@ -228,0 +276,7 @@
++        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSB, &operationB, sizeof(operationB)));
++        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_EPILOGUE,
++                                               &epilogue, sizeof(epilogue)));
++        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_DATA_TYPE,
++                                               &biasType, sizeof(biasType)));
++        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_POINTER,
++                                               &bias.ptr, sizeof(bias.ptr)));
+@@ -260 +314 @@
+-    Buffer inputA(size_t(rows) * depth * sizeof(Half)), inputB(size_t(cols) * depth * sizeof(Half));
++    Buffer inputA(spanA * sizeof(Half)), inputB(spanB * sizeof(Half));
+@@ -263,0 +318 @@
++    std::string validation;
+@@ -266,2 +321,2 @@
+-        fill(inputA, rows, depth, transposed, pattern == "exact", pattern == "rows", 0xd035U);
+-        fill(inputB, cols, depth, true, pattern == "exact", pattern == "cols", 0xbb13U);
++        fill(inputA, rows, depth, true, pattern == "exact", pattern == "rows", 0xd035U, lda);
++        fill(inputB, cols, depth, !remote, pattern == "exact", pattern == "cols", 0xbb13U, ldb);
+@@ -280,0 +336,5 @@
++            const unsigned biasOffset = remote ? 112 : (current.bytes.size() == 208 ? 148 : 144);
++            require((current.bytes.size() == 192) == remote && current.pointer(biasOffset) == bias.ptr,
++                    "argument layout");
++            if(remote)
++                require(current.pointer(140) == result.ptr && current.word(156) == 0, "MBSK arguments");
+@@ -282,4 +342,24 @@
+-                std::printf("BIND %u %zu %u %u %u %u %u %u %u %u %u\n", arm, current.bytes.size(),
+-                            current.word(4), current.word(8), current.word(12), shape[0], shape[1], shape[2],
+-                            shape[3], shape[4], shape[5]);
+-            require(shape == std::array<unsigned, 6>{groups * 128, 1, 1, 128, 1, 1},
++            {
++                auto normalized = current.bytes;
++                for(unsigned offset : {32U, 40U, 72U, 80U, biasOffset})
++                    std::fill_n(normalized.begin() + offset, 8, 0);
++                if(remote)
++                {
++                    std::fill_n(normalized.begin() + 140, 16, 0);
++                    std::printf("SYNC %u %u\n", arm, unsigned(current.pointer(148) != nullptr));
++                }
++                std::string image;
++                for(unsigned byte : normalized)
++                {
++                    char hex[3];
++                    std::snprintf(hex, sizeof(hex), "%02x", byte);
++                    image += hex;
++                }
++                std::printf("BIND %u %zu %u %u %u %u %u %u %zu %u %s\n", arm, current.bytes.size(),
++                            shape[0], shape[1], shape[2], shape[3], shape[4], shape[5],
++                            current.shared, current.flags, image.c_str());
++                require(image == argv[14 + arm], "unexpected argument bytes");
++                validation += image;
++            }
++            require(shape == std::array<unsigned, 6>{groups * threads, 1, 1, threads, 1, 1}
++                        && current.shared == 0 && current.flags == 0,
+@@ -287,2 +367,2 @@
+-            require(current.word(0) == 1 && current.word(4) == (arm ? 1U : word)
+-                        && current.word(8) == 0x08010008
++            require(current.word(0) == 1 && current.word(4) == (arm ? (word & 65535U) : word)
++                        && current.word(8) == mapping
+@@ -292 +372,2 @@
+-                        && current.word(48) == (transposed ? depth : rows) && current.word(56) == depth
++                        && current.word(48) == lda && current.word(52) == spanA
++                        && current.word(56) == ldb && current.word(60) == spanB
+@@ -326,0 +408,2 @@
++            const auto verified = digest(actual.data(), bytes);
++            validation += verified;
+@@ -328 +411 @@
+-                        digest(actual.data(), bytes).c_str());
++                        verified.c_str());
+@@ -331,0 +415,5 @@
++    const auto identity = digest(validation.data(), validation.size());
++    std::printf("IDENTITY %s\n", identity.c_str());
++    require((!measure && !profile) || prior == identity, "changed packet or verification");
++    if(profile)
++        counters(packets);

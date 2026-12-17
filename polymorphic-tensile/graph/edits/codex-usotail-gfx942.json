@@ -1,0 +1,55 @@
+{
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "perf:StaggerU->K_START_SPREAD",
+    "K_START_SPREAD -> L2_REQUEST_BALANCE",
+    "L2_REQUEST_BALANCE -> TIME"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)"
+  ],
+  "evidence": {
+    "panel": {
+      "counts": {
+        "128": 8,
+        "64": 24
+      },
+      "lanes": {
+        "bare": 16,
+        "scheduled": 16
+      },
+      "sha256": "23d7fcd7819329c35f4811725b1d2006dc9792d5e082c7e6c560faf434190b5b"
+    },
+    "probe": {
+      "counts": {
+        "128": 4,
+        "64": 4
+      },
+      "lanes": {
+        "bare": 8
+      },
+      "sha256": "6c61d93cfbe0430cfb3f4306f27d95a1645259c3a55304a3c60b91accb91be6b"
+    }
+  },
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "K_START_SPREAD",
+    "L2_REQUEST_BALANCE",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "path": "USO1 -> one K start -> higher peak/mean read pressure (hypothesis)",
+    "status": "cohorts only; separate forecast required before acquisition",
+    "time": null
+  },
+  "regime": {
+    "GSU": 1,
+    "K": 2048,
+    "arch": "gfx942",
+    "dtype": "f16",
+    "layout": "TT"
+  },
+  "schema": "codex-usotail/registration/1"
+}

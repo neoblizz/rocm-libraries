@@ -1,0 +1,14 @@
+{
+  "edges": ["clamp:USO1->StaggerU", "perf:StaggerU->K_START_SPREAD", "perf:StaggerU->POW2_K_ALIAS", "POW2_K_ALIAS -> L2_SERVICE -> TIME"],
+  "edit_ops": ["add_node(USO,mode=1)", "measure address-to-TCC map separately before pricing"],
+  "evidence": {"path": "graph/origami/usotail/tagged.json", "sha256": "0ba1e69d42fdde1cbff431ba2455cdd9d9715c8d1f548cd642f7e318d3f13f43"},
+  "measured_delta": null,
+  "nodes": ["USO", "StaggerU", "K_START_SPREAD", "POW2_K_ALIAS", "L2_SERVICE", "TIME"],
+  "predicted_delta": {
+    "path": "USO1 -> zero K starts -> XCD-local channel shares -> relative max load -> after L2 service bandwidth only -> Origami(after) - Origami(before)",
+    "reader": "single dword -> same channel on at least 90% of reads and requests per XCD; exact relative XOR prediction on confirmation points",
+    "time": null
+  },
+  "regime": {"arch": "gfx942", "calibration": "no GEMM; private 304-WG reader only", "geometry": "two 256 MiB aligned regions; dword offsets in reader.json"},
+  "schema": "codex-usotail/reader/1"
+}

@@ -1,0 +1,15 @@
+rocprofiler-sdk:
+  counters-schema-version: 1
+  counters:
+  - name: USOTAIL_PEAK_READ
+    description: Most read requests at one TCC instance across XCCs.
+    properties: []
+    definitions:
+    - architectures: [gfx942]
+      expression: reduce(TCC_READ,max)
+  - name: USOTAIL_PEAK_REQ
+    description: Most tag requests at one TCC instance across XCCs.
+    properties: []
+    definitions:
+    - architectures: [gfx942]
+      expression: reduce(TCC_REQ,max)

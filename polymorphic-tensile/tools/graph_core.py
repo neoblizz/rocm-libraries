@@ -962,6 +962,24 @@ V2_EDGES = [
 ]
 
 
+def uso1_observation():
+    """Bind the retrospective duplicate-axis observation; this is not a correctness rule."""
+    import hashlib
+    path = "edits/codex-usotail-determinism.json"
+    with open(os.path.join(GRAPH_DIR, path), "rb") as stream:
+        raw = stream.read()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != "d831d34ae9e759ac28ac37932a2c8129e9a67801f271b68a3500a90bdc62a7c0":
+        raise ValueError("USO1 observation: revalidate the scoped gate receipts before changing this pin")
+    record = json.loads(raw)
+    return {"type": "measurement", "at": "graph/" + path + "#facts", "sha256": digest,
+            "observed": {"uso": 1, "ROW_UNIFORM": True, "COL_UNIFORM": True},
+            "scope": {name: {key: value for key, value in group.items() if key not in ("cases", "unverified")}
+                      for name, group in record["facts"].items()},
+            "regime": record["regime"], "receipts": "facts.<scope>.cases; source pins in evidence",
+            "qualification": "observed on these inputs; not a guarantee; OFF -> ON at g>1 untested"}
+
+
 def build_graph(out=V2_PATH):
     """Serialize v2: overlay = V2 tables + folded overlays; the v1 graph is referenced."""
     import hashlib
@@ -972,6 +990,10 @@ def build_graph(out=V2_PATH):
     for n in nodes:
         n["in_v1"] = n["id"] in v1_ids
     edges = copy.deepcopy(V2_EDGES)
+    observation = uso1_observation()
+    for edge in edges:
+        if edge["id"].startswith("clamp:USO1->") or edge["id"] in ("breaks:row", "breaks:col"):
+            edge["provenance"].append(observation)
     # Fold graph-delta.json perf edges (they are the v1.5 performance edges).
     gd_path = os.path.join(GRAPH_DIR, "graph-delta.json")
     folded = {"graph-delta.json": 0, "streamk-graph-edit.json": 0}
