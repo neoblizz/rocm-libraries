@@ -1051,3 +1051,11 @@ revisions and binaries. Run the exact C peer pricing decoder at
 `tools/perfwave9/forecast.py:contrast` for all endpoints and price
 differences. Check every stock/native endpoint, flags, diagnostics and
 delta against the peer's D commitment. No GA3 launch or label inputs.
+
+**Published.** `597d43f940008aee9925946be7083aac4ceeb84c`,
+`graph/busyrate9/held-d.json` SHA-256
+`76cafca3c638a0765694da91b0630cd5658994866d70917b01f267882dcb4eda`.
+1,551 logical endpoints and 1,800 contrasts; `b2bc00a049a:tools/perfwave9/worker.py:validate_peer`
+accepted all 186 identities. Median predicted strict latency changes
+are +141.75%, +182.20%, +142.52% (F0/F1/F2). F2 predicts gains for two
+additions and no removals. These are forecasts only, no recommendation.
