@@ -503,3 +503,42 @@ and cross-die traffic are hypotheses, not separate costs to sum.
 Check `both − write` as an incremental proxy, alongside a true main/helper
 event split. This profile's four-plane reduction and FP32 output are
 byte-matched controls, not all real helper variants.
+
+## R11. S3: charge the right component [before attribution]
+
+**Population.** All 151 exposed GA2 bodies in the A/B registration,
+83 forced splits and 68 natural splits removed, no outcomes used for
+sampling. Measure shipped-mode AG (primary) and strict ST (control),
+not 302 independent bodies. S3 lends GPUs 0–7 until C. Registration:
+`graph/busyrate9/service.json:design.rows,shards`. Per-arm costs reproduce
+the peer's native `371a329f7b6` total cycles and split them into post and
+remainder (`tools/busyrate9/service.py:panel,price,registration`,
+`tools/splitcost/service.hpp:native_post_cycles`,
+`shared/origami/src/origami/gemm_extensions.cpp:estimate_with_mechanisms`).
+Original `ca39d019f5b:tools/perfwave9/protocol.py:bind,validate` checks
+packed parts, launch dimensions and pointers. Require 256-thread VW4
+geometry on the serialized helper; don't derive parts from a symbol.
+
+**Measurement.** `tools/busyrate9/service.sh:prepare` applies `service.patch`
+to the pinned worker. Preserve `Arm::gate` and `timed` (8 mirrored ABBA/BAAB
+blocks, 4 warm + 48 hot per slot). After this uninstrumented pass, run 16
+mirrored blocks, 4+48 per slot, with per-launch HIP start/end events on
+the main and optional helper. Also replay each original function, packed
+arguments and grid in isolation for a cache-hot check. No new search or
+selection. Compare the event sum with normal whole-call time; report gaps,
+not hidden host or cache time charged to the helper. For each component take
+the median of the per-block two-slot means. Check both sides of the central
+distribution-free median interval (order statistics 4 and 13 for 16 blocks,
+1 and 8 for 8) against 5 µs. This precision screen assumes independent
+blocks; systematic event perturbation is a **separate** limit.
+
+**Accounting.** Normalize to the measured no-split anchor using
+`factor = full_unsplit / ext_cycles_unsplit`. Then the missing split
+time equals `(event_main − factor*main_cycles) + (event_post −
+factor*post_cycles) + (full_split − event_main − event_post)` per body.
+Contrast observed post and the R10 consecutive-minus-write proxy at
+`(partial_bytes+D_bytes)/1.25` with the existing post price, not zero.
+Screen the main residual against the **entire** stand-alone partial
+write net of control. It is not a rigorous upper bound on a different
+access pattern and must **not** be added to an already priced store.
+No price is learned from these outcomes. C remains embargoed.

@@ -58,6 +58,9 @@ def freeze(mode, manifest, target):
                 and files['traffic.cpp'] == digest(ROOT / 'tools/busyrate9/traffic.cpp'), 'mixed probe drift')
         design = registration()
         shards = {'7': [dict(id=mode, argv=[mode])]}
+    elif mode == 'service':
+        from busyrate9.service import registration
+        design, shards = registration(files)
     else:
         from busyrate9.calibration import registration
         design, shards, extra = registration(files, manifest.parent)
@@ -163,14 +166,20 @@ def locked(root, forecast):
         time.sleep(.15)
         if 'release' in case:
             env['HIPBLASLT_TENSILE_LIBPATH'] = str(root / 'inputs' / case['release'])
+        data = None
+        if record['mode'] == 'service':
+            env['PT_PERFWAVE_BUS'] = buses[0]
+            env['PT_PERFWAVE_FROZEN'] = digest(forecast)
+            data = ('\n'.join(case['commands']) + '\n').encode('ascii')
         started = utc()
-        run = subprocess.run([program, *case['argv']], env=env, capture_output=True, timeout=180)
+        run = subprocess.run([program, *case['argv']], input=data, env=env, capture_output=True, timeout=180)
         log = root / f"{case['id']}-{gpu}.stderr"
         log.write_bytes(run.stderr)
         lines = run.stdout.decode('ascii').splitlines()
         require(all(re.fullmatch('[a-zA-Z0-9 .:_+-]+', line) for line in lines), 'unexpected stdout')
         ledger('capture', id=case['id'], gpu=gpu, started=started, ended=utc(), rc=run.returncode,
                stdout=lines, stdout_sha256=sha(run.stdout), stderr_sha256=sha(run.stderr),
+               stdin_sha256=sha(data) if data is not None else None,
                argv_sha256=sha(encode(case['argv'])))
         require(run.returncode == 0 and not run.stderr, 'capture failure, retain transcript')
     time.sleep(1)
@@ -203,7 +212,7 @@ def run(root, forecast):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('smoke', 'clock', 'gemm', 'replicate', 'traffic'))
+    parser.add_argument('mode', choices=('smoke', 'clock', 'gemm', 'replicate', 'traffic', 'service'))
     parser.add_argument('action', choices=('freeze', 'stage', 'run', 'locked'))
     parser.add_argument('path', type=Path)
     args = parser.parse_args()

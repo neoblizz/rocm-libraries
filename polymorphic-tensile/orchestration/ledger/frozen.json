@@ -15,6 +15,10 @@
     "sha256": "e20bc943e86fcc936c75fd9e5cad8fea52ae31c481710ce6b91f8c9d05a352fc",
     "time": "2026-12-17T12:31:37-08:00"
   },
+  "polymorphic-tensile/graph/busyrate9/service.json": {
+    "sha256": "249e3292355600545215c412a18087e7aff8e6ddda76c96e255179da697d2cb2",
+    "time": "2026-12-17T12:57:19.769359-08:00"
+  },
   "polymorphic-tensile/graph/busyrate9/smoke.json": {
     "sha256": "bfbb57ac509ebb80de75f99861b128036902338deb4f3cc37dfa2ab8a75a1953",
     "time": "2026-12-17T12:12:52-08:00"
