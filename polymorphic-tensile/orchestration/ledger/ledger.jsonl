@@ -34,3 +34,4 @@
 {"kind": "review10_cpu", "ref": "4626e62d637", "summary": "778/778 exact keys, mappings and main bodies; no UID/symbol/body overlap through wave 3 + split8; NOT timing", "time": "2026-12-17T12:14:52-08:00"}
 {"kind": "review10_cpu", "summary": "R2: 778 auto/explicit regimes agree, 2 trigger bugs verified corrected; smoke clock 7.84 vs 2.08 GHz; raw quad duty 3.62", "time": "2026-12-17T12:19:09-08:00"}
 {"kind": "review10_cpu", "ref": "daafdb1f540", "summary": "264 distinct RDNA registrations matched serialized exact picks, OFF/USO1 words and start counts. No overlap with 1242 prior text groups.", "time": "2026-12-17T12:21:31-08:00"}
+{"kind": "review10_cpu", "ref": "ca39d019f5b", "summary": "6288 packet hashes and forecast ratios verified, A 585 B 193. 301c0b838cf clock inputs reproduced independently; 43/43 calibration predictions optimistic.", "time": "2026-12-17T12:27:11-08:00"}

@@ -86,3 +86,37 @@ samples actual published fork tips from 12:22:55 onward; first observation is an
 upper bound on publication time, not a claim to know the instant of a push. Check
 tranche B separately from A, in particular for the clock-price forecast. Do not
 credit work first observed after outcomes without independent provenance.
+
+## R4 — prospective prices, packet replay and clock calibration
+
+Run `python3 -B tools/review9_forecast.py ca39d019f5b` using the local packed
+transcript. The forecast commit (12:23:42; observed on origin at 12:24:00) is **not**
+the later worker or timing seal. Recomputed the UID hash rule, linkage to the plan,
+command arguments, normalized packet digests, split/grid and traversal words, mode
+gates, helper presence, endpoint ratios, nulls, physical aliases, and proposals.
+
+* 6,288 serialized dispatches; A **585** kernels / 3,777 distinct ordered pairs;
+  B **193** / 1,269. `tools/review9_forecast.py:load,check_job,main` matched all.
+  SU0/USO1 share the AS pair, not two replications. AS and AC are distinct from A
+  on 304 + 106 cases, including eight single-start cases. AG and ST share observations
+  for 368 kernels. Distinct packets are not proof of a change in K order.
+* Per GSU contrast: 558 WGM proposals, 205 unavailable, 15 below threshold. **11** of
+  the latter still have a physically scheduled repair comparison. Keep those out of
+  proposal hit rates. A physically timed alternative is not evidence of a rescue
+  proposal. `ca39d019f5b:tools/perfwave9/schedule.py:repair,comparisons`.
+
+`python3 -B tools/review9_clock.py 301c0b838cf clock`: `fb40be9df71` 12:16:33
+precedes recorded pool start 12:16:46.663 (corrected margin +65.16 s). Replayed 896
+dispatches, eight GPUs, common SKU, 750 W and clock metadata. All 896 profiler/event
+ratios fail the 10% check. Per-GPU × fill median accuracy gates fail 7/32 at 256
+iterations and 0/32 at 1,024. Do not equate profiled events with unprofiled costs.
+Four pooled device-stamp medians **2.084904, 2.063777, 2.032275, 1.857129 GHz** at
+76/152/228/304 groups exactly reproduce `graph/busyrate9/clocks.json` before rounding.
+No GEMM label needed for the table. `301c0b838cf:shared/origami/src/origami/gemm.cpp:tile_latency_impl`
+scales compute before overlap, not selection or an end-to-end multiplier.
+
+`python3 -B tools/review9_score.py 301c0b838cf`: checked interpolation on all four
+arms per historical split8 case. 43 admitted, 14 refused. USO1 forced-unsplit → split,
+**calibration only**: stock and zero tied (median absolute log error .617007);
+extension → rate .339550 → .305294, Spearman .962057 → .966738. Both hit 43/43
+resolved directions and overstate the benefit by more than one floor 43/43.
