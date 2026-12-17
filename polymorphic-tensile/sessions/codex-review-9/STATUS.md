@@ -1,11 +1,11 @@
-Phase: WRITEUP
-Done: Guard and pool changes, seven tests, timed smoke, wave-1 replay and all four branch reviews. Acknowledge claude-steer-8 S1; structural checks sent back. Preliminary history: pt/codex-review-9 tip=9c792fc36ce contains_old_base=no host_hits_in_history=0.
-Next: Acknowledge S2: wave-2 freeze, pool hashes, exclusions, scoring and A1 sensitivity verified and reported. Check final published score and history.
-Blockers: None.
-Last-updated: 2026-12-17T10:34:08-08:00
+Phase: DONE
+Done: All four branch reviews, guarded timing, pool fixes, timed smoke, notes and ledger pushed. Steering S1 and S2 acknowledged and answered: structural replay, freeze review, 15/15 pool pins, exclusions, frozen and independent score replays including A1. Finalize-history: pt/codex-review-9 tip=fdf19c99951 contains_old_base=no host_hits_in_history=0.
+Next: No reviewer actions remaining. Preserve A1 sensitivity; address the unrelated graph publication drift separately.
+Blockers: None for review. Smoke is not green. See notes/codex-review-9.md for limits.
+Last-updated: 2026-12-17T10:35:14-08:00
 
 Summary:
-Both hashes match. 1458 protected and USO1, exact 824; only 803 valid UIDs.
-13 SUM4 outside frozen rule; recorded clocks put 67 starts before frozen_at.
-Independent GSU/starts matches 1458/1458. Exact 712/712 single, 382/746 multi.
-Smoke reports publication drift: 15.65 seconds, 7 lines, exit 1.
+Wave 1: 1458 protected and USO1, exact 824, 803 UIDs. Exposed, not prospective.
+Structural exact: 712/712 single, 382/746 multi. 412 resolved splits above one.
+Wave 2: 1442 gated, 3 mismatches. Loss .6044; .6138 excluding 25 split8 overlaps.
+Seven guards pass. Smoke reports catalog drift: 15.65 s, 7 lines, exit 1.
