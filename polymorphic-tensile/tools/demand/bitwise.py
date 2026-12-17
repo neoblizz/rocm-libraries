@@ -46,16 +46,23 @@ def summary(rows):
 
 def documents(revision):
     evidence = checked('gate', revision)
-    rows = table(read(OUT / 'panel.json')['rows'], evidence)
+    panel = read(OUT / 'panel.json')
+    rows = table(panel['rows'], evidence)
     counts = {'all': summary(rows)}
     for name in ('high', 'low', 'inactive'):
         counts[name] = summary([row for row in rows if row['stratum'] == name])
     identity = dict(panel=revision, gate_sha256=digest(OUT / 'gate.json'), panel_sha256=digest(OUT / 'panel.json'))
     report = dict(schema='demand/bitwise/1', **identity, counts=counts, rows=rows,
                   units='C/D elements unequal to first row or column, separate repeated-input patterns')
+    axes = {name: summary([row for row in rows if row['starts'] > 1 and
+                          panel['kernels'][row['uid']]['recipe']['size']['staggerUMapping'] == mapping])
+            for mapping, name in enumerate(('M', 'N'))}
     edit = dict(schema='codex-demand/bitwise/1', edit_ops=['add_node(USO,mode=1)'],
-                nodes=['USO', 'StaggerU', 'K_START_SPREAD', 'ROW_EQUIVALENCE', 'COLUMN_EQUIVALENCE'],
-                edges=['USO1 -> StaggerU=0 -> one K start', 'one K start -> row and column equality (tested only)'],
+                nodes=['USO', 'StaggerU', 'StaggerUMapping', 'K_START_SPREAD', 'ROW_EQUIVALENCE', 'COLUMN_EQUIVALENCE'],
+                edges=['USO1 -> StaggerU=0 -> one K start', 'one K start -> row and column equality (tested only)',
+                       'active OFF StaggerUMapping=0 (M) -> K start varies across rows -> row non-equivalence risk',
+                       'active OFF StaggerUMapping=1 (N) -> K start varies across columns -> column non-equivalence risk',
+                       'USO1 removes both axis dependencies'], active_by_mapping_axis=axes,
                 regime='gfx942, scoped TN FP16, GSU1, zero bias; only the tested patterns at each listed shape',
                 predicted_delta=dict(path='USO1 -> one K start -> zero unequal elements on either axis',
                                      incremental_demand_cycles=0), measured_delta=None, bitwise=counts,

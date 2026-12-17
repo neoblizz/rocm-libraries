@@ -11,7 +11,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from attribution import decompose, projection
-from evaluate import observation, rank_samples, rate, summarize
+from evaluate import DRAWS, SEED, distribution, missed_signal, observation, rank_samples, rate, summarize
 from graph_origami.score import midranks
 
 
@@ -89,6 +89,29 @@ class Score(unittest.TestCase):
         self.assertIsNone(result['models']['stock']['within_floor']['ci'])
         self.assertEqual(result['models']['zero']['correct_sign']['fraction'], 0.)
         self.assertEqual(result['models']['zero']['correct_sign']['ci'][0], 0.)
+
+    def test_signed_resolution_and_stratified_gap(self):
+        rows = [dict(uid=str(number), refusal=None, stratum='low' if number < 4 else 'inactive',
+                     axis='M' if number % 2 else 'N', l2_label=number % 2 == 1,
+                     observed=delta, floor=1., log_ratio=log1p(delta / 100.))
+                for number, delta in enumerate((-3., 1., 2., 4., -.1, .2, -.3, .4))]
+        rows.append(dict(rows[0], uid='unpriced', refusal='stock_rejected', log_ratio=None))
+        report = missed_signal(rows)
+        active = report['strata']['active']
+        self.assertEqual(active['resolution']['1']['either']['planned'], rate(3, 5))
+        self.assertEqual(active['resolution']['2']['faster']['complete'], rate(1, 4))
+        self.assertEqual(active['resolution']['1']['slower']['complete'], rate(2, 4))
+        self.assertEqual(active['resolution']['2']['slower']['complete'], rate(1, 4))
+        rng = np.random.default_rng(SEED)
+        samples = []
+        for subset in (rows[:4], rows[4:8]):
+            values = [abs(row['log_ratio']) for row in subset]
+            samples.append(np.median(rng.choice(values, size=(DRAWS, 4)), axis=1))
+        expected = np.percentile(samples[0] - samples[1], [2.5, 97.5])
+        np.testing.assert_allclose(report['missed_signal']['ci'], expected)
+        self.assertTrue(report['missed_signal']['positive_lower_bound'])
+        with self.assertRaises(ValueError):
+            distribution(rows + rows[:1], rng)
 
 
 if __name__ == '__main__':

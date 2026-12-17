@@ -1,4 +1,22 @@
 {
+  "active_by_mapping_axis": {
+    "M": {
+      "off_cols": 0,
+      "off_either": 25,
+      "off_rows": 25,
+      "planned": 25,
+      "unverified": 0,
+      "uso1_pass_both": 25
+    },
+    "N": {
+      "off_cols": 59,
+      "off_either": 59,
+      "off_rows": 0,
+      "planned": 66,
+      "unverified": 0,
+      "uso1_pass_both": 66
+    }
+  },
   "bitwise": {
     "all": {
       "off_cols": 59,
@@ -35,7 +53,10 @@
   },
   "edges": [
     "USO1 -> StaggerU=0 -> one K start",
-    "one K start -> row and column equality (tested only)"
+    "one K start -> row and column equality (tested only)",
+    "active OFF StaggerUMapping=0 (M) -> K start varies across rows -> row non-equivalence risk",
+    "active OFF StaggerUMapping=1 (N) -> K start varies across columns -> column non-equivalence risk",
+    "USO1 removes both axis dependencies"
   ],
   "edit_ops": [
     "add_node(USO,mode=1)"
@@ -52,6 +73,7 @@
   "nodes": [
     "USO",
     "StaggerU",
+    "StaggerUMapping",
     "K_START_SPREAD",
     "ROW_EQUIVALENCE",
     "COLUMN_EQUIVALENCE"

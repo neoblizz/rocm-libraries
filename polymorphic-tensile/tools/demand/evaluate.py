@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Usage: PYTHONPATH=polymorphic-tensile/tools python3 -B tools/demand/evaluate.py FREEZE_SHA DATA_SHA [--write]."""
 
-from math import isfinite, sqrt
+from math import isfinite, log1p, sqrt
 from statistics import NormalDist
 import sys
 
@@ -18,6 +18,7 @@ from validate import pairs
 
 SCORES = OUT / 'scores.json'
 RESULT = ROOT / 'graph/edits/codex-demand-measured.json'
+ANALYSIS = ROOT / 'graph/edits/codex-demand-zero.json'
 SEED, DRAWS = 94205, 20000
 
 
@@ -130,11 +131,55 @@ def panels(rows, primary):
     check(encode(reports['uid']) == encode(reports['problem']), 'A6 units must agree one to one')
     gap = reports['uid']['pooled']['contrasts'][primary + '-zero']
     verdict = 'win' if gap['ci'][1] < 0 else 'loss' if gap['ci'][0] > 0 else 'inconclusive'
+    if all(row['refusal'] is not None or row['prices'][primary] == 0 for row in rows):
+        check(gap == dict(gap=0., ci=[0., 0.]), 'nonzero difference from identical predictions')
+        verdict = 'tie_by_construction'
     inactive = strata['inactive']
     check(len(inactive) == 20, 'wrong control count')
     hits = sum(row['refusal'] is None and abs(row['observed']) <= row['floor'] for row in inactive)
     return reports, dict(primary=primary + '-zero', **gap, verdict=verdict, specificity=rate(hits, len(inactive)),
                          specificity_pass=hits >= 15, demand='identity only; no identified increment')
+
+
+def distribution(rows, rng):
+    complete = [row for row in rows if row['refusal'] is None]
+    count = len(complete)
+    check(count and len({row['uid'] for row in rows}) == len(rows), 'empty or repeated UID')
+    logs = np.array([row['log_ratio'] for row in complete])
+    deltas = np.array([row['observed'] for row in complete])
+    floors = np.array([row['floor'] for row in complete])
+    draws = rng.integers(count, size=(DRAWS, count))
+    sample = np.median(np.abs(logs)[draws], axis=1)
+    first, center, third = np.quantile(logs, [.25, .5, .75], method='linear').tolist()
+    resolution = {}
+    for threshold in (1, 2):
+        faster = (deltas < -threshold * floors).sum()
+        slower = (deltas > threshold * floors).sum()
+        resolution[str(threshold)] = {
+            name: dict(complete=rate(hits, count), planned=rate(hits, len(rows)))
+            for name, hits in [('faster', faster), ('slower', slower), ('either', faster + slower)]}
+    return dict(planned=len(rows), complete=count, median_log_ratio=center, q25=first, q75=third, iqr=third - first,
+                median_abs_log_ratio=score.median(abs(logs)), abs_ci=score.bounds(sample), resolution=resolution), sample
+
+
+def missed_signal(rows):
+    active = [row for row in rows if row['stratum'] != 'inactive']
+    inactive = [row for row in rows if row['stratum'] == 'inactive']
+    rng = np.random.default_rng(SEED)
+    exposed, sample_active = distribution(active, rng)
+    controls, sample_inactive = distribution(inactive, rng)
+    ci = score.bounds(sample_active - sample_inactive)
+    contrast = dict(gap=exposed['median_abs_log_ratio'] - controls['median_abs_log_ratio'], ci=ci,
+                    positive_lower_bound=ci[0] > 0)
+    detail = dict(active=exposed, inactive=controls)
+    for name, cases in [('active_M', [row for row in active if row['axis'] == 'M']),
+                        ('active_N', [row for row in active if row['axis'] == 'N']),
+                        ('active_l2_size', [row for row in active if row['l2_label']]),
+                        ('active_larger', [row for row in active if not row['l2_label']]),
+                        ('inactive_l2_size', [row for row in inactive if row['l2_label']]),
+                        ('inactive_larger', [row for row in inactive if not row['l2_label']])]:
+        detail[name] = distribution(cases, np.random.default_rng(SEED))[0]
+    return dict(missed_signal=contrast, strata=detail)
 
 
 def evaluate(frozen, publication):
@@ -148,14 +193,27 @@ def evaluate(frozen, publication):
     panel = read(OUT / 'panel.json')
     check(panel['seed'] == SEED and panel['bootstrap'] == DRAWS, 'wrong bootstrap')
     rows = [observation(price, samples.get(price['id'])) for price in frame['rows']]
+    plan = read(ANALYSIS)
+    check(pinned(ANALYSIS, frozen) == encode(plan) and plan['evidence']['forecast_sha256'] ==
+          sha(pinned(OUT / 'forecast.json', plan['evidence']['price_freeze'])), 'different price or analysis plan')
+    check([row['id'] for row in rows if row['refusal'] is not None] == plan['regime']['unpriced']
+          and len(samples) == plan['regime']['timed'], 'changed support')
+    for row in rows:
+        mapping = panel['kernels'][row['uid']]['recipe']['size']['staggerUMapping']
+        check(mapping in (0, 1), 'unknown mapping')
+        row['axis'] = 'inactive' if row['stratum'] == 'inactive' else ('M' if mapping == 0 else 'N')
+        row['log_ratio'] = log1p(row['observed'] / 100.) if row['refusal'] is None else None
     primary = read(OUT / 'attribution.json')['primary']
     reports, decision = panels(rows, primary)
+    description = missed_signal(rows)
     receipt = dict(freeze=frozen, measurement=publication, forecast_sha256=seal['evidence']['forecast_sha256'],
+                   analysis_sha256=sha(encode(plan)),
                    measure_sha256=sha(pinned(OUT / 'measure.json', publication)),
                    gate_sha256=frame['gate_sha256'], score_code=hashes, draws=DRAWS, seed=SEED,
                    errors='median absolute log ratio error; paired differences of medians',
                    intervals='95% paired percentile in panel order; Wilson for rates; rank conditional on nonconstant')
-    return dict(schema='demand/score/1', receipt=receipt, decision=decision, reports=reports, rows=rows)
+    return dict(schema='demand/score/1', receipt=receipt, decision=decision, reports=reports,
+                descriptive=description, rows=rows)
 
 
 def graph_record(data):
@@ -163,7 +221,7 @@ def graph_record(data):
     graph = {key: seal[key] for key in ('edit_ops', 'nodes', 'edges', 'regime')}
     measured = []
     for row in data['rows']:
-        item = {key: row[key] for key in ('id', 'uid', 'stratum', 'l2_label', 'refusal')}
+        item = {key: row[key] for key in ('id', 'uid', 'stratum', 'axis', 'l2_label', 'refusal', 'log_ratio')}
         if row['refusal'] is None:
             item.update(delta_pct=row['observed'], floor_pct=row['floor'], sign_resolved=abs(row['observed']) > row['floor'])
         measured.append(item)
@@ -173,7 +231,8 @@ def graph_record(data):
                 predicted_delta=dict(path=seal['predicted_delta']['path'], rows='graph/edits/codex-demand-freeze.json',
                                      key='id', units=seal['predicted_delta']['units']),
                 measured_delta=dict(units='100 * (median block USO1/OFF ratio - 1); positive slower', rows=measured),
-                decision=data['decision'], recovery_pattern=None, evidence=evidence)
+                decision=data['decision'], missed_signal=data['descriptive']['missed_signal'],
+                recovery_pattern=None, evidence=evidence)
 
 
 if __name__ == '__main__':

@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T0–T13 and R18 acknowledged. 111 bitwise passes; 109 priced and two high stock refusals. Attribution f7c416488e3 precedes this freeze. G/forecast.json b140239b3226, model 1563f188173, mapping 666e90adc6e. CPU price replay exact. T13 in mandatory validate.pairs; 21 CPU tests.
-Next: Need APPROVED freeze FULL_SHA and following issued UTC for this commit, to test the common zero prediction, missed variation and inactive specificity. Time only 109 paired entries under locks, no retiming.
-Blockers: Awaiting explicit freeze approval. Model discrimination impossible: zero paired gap by construction. No GEMM timing yet.
-Last-updated: 2026-12-16T23:22:30-08:00
+Done: T0–T15 and R18 acknowledged. CPU-only A8b amendment to 0c1bce8daa9: T14 items 1–5, active-vs-inactive stratified UID bootstrap, mapping graph edges, 22 tests. Forecast b140239b3226 and all sources unchanged. No timing.
+Next: Need APPROVED freeze FULL_SHA plus issued UTC for this amended freeze. Timing 109 (89 active + 20 inactive); T13 sealed protocol.scheduled excludes both DBL_MAX rows on both sides. Retain both failures in planned 111.
+Blockers: Await explicit approval. Stock−zero is an exact tie; timing tests the common zero weight, not model discrimination.
+Last-updated: 2026-12-16T23:26:07-08:00
 
 Summary:
-Steering: please approve this freeze (full SHA plus issued UTC).
-109/111 priced; ALL deltas zero. T9 stock vs zero only, rank undefined.
-A6b decision fixed, T13 replay bound. Timing tests misses and specificity only.
-G/attribution.json already published. No GEMM timing yet.
+T14–15: please approve amended freeze with full SHA and issued UTC.
+A8b covers all 5 descriptive items; graph/edits/codex-demand-zero.json.
+109 timings only: signed driver filters 2 stock refusals. Forecast unchanged.
+No GEMM timing yet. T13 full-frame check required at reduction.

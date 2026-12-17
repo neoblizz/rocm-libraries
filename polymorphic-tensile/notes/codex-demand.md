@@ -712,3 +712,54 @@ pins the model, mapping, table, graph path and all per-row predictions.
 The A6b primary cannot win even if all GEMMs have exact parity. The
 proposed timing is only for testing the shared zero prediction against
 actual deltas and assessing inactive specificity; no extra contrast.
+
+### A8b. T14–15 amended freeze [before any GEMM timing]
+
+This **adds a descriptive contrast of measured deltas** to A8, not a
+model contrast or a second primary. No prices, endpoints, selection or
+acquisition sources change from `0c1bce8daa95ed6c7b1dc104a16479699c6951c6`.
+`graph/edits/codex-demand-zero.json` binds this plan to that forecast.
+`graph/edits/codex-demand-gate.json:active_by_mapping_axis` now also
+links A7's OFF non-equivalence to the mapping driver and its removal to USO1.
+
+**Support decision.** Time 109, not 111. The registered driver
+`T/protocol.py:scheduled` used by **both** `T/acquire.py:setup` and
+`T/collect.py:collect` excludes each non-null forecast refusal. Including
+the two stock DBL_MAX records would require a new acquisition path or
+misrepresenting their refused status. Keep the T13 source hashes, forecast
+bytes and one registered path intact. No attempted timing of those two.
+Both are N-driven, high, L2-size. Report 89/91 active (25/25 M, 64/66 N;
+73/75 L2-size, 16/16 larger), 20/20 inactive and both model failures, not
+an all-library estimate. Missingness need not be random.
+
+**Locked outputs** (`T/evaluate.py:distribution,missed_signal,panels`):
+
+1. `G/scores.json:rows[].log_ratio` = natural log of the A6 median block
+   ratio, one per timed UID; positive means USO1 slower. For active and
+   inactive separately, `descriptive.strata` reports Q25, median, Q75,
+   IQR width (linear quantiles), median absolute log ratio and its 95%
+   percentile CI. No filtering on noise, sign or bitwise outcome.
+2. `descriptive.strata.active.resolution`: Wilson 95% intervals on counts
+   faster, slower and either at |delta %| strictly above one and two A6
+   floors. Denominator all complete UIDs in the stratum, **not** just
+   resolved; also fractions over planned for coverage. Unobserved ≠ null.
+3. `descriptive.missed_signal`: difference of median **absolute** log
+   ratios, active minus inactive. Draw full-sized UID samples independently
+   with replacement within strata, in panel order. Seed NumPy default RNG
+   94205, draw the full 20,000 × 89 active index array, then 20,000 × 20
+   inactive with that RNG. Subtract corresponding replicate medians;
+   use linear 2.5th/97.5th percentiles. Lower bound >0 flags K-start-related
+   variation missed by zero, motivating a CDNA K-start edge. Otherwise no
+   resolved **additional aggregate** time cost at these shapes. Different
+   kernels in the two strata preclude a causal isolation claim; this test
+   of absolute change does not by itself establish a net slowdown.
+4. `decision.specificity`: at least 15/20 inactive within or exactly on
+   one floor, as in A6b. Primary 109-pair stock−zero loss gap is an exact
+   **tie by construction**, not a win, loss, or evidence of adequacy.
+5. Repeat 1–2 descriptively for active M and N (`staggerUMapping` 0/1),
+   and separately for L2-size and larger within each activity class.
+   Reset the seed per supplemental subset. Labels do not imply residency.
+
+CPU: 22 tests, including T13 full-frame matching and a stratified contrast
+fixture with both signs, threshold ties and one explicit refusal. A single
+full-SHA approval for the amended freeze, with `issued` UTC, is required.
