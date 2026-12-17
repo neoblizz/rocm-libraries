@@ -39,6 +39,8 @@
     "accepted_invalid_records": 0,
     "high_demand_check": {
       "scope": "R118 optional exploratory replication, not a replacement for S4; no revision or performance claim",
+      "freeze": "9a39eb47abd", "plan_sha256": "7be58991c24c7b70cab545f0b8ab8d603ce86be084e88731e96e326789101b03",
+      "frozen_zero_math_prior_pct_rounded": [13.92,28.78,27.59,12.94,13.42,12.94],
       "path": "registered reader -> matched no-math positive control -> eligible arithmetic arms -> admission",
       "pitch_kib": [2,4,8,16,32,64], "groups": [64,64,32,64,32,64], "loads_per_lane": [4,4,8,4,8,4],
       "old_model_compute_dominant_pct": 0, "eligible_rescored_panels": [], "reviewer_measurement": null,
@@ -124,6 +126,14 @@
       "joined_ranks": [4,3,1,1], "joined_projected_pct": [-48.74483,0.017237,-16.696448,2.347032],
       "archived_observed_pct": [-46.323094,1.915368,-6.91,0.196939], "unobserved_other_offers": 8,
       "selection_allowed": false, "evidence": "tools/codex_review_bridge5.py; notes/codex-review-5.md:R114–115,R117"
+    },
+    "parallel_region_gate": {
+      "edit": "constrain static parallel reduction -> nonempty all-tile SK region -> partial writes and post cost",
+      "regime": "gfx942 FP16 TN 128x128x256 MT64x64 DU32 static SK3 grid 8",
+      "source": "79465d72e37", "semantic_tiles": 4, "packed_skTiles": 2, "partial_read_plus_write_bytes": 262144,
+      "initial_invalid_accepted": 3, "invalid_versus_coherent_modeled_cycles": [16535.42462745098,17298.371262259127],
+      "expected_change_to_frozen_prices": 0, "predicted_result_for_conflict": "reject, no price", "device_delta": null,
+      "evidence": "tools/codex_review_product5.py:registered,probe; notes/codex-review-5.md:R120"
     },
     "ablation_replay": {
       "source": "07c4b1cc287", "panels": 15, "method_summaries": 135, "e_all_minus_zero_uid_gap": [-0.096554,0.023231],

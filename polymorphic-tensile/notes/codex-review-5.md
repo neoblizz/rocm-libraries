@@ -1536,3 +1536,49 @@ stealing, .02123 all vs .00197 zero. All vs zero UID gap
 The nine-row queue family (.04636 all vs .06563 zero) includes DP
 references and does **not** isolate stealing. No recommendation to
 enable this feature.
+
+## R120 — a parallel split cannot have an empty SK region [sent]
+
+**R.** Built the product candidate at `79465d72e37` from the two trees
+in isolation (CPU model, §8 build recipe). The Python extension test
+and R83/R87/R88 controls pass, stock unchanged on the witness. Run
+`tools/codex_review_product5.py 79465d72e37 BUILD --witness` with
+that build directory. `setup` from `tools/codex_review_stride5.py`;
+gfx942 half TN 128×128×256 MT64×64 DU32 MI16³ occupancy 1, static SK3,
+grid 8, parallel reduction, fixup enabled. **Four** semantic SK tiles
+(also the implicit setting) give 8 partial writes + 8 reads, 262144
+bytes, 17298.371262 modeled cycles. Each of `sk_tiles=0`, `dp_only=True`
+or both is accepted at **zero** reads/writes/bytes, 16535.424627 cycles.
+Not a device performance claim. DP-only with tree and grid 3 remains a
+coherent positive control: two rounds, zero partial bytes.
+
+**V/D.** `79465d72e37:O/src/origami/gemm_extensions.cpp:382–395,416–430`
+checks grid divisibility but sends a zero region down the unsplit path.
+`O/src/origami/streamk.cpp:launch_partials` accounts for parallel parts
+first. `T/src/ContractionSolution.cpp:8321–8336` chooses the dedicated
+parallel packing; `T/src/StreamK.cpp:27–43` stores **grid/tiles = 2**
+in `split.args.skTiles`, *not* the count of tiles being split. Never
+copy this raw word to the `sk_tiles` **region** field. Reject conflicting
+DP-only/empty metadata in the opt-in product API; do not alter frozen
+results. All 38 `parallel` historical endpoint descriptions (including
+DP) omit those overrides (`009712c7438:graph/origami/switched.json:rows`,
+`tools/graph_origami/extensions.py:resolved_launch`). The static parallel
+counter case uses all tiles (`79465d72e37:tools/origami_ext/dispatch.py:171–183`).
+No change to measured evidence indicated. Sent, acknowledged in
+`9a39eb47abd:sessions/codex-origami-ext/STATUS.md`.
+
+## R121 — preregistered high-demand follow-up [P]
+
+**V.** `9a39eb47abd:graph/origami/replication-plan.json:cases,scope`
+SHA-256 `7be58991c24c7b70cab545f0b8ab8d603ce86be084e88731e96e326789101b03`.
+`graph/edits/codex-origami-ext-replication.json:predicted_delta` freezes
+isolated service +13.92, +28.78, +27.59, +12.94, +13.42, +12.94% in R118
+pitch order, padded and compute-dominant predictions zero. This is the
+one exploratory follow-up. `tools/origami_ext/replication.py:design,level`
+retains S4 `contrast,level` with all three pitches per size. Private
+traversal, not unchanged ISA. `replication.cpp:private_reader,experiment`
+retains four timed calls per slot including at 256 MiB. Require the twelve
+source pins, unchanged service priors, six zero-math signal gates for
+the qualitative control and separate per-size exposure eligibility. No
+new coefficient, GEMM price or selective exclusion. R118 precedes this
+review; target freeze, not reviewer timestamp, governs acquisition.

@@ -56,6 +56,8 @@ Phase: RESEARCH
 - R118: S6 steering acknowledged (21:40 PST, 2608c2ba0af plus fbf15877759 §S6.6). One optional outcome-informed follow-up only. Require fresh controls; private alone does not replicate coefficient. Sent safeguards.
 - R119: 07c4b1cc287 extension cross-check all 135 summaries match; just 3 incremental stealing rows, 1 resolved. No evidence to enable.
 - Acknowledged 21:42 PST steering. R117–118 applied at 1a04eec77ca. Optional control explicitly exploratory, no rank validation. CPU extension tree 79465d72e37 builds and passes Python/stride controls.
+- R120 open: 79465d72e37 static parallel API accepts 3 contradictions, charging zero partial bytes instead of refusing. Semantic region 4 tiles, packed word 2. Product guard requested and acknowledged. No impacted forecast seen.
+- R121: 9a39eb47abd registered the single exploratory replication: six original geometries, all three pitches per size, S4 gates, no coefficient replication or rescoring.
 
 ## Next
 - Refresh targets and steering; append dated findings. Verify optional replication, extension handoff and final histories.
@@ -64,10 +66,10 @@ Phase: RESEARCH
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T21:43:21-08:00
+2026-12-16T21:47:24-08:00
 
 Summary:
-R114–115 fixed. D3 replay: 4 joins, no rank validation.
-R118 optional reader safeguards accepted. R119 ablations verified.
-Next: extension series, optional follow-up and final histories.
+R120 sent: static parallel needs all tiles, not an empty region.
+R121 registered one exploratory control; no refit or rescoring.
+Next: guard fix, extension series, probe replay and final histories.
 20:25 and S1–6 acknowledged. Main + handoff DONE; two active.
