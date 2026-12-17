@@ -34,6 +34,7 @@ LOST_SHA = '4c22540fd8aede80527235208a0cdaa1cbd60f264d04b988cbfa08cf609fb174'
 OVERLAY = '00b833e26a79c720229b160390c54b5837e46769'
 RESUME = 'fa491d85d1def9743a6ad2b020233f930cf9074a'
 BARE_SHA = '088696d706101812325deba8e5259982b30cf2ff6ce8020a123f7083ef9e1a4f'
+REALLOCATED = '45eb9e4e1f315c679d759a9b5379b1ab1078dd08'
 PRIMARY = PREFIX + 'primary/'
 WARNING = 'Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.\n'
 
@@ -442,6 +443,42 @@ def transport():
     return stamp(record['checked_utc'])
 
 
+def reallocation():
+    request = 'd9b517295fbc6533ca48d8c51c3341aeb45a6b24'
+    scheduler = '57dd2df965ebe26b88a9941f5fcc95f5c55446cb'
+    issued = '2026-12-17T08:15:44Z'
+    for left, right in ((RESUME, request), (request, scheduler), (scheduler, REALLOCATED),
+                        (REALLOCATED, 'origin/pt/codex-splitx')):
+        git('merge-base', '--is-ancestor', left, right)
+    raw = blob(REALLOCATED, PRIMARY + 'reallocation.json')
+    proof = parse(raw)
+    gate_doc = parse(blob(GATE_P, PRIMARY + 'gate.json'))
+    scheduled = [row['id'] for row in parse(blob(SPLIT, PREFIX + 'plan.json'))['rows']
+                 if gate_doc['passed'].get(row['id'], {}).get('lane') == 'scheduled']
+    original = blob(RESUME, PRIMARY + 'transport.json')
+    require(len(scheduled) == 9 and proof['scheduled_order'] == scheduled and proof['permit'] == PERMIT_P
+            and proof['transport_pin'] == RESUME and proof['transport_sha256'] == sha(original)
+            and proof['transport'] == parse(original)['transport'] and proof['request'] == request
+            and proof['issued_utc'] == issued and proof['scheduler_pin'] == scheduler
+            and proof['approval_lines_sha256'] == sha(f'APPROVED reallocation {request}\nissued {issued}'.encode())
+            and proof['clock_sha256'] == sha(blob(FREEZE_P, 'tools/splitx/clock.py'))
+            and proof['scheduler_sha256'] == sha(blob(scheduler, 'tools/splitx/scheduler.py')), 'unbound approval')
+    vacant, submitted = proof['vacant'], proof['submitted']
+    old, = vacant['jobs']
+    same, new = submitted['jobs']
+    command = ('srun -p {partition} --gres=gpu:1 -N1 -n1 -c2 -t 00:04:00 --job-name={name} '
+               'env PYTHONPATH=tools python3 -B -m splitx.collect measure scheduled')
+    for active, item in enumerate((vacant, submitted)):
+        require(item['permit_sha256'] == sha(blob(PERMIT_P, PRIMARY + 'permit.json'))
+                and item['command'] == command and item['clock'] == 'scheduler UTC' and item['directory'] == 'present'
+                and encode([item['active'], item['entries']]) == encode([active, 0]), 'not a clean resubmission')
+    require(same == old and old['state'] == 'FAILED' and old['exit_code'] == '1:0'
+            and new['state'] == 'PENDING' and new['started_utc'] is new['ended_utc'] is None
+            and old['submitted_utc'] < issued < old['started_utc'] < old['ended_utc'] <= vacant['checked_utc']
+            < new['submitted_utc'] <= submitted['checked_utc'], 'not a terminal first allocation or overlapping')
+    return sha(raw)
+
+
 def measured_row(frame, row, capture, original, attempt, accepted):
     head, end = attempt['begin'], attempt['end']
     lines = end['stdout']
@@ -479,6 +516,7 @@ def timing(pin, receipts, *, prefix=PREFIX, permit_pin=PERMIT_L, freeze_pin=FREE
         grouped[entry['begin']['id']].append(entry)
     require(grouped.keys() == allowed, 'unregistered attempt or missing receipt')
     if arch == REMOTE:
+        git('merge-base', '--is-ancestor', REALLOCATED, pin)
         lost_attempt(receipts)
         refusal(data, grouped, pin)
         bare = [sha(encode(entry)) for entry in data['attempts'] if entry['begin']['lane'] == 'bare']
@@ -582,6 +620,7 @@ if __name__ == '__main__':
     audit['primary_permit_sha256'] = sha(encode(permit))
     audit['interruption'] = lost_attempt(original)
     transport()
+    audit['reallocation_sha256'] = reallocation()
     if args.measure:
         observations, support = timing(args.measure, original)
         audit['measured'] = dict(**support, **summary(observations))

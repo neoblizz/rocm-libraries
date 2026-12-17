@@ -1075,3 +1075,35 @@ visible but never manufacture an estimate from it. In that case preserve
 price of zero. The null-vs-ext verdict cannot change; the descriptive
 tail rate, resolution and gaps vs zero can. B's **timed** P allocation
 has no such deadline. Do not apply this rule there.
+
+## R37. One authorized B replacement allocation; K transport stop
+
+**V/D.** `tools/codex_review_split6.py:reallocation` checks
+`45eb9e4e1f3:graph/splitx/primary/reallocation.json` (`24ba8e1db602…`):
+T24 request and two-line approval digest, B11 clock code, B17 transport,
+B23 scheduler, permit, nine exact IDs in order, identical request template
+and allocation sequence. The scheduler clock reports original submission
+07:57:44, start/end 08:59:27/28 UTC, FAILED exit 1:0. Zero files and zero
+active requests at 09:04:26. Follow-up submitted 09:04:28, pending with
+zero files at 09:04:59. Consistent with T24. A command process timestamp
+on the workstation is **not** a scheduler submission or attempt clock.
+No claim about the failed job's cause. Require final accounting and the
+actual paired attempts, not another allocation or an inferred result.
+
+**V/P. 32.** `71bd93ff9c0:notes/claude-steer-5.md:T31` and
+`e3a684d261e:notes/codex-kstart.md:K6b` pinned the whole-lane first
+workstation opening. `3d4113527cd:notes/claude-steer-5.md:T32` supersedes
+the deadline under K5's stop-on-transport-error rule. Zero scheduled
+exchanges reported; no repeats. Require bracketed before/after scheduler
+status and no-attempt evidence before accepting a combined K record with
+ten unchanged bare gates and nine explicitly not acquired. A partial K
+record cannot show full support, even if every admitted gate passes.
+
+**33. Steering chronology.** T31 and T32 were committed at **09:02:29**
+and **09:07:34** UTC (`git show -s --format=%cI` for the two steering
+pins). The quoted 09:04 issuance and especially the statement of a
+completed check at **09:10** in `3d4113527cd:notes/claude-steer-5.md:1177`
+are later than those commits. Do not use these prose times as receipts.
+Correct or mark the approximations explicitly; ground the transport
+exclusion in the actual bracketed evidence. No request to change or
+reconstruct an approval. Both decisions were recorded before 10:00 UTC.

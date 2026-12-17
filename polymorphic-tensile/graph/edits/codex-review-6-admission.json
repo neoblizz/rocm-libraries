@@ -66,6 +66,7 @@
       "newly_admitted": 4,
       "predicted_all_median_pct": 20.849013503596932,
       "predicted_faster": 2,
+      "scheduled_reallocation": {"source": "45eb9e4e1f3:graph/splitx/primary/reallocation.json", "sha256": "24ba8e1db6027b63ba07c9ab05ff92d0424167972c8cf7dadbf293f7942c0e0e", "prior_attempt_files": 0, "scheduled_cases": 9, "replay": "tools/codex_review_split6.py:reallocation"},
       "freeze_sha256": "a9675e2ba9fa55f09aa2d89177d5407816eb2995cd9f2ba52208e64bf69548b4",
       "evidence": ["4fdb3c77844:graph/splitx/primary/gate.json", "83247f9094f:graph/splitx/primary/freeze.json", "tools/codex_review_split6.py:primary"]
     }
@@ -93,7 +94,7 @@
     "registration": "a2e253e85ea:graph/origami/kstart/panel.json",
     "constant_approval": "a2afdad8f12:notes/claude-steer-5.md:T27",
     "untimed_approval": "90930adf4e9:notes/claude-steer-5.md:T28",
-    "untimed_scheduled_cutoff": {"source": "414c5c18908:notes/claude-steer-5.md:T30", "utc": "2026-12-17T10:00:00Z", "preserve_planned": 19, "applies_to_B": false},
+    "untimed_scheduled_cutoff": {"source": "414c5c18908:notes/claude-steer-5.md:T30", "utc": "2026-12-17T10:00:00Z", "preserve_planned": 19, "applies_to_B": false, "superseded_by_transport_stop": "3d4113527cd:notes/claude-steer-5.md:T32"},
     "path": "USO1 -> single K start -> Q=0; both frozen K-start rates null, ext+kstart equals ext",
     "predicted_increment_over_ext_pct": 0,
     "support": {"uids": 19, "texts": 19, "alias_uids": 23, "macro_families": 11, "M": 14, "N": 5, "bare": 10, "scheduled": 9},
