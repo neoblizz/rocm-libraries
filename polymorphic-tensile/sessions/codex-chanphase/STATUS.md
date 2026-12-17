@@ -1,12 +1,12 @@
 Phase: WRITEUP
 
-Done: P16. T6 accepted P13; review-8 R8 #16 verified. GPU 1 released. Published the whole-page exclusion rule before the one descriptive CPU look. Three synthetic tests passed.
-Next: One T6 P10 support-restricted description, final verdict and next steps, history check. No P7 look.
+Done: P17 and final verdict. T6 accepted P13, review-8 R8 #16 verified. One T6 description after P16 publication. P7 sealed. GPU 1 released. Future steps in notes.
+Next: Final history check and close. No further acquisition or descriptive look.
 Blockers: None for closure. Two invalid captures; no pricing.
-Last-updated: 2026-12-17T06:45:29-08:00
+Last-updated: 2026-12-17T06:46:19-08:00
 
 Summary:
-P16: T6 accepted P13; review-8 R8 #16 verified. USO1 -> TIME unpriced.
-Before CPU-only description: exclude C page 120 entirely, all 20 ordinals.
-No P7 look, no retry, no pricing. GPU 1 released. Descriptive result pending.
-P13 e288d1b1890 stands independently of that result.
+P17: USO1 -> TIME unpriced. T6 accepted P13; review-8 R8 #16 verified.
+P5 callback-count refusal at 423; P10 low TCC_REQ at 5436. No valid full score.
+Descriptive only after excluding C page 120: 0/41888 challenge errors, 0/2504 rechecks wrong.
+No retry or GEMM. P7 sealed. No graph weight or product change. GPU 1 released.
