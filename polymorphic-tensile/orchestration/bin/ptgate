@@ -8,14 +8,17 @@ tier="${1:-smoke}"; t0=$(date +%s)
 case "$tier" in
   smoke)
     cd "$ROOT" || exit 1
-    export PYTHONPATH="$ROOT/tools:$ROOT/tools/demand${PYTHONPATH:+:$PYTHONPATH}"
+    export PYTHONPATH="$ROOT/tools${PYTHONPATH:+:$PYTHONPATH}"
     export HIP_VISIBLE_DEVICES=-1 PYTHONDONTWRITEBYTECODE=1
     log=$(mktemp) || exit 1
     trap 'rm -f "$log"' EXIT
     timeout -k 5s 230s bash -ec '
       for suite in orchestration/tests tools/test_*.py tools/*/; do
         if [[ -d $suite ]] && ! compgen -G "${suite%/}/test_*.py" >/dev/null; then continue; fi
-        python3 -m pytest -q -x --no-header --import-mode=append -p no:cacheprovider "$suite"
+        dir=$suite
+        if [[ -f $suite ]]; then dir=$(dirname "$suite"); fi
+        PYTHONPATH="$dir:$PYTHONPATH" \
+          python3 -m pytest -q -x --no-header --import-mode=append -p no:cacheprovider "$suite"
       done
     ' >"$log" 2>&1
     result=$?
