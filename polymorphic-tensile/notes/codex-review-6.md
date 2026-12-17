@@ -301,3 +301,15 @@ plus 34 untouched local entries at `a8dad317c11`. However, at that commit
 approval and `prepare.py:81` requires an exact match. This is a potential
 permit mismatch, not evidence of a bypass. Record the design and code
 approval separately if both exist; do not replace an acquisition pin later.
+
+## R12. Authorizations reconciled
+
+**V.** `e3a45f13c43:notes/claude-steer-5.md:T7` explicitly approves the
+replacement A `a493078a3d0` for all 27 windows, not a rerun of any measured
+window. At `1811a82b959`, `tools/demand/windows.py:audit,refused` adds
+environment and interruption accounting without changing the registered
+probe. In the archived `tools/demand` with access to this Git repository,
+`python3 -B -m unittest -q test_probe test_windows` passed 8/8.
+`3f5448de3d1:notes/claude-steer-5.md:T8` explicitly records both requested
+workspace pins and retains the original approvals. This addresses 17;
+actual code and permit must still agree at acquisition.
