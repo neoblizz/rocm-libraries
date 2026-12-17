@@ -1,0 +1,113 @@
+# Phase 8 independent review — December 17, 2026
+
+Paths relative to `polymorphic-tensile/`. CPU audit only. No new kernel timings.
+
+## Wave 1: headline arithmetic verified, not a prospective validation
+
+Reproduce from the repo root (Logic tree as at `cc9208a86bb`):
+
+```sh
+python3 polymorphic-tensile/orchestration/libsample/sample_logic.py "$OUT/sample.json" 30 1217
+polymorphic-tensile/tools/review_wave1.py "$OUT/sample.json"
+```
+
+`tools/review_wave1.py:main,replay` checks both SHA-256s in `orchestration/libsample/freeze.json`
+(worker bytes; default Python JSON of the filtered list **with original IDs**, not file bytes).
+The sample filter was inferred, then verified against the digest and all eight original shards
+interleaved by ID. `sample_logic.py:strata,sample` alone gives 2,061 at per=30, seed 1217;
+retain only plain `..._{BBS,BSS,HHS,HSS}_BH_Bias_HAS_SAV_UserArgs.yaml` files without
+STA/STB. No bf16 TN survives. Default per=40 is not the run. Replayed all IDs, GPU striping,
+source fields, statuses, predictions and flags in `orchestration/ledger/libsample_mi300x_wave1.jsonl`
+(SHA-256 `5a4afc8cfcdf4e233572c5420f2f95ed0cb7591e42123b764e5de00609b52a22`).
+
+* Worker rule: preserve both for SU=0, columns for positive SU and SUM=0, rows otherwise;
+  predict both for USO1. Protected axis and USO1 each 1,458/1,458. Exact 824/1,458
+  (442 SU=0 plus 382 single-axis passes); other 634 also preserved the unprotected axis.
+  **13 bf16 NT SU=2/SUM=4** fall outside the written rule, all exact misses: strict written
+  scope 1,445/1,445 protected and 824/1,445 exact, conditional on recorded tokens.
+  `libsample_worker2.py:predict` ignores GSU and accepts missing tokens; unlike
+  `tools/detaxis/axis.py:predict` it does not check packets, effective stagger, tile count or
+  single-split scope. The ledger stores truncated names, not enough to re-extract all tokens.
+* `libsample_worker2.py:problem,incumbent,uniform` resolves a heuristic index (bf16 Equality,
+  f16 GridBased), not the sampled source index. 536 valid runtime MT triples differ from source;
+  1,257 distinct valid dtype/layout/M/N/K keys, **803 valid UIDs**, 842 including invalid.
+  58 no incumbent (52 bf16 TT, 6 bf16 NT); 52 invalid are all unit-dimension skips.
+  Discovery ignores return code, gate regex can accept a verdict despite a nonzero return,
+  and checks do not re-attest UID. No raw log proof of the reasons for the 58 refusals.
+* `t0` through max `t0+dt`: 09:29:44.761–09:48:43.779 PST, 1,568 attempts / 1,139.018 s
+  = 4,956 **rows**/h, not distinct kernels/h. 67 starts precede `frozen_at` 09:30:26,
+  629 precede `git show -s --format=%cI e617205a38f` (09:34:24) by recorded clocks.
+  No cross-clock guarantee. Worker main computes predictions before checks in memory but
+  writes only after them. Digests do not establish temporal precedence; treat as exposed.
+
+Per-stratum numerators (axis_ok, axis_exact, uso1_ok) divide by `ok`; `outside` is the
+SUM=4 subset, not another exclusion. Strata are the sampler's dtype/layout/size buckets;
+MT is round-robin within each, not a separate bucket (`sample_logic.py:size_class,bymt`).
+
+```text
+dtype layout size sample ok no_incumbent invalid axis_ok axis_exact uso1_ok outside
+bf16 NN large/longK 30 29 0 1 29 11 29 0
+bf16 NN large/midK 30 30 0 0 30 14 30 0
+bf16 NN large/shortK 30 29 0 1 29 17 29 0
+bf16 NN medium/longK 30 30 0 0 30 12 30 0
+bf16 NN medium/midK 30 30 0 0 30 12 30 0
+bf16 NN medium/shortK 30 30 0 0 30 3 30 0
+bf16 NN small/longK 30 30 0 0 30 5 30 0
+bf16 NN small/midK 27 25 0 2 25 2 25 0
+bf16 NN small/shortK 7 7 0 0 7 1 7 0
+bf16 NT large/longK 6 6 0 0 6 4 6 0
+bf16 NT large/midK 8 7 0 1 7 3 7 0
+bf16 NT large/shortK 8 8 0 0 8 0 8 0
+bf16 NT medium/longK 5 4 0 1 4 1 4 0
+bf16 NT medium/midK 8 7 1 0 7 2 7 1
+bf16 NT medium/shortK 21 21 0 0 21 0 21 2
+bf16 NT small/longK 11 9 2 0 9 0 9 1
+bf16 NT small/midK 6 4 1 1 4 0 4 2
+bf16 NT small/shortK 21 19 2 0 19 0 19 7
+bf16 TT large/longK 30 27 3 0 27 23 27 0
+bf16 TT large/midK 30 25 5 0 25 20 25 0
+bf16 TT large/shortK 30 28 2 0 28 13 28 0
+bf16 TT medium/longK 30 28 2 0 28 22 28 0
+bf16 TT medium/midK 30 30 0 0 30 7 30 0
+bf16 TT medium/shortK 28 24 4 0 24 5 24 0
+bf16 TT small/longK 30 27 3 0 27 2 27 0
+bf16 TT small/midK 30 16 14 0 16 1 16 0
+bf16 TT small/shortK 27 8 19 0 8 0 8 0
+f16 NN large/longK 30 29 0 1 29 29 29 0
+f16 NN large/midK 30 30 0 0 30 30 30 0
+f16 NN large/shortK 29 29 0 0 29 29 29 0
+f16 NN medium/longK 30 30 0 0 30 28 30 0
+f16 NN medium/midK 30 30 0 0 30 30 30 0
+f16 NN medium/shortK 30 30 0 0 30 29 30 0
+f16 NN small/longK 30 30 0 0 30 30 30 0
+f16 NN small/midK 26 24 0 2 24 24 24 0
+f16 NN small/shortK 6 6 0 0 6 6 6 0
+f16 NT large/longK 30 30 0 0 30 21 30 0
+f16 NT large/midK 29 28 0 1 28 24 28 0
+f16 NT large/shortK 30 28 0 2 28 11 28 0
+f16 NT medium/longK 30 25 0 5 25 9 25 0
+f16 NT medium/midK 30 29 0 1 29 22 29 0
+f16 NT medium/shortK 30 30 0 0 30 14 30 0
+f16 NT small/longK 30 23 0 7 23 10 23 0
+f16 NT small/midK 30 20 0 10 20 0 20 0
+f16 NT small/shortK 21 19 0 2 19 0 19 0
+f16 TN large/longK 25 25 0 0 25 25 25 0
+f16 TN large/midK 28 27 0 1 27 27 27 0
+f16 TN large/shortK 30 30 0 0 30 30 30 0
+f16 TN medium/longK 29 29 0 0 29 29 29 0
+f16 TN medium/midK 14 14 0 0 14 14 14 0
+f16 TN medium/shortK 30 30 0 0 30 30 30 0
+f16 TN small/longK 28 28 0 0 28 28 28 0
+f16 TN small/midK 17 17 0 0 17 17 17 0
+f16 TN small/shortK 6 6 0 0 6 6 6 0
+f16 TT large/longK 30 29 0 1 29 16 29 0
+f16 TT large/midK 29 28 0 1 28 8 28 0
+f16 TT large/shortK 30 29 0 1 29 9 29 0
+f16 TT medium/longK 30 29 0 1 29 23 29 0
+f16 TT medium/midK 30 30 0 0 30 14 30 0
+f16 TT medium/shortK 28 28 0 0 28 15 28 0
+f16 TT small/longK 30 29 0 1 29 3 29 0
+f16 TT small/midK 30 25 0 5 25 4 25 0
+f16 TT small/shortK 20 17 0 3 17 0 17 0
+total 1568 1458 58 52 1458 824 1458 13
+```

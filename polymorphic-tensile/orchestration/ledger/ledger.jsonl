@@ -1,1 +1,2 @@
 {"kind": "libsample_mi300x_wave1", "summary": "1568 sampled, 1458 gated ok; axis prediction held 1458/1458 (exact axis set 824/1458); USO1 both axes 1458/1458; 58 no incumbent, 52 skipped checks; ~4956 kernels/hour on 8 GPUs at 750 W", "kernels_per_hour": 4956, "time": "2026-12-17T09:50:01-0800"}
+{"kind": "codex-review-9-wave1", "summary": "Both digests match; 1458/1458 protected and USO1, exact 824; 803 valid UIDs; 13 SUM4 out of rule; 67 starts pre-freeze.", "time": "2026-12-17T10:12:34-0800"}
