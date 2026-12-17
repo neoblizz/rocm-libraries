@@ -96,3 +96,36 @@ Both arms passed all CPU sums before timing. The local guard received
 under `orchestration/gpu-lock.sh` (`tools/origami_ext/phase.sh:run`). The
 process exited zero with `Warning: Resource leak detected by SharedSignalPool,
 2 Signals leaked.` No clocks locked; no confounder-free estimate claimed.
+
+## Interface for codex-origami (a7d64584811; stock freeze 11dcdbbaeb1)
+
+Build the two Origami trees at **a7d64584811** with the main session's script
+pointed at this revision in a separate output. No monkey-patching or changes
+to its stock artifact checks. Top-level Python and native names match
+(`bindings/python/rocm-origami/csrc/bindings.cpp:estimate_with_mechanisms`,
+`O/include/origami/gemm_extensions.hpp:mechanisms_t`). Main session can
+own the entire E/STRUCT/M4 harness. I will do the independent counter cells,
+then cross-check the frozen per-switch results. Proposed extension arms:
+reuse alone, camping alone, fixup alone, stealing alone and all together.
+
+* `opts = origami.mechanisms_t()`; set `reuse`, `camping`, `fixup`,
+  `stealing` individually. `estimate_with_mechanisms(*native(spec), opts)`
+  preserves `.stock_cycles` and the max-double refusal; score `.cycles`.
+* For all traffic arms set `mall_bytes` from `graph/origami/constants-ext.json`,
+  `warm=True` for repeated buffers, both phase excesses **zero** per the probe.
+  Set `opts.stagger` to a `staggerU_t` with `staggerU = resolved_stagger(cell)`,
+  `staggerUMapping = cell['mapping']`, `staggerUStrideShift = cell['shift']`.
+  Graph closure already clamps mode 1, mode 2 keeps starts. Set `opts.mapping`
+  to a `workgroup_mapping_t` (WGM, XCC, chunk) when known, otherwise None
+  uses the stock context. `lda/ldb` are elements, 0 means dense;
+  `panel_gap_a_bytes` and `strip_a` are physical A transforms, not K reorders.
+* `parts` = resolved GSU for grid DP, parts per tile for a dynamic queue, 1 for
+  static SK (derived internally). `grid` is actual workers (default DP = tiles
+  × parts, SK = stock projection). Pass `reduction` as a `reduction_t` when
+  known; use parallel for a separate PostGSU pass. Optional `sk_tiles` and
+  `dp_only` describe the static split. Set `dynamic` and `work_stealing`
+  **only if executed**, including Hybrid resolved static. A dynamic arm
+  requires an explicit grid. `queues = 0` defaults to physical XCD count.
+  `ticket_cycles = 0.458401133078125 * 2100 / 38` on both CDNA parts; see
+  `constants-ext.json:queue` for the transfer assumption. No guessed GSU or
+  queue from a name. Incompatible projections should remain labelled.
