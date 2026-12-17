@@ -1025,6 +1025,9 @@ mechanism.
 
 ## 9. Recovery patterns and the handoff inventory
 
+**Historical snapshot.** For current product ranges, later paired cap measurements,
+guard limits and the two unpriced adapters, see the [handoff index](handoff-index.md).
+
 [F] **What a pattern is.** Patterns are in `graph/patterns/graph-core-*.json`
 (`polymorphic-tensile/graph-v2-pattern/1`). Each carries:
 
