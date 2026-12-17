@@ -657,3 +657,27 @@ variants. E here means election, not the holdout; it verifies untouched
 poison. F−E includes the store exactly once (`inline.py:price`).
 `~/pt-data/codex-busyrate9/inline-refusal.jsonl:26` reports eight nonzero
 exits; no partial observations from that attempt qualify as calibration.
+
+## R24 — calibration populations and prices, not a held-out test
+
+`python3 -B tools/review9_splits.py` checks `6126bfe0f44:graph/perfwave9/inline-prices.json`
+SHA-256 `3a3c4c23da0bd45332b099ed65fb16ff522cf900b9e63413441ee2e72ae58500`.
+Exact R23 exposed 883, **zero** E. Reconstructed admitted splits from K,
+DepthU and 32-element minimum; checked all 3,746 serialized mains, split
+bits, UID/index, symbol, grid, traversal, width, workspace and launch
+digests. 104 allocations above 256 MiB. 208 aliases equal natural S,
+excluded from timing against themselves. 3,716 physical contrasts; ratio
+arithmetic matches on every method. `tools/perfwave9/inline_price.py:calculate,price`
+uses the pre-C clock ladder (hash verified); no measured GEMM labels.
+Predicted median F0 one→2/4/8 changes +101.22/+365.42/+807.08% on natural
+one (460/460/251), −39.39/−35.41/+5.24% on natural splits (423 each).
+Do not compare unmatched 8-way support to the full other cells.
+
+`tools/review9_inline.py:retry` checked both further freezes. Cycle retry
+`7ec64290514:graph/busyrate9/inlinecycle.json` was itself refused. The
+audited retry `df57bc8fcea:graph/busyrate9/inlineaudit.json` binds both
+refusals, R23 prices and identical per-GPU arguments. SHA-256
+`82077f8265cd57b453029978889845abb6b28baea9a5871069b79865436285f2`.
+`df57bc8fcea:tools/busyrate9/inline.cpp:measure` permits two additional
+diagnostic dispatches per invalid stamped slot, not retries of any of
+the 42 event measurements. Approval of that design is not a result.

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review9_inline.py (offline synthetic GA3 freeze audit)."""
+"""Usage: python3 -B tools/review9_inline.py [inlineaudit.jsonl] (offline synthetic GA3 audit)."""
 
-from collections import Counter
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta
 import json
 from math import ceil, isclose
+from pathlib import Path
 from statistics import median
 from struct import unpack_from
+import sys
 
 from review9_dp import DATA, blob, load, packets, require, sha
 from review9_forecast import load_c
@@ -32,7 +35,86 @@ def exposed():
     return frames
 
 
-def main():
+def retry(original, ledger):
+    commit = '7ec64290514'
+    path = 'graph/busyrate9/inlinecycle.json'
+    raw = blob(commit, path)
+    design = json.loads(raw)
+    refusal = blob(commit, 'orchestration/ledger/busyrate9-inline-refusal.jsonl')
+    require(sha(raw) == json.loads(blob(commit, 'orchestration/ledger/frozen.json'))[
+            'polymorphic-tensile/' + path]['sha256'] and design['design']['prior_sha256'] == sha(original)
+            and design['shards'] == json.loads(original)['shards'] and design['design']['refusal'] == sha(refusal)
+            and json.loads(refusal.splitlines()[-1])['codes'] == [1] * 8, 'retry binding')
+    require(sha(blob(commit, 'tools/busyrate9/inline.cpp')) == design['files']['inline.cpp'], 'cycle probe')
+    print('retry', sha(raw))
+    commit = 'df57bc8fcea'
+    path = 'graph/busyrate9/inlineaudit.json'
+    raw = blob(commit, path)
+    audit = json.loads(raw)
+    second = blob(commit, 'orchestration/ledger/busyrate9-inlinecycle-refusal.jsonl')
+    require(sha(raw) == json.loads(blob(commit, 'orchestration/ledger/frozen.json'))[
+            'polymorphic-tensile/' + path]['sha256'] and audit['shards'] == design['shards'] and
+            all(audit['design'][key] == value for key, value in design['design'].items()) and
+            audit['design']['second_refusal'] == sha(second) and any(json.loads(second.splitlines()[-1])['codes'])
+            and sha(blob(commit, 'tools/busyrate9/inline.cpp')) == audit['files']['inline.cpp'], 'audit binding')
+    print('audited retry', sha(raw))
+    if not ledger:
+        return
+    records = list(map(json.loads, Path(ledger).read_bytes().splitlines()))
+    require(records[0]['sha256'] == sha(raw) and records[0]['commit'].startswith(commit)
+            and records[-1]['codes'] == [0] * 8, 'retry envelope')
+    starts = [row for row in records if row['kind'] == 'timed-start']
+    first = min(datetime.fromisoformat(row['started']) for row in starts) + timedelta(seconds=51.5)
+    require(first > datetime.fromisoformat('2026-12-17T14:17:39-08:00') and len(starts) == 8, 'chronology')
+    for row in starts:
+        meta = row['meta']
+        require(meta['power_cap_w'] == [750] * 8 and meta['skus'] == [meta['sku']] * 8 and meta['clocks'], 'device')
+    batches = {(int(gpu), batch['id']): batch['argv'] for gpu, jobs in design['shards'].items() for batch in jobs}
+    results = defaultdict(list)
+    rejected = Counter()
+    variants = [(2, 1), (2, 0), (4, 0), (8, 0)]
+    for row in records:
+        if 'stdout' not in row:
+            continue
+        require(sha(('\n'.join(row['stdout']) + '\n').encode()) == row['stdout_sha256'] and row['rc'] == 0 and
+                row['stderr_sha256'] == sha(b''), 'capture')
+        lines = iter(line for line in row['stdout'] if not line.startswith('CLOCK '))
+        for line in row['stdout']:
+            if line.startswith('CLOCK '):
+                index, parts, fixed, trace, repeat, attempt, count = map(int, line.split()[1:8])
+                slot = index, parts, fixed, trace, repeat
+                require(trace in (1, 2) and 0 <= repeat < 3 and count > 0 and
+                        attempt == rejected[slot] < 2, 'diagnostic retry')
+                rejected[slot] += 1
+        require(next(lines).startswith('DEVICE gfx942 304 '), 'device')
+        for argument in batches.pop((row['gpu'], row['id'])):
+            index = int(argument.split(':')[0])
+            for order in range(4):
+                variant = variants[(index + order) % 4]
+                fields = next(lines).split()
+                require(fields[0] == 'CASE' and list(map(int, fields[1:4])) == [index, *variant]
+                        and fields[-1] == 'PASS', 'gate')
+                events = list(map(float, fields[4:46]))
+                require(len(events) == 42 and min(events) > 0, 'timing')
+                means, gaps = defaultdict(list), defaultdict(list)
+                for block in range(7):
+                    sequence = 'FEW' if block % 2 else 'WEF'
+                    for slot, arm in enumerate(sequence):
+                        left, right = events[6 * block + slot], events[6 * block + 5 - slot]
+                        means[arm].append((left + right) / 2)
+                        gaps[arm].append(abs(left - right))
+                changes = [median(left-right for left, right in zip(means[new], means[old], strict=True))
+                           for new, old in ('FW', 'EW', 'FE')]
+                results[variant].append([*changes, max(map(median, gaps.values()))])
+        require(list(lines) == ['END'], 'trailing lines')
+    require(not batches and all(len(results[key]) == 883 for key in variants), 'coverage')
+    print('corrected first', first, 'diagnostic rejections', sum(rejected.values()))
+    for variant, series in results.items():
+        print(variant, 'FW/EW/FE/floor', list(map(median, zip(*series))),
+              'FW resolved', sum(abs(values[0]) > values[3] for values in series))
+
+
+def main(ledger=None):
     path = 'graph/busyrate9/inline.json'
     raw = blob(FREEZE, path)
     pin = json.loads(blob(FREEZE, 'orchestration/ledger/frozen.json'))['polymorphic-tensile/' + path]
@@ -72,7 +154,8 @@ def main():
     print(sha(raw), Counter(shape['panel'] for shape in shapes))
     for name in variants:
         print(name, median(shape['predicted_us'][name]['full_minus_writers'] for shape in shapes))
+    retry(raw, ledger)
 
 
 if __name__ == '__main__':
-    main()
+    main(*sys.argv[1:])
