@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""ptq: consolidated ledger helper. Subcommands:
+  ptq ledger-add JSON          append one record (adds time) to orchestration/ledger/ledger.jsonl
+  ptq scoreboard               short summary of the ledger (<= 15 lines)
+  ptq freeze FILE              record sha256 of a prediction/sample file before measurement
+  ptq check-frozen FILE        fail if FILE changed since freeze
+Metadata (power cap, clocks, SKU) should be included by the caller from ptpool meta."""
+import json, sys, os, time, hashlib
+HERE = os.path.dirname(os.path.abspath(__file__))
+LEDGER = os.path.join(HERE, '..', 'ledger', 'ledger.jsonl')
+FROZEN = os.path.join(HERE, '..', 'ledger', 'frozen.json')
+
+def sha(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()
+
+def main(a):
+    if not a: print(__doc__); return 2
+    cmd = a[0]
+    if cmd == 'ledger-add':
+        rec = json.loads(a[1]); rec.setdefault('time', time.strftime('%Y-%m-%dT%H:%M:%S%z'))
+        os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
+        open(LEDGER, 'a').write(json.dumps(rec) + '\n'); print('ledger +=', rec.get('kind', 'record')); return 0
+    if cmd == 'scoreboard':
+        if not os.path.exists(LEDGER): print('ledger empty'); return 0
+        rows = [json.loads(l) for l in open(LEDGER)]
+        print(f'ledger records: {len(rows)}')
+        for r in rows[-12:]:
+            print(' ', r.get('time', '')[:16], r.get('kind', ''), str(r.get('summary', ''))[:120])
+        return 0
+    if cmd == 'freeze':
+        d = json.load(open(FROZEN)) if os.path.exists(FROZEN) else {}
+        d[os.path.abspath(a[1])] = dict(sha256=sha(a[1]), time=time.strftime('%Y-%m-%dT%H:%M:%S%z'))
+        json.dump(d, open(FROZEN, 'w'), indent=1); print('frozen', sha(a[1])[:16]); return 0
+    if cmd == 'check-frozen':
+        d = json.load(open(FROZEN)); k = os.path.abspath(a[1])
+        ok = k in d and d[k]['sha256'] == sha(a[1])
+        print('frozen-ok' if ok else 'NOT frozen or changed'); return 0 if ok else 1
+    print(__doc__); return 2
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

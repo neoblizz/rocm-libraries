@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# ptgate: fast gate tiers with short output (<= ~15 lines).
+#   ptgate smoke   CPU unit tests of graph/origami tooling (no GPU), target < 4 min
+#   ptgate pool    pool status on PT_POOL_HOST
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
+tier="${1:-smoke}"; t0=$(date +%s)
+case "$tier" in
+  smoke)
+    cd "$ROOT"
+    out=$(timeout 230 python3 -m pytest -q -x --no-header -p no:cacheprovider tools 2>&1 | tail -3)
+    echo "ptgate smoke: $(echo "$out" | tail -1) in $(( $(date +%s) - t0 ))s" ;;
+  pool)
+    : "${PT_POOL_HOST:?set PT_POOL_HOST}"; ssh -o BatchMode=yes "$PT_POOL_HOST" 'bash ~/pt-pool/ptpool.sh status' | grep -E 'GPU use|idle|locked|Max Graphics' ;;
+  *) echo "usage: ptgate smoke|pool"; exit 2 ;;
+esac

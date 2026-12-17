@@ -1,0 +1,9 @@
+{
+ "frozen_at": "2026-12-17T09:30:26-0800",
+ "incumbent": "solution selected by hipBLASLt heuristic (requested_solution 1) for the Logic ExactLogic problem; incumbent kernel only",
+ "axis_rule": "from incumbent kernel-name tokens SU (StaggerU) and SUM (StaggerUMapping): SU==0 -> rows and cols preserved with StaggerU on; SU>0 and SUM==0 -> cols preserved; SU>0 and SUM==1 -> rows preserved (tools/detaxis/axis.py rule)",
+ "uso1_rule": "USO1 clamps StaggerU to 0 -> both rows and cols preserved (single-split incumbents)",
+ "gates": "hipblaslt-bench --uniform_check row|column with --initialization norm_dist; axis_ok = every predicted preserved axis passes with USO off; uso1_ok = both axes pass with USO on",
+ "sample_sha256": "34ea5104772212340eb5d510c2f546c66c5ab54c7c85bb41007d3fddffe92953",
+ "worker_sha256": "b84abffd1654be08a8c2ee6c0d11b81a91acc69e0ea9f2c3b18cfe0d60ce0d3b"
+}

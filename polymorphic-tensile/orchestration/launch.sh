@@ -5,6 +5,8 @@
 #   PT_BRANCH overrides the branch name (default pt/NAME).
 set -euo pipefail
 NAME="$1"; SPEC="$(readlink -f "$2")"; AGENT="${AGENT:-claude}"
+# Effort (2026-12-17 09:15 PST): PT_EFFORT=high for tooling builders/checkers/reviewers of tooling; default max.
+EFFORT="${PT_EFFORT:-max}"
 if [ "$AGENT" = codex ]; then MODEL="${3:-gpt-6.3-astra}"; else MODEL="${3:-claude-opus-5-5[1m]}"; fi; MAX_ROUNDS="${4:-12}"
 REPO="$HOME/polymorphic-tensile"; WT="$HOME/pt-worktrees/$NAME"; LOGS="$HOME/pt-logs"; BR="${PT_BRANCH:-pt/$NAME}"
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
@@ -35,10 +37,10 @@ SD="$WT/polymorphic-tensile/sessions/$NAME"
 CLAUDE="\$HOME/.local/bin/claude"
 CODEX="\$HOME/.local/bin/codex"
 AGENT="$AGENT"
-run_claude_first() { "\$CLAUDE" -p --model '$MODEL' --effort max --dangerously-skip-permissions --output-format stream-json --verbose < "$PROMPT_FILE" >> "$LOGS/$NAME.jsonl" 2>> "$LOGS/$NAME.runner.log"; }
+run_claude_first() { "\$CLAUDE" -p --model '$MODEL' --effort $EFFORT --dangerously-skip-permissions --output-format stream-json --verbose < "$PROMPT_FILE" >> "$LOGS/$NAME.jsonl" 2>> "$LOGS/$NAME.runner.log"; }
 run_codex() { # fresh codex exec each round: the gateway rejects resumed sessions (encrypted reasoning content)
   local pf="\$1"
-  "\$CODEX" exec --skip-git-repo-check --json -m '$MODEL' -c model_reasoning_effort=max --dangerously-bypass-approvals-and-sandbox -C "$WT" - < "\$pf" >> "$LOGS/$NAME.jsonl" 2>> "$LOGS/$NAME.runner.log"; }
+  "\$CODEX" exec --skip-git-repo-check --json -m '$MODEL' -c model_reasoning_effort=$EFFORT --dangerously-bypass-approvals-and-sandbox -C "$WT" - < "\$pf" >> "$LOGS/$NAME.jsonl" 2>> "$LOGS/$NAME.runner.log"; }
 round=1
 echo "[\$(date -Is)] round \$round start agent=$AGENT model=$MODEL" >> "$LOGS/$NAME.runner.log"
 if [ "$AGENT" = codex ]; then run_codex "$PROMPT_FILE"; else run_claude_first; fi
@@ -53,7 +55,7 @@ while [ \$round -lt $MAX_ROUNDS ]; do
     printf '%s\n\n%s\n' "You are continuing an unattended session. Your spec is polymorphic-tensile/sessions/$NAME/PROMPT.md; your durable state is polymorphic-tensile/sessions/$NAME/STATUS.md, notes/ and git history. Do not rely on memory of earlier rounds." "\$CONT" > "$LOGS/$NAME.cont.md"
     run_codex "$LOGS/$NAME.cont.md"
   else
-    "\$CLAUDE" -p --continue --model '$MODEL' --effort max --dangerously-skip-permissions --output-format stream-json --verbose "\$CONT" \
+    "\$CLAUDE" -p --continue --model '$MODEL' --effort $EFFORT --dangerously-skip-permissions --output-format stream-json --verbose "\$CONT" \
       >> "$LOGS/$NAME.jsonl" 2>> "$LOGS/$NAME.runner.log"
   fi
   echo "[\$(date -Is)] round \$round exit \$?" >> "$LOGS/$NAME.runner.log"

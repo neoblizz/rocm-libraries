@@ -53,3 +53,12 @@ docs win for component matters; project-specific rules here win for polymorphic-
 
 - Small, descriptive commits. Don't commit build outputs, large generated data, or secrets.
 - Don't rewrite pushed history without approval.
+
+## Table of contents (2026-12-17, practices.md)
+- North star and standing rules: orchestration/specs/_common.md (top).
+- Practices: orchestration/specs/practices.md.
+- Commands: orchestration/bin/ptpool (GPU pool, per-GPU lock, detached workers, nogpu mode), orchestration/bin/ptq
+  (ledger, scoreboard, freeze), orchestration/bin/ptgate (smoke tier, short output), orchestration/launch.sh (PT_EFFORT).
+- Library-scale sample: orchestration/libsample/ (sample_logic.py, libsample_worker2.py, freeze.json).
+- Current state: notes/decisions.md (latest entries), orchestration/ledger/ledger.jsonl.
+- Dead ends: fitted semi-analytical edge weights did not beat the zero predictor on magnitude (phases 3-7); see notes.

@@ -183,3 +183,10 @@ remains the structure; an edit's predicted delta = Origami(config after edit) - 
 incumbent kernel's parameters. Mechanisms Origami lacks are added as minimal, clean extensions with constants from specs or
 microbenchmarks, not fitted to evaluation sets. Origami is still NOT used for kernel selection or substitution: incumbent
 kernel only. See specs/graph-origami.md.
+
+## 2026-12-17 09:13-09:16 PST: primary MI300X pool, practices, effort (user)
+- The 8x MI300X machine in untracked ~/pt-local/compute.md is the primary MI300X measurement box, used exclusively on all
+  8 GPUs through orchestration/ptpool.sh, power cap 750 W. Record power cap, clocks and SKU in metadata. Compare timings
+  only within this one machine. Send MI300X timing/counter work there instead of waiting on Slurm queues.
+- Follow orchestration/specs/practices.md. Untimed checks need no steering approval; no round ends just to wait on steering.
+- Effort: best models; tooling builders/checkers/reviewers HIGH; design, steering, integration and core prediction MAX.
