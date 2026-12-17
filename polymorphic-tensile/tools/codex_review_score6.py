@@ -53,7 +53,7 @@ def ranks(values):
     return smaller + (equal + 1) / 2
 
 
-def score(rows, method, unit, *, seed=5105, repeats=10000, baseline='zero', panel_order=False):
+def score(rows, method, unit, *, seed=5105, repeats=10000, baseline='zero', panel_order=False, counts=False):
     """Check a single common-support population; row-level signed changes and floors are in pp."""
     require(rows and len({row['arch'] for row in rows}) == 1 and len({row['problem'] for row in rows}) == len(rows),
             'missing support, pooled architectures or duplicate problems')
@@ -81,6 +81,10 @@ def score(rows, method, unit, *, seed=5105, repeats=10000, baseline='zero', pane
         resolved = masses[:, index][draw].sum(axis=1)
         correct = masses[:, index + 2][draw].sum(axis=1)
         defined = resolved > 0
+        if counts:
+            intervals[key + '_counts'] = dict(resolved_mass=float(masses[:, index].sum()),
+                                               hit_mass=float(masses[:, index + 2].sum()),
+                                               defined_draws=int(defined.sum()))
         intervals[key + '_ci'] = np.quantile(resolved / len(groups), [.025, .975]).tolist()
         intervals[key + '_accuracy_ci'] = (np.quantile(correct[defined] / resolved[defined], [.025, .975]).tolist()
                                            if defined.any() else None)
@@ -100,11 +104,17 @@ class Checks(unittest.TestCase):
 
     def test_resolved(self):
         problem = score(self.rows, 'test', 'problem')
-        uid = score(self.rows, 'test', 'uid')
+        uid = score(self.rows, 'test', 'uid', counts=True)
         self.assertEqual((problem['sign_resolved'], problem['magnitude_resolved']), (.75, .5))
         self.assertEqual((uid['sign_resolved'], uid['magnitude_resolved']), (2/3, .5))
         self.assertEqual((problem['sign_accuracy'], problem['within_floor']), (2/3, .5))
         self.assertEqual((uid['sign_accuracy'], uid['within_floor']), (.5, 1/3))
+        self.assertEqual(uid['magnitude_counts']['hit_mass'], .5)
+        self.assertEqual(uid['magnitude_counts']['resolved_mass'], 1.5)
+        self.assertTrue(0 < uid['magnitude_counts']['defined_draws'] < 10000)
+        none = score(self.rows[2:3], 'test', 'uid', counts=True)
+        self.assertEqual(none['sign_counts'], dict(resolved_mass=0, hit_mass=0, defined_draws=0))
+        self.assertIsNone(none['sign_accuracy_ci'])
 
     def test_paired_loss(self):
         perfect = score(self.rows, 'perfect', 'uid')

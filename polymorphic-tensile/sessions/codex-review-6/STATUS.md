@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R42 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering 9360cc33450, K-start bc5d056d9cf (DONE). 22:06 and 23:54 acknowledged. T40–41 matches K9–10. Paths relative to polymorphic-tensile/.
+Done: R43 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering 9360cc33450, K-start bc5d056d9cf (DONE). 22:06 and 23:54 acknowledged. Replayed every L interval and graph row. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -17,7 +17,7 @@ Done: R42 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering 9360c
 10. RESOLVED A2a: 4/4 tests, independent wrong-symbol, ID-gap, mixed-agent and partial-counter witnesses rejected.
 11. RESOLVED A2a: prelaunch busy distinguished, require registration ancestry and bound acquisition end by publication. Recheck on actual receipts.
 12. RESOLVED T5.2: one-to-one crosswalk and macro consistency; exclusion screen only. 7/7 tests, 0 hits on B1.
-13. ACCEPTED B2: disclose 31 local UIDs / 28 bodies, keep UID primary and report distinct text sensitivity. Primary gfx942 25/25. Verify in final report.
+13. ACCEPTED B2/B12: 31 local UIDs / 28 bodies planned, 26/25 complete. R43 verified full text sensitivity. Primary gfx942 25/25 planned. Check final P report.
 
 14. RESOLVED A d859f365852: quarantine bad service counters. Reproduced on R7 fixtures and 6/6 tests.
 15. RESOLVED: paired attempts checked at acquisition and reduction (cc8ef31e978), 35/35 tests passed.
@@ -58,12 +58,12 @@ Done: R42 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering 9360c
 
 35. RESOLVED T39: modeled maximum unchanged at these 20 endpoints, not a hardware or structural assertion.
 
-Next: Verify 26 and B26 on actual P raw with tools/codex_review_split6.py --raw-primary RAW, then --measure-primary MEASURE. Compare frozen scores and steering verdict. Await both remaining terminal statuses.
+Next: Verify 26 and B26 on actual P raw with tools/codex_review_split6.py --raw-primary RAW, then --measure-primary MEASURE. Run tools/codex_review_split_tables6.py P SCORE. Compare steering verdict; await both terminal statuses.
 Blockers: None for CPU review. Scheduled P timings not yet published; no timed deadline.
-Last-updated: 2026-12-17T01:41:32-08:00
+Last-updated: 2026-12-17T01:45:22-08:00
 
 Summary:
-R42 A and K DONE. T40–41 agrees. L descriptive only.
-P preflight: 128 tests pass; independent reader rejects 220 binding
-and 17 scheduler/clock mutations. Synthetic only. No P score yet.
-Await splitx raw, #26 disposition, scores and steering verdict.
+R43 A and K DONE. L descriptive only: 29/35, no resolved win.
+L independent replay: 5 groups, 90 model tables, all intervals
+and graph rows agree. 19/19 score and graph mutations refused.
+Await splitx raw, #26 disposition, P scores and steering verdict.

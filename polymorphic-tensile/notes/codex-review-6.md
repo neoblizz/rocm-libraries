@@ -1263,3 +1263,26 @@ packet or permit. `scheduled_span` accepted 193.000001 s in 191 s and
 rejected 17 malformed accounting/time variants including one extra µs,
 the R39 case, nonzero exit, boolean active, extra job and wrong directory.
 The L replay is unchanged. This does **not** close 26 on actual receipts.
+
+## R43. Full score and graph reconciliation on the parallel track
+
+**V/D.** `tools/codex_review_split_tables6.py L 86ce461e8e5` starts from
+the R22 receipts, not the rows in the score table. `replay,reconcile`
+compare the exact source pins, all 35 planned identities and allocations,
+frozen prices, refusal stages, mirrored times and paired ratios against
+`graph/splitx/scores.json` and the projected graph rows against
+`graph/edits/codex-splitx-local-measured.json`. L has 29 complete cases:
+5 under, 12 near, 12 full; 22 meet the ≤5 pp floor filter. No forecast
+or measurement imputed. `tables,estimate` matched 90 model summaries
+(five overlapping populations × three units × six methods), including
+all intervals against both references, signed ranks, loss, masses, hit
+rates and number of bootstrap draws with a defined denominator. The
+R22 verdict and R30 exposure qualification stand.
+
+**D.** Four `tools/codex_review_score6.py:Checks` tests passed, including
+fractional UID weights and empty conditional denominators. In-memory
+changes to 16 score fields (including missing ratios, a priced refusal
+given an outcome, a UID CI excluding zero and a false confirmation) and
+three graph fields failed 19/19. These are checks of the independent
+reader, not findings against B12. Use `P SCORE_COMMIT` for the primary;
+there is no P result at `b9174dd1fe8`.

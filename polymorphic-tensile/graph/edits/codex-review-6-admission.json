@@ -173,6 +173,9 @@
     },
     "gfx1201_split_L": {
       "measure": "d04d7e9ee1e:graph/splitx/measure.json",
+      "scores": "86ce461e8e5:graph/splitx/scores.json",
+      "graph_record": "86ce461e8e5:graph/edits/codex-splitx-local-measured.json",
+      "table_replay": "tools/codex_review_split_tables6.py L 86ce461e8e5",
       "approval": "bf8dca063d4:graph/splitx/permit.json",
       "sha256": "270714dab7e3a55fb36866a5845d2fc70237587e0efbdf53e1ac1a96cf835cfe",
       "replay": "tools/codex_review_split6.py --measure d04d7e9ee1e",
