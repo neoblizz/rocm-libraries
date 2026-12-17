@@ -1,0 +1,196 @@
+{
+  "cohorts": {
+    "band2": 9,
+    "band8": 16,
+    "control": 24,
+    "dense": 191,
+    "packM": 12,
+    "packN": 12
+  },
+  "counts": {
+    "eligible": 7200,
+    "exposed": 65369,
+    "not_single": 13595,
+    "single_tile_axis": 73,
+    "work_budget": 9859
+  },
+  "excluded_legacy_v0": 70,
+  "exposure_closure": {
+    "body": 1910,
+    "code": 1431,
+    "index": 2119,
+    "symbol": 5343,
+    "uid": 5652
+  },
+  "exposure_sha256": "eaac18cf4f81808540feb77e812808cf20d64cbc99a40fb4a3841fd87d3b6e7e",
+  "inverse_sha256": "5fdbcf83938a2ec4ace2225df24918aac374948c9ebadb01f027a9553db87c72",
+  "mapping_sha256": "bb1725dec4575599258e7cfa6b4cc63bc5475c020c615aed3399b9f0bc98db4a",
+  "pool_codes": {
+    "band2": 9,
+    "band8": 42,
+    "control": 365,
+    "dense": 775,
+    "packM": 17,
+    "packN": 26
+  },
+  "prior_axis_codes": 1242,
+  "release_identity_sha256": "9cfac29ea37bb5bbe9c568f5f8794b99980f43635ba7af96bea86b4bcd81e40b",
+  "release_indices": 13858,
+  "release_text_groups": 11708,
+  "sample_sha256": "40adad44116aa0816480f7b7cade86b1d549122cb20e91df9eccb12441f53f29",
+  "sampled_codes": 264,
+  "sampled_strata": 155,
+  "seed": "gfx1201-9/1217",
+  "sources": {
+    "graph/detaxis/CANDIDATES-axis.json": {
+      "count": 34,
+      "sha256": "04da11029c7ff5a09a5914ccb78f72ace177f0bed883f958e3347b72df647807"
+    },
+    "graph/detaxis/CANDIDATES-column.json": {
+      "count": 16,
+      "sha256": "25c271cb8e2d3d680ccbcb054a8f5b739aeaef06f728d149f3d306529e2206f2"
+    },
+    "graph/split8/CANDIDATES-gfx942.json": {
+      "count": 177,
+      "sha256": "56a96f8a1b1fe46b94425cf1982cf58f30361889427dbd3da9a15246ce0781b3"
+    },
+    "graph/splitx/CANDIDATES-gfx1201.json": {
+      "count": 35,
+      "sha256": "129b4572aae2b345a3caf14b34fafbcb2bfaf3c42e6bf66524ff6e9705ff3e8e"
+    },
+    "graph/splitx/CANDIDATES-gfx942.json": {
+      "count": 25,
+      "sha256": "6096039c657bf9ccd557406855d86a61c8016fc7e002fc1f48b0424eec7052d5"
+    },
+    "graph/steer7/exposure-ledger.json": {
+      "count": 10,
+      "sha256": "55a3897b33e23a0090f60c2a351c6f4a2b7511f9017acfda289c617033d38e3b"
+    },
+    "graph/underfill/CANDIDATES-gfx1201.json": {
+      "count": 114,
+      "sha256": "ab47dc06957228449e24cf95661686c233cb9a6ad5825b9e44963772f083cc02"
+    },
+    "graph/underfill/CANDIDATES-gfx942.json": {
+      "count": 138,
+      "sha256": "9393c50a33a530925d10657b44da6bbbb7280f5817d0d774463c6788fd7bbe2f"
+    },
+    "orchestration/ledger/libsample_gfx1201.jsonl": {
+      "count": 1300,
+      "sha256": "9d9f853606eaaf27c9d187845bd559fada6c04cd45b75199fa770e8460968b4f"
+    },
+    "orchestration/ledger/libsample_mi300x_wave1.jsonl": {
+      "count": 1568,
+      "sha256": "5a4afc8cfcdf4e233572c5420f2f95ed0cb7591e42123b764e5de00609b52a22"
+    },
+    "orchestration/ledger/libsample_mi300x_wave2.jsonl": {
+      "count": 1445,
+      "sha256": "6bdeed3a57d5e9ce764ea0aba929411779ad0dbb597c8d27ab87911995355f14"
+    },
+    "orchestration/ledger/libsample_mi300x_wave3.jsonl": {
+      "count": 560,
+      "sha256": "467920d76efae8851a3086a9916b9f7952bfabf12843243cde3812b2ebafc33e"
+    },
+    "orchestration/libsample/gfx1201/predictions.jsonl": {
+      "count": 1300,
+      "sha256": "485e178393d10f3b68c83b602c843e677b7a724f24adc1729bfcd3d6a3147698"
+    }
+  },
+  "tables": {
+    "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "1d4303f70964fe4927cb6ddacd34e24a19bdfb0452c05cfc67c743acf6134be1",
+      "keys": 7768,
+      "release": "TensileLibrary_BB_SB_HA_Bias_SAV_UA_Type_BS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "74586a88f6fc089f5420625956d27cb84f223e4f0ce57ad8ecf15a839c35fd02",
+      "solutions": 523,
+      "yaml_sha256": "f60eab2866df3bae6f1c7c961ef27cfe8bb9f3220d215dd56ca5a7e358acdbdc"
+    },
+    "gfx1201_Cijk_Ailk_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "131b18886592692b48315f0309f0617740bf78a51bdddb216a2fb620abf62cf7",
+      "keys": 7768,
+      "release": "TensileLibrary_HH_SH_HA_Bias_SAV_UA_Type_HS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "7cbe489cdc253ae679c4a2e6e8dc5954aea44c9d48f46c0ed718e005a5a029f1",
+      "solutions": 502,
+      "yaml_sha256": "519f815663c0597d0cad8d52a1116c26107fa0bebf0dce0d8957ed6b0306261c"
+    },
+    "gfx1201_Cijk_Ailk_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "14919acd549d7f4fbb3d605664cb10832e39a56b2d875024233fd059f5c15bfe",
+      "keys": 6696,
+      "release": "TensileLibrary_BB_SB_HA_Bias_SAV_UA_Type_BS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "39601bc38716f4986f7711a7dfa5e0607435b27615d9883a8b0fbc20c7c7760b",
+      "solutions": 517,
+      "yaml_sha256": "378ec37ed66565e8ebd6cf47b317e5e136264bad202c2669fcee89e31f9176fd"
+    },
+    "gfx1201_Cijk_Ailk_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "d380e51c6edd630a000ffc7f3eac9eb02a14b78cdd8c4e52ca52a5ce5d7c7504",
+      "keys": 6696,
+      "release": "TensileLibrary_HH_SH_HA_Bias_SAV_UA_Type_HS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "c0f801e610e4ffda7205836b514cb8d7a333f405e2efed120c599911cf98d03f",
+      "solutions": 517,
+      "yaml_sha256": "4dc77421210ef2dbc237ac49ebfed8aa7b2727ace8d2d0adaed6d62384f6e791"
+    },
+    "gfx1201_Cijk_Alik_Bjlk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "95d6a1879c1c5bbad7fdb5688b58c4d963aae4534ff8027cdecab5c8a124a142",
+      "keys": 7000,
+      "release": "TensileLibrary_BB_BB_HA_Bias_SAB_SCD_SAV_UA_Type_BB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "85bab6b3f42d646e5fd1a5310b21e7f4644c5d82bb2e341f3125ed1ec0ecd1c3",
+      "solutions": 369,
+      "yaml_sha256": "7d10a4ff3a3f2c8860b663cf38a0ecb5e5b93e68842a6da041e5817fc5682c16"
+    },
+    "gfx1201_Cijk_Alik_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "8f37ea36c2f6d9aebfa080578de63f47442f8b609c408ece8eb08aa196bfcb4f",
+      "keys": 7000,
+      "release": "TensileLibrary_BB_SB_HA_Bias_SAB_SCD_SAV_UA_Type_BS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "0b10a680eace75ed7e6ddb58e897d9dcc0b698d8ad839e527a26c2eaac1fc6e8",
+      "solutions": 371,
+      "yaml_sha256": "c70ebf7604b4716109ba107be57b152f95abce964c9dff194ca1079bbbc473f0"
+    },
+    "gfx1201_Cijk_Alik_Bjlk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "3d814c34d709a0130218a6a9a05820e11defa02c0d752ff30117eb1c60d994c0",
+      "keys": 7000,
+      "release": "TensileLibrary_HH_HH_HA_Bias_SAB_SCD_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "c17a0b754f22c0843e4177d57fddc5357417382513a3d9795572e88bfd2a8d3b",
+      "solutions": 376,
+      "yaml_sha256": "748ed9581d61c917d2559426082eee13a331cd41dbb7828338023e738dc5fe4c"
+    },
+    "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "7bb5f68198afa6de57b5510dfd7c5d8df3ba161a3efd7981cdb397c4cb3efe09",
+      "keys": 7000,
+      "release": "TensileLibrary_HH_SH_HA_Bias_SAB_SCD_SAV_UA_Type_HS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "83fb0f46df6789973e2d1dce312bcfed98d52096592266cbcfa4a5baa8c1e6e2",
+      "solutions": 374,
+      "yaml_sha256": "326fc60ccfebf40d9c7c39b4dfbd4c40eb0cae37f78e7add085b3b4efa32c314"
+    },
+    "gfx1201_Cijk_Alik_Bljk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "7589200cd4cea5e137ff7212849547b4d1e7a78ef2f08b1a8c2fc0299272f613",
+      "keys": 9699,
+      "release": "TensileLibrary_BB_BB_HA_Bias_SAB_SCD_SAV_UA_Type_BB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "7288958db45258a04f929ff1cc925cb58e752870ba79a96cd0dee7082220f5ce",
+      "solutions": 778,
+      "yaml_sha256": "57b4cdf971c93cce9c1e4bc0379eb18163b7975214f9fbc097d94fd63cc91ffe"
+    },
+    "gfx1201_Cijk_Alik_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "9cf74ca9bb8ba8ea6dcc691ac2600ec3e35885da8869943751fc57022da8fd12",
+      "keys": 9885,
+      "release": "TensileLibrary_BB_SB_HA_Bias_SAV_UA_Type_BS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "c8529f493463f30bde9ccdac047aa0a08c8763d7eb609210e1b87ef6567b12f8",
+      "solutions": 633,
+      "yaml_sha256": "0a5070be3479be0f217775d6375d170fb44b67a8331f1979982edebf4d4afb8a"
+    },
+    "gfx1201_Cijk_Alik_Bljk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "a286063879b591c1c37663c1fc8cc9b3df67226da1cd3cd58cb5ce98b967d435",
+      "keys": 9699,
+      "release": "TensileLibrary_HH_HH_HA_Bias_SAB_SCD_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "7593553bb5c5bb531f8ee070618b51bc84565165f3e5b5b265fd3e6ee9a06dbb",
+      "solutions": 778,
+      "yaml_sha256": "ff728ec946a030bc168d2a067d95a31a7a41883aa03ed9dae9fa34701d08b3ea"
+    },
+    "gfx1201_Cijk_Alik_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "3a410d2c40f78e6ef8b22dec4a9c2e866b19a3af4baa846102de095355a6ea0b",
+      "keys": 9885,
+      "release": "TensileLibrary_HH_SH_HA_Bias_SAV_UA_Type_HS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "0abc598fc9c5813b5f51567c696b4d37c36570859c5ef162ebdba8c0dadf275a",
+      "solutions": 633,
+      "yaml_sha256": "fdec48ae79a5c8c3115d25e8e25c9d416a400c869c4354ad3d58e080ddb15331"
+    }
+  }
+}
