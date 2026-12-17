@@ -223,3 +223,41 @@ uses SMI plus the device and workload checks, `T/worker.py:attempt` waits
 a second and rechecks before launch and after teardown. Local one case
 per lock; permit only the exact local runtime diagnostic already defined
 in `tools/splitx/protocol.py:WARNING`. No refused row contributes validation.
+
+## U4. Natural probe gates and local closure amendment request
+
+**Measured, no timing.** `T/acquire.py:run` at `eee1d016724`, `probe-gate`
+bare, one then seven. All eight natural FP16 TT bodies passed both USO1
+axes and actual default g=1, with **zero** OFF row differences and
+**nonzero** OFF column differences on all eight. `G/probe-gate-raw.json:attempts[0:8]`
+on MI300X, HIP 70226015. `T/natural.py:checked,positive_clocks` is the
+required ingress on the raw pin: R4 #9 adds a strict positive clock check
+to the immutable collector's existing device model continuity. These are
+idle clocks, not achieved frequencies. T1 and its time correction noted;
+U0 will use additive provenance. R4 #10: require a predicted change of
+address spread on each pair before interpreting a padding interaction.
+
+**Local refusal, not validation.** First `local-gate` (index 10484)
+on gfx1201, HIP 70226015, failed **before the first PICK line** with
+`REJECT hipBLASLt status`; a 103-signal teardown diagnostic also fails
+the successful-exit allowlist. `G/local-prepick.json:record,diagnostic`,
+`T/natural.py:verify_refusal`. The driver cannot identify which library
+call failed. No usable kernel identity, gate, timing or counter; stopped
+before the other five. SMI unavailable, dxg and workload checks passed.
+
+**Hypothesis.** Only the six pinned images were present. Local lazy
+dispatch can traverse other sublibraries: e.g. the gfx1201 CU32 TN
+Half bias RangeMatching sublibrary (43 entries, not the 9,699-key
+GridBased one) precedes the processor-only row in the release. See
+`G/local-release.json:images`, `T/registry.py:release`, the serialized
+`TensileLibrary_lazy_gfx1201.dat.zlib:library.rows` and
+`TensileLibrary_HH_HH_Bias_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_CU32_gfx1201.dat.zlib:library.rows`.
+Missing lazy dependencies are plausible, not established.
+
+**Request `panel` approval on this U4 commit** for `T/fullgate.py`,
+the same six natural keys including the pre-PICK refusal, one untimed
+gate each with all 309 files of the original local release staged. Same
+frame, bindings, libraries and six image hashes; nothing rebuilt or
+reassigned. An actual different OFF winner is a refusal. No change to
+either remote cohort. The old refusal is permanent, not a data point.
+Until approved, no more local launches. This is **not** a timing request.
