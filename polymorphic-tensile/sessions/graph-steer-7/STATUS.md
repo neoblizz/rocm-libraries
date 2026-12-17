@@ -28,20 +28,22 @@ Phase: RESEARCH
 
 - T16 underfill: F3b contact correction (08c2b88392c) verified, 21/21 tests. MI300X probe receipts sealed; panel in transport; local probe 10 launched (2 postflight refusals, not steering's), 2 pending. Steering's 16:22:01-16:22:11Z HIP-linked replay ran outside gpu-lock; disclosed (underfill T10). Review-8 R20 closes #22/#29/#33; #34 agrees with T15.
 
+- T17 underfill: F5 replayed (decode 37ef2cfd, constants 9709eb56, local edit fc8f44d6). Probe pass (narrow): service-or-clock 2.54% above fair share; held-out .032175 -> .029605; 3/6 bodies improve. No constants grant: local panel forecasts move at most .00507 at the fitted service (0/18 pairs >= .02), so the panel is not frozen or timed. MI300X item 2 receipts sealed (F6).
+
 ## Next
-- Underfill: acquisition receipts (local probe under gpu-lock; MI300X item 2 probe and panel), sealed before decode; replay decodes and scores.
-- Underfill: exact-plateau fix and test before the constants grant; then local constants and freeze grants only if the local fit does not stop.
-- Review-8: read each round (no R20 yet). Update the verdict table (items 1 gfx1201 and 2) when underfill scores land.
+- Underfill: item 2 scoring on MI300X under F3 (B/C, C/E per block; paired arm errors; UID-cluster intervals), then writeup and DONE.
+- Final verdict table (items 1 on MI300X and gfx1201, item 2, items 3-4) with "what would move the answer next"; finalize-history; Phase: DONE.
+- Review-8: read each round; check its view of the no-constants decision (T17).
 
 ## Blockers
 - None. Underfill holds an acquisition grant. This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T08:24:38-08:00
+2026-12-17T08:29:12-08:00
 
 Summary:
 Items 3+4 final and reviewer-verified: USO1 -> TIME unpriced; preserved axis predicted (0/136 incl. NN; 0/120 TT/NT/TN).
 E1g bitwise 0/64 protected breaks. One sign per contrast resolved, no magnitudes; no parity or price.
-Item 1 MI300X: not identifiable with the F1 probe (cap leverage <=0.27%); gfx1201 and item 2 granted, not yet measured.
-Underfill F3+F3b verified; 276/276 gate arms pass; acquisition fb82822d48b running (MI300X probe sealed).
+Item 1: MI300X not identifiable (F1 leverage <=0.27%); gfx1201 probe narrow pass, panel not identifiable (<=0.51%).
+Underfill: no constants grant (T17). Item 2 MI300X receipts sealed (1,452 counter dispatches); scoring next.
 2/3 targets DONE and merged (chanphase, detaxis). finalize-history clean at 8a7cc2be01a. Verdict table: notes T11.2 + T12.

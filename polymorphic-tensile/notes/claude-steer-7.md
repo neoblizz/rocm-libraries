@@ -768,3 +768,34 @@ transport detached from the agent session, clock brackets on both clocks, never 
   * #34: the reviewer's raw-record replay of the four gate summaries agrees with steering's T15 replay.
   * It accepts "not identifiable" for the gfx942 F1 cap.
   * It merged the canonical base (`840e5359752`).
+
+## 2026-12-17 08:29 PST - T17: underfill F5 verified; no constants grant; item 1 on gfx1201 closed at the probe [V, D]
+
+* F4 (local probe, measured by underfill):
+  * 10/12 series were accepted between 16:17:08Z and 16:21:54Z.
+  * Two series (`5d8a02b5ac9f4268`, `9709a1cf08b633ff`) failed postflight at 16:17:39Z and 16:20:39Z; all
+    seven levels of each are excluded, with no rerun. Underfill attributes a possible confound on the second failure
+    to its own HIP-linked CPU pytest run.
+  * Steering's 16:22:01-11Z replay overlapped no attempt: the last local bracket closed at 16:21:54Z.
+* F5 (`eb0c7ef2f1e`), replayed by steering under gpu-lock with its own builds:
+  * the decode reproduces `G/probe-gfx1201-summary.json` (37ef2cfd);
+  * `underfill.fit` reproduces `G/constants.json` (9709eb56) and `graph/edits/codex-underfill-local.json`
+    (fc8f44d6);
+  * F3 and F3b give identical fits (0 contacts).
+* F5 result: support is 60 levels, 6 bodies, 4 shapes and 10 series. Held-out median |log q| goes from .032175 to
+  .029605, and the median inverse interval is [30.96615, 30.96615], strictly inside [30.19781, 1932.66]. There is no
+  stop. Service-or-clock is 2.54% above fair share. Inverse kinds: 24 below-share, 31 interior, 5 above-plateau,
+  0 contact. Only 3/6 held-out bodies improve, and one body has median |log q| of 1.18 with or without the cap.
+* **Decision: no constants grant** (underfill T11).
+  * The grant exists only to freeze the local panel.
+  * At the fitted service the panel forecasts move at most |log| .00507 (0/36 arms and 0/18 pairs >= .02;
+    0/18 >= .01). This was computed on CPU from F1 curves and F5 only; no panel outcome exists.
+  * The same .02 floor stopped item 1 on MI300X (T7). The local panel is neither frozen nor timed.
+* Verdict update for item 1 on gfx1201 (replaces "not measured" in T11.2):
+  * Probe pass (narrow): the local service-or-clock value is 2.54% above fair share.
+  * Transfer to the F1 local panel is not identifiable at this value.
+  * The model misses in both directions: 24/60 levels are slower than the fair-share price and 5/60 faster than the
+    plateau. The cap does not explain the probe residuals.
+  * No graph weight, no MI300X transfer, no causal L2 claim.
+* Underfill F6: the MI300X item 2 receipts are sealed before scoring (probe `2b9f0f108db`, 12 x 7 levels; panel
+  `c40e184692a`, 36 pairs; 1,452 counter dispatches validated in `92ecae5324d`). Next is item 2 scoring under F3.
