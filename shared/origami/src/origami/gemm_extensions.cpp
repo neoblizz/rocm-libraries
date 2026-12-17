@@ -383,7 +383,8 @@ size_t schedule(const problem_t& problem,
     const auto split    = streamk::static_split(tiles, iters, grid, 1, options.dp_only, 1);
     const size_t region = options.sk_tiles.value_or(split.sk_tiles);
     if (region > tiles || (options.dp_only && region) || (region && (tiles - region) % grid) ||
-        (region && grid > region * iters) || (parallel && (grid % tiles || grid <= tiles)))
+        (region && grid > region * iters) ||
+        (parallel && (region != tiles || grid % tiles || grid <= tiles)))
       throw std::invalid_argument("inconsistent static Stream-K region");
     if (!region) {
       work  = safe_ceil_div(tiles, grid);
@@ -394,7 +395,6 @@ size_t schedule(const problem_t& problem,
       if (grid % tiles == 0 && (iters % (grid / tiles) == 0 || per_tile || parallel)) {
         parts = grid / tiles;
       } else {
-        if (parallel) throw std::invalid_argument("parallel reduction requires a uniform grid");
         parts                = 1;
         const size_t steps   = region * iters;
         const size_t longest = safe_ceil_div(steps, grid);

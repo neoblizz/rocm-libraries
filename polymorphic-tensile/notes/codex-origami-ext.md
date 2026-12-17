@@ -797,3 +797,26 @@ median **absolute time differences** (signed aligned minus spread, µs).
   response could matter [hypotheses]. The strict maximum misses on this
   proxy; its role in GEMM timing is not isolated. S4, the prior constants
   and every held-out score stand unchanged. No more acquisitions.
+
+## R120: reject an impossible static parallel launch [product-only guard]
+
+**Reproduced on CPU at 79465d72e37.** A gfx942 FP16 TN 128×128×256
+problem, MT64×64 DU32 MI16³ occupancy 1, static Stream-K 3, grid 8 and
+parallel reduction, has four output tiles × two parts. With `fixup` on,
+absent `sk_tiles` and explicit 4 each give eight partial writes, eight
+reads and 262144 B. Explicit zero, `dp_only=true` or both incorrectly
+gave zero traffic. `T/src/ContractionSolution.cpp:8322` and
+`T/src/StreamK.cpp:computeParallelReductionSplit` pack **2** in the
+`skTiles` argument: it means the **factor**, not the semantic region.
+`O/src/origami/streamk.cpp:launch_partials` handles this case first.
+
+**Graph edit** `graph/edits/codex-origami-ext-parallel-region.json`:
+`O/src/origami/gemm_extensions.cpp:schedule` now requires parallel
+coverage of all tiles. Leave `options.sk_tiles` unset or pass **4** in
+this example. No change to any coherent price; invalid combinations are
+unpriced, not cheap DP. `O/tests/test_gemm_extensions.cpp` (static parallel
+reduction test) passes all eight assertions. OLC-off suite: 223 cases,
+772508 assertions. No GPU work or new estimate on an evaluation panel.
+The 371a329f7b6 forecast artifact is unchanged: `tools/origami_ext/dispatch.py:predict`
+already uses all tiles for parallel SK; `009712c7438:polymorphic-tensile/tools/graph_origami/extensions.py:resolved_launch`
+omits both overrides. No inference from a solution name or raw word alone.

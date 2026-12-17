@@ -162,6 +162,31 @@ TEST_CASE("GEMM: static Stream-K counts only interior cuts", "[gemm][mechanisms]
                     std::invalid_argument);
 }
 
+TEST_CASE("GEMM: static parallel reduction splits every output tile", "[gemm][mechanisms]") {
+  const auto problem  = make_problem(128, 128, 256);
+  const auto hardware = make_hardware(942);
+  const auto config   = dense(3);
+  mechanisms_t options;
+  options.fixup     = true;
+  options.grid      = 8;
+  options.reduction = reduction_t::parallel;
+  const auto price  = [&] { return estimate_with_mechanisms(problem, hardware, config, options); };
+  const auto split  = price();
+  REQUIRE(split.partial_writes == 8);
+  REQUIRE(split.partial_reads == 8);
+  REQUIRE(split.partial_bytes == 262144);
+  options.sk_tiles = 4;
+  REQUIRE(price().cycles == split.cycles);
+  options.sk_tiles = 2;
+  REQUIRE_THROWS_AS(price(), std::invalid_argument);
+  options.sk_tiles = 0;
+  REQUIRE_THROWS_AS(price(), std::invalid_argument);
+  options.dp_only = true;
+  REQUIRE_THROWS_AS(price(), std::invalid_argument);
+  options.sk_tiles.reset();
+  REQUIRE_THROWS_AS(price(), std::invalid_argument);
+}
+
 TEST_CASE("GEMM: non-persistent GSU expands Y before mapping slabs", "[gemm][mechanisms]") {
   const auto hardware = make_hardware(942);
   auto config         = dense();
