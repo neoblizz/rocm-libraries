@@ -335,3 +335,36 @@ No C ID, symbol, UID or body. AG and ST arm hashes equal the serialized DP packe
 main + post reproduces each original extension price. Stream proxies recomputed
 from `7b0205ff430` byte medians alone. Per-body scaling from measured unsplit
 time is for attribution only, **not** a portable predictor.
+
+## R12 — attribution precision and original-device repeat
+
+`python3 -B tools/review9_service.py ~/pt-data/codex-busyrate9/service.jsonl`:
+local bytes equal `4a6ebf42254:orchestration/ledger/busyrate9-service.jsonl`.
+Commit `ecb7af962e1` 12:57:44, origin observation 12:58:25, corrected pool start
+12:58:46.946. 55 batches, 604 arms, 2,416 gates, 19,328 component slots. All
+302 unrounded budgets and precision masks checked against
+`3c46caebc38:graph/busyrate9/attribution.jsonl` from reflected block means.
+
+| Pair | Gap / main / post / unassigned medians (µs) | Full / main / post / joint passes out of 151 |
+|---|---|---|
+| AG | 19.146 / 9.309 / 10.691 / −1.535 | 74 / 137 / 151 / 70 |
+| ST | 18.928 / 8.952 / 10.982 / −1.505 | 83 / 134 / 150 / 79 |
+
+The medians need not add. Joint means both arms of every component within
+the registered 5 µs precision screen. It does not bound instrumentation bias.
+The measured post contribution alone does not close the gap. Precision scope
+sent to steering and busyrate9; reflected in `3c46caebc38:notes/codex-busyrate9.md:R13`.
+
+`python3 -B tools/review9_repeat.py 70c4d42df2e 7b8b581f33d`: seal
+`f13a1753f0a:graph/perfwave9/repeat2-freeze.json` 13:03:11, SHA-256
+`a2fb65495249fa2f84fe5049f94a0f2f37e56ced312834a926fc5b66570115b4`, corrected
+first batch 13:03:42.712. Same 378 pairs back on A devices, all 8,460 gates
+checked. A/R2 median **.914 pp**, p90 5.026, **95** outside summed floors,
+six flips among 255 jointly resolved. R/R2 median 1.015, p90 7.771, **100**
+outside, one flip among 240. The problem is not solely device assignment.
+
+`python3 -B tools/review9_clock.py 3c46caebc38 array`: `4868d8d6942` leads
+corrected start by 63.747 s but **reject**. Six aggregate rates exceed 2.2 GHz;
+minimum simultaneous-load margin −1,111.759 µs at four steps, position 25.
+Preserve failed evidence and do not pool it with another profile. R10 smoke
+rerun: exit 0, 99 s, 27 suites and 650 tests passed.

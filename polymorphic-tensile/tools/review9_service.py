@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review9_service.py [freeze] (offline GA2 attribution audit)."""
+"""Usage: python3 -B tools/review9_service.py [service.jsonl] (offline GA2 attribution audit)."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 from math import isclose
+from pathlib import Path
+from statistics import mean, median
 import sys
 
-from review9_dp import DATA, blob, load, packets, require, sha
+from review9_dp import DATA, blob, blocks_from, check_case, load, packets, require, sha
 
 
 def panel(freeze='ecb7af962e1'):
@@ -73,5 +75,105 @@ def panel(freeze='ecb7af962e1'):
     return plan, prior, stage
 
 
+def estimate(slots):
+    require(len(slots) in (16, 32), 'mirrored slots')
+    blocks = sorted(map(mean, zip(slots[::2], slots[1::2])))
+    mid = median(blocks)
+    trim = 3 if len(blocks) == 16 else 0
+    return mid, max(mid - blocks[trim], blocks[-1-trim] - mid) <= 5
+
+
+def components(lines, pair, key, original, job):
+    require(next(lines) == 'ATTR ' + key + ' ' + pair, 'pair identity')
+    slots = defaultdict(list)
+    for line in original:
+        if line.startswith('PAIR '):
+            selected = line.split()[1] == pair
+        if line.startswith('SLOT ') and selected:
+            fields = line.split()
+            slots[pair[int(fields[3])], 'full'].append(float(fields[-2]))
+    for position in range(64):
+        tag, block, slot, arm, hot, count, helpers, *values = next(lines).split()
+        index, offset = divmod(position, 4)
+        side = (offset in (1, 2)) != bool(index % 2)
+        require(tag == 'COMP' and (int(block), int(slot), arm, hot) == (index, offset, pair[side], '48'), key)
+        split = job['cycles'][arm]['post'] > 0
+        expected = 841 + 52 * (1 + len(slots[arm, 'main']))
+        require(int(count) == expected and int(helpers) == expected * split, arm)
+        for label, number in zip(('whole', 'main', 'post', 'direct_main', 'direct_post'), values, strict=True):
+            require(float(number) > 0 if split or 'post' not in label else float(number) == 0, label)
+            slots[arm, label].append(float(number))
+    unsplit, split = sorted(pair, key=lambda arm: job['cycles'][arm]['post'])
+    values = {name: estimate(samples) for name, samples in slots.items()}
+    factor = values[unsplit, 'full'][0] / job['cycles'][unsplit]['ext']
+    terms = job['cycles'][split]
+    full, main, post = [values[split, label][0] for label in ('full', 'main', 'post')]
+    result = dict(gap=full - factor * terms['ext'], main=main - factor * terms['main'],
+                  post=post - factor * terms['post'], other=full-main-post,
+                  beyond_write=main - factor * terms['main'] > job['proxy']['write_us'],
+                  proxy_error=abs(job['proxy']['incremental_us'] - post),
+                  helper_error=abs(post - factor * terms['post']))
+    for label in ('full', 'main', 'post', 'whole', 'direct_main', 'direct_post'):
+        result[label + '_pass'] = all(values[arm, label][1] for arm in pair)
+    result['joint'] = all(result[label + '_pass'] for label in ('full', 'main', 'post'))
+    require(isclose(result['gap'], result['main'] + result['post'] + result['other'], abs_tol=1e-10), key)
+    return result
+
+
+def replay(path):
+    plan, prior, stage = panel()
+    raw = Path(path).read_bytes()
+    require(raw == blob('4a6ebf42254', 'orchestration/ledger/busyrate9-service.jsonl'), 'ledger drift')
+    logs = list(map(json.loads, raw.splitlines()))
+    print('ledger', sha(raw), 'start', logs[0]['started'])
+    require(logs[0]['commit'].startswith('ecb7af962e1') and logs[-1]['codes'] == [0] * 8, 'run')
+    batches = {(gpu, batch['id']): batch['commands'] for gpu, jobs in plan['shards'].items() for batch in jobs}
+    results, stats = defaultdict(dict), Counter()
+    for item in logs:
+        if item['kind'] in ('timed-start', 'busyrate9-shard'):
+            meta = item.get('meta', item.get('after_meta'))
+            require(meta['power_cap_w'] == [750] * 8 and meta['skus'] == [meta['sku']] * 8 and meta['clocks'], 'SKU')
+        if 'stdout' not in item:
+            continue
+        commands = batches.pop((item['gpu'], item['id']))
+        require(item['rc'] == 0 and item['stderr_sha256'] == sha(b'') and all(
+            sha(('\n'.join(lines) + '\n').encode()) == item[field + '_sha256'] for field, lines in
+            [('stdout', item['stdout']), ('stdin', commands)]), item['id'])
+        lines = iter(item['stdout'])
+        require(next(lines).startswith('DEVICE gfx942 304 '), 'device')
+        for command in commands:
+            key = command.split()[0]
+            require(next(lines) == 'CASE ' + key, key)
+            original = list(iter(lambda: next(lines), 'END ' + key))
+            pairs = blocks_from(original)
+            require(set(pairs) == {'AG', 'ST'} and list(pairs) == command.split()[-2:], key)
+            evidence = {(arm, post): packet for (case, arm, post), packet in stage.items()
+                        if case == key and arm in 'AGST'}
+            stats.update(check_case(prior[key], original, evidence, pairs))
+            for pair in pairs:
+                results[pair][key] = components(lines, pair, key, original, plan['design']['rows'][key])
+            require(next(lines) == 'FINAL ' + key, key)
+        require(next(lines, None) is None, 'extra rows')
+    require(not batches, 'missing transcript')
+    unseen = {(pair, key) for pair, group in results.items() for key in group}
+    for line in blob('3c46caebc38', 'graph/busyrate9/attribution.jsonl').splitlines():
+        row = json.loads(line)
+        pair, key = row['pair'], row['case']
+        unseen.remove((pair, key))
+        stats_row = results[pair][key]
+        require(row['body'] == prior[key]['body'] and all(isclose(row['budget_us'][label], stats_row[field],
+                abs_tol=1e-9) for label, field in [('gap', 'gap'), ('main', 'main'), ('post', 'post'),
+                ('unassigned', 'other')]), key)
+        require(row['precise']['joint'] == stats_row['joint'] and all(row['precise'][label] ==
+                stats_row[label + '_pass'] for label in ('full', 'main', 'post')), key)
+    require(not unseen, 'missing attribution')
+    print(stats)
+    for pair, group in results.items():
+        require(group.keys() == prior.keys(), pair)
+        print(pair, {label: (sum if isinstance(value, bool) else median)(row[label] for row in group.values())
+                     for label, value in next(iter(group.values())).items()})
+    return results
+
+
 if __name__ == '__main__':
-    panel(*sys.argv[1:])
+    replay(sys.argv[1]) if len(sys.argv) > 1 else panel()

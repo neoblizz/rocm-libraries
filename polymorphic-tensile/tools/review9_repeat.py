@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review9_repeat.py RESULT_COMMIT (local A1 and repeat copies)."""
+"""Usage: python3 -B tools/review9_repeat.py 70c4d42df2e [7b8b581f33d] (local raw copies)."""
 
 from collections import Counter, defaultdict
 import json
@@ -10,7 +10,21 @@ import sys
 from review9_dp import DATA, FREEZE, blob, load, packets, require, seal, sha, transcript
 
 
-def main(result):
+def compare(name, first, second, sample):
+    gaps, counts = [], Counter()
+    for key, pair in sample:
+        before, left, _ = first[key][pair]
+        after, right, _ = second[key][pair]
+        gap = abs(before - after)
+        gaps.append(gap)
+        both = abs(before) > left and abs(after) > right
+        counts.update(outside_max=gap > max(left, right), outside_sum=gap > left + right,
+                      resolved=abs(before) > left, kept=abs(before) > left and before * after > 0,
+                      jointly_resolved=both, flips=both and before * after < 0)
+    print(name, len(gaps), median(gaps), quantiles(gaps, n=10, method='inclusive')[8], counts)
+
+
+def main(result, same=None):
     lock = '39a5f0cd534'
     manifest = seal(lock, 'repeat-')
     plan, prices, work = load(FREEZE)
@@ -61,6 +75,17 @@ def main(result):
         require(all(isclose(value, report['metrics'][group][field], abs_tol=1e-10)
                     for field, value in stats.items()), group)
         print(group, stats)
+    if same:
+        seal2 = seal('f13a1753f0a', 'repeat2-')
+        require(seal2['price_sha256'] == manifest['price_sha256'], 'changed forecast')
+        original_jobs = json.loads(blob('f13a1753f0a', 'graph/perfwave9/repeat2-jobs.json'))['jobs']
+        require(original_jobs == {key: dict(job, forced_gpu=devices[key], tranche='R2') for key, job in jobs.items()},
+                'not the same sample on original GPUs')
+        second = transcript(DATA / 'repeat2', seal2, rows, original_jobs, evidence, same)
+        require(sample == {(key, pair) for key, pairs in second.items() for pair in pairs}, 'R2 coverage')
+        for label, left, right in [('A/R2', initial, second), ('A/R', initial, replay), ('R/R2', replay, second)]:
+            compare(label, left, right, sample)
+            compare(label + ' new', left, right, {(key, pair) for key, pair in sample if jobs[key]['novel_macro']})
 
 
 if __name__ == '__main__':

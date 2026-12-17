@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review9_clock.py RESULT_COMMIT {smoke,clock,traffic} (no GPU)."""
+"""Usage: python3 -B tools/review9_clock.py RESULT_COMMIT {smoke,clock,traffic,array,cohort} (no GPU)."""
 
 from collections import defaultdict
 from datetime import datetime, timedelta
@@ -40,7 +40,7 @@ def audit(commit, mode):
     require(datetime.fromisoformat(registry['time']) <= time < corrected, 'order')
     for source, digest in plan['staged'].items():
         require(sha(blob(freeze, source)) == digest, source)
-    for name in (('traffic.cpp',) if mode == 'traffic' else ('clock.cpp', 'counters.hpp')):
+    for name in (('traffic.cpp',) if mode in ('traffic', 'array', 'cohort') else ('clock.cpp', 'counters.hpp')):
         require(sha(blob(freeze, 'tools/busyrate9/' + name)) == plan['files'][name], name)
     print(mode, freeze[:11], sha(manifest), time.isoformat(), pool['started'], 'margin', (corrected-time).total_seconds())
     require(end['codes'] == [0] * len(plan['shards']), 'pool failure')
@@ -122,7 +122,74 @@ def traffic(commit):
     print('paired excess us', [median(values) for (_, name), values in observed.items() if name == 'interaction'])
 
 
+def array(commit, mode):
+    rates, overlap = defaultdict(list), defaultdict(list)
+    invalid = set()
+    bad_rates = 0
+    positions = 28 if mode == 'array' else 60
+    solo_end, shared_start = 0, float('inf')
+    for gpu, design, lines in audit(commit, mode):
+        require(design['solo_profile_sha256'] == sha(blob('7b0205ff430', 'graph/busyrate9/stream.json')), 'solo pin')
+        data = iter(lines[1:-1])
+        for phase, steps in ([(0, 16)] if gpu == '7' else []) + [(1, 16), (1, 32), (1, 4)]:
+            for index in range(positions):
+                start, finish = next(data).split(), next(data).split()
+                fill = 76 * (1 + (index + index // 4) % 4)
+                require(start[:3] == ['WINDOW', str(phase), str(steps)] and
+                        finish[:3] == ['MIX', str(index // 4), str(fill)], 'order')
+                begin, end, warm, tail = map(float, start[3:7])
+                if mode == 'cohort' and int(start[7]):
+                    invalid.add((steps, index))
+                duration = warm + float(finish[3]) + tail
+                require(min(warm, tail, float(finish[3])) > 0 and end - begin + 2 >= duration, 'duration')
+                if phase:
+                    shared_start = min(shared_start, begin)
+                    overlap[steps, index].append((end - duration, begin + warm, end - tail, begin + duration))
+                else:
+                    solo_end = max(solo_end, end)
+                dice = list(map(int, finish[4:]))
+                require(len(dice) == 24 and sum(dice[::3]) == fill and min(dice) > 0, 'stamp')
+                rate = sum(dice[1::3]) / sum(dice[2::3]) / 10
+                bad_rates += not 0 < rate < 2.2
+                rates[steps, fill, gpu if phase else 'solo'].append((index, rate))
+        require(next(data, None) is None, 'extra slots')
+    require(solo_end < shared_start and len(overlap) == 3 * positions, 'no isolation')
+    margins = []
+    for key, window in overlap.items():
+        require(len(window) == 8, 'card count')
+        openings, starts, ends, closings = zip(*window)
+        margins.append(min(min(starts) - max(openings), min(closings) - max(ends)))
+        if margins[-1] <= 0:
+            invalid.add(key)
+    print('minimum margin us', min(margins), 'bad aggregate rates', bad_rates, 'excluded', sorted(invalid))
+    if mode == 'array':
+        require(bad_rates == 6 and len(invalid) == 1, 'historical refusal')
+        print('rejected in full')
+        return
+    result = json.loads(blob(commit, 'graph/busyrate9/array-rates.json'))
+    require(invalid == {(int(move), index) for move, indices in result['rejected'].items() for index in indices},
+            'exclusion rule')
+    for key, samples in rates.items():
+        retained = [rate for index, rate in samples if (key[0], index) not in invalid]
+        require(len(retained) >= 7 and all(0 < rate < 2.2 for rate in retained), key)
+        rates[key] = retained
+    profiles = {row['pressure']: row['ghz'] for row in result['profiles']}
+    require(profiles[0] == json.loads(blob('301c0b838cf', 'graph/busyrate9/clocks.json'))['compute_clocks_ghz'], 'R2')
+    for steps in (32, 16, 4):
+        clocks = [median(median(rates[steps, fill, str(gpu)]) for gpu in range(8)) for fill in (76, 152, 228, 304)]
+        require(all(isclose(value, rate) for value, rate in zip(clocks, profiles[16 / steps], strict=True)), steps)
+        print('pressure', 16 / steps, 'GHz', clocks)
+    for record in result['neighbors']:
+        solo, loaded = [rates[16, record['groups'], gpu] for gpu in ('solo', '7')]
+        shift = 100 * (median(loaded) / median(solo) - 1)
+        resolved = abs(shift) > 1 and (max(solo) < min(loaded) or max(loaded) < min(solo))
+        require(isclose(shift, record['delta_pct'], abs_tol=1e-10) and resolved == record['resolved'], 'neighbor')
+        print(record['groups'], shift, resolved)
+
+
 def main(commit, mode):
+    if mode in ('array', 'cohort'):
+        return array(commit, mode)
     if mode == 'traffic':
         return traffic(commit)
     prices, cells = defaultdict(list), defaultdict(list)

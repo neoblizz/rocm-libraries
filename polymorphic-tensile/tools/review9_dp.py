@@ -43,8 +43,9 @@ def transcript(folder, manifest, rows, job_map, evidence, repeat=None):
     first = json.loads((folder / 'start.json').read_bytes())
     last = json.loads((folder / 'end.json').read_bytes())
     group = first['mode']
-    source, lane, freeze, prefix = (repeat, 'repeat', '39a5f0cd534', 'repeat-') if repeat else (
-        '00776d4e9d5', 'dp', FREEZE, '')
+    lane, freeze, prefix = {'R': ('repeat', '39a5f0cd534', 'repeat-'),
+                            'R2': ('repeat2', 'f13a1753f0a', 'repeat2-')}.get(group, ('dp', FREEZE, ''))
+    source = repeat or '00776d4e9d5'
     report = json.loads(blob(source, f'graph/perfwave9/{lane}-{group}.json'))
     require(report['start'] == first and report['end'] == last, 'run metadata')
     require(first['freeze'] == sha(blob(freeze, f'graph/perfwave9/{prefix}freeze.json'))
