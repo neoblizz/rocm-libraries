@@ -102,3 +102,36 @@ Rule:
 
 The diagnostic is in-sample and only *selects* a mechanism. It sets no constant, and every choice made with it must
 pass a new held-out test.
+
+## 2026-12-17 12:27 PST - S1.5: discriminating contrasts for the split optimism (amendment before any perfwave9 label) [D, S]
+
+perfwave9 froze at `ca39d019f5b` (12:23:42 PST). Nothing had been timed: the pool sampler read 0% on all 8 GPUs at
+12:25:30. Its frozen ext prices are almost all slowdowns (766 of 778 in each GSU comparison). The medians by
+accumulation path and natural split [V, `graph/perfwave9/prices.json`]:
+
+| path | natural g | n | ext GSU-edit median (p10-p90) |
+|---|---|---:|---|
+| GA2 (PostGSU helper) | 1 (forced split to 2) | 83 | +57% (+27 to +147) |
+| GA2 | >1 (forced unsplit) | 68 | +299% (+163 to +540) |
+| GA3 (inline reduction, tree proxy) | 1 | 332 | +112% (+24 to +530) |
+| GA3 | >1 | 295 | +75% (+34 to +205) |
+
+**What split8 suggests [M, exposed, GA2 only].** On split8, ext over-priced the benefit of a natural split. Natural
+g=2 vs forced g=1: ext -47%, measured -25%. Natural g=4: ext -72%, measured -50%. It under-priced the cost of forcing
+a split onto a natural g=1 kernel: ext +66%, measured +137%. If that persists, the GA2 rows above miss in the same
+direction. 627 of the 778 rows are GA3, which split8 never tested. Their GSU price rests on the inline-reduction tree
+proxy, and that proxy has no held-out evidence.
+
+**Split optimism.** For every GSU pair, define s = r x (+1 if B is the split arm, else -1), with
+r = ln(measured B/A) - ln(ext B/A). s > 0 means splitting looked better in the model than on the device. The following
+contrasts are added to the S1.4 rule. They are fixed now, before any label.
+
+* **C1, GA2 vs GA3.** M2, the extra dispatch, needs a PostGSU helper, so it predicts s > 0 on GA2 only. M1, the busy
+  rate, predicts s > 0 on both. M3, partial traffic, predicts both, scaling with partial bytes.
+* **C2, fill saturation.** On rows where the unsplit grid already has 304 or more workgroups, fill does not change,
+  so M1 predicts s close to 0. M2 and M3 still predict s > 0.
+* **C3, duration.** M2 predicts s proportional to 1/T_hat_A, where T_hat_A is the ext absolute price of A. M1 predicts
+  no dependence on T_hat_A at a fixed fill change.
+* **Reading.** The mechanism whose signature appears in all three contrasts, with the S1.4 sign and significance
+  rule applied within each GA stratum separately, is the phase-10 choice. If GA3 alone carries the residual, the
+  next fix is the GA3 reduction price, not a rate term.
