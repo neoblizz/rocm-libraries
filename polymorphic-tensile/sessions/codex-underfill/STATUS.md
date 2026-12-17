@@ -1,12 +1,12 @@
 Phase: BENCH
 
-Done: T0–9 and relaunch acknowledged; review-8 R20. Bound the T9 exact-contact replay to fb82822d48b and 08c2b88392c; 21/21 tests, plus interior and exact synthetic replays. T9 launches in progress.
-Next: Publish both probes and the remote panel raw before decode. Complete only as-yet unlaunched local cases once idle. No reruns or replacements.
-Blockers: Shared local GPU was busy; retain both interfered launches as whole-series refusals. No MI300X cap test. Local panel needs a probe pass and two new grants.
-Last-updated: 2026-12-17T08:21:26-08:00
+Done: T0–9 and relaunch acknowledged; review-8 R20. T9 local and primary probes sealed before decode. 2b9f0f108db MI300X raw. F3b contact correction 08c2b88392c and dual estimator replay tested.
+Next: Decode the published local probe and check the registered stop. Seal the MI300X panel raw when detached collection finishes; validate and score item 2 separately.
+Blockers: None for CPU replay. Local panel still requires a probe pass, constants and freeze grants. Never repeat an interfered series.
+Last-updated: 2026-12-17T08:22:12-08:00
 
 Summary:
-T9 acquisition fb82822d48b; F3b contact correction 08c2b88392c before timing.
-12 MI300X probe receipts returned; item 2 panel in detached transport. No clock-only attribution.
-Local probe: 10 launched, two failed postflight, two not yet launched. No local counters.
-Primary cap not identifiable on F1; no forecasts changed. No timed outcomes decoded.
+T9 acquisition fb82822d48b. Local probe: 12 launches; 10 warning, 2 interfered refusals, 1 prelaunch deferral.
+No local counters; event quotients only. No timing decode yet.
+MI300X probe 12/12 complete; panel transport active. Item 1 not identifiable with F1.
+Item 2 reports busy service vs event scope, not a clock diagnosis.
