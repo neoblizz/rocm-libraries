@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Usage: python3 -B tools/review9_c.py RELEASE_COMMIT [RESULT_COMMIT DATA_DIR] (no GPU)."""
+
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta
+import json
+from math import isclose, log1p
+from pathlib import Path
+from statistics import median, quantiles
+import sys
+
+import numpy as np
+
+from review9_clock import git
+from review9_dp import DATA, blob, blocks_from, check_case, logical, packets, require, seal, sha
+from review9_forecast import load_c
+
+
+FREEZE = '50ee0fae9f2'
+
+
+def stamp(commit):
+    return datetime.fromisoformat(git('show', '-s', '--format=%cI', commit).decode().strip())
+
+
+def unique(items):
+    require(len(items) == len(dict(items)), 'duplicate JSON key')
+    return dict(items)
+
+
+def verify_peer(peer, rows, prices):
+    path = 'graph/busyrate9/held-c.json'
+    raw = blob(peer, path)
+    registry = json.loads(blob(peer, 'orchestration/ledger/frozen.json'))
+    require(sha(raw) == registry['polymorphic-tensile/' + path]['sha256'], 'peer pin')
+    forecast = json.loads(raw, object_pairs_hook=unique)
+    require(forecast['packets_sha256'] == prices['packets_sha256'] and
+            len(rows) == 512 and forecast['rows'].keys() == rows.keys(), 'launches')
+    for name, expected in forecast['profiles'].items():
+        require(sha(blob(peer, 'graph/busyrate9/' + name)) == expected, name)
+    for key, row in rows.items():
+        item = forecast['rows'][key]
+        require(all(item[field] == row[field] for field in ('uid', 'body', 'natural', 'parts', 'ga', 'tiles')), key)
+        for arm, cycles in item['cycles'].items():
+            require(cycles[:2] == prices['rows'][key]['cycles'][arm], (key, arm))
+            if item['dtype'] == 'f32':
+                require(cycles[-1] == cycles[-2], key)
+        for edit, roles in item['delta_pct'].items():
+            arms = forecast['arms'][edit]
+            for role, values in roles.items():
+                start, end = {'edit': (0, 1), 'repaired': (0, 2), 'incremental': (1, 2)}[role]
+                left, right = (item['cycles'][arms[index]] for index in (start, end))
+                require(values[-1] == 0 and all(isclose(100 * (new / old - 1), value, abs_tol=1e-10)
+                        for old, new, value in zip(left, right, values[:-1], strict=True)), (key, edit, role))
+    print('peer registered', len(rows), sha(raw), stamp(peer))
+    return forecast
+
+
+def release(commit, rows, prices):
+    raw = blob(commit, 'graph/perfwave9/release-c.json')
+    decision = json.loads(raw, object_pairs_hook=unique)
+    peer = decision['revision']
+    git('merge-base', '--is-ancestor', peer, decision['observed_tip'])
+    git('merge-base', '--is-ancestor', decision['observed_tip'], 'origin/pt/codex-busyrate9')
+    git('merge-base', '--is-ancestor', FREEZE, commit)
+    require(decision['decision'] == 'released' and decision['path'].startswith('polymorphic-tensile/graph/busyrate9/'),
+            'embargo')
+    source = git('show', peer + ':' + decision['path'])
+    forecast = verify_peer(peer, rows, prices)
+    require(sha(source) == decision['forecast_sha256'] and decision['plan_sha256'] ==
+            sha(blob(FREEZE, 'graph/perfwave9/c-plan.json')), 'peer freeze')
+    require(source == blob(peer, 'graph/busyrate9/held-c.json'), 'decision blob')
+    observed = datetime.fromisoformat(decision['first_observed'])
+    require(stamp(peer) <= observed <= stamp(commit) and observed <= datetime.fromisoformat('2026-12-17T17:00:00-08:00'),
+            'publication order')
+    print('peer', peer[:11], sha(source), 'committed', stamp(peer), 'observed', observed, 'release', stamp(commit))
+    return sha(raw), forecast
+
+
+def replay(commit, path, release_commit, release_hash, rows, evidence, jobs, manifest):
+    report = json.loads(blob(commit, 'graph/perfwave9/c-C.json'))
+    start = json.loads((path / 'start.json').read_bytes())
+    end = json.loads((path / 'end.json').read_bytes())
+    require(start == report['start'] and end == report['end'] and not any(end['codes']) and
+            start['freeze'] == sha(blob(FREEZE, 'graph/perfwave9/c-freeze.json')) and
+            start['prices'] == manifest['price_sha256'] and start['release_sha256'] == release_hash, 'envelope')
+    git('merge-base', '--is-ancestor', release_commit, start['commit'])
+    for meta in (start['before'], end['after']):
+        require(meta['power_cap_w'] == [750] * 8 and meta['skus'] == [meta['sku']] * 8 and meta['clocks'], 'metadata')
+    data, repeated, devices = {}, {}, {}
+    starts, ends, again = [], [], []
+    counts = Counter()
+    for filename in sorted(path.glob('gpu*.json')):
+        batch = json.loads(filename.read_bytes())
+        raw = filename.with_suffix('.out').read_bytes()
+        require(batch['returncode'] == 0 and sha(raw) == batch['stdout_sha256'] ==
+                report['batches'][filename.stem]['stdout'] and not filename.with_suffix('.err').read_bytes(), filename.name)
+        replica = batch['replicate']
+        target = repeated if replica else data
+        started = datetime.fromisoformat(batch['started'])
+        if replica:
+            again.append(started)
+        else:
+            starts.append(started)
+            ends.append(datetime.fromisoformat(batch['finished']))
+        lines = iter(raw.decode().splitlines())
+        require(next(lines).startswith('DEVICE gfx942 304 '), 'device')
+        for key in batch['cases']:
+            require(key not in target and next(lines) == 'CASE ' + key and batch['release'] == jobs[key]['release'], key)
+            require(devices.setdefault(key, batch['gpu']) == batch['gpu'] ==
+                    report['replicates' if replica else 'rows'][key]['gpu'], key)
+            segment = list(iter(lambda: next(lines), 'END ' + key))
+            pairs = blocks_from(segment)
+            require(pairs and list(pairs) == jobs[key]['command'].split()[-len(pairs):], key)
+            counts.update(check_case(rows[key], segment, evidence[key], pairs))
+            target[key] = pairs
+        require(next(lines, None) is None, filename.name)
+    first = min(starts) + timedelta(seconds=51.5)
+    require(first > stamp(release_commit) and max(ends) <= min(again), 'timing order')
+    require(set(data) == set(manifest['admit']['C']) and set(repeated) == set(manifest['replicate']), 'coverage')
+    print('corrected start', first, counts)
+    outstanding = {(key, pair): values for key, observed in data.items() for pair, values in observed.items()}
+    for line in blob(commit, 'graph/perfwave9/c-C-pairs.jsonl').splitlines():
+        row = json.loads(line)
+        original = outstanding.pop((row['case'], row['pair']))
+        require(row['uid'] == rows[row['case']]['uid'] and all(isclose(number, row[field], abs_tol=1e-10)
+                for number, field in zip(original, ('observed', 'floor', 'sd_pp'))), 'contrast')
+    require(not outstanding, 'unpublished pairs')
+    groups = defaultdict(list)
+    for key, samples in repeated.items():
+        require(samples.keys() == data[key].keys(), key)
+        local = defaultdict(list)
+        for pair, values in samples.items():
+            family = 'gsu' if pair in ('AG', 'ST') else 'su' if pair in ('AS', 'AC') else 'wgm'
+            local[family].append(abs(log1p(values[0]/100) - log1p(data[key][pair][0]/100)))
+        for family, gaps in local.items():
+            groups[family].append(median(gaps))
+    for family, gaps in groups.items():
+        print(family, 'replicated bodies, median/p90', len(gaps), median(gaps), quantiles(gaps, n=10, method='inclusive')[8])
+    return data
+
+
+def infer(rows, panels):
+    strict = {row['id']: row for row in panels['gsu_strict']}
+    errors = np.array([[abs(log1p(strict[key]['observed']/100) - log1p(strict[key]['prices'][method]/100))
+                        for method in ('F0', 'F1', 'F2')] for key in rows])
+    generator = np.random.default_rng(9315)
+    draws = []
+    for _ in range(100):
+        picks = generator.integers(len(rows), size=(100, len(rows)))
+        draws.extend(np.median(errors[picks], axis=1))
+    draws = np.array(draws)
+    for first, second in [(2, 0), (1, 0), (2, 1)]:
+        print('F%d-F%d' % (first, second), np.median(errors[:, first])-np.median(errors[:, second]),
+              np.quantile(draws[:, first]-draws[:, second], [.025, .975]))
+
+
+def main(release_commit=None, result=None, directory=None):
+    frame, prices, work = load_c(FREEZE)
+    rows = {row['id']: row for row in frame['rows']}
+    evidence = defaultdict(dict)
+    for (key, arm, post), packet in packets(DATA / 'c-packed.tsv', prices, work).items():
+        evidence[key][arm, post] = packet
+    if not release_commit:
+        verify_peer('1d39f7aea2a', rows, prices)
+        return
+    digest, forecast = release(release_commit, rows, prices)
+    if result:
+        measured = replay(result, Path(directory), release_commit, digest, rows, evidence, work['jobs'], seal(FREEZE, 'c-'))
+        panels = logical(measured, forecast['rows'], work['jobs'], forecast['methods'])
+        infer(rows, panels)
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])

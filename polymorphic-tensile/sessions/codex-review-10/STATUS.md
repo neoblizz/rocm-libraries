@@ -1,8 +1,8 @@
 Phase: RESEARCH
-Done: R1–14. S1–S3 and smoke acknowledged. 126 helper knots, C gates and grouped control replayed. Smoke 650 passed.
-Next: Verify C peer forecast ID equality, chronology vs release, raw scores and revised handoff refs as published.
+Done: R1–15. S1–S3 and smoke acknowledged. C peer freeze IDs and publication order pass. 48 paired diagnostic intervals verified. Smoke 650 passed.
+Next: C raw results, paired inference and revised handoff refs as published. Final smoke and history audit.
 Blockers: None.
-Last-updated: 2026-12-17T13:17:49-08:00
+Last-updated: 2026-12-17T13:24:07-08:00
 
 Summary:
 Replication: 107/378 drift beyond summed floors. SU/USO sign retained 7/16.

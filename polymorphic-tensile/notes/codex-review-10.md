@@ -419,3 +419,27 @@ rerun: exit 0, 99 s, 27 suites and 650 tests passed.
   16, 16 and 24 packets respectively, all `00000001/4c080001`. Eight valid fresh
   comparisons after repair, **0/8** discriminate stale reuse. No positive cache
   claim on these GPU cases. Handoff already retained and corrected the failure.
+
+## R15 — S3 peer C release and diagnostic intervals
+
+`python3 -B tools/review9_c.py 8f992552be3`: **release order passes**.
+`1d39f7aea2a:graph/busyrate9/held-c.json` SHA-256
+`6e16c1e39bfeb8742451adec3931af03690110fee1d0e28a0f96ee97d254e88a`, committed
+13:22:03. At 13:22:19 a fetch returned `e36cc1210df` containing that commit and
+perfwave at `41563821c43`. Independent producer observation at 13:22:29;
+my exact-ID check at 13:22:37; `tools/review9_watch.sh` poll at 13:23:15;
+`8f992552be3:graph/perfwave9/release-c.json` committed 13:23:31.
+No missing, additional or duplicate IDs. Sent confirmation to steering and perfwave.
+
+* Matched body, UID, GA, split counts, tile counts, packet digest and all stock
+  and extension cycles on the **512** registrations. Recomputed every forecast
+  ratio from arm costs. All four profile hashes match; F2 falls back to F1 on f32.
+  `1d39f7aea2a:tools/busyrate9/reduction.py:profiles,pressure,inputs,price` uses
+  probe inputs and native costs, not a fitted coefficient from A/B magnitudes.
+  The mechanism was motivated by exposed data; C, not A/B, tests it. Primary:
+  strict ST F2 minus F0 median absolute log error, paired body draws, seed 9315.
+* `python3 -B tools/review9_clusters.py 41563821c43 dp sk` expands the sampled
+  rows rather than using a weighted median. All **48** paired intervals and points
+  match (eight labels × all/new × three contrasts; 10,000 draws, seed 9420918).
+  Shipped GSU sign advantage vs always-slower 0 pp [−1.16,+1.04], Q/A −4.74
+  [−7.10,−2.60]. These intervals describe typed-macro resampling, not run drift.
