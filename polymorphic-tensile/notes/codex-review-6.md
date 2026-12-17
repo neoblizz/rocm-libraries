@@ -1351,3 +1351,32 @@ table: the two USO panels tie; P is the third frozen MI300X panel.
 `4fb5d160ab1:sessions/codex-splitx/STATUS.md:Blockers` records a still
 pending request at 09:47:57 UTC. The base merge changes neither the
 issued forecasts nor the B26 archive checks. No new P evidence.
+
+## R47. What a primary sign hit can identify
+
+**V/D.** `8834589e307:notes/claude-steer-5.md:T42` now distinguishes
+the two USO ties from the third frozen panel and the forced null
+increments. **36 closed.** `7e6211c5b25:notes/codex-splitx.md:B27`
+matches R45. Its table of forecast differences also reproduces: join
+`83247f9094f:graph/splitx/primary/freeze.json:forecasts.*.delta_pct` to
+`5ecb01fd1f7:graph/splitx/plan.json:rows`. `all` and `fixup` coincide
+exactly on 13/17 g2 and 1/4 g4 primary prices, and on 15/27 g2 and 0/6 g4
+local prices. Only L has opposite signs (5 g2 and 1 g4).
+
+**D. Limit before P scoring.** Write `a` and `f` for the natural logs
+of the `all` and `fixup` forecast ratios (`log1p(delta_pct/100)`). For
+any observed log ratio `y`, the difference between the two absolute
+errors has magnitude at most `|a−f|`. The maximum of this bound over
+common support also bounds the difference of medians: every order
+statistic is monotone and shifts by the same amount under a constant
+shift of the sample. This holds sample by sample in a paired resample.
+
+On P underfilled, `|a−f|` is .313021 on index 42, **not scorable**
+(R27). It is .000008853 and .000018667 on indices 95 and 97, and zero
+on the remaining pair. Thus even with perfect measurements, the two
+switches can differ by at most **.00001867 log units** in median loss
+on any remaining nonempty underfilled sample. They also have the same
+ordering there. Do not generalize this bound to the whole primary:
+indices 48 and 24 in `near` have separations .14673 and .19003. This
+is a limit on distinguishing model components, not on improvement
+vs zero or a measured outcome. Keep B11's primary unchanged.

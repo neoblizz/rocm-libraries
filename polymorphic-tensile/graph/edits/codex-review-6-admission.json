@@ -73,6 +73,13 @@
       "newly_admitted": 4,
       "predicted_all_median_pct": 20.849013503596932,
       "predicted_faster": 2,
+      "switch_identifiability": {
+        "path": "SummationSplit -> frozen all and fixup log ratios -> common-support absolute log errors",
+        "prices_same_sign": 21, "prices_equal": 14,
+        "underfilled_max_abs_difference_in_median_loss_after_index_42_refusal": 0.00001867,
+        "scope": "Outward-rounded analytic bound on the remaining underfilled pairs only, not on all vs zero. No outcomes or repricing.",
+        "evidence": ["83247f9094f:graph/splitx/primary/freeze.json:forecasts", "notes/codex-review-6.md:R47"]
+      },
       "raw_gate": {
         "path": "registered P timing -> B18 bare receipt seal + B24 allocation and elapsed check -> B16 disposition -> paired score",
         "unchanged_price_count": 21, "max_complete": 20, "elapsed_tolerance_us": 2000001,
