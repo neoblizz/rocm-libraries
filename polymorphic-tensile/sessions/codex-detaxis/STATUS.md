@@ -1,15 +1,15 @@
 Phase: RESEARCH
 
-Done: D0. Read phase 7 item 4 and T16.3–5. Registered the CPU falsifier against the phase-6 evidence. No prior status or steering file at setup.
+Done: D0 registered at 55fcc9a9d6b; D1 CPU replay and four tests pass. No steering file as of D1. Review-8 R1 #1: use full frames and aliases, not just successful timings.
 
-Next: Replay A6/K1/K8, then find ledger-7-disjoint MI300X TN/TT × M/N incumbents. Freeze both axis predictions and the separate mode-2 comparison before acquisition. Request explicit steering tickets.
+Next: Screen fresh MI300X TN/TT bodies; propose paired M/N driver words per incumbent to break the confound. Freeze both axes and mode-2 timing predictions. Request steering tickets.
 
 Blockers: None for CPU replay. No GPU authorization yet.
 
-Last-updated: 2026-12-17T05:59:08-08:00
+Last-updated: 2026-12-17T06:04:27-08:00
 
 Summary:
-D0: predict the invariant axis from each serialized mapping and device clamp.
-Retrospective first. No labels used to select a new panel or fit a price.
-MI300X column candidate: 5ecc792883c; no code changes planned.
-No GPU launches, timings or new pattern.
+D1: 0/129 invariant-axis violations, 9 missing, retrospective only.
+91/109 active fail the driver axis; non-failure is allowed.
+Propose pairing both drivers on each new body, including TT (GridBased FP16 ships N).
+No GPU launches, timings or new pattern. Await ledger 7 for final screening.
