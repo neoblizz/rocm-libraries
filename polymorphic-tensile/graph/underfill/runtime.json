@@ -1,0 +1,13 @@
+{
+  "definitions": "a4f129653c1f1ea35458a09c81eb8f6e2be3be62661ec5bbd4b5aadceb11a2e5",
+  "executables": {
+    "gfx1201": "04583b17ad0ccdf5fb4369d98e19d73ca2a3ffad3092ad13288873ed857b8d68",
+    "gfx942": "9c9e54cfe08383c1b3bd4f19463bd1205b9e96f03b168e44004271da2b049258"
+  },
+  "plan_sha256": "9183cf421ba7941ab1e7960c03a615d7584e41a7505e138f882aa97ddd0f4793",
+  "sdk": {
+    "libamdhip64.so": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "librocprofiler-sdk.so": "e9d1a11bd42a9658fd14deadfba5f961b1c4462b6112d1d9967e47c2dc5ab25d"
+  },
+  "source_sha256": "a586c508742368e1c8c76f19286289d0bfa3b3258657a0a7082dace306b32af8"
+}

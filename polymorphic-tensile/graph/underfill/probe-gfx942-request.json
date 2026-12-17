@@ -1,0 +1,23 @@
+{
+  "arch": "gfx942",
+  "bounds_sha256": "0abfda9523c68cbbb434db64a0525ee584c60246f297bcab5eb87c6fe687881e",
+  "cases": [
+    "0847407d658aa955",
+    "1379cf6393a8d1d5",
+    "208ceedf37b99fd9",
+    "2534eaf5444581d3",
+    "5fe81ea4c3c6e912",
+    "6c0db1785216e8a8",
+    "7276771bac613afa",
+    "81d74e444d15cf44",
+    "86784933190d727d",
+    "b89cf1f5ac31d5b4",
+    "e6faceef36761223",
+    "eccaf49b4a4d632d"
+  ],
+  "forecast_sha256": "8e67a5c9339e75155b3cd428ca2586d2712ac0f09a2eaf5dc9814d8393cc2b5b",
+  "gate_sha256": "596d54dcad4f6ca03d1564658552007762c144768d05c4359c4d220e8fce5478",
+  "plan_sha256": "9183cf421ba7941ab1e7960c03a615d7584e41a7505e138f882aa97ddd0f4793",
+  "stage": "probe",
+  "study": "item2-descriptive-busy-and-event"
+}

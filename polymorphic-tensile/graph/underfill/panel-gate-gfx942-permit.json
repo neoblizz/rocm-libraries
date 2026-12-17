@@ -1,0 +1,48 @@
+{
+  "approvals": [
+    {
+      "approval_sha256": "1e7b7d1627f59c675f5f3aa93930f6d5d8ef6f30f4007d8cd540b981b5c86608",
+      "issued_utc": "2026-12-17T14:38:54Z",
+      "lines_sha256": "131859027c57b81d826cb35a827f621e3d62f14c811093b1b4ec34fd6175e855",
+      "pin": "ba0e51b3f138cc642c39656fae5872a5964f22c6",
+      "step": "panel"
+    }
+  ],
+  "arch": "gfx942",
+  "code_pin": "85d65394f146b4bbdb63096dcf987eff533e35e2",
+  "created_utc": "2026-12-17T15:57:13.129973+00:00",
+  "inputs": {
+    "graph/edits/codex-underfill-probe-freeze.json": "62c91001258945856c6e91e56b25132c95ce3f7a9b62cd88d4ccf0f07d87508e",
+    "graph/underfill/CANDIDATES-gfx942.json": "9393c50a33a530925d10657b44da6bbbb7280f5817d0d774463c6788fd7bbe2f",
+    "graph/underfill/plan.json": "9183cf421ba7941ab1e7960c03a615d7584e41a7505e138f882aa97ddd0f4793",
+    "graph/underfill/roofs.json": "517dfc9e3dfd603312332ff8a1bb7137b55f532b2809425c6d3eb549c268182c",
+    "graph/underfill/runtime.json": "419d399b7211eead8a09fba428e0f4b9102983f41ce4d14082ba8b25fc72fc9d",
+    "graph/underfill/screen.json": "024bea6d20fe854ff37e7043400b12283d100c00c995a28915a38d47f95c3c47"
+  },
+  "schema": "underfill/permit/1",
+  "sources": {
+    "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+    "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/splitcost/collect.py": "1e6475e9481315d4662f9e43183de50343c58937085c3ca0bb9a83e7831c3c9d",
+    "tools/splitcost/protocol.py": "8bdd54881aa69756c544767ee87fc62a0b4c9c6e5be6c48677b13c369234b92c",
+    "tools/splitcost/trace.py": "dcef92de2a1871853745757d3093fef3e333aa38ff901675af091ae5ce4c3c43",
+    "tools/splitcost/validate.py": "1c6c9e0b672a7d59a2c989d176128c83730f32762b96f7e1e8fb67d74c8c9ac2",
+    "tools/splitx/clock.py": "c0a9af754dedb7e2cb3229c353883ae8745b7adc915b41d9120d078637bb0bdf",
+    "tools/splitx/collect.py": "109b2960a57bbf3281667168e80c490b37b7bd1583ac35c958a7b74adeac8442",
+    "tools/splitx/probe.cpp": "a3e78c8fddbd14bc077254820d38cf562b8bd679137e31e174727de0f0cd8db8",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/splitx/trace.py": "f8771c1efe9cb958bab7e590f8c7e9d9c326eb7bea61a7cf905c7881b1bd6934",
+    "tools/underfill/batch.cpp": "5f0096ee6be2e04755b3639f3b23d1a8eceb197b8b105dd14e406f30886504ea",
+    "tools/underfill/build.sh": "e1d0dc8791eaf96fd3eb56861cd6986a1666de35dbe4000b8403afa779b31dd7",
+    "tools/underfill/busy.hpp": "a36dd4d91479a544845335a8eac87b395d7e93e738521effa0be7cc0d304910d",
+    "tools/underfill/collect.py": "a84c72852a00c4aad85824801af457a1c067afc3bc88101d31ae28fc674e4005",
+    "tools/underfill/design.py": "55f7827b238673a38638ef22c8dac90508756f2f5d13cd761fc4aa811f5af06a",
+    "tools/underfill/driver.patch": "8937c73d3b67342dbbd8bb3ea730fb772a38ff2ea1baf1de47b74d1ec435c72d",
+    "tools/underfill/prepare.py": "c161f7e3fb61937bd56b4585aea0f91ac29238ac435028d7e4dd46daefc5fa7b",
+    "tools/underfill/protocol.py": "261a48b063a7b2a6eaf88c996ffc0b38fa57afa436bcfc18680fd6d47e295e86",
+    "tools/underfill/remote.sh": "47b22ba9ac70cecc1981b90e9db0f9cc4374e71fc17cc166f97df88c43d9d725",
+    "tools/underfill/trace.py": "3123562fba4e4c5384b7d95f2aaf926fd6bf2df6ce927f752ea4457d0040e1b7"
+  },
+  "stage": "panel-gate"
+}

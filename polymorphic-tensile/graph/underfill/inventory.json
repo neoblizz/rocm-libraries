@@ -1,0 +1,65 @@
+{
+  "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
+  "keys_sha256": "19318384db226ecd8f5f02444ac3752aedc9c4ea69e2338db5419f583628bea3",
+  "ledger_sha256": "d8415bec0cb5d692ff89814706ae48cc2b6ab530e6205702e3abdcf9db624907",
+  "pool_sha256": "fcda32cd4e0e4b3b79c04e1ab3f048209ae211c77596d5a1215437b2c7c817f0",
+  "releases": {
+    "gfx1201": {
+      "counts": {
+        "anchored": 296,
+        "bodies": 38,
+        "fresh": 38,
+        "keys": 7000,
+        "records": 369,
+        "shapes": 11,
+        "texts": 330
+      },
+      "crosswalk_sha256": "a392a43de094665025768f598639e09b6f3999a4de21b064e72c3c190854ebb9",
+      "family": "gfx1201/GridBased/gfx1201_Cijk_Alik_Bjlk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "images": {
+        "Kernels.so-000-gfx1201.hsaco": "baed2782f4945b78113c1f387f2107910a4b2bf3aca1bfad73692bfed51f8b6b",
+        "TensileLibrary_BB_BB_HA_Bias_SAB_SCD_SAV_UA_Type_BB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.co": "95d6a1879c1c5bbad7fdb5688b58c4d963aae4534ff8027cdecab5c8a124a142",
+        "TensileLibrary_BB_BB_HA_Bias_SAB_SCD_SAV_UA_Type_BB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib": "85bab6b3f42d646e5fd1a5310b21e7f4644c5d82bb2e341f3125ed1ec0ecd1c3",
+        "TensileLibrary_lazy_gfx1201.dat.zlib": "5a4ad2a0db31033402c8156cd9284db576708b4a9dd3a9e97a147492ea6d9795",
+        "TensileLiteLibrary_lazy_gfx1201_Mapping.dat.zlib": "bb1725dec4575599258e7cfa6b4cc63bc5475c020c615aed3399b9f0bc98db4a",
+        "TensileLiteLibrary_lazy_gfx1201_UidMapping.dat.zlib": "5fdbcf83938a2ec4ace2225df24918aac374948c9ebadb01f027a9553db87c72"
+      },
+      "libraries": {
+        "library/libhipblaslt.so": "f6710f9044e502b846c8d9061785e512b24d100dd4e8c957cf36ebe63f2730df",
+        "tensilelite/libtensilelite-host.so": "83b9879ee66a53d831866deb9bd9e7e8417e0e985dfb1ccf68e6b9bb75c4afed"
+      },
+      "logic_sha256": "7d10a4ff3a3f2c8860b663cf38a0ecb5e5b93e68842a6da041e5817fc5682c16",
+      "post": "Cijk_SB_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "gfx942": {
+      "counts": {
+        "anchored": 37,
+        "bodies": 18,
+        "fresh": 20,
+        "keys": 110,
+        "records": 87,
+        "shapes": 10,
+        "texts": 76
+      },
+      "crosswalk_sha256": "2fda5c99762f54bbd597eb2cfa72c75eee85e3d2ce39ee601c2c387d28182a27",
+      "family": "aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_UserArgs.yaml",
+      "images": {
+        "Kernels.so-000-gfx942.hsaco": "93427ff4ee12a16f5dca4111d7e83a95eaef2122fb8ae5cb12d59473aa07d675",
+        "TensileLibrary_HH_HH_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "dea0da1719d1bcbb517e542b71a773ec05b9078e09fb304402a58e13620d1668",
+        "TensileLibrary_HH_HH_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.dat.zlib": "e1711fe6840477b2e706e610cf26f936cdd378c8b07634f99335c1800501a2a5",
+        "TensileLibrary_lazy_gfx942.dat.zlib": "67b337d04910d5ebaa0b518023eb8324fa92c3111b0c21dd7b4c5390cfd0fae8",
+        "TensileLiteLibrary_lazy_gfx942_Mapping.dat.zlib": "cc7843c7eedf9d839b98221504c4622be5259129a5ab2bc7fc4c9fd9432200ca",
+        "TensileLiteLibrary_lazy_gfx942_UidMapping.dat.zlib": "14e21273d5fcf7b4a6052db1bed6288538c2905aedf70a9b9fb974613e004adc"
+      },
+      "libraries": {
+        "library/libhipblaslt.so": "7789d3971ea53ffb03b7502433ad4feb6a13aaaff49c9d277d750e331daf6f5c",
+        "tensilelite/libtensilelite-host.so": "30637f70750cc42861fa2bdaa6e96e7b336eaec7f3293a493bdcd4113318d9fc"
+      },
+      "logic_sha256": "49e1a3c3ea851eec25f94ae846097d22d16ffc98252c0f4404c63de7ec428f3c",
+      "post": "Cijk_SH_PostGSU2_VW4"
+    }
+  },
+  "review": "fc76670b8bee36f862407cda23c8be146f1bc97a",
+  "schema": "underfill/inventory/1",
+  "steer": "22a3ab2d44c72876efebaf25647b0558e3a4434b"
+}
