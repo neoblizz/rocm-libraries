@@ -46,3 +46,128 @@ and macros again from the evaluation. Keep failures in each denominator.
 guards and images. T0 requires separate full-SHA, dated permissions for
 the probe, constants, prospective panel and forecast freeze. Publish raw
 receipts before reducing. No permission inferred from silence.
+
+## K1. Matched probe registration — design approval requested; no timing
+
+**Request `APPROVED probe` for this design.** A separate `APPROVED
+acquisition` pin will cover the driver and timing. T0–2 acknowledged;
+T17.0 corrected at `14406007961`. Paths relative to `polymorphic-tensile/`:
+`T/` = `tools/kstart/`, `G/` = `graph/origami/kstart/`. Recompute on CPU
+with `PYTHONPATH=tools:tools/demand:$BUILD/py python3 -B -m kstart.register`.
+I used `bash tools/graph_origami/build.sh "$BUILD" 3e83152e5f51632c3de11768a8575bc6726aa9df`
+and Python 3.12. No GPU dispatch, counter pass or evaluation prices.
+
+### Which eight, and what is matched? [verified design]
+
+`G/probe.json` SHA-256 `dcfcd5dbd2ff9f7ee8ae2eb302296385101b33bd17c6d2fa7405b9efebd79c31`
+pins all case IDs, UIDs, release indices, mappings, packet bytes, source
+hashes and forecasts. `T/registry.py:release,eligible,pool,select` uses
+the B1 **release**, not B1 results. See `5ecb01fd1f7:graph/splitx/plan.json:panels.gfx942`
+for build identity. This is a scoped Equality matcher, not the whole
+installed library. Rebuilt the crosswalk from unmodified BF16 TN logic,
+inverse UID and mapping tables, matcher and decoded code-object text.
+Require static GSU1, positive explicit WGM/XCC, resolved group, supported
+136-byte ABI and BF16-exact control. Bounds and attrition in
+`T/registry.py:eligible`, `tools/demand/release.py:gate`, `G/probe.json:exposure`.
+Of 230 entries, 37 eligible. Exclude every collision with steering ledger 5
+(hard **or** soft, including macros and problems) and R26 expanded keys
+in K0. `python3 -B -m kstart.registry audit` recomputes those keys using
+the B gfx942 images in `~/pt-data/codex-kstart/inputs`, the local B and
+the A releases. No unscoped index comparison. `8639bc7ab58:tools/steer5/exposure_ledger.py`
+`admit` accepts `G/probe-candidates.json` 8/8 with no hits (R28 #27, T2).
+
+Take rows in SHA-256 prefix order (`kstart|UID|problem`), restricting to
+macros with exactly one eligible body and >1 tile on both axes; first
+eight distinct bodies and macros. This reserves complete macro families
+without consuming many possible evaluation kernels. No cost or launch
+result in selection. All eight remain in the denominator. Each row has
+**all four roles at both axes**, on the same body, launch grid, shape,
+strides and buffers. The work ratio across strata is 1 by construction.
+
+| Index | M × N × K | Distinct M / N starts | M / N spread Q |
+|---:|---|---:|---:|
+| 66 | 896 × 896 × 896 | 2 / 2 | .50000 / .49861 |
+| 100 | 1024 × 2885 × 4096 | 8 / 16 | .87500 / .93652 |
+| 29 | 2688 × 2688 × 2688 | 4 / 4 | .74830 / .74490 |
+| 58 | 2304 × 2304 × 2304 | 4 / 4 | .75000 / .75000 |
+| 31 | 3840 × 3840 × 3840 | 4 / 4 | .75000 / .74667 |
+| 14 | 462 × 1472 × 768 | 4 / 4 | .74667 / .75000 |
+| 120 | 1280 × 8192 × 8192 | 4 / 4 | .73469 / .74959 |
+| 64 | 640 × 640 × 640 | 4 / 4 | .75000 / .74000 |
+
+**Roles.** `T/frame.patch` applied to `tools/graph_origami/fresh_probe.cpp`
+by `T/build.sh`: one OFF top-1, same algo in USO1. S uses OFF with just
+the mapping set to the axis. A is actual USO1. C is S with count 1,
+preserving shift and driver. R replays the A packet in the control slot.
+Only bits 16–31 of the 32-bit control at byte 4 may differ. Require the
+exact word, including GSU flags, physical WGM/XCC/group at byte 8 and all
+remaining normalized packet bytes (`T/frame.py:packets_for,parse_frame`).
+All pointers checked before normalization. The same function, grid and
+full outputs must survive poisoned replay. Check all-ones exact output
+(alpha 2⁻¹⁰, beta zero), duplicate rows, duplicate columns, general inputs,
+nonzero and finite; require both duplicate-axis tests bitwise clean for
+USO1 and C, C matching A for every pattern, and S matching OFF on its
+original axis. No equivalence claim before validation. No generalized
+numerical-accuracy or physical-channel claim from these patterns.
+
+### What the graph prices [hypothesis]
+
+`T/model.py:price,endpoint,spread` closes USO on the incumbent via
+`tools/graph_origami/backend.py:close`. Probe-only mapping and count
+interventions use the same closed endpoints, checked against the packets
+via `tools/demand/forecast.py:capture_launch`. `G/probe.json:rows[].prices`
+contains the decoded control and start histogram of each endpoint. For
+`F=floor(K/DU)`, halve count until `count << shift <= F`; zero if PGR≥3
+and F<PGR. For every driver `i=0,...,ceil(axis/MT_axis)−1`, compute
+`j=(i & max(count−1,0)) << shift` (`tools/graph_core.py:effective_su`,
+K0 code basis). T2: at least two distinct j in every S, only j=0 in C
+and A. Compare the six exact packet images per UID with the observed ones.
+
+The proxy `Q=(F DU/K) (1−Σ p_j²)` is the fraction of full-loop work
+times the chance two uniform driver coordinates start differently. It
+describes the complete grid, **not** simultaneous requests, physical
+address decoding, or measured residency. Different starts may reduce
+contention or sacrifice sharing. The direction is unknown. A single
+coefficient per driver is an intentionally narrow transfer hypothesis.
+`tools/graph_origami/kstart.hpp:estimate_with_kstart` is a default-off
+native wrapper of `shared/origami/src/origami/gemm_extensions.cpp:estimate_with_mechanisms`
+(`T/native.cpp`, `T/model.py:native`). It computes the same Q by quotient
+and remainder. Price each endpoint as `ext_cycles exp(−rate_axis Q)`;
+positive rate predicts a slowdown on clamping, negative a speedup. Subtract
+before from after, normalize by before. No second demand or RDNA charge.
+**Frozen probe predictions** (`graph/edits/codex-kstart-probe.json`):
+stock, ext, uncalibrated ext+kstart and zero each give 0% for all 16
+active and 16 matched null pairs. Test for signed residuals, not a win
+over zero on calibration. No origami selector call.
+
+### Estimator and stopping rule [locked before acquisition]
+
+Bare MI300X. One attempt per registered UID. Keep every refusal, including
+idle checks and prelaunch busy; no repeat. Missing/malformed slots are
+not estimates. Do not replace or retime. `T/frame.py:schedule` and
+`T/frame.patch:timeBlocks`: 12 blocks, M and N order alternates, rotate
+S,A,C,R one place per block and append the mirror. Four warm launches
+per slot, then `ceil(2^36/(2MNK))` clipped to 4–128 hot calls, HIP event
+time per call. Log enqueue separately. Baseline ext is cold; neither
+cache residency nor locked clocks assumed. Publish attempts before reducing.
+
+`T/contrast.py:contrast,direction,identify` (natural logs). Average the
+two mirrors per role within each block. `u=log(A/S)`, `v=log(R/C)`,
+`d=u−v`, `r=d−log(ext_A/ext_S)`. Centers are medians across 12 blocks.
+Floor for u and v separately is max(log(1.01), sample SD of block logs,
+largest involved role's median absolute log mirror ratio). For d and r
+use own SD, all four roles, same minimum and |median v|. Resolved means
+strictly beyond one floor **and** at least 10 of 12 blocks agreeing with
+the sign. Report both axes and all controls without filtering.
+
+Independently for M and N take `median_UID(median_block(r)/Q_S)` over
+**all eight**. Percentile 95% interval resampling complete UIDs, 20,000
+NumPy default RNG draws, seed 94217, same draws for both axes, linear
+quantiles. Admit that signed median only with CI excluding zero, at least
+6/8 UIDs resolved in that direction on u, d and r together, none resolved
+opposite on any, and **no** resolved v. These are conservative engineering
+guards, not multiple-testing guarantees. Otherwise null for that axis;
+any missing UID makes both null. Null means no identified increment:
+ext+kstart = ext exactly, not evidence that the physical cost is zero.
+No post-result threshold, sign, regime or sample changes. A separate
+kernel-disjoint incumbent test follows constants approval even on a null.

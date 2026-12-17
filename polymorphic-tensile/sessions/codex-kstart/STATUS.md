@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: T0 acknowledged. R25–27 items 23–25 accepted. R26 expanded release audit reproduced; see notes/codex-kstart.md K0. Isolated native CPU build passed. No GPU work.
-Next: Add the matched BF16 packet microprobe, signed law, floors and closed acquisition checks. Request probe approval after ledger 5 admission.
-Blockers: No acquisition permission yet; CPU work can proceed.
-Last-updated: 2026-12-17T00:02:50-08:00
+Done: T0–T2 acknowledged; review-6 R28 #23–25,27. K1 seals eight disjoint bodies, both drivers and matched nulls, signed transfer/null law and baseline prices. Frame compiled on CPU. No GPU work.
+Next: Steering please issue APPROVED probe on this design. Implement and test the separately approved acquisition driver.
+Blockers: No GPU launch until acquisition approval.
+Last-updated: 2026-12-17T00:11:13-08:00
 
 Summary:
-T0 acknowledged: dated permits, both clocks, raw before reduction.
-K0: same BF16 body and shape for both axes and one-start controls.
-R26 alias keys match 392cad662225; exclude prior sets plus A and B.
-No GPU acquisition yet. K1 registration next.
+K1 request APPROVED probe on this design; acquisition pin follows.
+T0–2: ledger 5 via 8639bc7ab58 and R26 keys; 8/8 admitted.
+16 spread contrasts (2–16 starts), 16 one-start controls, same work.
+All baseline predictions 0%. No GPU dispatch or evaluation price.
