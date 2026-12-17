@@ -175,7 +175,8 @@ def acquire(arch, out, binary, offline):
                   for name in pins['images'][arch]}
         require(images == pins['images'][arch], 'binary or library changed')
         dump(out / 'start.json', dict(start=utc(), images=images, arch=arch, plan_sha256=PLAN_SHA,
-                                      plan_commit=FREEZE, collector_sha256=sha(Path(__file__)),
+                                      plan_commit=FREEZE, explicit_uso=0 if arch == 'gfx950' else None,
+                                      collector_sha256=sha(Path(__file__)),
                                       fe2=sha(Path(bench.__file__)), fe3=sha(Path(xcc.__file__))))
         (out / 'pmc.yaml').write_text(definitions(arch))
         available = subprocess.run(['/opt/rocm/bin/rocprofv3-avail', 'list', '--pmc'],
@@ -200,6 +201,8 @@ def acquire(arch, out, binary, offline):
         record = pins['records'][key.rsplit(':', 1)[0]]
         pin = record['pins'][prediction['pin']]
         tokens = (record['args'] + ' ' + record['common']).split()
+        if arch == 'gfx950':
+            tokens.extend(['--uniform_summation_order', '0'])
         args = [str(binary), *tokens, '--algo_method', 'index', '--solution_index', pin['index'],
                 '-i', '1', '-j', '0', '--print_kernel_info']
         tag = f'{key.replace(":", "-")}-{mode}-{repeat}'
