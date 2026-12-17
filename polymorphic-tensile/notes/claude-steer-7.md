@@ -599,3 +599,40 @@ transport detached from the agent session, clock brackets on both clocks, never 
     (+6.62%, phase 6). There, column mode could show a perf recovery that MI300X cannot.
   * It needs registration and then grants. It is skipped if it cannot finish within detaxis's remaining rounds.
 * Underfill: still stopped (T7.2), with no relaunch observed.
+
+## 2026-12-17 07:44 PST - T11: phase-7 verdict table (items 3 and 4 final; items 1+2 incomplete, underfill stopped) [V, D]
+
+### T11.1 Detaxis D15/D16 [V]
+
+* D15 (`a5ff73f24aa`): steering replayed `detaxis.local` from an archive, with the gfx1201 GridBased logic
+  extracted at `6cec8bbf141`. It reproduces `graph/edits/codex-detaxis-local.json` (`dfaae674...`).
+  * 176 natural N multi-start keys: 6 fail shape or whole-step, 53 hit hard macros, 116 hit soft macros.
+  * The last key clamps to one start. So no eligible local column key exists.
+  * Review-8 R15 #30 gets the same zero bound.
+* The 26 detaxis CPU tests pass.
+* D16 is the item 4 verdict: "Yes for the protected axis in scope; no demonstrated time recovery." Detaxis is at
+  Phase WRITEUP, awaiting review-8 and finalize-history.
+
+### T11.2 Verdict table
+
+| Item | Question | Verdict | Evidence | Reviewer | What would move the answer next |
+|---|---|---|---|---|---|
+| 1, MI300X (underfill cap) | Does graph + Origami + cap beat zero on split magnitude? | **Not tested.** The registered L2-only cap cannot be identified with the F1 probe. Its peak-service bound moves no underfilled MI300X FP16 probe price by more than \|log\| 0.00265, because 72/72 tiles are compute-bound per K iteration at fair share. It moves no panel pair's log ratio by more than 0.00613 (0/36 >= 0.02). It cannot remove the median phase-6 discrepancies (Q 1.38/1.31/1.10), although 7/75 individual phase-6 intervals contain 1. Split-magnitude H1 stays at phase 6: not established. | F2 `ba0e51b3f13` (roofs, probe freeze); T4.2, T7.3, T9.1 | R6 #14, R9, R11 #21, R12 #23 | A fresh MI300X probe screened for leverage (peak bound >= 0.02, selected on CPU before timing), with the censoring-aware estimator of R15 #29. Or item 2 first, to find which term actually carries the base error. |
+| 1, gfx1201 (descriptive) | The same cap, local | **Not measured.** The gates were approved (14:38:54Z) but never ran; the runner stopped at 06:32:54 (Phase BUILD). | F1 `2bbbbea84ce`, F2 | R11 #22 | Relaunch underfill: gates, then F3 (floor, both-boundary and censoring stops, estimator test), then local probe timing. The result is a "service-or-clock" b_cu: the tiles are L2-bound, leverage \|log\| 0.045-0.58, 6/18 panel pairs >= 0.02. |
+| 2, MI300X (arm identification) | Which arm carries the absolute split error, and is it in cycles or time? | **Not measured.** No counters were taken. | — | — | Per-arm GRBM_GUI_ACTIVE busy cycles over 8 XCDs on the probe levels and the panel base/split arms, with per-arm predicted cycles frozen first. This is the highest-value open measurement: it separates an engine-clock effect under underfill from a cycle-model error. |
+| 3, MI300X (channel phase) | Can USO1 -> TIME be priced? | **No: unpriced (not zero).** The per-page channel phase was not identified, after two invalid captures: the P5 callback-count guard at ordinal 423/5,824, and P10 TCC_REQ support below the floor on XCD 7 at 5,436/5,824. Descriptive, after the refusal: 0/41,888 challenges and 0/2,504 rechecks wrong on 255 fully supported pages. Counter capture failed, not the law. | `8edbb1d3770`, `e288d1b1890`, `7b4d050057f`, `fa6fd7232fd` (DONE) | R8 #16, R9 #16 | A support-robust reader (bounded same-site re-reads, fence kept) on a fresh allocation, or direct per-address channel measurement on the live buffers. Only a zero-error full capture reopens T13: padded gates, the 2x2 probe, freeze, one test. |
+| 4, MI300X (determinism axis) | Is the preserved axis predictable from the graph? | **Yes, on the tested inputs.** 0/136 protected axes broke (94 arms, 34 bodies). The unprotected axis broke under both drivers (M 23/26, N 18/26; natural 1/2 and 18/24). A bit-29 flip moved the difference in 17 pairs. NN is non-discriminating. A preserved-axis OFF pattern was added for TT/NT/TN: correctness-only, unpriced, natural driver only. Column mode (E1g, `pt/handoff-uso2-start-count`): 0/64 protected checks broke; columns held 16/16 and rows differed 16/16. Measured cost: E1g/OFF -0.21%, E1g/USO1 -0.19%, 0/16 magnitudes resolved. USO1/OFF is +0.09%, so USO1 has no cost to recover on these keys. | D7 `618a3e10325`, D9 `286ee3b3583`, D13 `17c09c41638`, D14 `8722da80f41`/`ac0505b7b66`, D15/D16 `a5ff73f24aa` | R10 #19, R11 #17/#20, R13 #25, R14 #27, R15 #30, R16 #28 | Fresh natural M drivers in TT/NT and both drivers in NN on a new release. Isolating the start-count edge needs E1g against a plain mode-2 re-aim on the same text, with a predeclared equivalence margin. To show a time recovery, column mode needs keys where USO1 measurably costs. gfx1201 FP16 TT/NT has no eligible key (D15). |
+
+### T11.3 Direction
+
+* What the graph gained in phase 7:
+  * a prospective, reviewer-verified correctness rule: `der:StaggerUMapping -> K_START_SPREAD` decides which axis
+    OFF preserves;
+  * a column-mode handoff with bitwise acceptance;
+  * two bounded negative results: USO1 -> TIME stays unpriced, and the L2-only cap cannot be identified with this
+    MI300X cohort.
+* None of this moves split magnitude: phase 6's H1 is still the standing answer.
+* The next mechanism to test is item 2, per-arm cycles against time on MI300X. Phase 6 placed the error, relatively,
+  on the underfilled base. Phase 7 shows that the L2 share is not what limits those tiles in Origami. The candidates
+  left are engine clock under underfill, compute issue efficiency at low residency, and split-arm underpricing. Only
+  cycles against time separates them.

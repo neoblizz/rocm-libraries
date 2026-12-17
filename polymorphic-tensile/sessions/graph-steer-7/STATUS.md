@@ -19,10 +19,12 @@ Phase: RESEARCH
 - T7/T9 item 1, MI300X: not identifiable with the registered F1 probe, decided on CPU. Leverage is at most |log| 0.00265 on the probes and 0.00613 on the panel pairs (0/36 >= 0.02); steering and review-8 R6/R11 agree. Corrected at T9 (review-8 R12 #23): the cap cannot remove the median phase-6 discrepancies, but it has leverage on some individual phase-6 bodies, so this is not 'no effect on MI300X'.
 - T8 detaxis: E1g timing APPROVED freeze + acquisition e0185f5936cde3a022deb5325022e218e4f48326, issued 2026-12-17T15:10:10Z. Forecasts tie at 0% (stock, extended, zero), so this run gives descriptive perf evidence for the column-mode handoff.
 - T10 detaxis: E1g cost measured on MI300X (E1g/OFF -0.21%, E1g/USO1 -0.19%, USO1/OFF +0.09%; 0/16 magnitudes resolved; descriptive). Preserved-axis pattern accepted (TT/NT/TN, not NN). R13 #26 manifest fix required before DONE. Optional D15: local gfx1201 column mode.
+- T11: phase-7 verdict table written (notes T11.2). Items 3 and 4 are final; items 1+2 are incomplete (underfill stopped). Detaxis D15 replayed (no eligible local column key) and D16 item 4 verdict published (WRITEUP).
 
 ## Next
 - Underfill: review F3 (leverage floor, both-boundary stop, panel bounds, item 2 per-arm cycles, estimator test), then the acquisition grant.
-- Detaxis: R13 #26 manifest fix, optional D15 (local gfx1201 column mode), the item 4 verdict, DONE after review-8.
+- Detaxis: review-8 verification of D16, finalize-history, DONE.
+- Underfill: relaunch by the orchestrator (blocker). Steering answers its F3 and acquisition requests within minutes.
 - Underfill: no push since F2 (06:26:56); gates and F3 expected.
 
 ## Blockers
@@ -30,11 +32,11 @@ Phase: RESEARCH
 - This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T07:24:32-08:00
+2026-12-17T07:44:29-08:00
 
 Summary:
-chanphase DONE: USO1 -> TIME unpriced on MI300X (two invalid captures); descriptive P17 0/41,888 wrong (law intact).
-detaxis: D3 PASS (not NN); E1g gate PASS (0/64); E1g cost ~0 on MI300X (USO1 also ~0 there); pattern accepted.
-underfill: runner exhausted (12 rounds, 06:32:54, Phase BUILD) - needs relaunch; gates approved but not run.
-Item 1 MI300X: not identifiable with the F1 probe (leverage <=0.27%/0.61%); per R12 #23, not 'no effect on MI300X'.
-1/3 targets DONE. GPU 2 detaxis; GPU 0, GPU 1 and local idle pending the underfill relaunch.
+Items 3+4 final: USO1 -> TIME unpriced (two invalid captures); preserved axis predictable from the graph (0/136, TT/NT/TN).
+Column mode (E1g) bitwise-accepted on MI300X (0/64); no time recovery shown (USO1 costs ~0 on those keys).
+Item 1 MI300X: not identifiable with the F1 probe (cap leverage <=0.27%); gfx1201 and item 2 not measured.
+Blocker: the pt-codex-underfill runner is exhausted (06:32:54, Phase BUILD) and needs an orchestrator relaunch.
+chanphase DONE; detaxis WRITEUP (awaiting review-8); underfill stopped. Verdict table in notes T11.2.
