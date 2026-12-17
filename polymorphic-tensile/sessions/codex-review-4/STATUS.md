@@ -17,17 +17,19 @@ Phase: RESEARCH
 - **STRUCT R58** `tools/codex_review_struct_id4.py 219c57353ff`: 0/3 physical (also 0/21 deletions). At η=1, IU −48.4364% prior π, −50% free passes; contradicts retained π, not every cheaper pass. All 22 prices and controls unchanged, R56 explicit paths fixed 0 pp. Held-out protocol extended in `notes/codex-review-4.md:R58`.
 - **STRUCT R59** `tools/codex_review_struct_trials4.py cc8990e3b50 --release --batch all`: 219c57353ff before all eight test starts. 616 test slots, 480 gates, 22/22 retained; all six cap signs wrong. R57 wording fixed. `tools/codex_review_struct_guard4.py cc8990e3b50 --all` archive 0/225 faults admitted. Parser alone trusts dates, revision and opaque hashes incl all-FF prefill; separately bind chronology and reject that prefill for new data. Not a score bypass.
 
+- **STRUCT R60 decision** `tools/codex_review_struct_score4.py cc8990e3b50 --detail --controls`: pooled .178818 vs .234186 zero CI [−.365878,+.054981]. Cap 0/6 signs; full unresolved. Under .114363 vs .577465 wins vs zero, but **1/3 K order, .189860 vs .068016 cut**. Grid 8 worse vs repaired P3 gap +.149027 CI [+.040914,+.312749]. §4.2 whole contrast fails; no post hoc no-cold promotion. F6 first/last 3 reverse; U3 within null. No exclusion.
+
 ## Next
-- STRUCT prior arithmetic, chronology, ID, validation and held-out per-problem and per-pin CIs. Recheck publications and history.
+- Reconcile STRUCT score and publication, exact small-panel CIs, final history.
 
 ## Blockers
 - None. STRUCT still active.
 
 ## Last-updated
-2026-12-16T18:26:37-08:00
+2026-12-16T18:27:03-08:00
 
 Summary:
-R59 STRUCT: 22 admitted, all six cap signs wrong.
-Archive rejects 225/225. Check provenance beyond parser.
+R60 STRUCT: reject combined; cold loses cut, order 1/3.
+Under beats zero; grid 8 loses vs P3. No control promotion.
 R46 steering acknowledged. MAG final negative; MECH merged.
 Guarded same-kernel checks only. No magnitude guarantee.
