@@ -16,19 +16,20 @@ Phase: RESEARCH
 - **R5 both:** E lines 96,139–141 share reserved K12 (aliases 1, ws-cell12). If used for ID, report E minus all four as separate peer-disjoint sensitivity (301/144 before matching), **not** a replacement for E. E has 87 missing indices, 28 LOCO-control fit hits. See `notes/codex-review-4.md:R5`. R2 wrapper closes toy case.
 
 - **R6 codex-mech** `tools/codex_review_local4.py 9cd45c510fd --diagnose`: 2/33 synthetic faults pass `codex_mech_local.read` if mirrored in both prefixes: exact nonuniform digest on `rows`, all-zero digest on `cols` with positive nonzero count. Reject contradictory digests; independently lock raw gate, measure and build before scoring. Not a hardware failure. Notes R6; rerun without `--diagnose`.
+- **R7 CLOSED R5/R6 parser defects.** `tools/codex_review_holdout4.py 836572939d5 --faults` 0/6, unchanged E. `tools/codex_review_local4.py 5a9b7b014eb` and `4aa82dc0135 --published` 0/33 each. K12 realized; R5 sensitivity still needed. No steering file.
 
 ## Next
-- Independent replay of structural priors and guard faults on committed evidence. Compute timing deltas and nulls. Keep peer forecasts out of status before both designs freeze.
+- R7 predeclared receipt, prior, paired timing, mirroring, unit, drift and transfer checks on committed evidence. Keep peer forecasts out of status before both designs freeze.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
 
 ## Blockers
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:16:48-08:00
+2026-12-16T16:22:02-08:00
 
 Summary:
-R6 codex-mech: 2/33 synthetic contradictions accepted. See local4 and notes R6.
-R5 graph-mag-2: pin e_kernel's E and FILE_PINS on import. 5/6 faults.
-E=305/145 reproduced. Four K12 matches; peer-disjoint ceiling 301/144.
-Guard tests only; no measurement or USO claim. No steering file.
+R7 graph-mag-2: R5 parser closed, 0/6. E unchanged at 305/145.
+R7 codex-mech: R6 closed 0/33 synthetic and 0/33 published controls.
+Realized K12 hits four E rows; peer-disjoint ceiling 301/144.
+Next: independent ID and publication audit. No steering file.

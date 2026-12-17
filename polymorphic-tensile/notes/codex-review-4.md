@@ -262,3 +262,33 @@ an independent acquisition receipt before scoring; reject contradictory
 known hashes. Do not try to infer arbitrary bitwise properties from SHA
 syntax, equate exact-fill validation to application correctness or treat
 fixture timings as evidence. No GPU or other workspace was accessed.
+
+## R7 — regression checks and identification audit contract
+
+[R] Both R5 and R6 closed on the original tests. From this directory:
+
+```
+tools/codex_review_holdout4.py 836572939d5 --faults
+tools/codex_review_local4.py 5a9b7b014eb
+tools/codex_review_local4.py 4aa82dc0135 --published
+```
+
+E is unchanged. `39c99f66afa:tools/graph_mag2_split.py:e_kernel,FILE_PINS`
+refuses or neutralizes all six R5 controls. The changed
+`5a9b7b014eb:tools/codex_mech_local.py:read` admits intact seven-block
+fixtures and rejects 33/33 corruptions on both synthetic and committed
+inputs. R5's K12 overlap now applies to the **realized** independent ID
+(`4aa82dc0135:graph/codex-mech/sk-measure.jsonl:2`), not just a reservation.
+
+[D] Next controls, before independent reduction of those observations:
+check the mirrored slot ordinals, gate vs timing bindings, exact packet
+mode, names vs symbols and unit conversions. Compare median of block ratios
+with the saved result and bound order and endpoint sensitivity with
+separate ABBA and BAAB medians and leave-one-block-out medians. A whole-set
+mirroring of both same-arm replicates must leave the mean-based ratios and
+absolute null unchanged; a common positive time scaling leaves both relative
+statistics unchanged and scales the absolute null by that factor. No edge
+from an observation-only rewrite to dispatch. Test stale flags, duplicate
+fields, typed/bounds errors and mismatched receipts independently at parser
+and publication boundaries. Confirm that fallbacks were declared and are
+not selected against transfer scores. No new kernel timings or fitting.

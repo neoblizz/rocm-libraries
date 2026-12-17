@@ -20,11 +20,17 @@
     "kernel_latency_change_pct": 0,
     "unchanged_case_price_delta_pp": 0,
     "invalid_rows_allowed": 0,
+    "paired_control": "Exchanging same-arm replicates or scaling all times by two -> slot means -> ratios and relative null: 0 pp change; absolute null scales by the time factor.",
     "score_direction": "unknown; changing support can reverse an apparent win"
   },
   "measured_delta": {
-    "kind": "CPU exposure counts only; no latency observation",
+    "kind": "CPU review of published evidence only; no reviewer timing",
     "latency_pct": null,
+    "regressions": {
+      "e_import": {"source": "836572939d5", "accepted_of_six": 0},
+      "local": {"fixture": "5a9b7b014eb", "published": "4aa82dc0135", "accepted_of_33_each": 0},
+      "evidence": "notes/codex-review-4.md:R7"
+    },
     "synthetic_bitwise_receipts": {
       "source": "9cd45c510fd", "protocol": "a871b0f64df", "faults": 33,
       "accepted": ["rows-exact-digest", "cols-zero-digest"],
