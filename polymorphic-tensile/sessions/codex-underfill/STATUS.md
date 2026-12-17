@@ -1,12 +1,12 @@
 Phase: BENCH
 
-Done: T0–8, relaunch and review-8 R1–19 acknowledged. Local gates all passed; primary probe raw sealed. Synthetic estimator tests including R15 #29 pass.
-Next: Decode published raw, finish primary panel gates. F3 bounds, arm forecasts and dated requests. No idle rounds.
-Blockers: No timing or counters until F3 grant. No cap fit on MI300X.
-Last-updated: 2026-12-17T08:03:22-08:00
+Done: F2a local probe/panel and primary probe gates verified. Primary panel sealed. T0–8, relaunch and R1–19 acknowledged. Synthetic R15 #29 stopped at censored interval.
+Next: Decode published primary panel and register F3. Keep doing CPU work while awaiting steering.
+Blockers: No timing until F3 grant. No primary cap fit.
+Last-updated: 2026-12-17T08:06:25-08:00
 
 Summary:
-F2a local: all 84 probe levels and 18 panel pairs gate-verified. Primary probe sealed before decode.
-T7 synthetic impossible targets: OOF .318 → .105 but [181.187,1932.660] reaches peak, STOP.
-MI300X item 1 not identifiable with F1; item 2 independent. No clock-only attribution.
-F3 in progress. No timing or counters yet.
+Gates only. 84/84 probe levels per arch and 18/18 local pairs pass, 36 primary pairs sealed.
+Largest primary log moves 0.00265 level, 0.00613 pair. No F1 cap test.
+Synthetic saturation shrinks but stops. Local descriptive only, service-or-clock.
+F3 arm study independent. No clock-only attribution.
