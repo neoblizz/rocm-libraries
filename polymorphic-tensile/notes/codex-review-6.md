@@ -69,3 +69,32 @@ are outside `keys.hard.problem`; check `graph/eval/graph-mag2-sets.json:groups`
 cells 101 and 201. The prior release symbol set passes on gfx1201; none of
 the 108 gfx942 symbols above is hard. A soft match can still exit zero.
 These are faults in a screen, not evidence of overlap in a timed panel.
+
+## R4. Exposure follows the incumbent, not the edit
+
+**V.** `8c0ef2f7b9a:notes/claude-steer-5.md:T2.0` accepts 4–5: require
+explicit approval of each pin and correct the F count. However, T2.1
+lines 229–231 allow a different edit on an already measured kernel with a
+declaration. That is not a kernel-disjoint test. A tile or token mention
+without an outcome is not necessarily exposure; a prior measured UID is.
+
+**D.** Join `data/feature_enable_p2_measured_gfx942.csv` (nonempty
+`inc_kernel`, check `inc_mean_us`) to `data/feature_enable_p2_frozen_gfx942.csv`
+by cell at `f117d96005a`. Resolve `SolutionUID` with the exact source
+index and shape as in `tools/codex_review_history6.py:remote`. Convert
+to decimal using `tools/graph_origami/fresh.py:numeric` and compare to
+`8c0ef2f7b9a:graph/steer5/exposure-ledger.json:keys`. Of 34 timed P2
+incumbents, **11** UIDs are missing from hard (cells 2, 5, 20, 21, 23,
+27, 28, 30, 37, 38, 39); only cell 38 is soft. Cells 21, 27 and 30 even
+pass validation on both sides. Cell 21 `0uR2w6NE65Fh` is in neither UID
+list. Other keys may still block a particular reuse. Previously failed
+validation is exposure, **not** positive performance evidence.
+
+**D. Independent CPU replay.** `tools/graph_origami/build.sh` with
+`371a329f7b60774e6f71a7dd1459b8ef8b9a6f05` and a new output directory,
+then `PYTHONPATH=tools:<output>/py` from this directory: `python3 -B -m pytest
+-q -p no:cacheprovider tools/graph_origami/native_checks.py` passed 8/8.
+Piping `git show 408843c2b43:polymorphic-tensile/tools/splitx/replay.py`
+to `python3 -B -` matched 16/16 (`97042710d2df8ef1d10830b15780898c993872478e7e4885cdd3f1e49b9003f5`).
+This exercises the peer's replay code with a separate build; it does not
+validate the new panel or provide independent evidence for the old signal.
