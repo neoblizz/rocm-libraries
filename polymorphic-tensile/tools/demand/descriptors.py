@@ -4,11 +4,13 @@
 import csv
 import io
 from pathlib import Path
+import subprocess
 import sys
 
 import probe
 import windows
 from guard import check, encode, read, write
+from metadata import check_metadata
 
 
 ORIGINAL = probe.profile
@@ -21,6 +23,7 @@ GEOMETRY = {FILL: ('19456', '256'), COPY: ('512', '512'),
 
 
 def descriptor_profile(raw, counters):
+    check_metadata(raw, SCHEDULE)
     rows = csv.DictReader(io.StringIO(raw.decode('ascii')), strict=True)
     check(rows.fieldnames and len(set(rows.fieldnames)) == len(rows.fieldnames), 'counter columns')
     translated = io.StringIO()
@@ -57,7 +60,11 @@ def main(args):
         check(windows.TARGET.read_bytes() == encode(result), 'changed windows')
         if args[0] == 'reduce':
             probe.pinned(windows.TARGET, args[1])
-            probe.pinned(Path(__file__).resolve(), args[1])
+            prior = subprocess.check_output(['git', 'show', args[1] + ':polymorphic-tensile/tools/demand/descriptors.py'])
+            check(probe.sha(prior) == '8990cfe94118057f8c5526bfec6e0723dc387988f611253eab5c90acd827db54',
+                  'wrong acquisition parser')
+            probe.pinned(Path(__file__).resolve(), 'HEAD')
+            probe.pinned(Path(__file__).resolve().with_name('metadata.py'), 'HEAD')
             probe.pinned(Path(windows.__file__).resolve(), args[1])
             probe.reduce(revision, args[1])
         print('verified', len(result['windows']), 'windows;', result['reader_sha256'])

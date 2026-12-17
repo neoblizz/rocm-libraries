@@ -8,7 +8,6 @@ import unittest
 
 from descriptors import descriptor_profile
 from guard import encode, read, sha, stamp, write
-from metadata import check_metadata
 from probe import FILE, OUT, decompress
 from probe import CAL, COORDS, SYMBOLS, WINDOWS, compress, pins, registration, revision_time, verified
 from test_probe import transcript
@@ -33,7 +32,7 @@ class Attempts(unittest.TestCase):
             for row in rows[1:]:
                 writer.writerow(row[:index] + [value] + row[index + 1:])
             with self.assertRaises(ValueError):
-                check_metadata(invalid.getvalue().encode(), fields)
+                descriptor_profile(invalid.getvalue().encode(), fields)
 
     def test_descriptor_identity(self):
         archived = read(OUT / FILE)
