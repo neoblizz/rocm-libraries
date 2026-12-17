@@ -1,0 +1,325 @@
+{
+  "schema": "polymorphic-tensile/graph-v2-edit-record/1",
+  "id": "codex-mech-guard",
+  "session": "codex-mech",
+  "status": "retrodiction",
+  "model_commit": "76fd1895a6eb58269d5808aa473aef0280cfafc1",
+  "base": "9b1cc2fa33aaa933d486601d5818a1750bf3ccbc",
+  "score_commit": "289cdc640bdc0c22f701f64c81c89bf057c5ca99",
+  "edit": "add_node(StreamK)",
+  "nodes": [
+    "StreamK",
+    "PARTIAL_TILE_FIXUP",
+    "PARTIAL_PANEL_SERVICE",
+    "EXPOSED_SPAN"
+  ],
+  "edges": [
+    "perf:PARTIAL_TILE_FIXUP->PARTIAL_PANEL_SERVICE",
+    "perf:PARTIAL_PANEL_SERVICE->EXPOSED_SPAN"
+  ],
+  "overlay": {
+    "extends": "graph/edits/codex-mech-frozen.json:overlay",
+    "replaces": [
+      "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN"
+    ],
+    "nodes": [
+      {
+        "id": "PARTIAL_PANEL_SERVICE",
+        "label": "Effective partial relative to input panel service",
+        "kind": "mechanism",
+        "in_v1": false,
+        "hypothesis": true,
+        "expr": "kappa * (4*MT0*MT1)/(DepthU*(MT0*bA+MT1*bB)) panel iterations"
+      }
+    ],
+    "edges": [
+      {
+        "id": "perf:PARTIAL_TILE_FIXUP->PARTIAL_PANEL_SERVICE",
+        "source": "PARTIAL_TILE_FIXUP",
+        "target": "PARTIAL_PANEL_SERVICE",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "unpriced",
+          "params": []
+        },
+        "confidence": "unrated",
+        "derivation": "kappa * (4*MT0*MT1)/(DepthU*(MT0*bA+MT1*bB)) panel iterations",
+        "regime": {
+          "arch": "gfx942",
+          "WA": "static",
+          "SKFTR": 0,
+          "grid_max": 304,
+          "GSU_inc": 1
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_bounds.py:stream_bounds"
+          }
+        ]
+      },
+      {
+        "id": "perf:PARTIAL_PANEL_SERVICE->EXPOSED_SPAN",
+        "source": "PARTIAL_PANEL_SERVICE",
+        "target": "EXPOSED_SPAN",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "unpriced",
+          "params": []
+        },
+        "confidence": "unrated",
+        "derivation": "max(paths) and mean(work); not both serialized",
+        "regime": {
+          "arch": "gfx942",
+          "WA": "static",
+          "SKFTR": 0,
+          "grid_max": 304,
+          "GSU_inc": 1
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_bounds.py:stream_bounds"
+          }
+        ]
+      }
+    ]
+  },
+  "predictions": [
+    {
+      "key": "stream/116/sk3/inc",
+      "cell": "116",
+      "arm": "sk3",
+      "edit": "add_node(StreamK)",
+      "base_edit": "",
+      "regime": {
+        "dtype": "fp8",
+        "layout": "NT",
+        "grid": 261,
+        "packed": 392,
+        "factor": 1,
+        "GSU_inc": 1,
+        "WA": "static",
+        "reduction": "tree",
+        "SKFTR": 0,
+        "granularity": 1,
+        "workspace_bytes": 76972032,
+        "stratum": "P",
+        "anchor_us": 62.391
+      },
+      "tile": {
+        "rows": 5376,
+        "cols": 5376,
+        "depth": 512,
+        "height": 192,
+        "width": 384,
+        "step": 64,
+        "left": 1,
+        "right": 1
+      },
+      "paths": [
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:TAIL_WAVE_FILL->EXPOSED_SPAN",
+        "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN",
+        "perf:EXPOSED_SPAN->TIME",
+        "perf:PARTIAL_TILE_FIXUP->SERIAL_HANDOFF",
+        "perf:SERIAL_HANDOFF->TIME",
+        "req:StreamK->WORKSPACE",
+        "clamp:StreamK->GlobalSplitU",
+        "perf:SK_SETUP_COST->TIME",
+        "der:cu_count->EXPOSED_SPAN"
+      ],
+      "pred_pct": 75.30459004429588,
+      "measured_pct": 23.5369,
+      "consistency": {
+        "kernel": "K26",
+        "observed_pct": 23.5369,
+        "margin_pp": 1.1679,
+        "exposure_interval": null,
+        "endpoints_pct": [
+          62.663619920580274,
+          75.47862779447354
+        ],
+        "paths": [
+          [
+            13,
+            2
+          ]
+        ],
+        "min_pct_without_sk_charges": 62.076368416657445,
+        "unreachable_with_nonnegative_sk_cost": true,
+        "necessary_partial_ratio_cap": 0.45552351611386555,
+        "evidence": [
+          "data/graph_mag_sk_idset_gfx942.csv:17",
+          "data/graph_mag_sk_cells_gfx942.csv:17"
+        ]
+      },
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:17",
+        "data/graph_mag_sk_cells_gfx942.csv:17"
+      ],
+      "reason": "transfer coefficient too high"
+    },
+    {
+      "key": "stream/117/sk3/inc",
+      "cell": "117",
+      "arm": "sk3",
+      "edit": "add_node(StreamK)",
+      "base_edit": "",
+      "regime": {
+        "dtype": "fp8",
+        "layout": "NT",
+        "grid": 225,
+        "packed": 338,
+        "factor": 1,
+        "GSU_inc": 1,
+        "WA": "static",
+        "reduction": "tree",
+        "SKFTR": 0,
+        "granularity": 1,
+        "workspace_bytes": 66355200,
+        "stratum": "P",
+        "anchor_us": 79.3089
+      },
+      "tile": {
+        "rows": 4992,
+        "cols": 4992,
+        "depth": 768,
+        "height": 192,
+        "width": 384,
+        "step": 64,
+        "left": 1,
+        "right": 1
+      },
+      "paths": [
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:TAIL_WAVE_FILL->EXPOSED_SPAN",
+        "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN",
+        "perf:EXPOSED_SPAN->TIME",
+        "perf:PARTIAL_TILE_FIXUP->SERIAL_HANDOFF",
+        "perf:SERIAL_HANDOFF->TIME",
+        "req:StreamK->WORKSPACE",
+        "clamp:StreamK->GlobalSplitU",
+        "perf:SK_SETUP_COST->TIME",
+        "der:cu_count->EXPOSED_SPAN"
+      ],
+      "pred_pct": 43.46838956598309,
+      "measured_pct": 5.4665,
+      "consistency": {
+        "kernel": "K26",
+        "observed_pct": 5.4665,
+        "margin_pp": 1.0,
+        "exposure_interval": null,
+        "endpoints_pct": [
+          43.0339451286799,
+          43.473546931707304
+        ],
+        "paths": [
+          [
+            19,
+            2
+          ]
+        ],
+        "min_pct_without_sk_charges": 42.57196408265293,
+        "unreachable_with_nonnegative_sk_cost": true,
+        "necessary_partial_ratio_cap": 0.41586100670727033,
+        "evidence": [
+          "data/graph_mag_sk_idset_gfx942.csv:18",
+          "data/graph_mag_sk_cells_gfx942.csv:18"
+        ]
+      },
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:18",
+        "data/graph_mag_sk_cells_gfx942.csv:18"
+      ],
+      "reason": "transfer coefficient too high"
+    }
+  ],
+  "zero_cut_controls": [
+    {
+      "key": "stream/104/sk3/inc",
+      "cell": "104",
+      "arm": "sk3",
+      "edit": "add_node(StreamK)",
+      "base_edit": "",
+      "regime": {
+        "dtype": "bf16",
+        "layout": "NT",
+        "grid": 304,
+        "packed": 304,
+        "factor": 1,
+        "GSU_inc": 1,
+        "WA": "static",
+        "reduction": "tree",
+        "SKFTR": 0,
+        "granularity": 1,
+        "workspace_bytes": 0,
+        "stratum": "W",
+        "anchor_us": 191.229
+      },
+      "tile": {
+        "rows": 10240,
+        "cols": 9728,
+        "depth": 256,
+        "height": 160,
+        "width": 256,
+        "step": 32,
+        "left": 2,
+        "right": 2
+      },
+      "paths": [
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:TAIL_WAVE_FILL->EXPOSED_SPAN",
+        "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN",
+        "perf:EXPOSED_SPAN->TIME",
+        "perf:PARTIAL_TILE_FIXUP->SERIAL_HANDOFF",
+        "perf:SERIAL_HANDOFF->TIME",
+        "req:StreamK->WORKSPACE",
+        "clamp:StreamK->GlobalSplitU",
+        "perf:SK_SETUP_COST->TIME",
+        "der:cu_count->EXPOSED_SPAN"
+      ],
+      "pred_pct": 0.12550397690724857,
+      "measured_pct": -2.9487,
+      "consistency": {
+        "kernel": "K8",
+        "observed_pct": -2.9487,
+        "margin_pp": 1.0,
+        "exposure_interval": null,
+        "endpoints_pct": [
+          0.12550397690724857,
+          0.12550397690724857
+        ],
+        "paths": [
+          [
+            64,
+            0
+          ]
+        ],
+        "min_pct_without_sk_charges": 0.0,
+        "unreachable_with_nonnegative_sk_cost": true,
+        "necessary_partial_ratio_cap": null,
+        "evidence": [
+          "data/graph_mag_sk_idset_gfx942.csv:5",
+          "data/graph_mag_sk_cells_gfx942.csv:5"
+        ]
+      },
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:5",
+        "data/graph_mag_sk_cells_gfx942.csv:5"
+      ],
+      "reason": "benefit with no cuts cannot be a nonnegative service"
+    }
+  ],
+  "action": "Do not transport the unit partial/panel byte exchange on the failed paths. Require independent service evidence or abstain, never use these caps as estimates.",
+  "decision": "unpriced; no automatic enable",
+  "evidence": "graph/codex-mech/bounds.json:cases"
+}

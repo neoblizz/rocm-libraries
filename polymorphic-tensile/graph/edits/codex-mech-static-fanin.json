@@ -1,0 +1,1731 @@
+{
+  "schema": "polymorphic-tensile/graph-v2-edit-record/1",
+  "id": "codex-mech-static-fanin",
+  "session": "codex-mech",
+  "model_commit": "76fd1895a6eb58269d5808aa473aef0280cfafc1",
+  "base": "9b1cc2fa33aaa933d486601d5818a1750bf3ccbc",
+  "status": "retrodiction",
+  "fold": "fixed S specialization: historical, P3, M3 separately",
+  "forecast_commits": [
+    "a1f964b879e941d8c1b4221920122cc7aaf63938",
+    "2398682d9113dc693b9750fdbf8fc31d17bbba0c"
+  ],
+  "constants": {
+    "rdna_private": 0.544410651551892,
+    "cdna_private": 0.9790923969556746,
+    "setup_us": 0.23999999999999488,
+    "peer_us": 0.1263920858125,
+    "dispatch_us": 4.882718669
+  },
+  "overlay": {
+    "extends": "graph/graph-v2.json",
+    "nodes": [
+      {
+        "id": "SK_REALIZATION",
+        "label": "Realized static schedule",
+        "kind": "regime",
+        "in_v1": false,
+        "expr": "grid G, packed, split, reduction from validated launch"
+      },
+      {
+        "id": "SK_FAN_IN",
+        "label": "Contributors per tile",
+        "kind": "derived_runtime",
+        "in_v1": false,
+        "expr": "f=G/T; P=1 if parallel; transfers=T*(f-1+P); owner peers=(1-P)*(f-1)"
+      },
+      {
+        "id": "EXPOSED_SPAN",
+        "label": "Mean work plus exposed tail",
+        "kind": "mechanism",
+        "in_v1": false,
+        "expr": "Q=mean+cdna_private*(span-mean)",
+        "hypothesis": true
+      },
+      {
+        "id": "SERIAL_HANDOFF",
+        "label": "Dependent reads or conversion",
+        "kind": "mechanism",
+        "in_v1": false,
+        "expr": "peer_us*peers + P*dispatch_us",
+        "hypothesis": true
+      }
+    ],
+    "edges": [
+      {
+        "id": "der:StreamK->SK_FAN_IN",
+        "source": "StreamK",
+        "target": "SK_FAN_IN",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:counts"
+          }
+        ]
+      },
+      {
+        "id": "der:SK_REALIZATION->SK_FAN_IN",
+        "source": "SK_REALIZATION",
+        "target": "SK_FAN_IN",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:counts"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles0->SK_FAN_IN",
+        "source": "tiles0",
+        "target": "SK_FAN_IN",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:counts"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles1->SK_FAN_IN",
+        "source": "tiles1",
+        "target": "SK_FAN_IN",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:counts"
+          }
+        ]
+      },
+      {
+        "id": "der:Ksize->SK_FAN_IN",
+        "source": "Ksize",
+        "target": "SK_FAN_IN",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:counts"
+          }
+        ]
+      },
+      {
+        "id": "der:DepthU->SK_FAN_IN",
+        "source": "DepthU",
+        "target": "SK_FAN_IN",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:counts"
+          }
+        ]
+      },
+      {
+        "id": "perf:SK_FAN_IN->TAIL_WAVE_FILL",
+        "source": "SK_FAN_IN",
+        "target": "TAIL_WAVE_FILL",
+        "type": "perf",
+        "sign": "-",
+        "magnitude": {
+          "form": "raw=ceil(I/f); mean_dp=T*I/304; span_dp=I",
+          "params": []
+        },
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "USO": 0,
+          "granularity": 1,
+          "grid_max": 304,
+          "schedule": "1 < G/T <= I integral; tree divides I or parallel(DP)"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:price"
+          }
+        ]
+      },
+      {
+        "id": "perf:SK_FAN_IN->PARTIAL_TILE_FIXUP",
+        "source": "SK_FAN_IN",
+        "target": "PARTIAL_TILE_FIXUP",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "transfer pairs=T*(f-1+P), logical bytes=8*MT0*MT1*pairs",
+          "params": []
+        },
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "USO": 0,
+          "granularity": 1,
+          "grid_max": 304,
+          "schedule": "1 < G/T <= I integral; tree divides I or parallel(DP)"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:price"
+          }
+        ]
+      },
+      {
+        "id": "perf:TAIL_WAVE_FILL->EXPOSED_SPAN",
+        "source": "TAIL_WAVE_FILL",
+        "target": "EXPOSED_SPAN",
+        "type": "perf",
+        "sign": "-",
+        "magnitude": {
+          "form": "replace I by raw, same mean before transfers",
+          "params": []
+        },
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "USO": 0,
+          "granularity": 1,
+          "grid_max": 304,
+          "schedule": "1 < G/T <= I integral; tree divides I or parallel(DP)"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:price"
+          }
+        ]
+      },
+      {
+        "id": "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN",
+        "source": "PARTIAL_TILE_FIXUP",
+        "target": "EXPOSED_SPAN",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "unit=4*MT0*MT1/panel; add 2*pairs*unit/304 to mean and (f+P)*unit to raw span",
+          "params": []
+        },
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "USO": 0,
+          "granularity": 1,
+          "grid_max": 304,
+          "schedule": "1 < G/T <= I integral; tree divides I or parallel(DP)"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:price"
+          }
+        ]
+      },
+      {
+        "id": "perf:EXPOSED_SPAN->TIME",
+        "source": "EXPOSED_SPAN",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+/-",
+        "magnitude": {
+          "form": "(anchor-dispatch_us)*(Q_sk/Q_dp-1)",
+          "params": [
+            "cdna_private",
+            "dispatch_us"
+          ]
+        },
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "USO": 0,
+          "granularity": 1,
+          "grid_max": 304,
+          "schedule": "1 < G/T <= I integral; tree divides I or parallel(DP)"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:price"
+          }
+        ]
+      },
+      {
+        "id": "perf:SK_FAN_IN->SERIAL_HANDOFF",
+        "source": "SK_FAN_IN",
+        "target": "SERIAL_HANDOFF",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "(1-P)*(f-1) serial peers, P conversion launches",
+          "params": []
+        },
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "USO": 0,
+          "granularity": 1,
+          "grid_max": 304,
+          "schedule": "1 < G/T <= I integral; tree divides I or parallel(DP)"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:price"
+          }
+        ]
+      },
+      {
+        "id": "perf:SERIAL_HANDOFF->TIME",
+        "source": "SERIAL_HANDOFF",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "peer_us*peers + P*dispatch_us",
+          "params": [
+            "peer_us",
+            "dispatch_us"
+          ]
+        },
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "USO": 0,
+          "granularity": 1,
+          "grid_max": 304,
+          "schedule": "1 < G/T <= I integral; tree divides I or parallel(DP)"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:price"
+          }
+        ]
+      },
+      {
+        "id": "perf:StreamK->SK_SETUP_COST",
+        "source": "StreamK",
+        "target": "SK_SETUP_COST",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "one static path setup",
+          "params": []
+        },
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "USO": 0,
+          "granularity": 1,
+          "grid_max": 304,
+          "schedule": "1 < G/T <= I integral; tree divides I or parallel(DP)"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:price"
+          }
+        ]
+      },
+      {
+        "id": "perf:SK_SETUP_COST->TIME",
+        "source": "SK_SETUP_COST",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "setup_us",
+          "params": [
+            "setup_us"
+          ]
+        },
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "USO": 0,
+          "granularity": 1,
+          "grid_max": 304,
+          "schedule": "1 < G/T <= I integral; tree divides I or parallel(DP)"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech_fanin.py:price"
+          }
+        ]
+      }
+    ],
+    "replaces": [
+      "perf:StreamK->TAIL_WAVE_FILL",
+      "perf:StreamK->PARTIAL_TILE_FIXUP",
+      "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+      "perf:PERSISTENT_TILE_OVERHEAD->TIME",
+      "perf:BW_SATURATION->TIME",
+      "perf:TAIL_WAVE_FILL->TIME",
+      "perf:PARTIAL_TILE_FIXUP->TIME",
+      "perf:StreamK->SK_SETUP_COST",
+      "perf:SK_SETUP_COST->TIME"
+    ],
+    "execution": "Alternative in scope only, not additive. Sum three us terms, divide by anchor, then log1p."
+  },
+  "edits": [
+    {
+      "edit_id": "sk3",
+      "edit": "add_node(StreamK)",
+      "base_edit": "",
+      "node_ids": [
+        "DepthU",
+        "EXPOSED_SPAN",
+        "GlobalSplitU",
+        "Ksize",
+        "PARTIAL_TILE_FIXUP",
+        "SERIAL_HANDOFF",
+        "SK_FAN_IN",
+        "SK_REALIZATION",
+        "SK_SETUP_COST",
+        "StreamK",
+        "TAIL_WAVE_FILL",
+        "TIME",
+        "WORKSPACE",
+        "tiles0",
+        "tiles1"
+      ],
+      "edge_ids": [
+        "clamp:StreamK->GlobalSplitU",
+        "req:StreamK->WORKSPACE",
+        "der:StreamK->SK_FAN_IN",
+        "der:SK_REALIZATION->SK_FAN_IN",
+        "der:tiles0->SK_FAN_IN",
+        "der:tiles1->SK_FAN_IN",
+        "der:Ksize->SK_FAN_IN",
+        "der:DepthU->SK_FAN_IN",
+        "perf:SK_FAN_IN->TAIL_WAVE_FILL",
+        "perf:SK_FAN_IN->PARTIAL_TILE_FIXUP",
+        "perf:TAIL_WAVE_FILL->EXPOSED_SPAN",
+        "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN",
+        "perf:EXPOSED_SPAN->TIME",
+        "perf:SK_FAN_IN->SERIAL_HANDOFF",
+        "perf:SERIAL_HANDOFF->TIME",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:SK_SETUP_COST->TIME"
+      ],
+      "base_node_ids": [],
+      "base_edge_ids": [],
+      "n": 14,
+      "predictions": [
+        {
+          "mid": "stream/124/sk3/inc",
+          "cell": "124",
+          "kernel": "K19",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|16|14592|3840|1",
+          "N": 14592,
+          "dtype": "f32",
+          "tile": {
+            "rows": 16,
+            "cols": 14592,
+            "depth": 3840,
+            "height": 16,
+            "width": 96,
+            "step": 128,
+            "left": 4,
+            "right": 4
+          },
+          "regime": {
+            "dtype": "f32",
+            "layout": "TN",
+            "grid": 304,
+            "packed": 152,
+            "factor": 1,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "tree",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 1867776,
+            "stratum": "S",
+            "anchor_us": 66.0025,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "44",
+            "inc_uid": "0uR2wAgvAKon",
+            "sk3_index": "45",
+            "sk3_uid": "0ubQaPnusDMZ",
+            "sk3_skSplit": "1",
+            "sk3_skTiles": "152",
+            "sk3_final": "304",
+            "sk3_reduction": "tree",
+            "sk3_tiles": "152",
+            "admitted_slots": 24,
+            "validated": true
+          },
+          "schedule": {
+            "cuts": 152,
+            "transfers": 152,
+            "fix_bytes": 1867776,
+            "parallel": 0,
+            "rounds": 1,
+            "segments": 304,
+            "peak_segments": 1,
+            "raw": 15,
+            "factor": 2
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -29.80047884154922,
+            "SERIAL_HANDOFF": 0.1263920858125,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -44.595411924906976,
+          "pred_structure_pct": -45.671501133399985,
+          "meas_pct": 2.0927,
+          "noise_pct": 1.0,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/graph_mag_sk_idset_gfx942.csv:25",
+            "data/graph_mag_sk_cells_gfx942.csv:25"
+          ]
+        },
+        {
+          "mid": "stream/125/sk3/inc",
+          "cell": "125",
+          "kernel": "K19",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|16|7296|7680|1",
+          "N": 7296,
+          "dtype": "f32",
+          "tile": {
+            "rows": 16,
+            "cols": 7296,
+            "depth": 7680,
+            "height": 16,
+            "width": 96,
+            "step": 128,
+            "left": 4,
+            "right": 4
+          },
+          "regime": {
+            "dtype": "f32",
+            "layout": "TN",
+            "grid": 304,
+            "packed": 76,
+            "factor": 1,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "tree",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 1867776,
+            "stratum": "S",
+            "anchor_us": 77.186,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "44",
+            "inc_uid": "0uR2wAgvAKon",
+            "sk3_index": "45",
+            "sk3_uid": "0ubQaPnusDMZ",
+            "sk3_skSplit": "1",
+            "sk3_skTiles": "76",
+            "sk3_final": "304",
+            "sk3_reduction": "tree",
+            "sk3_tiles": "76",
+            "admitted_slots": 24,
+            "validated": true
+          },
+          "schedule": {
+            "cuts": 228,
+            "transfers": 228,
+            "fix_bytes": 2801664,
+            "parallel": 0,
+            "rounds": 3,
+            "segments": 304,
+            "peak_segments": 1,
+            "raw": 15,
+            "factor": 4
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -53.42168084133719,
+            "SERIAL_HANDOFF": 0.3791762574375,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -68.40943251872062,
+          "pred_structure_pct": -71.42953144725814,
+          "meas_pct": -11.0807,
+          "noise_pct": 1.0,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/graph_mag_sk_idset_gfx942.csv:26",
+            "data/graph_mag_sk_cells_gfx942.csv:26"
+          ]
+        },
+        {
+          "mid": "stream/126/sk3/inc",
+          "cell": "126",
+          "kernel": "K19",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|16|3648|15232|1",
+          "N": 3648,
+          "dtype": "f32",
+          "tile": {
+            "rows": 16,
+            "cols": 3648,
+            "depth": 15232,
+            "height": 16,
+            "width": 96,
+            "step": 128,
+            "left": 4,
+            "right": 4
+          },
+          "regime": {
+            "dtype": "f32",
+            "layout": "TN",
+            "grid": 304,
+            "packed": 8,
+            "factor": 8,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "parallel(DP)",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 1867776,
+            "stratum": "S",
+            "anchor_us": 108.448,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "44",
+            "inc_uid": "0uR2wAgvAKon",
+            "sk3_index": "45",
+            "sk3_uid": "0ubQaPnusDMZ",
+            "sk3_skSplit": "8",
+            "sk3_skTiles": "8",
+            "sk3_final": "304",
+            "sk3_reduction": "parallel(DP)",
+            "sk3_tiles": "38",
+            "admitted_slots": 24,
+            "validated": true
+          },
+          "schedule": {
+            "cuts": 266,
+            "transfers": 304,
+            "fix_bytes": 3735552,
+            "parallel": 1,
+            "rounds": 0,
+            "segments": 304,
+            "peak_segments": 1,
+            "raw": 15,
+            "factor": 8
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -89.42892837749619,
+            "SERIAL_HANDOFF": 4.882718669,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -77.73883308912677,
+          "pred_structure_pct": -83.57109698821155,
+          "meas_pct": -34.9304,
+          "noise_pct": 1.0,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/graph_mag_sk_idset_gfx942.csv:27",
+            "data/graph_mag_sk_cells_gfx942.csv:27"
+          ]
+        },
+        {
+          "mid": "stream/127/sk3/inc",
+          "cell": "127",
+          "kernel": "K19",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|16|1824|30208|1",
+          "N": 1824,
+          "dtype": "f32",
+          "tile": {
+            "rows": 16,
+            "cols": 1824,
+            "depth": 30208,
+            "height": 16,
+            "width": 96,
+            "step": 128,
+            "left": 4,
+            "right": 4
+          },
+          "regime": {
+            "dtype": "f32",
+            "layout": "TN",
+            "grid": 304,
+            "packed": 16,
+            "factor": 16,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "parallel(DP)",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 1867776,
+            "stratum": "S",
+            "anchor_us": 208.3075,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "44",
+            "inc_uid": "0uR2wAgvAKon",
+            "sk3_index": "45",
+            "sk3_uid": "0ubQaPnusDMZ",
+            "sk3_skSplit": "16",
+            "sk3_skTiles": "16",
+            "sk3_final": "304",
+            "sk3_reduction": "parallel(DP)",
+            "sk3_tiles": "19",
+            "admitted_slots": 24,
+            "validated": true
+          },
+          "schedule": {
+            "cuts": 285,
+            "transfers": 304,
+            "fix_bytes": 3735552,
+            "parallel": 1,
+            "rounds": 0,
+            "segments": 304,
+            "peak_segments": 1,
+            "raw": 15,
+            "factor": 16
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -188.66947639753565,
+            "SERIAL_HANDOFF": 4.882718669,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -88.11336976754829,
+          "pred_structure_pct": -91.29142817311924,
+          "meas_pct": -65.749,
+          "noise_pct": 1.0,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/graph_mag_sk_idset_gfx942.csv:28",
+            "data/graph_mag_sk_cells_gfx942.csv:28"
+          ]
+        },
+        {
+          "mid": "stream/128/sk3/inc",
+          "cell": "128",
+          "kernel": "K11",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|2|9728|23040|1",
+          "N": 9728,
+          "dtype": "fp8",
+          "tile": {
+            "rows": 2,
+            "cols": 9728,
+            "depth": 23040,
+            "height": 16,
+            "width": 64,
+            "step": 256,
+            "left": 1,
+            "right": 1
+          },
+          "regime": {
+            "dtype": "fp8",
+            "layout": "NT",
+            "grid": 304,
+            "packed": 152,
+            "factor": 1,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "tree",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 1245184,
+            "stratum": "S",
+            "anchor_us": 149.453,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "24",
+            "inc_uid": "0uR2vpeV1pAp",
+            "sk3_index": "25",
+            "sk3_uid": "0ubQaPrdij83",
+            "sk3_skSplit": "1",
+            "sk3_skTiles": "152",
+            "sk3_final": "304",
+            "sk3_reduction": "tree",
+            "sk3_tiles": "152",
+            "admitted_slots": 24,
+            "validated": true
+          },
+          "schedule": {
+            "cuts": 152,
+            "transfers": 152,
+            "fix_bytes": 1245184,
+            "parallel": 0,
+            "rounds": 1,
+            "segments": 304,
+            "peak_segments": 1,
+            "raw": 45,
+            "factor": 2
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -70.87896865418466,
+            "SERIAL_HANDOFF": 0.1263920858125,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -47.180435701104805,
+          "pred_structure_pct": -45.91198161564003,
+          "meas_pct": -33.5644,
+          "noise_pct": 1.0,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/graph_mag_sk_idset_gfx942.csv:29",
+            "data/graph_mag_sk_cells_gfx942.csv:29"
+          ]
+        },
+        {
+          "mid": "stream/129/sk3/inc",
+          "cell": "129",
+          "kernel": "K11",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|2|4864|45824|1",
+          "N": 4864,
+          "dtype": "fp8",
+          "tile": {
+            "rows": 2,
+            "cols": 4864,
+            "depth": 45824,
+            "height": 16,
+            "width": 64,
+            "step": 256,
+            "left": 1,
+            "right": 1
+          },
+          "regime": {
+            "dtype": "fp8",
+            "layout": "NT",
+            "grid": 304,
+            "packed": 4,
+            "factor": 4,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "parallel(DP)",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 1245184,
+            "stratum": "S",
+            "anchor_us": 191.9965,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "24",
+            "inc_uid": "0uR2vpeV1pAp",
+            "sk3_index": "25",
+            "sk3_uid": "0ubQaPrdij83",
+            "sk3_skSplit": "4",
+            "sk3_skTiles": "4",
+            "sk3_final": "304",
+            "sk3_reduction": "parallel(DP)",
+            "sk3_tiles": "76",
+            "admitted_slots": 24,
+            "validated": true
+          },
+          "schedule": {
+            "cuts": 228,
+            "transfers": 304,
+            "fix_bytes": 2490368,
+            "parallel": 1,
+            "rounds": 0,
+            "segments": 304,
+            "peak_segments": 1,
+            "raw": 45,
+            "factor": 4
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -138.28152851011777,
+            "SERIAL_HANDOFF": 4.882718669,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -69.35481107265902,
+          "pred_structure_pct": -68.78258620431083,
+          "meas_pct": -45.0875,
+          "noise_pct": 1.0,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/graph_mag_sk_idset_gfx942.csv:30",
+            "data/graph_mag_sk_cells_gfx942.csv:30"
+          ]
+        },
+        {
+          "mid": "stream/130/sk3/inc",
+          "cell": "130",
+          "kernel": "K11",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|2|1216|131072|1",
+          "N": 1216,
+          "dtype": "fp8",
+          "tile": {
+            "rows": 2,
+            "cols": 1216,
+            "depth": 131072,
+            "height": 16,
+            "width": 64,
+            "step": 256,
+            "left": 1,
+            "right": 1
+          },
+          "regime": {
+            "dtype": "fp8",
+            "layout": "NT",
+            "grid": 304,
+            "packed": 16,
+            "factor": 16,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "parallel(DP)",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 1245184,
+            "stratum": "S",
+            "anchor_us": 516.2175,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "24",
+            "inc_uid": "0uR2vpeV1pAp",
+            "sk3_index": "25",
+            "sk3_uid": "0ubQaPrdij83",
+            "sk3_skSplit": "16",
+            "sk3_skTiles": "16",
+            "sk3_final": "304",
+            "sk3_reduction": "parallel(DP)",
+            "sk3_tiles": "19",
+            "admitted_slots": 24,
+            "validated": true
+          },
+          "schedule": {
+            "cuts": 285,
+            "transfers": 304,
+            "fix_bytes": 2490368,
+            "parallel": 1,
+            "rounds": 0,
+            "segments": 304,
+            "peak_segments": 1,
+            "raw": 32,
+            "factor": 16
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -475.33784472418216,
+            "SERIAL_HANDOFF": 4.882718669,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -91.0885675234145,
+          "pred_structure_pct": -90.93635297723462,
+          "meas_pct": -87.999,
+          "noise_pct": 1.0,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/graph_mag_sk_idset_gfx942.csv:31",
+            "data/graph_mag_sk_cells_gfx942.csv:31"
+          ]
+        },
+        {
+          "mid": "p3/11/sk3/inc",
+          "cell": "11",
+          "kernel": "K11",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|2|512|25600|1",
+          "N": 512,
+          "dtype": "fp8",
+          "tile": {
+            "rows": 2,
+            "cols": 512,
+            "depth": 25600,
+            "height": 16,
+            "width": 64,
+            "step": 256,
+            "left": 1,
+            "right": 1
+          },
+          "regime": {
+            "dtype": "fp8",
+            "layout": "NT",
+            "grid": 96,
+            "packed": 12,
+            "factor": 12,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "parallel(DP)",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 393216,
+            "stratum": "transfer",
+            "anchor_us": 152.788,
+            "logic_solution": 80,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "24",
+            "inc_uid": "0uR2vpeV1pAp",
+            "sk3_index": "25",
+            "sk3_uid": "0ubQaPrdij83",
+            "sk3_skSplit": "12",
+            "sk3_skTiles": "12",
+            "sk3_final": "96",
+            "sk3_reduction": "parallel(DP)",
+            "sk3_tiles": "8",
+            "validated": true,
+            "admitted_slots": 24,
+            "source": "data/feature_enable_p3_measured_gfx942.csv:11"
+          },
+          "schedule": {
+            "cuts": 88,
+            "transfers": 96,
+            "fix_bytes": 786432,
+            "parallel": 1,
+            "rounds": 0,
+            "segments": 96,
+            "peak_segments": 1,
+            "raw": 9,
+            "factor": 12
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -130.67084880078923,
+            "SERIAL_HANDOFF": 4.882718669,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -82.17145988676417,
+          "pred_structure_pct": -78.65056743122581,
+          "meas_pct": -86.02,
+          "noise_pct": 2.31,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/feature_enable_p3_frozen_gfx942.csv:5",
+            "data/feature_enable_p3_measured_gfx942.csv:11"
+          ]
+        },
+        {
+          "mid": "p3/14/sk3/inc",
+          "cell": "14",
+          "kernel": "K14",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|8|3840|2048|1",
+          "N": 3840,
+          "dtype": "f32",
+          "tile": {
+            "rows": 8,
+            "cols": 3840,
+            "depth": 2048,
+            "height": 16,
+            "width": 32,
+            "step": 128,
+            "left": 4,
+            "right": 4
+          },
+          "regime": {
+            "dtype": "f32",
+            "layout": "NN",
+            "grid": 240,
+            "packed": 120,
+            "factor": 1,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "tree",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 491520,
+            "stratum": "transfer",
+            "anchor_us": 13.595,
+            "logic_solution": 1718,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "40",
+            "inc_uid": "0uR2w0y5PZLN",
+            "sk3_index": "41",
+            "sk3_uid": "0ubQaPmrsho7",
+            "sk3_skSplit": "1",
+            "sk3_skTiles": "120",
+            "sk3_final": "240",
+            "sk3_reduction": "tree",
+            "sk3_tiles": "120",
+            "validated": true,
+            "admitted_slots": 24,
+            "source": "data/feature_enable_p3_measured_gfx942.csv:17"
+          },
+          "schedule": {
+            "cuts": 120,
+            "transfers": 120,
+            "fix_bytes": 491520,
+            "parallel": 0,
+            "rounds": 1,
+            "segments": 240,
+            "peak_segments": 1,
+            "raw": 8,
+            "factor": 2
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -4.2289757212861305,
+            "SERIAL_HANDOFF": 0.1263920858125,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -28.411795773987755,
+          "pred_structure_pct": -34.732010224412356,
+          "meas_pct": 29.32,
+          "noise_pct": 2.17,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/feature_enable_p3_frozen_gfx942.csv:7",
+            "data/feature_enable_p3_measured_gfx942.csv:17"
+          ]
+        },
+        {
+          "mid": "p3/15/sk3/inc",
+          "cell": "15",
+          "kernel": "K15",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|1|128|640|1",
+          "N": 128,
+          "dtype": "f16/fp8",
+          "tile": {
+            "rows": 1,
+            "cols": 128,
+            "depth": 640,
+            "height": 16,
+            "width": 64,
+            "step": 32,
+            "left": 2,
+            "right": 1
+          },
+          "regime": {
+            "dtype": "f16/fp8",
+            "layout": "NT",
+            "grid": 4,
+            "packed": 2,
+            "factor": 1,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "tree",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 16384,
+            "stratum": "transfer",
+            "anchor_us": 16.43,
+            "logic_solution": 3,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "36",
+            "inc_uid": "0uR2vup7Phmc",
+            "sk3_index": "37",
+            "sk3_uid": "0ubQaPmdac2I",
+            "sk3_skSplit": "1",
+            "sk3_skTiles": "2",
+            "sk3_final": "4",
+            "sk3_reduction": "tree",
+            "sk3_tiles": "2",
+            "validated": true,
+            "admitted_slots": 24,
+            "source": "data/feature_enable_p3_measured_gfx942.csv:20"
+          },
+          "schedule": {
+            "cuts": 2,
+            "transfers": 2,
+            "fix_bytes": 16384,
+            "parallel": 0,
+            "rounds": 1,
+            "segments": 4,
+            "peak_segments": 1,
+            "raw": 10,
+            "factor": 2
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -4.233192145609001,
+            "SERIAL_HANDOFF": 0.1263920858125,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -23.534997320733453,
+          "pred_structure_pct": -6.804748140677108,
+          "meas_pct": -26.19,
+          "noise_pct": 1.0,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/feature_enable_p3_frozen_gfx942.csv:8",
+            "data/feature_enable_p3_measured_gfx942.csv:20"
+          ]
+        },
+        {
+          "mid": "p3/19/sk3/inc",
+          "cell": "19",
+          "kernel": "K19",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|12|11776|4096|1",
+          "N": 11776,
+          "dtype": "f32",
+          "tile": {
+            "rows": 12,
+            "cols": 11776,
+            "depth": 4096,
+            "height": 16,
+            "width": 96,
+            "step": 128,
+            "left": 4,
+            "right": 4
+          },
+          "regime": {
+            "dtype": "f32",
+            "layout": "TN",
+            "grid": 246,
+            "packed": 123,
+            "factor": 1,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "tree",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 1511424,
+            "stratum": "transfer",
+            "anchor_us": 56.745,
+            "logic_solution": 5699,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "44",
+            "inc_uid": "0uR2wAgvAKon",
+            "sk3_index": "45",
+            "sk3_uid": "0ubQaPnusDMZ",
+            "sk3_skSplit": "1",
+            "sk3_skTiles": "123",
+            "sk3_final": "246",
+            "sk3_reduction": "tree",
+            "sk3_tiles": "123",
+            "validated": true,
+            "admitted_slots": 24,
+            "source": "data/feature_enable_p3_measured_gfx942.csv:23"
+          },
+          "schedule": {
+            "cuts": 123,
+            "transfers": 123,
+            "fix_bytes": 1511424,
+            "parallel": 0,
+            "rounds": 1,
+            "segments": 246,
+            "peak_segments": 1,
+            "raw": 16,
+            "factor": 2
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -25.36172355042308,
+            "SERIAL_HANDOFF": 0.1263920858125,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -44.04851786872955,
+          "pred_structure_pct": -45.97480468675342,
+          "meas_pct": 34.150000000000006,
+          "noise_pct": 1.9300000000000002,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/feature_enable_p3_frozen_gfx942.csv:9",
+            "data/feature_enable_p3_measured_gfx942.csv:23"
+          ]
+        },
+        {
+          "mid": "m3/203",
+          "cell": "203",
+          "kernel": "K11",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|2|1920|6144|1",
+          "N": 1920,
+          "dtype": "fp8",
+          "tile": {
+            "rows": 2,
+            "cols": 1920,
+            "depth": 6144,
+            "height": 16,
+            "width": 64,
+            "step": 256,
+            "left": 1,
+            "right": 1
+          },
+          "regime": {
+            "dtype": "fp8",
+            "layout": "NT",
+            "grid": 90,
+            "packed": 30,
+            "factor": 1,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "tree",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 368640,
+            "stratum": "S",
+            "anchor_us": 28.678,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "24",
+            "inc_uid": "0uR2vpeV1pAp",
+            "sk3_index": "25",
+            "sk3_uid": "0ubQaPrdij83",
+            "sk3_final": "90",
+            "sk3_reduction": "tree",
+            "sk3_skTiles": "30",
+            "sk3_skSplit": "1",
+            "sk3_tiles": "30"
+          },
+          "schedule": {
+            "cuts": 60,
+            "transfers": 60,
+            "fix_bytes": 491520,
+            "parallel": 0,
+            "rounds": 2,
+            "segments": 90,
+            "peak_segments": 1,
+            "raw": 8,
+            "factor": 3
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -15.234862822184844,
+            "SERIAL_HANDOFF": 0.252784171625,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -51.40553264021148,
+          "pred_structure_pct": -50.642204118203615,
+          "meas_pct": -43.9263,
+          "noise_pct": 1.0,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/graph_mag2_sk_idset_gfx942.csv:4",
+            "data/graph_mag2_sk_cells_gfx942.csv:4",
+            "data/graph_mag2_sk_raw_manifest.txt:probe1/logs/cell203.log",
+            "data/graph_mag2_sk_raw_manifest.txt:time1/logs/cell203.log"
+          ]
+        },
+        {
+          "mid": "m3/204",
+          "cell": "204",
+          "kernel": "K14",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|16|512|12288|1",
+          "N": 512,
+          "dtype": "f32",
+          "tile": {
+            "rows": 16,
+            "cols": 512,
+            "depth": 12288,
+            "height": 16,
+            "width": 32,
+            "step": 128,
+            "left": 4,
+            "right": 4
+          },
+          "regime": {
+            "dtype": "f32",
+            "layout": "NN",
+            "grid": 192,
+            "packed": 12,
+            "factor": 12,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "parallel(DP)",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 393216,
+            "stratum": "S",
+            "anchor_us": 50.8013,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "40",
+            "inc_uid": "0uR2w0y5PZLN",
+            "sk3_index": "41",
+            "sk3_uid": "0ubQaPmrsho7",
+            "sk3_final": "192",
+            "sk3_reduction": "parallel(DP)",
+            "sk3_skTiles": "12",
+            "sk3_skSplit": "12",
+            "sk3_tiles": "16"
+          },
+          "schedule": {
+            "cuts": 176,
+            "transfers": 192,
+            "fix_bytes": 786432,
+            "parallel": 1,
+            "rounds": 0,
+            "segments": 192,
+            "peak_segments": 1,
+            "raw": 8,
+            "factor": 12
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -41.526108171606424,
+            "SERIAL_HANDOFF": 4.882718669,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -71.6583817788254,
+          "pred_structure_pct": -80.51819162000623,
+          "meas_pct": -66.4385,
+          "noise_pct": 1.0,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/graph_mag2_sk_idset_gfx942.csv:5",
+            "data/graph_mag2_sk_cells_gfx942.csv:5",
+            "data/graph_mag2_sk_raw_manifest.txt:probe1/logs/cell204.log",
+            "data/graph_mag2_sk_raw_manifest.txt:time1/logs/cell204.log"
+          ]
+        },
+        {
+          "mid": "m3/205",
+          "cell": "205",
+          "kernel": "K11",
+          "arm": "sk3",
+          "edit": "add_node(StreamK)",
+          "base_edit": "",
+          "shape": "gfx942|2|832|16384|1",
+          "N": 832,
+          "dtype": "fp8",
+          "tile": {
+            "rows": 2,
+            "cols": 832,
+            "depth": 16384,
+            "height": 16,
+            "width": 64,
+            "step": 256,
+            "left": 1,
+            "right": 1
+          },
+          "regime": {
+            "dtype": "fp8",
+            "layout": "NT",
+            "grid": 104,
+            "packed": 8,
+            "factor": 8,
+            "GSU_inc": 1,
+            "WA": "static",
+            "reduction": "parallel(DP)",
+            "SKFTR": 0,
+            "granularity": 1,
+            "workspace_bytes": 425984,
+            "stratum": "S",
+            "anchor_us": 68.3873,
+            "arch": "gfx942",
+            "batch": 1,
+            "USO": 0
+          },
+          "identity": {
+            "inc_index": "24",
+            "inc_uid": "0uR2vpeV1pAp",
+            "sk3_index": "25",
+            "sk3_uid": "0ubQaPrdij83",
+            "sk3_final": "104",
+            "sk3_reduction": "parallel(DP)",
+            "sk3_skTiles": "8",
+            "sk3_skSplit": "8",
+            "sk3_tiles": "13"
+          },
+          "schedule": {
+            "cuts": 91,
+            "transfers": 104,
+            "fix_bytes": 851968,
+            "parallel": 1,
+            "rounds": 0,
+            "segments": 104,
+            "peak_segments": 1,
+            "raw": 8,
+            "factor": 8
+          },
+          "terms_us": {
+            "EXPOSED_SPAN": -53.72847971035327,
+            "SERIAL_HANDOFF": 4.882718669,
+            "SK_SETUP_COST": 0.23999999999999488
+          },
+          "pred_anchored_pct": -71.07425068887538,
+          "pred_structure_pct": -70.14046359616616,
+          "meas_pct": -77.2341,
+          "noise_pct": 1.3278,
+          "noise_is_floor": true,
+          "evidence": [
+            "data/graph_mag2_sk_idset_gfx942.csv:6",
+            "data/graph_mag2_sk_cells_gfx942.csv:6",
+            "data/graph_mag2_sk_raw_manifest.txt:probe1/logs/cell205.log",
+            "data/graph_mag2_sk_raw_manifest.txt:time1/logs/cell205.log"
+          ]
+        }
+      ]
+    }
+  ],
+  "units": "latency %, + slower; floor as reported for archives, both-arm max for M3",
+  "peer_report": {
+    "commit": "bf363edd51e7c779d02efe86bcd5b8aeaa022cb0",
+    "path": "graph/edits/graph-mag2-sk-split-chain-saturation.json",
+    "sha256": "36664cd8b629efbcac3c6e061e5e0067565edc9a1720c96173827e8ba3b5d385"
+  },
+  "phase2_control": {
+    "SP": {
+      "contrasts": 6,
+      "problems": 6,
+      "kernels": 4,
+      "scores": {
+        "ours": 0.1389710100017824,
+        "phase2": 0.12661624573420763,
+        "zero": 0.35069773963713863
+      },
+      "against": {
+        "phase2": {
+          "ours": {
+            "delta": 0.012354764267574786,
+            "ci95": [
+              -0.18544689524855543,
+              0.11138898240310229
+            ],
+            "verdict": "unresolved"
+          },
+          "zero": {
+            "delta": 0.224081493902931,
+            "ci95": [
+              -0.25689767612503456,
+              1.1796519917849317
+            ],
+            "verdict": "unresolved"
+          }
+        }
+      },
+      "problem_errors": {
+        "gfx942|16|512|12288|1": {
+          "ours": 0.1690482437813734,
+          "phase2": 0.26544604595878707,
+          "zero": 1.0917906093211793
+        },
+        "gfx942|2|1920|6144|1": {
+          "ours": 0.1431572128082247,
+          "phase2": 0.0200233558246401,
+          "zero": 0.5785032890872912
+        },
+        "gfx942|2|832|16384|1": {
+          "ours": 0.23946837567711587,
+          "phase2": 0.10619650468059172,
+          "zero": 1.4799063836098676
+        },
+        "gfx942|3360|3680|2048|1": {
+          "ours": 0.08892142880026269,
+          "phase2": 0.043513104985604706,
+          "zero": 0.12289219018698602
+        },
+        "gfx942|3360|3680|384|1": {
+          "ours": 0.010095096645198962,
+          "phase2": 0.14703598678782354,
+          "zero": 0.02640626539953589
+        },
+        "gfx942|4608|4992|640|1": {
+          "ours": 0.1347848071953401,
+          "phase2": 0.37501735892900406,
+          "zero": 0.0037758624507358827
+        }
+      },
+      "keys": [
+        "sk/203",
+        "sk/204",
+        "sk/205",
+        "sk/207",
+        "sk/208",
+        "sk/209"
+      ]
+    },
+    "S": {
+      "contrasts": 3,
+      "problems": 3,
+      "kernels": 2,
+      "scores": {
+        "ours": 0.1690482437813734,
+        "phase2": 0.10619650468059172,
+        "zero": 1.0917906093211793
+      },
+      "against": {
+        "phase2": {
+          "ours": {
+            "delta": 0.06285173910078168,
+            "ci95": [
+              -0.09639780217741367,
+              0.13327187099652416
+            ],
+            "verdict": "unresolved"
+          },
+          "zero": {
+            "delta": 0.9855941046405876,
+            "ci95": [
+              0.5584799332626511,
+              1.3737098789292759
+            ],
+            "verdict": "loss"
+          }
+        }
+      },
+      "problem_errors": {
+        "gfx942|16|512|12288|1": {
+          "ours": 0.1690482437813734,
+          "phase2": 0.26544604595878707,
+          "zero": 1.0917906093211793
+        },
+        "gfx942|2|1920|6144|1": {
+          "ours": 0.1431572128082247,
+          "phase2": 0.0200233558246401,
+          "zero": 0.5785032890872912
+        },
+        "gfx942|2|832|16384|1": {
+          "ours": 0.23946837567711587,
+          "phase2": 0.10619650468059172,
+          "zero": 1.4799063836098676
+        }
+      },
+      "keys": [
+        "sk/203",
+        "sk/204",
+        "sk/205"
+      ]
+    },
+    "P": {
+      "contrasts": 3,
+      "problems": 3,
+      "kernels": 2,
+      "scores": {
+        "ours": 0.08892142880026269,
+        "phase2": 0.14703598678782354,
+        "zero": 0.02640626539953589
+      },
+      "against": {
+        "phase2": {
+          "ours": {
+            "delta": -0.05811455798756085,
+            "ci95": [
+              -0.24023255173366395,
+              0.04540832381465798
+            ],
+            "verdict": "unresolved"
+          },
+          "zero": {
+            "delta": -0.12062972138828765,
+            "ci95": [
+              -0.3712414964782682,
+              0.07937908520138132
+            ],
+            "verdict": "unresolved"
+          }
+        }
+      },
+      "problem_errors": {
+        "gfx942|3360|3680|2048|1": {
+          "ours": 0.08892142880026269,
+          "phase2": 0.043513104985604706,
+          "zero": 0.12289219018698602
+        },
+        "gfx942|3360|3680|384|1": {
+          "ours": 0.010095096645198962,
+          "phase2": 0.14703598678782354,
+          "zero": 0.02640626539953589
+        },
+        "gfx942|4608|4992|640|1": {
+          "ours": 0.1347848071953401,
+          "phase2": 0.37501735892900406,
+          "zero": 0.0037758624507358827
+        }
+      },
+      "keys": [
+        "sk/207",
+        "sk/208",
+        "sk/209"
+      ]
+    }
+  },
+  "evidence": [
+    "graph/codex-mech/scores.json:panels.S",
+    "graph/edits/codex-mech-cross-score.json:panels.S"
+  ],
+  "decision": "Propose exact count semantics, not a latency gate. P stays unpriced under the guard."
+}

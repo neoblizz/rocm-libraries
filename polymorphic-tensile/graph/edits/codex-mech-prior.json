@@ -1,0 +1,546 @@
+{
+  "schema": "polymorphic-tensile/graph-v2-edit-record/1",
+  "id": "codex-mech-prior",
+  "session": "codex-mech",
+  "model_commit": "76fd1895a6eb58269d5808aa473aef0280cfafc1",
+  "status": "frozen before measurement",
+  "frozen_at": "2026-12-16T16:03:02-08:00",
+  "base": "9b1cc2fa33aaa933d486601d5818a1750bf3ccbc",
+  "edit": [
+    "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+    "add_node(StreamK)"
+  ],
+  "constants": {
+    "rdna_private": 0.5,
+    "cdna_private": 0.5,
+    "setup_us": 0.0,
+    "peer_us": 0.1263920858125,
+    "dispatch_us": 4.882718669
+  },
+  "units": "latency percent vs base_edit; negative faster",
+  "nodes": [
+    "IDLE_SERVICE",
+    "STRIDE_REPLAY",
+    "EXPOSED_SPAN",
+    "SERIAL_HANDOFF"
+  ],
+  "edges": [
+    "sub:SummationSplit~StaggerU",
+    "gd:3:GlobalSplitU->K_START_SPREAD",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:SummationSplit->IDLE_SERVICE",
+    "perf:IDLE_SERVICE->TIME",
+    "perf:GlobalSplitU->STRIDE_REPLAY",
+    "perf:STRIDE_REPLAY->TIME",
+    "perf:StreamK->TAIL_WAVE_FILL",
+    "perf:StreamK->PARTIAL_TILE_FIXUP",
+    "perf:StreamK->SK_SETUP_COST",
+    "perf:TAIL_WAVE_FILL->EXPOSED_SPAN",
+    "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN",
+    "perf:EXPOSED_SPAN->TIME",
+    "perf:PARTIAL_TILE_FIXUP->SERIAL_HANDOFF",
+    "perf:SERIAL_HANDOFF->TIME"
+  ],
+  "overlay": {
+    "nodes": [
+      {
+        "id": "IDLE_SERVICE",
+        "kind": "mechanism",
+        "in_v1": false,
+        "label": "Unhidden service on idle issue slots",
+        "expr": "private * max(0, min(64,32*occupancy)/(g*T)-1) * main_bytes",
+        "hypothesis": true
+      },
+      {
+        "id": "STRIDE_REPLAY",
+        "kind": "mechanism",
+        "in_v1": false,
+        "label": "Recurring phases in a mapping run",
+        "expr": "A*max(0,1-period/WGM) if T>=slots and g>1 else 0",
+        "hypothesis": true
+      },
+      {
+        "id": "EXPOSED_SPAN",
+        "kind": "mechanism",
+        "in_v1": false,
+        "label": "Work plus exposed span excess",
+        "expr": "(anchor-dispatch_us)*(Q_SK/Q_DP-1)",
+        "hypothesis": true
+      },
+      {
+        "id": "SERIAL_HANDOFF",
+        "kind": "mechanism",
+        "in_v1": false,
+        "label": "Owner critical chain and post dispatch",
+        "expr": "peer_us*max_serial_peers+parallel*dispatch_us",
+        "hypothesis": true
+      }
+    ],
+    "edges": [
+      {
+        "id": "perf:SummationSplit->IDLE_SERVICE",
+        "source": "SummationSplit",
+        "target": "IDLE_SERVICE",
+        "type": "perf",
+        "magnitude": {
+          "form": "g*T workers",
+          "params": []
+        },
+        "sign": "-",
+        "regime": {
+          "arch": "gfx1201",
+          "batch": 1,
+          "layout": "TN",
+          "dtype": "f16",
+          "GA": 2,
+          "mapping": 0
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech.py:split_terms"
+          }
+        ]
+      },
+      {
+        "id": "perf:IDLE_SERVICE->TIME",
+        "source": "IDLE_SERVICE",
+        "target": "TIME",
+        "type": "perf",
+        "magnitude": {
+          "form": "private * max(0, min(64,32*occupancy)/(g*T)-1) * main_bytes",
+          "params": [
+            "rdna_private"
+          ]
+        },
+        "sign": "+",
+        "regime": {
+          "arch": "gfx1201",
+          "batch": 1,
+          "layout": "TN",
+          "dtype": "f16",
+          "GA": 2,
+          "mapping": 0
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech.py:split_terms"
+          }
+        ]
+      },
+      {
+        "id": "perf:GlobalSplitU->STRIDE_REPLAY",
+        "source": "GlobalSplitU",
+        "target": "STRIDE_REPLAY",
+        "type": "perf",
+        "magnitude": {
+          "form": "period = 4096/gcd(4096,2*DU*interleave)",
+          "params": []
+        },
+        "sign": "+/-",
+        "regime": {
+          "arch": "gfx1201",
+          "batch": 1,
+          "layout": "TN",
+          "dtype": "f16",
+          "GA": 2,
+          "mapping": 0
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech.py:split_terms"
+          }
+        ]
+      },
+      {
+        "id": "perf:STRIDE_REPLAY->TIME",
+        "source": "STRIDE_REPLAY",
+        "target": "TIME",
+        "type": "perf",
+        "magnitude": {
+          "form": "A*max(0,1-period/WGM) if T>=slots and g>1 else 0",
+          "params": []
+        },
+        "sign": "+",
+        "regime": {
+          "arch": "gfx1201",
+          "batch": 1,
+          "layout": "TN",
+          "dtype": "f16",
+          "GA": 2,
+          "mapping": 0
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech.py:split_terms"
+          }
+        ]
+      },
+      {
+        "id": "perf:TAIL_WAVE_FILL->EXPOSED_SPAN",
+        "source": "TAIL_WAVE_FILL",
+        "target": "EXPOSED_SPAN",
+        "type": "perf",
+        "magnitude": {
+          "form": "Q=average+private*(span-average)",
+          "params": []
+        },
+        "sign": "+/-",
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "grid_max": 304,
+          "granularity": 1
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech.py:stream_ratio"
+          }
+        ]
+      },
+      {
+        "id": "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN",
+        "source": "PARTIAL_TILE_FIXUP",
+        "target": "EXPOSED_SPAN",
+        "type": "perf",
+        "magnitude": {
+          "form": "exact bytes in average; dependency path in span",
+          "params": []
+        },
+        "sign": "+",
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "grid_max": 304,
+          "granularity": 1
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech.py:stream_ratio"
+          }
+        ]
+      },
+      {
+        "id": "perf:EXPOSED_SPAN->TIME",
+        "source": "EXPOSED_SPAN",
+        "target": "TIME",
+        "type": "perf",
+        "magnitude": {
+          "form": "(anchor-dispatch_us)*(Q_SK/Q_DP-1)",
+          "params": [
+            "cdna_private",
+            "dispatch_us"
+          ]
+        },
+        "sign": "+/-",
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "grid_max": 304,
+          "granularity": 1
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech.py:stream_ratio"
+          }
+        ]
+      },
+      {
+        "id": "perf:PARTIAL_TILE_FIXUP->SERIAL_HANDOFF",
+        "source": "PARTIAL_TILE_FIXUP",
+        "target": "SERIAL_HANDOFF",
+        "type": "perf",
+        "magnitude": {
+          "form": "leader fan-in minus one; separate conversion for parallel",
+          "params": []
+        },
+        "sign": "+",
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "grid_max": 304,
+          "granularity": 1
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech.py:static_work"
+          }
+        ]
+      },
+      {
+        "id": "perf:SERIAL_HANDOFF->TIME",
+        "source": "SERIAL_HANDOFF",
+        "target": "TIME",
+        "type": "perf",
+        "magnitude": {
+          "form": "peer_us*max_serial_peers+parallel*dispatch_us",
+          "params": [
+            "peer_us",
+            "dispatch_us"
+          ]
+        },
+        "sign": "+",
+        "regime": {
+          "arch": "gfx942",
+          "batch": 1,
+          "GSU_inc": 1,
+          "WA": "static",
+          "SKFTR": 0,
+          "grid_max": 304,
+          "granularity": 1
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_mech.py:static_work"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles0->IDLE_SERVICE",
+        "source": "tiles0",
+        "target": "IDLE_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-mech.md:Protocol"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles1->IDLE_SERVICE",
+        "source": "tiles1",
+        "target": "IDLE_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-mech.md:Protocol"
+          }
+        ]
+      },
+      {
+        "id": "der:occupancy->IDLE_SERVICE",
+        "source": "occupancy",
+        "target": "IDLE_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-mech.md:Protocol"
+          }
+        ]
+      },
+      {
+        "id": "der:cu_count->EXPOSED_SPAN",
+        "source": "cu_count",
+        "target": "EXPOSED_SPAN",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-mech.md:Protocol"
+          }
+        ]
+      },
+      {
+        "id": "der:WorkGroupMapping->STRIDE_REPLAY",
+        "source": "WorkGroupMapping",
+        "target": "STRIDE_REPLAY",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-mech.md:Protocol"
+          }
+        ]
+      },
+      {
+        "id": "der:DepthU->STRIDE_REPLAY",
+        "source": "DepthU",
+        "target": "STRIDE_REPLAY",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-mech.md:Protocol"
+          }
+        ]
+      }
+    ],
+    "replaces": [
+      "perf:SummationSplit->SPLIT_OVERHEAD",
+      "perf:TAIL_WAVE_FILL->TIME",
+      "perf:PARTIAL_TILE_FIXUP->TIME"
+    ],
+    "execution": "Alternative model, not an additive correction to existing prices. See tools/codex_mech.py."
+  },
+  "predictions": [
+    {
+      "cell": "R",
+      "shape": {
+        "rows": 1536,
+        "cols": 128,
+        "depth": 14592,
+        "height": 96,
+        "width": 128,
+        "step": 64,
+        "left": 2,
+        "right": 2
+      },
+      "arm": "uso1+g2 / uso1",
+      "base": {
+        "slots": 64,
+        "shortfall": 3.0,
+        "period": 32,
+        "replay": 0.0,
+        "pairs": 1.0,
+        "cold": 0.66796875,
+        "post": 0,
+        "service": 63926784.0,
+        "serial": 63926784.0,
+        "idle": 191780352.0
+      },
+      "pred_pct": -38.031668228453356,
+      "edit_terms": {
+        "slots": 64,
+        "shortfall": 1.0,
+        "period": 16,
+        "replay": 0.0,
+        "pairs": 1.0,
+        "cold": 0.66796875,
+        "post": 3145728,
+        "service": 63926784.0,
+        "serial": 67072512.0,
+        "idle": 63926784.0
+      },
+      "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "base_edit": "add_node(USO,mode=1)",
+      "paths": [
+        "sub:SummationSplit~StaggerU",
+        "gd:3:GlobalSplitU->K_START_SPREAD",
+        "perf:SummationSplit->REDUCTION_TRAFFIC",
+        "perf:REDUCTION_TRAFFIC->TIME",
+        "perf:SummationSplit->IDLE_SERVICE",
+        "perf:IDLE_SERVICE->TIME",
+        "perf:GlobalSplitU->STRIDE_REPLAY",
+        "perf:STRIDE_REPLAY->TIME"
+      ],
+      "measured_pct": null,
+      "incumbent": "10424",
+      "evidence": "tools/codex_mech.py:probes"
+    },
+    {
+      "cell": "W",
+      "shape": {
+        "rows": 16,
+        "cols": 19456,
+        "depth": 4352,
+        "height": 16,
+        "width": 64,
+        "step": 16,
+        "left": 1,
+        "right": 2
+      },
+      "arm": "sk3 / inc",
+      "work": {
+        "cuts": 0,
+        "transfers": 0,
+        "segments": 304,
+        "peak_segments": 1,
+        "rounds": 0,
+        "parallel": 0,
+        "raw": 272,
+        "longest": 272.0,
+        "fix_bytes": 0,
+        "avg_dp": 272.0,
+        "longest_dp": 272,
+        "avg_sk": 272.0
+      },
+      "structural_anchor_us": 36.90648319730189,
+      "pred_pct": 0.0,
+      "edit": "add_node(StreamK)",
+      "base_edit": "",
+      "paths": [
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:TAIL_WAVE_FILL->EXPOSED_SPAN",
+        "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN",
+        "perf:EXPOSED_SPAN->TIME",
+        "perf:PARTIAL_TILE_FIXUP->SERIAL_HANDOFF",
+        "perf:SERIAL_HANDOFF->TIME"
+      ],
+      "measured_pct": null,
+      "incumbent": "P3 K12",
+      "evidence": "tools/codex_mech.py:probes"
+    },
+    {
+      "cell": "S",
+      "shape": {
+        "rows": 16,
+        "cols": 9728,
+        "depth": 4352,
+        "height": 16,
+        "width": 64,
+        "step": 16,
+        "left": 1,
+        "right": 2
+      },
+      "arm": "sk3 / inc",
+      "work": {
+        "cuts": 152,
+        "transfers": 152,
+        "segments": 304,
+        "peak_segments": 1,
+        "rounds": 1,
+        "parallel": 0,
+        "raw": 136,
+        "longest": 139.55555555555554,
+        "fix_bytes": 1245184,
+        "avg_dp": 136.0,
+        "longest_dp": 272,
+        "avg_sk": 137.77777777777777
+      },
+      "structural_anchor_us": 28.910395650132077,
+      "pred_pct": -26.180016300576536,
+      "edit": "add_node(StreamK)",
+      "base_edit": "",
+      "paths": [
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:TAIL_WAVE_FILL->EXPOSED_SPAN",
+        "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN",
+        "perf:EXPOSED_SPAN->TIME",
+        "perf:PARTIAL_TILE_FIXUP->SERIAL_HANDOFF",
+        "perf:SERIAL_HANDOFF->TIME"
+      ],
+      "measured_pct": null,
+      "incumbent": "P3 K12",
+      "evidence": "tools/codex_mech.py:probes"
+    }
+  ],
+  "evidence": "notes/codex-mech.md:Identification reservations"
+}
