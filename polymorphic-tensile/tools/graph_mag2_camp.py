@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 """Usage: graph_mag2_camp.py configs [--b] > cfg.txt      (replay configs of the phase-2 ID cells)
        graph_mag2_camp.py summary A.out AB.out [--out data/graph_mag2_camp_replay_gfx1201.csv]
+       graph_mag2_camp.py selftest A.out              (damaged copies of a replay output refused)
 
 Session graph-mag-2, M1 design probe (notes/graph-mag-2.md section 3): does a MEMORY-ONLY replay
 of the operand read streams (bench/gfx1201/camp_replay.cpp; no hipBLASLt kernel runs) reproduce
@@ -12,6 +13,9 @@ replay line: ON = the incumbent stagger after the device clamp (graph_core.effec
 the USO=1 clamp (SU = shift = mapping = 0), resident window 32 x probed occupancy; --b adds the
 B operand.  `summary` joins the two replay outputs with the measured ID costs and reports the
 rank correlation.  Identification data only: no E row is read.
+EXPLORATORY (codex-review-4 R12): the replay, its parser and the 92-row result were first
+published together in 805781784a8 with no earlier committed forecast; it is not used to fit or
+confirm anything.
 """
 import argparse
 import csv
@@ -43,16 +47,86 @@ def configs(with_b):
     return out
 
 
-def parse(path):
-    res, done = {}, False
-    for line in open(path):
-        if line.startswith("RES "):
-            f = line.split()
-            res[f[1]] = {k: float(v) for k, v in (t.split("=") for t in f[2:])}
-        done |= line.strip() == "DONE"
-    if not done:
-        raise SystemExit(f"{path}: no DONE line (incomplete replay)")
+RES_KEYS = ("on_us", "off_us", "on_gbs", "off_gbs", "bytes", "on_min", "on_max", "off_min",
+            "off_max")
+
+
+def parse(path, expected):
+    """Strict replay grammar (codex-review-4 R12): one DEVICE line, then exactly one RES line per
+    expected config id in config order with every field once, finite and positive (bytes an
+    integer, min <= median <= max), then DONE as the last line. Duplicate, stale, out-of-order,
+    truncated, short or nonfinite outputs are refused."""
+    lines = open(path).read().split("\n")
+    if lines[-1] != "":
+        raise SystemExit(f"{path}: no final newline (truncated replay)")
+    lines = lines[:-1]
+    if not lines or not lines[0].startswith("DEVICE gfx1201 "):
+        raise SystemExit(f"{path}: first line is not the gfx1201 DEVICE line")
+    if len(lines) != len(expected) + 2 or lines[-1] != "DONE":
+        raise SystemExit(f"{path}: {len(lines) - 2} result lines for {len(expected)} configs, or "
+                         "DONE is not the last line")
+    res = {}
+    for i, (line, cid) in enumerate(zip(lines[1:-1], expected)):
+        f = line.split(" ")
+        if len(f) != 2 + len(RES_KEYS) or f[0] != "RES" or f[1] != cid:
+            raise SystemExit(f"{path}:{i + 2}: expected the RES line of {cid}")
+        kv = [t.split("=", 1) for t in f[2:]]
+        if [k for k, _ in kv] != list(RES_KEYS) or any(len(t) != 2 for t in kv):
+            raise SystemExit(f"{path}:{i + 2}: fields are not {RES_KEYS}")
+        try:
+            v = {k: float(x) for k, x in kv}
+        except ValueError:
+            raise SystemExit(f"{path}:{i + 2}: a field is not a number")
+        if not all(math.isfinite(x) and x > 0 for x in v.values()) \
+                or not v["bytes"].is_integer() \
+                or not v["on_min"] <= v["on_us"] <= v["on_max"] \
+                or not v["off_min"] <= v["off_us"] <= v["off_max"]:
+            raise SystemExit(f"{path}:{i + 2}: nonfinite, nonpositive or inconsistent values")
+        res[cid] = v
     return res
+
+
+def selftest(a_out):
+    """Damaged copies of a replay output are refused (R12); the clean copy parses."""
+    import tempfile
+    ids = [x.cid for x in gm.load_rows()]
+    good = open(a_out).read()
+    parse(a_out, ids)
+    ln = good.split("\n")
+    faults = {
+        "duplicate row": "\n".join(ln[:2] + [ln[1]] + ln[2:]),
+        "row after DONE": good + ln[1] + "\n",
+        "wrong order": "\n".join([ln[0], ln[2], ln[1]] + ln[3:]),
+        "truncated (no DONE)": "\n".join(ln[:-2]) + "\n",
+        "missing final newline": good[:-1],
+        "short row": good.replace(ln[1], ln[1].rsplit(" ", 1)[0], 1),
+        "nonfinite value": good.replace(ln[1], " ".join(
+            t if not t.startswith("off_us=") else "off_us=inf" for t in ln[1].split(" ")), 1),
+        "stale id": good.replace(ln[1], ln[1].replace(ids[0], ids[0] + "x", 1), 1),
+        "missing row": "\n".join(ln[:1] + ln[2:]),
+        "median outside min/max": good.replace(ln[1], " ".join(
+            t if not t.startswith("on_max=") else "on_max=0.001" for t in ln[1].split(" ")), 1),
+        "no DEVICE line": "\n".join(ln[1:]),
+    }
+    bad = []
+    with tempfile.TemporaryDirectory() as d:
+        for what, text in faults.items():
+            if text == good:
+                bad.append(what + " (not injected)")
+                continue
+            p = os.path.join(d, "out")
+            with open(p, "w") as fh:
+                fh.write(text)
+            try:
+                parse(p, ids)
+                bad.append(what)
+            except SystemExit:
+                pass
+    if bad:
+        print("SELFTEST FAILED: admitted " + ", ".join(bad))
+        return 1
+    print(f"camp parse selftest: all {len(faults)} damaged replay outputs refused")
+    return 0
 
 
 def spearman(a, b):
@@ -77,7 +151,8 @@ def spearman(a, b):
 
 
 def summary(a_out, ab_out, out):
-    A, AB = parse(a_out), parse(ab_out)
+    ids = [x.cid for x in gm.load_rows()]
+    A, AB = parse(a_out, ids), parse(ab_out, ids)
     rows = []
     for x in gm.load_rows():
         if x.cid not in A or x.cid not in AB:
@@ -110,9 +185,13 @@ def main():
     s.add_argument("a_out")
     s.add_argument("ab_out")
     s.add_argument("--out", default=os.path.join(gc.PT, "data", "graph_mag2_camp_replay_gfx1201.csv"))
+    t = sub.add_parser("selftest")
+    t.add_argument("a_out")
     a = ap.parse_args()
     if a.cmd == "configs":
         print("\n".join(configs(a.b)))
+    elif a.cmd == "selftest":
+        return selftest(a.a_out)
     else:
         summary(a.a_out, a.ab_out, a.out)
     return 0
