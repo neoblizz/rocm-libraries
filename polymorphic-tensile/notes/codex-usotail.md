@@ -417,3 +417,24 @@ VRAM via bus → render minor → GPU id. A single-device mask and
 bus. Bus addresses are never published. `T/bare.py:controller,validate`
 rejects an unconfirmed launch. This changes only the harness, not the
 GEMM or the prespecified problems. Gate approval is not timing approval.
+
+## U11. Natural held-out gates, still no remote outcome times
+
+**Measured.** `G/panel-gate-raw.json:{initial,remainder}.attempts`:
+16 + 16 accepted on bare MI300X, HIP 70226015. Both USO1 axes clean
+on **32/32**; OFF columns differ in **13 + 15 = 28**, rows **0 + 0**.
+No time, profiler, retuning, replacement or gate-based resampling.
+The first half ran under `T/acquire.py:run` at U3a, the remaining
+1/7/8 cases under `T/bare.py:controller` at `9d9b5f0e233` with the
+same library and T0 permission, T5 lane amendment and new count/bus
+assertion. All 32 observations lack an alternative layout at this
+point. The Slurm pre-READY incident is not a gate. For offline replay
+`PYTHONPATH=tools:tools/demand python3 -B -m usotail.bare remainder
+9d9b5f0e233d90cbd49eca77b170db60cf48826f check RAW_SHA` verifies both
+sets, including `T/natural.py:positive_clocks` and T5's assignment.
+
+**CPU preparation.** `T/dual.patch` from the same `fresh_probe.cpp`
+adds one explicit pad argument to the host harness, pitch-aware input
+allocation and identical logical values with NaN padding. No GEMM code
+change or padded launch yet. The private build produced source SHA256
+`c3cc500eb763a822f0fea157e362e604f828bc0a9176419e09bdac2b4b2dda9e`.

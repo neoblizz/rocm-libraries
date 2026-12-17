@@ -15,17 +15,18 @@ Done:
 - U8: canonical fact extended with U4/U6 axes and non-observations. 21 viewer + six gate/fact tests and 14-price replay passed.
 - T4 acknowledged: approved U7. U9 local natural raw 6/6 complete before scoring; exposed. R8 #15 confounds explicit.
 - T5 acknowledged. U10 local descriptive tie, five signs. U8 accepted (review R9). Slurm closed; exactly 16 remaining now registered on bare GPU 1.
+- U11: 32/32 held-out natural gates complete on bare; OFF column failures 28/32, row failures 0/32. No remote timings.
 
 Next:
-- Untimed U10 bare gates under T0/T5, then register the 2x2 predictor and counter passes.
+- Register the 2x2 address predictor, counter passes, null rule and forecasts. Request probe, then acquisition approval.
 
 Blockers:
 - No remote timing/counter approvals. Slurm refused before READY, no case opened; no retries there per T5.
 
-Last-updated: 2026-12-17T04:43:18-08:00
+Last-updated: 2026-12-17T04:46:27-08:00
 
 Summary:
-T5 acknowledged. Local +6.62% median, 5/6 signs, 4/6 magnitudes; ext ties zero (descriptive).
-Slurm closed after startup refusal; no outcomes. Exact 16 remaining in G/remainder.json.
-All remaining work bare MI300X GPU 1, single visible GPU + bus match and pinned runtime.
-Natural gates under T0/T5 next. No remote timings or counters yet.
+T5 acknowledged. Natural panel 32/32 clean, OFF columns differ 28/32. Bare only.
+Local +6.62% median, 5/6 signs, 4/6 magnitudes; ext ties zero (descriptive).
+Dual-layout harness built on CPU. Registering 2x2 design next.
+No remote timing, padding or counter launches yet.
