@@ -26,6 +26,7 @@ from codex_mech_sensitivity import diagnose
 import codex_mech_bridge as bridge
 import codex_mech_peer_sk as peer_sk
 import codex_mech_cross_score as cross_sk
+import codex_mech_fanin as fanin
 
 
 class Admission(unittest.TestCase):
@@ -345,6 +346,49 @@ class PeerDesign(unittest.TestCase):
             cross_sk.price(dict(self.cases['203'], slope=.5), self.peer[203], self.params, params, 50., 0.)
         with self.assertRaisesRegex(ValueError, 'admitted'):
             cross_sk.price(self.cases['210'], self.peer[210], self.params, params, 50., 0.)
+
+
+class StaticFanIn(unittest.TestCase):
+    def test_schedule_to_price(self):
+        report = fanin.proposal()
+        edit, = report['edits']
+        self.assertEqual(edit['n'], 14)
+        self.assertEqual(len(set(edit['edge_ids'])), len(edit['edge_ids']))
+        for row in edit['predictions']:
+            self.assertEqual((row['edit'], row['base_edit']), (edit['edit'], edit['base_edit']))
+            self.assertAlmostEqual(row['pred_anchored_pct'], 100 * sum(row['terms_us'].values()) /
+                                   row['regime']['anchor_us'])
+            for term in row['terms_us']:
+                self.assertIn(f'perf:{term}->TIME', edit['edge_ids'])
+        self.assertEqual(report['phase2_control']['S']['against']['phase2']['ours']['verdict'], 'unresolved')
+
+    def test_closed_form_gate(self):
+        view = fanin.graph()
+        regime = dict(fanin.SCOPE, grid=304, packed=152, factor=1, reduction='tree', anchor_us=80.,
+                      workspace_bytes=304 * SKINNY.partial)
+        schedule, terms, _ = fanin.price(view, SKINNY, regime, PRIOR)
+        self.assertEqual((schedule['rounds'], schedule['transfers']), (1, 152))
+        self.assertEqual(terms['SERIAL_HANDOFF'], PRIOR.peer_us)
+        parallel = dict(regime, reduction='parallel(DP)', factor=2, packed=2)
+        schedule, terms, _ = fanin.price(view, SKINNY, parallel, PRIOR)
+        self.assertEqual((schedule['rounds'], schedule['transfers']), (0, 304))
+        self.assertEqual(terms['SERIAL_HANDOFF'], PRIOR.dispatch_us)
+        uneven = replace(SKINNY, depth=SKINNY.depth + SKINNY.step)
+        with self.assertRaisesRegex(ValueError, 'uneven'):
+            fanin.price(view, uneven, regime, PRIOR)
+        self.assertEqual(fanin.price(view, uneven, parallel, PRIOR)[0]['raw'], 137)
+        for field, wrong in [('WA', 'queue'), ('batch', 2), ('USO', 1), ('SKFTR', 1), ('GSU_inc', 2),
+                             ('grid', 303), ('grid', 456), ('factor', True), ('reduction', 'parallel(DP)'),
+                             ('workspace_bytes', 0), ('granularity', 4), ('anchor_us', float('nan'))]:
+            with self.assertRaises(ValueError):
+                fanin.price(view, SKINNY, dict(regime, **{field: wrong}), PRIOR)
+        edge = next(edge for edge in view.v2['edges'] if edge['id'] == 'perf:SERIAL_HANDOFF->TIME')
+        edge['magnitude']['form'] = 'unpriced'
+        with self.assertRaisesRegex(ValueError, 'unpriced'):
+            fanin.price(view, SKINNY, parallel, PRIOR)
+        view.v2['edges'].remove(edge)
+        with self.assertRaisesRegex(ValueError, 'unpriced'):
+            fanin.price(view, SKINNY, regime, PRIOR)
 
 
 class Structure(unittest.TestCase):

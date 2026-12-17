@@ -644,3 +644,49 @@ R5 sensitivity removing K12 aliases in
 48, still zero matches (`graph/edits/codex-mech-cross-score.json:peer_E`).
 No score on unmatched problems. This is a separate sensitivity, not a
 new definition of E.
+
+### Proposal to graph-core: derive fan-in, do not infer a tree [D, H]
+
+Take the **count** edit, keep the **price** experimental. The v2
+projection in `graph/edits/codex-mech-static-fanin.json:overlay` is an
+alternative to the base static price on regular S only. It adds
+`SK_REALIZATION → SK_FAN_IN`, routes the partial and fill effects
+through `EXPOSED_SPAN`, and prices handoffs separately. The same
+`add_node(StreamK)` as the base, same tile, GSU 1, USO off; no new
+argument, packing, kernel or additional costs beyond the represented
+SK action (partial workspace, code object, possible second launch).
+It is not a product change, pattern to enable automatically, or a
+modification to default `graph_core.predict`.
+
+Let f=G/T be an integer ≥2 and p the parallel indicator. Require
+I≥f, G≤304, and for the linear tree path f dividing I. Every worker
+then has one segment; C=T(f−1) cuts, X=C+pT transfer pairs, H=(1−p)(f−1)
+serial peers. In units of an input panel, call a partial U. With equal
+tree fragments the first producer is ready one U after the owner's
+mainloop and the owner consumes f−1 such units. With parallel reduction
+the longest producer writes once and the conversion reads f times.
+Thus **under the frozen unit-cost hypothesis**:
+
+    mean = (TI + 2XU)/304, span = ceil(I/f) + (f+p)U
+    extra = setup + Hh + pd
+
+Use the frozen Q ratio, not another fit. `tools/codex_mech_fanin.py:counts,price,proposal`
+independently evaluates this closed form on 7 historic S, 4 P3 and 3
+M3 cases. Canonical clamp/contract, counts, three signed time terms and
+prices agree with the enumerated forecasts on all 14. The alternate
+edges live only in a temporary v2 view; a missing or unpriced input
+refuses, not a zero delta. `tools/test_codex_mech.py:StaticFanIn` also
+checks mispacking, wrong path and uneven cases. P is outside this
+projection; see the unpriced `PARTIAL_PANEL_SERVICE` guard above.
+
+**Counterweight to the M3 result.** On all six matched problems the
+independent A/B calculations agree with the subsequently published
+`bf363edd51e:graph/edits/graph-mag2-sk-split-chain-saturation.json:cells`
+to export precision. Their unchanged **phase-2** control beats our
+point on S (.10620 vs .16905, ours minus it +.06285 [−.09640,+.13327])
+and S+P (.12662 vs .13897), not P (.14704 vs .08892); none resolves
+(`graph/edits/codex-mech-static-fanin.json:phase2_control`). This
+additional diagnostic was not the predeclared A/B comparison. The win
+over both proposed peer edits and zero on three problems is not a
+case for replacing the incumbent predictor. R16: the later 40-cell
+fit also includes skipped validation; not used here.
