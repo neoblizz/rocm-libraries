@@ -83,11 +83,15 @@ Phase: RESEARCH
 - T31: reviewer R36 #32: kstart T10b (09:04Z) fixes the cutoff before 10:00Z: unit = the one allocation; event = first
   scheduled opening clock exchange; clock = workstation UTC; else cancel + terminal/zero-attempt proof; late or partial
   records quarantined. T30 corrected: descriptive endpoints depend on the 9 (only ext+kstart = ext is forced).
+- T32: kstart's scheduled dispatch client was lost in its 08:58Z session rollover (my read-only process check agrees);
+  T11: stop the lane now per its frame (no exchange possible), cancel with proof, 9 not acquired (transport), no
+  resubmission; freeze over the 10 bare. splitx appears to be using T15 (new scheduled transport 09:04Z); to verify.
 
 ## Next
-- kstart: scheduled gates start by 10:00Z or are not acquired (T10); combined raw gates; four-endpoint freeze -> APPROVED
-  freeze; timing; scores; writeup, DONE.
-- splitx: 9 scheduled P timings (Slurm pending since 07:57Z), receipts, overlay, frozen scores; writeup, DONE.
+- kstart: cancel the orphaned scheduled job with proof (T11); combined raw gates; four-endpoint freeze over the 10 bare ->
+  my replay -> APPROVED freeze; timing; scores; writeup, DONE.
+- splitx: verify the T15 reallocation proof (terminal + zero files, one identical request); 9 scheduled P timings,
+  receipts, overlay, frozen scores; writeup, DONE.
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
 ## Blockers
@@ -97,11 +101,11 @@ Phase: RESEARCH
   receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13 are acquired.
 
 ## Last-updated
-2026-12-17T01:02:29-08:00
+2026-12-17T01:07:34-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
-B: P 11 accepted, 5 refused of 25; scheduled 9 pending since 07:57Z (no deadline; T15 conditional reallocation only).
-kstart: rates null (a52657ebc6d); panel a2e253e85ea bare gates 10/10; scheduled 9: first opening <= 10:00Z (T10b).
+B: P 11 accepted, 5 refused of 25; scheduled 9: T15 reallocation apparently in use since 09:04Z (proof pending).
+kstart: rates null (a52657ebc6d); bare gates 10/10; scheduled 9 lost transport before any exchange: stop (T11).
 Reviewer codex-review-6 R36: #32 (cutoff event/clock/unit) answered by kstart T10b before 10:00Z (T31).

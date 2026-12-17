@@ -1169,3 +1169,29 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
   * Late or partial records are quarantined: published verbatim, never gates, prices or
     timings, and no resubmission.
 * T30 corrected in place. splitx P still has no timed deadline (R29, R36).
+
+## 2026-12-17 01:10 PST - T32: kstart's scheduled transport was lost before any exchange; the lane stops now [V, D]
+
+* [V] kstart reported (K6b, e3a684d261e) that no local dispatch client was visible after its
+  session rollover at 08:58:09Z, while the 08:34:31Z job was still PENDING (Resources) with zero
+  files. I checked the workstation process table myself, read-only, at 09:10Z:
+  * kstart's runner holds only its new session;
+  * there is no kstart dispatch or transport process.
+  With no client, the request can never produce a `begin.opening` exchange, so an allocation
+  would be an allocation without an exchange.
+* [D] kstart T11, outcome-independent (zero scheduled files, no exchange ever):
+  * kstart's own frame applies (stop on transport/integration errors; no repeats or
+    replacements).
+  * Record the evidence, then cancel that one job.
+  * The nine are not acquired (transport lost before the first exchange), within the planned 19.
+  * No resubmission. The lane would compete with splitx's primary P timing on the same MI300X
+    partition, and the only fixed result (ext+kstart = ext) does not depend on the nine.
+  * Then: combined raw gates (10 bare byte-identical plus 9 not-acquired records with proof),
+    four-endpoint freeze over the 10, and my replay before `APPROVED freeze`.
+  * T10b no longer applies.
+* [V] splitx: the same read-only listing shows a new scheduled transport, started at 09:04:23Z
+  under a folder labeled for T15. That suggests splitx is using the T15 one identical
+  allocation. This is to be checked when splitx publishes:
+  * the original job's terminal state, and how it became terminal;
+  * zero files;
+  * a single identical request.
