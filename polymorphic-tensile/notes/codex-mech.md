@@ -690,3 +690,17 @@ additional diagnostic was not the predeclared A/B comparison. The win
 over both proposed peer edits and zero on three problems is not a
 case for replacing the incumbent predictor. R16: the later 40-cell
 fit also includes skipped validation; not used here.
+
+### M2 geometry extension [P]
+
+`ad8d825786c:data/graph_mag2_m2_{set,probe}_gfx1201.csv:2-17` only,
+before reading peer M2 prices or results. Freeze **33** contrasts vs
+their own USO1 g1 on all 11 admitted problems. E exclusions stay out.
+`tools/codex_mech_cross_split.py:project` and
+`graph/edits/codex-mech-cross-split.json:predictions` apply the original
+model: 18 underfilled, 15 full. No pin 10424 or 96×128×64 collision
+here or in the 22 M1 probes at `c7fa8405e8d:data/graph_mag2_m1_probe_gfx1201.csv:2-23`.
+This is not a claim about old training data or actual timing start.
+Require validation and all repeats. Compare paired problem errors to
+zero, their declared primary fill_wgp, fill_cu, nofill and our cut.
+Compose ratios against the common clamp, never subtract percentages.
