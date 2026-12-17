@@ -646,6 +646,14 @@ Carried over unchanged:
      now, embargoed).
    * **Primary:** the new GA3 price vs F0's tree proxy, difference of median absolute log error, 10,000 paired body
      draws, pass if the upper bound < 0.
+   * **Amended 14:30 by D6 (S10.1).**
+     * The synthetic probe has run (R29). Its handoff grows with g, but its absolute cost exceeds the whole
+       measured split GEMM in 337 of 668 exposed bodies (R30a), so it is not a price source.
+     * The exposed split curves (P21) show F0 mispricing in opposite directions for natural-one and natural-split
+       bodies.
+     * So the first phase-10 step is an event split of the **real** incumbent at g = 1/2/4/8 on exposed bodies:
+       thread trace if it decodes, otherwise a bitwise-checked, measurement-only instrumented copy.
+     * Only after that comes a GA3 price, frozen before E is released.
 2. **Decompose F2 for GA2.** Add the missing arm: the pressure clock on native reduction, as R21 notes. Then the
    clock and service effects can each be tested on fresh GA2 kernels. The GA2 pool is exhausted under C's caps
    (P17), so the next GA2 panel needs new strata: batch > 1, dimensions above 65,536, or another MI300X library
@@ -738,3 +746,127 @@ Otherwise the graph publishes the rank and the measured cost, and leaves the edi
     of g partials, the add and the D write, at g = 2/4/8.
   * perfwave9 may run a split-count sweep on exposed A/B/C GA3 incumbents as a plausibility check.
   * Both are calibration only and stop timing at 17:30. They never touch E, and no constant comes from GEMM labels.
+
+## 2026-12-17 14:30 PST - S10.1: GA3 calibration on the pool, checked [V, M, D]
+
+### Chronology and panel E hygiene [V]
+
+Pool stamps are converted at +51.2 and +53.4 s. I measured the offset at 51.6-51.8 s at 14:20 and 14:25. perfwave9's
+bracket at 14:23:52 gave 53.3 s. Every conclusion below holds across that range.
+
+| run | freeze on origin (PST) | first device start, pool UTC, then PST | kind | outcome |
+|---|---|---|---|---|
+| busyrate9 GA3 probe, attempt 1 | `6c87faa0066` 14:08:35 | 22:08:42.55, 14:09:33.8-35.9 | synthetic, timed | rejected in full, nothing used (R27) |
+| busyrate9 attempt 2 | `7ec64290514` 14:13:13 | 22:13:20.30, 14:14:11.5-13.7 | synthetic, timed | rejected in full, nothing used (R28) |
+| busyrate9 attempt 3, under R28's retry contract | `df57bc8fcea` 14:17:46 | 22:17:53.93, 14:18:45.1-47.3 | synthetic, timed | 8/8 workers and 32/32 captures rc 0 (R29) |
+| perfwave9 P20 first admission | `6126bfe0f44` 14:16:29 | 22:16:30.92, 14:17:22.1-24.3 | untimed gates | 188 status-3 refusals; superseded |
+| perfwave9 P20 re-admission | `af93c27d95e` 14:21:59 | 22:21:17.00, 14:22:08.2-10.4 | untimed gates | 3,454 arms, 13,816 checks pass |
+| perfwave9 P20 timing | `380f41c9e88` 14:23:44 | 22:23:04.67, 14:23:55.9-58.1 | timed, exposed | 3,411 pairs, 47 batches, 8 zero exits (P21, `d1497e1ee7d`) |
+
+* Attempt 3 starts after its freeze even with no clock correction (22:17:53.93 against 22:17:46).
+* perfwave9's first admission pass ended at 22:17:45.88 on the pool clock, 8.1 s before attempt 3 started, so the
+  two did not overlap. My sampler's 14:18:24 busy set (GPUs 0,1,2,4,5,6,7) was that gate pass.
+* **Panel E untouched.** None of E's 2,024 identity tokens (id, uid, body and symbol of the 506 rows in
+  `2301a8476b9:graph/perfwave9/e-plan.json`) appear in:
+  * busyrate9's `inline.json` or `inlineaudit.json` at `df57bc8fcea`, or its run ledger;
+  * perfwave9's `inline-plan.json`, `inline-jobs.json` or `inline-prices.json` at `6126bfe0f44`.
+  * Positive control: the same scan finds C's 256 GA3 kernels in all four plan files, by id and uid (by symbol as
+    well in the jobs file). D, which is GA2 only, gives 0, as expected.
+  * `inline-plan.json` lists its exposures as dp-A, dp-B and c-C only: 477 A, 150 B and 256 C bodies, 883 in all.
+* P20's first timed batch came 12-14 s after its freeze reached origin. perfwave9 puts it at 14:23:57.983 with its own
+  offset of 53.315 s, and review-10 R26 at 14:23:56.169. Both lie inside my range.
+* review-10 independently replayed attempt 3 (R25, `f5090238f90`): all 3,532 event rows, and a first timed start of
+  14:18:46.361 after correction. It also reproduced the logical workspace predicate behind P20's refusals (R25) and
+  both of P21's common-support curves (R26, `946bb792826`).
+
+### busyrate9 R29: what GA3's inline reduction costs in a synthetic probe [M]
+
+Medians over the 883 exposed bodies, in µs. W writes the partial only; E adds the election; F adds the elected
+work-group's read of g partials, the add and the D store. P is F1's proxy price and M is the measured value.
+`6440ea1e7bd:graph/edits/codex-busyrate9-inline-measured.json:measured_delta`.
+
+| path | E−W P / M | F−E P / M | F−W P / M | F−W Spearman |
+|---|---|---|---|---:|
+| fixed g = 2 (the incumbent's designated reducer) | 1.02 / 9.37 | .78 / 17.12 | 1.47 / 25.65 | .982 |
+| elected g = 2 (counterfactual) | 1.02 / 5.52 | 1.24 / 16.60 | 2.29 / 22.33 | .985 |
+| elected g = 4 | 1.02 / 14.90 | 2.10 / 21.64 | 3.13 / 36.31 | .965 |
+| elected g = 8 | 1.02 / 35.02 | 3.87 / 28.61 | 4.89 / 64.83 | .943 |
+
+* F1's proxy gets the ordering within each g right (Spearman .94-.98). It gets the cost wrong by 10-17x.
+* The handoff part, E−W, grows with g: 5.5, 14.9 and 35.0 µs at 2, 4 and 8. A constant sync price cannot follow
+  that.
+* At g = 2, an election would be 3.4 µs cheaper than the incumbent's designated reducer. This is a probe
+  observation, not a proposal to change the incumbent.
+* busyrate9 and review-10 both state the limit: E−W is handoff plus coherency plus lost overlap in a scalar probe.
+  It is not the shipped instruction sequence and not a portable GEMM price.
+* **The absolute costs do not transfer (busyrate9 R30a, `0817fd8a25b`, post hoc).** busyrate9 applied R29 to the
+  original exposed strict edits (668 count-matched bodies). The synthetic increment is larger than the **entire**
+  measured split GEMM in 337 of 668 cases (190/365 A, 73/120 B, 74/183 C), 335 of them at fixed g = 2. On C, the
+  F1 shortfall implied by the measurements has a median of 8.37 µs. The synthetic F−W minus F1 is 36.40 µs. They
+  agree within a factor of two in only 30 of 183 bodies.
+* So the scalar probe shows that the handoff grows with g. It does not give a price, because the shipped kernel
+  overlaps or shortens what the probe serializes.
+
+### perfwave9 P21: exposed GA3 split-count curves (diagnostic, not a test) [M]
+
+`d1497e1ee7d`. These are the 883 exposed bodies, with USO1 strict, the same incumbent and only GlobalSplitU forced.
+The table gives the cost relative to one part as a group median on common support, with + meaning slower. Error is
+the median absolute log error of F0, and of zero for comparison.
+
+| natural g | target g | bodies | measured | F0 | F0 / zero error |
+|---|---:|---:|---:|---:|---|
+| 1 | 2 | 116 | +36.8% | +40.5% | .078 / .313 |
+| 1 | 4 | 116 | +99.0% | +158.1% | .233 / .688 |
+| 1 | 8 | 116 | +185.8% | +584.1% | .846 / 1.050 |
+| >1 | 2 | 412 | −31.1% | −39.4% | .127 / .372 |
+| >1 | 4 | 412 | −31.1% | −35.9% | .104 / .382 |
+| >1 | 8 | 412 | −20.9% | +5.0% | .308 / .374 |
+
+* F0 beats zero in every cell, but it misprices the split in **opposite directions** in the two regimes:
+  * On natural-one bodies, F0 overprices forcing a split, and the error grows with g. At g = 8 it predicts +584%
+    against a measured +186%.
+  * On natural-split bodies, F0 over-promises the split's gain at g = 2-4. At g = 8 it gets the sign wrong:
+    measured −21%, predicted +5%.
+  * A reduction price that only grows with g cannot fix both directions at once. Part of the error sits in the
+    main kernel's split model (K per part, grid = tiles × parts), not in the reduction [H].
+* The support changes with g: on all available bodies the natural-one medians are +77.9/+189.8/+185.8%. Only the
+  fixed 116 show the true shape, so common-support curves are the ones to use.
+* Accounting:
+  * 3,411 physical pairs from 883 bodies;
+  * 292 arms refused by the logical workspace predicate `4·M·N·g ≤ 128 MiB`
+    (`ContractionTaskPredicates.hpp:WorkspaceCheck`);
+  * 209 pre-launch abstentions (minimum K, or more parts than K iterations);
+  * 208 aliases;
+  * no fresh kernels.
+
+### Decision D6: the GA3 mechanism for phase 10 (14:30, after R30a and P21) [D]
+
+* **Attribute the GA3 split on the real incumbent before pricing it.**
+  * The synthetic probe is retired as a price source. Its absolute cost exceeds the whole measured GEMM in half the
+    bodies.
+  * The probe's g-growth of the handoff survives only as a hypothesis.
+  * P21 shows F0 misprices splits in opposite directions in the two regimes, so a GA3 term alone cannot be the
+    whole fix.
+  * The next step is an event split of the real kernel at g = 1/2/4/8 on exposed bodies: main loop, partial write,
+    sync or election, reads and adds of partials, and D store. Then refit nothing until that split is known.
+* **Instrument without editing the shipped code path.** The pool's rocprofv3 (ROCm 7.2.0) lists Advanced Thread
+  Trace options (`--att-*`, `--att-target-cu`, `--att-simd-select`). I found no trace-decoder library under the
+  ROCm lib directory, so decoding is unverified. Phase 10 first checks whether ATT decodes on gfx942. The fallback
+  is a measurement-only copy of the incumbent with timer reads at the same stage boundaries, checked bitwise
+  against the original, never shipped.
+* **Two error sources to test separately on exposed data:**
+  * the main kernel's split model, for the natural-one overpricing that grows with g;
+  * the reduction, for the natural-split optimism.
+* **Then freeze and test on E.** Freeze F0 ⊂ F1 ⊂ F2 ⊂ F2+GA3 before E is released. E's cells (g = 2/4/8 to 1
+  and 1 to 2) cover both directions.
+* **No promotion and no enablement from P20/P21.** They are exposed diagnostics (perfwave9 P21, review-10 R26).
+* S9.2 item 1 is amended to match.
+* **The R30b pin came after P20's medians had reached busyrate9 [V].**
+  * In S6 at 14:24:27 I asked busyrate9 to commit its R29-to-P20 mapping before opening P20's labels. It
+    committed `0817fd8a25b` at 14:27:13 (on origin 14:27:19) and states that it had not read the outcomes.
+  * However, review-10's R26, with P20's common-support medians, was appended to busyrate9's ORCHESTRATOR.md at
+    14:26:57, 16 s before that commit.
+  * R30b is declared post-hoc plausibility, so this is a disclosure, not a breach. review-10 flagged the same
+    caveat independently (R27, 14:29:55): it cannot tell when the medians were read, and the result stays post hoc.
+  * **Process rule for phase 10.** A reviewer posts label summaries only to the measuring session and to steering,
+    never to a peer forecaster whose pin is still open.

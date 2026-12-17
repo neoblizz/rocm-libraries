@@ -33,20 +33,21 @@ Phase: RESEARCH
 - S8.6 panel D (186 fresh GA2, chronology verified: forecast 13:45:07 < release 13:46:19 < launch 13:46:49): F2-F0 -.11942 [-.19160, -.02926] PASSED (my bootstrap = review-10); F1-F0 n.s.; magnitude only, GA2 only, known geometries; all 186 slower, no enablement.
 - S9 phase-10 proposal written (GA3 attribution first; F2 decomposition; between-run floors; enablement gate; MI300X/gfx950/gfx1201 coverage; gfx1260 path). Ledger steer9_heldout_verification.
 - S10: merged new base c9f2eda0f4e (merge commit 54e400026d0, ledger union 101 lines); smoke green (28 suites, 667 passed). Panel E (506 GA3, embargoed for phase 10) disjoint by my 1,518-token scan. GA3 calibration started on the idle pool per the orchestrator.
+- S10.1 GA3 calibration checked: busyrate9 synthetic probe attempt 3 (freeze df57bc8fcea on origin 14:17:46 < pool start 14:18:45-47; attempts 1-2 rejected in full, unused) and perfwave9 P20 timing (380f41c9e88 on origin 14:23:44 < first batch 14:23:56-58, 3,411 exposed pairs); no overlap between runs; panel E untouched (0/2,024 tokens, positive control finds C's 256 GA3). R29: synthetic handoff grows with g (E-W 5.5/14.9/35.0 us) but R30a: increment exceeds the whole measured GEMM in 337/668 bodies -> not a price. P21: F0 misprices splits in opposite directions (natural-one g=8 +584% vs +186%; natural-split g=8 +5% vs -21%). D6 (revised): attribute the real GA3 kernel first (ATT if it decodes, else bitwise-checked instrumented copy), then price, freeze, test on E. R30b pin followed review-10 R26 medians by 16 s (post-hoc, disclosed).
 
 ## Next
-- perfwave9, busyrate9, review-10 DONE with finalize replicas.
-- Phase-10 proposal (S9), honest phase verdict, my finalize-history, Phase: DONE by 19:00.
+- perfwave9 (no more device work), busyrate9 (WRITEUP) and review-10 DONE, each checked with my finalize replica and base ancestry.
+- S11 honest phase verdict, my finalize-history, Phase: DONE by 19:00.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T14:00:16-08:00
+2026-12-17T14:30:06-08:00
 
 Summary:
 GSU magnitude transfers to fresh panels (C: ext .232 vs zero .598); sign/enablement does not (always-slower wins).
 D4 held-out C failed its primary (F2-F0 -.027 [-.071, +.006]): GA2 path helped, structural GA3 path hurt.
 D5 confirmation on fresh GA2 panel D passed: F2-F0 -.119 [-.192, -.029]; validated GA2 magnitude edge, no enablement.
 Floors need a between-run term; SK and WGM measured negatives. graphfix9, gfx1201-9, handoff9 DONE.
-Next: perfwave9/busyrate9/review-10 DONE, phase-10 proposal, finalize and Phase: DONE by 19:00.
+GA3: synthetic costs do not transfer, F0 misprices splits both ways (P21); D6 = attribute the real kernel first. Next: targets DONE, S11 verdict, finalize, DONE by 19:00.
