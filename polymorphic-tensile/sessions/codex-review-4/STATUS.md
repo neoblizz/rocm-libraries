@@ -12,6 +12,9 @@ Phase: RESEARCH
 - R3 `tools/codex_review_score4.py --legacy`: paired bootstrap reproduced. Old forecasts on 285 rows excluding external and fold exposure: per problem .0234111 vs .0223093 zero, gap CI [−.001889,.004561]. No win. Not a new model score.
 - R4 `tools/codex_review_pub4.py --history --base` on `d6b2cfca2d1 9cd45c510fd ecc71ed4b6c`: zero policy markers, no session flags. **Orchestrator:** broader scan finds inherited bare endpoint in project `AGENTS.md:47` and `CLAUDE.md:47`, five historical home-path blobs. See `notes/codex-review-4.md:R4`. Do not infer use of restricted compute. No rewrite by reviewer. R1 label and R2 wrapper added on mech.
 
+- **R5 graph-mag-2 (`ebf1d9b8718`)**: `tools/codex_review_holdout4.py ebf1d9b8718 --faults --diagnose` reproduces E and 5/6 damaged imports. `graph_mag2_split.e_kernel` returns false on empty, header-only or K12-deleted output. Pin E before lookup. Initialize `FILE_PINS` on import: imported `build()` accepts header-only SK ID or split probe. Re-run without `--diagnose`. `ba8faffef01` repin passes.
+- **R5 both:** E lines 96,139–141 share reserved K12 (aliases 1, ws-cell12). If used for ID, report E minus all four as separate peer-disjoint sensitivity (301/144 before matching), **not** a replacement for E. E has 87 missing indices, 28 LOCO-control fit hits. See `notes/codex-review-4.md:R5`. R2 wrapper closes toy case.
+
 ## Next
 - Check R2 wrapper and independent replay, then local and remote guard faults (binary, UID, index, partial slots, validation, workspace, duplicate records and matching gate/timing alterations). Independently compute timing deltas and nulls. Keep peer forecasts out of status before both designs freeze.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
@@ -20,10 +23,10 @@ Phase: RESEARCH
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:12:13-08:00
+2026-12-16T16:15:32-08:00
 
 Summary:
-R4: zero policy hits in all three tips. No steering file.
-Orchestrator: inherited endpoint in project AGENTS/CLAUDE:47, five old path blobs.
-R3: prior 285-row problem gap +.001102 [−.001889,.004561]. Not a new score.
-R1 label and R2 guard added on mech. No performance or USO claim.
+R5 graph-mag-2: lock e_kernel's E file; apply FILE_PINS on import. 5/6 faults.
+E=305/145 reproduced. Four K12 matches; peer-disjoint ceiling 301/144.
+Repro tools/codex_review_holdout4.py ebf1d9b8718 --faults --diagnose.
+R2 wrapper works on toy controls; no new timing or USO verdict.

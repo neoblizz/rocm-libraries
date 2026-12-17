@@ -25,6 +25,13 @@
   "measured_delta": {
     "kind": "CPU exposure counts only; no latency observation",
     "latency_pct": null,
+    "holdout": {
+      "revision": "ebf1d9b8718", "eligible": 305, "problems": 145,
+      "unresolved_indices": 87, "LOCO_control_exposed": 28,
+      "peer_K12_overlap": 4, "conditional_peer_disjoint_max_rows": 301,
+      "synthetic_changed_admissions_or_regenerations": 5, "faults": 6,
+      "evidence": "tools/codex_review_holdout4.py:holdout,exposure,gate; notes/codex-review-4.md:R5"
+    },
     "historical_control": {
       "predeclared": "417ebf5fd88",
       "source": "9b1cc2fa33a:graph/eval/graph-mag-predictions.csv:id_anchored_pct",

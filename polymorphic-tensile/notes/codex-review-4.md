@@ -199,3 +199,41 @@ planned repin (`--strict` requires both). `9cd45c510fd:notes/codex-mech.md:CPU a
 labels R1 exposure. `tools/codex_mech_graph.py:admitted_work` now rejects
 the R2 ambiguous arithmetic branch. Check use of the wrapper at scoring,
 not only its presence. The prior program remains unchanged.
+
+## R5 — E reproduces; protect the import path before new ID
+
+[V/R] `ba8faffef01` fixes the manifest pin. `tools/codex_review_pub4.py --strict`
+passes on `ebf1d9b8718`. `tools/codex_review_holdout4.py ebf1d9b8718 --faults --diagnose`
+uses pinned base tables, a separate key-set reduction and scratch copies.
+The same command without `--diagnose` is the regression check.
+
+- `holdout` matches all ordered IDs, dimensions, tier, bytes (graph convention),
+  bands, classes and keys in `graph/eval/graph-mag2-split.csv` SHA-256
+  `12fc3ff3159a65500f0572dd3e1a9e68332bfd1546bb399a47a5361739f45110`.
+  893 − 578 prior ID matches − ten disclosed design rows = 305/145 problems.
+  140 MALL, 113 DRAM, 27 gfx942, 25 gfx950. 87 lack a solution index.
+  Disjoint **by the published proxies**, not 305 verified unique launches.
+  Some problems straddle the mask: 168 retained rows have another historical
+  edit excluded by kernel overlap. This does not put their labels into ID.
+  Legacy LOCO controls touch their own fitted keys on 28 rows (22 by index);
+  the no-corpus-fit condition for p3 in `notes/graph-mag-2.md:§1.3` matters.
+- `exposure`: **K12 is in E** (`graph/eval/graph-mag2-split.csv:96,139–141`,
+  `graph/measurements.csv:432,490–492`). Four rows of the same problem
+  use labels `1` and `ws-cell12`. If identified on K12, the peer-disjoint
+  ceiling is 301 rows/144 problems, before arm matching. Apply §1.2's
+  comparison exclusion and report that sensitivity separately. Do not
+  move E or present all of E as disjoint from both sessions. 10424 is out.
+- `gate`: `tools/graph_mag2_split.py:e_kernel` just reads the output CSV.
+  Empty, header-only and deleting just the four K12 lines all return **False**
+  (no collision) for the known-positive key. `main` fills three missing
+  `PINS` values only on CLI entry. Imported `build()` accepts a header-only
+  split probe (summary changes) or SK set (E changes). The regular camping
+  probe refuses. **Fix:** install all input pins on import, and validate E
+  before answering any membership query against it, e.g. require its frozen
+  digest and exact key schema. Always refuse unreadable, empty or stale data.
+  These are synthetic admission defects, not observed corruption.
+
+[R] `9cd45c510fd:tools/codex_mech_graph.py:admitted_work` refuses the R2
+5-iteration witness and returns two cuts on the 6-iteration control in an
+isolated import (`tools/codex_review_mag_guard.py:reader`). The count check
+on an actual scored path remains separate.
