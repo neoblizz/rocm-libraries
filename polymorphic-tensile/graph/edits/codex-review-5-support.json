@@ -1,0 +1,30 @@
+{
+  "id": "codex-review-5.support",
+  "role": "review only; no change to kernels, prices or dispatch",
+  "edit_ops": [
+    {"op": "add_node", "node": "PredeclaredSupport"},
+    {"op": "rewire_edge", "from": "FrozenPrice", "via": "PredeclaredSupport", "to": "ProblemScore"},
+    {"op": "rewire_edge", "from": "RecoveryProposal", "via": "AnswerIsolation", "to": "HeldOutHit"}
+  ],
+  "nodes": ["FrozenPrice", "Identification", "PredeclaredSupport", "ProblemScore", "RecoveryProposal", "AnswerIsolation", "HeldOutHit", "ProductBase", "Launch", "AxisBits"],
+  "edges": [
+    {"source": "Identification", "target": "PredeclaredSupport", "kind": "constraint", "rule": "no E kernel used to identify coefficients"},
+    {"source": "FrozenPrice", "target": "PredeclaredSupport", "kind": "constraint", "rule": "immutable before scoring; old outcomes are retrospective"},
+    {"source": "PredeclaredSupport", "target": "ProblemScore", "kind": "derivation", "rule": "paired median absolute log error minus ratio-one baseline"},
+    {"source": "RecoveryProposal", "target": "AnswerIsolation", "kind": "constraint", "rule": "no label, outcome, held-out rule or equivalent catalogue input"},
+    {"source": "AnswerIsolation", "target": "HeldOutHit", "kind": "derivation", "rule": "score action and settings, not name"},
+    {"source": "ProductBase", "target": "Launch", "kind": "constraint", "rule": "product prerequisites and tested launch match"},
+    {"source": "Launch", "target": "AxisBits", "kind": "constraint", "rule": "require exact axis and validation, not timings"}
+  ],
+  "regime": "phase 4 reuse and split, retrospective E, M4 and product transfer; independent checks in notes/codex-review-5.md:Review contract",
+  "predicted_delta": {
+    "path": "FrozenPrice -> PredeclaredSupport -> ProblemScore and RecoveryProposal -> AnswerIsolation -> HeldOutHit; neither feeds TIME",
+    "latency_change_pct": 0,
+    "unchanged_price_delta_pp": 0,
+    "accepted_invalid_records": 0,
+    "structural_proposal_change_when_answer_bytes_removed": 0,
+    "loss_direction": "unknown on changed support; no model promotion"
+  },
+  "measured_delta": null,
+  "evidence": ["db6dd744142:polymorphic-tensile/notes/codex-review-4.md:R68", "notes/codex-review-5.md:R70,R71"]
+}
