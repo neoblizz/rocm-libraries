@@ -25,6 +25,7 @@ PEER = 'origin/pt/codex-busyrate9'
 BOUND = 'c900f9302fccded4a7da3d8940bfa649c04571ce530eed44b79e50a002f05254'
 INLINE_BOUND = 'd94828b5cb23f90a305c112c1d5da9d936a489ef9f65d676c133872a29161802'
 INLINE_JOBS = 'caa63115967169d6b9e56415c69871fd788584a1d1ee6de5e51131eb1e122155'
+INLINE_RUN = '225a73130c972a87d4e8cb23324d09da5d0095e962ca9b9d6d504776f7f82849'
 INLINE_DEADLINE = datetime.fromisoformat('2026-12-17T17:30:00-08:00')
 C_PIN = 'c278defccdddda082080da289430cd49895e1aaf'
 C_BOUND = '5119dbe89424cbffa8deda20cef269835009e123b81b55f58ab5ca63bd70b0f6'
@@ -72,6 +73,8 @@ def filenames(lane):
         return [RECORDS / name for name in (lane + '-jobs.json', 'prices.json', lane + '-freeze.json')]
     if lane == 'c':
         return [RECORDS / name for name in ('c-jobs.json', 'c-prices.json', 'c-launch.json')]
+    if lane == 'inline':
+        return [RECORDS / name for name in ('inline-run.json', 'inline-prices.json', 'inline-freeze.json')]
     prefix = '' if lane == 'dp' else lane + '-'
     return [RECORDS / (prefix + stem + '.json') for stem in ('jobs', 'prices', 'freeze')]
 
@@ -145,7 +148,8 @@ def admission(args):
     if args.lane == 'inline':
         path = RECORDS / 'inline-plan.json'
         committed(path)
-        require(digest(path) == data['plan_sha256'] == INLINE_BOUND and digest(jobs_path) == INLINE_JOBS
+        require(digest(path) == data['plan_sha256'] == INLINE_BOUND and digest(jobs_path) == INLINE_RUN
+                and data['original_sha256'] == INLINE_JOBS
                 and json.loads(path.read_bytes())['cases'].keys() == data['jobs'].keys(), 'exposed panel mismatch')
     if args.lane in BLIND_LANES:
         group = args.lane.upper()

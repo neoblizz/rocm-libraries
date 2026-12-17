@@ -9,7 +9,7 @@ from perfwave9.panel import save
 from perfwave9.protocol import PANELS, PANEL_DIGEST, plan
 from perfwave9.stage import staged_hashes
 from perfwave9.trace import decode, trace_path
-from perfwave9.worker import BLIND_LANES, BOUND, INLINE_BOUND, RECORDS, digest, filenames
+from perfwave9.worker import BLIND_LANES, BOUND, INLINE_BOUND, INLINE_JOBS, INLINE_RUN, RECORDS, digest, filenames
 
 
 def check_c_amendment(freeze):
@@ -43,7 +43,10 @@ def contract(lane, historical=False):
     elif lane == 'inline':
         registration = RECORDS / 'inline-plan.json'
         cases = parse(registration.read_bytes())['cases']
-        require(digest(registration) == INLINE_BOUND and cases.keys() == jobs['jobs'].keys(), 'GA3 roster drift')
+        require(digest(registration) == INLINE_BOUND and cases.keys() == jobs['jobs'].keys()
+                and digest(jobs_path) == INLINE_RUN and jobs['original_sha256'] == INLINE_JOBS
+                and digest(RECORDS / 'inline-refusal.json') == jobs['discovery_sha256'] and 'discovery' not in gate,
+                'GA3 roster drift')
         groups = {'I': sorted(cases)}
     else:
         require(digest(RECORDS / 'tranches.json') == BOUND, 'tranches changed')
@@ -63,6 +66,7 @@ def contract(lane, historical=False):
         return dict(schema='perfwave9/freeze/1', lane=lane, plan_sha256=panel_sha, price_sha256=digest(prices_path),
                     gate_sha256=digest(gate_path), staged=staged_hashes(lane, historical), admit=admit,
                     physical_pairs=pairs, exclusions=sorted(gate['rows'].keys() - eligible),
+                    workspace_refusals=jobs['workspace_refusals'], discovery_sha256=jobs['discovery_sha256'],
                     scope='Exposed GA3 only. Calibration check, not held out. No fitting or enablement.',
                     measure='Strict USO1; gate all arms. Eight ABBA/BAAB blocks, 4 warm + 48 hot; P4 ratio and mirror.',
                     views='From natural and from one per inline-plan.json. Reverse S1 in raw blocks. Never pool.',

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.inline plan|inputs|packets|jobs [--write]  # exposed only"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.inline plan|inputs|packets|jobs|eligible [--write]  # exposed only"""
 
 import argparse
 from collections import Counter
@@ -11,13 +11,16 @@ from perfwave9.inventory import DATA, OUT, RELEASES
 from perfwave9.panel import IDENTITY, compact, save
 from perfwave9.protocol import BLOCKS, HOT, PANELS, WARM, bind, endpoint, inputs, plan, uid_number
 from perfwave9.schedule import command, receipt, tranche
-from perfwave9.trace import decode
+from perfwave9.trace import INLINE_DISCOVERY, decode
+from perfwave9.worker import INLINE_BOUND, INLINE_JOBS
 
 
 PLAN = OUT / 'inline-plan.json'
 PACKED = DATA / 'inline-packed.tsv'
 PRICES = OUT / 'inline-prices.json'
 JOBS = OUT / 'inline-jobs.json'
+REFUSAL = OUT / 'inline-refusal.json'
+RUN = OUT / 'inline-run.json'
 TARGETS = (1, 2, 4, 8)
 MIN_K = 32
 
@@ -153,9 +156,53 @@ def jobs(frame, data):
                 blocks=BLOCKS, hot=HOT, warm=WARM, jobs=rows)
 
 
+def workspace_refused(row, parts):
+    cell = row['cell']
+    return parts > 1 and cell['M'] * cell['N'] * 4 * parts > 128 << 20
+
+
+def eligible(frame, data):
+    original, first = JOBS.read_bytes(), REFUSAL.read_bytes()
+    audit, result = parse(first), parse(original)
+    require(sha(original) == audit['jobs_sha256'] == INLINE_JOBS and sha(compact(data)) == INLINE_BOUND
+            and audit['start']['commit'] == INLINE_DISCOVERY and audit['start']['mode'] == 'gate'
+            and result['jobs'].keys() == data['cases'].keys() == audit['rows'].keys(), 'wrong discovery')
+    exclusions = {}
+    for row in frame['rows']:
+        case = row['id']
+        job, prior = result['jobs'][case], audit['rows'][case]
+        identity, bindings, pairs = decode(job['command'])
+        parts = data['cases'][case]['arms']
+        require(identity == case and parts.keys() == bindings.keys() and not prior['pairs'], 'arm drift')
+        refused = [arm for arm in bindings if workspace_refused(row, parts[arm])]
+        require(prior['failed'] == refused[:1] and 'S' not in refused, 'unexpected first refusal')
+        if not refused:
+            require(bindings.keys() == prior['gates'].keys(), 'incomplete discovery gate')
+            continue
+        require(prior.get('status') == 3 and not prior['gates'], 'not a pre-gate workspace refusal')
+        exclusions[case] = refused
+        header = job['command'].split()[:8]
+        commands = job['command'].split()[8:-len(pairs)]
+        require(len(commands) == 13 * len(bindings), 'not main-only')
+        retained = []
+        for index, arm in enumerate(bindings):
+            fields = commands[13 * index:13 * (index + 1)]
+            require(fields[0] == arm and fields[-1] == '0', 'unexpected command')
+            if arm not in refused:
+                retained.extend(fields)
+        legal = [pair for pair in pairs if set(refused).isdisjoint(pair)]
+        require(legal and job['weight'] % len(pairs) == 0, 'no legal contrasts')
+        header[-1] = str(len(bindings) - len(refused))
+        job.update(command=' '.join(header + retained + legal), weight=job['weight'] // len(pairs) * len(legal))
+        require(decode(job['command']) == (case, {arm: value for arm, value in bindings.items() if arm not in refused},
+                                           legal), 'changed permitted arm')
+    return dict(result, original_sha256=INLINE_JOBS, discovery_sha256=sha(first), workspace_refusals=exclusions,
+                predicate='WorkspaceCheck: exclude g > 1 with 4*M*N*g > 128 MiB, not the padded allocation.')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('plan', 'inputs', 'packets', 'jobs'))
+    parser.add_argument('action', choices=('plan', 'inputs', 'packets', 'jobs', 'eligible'))
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     frame = population()
@@ -170,6 +217,11 @@ if __name__ == '__main__':
     elif args.action == 'packets':
         result = packets(frame, PACKED.read_text())
         print(sha(PACKED.read_bytes()), Counter(arm for items in result.values() for arm in items))
+    elif args.action == 'eligible':
+        result = eligible(frame, data)
+        raw = compact(result)
+        save(RUN, raw, args.write)
+        print(sha(raw), len(raw), Counter(arm for denied in result['workspace_refusals'].values() for arm in denied))
     else:
         raw = compact(jobs(frame, data))
         save(JOBS, raw, args.write)

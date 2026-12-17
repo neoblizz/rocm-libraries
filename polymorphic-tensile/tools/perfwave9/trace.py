@@ -18,6 +18,9 @@ from perfwave9.worker import (BLIND_LANES, COHORTS, D_DEADLINE, INLINE_BOUND, IN
                               partition, repeat_shard)
 
 
+INLINE_DISCOVERY = '6126bfe0f4497883dfaf723a0728dc3d6a314f5a'
+
+
 def decode(command):
     args = iter(command.split())
     case, *_, count = islice(args, 8)
@@ -102,6 +105,21 @@ def validate(lines, job, timed):
     return dict(gates=gates, failed=failed, pairs=measurements)
 
 
+def rejected_before_gate(lines, job):
+    case, arms, _ = decode(job['command'])
+    expect(lines, 'CASE ' + case)
+    for arm, (identity, space, _, _) in arms.items():
+        expect(lines, 'ARM ' + arm)
+        expect(lines, 'PICK ' + identity)
+        line = next(lines)
+        if line == 'STATUS 3':
+            expect(lines, 'REJECT hipBLASLt')
+            return dict(gates={}, failed=[arm], pairs={}, status=3)
+        require(line == 'BIND ' + identity, 'unexpected binding')
+        expect(lines, f'SPACE {arm} {space}')
+    raise ValueError('expected refusal before gating')
+
+
 def stamp(text):
     return datetime.fromisoformat(text).timestamp()
 
@@ -175,6 +193,9 @@ def collect(directory):
             'incomplete workers')
     timed = mode != 'gate'
     jobs_path, prices_path, freeze_path = filenames(lane)
+    discovery = lane == 'inline' and not timed and pin == INLINE_DISCOVERY
+    if discovery:
+        jobs_path = OUT / 'inline-jobs.json'
     jobs_bytes = verified(jobs_path, pin)
     config = parse(jobs_bytes)
     panel_sha = PANELS[lane.upper() if lane in BLIND_LANES else 'AB']
@@ -225,10 +246,15 @@ def collect(directory):
         replicate = batch.get('replicate', False)
         require(isinstance(replicate, bool) and (not replicate or mode in COHORTS), 'unplanned replica')
         subset = (repeated if replicate else shards)[gpu][batch['release']]
-        require(path.stem == f'gpu{gpu}-{counts[gpu]:04}' and cases == subset[:len(cases)] and
-                cases == batch['completed'] == batch['attempted'] and batch['returncode'] == 0 and cases,
-                f'unresolved batch {path.stem}')
-        del subset[:len(cases)]
+        require(path.stem == f'gpu{gpu}-{counts[gpu]:04}' and cases == subset[:len(cases)] and cases,
+                f'wrong batch {path.stem}')
+        attempted, completed = batch['attempted'], batch['completed']
+        if discovery and batch['returncode'] == 1:
+            require(attempted and completed == attempted[:-1] and attempted == cases[:len(attempted)],
+                    'incomplete refusal')
+        else:
+            require(cases == completed == attempted and batch['returncode'] == 0, f'unresolved batch {path.stem}')
+        del subset[:len(attempted)]
         counts[gpu] += 1
         output = path.with_suffix('.out').read_bytes()
         require(sha(output) == batch['stdout_sha256'] and not path.with_suffix('.err').read_bytes() and
@@ -245,13 +271,16 @@ def collect(directory):
         if mode in COHORTS:
             detail.update(replicate=replicate)
         target = replicas if replicate else rows
-        for case in cases:
+        for case in attempted:
             require(case not in target, 'duplicate case')
-            target[case] = dict(gpu=gpu, batch=path.stem, **validate(lines, jobs[case], timed))
+            item = validate(lines, jobs[case], timed) if case in completed else rejected_before_gate(lines, jobs[case])
+            target[case] = dict(gpu=gpu, batch=path.stem, **item)
         require(not list(lines), 'trailing transcript')
     require(rows.keys() == jobs.keys() and len(devices) == 1, 'incomplete sample')
     result = dict(schema='perfwave9/evidence/1', jobs_sha256=sha(jobs_bytes), start=start, end=end, device=devices.pop(),
                   ledger=entries, batches=manifest, rows=rows)
+    if discovery:
+        result['discovery'] = 'Untimed first attempt; superseded in full. Not an admission gate.'
     if mode in COHORTS:
         require(replicas.keys() == selected and all(rows[case]['gpu'] == replica['gpu'] and not replica['failed']
                 and replica['pairs'].keys() == rows[case]['pairs'].keys() for case, replica in replicas.items()),
@@ -291,4 +320,5 @@ if __name__ == '__main__':
     if window:
         print('seconds', round(window['suite_s'], 2), 'idle', round(window['idle_pct'], 2))
     require(len(raw) < 5_000_000 and (not window or math.isfinite(window['idle_pct'])), 'oversized evidence or telemetry')
-    save(trace_path(evidence['start']['lane'], evidence['start']['mode']), raw, args.write)
+    mode = 'refusal' if 'discovery' in evidence else evidence['start']['mode']
+    save(trace_path(evidence['start']['lane'], mode), raw, args.write)

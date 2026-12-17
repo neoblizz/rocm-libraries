@@ -1135,3 +1135,34 @@ before reduction, not the reciprocal of the median. This also records
 add the views** or select the best measured arm. Separate natural-one
 and natural-split and also compare 2/4/8 on common support so the
 eight-way exclusions cannot create a spurious trend. Stop by 17:30 PST.
+
+### P20.1. R25: re-attest after the GSU workspace predicate [untimed]
+
+**The first pass is superseded in full.** `6126bfe0f44` on eight pool
+GPUs, `inline-refusal.json:rows,batches,windows`, 73.62 s / 13.39% idle:
+695 complete (3,025 arms, 12,100 clean gates), 188 stopped after PICK
+and before BIND with `HIPBLAS_STATUS_INVALID_VALUE` (status 3), **no
+timing slots**. Of the 188, 177 are natural-one; the first refusal
+is g=4 on 146 and g=8 on 42. All first refusals fit 256 MiB. A larger
+buffer alone cannot fix this.
+
+**Verified structural condition, not a fitted threshold.** Pinned host
+`5ecc792883c:projects/hipblaslt/tensilelite/include/Tensile/ContractionTaskPredicates.hpp:WorkspaceCheck::operator()`
+requires `M*N*4*g <= 128 MiB` when g>1 here, **logical** elements,
+independently of the padded byte allocation and preference. Use the
+operator, not `debugEval` (which omits the byte multiplier in its first
+comparison). The tuned software check is in `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp:9608`.
+This rule reproduces the exact first refusal on every one of 883 cases;
+using padded bytes would exclude three additional legal arms. No claim
+about live support of unattempted arms from these partial transcripts.
+
+`tools/perfwave9/trace.py:collect,rejected_before_gate` permits these
+refusals **only** in that pinned untimed attempt. `inline.py:eligible`
+removes 292 targets (146 at four and 146 at eight, including 104
+subsequent arms not reached), and their 305 contrasts. No changes to
+surviving packets, order within case, gates, prices, host, probe or
+workspace policy. `inline-run.json` SHA-256
+`225a73130c972a87d4e8cb23324d09da5d0095e962ca9b9d6d504776f7f82849`.
+Re-gate all 883 cases (3,454 arms) from scratch before freezing
+admission. Up to 3,411 physical contrasts, 2,363 in each correlated
+view, 116 natural-one and 412 natural-split common-support bodies.

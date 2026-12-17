@@ -64,16 +64,40 @@ def test_inline_jobs_are_strict_exposed_ga3_only():
             assert parts == 1 or row['cell']['K'] >= 32 * parts
 
 
+def test_inline_workspace_predicate_preserves_every_legal_arm():
+    frame = inline.population()
+    output = inline.eligible(frame, parse(inline.PLAN.read_bytes()))
+    assert compact(output) == inline.RUN.read_bytes() and sha(inline.RUN.read_bytes()) == worker.INLINE_RUN
+    original = parse(inline.JOBS.read_bytes())['jobs']
+    assert len(output['workspace_refusals']) == 188
+    assert Counter(arm for arms in output['workspace_refusals'].values() for arm in arms) == {'4': 146, '8': 146}
+    above = 0
+    for row in frame['rows']:
+        case = row['id']
+        _, prior, requested = decode(original[case]['command'])
+        _, bindings, pairs = decode(output['jobs'][case]['command'])
+        cells = row['cell']['M'] * row['cell']['N']
+        legal = {'S', *(arm for arm in prior if arm != 'S' and 4 * cells * int(arm) <= 128 << 20)}
+        assert bindings == {arm: prior[arm] for arm in legal}
+        assert pairs == [pair for pair in requested if set(pair) <= legal]
+        above += sum(int(item[1]) > 128 << 20 for item in bindings.values())
+    assert above == 3
+    boundary = dict(cell=dict(M=4096, N=1024))
+    assert not inline.workspace_refused(boundary, 8)
+    boundary['cell']['N'] += 1
+    assert inline.workspace_refused(boundary, 8)
+
+
 def test_inline_gate_refuses_command_substitution(monkeypatch, tmp_path):
     monkeypatch.setattr(worker, 'RECORDS', tmp_path)
     monkeypatch.setattr(worker, 'committed', lambda path: None)
-    for path in (inline.PLAN, inline.PRICES, inline.JOBS):
+    for path in (inline.PLAN, inline.PRICES, inline.RUN):
         (tmp_path / path.name).write_bytes(path.read_bytes())
     args = SimpleNamespace(lane='inline', mode='gate', timed=False)
     data = worker.admission(args)
     assert len(data['jobs']) == 883
     next(iter(data['jobs'].values()))['command'] = 'changed packet'
-    (tmp_path / inline.JOBS.name).write_bytes(compact(data))
+    (tmp_path / inline.RUN.name).write_bytes(compact(data))
     with pytest.raises(ValueError, match='exposed panel mismatch'):
         worker.admission(args)
 

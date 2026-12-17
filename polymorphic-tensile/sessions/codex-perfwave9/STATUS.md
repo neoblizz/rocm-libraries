@@ -33,17 +33,19 @@ Done
 - E registration 2301a8476b9. Merged c9f2eda0f4e: exact union of 126 ledger lines and 13 frozen entries verified.
 - Merge smoke 712/712 (29 suites, 117 s). P20 fixed 883 exposed A/B/C GA3 IDs and 3,716 comparisons, no E.
 - CPU replay PASS: 3,746 packets and stock/ext/F0/zero prices. 11 min-K and 198 model abstentions. 47 focused tests pass.
+- P20.1/R25 ACK: 6126bfe0f44 first untimed pass superseded. 188/883 first refusals reproduced by logical workspace cap.
+- No budget, price or surviving packet changes. 292 illegal targets removed by source predicate. 48 focused tests pass.
 
 Next
-- Untimed inline gates; freeze admission and time on free pool GPUs. Graph records for GA2 and GA3. Keep E sealed.
+- Re-gate all legal arms before timing. Freeze admission. GA2 and GA3 graph records; keep E sealed.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-17T14:16:18-08:00
+Last-updated: 2026-12-17T14:21:53-08:00
 
 Summary:
 C failed. D strict F2−F0 −.11942 [−.19160,−.02926], 186 fresh GA2, 0 new macros. Magnitude only.
 All 186 GSU edits lose; WGM rescues 0/77. Both F2 gain calls lose. No enablement, no pooled endpoints.
 E registered SHA c70dd922…, 506 GA3 (63 new), g1/2/4/8=128/128/128/122. Embargoed, no prices or timings.
-S5.1 ACK: P20 exposed-only GA3 plan d94828b5…, prices 3a3c4c23… before gate. No fit. Stop by 17:30 PST.
+S5.1/R25: P20.1 3,454 legal arms, 3,411 pairs. No timing yet or fit. Re-attest; stop by 17:30 PST.
