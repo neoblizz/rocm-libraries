@@ -511,3 +511,37 @@ the peer's R11 and idle preflight. 2,115 arm gates, zero failed. GPUs 0–6:
 26.27 s / 22.40% direct zero-use, including locks 29.31 s / 29.03%.
 Coarse all-pool availability 27.47% over 27.68 s (eight missed owner
 samples). All locks released. No C work on devices.
+
+## P11. Prospective C contract [before any C launch]
+
+S3.2 supersedes P7's blanket embargo **only for untimed identity and
+bitwise checks and publishing prices**. No timing until the peer release
+is verified, committed and published by 17:00 PST; no fallback launch.
+`graph/perfwave9/c-commitment.json` SHA-256 `28cd7a4d6279b4d22b0b9f910739606e06fc3a7df6bda206986e1bc6898406f7`
+binds `c-prices.json` (stock/extension/zero), `c-jobs.json` and P7's
+unchanged 512 IDs (96 new typed macros). CPU: 4,384 serialized packets,
+3,474 arms, 3,230 distinct physical comparisons. Same estimand and repair
+rule as P4, **including** aliases, nulls and refusal accounting. Count an
+incumbent with any failed gate as an abstention, with no replacement.
+`graph/edits/codex-perfwave9-c.json` binds the graph path. No C labels
+or A/B scores enter the pricing functions (`tools/perfwave9/forecast.py:calculate`).
+
+**Within-session repeat.** In each of four cells take the first 13 ordered
+by SHA-256 of ASCII `pw9-C-replicate:<UID>` including the base62 `0u`
+prefix: 52/512 kernels (11 new), 359 physical comparisons before gates.
+After all primary batches finish, repeat every admitted comparison on
+these kernels, freshly loaded, on the same GPU before releasing locks
+(`tools/perfwave9/cohort_c.py:replicas,commitment`, `worker.py:locked`).
+Never pool repeats. Keep the original one-mirror scores primary. Separately
+report absolute log-ratio drift by family (GSU, SU/USO, WGM), taking the
+median within UID then median and p90 across UIDs. For a diagnostic
+resolution check use the larger of the mirror floor and
+`(100+observed_pct)*expm1(median_drift_excluding_this_UID)` pp; for
+changes under 3%, also require resolution in both runs with the same
+direction. No change to proposals, graph parameters or measured prices.
+
+**Release.** `tools/perfwave9/cohort_c.py:observe` fetches the peer, binds
+its ancestor revision, observation time, file SHA-256 and exact ID set.
+`stage.py:export` and `worker.py:check_release` recheck before timing,
+including each locked worker. The gate command cannot time and records
+no per-kernel or batch durations (`worker.py:batch`, `trace.py:collect`).

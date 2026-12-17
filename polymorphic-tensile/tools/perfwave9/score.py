@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.score dp|sk A|B|both [--write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.score dp|sk|c A|B|both|C [--write]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -12,7 +12,7 @@ from graph_origami.evidence import encode, parse, require, sha, unique
 from graph_origami.score import spearman
 from perfwave9.inventory import OUT
 from perfwave9.panel import compact, save
-from perfwave9.protocol import BLOCKS, PANEL_DIGEST, plan
+from perfwave9.protocol import BLOCKS, C_DIGEST, PANEL_DIGEST, plan
 from perfwave9.trace import decode, trace_path
 from perfwave9.worker import digest, filenames
 from splitx.score import paired
@@ -39,13 +39,16 @@ def log_ratio(value):
 
 
 def contrasts(lane, mode):
+    require((lane == 'c') == (mode == 'C'), 'cannot mix registration frames')
     jobs_path, prices_path, freeze_path = filenames(lane)
     jobs = parse(jobs_path.read_bytes())
     prices = parse(prices_path.read_bytes())
     freeze = parse(freeze_path.read_bytes())
-    require(tuple(prices['ordered_methods']) == METHODS and prices['plan_sha256'] == PANEL_DIGEST
+    panel_sha = C_DIGEST if lane == 'c' else PANEL_DIGEST
+    require(tuple(prices['ordered_methods']) == METHODS and prices['plan_sha256'] == panel_sha
+            and jobs['plan_sha256'] == freeze['plan_sha256'] == panel_sha and freeze['lane'] == lane
             and digest(prices_path) == jobs['price_sha256'] == freeze['price_sha256'], 'not the frozen predictor')
-    panel = unique((row['id'], row) for row in plan()['rows'])
+    panel = unique((row['id'], row) for row in plan('C' if lane == 'c' else 'AB')['rows'])
     records, logical, provenance = [], defaultdict(list), {}
     for tranche in ('AB' if mode == 'both' else mode):
         path = trace_path(lane, tranche)
@@ -53,14 +56,16 @@ def contrasts(lane, mode):
         provenance[tranche] = sha(raw)
         evidence = parse(raw)
         require(evidence['jobs_sha256'] == digest(jobs_path) and evidence['start']['freeze'] == digest(freeze_path)
+                and evidence['start']['lane'] == lane and evidence['start']['prices'] == digest(prices_path)
                 and evidence['start']['mode'] == tranche and set(freeze['admit'][tranche]) == evidence['rows'].keys(),
                 'unregistered timing rows')
         for case, timing in evidence['rows'].items():
             row = panel[case]
             job = jobs['jobs'][case]
             quote = prices['rows'][case]
-            _, arms, required = decode(job['command'])
-            require(set(required) == timing['pairs'].keys() and not timing['failed'], 'missing pair')
+            identity, arms, required = decode(job['command'])
+            require(identity == case and job['tranche'] == tranche and arms.keys() == timing['gates'].keys()
+                    and set(required) == timing['pairs'].keys() and not timing['failed'], 'missing pair or gate')
             physical = {pair: measure(samples) for pair, samples in timing['pairs'].items()}
             labels = defaultdict(list)
             for edit, links in job['pairs'].items():
@@ -77,7 +82,7 @@ def contrasts(lane, mode):
                                           **{name: physical[pair] if pair else None for name, pair in links.items()}))
             require(labels.keys() == physical.keys(), 'untagged probe')
             for pair, result in physical.items():
-                if lane == 'dp':
+                if lane != 'sk':
                     split = [row['parts'] if arm in 'GHTU' else row['natural'] for arm in pair]
                 else:
                     split = [quote['split'][arm] for arm in pair]
@@ -194,7 +199,11 @@ def score(lane, mode, write):
     if mode != 'both':
         destinations[prefix + '-pairs.jsonl'] = b''.join(map(compact, records))
     summary = dict(schema='perfwave9/score/1', lane=lane, mode=mode, traces=provenance,
-                   measured_pairs=len(records), methods=METHODS, plan_sha256=PANEL_DIGEST, edits={})
+                   measured_pairs=len(records), methods=METHODS,
+                   plan_sha256=C_DIGEST if lane == 'c' else PANEL_DIGEST, edits={})
+    if lane == 'c':
+        refused = parse(filenames(lane)[2].read_bytes())['exclusions']
+        summary.update(submitted=len(plan('C')['rows']), abstentions=refused)
     if lane == 'sk':
         frame = plan()['rows']
         tranches = parse((OUT / 'tranches.json').read_bytes())
@@ -222,7 +231,7 @@ def score(lane, mode, write):
                   *(round(value, 5) if value is not None else '-' for value in
                     (metrics['ext']['spearman'], metrics['ext']['error'], metrics['zero']['error'])),
                   repair['hits'], '/', repair['compared'], 'rescues', repair['rescues'], '/', repair['losses'])
-        if mode == 'both':
+        if mode in ('both', 'C'):
             for key, selected in sorted(by_group.items()):
                 group = stratum(edit, *key, selected)
                 if lane == 'sk':
@@ -242,8 +251,8 @@ def score(lane, mode, write):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('lane', choices=('dp', 'sk'))
-    parser.add_argument('mode', choices=('A', 'B', 'both'))
+    parser.add_argument('lane', choices=('dp', 'sk', 'c'))
+    parser.add_argument('mode', choices=('A', 'B', 'both', 'C'))
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     score(args.lane, args.mode, args.write)

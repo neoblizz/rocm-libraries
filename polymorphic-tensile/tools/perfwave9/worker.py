@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/perfwave9/worker.py LANE trial|gate|A|B|R|R2 GPU_LIST RUN_DIR [locked]"""
+"""Usage: python3 -B tools/perfwave9/worker.py LANE trial|gate|A|B|C|R|R2 GPU_LIST RUN_DIR [locked]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -23,8 +23,11 @@ WORK = Path.home() / 'pt-data/codex-perfwave9'
 HOST = WORK.parent / 'codex-detaxis/host/build-gfx942'
 PEER = 'origin/pt/codex-busyrate9'
 BOUND = 'c900f9302fccded4a7da3d8940bfa649c04571ce530eed44b79e50a002f05254'
+C_PIN = 'c278defccdddda082080da289430cd49895e1aaf'
+C_BOUND = '5119dbe89424cbffa8deda20cef269835009e123b81b55f58ab5ca63bd70b0f6'
+C_DEADLINE = datetime.fromisoformat('2026-12-17T17:00:00-08:00')
 MODES = {'dp': ('trial', 'gate', 'A', 'B'), 'sk': ('trial', 'gate', 'A', 'B'),
-         'repeat': ('R',), 'repeat2': ('R2',)}
+         'repeat': ('R',), 'repeat2': ('R2',), 'c': ('gate', 'C')}
 
 
 def require(ok, message):
@@ -59,43 +62,83 @@ def filenames(lane):
     require(lane in MODES, 'unknown lane')
     if lane in ('repeat', 'repeat2'):
         return [RECORDS / name for name in (lane + '-jobs.json', 'prices.json', lane + '-freeze.json')]
-    prefix = '' if lane == 'dp' else 'sk-'
+    prefix = '' if lane == 'dp' else lane + '-'
     return [RECORDS / (prefix + stem + '.json') for stem in ('jobs', 'prices', 'freeze')]
 
 
-def check_release():
-    permission = RECORDS / 'release-b.json'
+def distinct(items):
+    result = dict(items)
+    require(len(items) == len(result), 'duplicate forecast key')
+    return result
+
+
+def validate_peer(mode, release, raw, registered):
+    peer = json.loads(raw, object_pairs_hook=distinct)
+    allowed = {row['id'] for row in registered['rows']} if mode == 'C' else set(registered['B'])
+    require(len(allowed) == (512 if mode == 'C' else 193) and isinstance(peer['rows'], dict)
+            and hashlib.sha256(raw).hexdigest() == release['forecast_sha256'] and peer['rows'].keys() == allowed
+            and set(re.findall(r'\bpw9-[0-9a-f]{16}\b', raw.decode())) == allowed, 'wrong held-out forecast')
+    if mode == 'C':
+        for row in registered['rows']:
+            item = peer['rows'][row['id']]
+            require(isinstance(item, dict) and item and item.get('body', row['body']) == row['body']
+                    and item.get('uid', row['uid']) == row['uid'], 'C forecast identity')
+    return allowed
+
+
+def check_release(mode='B'):
+    require(mode in ('B', 'C'), 'invalid embargo')
+    permission = RECORDS / f'release-{mode.lower()}.json'
     committed(permission)
-    release = json.loads(permission.read_bytes())
-    tranches = RECORDS / 'tranches.json'
-    committed(tranches)
-    require(release['tranches_sha256'] == digest(tranches) == BOUND, 'wrong tranche registration')
-    allowed = set(json.loads(tranches.read_bytes())['B'])
+    release = json.loads(permission.read_bytes(), object_pairs_hook=distinct)
+    registration = RECORDS / ('c-plan.json' if mode == 'C' else 'tranches.json')
+    committed(registration)
     observed = datetime.fromisoformat(release['first_observed'])
     snapshot = datetime.fromisoformat(output('git', 'log', '-1', '--no-walk', '--format=%cI', 'HEAD'))
-    require(len(allowed) == 193 and observed <= snapshot, 'wrong B or late release')
-    if release['decision'] == 'fallback':
+    require(observed <= snapshot, 'snapshot predates publication')
+    if mode == 'C':
+        require(release['registration'] == C_PIN and release['plan_sha256'] == digest(registration) == C_BOUND
+                and observed <= C_DEADLINE and release['decision'] == 'released', 'C embargo')
+    else:
+        require(release['tranches_sha256'] == digest(registration) == BOUND, 'wrong tranche registration')
+    if mode == 'B' and release['decision'] == 'fallback':
         require(observed >= datetime.fromisoformat('2026-12-17T16:00:00-08:00'), 'early cutoff')
         return None
     revision = release['revision']
     require(release['decision'] == 'released' and re.fullmatch('[0-9a-f]{40}', revision)
-            and not revision.startswith('d5ea93582f0'), 'not a held-out freeze')
+            and not revision.startswith('d5ea93582f0') and release['branch'] == PEER
+            and re.fullmatch('[0-9a-f]{40}', release['observed_tip'])
+            and re.fullmatch(r'polymorphic-tensile/graph/busyrate9/[\w-]+\.json', release['path']),
+            'not a held-out freeze')
     output('git', 'merge-base', '--is-ancestor', revision, PEER)
     output('git', 'merge-base', '--is-ancestor', revision, release['observed_tip'])
+    output('git', 'merge-base', '--is-ancestor', release['observed_tip'], PEER)
     committed_at = output('git', 'log', '-1', '--no-walk', '--format=%cI', revision)
-    require(datetime.fromisoformat(committed_at) <= observed, 'forecast not yet published')
+    require(committed_at == release['peer_committed'] and datetime.fromisoformat(committed_at) <= observed,
+            'forecast not yet published')
     raw = subprocess.check_output(['git', 'show', f"{revision}:{release['path']}"], cwd=ROOT)
-    require(hashlib.sha256(raw).hexdigest() == release['forecast_sha256'] and set(json.loads(raw)['rows']) == allowed
-            and set(re.findall(r'\bpw9-[0-9a-f]{16}\b', raw.decode())) == allowed, 'wrong B forecast')
+    validate_peer(mode, release, raw, json.loads(registration.read_bytes()))
     return release
 
 
 def check(args):
+    require(args.mode in MODES[args.lane] and args.timed == (args.mode not in ('trial', 'gate')), 'lane mismatch')
     jobs_path, prices_path, freeze_path = filenames(args.lane)
     for path in (jobs_path, prices_path, POOL, PTQ, Path(__file__).resolve()):
         committed(path)
-    data = json.loads(jobs_path.read_bytes())
+    data = json.loads(jobs_path.read_bytes(), object_pairs_hook=distinct)
     require(data['price_sha256'] == digest(prices_path), 'price mismatch')
+    if args.lane == 'c':
+        commitment = RECORDS / 'c-commitment.json'
+        output(PTQ, 'check-frozen', commitment)
+        expected = json.loads(commitment.read_bytes())
+        plan = json.loads((RECORDS / 'c-plan.json').read_bytes())
+        require(expected['jobs_sha256'] == digest(jobs_path) and expected['price_sha256'] == digest(prices_path)
+                and expected['plan_sha256'] == data['plan_sha256'] == digest(RECORDS / 'c-plan.json') == C_BOUND
+                and data['jobs'].keys() == {row['id'] for row in plan['rows']}
+                and all(task['tranche'] == 'C' for task in data['jobs'].values()), 'C population drift')
+        if args.timed:
+            check_release('C')
     if args.timed:
         output(PTQ, 'check-frozen', freeze_path)
         freeze = json.loads(freeze_path.read_bytes())
@@ -107,6 +150,9 @@ def check(args):
         data['jobs'] = {case: spec for case, spec in data['jobs'].items() if case in allowed}
         require(len(data['jobs']) == len(allowed) and all(spec['tranche'] == args.mode for spec in data['jobs'].values()),
                 'tranche mismatch')
+        if args.mode == 'C':
+            data['replicate'] = sorted(allowed.intersection(expected['replicate']))
+            require(data['replicate'] == freeze['replicate'], 'C replica set drift')
         if args.mode == 'B':
             check_release()
     build = data['build']
@@ -171,7 +217,7 @@ def empty(gpu):
     require(use == ['0'], 'GPU not idle')
 
 
-def batch(args, env, binary, jobs, gpu, release, cases, index):
+def batch(args, env, binary, jobs, gpu, release, cases, index, replicate=False):
     name = f'gpu{gpu}-{index:04}'
     text = ''.join(jobs[case]['command'] + '\n' for case in cases)
     env['HIPBLASLT_TENSILE_LIBPATH'] = str(WORK / 'inputs' / release)
@@ -184,7 +230,8 @@ def batch(args, env, binary, jobs, gpu, release, cases, index):
     found = re.findall(r'^CASE (\S+)$', process.stdout.decode(), re.M)
     complete = re.findall(r'^END (\S+)$', process.stdout.decode(), re.M)
     require(found == cases[:len(found)] and complete == found[:len(complete)], 'unexpected case stream')
-    write(args.folder / (name + '.json'), dict(gpu=gpu, release=release, cases=cases, started=before, finished=after,
+    stamps = {} if args.lane == 'c' and not args.timed else dict(started=before, finished=after)
+    write(args.folder / (name + '.json'), dict(gpu=gpu, release=release, cases=cases, replicate=replicate, **stamps,
           returncode=process.returncode, stdout_sha256=hashlib.sha256(process.stdout).hexdigest(),
           stderr_sha256=hashlib.sha256(process.stderr).hexdigest(), attempted=found, completed=complete))
     if process.returncode:
@@ -193,6 +240,10 @@ def batch(args, env, binary, jobs, gpu, release, cases, index):
         return cases[len(found):]
     require(cases == complete and not process.stderr, 'partial batch or stderr')
     return []
+
+
+def repeat_shard(shard, selected):
+    return {release: [case for case in cases if case in selected] for release, cases in shard.items()}
 
 
 def locked(args):
@@ -216,14 +267,22 @@ def locked(args):
         time.sleep(0.05)
     index = 0
     started = utc()
-    for release, pending in sorted(shard.items()):
-        while pending:
-            size = 24 if args.timed else 16
-            subset, pending = pending[:size], pending[size:]
-            time.sleep(0.1)
-            rest = batch(args, env, binary, data['jobs'], gpu, release, subset, index)
-            pending = rest + pending
-            index += 1
+    for replicate in ([False, True] if args.mode == 'C' else [False]):
+        if replicate:
+            write(args.folder / f'primary{gpu}.json', dict(gpu=gpu, finished=utc()))
+            deadline = time.monotonic() + 450
+            while not all((args.folder / f'primary{device}.json').exists() for device in args.gpus):
+                require(time.monotonic() < deadline, 'incomplete C primary')
+                time.sleep(0.05)
+            shard = repeat_shard(shard, set(data['replicate']))
+        for release, pending in sorted(shard.items()):
+            while pending:
+                size = 24 if args.timed else 16
+                subset, pending = pending[:size], pending[size:]
+                time.sleep(0.1)
+                rest = batch(args, env, binary, data['jobs'], gpu, release, subset, index, replicate)
+                pending = rest + pending
+                index += 1
     write(args.folder / f'exit{gpu}.json', dict(gpu=gpu, started=started, finished=utc(), batches=index))
 
 
@@ -239,7 +298,9 @@ def controller(args):
     write(args.folder / 'start.json', dict(started=utc(), mode=args.mode, lane=args.lane, gpus=args.gpus,
           initial=initial, before=before, commit=output('git', 'rev-parse', 'HEAD'),
           committed=output('git', 'log', '-1', '--no-walk', '--format=%cI', 'HEAD'), jobs=len(data['jobs']),
-          prices=data['price_sha256'], freeze=digest(filenames(args.lane)[2]) if args.timed else None))
+          prices=data['price_sha256'], freeze=digest(filenames(args.lane)[2]) if args.timed else None,
+          commitment_sha256=digest(RECORDS / 'c-commitment.json') if args.lane == 'c' else None,
+          release_sha256=digest(RECORDS / 'release-c.json') if args.mode == 'C' else None))
     tasks = []
     if args.timed:
         label = os.environ['PT_TRANCHE'] = 'perfwave9-' + args.lane + '-' + args.mode
@@ -262,7 +323,8 @@ def controller(args):
             if args.timed and sampler is None and time.monotonic() >= next_sample:
                 sampler = subprocess.Popen([PTQ, 'pool-sample', label])
                 next_sample = time.monotonic() + 1
-            print(json.dumps([utc(), *[int(path.read_text()) for path in sensors]]), file=samples, flush=True)
+            if args.timed or args.lane != 'c':
+                print(json.dumps([utc(), *[int(path.read_text()) for path in sensors]]), file=samples, flush=True)
             time.sleep(0.1)
     ended = utc()
     codes = [job.wait() for job in tasks]

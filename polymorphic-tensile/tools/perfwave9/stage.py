@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.stage LANE gate|A|B|R|R2 NEW_SNAPSHOT"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.stage LANE gate|A|B|C|R|R2 NEW_SNAPSHOT"""
 
 import argparse
+from datetime import datetime
 from pathlib import Path
 import subprocess
 
 from graph_origami.evidence import ROOT, git, require, sha, verified
-from perfwave9.worker import MODES, PEER, POOL, PTQ, RECORDS, check_release, digest, filenames
+from perfwave9.worker import C_DEADLINE, MODES, PEER, POOL, PTQ, RECORDS, check_release, digest, filenames
 
 
 HISTORICAL = {'dp': '079c535fa8f', 'sk': 'a0a1ecb9580', 'repeat': '39a5f0cd534', 'repeat2': 'f13a1753f0a'}
@@ -14,7 +15,8 @@ HISTORICAL = {'dp': '079c535fa8f', 'sk': 'a0a1ecb9580', 'repeat': '39a5f0cd534',
 
 def paths(lane):
     jobs, prices, _ = filenames(lane)
-    return [POOL, PTQ, ROOT / 'tools/perfwave9/worker.py', jobs, prices, RECORDS / 'tranches.json']
+    registration = ['c-plan.json', 'c-commitment.json'] if lane == 'c' else ['tranches.json']
+    return [POOL, PTQ, ROOT / 'tools/perfwave9/worker.py', jobs, prices, *(RECORDS / name for name in registration)]
 
 
 def staged_hashes(lane, historical=False):
@@ -31,12 +33,17 @@ def export(lane, mode, target):
     git('merge-base', '--is-ancestor', pin, 'origin/pt/codex-perfwave9')
     files = paths(lane)
     peer = None
+    if mode != 'gate' or lane == 'c':
+        files.append(ROOT / 'orchestration/ledger/frozen.json')
     if mode != 'gate':
-        files.extend([filenames(lane)[2], ROOT / 'orchestration/ledger/frozen.json'])
-    if mode == 'B':
+        files.append(filenames(lane)[2])
+    if mode in ('B', 'C'):
         subprocess.run(['git', 'fetch', '-q', 'origin', 'pt/codex-busyrate9'], cwd=ROOT, check=True)
-        peer = check_release()
-        files.append(RECORDS / 'release-b.json')
+        peer = check_release(mode)
+        files.append(RECORDS / f'release-{mode.lower()}.json')
+        if mode == 'C':
+            first = git('log', '-1', '--format=%cI', '--', 'polymorphic-tensile/graph/perfwave9/release-c.json')
+            require(first and datetime.fromisoformat(first) <= C_DEADLINE, 'C release not committed by cutoff')
     target.mkdir()
     subprocess.run(['git', 'init', '-q'], cwd=target, check=True)
     objects = {pin, git('rev-parse', pin + '^{tree}')}
@@ -68,6 +75,9 @@ def export(lane, mode, target):
     if peer:
         subprocess.run(['git', 'update-ref', 'refs/remotes/' + PEER, peer['observed_tip']], cwd=target, check=True)
     require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True, cwd=target).strip() == pin, 'stage')
+    if lane == 'c':
+        subprocess.run([target / PTQ.relative_to(ROOT.parent), 'check-frozen',
+                        target / (RECORDS / 'c-commitment.json').relative_to(ROOT.parent)], cwd=target, check=True)
     if mode != 'gate':
         subprocess.run([target / PTQ.relative_to(ROOT.parent), 'check-frozen',
                         target / filenames(lane)[2].relative_to(ROOT.parent)], cwd=target, check=True)

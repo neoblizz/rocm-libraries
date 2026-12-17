@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.schedule [--write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.schedule [--cohort AB|C] [--write]"""
 
 import argparse
 from collections import Counter
@@ -15,7 +15,7 @@ from graph_origami.evidence import ROOT, parse, require, sha
 from perfwave9.forecast import PRICES
 from perfwave9.inventory import DATA, OUT, RELEASES
 from perfwave9.panel import compact, save
-from perfwave9.protocol import BLOCKS, EDITS, HOT, PANEL_DIGEST, WARM, bind, inputs, plan, uid_number
+from perfwave9.protocol import BLOCKS, C_DIGEST, EDITS, HOT, PANEL_DIGEST, WARM, bind, inputs, plan, uid_number
 
 
 JOBS = OUT / 'jobs.json'
@@ -113,28 +113,39 @@ def helpers(frame, text):
     return {key: sorted(values) for key, values in expected.items()}
 
 
-def schedule(frame):
-    text = (DATA / 'packed.tsv').read_text()
-    prices = parse(PRICES.read_bytes())
-    require(prices['plan_sha256'] == PANEL_DIGEST and prices['packets_sha256'] == sha(text.encode()), 'price inputs')
+def schedule(frame, cohort='AB'):
+    panel_sha = C_DIGEST if cohort == 'C' else PANEL_DIGEST
+    require(sha(compact(frame)) == panel_sha, 'schedule registration changed')
+    text = (DATA / ('c-packed.tsv' if cohort == 'C' else 'packed.tsv')).read_text()
+    raw = (OUT / 'c-prices.json' if cohort == 'C' else PRICES).read_bytes()
+    prices = parse(raw)
+    require(prices['plan_sha256'] == panel_sha and prices['packets_sha256'] == sha(text.encode())
+            and prices['rows'].keys() == {row['id'] for row in frame['rows']}, 'price inputs')
     images = {key: frame['releases'][key]['images'] for key in RELEASES}
     build = receipt('', text, images)
     build.update(helpers=helpers(frame, text), input_sha256=sha(('\n'.join(inputs(frame)) + '\n').encode()))
     packets = bind(frame, text)
     jobs = {row['id']: task(row, packets[row['id']], prices['rows'][row['id']]['delta_pct'], EDITS)
             for row in frame['rows']}
-    return dict(schema='perfwave9/jobs/1', build=build, plan_sha256=PANEL_DIGEST, price_sha256=sha(PRICES.read_bytes()),
+    if cohort == 'C':
+        for spec in jobs.values():
+            spec['tranche'] = 'C'
+    return dict(schema='perfwave9/jobs/1', build=build, plan_sha256=panel_sha, price_sha256=sha(raw),
                 blocks=BLOCKS, hot=HOT, warm=WARM, proposal_floor_pct=HISTORICAL_FLOOR, edits=EDITS, jobs=jobs)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cohort', choices=('AB', 'C'), default='AB')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
-    frame = plan()
-    groups = tranches(frame)
-    save(TRANCHES, compact(groups), args.write)
-    result = schedule(frame)
+    frame = plan(args.cohort)
+    if args.cohort == 'AB':
+        groups = tranches(frame)
+        save(TRANCHES, compact(groups), args.write)
+    else:
+        groups = {'C': [row['id'] for row in frame['rows']]}
+    result = schedule(frame, args.cohort)
     raw = compact(result)
     print(sha(raw), len(raw), {key: len(value) for key, value in groups.items()})
-    save(JOBS, raw, args.write)
+    save(JOBS if args.cohort == 'AB' else OUT / 'c-jobs.json', raw, args.write)

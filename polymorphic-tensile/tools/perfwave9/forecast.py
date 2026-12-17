@@ -171,4 +171,4 @@ if __name__ == '__main__':
     else:
         raw = compact(result)
         print(sha(raw), len(raw), result['flags'])
-        save(PRICES if args.cohort == 'AB' else DATA / 'c-prices.json', raw, args.write)
+        save(PRICES if args.cohort == 'AB' else OUT / 'c-prices.json', raw, args.write)

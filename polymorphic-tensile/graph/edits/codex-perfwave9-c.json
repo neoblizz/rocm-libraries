@@ -1,0 +1,24 @@
+{
+  "schema": "perfwave9/edit/1",
+  "architecture": "gfx942",
+  "regime": "C, four cells of 128 unseen static GA2/GA3 x one/many natural parts; scoped batch-one ExactLogic, wider size and allocation caps than A/B",
+  "panel": "graph/perfwave9/c-plan.json",
+  "nodes": ["StaggerU", "StaggerUMapping", "USO", "GlobalSplitU", "WorkGroupMapping", "SU_eff", "K_START_SPREAD", "SHARED_OPERAND_REUSE", "TIME"],
+  "ops": {
+    "su0": "remove_node(StaggerU); set(StaggerUMapping=0,strideShift=0)",
+    "uso1": "add_node(USO,mode=1)",
+    "uso2": "add_node(USO,mode=2) + single-problem start-count cap",
+    "gsu": "set(GlobalSplitU=2 if natural==1 else 1)",
+    "gsu_strict": "USO1; set(GlobalSplitU=2 if natural==1 else 1)"
+  },
+  "edges": ["clamp:USO1->StaggerU", "clamp:USO2->StaggerUMapping", "der:GlobalSplitU->SU_eff", "perf:WorkGroupMapping->SHARED_OPERAND_REUSE"],
+  "recovery": {
+    "operation": "set(WorkGroupMapping=round(sqrt(resident_tiles_per_domain*MT0/MT1))) clipped to N bands",
+    "when": "extension > +1.83% and a distinct two-dimensional band exists",
+    "cost": "no new binary or workspace relative to edit; incremental price in c-prices.json",
+    "decision": "diagnostic structural proposal; no substitution or selection"
+  },
+  "predicted_delta": {"file": "graph/perfwave9/c-prices.json", "sha256": "0a728f118d270fe146f71fe2e4f6a99b301667de8ab00b0471d6e5de23abf028", "key": "rows[case].delta_pct[edit]", "path": "graph_paths", "units": "% elapsed time: (after-before)/before"},
+  "measured_delta": null,
+  "evidence": ["graph/perfwave9/c-jobs.json", "graph/perfwave9/c-commitment.json", "notes/codex-perfwave9.md#P11"]
+}

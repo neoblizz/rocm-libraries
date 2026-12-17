@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.protocol [PACKED_TSV]"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.protocol [--cohort AB|C] [PACKED_TSV]"""
 
 import argparse
 from collections import Counter
@@ -10,11 +10,11 @@ import struct
 from detaxis.packet import controls, uid_number
 from graph_origami.evidence import parse, require, sha, unique
 from perfwave9.panel import PLAN, compact, regime
+from perfwave9.worker import C_BOUND as C_DIGEST
 from steer8.regime import structural
 
 
 PANEL_DIGEST = '40e4e0d3abaad6a0a6e5247bfed13d9a602661bc172eeb8f5939bd4edf51bcd7'
-C_DIGEST = '5119dbe89424cbffa8deda20cef269835009e123b81b55f58ab5ca63bd70b0f6'
 EDITS = {'su0': 'ASR', 'uso1': 'ASR', 'uso2': 'ACD', 'gsu': 'AGH', 'gsu_strict': 'STU'}
 GATES = {'A': (0, False), 'S': (1, False), 'C': (2, False), 'G': (0, True), 'T': (1, True)}
 REPAIRS = {'R': 'S', 'D': 'C', 'H': 'G', 'U': 'T'}

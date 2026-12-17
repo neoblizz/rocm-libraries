@@ -13,8 +13,8 @@ import subprocess
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.inventory import OUT
 from perfwave9.panel import compact, save
-from perfwave9.protocol import BLOCKS, HOT, WARM, PANEL_DIGEST
-from perfwave9.worker import MODES, filenames, partition
+from perfwave9.protocol import BLOCKS, C_DIGEST, HOT, WARM, PANEL_DIGEST
+from perfwave9.worker import MODES, filenames, partition, repeat_shard
 
 
 def decode(command):
@@ -176,11 +176,21 @@ def collect(directory):
     jobs_path, prices_path, freeze_path = filenames(lane)
     jobs_bytes = verified(jobs_path, pin)
     config = parse(jobs_bytes)
-    require(config['plan_sha256'] == PANEL_DIGEST and config['price_sha256'] == start['prices'] ==
+    panel_sha = C_DIGEST if lane == 'c' else PANEL_DIGEST
+    if lane == 'c':
+        require(sha(verified(OUT / 'c-plan.json', pin)) == C_DIGEST and
+                sha(verified(OUT / 'c-commitment.json', pin)) == start['commitment_sha256'], 'unregistered C')
+        if timed:
+            require(sha(verified(OUT / 'release-c.json', pin)) == start['release_sha256'], 'unreleased C')
+        else:
+            require(start['freeze'] is start['release_sha256'] is None and not (directory / 'use.jsonl').stat().st_size,
+                    'unexpected telemetry in blind gate')
+    require(config['plan_sha256'] == panel_sha and config['price_sha256'] == start['prices'] ==
             sha(verified(prices_path, pin)) and (config['blocks'], config['warm'], config['hot']) == (BLOCKS, WARM, HOT),
             'registration changed')
     jobs = config['jobs']
     entries = []
+    selected = set()
     if timed:
         body = verified(freeze_path, pin)
         freeze = parse(body)
@@ -189,9 +199,15 @@ def collect(directory):
         require(start['freeze'] == sha(body) and staged == freeze['staged'], 'not frozen')
         jobs = {case: jobs[case] for case in freeze['admit'][mode]}
         require(all(job['tranche'] == mode for job in jobs.values()), 'wrong tranche')
+        if mode == 'C':
+            selected = set(freeze['replicate'])
+            require(selected == jobs.keys() & set(parse((OUT / 'c-commitment.json').read_bytes())['replicate']),
+                    'replication subset drift')
         entries = ledger(directory, start, freeze_path)
     require(len(jobs) == start['jobs'], 'schedule size')
     shards = partition(jobs, gpus)
+    repeated = {gpu: repeat_shard(shard, selected) for gpu, shard in shards.items()}
+    replicas = {}
     rows, manifest, devices = {}, {}, set()
     counts = Counter()
     files = sorted(directory.glob('gpu*-*.json'))
@@ -200,7 +216,9 @@ def collect(directory):
         batch = parse(path.read_bytes())
         gpu = batch['gpu']
         cases = batch['cases']
-        subset = shards[gpu][batch['release']]
+        replicate = batch.get('replicate', False)
+        require(isinstance(replicate, bool) and (not replicate or mode == 'C'), 'unplanned replica')
+        subset = (repeated if replicate else shards)[gpu][batch['release']]
         require(path.stem == f'gpu{gpu}-{counts[gpu]:04}' and cases == subset[:len(cases)] and
                 cases == batch['completed'] == batch['attempted'] and batch['returncode'] == 0 and cases,
                 f'unresolved batch {path.stem}')
@@ -213,15 +231,32 @@ def collect(directory):
         device = next(lines)
         require(device.startswith('DEVICE gfx942 304 ') and len(device.split()) == 6, 'wrong device')
         devices.add(device)
-        manifest[path.stem] = dict(stdout=sha(output), sha256=sha(path.read_bytes()),
-                                   started=batch['started'], finished=batch['finished'])
+        detail = manifest[path.stem] = dict(stdout=sha(output), sha256=sha(path.read_bytes()))
+        if lane == 'c' and not timed:
+            require('started' not in batch and 'finished' not in batch, 'blind batch cannot include timestamps')
+        else:
+            detail.update(started=batch['started'], finished=batch['finished'])
+        if mode == 'C':
+            detail.update(replicate=replicate)
+        target = replicas if replicate else rows
         for case in cases:
-            require(case not in rows, 'duplicate case')
-            rows[case] = dict(gpu=gpu, batch=path.stem, **validate(lines, jobs[case], timed))
+            require(case not in target, 'duplicate case')
+            target[case] = dict(gpu=gpu, batch=path.stem, **validate(lines, jobs[case], timed))
         require(not list(lines), 'trailing transcript')
     require(rows.keys() == jobs.keys() and len(devices) == 1, 'incomplete sample')
-    return dict(schema='perfwave9/evidence/1', jobs_sha256=sha(jobs_bytes), start=start, end=end, device=devices.pop(),
-                ledger=entries, batches=manifest, windows=windows(directory, start, end, counts), rows=rows)
+    result = dict(schema='perfwave9/evidence/1', jobs_sha256=sha(jobs_bytes), start=start, end=end, device=devices.pop(),
+                  ledger=entries, batches=manifest, rows=rows)
+    if mode == 'C':
+        require(replicas.keys() == selected and all(rows[case]['gpu'] == replica['gpu'] and not replica['failed']
+                and replica['pairs'].keys() == rows[case]['pairs'].keys() for case, replica in replicas.items()),
+                'unmatched replica')
+        last = max(stamp(batch['finished']) for batch in manifest.values() if not batch['replicate'])
+        first = min(stamp(batch['started']) for batch in manifest.values() if batch['replicate'])
+        require(last <= first, 'replication overlapped primary')
+        result.update(replicates=replicas)
+    if timed or lane != 'c':
+        result.update(windows=windows(directory, start, end, counts))
+    return result
 
 
 def trace_path(lane, mode):
@@ -234,11 +269,13 @@ if __name__ == '__main__':
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     evidence = collect(args.directory)
-    rows, window = evidence['rows'], evidence['windows']
+    rows, window = evidence['rows'], evidence.get('windows')
     raw = compact(evidence)
     print(sha(raw), len(raw), 'cases', len(rows), 'arms', sum(len(row['gates']) for row in rows.values()),
           'failed', Counter(arm for row in rows.values() for arm in row['failed']),
-          'pairs', sum(len(row['pairs']) for row in rows.values()), 'seconds', round(window['suite_s'], 2),
-          'idle', round(window['idle_pct'], 2))
-    require(len(raw) < 5_000_000 and math.isfinite(window['idle_pct']), 'oversized evidence or telemetry')
+          'pairs', sum(len(row['pairs']) for row in rows.values()),
+          'replicas', sum(len(row['pairs']) for row in evidence.get('replicates', {}).values()))
+    if window:
+        print('seconds', round(window['suite_s'], 2), 'idle', round(window['idle_pct'], 2))
+    require(len(raw) < 5_000_000 and (not window or math.isfinite(window['idle_pct'])), 'oversized evidence or telemetry')
     save(trace_path(evidence['start']['lane'], evidence['start']['mode']), raw, args.write)
