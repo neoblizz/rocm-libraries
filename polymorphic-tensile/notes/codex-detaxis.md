@@ -622,3 +622,39 @@ two pre-existing split-check failures remain.
 ```sh
 PYTHONPATH=tools:tools/demand python3 -BO -m unittest detaxis.test_axis detaxis.test_frame detaxis.test_timing detaxis.test_recovery
 ```
+
+### D14a. Viewer evidence correction and T7
+
+Review-8 R13 #25 (`bd01015cb76`) independently reproduced D13 from
+D12. **#26 confirmed:** `sha256sum -c` found the stale D9 E1g digest;
+`tools/graph_viz/generate.py:Inputs.verify_evidence` also refused the
+missing D14 pin. Checked D13's verification-only diff and D14's new
+correctness rule. Pinned the two exact blobs from `17c09c41638` and
+`8722da80f41` respectively in `tools/graph_viz/evidence.sha256`. No
+other pin, test or data changed. All checksums now pass, generation
+produces 1,027 replays, 21 viewer tests pass, and the offline browser
+check covers all 18 core and 26 Codex patterns without errors. T7:
+the E1g handoff now says plainly that no USO1 slowdown cleared its floor
+on these 16 MI300X problems. This is not a claim of zero cost.
+
+```sh
+out="$HOME/pt-data/codex-detaxis/viewer.html"
+sha256sum --quiet -c tools/graph_viz/evidence.sha256
+python3 -B tools/graph_viz/generate.py -o "$out"
+python3 -B tools/graph_viz/test_graph_viz.py
+python3 -B tools/graph_viz/check_browser.py "$out"
+```
+
+## D15. Local replication: selection rule before screening
+
+**T7, CPU first.** Try D4 unchanged on gfx1201: FP16 input **and output**,
+TT and NT GridBased, zero bias, natural N driver, multiple starts, whole
+DepthU steps. Keep D2's shape guards, D4's quotas, order and uniqueness
+(`tools/detaxis/column.py:stratum,select`), ledger 7 revision 2, all F1
+including aliases and the entire local BF16 TT pool, and D3/D5 exclusions.
+No TN, mixed-output or forced-driver fallback. If even the necessary
+source and exposure checks leave no candidate, stop on CPU. Otherwise
+require a bound device library and handoff build, packet A/B, ledger 2.1
+admission and joint disjoint check before a panel request. No timing
+without accepted gates, a new D8 freeze and both grants. No use of U10
+as a timing forecast: those six cases were TN with an M driver.

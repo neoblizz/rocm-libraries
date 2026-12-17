@@ -41,10 +41,13 @@ This qualifies these inputs only, not the cap in isolation. See
 `graph/edits/codex-detaxis-column.json:arms,measured_delta.column` and
 `6eb689764c5:graph/detaxis/column-raw.json:attempts[0:16]`.
 
-**MI300X time: no general speedup or parity established.** Same 16
-incumbents, hot packet replay after repeating the bitwise checks. Median
-latency change across problems, positive = slower. Each sign must exceed
-its own mirror-noise floor; magnitude must exceed twice that floor.
+**MI300X time: no measurable USO1 slowdown to recover.** On these 16
+incumbents strict USO1 protected both axes, and no USO1/OFF slowdown
+cleared its noise floor. The evidence for E1g here is bitwise column
+equivalence, not a speedup or proof of parity. These are hot packet
+replays after repeating the bitwise checks. Positive median latency
+change means slower. A sign must exceed that problem's mirror-noise
+floor; a magnitude must exceed twice the floor.
 
 | Comparison | Median change | Median floor | Signs over floor | Magnitudes over 2× floor |
 |---|---:|---:|---|---:|
