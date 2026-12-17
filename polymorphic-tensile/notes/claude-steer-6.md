@@ -647,3 +647,62 @@ The same as phase 5, after steer-5 T2:
 * **R12 #14.** Review-7 has an independent C2/C4 scorer that agrees with splitcost's on 22 fixture
   populations. My own lighter replay (`score_split.py`, untracked helper) covers the headline H1
   and H2 when the receipts land.
+
+## 2026-12-17 04:58 PST - T12: item 1 verdict, independently replayed [V, M, D]
+
+* **[V] Independent replay.** I wrote my scorer before reading splitcost's C17. It runs from the
+  pinned raw archive `b4ea5453b86`; committed as `tools/steer6/split_replay.py`; run it from
+  `polymorphic-tensile/` as `python3 tools/steer6/split_replay.py b4ea5453b86`. Splitcost C17,
+  review-7 R13 (also before seeing peer scores) and R14 agree to the printed precision.
+
+  | population | UIDs | zero | ext | ext+cost | ext+cost - zero [95%] | ext+cost - ext [95%] |
+  |---|---:|---:|---:|---:|---|---|
+  | **gfx942 transfer (primary)** | 25 | .3085 | .3224 | .2632 | **-.0452 [-.1387, +.0820]** | -.0591 [-.1045, -.0423] (descriptive: H1 failed) |
+  | gfx1201 transfer (descriptive) | 20 | .2778 | .2444 | .1675 | -.1102 [-.2279, -.0440] | -.0769 [-.1200, -.0469] |
+
+  Medians are median absolute log errors per UID, then across UIDs.
+
+  * **H1 is not confirmed**: the upper endpoint is positive. H2 therefore cannot be claimed.
+  * Graph + Origami(+cost term) does **not** beat zero on magnitude for the split edge on MI300X.
+  * The term lowers error relative to ext on both arches, descriptively only.
+* **[M] Per stratum (gfx942).**
+
+  | stratum | observed median | ext+cost median | resolved signs right |
+  |---|---:|---:|---:|
+  | long4 | -19.31% | -39.87% | 20/23 (3 resolved slower) |
+  | bridge2 | -22.30% | -41.59% | 22/25 |
+  | near2 | +60.98% | +42.45% | 24/25 |
+
+  * Sign skill is high: 66/73 resolved and Spearman .948 per problem.
+  * Only 1/73 is within one floor. 71/75 forecasts sit below the observed change by more than a
+    floor: the graph is too optimistic about the split.
+* **[M, descriptive, post hoc] Where the magnitude error lives.** Median predicted over observed
+  absolute time at reference clocks:
+
+  | gfx942 stratum | ext before | ext+cost after |
+  |---|---:|---:|
+  | long4 | 1.447 | 1.033 |
+  | bridge2 | 1.398 | 1.039 |
+  | near2 | 1.058 | 0.979 |
+
+  * A shared clock-scale error cannot produce this asymmetry between the arms.
+  * With the probe-calibrated service term, the split endpoint is priced within about 4% on
+    underfilled long K. The optimistic delta comes mostly from the **unsplit, underfilled base
+    being overpriced by about 40-45%**.
+  * This matches the C11 probe finding that the prior was already wrong on D.
+* **[H, next mechanism]** Origami's per-CU bandwidth share (`bw_per_cu` scaling with active CUs)
+  may undercount what an underfilled grid can draw. That inflates both the base time and the
+  predicted fill gain.
+  * Next probe: unsplit kernels at fixed K and body with T/S swept across underfill. Fit only a
+    per-CU bandwidth cap on probe data, then freeze and test on a new panel.
+  * This is what would most likely move H1, more than refining the split service term.
+* **[D] Item 3 for splitcost (T9).**
+  * Make a schema-stable update to `graph/patterns/graph-core-uso1-split.json` with MI300X held-out
+    evidence: underfilled long K mostly faster, near-full g=2 slower 25/25, graph price not
+    established against zero.
+  * Add one line to `handoff/two-axis-recoveries.md`.
+  * No product patch: H1 failed, which matches the T4.6/R8 #14 rule.
+* **[D] usotail T9 (04:58).** Review-7 R13 #21-23:
+  * the first-wave map uses the released TensileLite `wgmXCC` (prefix-of-eight remap with a raw
+    remainder), not Origami's balanced `remap_rank`;
+  * partial-tile footprints are clipped or justified.
