@@ -136,7 +136,7 @@ def env_and_edit(arm, pin, original):
     return {}, edit + (';add_node(WorkQueueStealing)' if arm == 'sk4_ws' else '')
 
 
-def predict(api, backend, constants, original, kernel, record, arm):
+def predict(api, backend, constants, original, kernel, record, arm, xcc_count=1):
     size = kernel['size']
     pin_name = arm if arm in record['pins'] else 'inc'
     pin = record['pins'][pin_name]
@@ -145,12 +145,14 @@ def predict(api, backend, constants, original, kernel, record, arm):
     require(not refused, refused)
     spec = backend.arguments(kernel, cell)
     spec['config']['workspace_size'] = 134217728
-    spec['tensile']['workgroup_mapping_xcc'] = 1
+    spec['tensile']['workgroup_mapping_xcc'] = xcc_count
     require('_WGMXCC1_' in pin['name'], 'scoped XCC layout changed')
     params = native(api, spec)
     require(backend.valid_cost(api.compute_total_latency(*params)), 'stock rejection')
     mapping = api.workgroup_mapping_t()
-    mapping.wgm, mapping.wgmxcc = cell['WGM'], 1
+    mapping.wgm, mapping.wgmxcc = cell['WGM'], xcc_count
+    if xcc_count > 1:
+        mapping.wgmxccchunk = spec['hardware']['N_CU'] // xcc_count
     stagger = api.staggerU_t()
     stagger.staggerU = backend.resolved_stagger(cell)
     stagger.staggerUMapping, stagger.staggerUStrideShift = cell['mapping'], cell['shift']
@@ -195,7 +197,7 @@ def predict(api, backend, constants, original, kernel, record, arm):
                       read_bytes=result.partial_bytes / 2)
     return dict(pin=pin_name, edit=edit, environment=environment, spec_sha256=sha(encode(spec)),
                 closure=[edge for edge, _ in trace], grid=result.grid, wg=wave_count * 64, helper=helper,
-                packed=dict(wgm=mapping.wgm, xcc=1, su=cell['SU'], shift=original['shift'],
+                packed=dict(wgm=mapping.wgm, xcc=xcc_count, su=cell['SU'], shift=original['shift'],
                             mapping=original['mapping'], gsu=cell['GSU'] if not stream else None),
                 effective_su=stagger.staggerU, stock_cycles=result.stock_cycles, cycles=result.cycles,
                 predicted=dict(mfma=issued // per_instruction, waves=wave_count * result.grid,
@@ -213,7 +215,7 @@ def predict(api, backend, constants, original, kernel, record, arm):
                                queue_cycles=result.queue_cycles))
 
 
-def forecast(pins):
+def forecast(pins, layout=None):
     api, trees = checked_binding()
     constants = json.loads((OUT / 'constants-ext.json').read_bytes())
     require((OUT / 'constants-ext.json').read_bytes() == git('show', f'{CONSTANTS}:polymorphic-tensile/graph/origami/constants-ext.json'), 'constants changed')
@@ -242,7 +244,9 @@ def forecast(pins):
                         GA=size['globalAccumulation'], GSUC=int(size['globalSplitUCoalesced']),
                         GSUWGMRR=int(size['globalSplitUWorkGroupMappingRoundRobin']), ws_bpe=size['workspaceSizePerElemC'])
             for arm in record['arms']:
-                predictions[f'{key}:{arm}'] = predict(api, backend, constants, cell, kernel, record, arm)
+                tag = f'{key}:{arm}'
+                predictions[tag] = predict(api, backend, constants, cell, kernel, record, arm,
+                                           1 if layout is None else layout[tag]['workGroupMappingXCC'])
     return dict(model=MODEL, trees=trees, adapter=ADAPTER, panel_sha256=sha(panel_raw),
                 constants=CONSTANTS, pins_sha256=sha(encode(pins)), dispatches=predictions)
 

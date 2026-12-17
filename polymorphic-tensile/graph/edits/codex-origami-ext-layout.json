@@ -1,0 +1,45 @@
+{
+  "edges": [
+    "WorkGroupMappingXCC -> worker permutation -> L2Domain -> CacheReuse -> service cycles"
+  ],
+  "edit_ops": [
+    "rewire(WorkGroupMappingXCC, name token -> serialized sizeMapping confirmed by packet)"
+  ],
+  "evidence": [
+    "graph/origami/counter-layout.json:metadata,changes",
+    "graph/origami/counter-identity.json:devices.gfx942.objects",
+    "tools/origami_ext/layout.py:capture,build"
+  ],
+  "measured_delta": null,
+  "nodes": [
+    "WorkGroupMappingXCC",
+    "CacheReuse",
+    "L2Domain"
+  ],
+  "predicted_delta": {
+    "comparisons": {
+      "gfx942:22:clamp": {
+        "before": "gfx942:22:inc",
+        "busy_pct": 0.0,
+        "delta_cycles": 0.0,
+        "latency_pct": 0.0
+      },
+      "gfx942:22:slab": {
+        "before": "gfx942:22:clamp",
+        "busy_pct": 0.0,
+        "delta_cycles": 0.0,
+        "latency_pct": 0.0
+      },
+      "gfx942:3:sk4_ws": {
+        "before": "gfx942:3:sk4",
+        "busy_pct": 2.4076437141756557,
+        "delta_cycles": 2887.927138392173,
+        "latency_pct": 2.2240781450313385
+      }
+    },
+    "path": "Extended Origami at the serialized XCC count, same incumbent and clocks",
+    "projection_sha256": "9ecaf6558ff10cfa59da320cb17baf0dbe143ec16c7b87742f25b9e309d601fe"
+  },
+  "regime": "Only the five archived gfx942 XCC mismatches. Offline sensitivity, not prospective validation.",
+  "schema": "origami-ext-layout/1"
+}
