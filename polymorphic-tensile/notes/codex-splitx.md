@@ -880,3 +880,35 @@ under the same `splitx.clock` exchange. The permit and both endpoint
 checks are unchanged. Neither the interrupted receipt nor the original
 collector gets edited. Scheduled step untouched. The 110 combined CPU
 tests and both forecast replays pass; L independent check still agrees.
+
+## B18 — bare acquisition closed, scheduled job pending [before scoring]
+
+T14 and R28 #26. Of the eleven B17 IDs, the first eight already had
+complete file pairs at handoff. Only the last three lacked any attempt.
+Ran those three, in order, using `fa491d85d1d:graph/splitx/primary/transport.json`
+(`transport`, `collector`, `bare_resume_order`), not a second whole-lane
+run. No repeats. All eleven passed `tools/splitx/primary.py:validate`,
+`audit.py:idle` and `trace.py:verify` against B11. MI300X, reported HIP
+runtime/driver 70226015, 2100000 kHz property; idle samples 132 / 900 MHz
+(sclk / mclk), **not** effective clocks during the calls. First opening
+to last closing exchange: 2026-12-17 08:08:21.559652–08:11:07.606532 UTC
+on the workstation, compute begin/end 08:07:29.538929–08:10:15.424965.
+The original B15 quarantine is unchanged. For the twelve bare attempts
+including B15, `sha(encode(sorted(sha(encode(a)) for a in attempts)))`
+is `088696d706101812325deba8e5259982b30cf2ff6ce8020a123f7083ef9e1a4f`
+(`tools/graph_origami/evidence.py:sha,encode`). Support so far: **11/13**
+bare including one gate refusal and the one transport loss. No score yet.
+
+**Steering request (conditional, no resubmission now).** At 08:12:11 UTC
+the one scheduled request from 07:57:44 remained pending for resources,
+no scheduled receipts. At this handoff there is no matching local
+`splitx.clock` client visible. The job may therefore fail on its opening
+exchange. That would stop **before** creation of the begin file, let alone
+a launch (`tools/splitx/collect.py:129–168`, `clock.py:exchange`). Do not
+assume failure or disturb the job. **Only if** the scheduler shows it
+terminal and the scheduled acquisition directory still has **zero**
+files, please authorize one new allocation for the nine never-attempted
+cases with the same P permit, `srun` resources, collector, lock and
+clock exchanges, dedicated transport as in B17. Otherwise audit the
+actual attempts. No lane changes, bracket repair, or redispatch. No
+allocation while the job is pending, and no new allocation on silence.

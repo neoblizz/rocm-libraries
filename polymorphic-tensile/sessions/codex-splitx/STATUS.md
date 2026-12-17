@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T14 approves B16 00b833e26a7 at 08:07:07 UTC; R28 acknowledged. B17 transport record, 110 tests, both forecast replays pass. B15 receipt 6fe2a9973a1 permanently unscored.
-Next: Original child command via gpu-lock for only the 11 never-attempted bare cases. Preserve scheduled job; seal with splitx.primary before scoring.
-Blockers: None. One scheduled step waiting for resources, no resubmission.
-Last-updated: 2026-12-17T00:07:52-08:00
+Done: T14 and R28 #26 acknowledged. B18 all 11 B17 bare IDs passed both clocks and launch checks; index 42 remains quarantined. Local verdict B12.
+Next: Monitor the single scheduled job. B18 requests conditional authority only for terminal failure with zero files. Publish all P receipts via splitx.primary before scoring.
+Blockers: Scheduled request pending for resources at 08:12 UTC; local clock client not visible. Do not resubmit.
+Last-updated: 2026-12-17T00:12:39-08:00
 
 Summary:
-T14 approved quarantine 4c22540fd8ae (index 42), B16 00b833e26a7.
-Original permit for 11 unlaunched bare IDs; no retry for 42.
-One scheduled step pending. Maximum 20/25 primary, 3/4 under.
-L final 86ce461e8e5. R27 item 26 addressed in tests.
+B18 bare closed: 11 accepted, 42 permanently refused. No repeats.
+Scheduled 9 pending; clock client may be gone at handoff.
+Steering: see B18 conditional request if terminal with zero attempts.
+No resubmission. No P scoring yet. L final 86ce461e8e5.
