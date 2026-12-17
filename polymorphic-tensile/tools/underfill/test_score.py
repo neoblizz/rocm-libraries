@@ -16,7 +16,7 @@ from underfill.panel import eligible
 from underfill.protocol import BOUNDS, PRIOR
 from underfill.protocol import locked_plan, selection
 from underfill.score import add_pairs, add_probe, summarize
-from underfill.statistics import DRAWS, SEED, Clusters, accuracy
+from underfill.statistics import DRAWS, SEED, Clusters, accuracy, endpoint_summary
 from underfill.test_protocol import samples
 from underfill.trace import roles, verify_time
 
@@ -95,6 +95,21 @@ def test_limits_use_block_medians(primary):
     for block in record['blocks'][:5]:
         block[0][0] = 1000.
     assert arm(record, 0, item['before'])['invalid'] == ['busy-per-event-ns']
+
+
+def test_one_failed_helper_precludes_full_cycle_contrast(primary):
+    frame, predictions, _, pairs = primary
+    case = next(row['id'] for row in predictions if row['stratum'] == 'bridge2')
+    evidence = deepcopy(pairs)
+    for block in evidence['passed'][case]['busy']:
+        block[1][1]['ns'] = 1
+    complete = deepcopy(predictions)
+    add_pairs(frame, complete, PRIMARY, evidence)
+    result = endpoint_summary([row for row in complete if row['stratum'] == 'bridge2'])
+    assert result['base_arm']['identified'] == 12 and result['split_arm']['identified'] == 11
+    assert result['time']['pairs'] == 12 and result['time']['complete']
+    assert result['busy']['pairs'] == 11 and not result['busy']['complete']
+    assert result['busy']['models'][UNCAPPED]['larger_error'] == 'not identified'
 
 
 def test_paired_bootstrap_after_aggregation():

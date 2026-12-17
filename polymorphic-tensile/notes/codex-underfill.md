@@ -450,6 +450,12 @@ session's CPU pytest run overlapped it and loads HIP-linked Origami
 of the device opener in the receipts. No times from either refusal enter
 the fit. Serialize HIP-linked CPU replays with the GPU lock as well.
 
+Review-8 R21 #35–38 (`4aa2e322381`) independently reproduced the
+forecasts, permits and F4/F6 decodes. Its CPU replay **may** have
+overlapped the deferred 16:18:03 preflight; there was no launch then.
+It found no evidence of overlap with accepted timings. The F2a screen
+first appears at `85d65394f14`; F1 inputs are unchanged.
+
 ## F6. MI300X item 2 receipts [measured; before scoring]
 
 `T/remote.sh` detached `run` batches (probe 1+6+5, panel 1+8+8+8+8+3),
