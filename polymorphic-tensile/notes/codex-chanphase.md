@@ -340,3 +340,15 @@ subset as a full replay, reuse its labels or let it rescue any result.
 export PYTHONPATH=tools:tools/demand
 python3 -BO -m unittest chanphase.test_fence chanphase.test_readout chanphase.test_phase
 ```
+
+## P11. T5 permit before launch
+
+**Amendment, not a continuation.** T5 granted `probe` and `acquisition`
+on `4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3` at 14:33:46 UTC.
+`G/fenced-permit.json:approval,inputs` binds all 38 inputs. Rechecked
+all 13 P10 CPU cases, both prior tickets refused for this registration.
+One fresh reader, no GEMM or timing. No P7 labels or matrices inspected.
+T5 leaves this no-incumbent registration on ledger 7 revision 1;
+any later incumbent registration requires revision 2 (`5f05f6ef22d`),
+no reservations, zero hard or soft hits, alias normalization (review-8
+R6 #12) and joint disjointness.
