@@ -527,12 +527,31 @@ def cmd_score(a):
                             "floor_pct": float(r["floor_pct"]),
                             **{f"{m}_pct": by[r["cell_id"]]["arms"][r["arm"]][m] for m in ARMS},
                             "base_grid": by[r["cell_id"]]["base_grid"]})
-    under = {}
+    per = {}
     for r in out["rows"]:
-        under.setdefault(r["cell_id"], {})[r["arm"]] = r
-    out["claims"]["best_split_faster_than_uso1_underfilled"] = {
-        c: min(v[s]["measured_pct"] for s in ("s2", "s4", "s8") if s in v) < v["uso1"]["measured_pct"]
-        for c, v in under.items() if "uso1" in v and by[c]["base_grid"] < 64}
+        per.setdefault(r["cell_id"], {})[r["arm"]] = r
+    split = [r for r in out["rows"] if r["arm"] != "uso1"]
+
+    def med(rows_, m):
+        return st.median(abs(math.log((100 + r[f"{m}_pct"]) / (100 + r["measured_pct"])))
+                         for r in rows_) if rows_ else None
+    zero = st.median(abs(math.log(100 / (100 + r["measured_pct"]))) for r in split)
+    c1 = {"fill_wgp": med(split, "fill_wgp"), "nofill": med(split, "nofill"), "zero": zero}
+    c1["holds"] = c1["fill_wgp"] < c1["nofill"] and c1["fill_wgp"] < zero
+    quarter = [c for c in per if min(by[c]["base_grid"], by[c]["resident"]) *
+               min(1.0, by[c]["wg_waves"] / 4) / 32 <= 0.25]
+    c2 = {c: {"best_split_pct": min(v[a]["measured_pct"] for a in ("s2", "s4", "s8") if a in v),
+              "floor_pct": max(v[a]["floor_pct"] for a in ("s2", "s4", "s8") if a in v)}
+          for c, v in per.items() if c in quarter}
+    for v in c2.values():
+        v["holds"] = v["best_split_pct"] < -v["floor_pct"]
+    sep = [r for r in split if 32 <= min(by[r["cell_id"]]["base_grid"],
+                                         by[r["cell_id"]]["resident"]) <= 63]
+    c3 = {"problems": sorted({r["cell_id"] for r in sep}), "rows": len(sep),
+          "fill_wgp": med(sep, "fill_wgp"), "fill_cu": med(sep, "fill_cu")}
+    c3["holds"] = (c3["fill_wgp"] < c3["fill_cu"]) if sep else None
+    out["claims"] = {"C1": c1, "C2": {"problems": c2, "holds": all(v["holds"] for v in c2.values())
+                                      if c2 else None}, "C3": c3}
     with open(a.out, "w") as fh:
         json.dump(out, fh, indent=1)
         fh.write("\n")
