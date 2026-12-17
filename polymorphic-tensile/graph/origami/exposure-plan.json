@@ -1,0 +1,51 @@
+{
+  "admission": "At each size require signal at zero and all eligible intensities at both pitches. Each eligible median time gap must be strictly between zero and its zero-intensity gap. At least one eligible intensity required. Use median ratio of median gaps from all eligible pitch/intensity pairs, otherwise exclude (null). No fitted GEMM coefficients.",
+  "arms": [
+    "spread",
+    "aligned",
+    "arithmetic only"
+  ],
+  "assembly_sha256": "becb1511ce9bfdb7322ef0f39193629cdf2af984983c0322d4b447e056573e78",
+  "blocks": 7,
+  "eligibility": "Binding if arithmetic-only > max of both no-math readers in at least 6/7 matched blocks at BOTH pitches. Include every such positive intensity, no choosing.",
+  "executable_sha256": "57ceb8b8032044e171dba7d8e019b1db2e30c2f74b826076de0c72fccc4146bf",
+  "extra_flops_per_byte": [
+    0,
+    16,
+    128
+  ],
+  "groups": 32,
+  "launches": [
+    16,
+    4,
+    1
+  ],
+  "levels_mib": [
+    4,
+    32,
+    256
+  ],
+  "limitation": "Size labels are proxies. Fixed FMA overlap and private loads do not identify GEMM issue timing. New coefficients require a fresh prospective panel.",
+  "order": "For block b rotate the intensity order by b; at position j rotate the 3 arms by b+j and mirror.",
+  "pad_bytes": [
+    0,
+    128
+  ],
+  "row_bytes": 128,
+  "rows": 16,
+  "signal": "At least 6/7 positive aligned minus spread gaps. Median relative gap must exceed both its sample SD and the median absolute same-arm spread repeat ratio minus one (in absolute value). Absolute gap minus absolute matched pad gap must have median above its sample SD.",
+  "source_sha256": {
+    "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+    "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "tools/origami_ext/exposure.cpp": "10b49265639cf8a4347ffd78788eae1c24c20f3c8c968be4228aa3a1e58aa273",
+    "tools/origami_ext/exposure.py": "ca089bf07ed9fee35cafe0648f481500e4ccd19560ee6109d5c0ef1f55e95020",
+    "tools/origami_ext/exposure.sh": "8959e1f820c0a7c0b9e333b567eaae535143b655f8deb276c4da486dd3da894c",
+    "tools/origami_ext/phase.py": "d3ed542ddfa818469f1fde4f28d1b72d0078fcd79784ac11a33d561facbd0975"
+  },
+  "threads": 128,
+  "useful_pitch_bytes": [
+    4096,
+    8192
+  ],
+  "warm": 2
+}

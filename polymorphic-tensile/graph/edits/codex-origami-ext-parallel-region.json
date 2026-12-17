@@ -1,0 +1,21 @@
+{
+  "schema": "origami-ext-admission/1",
+  "edit_ops": ["require(all_output_tiles_split) when StaticStreamK and ParallelReduction", "reject(dp_only or sk_tiles != output_tiles) after resolution"],
+  "nodes": ["StaticStreamK", "ParallelReduction", "OutputTiles", "Grid", "SKRegion", "PartialFixup"],
+  "edges": ["ParallelReduction -> SKRegion = OutputTiles", "Grid / OutputTiles -> packed skTiles (factor)", "SKRegion x factor -> partial writes and reads -> PartialFixup"],
+  "regime": "Product API validation only. Static Stream-K with parallel PostGSU, grid a multiple of tile count and larger than it. options.sk_tiles is region size, not the packed factor. No new edge weights or rescore.",
+  "predicted_delta": {
+    "path": "Full region already priced: change admission, not service or schedule. Invalid regions cannot be priced as whole tiles with zero partials.",
+    "valid_launch_cycles": 0,
+    "invalid_launch_cycles": null,
+    "witness": "gfx942 FP16 TN 128x128x256 MT64x64 DU32, grid 8: 4 tiles x 2 parts x 4096 elements x 4 B x two directions = 262144 B. Empty region and dp_only must refuse."
+  },
+  "measured_delta": null,
+  "evidence": [
+    "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:8322",
+    "projects/hipblaslt/tensilelite/src/StreamK.cpp:computeParallelReductionSplit",
+    "shared/origami/src/origami/streamk.cpp:launch_partials",
+    "shared/origami/src/origami/gemm_extensions.cpp:schedule",
+    "shared/origami/tests/test_gemm_extensions.cpp:GEMM: static parallel reduction splits every output tile"
+  ]
+}

@@ -1,0 +1,750 @@
+{
+  "edges": [
+    "WorkGroupMappingXCC -> worker permutation -> L2Domain -> CacheReuse -> service cycles"
+  ],
+  "edit_ops": [
+    "rewire(WorkGroupMappingXCC, name token -> serialized sizeMapping confirmed by packet)"
+  ],
+  "evidence": [
+    "graph/origami/counter-layout.json:metadata,changes",
+    "graph/origami/counter-identity.json:devices.gfx942.objects",
+    "tools/origami_ext/layout.py:capture,build",
+    "tools/origami_ext/counter_score.py:verify,reduce_arm,reduce_device",
+    "graph/origami/counter-gfx942.json:slots"
+  ],
+  "measured_delta": {
+    "arch": "gfx942",
+    "contrasts": {
+      "gfx942:12:sk3": {
+        "before": "gfx942:12:inc",
+        "observed": {
+          "busy_pct": -20.26849838850211,
+          "fabric_pct": -54.22935697653591,
+          "l2_pp": 23.618422020265626
+        },
+        "original_packet_match": true,
+        "paired_busy_sd_pp": 3.5440400882497896,
+        "predicted": {
+          "busy_pct": -47.50678253275468,
+          "fabric_pct": -37.5,
+          "l2_pp": 24.99999999999999
+        },
+        "same_sign": {
+          "busy_pct": true,
+          "fabric_pct": true,
+          "l2_pp": true
+        }
+      },
+      "gfx942:12:sk4": {
+        "before": "gfx942:12:inc",
+        "observed": {
+          "busy_pct": -18.289020666085797,
+          "fabric_pct": -52.67105498835751,
+          "l2_pp": 20.507825166320426
+        },
+        "original_packet_match": true,
+        "paired_busy_sd_pp": 4.645891816364829,
+        "predicted": {
+          "busy_pct": -46.635063347037395,
+          "fabric_pct": -37.5,
+          "l2_pp": 24.99999999999999
+        },
+        "same_sign": {
+          "busy_pct": true,
+          "fabric_pct": true,
+          "l2_pp": true
+        }
+      },
+      "gfx942:12:sk4_ws": {
+        "before": "gfx942:12:sk4",
+        "observed": {
+          "busy_pct": 2.0979781143561027,
+          "fabric_pct": 1.045460996262837,
+          "l2_pp": 0.3776539785354305
+        },
+        "original_packet_match": true,
+        "paired_busy_sd_pp": 6.7172795381684205,
+        "predicted": {
+          "busy_pct": 0.7447119426830184,
+          "fabric_pct": 0.0,
+          "l2_pp": 0.0
+        },
+        "same_sign": {
+          "busy_pct": true,
+          "fabric_pct": false,
+          "l2_pp": false
+        }
+      },
+      "gfx942:22:clamp": {
+        "before": "gfx942:22:inc",
+        "observed": {
+          "busy_pct": -0.5997128955367637,
+          "fabric_pct": -1.097802206182441,
+          "l2_pp": 0.19000905982881067
+        },
+        "original_packet_match": false,
+        "paired_busy_sd_pp": 2.1797266795896038,
+        "predicted": {
+          "busy_pct": 0.0,
+          "fabric_pct": -1.091886443809842,
+          "l2_pp": 0.19090695488722664
+        },
+        "same_sign": {
+          "busy_pct": false,
+          "fabric_pct": true,
+          "l2_pp": true
+        }
+      },
+      "gfx942:22:slab": {
+        "before": "gfx942:22:clamp",
+        "observed": {
+          "busy_pct": 3.468456889944127,
+          "fabric_pct": 79.82596695274896,
+          "l2_pp": -13.602761900247062
+        },
+        "original_packet_match": false,
+        "paired_busy_sd_pp": 8.123850435635427,
+        "predicted": {
+          "busy_pct": 0.0,
+          "fabric_pct": 78.26086956521738,
+          "l2_pp": -13.533834586466176
+        },
+        "same_sign": {
+          "busy_pct": false,
+          "fabric_pct": true,
+          "l2_pp": true
+        }
+      },
+      "gfx942:3:sk4_ws": {
+        "before": "gfx942:3:sk4",
+        "observed": {
+          "busy_pct": -10.113085870614992,
+          "fabric_pct": -0.009595345256807608,
+          "l2_pp": -0.1322838614872146
+        },
+        "original_packet_match": false,
+        "paired_busy_sd_pp": 15.039367655293542,
+        "predicted": {
+          "busy_pct": 2.4076437141756557,
+          "fabric_pct": 0.0,
+          "l2_pp": 0.0
+        },
+        "same_sign": {
+          "busy_pct": false,
+          "fabric_pct": false,
+          "l2_pp": false
+        }
+      }
+    },
+    "interpretation": "post-acquisition diagnostic; entire primary frame refused",
+    "mismatched": [
+      "gfx942:22:clamp",
+      "gfx942:22:inc",
+      "gfx942:22:slab",
+      "gfx942:3:sk4",
+      "gfx942:3:sk4_ws"
+    ],
+    "primary": false,
+    "receipt_sha256": "f9bd4a716a65236262d14398f8682c2f0180f1b73b516346066c202780666a85",
+    "rows": {
+      "gfx942:12:inc": {
+        "agreement": {
+          "atomics": true,
+          "busy": true,
+          "fabric": true,
+          "geometry_and_waves": true,
+          "hbm": null,
+          "l2": false,
+          "mall": null,
+          "mfma": true,
+          "partial_bytes": null,
+          "stolen_items": null,
+          "within_assumed_ceiling": true
+        },
+        "error": {
+          "busy_pct": 15.906606954782433,
+          "fabric_pct": 9.042968749999991,
+          "l2_pp": 20.224481152054206
+        },
+        "observed": {
+          "atomics": [
+            0,
+            0
+          ],
+          "busy_cu_fraction": 0.03233954659995568,
+          "busy_cycles_sum": 59106.5,
+          "busy_samples": [
+            56660,
+            58087,
+            58758,
+            62921
+          ],
+          "busy_sd": 2689.2753051085465,
+          "fabric_bytes": 1429248,
+          "fabric_samples": [
+            1428992,
+            1429504
+          ],
+          "fabric_sd": 362.03867196751236,
+          "hbm_bytes": null,
+          "helper_fabric_bytes": null,
+          "helper_mfma": null,
+          "hits": 26976,
+          "l2_hit": 0.5355781448538754,
+          "mall_hit": null,
+          "mc_destined_requests": [
+            12088,
+            12096
+          ],
+          "mean_waves_per_cu": 0.03233954659995568,
+          "mfma": [
+            2560,
+            2560,
+            2560,
+            2560
+          ],
+          "misses": 23392,
+          "partial_bytes": null
+        },
+        "original_packet_match": true,
+        "pre_partial_su": 4,
+        "traversal_su": 4
+      },
+      "gfx942:12:sk3": {
+        "agreement": {
+          "atomics": true,
+          "busy": false,
+          "fabric": false,
+          "geometry_and_waves": true,
+          "hbm": null,
+          "l2": false,
+          "mall": null,
+          "mfma": true,
+          "partial_bytes": null,
+          "stolen_items": null,
+          "within_assumed_ceiling": true
+        },
+        "error": {
+          "busy_pct": 76.04955964006082,
+          "fabric_pct": -20.144531249999996,
+          "l2_pp": 18.842903172319847
+        },
+        "observed": {
+          "atomics": [
+            0,
+            0
+          ],
+          "busy_cu_fraction": 0.08786926408621032,
+          "busy_cycles_sum": 47126.5,
+          "busy_samples": [
+            44311,
+            46216,
+            49804,
+            48175
+          ],
+          "busy_sd": 2382.184501670683,
+          "fabric_bytes": 654176,
+          "fabric_samples": [
+            654720,
+            653632
+          ],
+          "fabric_sd": 769.3321779309637,
+          "hbm_bytes": null,
+          "helper_fabric_bytes": null,
+          "helper_mfma": null,
+          "hits": 57406,
+          "l2_hit": 0.7717623650565317,
+          "mall_hit": null,
+          "mc_destined_requests": [
+            6134,
+            6117
+          ],
+          "mean_waves_per_cu": 0.08786926408621032,
+          "mfma": [
+            2560,
+            2560,
+            2560,
+            2560
+          ],
+          "misses": 16977,
+          "partial_bytes": null
+        },
+        "original_packet_match": true,
+        "pre_partial_su": 4,
+        "traversal_su": 0
+      },
+      "gfx942:12:sk4": {
+        "agreement": {
+          "atomics": true,
+          "busy": false,
+          "fabric": true,
+          "geometry_and_waves": true,
+          "hbm": null,
+          "l2": false,
+          "mall": null,
+          "mfma": true,
+          "partial_bytes": null,
+          "stolen_items": null,
+          "within_assumed_ceiling": true
+        },
+        "error": {
+          "busy_pct": 77.47313047771718,
+          "fabric_pct": -17.425781250000007,
+          "l2_pp": 15.732306318374645
+        },
+        "observed": {
+          "atomics": [
+            192,
+            192
+          ],
+          "busy_cu_fraction": 0.09212339197401052,
+          "busy_cycles_sum": 48296.5,
+          "busy_samples": [
+            48383,
+            50115,
+            45971,
+            48717
+          ],
+          "busy_sd": 1722.3235274864398,
+          "fabric_bytes": 676448,
+          "fabric_samples": [
+            683584,
+            669312
+          ],
+          "fabric_sd": 10091.827981094406,
+          "hbm_bytes": null,
+          "helper_fabric_bytes": null,
+          "helper_mfma": null,
+          "hits": 55290,
+          "l2_hit": 0.7406563965170797,
+          "mall_hit": null,
+          "mc_destined_requests": [
+            6297,
+            6106
+          ],
+          "mean_waves_per_cu": 0.09212339197401052,
+          "mfma": [
+            2560,
+            2560,
+            2560,
+            2560
+          ],
+          "misses": 19360,
+          "partial_bytes": null
+        },
+        "original_packet_match": true,
+        "pre_partial_su": 4,
+        "traversal_su": 0
+      },
+      "gfx942:12:sk4_ws": {
+        "agreement": {
+          "atomics": true,
+          "busy": false,
+          "fabric": true,
+          "geometry_and_waves": true,
+          "hbm": null,
+          "l2": false,
+          "mall": null,
+          "mfma": true,
+          "partial_bytes": null,
+          "stolen_items": null,
+          "within_assumed_ceiling": true
+        },
+        "error": {
+          "busy_pct": 79.85706090170868,
+          "fabric_pct": -16.562500000000004,
+          "l2_pp": 16.109960296910074
+        },
+        "observed": {
+          "atomics": [
+            256,
+            256
+          ],
+          "busy_cu_fraction": 0.08703863550588806,
+          "busy_cycles_sum": 49309.75,
+          "busy_samples": [
+            49140,
+            49718,
+            51407,
+            46974
+          ],
+          "busy_sd": 1830.2703579890413,
+          "fabric_bytes": 683520,
+          "fabric_samples": [
+            677632,
+            689408
+          ],
+          "fabric_sd": 8326.889455252784,
+          "hbm_bytes": null,
+          "helper_fabric_bytes": null,
+          "helper_mfma": null,
+          "hits": 57500,
+          "l2_hit": 0.744432936302434,
+          "mall_hit": null,
+          "mc_destined_requests": [
+            6236,
+            6324
+          ],
+          "mean_waves_per_cu": 0.08703863550588806,
+          "mfma": [
+            2560,
+            2560,
+            2560,
+            2560
+          ],
+          "misses": 19740,
+          "partial_bytes": null
+        },
+        "original_packet_match": true,
+        "pre_partial_su": 4,
+        "traversal_su": 0
+      },
+      "gfx942:22:clamp": {
+        "agreement": {
+          "atomics": true,
+          "busy": false,
+          "fabric": true,
+          "geometry_and_waves": true,
+          "hbm": null,
+          "l2": true,
+          "mall": null,
+          "mfma": true,
+          "partial_bytes": null,
+          "stolen_items": null,
+          "within_assumed_ceiling": true
+        },
+        "error": {
+          "busy_pct": -39.69847455980305,
+          "fabric_pct": 0.02148669698964767,
+          "l2_pp": -0.08783164626650075
+        },
+        "observed": {
+          "atomics": [
+            0,
+            0
+          ],
+          "busy_cu_fraction": 3.5965790276877905,
+          "busy_cycles_sum": 537847.25,
+          "busy_samples": [
+            545384,
+            536986,
+            535826,
+            533193
+          ],
+          "busy_sd": 5269.150682668571,
+          "fabric_bytes": 771917760,
+          "fabric_samples": [
+            771918016,
+            771917504
+          ],
+          "fabric_sd": 362.03867196751236,
+          "hbm_bytes": null,
+          "helper_fabric_bytes": null,
+          "helper_mfma": null,
+          "hits": 57886976,
+          "l2_hit": 0.8261893527102674,
+          "mall_hit": null,
+          "mc_destined_requests": [
+            6031907,
+            6031899
+          ],
+          "mean_waves_per_cu": 3.5965790276877905,
+          "mfma": [
+            29884416,
+            29884416,
+            29884416,
+            29884416
+          ],
+          "misses": 12178047,
+          "partial_bytes": null
+        },
+        "original_packet_match": false,
+        "pre_partial_su": 0,
+        "traversal_su": 0
+      },
+      "gfx942:22:inc": {
+        "agreement": {
+          "atomics": true,
+          "busy": false,
+          "fabric": true,
+          "geometry_and_waves": true,
+          "hbm": null,
+          "l2": true,
+          "mall": null,
+          "mfma": true,
+          "partial_bytes": null,
+          "stolen_items": null,
+          "within_assumed_ceiling": true
+        },
+        "error": {
+          "busy_pct": -39.33465667274787,
+          "fabric_pct": 0.027469408806490847,
+          "l2_pp": -0.08693375120808478
+        },
+        "observed": {
+          "atomics": [
+            0,
+            0
+          ],
+          "busy_cu_fraction": 3.637254697596271,
+          "busy_cycles_sum": 541092.25,
+          "busy_samples": [
+            535630,
+            556290,
+            537444,
+            535005
+          ],
+          "busy_sd": 10184.5,
+          "fabric_bytes": 780485952,
+          "fabric_samples": [
+            780534208,
+            780437696
+          ],
+          "fabric_sd": 68244.28966587607,
+          "hbm_bytes": null,
+          "helper_fabric_bytes": null,
+          "helper_mfma": null,
+          "hits": 57753856,
+          "l2_hit": 0.8242892621119793,
+          "mall_hit": null,
+          "mc_destined_requests": [
+            6099229,
+            6098467
+          ],
+          "mean_waves_per_cu": 3.637254697596271,
+          "mfma": [
+            29884416,
+            29884416,
+            29884416,
+            29884416
+          ],
+          "misses": 12311179,
+          "partial_bytes": null
+        },
+        "original_packet_match": false,
+        "pre_partial_su": 16,
+        "traversal_su": 16
+      },
+      "gfx942:22:slab": {
+        "agreement": {
+          "atomics": true,
+          "busy": false,
+          "fabric": true,
+          "geometry_and_waves": true,
+          "hbm": null,
+          "l2": true,
+          "mall": null,
+          "mfma": true,
+          "partial_bytes": null,
+          "stolen_items": null,
+          "within_assumed_ceiling": true
+        },
+        "error": {
+          "busy_pct": -37.606942145931136,
+          "fabric_pct": 0.8996568075040567,
+          "l2_pp": -0.15675896004738732
+        },
+        "observed": {
+          "atomics": [
+            0,
+            0
+          ],
+          "busy_cu_fraction": 3.640725745500638,
+          "busy_cycles_sum": 556502.25,
+          "busy_samples": [
+            536909,
+            534596,
+            537948,
+            616556
+          ],
+          "busy_sd": 40060.339142972814,
+          "fabric_bytes": 1388108576,
+          "fabric_samples": [
+            1386284736,
+            1389932416
+          ],
+          "fabric_sd": 2579299.2635985455,
+          "hbm_bytes": null,
+          "helper_fabric_bytes": null,
+          "helper_mfma": null,
+          "hits": 48356215,
+          "l2_hit": 0.6901617337077968,
+          "mall_hit": null,
+          "mc_destined_requests": [
+            10831642,
+            10860152
+          ],
+          "mean_waves_per_cu": 3.640725745500638,
+          "mfma": [
+            29884416,
+            29884416,
+            29884416,
+            29884416
+          ],
+          "misses": 21708833,
+          "partial_bytes": null
+        },
+        "original_packet_match": false,
+        "pre_partial_su": 0,
+        "traversal_su": 0
+      },
+      "gfx942:3:sk4": {
+        "agreement": {
+          "atomics": true,
+          "busy": true,
+          "fabric": true,
+          "geometry_and_waves": true,
+          "hbm": null,
+          "l2": false,
+          "mall": null,
+          "mfma": true,
+          "partial_bytes": null,
+          "stolen_items": null,
+          "within_assumed_ceiling": false
+        },
+        "error": {
+          "busy_pct": 8.3346120825595,
+          "fabric_pct": 0.21704229384815754,
+          "l2_pp": 35.208192557044796
+        },
+        "observed": {
+          "atomics": [
+            2152,
+            2152
+          ],
+          "busy_cu_fraction": 2.7574198108011845,
+          "busy_cycles_sum": 129945.5,
+          "busy_samples": [
+            166169,
+            121468,
+            116224,
+            115921
+          ],
+          "busy_sd": 24282.889181479208,
+          "fabric_bytes": 163079072,
+          "fabric_samples": [
+            163095232,
+            163062912
+          ],
+          "fabric_sd": 22853.691167949215,
+          "hbm_bytes": null,
+          "helper_fabric_bytes": null,
+          "helper_mfma": null,
+          "hits": 2968926,
+          "l2_hit": 0.5089579866909912,
+          "mall_hit": null,
+          "mc_destined_requests": [
+            1275656,
+            1275405
+          ],
+          "mean_waves_per_cu": 7.904353432795318,
+          "mfma": [
+            952320,
+            952320,
+            952320,
+            952320
+          ],
+          "misses": 2864416,
+          "partial_bytes": null
+        },
+        "original_packet_match": false,
+        "pre_partial_su": 8,
+        "traversal_su": 8
+      },
+      "gfx942:3:sk4_ws": {
+        "agreement": {
+          "atomics": true,
+          "busy": true,
+          "fabric": true,
+          "geometry_and_waves": true,
+          "hbm": null,
+          "l2": false,
+          "mall": null,
+          "mfma": true,
+          "partial_bytes": null,
+          "stolen_items": null,
+          "within_assumed_ceiling": false
+        },
+        "error": {
+          "busy_pct": -4.910770130752362,
+          "fabric_pct": 0.20742612263391358,
+          "l2_pp": 35.07590869555758
+        },
+        "observed": {
+          "atomics": [
+            3064,
+            3064
+          ],
+          "busy_cu_fraction": 2.5956542091157693,
+          "busy_cycles_sum": 116804,
+          "busy_samples": [
+            115539,
+            118675,
+            115801,
+            117201
+          ],
+          "busy_sd": 1445.0471733937732,
+          "fabric_bytes": 163063424,
+          "fabric_samples": [
+            163045504,
+            163081344
+          ],
+          "fabric_sd": 25342.707037725864,
+          "hbm_bytes": null,
+          "helper_fabric_bytes": null,
+          "helper_mfma": null,
+          "hits": 2957923,
+          "l2_hit": 0.5076351480761191,
+          "mall_hit": null,
+          "mc_destined_requests": [
+            1275316,
+            1275614
+          ],
+          "mean_waves_per_cu": 7.2903371319497845,
+          "mfma": [
+            952320,
+            952320,
+            952320,
+            952320
+          ],
+          "misses": 2868945,
+          "partial_bytes": null
+        },
+        "original_packet_match": false,
+        "pre_partial_su": 8,
+        "traversal_su": 8
+      }
+    }
+  },
+  "nodes": [
+    "WorkGroupMappingXCC",
+    "CacheReuse",
+    "L2Domain"
+  ],
+  "predicted_delta": {
+    "comparisons": {
+      "gfx942:22:clamp": {
+        "before": "gfx942:22:inc",
+        "busy_pct": 0.0,
+        "delta_cycles": 0.0,
+        "latency_pct": 0.0
+      },
+      "gfx942:22:slab": {
+        "before": "gfx942:22:clamp",
+        "busy_pct": 0.0,
+        "delta_cycles": 0.0,
+        "latency_pct": 0.0
+      },
+      "gfx942:3:sk4_ws": {
+        "before": "gfx942:3:sk4",
+        "busy_pct": 2.4076437141756557,
+        "delta_cycles": 2887.927138392173,
+        "latency_pct": 2.2240781450313385
+      }
+    },
+    "path": "Extended Origami at the serialized XCC count, same incumbent and clocks",
+    "projection_sha256": "9ecaf6558ff10cfa59da320cb17baf0dbe143ec16c7b87742f25b9e309d601fe"
+  },
+  "regime": "Only the five archived gfx942 XCC mismatches. Offline sensitivity, not prospective validation.",
+  "schema": "origami-ext-layout/1"
+}

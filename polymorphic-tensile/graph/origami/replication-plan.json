@@ -1,0 +1,101 @@
+{
+  "admission": "At each size require signal at zero and all eligible intensities at all three pitches. Each eligible median time gap must be strictly between zero and its zero-intensity gap. At least one eligible intensity required. Use median ratio of median gaps from all eligible pitch/intensity pairs, otherwise exclude (null). No fitted GEMM coefficients.",
+  "arms": [
+    "spread",
+    "aligned",
+    "arithmetic only"
+  ],
+  "assembly_sha256": "1707d05363962ecdefc3dfcc48b58415b3b85f5a96d0c12afce460ad390f9436",
+  "blocks": 7,
+  "cases": [
+    {
+      "chunk_bytes": 64,
+      "groups": 64,
+      "private_mib": 32,
+      "rows": 256,
+      "useful_pitch_bytes": 2048,
+      "vectors_per_step_per_lane": 4
+    },
+    {
+      "chunk_bytes": 128,
+      "groups": 64,
+      "private_mib": 32,
+      "rows": 128,
+      "useful_pitch_bytes": 4096,
+      "vectors_per_step_per_lane": 4
+    },
+    {
+      "chunk_bytes": 256,
+      "groups": 32,
+      "private_mib": 32,
+      "rows": 128,
+      "useful_pitch_bytes": 8192,
+      "vectors_per_step_per_lane": 8
+    },
+    {
+      "chunk_bytes": 64,
+      "groups": 64,
+      "private_mib": 256,
+      "rows": 256,
+      "useful_pitch_bytes": 16384,
+      "vectors_per_step_per_lane": 4
+    },
+    {
+      "chunk_bytes": 128,
+      "groups": 32,
+      "private_mib": 256,
+      "rows": 256,
+      "useful_pitch_bytes": 32768,
+      "vectors_per_step_per_lane": 8
+    },
+    {
+      "chunk_bytes": 256,
+      "groups": 64,
+      "private_mib": 256,
+      "rows": 64,
+      "useful_pitch_bytes": 65536,
+      "vectors_per_step_per_lane": 4
+    }
+  ],
+  "eligibility": "Binding if arithmetic-only > max of both no-math readers in at least 6/7 matched blocks at ALL THREE pitches. Include every such positive intensity, no choosing.",
+  "executable_sha256": "a91e5699ded9475600fa9fd6228a7039804d74990eee961f3e48a340243a4072",
+  "extra_flops_per_byte": [
+    0,
+    16,
+    128
+  ],
+  "launches": 4,
+  "masks": [
+    31,
+    0,
+    0
+  ],
+  "order": "For block b rotate the intensity order by b; at position j rotate the 3 arms by b+j and mirror.",
+  "pad_bytes": [
+    0,
+    128
+  ],
+  "rounds_per_16byte_vector": [
+    0,
+    32,
+    256
+  ],
+  "scope": "One exploratory private acquisition after S4. All six zero-math signals required for a qualitative private replication. No shared panel, no coefficient replication, no refit, repeat, pitch selection, GEMM extrapolation or rescoring.",
+  "signal": "g=mean(aligned)-mean(spread) per block. Require 6/7 positive gaps, median(g/mean(spread)) above both its sample SD and median(abs(spread2/spread1-1)), and median(g-abs(g_pad)) above the sample SD of that residual.",
+  "source_sha256": {
+    "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+    "graph/edits/codex-origami-ext-strided.json": "a7f8af0157dcd9d024d63d1f52484ea5d97a04d5a3a57e14fd8de29747474593",
+    "graph/origami/constants-ext.json": "fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8",
+    "graph/origami/exposure-plan.json": "558b7e5c7330b384c59791e42aa843c2cce7ba389f11b98e2847e24cf59f43b1",
+    "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "tools/origami_ext/exposure.py": "ca089bf07ed9fee35cafe0648f481500e4ccd19560ee6109d5c0ef1f55e95020",
+    "tools/origami_ext/phase.py": "d3ed542ddfa818469f1fde4f28d1b72d0078fcd79784ac11a33d561facbd0975",
+    "tools/origami_ext/replication.cpp": "528aca007e8b32e974782d992a49b70d661e86b919608c6f84ebc4f14bef7ca4",
+    "tools/origami_ext/replication.py": "bfcedd4053f86a77e6e4d4b98fea5e919ea880bf96c9241febe4d0034d12d65b",
+    "tools/origami_ext/replication.sh": "eb5f4380debb79bdce95de896791355916db89ae32d159a1cd7e760bda02b74e",
+    "tools/origami_ext/strided.cpp": "f60623aa9982916eb7e174c8db5a8197cf01bc15a6d975c68d9b9a6da4632d99",
+    "tools/origami_ext/strided.py": "8c7127d684a0ee30b877e968428110068c1970bd0cc468bbc672e2bffe0751d4"
+  },
+  "threads": 256,
+  "warm": 2
+}
