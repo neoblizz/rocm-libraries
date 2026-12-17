@@ -21,7 +21,12 @@
     "base": "d611b122582978d5cc43b7bc5c80854277527d26",
     "cpu": "tools/codex_review_exposure7.py --keys",
     "sha256": "a080e71f2832de9422debdf31676059114345fc1b06245fbbe4cde08d3258627",
-    "findings": "notes/codex-review-7.md:R1-R19",
+    "findings": "notes/codex-review-7.md:R1-R21",
+    "steering": {
+      "verified_done": "4561678bd19cef6bb149ad5fd5232e85e6e55df9",
+      "verdict": "notes/claude-steer-6.md:T16-T17",
+      "admission": "Keep scoped sign and bitwise observations; no new timing weight."
+    },
     "uso": {
       "verified_done": "71b8b1a240505843f3485b2c62c3cad8641b6dba",
       "gate_replay": "tools/codex_review_natural7.py --panel c3d22fdd7f1 --hot",

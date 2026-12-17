@@ -22,17 +22,18 @@ Done:
 - R18: 2a71ffdebae, c24833a8584, cbd8eb1b83a. U16 verified; #26 corrected UID fixture and closed, #27 closed. No ORCHESTRATOR.md.
 - R19: 2a71ffdebae, 220f71133a6, 71b8b1a2405. #29 both study DONE claims independently verified. No ORCHESTRATOR.md.
 - R20: same tips; combined replay clean. #30 steering status stale at 05:16 PST. No ORCHESTRATOR.md.
+- R21: 4561678bd19, 220f71133a6, 71b8b1a2405. #30 resolved, #31 post hoc count verified. All three DONE. No ORCHESTRATOR.md.
 
 Next:
-- Verify steering conclusion and DONE; run final history and publication checks.
+- Final history and publication checks.
 
 Blockers:
-- None for CPU review. Steering not yet DONE.
+- None.
 
-Last-updated: 2026-12-17T05:17:11-08:00
+Last-updated: 2026-12-17T05:19:38-08:00
 
 Summary:
-R20 VERIFIED DONE 2/3: splitcost 220f71133a6 and usotail 71b8b1a2405.
-Combined archive: graph and pattern regenerate, 33 pins pass, both independent replays identical.
-Split H1 not established; USO TIME unpriced; 40/40 scoped TT gates pass both USO1 axes.
-#30 Await steering verdict/DONE (tip 2a71ffdebae, last STATUS 04:48 PST), then final history check.
+R21 VERIFIED DONE 3/3: steering 4561678bd19, splitcost 220f71133a6, usotail 71b8b1a2405.
+Split H1 −.045235 [−.138722,+.082039]: gain not established. 66/73 signs, 1/73 sizes within floor.
+USO TIME unpriced: XOR fails 1432/7680. Scoped bitwise evidence verified, not a universal claim.
+Combined graph and both raw replays match. Final history check next.

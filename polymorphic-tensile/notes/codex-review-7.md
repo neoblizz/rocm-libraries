@@ -8,6 +8,9 @@ fit weights, select kernels, or run on a GPU. The review targets are
 
 ## Decision index
 
+**Review complete, three of three DONE claims verified.** R19 covers
+the studies, R20 the combined archive and R21 the steering verdict.
+
 **Keep both proposed performance weights disabled.** The reasons differ.
 
 | Edge | Primary evidence | What the graph may say |
@@ -899,3 +902,36 @@ original pins, or imply device testing of a combined build.
 `2a71ffdebae:sessions/graph-steer-6/STATUS.md` was still the 04:48
 version (`3d99e291516`), despite T12–15 and both study completions.
 Await the steering verdict and current phase before closing this review.
+
+## R21. Steering DONE verified; review closed
+
+**30. V — resolved.** `4561678bd19:sessions/graph-steer-6/STATUS.md`
+is current. `notes/claude-steer-6.md:T16–17` matches both final tips in
+R19 and the R20 smoke test. The eleven rows of the approval table agree
+with the reviewed receipt dates and scopes, including the unused reader
+ticket. R11 and R17 show the timing and reader publication boundaries;
+the decision notes can postdate issuance. Neither study reports a
+fitted weight installed. All three branches descend from the current
+base and have zero host-pattern hits. No change to eligibility, timing
+or scores after review.
+
+**31. D — verify the new descriptive claim, not a new pattern.** From
+`71b8b1a2405:graph/edits/codex-usotail-determinism.json:facts`, select
+cases with `off_differences`, require distinct UID and body, and count
+nonzero axes per case. A6/K1/K8/U4/U11/U6 contribute 111/8/10/8/32/6
+respectively (175 distinct); 44 neither, 131 exactly one, zero both.
+A6 alone splits 25 rows, 59 columns, 27 neither. The B split arms have
+no OFF control and **do not enter**. T16.2 agrees. U17 changes only
+the evidence attachment on five existing edges (83 nodes, 216 edges,
+fact digest `98c5ac29…` → `d831d34a…`). The preserved-axis conjecture
+requires a prospective driver prediction and bitwise test; neither
+layout nor zero joint failures proves it. Similarly T16.5's bandwidth
+cap and allocation-phase ideas are hypotheses, not licenses to reuse
+labels for fitting or deploy a price.
+
+**Final audit verdict.** R13–14 and R17–18 reproduce the two negative
+decisions for different reasons. Keep C21's scoped sign observations
+and U17's scoped bitwise evidence, not a timing price. No evidence in
+the checked commits of a fitted-on-test constant, post-timing forecast,
+excluded-body reuse, stale experimental or substitute kernel, retuning,
+or ungated bitwise result. The operational limits in R19 still apply.
