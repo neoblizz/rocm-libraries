@@ -106,6 +106,8 @@ Phase: RESEARCH
   median |log| .002812, gap 0 [0,0], rank undefined, 0/10 resolved or >10%, USO1 clean 10/10; edge stays unpriced. T14 sent.
 - T41: kstart DONE (bc5d056d9cf) checked: finalize output recorded (0 host hits), my screen of the DONE tip 0 hits, on
   current base. My CPU replay of splitx.check --track L at 86ce461e8e5 agrees (29 pairs, 180 comparisons).
+- T42: provisional phase-5 verdict table and 'what would move the answer next' committed (A, B L, C, kstart rows from
+  replayed score files; B gfx942 row waits on P).
 
 ## Next
 - splitx: 9 scheduled P timings on the T15 request (pending since 09:04Z), receipts, overlay, frozen scores; writeup, DONE.
@@ -120,7 +122,7 @@ Phase: RESEARCH
   are acquired. A (demand) and kstart are DONE.
 
 ## Last-updated
-2026-12-17T01:34:22-08:00
+2026-12-17T01:48:03-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).

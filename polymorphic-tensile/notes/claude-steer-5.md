@@ -1395,3 +1395,86 @@ supporting context only. The transport-stop evidence is kstart's own bracketed r
 * [V] I also replayed `splitx.check --track L --at 86ce461e8e5` on CPU in a detached checkout,
   using the reviewer's pinned scorer: "gfx1201 29 pairs; 180 method/unit/reference comparisons
   agreed". The same environment will check P.
+
+## 2026-12-17 01:48 PST - T42: phase-5 verdict table (provisional; the B gfx942 row waits on P) [V, D]
+
+The success metric is from `specs/graph-predict-5.md`: rank correlation, and median |log| error
+against zero, plus the fraction resolved beyond the noise floor. It is computed on the new panels
+only. Arches are never pooled. Every number below comes from a committed score file that I or
+the reviewer replayed:
+* A: `graph/origami/demand/scores.json` on origin/polymorphic-tensile;
+* B L: `86ce461e8e5:graph/splitx/scores.json`, replayed with `splitx.check` in T41;
+* kstart: `58a3c1eaa2d:graph/origami/kstart/scores.json`, replayed in T40.
+
+"Error" means median |log| error per UID, with a paired 95% CI. "Gap" is a model minus zero.
+
+| Item | Track | Registered / complete | Frozen arms | Error: zero vs best arm | Gap vs zero [95% CI] | Rank | Resolved beyond floor | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| A demand | MI300X gfx942 FP16 (primary) | 111 / 109 (2 stock refusals) | stock = ext = ext+demand = zero = 0 on all 109 (constants null from the probe) | .003937 [.002863, .005458] for every arm | 0 [0, 0] | undefined (constant forecasts) | active: 10/89 beyond 1 floor [.062, .195], 3/89 beyond 2 [.012, .094]; inactive 0/20 (specificity 20/20) | Tie by construction; no demand weight. |
+| B split | MI300X gfx942 (primary) | 25 / pending | frozen T13: stock, fixup, all, zero, P3, rounds | pending | pending | pending | pending | Pending: 11 bare accepted, 5 refused (4 status-3, index 42 transport), 9 scheduled on the single T15 request. |
+| B split | gfx1201 (parallel, descriptive) | 35 / 29 problems (26 UIDs, 25 texts) | stock = zero; all; fixup; P3; rounds | UID: zero .29993, all .23087, fixup .18446 | all, UID: -.06906 [-.12431, +.07700]; problem: -.08587 [-.13412, +.05868]; text: -.04339 [-.11894, +.07649] | rho(all): UID .448, problem .496 | 26/29 direction-resolved, all slower (median +34.38% vs +9.49% predicted by all); all, UID: sign 14/23, magnitude 1/22 | Inconclusive for the model: the registered CI crosses 0. Here the split is a slowdown. |
+| C L2/MALL | - | gated | - | - | - | - | - | Closed for phase 5 (T9): no MALL/HBM event in the MI300X counter inventory, and the probe's 19 MiB L2 candidate was false. |
+| kstart (follow-up) | MI300X gfx942 BF16 TN static GSU1 | probe 8 / 8; panel 19 / 10 (9 not acquired) | stock = ext = ext+kstart = zero = 0 at the native endpoints (shown, not forced; rates null) | .002812 [.001279, .005268] for every arm | 0 [0, 0] | undefined | u, v, d: 0/10 at both floors (Wilson upper 27.75%); 0/10 beyond 10% | Tie. The edge K_START_SPREAD -> TIME stays disabled and unpriced. |
+
+Notes on the rows:
+* **A:**
+  * USO1 is bitwise row- and column-equivalent on 111/111. OFF differs on 84/91 active and
+    0/20 inactive.
+  * Missed signal (active minus inactive |log|): +.003207 [.000966, .004897]. This is excess
+    variation, not a K-start mechanism.
+  * Tails: +14.30% at 2048^3 and +11.41% at 1536x2048x2048.
+* **B L:**
+  * Secondary: fixup per problem is -.11347 [-.20457, -.00235]. That is one of 15 model-by-unit
+    contrasts, not a replacement endpoint. The UID interval crosses 0.
+  * Not fully kernel-disjoint: B19 found an alias, 4034 -> 4119. The post-hoc macro mask gives a
+    UID gap of -.05224 [-.12979, +.06614].
+* **kstart:**
+  * The 9 missing cases are transport losses before any exchange (T11), retained and never
+    imputed.
+  * USO1 is bitwise clean on 10/10; OFF breaks on 3/10.
+  * Median |u| minus median |v|: -.000527 [-.003665, +.002135].
+
+**Phase-level reading (provisional, P pending):**
+1. **Prediction.**
+   * Both MI300X panels with frozen forecasts end in exact ties with zero: A (109 UIDs, FP16) and
+     kstart (10 UIDs, BF16). Stock and extended Origami forecast no change for the USO1 clamp,
+     and the measured changes are small (median |log| .0039 and .0028).
+   * A tie by construction is neither a success nor a failure of the model on these panels. It
+     shows that the graph's USO1 -> TIME paths are unpriced in Origami for these incumbents.
+   * The only nonzero forecasts in phase 5 are the split arms. On gfx1201 the registered all-arm
+     forecast does not beat zero.
+2. **Determinism, which is the target.** USO1 gives bitwise row and column equivalence on every
+   MI300X incumbent tested:
+   * 111/111 FP16 (A6);
+   * 8/8 BF16 probe bodies (K1);
+   * 10/10 BF16 panel bodies (K8).
+   The original OFF setting breaks on 84/91 active (A6), 4/8 (K1) and 3/10 (K8). No universal
+   guarantee follows beyond the tested inputs.
+3. **The time price of USO1 on MI300X.** The median is about zero (A active median -.06%;
+   kstart median u -.02%).
+   * There are two resolved FP16 tails.
+   * A shows a small resolved excess variation that kstart's BF16 panel does not reproduce
+     (-.0005 [-.0037, +.0021]). The populations differ, so this is not a contradiction.
+   * Neither the demand term nor the K-start spread term identifies a price.
+
+**What would move the answer next:**
+1. **USO1 FP16 tails on MI300X.** This is the gap between USO1 and parity.
+   * Register a remote counter probe on bodies outside ledger 5 that share the tails' K/DU
+     structure (2048-class K, FP16). Measure the L2 channel and request balance for OFF vs
+     USO1 on the same body.
+   * Feed its constants into one priced USO1 -> TIME edge, then test it on a new
+     kernel-disjoint panel.
+   * [hypothesis] Aligned starts concentrate requests on fewer channels when K/DU is a power of
+     two. Nothing in phase 5 tests this.
+2. **Split pricing.** P decides whether gfx1201's pattern transfers to the primary arch: a
+   slowdown that 'all' under-predicts, and fixup as the best secondary.
+   * If it does, price the reduction/fixup pass explicitly (the dense reduction payload, D2)
+     from a registered microprobe. Do not retune.
+3. **Determinism graph fact.** Promote USO1 -> row/column bitwise equivalence to a graph fact,
+   scoped to the tested regimes (gfx942 FP16 A6 set; BF16 TN static GSU1), with the receipts as
+   provenance. GSU>1 and other types stay untested.
+4. **Coverage.**
+   * Both MI300X scheduled lanes were lost or delayed by orphaned requests: the agent session
+     rolled over while srun was still pending. Run each transport detached from the agent
+     session, as splitx did for T15, before registering a scheduled lane.
+   * kstart's 9 cases and splitx's original request show what this costs.
