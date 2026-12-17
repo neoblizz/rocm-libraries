@@ -2221,3 +2221,70 @@ At new acquisition validate reachability and clock order separately,
 reject both known prefill hashes, and keep pinning the archive. A
 digest alone cannot establish the row/column check; the trusted
 instrument must compare bytes, which it does here (R57).
+
+## R60 — independent held-out verdict before the peer score
+
+[R] `tools/codex_review_struct_score4.py cc8990e3b50 --detail --controls`
+(`readout,scores,pairs,audit`). Protocols R0, R46, R53, R58; score
+only the 22 locked tests. No score in the peer tree at this revision.
+One vote per physical problem, paired 10,000-draw difference of
+medians of absolute natural-log latency ratio errors, seed 20261216 in
+registered order, linear percentiles. Positive gap favors the comparator.
+Report all-valid = primary; `p3` is R54's corrected unanchored control.
+
+| family | problems/pins | ρ | structural | zero | 95% gap vs zero | p3 |
+|---|---:|---:|---:|---:|---:|---:|
+| cap | 6/2 | .543 | .228895 | .134122 | [+.031904,+.138160] | .126809 |
+| split | 16/9 | .862 | .149777 | .397086 | [−.507924,−.038204] | .100412 |
+| under | 10/6 | .721 | .114363 | .577465 | [−.559120,−.146922] | .070621 |
+| full | 6/6 | .486 | .178818 | .212292 | [−.153336,+.140111] | .174541 |
+| grid 8 | 6/3 | .086 | .189860 | .629619 | [−.573984,−.193265] | .040833 |
+| grid 40 | 4/4 | .800 | .081387 | .201174 | [−.221526,+.082113] | .126877 |
+| pooled | 22/11 | .788 | .178818 | .234186 | [−.365878,+.054981] | .110183 |
+
+[R/D] **Reject the combined edit.** The interval includes zero and
+cap is harmed. R0 independently [−.361141,+.055613] pooled, no change
+of conclusion for any row. Equal-pin pooled gap −.081724, CI
+[−.431865,+.031904]. Removing a single pin keeps the pooled point
+negative but does not rescue the interval. Pooled structured minus
+P3 +.068635 [−.023196,+.153888]; **grid 8 is worse than P3**
+(+.149027 [+.040914,+.312749]). R58 individual wins vs zero are
+0/6 cap, 9/10 under, 3/6 full, direction counts 0/6, 10/10, 4/6.
+Cap ρ is positive even though every direction is wrong.
+
+[R/D] **Reject the K-dependent scope too.** The pooled under-only
+replacement beats zero (gap −.092723 [−.398522,−.008908]), but
+raises the P3-background point by .010540 [−.041746,+.110404]. Under
+beats zero even with equal pin weights (−.370041 [−.537451,−.159018])
+and after deleting any one pin. Both grid sizes improve at the point,
+not both by interval. Nevertheless, on the six K cases the price
+**loses** to its no-cold cut .189860 vs .068016, gap +.121844
+[0,+.330354]. Only **1/3** short-minus-long directions match:
+
+| pair | observed pp | forecast pp | without cold pp | P3 pp |
+|---|---:|---:|---:|---:|
+| K1 | +5.877 | −20.141 | +.632 | −1.400 |
+| K2 | +.772 | −10.627 | +.386 | −1.406 |
+| K3 | −2.485 | −22.757 | +1.220 | +3.160 |
+
+[D] The additional cold-service criteria at
+`29b3a5e09e4:notes/codex-struct.md:Endpoints and admission` fail.
+`219c57353ff:notes/codex-struct.md:4.2` scopes the **whole contrast**,
+not an isolated idle edge. No post hoc promotion of the no-cold control,
+of an unregistered grid-specific cut, or of the split aggregate over
+these tests. Full is unresolved; deleting 10433, 10457 or 10501 alone
+reverses its point. No handoff expansion or enablement justified.
+
+[R] No opposite ABBA vs BAAB median directions, but F6 first vs last
+three blocks −2.100% vs +3.417%. K2s −65.386 vs −47.031%, large
+relative to K2's ordering contrast. U3 alone lies within its larger
+null. Do not remove any of them or call a signed pair contrast a
+confidence interval. The uncertainty here is conditional on the fixed
+ID outcome and test frame, not fresh hardware or kernel selection.
+
+[D] Next check the peer publication against every available panel,
+scope, pin weighting, pair count and ablation. Independently verify
+the small-sample bootstrap signs by exact multinomial multiplicities
+for cohorts of at most ten problems or pins (no random draws), without
+changing the registered tests. Check any proposed graph or handoff
+annotation remains a rejection, not automatic acceptance.

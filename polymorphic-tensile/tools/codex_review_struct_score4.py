@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Usage: codex_review_struct_score4.py STRUCT_REV [--detail] [--controls] — held-out CPU reduction, no fitting."""
+
+import argparse
+from collections import Counter
+from contextlib import redirect_stdout
+from dataclasses import dataclass
+from io import StringIO
+import math
+from statistics import median
+
+from codex_review_id4 import timeline
+from codex_review_pub4 import published
+from codex_review_queue import require
+from codex_review_score4 import Contrast, bootstrap
+from codex_review_struct_id4 import LOCKED, binding, drift
+from codex_review_struct_trials4 import BATCHES, RAW, metrics, trials
+
+
+RESULTS = 'cc8990e3b50'
+TEST = tuple(batch for batch in BATCHES if batch != 'id')
+PANELS = ('cap', 'split', 'under', 'full', 'grid8', 'grid40', 'pooled')
+NAMES = ('struct', 'zero', 'p3', 'no_idle', 'no_post', 'no_cold', 'no_reuse', 'cu_only', 'wgp_only')
+REGISTERED = dict(seed=20261216, repeats=10000, sort=False)
+
+
+@dataclass(frozen=True)
+class Sample:
+    label: str
+    family: str
+    pin: int
+    problem: str
+    groups: int
+    prices: dict
+    observed: dict
+    motion: dict
+
+    def member(self, panel):
+        if panel == 'pooled':
+            return True
+        if panel == 'split':
+            return self.family in ('full', 'under')
+        if panel in ('grid8', 'grid40'):
+            return self.family == 'under' and self.groups == int(panel[4:])
+        require(panel in ('full', 'under', 'cap'), 'unknown family')
+        return self.family == panel
+
+    def contrast(self, model='struct', comparator='zero', scope='pooled', unit='problem'):
+        key = self.problem if unit == 'problem' else str(self.pin)
+        baseline = self.prices[comparator]
+        forecast = self.prices[model] if self.member(scope) else baseline
+        return Contrast(self.label, key, forecast, self.observed['delta_pct'], baseline)
+
+
+def readout(source, detail=False):
+    with redirect_stdout(StringIO()) as log:
+        _, frozen = binding(source)
+        paths = tuple(RAW + batch + '-' + stage + '.txt' for batch in TEST for stage in ('gate', 'measure'))
+        timeline(source, ((RESULTS, paths),), start=LOCKED)
+        data, sources = trials(source, TEST)
+    if detail:
+        print(log.getvalue().strip())
+    require(all(report['commit'] == published('codex-struct', LOCKED).rev for report in sources.values()), 'run commit')
+    require(list(data) == list(frozen['predictions']), 'forecast coverage or order')
+    samples = []
+    for label, entry in frozen['predictions'].items():
+        require(entry['role'] == 'test' and entry['measured_delta'] is None, 'not prospective test')
+        prediction = entry['prediction']
+        prices = dict(struct=prediction['delta_pct'], zero=0., **prediction['controls_pct'])
+        require(set(prices) == set(NAMES), 'missing or unexpected control')
+        key = 'gfx1201|' + '|'.join(map(str, entry['problem']))
+        sample = Sample(label, entry['family'], entry['index'], key, entry['arms'][0]['regime']['groups'],
+                        prices, metrics(data[label]), drift(data[label]))
+        require(sample.observed['retained'] == (max(sample.observed['null_pct']) <= 5), 'mask')
+        samples.append(sample)
+    require(len({sample.problem for sample in samples}) == len(samples) == 22 and
+            len({sample.pin for sample in samples}) == 11, 'not the registered test population')
+    return samples, sources
+
+
+def scores(samples, model='struct', comparator='zero', scope='pooled', unit='problem', independent=False):
+    rows = [sample.contrast(model, comparator, scope, unit) for sample in samples]
+    result = bootstrap(rows, **({} if independent else REGISTERED))
+    return dict(rows=len(rows), groups=result['problems'], rank=result['rho'], model=float(result['points'][1, 0]),
+                baseline=float(result['points'][1, 1]), gap=float(result['gaps'][1]),
+                interval=result['intervals'][1].tolist())
+
+
+def point(samples, model, comparator, scope='pooled'):
+    proposed, reference = zip(*(sample.contrast(model, comparator, scope).losses() for sample in samples))
+    return median(proposed) - median(reference)
+
+
+def deletions(samples, model='struct', comparator='zero', scope='pooled'):
+    return {str(pin): point([sample for sample in samples if sample.pin != pin], model, comparator, scope)
+            for pin in sorted({sample.pin for sample in samples})}
+
+
+def cases(samples, detail):
+    counts = Counter()
+    for sample in samples:
+        result = sample.contrast()
+        predicted, observed = [math.log1p(value / 100) for value in (result.predicted, result.measured)]
+        loss, reference = result.losses()
+        require((loss < reference) == (predicted * (2 * observed - predicted) > 0), 'loss sign identity')
+        counts[sample.family, 'win'] += int(loss < reference)
+        counts[sample.family, 'sign'] += int(predicted * observed > 0)
+        floor = max(sample.observed['null_pct'])
+        if abs(result.measured) <= floor:
+            print('effect within larger null', sample.label, round(result.measured, 6), round(floor, 6))
+        for first, second in [('abba', 'baab'), ('first', 'last')]:
+            if sample.motion[first] * sample.motion[second] <= 0:
+                print('order or drift disagreement', sample.label, first, second,
+                      *(round(sample.motion[key], 6) for key in (first, second)))
+        if detail:
+            print(sample.label, 'effect, null, ABBA, BAAB, first 3, last 3, min, max',
+                  *(round(value, 5) for value in (result.measured, floor, *sample.motion.values())))
+    print('strict per-case gain and sign counts', dict(counts))
+
+
+def pairs(samples):
+    matched = {sample.label: sample for sample in samples if sample.member('grid8')}
+    total = correct = 0
+    for prefix in ('K1', 'K2', 'K3'):
+        if not all(prefix + suffix in matched for suffix in 'sl'):
+            continue
+        short, long = [matched[prefix + suffix] for suffix in 'sl']
+        require(short.pin == long.pin and short.problem.split('|')[:3] == long.problem.split('|')[:3]
+                and int(short.problem.split('|')[3]) < int(long.problem.split('|')[3]), 'pair identity')
+        actual = short.observed['delta_pct'] - long.observed['delta_pct']
+        forecasts = [short.prices[key] - long.prices[key] for key in ('struct', 'no_cold', 'p3')]
+        print(prefix, 'short minus long pp observed, structural, no cold, P3',
+              *(round(value, 7) for value in [actual, *forecasts]))
+        total += 1
+        correct += int(actual * forecasts[0] > 0)
+    require(total == 3 and len(matched) == 6, 'missing K pair')
+    tier = scores(list(matched.values()), comparator='no_cold')
+    print('K order correct', correct, '/', total, 'tier vs cut', formatted(tier))
+    return total >= 2 and 2 * correct > total and tier['gap'] < 0
+
+
+def formatted(score):
+    values = (score['model'], score['baseline'], score['gap'], *score['interval'])
+    return ' '.join(f'{value:+.7f}' for value in values)
+
+
+def audit(samples, detail=False, controls=False):
+    retained = [sample for sample in samples if sample.observed['retained']]
+    require(retained == samples, 'primary and all-valid diverged; report separately')
+    print('primary = all-valid, 22 distinct test problems')
+    cases(samples, detail)
+    cold = pairs(samples)
+    panels = {}
+    for panel in PANELS:
+        cohort = [sample for sample in samples if sample.member(panel)]
+        main = scores(cohort)
+        check = scores(cohort, independent=True)
+        pin = scores(cohort, unit='pin', independent=True)
+        omitted = deletions(cohort)
+        panels[panel] = (main, pin)
+        print(panel, main['rows'], 'pins', pin['groups'], 'rho', round(main['rank'], 6), 'model zero gap CI',
+              formatted(main), 'R0 CI', *(round(value, 7) for value in check['interval']))
+        print('  pin', formatted(pin), 'without one pin', *(round(value, 7) for value in
+              (min(omitted.values()), max(omitted.values()))))
+        print('  vs P3', formatted(scores(cohort, comparator='p3')))
+        if detail:
+            print('  deleted', {key: round(value, 7) for key, value in omitted.items()})
+        if controls:
+            for alternative in NAMES[2:]:
+                print(' ', alternative, 'vs zero', formatted(scores(cohort, model=alternative)),
+                      'struct vs control', formatted(scores(cohort, comparator=alternative)))
+    combined = panels['pooled'][0]['interval'][1] < 0 and all(panels[group][0]['gap'] <= 0 for group in ('cap', 'under', 'full'))
+    print('combined', combined, 'tier', cold)
+    for name in ('cap', 'under', 'full'):
+        main, pin = panels[name]
+        pooled = scores(samples, scope=name)
+        under = name != 'under' or (cold and all(panels[grid][0]['gap'] < 0 for grid in ('grid8', 'grid40')))
+        admitted = main['interval'][1] < 0 and pin['groups'] >= 2 and pin['gap'] < 0 and pooled['gap'] <= 0 and under
+        print('scope', name, 'admitted', admitted, 'pooled vs zero', formatted(pooled),
+              'vs P3', formatted(scores(samples, scope=name, comparator='p3')))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('revision')
+    parser.add_argument('--detail', action='store_true', help='show acquisition checks, order diagnostics and deletions')
+    parser.add_argument('--controls', action='store_true', help='score all cuts, comparator and slot controls')
+    options = parser.parse_args()
+    frame, _ = readout(published('codex-struct', options.revision), options.detail)
+    audit(frame, options.detail, options.controls)
