@@ -368,3 +368,47 @@ parsing. All other checks, pressure and exposure rules are unchanged.
 Replay with `python3 -B T/descriptors.py check`, then `reduce DATA_SHA`.
 `T/test_windows.py:Attempts.test_descriptor_identity` exercises both passes
 and refuses unsigned aliases, changed helper geometry and partial groups.
+
+### A4. No transferable coefficients identified [measured]
+
+`T/descriptors.py reduce 2030b852aea2bab60dd0e09eff6248a2b718f4d9` →
+`G/constants.json`, SHA `0ffc8e2c33f8bf4d7d59daa6e4abfa1d9b192625bd4b295b609ec29315557afa`.
+Replay identical. `cells[MiB:pitch][burst:FLOP/B]` stores medians and floors;
+`pressure` stores the paired test. Entries here in pitch order 4/8/16 KiB.
+
+| Distinct MiB | Burst 4 zero-math gap µs | Floor µs | Paired pressure pp | Pad directions at burst 4 |
+|---|---|---|---|---|
+| 19 | +0.085, −0.125, −0.200 | 0.168, 0.554, 0.272 | +0.07, −1.53, −3.41 | 0, 0, + |
+| 152 | +0.972, −1.032, −14.769 | 1.108, 1.123, 14.739 | +2.64, −2.87, −7.67 | −, +, + |
+| 1216 | +66.512, +76.605, −22.236 | 3.076, 1357.362, 37.666 | +10.16, +12.44, +4.52 | 0, −, + |
+
+**Decision.** All 54 cells have 38 groups per XCD. Separation holds, but
+only `1216:4096` has a resolved pressure increase (10.16 pp vs 1.41 pp
+floor), with both zero-math gaps positive and padded order null. At 8 KiB
+the very large floor remains in the result. No tier meets the pressure,
+baseline and padding conditions. Keep **both b1/b4 pairs null**; one clean
+pitch is not a calibration. `l2_candidate=false` (19 MiB: zero accepted
+positive gaps, one pad veto) for steering's item C decision. No new L2 term.
+
+**Exposure.** `4:384` has zero eligible blocks at all nine sites. For
+example `1216:4096` hot increment 8045.78 µs vs physical 6105.84 µs,
+ratio 1.318, outside the 25% band; H counter-derived clock 2060.8 MHz
+vs issue-equivalent 1560.7 MHz. This rejects that reference as a way to
+identify exposure; a small loaded gap is not proof of complete hiding.
+`admitted.exposure=null`. Strict maximum retained, not measured zero.
+
+**Counter diagnostics.** `G/constants.json:service_diagnostics`, arm order
+S,A,PS,PA,H=0..4. Quarantine `1216:8192` and `1216:16384` at `1:384:4`
+for wave-count failure. Do not use either for a numerical claim. Of 268
+remaining cells, 144 hit fractions and 52 fabric proxies pass the registered
+tolerances. In the predeclared zero-math non-L2 contrast, mean outstanding
+read levels rose in all 12 burst comparisons (S,A × three pitches × two
+sizes), by 48.04–137.31. But the burst-4 A and S stall fractions are all
+zero. Max/mean A−S ranges from −0.000013 to +0.000102. These one-sample
+counters support a change in pressure, not the proposed cause of the cost.
+Capacity labels are not validated residency. No counter-derived price.
+
+`graph/edits/codex-demand-identification.json` records the negative result.
+The guard forces zero **incremental** price relative to the prior gfx942
+extension. A prospective equality of predictions is a control, not evidence
+that adding demand improves prediction. No retiming or pitch selection.

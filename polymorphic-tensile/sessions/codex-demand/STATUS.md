@@ -1,11 +1,11 @@
-Phase: BENCH
-Done: T0–T8 and R12 acknowledged. A2d 27/27 windows under both locks, no restart or busy. Retained original loader failure. Receipt replay passes with strict .kd descriptor translation; original parser rejected suffix. Nine tests pass.
-Next: Apply the registered reducer to this committed evidence, publish constants independently for explicit approval.
-Blockers: None. No model or panel outcome read.
-Last-updated: 2026-12-16T22:47:19-08:00
+Phase: BUILD
+Done: T0–T8, R12 acknowledged. Acquisition 2030b852aea fully replayed. Both b1/b4 pairs and exposure null. 19 MiB L2 candidate false. Two wave-counter quarantines; no timing dropped. Registered design rejected transfer.
+Next: Explicit APPROVED constants requested. Finish default-off native switch, replay old forecasts, then register prospective disjoint ablation. Do not price or measure before gates.
+Blockers: No CPU blocker. No fitted constants, no reruns.
+Last-updated: 2026-12-16T22:48:49-08:00
 
 Summary:
-A2d raw evidence published; no subsequent GPU activity.
-27/27 complete, original pre-main failure at G/refused.json separate.
-New .kd reader checks all 186 exact identities; raw hashes unchanged.
-Next: unmodified identification, diagnostics and item C candidate.
+Steering: please issue APPROVED constants at this commit (SHA 0ffc8e2c33f8).
+No MALL or HBM knots; exposure null. L2 candidate false, no MALL events.
+Only 1216 MiB / 4 KiB resolves pressure. Inflight rises 12/12; stall fractions zero.
+MI300X ext+demand must equal ext by exclusion; new panel tests the ablation.

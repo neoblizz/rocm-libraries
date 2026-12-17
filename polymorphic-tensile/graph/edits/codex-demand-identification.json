@@ -1,0 +1,20 @@
+{
+  "schema": "codex-demand/identification/1",
+  "edit_ops": ["cut StaggerU -> K_START_SPREAD", "add DEMAND", "gate DEMAND -> CHANNEL_CAMPING", "gate CHANNEL_CAMPING -> MAIN_OVERLAP"],
+  "nodes": ["K_START_SPREAD", "ROW_HEAD_C", "ISSUE_BURST", "DEMAND", "CHANNEL_CAMPING", "MAIN_OVERLAP", "LATENCY"],
+  "edges": [
+    {"from": "ISSUE_BURST", "to": "DEMAND", "sign": "+", "magnitude_kib_xcd": [152, 608], "regime": "38 groups per XCD, four KiB per group per issued vector"},
+    {"from": "DEMAND", "to": "CHANNEL_CAMPING", "sign": "unidentified", "mall_knots": null, "hbm_knots": null, "regime": "gfx942 static GSU1; pad or pressure gates failed"},
+    {"from": "CHANNEL_CAMPING", "to": "MAIN_OVERLAP", "sign": "unidentified", "exposure": null, "regime": "384 extra FLOP/B not physically eligible"}
+  ],
+  "regime": {"arch": "gfx942", "reader": "private", "pitch_bytes": [4096, 8192, 16384], "useful_mib": [19, 152, 1216], "blocks": 9},
+  "predicted_delta": {"source": "a493078a3d0904b51a1d0ef449d35902101f4957:polymorphic-tensile/graph/edits/codex-demand-mi-probe.json", "path": "ISSUE_BURST -> DEMAND x ROW_HEAD_C -> CHANNEL_CAMPING -> MAIN_OVERLAP -> LATENCY", "direction": "positive pressure in at least two of three pitches outside L2 with null padded controls", "uncalibrated_us": 0},
+  "measured_delta": {
+    "quantity": "median_block((A-S-(PA-PS))/S at burst 4 minus same at burst 1), percentage points, zero extra FLOP/B",
+    "by_size_pitch_order": {"19": [0.07, -1.53, -3.41], "152": [2.64, -2.87, -7.67], "1216": [10.16, 12.44, 4.52]},
+    "pressure_resolved": {"19": [0, 0, 0], "152": [0, 0, 0], "1216": [1, 0, 0]},
+    "l2_candidate": false, "quarantined": ["1216:8192/1:384:4", "1216:16384/1:384:4"],
+    "verdict": "not identified; no nonzero service or exposure coefficient; no recovery pattern"
+  },
+  "evidence": {"acquisition": "2030b852aea2bab60dd0e09eff6248a2b718f4d9", "reduction": "graph/origami/demand/constants.json", "sha256": "0ffc8e2c33f8bf4d7d59daa6e4abfa1d9b192625bd4b295b609ec29315557afa", "methods": "tools/demand/identify.py:identify", "note": "notes/codex-demand.md:A4"}
+}
