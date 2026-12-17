@@ -1,0 +1,27 @@
+{
+  "controls": "009712c7438c7b9857aa06fa9eafc743b46530cf",
+  "exact_rows_sha256": "46753bd43d57bdba80196866fd977788f8399e1c777656c4288c3abd18b56bc2",
+  "inputs_sha256": {
+    "fresh-controls.json": "0e3b4df31249dc21cbfaea1acc353c2dffff67f3491bdf7c96b3232851bbe86e",
+    "fresh-predictions.json": "34a024c107905dae60e1441a3736db9b54aa8c2507e2b77287b0eb7a4112fd03",
+    "fresh.json": "a0eaf5d7dc1ef4dc598750a6dfe73feeee57fba965513907f56de432c1020606",
+    "graph-v2.json": "5f9f15ab4e2d55ee79e6c5b8a54c825bf15787472e014539afeaf398e40dd6a9",
+    "panel.json": "628b3a706f1bf27a9aba6e528777a908310b744898949962fe1f5f88030343c1",
+    "stock.json": "8890da127bf88916b287c74be14e7ff917a0bc881ed1b8a4d44401b3432abf2f",
+    "switched-scores.json": "f8f52eda6bba545e76cd80d263b6e0276a4dd5017f98e26023c3b6aea09f2647",
+    "switched.json": "b0e63f6a513e774e5e3fb21cb0370ee0e514e1a654bba752610a2c1e721ad851"
+  },
+  "native": "1563f188173db94dabbe7dbd5f89c1744100b216",
+  "previous": "371a329f7b60774e6f71a7dd1459b8ef8b9a6f05",
+  "scores": "b002ffea126d656ada192661957e644cb3018c71",
+  "support": {
+    "E": 305,
+    "F": 9,
+    "M4": 3,
+    "STRUCT": 22
+  },
+  "trees": {
+    "bindings/python/rocm-origami": "fb10da4d380ca98131d3e94599f4292e10b4d69b",
+    "shared/origami": "a07cc8bb39f94fd17ca60bd45de541f0b467b2da"
+  }
+}

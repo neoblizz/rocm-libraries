@@ -1,0 +1,33 @@
+{
+  "schema": "origami-ext-probe/1",
+  "edit_ops": ["remove per-workgroup phase from one unchanged page-reader"],
+  "nodes": ["StaggerU", "K_START_SPREAD", "MALL_RESIDENCY", "MEMORY_BOUNDNESS"],
+  "edges": ["StaggerU -> K_START_SPREAD", "K_START_SPREAD -> MEMORY_BOUNDNESS"],
+  "regime": "gfx1201 only, separate 32 and 256 MiB streaming reads, same unique addresses and instruction stream; NOT a GEMM or a held-out case",
+  "predicted_delta": {
+    "path": "block phase -> page-offset histogram -> normalized excess collision C -> extra read service. C=(32*sum(p_bin^2)-1)/31. Groups evenly cover all 32 offsets before, only one after.",
+    "collision_delta": 1,
+    "latency_pct_null": 0,
+    "latency_pct_unhashed_lockstep_limit": 3100,
+    "hypothesis": "non-negative latency change, smaller than fully serialized 32-way service. The two extremes are model limits, not measured hardware geometry."
+  },
+  "identification": "Use max(0, median(paired aligned/spread - 1)) separately at each size only if above both paired-ratio sample SD and median absolute within-spread null, else zero. 9 ABBA/BAAB blocks, 4 warm and 16 timed per slot. Same binary, independent of all GEMMs. No search over periods or configurations.",
+  "measured_delta": {
+    "baseline_commit": "4f0a24a7ebe",
+    "candidate_commit": "4f0a24a7ebe",
+    "prediction_commit": "c637941e54d",
+    "gpu": "RX 9070 XT, gfx1201, HIP 32 WGPs",
+    "runtime_driver": "70226015/70226015",
+    "clocks": "reported core/memory 2520/1259 MHz, not controlled",
+    "repeat_count": "9 paired blocks x 4 slots x 16 repetitions per size, 4 warm per slot",
+    "benchmark_set": "page_read only; aligned relative to spread; SD of paired ratios in percentage points",
+    "pattern_check_result": "skipped (no database)",
+    "32_MiB": {"delta_pct": -10.584761, "noise_sd": 20.300228, "null_pct": 10.530092, "resolved": false},
+    "256_MiB": {"delta_pct": 1.953791, "noise_sd": 3.486742, "null_pct": 3.693735, "resolved": false},
+    "source_sha256": "b4a28acf7867cf5e63fa970802400782f638956d032a683e185ce8ae7c23288d",
+    "binary_sha256": "8ad5ae058d906a6babad4e331b37a29a53fbaef4941d017679d0856da4c812b3",
+    "isa_sha256": "9ef648dcc1b416bf1c49a6b98c69713c1748653f30efc6f2b3978571c46fd644",
+    "slots_sha256": "1d8c25bac9ade70bdb88d1444e547512577afe84a71ecd14d9b44dbb374c67a2"
+  },
+  "evidence": ["tools/origami_ext/phase.cpp:page_read,measure", "tools/origami_ext/phase.sh:run", "graph/origami/phase.txt:1-79", "tools/origami_ext/phase.py:reduce_slots"]
+}

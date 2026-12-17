@@ -1,0 +1,87 @@
+{
+  "active_by_mapping_axis": {
+    "M": {
+      "off_cols": 0,
+      "off_either": 25,
+      "off_rows": 25,
+      "planned": 25,
+      "unverified": 0,
+      "uso1_pass_both": 25
+    },
+    "N": {
+      "off_cols": 59,
+      "off_either": 59,
+      "off_rows": 0,
+      "planned": 66,
+      "unverified": 0,
+      "uso1_pass_both": 66
+    }
+  },
+  "bitwise": {
+    "all": {
+      "off_cols": 59,
+      "off_either": 84,
+      "off_rows": 25,
+      "planned": 111,
+      "unverified": 0,
+      "uso1_pass_both": 111
+    },
+    "high": {
+      "off_cols": 30,
+      "off_either": 37,
+      "off_rows": 7,
+      "planned": 38,
+      "unverified": 0,
+      "uso1_pass_both": 38
+    },
+    "inactive": {
+      "off_cols": 0,
+      "off_either": 0,
+      "off_rows": 0,
+      "planned": 20,
+      "unverified": 0,
+      "uso1_pass_both": 20
+    },
+    "low": {
+      "off_cols": 29,
+      "off_either": 47,
+      "off_rows": 18,
+      "planned": 53,
+      "unverified": 0,
+      "uso1_pass_both": 53
+    }
+  },
+  "edges": [
+    "USO1 -> StaggerU=0 -> one K start",
+    "one K start -> row and column equality (tested only)",
+    "active OFF StaggerUMapping=0 (M) -> K start varies across rows -> row non-equivalence risk",
+    "active OFF StaggerUMapping=1 (N) -> K start varies across columns -> column non-equivalence risk",
+    "USO1 removes both axis dependencies"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)"
+  ],
+  "evidence": {
+    "gate": "graph/origami/demand/gate.json",
+    "gate_sha256": "21c5aaa7a68d471c48697152c10350cd37982f43258ffcb25da5ada1cf08519d",
+    "panel": "666e90adc6eb3c51b1d9f2e98402123479daa4bd",
+    "panel_sha256": "36b76b69698f9194f3bd8e36961a00c5136b0cd3d9b3813db5f47ef4387196f0",
+    "parser": "tools/demand/protocol.py:parse_frame",
+    "table": "graph/origami/demand/bitwise.json"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "K_START_SPREAD",
+    "ROW_EQUIVALENCE",
+    "COLUMN_EQUIVALENCE"
+  ],
+  "predicted_delta": {
+    "incremental_demand_cycles": 0,
+    "path": "USO1 -> one K start -> zero unequal elements on either axis"
+  },
+  "regime": "gfx942, scoped TN FP16, GSU1, zero bias; only the tested patterns at each listed shape",
+  "schema": "codex-demand/bitwise/1"
+}

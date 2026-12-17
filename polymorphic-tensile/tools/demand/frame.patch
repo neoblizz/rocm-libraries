@@ -1,0 +1,87 @@
+--- fresh_probe.cpp
++++ frame.cpp
+@@ -1 +1 @@
+-// Usage: tools/origami_eval.py device {build,gate,measure}; never run the device stages unlocked.
++// Usage: python3 -B collect.py run gate|measure SHA INDEX via gpu-lock.sh.
+@@ -133 +133 @@
+-    require(size == 152, "packet length");
++    require(size == 172 || size == 176, "packet length");
+@@ -195 +195 @@
+-    require(argc == 12 && std::getenv("PT_F_LOCKED"), "run via device driver");
++    require(argc == 15 && std::getenv("PT_DEMAND_LOCKED"), "run via device driver");
+@@ -203,0 +204,4 @@
++    const unsigned threads = std::stoul(argv[12]), mapping = std::stoul(argv[13]);
++    const std::string prior = argv[14];
++    require(transposed && (threads == 128 || threads == 256)
++                && (measure ? prior.size() == 64 : prior == "-"), "registered launch");
+@@ -210,3 +214,3 @@
+-    require(std::string(properties.gcnArchName).substr(0, std::strcspn(properties.gcnArchName, ":")) == "gfx1201"
+-                && properties.multiProcessorCount == 32, "device");
+-    std::printf("DEVICE gfx1201 32 %d %d %d\n", runtime, driver, properties.clockRate);
++    require(std::string(properties.gcnArchName).substr(0, std::strcspn(properties.gcnArchName, ":")) == "gfx942"
++                && properties.multiProcessorCount == 304 && properties.warpSize == 64, "device");
++    std::printf("DEVICE gfx942 304 %d %d %d\n", runtime, driver, properties.clockRate);
+@@ -221,0 +226,11 @@
++    auto stride = [](hipblasLtMatrixLayout_t layout, int64_t elements) {
++        check(hipblasLtMatrixLayoutSetAttribute(layout, HIPBLASLT_MATRIX_LAYOUT_STRIDED_BATCH_OFFSET,
++                                                 &elements, sizeof(elements)));
++    };
++    stride(left, int64_t(rows) * depth);
++    stride(right, int64_t(cols) * depth);
++    stride(output, int64_t(rows) * cols);
++    Buffer bias(size_t(rows) * sizeof(Half));
++    check(hipMemset(bias.ptr, 0, size_t(rows) * sizeof(Half)));
++    const auto epilogue = HIPBLASLT_EPILOGUE_BIAS;
++    const auto biasType = HIP_R_16F;
+@@ -228,0 +244,6 @@
++        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_EPILOGUE,
++                                               &epilogue, sizeof(epilogue)));
++        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_DATA_TYPE,
++                                               &biasType, sizeof(biasType)));
++        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_POINTER,
++                                               &bias.ptr, sizeof(bias.ptr)));
+@@ -263,0 +285 @@
++    std::string validation;
+@@ -282,4 +304,18 @@
+-                std::printf("BIND %u %zu %u %u %u %u %u %u %u %u %u\n", arm, current.bytes.size(),
+-                            current.word(4), current.word(8), current.word(12), shape[0], shape[1], shape[2],
+-                            shape[3], shape[4], shape[5]);
+-            require(shape == std::array<unsigned, 6>{groups * 128, 1, 1, 128, 1, 1},
++            {
++                auto normalized = current.bytes;
++                for(unsigned offset : {32, 40, 72, 80, 112})
++                    std::fill_n(normalized.begin() + offset, 8, 0);
++                std::string image;
++                for(unsigned byte : normalized)
++                {
++                    char hex[3];
++                    std::snprintf(hex, sizeof(hex), "%02x", byte);
++                    image += hex;
++                }
++                std::printf("BIND %u %zu %u %u %u %u %u %u %zu %u %s\n", arm, current.bytes.size(),
++                            shape[0], shape[1], shape[2], shape[3], shape[4], shape[5],
++                            current.shared, current.flags, image.c_str());
++                validation += image;
++            }
++            require(shape == std::array<unsigned, 6>{groups * threads, 1, 1, threads, 1, 1}
++                        && current.shared == 0 && current.flags == 0,
+@@ -287,2 +323,2 @@
+-            require(current.word(0) == 1 && current.word(4) == (arm ? 1U : word)
+-                        && current.word(8) == 0x08010008
++            require(current.word(0) == 1 && current.word(4) == (arm ? (word & 65535U) : word)
++                        && current.word(8) == mapping
+@@ -295 +331,3 @@
+-                        && current.word(88) == rows && current.word(96) == rows, "launch arguments");
++                        && current.word(88) == rows && current.word(96) == rows
++                        && !current.pointer(104) && current.pointer(112) == bias.ptr
++                        && current.word(136) == 0, "launch arguments");
+@@ -326,0 +365,2 @@
++            const auto verified = digest(actual.data(), bytes);
++            validation += verified;
+@@ -328 +368 @@
+-                        digest(actual.data(), bytes).c_str());
++                        verified.c_str());
+@@ -331,0 +372,3 @@
++    const auto identity = digest(validation.data(), validation.size());
++    std::printf("IDENTITY %s\n", identity.c_str());
++    require(!measure || prior == identity, "changed packet or verification");

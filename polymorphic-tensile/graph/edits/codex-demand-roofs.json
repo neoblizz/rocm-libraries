@@ -1,0 +1,14 @@
+{
+  "schema": "codex-demand/service-audit/1",
+  "edit_ops": ["add_node(USO,mode=1)", "remove K-start spread"],
+  "nodes": ["K_START_SPREAD", "PANEL_REUSE", "L2_MISS_BYTES", "L2_TIME", "MALL_TIME", "DRAM_TIME", "MEMORY_SERVICE", "LATENCY"],
+  "edges": [
+    {"from": "L2_MISS_BYTES", "to": "MALL_TIME", "sign": "nonnegative", "magnitude": "per-iteration MALL bytes / effective MALL bandwidth"},
+    {"from": "MALL_TIME", "to": "MEMORY_SERVICE", "sign": "nonnegative", "magnitude": "max(L2,MALL_after,DRAM)-max(L2,MALL_before,DRAM) holding other terms fixed", "condition": "zero when MALL remains below the other-level maximum"},
+    {"from": "K_START_SPREAD", "to": "MEMORY_SERVICE", "sign": "zero in this model sample", "magnitude_cycles_per_iteration": 0, "condition": "all 30 changes to MALL masked by unchanged L2; all other 79 pairs have unchanged maxima"}
+  ],
+  "regime": {"arch": "gfx942", "model": "cold phase-four ext", "static_gsu": 1, "priced_pairs": 109, "rejected": 2, "dominant_both_arms": {"L2": 101, "MALL": 2, "DRAM": 6}, "changed_mall_max_fraction_of_l2": 0.8505089710526317},
+  "predicted_delta": {"path": "USO1 -> K start -> ordered per-XCD reuse -> MALL service -> maximum of L2/MALL/DRAM -> LATENCY", "ext_cycles_each_pair": 0, "status": "CPU decomposition of existing frozen prices, no new prediction"},
+  "measured_delta": null,
+  "evidence": {"freeze": "9ceb4d149623dfa6dbadf05515bdb44d078d9269", "forecast_sha256": "b140239b3226f2aa6fd9dfa53bedea2e41b3bc108837e08696966bc661bf7373", "native_terms": "graph/origami/demand/roofs.json", "terms_sha256": "188da646766a6245462eef681ad830e930cafe8c078e21dd85d5e9af6548c24a", "implementation": "shared/origami/src/origami/gemm.cpp:memory_latency_impl,detail::price_tile"}
+}

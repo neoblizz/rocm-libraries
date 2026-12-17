@@ -1,0 +1,185 @@
+{
+  "deploy": false,
+  "edges": [
+    {
+      "magnitude": "one start; removes active spread on 91 of 111 gated UIDs",
+      "sign": "nonpositive",
+      "source": "USO1",
+      "target": "K_START_SPREAD"
+    },
+    {
+      "condition": "same-shape repeated patterns only",
+      "magnitude": "M: 25/25 rows; N: 59/66 columns; USO1: 0/111 failures on either tested axis",
+      "sign": "risk on driver axis",
+      "source": "K_START_SPREAD x StaggerUMapping",
+      "target": "OFF non-equivalence"
+    },
+    {
+      "condition": "no admitted pressure or exposure constants; zero incremental price is a guard",
+      "magnitude": null,
+      "sign": "unidentified",
+      "source": "DEMAND x concentration",
+      "target": "CHANNEL_CAMPING and MAIN_OVERLAP"
+    },
+    {
+      "condition": "89 active vs 20 inactive; median work differs 39.13-fold and floors differ; not causal",
+      "magnitude": "per-UID observed deltas in codex-demand-measured.json; no transferable coefficient",
+      "sign": "mixed",
+      "source": "USO1 removing K_START_SPREAD",
+      "target": "LATENCY"
+    }
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)",
+    "clamp StaggerU / mapping / shift"
+  ],
+  "evidence": {
+    "freeze": "9ceb4d149623dfa6dbadf05515bdb44d078d9269",
+    "gate": "0d1662e244a33389404d518216569feb521d7947",
+    "linked_edits": [
+      "graph/edits/codex-demand-identification.json",
+      "graph/edits/codex-demand-term.json",
+      "graph/edits/codex-demand-gate.json",
+      "graph/edits/codex-demand-freeze.json",
+      "graph/edits/codex-demand-zero.json",
+      "graph/edits/codex-demand-roofs.json",
+      "graph/edits/codex-demand-measured.json"
+    ],
+    "measurement": "3e821ca664ae835ee48baa3cc5e19ee1a37bcf07",
+    "model": "1563f188173db94dabbe7dbd5f89c1744100b216",
+    "note": "notes/codex-demand.md:A9,A10",
+    "score": "graph/origami/demand/scores.json",
+    "score_publication": "22434c1bc1155364878393c546c09069cccb2c59",
+    "score_sha256": "581762a2c5626aacb6baa4cf4cfd2524573e62b0881e0c9bfdbb71c65ac224f5"
+  },
+  "measured_delta": {
+    "active": {
+      "median_abs_log": 0.005192352505191394,
+      "median_floor_pct": 1.9813339996261545,
+      "median_pct": -0.06321295799767146,
+      "n": 89,
+      "one_floor": {
+        "ci": [
+          0.062187433366559984,
+          0.19461011294019753
+        ],
+        "fraction": 0.11235955056179775,
+        "hits": 10,
+        "total": 89
+      },
+      "two_floors": {
+        "ci": [
+          0.0115292211517898,
+          0.0944736244056142
+        ],
+        "fraction": 0.033707865168539325,
+        "hits": 3,
+        "total": 89
+      }
+    },
+    "greater_than_two_floors": [
+      {
+        "delta_pct": -0.9219238729939017,
+        "floor_pct": 0.4403153175130271,
+        "id": "d-3f53d478bece2b53",
+        "uid": "0uR2vpkcvALo"
+      },
+      {
+        "delta_pct": 14.296946311480351,
+        "floor_pct": 0.9934246503064816,
+        "id": "d-a43fd8a9d65ddcd1",
+        "uid": "0uR2vpkkPu6W"
+      },
+      {
+        "delta_pct": 11.406383688416511,
+        "floor_pct": 3.2485216976145495,
+        "id": "d-f076f0eb5f5fa75a",
+        "uid": "0uR2vpkb3wuN"
+      }
+    ],
+    "inactive": {
+      "median_abs_log": 0.0019857063961889582,
+      "median_floor_pct": 1.3993940352628218,
+      "median_pct": -0.007836540656758206,
+      "n": 20,
+      "one_floor": {
+        "ci": [
+          0.0,
+          0.16112515805281932
+        ],
+        "fraction": 0.0,
+        "hits": 0,
+        "total": 20
+      },
+      "two_floors": {
+        "ci": [
+          0.0,
+          0.16112515805281932
+        ],
+        "fraction": 0.0,
+        "hits": 0,
+        "total": 20
+      }
+    },
+    "missed_signal_log": {
+      "ci": [
+        0.0009657916319086826,
+        0.004897368832549464
+      ],
+      "gap": 0.0032066461090024356,
+      "positive_lower_bound": true
+    },
+    "units": "100*(median ON/OFF block ratio - 1), positive slower; log contrast in natural units"
+  },
+  "model_decision": {
+    "ci": [
+      0.0,
+      0.0
+    ],
+    "demand": "identity only; no identified increment",
+    "gap": 0.0,
+    "primary": "stock-zero",
+    "specificity": {
+      "ci": [
+        0.8388748419471808,
+        1.0
+      ],
+      "fraction": 1.0,
+      "hits": 20,
+      "total": 20
+    },
+    "specificity_pass": true,
+    "verdict": "tie_by_construction"
+  },
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "K_START_SPREAD",
+    "PANEL_REUSE",
+    "DEMAND",
+    "CHANNEL_CAMPING",
+    "MAIN_OVERLAP",
+    "LATENCY",
+    "ROW_EQUIVALENCE",
+    "COLUMN_EQUIVALENCE"
+  ],
+  "predicted_delta": {
+    "demand_minus_ext_pp": 0,
+    "ext_minus_stock_pp": 0,
+    "path": "closed USO1 edit -> K-start change -> ordered reuse -> max(L2,MALL,DRAM) -> native latency",
+    "per_priced_uid_pct": 0
+  },
+  "recovery_pattern": null,
+  "regime": {
+    "arch": "gfx942",
+    "cache": "cold model, hot timing; no observed residency",
+    "panel": "scoped Equality, dense FP16 TN, zero bias, static GSU1, fixed incumbent",
+    "planned": 111,
+    "priced_and_timed": 109,
+    "repetitions": "10 mirrored blocks, identical addresses",
+    "stock_refused_untimed": 2
+  },
+  "schema": "codex-demand/verdict/1",
+  "verdict": "No identified demand weight. A positive missed-signal contrast motivates a matched CDNA K-start experiment only. No blanket parity or kernel substitution."
+}
