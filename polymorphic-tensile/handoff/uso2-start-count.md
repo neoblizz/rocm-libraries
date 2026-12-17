@@ -39,6 +39,24 @@ This qualifies these inputs only, not the cap in isolation. See
 `graph/edits/codex-detaxis-column.json:arms,measured_delta.column` and
 `6eb689764c5:graph/detaxis/column-raw.json:attempts[0:16]`.
 
+**MI300X time: no general speedup or parity established.** Same 16
+incumbents, hot packet replay after repeating the bitwise checks. Median
+latency change across problems, positive = slower. Each sign must exceed
+its own mirror-noise floor; magnitude must exceed twice that floor.
+
+| Comparison | Median change | Median floor | Signs over floor | Magnitudes over 2× floor |
+|---|---:|---:|---|---:|
+| E1g / OFF | −0.213% | 2.524 pp | 1 slower, 15 unresolved | 0/16 |
+| E1g / USO1 | −0.193% | 2.288 pp | 1 faster, 15 unresolved | 0/16 |
+| USO1 / OFF (context) | +0.095% | 2.444 pp | 1 faster, 15 unresolved | 0/16 |
+
+Review the two E1g differences above one SD: TT index 2876 (re-aim
+only) **+2.061% vs OFF** and TT index 2366 (exact cap) **−1.688% vs
+USO1**. Neither measures the cap against plain re-aim. No host latency
+or fixed-clock claim. See [D13](../notes/codex-detaxis.md#d13-mi300x-cost-of-column-mode),
+`graph/detaxis/score.json:rows[0:16],summary` and
+`f9cf8b7b104:graph/detaxis/time-raw.json:attempts[0:16]`.
+
 **Historical time, not a new benchmark.** Same gfx1201. A = shipped
 StaggerU-on, COL = plain column re-aim, E1 = lowered single-problem
 word. Positive latency change is slower. `db6dd744142:data/uso_col_parity_inproc_{summary,intervals}_gfx1201.csv`,

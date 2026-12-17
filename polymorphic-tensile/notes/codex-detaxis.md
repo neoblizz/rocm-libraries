@@ -501,3 +501,73 @@ Workstation brackets 15:11:05.344–15:13:05.402 UTC; device brackets
 timings. `graph/detaxis/time-raw.json:attempts` SHA256
 `aa01bf407e69811f5d50c1dc70ba638b3caa91b34d356731ccce4c58bd5a4be0`.
 No scoring before publication.
+
+## D13. MI300X cost of column mode
+
+**Measured, descriptive.** D12 (`f9cf8b7b104`) was pushed before scoring.
+All 16 D5 UIDs and all 48 arm checks reproduced D9, including each
+duplicate count and output hash. No refusals, exclusions or replacement.
+One MI300X (gfx942, 304 CUs), HIP runtime/driver 70226015, 2100000 kHz
+device property. All 32 idle boundaries read 132/900 MHz (SCLK/MCLK);
+these are **not** clocks during execution. Same Release `5ecc792883c`
+for all arms. Twelve mirrored blocks per body, 1,152 slots, 9,216 timed
+calls. No slot had mean host enqueue time ≥ event time (maximum ratio
+0.622). This is hot replay, not host/API latency. Source: D12
+`graph/detaxis/time-raw.json:attempts`, `tools/detaxis/frame.cpp:timeBlocks`,
+`graph/detaxis/score.json:rows` (including per-UID sample SD).
+
+**D8 estimator.** Percent latency relative to the denominator. Medians
+across UIDs; sign and magnitude use each UID's own floor, never the
+median floor. See `graph/detaxis/score.json:summary` and
+`graph/edits/codex-detaxis-timing.json:measured_delta`.
+
+| Pair | Median % | Median floor pp | Median SD pp | Faster / unresolved / slower | Magnitudes resolved |
+|---|---:|---:|---:|---|---:|
+| E1g/OFF | −0.213 | 2.524 | 2.807 | 0 / 15 / 1 | 0/16 |
+| E1g/USO1 | −0.193 | 2.288 | 2.824 | 1 / 15 / 0 | 0/16 |
+| USO1/OFF (context) | +0.095 | 2.444 | 2.223 | 1 / 15 / 0 | 0/16 |
+
+The only resolved signs were on three **different** problems. First
+two need human review (≥ one SD); the third is below one SD despite
+crossing the mirror floor. Zero-based `score.json:rows`:
+
+| Row | Layout, stratum, index | Comparison | Change % | Floor pp | SD pp |
+|---:|---|---|---:|---:|---:|
+| 11 | TT, re-aim only, 2876 | E1g/OFF | +2.061 | 1.720 | 1.836 |
+| 1 | TT, exact, 2366 | E1g/USO1 | −1.688 | 1.544 | 1.177 |
+| 14 | NT, re-aim only, 128 | USO1/OFF | −1.504 | 1.429 | 2.275 |
+
+| Layout, stratum | n | Median E1g/OFF % | Median E1g/USO1 % |
+|---|---:|---:|---:|
+| TT exact | 2 | +0.026 | −1.301 |
+| TT rounded | 2 | −0.489 | −0.276 |
+| TT re-aim only | 4 | −0.427 | −0.117 |
+| NT exact | 2 | +0.017 | +0.121 |
+| NT rounded | 2 | −0.236 | −0.355 |
+| NT re-aim only | 4 | +0.304 | +0.265 |
+
+**Interpretation.** No parity, general win or incremental cap effect
+established. E1g restores column equivalence here; it does **not** supply
+both axes. The USO1/OFF context does not transfer the +6.62% seen on six
+local cases (`notes/codex-usotail.md:U10`) to these MI300X keys. The
+three D10 forecasts coincide exactly, so this is not a test of which
+model ranks or prices better. Median absolute log errors in table order
+are 0.003164, 0.003399 and 0.004020 for **each** method. Every paired
+error gap is zero with bounds [0, 0] by construction; rank undefined,
+0/1 sign hits per pair and no magnitude denominator. No fitted edge or
+product change. The result updates `handoff/uso2-start-count.md` and
+the E1g pattern's `verification` only, not its historical recovery pairs.
+
+```sh
+PYTHONPATH=tools:tools/demand python3 -BO -m detaxis.timing "$(git rev-parse d0792b6b29d)" "$(git rev-parse f9cf8b7b104)"
+```
+
+**Replay checks.** D10 and D13 reproduce byte for byte. Review-8 R12
+#24 also reproduced D10. The 20 D10 CPU tests and `tools/handoff_series.py`
+pass. `python3 -B tools/test_handoff.py`: 7/9 here **and** in an archive
+of `6cec8bbf141`. The two failures are unchanged split-pattern checks:
+`PatternChecks.test_evidence_pins_and_product_links` requires `db6dd744142`
+but `graph/patterns/graph-core-uso1-split.json:qualification` uses
+`933285fba1d`; `test_struct_amendments_and_paired_cap` expects the earlier
+sign text rather than the phase-6 qualification (`notes/codex-splitcost.md:1039`).
+No unrelated test, split pattern or product commit changed.
