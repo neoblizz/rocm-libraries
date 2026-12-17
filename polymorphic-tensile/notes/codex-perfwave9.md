@@ -1,7 +1,8 @@
 # Can the graph price incumbent edits across an MI300X library?
 
 **Verdict: useful for estimating the cost of changing GSU, not for
-deciding which incumbent will benefit.** Two disjoint challenges, no
+deciding which incumbent will benefit.** Two disjoint challenges and a
+separate GA2-only confirmation, no
 substitution, no parameter sweep, no fit to outcomes. Positive cost means
 slower. In parentheses: previously unseen typed macro geometries.
 
@@ -16,9 +17,11 @@ slower. In parentheses: previously unseen typed macro geometries.
 magnitude advantage over zero. On the same A+B incumbents, queue and
 stealing cost estimates beat zero but sign does not beat a constant
 slowdown vote: **771/778 timed (279/286 new)**. The independent nested
-predictor on C missed its prespecified criterion. Neither a within-run
+predictor on C missed its prespecified criterion. On D (186 fresh GA2
+kernels, **0 new typed macros**) it improved magnitude but every GSU
+edit lost. Neither a within-run
 mirror floor nor a same-device pin controls between-run drift. See P4,
-P6, P10, P15 and P16. All evidence is for the measured gfx942 regimes;
+P6, P10, P15, P16 and P18. All evidence is for the measured gfx942 regimes;
 these are not validated gfx1260 prices.
 
 ## P0. Contract, before device work (December 17, 2026)
@@ -813,7 +816,7 @@ python3 -B -m perfwave9.noise
 python3 -B -m perfwave9.uncertainty c
 ```
 
-## P16. GPU time accounting and handoff
+## P16. GPU time accounting through C and handoff
 
 **Measured**, same pool only. Sum the `windows.suite_s` intervals
 from the lock barrier to last worker exit; guards include acquisition.
@@ -838,7 +841,7 @@ the first sample, not a third population. `graph/edits/codex-perfwave9-*.json`
 contains the graph handoff. The outcomes support no deployment change;
 there is no product-library patch, tuning or selection in this session.
 
-**Final verification.** On `747badb1544`, `orchestration/bin/ptgate smoke`
+**Verification through C.** On `747badb1544`, `orchestration/bin/ptgate smoke`
 passed 684 tests in 28 suites (99 s), including 34 focused tests. The
 independent slot/cycle reduction in `tools/perfwave9/test_perfwave9.py`
 now includes C and checks all 13,354 first-pass pairs. The replay of the
@@ -932,3 +935,74 @@ bodies, in plan order, 10,000 paired body draws, seed 9327. Pass only
 when the 95% percentile interval's upper endpoint is negative. A pass
 would support a GA2 magnitude claim only; C stays failed. Zero new typed
 macros means estimates for that cut are undefined, not zeros.
+
+## P18. D5 confirmation [measured separately; GA2, 186 kernels, zero new typed macros]
+
+**C failed its primary** (P15.1). **D passed its separate magnitude
+test** on previously represented macro geometries only. Applying P17.3
+to `graph/perfwave9/d-D-pairs.jsonl:gsu_strict.edit` in `d-plan.json:rows`
+order, joined to `597d43f9400:graph/busyrate9/held-d.json:rows` by case:
+F2−F0 **−.11942 [−.19160, −.02926]**. Each of the 186 bodies contributes
+once. Resample paired indices with `numpy.random.default_rng(9327).integers`
+in shape (10000, 186); difference the two medians within each draw, not
+the median of their differences. No filtering or repeats. F1−F0 −.00616
+and F2−F1 −.11326 are secondary. No combined C+D estimate.
+
+| Strict GSU, median absolute log error | Bodies | F0 | F1 | F2 | Extension | Stock = zero |
+|---|---:|---:|---:|---:|---:|---:|
+| All (primary) | 186 | .29953 | .29337 | .18011 | .32712 | .76895 |
+| 1 → 2 parts | 105 | .15846 | .13028 | .12416 | .16876 | .65298 |
+| >1 → 1 part | 81 | .53177 | .46063 | .19607 | .59060 | .81161 |
+
+**No enablement.** Both GSU modes had 186 resolved losses. F2 called
+two gains per mode, the extension three, all wrong. Always voting slower
+beats both; the high sign score here cannot identify a beneficiary. In
+each mode **0/77** proposed WGM repairs restored parity or rescued a
+loss. No SU/USO repair met the threshold. See `d-D-score.json:edits`,
+`d-D-strata.tsv` and `tools/perfwave9/gains.py:diagnostic`. Physical
+SU0 and USO1 are aliases. Counts below are by endpoint, not additive.
+
+| D, extension | Resolved / timed | Sign hits / resolved | Spearman | Log error vs zero | Median measured cost |
+|---|---:|---:|---:|---:|---:|
+| GSU vs shipped | 186/186 | 183/186 | .7222 | .33857 vs .76309 | +114.49% |
+| GSU strict | 186/186 | 183/186 | .7317 | .32712 vs .76895 | +115.75% |
+| SU0 = USO1 | 27/186 | 1/27 | −.0610 | .00388 vs .00388 | −.16% |
+| USO2 | 38/186 | 1/38 | −.0602 | .00444 vs .00444 | −.05% |
+
+Separate P13 diagnostic, `d-uncertainty.json:edits`: drawing the 112
+typed macro clusters gives extension minus zero GSU error −.425
+[−.567, −.309] and sign difference versus always slower −1.61 pp
+[−3.53, 0]. This is not the body-level F2 test.
+
+**Audit trail.** `graph/perfwave9/d-D.json:start,batches,ledger,windows,end`
+SHA-256 `ba273b05268b5a3b402359e00a2e42bfdbb2744915c8c4cf06622a9f3bca52fd`.
+Freeze `f3c9ea955e3`, release `1f30bd53335` at 13:46:15 PST. First batch
+21:45:57.536 UTC pool time + 51.959 ± .092 s = 13:46:49.495 PST on
+December 17, after release and before cutoff. All eight 750 W MI300X
+devices participated. `rows`: 1,272 arms, 1,428 physical comparisons;
+`replicates`: 132 arms, 144 separate comparisons, starting 109 ms after
+the last primary batch finished. All gates passed, eight zero exits.
+Direct 120.793 s, 1,753/9,432 zero-use samples (18.59%), 124.154 s
+including acquisition. Coarser `orchestration/bin/ptq:tranche_summary`
+122.51 s / 18.00% idle; two missed pool samples.
+
+`graph/perfwave9/d-noise.json:rates,checks`: 10/144 exceeded summed
+mirrors (9/40 GSU, 1/40 SU/USO, 0/64 WGM). 81/82 retained the first
+resolved sign; 0/69 jointly resolved flipped. UID-balanced median and
+p90 relative drift .384% and .714% across 20 UIDs. The P15.2 sensitivity
+check leaves GSU unchanged but retains only 3 SU0 and 8 USO2 resolutions,
+none with the sign correctly predicted. No repeat enters a primary.
+
+**Resource totals only, P16 + D:** 14,782 first-pass physical comparisons
+and 1,259 separate repeats across eight timed suites, 615.19 s (638.58 s
+including acquisition), 7,963/46,340 zero-use observations (17.18%).
+1,476 distinct static incumbents; queue still **771/778 timed (279/286
+new)** on A+B only. No scores pooled across challenges.
+
+```sh
+# P12 CPU environment
+python3 -B -m perfwave9.trace "$HOME/pt-data/codex-perfwave9/D1"
+python3 -B -m perfwave9.score d D
+python3 -B -m perfwave9.noise --cohort D
+python3 -B -m perfwave9.uncertainty d
+```

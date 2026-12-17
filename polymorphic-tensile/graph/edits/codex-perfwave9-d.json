@@ -19,6 +19,14 @@
     "decision": "unchanged diagnostic proposal, no selection or substitution"
   },
   "predicted_delta": {"file": "graph/perfwave9/d-prices.json", "sha256": "d3502c5293371cf1936ea9065faf09b1166a7490b62313b9d362e96fc9d1b64f", "key": "rows[case].delta_pct[edit]", "path": "graph_paths", "units": "% elapsed time: (after-before)/before"},
-  "measured_delta": null,
-  "evidence": ["graph/perfwave9/d-jobs.json", "graph/perfwave9/d-commitment.json", "graph/perfwave9/d-gate.json", "graph/perfwave9/d-freeze.json", "notes/codex-perfwave9.md#P17"]
+  "measured_delta": {
+    "files": ["graph/perfwave9/d-D-pairs.jsonl"],
+    "key": "case, pair; labels identify edit, repaired and incremental; primary pass only",
+    "units": "percent latency cost, floor in pp, r = ln(measured ratio)-ln(extension ratio)",
+    "summary": "graph/perfwave9/d-D-score.json",
+    "strata": "graph/perfwave9/d-D-strata.tsv",
+    "gsu_recovery": {"proposed": 77, "hits": 0, "actual_losses": 77, "rescued": 0, "new_macro_rescued": null, "new_macro_losses": null},
+    "verdict": "All 186 GSU edits lose in both modes; extension 183/186 and nested F2 184/186 versus always slower 186/186. D supports a GA2 magnitude improvement only, no new typed macro inference or enablement. C primary remains failed."
+  },
+  "evidence": ["graph/perfwave9/d-jobs.json", "graph/perfwave9/d-commitment.json", "graph/perfwave9/d-gate.json", "graph/perfwave9/d-freeze.json", "graph/perfwave9/release-d.json", "graph/perfwave9/d-D.json", "graph/perfwave9/d-noise.json", "graph/perfwave9/d-uncertainty.json", "notes/codex-perfwave9.md#P18"]
 }

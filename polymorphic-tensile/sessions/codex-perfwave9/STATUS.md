@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done
 - 778 A/B registrations, graph/stock/zero prices frozen before labels; no prior UID/symbol/text/problem overlap.
@@ -24,17 +24,19 @@ Done
 - D pre-gate commitment 83573881…, 1,428 physical comparisons, 144 repeated on 20 UIDs. 36 CPU tests pass.
 - D 186/186 and 1,272 arms passed blind gates. ptq 9b1c1c0c… recorded; no timing, no GPU locks held.
 - Peer 597d43f9400 observed 13:45:22 PST. P17.3 verified exact D prices/186 IDs, 1,800 terms and unchanged C engine.
+- R18–19 ACK. D complete, released 1f30bd53335 before first batch 13:46:49 PST. P18 strict F2−F0 independently replayed.
+- D 186/186 passed, 1,428 first-pass + 144 separate repeat pairs, 120.79 s and 18.59% idle on eight GPUs. Locks released.
 
 Next
-- Stage D, verify admission before locks and measure 1,428 first-pass plus 144 separate same-session replicas.
+- Extend independent slot and chronology tests to D. Run smoke and finalize history.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-17T13:46:15-08:00
+Last-updated: 2026-12-17T13:51:43-08:00
 
 Summary:
-D5 release: 597d43f9400 observed on origin 13:45:22. SHA 76cafca3…, all 186 IDs, 1,800 contrasts, model unchanged.
-D pre-gate b2bc00a049a; all 186 passed. ptq f3c9ea955e3, 1,428 primaries + 144 repeats, zero timed yet.
-C failed primary stands. D strict F2−F0 primary, seed 9327, GA2 only, 0 new geometries. No pooling.
-39 focused CPU tests green. Next stage and run D under all eight locks.
+C failed. D strict F2−F0 −.11942 [−.19160,−.02926], 186 fresh GA2, 0 new macros. Magnitude only.
+All 186 GSU edits lose; WGM rescues 0/77. Both F2 gain calls lose. No enablement, no pooled endpoints.
+P18 publishes d-D.json:rows (primary), replicates separate. Raw SHA ba273b05…, 10/144 outside summed mirrors.
+1,476 static incumbents; 14,782 primary + 1,259 repeat pairs. 615.19 s / 17.18% idle. Final QA next.
