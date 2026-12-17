@@ -3,21 +3,24 @@
 Phase: RESEARCH
 
 ## Done
-- Read spec, practices.md, _common.md, notes/claude-steer-8.md, notes/codex-review-9.md, notes/codex-split8.md and the six phase-9 target specs.
-- All six targets alive (launched 12:02-12:11 PST); read their STATUS files. No ORCHESTRATOR.md for this session yet.
+- S0: read spec/practices/phase-8 notes; all six targets alive; pool idle at 12:20 PST (8/8 GPUs 0%, locks free), pool clock 51.5 s behind workstation; base smoke exit 1 at the known catalog check (graphfix9 owns).
+- S1 steering round posted to all six targets (12:21-12:22 PST): D1 GPU allocation, D2 perfwave9 tranche A/B embargo for busyrate9, D3 handoff base = develop 9adc6cf7502, fast-forward only.
+- S1.4 pre-registered rule for choosing the next Origami mechanism from perfwave9 residuals (before any label).
+- Pool sampler (read-only, 60 s) running into ~/pt-data/claude-steer-9/pool-use.jsonl for time-weighted GPU idle %.
 
 ## Next
-- S0 audit: perfwave9 frame (graph/perfwave9/plan.json) for kernel-disjointness and edit coverage; coordinate the perfwave9/busyrate9 freeze window; first steering entries to all six targets.
+- Watch perfwave9 freeze commit(s) and first pool launch; verify precedence (offset 51.5 s) and the tranche-B rule.
+- Watch busyrate9 ladder/calibration; gfx1201-9 first freeze (target 13:15); graphfix9 green smoke tip.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T12:15:31-08:00
+2026-12-17T12:23:22-08:00
 
 Summary:
-Phase 9 steering started; six targets alive, none has timed anything yet.
-perfwave9 frame: 778 fresh incumbents (CPU only), timing not before 12:55 PST.
-busyrate9 wants a freeze-before-run window on perfwave9's panel; graphfix9 already resolves auto GSU.
-Next: S0 audit of freezes/disjointness, pool scheduling, first steering round.
+S1 steering posted to all six targets; decisions D1 (GPU split), D2 (tranche B embargo), D3 (handoff base 9adc6cf7502).
+Pool idle at 12:20 PST; perfwave9 frame 778 kernels, timing from its freeze (~13:00); busyrate9 holds GPUs 4-7 meanwhile.
+Next-mechanism selection rule frozen before perfwave9 labels (notes S1.4: M1 busy-rate .. M5 occupancy).
+Base ptgate smoke fails only at the known catalog check (graphfix9 fixing).
 Deadlines: first results 14:30 PST, DONE 19:00 PST.
