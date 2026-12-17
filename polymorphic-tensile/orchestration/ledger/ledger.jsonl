@@ -53,3 +53,4 @@
 {"kind": "review10_cpu", "summary": "R15 peer freeze 1d39f7aea2a on origin by 13:22:19; release 13:23:31, 512 exact matches. 48 DP/SK cluster intervals reproduced.", "time": "2026-12-17T13:24:07.382187-08:00"}
 {"kind": "review10_cpu", "summary": "R16 3230 C pairs replayed; strict F2-F0 -.02665 [-.07078,+.00617] misses; all 9 predicted gains lose. 53/359 beyond summed floors.", "time": "2026-12-17T13:32:57.363878-08:00"}
 {"kind": "review10_cpu", "summary": "R17 peer C pairs and 30 cluster intervals matched. D 186 disjoint, seed 9327. Three refreshed refs test-only, 72 grouped packets nondiscriminating.", "time": "2026-12-17T13:38:35.811271-08:00"}
+{"kind": "review10_cpu", "summary": "R18 D only: verified 5088 blind controls and unchanged 15 C price sources, 186 exact bodies, seed 9327; observed 597d43f9400 before release 1f30bd53335. C primary remains failed.", "time": "2026-12-17T13:46:51.670347-08:00"}

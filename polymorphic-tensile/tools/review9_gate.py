@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review9_gate.py {079c535fa8f,50ee0fae9f2} [DATA] (offline gates)."""
+"""Usage: python3 -B tools/review9_gate.py {079c535fa8f,50ee0fae9f2,f3c9ea955e3} [DATA] (offline gates)."""
 
 from collections import Counter, defaultdict
 import json
@@ -61,14 +61,14 @@ def check_case(row, lines, expected, pairs=(), variants=None):
 
 def main(commit, data=Path.home() / 'pt-data/codex-perfwave9'):
     data = Path(data)
-    panel_c = commit.startswith('50ee0fae9f2')
-    prefix = 'c-' if panel_c else ''
-    folder = data / ('cgates' if panel_c else 'gates')
+    lane = {'50ee0fae9f2': 'c', 'f3c9ea955e3': 'd', '079c535fa8f': ''}[commit[:11]]
+    prefix = lane + '-' if lane else ''
+    folder = data / (lane + 'gates')
     manifest = seal(commit, prefix)
     gate = blob(commit, f'graph/perfwave9/{prefix or "dp-"}gate.json')
     require(sha(gate) == manifest['gate_sha256'], 'gate hash')
     report = json.loads(gate)
-    plan, prices, work = load_c(commit) if panel_c else load(commit)
+    plan, prices, work = load_c(commit, lane) if lane else load(commit)
     by_case = defaultdict(dict)
     for (key, arm, post), item in packets(data / (prefix + 'packed.tsv'), prices, work).items():
         by_case[key][arm, post] = item

@@ -29,14 +29,23 @@ def unique(items):
     return dict(items)
 
 
-def verify_peer(peer, rows, prices):
-    path = 'graph/busyrate9/held-c.json'
+def verify_peer(peer, rows, prices, lane='c'):
+    path = f'graph/busyrate9/held-{lane}.json'
     raw = blob(peer, path)
     registry = json.loads(blob(peer, 'orchestration/ledger/frozen.json'))
     require(sha(raw) == registry['polymorphic-tensile/' + path]['sha256'], 'peer pin')
     forecast = json.loads(raw, object_pairs_hook=unique)
     require(forecast['packets_sha256'] == prices['packets_sha256'] and
-            len(rows) == 512 and forecast['rows'].keys() == rows.keys(), 'launches')
+            len(rows) == {'c': 512, 'd': 186}[lane] and forecast['rows'].keys() == rows.keys(), 'launches')
+    if lane == 'd':
+        original = json.loads(blob('1d39f7aea2a', 'graph/busyrate9/held-c.json'))
+        for name, checksum in original['sources'].items():
+            require(checksum == sha(blob(peer, name)) == sha(blob('1d39f7aea2a', name)), name)
+        for field in ('sources', 'profiles', 'constants_sha256', 'native', 'rate', 'stock', 'ext', 'graph_sha256',
+                      'reference_ghz', 'methods', 'arms', 'ops', 'graph_paths'):
+            require(original[field] == forecast[field], field)
+        require(forecast['primary']['inference'] == {'draws': 10000, 'seed': 9327}, 'D inference')
+        require(rows.keys().isdisjoint(original['rows']), 'pooled C and D')
     for name, expected in forecast['profiles'].items():
         require(sha(blob(peer, 'graph/busyrate9/' + name)) == expected, name)
     for key, row in rows.items():
@@ -57,20 +66,20 @@ def verify_peer(peer, rows, prices):
     return forecast
 
 
-def release(commit, rows, prices):
-    raw = blob(commit, 'graph/perfwave9/release-c.json')
+def release(commit, rows, prices, lane='c', freeze=FREEZE):
+    raw = blob(commit, f'graph/perfwave9/release-{lane}.json')
     decision = json.loads(raw, object_pairs_hook=unique)
     peer = decision['revision']
     git('merge-base', '--is-ancestor', peer, decision['observed_tip'])
     git('merge-base', '--is-ancestor', decision['observed_tip'], 'origin/pt/codex-busyrate9')
-    git('merge-base', '--is-ancestor', FREEZE, commit)
+    git('merge-base', '--is-ancestor', freeze, commit)
     require(decision['decision'] == 'released' and decision['path'].startswith('polymorphic-tensile/graph/busyrate9/'),
             'embargo')
     source = git('show', peer + ':' + decision['path'])
-    forecast = verify_peer(peer, rows, prices)
+    forecast = verify_peer(peer, rows, prices, lane)
     require(sha(source) == decision['forecast_sha256'] and decision['plan_sha256'] ==
-            sha(blob(FREEZE, 'graph/perfwave9/c-plan.json')), 'peer freeze')
-    require(source == blob(peer, 'graph/busyrate9/held-c.json'), 'decision blob')
+            sha(blob(freeze, f'graph/perfwave9/{lane}-plan.json')), 'peer freeze')
+    require(source == blob(peer, f'graph/busyrate9/held-{lane}.json'), 'decision blob')
     observed = datetime.fromisoformat(decision['first_observed'])
     require(stamp(peer) <= observed <= stamp(commit) and observed <= datetime.fromisoformat('2026-12-17T17:00:00-08:00'),
             'publication order')
@@ -93,15 +102,17 @@ def launch():
     return original
 
 
-def replay(commit, path, release_commit, release_hash, rows, evidence, jobs, manifest):
-    report = json.loads(blob(commit, 'graph/perfwave9/c-C.json'))
+def replay(commit, path, release_commit, release_hash, rows, evidence, jobs, manifest, lane='c'):
+    prefix = f'graph/perfwave9/{lane}-{lane.upper()}'
+    report = json.loads(blob(commit, prefix + '.json'))
+    seal_commit, seal_file = (AMENDMENT, 'c-launch') if lane == 'c' else ('f3c9ea955e3', 'd-freeze')
     start = json.loads((path / 'start.json').read_bytes())
     end = json.loads((path / 'end.json').read_bytes())
     require(start == report['start'] and end == report['end'] and not any(end['codes']) and
-            start['freeze'] == sha(blob(AMENDMENT, 'graph/perfwave9/c-launch.json')) and
+            start['freeze'] == sha(blob(seal_commit, f'graph/perfwave9/{seal_file}.json')) and
             start['prices'] == manifest['price_sha256'] and start['release_sha256'] == release_hash, 'envelope')
     git('merge-base', '--is-ancestor', release_commit, start['commit'])
-    git('merge-base', '--is-ancestor', AMENDMENT, start['commit'])
+    git('merge-base', '--is-ancestor', seal_commit, start['commit'])
     for meta in (start['before'], end['after']):
         require(meta['power_cap_w'] == [750] * 8 and meta['skus'] == [meta['sku']] * 8 and meta['clocks'], 'metadata')
     data, repeated, devices = {}, {}, {}
@@ -133,11 +144,13 @@ def replay(commit, path, release_commit, release_hash, rows, evidence, jobs, man
             target[key] = pairs
         require(next(lines, None) is None, filename.name)
     first = min(starts) + timedelta(seconds=51.5)
-    require(first > stamp(AMENDMENT) > stamp(release_commit) and max(ends) <= min(again), 'timing order')
-    require(set(data) == set(manifest['admit']['C']) and set(repeated) == set(manifest['replicate']), 'coverage')
+    require(first > max(stamp(seal_commit), stamp(release_commit)) and max(ends) <= min(again), 'timing order')
+    if lane == 'd':
+        require(first < datetime.fromisoformat('2026-12-17T16:30:00-08:00'), 'D cutoff')
+    require(set(data) == set(manifest['admit'][lane.upper()]) and set(repeated) == set(manifest['replicate']), 'coverage')
     print('corrected start', first, counts)
     outstanding = {(key, pair): values for key, observed in data.items() for pair, values in observed.items()}
-    for line in blob(commit, 'graph/perfwave9/c-C-pairs.jsonl').splitlines():
+    for line in blob(commit, prefix + '-pairs.jsonl').splitlines():
         row = json.loads(line)
         original = outstanding.pop((row['case'], row['pair']))
         require(row['uid'] == rows[row['case']]['uid'] and all(isclose(number, row[field], abs_tol=1e-10)
@@ -158,7 +171,7 @@ def replay(commit, path, release_commit, release_hash, rows, evidence, jobs, man
     for family, case_drifts in groups.items():
         gaps = list(case_drifts.values())
         print(family, 'replicated bodies, median/p90', len(gaps), median(gaps), quantiles(gaps, n=10, method='inclusive')[8])
-    diagnostics = json.loads(blob(commit, 'graph/perfwave9/c-noise.json'))['checks']
+    diagnostics = json.loads(blob(commit, f'graph/perfwave9/{lane}-noise.json'))['checks']
     for edit in ('gsu', 'gsu_strict', 'su0', 'uso1', 'uso2'):
         group = groups['gsu' if edit.startswith('gsu') else 'su']
         count = Counter()
@@ -178,16 +191,16 @@ def replay(commit, path, release_commit, release_hash, rows, evidence, jobs, man
     return data
 
 
-def infer(rows, panels):
+def infer(rows, panels, lane='c'):
     strict = {row['id']: row for row in panels['gsu_strict']}
     errors = np.array([[abs(log1p(strict[key]['observed']/100) - log1p(strict[key]['prices'][method]/100))
                         for method in ('F0', 'F1', 'F2')] for key in rows])
-    generator = np.random.default_rng(9315)
-    for ga in (2, 3):
+    generator = np.random.default_rng({'c': 9315, 'd': 9327}[lane])
+    for ga in ((2, 3) if lane == 'c' else (2,)):
         for adding in (True, False):
             selected = [index for index, row in enumerate(rows.values()) if
                         row['ga'] == ga and (row['natural'] == 1) == adding]
-            require(len(selected) == 128, 'stratum')
+            require(len(selected) == (128 if lane == 'c' else 105 if adding else 81), 'stratum')
             print(ga, 'add' if adding else 'remove', np.median(errors[selected], axis=0))
     draws = []
     for _ in range(100):
@@ -199,9 +212,9 @@ def infer(rows, panels):
               np.quantile(draws[:, first]-draws[:, second], [.025, .975]))
 
 
-def peer_pairs(measured, forecast, jobs, commit):
+def peer_pairs(measured, forecast, jobs, commit, lane='c'):
     remaining = {(key, pair) for key, values in measured.items() for pair in values}
-    for line in blob(commit, 'graph/busyrate9/c-pairs.jsonl').splitlines():
+    for line in blob(commit, f'graph/busyrate9/{lane}-pairs.jsonl').splitlines():
         row = json.loads(line, object_pairs_hook=unique)
         key, pair = row['case'], row['pair']
         remaining.remove((key, pair))

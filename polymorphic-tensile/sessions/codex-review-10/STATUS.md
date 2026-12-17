@@ -1,8 +1,8 @@
 Phase: RESEARCH
-Done: R1–17. S1–S4 (D5) and smoke acknowledged. C primary failed. Revised product refs checked; D frame 186 disjoint on all four axes. Smoke 650 passed in 100s.
-Next: D unchanged forecast and seed, release chronology and separate raw replay. Final history audit.
+Done: R1–18. S1–S4 (D5) and smoke acknowledged. D disjoint on all four axes, unchanged C prices path, fresh seed 9327, published before release. Smoke 650 passed in 100s.
+Next: D first timed batch, separate raw replay and peer score check. Final history audit.
 Blockers: None.
-Last-updated: 2026-12-17T13:38:35-08:00
+Last-updated: 2026-12-17T13:46:51-08:00
 
 Summary:
 C strict F2 minus F0 −.02665 [−.07078,+.00617]. Primary NOT met.

@@ -12,35 +12,38 @@ from review9_clock import blob, sha
 from review9_panel import encoded, require
 
 
-def load_c(commit):
-    path = 'graph/perfwave9/c-commitment.json'
+def load_c(commit, lane='c'):
+    path = f'graph/perfwave9/{lane}-commitment.json'
+    registration = {'c': 'c278defccdd', 'd': 'a7115e3d818'}[lane]
     manifest = blob(commit, path)
     require(sha(manifest) == json.loads(blob(commit, 'orchestration/ledger/frozen.json'))[
         'polymorphic-tensile/' + path]['sha256'], 'C seal')
     registered = json.loads(manifest)
-    raw = [blob(commit, f'graph/perfwave9/c-{name}.json') for name in ('plan', 'prices', 'jobs')]
+    raw = [blob(commit, f'graph/perfwave9/{lane}-{name}.json') for name in ('plan', 'prices', 'jobs')]
     frame, prices, work = map(json.loads, raw)
     require(list(map(sha, raw)) == [registered[key + '_sha256'] for key in ('plan', 'price', 'jobs')]
-            and raw[0] == blob('c278defccdd', 'graph/perfwave9/c-plan.json')
+            and raw[0] == blob(registration, f'graph/perfwave9/{lane}-plan.json')
             and prices['plan_sha256'] == work['plan_sha256'] == sha(raw[0])
             and work['price_sha256'] == sha(raw[1]), 'C source')
     cells = defaultdict(list)
     for row in frame['rows']:
         cells[row['ga'], row['natural'] == 1].append(row)
-    require(len(cells) == 4 and all(len(cell) == 128 for cell in cells.values()), 'C balance')
+    expected = ({(ga, single): 128 for ga in (2, 3) for single in (True, False)} if lane == 'c' else
+                {(2, True): 105, (2, False): 81})
+    require({key: len(value) for key, value in cells.items()} == expected, 'cell counts')
     selected = {row['id'] for cell in cells.values() for row in sorted(cell, key=lambda item:
-                sha(('pw9-C-replicate:' + item['uid']).encode('ascii')))[:13]}
-    require(len(selected) == 52 and sorted(selected) == registered['replicate'] and
+                sha((f'pw9-{lane.upper()}-replicate:' + item['uid']).encode('ascii')))[:math.ceil(len(cell)/10)]}
+    require(len(selected) == (52 if lane == 'c' else 20) and sorted(selected) == registered['replicate'] and
             {row['id'] for row in frame['rows']} == prices['rows'].keys() == work['jobs'].keys(), 'C IDs')
     all_pairs, replicas = Counter(), Counter()
     for key, job in work['jobs'].items():
-        require(job['tranche'] == 'C', key)
+        require(job['tranche'] == lane.upper(), key)
         names = {pair for roles in job['pairs'].values() for pair in roles.values() if pair}
         all_pairs.update(names)
         if key in selected:
             replicas.update(names)
     require(all_pairs == registered['contrasts'] and replicas == registered['replica_contrasts'], 'C sample')
-    print('C seal', sha(manifest), 'pairs', sum(all_pairs.values()), 'repeated', sum(replicas.values()))
+    print(lane.upper(), 'seal', sha(manifest), 'pairs', sum(all_pairs.values()), 'repeated', sum(replicas.values()))
     return frame, prices, work
 
 
@@ -122,7 +125,8 @@ def check_job(row, job, kernel, raw):
 
 
 def main(commit, path=Path.home() / 'pt-data/codex-perfwave9/packed.tsv'):
-    plan, prices, work = load_c(commit) if Path(path).name == 'c-packed.tsv' else load(commit)
+    lane = Path(path).name.split('-')[0]
+    plan, prices, work = load_c(commit, lane) if lane in ('c', 'd') else load(commit)
     raw = packets(path, prices, work)
     print('launches', len(raw))
     counts, decisions = Counter(), defaultdict(Counter)

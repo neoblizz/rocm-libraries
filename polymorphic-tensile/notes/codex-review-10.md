@@ -511,3 +511,31 @@ unchanged. All three local host digests and MI300X grouped stdout digests match.
 Focused clients 25/23/25, store 43 each, coverage on cap/transpose 31 vs 30.
 All 72 grouped packets show the same controls, zero discriminating transitions.
 This fixes a reference test, not device behavior or the original performance gap.
+
+## R18 — separate GA2 confirmation: publication before release
+
+**C primary failed.** No C or D labels in the D price path. Replayed:
+
+```sh
+python3 -B tools/review9_forecast.py b2bc00a049a ~/pt-data/codex-perfwave9/d-packed.tsv
+python3 -B tools/review9_gate.py f3c9ea955e3
+python3 -B tools/review9_d.py 597d43f9400 1f30bd53335
+```
+
+- `b2bc00a049a:graph/perfwave9/d-prices.json` and serialized packets:
+  1,903 packets, 1,428 physical comparisons, 20 repeat UIDs (144 pairs).
+  `f3c9ea955e3:graph/perfwave9/d-freeze.json` 13:42:49 PST: 16 blind
+  batches, 5,088 controls on 1,272 arms; 633 mismatches on unprotected
+  axes only, none on the required axes.
+- `597d43f9400:graph/busyrate9/held-d.json` SHA-256
+  `76cafca3c638a0765694da91b0630cd5658994866d70917b01f267882dcb4eda`.
+  Committed 13:45:01, fetched by reviewer by 13:45:10 (perfwave still
+  `f3c9ea955e3`). `1f30bd53335:graph/perfwave9/release-d.json` observed
+  13:45:22, released 13:46:15. Exact new 186 IDs, UIDs and bodies.
+- `tools/review9_c.py:verify_peer` compares all 15 price source files
+  byte-for-byte via SHA-256 against `1d39f7aea2a`, four probe profiles,
+  native pins, constants, graph paths, stock and extension. D's new I/O
+  wrapper `597d43f9400:tools/busyrate9/forecast_d.py:predict_d` invokes
+  the unchanged C endpoint. All comparator cycles and nested ratios checked.
+  Same paired plan-order statistic, fresh seed 9327, 10,000 draws. Sent
+  pre-release observation to perfwave and steering. First batch checked separately.
