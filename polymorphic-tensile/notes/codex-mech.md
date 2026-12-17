@@ -499,3 +499,38 @@ Checks: `python3 tools/codex_mech_sensitivity.py --check`,
 `python3 tools/codex_mech_direct.py --check` additionally needs the
 archived slots. R11 independently reproduced the original 43 contrasts
 and 80 intervals (`notes/codex-review-4.md:R11` on the review branch).
+
+### Canonical bridge and peer matching contract [F, P]
+
+`python3 tools/codex_mech_bridge.py --check` loads a temporary v2
+overlay through `tools/graph_core.py:Graph`, round-trips each new edge,
+executes `apply_edit` on structural fixtures carrying the incumbent tile
+and effective GSU 1, and checks all 43 admitted operations and reference
+closures. The fixture's stagger fields exercise the clamp, not a claim of
+an additional argument capture. The session projection, **not** default
+`graph_core.predict`, prices those paths. Cutting
+`perf:IDLE_SERVICE->TIME` removes the term from **both** denominators and
+numerators and changes just the three underfilled contrasts. Replacing
+the unit partial-service edge by the unpriced guard makes the 17
+transfer-bearing paths return `None`, not a zero price. This is a guard
+test, not an alternative scored subset (`graph/codex-mech/bridge.json:1`).
+R12 independently matched 14 P3 archive hashes and 168 relevant slots.
+Five of seven P3 test kernels also occur in the primary stream archive;
+these are distinct acquisitions, not independent kernel replications
+(`notes/codex-review-4.md:R12` on the review branch).
+
+**Before reading the peer models.** Compare frozen prices, not each
+side's own best control. Match by archive, physical dimensions, exact
+incumbent, realized path and denominator. P3 must use the seven explicit
+MIDs in `graph/codex-mech/bridge.json:p3_mid` (intersection only).
+In the two primary archives use the same verified cell or the matching
+split and clamp with a common acquisition; compose the peer ratio if
+it prints both legs vs on. Use the same loss and paired seed with
+`our score − peer score`. Report in-sample overlap separately, neither
+an extrapolation test nor part of a mutual holdout. No peer price
+means no matched comparison. Option B remains label-only. For any
+additional common shapes on peer ID, reapply the **unchanged** model to
+their supported launch facts only; do not re-estimate. No pooling
+across different benchmark protocols. No use of K12 or 10424 for a
+disjoint comparison, including aliases. Misleading comparisons of
+different denominators would be worse than empty coverage.

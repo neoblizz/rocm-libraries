@@ -23,6 +23,7 @@ from codex_mech_forecast import FROZEN, document, forecast
 from codex_mech_score import joined, loss, measured, paired, panels, summarize
 from codex_mech_bounds import guard, limits, ratio_interval
 from codex_mech_sensitivity import diagnose
+import codex_mech_bridge as bridge
 
 
 class Admission(unittest.TestCase):
@@ -217,6 +218,24 @@ class Statistics(unittest.TestCase):
 
 
 class Diagnostics(unittest.TestCase):
+    def test_canonical_bridge(self):
+        result = bridge.check()
+        self.assertEqual(result['canonical_closures'], 43)
+        self.assertEqual(len(result['p3_mid']), 7)
+        self.assertEqual(len(result['changed_on_idle_cut']), 3)
+        self.assertEqual(len(result['unpriced_after_partial_guard']), 17)
+
+    def test_incomplete_path_or_relabelled_edit(self):
+        graph = bridge.projection()
+        row = bridge.scored()['stream/111/sk3/inc']
+        with self.assertRaises(ValueError):
+            bridge.closure(graph, dict(row, edit='add_node(StreamK,WA=queue)'))
+        with self.assertRaises(ValueError):
+            bridge.price(graph, dict(row, paths=[]), PRIOR)
+        graph.v2['edges'] = [edge for edge in graph.v2['edges'] if edge['id'] != bridge.UNIT]
+        with self.assertRaisesRegex(ValueError, 'invalid partial-service'):
+            bridge.price(graph, row, PRIOR)
+
     def test_fixed_frames(self):
         report = diagnose()['panels']
         self.assertEqual(report['split']['contrasts'], report['split-direct']['contrasts'])
