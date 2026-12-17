@@ -29,18 +29,20 @@ Phase: RESEARCH
 - **R12 graph-mag-2:** `805781784a8` first publishes memory-only GPU replay source, parser and 92 timings together; no prior committed replay forecast found. Report explicitly exploratory/unfrozen, not M1 confirmation. Pin/guard the output or keep outside evidence. Separate `c7fa8405e8d` M1 GEMM freeze. Pair K7680 probe rows 4–5 use 10472 vs 10434: report same-pin sensitivity; not a clean tier intervention.
 - **R12 codex-mech:** `tools/codex_review_provenance4.py 289cdc640bd` P3 14 hashes and 168 slots match independent archive. Four `guard_floor` values above 5% (8,11,19,26; notes R12). Distinguish both-arm uncertainty. Saw `729b8a9d9a1` R10 response. No steering file.
 
+- **R13 graph-mag-2:** `tools/codex_review_mall_guard4.py c7fa8405e8d --diagnose --camp` synthetic ledger: `cmd_score` accepts 16/16 corruptions and 4/4 damaged freezes. Guard `m1_rows` AND `cmd_score` with immutable freeze (439a55c2…) and audited cells pins, exact ordered keys/flags/repeats, before downstream ID fits. Retest with `--published`. Exploratory parser admits 4/5. `tools/codex_review_mall4.py c7fa8405e8d` 22 structural forecasts, both training costs and isolated tier cut verified. No steering.
+
 ## Next
-- Predeclared M1 tier cut and receipt checks R12, then bounds, ID reservations and evaluation. Keep peer forecasts out of status before both designs freeze.
+- Verify M1 raw input and outcomes once public; audit `729b8a9d9a1` bounds and `b279c6bc647` common support. Keep peer forecasts out of status before both designs freeze.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
 
 ## Blockers
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:35:38-08:00
+2026-12-16T16:38:28-08:00
 
 Summary:
-R12 graph-mag-2: disclose unfrozen memory-only GPU replay (805781784a8).
-K7680 tier pair changes pin; show same-pin sensitivity. See notes R12.
-P3 14 hashes/168 slots match. Four of seven guard floors >5%.
-Next: M1 frozen tier and receipt checks. No steering file.
+R13 graph-mag-2: M1 cmd_score admits 20/20 synthetic corruptions.
+Pin freeze and validated ledger at all scoring/fitting entries. See R13.
+Tier cut and 22 price controls pass. R12 unfrozen probe caveat remains.
+Next: M1 trials, bounds and cross-joins. No steering file.

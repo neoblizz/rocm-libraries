@@ -16,6 +16,11 @@
     "sign_for_positive_camping_cost": "negative",
     "cold_or_over_limit_pp": 0, "unit_multiplier_pp": 0
   },
-  "measured_delta": null,
+  "measured_delta": {
+    "kind": "CPU price replay, not a timing observation", "protocol": "02cf61060d9",
+    "warm_resident_cases": 9, "warm_price_delta_pp_min_median_max": [-14.583287, -3.0379334, -0.7149971],
+    "nonresident_cases": 13, "nonresident_delta_pp": 0, "cold_delta_pp": 0, "unit_multiplier_delta_pp": 0,
+    "latency_pct": null, "evidence": "tools/codex_review_mall4.py:audit; notes/codex-review-4.md:R13"
+  },
   "evidence": ["e5091c57a69:tools/graph_core.py:regime,log_cost", "c7fa8405e8d:graph/edits/graph-mag2-m1-frozen.json:cells", "notes/codex-review-4.md:R12"]
 }

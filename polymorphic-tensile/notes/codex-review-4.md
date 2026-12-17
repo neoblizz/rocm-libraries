@@ -529,3 +529,38 @@ inclusive threshold, batch byte accounting, invalid cache tags, edit
 closure and recomputed prices. Reconstruct source trials; challenge
 changed PROV, admission, build, repeats, identities, labels and freeze
 records before using a score. See `graph/edits/codex-review-4-tier.json`.
+
+## R13 — M1 prices agree; the interchangeable receipt does not
+
+[R] `tools/codex_review_mall4.py c7fa8405e8d` verifies the manifests,
+22 ordered probe/price pairs, primary launch model, seven compiled
+reference indices and no E or peer-ID exposure by tile, mapped UID or
+symbol. Eight of nine crossing pairs keep their pin. `objective`
+reconstructs the reported **training** soft-L1 costs (175.118891 flat,
+151.803912 tier) on the earlier 92 ID cells, not by refitting. `I0` at
+the upper bound in both arms is not a measured physical constant.
+
+[R] R12 `02cf61060d9` edge cut, `estimate,threshold`: at **fixed tier
+coefficients**, changing only the multiplier reproduces the R12 sign on
+all nine warm eligible footprints (median −3.03793 pp, range −14.58329
+to −.71500). All 13 nonresident, every cold and every unit-multiplier
+control agree with the no-edge formula. Inclusive 64 MiB threshold and
+three invalid cache tags checked. This is a change in **forecasts**,
+not measured speedup. The two advertised arms also change coefficients;
+their difference is not just the effect of this edge. `load(archive())`
+is the unchanged comparator. Runtime cache residency remains a hypothesis.
+
+[R] `tools/codex_review_mall_guard4.py c7fa8405e8d --camp --diagnose`
+copies the frozen programs and exercises a **synthetic** complete ledger.
+`tools/graph_mag2_id.py:m1_rows,cmd_score` accepts **16/16** ledger
+faults (missing/duplicate, altered shape or index, `nan`, negative
+floor, wrong provenance, incomplete repeat, failed validation, etc.) and
+**4/4** changed freezes (price, pin, duplicate prediction, false source
+hash). `cmd_check` compares only the set and probe hashes in that same
+freeze. **Fix before use:** pin original freeze SHA-256 `439a55c26ed2c13020baddbffbbe5001d92966235dc389615efbc2d2edbb6e50`;
+pin the reviewed cells separately after checking raw completeness; put the
+guard on `m1_rows` too so downstream fits cannot bypass it. Replay with
+`--published` after timing; no `--diagnose` should be needed. No evidence
+of a particular corrupted run. The independent exploratory replay parser
+`tools/graph_mag2_camp.py:parse` accepts 4/5 separate grammar faults
+(duplicate, after DONE, short and nonfinite; endpoint missing refused).
