@@ -112,6 +112,16 @@ def metrics(rows):
                 sign_retention=fraction(sum(item['dp_pct'] * item['repeat_pct'] > 0 for item in both), len(resolved)))
 
 
+def comparison(case, pair, first_run, second_run, novel):
+    first = measure(first_run['pairs'][pair])
+    second = measure(second_run['pairs'][pair])
+    gap = abs(first['observed'] - second['observed'])
+    return dict(case=case, pair=pair, gpu=[first_run['gpu'], second_run['gpu']], novel_macro=novel,
+                dp_pct=first['observed'], repeat_pct=second['observed'], dp_floor=first['floor'],
+                repeat_floor=second['floor'], gap_pp=gap, max_floor=max(first['floor'], second['floor']),
+                relative_gap_pct=100. * gap / (100. + first['observed']))
+
+
 def score(write):
     original = parse(verified(trace_path('dp', 'A'), SOURCE))['rows']
     trace = trace_path('repeat', 'R')
@@ -126,14 +136,8 @@ def score(write):
         task = config['jobs'][case]
         require((source['gpu'] + 1) % 7 == data['gpu'] == task['forced_gpu'] and not data['failed']
                 and set(decode(task['command'])[2]) == data['pairs'].keys(), 'missing replication')
-        for pair, samples in data['pairs'].items():
-            first = measure(source['pairs'][pair])
-            second = measure(samples)
-            gap = abs(first['observed'] - second['observed'])
-            row = dict(case=case, pair=pair, gpu=[source['gpu'], data['gpu']], novel_macro=task['novel_macro'],
-                       dp_pct=first['observed'], repeat_pct=second['observed'], dp_floor=first['floor'],
-                       repeat_floor=second['floor'], gap_pp=gap, max_floor=max(first['floor'], second['floor']),
-                       relative_gap_pct=100. * gap / (100. + first['observed']))
+        for pair in data['pairs']:
+            row = comparison(case, pair, source, data, task['novel_macro'])
             groups['all'].append(row)
             groups['new' if task['novel_macro'] else 'seen'].append(row)
             groups['physical:' + pair].append(row)
@@ -161,11 +165,9 @@ def retention(rows):
                 outside_sum_rate=fraction(outside, len(rows)))
 
 
-def audit(write):
-    raw = verified(OUT / 'repeat-score.json', '70c4d42df2e')
-    scores = parse(raw)
+def cuts(rows):
     groups = defaultdict(list)
-    for row in scores['rows']:
+    for row in rows:
         groups['all'].append(row)
         if row['novel_macro']:
             groups['new'].append(row)
@@ -175,6 +177,13 @@ def audit(write):
             groups['su_uso'].append(row)
         else:
             groups['wgm'].append(row)
+    return groups
+
+
+def audit(write):
+    raw = verified(OUT / 'repeat-score.json', '70c4d42df2e')
+    scores = parse(raw)
+    groups = cuts(scores['rows'])
     require(all(metrics(rows) == scores['metrics'][group] for group, rows in groups.items()), 'audit groups changed')
     result = dict(source_sha256=sha(raw), metrics={group: retention(rows) for group, rows in groups.items()})
     save(OUT / 'repeat-retention.json', encode(result), write)
@@ -183,9 +192,48 @@ def audit(write):
               data['dp_resolved'], data['flips_both'], data['both_resolved'], data['outside_sum'], data['n'])
 
 
+def audit2(write):
+    jobs, _, freeze = filenames('repeat2')
+    config = sample(same_device=True)
+    require(compact(config) == verified(jobs, 'f13a1753f0a'), 'R2 job drift')
+    traces = {'A': verified(trace_path('dp', 'A'), SOURCE), 'R': verified(trace_path('repeat', 'R'), '70c4d42df2e'),
+              'R2': trace_path('repeat2', 'R2').read_bytes()}
+    runs = {name: parse(raw) for name, raw in traces.items()}
+    target = runs['R2']
+    require(target['start']['freeze'] == sha(verified(freeze, 'f13a1753f0a')) and target['jobs_sha256'] == digest(jobs)
+            and target['rows'].keys() == config['jobs'].keys() == runs['R']['rows'].keys(), 'R2 trace drift')
+    comparisons = {name: [] for name in ('A/R2', 'A/R', 'R/R2')}
+    for case, task in sorted(config['jobs'].items()):
+        group = {name: data['rows'][case] for name, data in runs.items()}
+        _, arms, pairs = decode(task['command'])
+        require(group['A']['gpu'] == group['R2']['gpu'] == task['forced_gpu']
+                and (task['forced_gpu'] + 1) % 7 == group['R']['gpu']
+                and set(pairs) == group['R']['pairs'].keys() == group['R2']['pairs'].keys()
+                and all(not item['failed'] and item['gates'].keys() == arms.keys() for item in group.values()),
+                'unmatched gates or devices')
+        for contrast, values in comparisons.items():
+            left, right = contrast.split('/')
+            for pair in pairs:
+                values.append(comparison(case, pair, group[left], group[right], task['novel_macro']))
+    summary = {contrast: {cut: retention(group) for cut, group in cuts(rows).items()}
+               for contrast, rows in comparisons.items()}
+    require(summary['A/R'] == parse(verified(OUT / 'repeat-retention.json', 'd7abff73fca'))['metrics']
+            and all(group['all']['n'] == COUNT for group in summary.values()), 'different noise population')
+    result = dict(schema='perfwave9/noise/1', sha256={name: sha(raw) for name, raw in traces.items()},
+                  dispatch={name: data['windows']['dispatch'] for name, data in runs.items()},
+                  definition='Labels dp and repeat refer to left and right runs in each contrast, respectively.',
+                  metrics=summary, rows=comparisons)
+    save(OUT / 'repeat2-score.json', encode(result), write)
+    for contrast, by_cut in summary.items():
+        for name, data in by_cut.items():
+            print(contrast, name, data['n'], *(round(data[key], 3) for key in (
+                'gap_pp', 'p90_gap_pp', 'within_max', 'within_sum', 'outside_sum', 'same_sign_given_dp',
+                'dp_resolved', 'flips_both', 'both_resolved', 'relative_gap_pct')))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    actions = {'prepare': prepare, 'score': score, 'audit': audit, 'prepare2': prepare2}
+    actions = {'prepare': prepare, 'score': score, 'audit': audit, 'prepare2': prepare2, 'audit2': audit2}
     parser.add_argument('action', choices=actions)
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()

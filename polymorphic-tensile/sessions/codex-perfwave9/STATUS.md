@@ -10,17 +10,18 @@ Done
 - S3 ACK: retention addendum, all three measured graph records current. CPUs only; GPUs 0–6 lent to busyrate9 until bound C release.
 - R11 ACK: P9 diagnostics separate raw predicted gains from repair attempts. No automatic enablement, no C rule change.
 - S3.1 ACK: R2 fixed P10 on original A GPUs; same 378 pairs, 263 UIDs. Historical freezes reproduce byte-for-byte.
+- P10.1: R2 complete after R11, 2,115 arm gates, 26.27 s / 22.40% direct idle. No GPU locks held.
 
 Next
-- R2 on free locks only after peer R11. C CPU-only readiness and release guard, focused tests and final smoke.
+- C CPU-only readiness and release guard, focused tests and final smoke. No launch unless peer release is verified.
 
 Blockers
 - None. No forecast for C verified yet, no C GPU work.
 
-Last-updated: 2026-12-17T13:03:11-08:00
+Last-updated: 2026-12-17T13:04:58-08:00
 
 Summary:
-S3.1 ACK: R2 a2fb6549… on A GPUs after peer R11. Noise only. C 512/96 new remains embargoed.
-R11 ACK: GSU 12 predicted gains, 5 wins / 5 losses / 2 unresolved (new 2/1/1).
-Q/A 7/39 (new 3/6); W/A 6/34 (new 3/5); 771/778 timed, 279/286 new. No safe sign rule.
-R exceeded summed floors 107/378 (22/95 new). No change to any published primary.
+S3.1 R2: SAME GPUs exceed SUM of mirrors 95/378 (20/95 new); p90 drift 5.026 pp (4.307).
+A/R 107/378 (22/95 new), R/R2 100/378 (22/95). Device change not necessary. Between-run term needed.
+A/R2 retained 266/278 (71/72), flipped 6/255 (0/68) resolved twice. Primaries unchanged.
+No locks held; peer has priority. C 512/96 new remains embargoed pending bound release by 17:00 PST.

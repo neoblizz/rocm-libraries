@@ -9,7 +9,7 @@ from graph_origami.evidence import ROOT, git, require, sha, verified
 from perfwave9.worker import MODES, PEER, POOL, PTQ, RECORDS, check_release, digest, filenames
 
 
-HISTORICAL = {'dp': '079c535fa8f', 'sk': 'a0a1ecb9580', 'repeat': '39a5f0cd534'}
+HISTORICAL = {'dp': '079c535fa8f', 'sk': 'a0a1ecb9580', 'repeat': '39a5f0cd534', 'repeat2': 'f13a1753f0a'}
 
 
 def paths(lane):

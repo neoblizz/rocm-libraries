@@ -474,3 +474,40 @@ Report A/R2 (elapsed time, same device), A/R (time + device) and R/R2
 cross-device comparisons leave the summed floors, that would support
 including a device term. R/R2 is not simultaneous; the design cannot
 identify pure hardware variance. Neither repeat is pooled into a primary.
+
+### P10.1. Changing devices is not necessary for large drift [measured]
+
+**95/378 (25.1%; new 20/95 or 21.1%) exceed the sum of floors on the
+same GPU**. Compare 107/378 (22/95 new) when changing devices. The
+conditional in the audit contract fails. Include a between-run term even
+when pinning to one device; these data neither require nor exclude an
+additional device term. The shortest dispatch-to-dispatch gap is 12 min
+40 s, not a simultaneous device comparison. A/R2 spans 32 min 28 s.
+
+`graph/perfwave9/repeat2-score.json:metrics,dispatch`, computed by
+`tools/perfwave9/repeat.py:audit2` (P8 A/R reproduced exactly). Outside
+counts are against the max and sum of the two floors, per pair. Sign kept
+conditions on the left run resolving, flips require both resolved.
+
+| Runs | n | Gap median / p90 pp | Outside max / sum | Kept | Flips |
+|---|---:|---:|---:|---:|---:|
+| A/R2 same | 378 | .914 / 5.026 | 139 / 95 | 266/278 | 6/255 |
+| A/R2 new | 95 | .953 / 4.307 | 32 / 20 | 71/72 | 0/68 |
+| A/R shifted | 378 | 1.056 / 5.466 | 149 / 107 | 263/278 | 6/242 |
+| A/R new | 95 | .863 / 4.762 | 36 / 22 | 69/72 | 0/64 |
+| R/R2 shifted | 378 | 1.015 / 7.771 | 146 / 100 | 253/256 | 1/240 |
+| R/R2 new | 95 | 1.052 / 4.995 | 33 / 22 | 68/68 | 0/66 |
+
+The same-device excess is concentrated in high-ratio comparisons:
+32/89 GSU (p90 9.442 pp) and 60/238 WGM diagnostics (4.201), versus
+3/51 SU/USO (1.579). All 89 GSU pairs keep direction; 2/9 jointly resolved
+SU/USO pairs flip. Compare ratios as well as percentage points: median
+relative drift .742% A/R2, .826% A/R, .831% R/R2 (new .683/.667/.688%).
+These are uncertainty diagnostics, not weights to fit to this panel.
+
+`graph/perfwave9/repeat2-R2.json:start,windows,ledger`: freeze `f13a1753f0a`
+13:03:11 PST; released 13:03:42.333 ±.097 s (offset +51.241 s) after
+the peer's R11 and idle preflight. 2,115 arm gates, zero failed. GPUs 0–6:
+26.27 s / 22.40% direct zero-use, including locks 29.31 s / 29.03%.
+Coarse all-pool availability 27.47% over 27.68 s (eight missed owner
+samples). All locks released. No C work on devices.
