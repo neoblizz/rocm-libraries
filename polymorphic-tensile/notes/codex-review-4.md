@@ -2432,3 +2432,27 @@ of WGP saturation, transfer of K ordering, or a measured speedup from
 fixing a serialized file. Preserve explicit `GRID_FILL` input and
 ablation receipts in graph tests; do not substitute a kernel or a
 favorable diagnostic model.
+
+## R66 — final export checks, before replay
+
+[V] `74c9233a4a4:notes/codex-struct.md:6,7` proposes explanatory
+bounds and three **advisory** pattern amendments, not another model.
+The public result is already known. This is a post-score audit.
+
+[D] Rebuild limits from `219c57353ff:graph/edits/codex-struct-frozen.json:predictions`
+and the R59 slots. Check extrema directly at the allowed service
+boundaries, not by fitting constants. Compare every row and panel,
+including the reported larger arm null in pp. As a second descriptive
+sensitivity, for observed ratio r and the two median absolute arm nulls
+n0,n1 as fractions, try the whole interval
+`[r(1−n1)/(1+n0), r(1+n1)/(1−n0)]`. This is **not** a confidence
+interval or a rejection test. Expect the six cap signs and some split
+violations still to contradict their model envelopes. Keep all data.
+
+[D] Apply only the three advertised sign/limits patches to the pinned
+pattern sources in memory. Require no change to guards, price, menus,
+or witnesses; six cap/start aliases count once each. Verify handoff
+references, costs, launch grids vs representative groups, status and
+evidence links; rerun native receipts in isolation. Predicted metadata
+effect 0 pp per case and zero new acceptances (R63). Validate the last
+published tips and history without rewriting or dispatching anything.

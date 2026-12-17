@@ -1,4 +1,4 @@
-Phase: RESEARCH
+Phase: WRITEUP
 
 ## Done
 - **Steering acknowledged R46**: closed MECH after publication check at merge `9d9d52d31e7`, added STRUCT. MAG still monitored. CPU-only R0 `417ebf5fd88`, STRUCT R46/R53 `b989ecaabc7`/`b42873bb974`. All predecessor tools retained. No reviewer timing, GPU/SSH, retuning, substitution or product edits. Durable evidence: `notes/codex-review-4.md`, seven `graph/edits/codex-review-4-*.json`.
@@ -30,16 +30,16 @@ Phase: RESEARCH
 - **R65 attribution** `tools/codex_review_struct_score4.py e0cc1a380f9 --cut --exact`: cut GRID_FILL→TIME = all 22 stale controls. Moves 10/10 under only (vs 0/1,220 E). Pooled P3 minus cut −.119965 CI [−.484116,−.022525], equal pins [−.609722,0]. Under equal pins [−.641903,−.044937]. Retrospective term evidence only, not WGP, K-order or hardware claim.
 
 ## Next
-- Check STRUCT final records, reproduction and publication; final history and steering checks.
+- R66 predeclared: verify `74c9233a4a4` limits at both null conventions, patch scope, aliases, launch vs cohort and handoff receipts, no change to decisions. Check final publication, history and steering.
 
 ## Blockers
 - None. STRUCT still active.
 
 ## Last-updated
-2026-12-16T18:33:38-08:00
+2026-12-16T18:35:24-08:00
 
 Summary:
+R66 checking STRUCT bounds and recovery amendments.
 R65 P3 win unresolved after fill cut; only 10 under move.
 Grid-8 rank −.943, P3 K order 0/3. No automatic action.
-R46 steering acknowledged. MAG final negative; MECH merged.
-Guarded same-kernel checks only. No magnitude guarantee.
+R46 acknowledged. Guarded same-incumbent checks only.
