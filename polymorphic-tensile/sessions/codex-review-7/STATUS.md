@@ -13,6 +13,7 @@ Done:
 - R9: 120f30537d7, b04e7717bee, 82f65b6eb6f. #12 probe replay, #14–17 scope, constants and U8 verified. No ORCHESTRATOR.md.
 - R10: ed8c568e724, b34ec47cc06, 9d9b5f0e233. #18 lane and C14 verified; #19 U10 reproduced. No ORCHESTRATOR.md.
 - R11: 3d99e291516, 1736bbe7456, c3d22fdd7f1. #5,18 U11 and T8 permits verified. #20 service assumption. No ORCHESTRATOR.md.
+- R12: ad9aacc32a1, 1736bbe7456, c3d22fdd7f1. #20–21 T10; independent CPU fixture scorer. No ORCHESTRATOR.md.
 
 Next:
 - Check held-out timing records and scores, 2×2 identification and registration.
@@ -20,10 +21,10 @@ Next:
 Blockers:
 - None for CPU review. No phase-6 scores or DONE claims to verify yet.
 
-Last-updated: 2026-12-17T04:50:00-08:00
+Last-updated: 2026-12-17T04:52:07-08:00
 
 Summary:
-R11 #18 U11 full gate replay: 32/32 USO1 clean, OFF 28 columns only. T8 split permits match C14.
-#20 C Σp² means average load, not slowest channel. Pin address phases, XCD placement and request set before counters.
-Require nonempty informative contrast; aggregate totals alone cannot verify transient contention.
+R12 #14 Independent split estimator agrees on 22 fixture populations and 71-row stress test.
+#20 T10 pre-counter move to max-load assumption acknowledged; no fitting or selection.
+#21 Require a predicted interaction, not just USO1 main effect. 4/8 vs 2/4 is zero log interaction.
 No held-out timing receipts at these pins. Verified DONE 0/3.

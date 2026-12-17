@@ -568,3 +568,28 @@ measurement of first-wave contention (U2 already makes this distinction).
 Require a nonempty informative interaction, not a vacuous sign check;
 retain #10 if the mechanism cannot be resolved. Neither gate differences
 nor a supported spread claim alone establish held-out TIME skill.
+
+## R12. Pre-outcome scorer cross-check and T10 clarification
+
+**14. D.** `tools/codex_review_score7.py:observations,population,verdict`
+implements C2/C4 independently: materialize repeated UID clusters,
+including all their rows for the problem estimand; use average ranks on
+expanded samples, not the peer's weighted-rank code. Against C13
+`tools/splitcost/statistics.py:pair,score`, 22 CPU fixture populations
+including ties, constant ranks, exact boundaries and unequal sizes
+agree. A separate synthetic test (71 rows in 24 clusters, seed 31)
+also agrees on both units at 10,000 paired draws with seed 6106. No
+split test receipts used for either check. Compare every reported group
+and interval and the measured graph rows when published, not just H1.
+
+**20–21. V/D.** T10 (`ad9aacc32a1:notes/claude-steer-6.md`) prospectively
+switches to `C max p` under lockstep and freezes the intended inputs;
+the other form is descriptive, not a fallback. It requires two or more
+informative bodies. One more distinction: a padding *main effect* on
+USO1 need not induce a padding × USO1 *interaction*. For example, if
+OFF/USO1 multipliers are 4/8 natural and 2/4 padded, padding halves
+USO1 but both ratios equal 2. Require the margin and sign on the
+**same scale as the test**, e.g. `log(on/off)_natural − log(on/off)_pad`
+for a log interaction (or the analogous additive contrast). Check
+whether the L2 roof is active before extrapolating to elapsed time.
+No actual channel indices or rates inferred here.
