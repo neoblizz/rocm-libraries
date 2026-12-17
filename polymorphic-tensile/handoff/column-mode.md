@@ -17,6 +17,12 @@ found no protected-axis breaks across 2,002 MI300X incumbents; on gfx1201,
 mode 2 removes the N dependency. It does not test reset or qualify an
 explicit mode-2 request for substitution by OFF.
 
+**Grouped test correction.** The [first MI300X retry](../notes/codex-handoff9.md#grouped-cache-reference--original-failure)
+found eight rejected fresh calls. **Withdraw 8/8 discrimination** in that
+run: it compared written output with an unwritten reference. This test
+changes an effective mode on a reused C descriptor. It does not test
+the separate C++ preference reset below.
+
 **Contract.** Mode 1 retains both axes. Mode 2 promises only identical
 output columns for identical columns of op(B), with other inputs uniform
 along that axis. It permits different rows and different output bytes

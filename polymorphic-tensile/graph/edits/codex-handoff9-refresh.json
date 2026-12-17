@@ -45,7 +45,11 @@
       "client_sha256": "5ebf0de02d3b2fc6aa50d473516d9f74b135d0b7a547b117f61f050d7f82a387",
       "device_sha256sum_manifest_sha256": "3bab3c14d10b14f35573db691ffe80249fdcd6cc0de9267db6db9a4cc635a896",
       "custom_off": "pass",
-      "status": "FAIL: no hints on the fresh descriptor; eight status 3 errors. The reported 8/8 discriminating count compares against unwritten D and is invalid. Not a stale-cache finding.",
+      "status": "FAIL: no hints on the fresh descriptor; eight status 3 errors. Withdraw 8/8: it compares against unwritten D. Not a stale-cache finding.",
+      "raw_stdout_sha256": "db3baa6dd2b0cff3a4fa5bc226407d165763d1954f2adb4e908d8adb7f5170cc",
+      "failure_transcript_sha256": "9dada5398ea3d87e60b479e879b07d047dbfd48afc5580998818c62bdfef6bb2",
+      "discriminating_transitions": null,
+      "repair_protocol_commit": "3330f70b1b9",
       "successful_grouped_packets": 16,
       "valid_fresh_comparisons": 0
     },
@@ -134,6 +138,7 @@
   },
   "evidence": [
     "notes/codex-handoff9.md:MI300X replays",
+    "data/codex_handoff9_grouped_failure.txt",
     "projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp:smoke_UsoModeChangeRebuildsCachedLaunch",
     "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_grouped_matmul.cpp:782-784,893-898,927-936",
     "data/codex_handoff9_cell38_gfx942.csv:2-17",

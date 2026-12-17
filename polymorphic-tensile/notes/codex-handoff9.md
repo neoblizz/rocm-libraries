@@ -1,11 +1,13 @@
 # Four product handoffs · December 17, 2026
 
-**Keep the four published ranges.** The product review base is `9adc6cf7502`,
+**Keep the four original refs.** The product review base is `9adc6cf7502`,
 not the research tip. Steering S1/D3 superseded the proposed rebase. At
 `17645748406` the integrated hipBLASLt tree is already the E1g host (including
 preference reset) plus the independent swizzle generator. There is no missing
 fix-specific change to append. A rebase would import research files and empty
-two reviews. No product ref was rewritten or moved.
+two reviews. No product ref was rewritten or moved. **Update:** the
+MI300X retry of a local skip exposed a broken *test* shared by the three
+host branches. These original results precede the test-only repair below.
 
 | Branch | Old tip | Verified tip | Build and tests | Bitwise replay |
 |---|---|---|---|---|
@@ -113,6 +115,36 @@ changed: A start 256 → 4,096 elements and step 512 → 8,192 bytes.
 depths. This is address coverage, not a numeric GPU result.
 
 ## MI300X replays
+
+### Grouped cache reference — original failure
+
+**Withdraw the reported 8/8 discrimination.** In the supplementary retry
+(`0a30c99b4ba`) the mixed custom OFF unit check passed. The separate
+cache test at `5ecc792883c` failed. In the [failure transcript](../data/codex_handoff9_grouped_failure.txt)
+every transition has an `INVALID_VALUE` (3) and a failed comparison, on
+both descriptor and handle routes. The private stdout is intact. The
+tracked extract keeps all assertion blocks and strips the source directory;
+both digests are in `graph/edits/codex-handoff9-refresh.json:measured_delta.grouped_gfx942`.
+
+**Cause.** The grouped query stores size hints on *its descriptor* and
+clears its launch. A launch without those hints is rejected before the
+reuse test (`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_grouped_matmul.cpp:782–784,893–898,927–936`).
+The original and reused descriptors produced 16 launches; none of the
+eight fresh references launched. `D.resetToUnwritten()` precedes a
+nonfatal `EXPECT_EQ`, so comparing against that buffer made all eight
+look discriminating. There were **zero valid comparisons**, not eight
+stale-cache failures. See `projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp:1553–1571,2474–2498,2521–2554`
+at `5ecc792883c` and `projects/hipblas-common/library/include/hipblas-common/hipblas-common.h:HIPBLAS_STATUS_INVALID_VALUE`.
+
+**Repair registered at `3330f70b1b9`.** Query hints only on the fresh
+descriptor at the second mode. Discard that candidate; keep the original
+`result.algo` on all three launches. Do not query the reused descriptor
+between launches: doing so would erase the cache being tested. Cost: one
+additional test query per transition, no production change. The prediction
+is 24 launches, all eight second-mode results matching fresh output, and
+no discrimination if the launch words stay unchanged.
+
+### Single GEMMs and swizzle
 
 **E1g.** Built the pinned host and assembled probe with `tools/detaxis/{build,assemble}.sh`.
 Rechecked all 30 files in `graph/detaxis/column.json:release` by SHA-256 and
