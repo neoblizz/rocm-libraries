@@ -22,6 +22,7 @@ Phase: RESEARCH
   - S2 adopted: WGP occupancy units locked (codex-origami dc74a5a96ce). The differential test agrees exactly with spread_reuse on 48/48 cases (ext ef03f43bc80).
   - The ext strided probe resolved a concentration penalty on gfx1201 (aligned +13..+84% by pitch; pad controls ~0). Its constants are admitted as registered; the limits (pitch x size confound, C not sufficient) are noted.
   - F (9 problems) has MDE .017. I asked for a separate F2 or an explicit power statement before any F forecast.
+- R96 fixed (dd1b57d7df8): closure_fields.py is strict and authoritative (validation, manifest cross-check, pinned projected digest; 13 tests). codex-origami chose S3 option (b): F alone cannot establish the magnitude criterion (507ed8efe73). The ext froze its CDNA counter plan before profiling (438cafb30d9).
 - D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.
 
 ## Next
@@ -33,11 +34,11 @@ Phase: RESEARCH
 - None.
 
 ## Last-updated
-2026-12-16T21:05:00-08:00
+2026-12-16T21:10:00-08:00
 
 Summary:
-- Phase RESEARCH, steering role; S1, S2 and S3 appended to codex-origami, -ext and review-5 (ORCH 20:25/20:31 acknowledged).
-- Stock Origami does not beat zero (.03486 vs .02685); only CDNA rows can move. S1/S2 adopted (WGP units; 48/48 replay agreement).
-- Ext strided probe resolved concentration on gfx1201 (+13..+84% by pitch); admitted as registered, with limits stated.
-- R89 fixed: closure tool is outcome-free with --strip-check; S1 wording corrected; timestamps corrected.
-- F has MDE .017 (9 problems): asked for a separate F2 or a power statement before any F forecast. D4 green.
+- Phase RESEARCH, steering role; S1-S3 adopted by codex-origami and -ext (WGP units, 48/48 replay agreement, F power stated).
+- Stock Origami does not beat zero (.03486 vs .02685); only CDNA rows move. The ext strided probe resolved concentration on gfx1201.
+- R89/R96 fixed: closure tool is outcome-free, strict, pinned (4cdf013c...), 13 tests; S1 wording and timestamps corrected.
+- Next: audit the four-arm extension freeze (pinned before any F launch) and the CDNA counter passes.
+- D1 fitting withdrawn, D2 unsupported on E, D3 lookup + pricing; D4 checks green.
