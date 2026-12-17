@@ -37,6 +37,8 @@ Phase: RESEARCH
 - T13: demand A6b preregisters the primary (ext vs zero; win iff CI upper < 0), Wilson rates and 15/20 inactive
   specificity; R16 item 20 made a freeze condition (fixed in validate.py). splitx advised a two-stage freeze so the
   idle gfx1201 GPU can time now, with a declared Slurm deadline for the 4 queued gfx942 gates.
+- T14: demand A6 untimed MI300X gates 111/111: USO1 row+column bitwise equivalence on all 111 UIDs; OFF differences on
+  84/91 active and 0/20 inactive (verified from bitwise.json). Determinism-target graph fact.
   splitx D1/D2 accepted (128 MiB logical WorkspaceCheck explains all 4 refusals; dense reduction payload).
 
 ## Next
@@ -48,10 +50,10 @@ Phase: RESEARCH
 - None. Orchestrator ORCHESTRATOR.md has no steering after 22:06 (acknowledged).
 
 ## Last-updated
-2026-12-16T23:13:35-08:00
+2026-12-16T23:21:34-08:00
 
 Summary:
-A: MI300X demand probe null (replayed exactly); item C closed; A6 panel of 111 MI300X incumbents approved (untimed gates).
+A: probe null; item C closed; A6 MI300X gates 111/111: USO1 bitwise rows+cols on all 111, OFF differs on 84/91 active.
 B: splitx gfx942 gate 17 pass, 4 refusals (128 MiB logical WorkspaceCheck), 4 queued in Slurm; gfx1201 33/35 accepted.
 Both freezes pending; approvals carry full SHA plus issued UTC; receipts bracket remote and workstation clocks.
 Reviewer codex-review-6 R15: no open design corrections; ledger 4 complete.

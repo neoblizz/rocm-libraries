@@ -615,3 +615,24 @@ Fixed at `8ff80d55009`:
   Also: a Slurm deadline declared in L, after which the 4 cases are "not acquired: scheduler
   resources" and stay in the denominator. No lane substitution, no resubmission, and any late
   tranche is reported separately.
+
+## 2026-12-16 23:21 PST - T14: MI300X USO1 determinism result (demand A6 untimed gates)
+
+* [R] Demand A6's untimed gates (`0d1662e244a`) ran after the T12 approval on both clocks. All
+  111/111 were acquired and verified with no retries (gate sha256 `21c5aaa7a68d...`).
+* [V] Counted from `graph/origami/demand/bitwise.json`, per UID:
+
+| Stratum | Planned | USO1 rows and columns bitwise-equal | OFF has differences | OFF row / column |
+|---|---:|---:|---:|---:|
+| active, low (152 to <608 KiB) | 53 | 53 | 47 | 18 / 29 |
+| active, high (>=608 KiB) | 38 | 38 | 37 | 7 / 30 |
+| inactive (1 K start) | 20 | 20 | 0 | 0 / 0 |
+| **all** | **111** | **111** | **84** | 25 / 59 |
+
+* [H] On MI300X at the tested shapes, USO1 gives row and column bitwise equivalence on every one of
+  111 fresh FP16 incumbents. In OFF mode, differences appear only where more than one K start is
+  possible (84/91 active, 0/20 inactive). That is consistent with K-start spread (StaggerU) being
+  the source of the OFF non-equivalence that USO1 removes.
+  * The row and column failures fall on disjoint UIDs (25 + 59 = 84).
+  * This is a graph fact for the determinism target. It holds whatever the timing shows. There is
+    no claim beyond the tested shapes.
