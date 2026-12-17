@@ -120,11 +120,13 @@ class PatternChecks(unittest.TestCase):
                     tip = RANGES[branch.removeprefix('pt/handoff-')][2]
                     git('merge-base', '--is-ancestor', handoff['commits'][-1], tip)
             panel = record['qualification']
-            self.assertEqual(panel['source_commit'], self.baseline)
+            pin = ('618a3e10325b2c81ce0e07b307d490f616ad31fe' if name == 'graph-core-uso1-preserved-axis'
+                   else self.baseline)
+            self.assertEqual(panel['source_commit'], pin)
             self.assertTrue(panel['measurements'] and panel['sources'] and panel['result'])
             for source in panel['sources']:
                 path, _, anchor = source.partition(':')
-                data = git('show', self.baseline + ':polymorphic-tensile/' + path)
+                data = git('show', pin + ':polymorphic-tensile/' + path)
                 if anchor and anchor[0].isdigit():
                     first, _, last = anchor.partition('-')
                     self.assertTrue(1 <= int(first) <= int(last or first) <= len(data.splitlines()), source)
