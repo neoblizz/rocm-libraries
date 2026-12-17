@@ -42,7 +42,7 @@ def gates(row, raw, names):
     require(next(lines) == 'SINGLE 1 BUS_MATCH 1' and next(lines) == 'DEVICE gfx942 304 70226015 70226015 2100000'
             and next(lines) == f'PICK {index} {uid} {symbol}', 'unexpected pick, device or runtime')
     expected = product(rows, cols, depth, dtype)
-    pieces, by_digest, by_packet = [], {}, {}
+    pieces, by_digest, by_packet, sizes = [], {}, {}, {}
     results = {name: {} for name in names}
     for pattern, extent in (('exact', 1), ('rows', rows), ('cols', cols), ('general', 1)):
         for number, (arm, image) in enumerate(zip(names, images, strict=True)):
@@ -54,7 +54,7 @@ def gates(row, raw, names):
             count, nonzero, digest = int(match[1]), int(match[2]), match[3]
             require(count <= rows * cols - rows * cols // extent and nonzero <= rows * cols
                     and (count != 0 or nonzero % extent == 0), 'impossible gate counts')
-            require(by_digest.setdefault((pattern, digest), (count, nonzero)) == (count, nonzero)
+            require(sizes.setdefault(digest, nonzero) == nonzero and by_digest.setdefault((pattern, digest), count) == count
                     and by_packet.setdefault((pattern, image), digest) == digest, 'contradictory duplicate evidence')
             if pattern == 'exact':
                 require(digest == expected and nonzero == rows * cols, 'incorrect product')
@@ -166,6 +166,17 @@ def check(stage, publication, score):
                    verdict='falsified' if violations else 'passed', time=None, counts=counts, paired=pairs,
                    violations=violations, missing=[], protected_checks=checks, discrimination=dict(cells),
                    unprotected_breaks=dict(breaks), supports_mechanism=not violations and all(breaks[name] for name in 'MN'))
+    if stage == 'column':
+        strata = defaultdict(lambda: dict(registered=0, tested=0, off_cols=0, e1_cols=0, e1_rows=0))
+        for row in plan['rows']:
+            group = strata[row['layout'] + '/' + row['stratum']]
+            group['registered'] += 1
+            group['tested'] += 1
+            for field in ('off_cols', 'e1_cols', 'e1_rows'):
+                name, axis = field.split('_')
+                group[field] += int(verified[row['id']][1][name][axis][0] != 0)
+        summary['column'] = dict(accepted=not any(cell['e1_cols'] for cell in strata.values()),
+                                 discriminating=any(cell['e1_rows'] for cell in strata.values()), strata=dict(strata))
     require(not arms and encode(summary) == encode(graph['measured_delta']), 'different gate summary')
     return dict(graph_sha256=sha(encode(graph)), **summary)
 

@@ -19,7 +19,22 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R10",
+    "findings": "notes/codex-review-8.md:R1-R11",
+    "column_gates": {
+      "cpu": "tools/codex_review_gates8.py --column 6eb689764c5 286ee3b3583",
+      "raw": "6eb689764c55be90078dc32c0c59aad556ee264c",
+      "score": "286ee3b35831520f8c53a3eb02405086af209a63",
+      "edit_sha256": "cb4e3b486d5910d576ed955775f45b83d6727e6d85bfbee8dfd22fc943c012b1",
+      "measured_delta": {"protected_violations": 0, "checks": 64, "bodies": 16, "arms": 48, "time": null},
+      "scope": "FP16 TT/NT only. E1g preserves columns, not rows. No plain re-aim comparator for the reductions."
+    },
+    "panel_sensitivity": {
+      "cpu": "tools/codex_review_bounds8.py --keys",
+      "sha256": "a4998c193db9e9951d42cf27b6a84dcd72fc69203df4b17e9a5688c0f9d4ee9a",
+      "path": "SummationSplit -> active CU count -> L2 stock and peak service -> bound on log time ratio",
+      "maximum_abs_log_change_bound": {"gfx942": 0.0061284755513112635, "gfx1201": 0.149845742423328},
+      "possible_sign_changes": 0, "measured_delta": null
+    },
     "axis_gates": {
       "cpu": "tools/codex_review_gates8.py",
       "raw": "a1e5b0495dd59f9bda4ee55dfd300e6a58ffdfbe",

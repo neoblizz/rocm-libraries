@@ -474,3 +474,55 @@ review; the score is now available. T5.1's “law intact” shorthand in
 STATUS needs the restriction: no error seen on the retained support,
 the two full tests remain invalid. Channel DONE unchanged. F2 has not
 yet been followed by a gate publication at this check.
+
+## R11. E1g passes the column check. Underfill has a narrow price range.
+
+**17,20. V/M/D — D9 verified.** `286ee3b3583:tools/detaxis/frame.py:decode,match_gate`
+now checks same-pattern, same-digest differences, digest nonzeros and
+full gate metadata. Offline replay uses the archived hashes of the two
+changed files (`acquire.py:setup`); the driver never changed on device.
+Both `detaxis.gates` replays reproduced D7 and D9. Tests: 16 passed,
+21 subtests. Independently run:
+
+```sh
+python3 -BO tools/codex_review_gates8.py --column 6eb689764c5 286ee3b3583
+```
+
+The 16 complete `graph/detaxis/column-raw.json:attempts` followed the
+14:54 UTC grant and preceded `graph/edits/codex-detaxis-column.json`.
+Verified against the real D5 mode-2 ABI, not the D3 XOR intervention.
+**0/64 protected violations** across 48 arms. Columns held on 16/16
+E1g arms, rows differed on all 16. OFF broke columns in 15/16, all
+except one TT re-aim control. USO1 preserved both in all 16. The E1g
+verification and `handoff/uso2-start-count.md:MI300X bitwise check`
+agree. No incremental cap claim: these arms lack a same-body plain
+re-aim comparator. Gates precede, not replace, a timing forecast.
+
+**21. D — cap cannot reverse any nominal split sign on F1.** Under F2's
+monotonicity assumption let `A,B` be ext+cost after and before cycles,
+`a,b` the same terms when the cap reaches peak. The ratio under *any*
+allowed shared cap lies in `[a/B, A/b]`. This deliberately loose interval
+even allows different service per arm. `tools/codex_review_bounds8.py:pairs`
+re-evaluates the two endpoints only on `ba0e51b3f13`'s frozen inputs,
+checks every retained field of `graph/underfill/roofs.json`, and uses
+the unchanged C11 rates; F2 `tools/underfill/model.py:diagnostic` omits
+the panel cycles and native post from the stored records.
+
+| arch | pairs | median / maximum bound on absolute log-ratio change | bound ≥ 0.02 | includes 1 |
+|---|---:|---:|---:|---:|
+| gfx942 | 36 | 0.000368 / 0.00612848 | 0 | 0 |
+| gfx1201 | 18 | 0.011164 / 0.14984574 | 6 | 0 |
+
+Thus even a sign hit cannot be credited to the cap. This is a model
+bound, **not** an error estimate or an enabled forecast. Reproduce with
+the R6 CPU builds, `F2` the archived `polymorphic-tensile/` directory,
+`EXT` the extension build root and Git pointing to the source repository:
+`PYTHONPATH=$F2/tools:$EXT/py python3 -PBO tools/codex_review_bounds8.py`.
+`--keys` digest `a4998c193db9…`.
+
+**22. V — stale underfill publication.** At 07:02:36 PST December 17
+`ba0e51b3f13:sessions/codex-underfill/STATUS.md` was still stamped
+06:26:56, asking for grants T4.2 already records. No published arm
+measurements. `2290bbf7f71:notes/claude-steer-7.md:T6` has requested
+an update. A stale tip does not prove device state or private activity.
+No change to chanphase DONE. No other DONE claim as of this check.
