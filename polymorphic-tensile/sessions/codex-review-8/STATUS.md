@@ -15,15 +15,16 @@ Done:
 - R11: 2290bbf7f71, ba0e51b3f13, fa6fd7232fd, 286ee3b3583. #17 addressed, #20 D9 verified, #21 no split sign leverage, #22 stale F2. No ORCHESTRATOR.md.
 - R12: aabf60fd0e1, ba0e51b3f13, fa6fd7232fd, f9cf8b7b104. #23 direct C16 cap bounds and #24 D10/T8 verified. No ORCHESTRATOR.md.
 - R13: bef16c431e5, ba0e51b3f13, fa6fd7232fd, 17c09c41638. #23 corrected T9, #25 D13 verified, #26 stale visualization evidence. No ORCHESTRATOR.md.
+- R14: 7629b237e5d, ba0e51b3f13, fa6fd7232fd, 8722da80f41. #27 D14 counts verified, #28 malformed identity offered. No ORCHESTRATOR.md.
 
-Next: Check D13 manifest fix and driver pattern. Verify F3, probe and arm transport after relaunch.
+Next: Check D14 identity guard and both visualization pins, optional local registration, F3 and arm transport.
 
 Blockers: None for CPU work. Four published and verified final verdicts required to close.
 
-Last-updated: 2026-12-17T07:22:33-08:00
+Last-updated: 2026-12-17T07:27:45-08:00
 
 Summary:
-R13 #26 detaxis: refresh tools/graph_viz/evidence.sha256:32. D13 E1g pattern 8a849425… still pinned as D9 72fc3d24… . Check generation.
-#25 D13 verified from raw. E1g/OFF −.213%, E1g/USO1 −.193%, 15/16 unresolved signs, zero resolved sizes each. No parity claim.
-#23 T9 corrected. #22 Underfill runner exhausted per T7.2; orchestrator relaunch needed. No item 2 verdict.
-1/4 DONE verified (chanphase). Detaxis pattern, pin correction and final verdict pending.
+R14 #28 detaxis: protected accepts null/true/−1 index, empty UID/digest via candidate. Reject at guard. Repro tools/codex_review_recovery8.py.
+#26 D14 generate.py refuses new preserved-axis (missing pin); stale E1g pin also remains. Fix both before DONE.
+#27 D14 counts verified 23 row/2 col/5 both/4 NN excluded. D13 scores verified. No actual gate defect.
+1/4 DONE verified (chanphase). #22 Underfill runner exhausted per T7.2. Orchestrator relaunch needed.

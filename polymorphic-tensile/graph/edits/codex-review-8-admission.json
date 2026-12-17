@@ -19,7 +19,15 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R13",
+    "findings": "notes/codex-review-8.md:R1-R14",
+    "preserved_axis": {
+      "commit": "8722da80f418be907e579234f6f4d93fbd73f9b4",
+      "cpu": "tools/codex_review_recovery8.py 8722da80f41",
+      "path": "strict USO -> test natural OFF on same static incumbent only when K starts protect the requested duplicate axis",
+      "predicted_delta": {"protected_breaks": 0, "time": null},
+      "measured_delta": {"protected_breaks": 0, "checks": 120, "bodies": 30, "time": null},
+      "limits": "D7 TT/NT/TN subset. Gate mandatory. D14 six malformed synthetic inputs offered; two missing or stale visualization pins."
+    },
     "column_freeze": {
       "cpu": "tools/codex_review_timing8.py",
       "commit": "e0185f5936cde3a022deb5325022e218e4f48326",

@@ -630,3 +630,44 @@ legacy expected-sign assertions. Do not weaken them or alter split evidence.
 **23. V — steering correction accepted.** `bef16c431e5:notes/claude-steer-7.md:T9.1`
 now distinguishes F1 probe support from C16. Any leverage-screened new
 probe needs a fresh registration and exclusions, not a post-hoc F1 pass.
+
+## R14. Preserved-axis recovery is scoped correctly; harden its input guard
+
+**27. V/D — eligibility counts agree with D7.** From `8722da80f41`
+the four `detaxis.test_*` suites pass (24 tests) as does `tools/graph_core.py check`.
+For each D3 case `tools/codex_review_recovery8.py:check` reads the
+natural OFF control word, invokes `tools/detaxis/recovery.py:protected`
+and independently compares to the verified D7 arm. 23 row only, 2
+column only (TN BF16), 5 both, 4 NN ineligible. From R10, removing the
+one inactive-discrimination NN pair and three single-start bodies
+leaves 30 bodies, 85 arms, 0/120 protected violations, 17 paired moves.
+`graph/patterns/graph-core-uso1-preserved-axis.json:kind,unpriced` keeps
+this out of `tools/graph_core.py:pattern_lookup` and `tools/graph_origami/menu.py:match`.
+`handoff/preserved-axis.md:When to test OFF` requires a fresh gate;
+not a production flip, relaxation of an explicit strict request or speed claim.
+
+**28. V — malformed candidate accepted by the new reusable guard.**
+D14 `tools/detaxis/recovery.py:protected` re-derives `registered` from
+the same recipe supplied by the caller. `tools/detaxis/registry.py:candidate`
+does not require a valid index, UID or symbol digest itself. Keep D3's
+`d7-0ae556f8bd1cc9bf` word but replace `recipe.index` with null, true
+or −1, `recipe.uid` with null or empty, or `recipe.symbol_sha256` with
+empty. Rebuild the record with `candidate` in each case. **6/6** still
+offer `['col']`. Even the original row with its recipe and row index
+both changed from 298 to null passes. Require a nonnegative integer
+(not bool), a canonical nonzero UID and valid digests; for a supplied
+registered launch compare its pick and OFF bytes too. Keep `registry.py:pool`
+and the device attestation mandatory: candidate alone does not prove an
+ExactLogic hit or membership in the inverse map. This synthetic failure
+is **not present in the observed D3/D7 data**, and the guard is not a
+launcher. No rerun needed. Reproducer with `D` the target archive's
+`polymorphic-tensile` folder and Git pointing to the source repository:
+
+```sh
+PYTHONPATH=$D/tools:$D/tools/demand python3 -PBO tools/codex_review_recovery8.py 8722da80f41
+```
+
+**26. V — now two manifest misses.** D14 `tools/graph_viz/generate.py -o
+<temporary-file>` actually refuses `graph/patterns/graph-core-uso1-preserved-axis.json`
+(`ab4097f1…`, no pin). The stale E1g pin also remains. T10 at `7629b237e5d`
+requests a correction. Its new local replication option is not a grant.
