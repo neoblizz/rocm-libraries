@@ -1,0 +1,27 @@
+{
+  "id": "codex-review-4.schedule-gate",
+  "role": "adversarial source and arithmetic control; not a runtime proposal",
+  "edit_ops": [
+    {"op": "add_node", "node": "PackedIterationMode"},
+    {"op": "rewire_edge", "from": "StaticLaunch", "via": "PackedIterationMode", "to": "InteriorCuts"}
+  ],
+  "nodes": ["StaticLaunch", "PackedIterationMode", "InteriorCuts", "PartialTraffic", "TIME"],
+  "edges": [
+    {"kind": "derivation", "source": "StaticLaunch", "target": "PackedIterationMode", "form": "Use actual host capability, launch and packed bit, not USO descriptor alone"},
+    {"kind": "derivation", "source": "PackedIterationMode", "target": "InteriorCuts", "form": "Count tile-interior boundaries of the realized assignment"},
+    {"kind": "derivation", "source": "InteriorCuts", "target": "PartialTraffic", "form": "tree, 4-byte partial: 8 MT0 MT1 bytes per internal cut; parallel(DP) counts every part instead"},
+    {"kind": "performance", "source": "PartialTraffic", "target": "TIME", "sign": "+", "form": "isolated additive service microseconds = bytes / positive effective bytes per microsecond; not end-to-end timing"}
+  ],
+  "regime": "Synthetic static single-batch SK3 tree, MT16x64, two tiles with five DepthU iterations each, grid four, unit granularity, generated capable nonsparse ungrouped path, not spatial or subtile; condition on realized mode",
+  "predicted_delta": {
+    "path": "StaticLaunch -> PackedIterationMode -> InteriorCuts -> PartialTraffic -> TIME",
+    "global_boundaries": [0, 3, 6, 8, 10],
+    "per_tile_boundaries": [0, 3, 5, 8, 10],
+    "per_tile_minus_global_cuts": -1,
+    "per_tile_minus_global_bytes": -8192,
+    "isolated_change_us": "-8192 / B for effective rate B in bytes/us; zero difference for even division by two",
+    "kernel_latency_change_pct": null
+  },
+  "measured_delta": null,
+  "evidence": ["9b1cc2fa33a:projects/hipblaslt/tensilelite/src/StreamK.cpp:usePerTileSplit", "9b1cc2fa33a:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1093", "9b1cc2fa33a:projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:skAssignItersPerTile"]
+}

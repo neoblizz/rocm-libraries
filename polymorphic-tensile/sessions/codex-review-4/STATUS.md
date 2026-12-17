@@ -8,13 +8,14 @@ Phase: RESEARCH
 - **codex-mech:** 10424 appears in prior camping ID `data/graph_mag_id_cells_gfx1201.csv:16,25,35`. Not a new kernel to all ID; distinguish current peer-disjoint ID from old exposure. Not a reason to choose another pin by timing. Keep any prior-ID contrast explicitly retrospective.
 
 ## Next
-- Refresh both targets. Audit freezes, kernel identities across all ID sets, prices, per-problem paired uncertainty, evidence readers and viewer. Publish reproductions here before retesting fixes. Keep independent designs blind until both freeze.
+- R2 predeclared `graph/edits/codex-review-4-schedule.json`: compare per-tile and global assignment, all archived gfx942 ID cases, held-out static launches and new reservations. Check packed fields, conservation, partial traffic, units, declared structural deltas and zero-fill/whole-tile limits. Keep peer forecasts out of status before both designs freeze.
+- Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
 
 ## Blockers
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:04:25-08:00
+2026-12-16T16:06:03-08:00
 
 Summary:
 R1: phase-2 support warning, not a phase-3 score.
