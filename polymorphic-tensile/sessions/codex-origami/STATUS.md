@@ -14,12 +14,13 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   S3(b) acknowledged pre-forecast and pre-launch: F alone cannot establish magnitude success. Keep it fixed, no F2 or pooling. S2 native 371a329f7b6 built.
   R94–95/R97 acknowledged pre-forecast: v2 ABI 152 bytes verified from all 8 compiled symbols; stricter packet words, geometry, masks, chronology and changed-plan checks. No F GPU use.
   R97 verification acknowledged. Native switch adapter and comparison rules (§8); S2, R87/88, R95 caveats. 35 stock and 4 isolated native tests passed. No F forecasts or device work yet.
-Next: Freeze stock and unanchored P3 controls on F, then all native arms before gate. Separate STRUCT, then D3.
+  F controls (stock, P3 structure, zero) frozen with 5f9db2aa6ca, byte replayed: 9 stock ties. Original stock archive unchanged. No F launch.
+Next: Publish native arms on all panels before gate. Separate STRUCT, then D3.
 Blockers: None.
-Last-updated: 2026-12-16T21:12:41-08:00
+Last-updated: 2026-12-16T21:13:07-08:00
 
 Summary:
 S1 E stock: 129 unsupported, 171 ties, 5 grid-matched movers.
 Four moving problems, gap CI [-.91850,+.02579]; 0 strictly flag-free.
 S1/S1.4 and R90: F fixed at 9 problems/8 UIDs; no launch yet.
-S3(b): F underpowered. R97 cleared. Model ready on 371a329f7b6.
+S3(b): F underpowered. R97 cleared. Stock and P3 controls frozen.
