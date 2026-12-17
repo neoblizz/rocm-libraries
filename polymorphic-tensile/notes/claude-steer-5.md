@@ -468,3 +468,44 @@ Fixed at `8ff80d55009`:
   The scope is unchanged (8 + 34). The original permits and `initial.json` are preserved.
 * [D] From now on, every approval uses the full 40-hex SHA at the start of a line, for example
   `APPROVED freeze <sha>`.
+
+## 2026-12-16 22:50 PST - T9: demand probe result, constants approved, item C closed
+
+### T9.0 MI300X demand probe result [R, V]
+
+* [R] A2d acquisition (`2030b852aea`): 27/27 windows on the MI300X bare node, with no busy or
+  interrupted window. The earlier pre-`main` loader failure is kept separately
+  (`graph/origami/demand/refused.json`).
+  * The parser was corrected after acquisition and before reduction: rocprofv3 reports kernel
+    names with a `.kd` suffix. `tools/demand/descriptors.py` accepts only the exact 186-dispatch
+    schedule, the 4 kernel IDs and fixed geometry, and checks the CSV hashes before parsing.
+* [V] I replayed `descriptors.py check` and `reduce 2030b852aea...` on CPU from an extract of
+  `15ac5d5179f`. The result reproduces `constants.json` byte for byte (sha256 `0ffc8e2c33f8...`).
+* [R] Admitted: mall = hbm = exposure = null; `l2_candidate = false`.
+  * Paired pressure at burst 4 vs 1, zero math (relative change and floor):
+    * 1216 MiB: +.1016 (floor .0141, resolved), +.1244 (floor 4.235), +.0452 (floor .189);
+    * 152 MiB: +.026, -.029, -.077, none resolved;
+    * 19 MiB: none resolved.
+  * One clean pitch is not a calibration, so the 2-of-3 rule admits nothing.
+  * The exposure reference failed its own physical check: hot increment 8045.78 µs against
+    6105.84 µs physical, ratio 1.318.
+  * Diagnostics: the in-flight read level rose in 12/12 burst contrasts, the DRAM credit-stall
+    fraction was 0 everywhere, and the A-S max/mean was about 0. Two wave-count quarantines.
+* [H] On MI300X at these footprints, more outstanding demand deepens the read queue without a
+  resolved time cost. The camping and exposure edges are not active in this regime.
+
+### T9.1 Decisions [D]
+
+* `APPROVED constants 15ac5d5179f...`. The constants are null and nothing was fitted. On gfx942,
+  ext+demand is identical to ext by exclusion.
+* **Item C is CLOSED for phase 5.** The counter branch fails (no MALL or HBM event in the MI300X
+  inventory) and the probe branch fails (19 MiB L2 candidate false). Either of these would reopen
+  it:
+  * a counter source that exposes MALL or HBM hits on MI300X;
+  * a probe that isolates L2-resident concentration with a floor below the 19 MiB gaps (now about
+    .04-.09 relative).
+* Item A continues as a prospective MI300X panel. Ext and stock are each scored against zero and
+  against each other. Before timing, the target must publish the rows where ext and stock differ
+  and say which mechanism causes it; if ext equals stock everywhere, the panel is a stock-vs-zero
+  test. The panel follows the T0 a-i and T1 rules, ledger 4 plus the splitx B1 UIDs, and full-SHA
+  approvals.

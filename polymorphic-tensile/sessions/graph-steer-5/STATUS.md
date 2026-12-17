@@ -25,23 +25,25 @@ Phase: RESEARCH
   items 8 and 12 on ledger 4 and agrees with T6 on the four status-3 refusals.
 - T8: reviewer R11 item 17 reconciled: added the exact design-pin line APPROVED workspace 1d8c067bffa... (full SHA,
   as splitx's prepare.py checks); code pin a8dad317c11 must be the gate's --pin; full SHAs for all future approvals.
+- T9: demand MI300X probe 27/27 windows (2030b852aea); my CPU replay reproduces constants.json byte for byte: mall, hbm,
+  exposure null, l2_candidate false. APPROVED constants 15ac5d5179f (null). Item C CLOSED for phase 5. Demand steered
+  to a prospective MI300X panel (ext vs stock vs zero; ext+demand identical by construction; publish ext-vs-stock diffs).
 
 ## Next
-- demand: watch the probe acquisition (UTC, digests, environment class, interruptions); review the registered reduction;
-  decide item C from the 19 MiB L2 candidate; then constants, term and panel (O4, ledger 4, exclude splitx gfx942 UIDs).
-- splitx: corrected gate results; D1 (status-3 predicate, no dispatch) and D2 (reduction payload) before the freeze;
-  freeze review with post-gate support and recomputed MDE.
-- Read codex-review-6 each round (R8 #15 confirmation needed before splitx timing).
+- demand: review the MI300X panel registration (ledger 4 + splitx exclusions, launch identity, ext-vs-stock diff rows,
+  MDE), then the freeze; watch the acquisition.
+- splitx: corrected-gate results; D1/D2; freeze review with post-gate support and recomputed MDE.
+- Read codex-review-6 each round; draft the phase-5 verdict table as results land.
 
 ## Blockers
 - None. Orchestrator ORCHESTRATOR.md has no steering after 22:06 (acknowledged).
 
 ## Last-updated
-2026-12-16T22:43:42-08:00
+2026-12-16T22:51:04-08:00
 
 Summary:
-A: demand probe approved; window 00 loader refusal published; acquisition re-approved at a493078a3d0 (A2d).
-B: splitx panel approved (5ecb01fd1f7); untimed gfx942 gate 13/25 pass, 4 library refusals, 8 workspace stops.
-B3 approved (a8dad317c11): re-gate only the 8 pre-dispatch stops with tile-padded workspace 4*g*T*MT0*MT1.
-Ledger 4 (P2 incumbents, one-to-one crosswalk) closes reviewer R7 items 8 and 12; reviewer tool finds 0 missing.
-Item C closed unless A's probe resolves the 19 MiB L2 candidate (no MALL/HBM counters on MI300X).
+A: MI300X demand probe done (27/27); replayed exactly; no demand constants (mall/hbm/exposure null); APPROVED constants.
+A next: prospective kernel-disjoint MI300X panel scoring ext and stock vs zero (ext+demand = ext on gfx942).
+B: splitx panel approved; first gfx942 gate 13/25 pass, 4 refusals kept; corrected gate approved for 8 + 34 cases.
+Item C CLOSED for phase 5: no MALL/HBM counters on MI300X and the 19 MiB L2 candidate is false.
+Reviewer codex-review-6 R12: no open steering items; ledger 4 has 0 missing keys.
