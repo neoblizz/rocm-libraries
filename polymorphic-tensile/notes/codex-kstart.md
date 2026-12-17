@@ -268,3 +268,91 @@ their floors. This is not proof that K-start is free. Request `APPROVED
 constants` for this decision. No panel gate or timing. Before prospective
 registration, join index-only exposure keys to the release and expand to
 all aliases and macro families (T5, R30 #28).
+
+## K5. Prospective panel [locked before gating or pricing]
+
+T6 approved K4 `a52657ebc6dbdb7f070ecc067525eeb8d4a65996` at 08:26:40
+UTC. Both rates null; no transfer. Important distinction for T6: 5/8
+probe UIDs show some S difference **when crossing both drivers**, but
+only 4/8 with the original OFF driver (M rows on 29, 58, 120; N columns
+on 100). The N-only difference on 31 was experimental, not its incumbent
+M packet (`G/constants.json:rows[].off,original_axis,axes`).
+
+**Registration.** Request `APPROVED panel` for **untimed gates only**.
+`python3 -B -m kstart.panel` reproduces `G/panel.json` SHA-256
+`f90742a14758d356319768a6a35d03e628cba6472eb7ffbaa2785f8ff394b747`,
+`G/panel-candidates.json` and `graph/edits/codex-kstart-panel.json`.
+`T/panel.py:register,calibration` replays K4, then uses the unchanged
+K1 filter and SHA order (`T/registry.py:select('panel')`): one problem
+per remaining body. Same scoped Equality release, exact natural strides,
+alpha, beta, dtype, GSU and ABI as K1. No price, gate or performance in
+membership. All 19 are incumbent **original** driver and original count
+vs actual USO1, plus the C and R control, no axis intervention. All
+have ≥2 starts. Each UID's two comparisons share body, work and buffers;
+identical strata by construction. `G/panel.json:rows,kernels` binds each
+launch and its aliases. Alternate lanes within each driver, starting
+bare. One attempt per case per stage:
+
+| MI300X lane | M driver indices | N driver indices |
+|---|---|---|
+| bare | 54, 39, 109, 37, 15, 41, 12 | 142, 2, 159 |
+| scheduled | 19, 62, 44, 69, 63, 51, 65 | 85, 130 |
+
+**Admission, T5/T7 and R30–32.** `T/admission.py:crosswalk,check_exposure`
+and `G/panel.json:exposure` join both ledger tiers and reviewer keys to
+the 175 serialized solutions (158 texts). Ledger 5: **0** gfx942 index
+keys, **no** such matches; all 128 hard and 289 soft indices belong to
+gfx1201 and are not transported. R26 has zero unresolved gfx942 indices.
+Joining UID, symbol and body keys against the actual release identifies
+32 indices, 25 bodies, 21 typed macros; exclude those aliases and macros
+as well. K1 reservations: 8 texts, 10 alias-inclusive UIDs, all associated
+indices, symbols, macro families and problems. No intersections. Ledger
+admit 19/19, no hits. R32 sorted-ID SHA-256 reproduced:
+`b3e9250cb7872a5ba9122cae5c6cf216cff6e972ba4aa4e0259ce6acb0a73180`;
+19 UIDs, texts and problems, 23 alias-inclusive UIDs, 11 typed macros.
+
+Reproduced R31's synthetic numeric-UID hole in K2; K3 unaffected.
+`T/admission.py:preflight` requires a positive integer numeric launch UID
+with exact base-62 encode/decode and strict nonnegative integer indices
+across launch, registration and recipe. `T/dispatch.py:verify,checked`
+applies it at panel launch, publication and replay and also requires
+exact reproduction of the release-bound plan. Registration runs it too.
+K2 driver unchanged. `python3 -B -m unittest kstart.test_admission
+kstart.test_statistics kstart.test_probe`: 16 passed, including 999, 0,
+True, None, float index, True vs 1 and index-only alias propagation.
+
+**Execution.** Use `python3 -B -m kstart.dispatch gate PANEL_SHA run
+LANE HOST [N]` with K2's locks and checks, `publish` for raw first;
+then the same for `measure FREEZE_SHA` only on separate approval. One
+GPU on the scheduled lane via `T/acquire.py:transport`. No repeats,
+no replacements. Retain refusals, missing cases and interruptions. Stop
+on transport/integration errors; no lane or support change on silence.
+If the scheduled allocation is still pending after 20 minutes, report
+queue and no-attempt evidence to steering before changing anything.
+
+**Frozen estimands.** `T/statistics_panel.py:score,summarize,paired`:
+
+* Primary observed u, matched sham v and adjusted d as in K1, with
+  its 12-block mirrored schedule, floors and same repeat counts. Report
+  all individual medians, floors and sign counts, distribution median,
+  quartiles and IQR, median |log| active minus sham (paired difference
+  of medians). Report both USO1 bitwise duplicate axes and OFF by driver
+  on each UID, with C and original S controls per K1. Gate failures
+  cannot be prices or timings. An unsupported stock price is a refusal,
+  not a zero. No timing until the four sets of endpoints are committed.
+* Strict |center| > 1 and > 2 own floors for resolved sign and magnitude
+  fractions, by direction and pooled, with planned **and** complete
+  denominators. No 10/12 filter here (that guard was for calibration).
+  Strict |exp(u)−1| > .10 on these active UIDs: descriptive replication
+  check against A's 2/89, not a weight, success rule or pooled population.
+  Report 95% Wilson intervals (`tools/demand/evaluate.py:rate`).
+* Per UID and per problem (one-to-one), median |u−log(1+price_pct/100)|
+  for stock, ext, ext+kstart and zero. Primary: ext+kstart minus zero
+  difference of medians. Paired comparisons vs zero and vs ext, Spearman
+  with midranks (undefined if constant), correct strict sign above one
+  floor, error within one floor above two. Paired percentile 95% CIs
+  resampling whole UIDs/problems, 20,000 draws, seed 94218. Show all,
+  lane, driver, and different-price subset. No evidence for an extension
+  unless both loss-gap upper limits <0, sign-hit lower limit >.5, ≥75%
+  sham specificity and full coverage. K4 already precludes incremental
+  improvement over ext. A forced tie does not show performance parity.

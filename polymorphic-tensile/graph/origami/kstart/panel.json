@@ -1,0 +1,3821 @@
+{
+  "binary": "da4ffce8ab70876fddc3a80eff9ce321724dac9065caeb21a3b905e0d78086f4",
+  "compiled": "ae0800cc2b03c2d408abac189d861cf7e41cda2680ce6e4d85d31a8c90693f58",
+  "constants": "a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+  "constants_sha256": "5c84a3a17101117e93dd85393dc1dc27863334fe854273b4a3e800da076a21ef",
+  "device": {
+    "bodies": 158,
+    "images": {
+      "Kernels.so-000-gfx942.hsaco": "44d80ad5d8e12032fa478df8b32d4c8129541ffe7144f1758bc8935d0ae544a4",
+      "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "de080965ab6fd37a92733f25def9f2b3e1918298bbd6a93ddef265348ae2a487",
+      "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.dat.zlib": "66ce35fca25c230562ec791bc55dcade37acd3cbfb2b220ffc25983ae3ba0bdc",
+      "TensileLibrary_HH_HH_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "73908653dbb0ff88c7cf497cabf0272c6f7048d8652cbaad7ba26fb6ec5e5560",
+      "TensileLibrary_HH_HH_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.dat.zlib": "47587c39883d82ea77c9972876fd90d1e19a4113a03d26596937818a70aa4d21",
+      "TensileLibrary_lazy_gfx942.dat.zlib": "e0cd925f9788121c4f0342da4abb8ea0b0abfe05390d4e57269b415c54141594",
+      "TensileLiteLibrary_lazy_gfx942_Mapping.dat.zlib": "3406e080c5abe75fe471905aae33125c55fbdc5ea441ff2d276e1099de29f732",
+      "TensileLiteLibrary_lazy_gfx942_UidMapping.dat.zlib": "f47dada02284b8a68db9054693b4ee9b105023eb19bd027fb91fc2cf98a73d24"
+    },
+    "kernels_sha256": "83ac2dd81143b270e6a546fb42f5202f2a05b27f82c98d3fc1977366347c8d34",
+    "libraries": {
+      "library/libhipblaslt.so": "20170ea133898dd78da6228e8724ca14aea0cdabd880e334ee82aa7bd0304f8d",
+      "tensilelite/libtensilelite-host.so": "f20ee5c7b5fde8f524a42d7fafd50de2ed575932fa9d69025d574b125fe0f78a"
+    },
+    "logic": "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_UserArgs.yaml",
+    "logic_sha256": "2c801a1ec49d6f960ed10d5d27c758d08cf5c911b003c4e447925ae6e1ffca51",
+    "problems": 230,
+    "revision": "3e83152e5f51632c3de11768a8575bc6726aa9df",
+    "solutions": 175,
+    "symbols": 164
+  },
+  "exposure": {
+    "admission": "19 candidates: 0 VIOLATION, 0 UNDECLARED-SOFT, 0 warning, 0 info",
+    "aliases": 23,
+    "candidates_sha256": "be4b62bb31e197145ea529de4aabca87e9644229008f5df190b4cf4a4e7aed5a",
+    "checker": "94ea6c6f09405ba6c0691cb8f5dc9743f73a00e37481a5ae89784039ae3abe88",
+    "design": "0330df99ac398b5870c4d3315de698b911578586",
+    "eligible": 37,
+    "expanded": "392cad662225f57b7dc60e3b0d27559314ebd4fe9b3420964f8f7e7969112e7d",
+    "ledger": "c54c647960987de8ee4b6756f6de14ab10080c617820358c22711e86e1739438",
+    "ledger_indices": {
+      "hard": {
+        "gfx942": [],
+        "total": 128
+      },
+      "review": [],
+      "soft": {
+        "gfx942": [],
+        "total": 289
+      }
+    },
+    "probe_candidates_sha256": "608326be512cd564f247a3e549fc6e636526384edfa14dbaf2b27dfce4ce3ce2",
+    "probe_sha256": "dcfcd5dbd2ff9f7ee8ae2eb302296385101b33bd17c6d2fa7405b9efebd79c31",
+    "rejected": {
+      "exposed": 52,
+      "no_spread": 14,
+      "not_exact_control": 2,
+      "not_exact_or_single_split": 20,
+      "not_fixed_gsu1": 11,
+      "outside_budget": 47,
+      "unresolved_mapping": 32,
+      "unsupported_abi": 15
+    },
+    "release_join": {
+      "bodies": 25,
+      "direct_hits": [
+        {
+          "body": "3ede89036a8718238e7d3b3a2069d19c9e153d1ffb0fa236576c33edb25450bf",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 3
+        },
+        {
+          "body": "fa91bdd1f8c20b4e1e77359d7313a8d10815d0b9e816793b00fb71e45d4c50a2",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 20
+        },
+        {
+          "body": "10cd08c070535210da82d728060d9f88ddb8f2d787fd3d47da3a44770a3f72a6",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 22
+        },
+        {
+          "body": "c6fcda216336beabc5c9a55107d078b92a33eeb957a7dd7ecaf6c1d1383fd945",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 24
+        },
+        {
+          "body": "152da62693725b4daa4e0d2ac1929cf2c0bdbb50eae8da5d747f3aee6467cd8b",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 25
+        },
+        {
+          "body": "3ede89036a8718238e7d3b3a2069d19c9e153d1ffb0fa236576c33edb25450bf",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 27
+        },
+        {
+          "body": "10cd08c070535210da82d728060d9f88ddb8f2d787fd3d47da3a44770a3f72a6",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 28
+        },
+        {
+          "body": "f9adff9903d1fa76acdb0f1e147493161f1f6912a216989f17a11afaf9917e49",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 32
+        },
+        {
+          "body": "5db8c305fb336967e3f071697b735364e5fb4ce6166d3760cc98204d9ea9b56d",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 33
+        },
+        {
+          "body": "766dde9ac2b566c98beb09301523db7e540dca5dbea5af32ec578ef69d6f5b14",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 34
+        },
+        {
+          "body": "5827e45bfdcdc4843c58ad67eb2027cedc71695957de7aa1637b45d1a4052e97",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 35
+        },
+        {
+          "body": "5db8c305fb336967e3f071697b735364e5fb4ce6166d3760cc98204d9ea9b56d",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 38
+        },
+        {
+          "body": "3849f65a18e66ef1e7b72dc2af4ec2c2f37a853664f839c05185a76053cd1b48",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 42
+        },
+        {
+          "body": "5db8c305fb336967e3f071697b735364e5fb4ce6166d3760cc98204d9ea9b56d",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 46
+        },
+        {
+          "body": "18a00f385ec293c2e76cbc964b9300b45fe4aa0133afb9ceed0d0d39d8ea6535",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 47
+        },
+        {
+          "body": "18a00f385ec293c2e76cbc964b9300b45fe4aa0133afb9ceed0d0d39d8ea6535",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 48
+        },
+        {
+          "body": "8ece5a2336baea94b6c02ed28778886209a60ce3a90f6b2c6d22d3ce65400d69",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 49
+        },
+        {
+          "body": "04245cb88e7fddbddb7a938349422bff901b564443024356ed4e23f08a06fbd3",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 50
+        },
+        {
+          "body": "724bdf353398d4ff7d7324760e827ad5ca7e38558f62f529641298abac68e9df",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 55
+        },
+        {
+          "body": "5db8c305fb336967e3f071697b735364e5fb4ce6166d3760cc98204d9ea9b56d",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 57
+        },
+        {
+          "body": "aca3a969652861282fa6c2aeb69e318664d7e1ed4af46f3a04d563c796296317",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 59
+        },
+        {
+          "body": "20312cbf3b1ccf144cf1f199a1d89f3838e34d8bde20ff26b49b0dc975d6250c",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 67
+        },
+        {
+          "body": "20312cbf3b1ccf144cf1f199a1d89f3838e34d8bde20ff26b49b0dc975d6250c",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 68
+        },
+        {
+          "body": "fd6a375296822bd6592e760613197f325c034c0f9e9965a311ea23d9431cd2a2",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 82
+        },
+        {
+          "body": "5bbd258c8b517e8f946251fc00735ab2e3d594bfdf5f57c2b4237140ea2d09b4",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 83
+        },
+        {
+          "body": "375ece5f5bbf8e8e1f7b2f7826770c29016b485adb53cb7a6a449c2dd52f7236",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 84
+        },
+        {
+          "body": "340669b68e461f518ffe993b3a1c3f260ce163df6d61709ccaeb966f09a30b09",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 95
+        },
+        {
+          "body": "9da09c0aaf313f2f1a91672552ae328953ddd4e35ad9ecda74dc42ffcf4d700d",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 97
+        },
+        {
+          "body": "70f2959cce83f92247a34badce45b8dea1534effea89f84ac13c511b5646dfe5",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 112
+        },
+        {
+          "body": "d623be6764a37373d9c782d3adcf0db7f20a5e1b6b2a99bcfcbb26629247c8d6",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 113
+        },
+        {
+          "body": "0738af38fee0a032296e879c2adb1b5c5aa16b32fbbe2b3b1c71a73bb7c1fee3",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 116
+        },
+        {
+          "body": "8796be4f77f582a249a1b51ad881f306af04ac353193965fd703a338674d8b8c",
+          "hits": [
+            "uid",
+            "symbol",
+            "body"
+          ],
+          "index": 119
+        }
+      ],
+      "expanded_indices": 32,
+      "expanded_macros": [
+        "gfx942|bf16|128|256|64",
+        "gfx942|bf16|128|64|128",
+        "gfx942|bf16|128|96|64",
+        "gfx942|bf16|160|128|64",
+        "gfx942|bf16|192|160|64",
+        "gfx942|bf16|192|224|64",
+        "gfx942|bf16|192|288|64",
+        "gfx942|bf16|208|192|64",
+        "gfx942|bf16|256|128|64",
+        "gfx942|bf16|256|160|64",
+        "gfx942|bf16|256|192|64",
+        "gfx942|bf16|256|224|64",
+        "gfx942|bf16|256|256|32",
+        "gfx942|bf16|288|192|64",
+        "gfx942|bf16|32|64|256",
+        "gfx942|bf16|64|16|256",
+        "gfx942|bf16|64|16|64",
+        "gfx942|bf16|64|32|256",
+        "gfx942|bf16|64|64|64",
+        "gfx942|bf16|64|96|128",
+        "gfx942|bf16|96|96|128"
+      ],
+      "indices": {}
+    },
+    "report_sha256": "6a6c5798601dd53444b209c31ebece0e58a8e91277373a057dec6aae1b8acac0",
+    "reserved": {
+      "body": [
+        "261b59f7c416ed066b2e83ac335624c4025729ee46f28d93409536f837852e2e",
+        "4cd1a19b203e80652795d80a3350b1084a7c913ef543c5bdec267f0d28921512",
+        "592f6cab9c02bed045a4d35f80782160f38c8131c78eee95c474ba90f2289304",
+        "8667fc516ad434091af086a30189c2610bc88b55be32a6de6287a87893f408f6",
+        "8aef1e3bd997cd0bb0a97bdafe166b372da824b0a9eb62671c0a8eb37e3c8bfa",
+        "8e67a7b30720bc03aa65ab7879cc19abc8bfe95999ab5d62928fe4f9df15a980",
+        "a61cd6c4f390811b870a671ff087b004c865999c31aa7b894eddc28a6fdf1058",
+        "e33ed270de5371ba95a2fb7d9b28c87f9683138dab7be2350b89c80965e06711"
+      ],
+      "index": [
+        14,
+        21,
+        29,
+        30,
+        31,
+        58,
+        64,
+        66,
+        100,
+        120
+      ],
+      "macro": [
+        "gfx942|bf16|128|192|64",
+        "gfx942|bf16|128|96|128",
+        "gfx942|bf16|192|192|64",
+        "gfx942|bf16|192|256|64",
+        "gfx942|bf16|32|64|128",
+        "gfx942|bf16|32|96|128",
+        "gfx942|bf16|64|48|128",
+        "gfx942|bf16|96|192|64"
+      ],
+      "problem": [
+        "gfx942|1024|2885|4096|1",
+        "gfx942|1280|8192|8192|1",
+        "gfx942|2304|2304|2304|1",
+        "gfx942|2688|2688|2688|1",
+        "gfx942|3840|3840|3840|1",
+        "gfx942|462|1472|768|1",
+        "gfx942|640|640|640|1",
+        "gfx942|896|896|896|1"
+      ],
+      "symbol": [
+        "78a051a92f7707b9ba478eb188c64da86dacb462c07d11621d8ce3b43587defc",
+        "841d080fe7766d1b1e153772c87bf0d60fc72981228fe3a7787e85afbc9245dc",
+        "8c904c2b514261d39f052afab8bc63f8e6491228e2085ebc52d9cbb87dfec47a",
+        "9b9f3643dc8c5528859698c48ee88c714991b5a7803795c0dfe81d36be8c580c",
+        "bb8d2f63c705ae4628c31e5577ef1ee214fc09ddc55c1b54babbfd038957d89a",
+        "c8dfa2d36084f2a9ffe83a512c6497ca4234e6faa081ceb99b613ce5831467bd",
+        "f574c7145f76b7d37857ab3796bb2048fbf6891f440eecadc5c63a654909d115",
+        "fd59ca18e3876093c7edb67c937946d15be081c3322417088727c50e8b189e6e"
+      ],
+      "uid": [
+        "0uR2vphx5Dzj",
+        "0uR2vphxAWLt",
+        "0uR2vphxtypJ",
+        "0uR2vphxubmD",
+        "0uR2vphyFJL1",
+        "0uR2vphyWHh2",
+        "0uR2vphydotn",
+        "0uR2vphywY1O",
+        "0uR2vphz9VqW",
+        "0uR2vpi00sZJ"
+      ]
+    },
+    "review": "417a564d9756ebde2d264102b2889af497b961d9",
+    "sha256": "41194fb8071088cf59cfd956932654446cdabc871a60dba645fda52565806a22",
+    "steering": "8639bc7ab58554139df504ec4826fa50492d5a41",
+    "support_sha256": "b3e9250cb7872a5ba9122cae5c6cf216cff6e972ba4aa4e0259ce6acb0a73180",
+    "union": {
+      "body": 164,
+      "index": 339,
+      "macro": 317,
+      "problem": 1489,
+      "symbol": 895,
+      "tile": 215,
+      "uid": 499
+    }
+  },
+  "kernels": {
+    "0uR2vphvEf0i": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "27548837821bbd57455aa923c1aa8040cb129764f164e1bd61f5318664fd7f86"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 159,
+          "symbol": "9ea8b675ea07914f30f1484f06fa2f2571e26a6ebf2e4ecec283848dbba0f8f1",
+          "uid": "0uR2vphvEf0i"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "c746bb20552eefacdbfb42a2cd91d6a25c9a8722c4145f9a3e95cf5c3c37dd88",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 159,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 4,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 2,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            4,
+            1
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 32,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 4,
+          "grvwB": 2,
+          "gwvwD": 2,
+          "hasTemporalHint": false,
+          "macroTile": [
+            128,
+            80,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 2,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 2,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "9ea8b675ea07914f30f1484f06fa2f2571e26a6ebf2e4ecec283848dbba0f8f1",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphvEf0i"
+      },
+      "threads": 256
+    },
+    "0uR2vphvNV1t": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "634d843d63bee383236efaa848e60547a44395c1e9b7fa95e08f71b2e155c6dc"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 142,
+          "symbol": "18ee8e3591e62c5b2a32230a7702b54cb68935cea78596e195ebd8e90908bc23",
+          "uid": "0uR2vphvNV1t"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "5ce7b599815cb0177ef4a3da65c25c63a321c8b13b2b0b885675d4dc9a0abd01",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 142,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 2,
+          "VectorWidthB": 4,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 2,
+          "hasTemporalHint": false,
+          "macroTile": [
+            192,
+            128,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 2,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 4,
+          "workGroupMappingXCC": 2,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "18ee8e3591e62c5b2a32230a7702b54cb68935cea78596e195ebd8e90908bc23",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphvNV1t"
+      },
+      "threads": 256
+    },
+    "0uR2vphvwSBn": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "d0adc169bc9e0832be5015606c0b627a9465c8675d026855fd68ed37788734df"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 130,
+          "symbol": "9027356b79f5c5ea975e5ba762765021521f9333017105608ba00d6dcd5fdfc8",
+          "uid": "0uR2vphvwSBn"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "1917322edd3582e0fe9ac256511d6be519f4949fc7411f9f65259d5099494dd7",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 130,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 7,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 2,
+          "VectorWidthB": 4,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 2,
+          "hasTemporalHint": false,
+          "macroTile": [
+            192,
+            128,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 8,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 2,
+          "workGroupMappingXCC": 4,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "9027356b79f5c5ea975e5ba762765021521f9333017105608ba00d6dcd5fdfc8",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphvwSBn"
+      },
+      "threads": 256
+    },
+    "0uR2vphxGDRd": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "c6f405a2a3337d2958aceda5b071670e88ec268a995f86fededf355c9cd2988f"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 109,
+          "symbol": "7aeb987c780e0d4c0590702be7f2260bb72cd8c3076da0098e3e08a0010b29af",
+          "uid": "0uR2vphxGDRd"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "e1b6bb8017e4ac7a55c8d846d778f988b9fe90c8ae411e696c8d66ac927c75f1",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 109,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 7,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 4,
+          "VectorWidthB": 4,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 4,
+          "hasTemporalHint": false,
+          "macroTile": [
+            128,
+            128,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 1,
+          "staggerU": 16,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": 304,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "7aeb987c780e0d4c0590702be7f2260bb72cd8c3076da0098e3e08a0010b29af",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphxGDRd"
+      },
+      "threads": 256
+    },
+    "0uR2vphxzRxz": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "d997f55c46e9fcc40e7568750d46a2b4a78967bf49689faf820e6e84cf9d0c9c"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 62,
+          "symbol": "bad3856f726ffa19650990d3ed5095e049a8bbd6ce7ea906d55c6c285598537b",
+          "uid": "0uR2vphxzRxz"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "85bf4097bb25edfb89fda5d5959ec22c75085b79ad9c2a92a23ae0dead9f9ad2",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 62,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 2,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 1,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            1
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 128,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 1,
+          "hasTemporalHint": false,
+          "macroTile": [
+            32,
+            16,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 8,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 2,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "bad3856f726ffa19650990d3ed5095e049a8bbd6ce7ea906d55c6c285598537b",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphxzRxz"
+      },
+      "threads": 128
+    },
+    "0uR2vphyDmsA": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "a6b1fbfe02232572211bd0de777360b3f2e1d99da11c9c74dd7abdb2928e4b80"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 85,
+          "symbol": "1c14b68db0e6c81ac488f21bf5093e3825147abd41493da1d7261cc5ca4601fc",
+          "uid": "0uR2vphyDmsA"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "b7970b2ad36fbbfda526acb7f91fcfc2c24cc7fdbe1c71ab93b35b8b8cf09982",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 85,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 1,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 2,
+          "grvwB": 2,
+          "gwvwD": 1,
+          "hasTemporalHint": false,
+          "macroTile": [
+            224,
+            224,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 1,
+          "staggerU": 8,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 32,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "1c14b68db0e6c81ac488f21bf5093e3825147abd41493da1d7261cc5ca4601fc",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphyDmsA"
+      },
+      "threads": 256
+    },
+    "0uR2vphyHvte": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "40625cb42244abdefdd501545d4404ba113d1e9ff2e09d4f586ecc1dd465249c"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 65,
+          "symbol": "4753cc6d0167eee9f8ccf417179f5fec425efa4d3b45ef3c91843649054093d6",
+          "uid": "0uR2vphyHvte"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "29adcdc12f3b4e548aac607f5325c7b1864e156da31b949659771c77744723c7",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 65,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 2,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 128,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 2,
+          "hasTemporalHint": false,
+          "macroTile": [
+            64,
+            32,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 8,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "4753cc6d0167eee9f8ccf417179f5fec425efa4d3b45ef3c91843649054093d6",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphyHvte"
+      },
+      "threads": 256
+    },
+    "0uR2vphyL3CI": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "e4fd6e265f2beba5c7b8c8bb44110856cabf52b620085e64f2d3dbcb7d2f66ed"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 69,
+          "symbol": "af509cea381ad9405bfd36495770af16e9b932f074c30cfa49df1169031ca70f",
+          "uid": "0uR2vphyL3CI"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "cdce210bffc395af3a7b59455ee2d73b8bddef59c2291c37837cea7d151945bf",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 69,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 2,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": false,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 1,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            1
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 128,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 4,
+          "hasTemporalHint": false,
+          "macroTile": [
+            32,
+            16,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 2,
+          "staggerU": 8,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 2,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "af509cea381ad9405bfd36495770af16e9b932f074c30cfa49df1169031ca70f",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphyL3CI"
+      },
+      "threads": 128
+    },
+    "0uR2vphyPnJr": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "b07ddd43c58f91b0a758fd90525a7f90488fce5c51281ee1e65c698448188171"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 63,
+          "symbol": "7bbf7bfb4f7b99be645a107ec7eb3f91a0efbbcc038ef90b0cb22083b45cb274",
+          "uid": "0uR2vphyPnJr"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "7155cdb27d1a1e90b331f0f8624509ab5f782c9e6dba275aa81772b9207d1944",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 63,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 1,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 128,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 1,
+          "hasTemporalHint": false,
+          "macroTile": [
+            32,
+            32,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 8,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "7bbf7bfb4f7b99be645a107ec7eb3f91a0efbbcc038ef90b0cb22083b45cb274",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphyPnJr"
+      },
+      "threads": 256
+    },
+    "0uR2vphywBWz": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "a0dab5c2115786b0b2f285763ed317d7be2ef25c7801678fa4d39a508c7d79f1"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 41,
+          "symbol": "286985af9fa5ba3a1032f3892a9f28dda60ae3816fd0490e112912284db4826d",
+          "uid": "0uR2vphywBWz"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "055484c8fed525dbc4a5d01dec994caa43cae2cc347da17aa32236c02c3a5641",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 41,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 4,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 4,
+          "hasTemporalHint": false,
+          "macroTile": [
+            128,
+            224,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 2,
+          "staggerU": 32,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "286985af9fa5ba3a1032f3892a9f28dda60ae3816fd0490e112912284db4826d",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphywBWz"
+      },
+      "threads": 256
+    },
+    "0uR2vphz1tUT": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "91771287c55f930f718b3b75d315045271d4fbcf76a96bc3a570c91c1dc174f5"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 13,
+          "symbol": "73635a77e565e7f851c5cd0a5d9110ce9d573aed20c5a6acf799fa4240986150",
+          "uid": "0uR2vpi00LCt"
+        },
+        {
+          "index": 39,
+          "symbol": "26a0a2746fcec5060c0144a22a54a13a79ac13c018ceeee35a08080041a0cc09",
+          "uid": "0uR2vphz1tUT"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "a93a848236631ef18d85137ee9ee4ddacef967eeecb98bfe4e1eb2c1cb505722",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 39,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 2,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 128,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 2,
+          "hasTemporalHint": false,
+          "macroTile": [
+            64,
+            128,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 8,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "26a0a2746fcec5060c0144a22a54a13a79ac13c018ceeee35a08080041a0cc09",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphz1tUT"
+      },
+      "threads": 256
+    },
+    "0uR2vphzBhO5": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "86fc244d1bb052947313422bb6e1876da813485de3b4d60824e02ec658012f88"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 44,
+          "symbol": "a695ded15cc7c95a916b460e49d45c79e4005f0d2451f43a0fc3cb5e225c8165",
+          "uid": "0uR2vphzBhO5"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "64be4ca6aab0ae5bf9f73fece22c161b45c38e7bde9a82cf184b97870c83ef46",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 44,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": false,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 2,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 128,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 8,
+          "hasTemporalHint": false,
+          "macroTile": [
+            64,
+            64,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 2,
+          "staggerU": 8,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "a695ded15cc7c95a916b460e49d45c79e4005f0d2451f43a0fc3cb5e225c8165",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphzBhO5"
+      },
+      "threads": 256
+    },
+    "0uR2vphzCAnm": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "3ef7752d73d897f630d345ac49812ab7815562c10056f2c103072b084f07316b"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 37,
+          "symbol": "25f093e9e5885722f016f52f6a8157e47618085c4c5869cba801dc987e7c21f9",
+          "uid": "0uR2vphzCAnm"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "357ccf5bcd7f833013630b098d0effeb9efa4396f1280841323ae8c5cd450741",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 37,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 4,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 128,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 4,
+          "hasTemporalHint": false,
+          "macroTile": [
+            64,
+            128,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 8,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "25f093e9e5885722f016f52f6a8157e47618085c4c5869cba801dc987e7c21f9",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphzCAnm"
+      },
+      "threads": 256
+    },
+    "0uR2vphzEL35": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "a78c396d3e603377a7dfc1d97f09f96cb965f6522fd5ee6aa307155a381ca0fe"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 45,
+          "symbol": "f8ccd824f3d778d7eba5ea0ec6e873b6ba568e0ebfef97d56e8633e83a88dc9e",
+          "uid": "0uR2vphzMu6v"
+        },
+        {
+          "index": 53,
+          "symbol": "f8ccd824f3d778d7eba5ea0ec6e873b6ba568e0ebfef97d56e8633e83a88dc9e",
+          "uid": "0uR2vphygZob"
+        },
+        {
+          "index": 54,
+          "symbol": "f8ccd824f3d778d7eba5ea0ec6e873b6ba568e0ebfef97d56e8633e83a88dc9e",
+          "uid": "0uR2vphzEL35"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "a6815b6689b288f970ac106ec3562e95e08fd797ad7517627ccd991de1962884",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 54,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 4,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 4,
+          "hasTemporalHint": false,
+          "macroTile": [
+            128,
+            128,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 2,
+          "staggerU": 8,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 8,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "f8ccd824f3d778d7eba5ea0ec6e873b6ba568e0ebfef97d56e8633e83a88dc9e",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphzEL35"
+      },
+      "threads": 256
+    },
+    "0uR2vphzNlnz": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "9ad6984980af7d371ec7d15fa3723163998b2483b1f4c8f9635f30dfd8877481"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 51,
+          "symbol": "37100f57152f3283bf8081c193862d3f2b0f05595f2fcd81057d5670b22d5c57",
+          "uid": "0uR2vphzNlnz"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "6a7834ac12e664d2e30d44223b09442f6d55358866a6faa8fab1412d7e87f7ea",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 51,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": false,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 1,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            4,
+            1
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 128,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 4,
+          "hasTemporalHint": false,
+          "macroTile": [
+            64,
+            16,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 2,
+          "staggerU": 8,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "37100f57152f3283bf8081c193862d3f2b0f05595f2fcd81057d5670b22d5c57",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphzNlnz"
+      },
+      "threads": 256
+    },
+    "0uR2vphzk6gW": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "0615161e9a34f4592ddbf8acaab838948fbb11cc617bcd68009fcb82fb2b8230"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 2,
+          "symbol": "4ac865a26c5c2dd358400ab0b84c5163ddb73bb3b092968e04d3466a4e049992",
+          "uid": "0uR2vphzk6gW"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "4abfa27e7f5d068826b307c81a8b97cd92bd05067cf4107bf868ce9a7865ea13",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 2,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 1,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 4,
+          "grvwB": 4,
+          "gwvwD": 1,
+          "hasTemporalHint": false,
+          "macroTile": [
+            224,
+            224,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 1,
+          "staggerU": 8,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "4ac865a26c5c2dd358400ab0b84c5163ddb73bb3b092968e04d3466a4e049992",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vphzk6gW"
+      },
+      "threads": 256
+    },
+    "0uR2vpi05T7T": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "2d2aef56787ab70383d67780ccffea0e755f662f91e55d62fd438e41a8127c97"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 19,
+          "symbol": "11a77aba0dcf34482fc3171e5349646e967998f91ab160bbbf02f38f7fca3c12",
+          "uid": "0uR2vpi05T7T"
+        },
+        {
+          "index": 43,
+          "symbol": "11a77aba0dcf34482fc3171e5349646e967998f91ab160bbbf02f38f7fca3c12",
+          "uid": "0uR2vphyn2AI"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "37fa11b7a58116c548c8d6d3281da8b11cb961790eca9f53af4cf9445abc763a",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 19,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 2,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 128,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 2,
+          "hasTemporalHint": false,
+          "macroTile": [
+            64,
+            64,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 8,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "11a77aba0dcf34482fc3171e5349646e967998f91ab160bbbf02f38f7fca3c12",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vpi05T7T"
+      },
+      "threads": 256
+    },
+    "0uR2vpi0bEA0": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "7341c3b4c43f96ab40a0e11274421617cae668a0adddadfe7c4f4e31d36a65c1"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 15,
+          "symbol": "2ad50978335cb8cd9a4af63dca09f62449a119fed2b140214d1e2ecc1566bd22",
+          "uid": "0uR2vpi0bEA0"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "8df8be0cc364747cf880ee1c91d1c112a22832a28208bdaef7417cf05afb7c49",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 15,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": false,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 2,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 128,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 8,
+          "hasTemporalHint": false,
+          "macroTile": [
+            64,
+            32,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 8,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 8,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "2ad50978335cb8cd9a4af63dca09f62449a119fed2b140214d1e2ecc1566bd22",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vpi0bEA0"
+      },
+      "threads": 256
+    },
+    "0uR2vpi0g0rh": {
+      "abi": {
+        "args_sha256": "9f5530003b419396ff9b999d29cf0cdc097a34ceecaea034e6f804edca836f8b",
+        "packed": 136,
+        "segment": 136,
+        "supported": true,
+        "text_sha256": "5e74972f9a9908c1076a38785c03209f6d52de7d052bac68b602abb7c3520000"
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 12,
+          "symbol": "40dda37e83520ec4438e2b8b322222988537b59d849edd5b5395135049975186",
+          "uid": "0uR2vpi0g0rh"
+        }
+      ],
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "local_split": 1,
+      "mapping_sha256": "4d09be34252da27dedd8728be0dae40d16ebaf01d46f1272c193e68ad14cb909",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 12,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 3,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 0,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 1,
+          "VectorWidthA": 1,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 128,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": 1,
+          "globalSplitUCoalesced": false,
+          "globalSplitUWorkGroupMappingRoundRobin": false,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 1,
+          "hasTemporalHint": false,
+          "macroTile": [
+            32,
+            32,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 8,
+          "staggerUMapping": 0,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 8,
+          "workGroupMappingXCC": 1,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "40dda37e83520ec4438e2b8b322222988537b59d849edd5b5395135049975186",
+        "transA": "T",
+        "transB": "N",
+        "types": {
+          "a": "BFloat16",
+          "b": "BFloat16",
+          "c": "BFloat16",
+          "d": "BFloat16",
+          "mi": "BFloat16"
+        },
+        "uid": "0uR2vpi0g0rh"
+      },
+      "threads": 256
+    }
+  },
+  "method": {
+    "attempts_per_case_per_stage": 1,
+    "baseline_commit": "3e83152e5f51632c3de11768a8575bc6726aa9df",
+    "blocks": 12,
+    "bootstrap": 20000,
+    "candidate_commit": "3e83152e5f51632c3de11768a8575bc6726aa9df",
+    "intervals": "95% paired percentile; 95% Wilson on proportions",
+    "matched": "same incumbent, workload, hot calls, driver, shift; C starts at zero",
+    "minimum_log_floor": 0.009950330853168083,
+    "models": [
+      "stock",
+      "ext",
+      "kstart",
+      "zero"
+    ],
+    "pattern_check_result": "skipped (no database)",
+    "primary": "UID median absolute log error: kstart - zero; paired difference of medians",
+    "resolved": "abs(center) > 1 or 2 own floors, no sign-count filter",
+    "roles": [
+      "S",
+      "A",
+      "C",
+      "R"
+    ],
+    "seed": 94218,
+    "slots_per_block": 8,
+    "strata": [
+      "all",
+      "M",
+      "N",
+      "bare",
+      "scheduled",
+      "distinct"
+    ],
+    "tail_absolute_pct": 10.0,
+    "tail_reference": "A active: 2/89; descriptive only",
+    "timing": "u=median(log(A/S)); v=median(log(R/C)); d=median(log(A/S)-log(R/C))",
+    "transfer": "none outside this build and regime",
+    "units": [
+      "uid",
+      "problem"
+    ],
+    "warm": 4
+  },
+  "rates": {
+    "M": null,
+    "N": null
+  },
+  "revision": "3e83152e5f51632c3de11768a8575bc6726aa9df",
+  "rows": [
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "a78c396d3e603377a7dfc1d97f09f96cb965f6522fd5ee6aa307155a381ca0fe",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 2176,
+        "M": 2176,
+        "MT0": 128,
+        "MT1": 128,
+        "N": 2176,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-0b4da5a81fabbf97",
+      "index": 54,
+      "l2_label": true,
+      "lane": "bare",
+      "launch": [
+        2176,
+        2176,
+        2176,
+        "T",
+        54,
+        366141686103340115,
+        "f8ccd824f3d778d7eba5ea0ec6e873b6ba568e0ebfef97d56e8633e83a88dc9e",
+        289,
+        34078721,
+        4,
+        256,
+        1275133960
+      ],
+      "macro": "gfx942|bf16|128|128|64",
+      "packets": [
+        "01000000010008020800014c210100008008000080080000010000008008000000000000000000000000000000000000800800000040480080080000004048000000803a0000000000000000000000000000000000000000800800000040480080080000004048000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000800014c210100008008000080080000010000008008000000000000000000000000000000000000800800000040480080080000004048000000803a0000000000000000000000000000000000000000800800000040480080080000004048000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008020800014c210100008008000080080000010000008008000000000000000000000000000000000000800800000040480080080000004048000000803a0000000000000000000000000000000000000000800800000040480080080000004048000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001020800014c210100008008000080080000010000008008000000000000000000000000000000000000800800000040480080080000004048000000803a0000000000000000000000000000000000000000800800000040480080080000004048000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|2176|2176|2176|1",
+      "starts": 8,
+      "symbol": "f8ccd824f3d778d7eba5ea0ec6e873b6ba568e0ebfef97d56e8633e83a88dc9e",
+      "uid": "0uR2vphzEL35"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "2d2aef56787ab70383d67780ccffea0e755f662f91e55d62fd438e41a8127c97",
+      "cell": {
+        "DU": 128,
+        "GSU": 1,
+        "K": 1024,
+        "M": 1024,
+        "MT0": 64,
+        "MT1": 64,
+        "N": 1024,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-12ed8d1be50468e4",
+      "index": 19,
+      "l2_label": true,
+      "lane": "scheduled",
+      "launch": [
+        1024,
+        1024,
+        1024,
+        "T",
+        19,
+        366141686116002523,
+        "11a77aba0dcf34482fc3171e5349646e967998f91ab160bbbf02f38f7fca3c12",
+        256,
+        524289,
+        32,
+        256,
+        1275133953
+      ],
+      "macro": "gfx942|bf16|64|64|128",
+      "packets": [
+        "01000000010008000100014c000100000004000000040000010000000004000000000000000000000000000000000000000400000000100000040000000010000000803a0000000000000000000000000000000000000000000400000000100000040000000010000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000100014c000100000004000000040000010000000004000000000000000000000000000000000000000400000000100000040000000010000000803a0000000000000000000000000000000000000000000400000000100000040000000010000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008000100014c000100000004000000040000010000000004000000000000000000000000000000000000000400000000100000040000000010000000803a0000000000000000000000000000000000000000000400000000100000040000000010000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001000100014c000100000004000000040000010000000004000000000000000000000000000000000000000400000000100000040000000010000000803a0000000000000000000000000000000000000000000400000000100000040000000010000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|1024|1024|1024|1",
+      "starts": 8,
+      "symbol": "11a77aba0dcf34482fc3171e5349646e967998f91ab160bbbf02f38f7fca3c12",
+      "uid": "0uR2vpi05T7T"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "91771287c55f930f718b3b75d315045271d4fbcf76a96bc3a570c91c1dc174f5",
+      "cell": {
+        "DU": 128,
+        "GSU": 1,
+        "K": 1536,
+        "M": 1536,
+        "MT0": 64,
+        "MT1": 128,
+        "N": 1536,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-140b5891d6c7a8bb",
+      "index": 39,
+      "l2_label": true,
+      "lane": "bare",
+      "launch": [
+        1536,
+        1536,
+        1536,
+        "T",
+        39,
+        366141686100374245,
+        "26a0a2746fcec5060c0144a22a54a13a79ac13c018ceeee35a08080041a0cc09",
+        288,
+        524289,
+        10,
+        256,
+        1275133953
+      ],
+      "macro": "gfx942|bf16|64|128|128",
+      "packets": [
+        "01000000010008000100014c200100000006000000060000010000000006000000000000000000000000000000000000000600000000240000060000000024000000803a0000000000000000000000000000000000000000000600000000240000060000000024000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000100014c200100000006000000060000010000000006000000000000000000000000000000000000000600000000240000060000000024000000803a0000000000000000000000000000000000000000000600000000240000060000000024000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008000100014c200100000006000000060000010000000006000000000000000000000000000000000000000600000000240000060000000024000000803a0000000000000000000000000000000000000000000600000000240000060000000024000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001000100014c200100000006000000060000010000000006000000000000000000000000000000000000000600000000240000060000000024000000803a0000000000000000000000000000000000000000000600000000240000060000000024000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|1536|1536|1536|1",
+      "starts": 8,
+      "symbol": "26a0a2746fcec5060c0144a22a54a13a79ac13c018ceeee35a08080041a0cc09",
+      "uid": "0uR2vphz1tUT"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "d997f55c46e9fcc40e7568750d46a2b4a78967bf49689faf820e6e84cf9d0c9c",
+      "cell": {
+        "DU": 128,
+        "GSU": 1,
+        "K": 384,
+        "M": 384,
+        "MT0": 32,
+        "MT1": 16,
+        "N": 384,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-225ee6fb25d5458a",
+      "index": 62,
+      "l2_label": true,
+      "lane": "scheduled",
+      "launch": [
+        384,
+        384,
+        384,
+        "T",
+        62,
+        366141686085015451,
+        "bad3856f726ffa19650990d3ed5095e049a8bbd6ce7ea906d55c6c285598537b",
+        288,
+        524289,
+        128,
+        128,
+        1275133953
+      ],
+      "macro": "gfx942|bf16|32|16|128",
+      "packets": [
+        "01000000010008000100014c200100008001000080010000010000008001000000000000000000000000000000000000800100000040020080010000004002000000803a0000000000000000000000000000000000000000800100000040020080010000004002000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000100014c200100008001000080010000010000008001000000000000000000000000000000000000800100000040020080010000004002000000803a0000000000000000000000000000000000000000800100000040020080010000004002000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008000100014c200100008001000080010000010000008001000000000000000000000000000000000000800100000040020080010000004002000000803a0000000000000000000000000000000000000000800100000040020080010000004002000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001000100014c200100008001000080010000010000008001000000000000000000000000000000000000800100000040020080010000004002000000803a0000000000000000000000000000000000000000800100000040020080010000004002000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|384|384|384|1",
+      "starts": 2,
+      "symbol": "bad3856f726ffa19650990d3ed5095e049a8bbd6ce7ea906d55c6c285598537b",
+      "uid": "0uR2vphxzRxz"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "N",
+      "base": "",
+      "body": "634d843d63bee383236efaa848e60547a44395c1e9b7fa95e08f71b2e155c6dc",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 5120,
+        "M": 1024,
+        "MT0": 192,
+        "MT1": 128,
+        "N": 5905,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-3622d3aadda97a41",
+      "index": 142,
+      "l2_label": false,
+      "lane": "bare",
+      "launch": [
+        1024,
+        5905,
+        5120,
+        "T",
+        142,
+        366141686046418089,
+        "18ee8e3591e62c5b2a32230a7702b54cb68935cea78596e195ebd8e90908bc23",
+        282,
+        537018369,
+        4,
+        256,
+        1275199492
+      ],
+      "macro": "gfx942|bf16|192|128|64",
+      "packets": [
+        "01000000014002200400024c1a01000000040000111700000100000000140000000000000000000000000000000000000014000000005000001400000054cd010000803a00000000000000000000000000000000000000000004000000445c000004000000445c000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000014000000400024c1a01000000040000111700000100000000140000000000000000000000000000000000000014000000005000001400000054cd010000803a00000000000000000000000000000000000000000004000000445c000004000000445c000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000014002200400024c1a01000000040000111700000100000000140000000000000000000000000000000000000014000000005000001400000054cd010000803a00000000000000000000000000000000000000000004000000445c000004000000445c000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000014001200400024c1a01000000040000111700000100000000140000000000000000000000000000000000000014000000005000001400000054cd010000803a00000000000000000000000000000000000000000004000000445c000004000000445c000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|1024|5905|5120|1",
+      "starts": 2,
+      "symbol": "18ee8e3591e62c5b2a32230a7702b54cb68935cea78596e195ebd8e90908bc23",
+      "uid": "0uR2vphvNV1t"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "c6f405a2a3337d2958aceda5b071670e88ec268a995f86fededf355c9cd2988f",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 576,
+        "M": 1152,
+        "MT0": 128,
+        "MT1": 128,
+        "N": 4096,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-51c68f7e2603b8bc",
+      "index": 109,
+      "l2_label": true,
+      "lane": "bare",
+      "launch": [
+        1152,
+        4096,
+        576,
+        "T",
+        109,
+        366141686074234869,
+        "7aeb987c780e0d4c0590702be7f2260bb72cd8c3076da0098e3e08a0010b29af",
+        288,
+        17825793,
+        13,
+        256,
+        1275592705
+      ],
+      "macro": "gfx942|bf16|128|128|64",
+      "packets": [
+        "01000000010010010100084c2001000080040000001000000100000040020000000000000000000000000000000000004002000000200a0040020000000024000000803a0000000000000000000000000000000000000000800400000000480080040000000048000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000100084c2001000080040000001000000100000040020000000000000000000000000000000000004002000000200a0040020000000024000000803a0000000000000000000000000000000000000000800400000000480080040000000048000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010010010100084c2001000080040000001000000100000040020000000000000000000000000000000000004002000000200a0040020000000024000000803a0000000000000000000000000000000000000000800400000000480080040000000048000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001010100084c2001000080040000001000000100000040020000000000000000000000000000000000004002000000200a0040020000000024000000803a0000000000000000000000000000000000000000800400000000480080040000000048000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|1152|4096|576|1",
+      "starts": 4,
+      "symbol": "7aeb987c780e0d4c0590702be7f2260bb72cd8c3076da0098e3e08a0010b29af",
+      "uid": "0uR2vphxGDRd"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "N",
+      "base": "",
+      "body": "a6b1fbfe02232572211bd0de777360b3f2e1d99da11c9c74dd7abdb2928e4b80",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 8192,
+        "M": 8192,
+        "MT0": 224,
+        "MT1": 224,
+        "N": 7168,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-676ed43fe4eb55d9",
+      "index": 85,
+      "l2_label": false,
+      "lane": "scheduled",
+      "launch": [
+        8192,
+        7168,
+        8192,
+        "T",
+        85,
+        366141686088432406,
+        "1c14b68db0e6c81ac488f21bf5093e3825147abd41493da1d7261cc5ca4601fc",
+        1184,
+        554172417,
+        4,
+        256,
+        1275133984
+      ],
+      "macro": "gfx942|bf16|224|224|64",
+      "packets": [
+        "01000000010008212000014ca004000000200000001c0000010000000020000000000000000000000000000000000000002000000000000400200000000080030000803a0000000000000000000000000000000000000000002000000000800300200000000080030000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000002000014ca004000000200000001c0000010000000020000000000000000000000000000000000000002000000000000400200000000080030000803a0000000000000000000000000000000000000000002000000000800300200000000080030000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008212000014ca004000000200000001c0000010000000020000000000000000000000000000000000000002000000000000400200000000080030000803a0000000000000000000000000000000000000000002000000000800300200000000080030000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001212000014ca004000000200000001c0000010000000020000000000000000000000000000000000000002000000000000400200000000080030000803a0000000000000000000000000000000000000000002000000000800300200000000080030000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|8192|7168|8192|1",
+      "starts": 8,
+      "symbol": "1c14b68db0e6c81ac488f21bf5093e3825147abd41493da1d7261cc5ca4601fc",
+      "uid": "0uR2vphyDmsA"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "86fc244d1bb052947313422bb6e1876da813485de3b4d60824e02ec658012f88",
+      "cell": {
+        "DU": 128,
+        "GSU": 1,
+        "K": 6144,
+        "M": 1536,
+        "MT0": 64,
+        "MT1": 64,
+        "N": 768,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-6df3fbfbecc39ad4",
+      "index": 44,
+      "l2_label": true,
+      "lane": "scheduled",
+      "launch": [
+        1536,
+        768,
+        6144,
+        "T",
+        44,
+        366141686102711001,
+        "a695ded15cc7c95a916b460e49d45c79e4005f0d2451f43a0fc3cb5e225c8165",
+        288,
+        34078721,
+        5,
+        256,
+        1275133953
+      ],
+      "macro": "gfx942|bf16|64|64|128",
+      "packets": [
+        "01000000010008020100014c200100000006000000030000010000000018000000000000000000000000000000000000001800000000900000180000000048000000803a0000000000000000000000000000000000000000000600000000120000060000000012000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000100014c200100000006000000030000010000000018000000000000000000000000000000000000001800000000900000180000000048000000803a0000000000000000000000000000000000000000000600000000120000060000000012000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008020100014c200100000006000000030000010000000018000000000000000000000000000000000000001800000000900000180000000048000000803a0000000000000000000000000000000000000000000600000000120000060000000012000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001020100014c200100000006000000030000010000000018000000000000000000000000000000000000001800000000900000180000000048000000803a0000000000000000000000000000000000000000000600000000120000060000000012000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|1536|768|6144|1",
+      "starts": 8,
+      "symbol": "a695ded15cc7c95a916b460e49d45c79e4005f0d2451f43a0fc3cb5e225c8165",
+      "uid": "0uR2vphzBhO5"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "3ef7752d73d897f630d345ac49812ab7815562c10056f2c103072b084f07316b",
+      "cell": {
+        "DU": 128,
+        "GSU": 1,
+        "K": 384,
+        "M": 6144,
+        "MT0": 64,
+        "MT1": 128,
+        "N": 384,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-71466050404ed51d",
+      "index": 37,
+      "l2_label": true,
+      "lane": "bare",
+      "launch": [
+        6144,
+        384,
+        384,
+        "T",
+        37,
+        366141686102824070,
+        "25f093e9e5885722f016f52f6a8157e47618085c4c5869cba801dc987e7c21f9",
+        288,
+        524289,
+        38,
+        256,
+        1275133953
+      ],
+      "macro": "gfx942|bf16|64|128|128",
+      "packets": [
+        "01000000010008000100014c200100000018000080010000010000008001000000000000000000000000000000000000800100000000240080010000004002000000803a0000000000000000000000000000000000000000001800000000240000180000000024000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000100014c200100000018000080010000010000008001000000000000000000000000000000000000800100000000240080010000004002000000803a0000000000000000000000000000000000000000001800000000240000180000000024000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008000100014c200100000018000080010000010000008001000000000000000000000000000000000000800100000000240080010000004002000000803a0000000000000000000000000000000000000000001800000000240000180000000024000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001000100014c200100000018000080010000010000008001000000000000000000000000000000000000800100000000240080010000004002000000803a0000000000000000000000000000000000000000001800000000240000180000000024000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|6144|384|384|1",
+      "starts": 2,
+      "symbol": "25f093e9e5885722f016f52f6a8157e47618085c4c5869cba801dc987e7c21f9",
+      "uid": "0uR2vphzCAnm"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "e4fd6e265f2beba5c7b8c8bb44110856cabf52b620085e64f2d3dbcb7d2f66ed",
+      "cell": {
+        "DU": 128,
+        "GSU": 1,
+        "K": 2304,
+        "M": 16384,
+        "MT0": 32,
+        "MT1": 16,
+        "N": 2,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-759c8b0b29cf22cd",
+      "index": 69,
+      "l2_label": false,
+      "lane": "scheduled",
+      "launch": [
+        16384,
+        2,
+        2304,
+        "T",
+        69,
+        366141686090163454,
+        "af509cea381ad9405bfd36495770af16e9b932f074c30cfa49df1169031ca70f",
+        512,
+        34078721,
+        128,
+        128,
+        1275133953
+      ],
+      "macro": "gfx942|bf16|32|16|128",
+      "packets": [
+        "01000000010008020100014c000200000040000002000000010000000009000000000000000000000000000000000000000900000000400200090000001200000000803a0000000000000000000000000000000000000000004000000080000000400000008000000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000100014c000200000040000002000000010000000009000000000000000000000000000000000000000900000000400200090000001200000000803a0000000000000000000000000000000000000000004000000080000000400000008000000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008020100014c000200000040000002000000010000000009000000000000000000000000000000000000000900000000400200090000001200000000803a0000000000000000000000000000000000000000004000000080000000400000008000000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001020100014c000200000040000002000000010000000009000000000000000000000000000000000000000900000000400200090000001200000000803a0000000000000000000000000000000000000000004000000080000000400000008000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|16384|2|2304|1",
+      "starts": 4,
+      "symbol": "af509cea381ad9405bfd36495770af16e9b932f074c30cfa49df1169031ca70f",
+      "uid": "0uR2vphyL3CI"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "7341c3b4c43f96ab40a0e11274421617cae668a0adddadfe7c4f4e31d36a65c1",
+      "cell": {
+        "DU": 128,
+        "GSU": 1,
+        "K": 768,
+        "M": 462,
+        "MT0": 64,
+        "MT1": 32,
+        "N": 768,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-7a5c88eedc23d3d1",
+      "index": 15,
+      "l2_label": true,
+      "lane": "bare",
+      "launch": [
+        462,
+        768,
+        768,
+        "T",
+        15,
+        366141686123571516,
+        "2ad50978335cb8cd9a4af63dca09f62449a119fed2b140214d1e2ecc1566bd22",
+        192,
+        524289,
+        127,
+        256,
+        1275133960
+      ],
+      "macro": "gfx942|bf16|64|32|128",
+      "packets": [
+        "01000000010008000800014cc0000000ce0100000003000001000000000300000000000000000000000000000000000000030000006a050000030000000009000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000800014cc0000000ce0100000003000001000000000300000000000000000000000000000000000000030000006a050000030000000009000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008000800014cc0000000ce0100000003000001000000000300000000000000000000000000000000000000030000006a050000030000000009000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001000800014cc0000000ce0100000003000001000000000300000000000000000000000000000000000000030000006a050000030000000009000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|462|768|768|1",
+      "starts": 4,
+      "symbol": "2ad50978335cb8cd9a4af63dca09f62449a119fed2b140214d1e2ecc1566bd22",
+      "uid": "0uR2vpi0bEA0"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "N",
+      "base": "",
+      "body": "0615161e9a34f4592ddbf8acaab838948fbb11cc617bcd68009fcb82fb2b8230",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 8192,
+        "M": 3584,
+        "MT0": 224,
+        "MT1": 224,
+        "N": 16384,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-7ea5aa0fcb138ca0",
+      "index": 2,
+      "l2_label": false,
+      "lane": "bare",
+      "launch": [
+        3584,
+        16384,
+        8192,
+        "T",
+        2,
+        366141686110911396,
+        "4ac865a26c5c2dd358400ab0b84c5163ddb73bb3b092968e04d3466a4e049992",
+        1184,
+        554172417,
+        4,
+        256,
+        1275133953
+      ],
+      "macro": "gfx942|bf16|224|224|64",
+      "packets": [
+        "01000000010008210100014ca0040000000e000000400000010000000020000000000000000000000000000000000000002000000000c00100200000000000080000803a0000000000000000000000000000000000000000000e000000008003000e0000000080030000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000100014ca0040000000e000000400000010000000020000000000000000000000000000000000000002000000000c00100200000000000080000803a0000000000000000000000000000000000000000000e000000008003000e0000000080030000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008210100014ca0040000000e000000400000010000000020000000000000000000000000000000000000002000000000c00100200000000000080000803a0000000000000000000000000000000000000000000e000000008003000e0000000080030000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001210100014ca0040000000e000000400000010000000020000000000000000000000000000000000000002000000000c00100200000000000080000803a0000000000000000000000000000000000000000000e000000008003000e0000000080030000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|3584|16384|8192|1",
+      "starts": 8,
+      "symbol": "4ac865a26c5c2dd358400ab0b84c5163ddb73bb3b092968e04d3466a4e049992",
+      "uid": "0uR2vphzk6gW"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "b07ddd43c58f91b0a758fd90525a7f90488fce5c51281ee1e65c698448188171",
+      "cell": {
+        "DU": 128,
+        "GSU": 1,
+        "K": 512,
+        "M": 512,
+        "MT0": 32,
+        "MT1": 32,
+        "N": 512,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-881dc8666eb82e3a",
+      "index": 63,
+      "l2_label": true,
+      "lane": "scheduled",
+      "launch": [
+        512,
+        512,
+        512,
+        "T",
+        63,
+        366141686091294059,
+        "7bbf7bfb4f7b99be645a107ec7eb3f91a0efbbcc038ef90b0cb22083b45cb274",
+        256,
+        524289,
+        128,
+        256,
+        1275133953
+      ],
+      "macro": "gfx942|bf16|32|32|128",
+      "packets": [
+        "01000000010008000100014c000100000002000000020000010000000002000000000000000000000000000000000000000200000000040000020000000004000000803a0000000000000000000000000000000000000000000200000000040000020000000004000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000100014c000100000002000000020000010000000002000000000000000000000000000000000000000200000000040000020000000004000000803a0000000000000000000000000000000000000000000200000000040000020000000004000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008000100014c000100000002000000020000010000000002000000000000000000000000000000000000000200000000040000020000000004000000803a0000000000000000000000000000000000000000000200000000040000020000000004000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001000100014c000100000002000000020000010000000002000000000000000000000000000000000000000200000000040000020000000004000000803a0000000000000000000000000000000000000000000200000000040000020000000004000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|512|512|512|1",
+      "starts": 4,
+      "symbol": "7bbf7bfb4f7b99be645a107ec7eb3f91a0efbbcc038ef90b0cb22083b45cb274",
+      "uid": "0uR2vphyPnJr"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "N",
+      "base": "",
+      "body": "d0adc169bc9e0832be5015606c0b627a9465c8675d026855fd68ed37788734df",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 6144,
+        "M": 1024,
+        "MT0": 192,
+        "MT1": 128,
+        "N": 5905,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-a4a335438ea56c90",
+      "index": 130,
+      "l2_label": false,
+      "lane": "scheduled",
+      "launch": [
+        1024,
+        5905,
+        6144,
+        "T",
+        130,
+        366141686054748651,
+        "9027356b79f5c5ea975e5ba762765021521f9333017105608ba00d6dcd5fdfc8",
+        282,
+        537427969,
+        4,
+        256,
+        1275330562
+      ],
+      "macro": "gfx942|bf16|192|128|64",
+      "packets": [
+        "01000000018008200200044c1a0100000004000011170000010000000018000000000000000000000000000000000000001800000000600000180000009829020000803a00000000000000000000000000000000000000000004000000445c000004000000445c000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000018000000200044c1a0100000004000011170000010000000018000000000000000000000000000000000000001800000000600000180000009829020000803a00000000000000000000000000000000000000000004000000445c000004000000445c000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000018008200200044c1a0100000004000011170000010000000018000000000000000000000000000000000000001800000000600000180000009829020000803a00000000000000000000000000000000000000000004000000445c000004000000445c000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000018001200200044c1a0100000004000011170000010000000018000000000000000000000000000000000000001800000000600000180000009829020000803a00000000000000000000000000000000000000000004000000445c000004000000445c000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|1024|5905|6144|1",
+      "starts": 8,
+      "symbol": "9027356b79f5c5ea975e5ba762765021521f9333017105608ba00d6dcd5fdfc8",
+      "uid": "0uR2vphvwSBn"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "a0dab5c2115786b0b2f285763ed317d7be2ef25c7801678fa4d39a508c7d79f1",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 2816,
+        "M": 2816,
+        "MT0": 128,
+        "MT1": 224,
+        "N": 2816,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-c287f546e4ead32a",
+      "index": 41,
+      "l2_label": true,
+      "lane": "bare",
+      "launch": [
+        2816,
+        2816,
+        2816,
+        "T",
+        41,
+        366141686099013625,
+        "286985af9fa5ba3a1032f3892a9f28dda60ae3816fd0490e112912284db4826d",
+        286,
+        35651585,
+        4,
+        256,
+        1275133953
+      ],
+      "macro": "gfx942|bf16|128|224|64",
+      "packets": [
+        "01000000010020020100014c1e010000000b0000000b000001000000000b000000000000000000000000000000000000000b000000007900000b0000000079000000803a0000000000000000000000000000000000000000000b000000007900000b0000000079000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000100014c1e010000000b0000000b000001000000000b000000000000000000000000000000000000000b000000007900000b0000000079000000803a0000000000000000000000000000000000000000000b000000007900000b0000000079000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010020020100014c1e010000000b0000000b000001000000000b000000000000000000000000000000000000000b000000007900000b0000000079000000803a0000000000000000000000000000000000000000000b000000007900000b0000000079000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001020100014c1e010000000b0000000b000001000000000b000000000000000000000000000000000000000b000000007900000b0000000079000000803a0000000000000000000000000000000000000000000b000000007900000b0000000079000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|2816|2816|2816|1",
+      "starts": 8,
+      "symbol": "286985af9fa5ba3a1032f3892a9f28dda60ae3816fd0490e112912284db4826d",
+      "uid": "0uR2vphywBWz"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "9ad6984980af7d371ec7d15fa3723163998b2483b1f4c8f9635f30dfd8877481",
+      "cell": {
+        "DU": 128,
+        "GSU": 1,
+        "K": 13312,
+        "M": 16384,
+        "MT0": 64,
+        "MT1": 16,
+        "N": 8,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-d00155553a2bd06d",
+      "index": 51,
+      "l2_label": false,
+      "lane": "scheduled",
+      "launch": [
+        16384,
+        8,
+        13312,
+        "T",
+        51,
+        366141686105587919,
+        "37100f57152f3283bf8081c193862d3f2b0f05595f2fcd81057d5670b22d5c57",
+        256,
+        34078721,
+        20,
+        256,
+        1275133953
+      ],
+      "macro": "gfx942|bf16|64|16|128",
+      "packets": [
+        "01000000010008020100014c000100000040000008000000010000000034000000000000000000000000000000000000003400000000000d0034000000a001000000803a0000000000000000000000000000000000000000004000000000020000400000000002000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000100014c000100000040000008000000010000000034000000000000000000000000000000000000003400000000000d0034000000a001000000803a0000000000000000000000000000000000000000004000000000020000400000000002000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008020100014c000100000040000008000000010000000034000000000000000000000000000000000000003400000000000d0034000000a001000000803a0000000000000000000000000000000000000000004000000000020000400000000002000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001020100014c000100000040000008000000010000000034000000000000000000000000000000000000003400000000000d0034000000a001000000803a0000000000000000000000000000000000000000004000000000020000400000000002000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|16384|8|13312|1",
+      "starts": 8,
+      "symbol": "37100f57152f3283bf8081c193862d3f2b0f05595f2fcd81057d5670b22d5c57",
+      "uid": "0uR2vphzNlnz"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "N",
+      "base": "",
+      "body": "27548837821bbd57455aa923c1aa8040cb129764f164e1bd61f5318664fd7f86",
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 128,
+        "M": 1475,
+        "MT0": 128,
+        "MT1": 80,
+        "N": 5905,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-e38da18e46173ec1",
+      "index": 159,
+      "l2_label": true,
+      "lane": "bare",
+      "launch": [
+        1475,
+        5905,
+        128,
+        "T",
+        159,
+        366141686044311504,
+        "9ea8b675ea07914f30f1484f06fa2f2571e26a6ebf2e4ecec283848dbba0f8f1",
+        888,
+        537001985,
+        31,
+        256,
+        1275133954
+      ],
+      "macro": "gfx942|bf16|128|80|32",
+      "packets": [
+        "01000000010002200200014c78030000c3050000111700000100000080000000000000000000000000000000000000008000000080e102008000000080880b000000803a0000000000000000000000000000000000000000c3050000f3e68400c3050000f3e684000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000200014c78030000c3050000111700000100000080000000000000000000000000000000000000008000000080e102008000000080880b000000803a0000000000000000000000000000000000000000c3050000f3e68400c3050000f3e684000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010002200200014c78030000c3050000111700000100000080000000000000000000000000000000000000008000000080e102008000000080880b000000803a0000000000000000000000000000000000000000c3050000f3e68400c3050000f3e684000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001200200014c78030000c3050000111700000100000080000000000000000000000000000000000000008000000080e102008000000080880b000000803a0000000000000000000000000000000000000000c3050000f3e68400c3050000f3e684000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|1475|5905|128|1",
+      "starts": 2,
+      "symbol": "9ea8b675ea07914f30f1484f06fa2f2571e26a6ebf2e4ecec283848dbba0f8f1",
+      "uid": "0uR2vphvEf0i"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "5e74972f9a9908c1076a38785c03209f6d52de7d052bac68b602abb7c3520000",
+      "cell": {
+        "DU": 128,
+        "GSU": 1,
+        "K": 384,
+        "M": 462,
+        "MT0": 32,
+        "MT1": 32,
+        "N": 768,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-e4fc097d79390484",
+      "index": 12,
+      "l2_label": true,
+      "lane": "bare",
+      "launch": [
+        462,
+        768,
+        384,
+        "T",
+        12,
+        366141686124712049,
+        "40dda37e83520ec4438e2b8b322222988537b59d849edd5b5395135049975186",
+        360,
+        524289,
+        128,
+        256,
+        1275133960
+      ],
+      "macro": "gfx942|bf16|32|32|128",
+      "packets": [
+        "01000000010008000800014c68010000ce010000000300000100000080010000000000000000000000000000000000008001000000b5020080010000008004000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000800014c68010000ce010000000300000100000080010000000000000000000000000000000000008001000000b5020080010000008004000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008000800014c68010000ce010000000300000100000080010000000000000000000000000000000000008001000000b5020080010000008004000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001000800014c68010000ce010000000300000100000080010000000000000000000000000000000000008001000000b5020080010000008004000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|462|768|384|1",
+      "starts": 2,
+      "symbol": "40dda37e83520ec4438e2b8b322222988537b59d849edd5b5395135049975186",
+      "uid": "0uR2vpi0g0rh"
+    },
+    {
+      "arch": "gfx942",
+      "axis": "M",
+      "base": "",
+      "body": "40625cb42244abdefdd501545d4404ba113d1e9ff2e09d4f586ecc1dd465249c",
+      "cell": {
+        "DU": 128,
+        "GSU": 1,
+        "K": 768,
+        "M": 768,
+        "MT0": 64,
+        "MT1": 32,
+        "N": 768,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf16",
+        "dtypeB": "bf16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "edit": "add_node(USO,mode=1)",
+      "id": "ks-f377381c47a6c367",
+      "index": 65,
+      "l2_label": true,
+      "lane": "scheduled",
+      "launch": [
+        768,
+        768,
+        768,
+        "T",
+        65,
+        366141686089420406,
+        "4753cc6d0167eee9f8ccf417179f5fec425efa4d3b45ef3c91843649054093d6",
+        288,
+        524289,
+        76,
+        256,
+        1275133953
+      ],
+      "macro": "gfx942|bf16|64|32|128",
+      "packets": [
+        "01000000010008000100014c200100000003000000030000010000000003000000000000000000000000000000000000000300000000090000030000000009000000803a0000000000000000000000000000000000000000000300000000090000030000000009000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010000000100014c200100000003000000030000010000000003000000000000000000000000000000000000000300000000090000030000000009000000803a0000000000000000000000000000000000000000000300000000090000030000000009000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010008000100014c200100000003000000030000010000000003000000000000000000000000000000000000000300000000090000030000000009000000803a0000000000000000000000000000000000000000000300000000090000030000000009000000000000000000000000000000000000000000000000000000000000000000",
+        "01000000010001000100014c200100000003000000030000010000000003000000000000000000000000000000000000000300000000090000030000000009000000803a0000000000000000000000000000000000000000000300000000090000030000000009000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "problem": "gfx942|768|768|768|1",
+      "starts": 4,
+      "symbol": "4753cc6d0167eee9f8ccf417179f5fec425efa4d3b45ef3c91843649054093d6",
+      "uid": "0uR2vphyHvte"
+    }
+  ],
+  "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+  "schema": "codex-kstart/panel/1",
+  "sources": {
+    "graph/graph-v2.json": "5f9f15ab4e2d55ee79e6c5b8a54c825bf15787472e014539afeaf398e40dd6a9",
+    "graph/origami/constants-ext.json": "fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8",
+    "graph/origami/constants.json": "d533eebad89dd52d97d168b8b25d2323dd4ac425944c621a2bb7cc75b4fae219",
+    "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "tools/codex_review_library.py": "0c4d8890cac5c8e51ddf14e2014df148642f13b626ecd764519eccedd334ecf9",
+    "tools/demand/evaluate.py": "34e63c70d4fb4e8c95631ea86ac364c883a0170732173db55e9b73b2092c919f",
+    "tools/demand/forecast.py": "bb34d46ee26539cebb04286516688e048d1572c121729a8271fe51270672c9d7",
+    "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+    "tools/demand/protocol.py": "6f734f6e791f87a8ee6edde6d7feceec0d903db2a5ba53cd65688092aeb790aa",
+    "tools/demand/release.py": "d771c6d4dfa6bb3472c0df6961a4713596f77d77d653591b09ca0133c50d882a",
+    "tools/graph_core.py": "77e28d19d02eb8b4a27c78c4565b3c7ddf06f04cea5372ce43d832f37eba96c7",
+    "tools/graph_origami/backend.py": "8c3e893056a90a44c2201cfee369432460b27733df1afa605ea47094abbd14d3",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/graph_origami/extensions.py": "791e8e8e8db415d815a363d3edb41e1876421064bd18694a3ff0b694864f687d",
+    "tools/graph_origami/fresh.py": "19e5bd02d07c8923663e6a757ae7cb0802a15ab6dcf0ae8a6bcf7a9cc86dbbe7",
+    "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+    "tools/graph_origami/kstart.hpp": "1d60d336ede0934734bcb7d0a0d4349c7fdbe44d240d5499f88f85aefd2f61a9",
+    "tools/graph_origami/panel.py": "a1f2e9bd61352ba3b36bf3799b4b526511bc4072bdd19033a0508be54f1f1a06",
+    "tools/graph_origami/score.py": "879c1700e25225b25d558df0a860e5dd5a0f6bcd6cf68495ea9060136da6d6e8",
+    "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+    "tools/kstart/admission.py": "82075a5792ffa2905633a0ed41bae9c1df568d7621ad21433d290fb62cb074d9",
+    "tools/kstart/build.sh": "7590573a1e8d537ae565d75d4a57e283b33b249227e250b67c2540a2df5214a2",
+    "tools/kstart/contrast.py": "43b7b6a1c74049989546827a91f4e2d88fcb5b6b4e19b639c032725e0817bbca",
+    "tools/kstart/dispatch.py": "16577b420922768624bb92cbad41ad27f9f91baa20036466bf00f0d411771f63",
+    "tools/kstart/frame.patch": "8a183fe9e76110a78d844ee26607b211b036633cf2bcc9fbe8b7d7660cb4ebf9",
+    "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+    "tools/kstart/identify.py": "c2f6b9c0f60c0ad90d96303188dbf4233904089edcdbc11886ba95d65027c6f6",
+    "tools/kstart/model.py": "51c69f8026eee493c922d471118a8b4765b089517f612731f54fe5db5888ba99",
+    "tools/kstart/native.cpp": "55754f40c033066d43fd93295d816ab7ec95fadc6df113cfbf8bcee50d4b3c68",
+    "tools/kstart/panel.py": "d7b5edb0009ba966605dd2bb0ffd6720a6c327dd091c460fd375f65b0b619bf4",
+    "tools/kstart/register.py": "750dce6d468a01fda08cc66492257d76aac524ed628fbbd6b83cc10a749a8872",
+    "tools/kstart/registry.py": "e77703c77e13e3207b66b8121a447fb0fe0eccee5c1fdfc12d2ab332cc3176b4",
+    "tools/kstart/statistics_panel.py": "44c163c0d34b03eb015dc6326e0ddf9aade4ce964e72b47c839493a835594d08",
+    "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd"
+  }
+}
