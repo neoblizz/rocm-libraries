@@ -4,6 +4,7 @@ import unittest
 
 from detaxis.packet import uid_number
 from gfx1201_axis.frame import SAMPLE, forecast
+from gfx1201_axis.score import driver_test, tally
 from gfx1201_axis.worker import WARNING, classify, decode, load, termination
 from graph_origami.evidence import sha
 
@@ -72,6 +73,31 @@ class TestLocalAxis(unittest.TestCase):
                         text.replace(' 0 ' + str(case['M'] * case['N']), ' 0 0', 1)):
             with self.assertRaises(ValueError):
                 decode(case, invalid)
+
+    def test_precision_driver_forecast_and_denominators(self):
+        base = dict(M=128, N=65, K=256, dtype='bf16', dest='f32', layout='TN',
+                    mt=[64, 64, 32], su=32, shift=2, sum=0, pgr=2)
+
+        def row(rows=0, cols=0, status='ok', **changes):
+            case = dict(base, **changes)
+            case.update(forecast(case))
+            result = dict(status=status, dt=0.5)
+            if status == 'ok':
+                result.update(classify(case, dict(su_on_rows=rows, su_on_cols=cols, uso1_rows=0, uso1_cols=0)))
+            return case, result
+
+        excluded = [row(status='invalid'), row(status='different_incumbent'), row(dest='bf16'), row(K=64)]
+        self.assertFalse(driver_test(excluded)['meets_95pct'])
+        rows = excluded + [row(rows=1)] * 10 + [row(cols=1, sum=1)] * 9 + [row()]
+        outcome = driver_test(rows)
+        self.assertEqual((outcome['attempted'], outcome['valid'], outcome['breaks']), (22, 20, 19))
+        self.assertTrue(outcome['meets_95pct'])
+        self.assertFalse(driver_test(rows + [row()])['meets_95pct'])
+        stats = tally(rows)
+        self.assertEqual((stats['protected_axes'], stats['passing_axes']), (23, 23))
+        self.assertEqual((stats['valid'], stats['exact'], stats['uso1_both']), (22, 20, 22))
+        self.assertEqual(stats['valid_per_worker_hour'], 6600)
+        self.assertIsNone(tally(excluded[:2])['exact_pct'])
 
 
 if __name__ == '__main__':

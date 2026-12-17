@@ -14,23 +14,32 @@ from gfx1201_axis.worker import AMENDMENT, FREEZE, HEX, LEDGER, WARNING, classif
 from graph_origami.evidence import encode, require, sha
 
 
+DRIVER = OUT / 'driver.json'
+DRIVER_SHA256 = 'a7a5f6a01fa1a154cbbe5d8224487da89c214bd7aa505e0796396aa325474fba'
+
+
 def audit(cases, records, logs, partial):
     freeze = json.loads(FREEZE.read_bytes())
     amendment = json.loads(AMENDMENT.read_bytes())
     require(freeze['sample_sha256'] == sha(SAMPLE.read_bytes())
             and freeze['inventory_sha256'] == sha(INVENTORY.read_bytes())
             and amendment['freeze_sha256'] == sha(FREEZE.read_bytes())
+            and sha(DRIVER.read_bytes()) == DRIVER_SHA256
+            and json.loads(DRIVER.read_bytes())['freeze_sha256'] == amendment['freeze_sha256']
             and amendment['warning_sha256'] == sha(WARNING), 'registration drift')
     prefix = b''.join(LEDGER.read_bytes().splitlines(keepends=True)[:3])
     require(amendment['invalid_prefix_sha256'] == sha(prefix), 'refused prefix changed')
     require(len(cases) == json.loads(INVENTORY.read_bytes())['sampled'] == 1300, 'frame length')
+    require(sum(case['dest'] == 'f32' and case['starts'] >= 2 for case in cases[3:]) == 391,
+            'changed driver forecast population')
     require(3 <= len(records) <= len(cases) and (partial or len(cases) == len(records)), 'incomplete ledger')
     for key in ('id', 'solution_index', 'uid', 'symbol'):
         require(len({case[key] for case in cases}) == len(cases), 'nonunique ' + key)
     last = datetime.fromisoformat(freeze['frozen_at']).timestamp()
     for position, (case, result) in enumerate(zip(cases, records)):
         if position == 3:
-            last = max(last, datetime.fromisoformat(amendment['frozen_at']).timestamp())
+            last = max(last, datetime.fromisoformat(amendment['frozen_at']).timestamp(),
+                       datetime.fromisoformat('2026-12-17T10:17:09-08:00').timestamp())
         require(case['id'] == f'g{position:04d}' and all(case[key] == result[key] for key in ('id', 'uid', 'solution_index')),
                 'nonmatching result')
         require(all(case[key] == value for key, value in forecast(case).items()), 'graph drift')
@@ -43,6 +52,8 @@ def audit(cases, records, logs, partial):
         if status == 'ok':
             require(result['stderr'] in ('empty', 'two_signals') and result['driver'] > 0 and result['runtime'] > 0,
                     'launch metadata')
+            require(120 <= result['packet_bytes'] <= 256 and result['packet_bytes'] % 4 == 0
+                    and 0 <= result['traversal'] < 2**32, 'bad packet size or traversal')
             require(all(result[key] == value for key, value in classify(case, result['differences']).items()),
                     'incorrect score')
         else:
@@ -101,6 +112,13 @@ def group(rows, key):
     return {name: tally(groups[name]) for name in sorted(groups)}
 
 
+def driver_test(rows):
+    active = tally([(case, result) for case, result in rows if case['dest'] == 'f32' and case['starts'] >= 2])
+    breaks, total = active['driver_breaks'], active['valid']
+    return dict(registered_sha256=DRIVER_SHA256, attempted=active['attempted'], valid=total,
+                breaks=breaks, break_pct=rate(breaks, total), meets_95pct=total > 0 and 100 * breaks >= 95 * total)
+
+
 def report(rows):
     valid = [(case, result) for case, result in rows if result['status'] == 'ok']
     wall = rows[-1][1]['t0'] + rows[-1][1]['dt'] - rows[0][1]['t0']
@@ -108,8 +126,10 @@ def report(rows):
     issues = {result['id']: result.get('reason', result['status']) for case, result in rows if result['status'] != 'ok'}
     return dict(attempts_sha256=sha(LEDGER.read_bytes()), freeze_sha256=sha(FREEZE.read_bytes()),
                 amendment_sha256=sha(AMENDMENT.read_bytes()), overall=tally(rows),
+                driver_forecast=driver_test(rows[3:]),
                 runtime_uids=len({case['uid'] for case, result in valid}),
                 runtime_symbols=len({case['symbol'] for case, result in valid}),
+                macro_tiles=len({tuple(case['mt'][:2]) for case, result in valid}),
                 tiles=len({tuple(case['mt']) for case, result in valid}),
                 valid_strata=len({stratum(case) for case, result in valid}),
                 wall_s=round(wall, 6), valid_per_wall_hour=round(len(valid) * 3600 / wall, 1),
@@ -120,6 +140,7 @@ def report(rows):
                 by_type_layout=group(rows, lambda case: '/'.join((case['dtype'], case['dest'], case['layout']))),
                 by_size=group(rows, lambda case: case['size_class']),
                 by_protected=group(rows, lambda case: '+'.join(case['prediction']['axis_su_on'])),
+                by_layout_driver=group(rows, lambda case: case['layout'] + '/' + 'MN'[case['sum']]),
                 by_prior=group(rows, lambda case: '+'.join(case['prior_uid_or_symbol']) or 'no UID/symbol hit'),
                 by_precision_start=group(rows, lambda case: ('f32' if case['dest'] == 'f32' else '16bit')
                                          + ('/active' if case['starts'] >= 2 else '/single')),
