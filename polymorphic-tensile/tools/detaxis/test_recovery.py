@@ -6,7 +6,7 @@ import unittest
 
 from detaxis.column import AXIS
 from detaxis.recovery import PATTERN, protected
-from detaxis.registry import OUT, ledger
+from detaxis.registry import OUT, candidate, ledger
 from graph_core import load_patterns, parse_edit
 from graph_origami.evidence import parse, verified
 from graph_origami.menu import match
@@ -69,6 +69,46 @@ class RecoveryTests(unittest.TestCase):
         wrong['expected_recovery']['regime']['multi_start_by_mapping']['0'] = ['row']
         with self.assertRaisesRegex(ValueError, 'graph closure'):
             protected(wrong, row, kernel, word, self.blocked)
+
+    def test_reject_self_consistent_bad_identities(self):
+        row = self.plan['rows'][0]
+        kernel = self.plan['kernels'][row['uid']]
+        shape = tuple(row['cell'][key] for key in ('M', 'N', 'batch', 'K'))
+        word = row['predictions']['off']['word']
+        derived = candidate(shape, kernel, self.blocked)
+        self.assertEqual(protected(self.pattern, derived, kernel, word, self.blocked), ['col'])
+        for field, values in [('index', [None, True, -1, row['index'] + 1]),
+                              ('uid', [None, '', '0u0', '0u01', '0uzzzzzzzzzzz', '0u1']),
+                              ('symbol_sha256', ['', 'a' * 63, 'g' * 64, 'f' * 64])]:
+            for value in values:
+                altered = deepcopy(kernel)
+                altered['recipe'][field] = value
+                derived = candidate(shape, altered, self.blocked)
+                with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                    protected(self.pattern, derived, altered, word, self.blocked)
+        for field in ('body', 'args_sha256'):
+            altered = deepcopy(kernel)
+            altered['abi'][field] = ''
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'digest'):
+                protected(self.pattern, candidate(shape, altered, self.blocked), altered, word, self.blocked)
+        with self.assertRaisesRegex(ValueError, 'identity'):
+            protected(self.pattern, row, dict(kernel, aliases=[]), word, self.blocked)
+
+    def test_registered_launch_is_binding(self):
+        row = self.plan['rows'][0]
+        kernel = self.plan['kernels'][row['uid']]
+        word = row['predictions']['off']['word']
+        for position, value in [(5, None), (5, True), (6, 0), (7, ''), (12, row['launch'][13]),
+                                (12, row['launch'][12][:-2] + 'ff')]:
+            altered = deepcopy(row)
+            altered['launch'][position] = value
+            with self.subTest(position=position), self.assertRaisesRegex(ValueError, 'launch'):
+                protected(self.pattern, altered, kernel, word, self.blocked)
+        for field in ('launch', 'predictions', 'index', 'uid'):
+            altered = dict(row)
+            del altered[field]
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                protected(self.pattern, altered, kernel, word, self.blocked)
 
     def test_no_price_or_performance_offer(self):
         self.assertEqual(self.pattern['measured_recovery'], [])
