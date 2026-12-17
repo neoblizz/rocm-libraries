@@ -26,6 +26,11 @@
   "measured_delta": {
     "kind": "CPU review of published evidence only; no reviewer timing",
     "latency_pct": null,
+    "remote_receipts": {
+      "protocol": "730edb8b291", "source": "4aa82dc0135", "faults": 51,
+      "acquisition_accepted": 8, "matched_publication_hash": 0,
+      "evidence": "tools/codex_review_remote4.py:faults,audit; notes/codex-review-4.md:R8"
+    },
     "regressions": {
       "e_import": {"source": "836572939d5", "accepted_of_six": 0},
       "local": {"fixture": "5a9b7b014eb", "published": "4aa82dc0135", "accepted_of_33_each": 0},

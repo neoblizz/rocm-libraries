@@ -292,3 +292,28 @@ from an observation-only rewrite to dispatch. Test stale flags, duplicate
 fields, typed/bounds errors and mismatched receipts independently at parser
 and publication boundaries. Confirm that fallbacks were declared and are
 not selected against transfer scores. No new kernel timings or fitting.
+
+## R8 — acquisition parser vs publication lock
+
+[R] R7 controls (`730edb8b291`). `tools/codex_review_remote4.py 4aa82dc0135 --diagnose`
+checks the positive 58-line run and 51 single faults in memory using a
+temporary copy of the frozen parser. Both `tools/codex_mech_pins.py:TIMES`
+and `tools/codex_mech_id.py:GATES` match the originals. **None** of the
+mutations matches its publication pin. No evidence of bad published data.
+
+[V/R] `tools/codex_mech_remote.py:read,check` rejects identity, launch
+packet, rc, slot, path, count, summary, validation and rate faults in
+this test set but accepts eight other contradictions at acquisition. In
+`graph/codex-mech/sk-measure.jsonl:2` separately change reported device
+architecture, support 1→0, rotation count 4→1, scaleA/bias_vector/amaxD
+0→1, or append a `norm_error` column with `nan` to the timed row. Also
+`context.cu` on line 1 compares equal as 304.0. The first seven can
+change what the row means; the last is a type mismatch. The exact
+`--solution_index`, trace, command and the strict validation gate alone
+do not check these (`bench/remote/fe2_run.py:problem_from_args,call_settings,row_problems`).
+
+[D] Keep the acquisition bytes and source pins immutable. Add a separate
+pre-score check for exact per-stage client schema, epilogue defaults,
+architecture, expected rotation footprint, support count and typed context
+**before accepting fresh data**. Use the proposed checker on `faults`
+and the intact originals; no need to retime or edit a prior.

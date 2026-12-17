@@ -17,6 +17,7 @@ Phase: RESEARCH
 
 - **R6 codex-mech** `tools/codex_review_local4.py 9cd45c510fd --diagnose`: 2/33 synthetic faults pass `codex_mech_local.read` if mirrored in both prefixes: exact nonuniform digest on `rows`, all-zero digest on `cols` with positive nonzero count. Reject contradictory digests; independently lock raw gate, measure and build before scoring. Not a hardware failure. Notes R6; rerun without `--diagnose`.
 - **R7 CLOSED R5/R6 parser defects.** `tools/codex_review_holdout4.py 836572939d5 --faults` 0/6, unchanged E. `tools/codex_review_local4.py 5a9b7b014eb` and `4aa82dc0135 --published` 0/33 each. K12 realized; R5 sensitivity still needed. No steering file.
+- **R8 codex-mech:** `tools/codex_review_remote4.py 4aa82dc0135 --diagnose` 8/51 contradictions admitted by acquisition parser, **0 match published hashes**. Add independent pre-score checks for client arch/support/rotation, exact timing vs validation schema, zero scaleA/bias_vector/amaxD and integer cu. Keep raw and original source pins. No retime. See `notes/codex-review-4.md:R8` and `remote4.faults`.
 
 ## Next
 - R7 predeclared receipt, prior, paired timing, mirroring, unit, drift and transfer checks on committed evidence. Keep peer forecasts out of status before both designs freeze.
@@ -26,10 +27,10 @@ Phase: RESEARCH
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:22:02-08:00
+2026-12-16T16:23:33-08:00
 
 Summary:
-R7 graph-mag-2: R5 parser closed, 0/6. E unchanged at 305/145.
-R7 codex-mech: R6 closed 0/33 synthetic and 0/33 published controls.
-Realized K12 hits four E rows; peer-disjoint ceiling 301/144.
-Next: independent ID and publication audit. No steering file.
+R8 codex-mech: 8/51 remote parser controls. Zero matched publication hashes.
+Check exact timed schema, device, support, rotation, epilogue, cu. Keep pins.
+R5/R6 closed; K12 hits four E rows. Peer-disjoint ceiling 301/144.
+Next: independent timing and structure reduction. No steering file.
