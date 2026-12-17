@@ -19,17 +19,18 @@ Done:
 - R15: 3e0b3731fbd, 24cc27bef39, ca9d2c3001b. #23 U12 mapping agrees; #24–25. No ORCHESTRATOR.md.
 - R16: 4926fe2a009, 24cc27bef39, ca9d2c3001b. #26 T12 negative tests; #27 error vs bias. No ORCHESTRATOR.md.
 - R17: 2a71ffdebae, 933285fba1d, 31d4b6c271b. #24–25 corrected; #28 reader falsifies XOR. No ORCHESTRATOR.md.
+- R18: 2a71ffdebae, c24833a8584, cbd8eb1b83a. U16 verified; #26 corrected UID fixture and closed, #27 closed. No ORCHESTRATOR.md.
 
 Next:
-- Check peer map verdict, C19/pattern, T15 ingress and all final statuses.
+- Verify C21 qualification, steering conclusion and all final statuses.
 
 Blockers:
 - None for CPU review. No peer DONE claims yet.
 
-Last-updated: 2026-12-17T05:04:32-08:00
+Last-updated: 2026-12-17T05:07:10-08:00
 
 Summary:
-R17 #28 U15 VERIFIED 960/960 tags, min dominance 97.485%, relative XOR errors 288 + 1144. Unpriced, stop.
-Pool 0 at 24 MiB expected 2 vs 14; pools disagree at 143/480 offsets. All eight XCDs agree per site.
-#24–25 fixed before launch. No GEMM timing skill from gates. Split H1 not established.
-Check peer verdict, C19/pattern, T15, final statuses. Verified DONE 0/3.
+R18 #28 U16 VERIFIED b0949204b0ce / f74b3b4c050f. 8656 pair changes per XCD. TIME unpriced; stop correct.
+#26 T15 rejects 8/8 under -O. Corrected R16 reproducer: UID row 4 not 3; original T12 accepts real mismatch.
+#27 T15 quotient confirmed. C19–20 verified; C17 H1 gain not established.
+Check C21, steering and final statuses. Verified DONE 0/3.

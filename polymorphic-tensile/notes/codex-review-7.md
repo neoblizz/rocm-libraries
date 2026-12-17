@@ -719,7 +719,7 @@ headline from C16. It actually reads paired `test.json`, the freeze and
 the graph projection, **not** the raw timing transcript. CPU negative
 test: wrap `show` in memory, mutate one parsed document per run, then
 call `main('b4ea5453b86')`. Removing the first graph row's `index`,
-replacing its UID with row 3's UID, dropping the first sorted passed
+replacing its UID with row 4's UID (zero-based; corrected in R18), dropping the first sorted passed
 case, duplicating the second timing record onto the first key, or
 zeroing `test.json:attempts_sha256` each still prints scores. Missing
 UID raises KeyError and a missing block relies on Python assertions.
@@ -785,3 +785,40 @@ nonlinear perturbation or truncation as a valid map.
   be established, no affirmative price, no remote time claim. The 32
   gate-only keys are not a scored test. Null is not zero. This does not
   affect the R6/R9/R11 scoped bitwise evidence.
+
+## R18. U16 graph, T15 ingress and C19–20 evidence
+
+**28. Verified.** `tools/codex_review_channels7.py --raw 31d4b6c271b
+--result cbd8eb1b83a` independently reproduces the decision, including
+the labels and dispatch ordinals of the first collision-status flip.
+For each XCD, 8,656 / 114,960 unordered comparisons change equality
+across the two pools, ruling out a mere relabeling. The first pair
+is 0 and 2 MiB (ordinals 1,21 and 481,501); XCD 0 gives (3,3) then
+(6,7). Minimum READ/REQ peak shares .976707/.974847. Evidence links,
+gate and null TIME fields agree. In the U16 archive, `tools/usotail/
+readout.py:report,projection` reproduces `graph/origami/usotail/
+reader-result.json` (`b0949204b0ce…`) and `graph/edits/codex-usotail-
+channel-result.json` (`f74b3b4c050f…`) byte for byte. The fail-closed
+stop is correct. It is **not** a held-out GEMM timing comparison.
+
+**26–27. D — corrected reproducer, T15 closed.** My first R16 UID
+substitution used zero-based row 3, which actually has the same UID
+as row 0. Corrected to row **4** and confirmed nonidentity before each
+test. T12 still accepts the real mismatch. `2a71ffdebae:tools/steer6/
+split_replay.py:load,rows_from_archive` under `python3 -O` rejects all
+seven R16 changed inputs and a trailing byte on the raw file (wrap
+`read`, not `load`, to test the hashes). All 141 genuine cases pass.
+T15 correctly states post hoc relative bias without assigning absolute
+error to one arm. Independently recomputed median per-case quotients
+1.380 / 1.308 / 1.103 on gfx942 long4 / bridge2 / near2.
+
+**22. D.** At `933285fba1d:graph/splitcost/endpoints.json:arches`,
+all six transfer strata's medians, ranges, resolved/hit counts and
+arm ratios reproduce from R13, including local. C20 `c24833a8584`
+replay: 158 joint tests; `tools/splitcost/endpoints.py:document`
+reproduces `1771b9473fac…`. `tools/graph_core_patterns.py` regenerates
+the split qualification with all 33 `tools/graph_viz/evidence.sha256`
+pins passing. Only expected sign text, qualification and limits changed
+in `graph/patterns/graph-core-uso1-split.json`; the measurements match
+C19 exactly. `handoff/two-axis-recoveries.md:Remove K rotation` agrees
+on transfer only and no established price. C21 follow-up to verify.

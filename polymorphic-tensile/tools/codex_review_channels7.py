@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_channels7.py [--raw SHA]. Check the registered address reader entirely on CPU."""
+"""Usage: tools/codex_review_channels7.py [--raw SHA [--result SHA]]. Replay reader counters entirely on CPU."""
 
 import argparse
 from base64 import b64decode, b64encode
@@ -81,7 +81,7 @@ def reader_output():
     return SINGLE + '\n'.join(lines) + '\nEND\n'
 
 
-def observation(at):
+def observation(at, result=None):
     raw_pin, pin, permit_pin = map(revision, (at, TAGGED, PERMIT))
     git('merge-base', '--is-ancestor', permit_pin, raw_pin)
     plan, ticket, sources = authorization()
@@ -96,8 +96,11 @@ def observation(at):
     after = max(commit_time(permit_pin), stamp(ticket['approval']['checked']))
     envelope(item, pins, (after, 0), commit_time(raw_pin) + 1, counters=True)
     require(item['end']['status'] == 0 and item['stdout'] == reader_output(), 'missing group or stale tag')
-    return dict(sha256=sha(encode(raw)), opening=item['begin']['opening']['left'], closing=item['closing']['right'],
-                **infer(decode(item['pmc'])))
+    counts = decode(item['pmc'])
+    summary = infer(counts)
+    if result:
+        summary['verified'] = compare_result(raw_pin, revision(result), summary, counts)
+    return dict(sha256=sha(encode(raw)), opening=item['begin']['opening']['left'], closing=item['closing']['right'], **summary)
 
 
 def unpack(pmc):
@@ -176,14 +179,58 @@ def infer(counts):
     return result
 
 
+def compare_result(raw, publication, summary, counts):
+    git('merge-base', '--is-ancestor', raw, publication)
+    report = data(publication, 'reader-result')
+    edit = parse(blob(publication, 'graph/edits/codex-usotail-channel-result.json'))
+    source = 'graph/edits/codex-usotail-reader.json'
+    forecast = parse(blob(TAGGED, source))
+    files = {source: TAGGED, DIRECTORY + 'tagged.json': TAGGED, DIRECTORY + 'tagged-permit.json': PERMIT,
+             DIRECTORY + 'reader-raw.json': raw}
+    require(set(files) == set(report['evidence']), 'wrong evidence files')
+    for path, pin in files.items():
+        digest = sha(blob(pin, path))
+        require(report['evidence'][path] == dict(commit=revision(pin), sha256=digest)
+                and sha(blob(publication, path)) == digest, 'readout evidence mismatch')
+    require(report['dispatches'] == 960 and report['xcd_observations'] == 7680 and report['arch'] == PRIMARY
+            and all(report['rule'][key] == summary[key] for key in ('columns', 'identified', 'diagnostics',
+                'min_dominance', 'dominance_failures')), 'wrong decision inputs')
+    details = report['descriptive']
+    rates = np.min(counts.max(axis=-1) / counts.sum(axis=-1), axis=(0, 1, 3)).tolist()
+    require(dict(zip(METRICS, rates, strict=True)) == details['min_dominance'], 'wrong minimum shares')
+    labels = counts[:, :, 0].argmax(axis=-1)
+    left, right = np.triu_indices(SITES, k=1)
+    same = labels[:, left, :] == labels[:, right, :]
+    changed = same[0] ^ same[1]
+    require(len(left) == details['unordered_pairs_per_xcd'] and
+            changed.sum(axis=0).tolist() == details['collision_status_changes_per_xcd'], 'pair counts')
+    first = int(np.flatnonzero(changed.any(axis=1))[0])
+    pair = [int(left[first]), int(right[first])]
+    witness = dict(offsets=[offsets()[index] for index in pair], labels=labels[:, pair].tolist(),
+                   same_channel=same[:, first].tolist(), dispatch_ordinals=[[index + 1 + SITES * region for index in pair]
+                   for region in range(REGIONS)])
+    require(witness == details['first_changed_pair'], 'wrong first collision')
+    require(all(edit[key] == forecast[key] for key in ('nodes', 'edges', 'regime', 'predicted_delta', 'edit_ops'))
+            and edit['evidence'] == dict(path=DIRECTORY + 'reader-result.json', sha256=sha(encode(report)),
+                                        sources=report['evidence']), 'graph drift')
+    require(summary['identified'] is False and not summary['columns'] and edit['constants'] is None
+            and edit['eligible_for_pricing'] is False and edit['status'] == report['decision']
+            and report['decision'] == 'unpriced: mechanism inputs unidentified'
+            and edit['measured_delta'] == dict(time=None, wrong_xcd_labels=summary['diagnostics']['errors'],
+                xcd_observations=7680, min_share=details['min_dominance'], witness=witness), 'incorrect qualification')
+    return dict(report=sha(encode(report)), edit=sha(encode(edit)), changed_pairs=changed.sum(axis=0).tolist())
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--raw')
+    parser.add_argument('--result')
     args = parser.parse_args()
+    require(not args.result or args.raw, 'supply the raw pin first')
     plan, ticket, sources = authorization()
     checks = [512 * (1 + site // 4) % 2**32 for site in offsets()]
     result = dict(tagged=sha(encode(plan)), ticket=sha(encode(ticket)), old_signatures=len(set(checks)),
                   old_repeated=sum(left == right for left, right in zip(checks, checks[1:])))
     if args.raw:
-        result['reader'] = observation(args.raw)
+        result['reader'] = observation(args.raw, args.result)
     print(encode(result).decode(), end='')
