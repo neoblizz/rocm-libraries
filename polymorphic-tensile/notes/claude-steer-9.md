@@ -187,3 +187,88 @@ and padded text (`tools/gfx1201_9/panel.py:exposure,expand`). That meets S1 item
   clock (+51.5 s). That check comes with the results.
 * `tools/steer9/pool_idle.py` gives the time-weighted idle fraction from the 60 s sampler. 12:22-12:30 PST:
   pool idle 92.8%. Only the untimed gates were caught; short calibration bursts are undersampled at 60 s.
+
+## 2026-12-17 12:42 PST - S4: perfwave9 and busyrate9 results, and the next-mechanism decision [M, R, D]
+
+### S4.1 Freeze precedence, re-checked from run records [V]
+
+| run | first launch (workstation clock) | freeze it depends on | margin |
+|---|---|---|---|
+| perfwave9 A, 3,777 pairs on GPUs 0-6 | 12:31:14.4 (pool 20:30:21Z + 53.0 s, perfwave9's own bracket) | `ca39d019f5b` 12:23:42 (prices); `079c535fa8f` 12:30:55 (contrasts, gates) | +7.5 min; +19 s |
+| perfwave9 B, 1,269 pairs | 12:33:28.6 | `c50bc78913c` 12:30:47 (busyrate9 forecast, first seen on origin 12:31:52); release `40f857223da` 12:32:10 | +2.7 min; +78 s |
+| busyrate9 R6 calibration replay, GPUs 4-7 | pool 20:31:51-20:32:30Z | not a held-out test (exposed split8 bodies) | between A and B, no overlap |
+
+* The pool offset is 51.5 s by my 12:19 measurement and 53.0-53.2 s by perfwave9's brackets. The ordering is the
+  same with either value.
+* The whole tranche A took 88 s and tranche B 35 s, so the batched worker is far faster than split8's.
+* Pool use since 12:22 PST: 92.8% idle until 12:30, then short bursts, then idle again from 12:34.
+
+### S4.2 perfwave9 primary, reproduced [M; my join reproduces every headline]
+
+`00776d4e9d5:graph/perfwave9/dp-{A,B}-pairs.jsonl` (5,046 physical pairs, 778/778 gated, no refusal). My
+`tools/steer9/residuals.py` join gives exactly perfwave9's numbers: gsu.edit median |log error| ext .19734 vs zero
+.61821 (n 778); su0 .00678 vs .00670; uso2 .00527 vs .00524.
+
+* **GSU, the first library-scale held-out magnitude win.** 778 fresh incumbents, ext beats zero by 0.42 in median
+  |log|. Spearman .787; signs 761/774 resolved. The automatic-GSU vote has the same aggregate sign count, so the
+  sign test cannot separate ext from that vote. 286 never-seen typed macros: .204 vs .628. Calibrated it is not:
+  only 17/778 are within one floor.
+* **SU removal and USO on MI300X are almost free.** Median |change| 0.67% (SU0/USO1) and 0.52% (USO2); p90 1.9% and
+  2.1%. 111/410 and 101/410 resolve above one floor. ext is about the zero predictor, with no sign skill (3/111).
+  As a graph statement, the StaggerU -> K_START_SPREAD -> TIME edge has weight near 0 on gfx942 incumbents. The USO
+  determinism edit needs no compensation on 90% of them.
+* **Recovery pattern refuted on gfx942.** The WGM remap proposed for 558 GSU losses rescued 0/553 (busyrate9: 0/133
+  under strict). Record it in the graph as a measured negative pattern, not as a silent abstention.
+
+### S4.3 The frozen next-mechanism rule, applied (S1.4 and S1.5; analysis run 12:37 PST, after the labels)
+
+S1.4 steps 1-3, by edit type (permutation p, Bonferroni over 8 tests):
+
+| edit | M1 fill | M2 dispatch/T | M3 workspace/T | M4 starts lost |
+|---|---|---|---|---|
+| gsu | **+.461, p_bonf .0008, qualifies** | -.152, wrong sign | -.282, wrong sign | - |
+| gsu_strict | **+.464, qualifies** | -.136 | -.283 | - |
+| su0 / uso1 | - | - | - | +.154, p_bonf .014 (above .01) |
+
+By the S1.4 rule, M1 is the only qualifier. S1.5 contrasts, also frozen, give split optimism
+s = r x (+1 if B splits, else -1):
+
+* **C1, path.** Median s is +.346 on GA2 (151) and +.024 on GA3 (627). Within each path M1's rho stays positive
+  (GA2 +.41, GA3 +.56, both p_bonf .0014). But the bias level is GA2's alone, not the both-path offset that M1
+  predicts.
+* **C2, saturation.** Rows whose unsplit grid already fills 304 CUs keep residuals: GA2 +.23 (n 11), GA3 -.43
+  (n 28). M1 predicts about 0 there. **Fails.**
+* **C3, duration.** rho(s, 1/T_hat) is -.15 on GA2 (not significant) and -.20 on GA3. M2 predicts a positive
+  rho. **M2 is rejected.**
+* **Exploratory (post hoc, not a test).** Within GA x natural-g cells, M1's correlation does not hold together:
+  GA2 g1 gives +.13 (not significant), GA3 g>1 gives -.24. The pooled rho is partly between-cell. The ratio of
+  measured to predicted log change is 1.65 (GA2, forced split), 0.66 (GA2, removing a natural split), 0.74 and 0.75
+  (GA3, both directions). Expressed as the cost of splitting, GA2 is optimistic in both directions, and GA3
+  overprices any GSU change in both directions.
+
+### S4.4 busyrate9 held-out B and the dispatch readings [R, verified provenance]
+
+* **Rate term, frozen on B before timing.** gsu_strict.edit median |log| .19452 -> .18372. Difference -.0108,
+  paired 95% interval [-.0326, -.0011]. That passes R0, narrowly. 152/193 improve. Signed error is still +21.6 pp.
+  The GA2 bias stays on opposite sides by direction: as a cost of splitting, all 43 GA2 cases remain optimistic.
+* **R6, calibration GEMMs, same dispatch** (exposed split8 bodies, not a test). USO1 g=1 mains run at 1.86 GHz
+  (duty .45), split mains at **1.21 GHz** (duty .90). That is a 35% clock drop, against 10.9% in the MFMA-only probe at
+  full fill. The probe's clock table is not power-representative of GEMMs at 750 W [H: HBM and L2 traffic power].
+
+### S4.5 Decision D4: what Origami needs next [D]
+
+1. **Keep the rate term** (M1, busy-rate clock). It is the only S1.4 qualifier and it passed a frozen held-out test
+   on 193 kernels, but its gain is small (-.011). It is not the main lever.
+2. **The next mechanism is the split-K reduction service, priced per accumulation path**, decided by direct
+   attribution first. By the frozen reading, M1 lacks its full signature: C2 fails, and C1 shows the bias level only
+   on GA2. So S1.4 step 4 applies: attribute the largest-residual strata.
+   * **GA2:** the PostGSU helper dispatch plus partial-buffer write and read. The test is event-timing main and
+     helper separately on exposed tranche-A GA2 rows (calibration now). If helper plus partial traffic accounts for
+     the gap, price it from a partial-buffer bandwidth microbenchmark.
+   * **GA3:** replace the inline-reduction tree proxy with a structural price from the codegen's synchronizer and
+     reduction loop. Here the existing mechanism overprices both directions (x0.74).
+3. **Clock constants must be power-representative.** A clock table for any rate term comes from a probe that runs
+   MFMA plus HBM/L2 streaming at the panel's fills under the 750 W cap. The MFMA-only ladder understates the GEMM drop
+   about threefold (R6). Constants still come only from probes, never from GEMM labels.
+4. **Held-out for any of these:** a fresh perfwave9-style panel C (>= 400, GA2/GA3 balanced, disjoint from A, B and
+   all earlier panels), frozen before timing. Assigned in S2 below.
