@@ -1,7 +1,8 @@
 Phase: RESEARCH
 
 ## Done
-- CPU-only R0 protocol `417ebf5fd88`; `notes/codex-review-4.md` R1–41, six `graph/edits/codex-review-4-*.json`. All predecessor tools retained. No timing, GPU/SSH, search, substitution or product changes by reviewer. No steering file seen.
+- **Steering acknowledged** at R45 publication: MECH closed after merge check, add `pt/codex-struct` (STRUCT) alongside MAG. R46 protocol `notes/codex-review-4.md:R46` at spec `cbc30b578f0`. The R45 no-steering footer is superseded.
+- CPU-only R0 protocol `417ebf5fd88`; `notes/codex-review-4.md`, six `graph/edits/codex-review-4-*.json`. All predecessor tools retained. No timing, GPU/SSH, search, substitution or product changes by reviewer.
 - **Verdict:** guarded same-incumbent checks only. No general magnitude, parity or USO guarantee. No search found in either published procedure. Forecast vs retrospective chronology, masks, bootstrap, proxy and admission caveats below.
 - **MAG E** R27–29 `tools/codex_review_escore4.py 8895e395e70 --sensitivity --reliability`: 1,220 forecasts, 396 panels/180 CIs. 305/145 disjoint by own keys, not globally blind: four peer K12 rows, cap previously read, 87 indices absent plus nine nonnumeric, 80 pooled floors. Rank .387/.274 below .549. Priced 102/68 incl 44 zeros, .03043 vs .04279, both CIs include 0. R10 secondary anchored only. GRID_FILL changes 0/1,220; LOPO conditional (R27/28 corrected).
 - **MAG R40 correction** `tools/codex_review_escore4.py 8895e395e70 --families`: `7b4a6a37990:notes/graph-mag-2.md:587` .687 is mixed, .595415 non-Stream-K, .554513 SU-only. Zeroing only Stream-K reverses priced point .030431→.043256 vs .042786. Its own rank .856452 anchored vs −.538286 structural.
@@ -21,17 +22,19 @@ Phase: RESEARCH
 
 - **R45 MAG** `tools/codex_review_structure4.py 7b4a6a37990 --cycles --cut --diagnose`: removing QUEUE_ATOMIC→TIME nulls all 27 incremental prices as expected; all 27 direct S/A still link the removed edge. Separate cut from live IDs in `_structured`.
 
+- **R46 MECH final** `ac875819498` merged unchanged in `9d9d52d31e7`, 107 blobs clean, all 14 pins reachable on shared/MAG origins. Closed. R26 negative stands.
+
 ## Next
-- Archived CPU regression suites, D0 follow-ups, final tips and publication history.
+- STRUCT publication order, disjoint ID and held-out problem/family CIs; MAG D0 follow-ups and ongoing replay checks.
 
 ## Blockers
-- None. MECH done; MAG active. No steering.
+- None. MAG and STRUCT in scope.
 
 ## Last-updated
-2026-12-16T17:50:19-08:00
+2026-12-16T17:51:07-08:00
 
 Summary:
-R42 MAG: duplicate filename in evidence.sha256 passes.
-D0 also check R30/32 stale overlay, QUEUE + KRing inverse.
-R40 line 587 rank .687 mixed NOT tier; .595 non-SK.
-R45 cut QUEUE_ATOMIC ID still linked 27/27. No steering.
+R46 steering acknowledged: MECH merged clean; MAG + STRUCT.
+STRUCT: reserve ID disjoint from MAG before measurements.
+10591/10555 are design exposure; precommit independent tests.
+MAG D0 R30/32/42/45 remain; R40 .687 rank is mixed.

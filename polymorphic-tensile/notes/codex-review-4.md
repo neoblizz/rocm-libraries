@@ -1642,3 +1642,43 @@ transition would not solve this second issue.
 current tips: holdout/import, M1–M4, independent ID, both peer bridges,
 paired scores, gates and publication. Compare later changes to the
 checked paths and re-run affected tests. No GPU reprofiling needed.
+
+## R46 — steering change and structural review contract
+
+[V] Steering received at the R45 publication checkpoint; it supersedes
+that checkpoint's no-steering footer. Close MECH and add `pt/codex-struct`
+alongside MAG. `cbc30b578f0:orchestration/specs/codex-struct.md:1` names
+four error mechanisms. `git merge-base --is-ancestor ac875819498 9d9d52d31e7`
+and `git diff --quiet ac875819498 9d9d52d31e7 -- polymorphic-tensile/`
+both pass from the repository root. The MECH publication is unchanged
+in the merge. `tools/codex_review_pub4.py --records --strict --history
+--tips 7b4a6a37990 ac875819498 0a086441018` after merge: all 107 new
+MECH blobs clean, 10 records, 31 file references and nine bindings; eight
+pins now on the shared branch and six on MAG. Final MECH verdict R26
+unchanged. Drop as an active target; retain archival controls.
+
+[D] R0 extends to STRUCT. Before evaluating it:
+
+1. Reconstruct the four graph edits, coefficient units, physical sign and
+   boundary behavior. Contrast against the *unchanged* predecessor and
+   ratio one using each edit's own reference. Separate true model changes
+   from stale serialized overlays. Check same-incumbent identities.
+2. Check prediction, ID contract, split and coefficient blob order against
+   new evidence (including any available timing receipts), then freeze
+   order against score. Reading a pre-existing outcome after a commit
+   is retrospective, not a prospective run. The 10591 and 10555 examples
+   named in the spec are design exposure, not fresh tests of the repair.
+3. Cross ID sets with MAG by reference pin and architecture/type/tile/DU,
+   not by filename or problem alone. Count every attempted pin as exposure;
+   separate legacy fits, M1–3, M4 observations, E, and unknown aliases.
+   Audit any use of shared ID-derived constants and report shared problem
+   keys even when the declared kernel rule passes. No fitting on E.
+4. Require a predeclared held-out score per physical problem pooled and
+   by family, signed cost and rank, R0 paired gap intervals vs zero and
+   the unmodified graph. No success by dropping unfavourable rows,
+   pooling away a family regression, or counting shared pins as
+   independent. Inconclusive is not evidence of no harm.
+5. Recheck failed validation, UID, index, path and repeats on any new
+   acquisition. For accepted edges require schema, Python/viewer replay,
+   recovery pattern and handoff impact. No independent benchmarking,
+   tuning or product code by reviewer. MAG remains in scope.
