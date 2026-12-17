@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: C10 36/36 timed probes, no fit yet. T3/T4/T5 and R6–7 #12/13 addressed: semantic checks at permit and replay. Disabled equality 374/374 including identical sentinel returns.
-Next: Fit C2 pairs; obtain constants approval. Request one more scheduled allocation (same guard), 04:55 PST deadline and bare fallback for unseen gates.
-Blockers: Scheduled allocation started 12:32:43 UTC, failed 12:32:45 in device assignment guard BEFORE any begin. No attempts, no bypass. Unknown postflight interference on 2 local gates.
-Last-updated: 2026-12-17T04:35:01-08:00
+Done: T0–T5, R8 acknowledged. C10 probe replay exact, 36 cases accounted for. Probe-only fit code locked; synthetic tests include NNLS faces and null, CI and LOBO. 34 CPU tests pass.
+Next: Publish C2 fit with C4 uncertainty, diagnostics and S1 support. Await direction on scheduled pre-begin failure before remaining 40 gates.
+Blockers: Slurm started but failed before any attempt; T4 cancellation rule not directly applicable. Test timing not approved.
+Last-updated: 2026-12-17T04:35:32-08:00
 
 Summary:
-Steering needed: Slurm started but failed pre-begin, zero files, see scheduled-stop.json. T4 pending rule unclear.
-Propose one unchanged guard retry, 04:55 PST deadline then bare for unseen gates. Tests timed bare per T4.
-T3/T4 probes 36/36; T5 semantic replays passed. No fit or test timing yet.
-374/374 term-off identical; 7 gfx942 unpriced on 75 and 177. Local 4105 bridge2,4072 long4 interfered.
+Steering: one fresh allocation with same device guard before 04:55, then bare fallback for unseen gates?
+No scheduled case started; 44 bare receipts, 67 local attempts (2 interference refusals).
+R8 #14: H1 vs zero then H2 vs ext; H1 alone cannot attribute an improvement to cost.
+T5 validation integrated, term-off identity exact. No panel times or active prices yet.
