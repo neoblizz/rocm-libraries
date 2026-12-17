@@ -1,0 +1,30 @@
+{
+  "schema": "origami-ext-probe/1",
+  "edit_ops": ["remove block phase from a strided panel reader; add one shared second panel as a transfer check"],
+  "nodes": ["StaggerU", "K_START_SPREAD", "MALL_RESIDENCY", "MEMORY_BOUNDNESS"],
+  "edges": ["StaggerU -> K_START_SPREAD", "K_START_SPREAD -> MEMORY_BOUNDNESS"],
+  "regime": "gfx1201 only. Calibration without GEMMs or an optimizer. Six fixed geometries, paired +128-byte pitch controls, 256 threads per WG. Rotate by (group & 31) chunks vs zero. No address or instruction-set change within a pair.",
+  "design": {
+    "useful_pitch_bytes": [2048,4096,8192,16384,32768,65536],
+    "rows": [256,128,128,256,256,64],
+    "groups": [64,64,32,64,32,64],
+    "chunk_bytes": [64,128,256,64,128,256],
+    "private_mib": [32,32,32,256,256,256],
+    "pad_bytes": [0,128],
+    "shared_second_panel": [0,1],
+    "model_commit": "55644bc0ac3",
+    "source_sha256": "f60623aa9982916eb7e174c8db5a8197cf01bc15a6d975c68d9b9a6da4632d99",
+    "binary_sha256": "319fec5e650ff0c7b605a7e693d600f62b9652f277a44de4c899b31475ce898a",
+    "isa_sha256": "cf5dbedb8055c226ee97091c1db4ea451f1bf675623d0e57ea883b98e5004e57"
+  },
+  "predicted_delta": {
+    "path": "common K offset -> 32-bin row-start concentration C=(32*sum(p_bin^2)-1)/31 -> (1+excess*C) read service. No assumed physical bit decoder. Prior phase admission zero implies zero time change, despite positive structural exposure on all six unpadded geometries.",
+    "unpad_C_spread_times31": [0,0,1,1,0,1],
+    "unpad_C_aligned_times31": [15,31,31,31,31,31],
+    "padded_C_both": 0,
+    "latency_pct_current_backend_all_pairs": 0
+  },
+  "identification": "7 alternating ABBA/BAAB blocks, two warm and four timed launches/slot. Per geometry R=median block mean aligned/mean spread. Qualify if R-1 exceeds sample SD of those ratios, median absolute within-spread null and absolute +128 control effect. At each size admit only if all three private-only geometries qualify AND at least two matching private+shared checks qualify AND all denominators positive. Excess=median over the three private contrasts of (R-1)/(C_aligned-R*C_spread), else 0. No alternative pooling, tuning, outcome or transfer to CDNA. 32 MiB is a MALL proxy, 256 MiB a DRAM proxy, not a counter attribution.",
+  "measured_delta": null,
+  "evidence": ["tools/origami_ext/strided.cpp:strided,experiment", "tools/origami_ext/phase.sh:build,run", "tools/origami_ext/strided.py:summarize"]
+}
