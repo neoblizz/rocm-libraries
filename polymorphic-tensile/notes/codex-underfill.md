@@ -395,3 +395,40 @@ including its reference. No replacements or reruns. Only the known
 `tools/splitx/protocol.py:WARNING` on accepted launches. F3 and F3b
 `T/audit.py:decode` both reproduced `37ef2cfd3c45…` from the published
 raw. The decoder, protocol and trace files are identical at those pins.
+
+## F5. Local stop check and constants request [probe only]
+
+**Request `APPROVED constants <full F5 SHA>` with `issued <UTC>`**
+to freeze the local descriptive panel, not to time it. No panel outcome
+entered this calculation. `PYTHONPATH=tools:$root/ext/py python3 -B -m
+underfill.fit` reproduces `G/constants.json` (`9709eb56d193…`) and
+`graph/edits/codex-underfill-local.json` (`fc8f44d6a220…`) from F4.
+
+**Pass, narrowly.** From 10 complete series, 60 underfilled levels,
+six bodies and four tile shapes, the registered pooled median |log q|
+fell from .032175 to .029605 holding each body out. The all-probe
+median inverse limits both equal 30.966150 bytes/cycle/CU, strictly
+inside [30.197811, 1932.659933]. This is a **service-or-clock proxy**,
+2.54% above fair share, not a measurement of L2 bandwidth. Of the 60
+targets, 24 asked for less than fair share, 31 were interior, five
+were faster than the plateau and **zero** touched it. F3 `fb82822d48b`
+and F3b `08c2b88392c` produce identical fit SHA-256 `3c6d5bc6031d…`
+(`G/constants.json:contact_replay`, `T/fit.py:replay`). No endpoint stop.
+
+**Heterogeneity, not a new stop rule.** Medians of |log q| within
+each held-out body, from `G/constants.json:rows,folds`. Only three
+of six improved. Two bodies have a single surviving K series. Even
+after the edit one body has a median absolute log error above 1.
+
+| Body prefix | Held out / trained | Fold service | Uncapped | Held out |
+|---|---:|---:|---:|---:|
+| 1f2f205c | 12 / 48 | 31.126 | .10136 | .11295 |
+| 976bd07a | 12 / 48 | 31.075 | .02011 | .02829 |
+| b9e26431 | 6 / 54 | 30.890 | .02906 | .02506 |
+| d57af04d | 12 / 48 | 30.578 | .01037 | .00560 |
+| f2911bea | 12 / 48 | 31.075 | .09194 | .10668 |
+| fa273491 | 6 / 54 | 30.890 | 1.18284 | 1.17230 |
+
+The probe is not the held-out transfer test. Do not assign this price
+to MI300X or install a graph weight. Only the F1 local BF16 TT pairs
+are eligible for a forecast, then a separate freeze grant.
