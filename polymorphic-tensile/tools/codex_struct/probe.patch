@@ -12,7 +12,7 @@
 +struct Spec
 +{
 +    const char *batch, *key;
-+    unsigned rows, columns, depth, parts, tiles, threads;
++    unsigned rows, columns, depth, parts, tiles, threads, packed;
 +    int pin;
 +    uint64_t uid;
 +    const char *mainHash, *postName;
@@ -27,14 +27,16 @@
 +    unsigned groups() const { return current->tiles * split; }
 +    uint32_t native() const { return current->parts == 1 ? 0x22200001 : split; }
 @@ -98,0 +108 @@
-+    const auto& [batch, key, rows, columns, depth, parts, tiles, threads, pin, uid, mainHash, postName, words] = *current;
++    const auto& [batch, key, rows, columns, depth, parts, tiles, threads, packed, pin, uid, mainHash, postName, words] = *current;
 @@ -109,2 +119,2 @@
 -                && localZ == 1 && localX == (post ? 256 : 128)
 -                && globalX == localX * (post ? expected.rows / 8 : expected.groups()),
 +                && localZ == 1 && localX == (post ? 256 : threads)
 +                && globalX == localX * (post ? (rows * columns + 1023) / 1024 : expected.groups()),
-@@ -114 +124,3 @@
+@@ -113,2 +123,4 @@
+-    require(size == (post ? 160 : 208), "packet length");
 -    const auto* bytes = static_cast<const uint8_t*>(extra[1]);
++    require(size == (post ? 160 : packed), "packet length");
 +    std::array<uint8_t, 208> packet;
 +    std::array<void*, 5> forwarded;
 +    auto* bytes = static_cast<uint8_t*>(extra[1]);
@@ -90,9 +92,9 @@
 -        std::printf("BIND %s %d %u %u %u %d %lu %s %u %u %u %zu %s\n", problem.key, mode, inputs.rows,
 -                    columns, inputs.depth, index, uid, hash.c_str(), binding.split, binding.word,
 -                    binding.groups(), workspace, scratch.ptr ? postName : "direct");
-+        std::printf("BIND %s %d %u %u %u %d %lu %s %u %u %u %u %u %zu %s\n", problem.key, int(edit), inputs.rows,
++        std::printf("BIND %s %d %u %u %u %d %lu %s %u %u %u %u %u %u %zu %s\n", problem.key, int(edit), inputs.rows,
 +                    columns, inputs.depth, index, uid, hash.c_str(), binding.split, binding.native(), binding.word,
-+                    binding.groups(), current->threads, workspace, scratch.ptr ? current->postName : "direct");
++                    binding.groups(), current->threads, current->packed, workspace, scratch.ptr ? current->postName : "direct");
 @@ -263,0 +293 @@
 +        const auto columns = problem.columns;
 @@ -268,0 +299,2 @@

@@ -313,3 +313,26 @@ seal the source, binary, metadata and object digests in
   pseudo-random data; require finite, nontrivial outputs, two prefills
   and stable digests. Neither timing nor a digest alone establishes
   correctness. Not equality between launch words or a universal USO claim.
+
+**F. Pre-timing correction.** The first `gate id` at `e2da3598d5a`
+stopped at the hook's packet-length check, before launching the first
+GEMM. The parent's 208-byte main packet assumption is wrong on five
+of 13 symbols. `python3 tools/codex_struct/abi.py` unbundles the
+same release, reads each kernel's last `batchOffsetB` field and checks
+the per-symbol receipt. On 10536, 10580, 10582, 10642 and 10650 the
+field ends at byte 204, even though the ELF segment is 208. The other
+eight end at 208 (`graph/codex-struct/abi.json:sizes`;
+`T/src/ContractionSolution.cpp:1243-1258,2581-2584` and
+`T/src/hip/HipSolutionAdapter.cpp:1400-1404`). Require the exact packed
+length **per pin**, not an acceptance range. No prediction, pin, launch
+word or timing rule changed. The acquisition host reports no amdgpu
+management module; the WSL busy and exclusive-open checks still apply.
+
+**R56 before timing.** The cap arithmetic uses `FillSlots×occupancy`,
+not the default `CUCount` shortcut in its original path list. Correct
+that provenance at export without modifying the frozen bytes or any
+price. D1 ends with a 32-group half-cohort (32/4 phase pairs, not
+64/4); its forecast is representative-first-cohort, not a full grid
+average. K3 alone separates CU-only from the metadata cap among new
+tests. The cold term also moves F2–4; an under-only proposal must
+explicitly gate out full grids.

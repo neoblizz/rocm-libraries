@@ -15,6 +15,7 @@ from panel import (CASES, DATA, EDITS, HERE, OUT, ROOT, blob, digest, document, 
 from identify import BLOCKS, ID_CASES
 from model import PRIORS
 from topology import binding
+from abi import ABI, read_abi
 
 from codex_graph2_probe import Trace, duration, exact_digest, integer
 from codex_mech_local import BUILD, ENV, LIB, LIBRARIES, OBJECTS, SOURCE
@@ -54,6 +55,7 @@ def post_name(parts):
 
 def plan():
     pins = binding()
+    sizes = load(ABI.read_bytes())['sizes']
     forecasts = priors()['predictions']
     names = [name for batch in BATCHES.values() for name in batch]
     require(names == [case.name for case in CASES if case.role != 'design'], 'batch mismatch')
@@ -63,11 +65,13 @@ def plan():
             continue
         batch, = [label for label, members in BATCHES.items() if case.name in members]
         pin = pins[case.index]
+        layout = sizes[str(pin.index)]
+        require(layout['symbol_sha256'] == pin.symbol_sha256 and layout['packed'] in (204, 208), 'packet ABI')
         tiles = (case.rows // pin.height) * (case.cols // pin.width)
         words = tuple(arm['word'] for arm in forecasts[case.name]['arms'])
         require(words == ((0x02200001, 0x02020001) if case.cap else (1, case.parts)), 'forecast packet')
         records.append(f'{{"{batch}", "{case.name}", {case.rows}, {case.cols}, {case.depth}, {case.parts}, '
-                       f'{tiles}, {32 * pin.waves}, {case.index}, {pin.uid}ULL, "{pin.symbol_sha256}", '
+                       f'{tiles}, {32 * pin.waves}, {layout["packed"]}, {case.index}, {pin.uid}ULL, "{pin.symbol_sha256}", '
                        f'"{post_name(case.parts)}", {{{words[0]}, {words[1]}}}}},')
     return '\n    '.join(records).encode()
 
@@ -92,10 +96,11 @@ def runtime():
             require(digest(path.read_bytes()) == expected, 'wrong binary: ' + name)
     return dict(probe=digest(PROGRAM.read_bytes()), binary=digest(BINARY.read_bytes()),
                 objects=LIBRARIES | OBJECTS, plan=digest(plan()), parent=digest(SOURCE.read_bytes()),
-                patch=digest(PATCH.read_bytes()), prior_commit=PRIOR_COMMIT)
+                patch=digest(PATCH.read_bytes()), abi=digest(ABI.read_bytes()), prior_commit=PRIOR_COMMIT)
 
 
 def build():
+    publish(ABI, read_abi(), False)
     require(document(release_pins(), release=True)['pins'] == [vars(pin) for pin in binding().values()],
             'wrong release')
     DATA.mkdir(parents=True, exist_ok=True)
@@ -104,7 +109,8 @@ def build():
                     '-I', ROOT.parent / 'projects/hipblaslt/library/include', '-I', '/opt/rocm/include',
                     PROGRAM, '-L', BUILD / 'library', '-lhipblaslt', '-ldl', '-lcrypto', '-o', BINARY],
                    env=ENV, check=True)
-    publish(BUILD_RECORD, runtime(), not BUILD_RECORD.exists())
+    unlaunched = not any(RAW.glob('*.txt')) and not any(DATA.glob('*-gate.txt'))
+    publish(BUILD_RECORD, runtime(), unlaunched)
 
 
 @cache
@@ -152,6 +158,7 @@ def read(raw, batch, build_info, gate=None):
     trace.take(0, 'IDLE', 'dxg', 0)
     trace.take(0, 'DEVICE', HOST, *DEVICE)
     pins, series = binding(), {}
+    packed = load(ABI.read_bytes())['sizes']
     cases = {case.name: case for case in CASES}
     for name in BATCHES[batch]:
         case = cases[name]
@@ -162,8 +169,8 @@ def read(raw, batch, build_info, gate=None):
             native = 0x22200001 if case.cap else parts
             word = (0x02200001, 0x02020001)[arm] if case.cap else parts
             trace.take(0, 'BIND', name, arm, case.rows, case.cols, case.depth, pin.index, pin.uid,
-                       pin.symbol_sha256, parts, native, word, tiles * parts, 32 * pin.waves, storage,
-                       post_name(parts))
+                       pin.symbol_sha256, parts, native, word, tiles * parts, 32 * pin.waves,
+                       packed[str(pin.index)]['packed'], storage, post_name(parts))
         initial = gate_rows(trace, case)
         counts = [initial, initial]
         series[name] = []
@@ -189,7 +196,7 @@ def archived(batch, revision):
     require(build_info['probe'] == digest(specialize()) and build_info['plan'] == digest(plan()) and
             build_info['objects'] == LIBRARIES | OBJECTS, 'inconsistent binary manifest')
     receipt = read(timed, batch, build_info, gate)
-    for path in (BUILD_RECORD, PATCH, HERE / 'device.py', PRIORS if batch == 'id' else FROZEN):
+    for path in (BUILD_RECORD, ABI, PATCH, HERE / 'device.py', PRIORS if batch == 'id' else FROZEN):
         committed(path, receipt['commit'])
     return dict(gate_sha256=digest(gate), timed_sha256=digest(timed), **receipt)
 
@@ -198,7 +205,7 @@ def run(stage, batch):
     require(stage in ('gate', 'measure') and batch in BATCHES, 'bad command')
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True, cwd=ROOT).strip()
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'origin/pt/codex-struct'], cwd=ROOT, check=True)
-    for path in (BUILD_RECORD, PATCH, HERE / 'device.py', PRIORS if batch == 'id' else FROZEN):
+    for path in (BUILD_RECORD, ABI, PATCH, HERE / 'device.py', PRIORS if batch == 'id' else FROZEN):
         committed(path, commit)
     build_info = runtime()
     require(encode(build_info) == BUILD_RECORD.read_bytes(), 'build mismatch')

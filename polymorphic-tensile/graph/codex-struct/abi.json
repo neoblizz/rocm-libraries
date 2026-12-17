@@ -1,0 +1,83 @@
+{
+  "code_object": "a286063879b591c1c37663c1fc8cc9b3df67226da1cd3cd58cb5ce98b967d435",
+  "sizes": {
+    "10429": {
+      "symbol_sha256": "8cca7f25cb1cf5f1d08dd73767a1a4d48f2582064317fef0894b654b9560788f",
+      "segment": 208,
+      "packed": 208,
+      "last_offset": 200
+    },
+    "10431": {
+      "symbol_sha256": "4c09dc0718c31bd85b569dace2241c1b9abd946681c512891f10b054ff563220",
+      "segment": 208,
+      "packed": 208,
+      "last_offset": 200
+    },
+    "10433": {
+      "symbol_sha256": "984a9c615a8a6fddf902e21d64d646b983886ae94cb7f48eadf90e880f7362e0",
+      "segment": 208,
+      "packed": 208,
+      "last_offset": 200
+    },
+    "10450": {
+      "symbol_sha256": "0f3ea0e59832613d32ca20b4065ee7f145f805570f9134315ad1fa5a418633f9",
+      "segment": 208,
+      "packed": 208,
+      "last_offset": 200
+    },
+    "10457": {
+      "symbol_sha256": "0c685b81d686924544a38918ef55fdac2d945f2ff9a510289d68d7f5b36812a8",
+      "segment": 208,
+      "packed": 208,
+      "last_offset": 200
+    },
+    "10495": {
+      "symbol_sha256": "805a1a8e2d1ffa810cfe1ff3582f94632eab64660e1bd0a701a9d0a9fdb83c09",
+      "segment": 208,
+      "packed": 208,
+      "last_offset": 200
+    },
+    "10501": {
+      "symbol_sha256": "1ea32c98ad3d54a40e8c7eb1d88feaf447a87cc24c3fa2130a295e3ed516a7b1",
+      "segment": 208,
+      "packed": 208,
+      "last_offset": 200
+    },
+    "10536": {
+      "symbol_sha256": "e56c730e7853352cd8c82ddb6445388d3ea6ca480579478bd528683a3ab4e0d6",
+      "segment": 208,
+      "packed": 204,
+      "last_offset": 196
+    },
+    "10542": {
+      "symbol_sha256": "6f420d3f8180b19eb9868cc86b544a18a7c7158d551ed783775dd6561fd26a49",
+      "segment": 208,
+      "packed": 208,
+      "last_offset": 200
+    },
+    "10580": {
+      "symbol_sha256": "20dfec90889fcd946fec47f680c04ddc00ecf29419e733230978b50eed06649b",
+      "segment": 208,
+      "packed": 204,
+      "last_offset": 196
+    },
+    "10582": {
+      "symbol_sha256": "b4e9e40d8f7082ed4fe35f0ffc1ae525818a8a35c472b5e1715ac73dcc01a739",
+      "segment": 208,
+      "packed": 204,
+      "last_offset": 196
+    },
+    "10642": {
+      "symbol_sha256": "3163245c971c7d3919ff55d4e136a75eb18ce7cc9ba152b2b3ad3fec7af05482",
+      "segment": 208,
+      "packed": 204,
+      "last_offset": 196
+    },
+    "10650": {
+      "symbol_sha256": "4eaade80b17a919b55350d43c5ab1f1387f454cfb98365aba1312a22903f20c3",
+      "segment": 208,
+      "packed": 204,
+      "last_offset": 196
+    }
+  }
+}

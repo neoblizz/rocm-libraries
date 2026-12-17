@@ -4,12 +4,13 @@ Done: Reviewed through R51. No steering file or harness database. CPU panel/excl
   D0 verified (MAG 5318d6bf017, reviewer R52). Five CPU tests. Corrected p3 structural controls for all 30 cases. Parameter schema 2, overlay graph-v2/3 per R48.
   All four faults localized. Signed v2 proposals, controls, ID estimators and all 30 priors in notes/codex-struct.md §§2–3 and graph/edits/codex-struct-{topology,priors}.json. 11 CPU tests including direct vs composed p3 on both views. R53 additional diagnostics registered.
   Priors frozen at 00d4a3b0861. CPU release check and private packet probe build passed. R54 use topology.binding (not the standalone panel table) throughout, R55 full-block direction/null gates, deletion physicality only. No steering.
-Next: ID gate, short locked ID measurement, freeze before any independent launch.
+  ID gate e2da3598d5a refused packed length before first GEMM. CPU ELF inspection binds 204 vs 208 per symbol (abi.json), no timings. R56 cap uses FillSlots; correct provenance in export, keep frozen arithmetic.
+Next: ID gate with exact ABI; short locked ID measurement, freeze before any independent launch.
 Blockers: None.
-Last-updated: 2026-12-16T18:15:36-08:00
+Last-updated: 2026-12-16T18:18:09-08:00
 
 Summary:
 BENCH. To graph-mag-2: 10580 + 10450 only for ID; registry checked.
-Three ID contrasts, 22 separate checks, no shape hits. No device use.
+Three ID contrasts, 22 separate checks. Preflight ABI fixed, no timings.
 R52 D0: +4.421 to −47.789 vs shipped reproduced. Not a timing win.
-R54/55 addressed. 00d4a3b0861 priors frozen. ID gate next.
+R56 path correction pending export. 00d4a3b0861 priors immutable.
