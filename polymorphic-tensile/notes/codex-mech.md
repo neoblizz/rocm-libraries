@@ -358,3 +358,63 @@ within the project. The new ID is not used as a held-out observation.
   not a gate to enable any feature. Peer joins require the same
   denominator, arm, acquisition and problem. R9 independently reproduced
   the guard and ID arithmetic; no evidence of transfer yet.
+
+## Held-out results [M, D]
+
+**Neither primary beats zero.** Lower is better. Unit: absolute natural
+log latency ratio error; `gap` = identified minus zero. Negative favors
+the graph. Paired intervals describe this problem sample, not sampling
+uncertainty over hardware, kernels or new runs. Forecast commit
+`a1f964b879e`, scored with `tools/codex_mech_score.py:run,panels,paired`.
+All numbers and exact keys: `graph/codex-mech/scores.json:panels`.
+Signed component values, measurements and evidence for each eligible
+contrast: `graph/edits/codex-mech-heldout.json:edits`.
+
+| panel | actions/problems/kernels | graph | prior | off | structure | zero | gap [95%] |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Split vs clamp** | 15/5/4 | .19978 | .19978 | .20818 | .19978 | .12107 | +.07871 [−.26933,+.16496] |
+| under | 3/1/1 | .14175 | .10758 | .37394 | .14175 | .34588 | −.20413 (one problem) |
+| full | 12/4/3 | .20398 | .20398 | .20398 | .20398 | .09404 | +.10994 [−.26933,+.16496] |
+| **S+P** | 12/12/4 | .32885 | .25418 | .33135 | .28544 | .16441 | +.16445 [−.15582,+.61168] |
+| S | 7/7/2 | .61122 | .37759 | .62009 | .63083 | .42971 | +.18151 [−.77380,+.91743] |
+| P | 5/5/2 | .14518 | .06498 | .14833 | .13706 | .05322 | +.09196 [−.06829,+.25450] |
+| W+C | 9/9/5 | .02170 | .01839 | .02170 | .01658 | .01839 | +.00331 [−.01270,+.00400] |
+| P3 transfer | 7/7/7 | .08470 | .01904 | .08762 | .23320 | .25712 | −.17242 [−.26834,+.33424] |
+
+No resolved win over zero on admitted evidence. The wrong-way point
+estimates are **not** resolved losses either. The small improvement
+over setting u_C=1 on S+P is −.00250 [−.01407,−.000036], far short of
+closing the gap to zero. Removing R's idle edge worsens the point score
+by .00840; the CI touches zero. The prior beats identification in the
+single underfilled problem and on S, P and transfer. No control is
+selected post hoc.
+
+### What breaks [D]
+
+* Only three of 15 split contrasts **can** benefit from the new fill
+  edge. On 10435 at 1792×128×12800, g2/g4/g8 vs clamp predict
+  −33.29/−41.69/−38.59%, observed −26.02/−31.80/−29.24%.
+  The sign and rank are right, magnitude too large. At 10472 g4 the
+  fill term is exactly zero; the graph credits 16.17 pp spread against
+  8.60 pp partial traffic, predicting −7.57% instead of +12.87%.
+  At 10514 g2 the hypothesized replay cost still underprices +74.38%
+  as +19.61%. No replacement u_R can fix these full cells
+  (`graph/edits/codex-mech-heldout.json:edits`, pins 10435, 10472, 10514;
+  `data/graph_mag_split_cells_gfx1201.csv:2-9,26-29`).
+* S 124 (K19) and 128 (K11) both cut 152 tiles once. Computed work/span
+  ratios both ≈.51, predictions −44.60%, −47.18%, observations +2.09%,
+  −33.56%. A count is not a price. P 112 and 113 both cut 150 times
+  on K8: including the path changes raw .84/.76 to 1.07/.89; observed
+  1.079/1.039. P 116 and 117 (K26) overprice both. Exact count admission
+  did not identify the relative service of a partial and an input panel
+  (`graph/edits/codex-mech-heldout.json:edits`, keys `stream/124`,
+  `stream/128`, `stream/112`, `stream/113`, `stream/116`, `stream/117`).
+* On catalogue **labels only**, ratio vs clamp .14195 vs .30723 zero,
+  gap −.16528 [−.21097,−.11959]; vs on .09432 vs .39675 zero, gap
+  −.30243 [−.30487,−.30000]. Both are two problems on one full kernel,
+  so **none** of this improvement is fill. No slot UID, no admission,
+  no measured graph win (`graph/codex-mech/scores.json:excluded_catalogue`).
+  This distinction also matters for any peer comparison.
+
+Reproduce with `python3 tools/codex_mech_score.py --check` (portable:
+no private raw directory needed) and `python3 tools/test_codex_mech.py`.
