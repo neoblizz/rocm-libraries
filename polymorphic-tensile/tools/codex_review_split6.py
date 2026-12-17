@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_split6.py [--measure L_COMMIT] [--measure-primary P_COMMIT]. Replay B on CPU."""
+"""Usage: tools/codex_review_split6.py [--measure L_COMMIT [--aliases LOCAL_DIR PRIMARY_DIR]] [--measure-primary P_COMMIT]."""
 
 import argparse
 from collections import Counter, defaultdict
 from datetime import datetime
 from math import ceil, isfinite
+from pathlib import Path
 import re
 from statistics import median
 from struct import pack
 
 import numpy as np
 
-from codex_review_panels6 import LOCAL, REMOTE, SPLIT, WORKERS, blob, encode, git, parse, require, sha, unique
+from codex_review_panels6 import LOCAL, REMOTE, SPLIT, WORKERS, blob, encode, git, parse, require, sha, table, unique
 from codex_review_score6 import paired, score, slots
 from graph_origami.fresh import numeric
 
@@ -520,12 +521,55 @@ def summary(rows):
                 units={unit: score(rows, 'all', unit) for unit in ('uid', 'problem', 'text_sha256')})
 
 
+def alias_sensitivity(rows, local, primary):
+    """Join both B1-era ledger tiers through all compiled aliases, then mask, never replace, exposed L rows."""
+    plan = parse(blob(SPLIT, PREFIX + 'plan.json'))
+    ledger = parse(blob('197e589ca2cac8180f5b05c68aacb6ec0911f933', 'graph/steer5/exposure-ledger.json'))['keys']
+    hits, counts = [], {}
+
+    def screen(arch, folder):
+        panel = plan['panels'][arch]
+        solutions, shapes, _, inverse, texts = table(arch, folder, panel)
+        registered = {kernel['abi']['text_sha256'] for kernel in panel['kernels'].values()}
+        aliases = [record for record in solutions.values() if texts[record['kernelName']] in registered]
+        counts[arch] = len(aliases)
+        for record in aliases:
+            index, number = record['index'], record['solutionUid']
+            require(inverse[number] == index, 'inconsistent inverse')
+            identity = dict(uid=str(number), index=f'{arch}|{index}', symbol=sha(record['kernelName'].encode()))
+            hits.extend((tier, field, value) for tier, keys in ledger.items()
+                        for field, value in identity.items() if value in keys[field])
+        return solutions, shapes, texts
+
+    screen(REMOTE, primary)
+    solutions, shapes, texts = screen(LOCAL, local)
+    require(hits == [('soft', 'index', 'gfx1201|4034')] and shapes[16, 1216, 1, 512] == 4034,
+            'unresolved alias screen')
+    old, new = solutions[4034], solutions[4119]
+    require(old.keys() == new.keys() and {field for field in old if encode(old[field]) != encode(new[field])}
+            == {'solutionUid', 'libraryLogicIndex', 'index'}, 'not a serialized alias')
+    body = texts[old['kernelName']]
+    macros = {row['id']: row['macro'] for row in plan['rows']}
+    direct = {row['id'] for row in rows if row['text_sha256'] == body}
+    macro, = {macros[case] for case in direct}
+    broad = {row['id'] for row in rows if macros[row['id']] == macro}
+    require(len(direct) == 2 and len(broad) == 4 and len(rows) == 29, 'local support changed')
+    result = dict(aliases=counts, hit=hits[0], symbol=sha(old['kernelName'].encode()), text_sha256=body, macro=macro)
+    for key, excluded in (('body_mask', direct), ('macro_mask', broad)):
+        kept = [row for row in rows if row['id'] not in excluded]
+        result[key] = dict(excluded=sorted(excluded), **summary(kept))
+    return result
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--measure')
+    parser.add_argument('--aliases', type=Path, nargs=2, metavar=('LOCAL_DIR', 'PRIMARY_DIR'))
     parser.add_argument('--primary', default=FREEZE_P)
     parser.add_argument('--measure-primary')
     args = parser.parse_args()
+    if args.aliases and not args.measure:
+        parser.error('--aliases requires --measure')
     audit, original = staged()
     original, support_p = scheduled(original)
     audit['scheduled_gate'] = dict(Counter(case['lane'] for case in support_p['passed'].values()))
@@ -538,6 +582,8 @@ if __name__ == '__main__':
     if args.measure:
         observations, support = timing(args.measure, original)
         audit['measured'] = dict(**support, **summary(observations))
+        if args.aliases:
+            audit['posthoc_local'] = alias_sensitivity(observations, *args.aliases)
     if args.measure_primary:
         observations, support = timing(args.measure_primary, original, prefix=PRIMARY, permit_pin=PERMIT_P,
                                        freeze_pin=FREEZE_P, issued=ISSUED_P, arch=REMOTE)

@@ -74,6 +74,7 @@
     "registration": "0330df99ac3:graph/origami/kstart/probe.json",
     "approval": "f48c4dd53f0:notes/claude-steer-5.md:T23",
     "scope": "calibration only; design approval is not an acquisition approval",
+    "acquisition_approval": "50e44ef6cfe:notes/claude-steer-5.md:T25.1",
     "path": "effective K count and driver extent -> unequal-start fraction Q -> optional signed log rate -> extended Origami time",
     "work_ratio_between_roles": 1,
     "incumbents": 8,
@@ -111,6 +112,20 @@
       "support": {"registered": 35, "gate_refused": 2, "timing_refused": 4, "complete": 29, "uids": 26, "texts": 25},
       "common_problem_median_pct": {"predicted_all": 9.485677768969358, "observed": 34.38006874477075},
       "resolved_problems": {"sign": 26, "magnitude": 25, "sign_hits": 17, "magnitude_hits": 2, "resolved_faster": 0},
+      "exposure_correction": {
+        "path": "prior selection measurement -> release index 4034 -> alias 4119 -> B1 text -> interpretation gate",
+        "historical_executable_authenticated": false,
+        "status": "descriptive only, not fully kernel-disjoint; preserve all registered rows",
+        "evidence": ["f117d96005a:graph/codex/measurements.csv:1004", "197e589ca2c:graph/steer5/exposure-ledger.json:keys.soft.index", "tools/codex_review_split6.py:alias_sensitivity"],
+        "body": "39987a643044f46acbcfd482a83db55d31c834dc352d14b2eda3b59af2921a0a",
+        "body_cases": ["gfx1201-18fdb440ba76", "gfx1201-2f7b4ca30721"],
+        "macro": "gfx1201|bf16|64|16|128",
+        "other_macro_cases": ["gfx1201-24cd3d87289f", "gfx1201-64ff30d22503"],
+        "posthoc_uid_all_minus_zero": {
+          "without_body": {"n": 25, "gap": -0.043387, "ci95": [-0.121068, 0.094301], "rank_all": 0.44385},
+          "without_macro": {"n": 23, "gap": -0.052237, "ci95": [-0.129790, 0.066144], "rank_all": 0.48419}
+        }
+      },
       "all_minus_zero_median_absolute_log_error": {
         "uid": {"gap": -0.06905562477296964, "ci95": [-0.12431273724189834, 0.07699677728875504], "rank_all": 0.44752136752136745},
         "problem": {"gap": -0.08587379881325874, "ci95": [-0.13412086750713173, 0.0586762703272756], "rank_all": 0.49605911330049257},

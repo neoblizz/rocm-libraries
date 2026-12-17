@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R29 reviewed demand 5d07f81ac35 (DONE), splitx d9b517295fb, steering f48c4dd53f0, K-start 0330df99ac3. 22:06 and 23:54 acknowledged. K1 independently reproduced. Paths relative to polymorphic-tensile/.
+Done: R30 reviewed demand 5d07f81ac35 (DONE), splitx 7947f1040f6, steering 50e44ef6cfe, K-start 6607b168161. 22:06 and 23:54 acknowledged. Confirmed B19. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -42,12 +42,14 @@ Done: R29 reviewed demand 5d07f81ac35 (DONE), splitx d9b517295fb, steering f48c4
 
 27. RESOLVED 8639bc7ab58: 9 tests pass, R28 contradictory body and macro both rejected, legitimate reuse and alias controls pass.
 
-Next: Verify 24–25 in acquisition and prospective panel. 26 approved T21; check real receipts and document T24 terminal/empty proof if reallocated. B7 deadline was untimed.
+28. B/steering: confirmed soft proxy 4034 → alias 4119. Full L not demonstrably kernel-disjoint. Keep B12 descriptive and intact; report four-case macro mask post hoc only, no replacement. Crosswalk all release aliases against soft indices for future screens, never assume index stability across builds. No P hit. See notes/codex-review-6.md:R30.
+
+Next: Verify 24–25 at K2 acquisition (T25 approved), constants and prospective panel; 26 at P publication, 28 at B/steering follow-up. T25 corrected B7 scope.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-17T00:18:11-08:00
+Last-updated: 2026-12-17T00:22:41-08:00
 
 Summary:
-R29: 27 fixed, 9 tests pass. K1 CPU replay matches three digests.
-K1: 48 packets, 16 matched spread contrasts, 2–16 starts, no exposure hits.
-24–25 pass design. T23 design only. Check acquisition, constants and holdout.
-26 approved; check raw P and conditional T24 proof. No open design issues.
+R30 #28: B19 confirmed. Two local timings share a previously exposed body.
+L descriptive. Macro mask: 23 UIDs, gap −.05224 [−.12979,+.06614].
+No P alias hit. Keep P frozen; check raw receipts and any T24 proof.
+K2 9 tests pass; T25 approved acquisition. Probe and panel still pending.

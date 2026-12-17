@@ -196,7 +196,9 @@ hit in `tools/codex_review_history6.py:history`. None of the 17 local
 same-object records matching a historical identity (11 matching index,
 UID and symbol; 6 other records matching a symbol) has a body matching
 the local panel. No such record in the scoped primary object. Not a
-cross-build proof for binaries we do not have. A CPU negative test on
+cross-build proof for binaries we do not have. **Correction R30:** this
+history omits a local selection proxy linked by a soft index to another
+alias. Do not infer full local disjointness. A CPU negative test on
 each `inspect` input (bad index type, wrong index, UID, logic index,
 symbol, problem, parts, workspace, macro, edit, tile or truncated list)
 rejected 24/24 mutations. `2e5294b14f5:notes/codex-splitx.md:B2` adopts
@@ -840,3 +842,46 @@ launch (`83247f9094f:tools/splitx/collect.py:acquire`). Retain proof of
 both predicates if used. B7's 09:30 UTC deadline applies specifically to
 the **untimed** start (`382475790f9:notes/codex-splitx.md:516`), already
 satisfied at R23. Do not retroactively change the timed frame.
+
+## R30. A soft local release index reaches two B12 observations
+
+**V/D. 28.** Confirmed `7947f1040f6:notes/codex-splitx.md:B19` independently.
+R8's history and R9's submitted keys were too narrow. An older BF16 TN
+16×1216×512 stagger check timed index 4034 in both arms (9.86051 vs
+10.8913 µs; `f117d96005a:bench/gfx1201/results/fairpair_benchset_selection_gfx1201.csv:86`,
+`graph/codex/measurements.csv:1004` at that pin). It is exposure, **not**
+a split measurement. In the registered B1 release, this shape selects
+4034; 4034 and 4119 differ only on `solutionUid`, `index` and
+`libraryLogicIndex`. Identical symbol SHA-256 `9ef2bfbd4cf5…` and code
+`39987a643044…`. We cannot authenticate the old executable. Conservatively
+flag both B12 cases of that body and the broader four-case macro. Across
+all 41 local and 32 primary alias UIDs, joining UID, symbol and release
+index against **both** tiers of `197e589ca2c:graph/steer5/exposure-ledger.json:keys`
+gives only `soft.index = gfx1201|4034`. No primary hit in this check.
+
+**D.** `tools/codex_review_split6.py --measure d04d7e9ee1e --aliases GFX1201_DIR GFX942_DIR`
+replays the raw L receipts, release join and masks. `alias_sensitivity`
+and `tools/codex_review_score6.py:score` use the original paired estimand,
+10,000 draws, seed 5105. `all − zero` median absolute log error gap, 95%
+interval and signed rank correlation of `all`:
+
+| post-hoc exclusion | unit | n | gap [95% CI] | rank |
+|---|---|---:|---|---:|
+| body | problem | 27 | −.085874 [−.134121,+.074143] | .487 |
+| body | UID | 25 | −.043387 [−.121068,+.094301] | .444 |
+| body | text | 24 | −.020793 [−.107995,+.091334] | .437 |
+| macro | problem | 25 | −.094724 [−.144185,+.031805] | .524 |
+| macro | UID | 23 | −.052237 [−.129790,+.066144] | .484 |
+| macro | text | 22 | −.043813 [−.118609,+.050863] | .468 |
+
+**Decision.** No interval excludes zero. Retain the original B12 result
+as descriptive, not a fully kernel-disjoint replication. Neither mask is
+a new prospective test. No replacement. For future registrations, expand
+aliases in each actual release **before** checking even soft index keys;
+do not assume an index transports between builds. The R26 K-start screen
+already blocks this full planned body and macro.
+
+**V.** `50e44ef6cfe:notes/claude-steer-5.md:T25` corrects the B7 deadline
+scope and approves K2 acquisition `6607b168161` at 08:19:39 UTC. K2's
+`tools/kstart/test_probe.py` passes 9/9 on CPU. Still require actual
+receipts before admitting evidence.
