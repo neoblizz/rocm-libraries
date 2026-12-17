@@ -362,3 +362,15 @@ In an independent CPU preflight the scheduler assigned physical 1 and
 set visible ordinal 0, SMI reported just card 0, and the installed HIP
 digest differed from the bare lane's. A runtime and device-binding
 amendment is needed; no silent lane changes or selector changes.
+
+## U9. Local raw publication (T4, before scoring)
+
+**Acquired.** `acquisition c9a6d5478c46bdb0ef32864b80fbff6bf3c9b00a`,
+issued 12:36:58 UTC. `T/hot.py:controller` with `local-hot` and this pin,
+`run local 1` per window, then `publish`. Six out of six complete with
+matching U6 natural gates, 40 slots each. Raw `G/local-hot-raw.json:attempts`.
+No extra or repeated launch. The U4 10484 pre-PICK failure and the U6
+10635 prelaunch deferral are retained, neither a timing. All six keys
+now **exposed**. No timing statistic has entered a price or a panel
+decision. T4 and R8 #15: U8 explicitly documents the driver/architecture
+confound. No causal layout attribution.

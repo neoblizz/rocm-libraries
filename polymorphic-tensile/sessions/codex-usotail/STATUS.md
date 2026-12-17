@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: BENCH
 
 Done:
 - Checked phase 6 item 2, T47–48 and demand A1–A10. Base d611b122582.
@@ -13,17 +13,18 @@ Done:
 - T2 acknowledged: U4 221454f1dc9 full local gates passed 6/6. U6 preserves 10484 pre-PICK refusal plus one no-launch busy deferral.
 - T3 acknowledged: U5/U6 accepted; U7 local timing request registered before dispatch. R6 #11 verified; #12 forecast guard tested.
 - U8: canonical fact extended with U4/U6 axes and non-observations. 21 viewer + six gate/fact tests and 14-price replay passed.
+- T4 acknowledged: approved U7. U9 local natural raw 6/6 complete before scoring; exposed. R8 #15 confounds explicit.
 
 Next:
-- Request scheduled transport amendment. Complete scheduled gates. Register the 2x2 predictor and counter passes.
+- Score U9 descriptively. Request scheduled transport amendment. Register the 2x2 predictor and counter passes.
 
 Blockers:
-- Slurm refused before READY: scheduler remaps ordinal; installed HIP differs. No device case opened. No new approvals.
+- Slurm refused before READY: scheduler remaps ordinal; installed HIP differs. No scheduled case opened. No remote timing/counter approvals.
 
-Last-updated: 2026-12-17T04:36:51-08:00
+Last-updated: 2026-12-17T04:38:18-08:00
 
 Summary:
-U7 request APPROVED acquisition c9a6d5478c46bdb0ef32864b80fbff6bf3c9b00a (6 local natural).
-U8 U4/U6 axis evidence added to canonical graph, U0 receipts preserved.
-Slurm refused before READY. Investigating remapped ordinal and runtime before any case.
-T3 acknowledged. No timings or counters yet.
+T4 acknowledged. U9 local timing raw 6/6 before scoring, all now exposed.
+U8 U4/U6 axis evidence in canonical graph, no causal layout claim (R8 #15).
+Slurm refused before READY. Remapped ordinal and runtime fix in progress.
+No remote timings or counters yet. No rate fit.
