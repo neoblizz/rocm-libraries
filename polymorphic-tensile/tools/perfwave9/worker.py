@@ -205,7 +205,7 @@ def controller(args):
     require(not any(initial), 'nonzero preflight load')
     write(args.folder / 'start.json', dict(started=utc(), mode=args.mode, lane=args.lane, gpus=args.gpus,
           initial=initial, before=before, commit=output('git', 'rev-parse', 'HEAD'),
-          committed=output('git', 'show', '-s', '--format=%cI', 'HEAD'), jobs=len(data['jobs']),
+          committed=output('git', 'log', '-1', '--no-walk', '--format=%cI', 'HEAD'), jobs=len(data['jobs']),
           prices=data['price_sha256'], freeze=digest(filenames(args.lane)[2]) if args.timed else None))
     tasks = []
     for gpu in args.gpus:

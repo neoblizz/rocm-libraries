@@ -14,7 +14,7 @@ Next
 Blockers
 - Base smoke fails publication drift (graphfix9 assigned); no outcome-dependent changes.
 
-Last-updated: 2026-12-17T12:26:57-08:00
+Last-updated: 2026-12-17T12:27:18-08:00
 
 Summary:
 S1/D2 acknowledged: A=585 (218 new macros); B=193 (68 new), graph/perfwave9/tranches.json.
