@@ -142,6 +142,26 @@ Every arm's E prices are frozen (committed with sha256) before E is scored.
 - **A5, numbering.** M1 is section 3, M2 section 4, M3 section 5 and M4 section 6. Tool
   docstrings that said "section 2" for M1 mean section 3.
 
+## 2. Deliverable 0: housekeeping
+
+- [F] `ba8faffef01`: `tools/graph_mag_design.py` repinned to `d41ad64c59a`. The 185 csv files
+  give the same manifest digest, and `--check` and `--selftest` pass.
+- [F] `ed23745b09a`: `tools/graph_core.py:predict` returns a structured block
+  (schema `polymorphic-tensile/graph-core-predict/1`): priced terms with their edge ids,
+  unpriced nodes, closure and mechanism edge ids, and explicit `partial` and `unpriced` flags.
+- [F] `3a01f1bedde` and `3bf087d08f2` (D0 worker):
+  - `graph/param-graph.json` schema 2: a stable id and an explicit confidence on each of the
+    4023 edges. The rule is in `graph/schema-v2.md`. `tools/param_graph_migrate.py --check`
+    proves that only those fields and the schema bump changed.
+  - A schema key on `graph/edits/graph-core-p3-frozen.json`, with one verifier
+    (`tools/graph_viz/p3_record.py`). The record equals the frozen bytes plus the key line.
+  - The viewer reads both, plus predict's structured flags.
+  - One rebuild command: `tools/graph_viz/rebuild.sh`.
+  - codex-review-4 R31 reconstructs the param-graph bytes independently and finds the P3
+    record byte-equivalent.
+- [F] Rebuild with GRID_FILL (codex-review-4 R30/R32): see 2.1 (D0 worker; pending at the time
+  of writing).
+
 ## 3. M1: USO-clamp cost on skinny-N pins (MALL_RESIDENCY) and the p3 camping form
 
 ### 3.1 Edit, freeze, measurement
@@ -308,6 +328,45 @@ of abs log (`graph/graph-mag2-p3-constants.json`):
   The reviewer's damaged-ledger check (`codex_review_fill_guard4.py b2da5746e1c`) now scores
   0 of 16 damaged ledgers; it scored 15 of 16 before the fix.
 
+## 5. M3: Stream-K per-split cost (S) and partial-tile path ratio (P), MI300X node
+
+Full record: `notes/graph-mag2-sk.md` (worker). Edit records:
+`graph/edits/graph-mag2-sk-frozen.json` and `graph/edits/graph-mag2-sk-split-chain-saturation.json`.
+
+- [D] Two edits of `add_node(StreamK)` were frozen before timing (`3ad736bf4c1`), with
+  constants from the phase-2 cells only:
+  - **A**: a per-split chain cost, split_us x ceil(log2 f) on a proxy depth, plus a fixup
+    multiplier.
+  - **B**: no fixed latency and a DRAM first-touch efficiency.
+- [M] The frozen test on the nine admissible new cells fails for both:
+
+  | | median abs log |
+  |---|---:|
+  | A | 0.374 |
+  | B | 0.357 |
+  | zero | 0.289 |
+  | unchanged phase-2 model | 0.147 |
+
+  A prices the small k-splits as slowdowns, but they run 21-77% faster
+  (`notes/graph-mag2-sk.md` 2.1).
+- [F] Identification on the 30 pass/pass Stream-K ID rows (R14, `048df86e664`):
+
+  | variant | LOPO |
+  |---|---:|
+  | A (selected) | 0.0392 |
+  | B | 0.0622 |
+  | zero | 0.0650 |
+
+  - The gate prices P (0.019 vs 0.046), C (0.020 vs 0.041) and S (0.200 vs 0.430).
+  - W abstains (0.026 vs 0.013). G abstains: no ID data.
+- [M] Mechanism: per-wave device saturation dominates (sat_rho 0.291). The partial-tile fixup
+  costs about 15% (fix_gamma 0.145). The per-split cost per proxy level is small (0.28 us).
+  The geometry is a proxy, not a launch capture (R14).
+- [M] Fragile: dropping the two rows with a two-arm floor above 5% selects B, and then P
+  abstains.
+- [M] On E (section 7), the M3 primary freeze prices 17 rows and abstains on 35. Those 17 rows
+  carry p3_gated's priced-subset gain: rows 0.0237 vs zero 0.1011, problems 0.0222 vs 0.0859.
+
 ## 6. M4: the cap pins, a test only (A2)
 
 ### 6.1 Edit, freeze, measurement
@@ -432,3 +491,142 @@ Bold values are beyond the floor. Positive means slower.
   - The patch series is pt/handoff-col-band-cap (`handoff/col-band-cap.md`).
   - Remaining caveat: these are stress pins on one kernel. The handoff's scope limits still
     apply (no q512, FP8 or 10132 extrapolation).
+
+## 7. E score (`graph/eval/graph-mag2-e-score.json`, `5fa30ac79d8`)
+
+[F] Inputs:
+- The frozen p3 and p3_gated prices (`8bf40fa2e9a`, sha256 `4b03aabe...`). A3 chose the camping
+  form tier, which prices only the memory band. GRID_FILL is fill_wgp. Stream-K comes from the
+  M3 primary freeze.
+- The legacy arms, pinned.
+- E: 305 rows, 145 problems.
+- Bootstrap as in 1.5 (2000 resamples, seed 20261216, paired with zero). Intervals are on arm
+  minus zero.
+
+[M] Main table. Medians of abs log; zero is 0.0247 (rows) and 0.0223 (problems) on all of E.
+"Problems CI" is the 95% interval of arm minus zero on problems.
+
+| arm | rows | problems | Spearman | problems CI |
+|---|---:|---:|---:|---|
+| p1_loco anchored | 0.0293 | 0.0269 | 0.362 | [+0.0007, +0.0141] (worse than zero) |
+| p1_loco structure | 0.0294 | 0.0282 | 0.362 | [+0.0009, +0.0152] (worse than zero) |
+| p2_id anchored | 0.0247 | 0.0230 | 0.354 | [-0.0023, +0.0036] |
+| p2_id_gated anchored | 0.0255 | 0.0228 | 0.397 | [-0.0023, +0.0040] |
+| p3 anchored | 0.0242 | 0.0223 | 0.387 | [-0.0040, +0.0028] |
+| p3 structure | 0.0246 | 0.0226 | 0.274 | [-0.0039, +0.0032] |
+| **p3_gated anchored** | **0.0230** | **0.0214** | 0.416 | [-0.0045, +0.0011] |
+| p3_gated structure | 0.0231 | 0.0216 | 0.256 | [-0.0040, +0.0014] |
+| p3_gated priced subset, anchored (102 rows / 68 problems; zero 0.0549 / 0.0428) | 0.0427 | **0.0304** | 0.687 | [-0.0206, +0.0084] |
+| p2_sk anchored (52 / 28; zero 0.0690 / 0.0552) | 0.0608 | 0.0541 | 0.764 | [-0.0410, +0.0580] |
+
+- [M] **Success criterion: NOT MET.** Both parts fail.
+  - The p3_gated priced subset beats zero at the point (0.0304 vs 0.0428 per problem), but its
+    interval includes 0.
+  - The Spearman of p3 on E is 0.387 (anchored) and 0.274 (structure). Both are below 0.549.
+    The priced subset's 0.687 is not the overall rank (codex-review-4 R28).
+- [M] Abstention: 203 of 305 rows abstain under p3_gated:
+  - camping-type terms in the transition and compute bands;
+  - KRing and substitution, always;
+  - the Stream-K W and G strata.
+- [M] Where the priced-subset gain comes from (p3_gated priced, per family; per problem, rows
+  in brackets):
+
+  | family | rows / problems | p3_gated | zero |
+  |---|---|---:|---:|
+  | Stream-K | 17 / 10 | 0.0222 (0.0237) | 0.0859 (0.1011) |
+  | column_mode | 11 / 6 | 0.1025 (0.1038) | 0.1100 (0.1164) |
+  | su_removal | 74 / 58 | 0.0360 (0.0433) | 0.0285 (0.0428) |
+
+  - The camping term ties zero on rows and loses per problem on its own family.
+  - 44 of the 102 priced rows carry a frozen price of exactly 0: 37 su_removal, 4 column_mode
+    and 3 Stream-K.
+  - On the 58 nonzero priced rows (39 problems), p3 is worse than zero at the point: .0693 vs
+    .0656, interval [-.048, +.040] (codex-review-4 R28).
+- [M] By rho band (p3_gated anchored, problems):
+  - memory 0.0379 vs 0.0433 (115 rows);
+  - transition and compute equal zero (cut).
+- [M] Sensitivities (A1, A4, R10; p3_gated anchored, problems, interval vs zero). None
+  replaces E.
+
+  | sensitivity | rows / problems | p3_gated vs zero | interval | priced subset | interval |
+  |---|---|---|---|---|---|
+  | E minus the cap problems (A1) | 257 / 142 | 0.0214 vs 0.0219 | [-0.0040, +0.0010] | unchanged (102 / 68) | |
+  | E minus K12 (A4) | 301 / 144 | 0.0214 vs 0.0219 | [-0.0040, +0.0009] | 0.0293 vs 0.0426 | [-0.0207, +0.0127] |
+  | numeric solution index (A4) | 209 / 66 | 0.0158 vs 0.0180 | [-0.0210, 0.0000] | 0.0222 vs 0.0688 | [-0.1645, -0.0004] |
+  | whole problems (A4) | 137 / 112 | 0.0243 vs 0.0255 | [-0.0074, +0.0015] | 0.0261 vs 0.0360 | [-0.0219, +0.0073] |
+  | indexed, non-custom, measured floor (R10) | 146 / 58 | 0.0143 vs 0.0180 | [-0.0253, 0.0000] | 0.0439 vs 0.1613 | [-0.2493, -0.0068] |
+
+  - Two secondary priced slices exclude 0: numeric index and R10. codex-review-4 R29 checks the
+    R10 slice:
+    - It survives removing K12.
+    - No architecture alone resolves, and the structure arm does not beat zero.
+    - It is one of several secondary cuts, not the registered 102/68 test.
+  - It is conditional evidence for prioritizing checks, not a success.
+- [F] codex-review-4 R28 independently verifies all 396 panels and 180 intervals of the score
+  file.
+- [H] Reading:
+  - The tier camping term was identified on stagger-removal ID rows. On kernel-disjoint E it
+    keeps rank (0.687 on its priced rows) but not magnitude.
+  - The E gain that exists is Stream-K's (M3).
+  - The missing physics that this session measured but did not price:
+    - the reuse cost of K-start spread (M4);
+    - the split background on full grids (M2, and pt/codex-mech's ordering witness in 8).
+
+## 8. Cross-comparison with pt/codex-mech (read after every freeze of this session)
+
+Sources: `origin/pt/codex-mech` `ac875819498` (Phase DONE), `notes/codex-mech.md`. The
+codex-review-4 checks are R23, R25 and R26.
+
+- [F] Timing:
+  - codex-mech froze its mechanisms and identification at `76fd1895a6e`, before fetching this
+    branch, and its forecasts at `a1f964b879e` (16:28:09).
+  - Its M2 projection `5e8aad9d9e8` (16:56:09) came after the M2 freeze here (16:54:39,
+    committed 16:54:52) and after the first M2 timing header (16:55:03). It is a prior-rule
+    replay, not a pre-acquisition forecast (R23).
+  - Nothing in this session read codex-mech before the p3 E freeze.
+- [M] **M3, the six admitted new contrasts** (this session's MI300X timing, `cadbe20211f`;
+  their `tools/codex_mech_cross_score.py`). Per problem against zero:
+
+  | panel | codex-mech | A | B | zero |
+  |---|---:|---:|---:|---:|
+  | S (3) | **0.169** | 0.912 | 0.514 | 1.092 |
+  | P (3) | 0.089 | 0.102 | 0.125 | **0.026** |
+
+  - On S, codex-mech's frozen exposed-span model beats A and B (intervals exclude 0) and zero.
+  - On P, zero wins.
+  - These are two kernels already in both trainings, not a kernel-disjoint test.
+  - On the 12 historical S+P cells the order flips: codex-mech 0.329 vs A 0.043 and B 0.036.
+    But that is in-sample for A and B, so it is diagnostic only.
+- [F] **M3 geometry disagreements** (their `graph/codex-mech/peer-sk-design.json`; R14 agrees).
+  The M3 worker's geometry is a labeled proxy. Its fixup counts for 201, 202 and 206 (35, 160
+  and 213 cuts) differ from both decodings codex-mech considers. The partial transfers on 204
+  and 205 count 192 and 104 with the owners. Peak segment depth on 207-209 is two, not three.
+  The structural forecasts disagree even in sign on 203, 204 and 207.
+- [F] There is no mutual E test: none of codex-mech's P3 MIDs is in E.
+- [M] **M2**. 33 matched actions, six sign conflicts.
+  - Example: 10638 g8, codex-mech -19.1% vs fill_wgp +30.2%; measured +5.9%.
+  - Per problem against the clamp (codex-mech's endpoint), 8 problems on 6 pins:
+
+    | grids | codex-mech | fill_wgp | fill_cu | nofill | zero |
+    |---|---:|---:|---:|---:|---:|
+    | all | 0.185 | 0.201 | 0.170 | 0.302 | 0.193 |
+    | under-filled (4) | 0.147 | 0.123 | 0.080 | 1.154 | 0.941 |
+    | full (4) | 0.225 | 0.212 | 0.215 | 0.209 | 0.130 |
+
+  - No difference between the two models is resolved.
+  - Both fill terms beat their own cut on under-filled grids. Neither helps on full grids.
+  - Three of the four under-filled problems are on one pin (10591), so this does not generalize.
+  - Equal kernel weighting reverses codex-mech's point against zero (R26).
+- [M] **Ordering witness** (codex-mech, R26). Both problems are on pin 10591 at g2 with eight
+  workgroups: 2048x128x11008 and 2048x128x24576. In codex-mech's model, shorter K minus longer
+  K (vs clamp) must be positive, +0.98 to +3.94 pp. Observed: -18.41 pp.
+  - fill_wgp here predicts +0.5 pp vs clamp. Its uso1 cost on 24576 is +9.25% (measured +3.40%)
+    and its s2 is -41.4% (measured -26.5%).
+  - Against base it predicts -4.1 pp. The sign is right but the size is a fifth of the measured
+    -20.2 pp.
+  - [H] Neither model has the K dependence of the split's background on this kernel.
+- [D] What the two sessions agree on:
+  - the fill credit on deeply under-filled grids is real (C2 here; their under panel);
+  - a single fill coefficient does not carry full grids;
+  - Stream-K saturation and exposure dominate the per-split chain cost;
+  - the M3 proxy geometry needs a launch capture before counts are trusted.
