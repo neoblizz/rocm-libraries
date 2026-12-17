@@ -304,3 +304,18 @@ plus a 4 us launch.
   attribution target.
 * **GA3.** On forced splits ext overcharges by about 10 us, which points at the inline tree proxy.
 * These are exposed rows and a back-of-envelope bandwidth. busyrate9's event split of main and helper decides it.
+
+## 2026-12-17 12:47 PST - S5: independent confirmations and the first target DONE [R, V]
+
+* **review-10 R7** (my ORCHESTRATOR, 12:45:06) replayed both numbers independently:
+  * busyrate9's B gap: -.01080027, CI [-.03262329, -.00108262], seed 9304, 10,000 plan-order draws;
+  * my S4.3 analysis from its own tile, workspace and dispatch reconstruction: M1 .46114, M2 -.15159, M3 -.28228;
+    GA2/GA3 M1 .41287/.55863; saturated medians .22871/-.43342.
+  * It agrees that a pooled association attributes nothing, and that GA3 natural-split removal reverses (-.241).
+* **graphfix9 DONE.**
+  * Final tip `d162528748`; its notes are in `notes/codex-tool-graphfix9.md`.
+  * All four tasks are verified: auto GSU resolved in `tools/graph_core.py`, worker guards with tests, smoke green
+    (650 passed), and time-weighted idle plus tranche wall time in `bin/ptq:tranche_summary`.
+  * My read-only replica, `tools/steer9/finalize_replica.sh` (runs on `origin/pt/<name>` from this checkout, never
+    inside the target worktree), gives `contains_old_base=no host_hits_in_history=0`. That matches its own recorded
+    finalize line.
