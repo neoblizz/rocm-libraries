@@ -1,0 +1,56 @@
+{
+  "approvals": [
+    {
+      "approval_sha256": "240414a9ec9d6a2a2edff50bdba039fa5fd7d24ccad9e588c58ecf53951df73c",
+      "issued_utc": "2026-12-17T12:16:03Z",
+      "lines_sha256": "4e686e74305c0de025073457e83e1bf145f6070846c545776cc87045d8474e82",
+      "pin": "d6719b7c22e9f6301c204bff254338840666afd1",
+      "step": "probe"
+    },
+    {
+      "approval_sha256": "26463b6eb7becab2cd3edc7457a396d7addd955a673f2554aad169e2e5f1edd5",
+      "issued_utc": "2026-12-17T12:23:27Z",
+      "lines_sha256": "0b23c840ba5ca9822819f251147a273f277d07394b45bea0a1ef21cffcd94c74",
+      "pin": "f15c794dc0a9bd2e99f49aeb1aaf4ae40eacfd1e",
+      "step": "supplement"
+    },
+    {
+      "approval_sha256": "f6015a6340cc0dedc3e4f25232f2df384c0bde5d0e0f227cf7c29e49e47770a6",
+      "issued_utc": "2026-12-17T12:29:11Z",
+      "lines_sha256": "fe66a46c1aabe8fc751ac586eb25032750d10f2d5a88ac7ec76c49a27314bb4e",
+      "pin": "0da9213644b1d0dc4ad06d936e0edbddf0c687e2",
+      "step": "acquisition"
+    }
+  ],
+  "arch": "gfx1201",
+  "code_pin": "0da9213644b1d0dc4ad06d936e0edbddf0c687e2",
+  "created_utc": "2026-12-17T12:29:45.157038+00:00",
+  "design": "d6719b7c22e9f6301c204bff254338840666afd1",
+  "inputs": {
+    "probe-freeze.json": "3339f3a78c8388534c67345d47d36e81cfbeeea1d49359394e04c44ff4b68929",
+    "probe-gate.json": "14b726a92c49cd657a6a9716f6ef4125cb2446fb3538eac5609264b85bc9e74b",
+    "probe-gfx1201-request.json": "c5ee788d9c7952a7080309b70ba29c1a5f4ea1a4f97c97c0a948def1fcc110c6",
+    "runtime.json": "00da53a976a59aa0541c1e695b9ee8dc58ef7f6c5645bd067741e47d44ffa1b8",
+    "s1-gate.json": "d26fb6c111d9e2c315337b0bad274cde8d0d1b55590c340668d3edfe4ca85da5",
+    "screen.json": "1dc9b7a6898f5b56fd72643136186571c69d2588e98d1b27153c29d905a76ffc",
+    "supplement.json": "0e1343c5e7be3e61fd487e9f4416cb24752939a2f3c12a6ed3cdc367b774aff8"
+  },
+  "plan_sha256": "eaabfc7b3b0391545655e51c6650c40085b0b80efafeebaa72ca4f9b9253e37a",
+  "schema": "splitcost/permit/1",
+  "sources": {
+    "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+    "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/splitcost/build.sh": "f4e071dbe745b03b91f2e7b2cffbc4b9ce10f988becc448cc5d23bb14d495f03",
+    "tools/splitcost/collect.py": "1e6475e9481315d4662f9e43183de50343c58937085c3ca0bb9a83e7831c3c9d",
+    "tools/splitcost/probe.patch": "aed4df4a10b687a3e481e6df54817ce4f965f9f8a7d267f799f4d81ed37724da",
+    "tools/splitcost/protocol.py": "7d3c6f5cc6498eae8a43009f0ce3592a385d58deb6e073d10d5cd02adef33dc9",
+    "tools/splitcost/trace.py": "dcef92de2a1871853745757d3093fef3e333aa38ff901675af091ae5ce4c3c43",
+    "tools/splitx/clock.py": "c0a9af754dedb7e2cb3229c353883ae8745b7adc915b41d9120d078637bb0bdf",
+    "tools/splitx/collect.py": "109b2960a57bbf3281667168e80c490b37b7bd1583ac35c958a7b74adeac8442",
+    "tools/splitx/probe.cpp": "a3e78c8fddbd14bc077254820d38cf562b8bd679137e31e174727de0f0cd8db8",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/splitx/trace.py": "f8771c1efe9cb958bab7e590f8c7e9d9c326eb7bea61a7cf905c7881b1bd6934"
+  },
+  "stage": "probe"
+}
