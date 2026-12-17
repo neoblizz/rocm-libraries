@@ -468,3 +468,106 @@ clock for authorization; never compare the other clock to a permit time.
 All idle samples read 132/900 MHz (SCLK/MCLK); neither these nor HIP's
 2100 MHz property are clock measurements during a GEMM. Successful
 packet validation does not imply the F3 rate plausibility tests pass.
+
+## F7. MI300X item 2 verdict [measured, descriptive]
+
+**The model overprices unsplit busy service. Which arm has the larger
+absolute error over the full panel? Not identified for cycles, unresolved
+for event time.** Ext+cost predicted 1.752 times measured busy cycles
+on the base, but the base and split **event-time** errors are not
+separated overall. Of 36 splits, 11 failed the counter plausibility
+gate. Do not extrapolate from the remaining 25. On event times, the
+combined split price does **not** establish a gain over zero. No H1/H2,
+no primary cap fit, no new weight. These FP16 NN transfers are not a
+reclassification of the old BF16 results.
+
+`PYTHONPATH=tools python3 -B -m underfill.score gfx942` reproduces
+`G/gfx942-score.json` and `graph/edits/codex-underfill-arms.json` from
+F3, F6 (`92ecae5324d`) and the raw pins. Tables below use F3's paired
+UID bootstrap and 95% percentile intervals. Median within UID then
+across UIDs, **not** a median over arbitrary rows. All per-case ranges,
+dispatch positions, errors, event SDs, model cycles and reference µs:
+`codex-underfill-arms.json:rows[].{before,after,base_arm,split_arm,paired_errors}`.
+
+### Probe: busy service and time tell different stories
+
+`G/gfx942-score.json:probe.0–6`, six UIDs, two K values each; all
+84 rates passed. B/C and B/E in busy cycles/ns; C/E dimensionless.
+P/B = ext+cost cycles / median busy cycles. T/obs = reference µs /
+observed median mirror-mean µs. E in the rate uses the **first** slot,
+not the mirror mean. The identity B/E = (B/C)(C/E) holds within block,
+not necessarily between the displayed medians.
+
+| Active / 304 | B/C | C/E | B/E | P/B [95%] | T/obs [95%] |
+|---:|---:|---:|---:|---|---|
+| 9 | 2.218 | .930 | 2.064 | 1.600 [1.134, 1.658] | 1.632 [1.150, 1.682] |
+| 20 | 2.207 | .996 | 2.195 | 1.608 [1.190, 1.670] | 1.640 [1.249, 1.748] |
+| 40 | 2.196 | .998 | 2.189 | 1.596 [1.091, 1.662] | 1.625 [1.140, 1.725] |
+| 80 | 2.032 | 1.010 | 2.028 | 1.584 [1.214, 1.655] | 1.516 [1.191, 1.573] |
+| 144 | 1.668 | 1.006 | 1.655 | 1.564 [1.366, 1.643] | 1.250 [1.088, 1.281] |
+| 224 | 1.379 | 1.007 | 1.393 | 1.536 [1.382, 1.618] | 1.021 [.906, 1.031] |
+| 304 | 1.172 | .998 | 1.201 | 1.517 [1.311, 1.593] | .840 [.724, .858] |
+
+The full reference is **also** overpriced against busy cycles, but
+underpriced in reference-clock time. The effective rate varies with
+fill. B/C still confounds frequency with duty and C/E captures scope
+and replay differences. This is not evidence of a particular clock
+policy. The F3 L2-only bound cannot explain these gaps on F1.
+
+### Panel: absolute error and relative error are different questions
+
+`G/gfx942-score.json:panel.all.endpoints` and the corresponding cuts.
+Every base passed. On 11 split arms the helper's median B/C exceeded
+2.31 (range 2.365–4.781); one also failed arm B/E. No main-position
+failure. Keep all 36 event pairs. The split busy cell below is **25
+pairs on 10 UIDs only**; all other cells have 36 pairs on 12 UIDs.
+
+| Price / arm | P/B [95%] | T/obs [95%] | B/C | C/E | B/E |
+|---|---|---|---:|---:|---:|
+| stock, base | 1.752 [1.514, 1.807] | 1.231 [1.093, 1.400] | 1.635 | .998 | 1.649 |
+| stock, split | 1.600 [1.377, 2.055] | 1.142 [.972, 1.630] | 1.524 | 1.008 | 1.519 |
+| ext+cost, base | 1.752 [1.514, 1.807] | 1.231 [1.093, 1.400] | 1.635 | .998 | 1.649 |
+| ext+cost, split | 1.222 [1.194, 1.271] | .870 [.722, 1.042] | 1.524 | 1.008 | 1.519 |
+
+Rate columns include all arms as diagnostics, not validated clocks.
+On complete busy pairs **only**, ext+cost base minus split absolute
+relative error was +.452 [.197, .570]. Each stratum lacks some pairs
+(long4 10/12, bridge2 5/12, near2 10/12); **no whole-stratum cycle
+contrast passes F3**. Split price includes C11's F once, with submission
+effects. The residual against busy cycles is not pure issue error.
+
+| Ext+cost, event time | Base/split relative quotient [95%] | Paired abs. relative error, base − split [95%] | Larger error |
+|---|---|---|---|
+| All | 1.339 [1.270, 1.458] | +.075 [−.058, .248] | unresolved |
+| long4 | 1.521 [1.364, 1.660] | +.114 [−.094, .372] | unresolved |
+| bridge2 | 1.379 [1.270, 1.481] | +.139 [.041, .359] | base |
+| near2 | 1.088 [1.068, 1.124] | +.025 [−.054, .095] | unresolved |
+
+The pooled relative quotient clearly exceeds one. That alone does not
+assign absolute error. For contrast, stock's pooled paired event error
+difference is −.186 [−.256, −.095], larger on the split.
+
+### Panel: does this price beat zero?
+
+`G/gfx942-score.json:panel.*.accuracy`. Stock predicts exactly no
+change on 36/36. Loss = median absolute log latency-ratio error. One
+mirror floor resolves sign; two resolve size. F3 counts 26/35 correct
+directions, only 4/35 absolute sizes and 2/35 signed changes within
+one floor. Pooled UID Spearman .399 [−.412, .885]. This is a descriptive
+replication, not a new hypothesis test.
+
+| Cut | n | Observed % | Ext+cost % | Stock = zero loss | Ext+cost loss | Difference [95%] |
+|---|---:|---:|---:|---:|---:|---|
+| All | 36 | +7.84 | −26.98 | .1524 | .2951 | +.1427 [−.0259, .2475] |
+| long4 | 12 | −6.75 | −38.37 | .1167 | .4235 | +.3068 [.1746, .4023] |
+| bridge2 | 12 | −9.08 | −29.66 | .1469 | .3232 | +.1763 [−.0145, .2760] |
+| near2 | 12 | +42.54 | +32.50 | .3545 | .0861 | −.2684 [−.2858, −.1374] |
+| C < grid ≤ S on either arm | 17 | +17.05 | −.93 | .1655 | .2084 | +.0429 [−.0998, .1137] |
+| Other | 19 | −3.07 | −40.15 | .1125 | .2951 | +.1826 [−.0869, .3887] |
+
+The near2 slowdown is easier to price than the long4 benefit. Long4
+had seven resolved wins, four resolved losses and one unresolved case;
+bridge2 had seven wins and five losses; all 12 near2 were slower. No
+post hoc selection by stratum. Panel median block SD was 5.79 percentage
+points vs 1.24 for the mirror floor: resolved here means the registered
+floor criterion, not a guarantee of stable wins or deployment readiness.
