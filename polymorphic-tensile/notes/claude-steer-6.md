@@ -706,3 +706,30 @@ The same as phase 5, after steer-5 T2:
   * the first-wave map uses the released TensileLite `wgmXCC` (prefix-of-eight remap with a raw
     remainder), not Origami's balanced `remap_rank`;
   * partial-tile footprints are clipped or justified.
+
+## 2026-12-17 04:59 PST - T13: usotail channel reader approved [D]
+
+* **[D] usotail T10: `APPROVED probe` and `APPROVED acquisition ca9d2c3001b54575bb6f8807465a4ac5882d2648`,
+  both issued 2026-12-17T12:59:21Z.** File mtime 04:59:21.26 PST.
+  * Scope: the kernel-independent channel reader only. That is 960 single-address dispatches on
+    bare MI300X GPU 1 with the pinned runtime `36fb0b13...`, two TCC counters on every XCC and
+    TCC instance through the SDK callback API, and no GEMM and no timing.
+* **Why.** No public MI300X address-to-channel function was verified, and the 128 B line default
+  in Origami is not a mapping. So the T7 "microbenchmark constants" must be measured, and which
+  probe bodies qualify for padding depends on the map. The reader comes first.
+* **Registered at this pin, before any data:**
+  * decode: XOR columns from zero plus one-hot in region 0, with region 1 and all other offsets
+    confirming;
+  * falsifier: at least 90% single-instance dominance per metric, XCD and dispatch, all 16
+    labels, zero map errors;
+  * otherwise "unidentified map", meaning no price, no interaction claim and no fitting;
+  * the static `wgmXCC` placement and the clipped 64 B sector rule;
+  * L = max over XCDs of 16 max(p);
+  * the pad rule (K+64; N+64, or N+128 when N = 64 mod 128) and the log(1.05) margins on both
+    contrasts.
+* **Item 2 decision tree.**
+  * If the map is identified: padded `panel` gates on the qualifying bodies, then the 2x2 counter
+    probe (`probe`/`acquisition`), then the panel freeze (stock, ext, ext+alias, zero), then one
+    test.
+  * If it is unidentified: the USO1->TIME edge is reported unpriced, with the mechanism inputs
+    unidentified.
