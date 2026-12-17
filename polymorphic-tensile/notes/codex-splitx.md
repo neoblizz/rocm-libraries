@@ -1078,3 +1078,29 @@ permit and interruption, 29 local pairs and both B21 masks. The review
 script takes `--measure-primary` once the **complete** P archive is
 published. No P score computed. B6 suite: 125 passing; Ruff clean on
 `tools/splitx/{scheduler,test_scheduler}.py`.
+
+## B24 — one reallocation, no repeated attempt [T15–16, R36]
+
+`graph/splitx/primary/reallocation.json:vacant,submitted` records both
+checks on December 17, 2026. The original 07:57:44 UTC request started
+at 08:59:27 and failed at 08:59:28 (Slurm exit `1:0`). At 09:04:26 the
+scheduled timing directory existed but had **zero entries**. No active
+request. This is a failed allocation, not a failed GEMM. The cause is
+unknown. The read-only `57dd2df965e:tools/splitx/scheduler.py --vacant`
+check passed on the original request immediately before submission.
+
+Slurm recorded the **one** authorized follow-up at 09:04:28, pending
+at 09:04:59. These are scheduler times, not attempt clocks. Kept the
+P permit, original `srun` arguments, staged B11 collector, GPU lock and
+nine scheduled IDs in plan order. B17 dedicated SSH transport, with
+`tools/splitx/clock.py:exchange` kept alive in this session while queued.
+All twelve staged files (including probe, freeze and gate) checked by
+SHA-256; `tools/splitx/primary.py:contract` also replayed the permit and
+published drivers. 38 CPU tests passed (`test_scheduler`, `test_primary`,
+`test_timing`). No scoring or change to the B15 refusal.
+
+**Do not submit again.** Read B22's two-request history using the
+original job number. Check the private `scheduled-B24-T15/` log and
+exit status. Retain the final accounting with the receipts. A second
+pre-begin failure requires steering. T16 and R36 #32: no cutoff on P
+timing. The other study's untimed cutoff is unrelated.

@@ -1,0 +1,67 @@
+{
+  "approval_lines_sha256": "32aaa364653215fd3358c214dd547581cdfda70c0c0b2fa8d4475efb9b375f85",
+  "clock_sha256": "c0a9af754dedb7e2cb3229c353883ae8745b7adc915b41d9120d078637bb0bdf",
+  "issued_utc": "2026-12-17T08:15:44Z",
+  "permit": "1a50d07e3d6473c757c329028a5a2541c32cd4fa",
+  "request": "d9b517295fbc6533ca48d8c51c3341aeb45a6b24",
+  "scheduled_order": [
+    "gfx942-b9890ce84c35",
+    "gfx942-f999c1c56044",
+    "gfx942-95490de39e99",
+    "gfx942-02947e18cfc1",
+    "gfx942-1d6fd1e7dabe",
+    "gfx942-3395b1da98c5",
+    "gfx942-372ce94bbfed",
+    "gfx942-3ac3b99b3b16",
+    "gfx942-4753455ca454"
+  ],
+  "scheduler_pin": "57dd2df965ebe26b88a9941f5fcc95f5c55446cb",
+  "scheduler_sha256": "ec19e868aa40491fca4cbb9c1e5512ca47057dd067ef3a173bd49a9a8e52e5b3",
+  "schema": "polymorphic-tensile/splitx-reallocation/1",
+  "submitted": {
+    "active": 1,
+    "checked_utc": "2026-12-17T09:04:59Z",
+    "clock": "scheduler UTC",
+    "command": "srun -p {partition} --gres=gpu:1 -N1 -n1 -c2 -t 00:04:00 --job-name={name} env PYTHONPATH=tools python3 -B -m splitx.collect measure scheduled",
+    "directory": "present",
+    "entries": 0,
+    "jobs": [
+      {
+        "ended_utc": "2026-12-17T08:59:28Z",
+        "exit_code": "1:0",
+        "started_utc": "2026-12-17T08:59:27Z",
+        "state": "FAILED",
+        "submitted_utc": "2026-12-17T07:57:44Z"
+      },
+      {
+        "ended_utc": null,
+        "exit_code": "0:0",
+        "started_utc": null,
+        "state": "PENDING",
+        "submitted_utc": "2026-12-17T09:04:28Z"
+      }
+    ],
+    "permit_sha256": "ef98d1e47f4aafcfa76213a15f5fb597e7854a1a2d28eb2141152b81c6e657cf"
+  },
+  "transport": "splitx.clock ssh -o BatchMode=yes -o ControlMaster=no -o ControlPath=none -o ServerAliveInterval=25 -o ConnectTimeout=20",
+  "transport_pin": "fa491d85d1def9743a6ad2b020233f930cf9074a",
+  "transport_sha256": "383f5403f8f7db973d8dcd61552eb7456fc5f58b9be96045629e44799bf49c9e",
+  "vacant": {
+    "active": 0,
+    "checked_utc": "2026-12-17T09:04:26Z",
+    "clock": "scheduler UTC",
+    "command": "srun -p {partition} --gres=gpu:1 -N1 -n1 -c2 -t 00:04:00 --job-name={name} env PYTHONPATH=tools python3 -B -m splitx.collect measure scheduled",
+    "directory": "present",
+    "entries": 0,
+    "jobs": [
+      {
+        "ended_utc": "2026-12-17T08:59:28Z",
+        "exit_code": "1:0",
+        "started_utc": "2026-12-17T08:59:27Z",
+        "state": "FAILED",
+        "submitted_utc": "2026-12-17T07:57:44Z"
+      }
+    ],
+    "permit_sha256": "ef98d1e47f4aafcfa76213a15f5fb597e7854a1a2d28eb2141152b81c6e657cf"
+  }
+}
