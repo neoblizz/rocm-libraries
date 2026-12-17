@@ -58,3 +58,36 @@ def test_reduced_forecast_at_ingress(probe, monkeypatch):
         protocol.validate_permit(permit, 'probe', 'gfx1201')
     with pytest.raises(ValueError, match='identity mismatch'):
         list(protocol.selection(frame, 'probe', 'local'))
+
+
+def test_panel_terms():
+    frame = stage_frame('test')
+    gate, freeze = gates('test'), read(OUT / 'test-freeze.json')
+    forecast_set(frame, 'test', gate, freeze)
+    assert len(freeze['forecasts']) == 142 and len(freeze['refused']) == 9
+    case = next(key for key, meta in freeze['support'].items() if meta['extrapolated'] and key in freeze['forecasts'])
+    stale = deepcopy(freeze)
+    stale['support'][case].update(extrapolated=False, outside=[])
+    with pytest.raises(ValueError, match='support'):
+        forecast_set(frame, 'test', gate, stale)
+    for field, replacement in [('seed', 1), ('controls', ['zero']), ('primary', 'problem'), ('timing_lanes', {})]:
+        with pytest.raises(ValueError, match='scope'):
+            forecast_set(frame, 'test', gate, freeze | {field: replacement})
+    for method in ['ext+cost', 'ext+round']:
+        wrong = deepcopy(freeze)
+        forecast = wrong['forecasts'][case]
+        forecast['after']['cycles'][method] += 1
+        baseline = forecast['before']['cycles'][method]
+        delta = forecast['after']['cycles'][method] - baseline
+        forecast['delta_cycles'][method] = delta
+        forecast['delta_pct'][method] = 100 * delta / baseline
+        with pytest.raises(ValueError, match='split service'):
+            forecast_set(frame, 'test', gate, wrong)
+
+
+def test_panel_denied_cases_never_dispatched():
+    frame = stage_frame('test')
+    freeze = read(OUT / 'test-freeze.json')
+    admitted = [row['id'] for lane in protocol.ARCH for row, _ in protocol.selection(frame, 'test', lane)]
+    assert sorted(admitted) == sorted(freeze['forecasts'])
+    assert set(admitted).isdisjoint(freeze['refused'])
