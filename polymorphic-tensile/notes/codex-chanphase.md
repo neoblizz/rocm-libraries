@@ -206,3 +206,56 @@ old-law comparison, GEMM, timing, pricing or recovery. A malformed
 capture is neither validation nor falsification of the conditional law.
 Review-8 R4 #7–8: no reserved-key exception used, no incumbent exposed.
 The P6 check is ledger coverage, not a claim about admission behavior.
+
+## P8. Verdict: USO1 → TIME unpriced; per-page phase not identified on a fresh allocation
+
+**Invalid capture, not a failed XOR prediction.** The first unchecked
+site was ordinal 423, legacy A, page 0, byte offset 8,448. This is
+where the *host guard* stopped, **not** a channel mismatch on any XCD.
+After raw publication `8edbb1d3770`, the frozen `T/phase.py:decode`
+rejected the quarantined bytes for missing final newline **before the
+first matrix** (`T/stop.py:report`). No prefix scored or repaired. Of
+42,032 forecast challenge labels and 2,512 anchor rechecks, zero were
+scored. Error counts and first errors by role, page or XCD are **null**,
+not zero. `G/reader-stop.json` is the refusal record.
+
+**What the guard proves.** `T/operands.hpp:48–57` tests `captured ==
+ordinal` immediately after HIP synchronization and profiler context stop.
+`tools/usotail/reader.cpp:75–106` increments the atomic only at the end
+of the record callback. Thus the checked count was not 423. The guard
+does not log the value. The error path flushes stdout and calls `_Exit`
+(`tools/usotail/reader.cpp:21–29`), bypassing the normal counter flush
+(`T/operands.hpp:61`); 421 on-disk headers are **not** the callback count.
+**Hypothesis, not diagnosis:** a callback may have still been writing
+when the host checked. The receipt cannot distinguish a delayed callback
+from loss or duplication. A future, separately registered instrument
+could wait with a deadline for the exact matching callback, check its
+dispatch identity, fail on gaps or duplicates, and persist the last
+issued and completed ordinals even on rejection. No such change or
+further device run here.
+
+**Graph consequence.** `graph/edits/codex-chanphase-reader-stop.json`
+preserves the P5 forecast and blocks `PAGE_PHASE → POW2_K_ALIAS →
+L2_SERVICE → TIME`. No mechanism input to price, no measured time
+delta, no zero imputation. Do **not** change the existing weights,
+structural edges or patterns. No padded gates, 2×2 probe, forecast
+panel, H1/H2 or product patch. The prior U16 high-bit failure remains a
+different experiment; this one says nothing about physical placement.
+
+**CPU replay.** Steering corroborates both grants at
+`e43c3e8e50b:notes/claude-steer-7.md:T0.3,T1`. From `polymorphic-tensile/`:
+
+```sh
+export PYTHONPATH=tools:tools/demand
+python3 -BO -m chanphase.quarantine verify 8edbb1d3770fdacc3414ec92951aa2459bfc2251
+python3 -BO -m chanphase.stop
+python3 -BO -m chanphase.support
+python3 -BO -m chanphase.exposure
+python3 -B -m pytest -q -p no:cacheprovider tools/chanphase tools/usotail
+python3 -B tools/graph_core.py check
+ruff check --no-cache tools/chanphase
+```
+
+30 tests passed including refusal, tamper and splice cases in
+`T/test_stop.py`; graph self-check and lint passed. Stop record and
+graph edit replayed byte-for-byte. No live device access in replay.
