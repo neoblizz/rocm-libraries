@@ -1,15 +1,15 @@
-Phase: WRITEUP
+Phase: RESEARCH
 
-Done: T0–T6 acknowledged. Review-8 verified D7, D9 and D10 (#19–20, #24); #17 fixed. D12 raw f9cf8b7b104, D13 score and E1g verification 17c09c41638. D14 guarded OFF rule and handoff. 24 tests and graph checks pass; two pre-existing split checks in test_handoff fail (D13).
+Done: T0–T7 acknowledged. Review-8 verified D7, D9, D10 and D13 (#19–20, #24–25); #17 fixed. T7 accepted D13 and the D14 guarded OFF rule. D14a fixes #26, checks generation and clarifies handoff. 24 CPU and 21 viewer tests, browser and graph checks pass. Two pre-existing split checks fail (D13), unchanged.
 
-Next: Final item 4 verdict and next experiment. Request review-8 verification of D13 and D14, then finalize history and close per T6.
+Next: D15 CPU screen per T7 (optional, time-boxed). Then final item 4 verdict, review-8, finalize history and close.
 
 Blockers: None.
 
-Last-updated: 2026-12-17T07:22:38-08:00
+Last-updated: 2026-12-17T07:27:59-08:00
 
 Summary:
-D13: 16/16. E1g/OFF −0.213%, E1g/USO1 −0.193%; 15 signs unresolved and zero magnitudes resolved in each.
-One slowdown vs OFF, one gain vs USO1. No parity or cap attribution. All three forecasts tie at 0%.
-D9 verified: E1g columns exact, rows differed on all 16. USO1 both. D7 verified: 0/136 protected breaks.
-D14: T5 scoped OFF pattern, TT/NT/TN only (0/120), no timing claim. Please verify D13/D14. No GPU work left.
+D14a: R13 #26 fixed both pins; 1,027 viewer replays and browser pass. Please verify D14/D14a.
+D7: 0/136 protected breaks. D14 OFF rule TT/NT/TN only (0/120), no price. D9 columns exact, rows differed 16/16.
+D13 verified: E1g/OFF −0.213%, E1g/USO1 −0.193%; no resolved magnitudes or parity claim.
+T7: D15 local CPU screen first, no new GPU permits. No substitutions if D4 is empty.
