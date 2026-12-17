@@ -2,8 +2,9 @@
 
 import math
 
-from graph_origami.evidence import encode, require, sha
+from graph_origami.evidence import ROOT, encode, require, sha
 from splitcost.trace import hashes
+from splitx.protocol import read
 
 
 def positive(value):
@@ -60,7 +61,48 @@ def forecast_set(frame, role, gate, freeze):
             and accepted.keys() <= gate['passed'].keys() and all(denied.get(key) == reason for key, reason in gate['refused'].items())
             and all(denied[key] in ('stock_rejected', 'no-admitted-probe-fit') for key in denied.keys() - gate['refused'].keys()),
             'missing, extra, duplicate or conflicting outcomes')
+    if role == 'test':
+        constants = read(ROOT / 'graph/splitcost/constants.json')
+        require(freeze['support'].keys() == ids and sha(encode(constants)) == freeze['constants_sha256']
+                and freeze['primary'] == frame['primary'] and freeze['controls'] == frame['methods']
+                and freeze['secondary'] == 'ext+cost minus ext only after primary passes'
+                and freeze['comparator'] == 'ext+round descriptive only'
+                and freeze['resamples'] == frame['resamples'] and freeze['seed'] == frame['seed']
+                and freeze['timing_lanes'] == {'gfx942': 'bare', 'gfx1201': 'local'}, 'wrong test scope')
     for row in rows:
         case = row['id']
         if case in accepted:
             check(row, frame, gate['passed'][case], accepted[case])
+        if role == 'test':
+            test_support(row, freeze, constants)
+
+
+def test_support(row, freeze, constants):
+    case = row['id']
+    calibration = constants['arches'][row['arch']]
+    elements = row['cell']['M'] * row['cell']['N']
+    fields = dict(dense_bytes=row['workspace'], post_bytes=row['workspace'] + 2 * elements,
+                  excess_bytes=row['workspace'] - 2 * elements)
+    ranges = calibration['coverage']['admitted']['exact' if row['exact'] else 'transfer']['ranges']
+    reasons = []
+    for field, value in fields.items():
+        low, high = ranges[field]['probe']
+        if not low <= value <= high:
+            reasons.append(field + (':below' if value < low else ':above'))
+    require(freeze['support'][case] == dict(extrapolated=bool(reasons), outside=reasons, layout=row['layout'],
+                                           K=row['cell']['K'], macro=row['macro'])
+            and row['layout'] in calibration['layouts'] and row['lane'] == freeze['timing_lanes'][row['arch']],
+            'incorrect byte support or placement')
+    if case in freeze['refused']:
+        return
+    prices = freeze['forecasts'][case]
+    rates = calibration['rates']
+    after = prices['after']
+    fields['extra_rounds'] = math.ceil(row['parts'] * row['tiles'] / row['slots']) - math.ceil(row['tiles'] / row['slots'])
+    require(encode(fields) == encode(prices['features']) and rates['arch'] == row['arch'], 'wrong cost inputs')
+    partial = after['cycles']['ext'] - after['native_post'] + rates['F'] + rates['R'] * fields['post_bytes']
+    for method, key, field in [('ext+cost', 'W', 'excess_bytes'), ('ext+round', 'round', 'extra_rounds')]:
+        if rates[key] is not None:
+            require(math.isclose(after['cycles'][method], partial + rates[key] * fields[field], rel_tol=1.e-14)
+                    and prices['before']['cycles'][method] == prices['before']['cycles']['ext'],
+                    'wrong split service or comparator')

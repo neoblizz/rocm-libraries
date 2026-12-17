@@ -13,15 +13,16 @@ from splitcost.audit import audit
 from splitcost.inventory import BASE, EDITS
 from splitcost.model import build, price
 from splitcost.prepare import published
-from splitcost.protocol import DATA, DESIGN, EXTRA, OUT, PLAN, SUPPLEMENT, gates, read, stage_frame
+from splitcost.protocol import DATA, DESIGN, EXTRA, FIT, MOVE, OUT, PLAN, RATES, SUPPLEMENT, gates, read, stage_frame
 from splitcost.register import graph
+from splitcost.validate import forecast_set
 from splitx.forecast import runtime
 
 
 BACKEND = (GRAPH, 'tools/graph_core.py', 'graph/origami/constants.json', 'tools/splitx/forecast.py',
            *('tools/graph_origami/' + name + '.py' for name in ('evidence', 'backend', 'extensions', 'panel')))
 SOURCES = ('service.hpp', 'native.cpp', 'model.py', 'forecast.py', 'register.py', 'trace.py', 'protocol.py',
-           'prepare.py', 'screen.py', 'supplement.py', 'audit.py')
+           'prepare.py', 'screen.py', 'supplement.py', 'audit.py', 'validate.py', 'placement.py', 'statistics.py')
 
 
 def stock(role):
@@ -57,6 +58,8 @@ def projection(role, rows, freeze):
         estimate = freeze['forecasts'].get(case)
         entry = {name: row[name] for name in ('id', 'arch', 'uid', 'index', 'body', 'source', 'problem', 'exact',
                                              'lane', 'stratum', 'tiles', 'slots', 'parts', 'workspace', 'padded', 'edit')}
+        if role == 'test':
+            entry.update(freeze['support'][case])
         result.append(entry | dict(predicted_delta_pct=estimate['delta_pct'] if estimate else None,
                                    predicted_components_cycles=estimate.get('component_cycles') if estimate else None,
                                    measured_delta_pct=None, refusal=freeze['refused'].get(case)))
@@ -65,6 +68,7 @@ def projection(role, rows, freeze):
                 path + role + '-freeze.json': sha(encode(freeze))}
     if role == 'test':
         evidence[path + 'constants.json'] = freeze['constants_sha256']
+        evidence[path + 'placement.json'] = freeze['placement_sha256']
     return graph(role + '-freeze', evidence, result)
 
 
@@ -79,7 +83,8 @@ def document(role, gate_pin, model_pin, constants_pin=None):
     if constants_pin:
         published(model_pin, constants_pin)
         constants = parse(verified(OUT / 'constants.json', constants_pin))
-        require(constants['plan_sha256'] == PLAN and constants['supplement_sha256'] == EXTRA,
+        require(constants_pin == FIT and sha(encode(constants)) == RATES and constants['plan_sha256'] == PLAN
+                and constants['supplement_sha256'] == EXTRA and sha(verified(OUT / 'placement.json', model_pin)) == MOVE,
                 'constants not from the registered probe')
     env = dict(os.environ, PYTHONPATH=f'{ROOT}/tools:{DATA}/stock/py')
     controls = parse(subprocess.check_output([sys.executable, '-B', '-m', 'splitcost.forecast', role,
@@ -119,9 +124,19 @@ def document(role, gate_pin, model_pin, constants_pin=None):
         result.update(roles=dict(D='direct', M='split main only', C='split main + PostGSU'),
                       prior='D=ext(before), M=ext(after)-native_post, C=ext(after); no fitted constants')
     else:
+        support = {}
+        for row in selected:
+            arch = constants['arches'][row['arch']]
+            population = 'exact' if row['exact'] else 'transfer'
+            reason = arch['coverage']['admitted'][population]['reasons'].get(row['id'], [])
+            require(row['layout'] in arch['layouts'], 'layout outside calibrated regime')
+            support[row['id']] = dict(extrapolated=bool(reason), outside=reason, layout=row['layout'],
+                                      K=row['cell']['K'], macro=row['macro'])
         result.update(primary=frame['primary'], secondary='ext+cost minus ext only after primary passes',
+                      support=support, placement_sha256=MOVE, timing_lanes=read(OUT / 'placement.json')['timed_lanes'],
                       controls=frame['methods'], comparator='ext+round descriptive only',
                       resamples=frame['resamples'], seed=frame['seed'])
+    forecast_set(frame, role, gate, result)
     return result, projection(role, selected, result)
 
 

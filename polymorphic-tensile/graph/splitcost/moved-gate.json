@@ -1,0 +1,1013 @@
+{
+  "attempts_sha256": "f9cfed3a54915a1350ef188c07cf0f3f29895e1a7b61b1f051fa1aa4024f0f1a",
+  "passed": {
+    "gfx942-013fafe44da2eb49": {
+      "attempt_sha256": "8175fe9e9e48ac44fe1bcedb71cf2909150297f9ad951abccced502c69470f47",
+      "body": "8ae6e6cd2d305fd8488db0df9c4e9d2c44ca4b0f7541eb887665a35f53e5fe0b",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "2ae0f9dde1ca150c69ee40748db16a1caac71d2085f3581df98160232faa17d2",
+      "id": "gfx942-013fafe44da2eb49",
+      "index": 73,
+      "lane": "bare",
+      "packets": [
+        "f9a925a82f5ac2742ccb3c3166cbcb5c58f4311657c6e02dd6d3c196fe9f5ef2",
+        "f6265772c49bee6628ef5c63baa3e0337e0c85b21bb01b7d3a5526a561145d91",
+        "36aad59f44333903457bbd6d1d70a0a053ebb66f6c65d907bb7b39f2c51e97f6"
+      ],
+      "padded": 41287680,
+      "problem": "gfx942|2560|2016|8192|1",
+      "source": "gfx942|8192|4112|2048|1",
+      "symbol": "c4cd1e4ffbb1cf89197d579f0f8f6ab01eabbb060c007ed0310fc27d3f089c01",
+      "uid": "0uR2vpfL3ply"
+    },
+    "gfx942-02c3e295feb1c57f": {
+      "attempt_sha256": "ce35d4fe8af7c7d91b06e33737223d6322d292d9f4687b5edb200ea529a022d7",
+      "body": "6b09cda90287eeac574e702de97918c7b01268f2b912df9983fdde0155825126",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "77470a9321666f413cbae1e44b8c95ba6199ef1854b96a58d729258dc166f931",
+      "id": "gfx942-02c3e295feb1c57f",
+      "index": 131,
+      "lane": "bare",
+      "packets": [
+        "308615c5770b91e1aed95a1743174664bef87ce86628a61b8e28c27e748fbd12",
+        "907c37507f460ee0f6539bc365f2bf9ebd9be10da77c9433636a3f40444cd872",
+        "feeefc9248870aa79d9ea437b8d4b47186384fb8f2df61f68e4d39105264e9ac"
+      ],
+      "padded": 51380224,
+      "problem": "gfx942|1792|1792|12288|1",
+      "source": "gfx942|16384|4096|13312|1",
+      "symbol": "4b0f3e83cf489d1efd5d684944c19fe8198937afcea393da00ca24dbf33a08cc",
+      "uid": "0uR2vphyuqgZ"
+    },
+    "gfx942-0475c303313ea5fe": {
+      "attempt_sha256": "4eb9110e101474047ec5f1ce143e1f7e851f3f4da3ac7c41b5e2d5979bfa9e32",
+      "body": "653864d753622b0b4cdb2bab6e1f0a1f77958e9aba16291992810e074665aa83",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "967ca15c69a3cb0a1ccdd003e16410bf14a78774afa68eeed84ca193451752d0",
+      "id": "gfx942-0475c303313ea5fe",
+      "index": 47,
+      "lane": "bare",
+      "packets": [
+        "7c2ce4d94c9a271909d4b6d85cd8e8319422e9667a32cc980c829227c12dcb47",
+        "fa5fea1fdef7ef8db607b4720936bd7896470f5291073b1c84cbb0479a18a05d",
+        "33f05b191be3197f910aa30995985a2262a12d58a98fb281bc85b7279c5042e1"
+      ],
+      "padded": 66060288,
+      "problem": "gfx942|3072|2688|12288|1",
+      "source": "gfx942|11715|5905|5120|1",
+      "symbol": "bbe29e6effb6de719bb972fc8ba6011dfd4e3e99ef15a48841dfd620a3a141c0",
+      "uid": "0uR2vpfMLFxA"
+    },
+    "gfx942-0903c7aef0bb89bf": {
+      "attempt_sha256": "9aa444ba749c74e4fad12f7a0e921a301c5f3371dce1fd8bfef56d58497a43a4",
+      "body": "8ae6e6cd2d305fd8488db0df9c4e9d2c44ca4b0f7541eb887665a35f53e5fe0b",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "124eeeafdbe133c12606a154114c476f485a33ee3adb433eaf54c38962fed4af",
+      "id": "gfx942-0903c7aef0bb89bf",
+      "index": 73,
+      "lane": "bare",
+      "packets": [
+        "85a9291b2e0dce373f9e199715f77e141cf282d75dcb338c1aa1f746316338de",
+        "abf93a0046d3c2be7940b9199a24dbb312c9933941548ba5a1ad39380ec42be3",
+        "d13ebd78ed1ed2209915cee68a2dcca4f5d827dc94b8997b94163c74aab7146a"
+      ],
+      "padded": 93126656,
+      "problem": "gfx942|3584|3248|3072|1",
+      "source": "gfx942|8192|4112|2048|1",
+      "symbol": "c4cd1e4ffbb1cf89197d579f0f8f6ab01eabbb060c007ed0310fc27d3f089c01",
+      "uid": "0uR2vpfL3ply"
+    },
+    "gfx942-0b7302e45a9a916a": {
+      "attempt_sha256": "38c3fd541eaa3786b4e981c9266be8a8f21f39b17bfbd0fb8a83cd9328b9f336",
+      "body": "dc9b3817c842633e68ffc385fbb2823111cc9931e70370cd383680f6c6d7cc1d",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "d4500813d45fcfb233c7143f6192c723b1df22efb42719ce04e83d8a6e816214",
+      "id": "gfx942-0b7302e45a9a916a",
+      "index": 75,
+      "lane": "bare",
+      "packets": [
+        "15dbbd8c73c7412d8dc44ef1dc1934a4bc557a6700c872a3348a2fd34be94871",
+        "5116306aa7052f99bf91d0706d5ca928c3b26e6d2c81dfe3d315b147533163cb",
+        "88c443f0969d2c4394e1fe48d801e16155fa5c585c9674af4e07d11aa365e2f9"
+      ],
+      "padded": 11206656,
+      "problem": "gfx942|1216|1152|12288|1",
+      "source": "gfx942|576|4096|1728|1",
+      "symbol": "92bfd154b39b4c47345b2020d8baf59f6a355187a7cb7eeaf9542ecf9bdcd01d",
+      "uid": "0uR2vpfL7E47"
+    },
+    "gfx942-0d9a3b0063dec375": {
+      "attempt_sha256": "67b8e3ba56c13162a012afc17c814534814382e03f53e1dc5ca0da6c68c6a6fd",
+      "body": "6b09cda90287eeac574e702de97918c7b01268f2b912df9983fdde0155825126",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "44568d22df034a08fbbd86da97e22089dec3228190ad1a03f18f1219b0920ad4",
+      "id": "gfx942-0d9a3b0063dec375",
+      "index": 131,
+      "lane": "bare",
+      "packets": [
+        "86b4a9126a68aeda0c4b7217b69badcb293653c510da643d9ac1ffbe43953b62",
+        "787f709d6dfca073947e14bdb1db72c4e96c5b760a729fce5d12d19bfe7fea85",
+        "e3660d3220e666894efa43f01a2de39d43b633a409dda0af96fa4f3e85946552"
+      ],
+      "padded": 41287680,
+      "problem": "gfx942|2240|2304|6144|1",
+      "source": "gfx942|16384|4096|13312|1",
+      "symbol": "4b0f3e83cf489d1efd5d684944c19fe8198937afcea393da00ca24dbf33a08cc",
+      "uid": "0uR2vphyuqgZ"
+    },
+    "gfx942-14d58ec15f4e7e49": {
+      "attempt_sha256": "9ae311725abf40b3e067150603e8d5895c90674d1953c9a4c31700a2ab0de9d3",
+      "body": "dc9b3817c842633e68ffc385fbb2823111cc9931e70370cd383680f6c6d7cc1d",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "be7986de721662d3b233f25c3b5996551d0d9133cbec1c4e6c0d1491eaac71ae",
+      "id": "gfx942-14d58ec15f4e7e49",
+      "index": 75,
+      "lane": "bare",
+      "packets": [
+        "16214e7e5c885955ceb7b9ec06e3f9417d0d357ae879efe844aad163b30a6153",
+        "52779337cd4923d3a73143b4b9481611146e7e3d9f6b76199247e7f89b1d44eb",
+        "ca4e30672324c99e1548470d3cf577aa76678cf7926a23efa19b3dc4985f5344"
+      ],
+      "padded": 14680064,
+      "problem": "gfx942|1024|896|8448|1",
+      "source": "gfx942|576|4096|1728|1",
+      "symbol": "92bfd154b39b4c47345b2020d8baf59f6a355187a7cb7eeaf9542ecf9bdcd01d",
+      "uid": "0uR2vpfL7E47"
+    },
+    "gfx942-1a7d6f2f274ef81a": {
+      "attempt_sha256": "9559a81a08295cd791afea912e9edb0f8905d05ad145c7658aadba3b168681b3",
+      "body": "dc9b3817c842633e68ffc385fbb2823111cc9931e70370cd383680f6c6d7cc1d",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "e272c2ae60b0221182144889e481c6a66ac7d56c13ff14b8a990f482c7acf581",
+      "id": "gfx942-1a7d6f2f274ef81a",
+      "index": 75,
+      "lane": "bare",
+      "packets": [
+        "eac806d6cc9fbc804278305460884cd74942a95812bbc9ac2ac854207b30c515",
+        "3c01babdd4f92a17c6ac873455c56eb5b4e739f11ef6605504236820dc713f92",
+        "f69aaca7ba8b32da2954eb11b8fef3d70f6e62b5b101802246d93cf88c045169"
+      ],
+      "padded": 37748736,
+      "problem": "gfx942|576|4096|1728|1",
+      "source": "gfx942|576|4096|1728|1",
+      "symbol": "92bfd154b39b4c47345b2020d8baf59f6a355187a7cb7eeaf9542ecf9bdcd01d",
+      "uid": "0uR2vpfL7E47"
+    },
+    "gfx942-1bb4f71f27d4a680": {
+      "attempt_sha256": "730bd36fd4d08b7ed83183bec5ca75a5610ccab75cbc657ad95b1e8f90e39f1b",
+      "body": "8d72b759c4f595c940805e2e24149e00b44c21b771a20b08e646c809ff38cf4e",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "d7f4d57c83638d5823e0b767906a223ea8fd64a2cf431017e9d3ffcd489fa0cd",
+      "id": "gfx942-1bb4f71f27d4a680",
+      "index": 68,
+      "lane": "bare",
+      "packets": [
+        "f3812939091c2af586957daa645d9fc22a74529375b77516d9bbb71ade2a4780",
+        "691f2745ad3791f8e062db85f3337b9f76c641319c8cf13829d8b3959005a56e",
+        "b5aa855e58e98c7e61d6019d72e55f5ca6d200b10c0b1d255171875290e1bb5b"
+      ],
+      "padded": 47185920,
+      "problem": "gfx942|2560|2304|8192|1",
+      "source": "gfx942|256|795008|256|1",
+      "symbol": "f2ed5b4feb0cac15786c359877a531155fb66d5c8060ddb64cdf610c6de9af00",
+      "uid": "0uR2vpfNCgu3"
+    },
+    "gfx942-1e336897d5b3a305": {
+      "attempt_sha256": "0c66be397181722203eaf639a52b0a65076bf8eefc4bff4af8bac12227cdebd6",
+      "body": "454a2a19eea6ed4b038d4a4b12565a1f2ee6f418d1eb593426061e0db3b7a23e",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "cd723b3f9e41edb9135e2b6b9fa699481afa9879489c0950d958b7f1d85d41c8",
+      "id": "gfx942-1e336897d5b3a305",
+      "index": 23,
+      "lane": "bare",
+      "packets": [
+        "254aea3efaac5d0b9ac3d02bb2a5575bb4669e56449892febb16376104caac93",
+        "eddc588e01857edf863da26d0272c9bf615e72fb46c34b46212c7e40ad2c37ff",
+        "bfbc4b179cc9278950b6accd085e6087fb09a2a2364402efdf4977a098f61557"
+      ],
+      "padded": 63037440,
+      "problem": "gfx942|2880|2736|1536|1",
+      "source": "gfx942|1600|51200|50304|1",
+      "symbol": "53c278449652897627acce9035f27708670a43518d453e8bfba6cb8c1f998a53",
+      "uid": "0uR2vpfNdnBb"
+    },
+    "gfx942-1fb220daa37ed78c": {
+      "attempt_sha256": "58a25392cefa0ae4c3af29493fc8e596d7095a402fcfdd8d4de735b47407827e",
+      "body": "454a2a19eea6ed4b038d4a4b12565a1f2ee6f418d1eb593426061e0db3b7a23e",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "9d9dd1ca3006eceb6a9a563d2f5cabdc017f871aa05ea09dd0e89d97f3963bde",
+      "id": "gfx942-1fb220daa37ed78c",
+      "index": 23,
+      "lane": "bare",
+      "packets": [
+        "cd1e9695d71dbee604744125ac199237887b8c0c87f30dbf9b4de3c6f54de9f6",
+        "41b3a6e922db21f8a7f1aede8a45a2bb9a2de6f5a761213e015b451453e0ef63",
+        "3cf10f58f23eb9eecf1ede84b0358c23887f6021ab7cf7cde774ade9a09a8d8a"
+      ],
+      "padded": 33546240,
+      "problem": "gfx942|2240|1872|8192|1",
+      "source": "gfx942|1600|51200|50304|1",
+      "symbol": "53c278449652897627acce9035f27708670a43518d453e8bfba6cb8c1f998a53",
+      "uid": "0uR2vpfNdnBb"
+    },
+    "gfx942-215c182764acbd01": {
+      "attempt_sha256": "566e23091dbc99265e2d62abd0e083d9df14dd5d025f479b3d7536e2868ccc1a",
+      "body": "f0b800b1fb09fdbe098ad13b66f10f62eee580a5fb2a9ddc6e7f3d8cbad8264c",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "94cf907983c65076f5a5e8d478324dafefa2bd248ad140c9ccee0e856f6cd1f9",
+      "id": "gfx942-215c182764acbd01",
+      "index": 88,
+      "lane": "bare",
+      "packets": [
+        "958b75496bf5380a9f19d2ebd185e641c2a639f663af628c842f1bb41b93df34",
+        "366a969f3b84b9641372d16fabdccea5a95f3da1ac11c678749abd78d89ea255",
+        "20c16f1f7394441a3691795500d0338ff61975c12608d7e3d7af11096200cb4b"
+      ],
+      "padded": 89456640,
+      "problem": "gfx942|3360|3328|1536|1",
+      "source": "gfx942|152710|2048|512|1",
+      "symbol": "e548b43455d3e511d385afd510a3f0c001e428f8e918f01ff5100499af2fe0d6",
+      "uid": "0uR2vphzgTVF"
+    },
+    "gfx942-346919ca923a8c60": {
+      "attempt_sha256": "25b3b672a1a2d3c96a2d9e04c474d2e0b003f63280941fb9b7cae79e3c2c3379",
+      "body": "6b09cda90287eeac574e702de97918c7b01268f2b912df9983fdde0155825126",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "264c15a2033a60c3e4996807572d4f8feb43f884641cdb1387f927e24cd170ea",
+      "id": "gfx942-346919ca923a8c60",
+      "index": 131,
+      "lane": "bare",
+      "packets": [
+        "5ef99abca540ab7c3a402ca90d6ef4435734575e238a459cf34ff13f9da2e657",
+        "2af6774fcbaafc7bcc0831b2f058d521e4f587156f50f10323e9a556f5c39e37",
+        "20c16f1f7394441a3691795500d0338ff61975c12608d7e3d7af11096200cb4b"
+      ],
+      "padded": 89456640,
+      "problem": "gfx942|3360|3328|3072|1",
+      "source": "gfx942|16384|4096|13312|1",
+      "symbol": "4b0f3e83cf489d1efd5d684944c19fe8198937afcea393da00ca24dbf33a08cc",
+      "uid": "0uR2vphyuqgZ"
+    },
+    "gfx942-3f0692a0cfebdc2d": {
+      "attempt_sha256": "05a999783dfe84bdc38c03bd563f84733ebd430a7c07215648270a32c0d4df23",
+      "body": "dc9b3817c842633e68ffc385fbb2823111cc9931e70370cd383680f6c6d7cc1d",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "74d6499f3b3c892602d1bf09c119e7770ede10f16ae1013e26405332434668fc",
+      "id": "gfx942-3f0692a0cfebdc2d",
+      "index": 75,
+      "lane": "bare",
+      "packets": [
+        "8bc8ea2c269dbddd0f0191d3c8a366c2c0676060df4914f020e3f38bc6e93d4c",
+        "65955d4c3d29ae76e5a9e3bfea4793f4444e7f46c21372f17189caae572c9ca0",
+        "f13ef46cb6abb84a34ec8835ff4e55554a93e74388867a12bc0bcc25de29371e"
+      ],
+      "padded": 31457280,
+      "problem": "gfx942|2048|1920|2176|1",
+      "source": "gfx942|576|4096|1728|1",
+      "symbol": "92bfd154b39b4c47345b2020d8baf59f6a355187a7cb7eeaf9542ecf9bdcd01d",
+      "uid": "0uR2vpfL7E47"
+    },
+    "gfx942-4dfe253499c32b96": {
+      "attempt_sha256": "78f52ae3af22bcecd56080f28c83af6b150b8c7be0d108350ffd418f585e3bb9",
+      "body": "454a2a19eea6ed4b038d4a4b12565a1f2ee6f418d1eb593426061e0db3b7a23e",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "bd2439401cb2eb0ef9d961534bbd95dede1ede2be02ba6b2258103a89883059f",
+      "id": "gfx942-4dfe253499c32b96",
+      "index": 23,
+      "lane": "bare",
+      "packets": [
+        "8a08fbc51510cd616f38d2446957ee2442b5e84c29c1f974fe89a0e4c674fc27",
+        "c9ecade805cf784ebe25691393b5f5081ea02a08203eeccdd86b9378784300e9",
+        "e0cf9d9427a584c2cb44563445cd1be6cb1e32284b1bbcb68821c8472ebefe6a"
+      ],
+      "padded": 82575360,
+      "problem": "gfx942|2240|2304|12288|1",
+      "source": "gfx942|1600|51200|50304|1",
+      "symbol": "53c278449652897627acce9035f27708670a43518d453e8bfba6cb8c1f998a53",
+      "uid": "0uR2vpfNdnBb"
+    },
+    "gfx942-511051cc444339e7": {
+      "attempt_sha256": "1f83361987ac3409d306597cca1815e636092cf86b8ea123d489c062521645d1",
+      "body": "653864d753622b0b4cdb2bab6e1f0a1f77958e9aba16291992810e074665aa83",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "df0a27bf6da3398630760d2356df11de48af642c8fad8fcb079da952a281ab08",
+      "id": "gfx942-511051cc444339e7",
+      "index": 47,
+      "lane": "bare",
+      "packets": [
+        "29f474380e62276d3590de72ce471b4afcf5b7cfe5c57202cb2de612a41c3e9d",
+        "20697a4ca07ca86404a82c17449891187582995241719678104f5b2f58e0ab65",
+        "3da58b5f3a0512e050ae14913a0804fbea6c1e5e1dd67a58e82385930ce45187"
+      ],
+      "padded": 62914560,
+      "problem": "gfx942|2048|1920|8448|1",
+      "source": "gfx942|11715|5905|5120|1",
+      "symbol": "bbe29e6effb6de719bb972fc8ba6011dfd4e3e99ef15a48841dfd620a3a141c0",
+      "uid": "0uR2vpfMLFxA"
+    },
+    "gfx942-5694a38764e5135d": {
+      "attempt_sha256": "57795b19793192b1c7af07a3b0df60c0042cc60226e64b890e0a906d7c3ae10e",
+      "body": "bc9ea216d21538e56e8d5e7e0b9f8b01a0922d5c25a4dabf2ee60076a7ee07e2",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "8e28c299026bfca1f2da4733b1367c3b8284d4de0e685a67ceb601fe66b68f04",
+      "id": "gfx942-5694a38764e5135d",
+      "index": 44,
+      "lane": "bare",
+      "packets": [
+        "db4aed7acae2c1c734c6c594c3d54500cca047a6de3e915eb998effe01680b98",
+        "43ecaf92ff2874270122aa386546d6b1b92a8e3e823dc80f2ee54791048576c4",
+        "efae8c4c8f11edc3569f8ee22a4b9cac69f3b69b3b6214aca235137b5dfde142"
+      ],
+      "padded": 57671680,
+      "problem": "gfx942|2816|2560|2048|1",
+      "source": "gfx942|4040|5905|2048|1",
+      "symbol": "4d1e5bc7c5abd712095d8d80193170e5f878e0ebe2c7c4eee8d08a8584f55c8f",
+      "uid": "0uR2vpfN0Uue"
+    },
+    "gfx942-58dd65cc8039ddb1": {
+      "attempt_sha256": "e0d243d2a4ecc8ddacae7757bbd3c26a8937eb86f754d1989075dbbe53fc01e4",
+      "body": "2591014dfdb1e95760518248efba5a8dcac17542dacf04ec591511cdb82c4e27",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "19b2c36457d15f2065f8d72ad0eeca7b31f033af0af0eae20a309ff2f1fdb3d9",
+      "id": "gfx942-58dd65cc8039ddb1",
+      "index": 151,
+      "lane": "bare",
+      "packets": [
+        "d03b865381d569e2f7172c14b1b5625a3795459174877182818656dea14c1168",
+        "9480b90e4e33e210dd384689b8a9f5626ce0ac80e56c26f5fcb9c6e16324c50e",
+        "4f15db98340f1c6a6d85b59c19be5fcd285345c09982d3d041a981cf95d24480"
+      ],
+      "padded": 34078720,
+      "problem": "gfx942|2080|2048|2048|1",
+      "source": "gfx942|5560|1024|2780|1",
+      "symbol": "95cfa74a8e1c0854cccca20547b20123b6b59f27b48ffc25d4feb6cbab3842c8",
+      "uid": "0uR2vphySH5N"
+    },
+    "gfx942-5c242bdaf28acbe4": {
+      "attempt_sha256": "2907aa4b6774e00c89841bc2174c887338ca462d4ebf18e56c4cdc3b63262ec0",
+      "body": "7d88f077ec57fe0e888b6f8794fd736eda81e5e2ebce0495f48144b64f6850e2",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "fce97d5d54ca9e2b58c1378287fca2ded71d54addf1f59329a3c26e31b6df387",
+      "id": "gfx942-5c242bdaf28acbe4",
+      "index": 90,
+      "lane": "bare",
+      "packets": [
+        "e202e518a2ebd24938ceaf2cf18ce91c004bc526f0bd2c729bb70fc2927ed19c",
+        "9faba6405ff3b6d8c82338251a8749b62438b7aa89d67ad9fa5c102878b23186",
+        "bad4e91ffa80a44721f2da0a821cc0ac8e15798dd42726ecc355e1454f44e078"
+      ],
+      "padded": 991232,
+      "problem": "gfx942|352|352|2048|1",
+      "source": "gfx942|6|3072|768|1",
+      "symbol": "532a5e76a65fef6e72180c40b0fc4cd36954074063d717e379c4438abbdc336f",
+      "uid": "0uR2vphziEoM"
+    },
+    "gfx942-5fb8edcfa79ff8ff": {
+      "attempt_sha256": "b0875fae05faa12fc84d6f22b5182d12022dd8cf26da5df3644823da88dbe092",
+      "body": "3f8bdd0bc4b45d52cdc8364d9a0122471c13f901270c267b5b2d63404023545d",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "670c7974cbc47e2af881de52e2af53f58ac016fb6cd0cb7d194834249c8ec29c",
+      "id": "gfx942-5fb8edcfa79ff8ff",
+      "index": 17,
+      "lane": "bare",
+      "packets": [
+        "dc2b9cd3a1bd254cec6c4bf4ba9e055d257439ce83c18f2405d8cfa630ed6f27",
+        "0750bfa36f598f649d13b94e24fe73d5adc8ed0351e6e976e4ee378ad74e7e0c",
+        "99581139c5c22a295076fcf42e71385051103a10409ecd5e232c7c222e44753c"
+      ],
+      "padded": 9830400,
+      "problem": "gfx942|1024|1200|8320|1",
+      "source": "gfx942|3072|1875|3072|1",
+      "symbol": "59092ceffe27ccc1b4792dc738cebaa07a7505a3859ee825c18dc66056bd5f52",
+      "uid": "0uR2vpfNnMLv"
+    },
+    "gfx942-65ca852eea897748": {
+      "attempt_sha256": "fd4fa728b30dcd6bcc1c232164f588d1539c151aa97aa3770b9ee139d785106f",
+      "body": "f22e4f849fd1f8ec5b98c2feb0fabab9b9d27b60edfb2b7b969594ec8e2f1f62",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "27565e906d3d684becc62c86b101b74f9de22f5ee6dbf93755aa13cf1181c822",
+      "id": "gfx942-65ca852eea897748",
+      "index": 63,
+      "lane": "bare",
+      "packets": [
+        "333d71ba27c838c3d6461e3f4791590ac3ba47de24723b8c81b5b7baaae92fc7",
+        "cf98ec7c5c8a1a79d04375b6e4bded27bc992aef833b93569e4a82acc4a64107",
+        "dbb28edc64e3590c3ce37b076a75ae275b1b367b43bb283c74fc94f13c21d5e7"
+      ],
+      "padded": 64880640,
+      "problem": "gfx942|3072|2640|6144|1",
+      "source": "gfx942|512|795008|256|1",
+      "symbol": "b7f412bfaecaaf11b92bf576fce57d51ba99334d8cfbe392c67cca5213c6b70a",
+      "uid": "0uR2vpfMu1aS"
+    },
+    "gfx942-6eee7e416731b6b4": {
+      "attempt_sha256": "14378f3533239862167295eaafd6900c5d63bf9671b621c9b3dc8eb16aab3ee5",
+      "body": "11f475800e13525564b2459d0302cf4ad3878e365d10f9b20e848024e1ccf999",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "db54ef22eb89693a5111dc9891b26b1360143420f63561c34be3d05b5b0f198b",
+      "id": "gfx942-6eee7e416731b6b4",
+      "index": 71,
+      "lane": "bare",
+      "packets": [
+        "0bde2149dab9e34d9736ffe84667ad6dc5ae9a8a6f8fb27a46b98e3bb6c442d3",
+        "9c1b1501cf3973cdf42d5addfcb8acbf4cdcf6c532ddc58ec8d78be043be2ca2",
+        "723474d38914e2a12bc5849a382d9565cfe452e9ae2b99f74f4b15ecb5f4ccf2"
+      ],
+      "padded": 106430464,
+      "problem": "gfx942|3584|3712|3072|1",
+      "source": "gfx942|128256|24576|16384|1",
+      "symbol": "a742cb882791ac68f3f9cf130a311b071b74754f791c9ea2a34d74b84d9ea1d2",
+      "uid": "0uR2vpfMRnzn"
+    },
+    "gfx942-8255ca150749dd64": {
+      "attempt_sha256": "f6f90b9df553c50afd23378e020a9577fca8bb188e654fcdf9471018b6c3da93",
+      "body": "11f475800e13525564b2459d0302cf4ad3878e365d10f9b20e848024e1ccf999",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "dfc4236dce281887ffb1dbbe7f69668e01652329652e36957a1f5ce94af02cd2",
+      "id": "gfx942-8255ca150749dd64",
+      "index": 71,
+      "lane": "bare",
+      "packets": [
+        "595ab2acafdfa5a31a7f27b236e1901dd9ebde800347c845a8f56dcc45e04a07",
+        "719492f9764d405cf6c6c4e045aca8849decd6ffaa8be63237ab040094e1fcba",
+        "302deec4c88c759221319bbb717bb079d39d853e163200f35943689ad94db136"
+      ],
+      "padded": 83886080,
+      "problem": "gfx942|2560|2048|6144|1",
+      "source": "gfx942|128256|24576|16384|1",
+      "symbol": "a742cb882791ac68f3f9cf130a311b071b74754f791c9ea2a34d74b84d9ea1d2",
+      "uid": "0uR2vpfMRnzn"
+    },
+    "gfx942-8f0265cae5fd69d1": {
+      "attempt_sha256": "56c2320a52f556154b782ee80258719b00de1e6816ad97bab0b423d5367294f6",
+      "body": "bc9ea216d21538e56e8d5e7e0b9f8b01a0922d5c25a4dabf2ee60076a7ee07e2",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "7dfe7084ddb74927f98e7c78f684d3a494d405eb9db19734eca159e7bbe8e009",
+      "id": "gfx942-8f0265cae5fd69d1",
+      "index": 44,
+      "lane": "bare",
+      "packets": [
+        "d530660c0c2b5d56451e9759dfb2a08e628c0f8c6ee4a9f09cb2508ea529f1f8",
+        "39b766d71b509c372e1fc7535b3001ebd5fc2567c09ebf3961363f50afc9894f",
+        "409397b6f69546748960a70c1fb348f896ad0cf96eef37efe6050010795e666d"
+      ],
+      "padded": 50462720,
+      "problem": "gfx942|1792|1760|8192|1",
+      "source": "gfx942|4040|5905|2048|1",
+      "symbol": "4d1e5bc7c5abd712095d8d80193170e5f878e0ebe2c7c4eee8d08a8584f55c8f",
+      "uid": "0uR2vpfN0Uue"
+    },
+    "gfx942-90d6ee9ed34e7fda": {
+      "attempt_sha256": "a53b9bdcd34a55a6115eee9f5b425fdffc6c6b35b5068e71a3884a8384fa1fd7",
+      "body": "7d88f077ec57fe0e888b6f8794fd736eda81e5e2ebce0495f48144b64f6850e2",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "31c93fbb4d665b209f471e5ef1a34b16c4a4c94610fcd6febb36fca1d23075a9",
+      "id": "gfx942-90d6ee9ed34e7fda",
+      "index": 90,
+      "lane": "bare",
+      "packets": [
+        "f3e826b6dd66481851f95e6f7e3ab61d478d25f296f9ee99d4cd08ca85bb7a9f",
+        "e186efaf26924f8b35396fc16291d4cedb4f4f37fbe60317a31b275c0a9293e1",
+        "f4719fc43c35d8c31b1f2e7e6fa651a392c147e18d528b763a4e5df53d4b079e"
+      ],
+      "padded": 491520,
+      "problem": "gfx942|256|240|12288|1",
+      "source": "gfx942|6|3072|768|1",
+      "symbol": "532a5e76a65fef6e72180c40b0fc4cd36954074063d717e379c4438abbdc336f",
+      "uid": "0uR2vphziEoM"
+    },
+    "gfx942-91920600dca5a98f": {
+      "attempt_sha256": "4f3ba4d08a55330b1fc05b81abb9ddf54e1e3a9d58f9395d9f7544f000175aa8",
+      "body": "8d72b759c4f595c940805e2e24149e00b44c21b771a20b08e646c809ff38cf4e",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "8002786b2874034c54853fbd6771264f8d41d722c4d2f31939c2e0257313bfbd",
+      "id": "gfx942-91920600dca5a98f",
+      "index": 68,
+      "lane": "bare",
+      "packets": [
+        "a3022f7c9aba5e59faf28850f073319736c7242e459d337e5a833c4a5bfdd533",
+        "c0f456c5f6c3f8a054c2fdf5021f3f07711ca0e58b34ec967091ee993f8eb55b",
+        "723474d38914e2a12bc5849a382d9565cfe452e9ae2b99f74f4b15ecb5f4ccf2"
+      ],
+      "padded": 106430464,
+      "problem": "gfx942|3584|3712|1536|1",
+      "source": "gfx942|256|795008|256|1",
+      "symbol": "f2ed5b4feb0cac15786c359877a531155fb66d5c8060ddb64cdf610c6de9af00",
+      "uid": "0uR2vpfNCgu3"
+    },
+    "gfx942-930c19909111e137": {
+      "attempt_sha256": "318bc8973635c97e1bc60b36d51dd59db8a00d75b02933f139974f7c4055fcb2",
+      "body": "f22e4f849fd1f8ec5b98c2feb0fabab9b9d27b60edfb2b7b969594ec8e2f1f62",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "4abb809f0f00314f47328c6c37be10f90fab4a7f7d64c76ceceb80c08cb2abac",
+      "id": "gfx942-930c19909111e137",
+      "index": 63,
+      "lane": "bare",
+      "packets": [
+        "f7677b195abb3a106985ac4a22424b8f629d2e59bd69d4aa52cfe0f3907717ea",
+        "df28a2fdb570a622e61caa77b1cab00b7ed6c6156a20e49589c67f8211d40012",
+        "898c5bcbca8ad679ff49331c2b048c4602add4aa00fb16b2a8de1e1c518771a7"
+      ],
+      "padded": 132644864,
+      "problem": "gfx942|4096|4048|3072|1",
+      "source": "gfx942|512|795008|256|1",
+      "symbol": "b7f412bfaecaaf11b92bf576fce57d51ba99334d8cfbe392c67cca5213c6b70a",
+      "uid": "0uR2vpfMu1aS"
+    },
+    "gfx942-97ac9529d6181d12": {
+      "attempt_sha256": "627d7901ce51d89327e16829543a97b287a16878f1a90d7ae1124f4c4191a7d9",
+      "body": "3f8bdd0bc4b45d52cdc8364d9a0122471c13f901270c267b5b2d63404023545d",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "670c7974cbc47e2af881de52e2af53f58ac016fb6cd0cb7d194834249c8ec29c",
+      "id": "gfx942-97ac9529d6181d12",
+      "index": 17,
+      "lane": "bare",
+      "packets": [
+        "eb4f5624647578c139ccfc6a8f4bcf0e9dfb75fc0d49d4c992fceeec9e795569",
+        "d75d7958eef659d96d9e9def2223c4cb723cc3fd5227a6d6382a53fab2931d56",
+        "3114f53e3d0601972fb86b614bea024a5dfe81d83e8a4c80a6ea558840ad87e5"
+      ],
+      "padded": 19660800,
+      "problem": "gfx942|1024|1200|8192|1",
+      "source": "gfx942|3072|1875|3072|1",
+      "symbol": "59092ceffe27ccc1b4792dc738cebaa07a7505a3859ee825c18dc66056bd5f52",
+      "uid": "0uR2vpfNnMLv"
+    },
+    "gfx942-99b0ab8d14f4e412": {
+      "attempt_sha256": "43f2742a0e98fefd32aa10d51385e88de40450ba5fa2d9589b4feda75ed1ab56",
+      "body": "2591014dfdb1e95760518248efba5a8dcac17542dacf04ec591511cdb82c4e27",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "73664f68c0887ee1be8f141d6bf5249993bc85b21b5560609de3a66f42b6e211",
+      "id": "gfx942-99b0ab8d14f4e412",
+      "index": 151,
+      "lane": "bare",
+      "packets": [
+        "de6016be9eec76b3a2bb8c9fa176878880b931f84d6905efb01a9b54e5be6248",
+        "aa25a426918c68a83927e637ebe36c119976d8201840e80e177a9e4d00509ee3",
+        "82e6adb6cd10484d4da4fca483f2963f09616f81d74d5c6b1494576f7eea5b62"
+      ],
+      "padded": 19660800,
+      "problem": "gfx942|1600|1536|6144|1",
+      "source": "gfx942|5560|1024|2780|1",
+      "symbol": "95cfa74a8e1c0854cccca20547b20123b6b59f27b48ffc25d4feb6cbab3842c8",
+      "uid": "0uR2vphySH5N"
+    },
+    "gfx942-9ca76b96f4573b0b": {
+      "attempt_sha256": "d3153ecd839d8c43e419a30c3ad104b2cf0a49245a0673b4917d0da37495a210",
+      "body": "11f475800e13525564b2459d0302cf4ad3878e365d10f9b20e848024e1ccf999",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "ad3dc01e3f0c71bedd09410ccd6d6ffac411ffa0dbd3d7eef77e6ec4a4ab6cc9",
+      "id": "gfx942-9ca76b96f4573b0b",
+      "index": 71,
+      "lane": "bare",
+      "packets": [
+        "f3a3d3d363cacb00350a3b8d36a6de7704e23252fdc2ea6aa2df27d986e9a84f",
+        "0a7e34aa342d70d9feeacb1b16562eeebb041b7ebfe3c631d7fbbe32284c3c49",
+        "33f05b191be3197f910aa30995985a2262a12d58a98fb281bc85b7279c5042e1"
+      ],
+      "padded": 66060288,
+      "problem": "gfx942|3072|2688|6144|1",
+      "source": "gfx942|128256|24576|16384|1",
+      "symbol": "a742cb882791ac68f3f9cf130a311b071b74754f791c9ea2a34d74b84d9ea1d2",
+      "uid": "0uR2vpfMRnzn"
+    },
+    "gfx942-a26b9b5112a41774": {
+      "attempt_sha256": "8b28d64944b1588d01abbe6d36fe3d049e7cfe758c1a9ea42c984cbafc2ac0e2",
+      "body": "f0b800b1fb09fdbe098ad13b66f10f62eee580a5fb2a9ddc6e7f3d8cbad8264c",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "ee4448f4e0ab5902ee7a0166221ceb3646328c56efbab63996fb5cdde93536ae",
+      "id": "gfx942-a26b9b5112a41774",
+      "index": 88,
+      "lane": "bare",
+      "packets": [
+        "6bb4bc6a8ac8097113899ce33e820095cc100ab7b597d20ffaeed21c97a085b4",
+        "a42280118bb4bbd19c6d487189c17b017aed9cb29ee43870446d291dd0edc167",
+        "cb673137dcc60c6b7f2786704cdbd25a6e5e75c78977bc14d1c7fdaf5bb6a21e"
+      ],
+      "padded": 55050240,
+      "problem": "gfx942|2688|2560|12288|1",
+      "source": "gfx942|152710|2048|512|1",
+      "symbol": "e548b43455d3e511d385afd510a3f0c001e428f8e918f01ff5100499af2fe0d6",
+      "uid": "0uR2vphzgTVF"
+    },
+    "gfx942-b4089cd1e66c05e6": {
+      "attempt_sha256": "55fc82c83e33059286c1518ca51c59a06240031248fb66b4c679b850236ea7a6",
+      "body": "8ae6e6cd2d305fd8488db0df9c4e9d2c44ca4b0f7541eb887665a35f53e5fe0b",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "eebd8077a67381a86e8a6438d38641cc835d72cc8c300f283ec529d5f89dd83a",
+      "id": "gfx942-b4089cd1e66c05e6",
+      "index": 73,
+      "lane": "bare",
+      "packets": [
+        "b2385eb39568ad8e2f464da367f532c4d015ce8c0aaaa92c82d2baff0628af26",
+        "40bc55c350b9e7dc885f2b7238a3384ee2d28bae2598ed5e2bc55ca4b19f1af7",
+        "e8f55a17e7d8e9ea54ae0b40091e96f5673bd21a1c55f1352679bb9f4c3e7426"
+      ],
+      "padded": 55050240,
+      "problem": "gfx942|2048|1680|8192|1",
+      "source": "gfx942|8192|4112|2048|1",
+      "symbol": "c4cd1e4ffbb1cf89197d579f0f8f6ab01eabbb060c007ed0310fc27d3f089c01",
+      "uid": "0uR2vpfL3ply"
+    },
+    "gfx942-c0b3cf9698534357": {
+      "attempt_sha256": "8a64a443330a2e1e312aaea5b61b07f9065f20411a88847e66a710baf8e71854",
+      "body": "653864d753622b0b4cdb2bab6e1f0a1f77958e9aba16291992810e074665aa83",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "3132cfb4c5313fa0e81c7ce11b15674f0f741e239cc727cce400c8f253e2a160",
+      "id": "gfx942-c0b3cf9698534357",
+      "index": 47,
+      "lane": "bare",
+      "packets": [
+        "bb91b943f182e0d515caeeffaa2c82cf350038a415fa3ff8d8000d3088f49962",
+        "37506e75c62f7390a385b9609fb27e6e9faaf6b891f0fb4d68e6b4d72f400b7f",
+        "25b9fbb00b320e0be6b2add3d765f97df5a1793d6ec7413dee45061341516db5"
+      ],
+      "padded": 91750400,
+      "problem": "gfx942|3584|3200|3072|1",
+      "source": "gfx942|11715|5905|5120|1",
+      "symbol": "bbe29e6effb6de719bb972fc8ba6011dfd4e3e99ef15a48841dfd620a3a141c0",
+      "uid": "0uR2vpfMLFxA"
+    },
+    "gfx942-cc14f3018724aaac": {
+      "attempt_sha256": "369351320b2b6aa030eee91f8429c79d74d34166a2481af237f791a3bebf5778",
+      "body": "f22e4f849fd1f8ec5b98c2feb0fabab9b9d27b60edfb2b7b969594ec8e2f1f62",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "a0cf8ed752269bf32fb8142851587c92d59a96f5dbaf282f25ed75f84fca08ca",
+      "id": "gfx942-cc14f3018724aaac",
+      "index": 63,
+      "lane": "bare",
+      "packets": [
+        "312f24530b375766b96eae36308cd0d971ca389f6dc069e7a96bf01af0a7d72d",
+        "06d8d5d91edd88f60cac90a2560f83945dd744aa7f359f7c636ac419caa63286",
+        "228a0db6257f0e812091b6851dacc6f07aaf39a608ba35823ef85084a8c333d1"
+      ],
+      "padded": 115343360,
+      "problem": "gfx942|2560|2816|6144|1",
+      "source": "gfx942|512|795008|256|1",
+      "symbol": "b7f412bfaecaaf11b92bf576fce57d51ba99334d8cfbe392c67cca5213c6b70a",
+      "uid": "0uR2vpfMu1aS"
+    },
+    "gfx942-df2c21f10f747e6e": {
+      "attempt_sha256": "9d82ed1bec132ee69bbbe79aac439dddeff248e14c083a205133f402254f0eda",
+      "body": "7d88f077ec57fe0e888b6f8794fd736eda81e5e2ebce0495f48144b64f6850e2",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "f4dc1b92df0c0a5a5f190c00de50d8aeb0c4ce02e83da467d20e5fb38d5c1019",
+      "id": "gfx942-df2c21f10f747e6e",
+      "index": 90,
+      "lane": "bare",
+      "packets": [
+        "59d67de2fec3e218fadd0e12bed1be19764e4680d41b187e4d4a8ebb31d19404",
+        "0cf3fda85e11a15559290ad114bdc1b5767772bfbb7d31cc682617d10c6bff2d",
+        "5750aa74bd94ae1db8dfa8dc866386f24a76f4fcc1f9b05dd8bf2f543915b070"
+      ],
+      "padded": 491520,
+      "problem": "gfx942|160|192|6144|1",
+      "source": "gfx942|6|3072|768|1",
+      "symbol": "532a5e76a65fef6e72180c40b0fc4cd36954074063d717e379c4438abbdc336f",
+      "uid": "0uR2vphziEoM"
+    },
+    "gfx942-e5f7ee6c043af164": {
+      "attempt_sha256": "3d2b5e4290fb6459dbb0dbf5349ee4896f6bb09610b45200aa40e742988932e2",
+      "body": "3f8bdd0bc4b45d52cdc8364d9a0122471c13f901270c267b5b2d63404023545d",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "f0833a228f2a26574e890490780d8759611ec6a7a71148425029823ea86203cc",
+      "id": "gfx942-e5f7ee6c043af164",
+      "index": 17,
+      "lane": "bare",
+      "packets": [
+        "ca06c831aaf9477a5fe371561ec8a818461137e2b92bc41ab4f1d0ef9400de75",
+        "93042d72319be3caafa761cb54668efc8a94d5950e6fee104d3c7643afd82d4a",
+        "5710dd94645431499910f004f2019935bfb4c5dc2836ba9699ee28f48c124166"
+      ],
+      "padded": 39813120,
+      "problem": "gfx942|2304|2160|3072|1",
+      "source": "gfx942|3072|1875|3072|1",
+      "symbol": "59092ceffe27ccc1b4792dc738cebaa07a7505a3859ee825c18dc66056bd5f52",
+      "uid": "0uR2vpfNnMLv"
+    },
+    "gfx942-f3ca03f982ebf3de": {
+      "attempt_sha256": "f8ac038bdc176ec7a5b9de1cdbd6b8b68419c95759476a0b9f07f56f5168e8b6",
+      "body": "bc9ea216d21538e56e8d5e7e0b9f8b01a0922d5c25a4dabf2ee60076a7ee07e2",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "8d4612c9e417bc7bfaf9b9da5fd85c936582d1ac2fa35d52b9dcefb137e9b425",
+      "id": "gfx942-f3ca03f982ebf3de",
+      "index": 44,
+      "lane": "bare",
+      "packets": [
+        "7a26007ab1e95854ac35155b500e75032d4e27b892011a3fdfd21729450cb2bc",
+        "6ef835c19372a6e5206f9b7e45946679811c30c0951971f7799b51c92e965e91",
+        "f5975ca6b38789ec46a83dc665e4269d6593b855a634e839819d4722020ba9e4"
+      ],
+      "padded": 19660800,
+      "problem": "gfx942|1536|1600|6208|1",
+      "source": "gfx942|4040|5905|2048|1",
+      "symbol": "4d1e5bc7c5abd712095d8d80193170e5f878e0ebe2c7c4eee8d08a8584f55c8f",
+      "uid": "0uR2vpfN0Uue"
+    },
+    "gfx942-f50323afa0f53ed3": {
+      "attempt_sha256": "9e1f8e36cdb404ee9712f401eddb9f6590ad1ae63746a1ddad80c991effe5122",
+      "body": "2591014dfdb1e95760518248efba5a8dcac17542dacf04ec591511cdb82c4e27",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "31c50d8064d7f527497af5a64c0eb1e2bb7f9a894c7482adc127c6c37e887fbf",
+      "id": "gfx942-f50323afa0f53ed3",
+      "index": 151,
+      "lane": "bare",
+      "packets": [
+        "3c06a5416986e7446469340e555ae68aa693791b2dd48fad1d66765d7b9da66c",
+        "0941bda456200e6e04a4e961e01f2dac441a4fea991e36f5e4000f1905082c2e",
+        "8acc05e78043a0b34b954c7e7a75bfff6291be32fed2effd7c84d19c386c5a2e"
+      ],
+      "padded": 18350080,
+      "problem": "gfx942|1120|1024|6144|1",
+      "source": "gfx942|5560|1024|2780|1",
+      "symbol": "95cfa74a8e1c0854cccca20547b20123b6b59f27b48ffc25d4feb6cbab3842c8",
+      "uid": "0uR2vphySH5N"
+    },
+    "gfx942-f677bb8fe1714838": {
+      "attempt_sha256": "0339c21c2e8eedc65921acff17ca4d52871f66a1ce3daec0b119599ec18d5c1a",
+      "body": "f0b800b1fb09fdbe098ad13b66f10f62eee580a5fb2a9ddc6e7f3d8cbad8264c",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "d3cdcc3f37a2f4a7c18021ad27bf06da50702cb4b3f4e5a77996e42d32ef1f0d",
+      "id": "gfx942-f677bb8fe1714838",
+      "index": 88,
+      "lane": "bare",
+      "packets": [
+        "276b79feb1a223b5c8843618f57459dabe775318e8f05bbe8c4c15fa178d62d0",
+        "0c0f8d7009e5bdf4913c501e069910e419ba75d91779f2500fb6005e851b3a1a",
+        "feeefc9248870aa79d9ea437b8d4b47186384fb8f2df61f68e4d39105264e9ac"
+      ],
+      "padded": 51380224,
+      "problem": "gfx942|1792|1792|6144|1",
+      "source": "gfx942|152710|2048|512|1",
+      "symbol": "e548b43455d3e511d385afd510a3f0c001e428f8e918f01ff5100499af2fe0d6",
+      "uid": "0uR2vphzgTVF"
+    },
+    "gfx942-f9b29a173b956b26": {
+      "attempt_sha256": "24ae7a05d1d51f526e6b65d4175e4d2c2a963b6cdf5ec83f2978e221a7bf967f",
+      "body": "8d72b759c4f595c940805e2e24149e00b44c21b771a20b08e646c809ff38cf4e",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "driver": 70226015,
+        "runtime": 70226015,
+        "workers": 304
+      },
+      "exact_sha256": "f1f225f730d161407b99bd91c6d481bde14caa1a8e683711df28e49b8a497c13",
+      "id": "gfx942-f9b29a173b956b26",
+      "index": 68,
+      "lane": "bare",
+      "packets": [
+        "b9c76e01c029c1b55c17e67fe49d6c04a96aa38b01085b2756da72b1f9e963f0",
+        "81ea993fd377353e09487060702af286e9925a8756aba2c9e67616f46b75cc8c",
+        "3da58b5f3a0512e050ae14913a0804fbea6c1e5e1dd67a58e82385930ce45187"
+      ],
+      "padded": 62914560,
+      "problem": "gfx942|2048|1920|6144|1",
+      "source": "gfx942|256|795008|256|1",
+      "symbol": "f2ed5b4feb0cac15786c359877a531155fb66d5c8060ddb64cdf610c6de9af00",
+      "uid": "0uR2vpfNCgu3"
+    }
+  },
+  "permit_pin": "9c6717b57eccdd408f89264a260a73e3bb3093a1",
+  "permit_sha256": {
+    "gfx942": "e97a3da85b28ed6d88dae47401d449673dbb220aa197f32a7889682185726907"
+  },
+  "plan_sha256": "eaabfc7b3b0391545655e51c6650c40085b0b80efafeebaa72ca4f9b9253e37a",
+  "refused": {},
+  "role": "test",
+  "stage": "moved-gate"
+}

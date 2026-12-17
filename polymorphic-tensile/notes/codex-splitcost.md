@@ -607,3 +607,43 @@ second resolution), not a server timestamp. T3 similarly 12:30:02
 vs 12:30:12.083577. `tools/splitcost/replay.py:numerical` reproduces
 `probe-numerical.json` for C8: 36/36 objects, graph projection and
 refusals exactly; toolchain artifact equality is a separate diagnostic.
+
+## C13. Before test forecasts
+
+**T7 supersedes C12's sensitivity plan.** No second fit or pruning.
+Review-7 R9 independently verified C10 → C11 (1,296 slots, rates,
+conditional CIs and both held-body folds). Matching host submission to
+its own event slot (`tools/splitcost/fit.py:summarize`, `trace.py:ORDER`,
+`graph/splitcost/probe.json:passed`) gives these ratios:
+
+| arch | slots | median | p99 | maximum | ≥0.9 |
+|---|---:|---:|---:|---:|---:|
+| gfx942 | 720 | .17214 | .80367 | .99853 | 2 |
+| gfx1201 | 576 | .06297 | .19861 | .29138 | 0 |
+
+F is **fixed cost per split, including submission-path effects**.
+Local W=0 is a boundary solution, not free stores. Keep the exact
+graph input hash; R9 #17 requires replay at the registration archive
+if graph provenance changes later.
+
+**CPU, no outcomes.** `tools/splitcost/statistics.py:score,contrasts`
+implements the C2/C4 estimands before test pricing: same sorted UID
+draws in both units, repeat every member of the cluster, aggregate
+per-row error before the UID median. Conditional accuracy is the ratio
+of the mean joint and eligibility indicators, not the mean of selected
+UID accuracies. Give the number of defined draws for rank and
+conditional metrics; no numeric rank on a constant series. Tests compare
+weighted medians and midranks to literal cluster replication and check
+both floor boundaries and sequential inference (`test_statistics.py`).
+`tools/splitcost/validate.py:forecast_set,test_support` now rederives
+test support, features, lane, price replacement, comparator and primary
+scope at both permit and ingress.
+
+**Measured correctness, no test timing.** Four detached batches of ten
+after permit `9c6717b57ec`: 40/40 bare passes, no retry. Replay
+`PYTHONPATH=tools python3 -B -m splitcost.audit moved-gate
+9c6717b57eccdd408f89264a260a73e3bb3093a1 --at <C13>`.
+`graph/splitcost/moved-gate-raw.json`, `moved-gate.json:passed` and
+`test-gate.json:passed,refused` together cover all 151 C2 cases once:
+84/84 MI300X plus 65/67 local passes. Same device reports and HIP
+versions as C5. Two C12 refusals final. 41/41 CPU checks pass.

@@ -16,13 +16,15 @@ DESIGN = 'd6719b7c22e9f6301c204bff254338840666afd1'
 ORIGINAL = ('probe-gate', 'test-gate')
 ORIGINAL_DRIVER = 'ca23f0d1bdbd136e910230214b37ca37dcdf5692'
 ORIGINAL_SOURCES = 'b539c9bbf4177e8782a25506c6015ce8ee944e8c1dc042fc8e4401b869e06c15'
-ARCHIVED = (*ORIGINAL, 's1-gate', 'probe')
+ARCHIVED = (*ORIGINAL, 's1-gate', 'moved-gate', 'probe')
 PROBE_SOURCES = '0da78ea054eee6d32afe857a740345e51009da574d64bbca068ef0b2592df1ec'
 TIMING_PINS = {'gfx1201': '0da9213644b1d0dc4ad06d936e0edbddf0c687e2',
                'gfx942': 'bb6f1d2afab128dac2ee72571dec445a5f881496'}
 SUPPLEMENT = 'f15c794dc0a9bd2e99f49aeb1aaf4ae40eacfd1e'
 EXTRA = '0e1343c5e7be3e61fd487e9f4416cb24752939a2f3c12a6ed3cdc367b774aff8'
 MOVE = '1a8212192b897698ec058ce5e506e5bd913462095ae4d7282c3edf8abdd2fb4e'
+FIT = 'b04e7717bee83b9e641a08ae41ea64ae15e22614'
+RATES = '820e374f7307418b2faf398c4ec3ef4c2ee22b25e90acf4fa4df98ecd1b5612f'
 STAGES = (*ORIGINAL, 's1-gate', 'moved-gate', 'probe', 'test')
 TERMINAL = {'probe-gate': 'probe', 'test-gate': 'panel', 'moved-gate': 'panel', 's1-gate': 'supplement',
             'probe': 'acquisition', 'test': 'freeze'}
@@ -129,6 +131,10 @@ def validate_permit(permit, stage, arch):
     if stage in ORIGINAL:
         require(permit['code_pin'] == ORIGINAL_DRIVER and sha(encode(permit['sources'])) == ORIGINAL_SOURCES,
                 'original C2 collector drift')
+    elif stage == 'moved-gate':
+        require(permit['code_pin'] == 'cb8283f643886a8cd21cc0585a3e4cfcd0320ed9' and
+                sha(encode(permit['sources'])) == 'cd196b8d6e978ce379d4424ead07d0dde9da6c1077518f5a66a033658973cf11',
+                'wrong T6 amendment collector')
     elif stage in ARCHIVED:
         pin = 'a12f5b10ab5d9c6e32f021c6658cd6464b626aff' if stage == 's1-gate' else TIMING_PINS[arch]
         require(permit['code_pin'] == pin and sha(encode(permit['sources'])) == PROBE_SOURCES, 'C6 collector drift')
@@ -169,7 +175,9 @@ def validate_permit(permit, stage, arch):
         require(steps.get(TERMINAL[stage + '-gate']) == DESIGN, 'missing design approval')
         require(steps.get('supplement') == SUPPLEMENT, 'S1 design approval missing')
         if stage == 'test':
-            require('constants' in steps and steps['constants'] == read(OUT / 'test-freeze.json')['constants_pin'],
+            require(steps.get('constants') == FIT == freeze['constants_pin']
+                    and permit['inputs']['constants.json'] == RATES == freeze['constants_sha256']
+                    and permit['inputs']['placement.json'] == MOVE == freeze['placement_sha256'],
                     'missing constants approval')
 
 
