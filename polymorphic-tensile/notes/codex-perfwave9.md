@@ -35,3 +35,53 @@ against zero, resolution and recovery. Report changes even when smaller than
 noise; distinguish parity from rescue of an actual loss. Hardware run policy:
 `orchestration/specs/phase8-mi300x-pool.md`, `projects/hipblaslt/harness/PROFILING.md`.
 The gfx1201 replication is separately assigned (`orchestration/specs/claude-steer-9.md`).
+
+## P1. Registration [CPU, no outcomes]
+
+`graph/perfwave9/plan.json` SHA-256 `40e4e0d3abaad6a0a6e5247bfed13d9a602661bc172eeb8f5939bd4edf51bcd7`.
+`tools/perfwave9/inventory.py:index_table` binds source ExactLogic keys,
+source indices and UIDs, serialized GridBased table and UID inverse, size
+mapping and ELF main function bytes. No WGM, stagger or GSU is inferred from a
+name. Input: the 16 plain HHS/BBS/HSS/BSS logic files of wave 2 plus all four
+`S_MX_B_Bias_HAS_SAV_UserArgs` GridBased tables (FP32 storage, **XFloat32**
+matrix math, not full-precision FP32 multiply). The latter were built CPU-only
+with `tools/perfwave9/devices.sh` using the same generator recipe; 4,250
+solutions / 2,009 generated bodies, 228.81 s. Source and image digests in
+`plan.json:releases`. This is a scoped build, not the entire production dispatcher.
+
+`tools/perfwave9/panel.py:history` starts from `tools/split8/screen.py:exclusions`
+(both ledger-7 tiers, underfill, detaxis axis/column, wave-1 source and actual,
+including skips). Add **all 177** split8 registrations, wave-2/3 nominal and
+actual picks and the eight wave-2 smoke identities (transcript hashes and
+crosswalk in `panel.py:SMOKE`). Close UID, symbol and body aliases across all
+five device releases using `tools/detaxis/registry.py:expand`. Excluded:
+7,319 UID numbers, 4,364 symbol hashes, 3,579 main-text hashes and 5,052
+problem keys. No overlap on those four axes. Distinct is **not** unseen
+tile geometry: only 286 of 778 have a new typed macro, including DepthU;
+report this cut. Indices are release-local.
+
+`panel.py:supported,candidates,select` draws one key per admitted kernel,
+fixed seed 9421209. Restrict to plain static v3 GA2/GA3 kernels, automatic
+or fixed-one GSU, aligned batch-one keys bounded for memory and split legality.
+Within each input/output/layout cell, balance size bins, typed macro, reduction
+and natural split; favor multiple starts at a tie. No timings or cost model
+enter the draw. The 6,127,953 exact keys across 20 tables yield **778** unique
+UIDs, symbols, bodies and problems, 386 typed macros and all nine size bins.
+76 BF16 TN; 152 FP32 inputs. 410 positive SU, 402 multi-start; automatic or
+fixed g=1 on 415, g=2…8 on 363. GA2 151, GA3 627. Denominators are frozen;
+no replacement on refusal.
+
+**Coordination contract.** `rows[].cell.GSU` is resolved g. For GSU compare
+g to `rows[].parts` (1 if g>1 else 2), GSUC and GSUWGMRR unchanged. Test
+both shipped stagger fields and USO1 as separate, explicitly paired bases;
+reuse physically identical packets. Stock, native and zero are on this
+orientation. `kernels[uid].recipe` is the serialized incumbent.
+
+```sh
+# From polymorphic-tensile/, two wave-2 device releases already present
+export PYTHONPATH=tools HIP_VISIBLE_DEVICES=-1 OPENBLAS_NUM_THREADS=1
+tools/perfwave9/devices.sh ~/pt-data/codex-perfwave9/f32 "$GENERATOR_BUILD" 6
+python3 -B -m perfwave9.inventory
+python3 -B -m perfwave9.inventory --f32
+python3 -B -m perfwave9.panel       # reproduce, --write on initial draw only
+```
