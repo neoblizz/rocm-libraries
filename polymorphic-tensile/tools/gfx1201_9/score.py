@@ -6,11 +6,12 @@ from collections import Counter, defaultdict
 from datetime import datetime
 import math
 from statistics import median, stdev
+import subprocess
 
 import numpy as np
 
 from gfx1201_axis.worker import WARNING
-from gfx1201_9.panel import OUT, json_lines, read_lines
+from gfx1201_9.panel import LEDGERS, OUT, SESSION, json_lines, read_lines
 from gfx1201_9.predict import METHODS, PRICES
 from gfx1201_9.receipt import decode, schedule, uid_number
 from gfx1201_9.worker import CHUNKS, FROZEN, PROTOCOL, RECEIPTS, RULE, forecast, ledger
@@ -58,6 +59,13 @@ def audit(items, attempts):
     require(protocol['candidate_commit'] == FROZEN and protocol['prices'] == sha(PRICES.read_bytes())
             and protocol['rule'] == sha(RULE.read_bytes()), 'seal mismatch')
     git('merge-base', '--is-ancestor', FROZEN, SEALED)
+    for name, expected in protocol['signatures']['sources'].items():
+        source = subprocess.check_output(['git', 'show', f'{SEALED}:polymorphic-tensile/{name}'], cwd=ROOT)
+        require(sha(source) == expected, 'seal does not match archived source: ' + name)
+    with (LEDGERS / 'ledger.jsonl').open('rb') as stream:
+        records = [parse(raw) for raw in stream if b'gfx1201_9_events' in raw]
+    logged = {entry['chunk']: entry for entry in records if entry['kind'] == 'gfx1201_9_events'
+              and entry['session'] == SESSION and entry['forecast_commit'] == FROZEN}
     sealed = max(int(git('show', '-s', '--format=%ct', SEALED)), datetime.fromisoformat(protocol['sealed']).timestamp())
     require([entry['id'] for entry in attempts] == list(items)[:len(attempts)], 'not a registered prefix')
     chunks, offset = [], 0
@@ -65,6 +73,8 @@ def audit(items, attempts):
         if offset == len(attempts):
             break
         git('merge-base', '--is-ancestor', SEALED, chunk['commit'])
+        require(chunk['chunk'] in logged and all(logged[chunk['chunk']][key] == value
+                                                for key, value in chunk.items()), 'ledger mismatch')
         require(chunk['protocol'] == sha(PROTOCOL.read_bytes()) and 0 < chunk['lock_s'] < 600, 'protocol/lock')
         for side in ('initial', 'final'):
             require(chunk[side]['workload_matches'] == 0 and chunk[side]['smi_use'] in (0, None)
@@ -78,6 +88,8 @@ def audit(items, attempts):
         chunks.append(chunk)
         offset += size
     require(offset == len(attempts) and offset > 0, 'uncovered attempt')
+    if len(attempts) == len(items):
+        require(len(chunks) == len(logged) == len(read_lines(CHUNKS)), 'orphan chunk')
     previous = sealed
     for entry in attempts:
         case, price, proof = items[entry['id']]

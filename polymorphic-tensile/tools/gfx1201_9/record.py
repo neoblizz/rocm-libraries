@@ -3,7 +3,10 @@
 
 import argparse
 from collections import Counter, defaultdict
+import math
 from statistics import median
+
+import numpy as np
 
 from gfx1201_9.panel import OUT, SESSION, json_lines, read_lines
 from gfx1201_9.score import PRIMARY, SEALED, results
@@ -64,6 +67,27 @@ def attribution(rows, items):
     return counts
 
 
+def edge_weight(rows, pair):
+    changes = [100 * math.expm1(row['deltas'][pair]['log_ratio']) for row in rows if pair in row['deltas']]
+    absolute = np.abs(changes)
+    return dict(n=len(changes), signed_median_pct=median(changes), median_abs_pct=median(absolute),
+                p90_abs_pct=float(np.quantile(absolute, 0.9)))
+
+
+def response(summary, rows, items):
+    primary = summary['active'][PRIMARY]
+    constants = parse((ROOT / 'graph/origami/constants-ext.json').read_bytes())['address_phase']
+    require(constants['mall_excess'] > 0 and constants['dram_excess'] > 0, 'missing phase costs')
+    return dict(path='K_START_SPREAD -> CHANNEL_DIVERSITY -> CHANNEL_CAMPING -> TIME',
+                stock='stagger and packing absent from the stock projection',
+                traffic='phase scales MALL and DRAM, not L2; the native maximum masks all service differences',
+                switches='traffic = reuse + camping; camping alone is a separate ablation with stock hit rates',
+                constants={key: constants[key] for key in ('mall_excess', 'dram_excess', 'period_bytes', 'bin_bytes')},
+                active_nonzero_strict={name: stats['nonzero'] for name, stats in primary['methods'].items()},
+                active_strict_traffic_ties=attribution(rows, items),
+                source='shared/origami/src/origami/gemm_extensions.cpp:trace_panels; gemm.cpp:memory_latency_impl')
+
+
 def measured_record():
     rows, summary = results(None)
     measurements, scores = OUT / 'measurements.jsonl', OUT / 'scores.json'
@@ -71,6 +95,8 @@ def measured_record():
     items = forecast()
     valid = [receipt for receipt in read_lines(RECEIPTS) if receipt['status'] == 'ok']
     checks, packed = gates(items, valid)
+    active = [row for row in rows if row['cohort'] != 'control']
+    controls = [row for row in rows if row['cohort'] == 'control']
     record = parse(RULE.read_bytes())
     record['evidence'].update(freeze_commit=FROZEN, protocol_commit=SEALED, freeze=witness(RULE),
                               protocol=witness(PROTOCOL), receipts=witness(RECEIPTS), chunks=witness(OUT / 'chunks.jsonl'),
@@ -98,7 +124,13 @@ def measured_record():
         rows=witness(measurements), field='deltas[pair]', primary=summary['active'][PRIMARY], active=pairs,
         statuses=summary['statuses'], device=summary['device'], protected_and_at_risk=checks,
         prepacked_costs=packed, linked_extent='bytes ignoring terminal zero padding; not total library size',
-        recovery=summary['recovery']['all'], strict_traffic_ties=attribution(rows, items),
+        model_response=response(summary, rows, items),
+        observed_edge=dict(path='StaggerU -> K_START_SPREAD -> TIME',
+                           estimand='total same-incumbent edit; 100 * abs(exp(paired log ratio) - 1), linear p90',
+                           mechanism='no counter attribution; not a channel-only causal estimate',
+                           active={pair: edge_weight(active, pair) for pair in ('strict/on', 'remove/on', 'col/on', 'row/on')},
+                           controls={pair: edge_weight(controls, pair) for pair in ('strict/on', 'remove/on')}),
+        recovery=summary['recovery']['all'],
         gate='Each arm: exact, duplicate rows, duplicate columns, mixed, two poisons, and slot output replay. '
              'One-axis recoveries do not meet a two-axis requirement.',
         verdict='No improvement over zero on median absolute log error. No automatic enablement.')
@@ -112,6 +144,7 @@ if __name__ == '__main__':
     record = measured_record()
     publish(TARGET, encode(record), args.write)
     measured = record['measured_delta']
-    print(measured['strict_traffic_ties'])
+    print(measured['model_response']['active_strict_traffic_ties'])
+    print(measured['observed_edge']['active']['strict/on'])
     gaps = [entry['gap_bytes'] for entry in measured['prepacked_costs']]
     print('additional A bytes (min, median, max):', min(gaps), median(gaps), max(gaps))

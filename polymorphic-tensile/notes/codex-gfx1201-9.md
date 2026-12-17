@@ -1,5 +1,13 @@
 # Can the graph price a change to a fresh gfx1201 incumbent?
 
+**Verdict: no improvement over predicting zero.** All 224 held-out bodies
+passed the gates. On the 206 active bodies strict USO1 changed latency by
+1.31% in absolute median and 8.55% at p90; 45 resolved losses, two gains.
+The primary native predictor missed all 47 signs. Of those **45 losses**,
+21 prescribed recoveries returned inside noise and 9 were faster. These are
+not interchangeable with 30 two-axis fixes. See the [measured graph edit](../graph/edits/codex-gfx1201-9-measured.json)
+(`measured_delta`, `recovery_patterns`) and [scorecard](../graph/gfx1201-9/scores.json).
+
 ## Registration, December 17, 2026 — before GPU work
 
 **Question.** On one exact problem per new body, does the change in Origami's
@@ -226,6 +234,27 @@ changed concentration cases divide 98 and 2 respectively. This explains a
 property of the model; no inference that L2 actually dominates these GPUs.
 These diagnostics do not choose a replacement model, arm, or subgroup.
 
+**S2 distinction: not a missing gfx1201 constant.** The strided phase
+parameters are nonzero: MALL excess 0.2877755 and DRAM excess 0.1342478,
+4,096-byte period and 128-byte bins (`graph/origami/constants-ext.json:address_phase`,
+`graph/edits/codex-origami-ext-strided.json:identification`). They are
+microbenchmark proxies, not a decoded channel map. The primary native
+switch multiplies lower-level service by `1 + concentration * excess`,
+then takes the maximum with L2. When L2 wins it does not transmit *any*
+change in that service to the time estimate. This is a limitation of the
+current path, not proof of zero mechanism cost. Nor does **every** switch
+tie: the `camping`-only ablation uses stock hit rates and moves 4 strict/on
+prices; `traffic` uses panel-trace hit rates and moves none. See
+`tools/graph_origami/extensions.py:SWITCHES` and the native functions above.
+
+**Context, not pooled.** For comparison I filtered `su0.edit` in `labels`
+in `00776d4e9d5:polymorphic-tensile/graph/perfwave9/dp-{A,B}-pairs.jsonl`:
+410 distinct gfx942 UIDs, median and linear p90 of `abs(observed)` 0.670%
+and 1.857%, 111/410 resolved. `uso1.edit` refers to the same pairs; do not
+double-count. This reproduces `690a1c4f1fb:polymorphic-tensile/notes/claude-steer-9.md`
+§S4.2. These are unitless within-machine edits on a **different** panel and
+protocol, not cross-machine timing ratios or evidence isolating architecture.
+
 ### Reproduction
 
 From `polymorphic-tensile/`, scores and tests consume committed bytes only.
@@ -237,6 +266,7 @@ rechecks its digest and gates. Default commands compare rather than overwrite.
 export PYTHONPATH=tools:tools/demand
 python3 -B -m unittest gfx1201_9.test_protocol
 python3 -B -m gfx1201_9.score --prefix 24
+python3 -B -m gfx1201_9.score --prefix 120
 python3 -B -m gfx1201_9.score
 python3 -B -m gfx1201_9.record
 ```
@@ -261,6 +291,8 @@ The launch commands, recorded for provenance **not** to repeat the held-out
 test, were `tools/gfx1201_9/build.sh`, `python3 -B -m gfx1201_9.worker pilot
 r000 r001 r016 r019 r027 r049 r115 r119 r152`, then the tail hardening and
 rebuild, `worker seal`, commit and push, and `worker run --batch 12` with
-stop points at 24 and 120. `worker.py:locked` refuses a changed binary,
+stop points at 24 and 120. The S2 steering hash change also stopped the
+worker **between** chunks after 156; it resumed unchanged with the next
+ID, no repeat or price change. `worker.py:locked` refuses a changed binary,
 source manifest, prices, order or missing lock. There is no timing cache
 or rerun on a different incumbent.

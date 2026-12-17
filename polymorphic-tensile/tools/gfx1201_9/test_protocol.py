@@ -10,6 +10,7 @@ import unittest
 from gfx1201_9.panel import BASE, CASES, OUT, expand, read_lines
 from gfx1201_9.predict import METHODS, PRICES, SCREEN, design, transition
 from gfx1201_9.receipt import decode, schedule
+from gfx1201_9.record import edge_weight
 from gfx1201_9.score import difference, metrics, midranks, mirrored, recover, replay, spearman, transcript
 from gfx1201_9.worker import RECEIPTS, RULE, forecast
 from graph_origami.evidence import GRAPH, parse, sha, verified
@@ -100,6 +101,13 @@ class Transcript(unittest.TestCase):
 
 
 class Statistics(unittest.TestCase):
+    def test_edge_weight_is_absolute_percentage_not_log(self):
+        rows = [dict(deltas={'strict/on': dict(log_ratio=math.log(value))}) for value in (0.75, 1.5)]
+        weight = edge_weight(rows, 'strict/on')
+        self.assertAlmostEqual(weight['median_abs_pct'], 37.5)
+        self.assertAlmostEqual(weight['p90_abs_pct'], 47.5)
+        self.assertAlmostEqual(weight['signed_median_pct'], 12.5)
+
     def test_mirror_cancels_log_linear_drift(self):
         for width in (5, 6, 7):
             order = list(schedule(width))

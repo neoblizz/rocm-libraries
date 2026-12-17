@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 ## Done
 - Checked session instructions, phase-8 axis and steering results, column-mode and cap handoffs.
@@ -9,18 +9,20 @@ Phase: BENCH
 - Acknowledged 12:34 smoke steering: merge graphfix9 at a checkpoint, not a rebase.
 - 12:36 PST first reading: 24/24 passed all gates and timing. 5/18 active strict/on changes resolved; logged prefix-24 and both chunks.
 - 12:41 checkpoint: 120/120 passed. Replayed transcripts; nine CPU tests passed. Native observer decomposes all ties without changing any forecast.
+- S2 acknowledged: guard stopped between chunks at 156, resumed unchanged. Separating native response (nonzero phase constants), observed median/p90 and loss-only recovery.
+- 224/224 gated; 963 arms and 25,516 verified slots. 19 locks, max 38.706 s. All scores and graph evidence recorded; CPU panel/screen/forecast reproduced.
 
 ## Next
-- Continue registered cases in short chunks. Merge 3da32409cae after acquisition (it changes a sealed graph source); run CPU smoke.
+- Merge 3da32409cae now timing is complete. Run CPU smoke and full replay, document evidence and limitations, finalize history.
 
 ## Blockers
 - Initial ptgate smoke fails the existing split-pattern publication check (graphfix9 scope). Cap guard UID exposed: test transfer only.
 
 ## Last-updated
-2026-12-17T12:41:33-08:00
+2026-12-17T12:47:53-08:00
 
 Summary:
-S1 acknowledged. Full screen excludes 3,692 alias groups; 224 fresh bodies in 134 strata remain.
-21 packed transfers, 9 cap2 and 16 cap8. CPU assembly gate passed on all builds.
-120/120 gated: 29/102 active resolved. Traffic sign 0/29, rho undefined, median |log| .00893 = zero.
-Interim parity 13/29, 6 faster, 13 stricter passes. Last 104 next; smoke merge after timing.
+S1/S2: 224/224 fresh gated; strict/on resolved 47/206 active. Median/p90 absolute change 1.31/8.55%.
+Traffic and stock sign 0/47, rho undefined, median |log| .013076 = zero. Not missing constants.
+Parity 21/45 losses, 9 faster, 22 stricter passes. Not safe to auto-enable. No retuning.
+Graph evidence recorded. Next: instructed graphfix9 merge, CPU smoke, final note and history.
