@@ -606,8 +606,10 @@ Fixed at `8ff80d55009`:
   * The untimed MI300X gates are running.
 * [D] splitx: the gfx1201 gate is complete (33/35), and only 4 scheduled gfx942 gates wait on Slurm.
   So the local GPU should not idle (north star). I recommended a two-stage freeze:
-  * **L:** gfx1201 forecasts, plus every gfx942 rule, the code and the 21 final gfx942 forecasts.
-    It authorizes gfx1201 timing only.
+  * **L:** gfx1201 forecasts, plus every gfx942 rule, the code and the ~~21 final gfx942
+    forecasts~~ **17 gfx942 forecasts for the gate passes; the 4 support refusals have no forecast
+    and stay in the denominator** (corrected after reviewer R18 item 21). It authorizes gfx1201
+    timing only.
   * **P:** the 4 scheduled gfx942 forecasts, computed by the frozen code, then gfx942 timing.
 
   Also: a Slurm deadline declared in L, after which the 4 cases are "not acquired: scheduler
