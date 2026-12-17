@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T0–T2: 12 S1 untimed gates permitted on f15c794dc0a. Repeated C2+S1 admissions match. R4 #9 addressed; C2 probe 24/24.
-Next: Dispatch S1, finish C2 test gates and freeze complete C2+S1 D/M/C forecasts.
-Blockers: No timing grants yet; scheduled gate queue pending.
-Last-updated: 2026-12-17T04:24:10-08:00
+Done: T2 S1 gates 12/12; C2+S1 36/36 admitted. R5 confirms #9. Published native backend and replay. C2 test gates proceeding; wrapper exit after 20 valid bare receipts preserved, no relaunch.
+Next: Freeze D/M/C for 16 local and 20 remote cases. Request acquisition for gfx1201 first.
+Blockers: No timing authorized; scheduled allocation pending.
+Last-updated: 2026-12-17T04:25:48-08:00
 
 Summary:
-S1 permits for 4 local + 8 bare gates. T2 acknowledged.
-C2 probe passed 24/24, test gates in progress. R4 #9 regressions pass.
-Next request acquisition on gfx1201 first, then MI300X.
-No timing or calibration yet.
+T0–T2 and R5 acknowledged. All 36 probe gates pass, including 128 MiB.
+S1 permit fc46ed19498. Arch-bound permit follows dated acquisition grant only.
+Native extension replaces existing PostGSU once; no new charge on direct.
+No timing, fit or held-out prices yet.

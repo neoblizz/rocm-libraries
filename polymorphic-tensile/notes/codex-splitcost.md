@@ -342,3 +342,36 @@ unchanged, SHA-256 `14b726a92c49cd657a6a9716f6ef4125cb2446fb3538eac5609264b85bc9
 `tools/splitcost/test_protocol.py` now passes 23 checks including the
 R4 #9 attempts. No clock locks implied. Busy preflight attempts carry no
 launch and are separately archived; never repeat a launch.
+
+## C7. All probes admitted and native backend ready [untimed]
+
+**Measured correctness.** T2 supplement gates (`graph/splitcost/s1-gate-raw.json`,
+`s1-gate.json:passed`) add 4/4 local with the same warning and 8/8 bare,
+including both large levels. Same C5 checks. Replay `PYTHONPATH=tools
+python3 -B -m splitcost.audit s1-gate fc46ed19498239adbd8ac2b0403be4c1d5fb9019
+--at <C7 commit>`. No partial-pair fitting. R5 confirmed #9 fixed; gate
+replay does not require a local installation or private release files.
+
+**Price implementation.** `tools/splitcost/service.hpp:estimate_with_split_cost`
+wraps the pinned `estimate_with_mechanisms`. Absent rates return its
+result untouched. When enabled, require the arch, USO1, types, warm
+grid and GA2 split contract. Direct returns unmodified. On GSU2/4,
+`native_post_cycles` calls the backend's own parallel reduction
+function with the resolved strategy and parts. These are the only
+schedule-mutated inputs it reads (`371a329f7b6:shared/origami/src/origami/`
+`gemm_extensions.cpp:schedule`, `gemm.cpp:compute_parallel_reduction_latency`;
+the other context inputs are `d_bytes` and `n_cu`). Replace that charge
+once, not the main stores. Invalid service prices fail closed.
+`tools/splitcost/model.py:endpoint,price` checks isolated stock, disabled
+and ext, graph closure, packet hashes, cache convention and D2 bytes.
+Probe prior: **D** = ext before, **C** = ext after, **M** = C minus
+native_post. No fitted rates. Fixed model clocks 2100 and 2970 cycles/µs
+for gfx942 and gfx1201 (`graph/origami/constants.json:profiles`).
+
+**Transport log.** The first 20 bare C2 test-gate cases returned
+complete paired receipts. A private, detached shell wrapper exited 2
+after them (its file was updated during use); retrieved and revalidated
+all 20 with `tools/splitcost/collect.py:receipts` and `trace.py:verify`
+before continuing only unseen cases. No wrapper exit is accepted as a
+substitute for full raw records. Original C2 gates use an isolated
+archive at `16df4231cf0`. The scheduled test batch remains separate.
