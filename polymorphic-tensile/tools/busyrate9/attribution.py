@@ -7,10 +7,10 @@ import math
 from pathlib import Path
 from statistics import mean, median
 
-from busyrate9 import evaluate, meter
+from busyrate9 import evaluate, meter, post
 from busyrate9.predict import compact
 from busyrate9.score import EDITS
-from graph_origami.evidence import encode, publish, require, sha, unique
+from graph_origami.evidence import encode, parse, publish, require, sha, unique
 from perfwave9 import trace
 
 
@@ -158,12 +158,41 @@ def report(rows, receipt, design):
                 results=stats, evidence=dict(receipt=receipt, rows_sha256=sha(b''.join(map(compact, rows)))))
 
 
+def transfer(frozen, rows):
+    profile = parse(post.PROFILE.read_bytes())
+    require(sha(post.PROFILE.read_bytes()) == '16aa5657d418b54a0e336bd13363e6ad5678142e5b00aa2e4a8501e578bd610d',
+            'different helper profile')
+    arms = unique((case, launch) for shard in frozen['shards'].values() for batch in shard
+                  for case, launch, _ in map(trace.decode, batch['commands']))
+    comparisons = defaultdict(list)
+    for row in rows:
+        case = row['case']
+        entry = frozen['design']['rows'][case]
+        parts = row['parts']
+        helper = arms[case][row['split_arm']][2][1].split()
+        elements = entry['proxy']['partial_bytes'] // (4 * parts)
+        price = post.estimate(profile['slots'], entry['out'], parts, elements, helper[3])
+        observed = row['budget_us']['measured_post']
+        comparisons[row['pair']].append(price - observed)
+    return dict(profile_sha256=sha(post.PROFILE.read_bytes()), calibration_sha256=sha(b''.join(map(compact, rows))),
+                exposed=True, units='predicted minus event helper microseconds',
+                metrics={key: dict(n=len(values), med=median(values), abs_med=median(map(abs, values)),
+                                   within_5us=sum(abs(value) <= 5 for value in values))
+                         for key, values in comparisons.items()})
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write', action='store_true')
+    parser.add_argument('--transfer', action='store_true')
     args = parser.parse_args()
     frozen, runs, receipt = meter.archive('service', PIN)
     rows = analyze(frozen, runs)
+    if args.transfer:
+        evaluation = transfer(frozen, rows)
+        publish(meter.OUT / 'transfer.json', encode(evaluation), args.write)
+        print(evaluation['metrics'])
+        raise SystemExit
     result = report(rows, receipt, frozen['design'])
     publish(COMPONENTS, b''.join(map(compact, rows)), args.write)
     publish(OUTCOME, encode(result), args.write)

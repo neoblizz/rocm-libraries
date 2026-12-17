@@ -690,3 +690,33 @@ within each (g,D) class, no extrapolation. This **replaces**, not
 supplements, parallel post. Never change the incumbent. Source:
 `graph/busyrate9/post.json:design`, `tools/busyrate9/post.cpp:packed,main`,
 `tools/busyrate9/post.py:registration,knot,estimate`.
+
+## R17. Helper estimates and C holdout audit
+
+**Measured.** `2f85540ebba` → `orchestration/ledger/busyrate9-post.jsonl:1-50`.
+All eight cards, 21:11:29–45 UTC pool clock, 88/160 zero polls including
+setup, idle before and after. For 126 synthetic knots the R10 incremental
+stream proxy is +6.72 µs high (median signed, median absolute 6.72).
+Examples in `graph/busyrate9/post-rates.json:slots`: FP32 D, g=2 at
+1/16/64/128 MiB partials takes 5.12/9.39/28.10/50.65 µs. Replay with
+`tools/busyrate9/post.py:replay`. This is an event, not a host launch
+overhead or end-to-end kernel time.
+
+**Transfer, not validation.** On 151 exposed AG arms, the scheduled
+helper lookup has −3.42 µs signed, 3.42 µs absolute median error versus
+the in-situ post event (105/151 within 5 µs). ST −3.32/3.32, also 105.
+`graph/busyrate9/transfer.json:metrics`, `tools/busyrate9/attribution.py:transfer`.
+The prior dispatch, store distribution and aspect ratio differ. Do not
+fit out the deficit or append another launch charge.
+
+**Verified C provenance; not a release.** `tools/busyrate9/cohort.py:roster,bind,audit,verify_logic`
+uses `50ee0fae9f2:tools/perfwave9` and the committed registration, not
+outcomes. `graph/busyrate9/c-proof.json:identity,history,mbsk`,
+`graph/busyrate9/c-packets.tsv`: 512 distinct IDs/UIDs/symbols/texts/problems,
+no overlaps after closure including A/B and queue (10,585 excluded UID,
+6,684 symbols, 5,902 bodies, 5,830 problems). 128 bodies in each GA ×
+split-direction cell; 96 previously unseen typed macros. All 256 GA3
+entries have `MultipleBufferSingleKernel` and `MbskPrefetchMethod=0`
+in the source logic referenced by the UID/index crosswalk over 20 files.
+All GA2 entries have `MultipleBuffer`. Method is read from codegen state,
+not a name or a new default. Runtime split is still verified from packets.

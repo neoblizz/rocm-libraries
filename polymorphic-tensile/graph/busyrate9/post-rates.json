@@ -1,0 +1,1921 @@
+{
+  "receipt": {
+    "after": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "before": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "end": "2026-12-17T21:11:45.316523+00:00",
+    "forecast": "020396b21be4a89b483142161d9cbc5a7f7b85d3dcfd4061228269055b1ccd40",
+    "idle": 88,
+    "pin": "2f85540ebbad7a27311738bbbf0a2ffae8204e83",
+    "post": {
+      "0": 0,
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0
+    },
+    "readings": 160,
+    "seconds": 15.463866,
+    "sha256": "daa8243fa96c4d42b69808b76baff5ef48ceca4a0ab9003d6617d08826bcd6a7",
+    "start": "2026-12-17T21:11:29.852657+00:00"
+  },
+  "rule": "Wide, dense, batch one, zero bias, alpha 1 beta 0. Median of card medians of helper events following synthetic writes; by actual g and D, linear in elements. No fit. Replace native parallel post only, not an additional charge. No extrapolation.",
+  "schema": "busyrate9/post/1",
+  "slots": {
+    "bf16": {
+      "2": {
+        "levels": [
+          {
+            "bytes": 1310720,
+            "elements": 131072,
+            "event_us": {
+              "high": 5.338562522,
+              "low": 4.739468757,
+              "median": 5.052859342,
+              "n": 8,
+              "sd": 0.2504339032132156
+            },
+            "groups": 128,
+            "incremental_us": 2.4247079460000003,
+            "sha256": "a1d05277e64fa4dd6773f46314e329d6e98a84d2fa2bdd61f9e2f2868e800345"
+          },
+          {
+            "bytes": 5242880,
+            "elements": 524288,
+            "event_us": {
+              "high": 5.474812497,
+              "low": 4.864937466,
+              "median": 5.237015575,
+              "n": 8,
+              "sd": 0.23245796893951132
+            },
+            "groups": 512,
+            "incremental_us": 4.6247293549999995,
+            "sha256": "7b5de2eb1d06c17b2b39436d4881ea985853174e86ac7327552b87dc555abb01"
+          },
+          {
+            "bytes": 20971520,
+            "elements": 2097152,
+            "event_us": {
+              "high": 9.049406333,
+              "low": 8.852593775,
+              "median": 8.942859348999999,
+              "n": 8,
+              "sd": 0.06775772507138515
+            },
+            "groups": 2048,
+            "incremental_us": 15.519666796000001,
+            "sha256": "58bd55231be89a69ff1609e1348541eb9659ef02f837041c12950eb7848a6246"
+          },
+          {
+            "bytes": 41943040,
+            "elements": 4194304,
+            "event_us": {
+              "high": 14.270124986,
+              "low": 13.862843771,
+              "median": 14.075921877999999,
+              "n": 8,
+              "sd": 0.1322384165843329
+            },
+            "groups": 4096,
+            "incremental_us": 24.011604902000002,
+            "sha256": "6fe4afbd696100224cc47ab9360704fd69bea32ce30d2c9371c0ac4a18b21d2c"
+          },
+          {
+            "bytes": 83886080,
+            "elements": 8388608,
+            "event_us": {
+              "high": 24.363062694,
+              "low": 23.408468638,
+              "median": 23.860656278,
+              "n": 8,
+              "sd": 0.3353350206118029
+            },
+            "groups": 8192,
+            "incremental_us": 40.995481114,
+            "sha256": "f825b5ebc2b64af359c41ff03f3e71f7860b4d45fb7bdddd9ef83476ada3e752"
+          },
+          {
+            "bytes": 167772160,
+            "elements": 16777216,
+            "event_us": {
+              "high": 43.447687523,
+              "low": 42.527031386,
+              "median": 42.9311250335,
+              "n": 8,
+              "sd": 0.30584637022094496
+            },
+            "groups": 16384,
+            "incremental_us": 65.661894778,
+            "sha256": "0644e01353a62df7f809a33ab35a0bdcf730889a3aa0d9d8604a3718a49d8000"
+          }
+        ],
+        "symbol": "a4b79a873d0bf30e30e0a1b9117e3afd12848df5a3985745a7ae76d248561af5"
+      },
+      "3": {
+        "levels": [
+          {
+            "bytes": 1218560,
+            "elements": 87040,
+            "event_us": {
+              "high": 5.298437507,
+              "low": 4.68706245,
+              "median": 5.040265590500001,
+              "n": 8,
+              "sd": 0.23739383060223831
+            },
+            "groups": 85,
+            "incremental_us": 2.491188472687501,
+            "sha256": "4f9030c4d60c2e4bc2207bd3a9b7d09fc2d0daa004082fd66403623b513e01be"
+          },
+          {
+            "bytes": 4888576,
+            "elements": 349184,
+            "event_us": {
+              "high": 5.444937502,
+              "low": 4.710812471,
+              "median": 5.1738281255,
+              "n": 8,
+              "sd": 0.27785617488798453
+            },
+            "groups": 341,
+            "incremental_us": 4.426498259293229,
+            "sha256": "c640cac4fe2ce970a9e6d1eb633ec2547e845c205b5149ea87bde99d07989cd1"
+          },
+          {
+            "bytes": 19568640,
+            "elements": 1397760,
+            "event_us": {
+              "high": 9.034406248,
+              "low": 8.270187536,
+              "median": 8.473734357,
+              "n": 8,
+              "sd": 0.2833831874334476
+            },
+            "groups": 1365,
+            "incremental_us": 14.547917818514975,
+            "sha256": "136260ecdcb60323d75b58a15a5174817086f9e93a525e21a83422e5e7a8014b"
+          },
+          {
+            "bytes": 39137280,
+            "elements": 2795520,
+            "event_us": {
+              "high": 22.097843757,
+              "low": 16.917468776,
+              "median": 19.5039218525,
+              "n": 8,
+              "sd": 1.5342700974644885
+            },
+            "groups": 2730,
+            "incremental_us": 22.875476463990232,
+            "sha256": "8151d0c76dad4d4cf2ba26747871f044b9bec26ac0f56abe454666782f2d9c25"
+          },
+          {
+            "bytes": 78288896,
+            "elements": 5592064,
+            "event_us": {
+              "high": 22.178281273,
+              "low": 21.177218703,
+              "median": 21.494218905,
+              "n": 8,
+              "sd": 0.384714171567672
+            },
+            "groups": 5461,
+            "incremental_us": 38.72902927379512,
+            "sha256": "778552193a01f4bd8307f24ff489fff075314bd3ca2f7c624f86bc82c3ee97d8"
+          },
+          {
+            "bytes": 156577792,
+            "elements": 11184128,
+            "event_us": {
+              "high": 38.878937019,
+              "low": 37.55337547,
+              "median": 38.2692811545,
+              "n": 8,
+              "sd": 0.4219795709069215
+            },
+            "groups": 10922,
+            "incremental_us": 62.370229321764064,
+            "sha256": "b1c8ba4a626cfe618a551b168f49553a762866a4ee7675ae724acf80db9283e6"
+          }
+        ],
+        "symbol": "5e135bb474e746bf03d6f3eaf2fb560341b7f72d01e959d111cc3146fe096004"
+      },
+      "4": {
+        "levels": [
+          {
+            "bytes": 1179648,
+            "elements": 65536,
+            "event_us": {
+              "high": 5.181937464,
+              "low": 4.640593717,
+              "median": 5.0415312505,
+              "n": 8,
+              "sd": 0.21801036630180112
+            },
+            "groups": 64,
+            "incremental_us": 2.519258028400001,
+            "sha256": "2729f7b8e18544d041925013ba73eb763dfab0186bfd0d2113163c3624313fdc"
+          },
+          {
+            "bytes": 4718592,
+            "elements": 262144,
+            "event_us": {
+              "high": 5.228218753,
+              "low": 4.666906243,
+              "median": 4.985750005,
+              "n": 8,
+              "sd": 0.2030539875215784
+            },
+            "groups": 256,
+            "incremental_us": 4.331393167133333,
+            "sha256": "b0dfde19f6157891b881209757234fac0b5c2b7408969a658586fb558c578f15"
+          },
+          {
+            "bytes": 18874368,
+            "elements": 1048576,
+            "event_us": {
+              "high": 9.578156227,
+              "low": 8.584656316,
+              "median": 8.9867812785,
+              "n": 8,
+              "sd": 0.3453026231728103
+            },
+            "groups": 1024,
+            "incremental_us": 14.067008470533334,
+            "sha256": "0362b663ac3d9c917b167563d73d70f684da5be777a5d36e1dde26a40d79be1e"
+          },
+          {
+            "bytes": 37748736,
+            "elements": 2097152,
+            "event_us": {
+              "high": 14.124750043,
+              "low": 12.974750047,
+              "median": 13.670593762,
+              "n": 8,
+              "sd": 0.36724459244407726
+            },
+            "groups": 2048,
+            "incremental_us": 22.313217280800004,
+            "sha256": "e1aade16a07de91c7abded27d61f992a29e3a981d888eb633b6543a587eefa56"
+          },
+          {
+            "bytes": 75497472,
+            "elements": 4194304,
+            "event_us": {
+              "high": 22.560375044,
+              "low": 21.683281346,
+              "median": 22.408702993,
+              "n": 8,
+              "sd": 0.29176057667748456
+            },
+            "groups": 4096,
+            "incremental_us": 37.5987058716,
+            "sha256": "125923744f4f1b6d40ce2b3ab35f0321d0eb605382771f5beea1a126c684bf7c"
+          },
+          {
+            "bytes": 150994944,
+            "elements": 8388608,
+            "event_us": {
+              "high": 38.911469048,
+              "low": 38.043375011,
+              "median": 38.5800316,
+              "n": 8,
+              "sd": 0.31398558973750784
+            },
+            "groups": 8192,
+            "incremental_us": 60.72861204520001,
+            "sha256": "d4c4e99e409f5058eb6f20c3d7cc56d07df280bbf09310175336dc3fdffa9d54"
+          }
+        ],
+        "symbol": "5e135bb474e746bf03d6f3eaf2fb560341b7f72d01e959d111cc3146fe096004"
+      },
+      "5": {
+        "levels": [
+          {
+            "bytes": 1148928,
+            "elements": 52224,
+            "event_us": {
+              "high": 5.227031259,
+              "low": 4.671906208,
+              "median": 5.0177499725,
+              "n": 8,
+              "sd": 0.25335967920981467
+            },
+            "groups": 51,
+            "incremental_us": 2.5414182039625004,
+            "sha256": "cee42c14a7b61ef9707b011cf588127d0cac67bfaa883ed63cda7c943c4c8d01"
+          },
+          {
+            "bytes": 4595712,
+            "elements": 208896,
+            "event_us": {
+              "high": 5.178156236,
+              "low": 4.709781293,
+              "median": 5.005812498,
+              "n": 8,
+              "sd": 0.1635156159638472
+            },
+            "groups": 204,
+            "incremental_us": 4.262642498102084,
+            "sha256": "d03112ffa3b1f3da302789cde9c87495a64924387b7bd2598a2ae9156d7251f9"
+          },
+          {
+            "bytes": 18450432,
+            "elements": 838656,
+            "event_us": {
+              "high": 8.70993748,
+              "low": 7.874281306,
+              "median": 8.396750025,
+              "n": 8,
+              "sd": 0.3048221628237046
+            },
+            "groups": 819,
+            "incremental_us": 13.773355859818883,
+            "sha256": "43674f5c6d9fd9797874975820fc7a5d0e4a0ddf3a921b2267e4d334f55e334c"
+          },
+          {
+            "bytes": 36900864,
+            "elements": 1677312,
+            "event_us": {
+              "high": 13.557312457,
+              "low": 12.618843757,
+              "median": 13.45137498,
+              "n": 8,
+              "sd": 0.32605418526632807
+            },
+            "groups": 1638,
+            "incremental_us": 21.969890876905076,
+            "sha256": "10602f17810515e9950dbf4c6f54946e925de1521d74d8534016c8dbbf1cdb3a"
+          },
+          {
+            "bytes": 73801728,
+            "elements": 3354624,
+            "event_us": {
+              "high": 28.810937365,
+              "low": 21.161000186,
+              "median": 25.629250129,
+              "n": 8,
+              "sd": 2.2461755098485607
+            },
+            "groups": 3276,
+            "incremental_us": 36.912053063810156,
+            "sha256": "b04f061d518d0f139e3c2eaf1bf5b0247d39d0dea55c0ef37c4f39774fe10770"
+          },
+          {
+            "bytes": 147625984,
+            "elements": 6710272,
+            "event_us": {
+              "high": 35.778031219,
+              "low": 34.199562157,
+              "median": 35.3589376315,
+              "n": 8,
+              "sd": 0.5694108360488395
+            },
+            "groups": 6553,
+            "incremental_us": 59.73798093003204,
+            "sha256": "b159b410e77c90adf548c33be2e22fea90074d6343aba7c2f18940872b9f88f7"
+          }
+        ],
+        "symbol": "a3ef815b7cdf56d9a1c6b6d6c37def2595e36564e15d1b53365e9ffd44349a0a"
+      },
+      "6": {
+        "levels": [
+          {
+            "bytes": 1118208,
+            "elements": 43008,
+            "event_us": {
+              "high": 5.199406223,
+              "low": 4.636843776,
+              "median": 5.003281214499999,
+              "n": 8,
+              "sd": 0.2381114261403636
+            },
+            "groups": 42,
+            "incremental_us": 2.563578379525001,
+            "sha256": "38eddbbfd0d1d9ed06aa5b183eb1b46f6586c5a59f7b28f4644f87837a61e0b0"
+          },
+          {
+            "bytes": 4526080,
+            "elements": 174080,
+            "event_us": {
+              "high": 5.189406249,
+              "low": 4.569124983,
+              "median": 4.970124981,
+              "n": 8,
+              "sd": 0.24036116026292198
+            },
+            "groups": 170,
+            "incremental_us": 4.223683785651041,
+            "sha256": "16809f1a10f3d962b4d4c0ce5e5e35c550bbca8094ec6525ce98feddac8848e2"
+          },
+          {
+            "bytes": 18157568,
+            "elements": 698368,
+            "event_us": {
+              "high": 7.573593757,
+              "low": 6.962281332,
+              "median": 7.432640639500001,
+              "n": 8,
+              "sd": 0.18976132560678932
+            },
+            "groups": 682,
+            "incremental_us": 13.570494394446094,
+            "sha256": "656010b1bf1e41ed510dae4370ef9a0e0cb5d584f6bef21f96b571f399f1583b"
+          },
+          {
+            "bytes": 36341760,
+            "elements": 1397760,
+            "event_us": {
+              "high": 12.96599998,
+              "low": 11.724281212,
+              "median": 12.281843824500001,
+              "n": 8,
+              "sd": 0.41886951130042166
+            },
+            "groups": 1365,
+            "incremental_us": 21.74349448013379,
+            "sha256": "736f02b91861fda8a05d8671b3230cbd6bb55f4b711207b341c4bb0a3ac01d46"
+          },
+          {
+            "bytes": 72683520,
+            "elements": 2795520,
+            "event_us": {
+              "high": 45.28362467,
+              "low": 42.207843915,
+              "median": 42.9764687435,
+              "n": 8,
+              "sd": 1.213848832958345
+            },
+            "groups": 2730,
+            "incremental_us": 36.45926027026758,
+            "sha256": "3de485bd5577731cfb6adc9805f8258b721810cdf3a91fd919465ac59fd6934f"
+          },
+          {
+            "bytes": 145393664,
+            "elements": 5592064,
+            "event_us": {
+              "high": 36.135156057,
+              "low": 34.968718654,
+              "median": 35.276312556,
+              "n": 8,
+              "sd": 0.45682189912520543
+            },
+            "groups": 5461,
+            "incremental_us": 59.08157490235236,
+            "sha256": "7e6546ef83d97487a0ef0a0499950c35d286f674cccdd994efacbe624aea16ad"
+          }
+        ],
+        "symbol": "a3ef815b7cdf56d9a1c6b6d6c37def2595e36564e15d1b53365e9ffd44349a0a"
+      },
+      "7": {
+        "levels": [
+          {
+            "bytes": 1105920,
+            "elements": 36864,
+            "event_us": {
+              "high": 5.19568751,
+              "low": 4.634468743,
+              "median": 4.949453105,
+              "n": 8,
+              "sd": 0.22050170968239893
+            },
+            "groups": 36,
+            "incremental_us": 2.5724424497500005,
+            "sha256": "b12965bced98f88b8b2e48746eb02181b96c5565fc7da392cefe50f70fa055fa"
+          },
+          {
+            "bytes": 4485120,
+            "elements": 149504,
+            "event_us": {
+              "high": 5.107874982,
+              "low": 4.596687519,
+              "median": 4.953281234,
+              "n": 8,
+              "sd": 0.21274887778593485
+            },
+            "groups": 146,
+            "incremental_us": 4.200766895973958,
+            "sha256": "6b353467710cee337f312f4d18b91c39aa82c5c15390611de333ac0296fa9ffe"
+          },
+          {
+            "bytes": 17971200,
+            "elements": 599040,
+            "event_us": {
+              "high": 7.740375033,
+              "low": 7.138687492,
+              "median": 7.4395156185,
+              "n": 8,
+              "sd": 0.2297195890923382
+            },
+            "groups": 585,
+            "incremental_us": 13.441400734663414,
+            "sha256": "1ae734933d4c4576a130144351cfaa3b921a75b73ed2d21077ae05add85ca5d8"
+          },
+          {
+            "bytes": 35942400,
+            "elements": 1198080,
+            "event_us": {
+              "high": 11.249437521,
+              "low": 10.681937507,
+              "median": 11.158062538,
+              "n": 8,
+              "sd": 0.19488610647301496
+            },
+            "groups": 1170,
+            "incremental_us": 21.581782768154298,
+            "sha256": "2b7931c81895bb37dffe87498b7488ae7a50d3fa4ee5668f1edfc1071e37bba6"
+          },
+          {
+            "bytes": 71884800,
+            "elements": 2396160,
+            "event_us": {
+              "high": 18.863249803,
+              "low": 18.214187527,
+              "median": 18.691406236,
+              "n": 8,
+              "sd": 0.22475645927687268
+            },
+            "groups": 2340,
+            "incremental_us": 36.13583684630859,
+            "sha256": "fc1093ebc1ffd55ffc87b04e17ed6f962af7c9c3146a3eb06b629339b947c94b"
+          },
+          {
+            "bytes": 143800320,
+            "elements": 4793344,
+            "event_us": {
+              "high": 34.054219024,
+              "low": 33.312437707,
+              "median": 33.744124987000006,
+              "n": 8,
+              "sd": 0.2902827765096292
+            },
+            "groups": 4681,
+            "incremental_us": 58.61305757250392,
+            "sha256": "54579121af1034910a0a46a9869f344ab2ede3feec8b7f06fb974466ac0d2d0a"
+          }
+        ],
+        "symbol": "a3ef815b7cdf56d9a1c6b6d6c37def2595e36564e15d1b53365e9ffd44349a0a"
+      },
+      "8": {
+        "levels": [
+          {
+            "bytes": 1114112,
+            "elements": 32768,
+            "event_us": {
+              "high": 5.100374983,
+              "low": 4.62175002,
+              "median": 4.914421872,
+              "n": 8,
+              "sd": 0.1835404241403783
+            },
+            "groups": 32,
+            "incremental_us": 2.5665330696,
+            "sha256": "ec3615d990cfc448d7ea30f33ae91ff72dfda316c1a4171d9e823b931a42cc94"
+          },
+          {
+            "bytes": 4456448,
+            "elements": 131072,
+            "event_us": {
+              "high": 5.08656248,
+              "low": 4.639406267,
+              "median": 4.904999987,
+              "n": 8,
+              "sd": 0.1764053957124722
+            },
+            "groups": 128,
+            "incremental_us": 4.1847250732,
+            "sha256": "3cca7797b224d378954d300f29e3773f40f3f8af4b869e58f098853ffda9d4bf"
+          },
+          {
+            "bytes": 17825792,
+            "elements": 524288,
+            "event_us": {
+              "high": 7.251562507,
+              "low": 6.954593744,
+              "median": 7.150093763,
+              "n": 8,
+              "sd": 0.10187528048682194
+            },
+            "groups": 512,
+            "incremental_us": 13.340679307800002,
+            "sha256": "d54b09030b414cab5b878f1a856ace18daaaca9fc1a40e49643d588f26f45b8a"
+          },
+          {
+            "bytes": 35651584,
+            "elements": 1048576,
+            "event_us": {
+              "high": 13.890687493,
+              "low": 13.388093706,
+              "median": 13.799062479,
+              "n": 8,
+              "sd": 0.2024820176300953
+            },
+            "groups": 1024,
+            "incremental_us": 21.4640234702,
+            "sha256": "05646547c3586284edcf29cb2447396d43387649f1db8e500bc3072be60d9218"
+          },
+          {
+            "bytes": 71303168,
+            "elements": 2097152,
+            "event_us": {
+              "high": 23.656656151,
+              "low": 22.425031231,
+              "median": 22.8360313635,
+              "n": 8,
+              "sd": 0.4157942598026109
+            },
+            "groups": 2048,
+            "incremental_us": 35.9003182504,
+            "sha256": "22e01e895e24a797cb2a5013ca66ab0c4a055e6c1e860119bb6137b7a7aa8895"
+          },
+          {
+            "bytes": 142606336,
+            "elements": 4194304,
+            "event_us": {
+              "high": 40.974968229,
+              "low": 39.138500113,
+              "median": 40.1819061375,
+              "n": 8,
+              "sd": 0.6006636072289974
+            },
+            "groups": 4096,
+            "incremental_us": 58.26197067880001,
+            "sha256": "faa22391cb05276a8e1797849747c185db830c52404390c2aa6aabc5bee65a12"
+          }
+        ],
+        "symbol": "a3ef815b7cdf56d9a1c6b6d6c37def2595e36564e15d1b53365e9ffd44349a0a"
+      }
+    },
+    "f16": {
+      "2": {
+        "levels": [
+          {
+            "bytes": 1310720,
+            "elements": 131072,
+            "event_us": {
+              "high": 7.325500046,
+              "low": 4.800999959,
+              "median": 4.9538125095,
+              "n": 8,
+              "sd": 0.8326483972272318
+            },
+            "groups": 128,
+            "incremental_us": 2.4247079460000003,
+            "sha256": "a1d05277e64fa4dd6773f46314e329d6e98a84d2fa2bdd61f9e2f2868e800345"
+          },
+          {
+            "bytes": 5242880,
+            "elements": 524288,
+            "event_us": {
+              "high": 7.150031233,
+              "low": 4.779812487,
+              "median": 5.126062526,
+              "n": 8,
+              "sd": 0.7548541652939792
+            },
+            "groups": 512,
+            "incremental_us": 4.6247293549999995,
+            "sha256": "7b5de2eb1d06c17b2b39436d4881ea985853174e86ac7327552b87dc555abb01"
+          },
+          {
+            "bytes": 20971520,
+            "elements": 2097152,
+            "event_us": {
+              "high": 8.925343776,
+              "low": 8.573343657,
+              "median": 8.6529375405,
+              "n": 8,
+              "sd": 0.11695551628222493
+            },
+            "groups": 2048,
+            "incremental_us": 15.519666796000001,
+            "sha256": "58bd55231be89a69ff1609e1348541eb9659ef02f837041c12950eb7848a6246"
+          },
+          {
+            "bytes": 41943040,
+            "elements": 4194304,
+            "event_us": {
+              "high": 14.066000062,
+              "low": 13.36431253,
+              "median": 13.7619686865,
+              "n": 8,
+              "sd": 0.22997699129124521
+            },
+            "groups": 4096,
+            "incremental_us": 24.011604902000002,
+            "sha256": "6fe4afbd696100224cc47ab9360704fd69bea32ce30d2c9371c0ac4a18b21d2c"
+          },
+          {
+            "bytes": 83886080,
+            "elements": 8388608,
+            "event_us": {
+              "high": 24.041031138,
+              "low": 23.286843789,
+              "median": 23.517500026999997,
+              "n": 8,
+              "sd": 0.25603589664361187
+            },
+            "groups": 8192,
+            "incremental_us": 40.995481114,
+            "sha256": "f825b5ebc2b64af359c41ff03f3e71f7860b4d45fb7bdddd9ef83476ada3e752"
+          },
+          {
+            "bytes": 167772160,
+            "elements": 16777216,
+            "event_us": {
+              "high": 42.603312293,
+              "low": 41.970812483,
+              "median": 42.4199531555,
+              "n": 8,
+              "sd": 0.2337938925282879
+            },
+            "groups": 16384,
+            "incremental_us": 65.661894778,
+            "sha256": "0644e01353a62df7f809a33ab35a0bdcf730889a3aa0d9d8604a3718a49d8000"
+          }
+        ],
+        "symbol": "b19614f9a0b053d9e01067adc0a053005ac060c88c1fd6f50b1110348f09bc1f"
+      },
+      "3": {
+        "levels": [
+          {
+            "bytes": 1218560,
+            "elements": 87040,
+            "event_us": {
+              "high": 5.522656254,
+              "low": 4.798499955,
+              "median": 4.926328096,
+              "n": 8,
+              "sd": 0.28407192186558083
+            },
+            "groups": 85,
+            "incremental_us": 2.491188472687501,
+            "sha256": "4f9030c4d60c2e4bc2207bd3a9b7d09fc2d0daa004082fd66403623b513e01be"
+          },
+          {
+            "bytes": 4888576,
+            "elements": 349184,
+            "event_us": {
+              "high": 5.433656246,
+              "low": 4.72687502,
+              "median": 5.1498593745,
+              "n": 8,
+              "sd": 0.21923636840425265
+            },
+            "groups": 341,
+            "incremental_us": 4.426498259293229,
+            "sha256": "c640cac4fe2ce970a9e6d1eb633ec2547e845c205b5149ea87bde99d07989cd1"
+          },
+          {
+            "bytes": 19568640,
+            "elements": 1397760,
+            "event_us": {
+              "high": 8.766250015,
+              "low": 7.945656223,
+              "median": 8.417953068,
+              "n": 8,
+              "sd": 0.27801850607493067
+            },
+            "groups": 1365,
+            "incremental_us": 14.547917818514975,
+            "sha256": "136260ecdcb60323d75b58a15a5174817086f9e93a525e21a83422e5e7a8014b"
+          },
+          {
+            "bytes": 39137280,
+            "elements": 2795520,
+            "event_us": {
+              "high": 21.565562289,
+              "low": 16.525218845,
+              "median": 18.284890597,
+              "n": 8,
+              "sd": 1.575674229528392
+            },
+            "groups": 2730,
+            "incremental_us": 22.875476463990232,
+            "sha256": "8151d0c76dad4d4cf2ba26747871f044b9bec26ac0f56abe454666782f2d9c25"
+          },
+          {
+            "bytes": 78288896,
+            "elements": 5592064,
+            "event_us": {
+              "high": 21.941343672,
+              "low": 21.11456258,
+              "median": 21.5805624905,
+              "n": 8,
+              "sd": 0.2668779793873664
+            },
+            "groups": 5461,
+            "incremental_us": 38.72902927379512,
+            "sha256": "778552193a01f4bd8307f24ff489fff075314bd3ca2f7c624f86bc82c3ee97d8"
+          },
+          {
+            "bytes": 156577792,
+            "elements": 11184128,
+            "event_us": {
+              "high": 38.902625209,
+              "low": 37.778875208,
+              "median": 38.167187537000004,
+              "n": 8,
+              "sd": 0.379141715626353
+            },
+            "groups": 10922,
+            "incremental_us": 62.370229321764064,
+            "sha256": "b1c8ba4a626cfe618a551b168f49553a762866a4ee7675ae724acf80db9283e6"
+          }
+        ],
+        "symbol": "991a4f94830d097be394ca1971b4ee62fbc89224964b41533eb92189b73d9a8a"
+      },
+      "4": {
+        "levels": [
+          {
+            "bytes": 1179648,
+            "elements": 65536,
+            "event_us": {
+              "high": 5.282093756,
+              "low": 4.713249946,
+              "median": 4.9130468685,
+              "n": 8,
+              "sd": 0.2247895885495929
+            },
+            "groups": 64,
+            "incremental_us": 2.519258028400001,
+            "sha256": "2729f7b8e18544d041925013ba73eb763dfab0186bfd0d2113163c3624313fdc"
+          },
+          {
+            "bytes": 4718592,
+            "elements": 262144,
+            "event_us": {
+              "high": 5.191874996,
+              "low": 4.674562471,
+              "median": 4.899937492,
+              "n": 8,
+              "sd": 0.21429996725082773
+            },
+            "groups": 256,
+            "incremental_us": 4.331393167133333,
+            "sha256": "b0dfde19f6157891b881209757234fac0b5c2b7408969a658586fb558c578f15"
+          },
+          {
+            "bytes": 18874368,
+            "elements": 1048576,
+            "event_us": {
+              "high": 9.278593789,
+              "low": 8.68481255,
+              "median": 8.971828181500001,
+              "n": 8,
+              "sd": 0.19056648772316925
+            },
+            "groups": 1024,
+            "incremental_us": 14.067008470533334,
+            "sha256": "0362b663ac3d9c917b167563d73d70f684da5be777a5d36e1dde26a40d79be1e"
+          },
+          {
+            "bytes": 37748736,
+            "elements": 2097152,
+            "event_us": {
+              "high": 13.993343746,
+              "low": 12.854499946,
+              "median": 13.4601406315,
+              "n": 8,
+              "sd": 0.375651125873714
+            },
+            "groups": 2048,
+            "incremental_us": 22.313217280800004,
+            "sha256": "e1aade16a07de91c7abded27d61f992a29e3a981d888eb633b6543a587eefa56"
+          },
+          {
+            "bytes": 75497472,
+            "elements": 4194304,
+            "event_us": {
+              "high": 22.400000074,
+              "low": 21.832281083,
+              "median": 22.06679681,
+              "n": 8,
+              "sd": 0.19754074530555382
+            },
+            "groups": 4096,
+            "incremental_us": 37.5987058716,
+            "sha256": "125923744f4f1b6d40ce2b3ab35f0321d0eb605382771f5beea1a126c684bf7c"
+          },
+          {
+            "bytes": 150994944,
+            "elements": 8388608,
+            "event_us": {
+              "high": 38.748718565,
+              "low": 37.944312207,
+              "median": 38.390296744,
+              "n": 8,
+              "sd": 0.288576608985044
+            },
+            "groups": 8192,
+            "incremental_us": 60.72861204520001,
+            "sha256": "d4c4e99e409f5058eb6f20c3d7cc56d07df280bbf09310175336dc3fdffa9d54"
+          }
+        ],
+        "symbol": "991a4f94830d097be394ca1971b4ee62fbc89224964b41533eb92189b73d9a8a"
+      },
+      "5": {
+        "levels": [
+          {
+            "bytes": 1148928,
+            "elements": 52224,
+            "event_us": {
+              "high": 5.196906277,
+              "low": 4.823406285,
+              "median": 4.9112187039999995,
+              "n": 8,
+              "sd": 0.16629217649756053
+            },
+            "groups": 51,
+            "incremental_us": 2.5414182039625004,
+            "sha256": "cee42c14a7b61ef9707b011cf588127d0cac67bfaa883ed63cda7c943c4c8d01"
+          },
+          {
+            "bytes": 4595712,
+            "elements": 208896,
+            "event_us": {
+              "high": 5.305999977,
+              "low": 4.691937473,
+              "median": 4.839796857,
+              "n": 8,
+              "sd": 0.22436514549205328
+            },
+            "groups": 204,
+            "incremental_us": 4.262642498102084,
+            "sha256": "d03112ffa3b1f3da302789cde9c87495a64924387b7bd2598a2ae9156d7251f9"
+          },
+          {
+            "bytes": 18450432,
+            "elements": 838656,
+            "event_us": {
+              "high": 8.875406289,
+              "low": 7.958312504,
+              "median": 8.146781198,
+              "n": 8,
+              "sd": 0.28332974020022267
+            },
+            "groups": 819,
+            "incremental_us": 13.773355859818883,
+            "sha256": "43674f5c6d9fd9797874975820fc7a5d0e4a0ddf3a921b2267e4d334f55e334c"
+          },
+          {
+            "bytes": 36900864,
+            "elements": 1677312,
+            "event_us": {
+              "high": 13.594875025,
+              "low": 12.72031237,
+              "median": 13.033515656999999,
+              "n": 8,
+              "sd": 0.32261903102885614
+            },
+            "groups": 1638,
+            "incremental_us": 21.969890876905076,
+            "sha256": "10602f17810515e9950dbf4c6f54946e925de1521d74d8534016c8dbbf1cdb3a"
+          },
+          {
+            "bytes": 73801728,
+            "elements": 3354624,
+            "event_us": {
+              "high": 25.519562652,
+              "low": 22.664468735,
+              "median": 24.513531389,
+              "n": 8,
+              "sd": 1.0764938027750934
+            },
+            "groups": 3276,
+            "incremental_us": 36.912053063810156,
+            "sha256": "b04f061d518d0f139e3c2eaf1bf5b0247d39d0dea55c0ef37c4f39774fe10770"
+          },
+          {
+            "bytes": 147625984,
+            "elements": 6710272,
+            "event_us": {
+              "high": 36.019875086,
+              "low": 34.749468789,
+              "median": 35.010156338,
+              "n": 8,
+              "sd": 0.4075903313832356
+            },
+            "groups": 6553,
+            "incremental_us": 59.73798093003204,
+            "sha256": "b159b410e77c90adf548c33be2e22fea90074d6343aba7c2f18940872b9f88f7"
+          }
+        ],
+        "symbol": "ac011c124b5cd7d121402ca294d6fbfad0d6f37f9f99cd631946bb191d1ba090"
+      },
+      "6": {
+        "levels": [
+          {
+            "bytes": 1118208,
+            "elements": 43008,
+            "event_us": {
+              "high": 5.095437475,
+              "low": 4.725750012,
+              "median": 4.884906266,
+              "n": 8,
+              "sd": 0.13810246579633229
+            },
+            "groups": 42,
+            "incremental_us": 2.563578379525001,
+            "sha256": "38eddbbfd0d1d9ed06aa5b183eb1b46f6586c5a59f7b28f4644f87837a61e0b0"
+          },
+          {
+            "bytes": 4526080,
+            "elements": 174080,
+            "event_us": {
+              "high": 5.254499993,
+              "low": 4.651906202,
+              "median": 4.845484349,
+              "n": 8,
+              "sd": 0.19478519856917917
+            },
+            "groups": 170,
+            "incremental_us": 4.223683785651041,
+            "sha256": "16809f1a10f3d962b4d4c0ce5e5e35c550bbca8094ec6525ce98feddac8848e2"
+          },
+          {
+            "bytes": 18157568,
+            "elements": 698368,
+            "event_us": {
+              "high": 7.573406197,
+              "low": 7.037406249,
+              "median": 7.336171853,
+              "n": 8,
+              "sd": 0.15990319848348103
+            },
+            "groups": 682,
+            "incremental_us": 13.570494394446094,
+            "sha256": "656010b1bf1e41ed510dae4370ef9a0e0cb5d584f6bef21f96b571f399f1583b"
+          },
+          {
+            "bytes": 36341760,
+            "elements": 1397760,
+            "event_us": {
+              "high": 12.988562521,
+              "low": 11.718124966,
+              "median": 12.162156272,
+              "n": 8,
+              "sd": 0.4397067768854675
+            },
+            "groups": 1365,
+            "incremental_us": 21.74349448013379,
+            "sha256": "736f02b91861fda8a05d8671b3230cbd6bb55f4b711207b341c4bb0a3ac01d46"
+          },
+          {
+            "bytes": 72683520,
+            "elements": 2795520,
+            "event_us": {
+              "high": 39.555375057,
+              "low": 34.789593774,
+              "median": 37.830296933,
+              "n": 8,
+              "sd": 1.5336298272591442
+            },
+            "groups": 2730,
+            "incremental_us": 36.45926027026758,
+            "sha256": "3de485bd5577731cfb6adc9805f8258b721810cdf3a91fd919465ac59fd6934f"
+          },
+          {
+            "bytes": 145393664,
+            "elements": 5592064,
+            "event_us": {
+              "high": 36.071187933,
+              "low": 35.010156571,
+              "median": 35.2994845595,
+              "n": 8,
+              "sd": 0.3408937037498731
+            },
+            "groups": 5461,
+            "incremental_us": 59.08157490235236,
+            "sha256": "7e6546ef83d97487a0ef0a0499950c35d286f674cccdd994efacbe624aea16ad"
+          }
+        ],
+        "symbol": "ac011c124b5cd7d121402ca294d6fbfad0d6f37f9f99cd631946bb191d1ba090"
+      },
+      "7": {
+        "levels": [
+          {
+            "bytes": 1105920,
+            "elements": 36864,
+            "event_us": {
+              "high": 5.204343746,
+              "low": 4.696999953,
+              "median": 4.765265642999999,
+              "n": 8,
+              "sd": 0.21938705898680014
+            },
+            "groups": 36,
+            "incremental_us": 2.5724424497500005,
+            "sha256": "b12965bced98f88b8b2e48746eb02181b96c5565fc7da392cefe50f70fa055fa"
+          },
+          {
+            "bytes": 4485120,
+            "elements": 149504,
+            "event_us": {
+              "high": 5.094031279,
+              "low": 4.544062511,
+              "median": 4.9249218645,
+              "n": 8,
+              "sd": 0.18904563029892787
+            },
+            "groups": 146,
+            "incremental_us": 4.200766895973958,
+            "sha256": "6b353467710cee337f312f4d18b91c39aa82c5c15390611de333ac0296fa9ffe"
+          },
+          {
+            "bytes": 17971200,
+            "elements": 599040,
+            "event_us": {
+              "high": 7.756562511,
+              "low": 6.969625028,
+              "median": 7.2898906365,
+              "n": 8,
+              "sd": 0.250830823479714
+            },
+            "groups": 585,
+            "incremental_us": 13.441400734663414,
+            "sha256": "1ae734933d4c4576a130144351cfaa3b921a75b73ed2d21077ae05add85ca5d8"
+          },
+          {
+            "bytes": 35942400,
+            "elements": 1198080,
+            "event_us": {
+              "high": 11.163125018,
+              "low": 10.487937543,
+              "median": 10.908171811,
+              "n": 8,
+              "sd": 0.2489644583483173
+            },
+            "groups": 1170,
+            "incremental_us": 21.581782768154298,
+            "sha256": "2b7931c81895bb37dffe87498b7488ae7a50d3fa4ee5668f1edfc1071e37bba6"
+          },
+          {
+            "bytes": 71884800,
+            "elements": 2396160,
+            "event_us": {
+              "high": 19.111281494,
+              "low": 18.126531213,
+              "median": 18.679015687499998,
+              "n": 8,
+              "sd": 0.3640389768972256
+            },
+            "groups": 2340,
+            "incremental_us": 36.13583684630859,
+            "sha256": "fc1093ebc1ffd55ffc87b04e17ed6f962af7c9c3146a3eb06b629339b947c94b"
+          },
+          {
+            "bytes": 143800320,
+            "elements": 4793344,
+            "event_us": {
+              "high": 35.08021927,
+              "low": 32.831281307,
+              "median": 33.714046934500004,
+              "n": 8,
+              "sd": 0.6490176914694661
+            },
+            "groups": 4681,
+            "incremental_us": 58.61305757250392,
+            "sha256": "54579121af1034910a0a46a9869f344ab2ede3feec8b7f06fb974466ac0d2d0a"
+          }
+        ],
+        "symbol": "ac011c124b5cd7d121402ca294d6fbfad0d6f37f9f99cd631946bb191d1ba090"
+      },
+      "8": {
+        "levels": [
+          {
+            "bytes": 1114112,
+            "elements": 32768,
+            "event_us": {
+              "high": 5.079124981,
+              "low": 4.611750002,
+              "median": 4.738921911,
+              "n": 8,
+              "sd": 0.20516239885771462
+            },
+            "groups": 32,
+            "incremental_us": 2.5665330696,
+            "sha256": "ec3615d990cfc448d7ea30f33ae91ff72dfda316c1a4171d9e823b931a42cc94"
+          },
+          {
+            "bytes": 4456448,
+            "elements": 131072,
+            "event_us": {
+              "high": 5.130499965,
+              "low": 4.625593749,
+              "median": 4.8279218605,
+              "n": 8,
+              "sd": 0.18716768075473755
+            },
+            "groups": 128,
+            "incremental_us": 4.1847250732,
+            "sha256": "3cca7797b224d378954d300f29e3773f40f3f8af4b869e58f098853ffda9d4bf"
+          },
+          {
+            "bytes": 17825792,
+            "elements": 524288,
+            "event_us": {
+              "high": 7.161406276,
+              "low": 6.868218756,
+              "median": 7.016687523,
+              "n": 8,
+              "sd": 0.09603473208208783
+            },
+            "groups": 512,
+            "incremental_us": 13.340679307800002,
+            "sha256": "d54b09030b414cab5b878f1a856ace18daaaca9fc1a40e49643d588f26f45b8a"
+          },
+          {
+            "bytes": 35651584,
+            "elements": 1048576,
+            "event_us": {
+              "high": 14.047062519,
+              "low": 13.250312535,
+              "median": 13.685703117500001,
+              "n": 8,
+              "sd": 0.28921834522648676
+            },
+            "groups": 1024,
+            "incremental_us": 21.4640234702,
+            "sha256": "05646547c3586284edcf29cb2447396d43387649f1db8e500bc3072be60d9218"
+          },
+          {
+            "bytes": 71303168,
+            "elements": 2097152,
+            "event_us": {
+              "high": 23.35215616,
+              "low": 22.233281285,
+              "median": 22.6655936565,
+              "n": 8,
+              "sd": 0.365578450935899
+            },
+            "groups": 2048,
+            "incremental_us": 35.9003182504,
+            "sha256": "22e01e895e24a797cb2a5013ca66ab0c4a055e6c1e860119bb6137b7a7aa8895"
+          },
+          {
+            "bytes": 142606336,
+            "elements": 4194304,
+            "event_us": {
+              "high": 40.773250163,
+              "low": 39.396312903,
+              "median": 39.970843878,
+              "n": 8,
+              "sd": 0.4260577560149389
+            },
+            "groups": 4096,
+            "incremental_us": 58.26197067880001,
+            "sha256": "faa22391cb05276a8e1797849747c185db830c52404390c2aa6aabc5bee65a12"
+          }
+        ],
+        "symbol": "ac011c124b5cd7d121402ca294d6fbfad0d6f37f9f99cd631946bb191d1ba090"
+      }
+    },
+    "f32": {
+      "2": {
+        "levels": [
+          {
+            "bytes": 1572864,
+            "elements": 131072,
+            "event_us": {
+              "high": 5.372250031,
+              "low": 4.782062504,
+              "median": 5.1147968405,
+              "n": 8,
+              "sd": 0.23106449539784196
+            },
+            "groups": 128,
+            "incremental_us": 2.571376039933334,
+            "sha256": "a1d05277e64fa4dd6773f46314e329d6e98a84d2fa2bdd61f9e2f2868e800345"
+          },
+          {
+            "bytes": 6291456,
+            "elements": 524288,
+            "event_us": {
+              "high": 5.566250009,
+              "low": 4.906187489,
+              "median": 5.235687466,
+              "n": 8,
+              "sd": 0.27268200285579947
+            },
+            "groups": 512,
+            "incremental_us": 5.351058517733334,
+            "sha256": "7b5de2eb1d06c17b2b39436d4881ea985853174e86ac7327552b87dc555abb01"
+          },
+          {
+            "bytes": 25165824,
+            "elements": 2097152,
+            "event_us": {
+              "high": 9.416468703,
+              "low": 9.268687543,
+              "median": 9.392687498,
+              "n": 8,
+              "sd": 0.05610523185710202
+            },
+            "groups": 2048,
+            "incremental_us": 17.218054417199998,
+            "sha256": "58bd55231be89a69ff1609e1348541eb9659ef02f837041c12950eb7848a6246"
+          },
+          {
+            "bytes": 50331648,
+            "elements": 4194304,
+            "event_us": {
+              "high": 16.753125063,
+              "low": 15.457781323,
+              "median": 15.754046821,
+              "n": 8,
+              "sd": 0.4148843502532513
+            },
+            "groups": 4096,
+            "incremental_us": 27.4083801444,
+            "sha256": "6fe4afbd696100224cc47ab9360704fd69bea32ce30d2c9371c0ac4a18b21d2c"
+          },
+          {
+            "bytes": 100663296,
+            "elements": 8388608,
+            "event_us": {
+              "high": 29.507343832,
+              "low": 27.461437508,
+              "median": 28.099656338000003,
+              "n": 8,
+              "sd": 0.7016574410644224
+            },
+            "groups": 8192,
+            "incremental_us": 45.928763846799995,
+            "sha256": "f825b5ebc2b64af359c41ff03f3e71f7860b4d45fb7bdddd9ef83476ada3e752"
+          },
+          {
+            "bytes": 201326592,
+            "elements": 16777216,
+            "event_us": {
+              "high": 51.666749874,
+              "low": 49.490624922,
+              "median": 50.650390621499994,
+              "n": 8,
+              "sd": 0.911727770323803
+            },
+            "groups": 16384,
+            "incremental_us": 75.0024378296,
+            "sha256": "0644e01353a62df7f809a33ab35a0bdcf730889a3aa0d9d8604a3718a49d8000"
+          }
+        ],
+        "symbol": "ba015888a0a5b1a43d49d2fd608632710113394089ad055f22bc920d1f2107f2"
+      },
+      "3": {
+        "levels": [
+          {
+            "bytes": 1392640,
+            "elements": 87040,
+            "event_us": {
+              "high": 5.513875003,
+              "low": 4.736999996,
+              "median": 5.118593726,
+              "n": 8,
+              "sd": 0.2964346456785503
+            },
+            "groups": 85,
+            "incremental_us": 2.4705417253541664,
+            "sha256": "4f9030c4d60c2e4bc2207bd3a9b7d09fc2d0daa004082fd66403623b513e01be"
+          },
+          {
+            "bytes": 5586944,
+            "elements": 349184,
+            "event_us": {
+              "high": 5.520218765,
+              "low": 4.805999983,
+              "median": 5.346609366999999,
+              "n": 8,
+              "sd": 0.2784705087868618
+            },
+            "groups": 341,
+            "incremental_us": 4.863056111521876,
+            "sha256": "c640cac4fe2ce970a9e6d1eb633ec2547e845c205b5149ea87bde99d07989cd1"
+          },
+          {
+            "bytes": 22364160,
+            "elements": 1397760,
+            "event_us": {
+              "high": 9.133500018,
+              "low": 8.361656277,
+              "median": 8.6503750065,
+              "n": 8,
+              "sd": 0.29858576725559344
+            },
+            "groups": 1365,
+            "incremental_us": 16.083584560851563,
+            "sha256": "136260ecdcb60323d75b58a15a5174817086f9e93a525e21a83422e5e7a8014b"
+          },
+          {
+            "bytes": 44728320,
+            "elements": 2795520,
+            "event_us": {
+              "high": 23.362093634,
+              "low": 17.964750092,
+              "median": 21.0813126035,
+              "n": 8,
+              "sd": 1.8142802371741857
+            },
+            "groups": 2730,
+            "incremental_us": 25.13944043170312,
+            "sha256": "8151d0c76dad4d4cf2ba26747871f044b9bec26ac0f56abe454666782f2d9c25"
+          },
+          {
+            "bytes": 89473024,
+            "elements": 5592064,
+            "event_us": {
+              "high": 25.378031249,
+              "low": 23.830750026,
+              "median": 24.7534999215,
+              "n": 8,
+              "sd": 0.5913468758715714
+            },
+            "groups": 5461,
+            "incremental_us": 42.638302805293755,
+            "sha256": "778552193a01f4bd8307f24ff489fff075314bd3ca2f7c624f86bc82c3ee97d8"
+          },
+          {
+            "bytes": 178946048,
+            "elements": 11184128,
+            "event_us": {
+              "high": 46.231906395,
+              "low": 43.332656496,
+              "median": 44.620578177,
+              "n": 8,
+              "sd": 1.0542037695602238
+            },
+            "groups": 10922,
+            "incremental_us": 68.77236858717541,
+            "sha256": "b1c8ba4a626cfe618a551b168f49553a762866a4ee7675ae724acf80db9283e6"
+          }
+        ],
+        "symbol": "256cda29375d752bf29e5beebe0a4d68b9e7ebb51d9fe434f3a64829bee83337"
+      },
+      "4": {
+        "levels": [
+          {
+            "bytes": 1310720,
+            "elements": 65536,
+            "event_us": {
+              "high": 5.330874978,
+              "low": 4.659437516,
+              "median": 4.926249989,
+              "n": 8,
+              "sd": 0.3026372343404293
+            },
+            "groups": 64,
+            "incremental_us": 2.4247079460000003,
+            "sha256": "2729f7b8e18544d041925013ba73eb763dfab0186bfd0d2113163c3624313fdc"
+          },
+          {
+            "bytes": 5242880,
+            "elements": 262144,
+            "event_us": {
+              "high": 5.322187484,
+              "low": 4.691999988,
+              "median": 4.934390599,
+              "n": 8,
+              "sd": 0.26678332933628723
+            },
+            "groups": 256,
+            "incremental_us": 4.6247293549999995,
+            "sha256": "b0dfde19f6157891b881209757234fac0b5c2b7408969a658586fb558c578f15"
+          },
+          {
+            "bytes": 20971520,
+            "elements": 1048576,
+            "event_us": {
+              "high": 9.461656213,
+              "low": 8.661,
+              "median": 8.888453143,
+              "n": 8,
+              "sd": 0.29817483991756255
+            },
+            "groups": 1024,
+            "incremental_us": 15.519666796000001,
+            "sha256": "0362b663ac3d9c917b167563d73d70f684da5be777a5d36e1dde26a40d79be1e"
+          },
+          {
+            "bytes": 41943040,
+            "elements": 2097152,
+            "event_us": {
+              "high": 14.842718752,
+              "low": 13.656218769,
+              "median": 13.995718720500001,
+              "n": 8,
+              "sd": 0.37288027414625946
+            },
+            "groups": 2048,
+            "incremental_us": 24.011604902000002,
+            "sha256": "e1aade16a07de91c7abded27d61f992a29e3a981d888eb633b6543a587eefa56"
+          },
+          {
+            "bytes": 83886080,
+            "elements": 4194304,
+            "event_us": {
+              "high": 25.448187371,
+              "low": 23.68790633,
+              "median": 24.495968740499997,
+              "n": 8,
+              "sd": 0.6007837654868501
+            },
+            "groups": 4096,
+            "incremental_us": 40.995481114,
+            "sha256": "125923744f4f1b6d40ce2b3ab35f0321d0eb605382771f5beea1a126c684bf7c"
+          },
+          {
+            "bytes": 167772160,
+            "elements": 8388608,
+            "event_us": {
+              "high": 45.506656519,
+              "low": 42.227781261,
+              "median": 43.5408748455,
+              "n": 8,
+              "sd": 1.3581246979456414
+            },
+            "groups": 8192,
+            "incremental_us": 65.661894778,
+            "sha256": "d4c4e99e409f5058eb6f20c3d7cc56d07df280bbf09310175336dc3fdffa9d54"
+          }
+        ],
+        "symbol": "256cda29375d752bf29e5beebe0a4d68b9e7ebb51d9fe434f3a64829bee83337"
+      },
+      "5": {
+        "levels": [
+          {
+            "bytes": 1253376,
+            "elements": 52224,
+            "event_us": {
+              "high": 5.401062488,
+              "low": 4.646999994,
+              "median": 4.9488281295,
+              "n": 8,
+              "sd": 0.2807958729695255
+            },
+            "groups": 51,
+            "incremental_us": 2.466073607050001,
+            "sha256": "cee42c14a7b61ef9707b011cf588127d0cac67bfaa883ed63cda7c943c4c8d01"
+          },
+          {
+            "bytes": 5013504,
+            "elements": 208896,
+            "event_us": {
+              "high": 5.230718773,
+              "low": 4.648218761,
+              "median": 4.9068593725,
+              "n": 8,
+              "sd": 0.2471211427286027
+            },
+            "groups": 204,
+            "incremental_us": 4.496394772808333,
+            "sha256": "d03112ffa3b1f3da302789cde9c87495a64924387b7bd2598a2ae9156d7251f9"
+          },
+          {
+            "bytes": 20127744,
+            "elements": 838656,
+            "event_us": {
+              "high": 8.780093762,
+              "low": 7.968156322,
+              "median": 8.326578142999999,
+              "n": 8,
+              "sd": 0.32609183283535775
+            },
+            "groups": 819,
+            "incremental_us": 14.935198797863023,
+            "sha256": "43674f5c6d9fd9797874975820fc7a5d0e4a0ddf3a921b2267e4d334f55e334c"
+          },
+          {
+            "bytes": 40255488,
+            "elements": 1677312,
+            "event_us": {
+              "high": 14.285156154,
+              "low": 13.200093672,
+              "median": 13.8172656445,
+              "n": 8,
+              "sd": 0.40301014606110147
+            },
+            "groups": 1638,
+            "incremental_us": 23.32826925753281,
+            "sha256": "10602f17810515e9950dbf4c6f54946e925de1521d74d8534016c8dbbf1cdb3a"
+          },
+          {
+            "bytes": 80510976,
+            "elements": 3354624,
+            "event_us": {
+              "high": 26.971749845,
+              "low": 24.901875004,
+              "median": 25.9023280525,
+              "n": 8,
+              "sd": 0.7120537725347978
+            },
+            "groups": 3276,
+            "incremental_us": 39.62880982506562,
+            "sha256": "b04f061d518d0f139e3c2eaf1bf5b0247d39d0dea55c0ef37c4f39774fe10770"
+          },
+          {
+            "bytes": 161046528,
+            "elements": 6710272,
+            "event_us": {
+              "high": 39.999000146,
+              "low": 38.12471847,
+              "median": 38.9139218605,
+              "n": 8,
+              "sd": 0.7626563660085758
+            },
+            "groups": 6553,
+            "incremental_us": 63.68424579185313,
+            "sha256": "b159b410e77c90adf548c33be2e22fea90074d6343aba7c2f18940872b9f88f7"
+          }
+        ],
+        "symbol": "3a5b7abb5026beea52f6d05014fe9065c050dd3d71bf50f9224b5c9cea6cef5d"
+      },
+      "6": {
+        "levels": [
+          {
+            "bytes": 1204224,
+            "elements": 43008,
+            "event_us": {
+              "high": 5.451187491,
+              "low": 4.654343764,
+              "median": 4.908093739,
+              "n": 8,
+              "sd": 0.29892475229337684
+            },
+            "groups": 42,
+            "incremental_us": 2.5015298879500003,
+            "sha256": "38eddbbfd0d1d9ed06aa5b183eb1b46f6586c5a59f7b28f4644f87837a61e0b0"
+          },
+          {
+            "bytes": 4874240,
+            "elements": 174080,
+            "event_us": {
+              "high": 5.30581252,
+              "low": 4.734593706,
+              "median": 5.0378749945,
+              "n": 8,
+              "sd": 0.21887503467709105
+            },
+            "groups": 170,
+            "incremental_us": 4.41847734790625,
+            "sha256": "16809f1a10f3d962b4d4c0ce5e5e35c550bbca8094ec6525ce98feddac8848e2"
+          },
+          {
+            "bytes": 19554304,
+            "elements": 698368,
+            "event_us": {
+              "high": 7.663718818,
+              "low": 7.408124991,
+              "median": 7.4757343825,
+              "n": 8,
+              "sd": 0.07798520138182666
+            },
+            "groups": 682,
+            "incremental_us": 14.537987536993228,
+            "sha256": "656010b1bf1e41ed510dae4370ef9a0e0cb5d584f6bef21f96b571f399f1583b"
+          },
+          {
+            "bytes": 39137280,
+            "elements": 1397760,
+            "event_us": {
+              "high": 13.180218753,
+              "low": 11.906062515,
+              "median": 12.3244531425,
+              "n": 8,
+              "sd": 0.43978583507067315
+            },
+            "groups": 1365,
+            "incremental_us": 22.875476463990232,
+            "sha256": "736f02b91861fda8a05d8671b3230cbd6bb55f4b711207b341c4bb0a3ac01d46"
+          },
+          {
+            "bytes": 78274560,
+            "elements": 2795520,
+            "event_us": {
+              "high": 40.091749921,
+              "low": 34.356000018,
+              "median": 37.18887514,
+              "n": 8,
+              "sd": 2.060853339012933
+            },
+            "groups": 2730,
+            "incremental_us": 38.72322423798047,
+            "sha256": "3de485bd5577731cfb6adc9805f8258b721810cdf3a91fd919465ac59fd6934f"
+          },
+          {
+            "bytes": 156577792,
+            "elements": 5592064,
+            "event_us": {
+              "high": 39.050500258,
+              "low": 37.374281092,
+              "median": 38.159125135500005,
+              "n": 8,
+              "sd": 0.557845427132191
+            },
+            "groups": 5461,
+            "incremental_us": 62.370229321764064,
+            "sha256": "7e6546ef83d97487a0ef0a0499950c35d286f674cccdd994efacbe624aea16ad"
+          }
+        ],
+        "symbol": "3a5b7abb5026beea52f6d05014fe9065c050dd3d71bf50f9224b5c9cea6cef5d"
+      },
+      "7": {
+        "levels": [
+          {
+            "bytes": 1179648,
+            "elements": 36864,
+            "event_us": {
+              "high": 5.372187457,
+              "low": 4.658249964,
+              "median": 4.8667187805,
+              "n": 8,
+              "sd": 0.28493386057834386
+            },
+            "groups": 36,
+            "incremental_us": 2.519258028400001,
+            "sha256": "b12965bced98f88b8b2e48746eb02181b96c5565fc7da392cefe50f70fa055fa"
+          },
+          {
+            "bytes": 4784128,
+            "elements": 149504,
+            "event_us": {
+              "high": 5.337250012,
+              "low": 4.684312502,
+              "median": 4.934453158,
+              "n": 8,
+              "sd": 0.30250224675362414
+            },
+            "groups": 146,
+            "incremental_us": 4.368060190616666,
+            "sha256": "6b353467710cee337f312f4d18b91c39aa82c5c15390611de333ac0296fa9ffe"
+          },
+          {
+            "bytes": 19169280,
+            "elements": 599040,
+            "event_us": {
+              "high": 7.904249986,
+              "low": 7.079937452,
+              "median": 7.3186562585,
+              "n": 8,
+              "sd": 0.29041852857698786
+            },
+            "groups": 585,
+            "incremental_us": 14.271288547552082,
+            "sha256": "1ae734933d4c4576a130144351cfaa3b921a75b73ed2d21077ae05add85ca5d8"
+          },
+          {
+            "bytes": 38338560,
+            "elements": 1198080,
+            "event_us": {
+              "high": 11.655343784,
+              "low": 10.804812482,
+              "median": 11.171203165000001,
+              "n": 8,
+              "sd": 0.3065324951051283
+            },
+            "groups": 1170,
+            "incremental_us": 22.552053040031247,
+            "sha256": "2b7931c81895bb37dffe87498b7488ae7a50d3fa4ee5668f1edfc1071e37bba6"
+          },
+          {
+            "bytes": 76677120,
+            "elements": 2396160,
+            "event_us": {
+              "high": 20.400468609,
+              "low": 19.41940625,
+              "median": 19.9355781365,
+              "n": 8,
+              "sd": 0.3341255599419909
+            },
+            "groups": 2340,
+            "incremental_us": 38.0763773900625,
+            "sha256": "fc1093ebc1ffd55ffc87b04e17ed6f962af7c9c3146a3eb06b629339b947c94b"
+          },
+          {
+            "bytes": 153387008,
+            "elements": 4793344,
+            "event_us": {
+              "high": 36.504719174,
+              "low": 35.746718873,
+              "median": 36.1552031825,
+              "n": 8,
+              "sd": 0.2547796029456331
+            },
+            "groups": 4681,
+            "incremental_us": 61.4319902473375,
+            "sha256": "54579121af1034910a0a46a9869f344ab2ede3feec8b7f06fb974466ac0d2d0a"
+          }
+        ],
+        "symbol": "3a5b7abb5026beea52f6d05014fe9065c050dd3d71bf50f9224b5c9cea6cef5d"
+      },
+      "8": {
+        "levels": [
+          {
+            "bytes": 1179648,
+            "elements": 32768,
+            "event_us": {
+              "high": 5.255843731,
+              "low": 4.613062498,
+              "median": 4.8579687719999995,
+              "n": 8,
+              "sd": 0.278248009628719
+            },
+            "groups": 32,
+            "incremental_us": 2.519258028400001,
+            "sha256": "ec3615d990cfc448d7ea30f33ae91ff72dfda316c1a4171d9e823b931a42cc94"
+          },
+          {
+            "bytes": 4718592,
+            "elements": 131072,
+            "event_us": {
+              "high": 5.188187512,
+              "low": 4.743281243,
+              "median": 4.951953146,
+              "n": 8,
+              "sd": 0.19437309064403782
+            },
+            "groups": 128,
+            "incremental_us": 4.331393167133333,
+            "sha256": "3cca7797b224d378954d300f29e3773f40f3f8af4b869e58f098853ffda9d4bf"
+          },
+          {
+            "bytes": 18874368,
+            "elements": 524288,
+            "event_us": {
+              "high": 7.33565625,
+              "low": 7.088875034,
+              "median": 7.267906271999999,
+              "n": 8,
+              "sd": 0.07650477962130446
+            },
+            "groups": 512,
+            "incremental_us": 14.067008470533334,
+            "sha256": "d54b09030b414cab5b878f1a856ace18daaaca9fc1a40e49643d588f26f45b8a"
+          },
+          {
+            "bytes": 37748736,
+            "elements": 1048576,
+            "event_us": {
+              "high": 14.192468749,
+              "low": 13.088749984,
+              "median": 13.6969376035,
+              "n": 8,
+              "sd": 0.3908459685735527
+            },
+            "groups": 1024,
+            "incremental_us": 22.313217280800004,
+            "sha256": "05646547c3586284edcf29cb2447396d43387649f1db8e500bc3072be60d9218"
+          },
+          {
+            "bytes": 75497472,
+            "elements": 2097152,
+            "event_us": {
+              "high": 24.135062587,
+              "low": 23.359687533,
+              "median": 23.5507186735,
+              "n": 8,
+              "sd": 0.24266762565825475
+            },
+            "groups": 2048,
+            "incremental_us": 37.5987058716,
+            "sha256": "22e01e895e24a797cb2a5013ca66ab0c4a055e6c1e860119bb6137b7a7aa8895"
+          },
+          {
+            "bytes": 150994944,
+            "elements": 4194304,
+            "event_us": {
+              "high": 43.465593364,
+              "low": 41.645406513,
+              "median": 42.346281232,
+              "n": 8,
+              "sd": 0.5140391315050944
+            },
+            "groups": 4096,
+            "incremental_us": 60.72861204520001,
+            "sha256": "faa22391cb05276a8e1797849747c185db830c52404390c2aa6aabc5bee65a12"
+          }
+        ],
+        "symbol": "3a5b7abb5026beea52f6d05014fe9065c050dd3d71bf50f9224b5c9cea6cef5d"
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "calibration_sha256": "f3cde9a86ad243ff8a650f9edad057c9767edb35d96d0711ebd71263e3d866e7",
+  "exposed": true,
+  "metrics": {
+    "AG": {
+      "abs_med": 3.415434868916668,
+      "med": -3.415434868916668,
+      "n": 151,
+      "within_5us": 105
+    },
+    "ST": {
+      "abs_med": 3.3186032480937504,
+      "med": -3.3186032480937504,
+      "n": 151,
+      "within_5us": 105
+    }
+  },
+  "profile_sha256": "16aa5657d418b54a0e336bd13363e6ad5678142e5b00aa2e4a8501e578bd610d",
+  "units": "predicted minus event helper microseconds"
+}

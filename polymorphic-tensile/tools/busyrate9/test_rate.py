@@ -4,8 +4,43 @@ import math
 
 import pytest
 
-from busyrate9 import acquire, gemm, meter, score, traffic
+from busyrate9 import acquire, gemm, meter, neighbors, post, score, traffic
 from graph_origami.evidence import ROOT, parse
+
+
+def test_synchronous_knots_and_refusals():
+    profile = parse(neighbors.ARRAY.read_bytes())
+    replay = neighbors.replay(profile['receipt']['pin'])
+    assert replay['profiles'] == profile['profiles']
+    assert len(replay['prior']['invalid']) == 6 and len(replay['prior']['bad_margins']) == 1
+    for steps, excluded in profile['rejected'].items():
+        assert len(excluded) == 2
+        assert all((index in excluded) == (value <= 0 or profile['invalid_groups'][steps][index] > 0)
+                   for index, value in enumerate(profile['margin_us'][steps]))
+    rates = profile['profiles']
+    for entry in rates:
+        assert neighbors.rates(rates, entry['pressure']) == entry['ghz']
+    assert neighbors.rates(rates, 100) == rates[-1]['ghz']
+    assert neighbors.rates(rates, .25)[0] == (rates[0]['ghz'][0] + rates[1]['ghz'][0]) / 2
+    for invalid in (-1., math.nan, math.inf):
+        with pytest.raises(ValueError, match='pressure'):
+            neighbors.rates(rates, invalid)
+
+
+def test_post_binding_and_no_extrapolation():
+    profile = parse(post.PROFILE.read_bytes())
+    assert profile == post.replay(profile['receipt']['pin'])
+    slots = profile['slots']
+    for out, costs in slots.items():
+        for parts, control in costs.items():
+            symbol = control['symbol']
+            for item in control['levels']:
+                assert post.estimate(slots, out, int(parts), item['elements'], symbol) == item['event_us']['median']
+            for count in (control['levels'][0]['elements'] - 1, control['levels'][-1]['elements'] + 1):
+                with pytest.raises(ValueError, match='outside helper'):
+                    post.estimate(slots, out, int(parts), count, symbol)
+            with pytest.raises(ValueError, match='unrecognized'):
+                post.estimate(slots, out, int(parts), control['levels'][0]['elements'], 'other')
 
 
 def test_mixed_traffic_and_bounds():

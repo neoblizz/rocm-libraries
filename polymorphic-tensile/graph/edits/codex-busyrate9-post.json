@@ -1,0 +1,65 @@
+{
+  "edges": [
+    "perf:GlobalAccumulation->POSTGSU",
+    "perf:POSTGSU->TIME"
+  ],
+  "evidence": {
+    "profile": "16aa5657d418b54a0e336bd13363e6ad5678142e5b00aa2e4a8501e578bd610d",
+    "receipt": {
+      "after": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "before": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "end": "2026-12-17T21:11:45.316523+00:00",
+      "forecast": "020396b21be4a89b483142161d9cbc5a7f7b85d3dcfd4061228269055b1ccd40",
+      "idle": 88,
+      "pin": "2f85540ebbad7a27311738bbbf0a2ffae8204e83",
+      "post": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0
+      },
+      "readings": 160,
+      "seconds": 15.463866,
+      "sha256": "daa8243fa96c4d42b69808b76baff5ef48ceca4a0ab9003d6617d08826bcd6a7",
+      "start": "2026-12-17T21:11:29.852657+00:00"
+    }
+  },
+  "measured_delta": "post-rates.json:slots levels.event_us.median",
+  "median_abs_us": 6.715157925766668,
+  "nodes": [
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "Wide, dense, batch one, zero bias, alpha 1 beta 0. Median of card medians of helper events following synthetic writes; by actual g and D, linear in elements. No fit. Replace native parallel post only, not an additional charge. No extrapolation."
+  ],
+  "path": "GA2 -> partial bytes -> PostGSU -> TIME",
+  "predicted_delta": "post.json:design.slots levels.incremental_us",
+  "regime": "Synthetic MI300X GA2 parallel post only; 2-8 FP32 planes, 3 D types, 6 lengths",
+  "schema": "busyrate9/post-edit/1",
+  "signed_error_us": 6.715157925766668
+}
