@@ -5,6 +5,12 @@ No retuning or kernel substitution. Negative latency deltas mean faster. A = shi
 StaggerU-on, C = plain column mode, F = two-start cap. No claim of general parity.
 [R68](codex-review-4.md#r68--verdict-and-replay-guide) gives the prediction limits.
 
+**December 17, MI300X update.** [Check the incumbent's natural driver](../handoff/preserved-axis.md)
+before changing modes for a duplicate-axis requirement. [E1g on MI300X](../handoff/uso2-start-count.md)
+preserved columns on 16/16 TT and NT inputs, not rows. Its differences
+from OFF and USO1 each cleared the sign floor on only one input; no
+magnitudes resolved. These results do not change the product ranges.
+
 ## Product-only branches on the fork
 
 Start at **`9adc6cf7502`**. Each range contains implementation then tests. The three

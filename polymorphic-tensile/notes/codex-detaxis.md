@@ -571,3 +571,54 @@ but `graph/patterns/graph-core-uso1-split.json:qualification` uses
 `933285fba1d`; `test_struct_amendments_and_paired_cap` expects the earlier
 sign text rather than the phase-6 qualification (`notes/codex-splitcost.md:1039`).
 No unrelated test, split pattern or product commit changed.
+
+## D14. Keep OFF where the natural driver protects the requirement
+
+**T5, T6.** [Graph pattern](../graph/patterns/graph-core-uso1-preserved-axis.json)
+and [handoff](../handoff/preserved-axis.md). This is a way to decide
+**which bitwise check to try**, not permission to override an explicit
+USO request. For a caller who needs duplicate equivalence, take the
+strict `add_node(USO,mode=1)` control and consider `remove_node(USO)`
+on the same body. That restores the natural packet, not the flipped
+probe. Require D2 scope and a new bitwise check. `der:StaggerUMapping->K_START_SPREAD`
+with the device clamp and driver tile count gives the rule:
+
+| Starts | Row-only | Column-only | Both |
+|---|---|---|---|
+| Multiple, N driver (1) | Test OFF | No | No |
+| Multiple, M driver (0) | No | Test OFF | No |
+| One | Test OFF | Test OFF | Test OFF |
+
+`tools/detaxis/recovery.py:protected` takes a screened D2 candidate,
+its registered release kernel, the resolved OFF word and the exposure
+sets. It repeats `registry.py:candidate`, checks the word against the
+solution, applies the pattern through `tools/graph_core.py:apply_edit`
+and checks the requested axes against `requirement_ok`. It does not
+consume gate outcomes. The worker still has to attest MI300X and the
+complete packet, UID and index (`worker.py:runtime`, `frame.cpp:main`).
+The pattern is correctness-only, unpriced: neither `graph_core.py:pattern_lookup`
+nor `graph_origami/menu.py:match` converts it into a performance offer.
+This uses existing controls. No patch, branch update, price or new mode.
+
+**Scope, not a new test.** From `618a3e10325:graph/edits/codex-detaxis-axis.json:arms`
+exclude NN (one active pair without discrimination and three single
+starts). That leaves **0/120** protected breaks on 85 correlated arms,
+30 bodies in TT, NT and TN. Of 25 active natural arms, 23 N held rows
+(18 broke columns), two M held columns (one broke rows). Both natural M
+cases were TN BF16. Five more natural arms had one start; 30 strict
+controls held both axes. The remaining 25 arms are flips, **not**
+deployable; M evidence rests mostly on these. The 17 paired changes
+from column to row differences all remain. No obligation for a driver
+axis to differ; no inference to NN or general library coverage.
+
+**Checks.** `python3 -B tools/graph_core_patterns.py` regenerates the
+native catalogue. `python3 -B tools/graph_core.py check` passed. D7/D9
+reproduce and 24 CPU tests pass, including `detaxis.test_recovery` on
+the D3 roster and D7 counts. It rejects a flipped word, stale identity,
+out-of-scope shape and contradictory axis rule. `tools/test_handoff.py:PatternChecks`
+uses the exact D7 source pin for this new qualification only; D13's
+two pre-existing split-check failures remain.
+
+```sh
+PYTHONPATH=tools:tools/demand python3 -BO -m unittest detaxis.test_axis detaxis.test_frame detaxis.test_timing detaxis.test_recovery
+```
