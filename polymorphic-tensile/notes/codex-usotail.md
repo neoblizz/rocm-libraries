@@ -283,3 +283,25 @@ traces reproduce exactly with the additional provenance. R5 #11:
 manifest offline, including the six-file subset. `T/test_gate.py:test_offline`
 runs with no local release path. Physical file checks remain mandatory
 in `T/worker.py:runtime` for execution.
+
+## U6. Local natural result (T2)
+
+**Measured, not timed.** T2 approved U4 at 12:26:32 UTC for the same
+six natural keys on the full release, one device gate each. The earlier
+10484 pre-PICK failure remains in `G/local-prepick.json`. With the full
+release 10484 picked cleanly. This supports a missing dependency without
+identifying which file. No replacement pick. All six OFF picks, argument
+pairs and grids matched. USO1 duplicate rows and columns passed on **6/6**;
+OFF rows differed **4/6**, columns **0/6**. The M-driven direction differs
+from the TT probe. `G/local-full-raw.json:attempts[0:6]`, gfx1201, HIP
+70226015. After three completed gates there was one busy check at 10635,
+`G/local-busy.json:end` (no launch, output or status); deferred until
+idle, not a validation failure and not an extra launch. SMI unavailable;
+dxg and workload checks under the lock. No timings or counters.
+
+`T/fullgate.py:controller` ran `local-full 221454f1dc9b9f2f7302ba94b6413e500f9a9c0e
+run local 1` per window. `PYTHONPATH=tools:tools/demand python3 -B -m
+usotail.local RAW_SHA` checks all six from Git, including the deferral,
+T2 authorization, launch pins and prior refusal. Physical images are
+required only on the acquisition side. Local gates have no SMI clock
+readings; the positive device property comes from `T/frame.py:parse_frame`.
