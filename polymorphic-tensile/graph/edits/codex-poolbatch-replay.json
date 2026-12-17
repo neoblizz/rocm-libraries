@@ -1,0 +1,32 @@
+{
+  "id": "codex-poolbatch-replay",
+  "scope": "validation infrastructure only; do not train or score as a GEMM cost edge",
+  "ops": ["replace per-launch process startup with per-library chunk startup"],
+  "nodes": ["ExactLogicProblem", "Incumbent", "USO", "UniformCheck", "ClientProcess", "PoolWallTime"],
+  "edges": ["ExactLogicProblem -> Incumbent unchanged", "Incumbent + USO -> UniformCheck unchanged", "ClientProcess -> LibraryLoad -> PoolWallTime amortized"],
+  "regime": {
+    "machine": "primary 8x MI300X, 750 W per GPU",
+    "replay": "wave 1 shard[gpu][:192:6], GPU 0..7 in order; 256 cases, both libraries",
+    "sha256_json_dumps_sort_keys_true_flattened": "b547fbaf75c6dbb7b4075a0ca7cb988992fc26c5e5d39c1eb4a5081be1de7730",
+    "wave1_worker_sha256": "b84abffd1654be08a8c2ee6c0d11b81a91acc69e0ea9f2c3b18cfe0d60ce0d3b"
+  },
+  "predicted_delta": {
+    "graph_path": "one discovery per row + four checks per resolved row -> 1244 client starts; sharing across 8 GPUs x 2 libraries x 2 phases gives 32 starts before retries. If 55% of baseline wall is startup, time ratio = 0.45 + 0.55 * 32/1244 = 0.464 before overhead.",
+    "hypothesis": "at least 2x sampled problems/hour, higher mean GPU use, zero changes in identity, status, predictions or per-check outcomes; no kernel speed prediction"
+  },
+  "measured_delta": {
+    "first_pair": {"baseline_rows_h": 4582.07, "batched_rows_h": 32364.10, "baseline_mean_gpu_pct": 5.81, "batched_mean_gpu_pct": 1.71, "baseline_vs_wave1_flips": 23, "batched_vs_wave1_flips": 25},
+    "second_pair": {"baseline_rows_h": 4708.86, "batched_rows_h": 32223.78, "baseline_mean_gpu_pct": 5.92, "batched_mean_gpu_pct": 2.06, "baseline_vs_wave1_flips": 25, "batched_vs_wave1_flips": 23},
+    "ratio_of_mean_throughputs": 6.9517,
+    "mean_gpu_use_delta_percentage_points": -3.984,
+    "verdict": "Throughput target exceeded; mean use fell. No identity, status, USO1 or protected-axis changes. Broad exact replay failed in both modes on unprotected axes with fresh norm_dist seeds.",
+    "disjoint_replay": {"rows_matched": 171, "checks_matched": 684, "pass": 678, "FAIL": 4, "skip": 2, "changes": 0}
+  },
+  "followup_freeze": {
+    "reason": "Unmodified worker also flips unprotected axes. norm_dist draws fresh random seeds. Repeat the same throughput panel once and separately validate an exact subset before generalizing.",
+    "replay": "Remove the entire first panel; take all f16 TN (stable layout control) plus K>=8192, max(M,N)>=16384 and min(M,N)>=512 (many opportunities to witness a break). No outcome filter. 171 problems, including original FAIL and skip.",
+    "sha256_json_dumps_sort_keys_true_flattened": "fad9b2caf938faef4d04ba123ec19d054455910a8bae27385858d845ab2dd76b",
+    "prediction": "All 684 checks match on the separate subset. Original throughput panel repeats at >2x with no incumbent, protected-axis or USO change; unprotected exactness is not guaranteed."
+  },
+  "evidence": ["orchestration/libsample/freeze.json", "orchestration/libsample/libsample_worker2.py:incumbent,uniform", "orchestration/ledger/ledger.jsonl:libsample_mi300x_wave1", "orchestration/ledger/ledger.jsonl:codex-poolbatch-baseline,codex-poolbatch-batch,codex-poolbatch-batch-holdout", "notes/codex-poolbatch.md"]
+}
