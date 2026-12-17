@@ -2780,7 +2780,8 @@ static double tile_latency_impl(const problem_t& problem,
                                 const config_t& config,
                                 const context_t& context,
                                 tile_latency_terms_t* terms,
-                                const detail::memory_model_t* model = nullptr) {
+                                const detail::memory_model_t* model = nullptr,
+                                double compute_scale = 1) {
   assert(config.mt.m > 0 && config.mt.n > 0 && config.mt.k > 0);
   assert(config.mi.m > 0 && config.mi.n > 0 && config.mi.k > 0);
   assert(problem.size.m > 0 && problem.size.n > 0);
@@ -2804,6 +2805,7 @@ static double tile_latency_impl(const problem_t& problem,
   // Per-K-iter cycle costs (simple MFMA-only compute model; bytes/BW memory).
   double L_compute = static_cast<double>(compute_mt_compute_latency(problem, hardware, config));
   if (is_w4a16(problem, hardware)) L_compute += compute_w4a16_dequant_latency(problem, hardware, config);
+  if constexpr (kTerms) L_compute *= compute_scale;
   memory_latency_terms_t* memory_terms = nullptr;
   if constexpr (kTerms) {
     terms->L_mt_compute = L_compute;
@@ -3316,10 +3318,11 @@ tile_latency_terms_t detail::price_tile(const problem_t& problem,
                                         const hardware_t& hardware,
                                         const config_t& config,
                                         context_t& context,
-                                        const memory_model_t& memory) {
+                                        const memory_model_t& memory,
+                                        double compute_scale) {
   context.traffic = compute_operand_traffic(problem, config, context);
   tile_latency_terms_t terms;
-  tile_latency_impl<true>(problem, hardware, config, context, &terms, &memory);
+  tile_latency_impl<true>(problem, hardware, config, context, &terms, &memory, compute_scale);
   return terms;
 }
 

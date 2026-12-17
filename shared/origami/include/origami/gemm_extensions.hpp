@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 
 #include "origami/gemm.hpp"
@@ -45,6 +46,7 @@ struct mechanisms_t {
   size_t queues        = 0;
   double ticket_cycles = 0;
   std::optional<demand_curve_t> demand;
+  std::optional<std::array<double, 4>> compute_clocks_ghz;
 };
 
 struct mechanism_estimate_t {
@@ -70,6 +72,8 @@ struct mechanism_estimate_t {
   double demand_bytes    = 0;
   double mall_excess     = 0;
   double dram_excess     = 0;
+
+  double compute_clock_ghz = 0;
 };
 
 ORIGAMI_EXPORT double trace_demand_bytes(const problem_t& problem,

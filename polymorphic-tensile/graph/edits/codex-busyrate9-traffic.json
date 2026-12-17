@@ -1,0 +1,237 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:GlobalAccumulation->PARTIAL_BYTES",
+    "perf:PARTIAL_BYTES->TIME"
+  ],
+  "evidence": {
+    "profile_sha256": "8a96059568b2e2498a275b811543dea0b05dd7e0756caaa1b17421ea88a1c30f",
+    "receipt": {
+      "after": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "before": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "end": "2026-12-17T20:53:33.959589+00:00",
+      "forecast": "d15b8916dcbaaaf9e931fc01228343dc7376609283413f1e0dd62ed30b28f0b4",
+      "idle": 8,
+      "pin": "8460a4856fcdc33de9a00902552bd0481385e39b",
+      "post": {
+        "7": 0
+      },
+      "readings": 10,
+      "seconds": 8.016544,
+      "sha256": "3c07f7befb8e4d1a9a206af14edd9707fed506299e95aa1fba61cf13f823ae3a",
+      "start": "2026-12-17T20:53:25.943045+00:00"
+    }
+  },
+  "measured_delta": {
+    "rate": [
+      {
+        "fixed_work_pct": 0.0,
+        "ghz": 2.0655803221609474,
+        "groups": 76
+      },
+      {
+        "fixed_work_pct": 20.49034485969754,
+        "ghz": 1.7143119015603858,
+        "groups": 152
+      },
+      {
+        "fixed_work_pct": 44.073023568073275,
+        "ghz": 1.4337037364840048,
+        "groups": 228
+      },
+      {
+        "fixed_work_pct": 68.88430185830717,
+        "ghz": 1.2230741989826597,
+        "groups": 304
+      }
+    ],
+    "stream_us": [
+      {
+        "bytes": 65536,
+        "consecutive": 4.938812616,
+        "control": 2.586750003,
+        "reduce": 2.560854113,
+        "write": 2.349562477
+      },
+      {
+        "bytes": 262144,
+        "consecutive": 5.570250253,
+        "control": 2.419708297,
+        "reduce": 2.361229155,
+        "write": 2.436416689
+      },
+      {
+        "bytes": 1048576,
+        "consecutive": 5.612853914,
+        "control": 3.264979149,
+        "reduce": 3.210666589,
+        "write": 3.188145968
+      },
+      {
+        "bytes": 4194304,
+        "consecutive": 7.123791923,
+        "control": 2.661916738,
+        "reduce": 2.717895744,
+        "write": 2.499062568
+      },
+      {
+        "bytes": 16777216,
+        "consecutive": 21.500021219,
+        "control": 2.750458196,
+        "reduce": 2.932541693,
+        "write": 5.980354423
+      },
+      {
+        "bytes": 67108864,
+        "consecutive": 56.770751874,
+        "control": 2.739604252,
+        "reduce": 27.67000099,
+        "write": 15.77527076
+      },
+      {
+        "bytes": 134217728,
+        "consecutive": 94.000915686,
+        "control": 2.512416647,
+        "reduce": 51.765124003,
+        "write": 28.339020908
+      },
+      {
+        "bytes": 268435456,
+        "consecutive": 165.147046248,
+        "control": 1.688874948,
+        "reduce": 97.494711479,
+        "write": 52.782436212
+      }
+    ]
+  },
+  "nodes": [
+    "GRID_FILL",
+    "TIME",
+    "SummationSplit",
+    "GlobalAccumulation",
+    "PARTIAL_BYTES"
+  ],
+  "ops": [
+    {
+      "costs": "four independent probe inputs; no device, packing or workspace change",
+      "formula": "price_tile(compute * reference / interpolated clock, memory) then existing reduction",
+      "mechanism": "main compute clock in GHz at clamped resolved grid / 304",
+      "op": "rewire performance weight only",
+      "source": "GRID_FILL",
+      "structural_changes": [],
+      "target": "TIME"
+    },
+    {
+      "op": "probe performance edge",
+      "source": "PARTIAL_BYTES",
+      "target": "TIME"
+    }
+  ],
+  "predicted_delta": {
+    "path": [
+      "fill -> rate -> time at same per-CU compute",
+      "GA2 -> FP32 bytes -> MALL + launch"
+    ],
+    "rate": [
+      {
+        "fixed_work_pct": 0.0,
+        "ghz": 2.0849038165436093,
+        "groups": 76
+      },
+      {
+        "fixed_work_pct": 1.023678130214356,
+        "ghz": 2.063777378859909,
+        "groups": 152
+      },
+      {
+        "fixed_work_pct": 2.5896487671144275,
+        "ghz": 2.032275031252407,
+        "groups": 228
+      },
+      {
+        "fixed_work_pct": 12.264876864386087,
+        "ghz": 1.8571292061916522,
+        "groups": 304
+      }
+    ],
+    "stream_us": [
+      {
+        "bytes": 65536,
+        "consecutive": 3.3725458552929526,
+        "control": 1.6761904761904762,
+        "reduce": 1.6873932000304763,
+        "write": 1.6851526552624763
+      },
+      {
+        "bytes": 262144,
+        "consecutive": 3.4330405640289525,
+        "control": 1.6761904761904762,
+        "reduce": 1.7210013715504762,
+        "write": 1.7120391924784761
+      },
+      {
+        "bytes": 1048576,
+        "consecutive": 3.6750193989729523,
+        "control": 1.6761904761904762,
+        "reduce": 1.8554340576304762,
+        "write": 1.8195853413424763
+      },
+      {
+        "bytes": 4194304,
+        "consecutive": 4.642934738748952,
+        "control": 1.6761904761904762,
+        "reduce": 2.3931648019504763,
+        "write": 2.2497699367984763
+      },
+      {
+        "bytes": 16777216,
+        "consecutive": 8.514596097852952,
+        "control": 1.6761904761904762,
+        "reduce": 4.544087779230476,
+        "write": 3.9705083186224766
+      },
+      {
+        "bytes": 67108864,
+        "consecutive": 24.00124153426895,
+        "control": 1.6761904761904762,
+        "reduce": 13.147779688350475,
+        "write": 10.853461845918476
+      },
+      {
+        "bytes": 134217728,
+        "consecutive": 44.65010211615695,
+        "control": 1.6761904761904762,
+        "reduce": 24.619368900510477,
+        "write": 20.030733215646478
+      },
+      {
+        "bytes": 268435456,
+        "consecutive": 85.94782327993295,
+        "control": 1.6761904761904762,
+        "reduce": 47.562547324830476,
+        "write": 38.38527595510248
+      }
+    ]
+  },
+  "regime": "gfx942 750W GPU7 synthetic; not GEMM",
+  "schema": "busyrate9/probe-edit/1"
+}

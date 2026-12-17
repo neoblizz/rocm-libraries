@@ -1,0 +1,19 @@
+{
+  "schema": "busyrate9/diagnostic/1",
+  "status": "post hoc on exposed bodies; mapping before opening P20 labels; no promotion",
+  "regime": "MI300X 750 W GA3 USO1 from_one, method 0, paired 4 to 8 primary; fixed2 context only",
+  "ops": ["diagnose the missing dependence of GA3 inline handoff on split count; no model changes"],
+  "nodes": ["G", "PARTIAL_WRITE", "ELECT", "TICKET", "COHERENCY", "WINNER", "TIME"],
+  "edges": ["G -> PARTIAL_WRITE -> COHERENCY -> TICKET -> WINNER -> TIME", "G -> ELECT -> TICKET"],
+  "predicted_delta": {
+    "path": "E-W minus F1 sync per matched body, elect8 minus elect4 (proxy cancels)",
+    "reference": "R_F2(g) = paired T1(g) times observed minus frozen F2 split/one ratios",
+    "hypothesis": "positive median handoff growth and implied missing split growth, positive Spearman",
+    "units": "us, no scaling; not a GEMM price",
+    "controls": ["F-W minus F1 service", "F0 and F1 residuals", "fixed2 to elected4/8", "single g"]
+  },
+  "measured_delta": null,
+  "calibration_only": true,
+  "enable": false,
+  "evidence": ["380f41c9e88:graph/perfwave9/inline-freeze.json", "6440ea1e7bd:graph/busyrate9/inline-events.jsonl", "1d39f7aea2a:tools/busyrate9/forecast_c.py:endpoint", "notes/codex-busyrate9.md:R30b"]
+}

@@ -1,4 +1,68 @@
 {
+  "polymorphic-tensile/graph/busyrate9/array.json": {
+    "sha256": "5df5d1632b313a2d913e85458ae768ee31ddce3886400cb9f06304e041bfa50d",
+    "time": "2026-12-17T13:01:13.962562-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/clock.json": {
+    "sha256": "347bb75d54bf8eb6de57567a7fe2de072639894709ce401eb36b2a1d244f682a",
+    "time": "2026-12-17T12:16:33-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/cohort.json": {
+    "sha256": "3734f43b20da1f2b73a80d9a811939a5760e889dc5f23da75019e41259696e7d",
+    "time": "2026-12-17T13:04:43.871590-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/gemm.json": {
+    "sha256": "eca7d171bae009279cafc2de4d44530134d6d11c98185496abf8a5b1d57f180d",
+    "time": "2026-12-17T12:26:21-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/held-c.json": {
+    "sha256": "6e16c1e39bfeb8742451adec3931af03690110fee1d0e28a0f96ee97d254e88a",
+    "time": "2026-12-17T13:21:48.585707-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/held-d.json": {
+    "sha256": "76cafca3c638a0765694da91b0630cd5658994866d70917b01f267882dcb4eda",
+    "time": "2026-12-17T13:45:01.325068-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/held.json": {
+    "sha256": "e65a8f1db9f254681e654c6b2395a00db9c7aa8539fc9acfdc9e7ff1c60206f7",
+    "time": "2026-12-17T12:30:13-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/inline.json": {
+    "sha256": "acdebaeafffb1ac9fbd9eba1f4a5e4aea65ccfe48004a30c2bf2551339914a40",
+    "time": "2026-12-17T14:07:28.164217-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/inlineaudit.json": {
+    "sha256": "82077f8265cd57b453029978889845abb6b28baea9a5871069b79865436285f2",
+    "time": "2026-12-17T14:17:09.896261-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/inlinecycle.json": {
+    "sha256": "2810ad879bb0ed1698979b20b7c537500773f37fd9f105ec8cab689e57dec39c",
+    "time": "2026-12-17T14:13:08.414705-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/post.json": {
+    "sha256": "020396b21be4a89b483142161d9cbc5a7f7b85d3dcfd4061228269055b1ccd40",
+    "time": "2026-12-17T13:10:52.142219-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/precision.json": {
+    "sha256": "72c43780c94625c8a4b9afe9bcc0488213a164ecf7c225f5a0f743b57a83ea16",
+    "time": "2026-12-17T13:07:53.538289-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/replicate.json": {
+    "sha256": "e20bc943e86fcc936c75fd9e5cad8fea52ae31c481710ce6b91f8c9d05a352fc",
+    "time": "2026-12-17T12:31:37-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/service.json": {
+    "sha256": "249e3292355600545215c412a18087e7aff8e6ddda76c96e255179da697d2cb2",
+    "time": "2026-12-17T12:57:19.769359-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/smoke.json": {
+    "sha256": "bfbb57ac509ebb80de75f99861b128036902338deb4f3cc37dfa2ab8a75a1953",
+    "time": "2026-12-17T12:12:52-08:00"
+  },
+  "polymorphic-tensile/graph/busyrate9/traffic.json": {
+    "sha256": "d15b8916dcbaaaf9e931fc01228343dc7376609283413f1e0dd62ed30b28f0b4",
+    "time": "2026-12-17T12:52:48.915045-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-gfx1201-9-freeze.json": {
     "sha256": "5af4a8c8b01d6e0c55e8b7427142eb6997f54bbf813951500223a9d97b3c3977",
     "time": "2026-12-17T12:28:56-08:00"

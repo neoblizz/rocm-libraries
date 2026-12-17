@@ -1,0 +1,686 @@
+{
+  "bodies": 883,
+  "calibration_only": true,
+  "cases": 3532,
+  "decision": "C failed. F1 underprices both handoff and winner in synthetic isolation. No GEMM price.",
+  "diagnostics": {
+    "accepted": 21192,
+    "event_slot_retries": 0,
+    "first_bad_outer": {
+      "tail": 12,
+      "ticket": 4,
+      "write": 1
+    },
+    "first_invalid_high_bit": 17,
+    "invalid_wgs": 1333,
+    "rejected": 17,
+    "rejected_coarse": 10,
+    "rejected_fine": 7,
+    "retries_after_first": 0,
+    "variants_affected": 17
+  },
+  "edges": [
+    "PARTIAL_WRITE -> TICKET",
+    "G=2 -> POLL",
+    "G>2 -> ELECT",
+    "TICKET -> WINNER_READ -> ADD -> D_STORE"
+  ],
+  "enable": false,
+  "events_sha256": "1c53ec8c8537118935d3f7164c0c4ffb31a79146f256612e19f5c095c12c8cb5",
+  "evidence": [
+    "tools/busyrate9/inline.cpp:measure",
+    "tools/busyrate9/inline.py:registration",
+    "notes/codex-busyrate9.md:R26",
+    "orchestration/ledger/busyrate9-inlineaudit.jsonl",
+    "graph/busyrate9/inline-events.jsonl",
+    "tools/busyrate9/inline_replay.py:replay",
+    "notes/codex-busyrate9.md:R27-R29"
+  ],
+  "increments_us": {
+    "elect2_minus_fixed2": {
+      "E": -3.5214200000000027,
+      "EW": -3.472911500000002,
+      "F": -3.3810450000000003,
+      "FE": -0.4409994999999993,
+      "FW": -3.357671499999995,
+      "FW_decrease_beyond_summed_floor": 850,
+      "FW_increase_beyond_summed_floor": 6,
+      "W": -0.09354149999999972,
+      "predicted_FW": 0.7763487621120002
+    },
+    "elect4_minus_elect2": {
+      "E": 11.187333500000001,
+      "EW": 9.58191,
+      "F": 15.660915000000003,
+      "FE": 2.9066715000000016,
+      "FW": 14.053875000000005,
+      "FW_decrease_beyond_summed_floor": 0,
+      "FW_increase_beyond_summed_floor": 882,
+      "W": 1.7222500000000007,
+      "predicted_FW": 0.8872557281280002
+    },
+    "elect8_minus_elect4": {
+      "E": 23.587204999999997,
+      "EW": 19.756871500000006,
+      "F": 30.742044999999997,
+      "FE": 6.364620999999996,
+      "FW": 26.809709,
+      "FW_decrease_beyond_summed_floor": 0,
+      "FW_increase_beyond_summed_floor": 882,
+      "W": 2.8848755000000006,
+      "predicted_FW": 1.774511456256
+    }
+  },
+  "limits": [
+    "elect2 is counterfactual",
+    "fixed2 EW omits a store",
+    "stamps serialize and perturb",
+    "scalar stages and agent-scope atomics are not the shipped epilogue",
+    "add vs empty is unresolved at small g; no additive inference"
+  ],
+  "measured_delta": {
+    "elect2": {
+      "EW": {
+        "above": 853,
+        "below": 7,
+        "measured_us": 5.5209585,
+        "negative": 1,
+        "predicted_us": 1.0166666666666666,
+        "residual_us": 4.504291833333333,
+        "resolved": 882,
+        "spearman": 0.24384799084856273
+      },
+      "FE": {
+        "above": 881,
+        "below": 0,
+        "measured_us": 16.6030005,
+        "negative": 0,
+        "predicted_us": 1.236780711936,
+        "residual_us": 15.331017331200002,
+        "resolved": 881,
+        "spearman": 0.9848346233146107
+      },
+      "FW": {
+        "above": 877,
+        "below": 2,
+        "measured_us": 22.331038,
+        "negative": 0,
+        "predicted_us": 2.2870555501226666,
+        "residual_us": 20.032355943413332,
+        "resolved": 882,
+        "spearman": 0.985145680502364
+      },
+      "arms_us": {
+        "E": 12.236335,
+        "F": 28.391624999999998,
+        "W": 5.9870415
+      },
+      "control_difference_cycles": {
+        "add": -384,
+        "read": 15268,
+        "store": 11108
+      },
+      "count": 883,
+      "cross_fraction": 0.6049098981457299,
+      "inflation": {
+        "coarse": 1.0682509326285905,
+        "fine": 1.5538470089112029
+      },
+      "median_floor_us": 0.21049899999999955,
+      "median_wg_p50_p90": {
+        "add": [
+          1828,
+          1860
+        ],
+        "empty": [
+          2212,
+          2248
+        ],
+        "nonwinner_ticket": [
+          14912,
+          18712
+        ],
+        "polls": [
+          0,
+          0
+        ],
+        "read": [
+          17492,
+          19944
+        ],
+        "store": [
+          13324,
+          13744
+        ],
+        "winner_tail": [
+          24864,
+          27736
+        ],
+        "winner_ticket": [
+          11264,
+          16448
+        ],
+        "write": [
+          7060,
+          13628
+        ]
+      },
+      "no_retry": {
+        "EW": {
+          "above": 852,
+          "below": 7,
+          "measured_us": 5.519294249999998,
+          "negative": 1,
+          "predicted_us": 1.0166666666666666,
+          "residual_us": 4.502627583333332,
+          "resolved": 881,
+          "spearman": 0.24396689965426693
+        },
+        "FE": {
+          "above": 880,
+          "below": 0,
+          "measured_us": 16.58962525,
+          "negative": 0,
+          "predicted_us": 1.206533357568,
+          "residual_us": 15.211435723600001,
+          "resolved": 880,
+          "spearman": 0.9847968770353308
+        },
+        "FW": {
+          "above": 876,
+          "below": 2,
+          "measured_us": 22.2458515,
+          "negative": 0,
+          "predicted_us": 2.2708116005546666,
+          "residual_us": 19.960039625173334,
+          "resolved": 881,
+          "spearman": 0.9851068858740114
+        },
+        "count": 882,
+        "median_floor_us": 0.21049899999999955
+      },
+      "nonpositive_add_minus_control": 883,
+      "retry_launches": 1,
+      "shadow_ties": {
+        "add": 679,
+        "empty": 0,
+        "read": 0,
+        "store": 0
+      },
+      "winner_ghz": {
+        "coarse": 2.0897971378629725,
+        "fine": 2.0916422079697474
+      },
+      "winners_per_trace": 459480
+    },
+    "elect4": {
+      "EW": {
+        "above": 880,
+        "below": 0,
+        "measured_us": 14.902456499999998,
+        "negative": 0,
+        "predicted_us": 1.0166666666666666,
+        "residual_us": 13.88578983333333,
+        "resolved": 882,
+        "spearman": 0.23754724065641886
+      },
+      "FE": {
+        "above": 882,
+        "below": 0,
+        "measured_us": 21.644495,
+        "negative": 0,
+        "predicted_us": 2.097149902848,
+        "residual_us": 19.26723911552,
+        "resolved": 882,
+        "spearman": 0.985037002406822
+      },
+      "FW": {
+        "above": 882,
+        "below": 0,
+        "measured_us": 36.308086,
+        "negative": 0,
+        "predicted_us": 3.1339814724266666,
+        "residual_us": 33.14432356533333,
+        "resolved": 882,
+        "spearman": 0.9647332925313766
+      },
+      "arms_us": {
+        "E": 23.32508,
+        "F": 43.364205,
+        "W": 7.508833
+      },
+      "control_difference_cycles": {
+        "add": -204,
+        "read": 17816,
+        "store": 11052
+      },
+      "count": 883,
+      "cross_fraction": 0.5379298337250805,
+      "inflation": {
+        "coarse": 1.035467388037271,
+        "fine": 1.4322661152320793
+      },
+      "median_floor_us": 0.28399000000000285,
+      "median_wg_p50_p90": {
+        "add": [
+          2020,
+          2080
+        ],
+        "empty": [
+          2224,
+          2396
+        ],
+        "nonwinner_ticket": [
+          20776,
+          26008
+        ],
+        "polls": [
+          0,
+          0
+        ],
+        "read": [
+          20060,
+          24016
+        ],
+        "store": [
+          13284,
+          14308
+        ],
+        "winner_tail": [
+          26668,
+          30816
+        ],
+        "winner_ticket": [
+          11908,
+          17040
+        ],
+        "write": [
+          15332,
+          34184
+        ]
+      },
+      "no_retry": {
+        "EW": {
+          "above": 869,
+          "below": 0,
+          "measured_us": 14.732042499999999,
+          "negative": 0,
+          "predicted_us": 1.0166666666666666,
+          "residual_us": 13.715375833333331,
+          "resolved": 871,
+          "spearman": 0.23267950634904117
+        },
+        "FE": {
+          "above": 871,
+          "below": 0,
+          "measured_us": 21.020625000000003,
+          "negative": 0,
+          "predicted_us": 1.974900178944,
+          "residual_us": 18.637633777024,
+          "resolved": 871,
+          "spearman": 0.9850736412037507
+        },
+        "FW": {
+          "above": 871,
+          "below": 0,
+          "measured_us": 35.419395,
+          "negative": 0,
+          "predicted_us": 3.002909603498667,
+          "residual_us": 32.30973210965334,
+          "resolved": 871,
+          "spearman": 0.963602850133468
+        },
+        "count": 872,
+        "median_floor_us": 0.2790050000000015
+      },
+      "nonpositive_add_minus_control": 883,
+      "retry_launches": 11,
+      "shadow_ties": {
+        "add": 130,
+        "empty": 0,
+        "read": 0,
+        "store": 0
+      },
+      "winner_ghz": {
+        "coarse": 2.0868698413482925,
+        "fine": 2.088818637324404
+      },
+      "winners_per_trace": 459480
+    },
+    "elect8": {
+      "EW": {
+        "above": 883,
+        "below": 0,
+        "measured_us": 35.018505000000005,
+        "negative": 0,
+        "predicted_us": 1.0166666666666666,
+        "residual_us": 34.00183833333334,
+        "resolved": 883,
+        "spearman": 0.22918605456863447
+      },
+      "FE": {
+        "above": 883,
+        "below": 0,
+        "measured_us": 28.608755000000002,
+        "negative": 0,
+        "predicted_us": 3.866059997184,
+        "residual_us": 24.25718549638399,
+        "resolved": 883,
+        "spearman": 0.978321721145306
+      },
+      "FW": {
+        "above": 883,
+        "below": 0,
+        "measured_us": 64.828495,
+        "negative": 0,
+        "predicted_us": 4.888328025770666,
+        "residual_us": 59.21885985278932,
+        "resolved": 883,
+        "spearman": 0.9428216299418606
+      },
+      "arms_us": {
+        "E": 47.351665,
+        "F": 75.18875,
+        "W": 10.662749999999999
+      },
+      "control_difference_cycles": {
+        "add": 232,
+        "read": 23064,
+        "store": 10892
+      },
+      "count": 883,
+      "cross_fraction": 0.4908144610677909,
+      "inflation": {
+        "coarse": 1.0183981639266753,
+        "fine": 1.232214802982424
+      },
+      "median_floor_us": 0.357600000000005,
+      "median_wg_p50_p90": {
+        "add": [
+          2508,
+          2636
+        ],
+        "empty": [
+          2312,
+          2476
+        ],
+        "nonwinner_ticket": [
+          23052,
+          30856
+        ],
+        "polls": [
+          0,
+          0
+        ],
+        "read": [
+          25400,
+          29888
+        ],
+        "store": [
+          13132,
+          14812
+        ],
+        "winner_tail": [
+          30240,
+          34788
+        ],
+        "winner_ticket": [
+          13632,
+          21244
+        ],
+        "write": [
+          37240,
+          75508
+        ]
+      },
+      "no_retry": {
+        "EW": {
+          "above": 879,
+          "below": 0,
+          "measured_us": 34.9983355,
+          "negative": 0,
+          "predicted_us": 1.0166666666666666,
+          "residual_us": 33.98166883333334,
+          "resolved": 879,
+          "spearman": 0.22989246916440267
+        },
+        "FE": {
+          "above": 879,
+          "below": 0,
+          "measured_us": 28.374975000000006,
+          "negative": 0,
+          "predicted_us": 3.8089261056,
+          "residual_us": 24.07242691756801,
+          "resolved": 879,
+          "spearman": 0.9781726707287829
+        },
+        "FW": {
+          "above": 879,
+          "below": 0,
+          "measured_us": 64.33725,
+          "negative": 0,
+          "predicted_us": 4.827833317034667,
+          "residual_us": 58.89604799374932,
+          "resolved": 879,
+          "spearman": 0.942202218097411
+        },
+        "count": 879,
+        "median_floor_us": 0.3573999999999984
+      },
+      "nonpositive_add_minus_control": 9,
+      "retry_launches": 4,
+      "shadow_ties": {
+        "add": 0,
+        "empty": 0,
+        "read": 0,
+        "store": 0
+      },
+      "winner_ghz": {
+        "coarse": 2.085866224843797,
+        "fine": 2.0876848939232837
+      },
+      "winners_per_trace": 459480
+    },
+    "fixed2": {
+      "EW": {
+        "above": 882,
+        "below": 0,
+        "measured_us": 9.368125,
+        "negative": 0,
+        "predicted_us": 1.0166666666666666,
+        "residual_us": 8.351458333333333,
+        "resolved": 883,
+        "spearman": 0.21207548658585562
+      },
+      "FE": {
+        "above": 883,
+        "below": 0,
+        "measured_us": 17.12083,
+        "negative": 0,
+        "predicted_us": 0.776348762112,
+        "residual_us": 16.315982907263997,
+        "resolved": 883,
+        "spearman": 0.9839273258522809
+      },
+      "FW": {
+        "above": 883,
+        "below": 0,
+        "measured_us": 25.645369999999996,
+        "negative": 0,
+        "predicted_us": 1.4737377993386667,
+        "residual_us": 24.06408605179733,
+        "resolved": 883,
+        "spearman": 0.9824260748584228
+      },
+      "arms_us": {
+        "E": 15.779415,
+        "F": 31.901335,
+        "W": 6.1423749999999995
+      },
+      "control_difference_cycles": {
+        "add": -288,
+        "read": 13420,
+        "store": 11008
+      },
+      "count": 883,
+      "cross_fraction": 0.6049098981457299,
+      "inflation": {
+        "coarse": 1.0661338495356139,
+        "fine": 1.4107827295243138
+      },
+      "median_floor_us": 0.19040999999999997,
+      "median_wg_p50_p90": {
+        "add": [
+          1920,
+          1948
+        ],
+        "empty": [
+          2208,
+          2232
+        ],
+        "nonwinner_ticket": [
+          12652,
+          18208
+        ],
+        "polls": [
+          5,
+          6
+        ],
+        "read": [
+          15628,
+          18076
+        ],
+        "store": [
+          13216,
+          14128
+        ],
+        "winner_tail": [
+          27180,
+          31404
+        ],
+        "winner_ticket": [
+          31156,
+          33660
+        ],
+        "write": [
+          9052,
+          10532
+        ]
+      },
+      "no_retry": {
+        "EW": {
+          "above": 881,
+          "below": 0,
+          "measured_us": 9.3455625,
+          "negative": 0,
+          "predicted_us": 1.0166666666666666,
+          "residual_us": 8.328895833333334,
+          "resolved": 882,
+          "spearman": 0.21240914012631573
+        },
+        "FE": {
+          "above": 882,
+          "below": 0,
+          "measured_us": 17.10998,
+          "negative": 0,
+          "predicted_us": 0.771307536384,
+          "residual_us": 16.306846667232,
+          "resolved": 882,
+          "spearman": 0.9838999569392567
+        },
+        "FW": {
+          "above": 882,
+          "below": 0,
+          "measured_us": 25.643684,
+          "negative": 0,
+          "predicted_us": 1.4726175269546666,
+          "residual_us": 24.062400051797333,
+          "resolved": 882,
+          "spearman": 0.9823715298901357
+        },
+        "count": 882,
+        "median_floor_us": 0.19040999999999997
+      },
+      "nonpositive_add_minus_control": 883,
+      "retry_launches": 1,
+      "shadow_ties": {
+        "add": 292,
+        "empty": 0,
+        "read": 0,
+        "store": 0
+      },
+      "winner_ghz": {
+        "coarse": 2.091480801517252,
+        "fine": 2.0923752175865027
+      },
+      "winners_per_trace": 459480
+    }
+  },
+  "nodes": [
+    "G",
+    "WG_TILES",
+    "PARTIAL_WRITE",
+    "TICKET",
+    "ELECT",
+    "POLL",
+    "WINNER_READ",
+    "ADD",
+    "D_STORE"
+  ],
+  "ops": [
+    "split the GA3 inline edge into producer, ticket and winner DAG stages in a diagnostic only"
+  ],
+  "predicted_delta": {
+    "controls": "E-W vs sync (fixed skips second write); F-E vs max(read,add)+D in both; elect2 not a shipped method",
+    "path": "F1 native inline service: output rounds -> SALU+2 barriers+SMEM, finalist bytes and VALU turns -> sync + max(read,add) + D (D only for election)",
+    "per_case": "graph/busyrate9/inline.json:design.shapes[].predicted_us[variant].full_minus_writers",
+    "units": "microseconds over writing g FP32 planes; not a GEMM delta"
+  },
+  "receipt": {
+    "after": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "before": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "end": "2026-12-17T22:18:17.050774+00:00",
+    "forecast": "82077f8265cd57b453029978889845abb6b28baea9a5871069b79865436285f2",
+    "idle": 49,
+    "original": "6c87faa00667f661b38d0f03d7cf4f142cf38c30",
+    "original_sha256": "acdebaeafffb1ac9fbd9eba1f4a5e4aea65ccfe48004a30c2bf2551339914a40",
+    "pin": "df57bc8fcea1b74f4551c87bdd438aa349ad8e1e",
+    "post": {
+      "0": 0,
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0
+    },
+    "readings": 224,
+    "rejected": "83b1d904e3384b200d1c1fcca5d4e33bbdb916f3e75192a1a147d397841dce7b",
+    "rejected_dual": "2ddc495799ec44d20b553a17fbe40a70df1445b7d6d37123e624630fa6c3d6b3",
+    "seconds": 23.119174,
+    "sha256": "928727adf68d791cd2d9b25fbd316cbd3e2f0056e3514fc7db7819ff34c99070",
+    "start": "2026-12-17T22:17:53.931600+00:00"
+  },
+  "regime": "gfx942, 750 W, synthetic inline GA3, exposed A/B/C geometries only, method 0",
+  "schema": "busyrate9/attribution/1",
+  "units": "FW=F-W, EW=E-W, FE=F-E in us; cycles per WG except poll count. Medians, not sums."
+}

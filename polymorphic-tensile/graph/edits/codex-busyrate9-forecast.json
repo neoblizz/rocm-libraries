@@ -1,0 +1,67 @@
+{
+  "comparisons": {
+    "gsu": "AGH",
+    "gsu_strict": "STU",
+    "su0": "AXY",
+    "uso1": "ASR",
+    "uso2": "ACD"
+  },
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:WorkGroupMapping->SHARED_OPERAND_REUSE"
+  ],
+  "evidence": {
+    "graph/busyrate9/disjoint.json": "5072a76cb0fd4f4b1f9e9edb5319ca23288383bc475bb414499a157c5ddfa161",
+    "graph/busyrate9/held.json": "e65a8f1db9f254681e654c6b2395a00db9c7aa8539fc9acfdc9e7ff1c60206f7"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "SummationSplit",
+    "StaggerU",
+    "USO",
+    "GRID_FILL",
+    "TIME",
+    "WorkGroupMapping",
+    "SHARED_OPERAND_REUSE"
+  ],
+  "ops": [
+    {
+      "costs": "four independent probe inputs; no device, packing or workspace change",
+      "formula": "price_tile(compute * reference / interpolated clock, memory) then existing reduction",
+      "mechanism": "main compute clock in GHz at clamped resolved grid / 304",
+      "op": "rewire performance weight only",
+      "source": "GRID_FILL",
+      "structural_changes": [],
+      "target": "TIME"
+    },
+    "rows[case].ops[arm]"
+  ],
+  "paths": {
+    "gsu": "GlobalSplitU->grid+split K loops+partials+reduction->TIME",
+    "gsu_strict": "USO1;GlobalSplitU->grid+split K loops+partials+reduction->TIME",
+    "rate": "GRID_FILL -> compute_clock_ghz -> compute -> overlap -> TIME",
+    "repair": "WorkGroupMapping->SHARED_OPERAND_REUSE->TIME",
+    "su0": "StaggerU->SU_eff->K_START_SPREAD->TIME",
+    "uso1": "USO1->StaggerU=0->SU_eff->K_START_SPREAD->TIME",
+    "uso2": "USO2->StaggerUMapping=0+start_cap->K_START_SPREAD->TIME"
+  },
+  "predicted_delta": "held.json:rows[case].delta_pct[edit][contrast][2]",
+  "primary": {
+    "arms": "ST",
+    "contrast": "edit",
+    "edit": "gsu_strict",
+    "inference": {
+      "draws": 10000,
+      "seed": 9304
+    },
+    "metric": "median absolute log-ratio error",
+    "population": "all completed valid B pairs; one per body; never filter by SD, sign or floor",
+    "rule": "paired percentile 95% CI upper(rate minus ext) < 0"
+  },
+  "regime": "gfx942 static MI300X 750 W; held-out tranche B; 193 independent incumbent bodies",
+  "schema": "busyrate9/edit/1",
+  "status": "prospective prediction, not an enable rule",
+  "units": "latency: 100 * (after - before) / before, positive slower; cycles omit zero comparator"
+}

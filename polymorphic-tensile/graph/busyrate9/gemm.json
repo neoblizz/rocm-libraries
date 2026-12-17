@@ -1,0 +1,1272 @@
+{
+  "design": {
+    "clocks_sha256": "12f78bf2b9a880cb74410dbfcd5cc49889b93e56189d1ff763bfa561bceffcbc",
+    "gates": "exact + protected axes and bitwise replay for every arm; OFF cols observed only",
+    "order": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        1,
+        2,
+        0
+      ],
+      [
+        2,
+        0,
+        1
+      ],
+      [
+        2,
+        1,
+        0
+      ],
+      [
+        0,
+        2,
+        1
+      ],
+      [
+        1,
+        0,
+        2
+      ]
+    ],
+    "path": [
+      "GlobalSplitU, USO -> resolved grid, stagger and reduction",
+      "grid / 304 -> compute clock",
+      "reference / clock -> tile compute before memory overlap -> fixed-launch cycles"
+    ],
+    "prediction": {
+      "s8-03134720b04f1bba": {
+        "body": "67b2e16da4b603dda3c8b81e84403d8065bf1b385ec7a885cd62170cda8deff6",
+        "main": {
+          "off": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          },
+          "uso1": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": 56088.65323036844,
+            "rate": 56352.80103339071,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 127.53898041001834,
+            "rate": 126.9796257165339,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2w33zfnMA"
+      },
+      "s8-0b814832018fd29f": {
+        "body": "7cb4c46a36bc336acacbe736ff850f1a34fc8bbf3f8022409954b1ce8199d726",
+        "main": {
+          "off": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          },
+          "uso1": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": 78486.22782173031,
+            "rate": 78211.36388951004,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 9.077035509793363,
+            "rate": 8.161995810901702,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2vuxTf0T4"
+      },
+      "s8-130a812aa134e82d": {
+        "body": "b2a89f5b6a0a3b6b9385e9edd814fcbb1e4d25240a5cfd277ae6b6971bba969d",
+        "main": {
+          "off": {
+            "clock_ghz": 1.921656615424562,
+            "nominal_fill": 0.9078947368421053
+          },
+          "uso1": {
+            "clock_ghz": 1.921656615424562,
+            "nominal_fill": 0.9078947368421053
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": 65124.14165666915,
+            "rate": 66576.05015616656,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 66.44910726198856,
+            "rate": 64.12472505538307,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2vsy5lGJC"
+      },
+      "s8-1aa2c3c80eb78813": {
+        "body": "b7d0f1cb15f149f5b080993002802db5962610c4e8d0fff1cc648da4d8c97d2b",
+        "main": {
+          "off": {
+            "clock_ghz": 2.0643333377463224,
+            "nominal_fill": 0.4934210526315789
+          },
+          "uso1": {
+            "clock_ghz": 2.0643333377463224,
+            "nominal_fill": 0.4934210526315789
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.8663474075106394,
+            "nominal_fill": 0.9868421052631579
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": -667947.7186073188,
+            "rate": -616314.0421005797,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": -47.334752943828136,
+            "rate": -43.074786910790856,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2w4xz1OO8"
+      },
+      "s8-2346133bfb0fef8b": {
+        "body": "d4382f6a143d2109add5b0f1399f5ecf5f938c857cb7510f7a2011bd33c478ee",
+        "main": {
+          "off": {
+            "clock_ghz": 2.0849038165436093,
+            "nominal_fill": 0.23026315789473684
+          },
+          "uso1": {
+            "clock_ghz": 2.0849038165436093,
+            "nominal_fill": 0.23026315789473684
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.9124384141055748,
+            "nominal_fill": 0.9210526315789473
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": -831623.9703547905,
+            "rate": -816337.560025788,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": -72.11916476233986,
+            "rate": -70.40239740990145,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2vsxGrWtm"
+      },
+      "s8-36e6d1aa601160c6": {
+        "body": "a2d256d047b5405a55e71f924f97afb413d6e2aa448337d7d9ef3086a49b1a41",
+        "main": {
+          "off": {
+            "clock_ghz": 2.0849038165436093,
+            "nominal_fill": 0.2138157894736842
+          },
+          "uso1": {
+            "clock_ghz": 2.0849038165436093,
+            "nominal_fill": 0.2138157894736842
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.9585294207005104,
+            "nominal_fill": 0.8552631578947368
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": -1223121.0438500352,
+            "rate": -1210360.1355458775,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": -72.73912438264153,
+            "rate": -71.6164467981757,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2vuwq70CC"
+      },
+      "s8-3930aa83d5c9c235": {
+        "body": "60a8b162907b0715ff918b46ed7cee8dbadcb41e1178b08d88ba15ad53a97832",
+        "main": {
+          "off": {
+            "clock_ghz": 2.063777378859909,
+            "nominal_fill": 0.5
+          },
+          "uso1": {
+            "clock_ghz": 2.063777378859909,
+            "nominal_fill": 0.5
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": -579593.6558325761,
+            "rate": -533743.4614174243,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": -47.19533832627714,
+            "rate": -42.87452366870942,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2w33D2fwm"
+      },
+      "s8-3bc0d623cc7ede73": {
+        "body": "26e77575c514d6cecbd2b98a4f45f9397b4c6d68b398753399e15dc5016a9218",
+        "main": {
+          "off": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          },
+          "uso1": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": 53813.70982428843,
+            "rate": 54077.85762731071,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 122.36602749010683,
+            "rate": 121.85350142576138,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2w33zUuTB"
+      },
+      "s8-4655dda1cc2fbd60": {
+        "body": "a4bcba97f1f4856a0736a943a1e0589bb2196e9988da7dfebfef407251681412",
+        "main": {
+          "off": {
+            "clock_ghz": 1.9769658233384846,
+            "nominal_fill": 0.8289473684210527
+          },
+          "uso1": {
+            "clock_ghz": 1.9769658233384846,
+            "nominal_fill": 0.8289473684210527
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": 25580.312173219318,
+            "rate": 25647.096770103737,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 79.0850648844917,
+            "rate": 77.57215199429704,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2w332Ch5n"
+      },
+      "s8-4d6dd0fac5a877d6": {
+        "body": "5b48462eff7f6a5b1fe20f7294168d8e526f038e17259c903c5ae6a76465becf",
+        "main": {
+          "off": {
+            "clock_ghz": 2.067113132178388,
+            "nominal_fill": 0.4605263157894737
+          },
+          "uso1": {
+            "clock_ghz": 2.067113132178388,
+            "nominal_fill": 0.4605263157894737
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.9124384141055748,
+            "nominal_fill": 0.9210526315789473
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": -800565.4719363009,
+            "rate": -753684.8223324956,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": -47.37656838772369,
+            "rate": -44.01513963539762,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2vsyMYhHQ"
+      },
+      "s8-62b809ff8883855b": {
+        "body": "bda3d9e8ecebeb69925cdc6a4681f9f7c62081f0947b66ed37369a1912a8cba0",
+        "main": {
+          "off": {
+            "clock_ghz": 2.0660012144055617,
+            "nominal_fill": 0.47368421052631576
+          },
+          "uso1": {
+            "clock_ghz": 2.0660012144055617,
+            "nominal_fill": 0.47368421052631576
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.8940020114676006,
+            "nominal_fill": 0.9473684210526315
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": -756011.833376768,
+            "rate": -705680.9538130505,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": -47.32194299853102,
+            "rate": -43.57583657133566,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2vuxo2Kvn"
+      },
+      "s8-62ca786cf4e3b464": {
+        "body": "f4f4e9c1eeebaf877bae2b2136d532b9500b523ef98fd3fff6b46f05c440d93e",
+        "main": {
+          "off": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          },
+          "uso1": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": 54533.51181492706,
+            "rate": 54533.511814927086,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 49.17264632379744,
+            "rate": 45.85071530427048,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2w32ZLesJ"
+      },
+      "s8-98590d4e4492004d": {
+        "body": "3d2c0cc4c14dab984620ed3915e68c17eb95583d877acd7afa7d716b1e42e64f",
+        "main": {
+          "off": {
+            "clock_ghz": 1.9769658233384846,
+            "nominal_fill": 0.8289473684210527
+          },
+          "uso1": {
+            "clock_ghz": 1.9769658233384846,
+            "nominal_fill": 0.8289473684210527
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": 4203.621731388237,
+            "rate": 4238.706282126717,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 4.739288672040169,
+            "rate": 4.629174923336991,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2w4xkELfz"
+      },
+      "s8-aa36817c37673eed": {
+        "body": "a47faeca460ece545d602629ed09286e2779dcf8a0fddf0b1436e47ae2960179",
+        "main": {
+          "off": {
+            "clock_ghz": 2.0849038165436093,
+            "nominal_fill": 0.21710526315789475
+          },
+          "uso1": {
+            "clock_ghz": 2.0849038165436093,
+            "nominal_fill": 0.21710526315789475
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.9493112193815232,
+            "nominal_fill": 0.868421052631579
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": -362093.84317872487,
+            "rate": -361972.7744992492,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": -70.83443910336702,
+            "rate": -70.80902194687874,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2w4yil1uA"
+      },
+      "s8-c31e31e55b79ea74": {
+        "body": "07cd96d84a9bc82fc52932ad32ae4c48f9b644d52332a25e4befdeb998463cdb",
+        "main": {
+          "off": {
+            "clock_ghz": 2.0339330495475387,
+            "nominal_fill": 0.7368421052631579
+          },
+          "uso1": {
+            "clock_ghz": 2.0339330495475387,
+            "nominal_fill": 0.7368421052631579
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.8571292061916522,
+            "nominal_fill": 1.0
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": 80065.22738422966,
+            "rate": 101806.54850915808,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 29.530486970726674,
+            "rate": 36.58001587068825,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2vuxTAvLJ"
+      },
+      "s8-c7cf915b9f457ae1": {
+        "body": "896c785075bd3e2e0b544c6448a351ea546f1a8c1aa18454cca68615a0640db4",
+        "main": {
+          "off": {
+            "clock_ghz": 2.0849038165436093,
+            "nominal_fill": 0.23026315789473684
+          },
+          "uso1": {
+            "clock_ghz": 2.0849038165436093,
+            "nominal_fill": 0.23026315789473684
+          },
+          "uso1_edit": {
+            "clock_ghz": 1.9124384141055748,
+            "nominal_fill": 0.9210526315789473
+          }
+        },
+        "split": {
+          "cycles": {
+            "ext": -1109347.750950599,
+            "rate": -1087492.1806272704,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": -72.27731225385709,
+            "rate": -70.4330539153229,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "stagger": {
+          "cycles": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0
+          },
+          "pct": {
+            "ext": 0.0,
+            "rate": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uid": "0uR2w33JfaKw"
+      }
+    },
+    "prices_sha256": "345cd7e3de8d1300cb304d1e654908f0dd41d7c610e4e44b43ca547c95f95b33",
+    "program": "probe",
+    "roles": [
+      "uso1",
+      "uso1_edit",
+      "off"
+    ],
+    "rule": "R1 duration, positivity, clock, duty and C/E gates; all six passes for paired summaries",
+    "scope": "exposed split8 only; not latency labels",
+    "split": "uso1 to uso1_edit including PostGSU",
+    "stagger": "off to uso1",
+    "units": "latency: 100*(after - before)/before; positive slower",
+    "warm": 32
+  },
+  "files": {
+    "../host/build-gfx942/library/libhipblaslt.so": "1d7e95282c5f766d8d5491594f7683902d4d73bb428496ef4730de174a16e78b",
+    "../host/build-gfx942/tensilelite/libtensilelite-host.so": "8ce886660e7b4cb59f33392a1fde9107cbcb6fbd785c6ade2157d0afd0925d99",
+    "/opt/rocm/lib/libamdhip64.so": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "/opt/rocm/lib/librocprofiler-sdk.so": "e9d1a11bd42a9658fd14deadfba5f961b1c4462b6112d1d9967e47c2dc5ab25d",
+    "/opt/rocm/share/rocprofiler-sdk/counter_defs.yaml": "a4f129653c1f1ea35458a09c81eb8f6e2be3be62661ec5bbd4b5aadceb11a2e5",
+    "counters.hpp": "848ff2bd1285ab4c8117a84b69d9519f37f9f70d48f7afa52e03993ee22a739e",
+    "inputs/Equality/Kernels.so-000-gfx942.hsaco": "d0d43b7bea547cfa01fcd2d568e14bd8068125904ab852071793b5d92a0c05ec",
+    "inputs/Equality/TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "ededb6e57b79b5fa75fbdc2b30e7407e7c70c4efa0b5f09a56e4a6f2c0eb2524",
+    "inputs/Equality/TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "4fff2f8212923696c366923af9bbc4a8cc4eb28e9e2b9e7883e5c814b565055a",
+    "inputs/Equality/TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "a85e611a444cf9a2c026f8ea6091dcb56a81d653363f23e819f506256730e8f3",
+    "inputs/Equality/TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.dat.zlib": "4a0e2bf8c5aee540d60b958d895f8e9992828874233d558e4f533a31e693d89f",
+    "inputs/Equality/TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "7cc7b4ffd16ef732bf733be044d4e2acbdff640228cae9b1bcad661533ffdc75",
+    "inputs/Equality/TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "3a41d74b03bf970bb8ee7dc10aaa940ca20b62e289c08fb3a60c84b1b50f0329",
+    "inputs/Equality/TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "6a01b0e6839bb5ad710d1f8f4ca25830a153ca624881297f19553e4a2c878237",
+    "inputs/Equality/TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.dat.zlib": "f595915be6b518f884af2393b2c939c401f811d56adaeacd44b14a0aebf7b8e1",
+    "inputs/Equality/TensileLibrary_HH_HH_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "dea0da1719d1bcbb517e542b71a773ec05b9078e09fb304402a58e13620d1668",
+    "inputs/Equality/TensileLibrary_HH_HH_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.dat.zlib": "68eb04a1885ee021ae7ce893f07e0432046762a23844c2b4ce2ac8b84479059a",
+    "inputs/Equality/TensileLibrary_HH_HH_UA_Type_HH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "5a0b62553615d3915ee189225289751ec32b8026c912320d7f8f02ab4a88d84f",
+    "inputs/Equality/TensileLibrary_HH_HH_UA_Type_HH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "87d0570b768aeaac463bd6af27ae19fa33afd9860bc0c3a59d12101fcead1d72",
+    "inputs/Equality/TensileLibrary_HH_HH_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "8a144fb269423cd3b0a297c7bbfc6c4a81e19fb360ce23be32c68d63f4fd0076",
+    "inputs/Equality/TensileLibrary_HH_HH_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.dat.zlib": "9141c82ba3841824b7086de58a8907b4a83244c27da4a1cf866dced5f3a3535a",
+    "inputs/Equality/TensileLibrary_lazy_gfx942.dat.zlib": "8b4f87221637d0ddd549ce686089008fc6b89a4723e40a99cf1261cab1413ddc",
+    "inputs/Equality/TensileLiteLibrary_lazy_gfx942_Mapping.dat.zlib": "472856821f063992c9cdd06e327be16ca01f9c52cc2de4c344684020b485c0e9",
+    "inputs/Equality/TensileLiteLibrary_lazy_gfx942_UidMapping.dat.zlib": "52c21249a3386ed0a1a6ae63615c7c65e208b6587f1143377dc80800a0e5ec11",
+    "inputs/GridBF/Kernels.so-000-gfx942.hsaco": "834b6cf2ce8bae1bd4b2a508110eb6b01a5ec887bb0609e2153a2fdbab1f1d05",
+    "inputs/GridBF/TensileLibrary_BB_BB_HA_Bias_SAV_UA_Type_BB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "5ccc97bcdf3d9bc1407f08b30772c5cc1c2c53c536fd88370f42215322d937cf",
+    "inputs/GridBF/TensileLibrary_BB_BB_HA_Bias_SAV_UA_Type_BB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "678c3184baad7bd627ad4e2f4691d087f0d54a5d95ab6bebed67421abcb66afc",
+    "inputs/GridBF/TensileLibrary_BB_BB_HA_Bias_SAV_UA_Type_BB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "f2190d589b80345e97f7c3c0803503e045441fbce5b2e446ec85d855573be08c",
+    "inputs/GridBF/TensileLibrary_BB_BB_HA_Bias_SAV_UA_Type_BB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "756c5fafbfb2883f6cebdf3a82f5155cdb48118bbd9cc7fd2c4812855dc4a842",
+    "inputs/GridBF/TensileLibrary_lazy_gfx942.dat.zlib": "d9c5bea30547c6a2adb95c06f3985b9db48295f6b91985aac61bbbc6f4f94a1c",
+    "inputs/GridBF/TensileLiteLibrary_lazy_gfx942_Mapping.dat.zlib": "ef350b51902e4058d287caca1428eb53c84cf54181df3de88b1b9f7fd5bbbda8",
+    "inputs/GridBF/TensileLiteLibrary_lazy_gfx942_UidMapping.dat.zlib": "e76526e8c42c7e09c07f83993f5b49da1fd2938147e298710a260600909f7d76",
+    "inputs/GridBased/Kernels.so-000-gfx942.hsaco": "ae6c207eda875267fc4585016cd61e781a49fc2325e272e1251da226d7893e39",
+    "inputs/GridBased/TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "60e5e13ad588e3cd1220b3db5a56ec755f6a8c0e844d311b1e53073e698e8c1b",
+    "inputs/GridBased/TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "f7cfb1f4772d2f755da2ab905eecaf85ea3b17d16bf6ec1579441fbecf39c214",
+    "inputs/GridBased/TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "ef3233801c8acb6a141e9b9afe7b6b91532a6931c5817a2da4e58c6ee83df9e4",
+    "inputs/GridBased/TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.dat.zlib": "e4220bb1d93710a4880e983ec57087045278bb6bf6cc4c91d35f18d1c6fd24c1",
+    "inputs/GridBased/TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "7d778efc5b90c61a3c5a687655cbc3937f504b50d8ea34956063dc4f78dbb551",
+    "inputs/GridBased/TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "af8b354f8dd65ba7c656c779975b0baadf8abfacb828ec6c082c7616b3fa1293",
+    "inputs/GridBased/TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "934bf6c1d1202b22f2283a0d11726406854736973e8c1e102ae7ed077275945b",
+    "inputs/GridBased/TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.dat.zlib": "13328cbf89c77748a8cbc1413d7258448dce8b72b58410fc6903308980c37fb1",
+    "inputs/GridBased/TensileLibrary_lazy_gfx942.dat.zlib": "ac2a53c2cf3a73a97449de434a658070afe013fbbd2237e046765b0ef5292f01",
+    "inputs/GridBased/TensileLiteLibrary_lazy_gfx942_Mapping.dat.zlib": "1e42bb27213fe412ff90a1900fd7f0670862caf3992003c753a984822ddde6a1",
+    "inputs/GridBased/TensileLiteLibrary_lazy_gfx942_UidMapping.dat.zlib": "18c23e7050bf6b7053537ca15439f01a774a37adf859caec16334f0a1bc2bb7c",
+    "pack": "e6011f89227ac969dadcb33ed81072e31ed8455682a9614bfa6ec631cbb78702",
+    "pack.cpp": "d464424bd52653c8786e4f669f4405dbcda1ecd63476f9e290852f52be382a65",
+    "packed.tsv": "14f75ad9bc438a6e48a938d61ce6394d5e0427c627e557745bd84a27e7e76c52",
+    "panel.in": "6dfd1f979780a7b31278fde385333dc712cb0a36c68edec4e23ea7bde245a615",
+    "probe": "fa9bba93b02f6811e0dc46cd800bef452589b85de97927590b746425e2eb7e32",
+    "probe.cpp": "4c94b00e9fe87d966840c15275ec9dede6bc4955e1c110016c9bfff2d2aa1be1"
+  },
+  "mode": "gemm",
+  "schema": "busyrate9/instrument/1",
+  "shards": {
+    "4": [
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "1920",
+          "1664",
+          "16384",
+          "742",
+          "366141983711775036",
+          "32e482b6e203f055c4a48ec71c9b77d29c79b78bdb89beb6efab7f25894bf397",
+          "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU4_VW4",
+          "4",
+          "65",
+          "256",
+          "172",
+          "1275592705",
+          "7afdffdb5a2850e08ba602d2d925b4cb8381cb483c4f049a707f68632f760932",
+          "7686949f2f11ab993a9f225b3def5a33df097c631028e3d3efa199faedb6ce9a",
+          "2e1a95c0e64ae3845666d230eebaae588eb1076b787aad44923ec1c9a5c94900",
+          "51118080",
+          "NT",
+          "f16",
+          "8df3ba1b6761ef804cfb2699f6559c2a5f4910f536cd87156f6fd48448590717"
+        ],
+        "id": "s8-36e6d1aa601160c6",
+        "release": "GridBased"
+      },
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "13824",
+          "576",
+          "16384",
+          "249",
+          "366141984597243263",
+          "8b8cc4f8bcab4af1a693da2662c425a662102db49d7ec741ba7ba145d7678ad4",
+          "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+          "2",
+          "144",
+          "256",
+          "172",
+          "1275592710",
+          "2d018ae4fd8b3aa0a6af4587b3e6b01d7d920302bc935aa40d4d626c4551b57b",
+          "8f4f3b284ff70c68067d7c575a7498791c18ddf1ac202f4a01816c2c1731eb58",
+          "72e90e074d73873941c859ddf6e1e89d3e105e7aa1c2bc1f108bfaead8753d2a",
+          "63700992",
+          "NT",
+          "f16",
+          "0c117d39af209ac83bc981cf4e99867ccb906e9c89a17f322b5eded4b05fc620"
+        ],
+        "id": "s8-62b809ff8883855b",
+        "release": "GridBased"
+      },
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "14336",
+          "1152",
+          "2048",
+          "418",
+          "366141984288986797",
+          "5edf49048d8fef81faadcf577a3e9cec8e15a177916c700cdca1e855bf90617d",
+          "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+          "2",
+          "224",
+          "256",
+          "172",
+          "1275592712",
+          "44c16566edbeaea4eafc34e95159431d79d00b923e6439b644de8cb6613f3a09",
+          "760967cc0bfb72327cb6d663a38b991ff23e76b7aa3797a398d0b534b3381979",
+          "c1eee2fbcf24d98b0f1ea8535637daa481406ef360034bfc097356052b528e05",
+          "132120576",
+          "NT",
+          "f16",
+          "6f15dfc0415b9c5e37a8e8a3d81dd86f7c7cfcbfd1bcfacd1bf5bea02f4fed39"
+        ],
+        "id": "s8-c31e31e55b79ea74",
+        "release": "GridBased"
+      },
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "1984",
+          "8448",
+          "8192",
+          "411",
+          "366141984296156338",
+          "63fb1ce8cf83fc5dae89bc563f70ffaf1e7c9fd1db125616befff5d40cd1629d",
+          "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+          "2",
+          "304",
+          "256",
+          "172",
+          "1275592710",
+          "939d531cbec57a734c80589f1e64ca2c2676fc5e9d4ab9f1f10ad937720a3cbb",
+          "711e35a5539e1c0a8b74cb1fd9d6125277a784be0fb0e72899102acdbed18875",
+          "d9d4e3518d19a8fa8ed9136a15f99e15e01bdc1bf7b24d67febb533955db9934",
+          "139460608",
+          "NT",
+          "f16",
+          "90706c424d564d5cdbe9313a044dfe70752a1de9880a3ae198d078014f4cde47"
+        ],
+        "id": "s8-0b814832018fd29f",
+        "release": "GridBased"
+      }
+    ],
+    "5": [
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "144",
+          "8448",
+          "8192",
+          "2080",
+          "366142553437725542",
+          "0d3838f8a71adbd585c4ecaf06fb973353c0a0323d86e9e5c0e0a1ac11ad4119",
+          "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU4_VW4",
+          "4",
+          "66",
+          "256",
+          "172",
+          "1275592705",
+          "45eb66663c4ad3c087bfa34e4ae84983954af56695b7e1ee3a8cc1724549459d",
+          "e7b0b6d386011b6597eb638a1d0b1ee585c3a8f91f0498390fa1ae356cdc3493",
+          "722ad5f62874c4b3fa032da894d14ddd75dde6c156e3bb34130b15613426fa44",
+          "19464192",
+          "TT",
+          "f16",
+          "7bc7690967328cafbb4d53910ec7b9d73f71220e1f0a47e400e201144d902df7"
+        ],
+        "id": "s8-aa36817c37673eed",
+        "release": "GridBased"
+      },
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "1728",
+          "3712",
+          "16384",
+          "2447",
+          "366142552761913760",
+          "a641db0c6d851eacdae1336ea628a22e6221294b42c967d5fd27b51ab465caed",
+          "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+          "2",
+          "150",
+          "256",
+          "172",
+          "1275592705",
+          "d649e8b7f177348c0a1a3382fd719d6c1da63e9cf27afc0a946e87ebd7c623d6",
+          "28d3ee264696fd53d862462cba22202e4f0f4d086d1b8b1be92806619c535552",
+          "2f51fe59b4917b502a394b9e3b107f32d25168efa2badb807b320c331c76087c",
+          "54067200",
+          "TT",
+          "f16",
+          "c1e44a282bee5b17c11c5596546bec6eef7e40196688bd211f37e0f05ab686d8"
+        ],
+        "id": "s8-1aa2c3c80eb78813",
+        "release": "GridBased"
+      },
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "864",
+          "8960",
+          "1024",
+          "2574",
+          "366142552543356559",
+          "2c5e8c0cff9bdba33c9f39b9d7156fb8a0fed188fac75378d75ee3fbd8664f85",
+          "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+          "2",
+          "252",
+          "256",
+          "172",
+          "1275592705",
+          "aeb1f21a5525211234ad8aff18d92c83667250a1e41cc2f1163daf10e6e79b76",
+          "1d6778b2bf3a0da4309ab14b2314291c7abbd305d3d3d3ff293c0763e25f0da1",
+          "8862ea2d41d9bdda8ba66a6c3a18b0bdf3c569b1673f55d0c2660fd17f359a01",
+          "61931520",
+          "TT",
+          "f16",
+          "b7a2c69dae05c9b71f8a890eb855ed6a93c483a3f5d331259f1ce7453b7acddf"
+        ],
+        "id": "s8-98590d4e4492004d",
+        "release": "GridBased"
+      },
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "1216",
+          "10240",
+          "1024",
+          "1867",
+          "366142443362751951",
+          "f6bb0c6a1f6a5bec5ed48c9da742fe69c2e96d65745665c1eea6b5c8e3dbdf56",
+          "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+          "2",
+          "304",
+          "256",
+          "172",
+          "1275592705",
+          "511251162e0940225b83c5a874ceec97a901cc1bd616cd3f4fa54b0859d6f783",
+          "fa5def5afb888288e86e9da1c10672abc0d41515d875beb0d0c88506c1ed3918",
+          "926da216b2b74c3e915a63e2ebb157e9ad41036458720165cd6e67068ce1dedf",
+          "99614720",
+          "TT",
+          "bf16",
+          "1b571d80627c07dda89afa69c438efed57db134d7d86fa364a64f89c4cf30514"
+        ],
+        "id": "s8-62ca786cf4e3b464",
+        "release": "GridBF"
+      }
+    ],
+    "6": [
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "3840",
+          "672",
+          "16384",
+          "823",
+          "366141870506577402",
+          "594ac962521f5302434e799974f0dfab9fd75e89653c271d4150fc4b61144149",
+          "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU4_VW4",
+          "4",
+          "70",
+          "256",
+          "172",
+          "1275592705",
+          "0a851bc5e9fd6dc713da33a6ec4d6ed8530635f7ae850fc923be7b7c14179206",
+          "8c10b0dd6bf9853d64aedbcb1c10ffb9a65ebba4e5d1454ed94bda76c6d8bf45",
+          "113c6eb7347b201bc27d1a42e439ac4ff2d2bd7a984065f135d2f0426f00e786",
+          "41287680",
+          "NT",
+          "bf16",
+          "87e0bd6c3c1249032d08112a3ed2bf71788f98781fb85fe5506638bba011dc7a"
+        ],
+        "id": "s8-2346133bfb0fef8b",
+        "release": "GridBF"
+      },
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "2176",
+          "3584",
+          "16384",
+          "268",
+          "366141871506879924",
+          "ad5336b3464b2cbed09456e327f09dab7c7d5b3279e050ba51b489f2a970e0ee",
+          "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+          "2",
+          "140",
+          "256",
+          "172",
+          "1275592710",
+          "85d9748235afd695313a0197c2ed758cd007269574b37e47db9af3cd1baf23b3",
+          "ea27520007bdc7b8e86389feebf5efed01bbb6fc2d48b414e4bdf1412e004706",
+          "24811be9490e864edac2d7ff0fbadae110b34b75c0b6f4dfea3981dcf323892c",
+          "64225280",
+          "NT",
+          "bf16",
+          "24d4023b17193ac450b204cf532c7aa6d6b40236d3034c3805f8710ad9326f61"
+        ],
+        "id": "s8-4d6dd0fac5a877d6",
+        "release": "GridBF"
+      },
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "672",
+          "11520",
+          "256",
+          "1608",
+          "366142443789129267",
+          "03ab8f45c459f18a3dbcf57e068fddf78cc20d302f2149a37506845450a7e3ea",
+          "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+          "2",
+          "252",
+          "256",
+          "172",
+          "1275592705",
+          "00f7e512e9610fdac3845aa7ae2a407748b6bab93e520b6bb3a9ca94a526248c",
+          "db66c84a02b0f7eb80169c9f0946ba3d678dafd1b334d2f3697f7368927c228a",
+          "b420c051ee788f79fd087f97d03c8a4e1a0e5b1ca363e4d41681e890ac6e807a",
+          "61931520",
+          "TT",
+          "bf16",
+          "fbcb3344ff07993e71ff22dcf3d30aa42a1c2ee8d7e1e57ece947ba1b676957b"
+        ],
+        "id": "s8-4655dda1cc2fbd60",
+        "release": "GridBF"
+      },
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "832",
+          "15872",
+          "256",
+          "1125",
+          "366142444665274417",
+          "98942374997290fc8cad84fdac0bad08ee717b575a1ddf4142ac4769ea4b7bed",
+          "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+          "2",
+          "806",
+          "256",
+          "172",
+          "1275592705",
+          "cc5d4160c501521281c9c0ff9314adb14656c6571af7a0db146aa7276a538462",
+          "9d6d9941b6ac9449cd74151c1577203e6f523eb4463bc4a2ec6d58241467b5c6",
+          "e28d87faf8c77c5c0f1586382d744a2a9ddf15768987a3f7e162b074a414bbdf",
+          "105644032",
+          "TT",
+          "bf16",
+          "b0e39e4e9c55b77b811279e136584646efec487d7b6b57cb42f0fb6a3853a4ef"
+        ],
+        "id": "s8-3bc0d623cc7ede73",
+        "release": "GridBF"
+      }
+    ],
+    "7": [
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "1600",
+          "2176",
+          "16384",
+          "1461",
+          "366142444047212522",
+          "bcb96682a04ffc6ec234f701c1c44515141c3597f9fb07449c691cf98fc980f0",
+          "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU4_VW4",
+          "4",
+          "70",
+          "256",
+          "172",
+          "1275592705",
+          "c1d1f88322f25f5f97c7e5861c51defd1cc54c2032be55313d479227beff986d",
+          "c034c5e293a851899aeafe6561e8f7f5620a43063b1c4e1d3f7391db30a6309f",
+          "8146152caa897d6327fd4b2663101836196e113e4571e1b13b00edb36fdbb50b",
+          "57344000",
+          "TT",
+          "bf16",
+          "303f642e51849b4c642c18bf2c6859aa90e6e9d907a154e964b35f33d8640a7a"
+        ],
+        "id": "s8-c7cf915b9f457ae1",
+        "release": "GridBF"
+      },
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "416",
+          "14592",
+          "16384",
+          "1520",
+          "366142443949281280",
+          "a8527f3017866bc012d011d84386a5eecd5f999a928b8c99906193b165a03123",
+          "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+          "2",
+          "152",
+          "256",
+          "172",
+          "1275592710",
+          "0afd5e96d809aa1dc67dc3b94913bad5ead5b06016bcbdd1e97b93293860860d",
+          "94228f103f6fb655e39227480e1c01d906714b7837eadece1d3bdcef284ac23d",
+          "748a09587da0ce4e345534ce43cfb660e3ca5070f9a994326573557bc0d84e3e",
+          "48562176",
+          "TT",
+          "bf16",
+          "d6b038bcea541f27d30343f2eb8f9dadfdadc81e0d5c02477ec5278dd756bc97"
+        ],
+        "id": "s8-3930aa83d5c9c235",
+        "release": "GridBF"
+      },
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "928",
+          "11776",
+          "1024",
+          "394",
+          "366141871258676798",
+          "ab3046c4c46f328502b195d8715511ec8d27c6b64f2598868b4efc15a0e14cc0",
+          "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+          "2",
+          "276",
+          "256",
+          "172",
+          "1275592710",
+          "be116356addababec94a98b286b7c18d41890d24732bb233720d34f1395bcbd0",
+          "f0ede63230d9c7df45028b87fd75b99fe3a57e807f69c298f9a63dbc16df4d83",
+          "2d98df70662985baa09eaaa29e2d2a1ad9ba879c32b1ba6c50312d75f47b5d44",
+          "90439680",
+          "NT",
+          "bf16",
+          "cff496b0e39e4295673dd4d01e01add49f1df3e18b2df2933d7c34ae220847c8"
+        ],
+        "id": "s8-130a812aa134e82d",
+        "release": "GridBF"
+      },
+      {
+        "argv": [
+          "measure",
+          "gfx942",
+          "1600",
+          "8704",
+          "256",
+          "1124",
+          "366142444667868682",
+          "c5d82eb3798a745ed035fcb78119a09c7918f92e9f41c949fee9433b02ba7ec9",
+          "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+          "2",
+          "850",
+          "256",
+          "172",
+          "1275592705",
+          "5699940d39b28b011c853abfc2f2573de256fb15c3e960309f760916cb742540",
+          "2c3be258cb93371d0ec07bc25b07818e71085f19c2ac65fbac792ce510468516",
+          "324b026c2707add783968e8b18cde6cb58b2ef71f84adb07da2526272fc2bad8",
+          "111411200",
+          "TT",
+          "bf16",
+          "86a47492cc96c5685b179cf3e50f33b152f1cbdb4379e894ac6dc4d2deaeb6fc"
+        ],
+        "id": "s8-03134720b04f1bba",
+        "release": "GridBF"
+      }
+    ]
+  },
+  "staged": {
+    "orchestration/bin/ptq": "07abfde79ea19ff5527d3d33753dd3dec86b65bdcdb905553ba5399632346b39",
+    "orchestration/ptpool.sh": "06acfac5fc6b7120604a4ca1b7904b3c35b30caddc4a505e79b9ea6a152225b0",
+    "tools/busyrate9/acquire.py": "974b34feaacdfce22ce1ccc9a7931de3378a8a889a25a79d4c56c93130a7abb7",
+    "tools/busyrate9/calibration.py": "6fbd756e858320fe7ff64c9ba5cddb70498c0ebb2edd9cfc4aa24899578b63fe",
+    "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/split8/protocol.py": "f96d18391967ddaf7c5880f63af20168ebb0efdf6dd12702742b82c25af21d21",
+    "tools/split8/trace.py": "a10e868a9d0e35343165694cc7db07355321bbc67a4cac2a0227a3840da86e81",
+    "tools/split8/worker.py": "ecfd57333e53ac996d8e2d8928f4f4090f1ba20f32030659d181f0e979647951",
+    "tools/splitcost/trace.py": "dcef92de2a1871853745757d3093fef3e333aa38ff901675af091ae5ce4c3c43",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/splitx/trace.py": "f8771c1efe9cb958bab7e590f8c7e9d9c326eb7bea61a7cf905c7881b1bd6934"
+  }
+}

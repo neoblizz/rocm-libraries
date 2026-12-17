@@ -476,6 +476,30 @@ size_t schedule(const problem_t& problem,
   return parts;
 }
 
+double compute_clock(const hardware_t& hardware,
+                     const config_t& config,
+                     const mechanisms_t& options,
+                     const context_t& context,
+                     size_t grid) {
+  if (hardware.arch != hardware_t::architecture_t::gfx942 || hardware.NUM_XCD != 8 ||
+      hardware.N_CU != 304 || context.n_cu != hardware.N_CU || config.stream_k || options.dynamic ||
+      (options.parts > 1 && !options.fixup))
+    throw std::invalid_argument("compute clocks require a resolved static MI300X grid");
+  if (config.has_tensile_params()) {
+    const auto split = config.tensile().global_split_u;
+    if (split <= 0 || static_cast<size_t>(split) != options.parts)
+      throw std::invalid_argument("expected a resolved Tensile split matching parts");
+  }
+  const auto& clocks = *options.compute_clocks_ghz;
+  const auto valid   = [](double rate) { return std::isfinite(rate) && rate > 0; };
+  if (!valid(hardware.compute_clock_ghz) || !std::all_of(clocks.begin(), clocks.end(), valid))
+    throw std::invalid_argument("expected positive finite compute clocks in GHz");
+  if (grid >= hardware.N_CU) return clocks.back();
+  const double position = std::max(4.0 * grid / hardware.N_CU, 1.0) - 1.0;
+  const size_t lower    = static_cast<size_t>(position);
+  return clocks[lower] + (position - lower) * (clocks[lower + 1] - clocks[lower]);
+}
+
 double missing_fixup(const problem_t& problem,
                      const hardware_t& hardware,
                      const config_t& config,
@@ -524,8 +548,9 @@ mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
   if (options.demand) validate_demand(options, hardware, config);
   result.stock_cycles = compute_total_latency(problem, hardware, config);
   result.cycles       = result.stock_cycles;
-  if (!(options.reuse || options.camping || options.fixup || options.stealing) ||
-      !std::isfinite(result.cycles) || result.cycles <= 0 ||
+  const bool enabled  = options.reuse || options.camping || options.fixup || options.stealing ||
+                       options.compute_clocks_ghz;
+  if (!enabled || !std::isfinite(result.cycles) || result.cycles <= 0 ||
       result.cycles == std::numeric_limits<double>::max())
     return result;
   context_t context(problem, hardware, config);
@@ -545,10 +570,17 @@ mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
       compute_tile_latency(problem, hardware, config, context) * result.rounds;
   const double stock_post = compute_parallel_reduction_latency(problem, hardware, config, context);
   const size_t parts      = schedule(problem, hardware, config, options, context, result);
+  double compute_scale    = 1;
+  if (options.compute_clocks_ghz) {
+    result.compute_clock_ghz = compute_clock(hardware, config, options, context, result.grid);
+    compute_scale            = hardware.compute_clock_ghz / result.compute_clock_ghz;
+    if (!std::isfinite(compute_scale) || compute_scale <= 0)
+      throw std::invalid_argument("unrepresentable compute clock ratio");
+  }
   detail::memory_model_t memory;
   if (options.reuse || options.camping)
     memory = trace_panels(problem, hardware, config, context, options, parts, result);
-  const auto terms    = detail::price_tile(problem, hardware, config, context, memory);
+  const auto terms = detail::price_tile(problem, hardware, config, context, memory, compute_scale);
   result.fixup_cycles = missing_fixup(problem, hardware, config, context, result);
   const double post   = compute_parallel_reduction_latency(problem, hardware, config, context);
   result.cycles += (terms.L_tile_total * result.rounds - stock_main) + (post - stock_post) +

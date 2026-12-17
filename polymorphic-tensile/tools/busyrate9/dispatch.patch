@@ -1,0 +1,126 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -78 +78 @@
+-        for(unsigned gsu : {1U, parts})
++        for(unsigned role : {0U, 1U, 2U})
+@@ -79,0 +80,2 @@
++            const unsigned gsu = role == 1 ? parts : 1;
++            problem.setParams().setUniformSummationOrder(role == 2 ? 0 : 1);
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -1 +1 @@
+-// Usage: ptq timed via split8.worker (gfx942, NT/TT, FP16/BF16).
++// Usage: ptq timed via busyrate9.acquire (gfx942 calibration only).
+@@ -42,0 +43,2 @@
++#include "counters.hpp"
++
+@@ -107 +109 @@
+-    std::array<std::string, 3> captured;
++    std::array<std::string, 4> captured;
+@@ -117 +119 @@
+-          captured{args[15], args[16], args[17]}, left(2ULL * rows * depth), right(2ULL * cols * depth),
++          captured{args[15], args[16], args[17], args[21]}, left(2ULL * rows * depth), right(2ULL * cols * depth),
+@@ -167 +169 @@
+-              bool edit, bool post, unsigned groups, unsigned width)
++              unsigned role, bool post, unsigned groups, unsigned width)
+@@ -168,0 +171 @@
++        const bool edit = role == 1;
+@@ -181 +184 @@
+-        std::printf("KERNEL %d %d %s %zu %u %u\n", edit, post, symbol.c_str(), bytes, groups, width);
++        std::printf("KERNEL %u %d %s %zu %u %u\n", role, post, symbol.c_str(), bytes, groups, width);
+@@ -213 +216,2 @@
+-            require(raw[0] == 1 && raw[1] == (0xc000U | (edit ? problem.parts : 1)) && raw[2] == problem.mapping
++            require(raw[0] == 1 && (raw[1] & 0xffff) == (0xc000U | (edit ? problem.parts : 1))
++                        && bool(raw[1] >> 16) == (role == 2) && raw[2] == problem.mapping
+@@ -220 +224 @@
+-        std::printf("PACK %d %d %s", edit, post, hash.c_str());
++        std::printf("PACK %u %d %s", role, post, hash.c_str());
+@@ -224 +228 @@
+-        require(problem.captured[edit + post] == hash, "CPU packet mismatch");
++        require(problem.captured[role == 2 ? 3 : edit + post] == hash, "CPU packet mismatch");
+@@ -230,0 +235 @@
++    unsigned role;
+@@ -258 +263 @@
+-    packet.bind(function, extra[1], *static_cast<size_t*>(extra[3]), problem, state.edit, post, groups, width);
++    packet.bind(function, extra[1], *static_cast<size_t*>(extra[3]), problem, state.role, post, groups, width);
+@@ -260 +265 @@
+-                  stream, params, extra, start, stop, flags);
++                  stream, params, extra, rates::start[post], rates::stop[post], flags);
+@@ -272 +277 @@
+-    Arm(const Problem& problem, bool edit) : binding{problem, edit, {}, {}}
++    Arm(const Problem& problem, unsigned role) : binding{problem, role, role == 1, {}, {}}
+@@ -273,0 +279 @@
++        const bool edit = binding.edit;
+@@ -311 +317 @@
+-            std::printf("%s %d %d %llu %s\n", tag, edit, index, static_cast<unsigned long long>(uid), hash.c_str());
++            std::printf("%s %u %d %llu %s\n", tag, role, index, static_cast<unsigned long long>(uid), hash.c_str());
+@@ -314 +320 @@
+-        for(int mode : {0, 1})
++        for(int mode : {int(role == 2), int(role != 2)})
+@@ -333 +339 @@
+-        std::printf("SPACE %d %zu\n", edit, bytes);
++        std::printf("SPACE %u %zu\n", role, bytes);
+@@ -376 +382 @@
+-            std::printf("GATE %s %d %u %u %u %s\n", pattern.c_str(), binding.edit, trial,
++            std::printf("GATE %s %u %u %u %u %s\n", pattern.c_str(), binding.role, trial,
+@@ -378 +384,3 @@
+-            require(!differences && nonzero && (!trial || previous == checksum), "product or axis validation");
++            const bool unprotected = binding.role == 2 && pattern == "cols";
++            require((!differences || unprotected) && nonzero && (!trial || previous == checksum),
++                    "product, protected axis or replay validation");
+@@ -394 +402 @@
+-static void timed(const Problem& problem, Arm& base, Arm& change)
++static void capture(const Problem& problem, const std::array<Arm*, 3>& arms)
+@@ -397,8 +405,3 @@
+-    base.run();
+-    change.run();
+-    check(hipStreamSynchronize(problem.stream));
+-    hipEvent_t begin, end;
+-    check(hipEventCreate(&begin));
+-    check(hipEventCreate(&end));
+-    for(unsigned block = 0; block < 8; ++block)
+-        for(unsigned slot = 0; slot < 4; ++slot)
++    constexpr unsigned order[][3] = {{0,1,2}, {1,2,0}, {2,0,1}, {2,1,0}, {0,2,1}, {1,0,2}};
++    for(unsigned block = 0; block < std::size(order); ++block)
++        for(unsigned role : order[block])
+@@ -406,16 +409,5 @@
+-            const bool edit = (slot == 1 || slot == 2) != bool(block % 2);
+-            auto& arm = edit ? change : base;
+-            for(unsigned warm = 0; warm < 4; ++warm)
+-                arm.run();
+-            check(hipEventRecord(begin, problem.stream));
+-            const auto first = std::chrono::steady_clock::now();
+-            for(unsigned hot = 0; hot < 48; ++hot)
+-                arm.run();
+-            const auto last = std::chrono::steady_clock::now();
+-            check(hipEventRecord(end, problem.stream));
+-            check(hipEventSynchronize(end));
+-            float elapsed;
+-            check(hipEventElapsedTime(&elapsed, begin, end));
+-            const double host = std::chrono::duration<double, std::micro>(last - first).count();
+-            std::printf("SLOT %u %u %d 48 %u %u %.9f %.9f\n", block, slot, edit, arm.binding.main.count,
+-                        arm.binding.post.count, elapsed * 1000.0 / 48, host / 48);
++            auto& arm = *arms[role];
++            for(unsigned warm = 0; warm < 32; ++warm) arm.run();
++            const auto groups = problem.tiles * (role == 1 ? problem.parts : 1);
++            const auto helper = role == 1 ? (problem.rows * problem.cols + 1023) / 1024 : 0;
++            rates::capture(block, role, groups, problem.threads, helper, problem.stream, [&] { arm.run(); });
+@@ -423,2 +414,0 @@
+-    check(hipEventDestroy(end));
+-    check(hipEventDestroy(begin));
+@@ -430 +420,2 @@
+-    require(argc == 21 && std::getenv("PT_GPU") && std::getenv("PT_SPLIT8_BUS"), "locked driver required");
++    require(argc == 22 && std::getenv("PT_GPU") && std::getenv("PT_SPLIT8_BUS"), "locked driver required");
++    rates::checked(rocprofiler_force_configure(rates::configure));
+@@ -446 +437 @@
+-    Arm base(problem, false), change(problem, true);
++    Arm base(problem, 0), change(problem, 1), stagger(problem, 2);
+@@ -451,0 +443 @@
++        stagger.gate(pattern);
+@@ -454,3 +446,3 @@
+-        timed(problem, base, change);
+-    std::printf("END %u %u %u %u\n", base.binding.main.count, base.binding.post.count,
+-                change.binding.main.count, change.binding.post.count);
++        capture(problem, {&base, &change, &stagger});
++    std::printf("END %u %u %u %u %u %u\n", base.binding.main.count, base.binding.post.count,
++                change.binding.main.count, change.binding.post.count, stagger.binding.main.count, stagger.binding.post.count);

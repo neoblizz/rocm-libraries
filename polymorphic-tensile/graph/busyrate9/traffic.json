@@ -1,0 +1,127 @@
+{
+  "design": {
+    "aggregation": "median of all block slots; stamp rate = 0.1 * sum(cycles)/sum(ticks); linear interpolation of elapsed us in payload, no extrapolation or GEMM fit",
+    "control_sha256": "12f78bf2b9a880cb74410dbfcd5cc49889b93e56189d1ff763bfa561bceffcbc",
+    "gates": "exact first wave and repeatable mixed; exact all four-plane reductions",
+    "groups": [
+      {
+        "fixed_work_pct": 0.0,
+        "ghz": 2.0849038165436093,
+        "groups": 76
+      },
+      {
+        "fixed_work_pct": 1.023678130214356,
+        "ghz": 2.063777378859909,
+        "groups": 152
+      },
+      {
+        "fixed_work_pct": 2.5896487671144275,
+        "ghz": 2.032275031252407,
+        "groups": 228
+      },
+      {
+        "fixed_work_pct": 12.264876864386087,
+        "ghz": 1.8571292061916522,
+        "groups": 304
+      }
+    ],
+    "mixed_warm": 32,
+    "path": [
+      "fill -> rate -> time at same per-CU compute",
+      "GA2 -> FP32 bytes -> MALL + launch"
+    ],
+    "program": "probe",
+    "repeats": 7,
+    "stream_hot": 48,
+    "stream_repeats": 9,
+    "stream_us": [
+      {
+        "bytes": 65536,
+        "consecutive": 3.3725458552929526,
+        "control": 1.6761904761904762,
+        "reduce": 1.6873932000304763,
+        "write": 1.6851526552624763
+      },
+      {
+        "bytes": 262144,
+        "consecutive": 3.4330405640289525,
+        "control": 1.6761904761904762,
+        "reduce": 1.7210013715504762,
+        "write": 1.7120391924784761
+      },
+      {
+        "bytes": 1048576,
+        "consecutive": 3.6750193989729523,
+        "control": 1.6761904761904762,
+        "reduce": 1.8554340576304762,
+        "write": 1.8195853413424763
+      },
+      {
+        "bytes": 4194304,
+        "consecutive": 4.642934738748952,
+        "control": 1.6761904761904762,
+        "reduce": 2.3931648019504763,
+        "write": 2.2497699367984763
+      },
+      {
+        "bytes": 16777216,
+        "consecutive": 8.514596097852952,
+        "control": 1.6761904761904762,
+        "reduce": 4.544087779230476,
+        "write": 3.9705083186224766
+      },
+      {
+        "bytes": 67108864,
+        "consecutive": 24.00124153426895,
+        "control": 1.6761904761904762,
+        "reduce": 13.147779688350475,
+        "write": 10.853461845918476
+      },
+      {
+        "bytes": 134217728,
+        "consecutive": 44.65010211615695,
+        "control": 1.6761904761904762,
+        "reduce": 24.619368900510477,
+        "write": 20.030733215646478
+      },
+      {
+        "bytes": 268435456,
+        "consecutive": 85.94782327993295,
+        "control": 1.6761904761904762,
+        "reduce": 47.562547324830476,
+        "write": 38.38527595510248
+      }
+    ],
+    "stream_warm": 8
+  },
+  "files": {
+    "/opt/rocm/lib/libamdhip64.so": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "probe": "e837f8ac82acdcdab5dce2357b82fe3dff2afc591ef04f097f0cdafc51571699",
+    "traffic.cpp": "e0f6ce281cced708fa122d1edcf6a2ee549ed1687ae40997469c9f6df45e5458"
+  },
+  "mode": "traffic",
+  "schema": "busyrate9/instrument/1",
+  "shards": {
+    "7": [
+      {
+        "argv": [
+          "traffic"
+        ],
+        "id": "traffic"
+      }
+    ]
+  },
+  "staged": {
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/busyrate9/acquire.py": "9b3e2b6e36cf8bb799440650773c3f57cb9c8a107d736f70f65d729961f96d79",
+    "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/split8/protocol.py": "f96d18391967ddaf7c5880f63af20168ebb0efdf6dd12702742b82c25af21d21",
+    "tools/split8/trace.py": "a10e868a9d0e35343165694cc7db07355321bbc67a4cac2a0227a3840da86e81",
+    "tools/split8/worker.py": "ecfd57333e53ac996d8e2d8928f4f4090f1ba20f32030659d181f0e979647951",
+    "tools/splitcost/trace.py": "dcef92de2a1871853745757d3093fef3e333aa38ff901675af091ae5ce4c3c43",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/splitx/trace.py": "f8771c1efe9cb958bab7e590f8c7e9d9c326eb7bea61a7cf905c7881b1bd6934"
+  }
+}

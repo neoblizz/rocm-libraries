@@ -1,0 +1,168 @@
+diff --git a/bindings/python/rocm-origami/csrc/bindings.cpp b/bindings/python/rocm-origami/csrc/bindings.cpp
+index bd7d5a98b0e66f34e1fecb48a1a83b1972699fd1..baa033d3ef8a57c4c6fe6a1620c49c0688622ec2 100644
+--- a/bindings/python/rocm-origami/csrc/bindings.cpp
++++ b/bindings/python/rocm-origami/csrc/bindings.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: MIT
+
+ #include <nanobind/nanobind.h>
++#include <nanobind/stl/array.h>
+ #include <nanobind/stl/map.h>
+ #include <nanobind/stl/optional.h>
+ #include <nanobind/stl/pair.h>
+@@ -496,10 +497,12 @@ NB_MODULE(_pyorigami, m) {
+       .def_rw("work_stealing", &mechanisms_t::work_stealing)
+       .def_rw("reduction", &mechanisms_t::reduction)
+       .def_rw("queues", &mechanisms_t::queues)
+-      .def_rw("ticket_cycles", &mechanisms_t::ticket_cycles);
++      .def_rw("ticket_cycles", &mechanisms_t::ticket_cycles)
++      .def_rw("compute_clocks_ghz", &mechanisms_t::compute_clocks_ghz);
+   nanobind::class_<mechanism_estimate_t>(m, "mechanism_estimate_t")
+       .def_ro("stock_cycles", &mechanism_estimate_t::stock_cycles)
+       .def_ro("cycles", &mechanism_estimate_t::cycles)
++      .def_ro("compute_clock_ghz", &mechanism_estimate_t::compute_clock_ghz)
+       .def_ro("grid", &mechanism_estimate_t::grid)
+       .def_ro("resident_workers", &mechanism_estimate_t::resident_workers)
+       .def_ro("hits", &mechanism_estimate_t::hits)
+diff --git a/shared/origami/include/origami/gemm_extensions.hpp b/shared/origami/include/origami/gemm_extensions.hpp
+index b1b509984051dcdffda64e4905f5ad4b366510d8..a0abb7017362069091c5fbe4aa09dac0a7abdad0 100644
+--- a/shared/origami/include/origami/gemm_extensions.hpp
++++ b/shared/origami/include/origami/gemm_extensions.hpp
+@@ -1,5 +1,6 @@
+ #pragma once
+
++#include <array>
+ #include <optional>
+
+ #include "origami/gemm.hpp"
+@@ -34,6 +35,7 @@ struct mechanisms_t {
+   std::optional<reduction_t> reduction;
+   size_t queues        = 0;
+   double ticket_cycles = 0;
++  std::optional<std::array<double, 4>> compute_clocks_ghz;
+ };
+
+ struct mechanism_estimate_t {
+@@ -56,6 +58,8 @@ struct mechanism_estimate_t {
+   size_t tickets         = 0;
+   size_t stolen_items    = 0;
+   double queue_cycles    = 0;
++
++  double compute_clock_ghz = 0;
+ };
+
+ ORIGAMI_EXPORT mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
+diff --git a/shared/origami/src/origami/gemm.cpp b/shared/origami/src/origami/gemm.cpp
+index f0d9069ea6814ed06d1ee9b965d58c3e9314153f..efaf7f153561a8761ffe1ad062025e2779392372 100644
+--- a/shared/origami/src/origami/gemm.cpp
++++ b/shared/origami/src/origami/gemm.cpp
+@@ -2774,7 +2774,8 @@ static double tile_latency_impl(const problem_t& problem,
+                                 const config_t& config,
+                                 const context_t& context,
+                                 tile_latency_terms_t* terms,
+-                                const detail::memory_model_t* model = nullptr) {
++                                const detail::memory_model_t* model = nullptr,
++                                double compute_scale = 1) {
+   assert(config.mt.m > 0 && config.mt.n > 0 && config.mt.k > 0);
+   assert(config.mi.m > 0 && config.mi.n > 0 && config.mi.k > 0);
+   assert(problem.size.m > 0 && problem.size.n > 0);
+@@ -2798,6 +2799,7 @@ static double tile_latency_impl(const problem_t& problem,
+   // Per-K-iter cycle costs (simple MFMA-only compute model; bytes/BW memory).
+   double L_compute = static_cast<double>(compute_mt_compute_latency(problem, hardware, config));
+   if (is_w4a16(problem, hardware)) L_compute += compute_w4a16_dequant_latency(problem, hardware, config);
++  if constexpr (kTerms) L_compute *= compute_scale;
+   memory_latency_terms_t* memory_terms = nullptr;
+   if constexpr (kTerms) {
+     terms->L_mt_compute = L_compute;
+@@ -3304,10 +3306,11 @@ tile_latency_terms_t detail::price_tile(const problem_t& problem,
+                                         const hardware_t& hardware,
+                                         const config_t& config,
+                                         context_t& context,
+-                                        const memory_model_t& memory) {
++                                        const memory_model_t& memory,
++                                        double compute_scale) {
+   context.traffic = compute_operand_traffic(problem, config, context);
+   tile_latency_terms_t terms;
+-  tile_latency_impl<true>(problem, hardware, config, context, &terms, &memory);
++  tile_latency_impl<true>(problem, hardware, config, context, &terms, &memory, compute_scale);
+   return terms;
+ }
+
+diff --git a/shared/origami/src/origami/gemm_extensions.cpp b/shared/origami/src/origami/gemm_extensions.cpp
+index 6385a8ffef4bb809bacaedd5bb12217953112cb1..a139f102316a8ede2d7d15c88aed9299d9741e41 100644
+--- a/shared/origami/src/origami/gemm_extensions.cpp
++++ b/shared/origami/src/origami/gemm_extensions.cpp
+@@ -441,6 +441,30 @@ size_t schedule(const problem_t& problem,
+   return parts;
+ }
+
++double compute_clock(const hardware_t& hardware,
++                     const config_t& config,
++                     const mechanisms_t& options,
++                     const context_t& context,
++                     size_t grid) {
++  if (hardware.arch != hardware_t::architecture_t::gfx942 || hardware.NUM_XCD != 8 ||
++      hardware.N_CU != 304 || context.n_cu != hardware.N_CU || config.stream_k || options.dynamic ||
++      (options.parts > 1 && !options.fixup))
++    throw std::invalid_argument("compute clocks require a resolved static MI300X grid");
++  if (config.has_tensile_params()) {
++    const auto split = config.tensile().global_split_u;
++    if (split <= 0 || static_cast<size_t>(split) != options.parts)
++      throw std::invalid_argument("expected a resolved Tensile split matching parts");
++  }
++  const auto& clocks = *options.compute_clocks_ghz;
++  const auto valid   = [](double rate) { return std::isfinite(rate) && rate > 0; };
++  if (!valid(hardware.compute_clock_ghz) || !std::all_of(clocks.begin(), clocks.end(), valid))
++    throw std::invalid_argument("expected positive finite compute clocks in GHz");
++  if (grid >= hardware.N_CU) return clocks.back();
++  const double position = std::max(4.0 * grid / hardware.N_CU, 1.0) - 1.0;
++  const size_t lower    = static_cast<size_t>(position);
++  return clocks[lower] + (position - lower) * (clocks[lower + 1] - clocks[lower]);
++}
++
+ double missing_fixup(const problem_t& problem,
+                      const hardware_t& hardware,
+                      const config_t& config,
+@@ -469,8 +493,9 @@ mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
+   mechanism_estimate_t result;
+   result.stock_cycles = compute_total_latency(problem, hardware, config);
+   result.cycles       = result.stock_cycles;
+-  if (!(options.reuse || options.camping || options.fixup || options.stealing) ||
+-      !std::isfinite(result.cycles) || result.cycles <= 0 ||
++  const bool enabled  = options.reuse || options.camping || options.fixup || options.stealing ||
++                       options.compute_clocks_ghz;
++  if (!enabled || !std::isfinite(result.cycles) || result.cycles <= 0 ||
+       result.cycles == std::numeric_limits<double>::max())
+     return result;
+   context_t context(problem, hardware, config);
+@@ -490,10 +515,17 @@ mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
+       compute_tile_latency(problem, hardware, config, context) * result.rounds;
+   const double stock_post = compute_parallel_reduction_latency(problem, hardware, config, context);
+   const size_t parts      = schedule(problem, hardware, config, options, context, result);
++  double compute_scale    = 1;
++  if (options.compute_clocks_ghz) {
++    result.compute_clock_ghz = compute_clock(hardware, config, options, context, result.grid);
++    compute_scale            = hardware.compute_clock_ghz / result.compute_clock_ghz;
++    if (!std::isfinite(compute_scale) || compute_scale <= 0)
++      throw std::invalid_argument("unrepresentable compute clock ratio");
++  }
+   detail::memory_model_t memory;
+   if (options.reuse || options.camping)
+     memory = trace_panels(problem, hardware, config, context, options, parts, result);
+-  const auto terms    = detail::price_tile(problem, hardware, config, context, memory);
++  const auto terms = detail::price_tile(problem, hardware, config, context, memory, compute_scale);
+   result.fixup_cycles = missing_fixup(problem, hardware, config, context, result);
+   const double post   = compute_parallel_reduction_latency(problem, hardware, config, context);
+   result.cycles += (terms.L_tile_total * result.rounds - stock_main) + (post - stock_post) +
+diff --git a/shared/origami/src/origami/gemm_traffic.hpp b/shared/origami/src/origami/gemm_traffic.hpp
+index 03530739f406053baefb057c38a5786f2b4168f8..603fca2b9c493579c294061e865cbe991de5958f 100644
+--- a/shared/origami/src/origami/gemm_traffic.hpp
++++ b/shared/origami/src/origami/gemm_traffic.hpp
+@@ -16,5 +16,6 @@ tile_latency_terms_t price_tile(const problem_t& problem,
+                                 const hardware_t& hardware,
+                                 const config_t& config,
+                                 context_t& context,
+-                                const memory_model_t& memory);
++                                const memory_model_t& memory,
++                                double compute_scale);
+ }

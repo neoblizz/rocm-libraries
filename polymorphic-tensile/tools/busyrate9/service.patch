@@ -1,0 +1,120 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -1 +1 @@
+-// Usage: ptq timed via perfwave9.worker, or ptpool.sh run for gate-only.
++// Usage: ptq timed via busyrate9.acquire service on the locked MI300X pool.
+@@ -287,0 +288,32 @@
++struct Interval
++{
++    hipEvent_t begin, end;
++
++    Interval()
++    {
++        check(hipEventCreate(&begin));
++        check(hipEventCreate(&end));
++    }
++
++    Interval(const Interval&) = delete;
++
++    double us() const
++    {
++        float ms;
++        check(hipEventElapsedTime(&ms, begin, end));
++        require(ms > 0, "empty event interval");
++        return ms * 1000.;
++    }
++
++    ~Interval()
++    {
++        check(hipEventDestroy(end));
++        check(hipEventDestroy(begin));
++    }
++};
++
++struct Timestamps
++{
++    Interval main, post;
++};
++
+@@ -292,0 +325 @@
++    Timestamps* stamp{};
+@@ -316,0 +350,6 @@
++    if(state.stamp)
++    {
++        const auto& interval = post ? state.stamp->post : state.stamp->main;
++        start = interval.begin;
++        stop = interval.end;
++    }
+@@ -499,0 +539,61 @@
++static double isolated(Binding& binding, bool post)
++{
++    static auto launch = reinterpret_cast<decltype(&hipExtModuleLaunchKernel)>(
++        dlsym(RTLD_NEXT, "hipExtModuleLaunchKernel"));
++    auto stream = binding.problem.stream;
++    auto& packet = post ? binding.post : binding.main;
++    const auto& shape = post ? binding.config.helper : binding.config.main;
++    require(!active && launch && packet.function && packet.count && shape.groups, "unbound replay");
++    size_t bytes = packet.raw.size() * 4;
++    void* extra[] = {HIP_LAUNCH_PARAM_BUFFER_POINTER, packet.raw.data(), HIP_LAUNCH_PARAM_BUFFER_SIZE,
++                     &bytes, HIP_LAUNCH_PARAM_END};
++    auto run = [&] {
++        check(launch(packet.function, shape.groups * shape.width, 1, 1, shape.width, 1, 1, 0, stream,
++                     nullptr, extra, nullptr, nullptr, 0));
++    };
++    Interval interval;
++    for(unsigned warm = 0; warm < 4; ++warm) run();
++    check(hipEventRecord(interval.begin, stream));
++    for(unsigned hot = 0; hot < 48; ++hot) run();
++    check(hipEventRecord(interval.end, stream));
++    check(hipEventSynchronize(interval.end));
++    return interval.us() / 48;
++}
++
++static void attribute(const Problem& problem, Arm& base, Arm& change)
++{
++    require(base.passed && change.passed && bool(base.binding.post.count) != bool(change.binding.post.count),
++            "expected a gated GA2 pair");
++    std::array<Timestamps, 48> samples;
++    Interval slotTime;
++    for(unsigned block = 0; block < 16; ++block)
++        for(unsigned slot = 0; slot < 4; ++slot)
++        {
++            const bool edit = (slot == 1 || slot == 2) != bool(block % 2);
++            auto& arm = edit ? change : base;
++            auto& binding = arm.binding;
++            const bool split = binding.config.helper.groups != 0;
++            for(unsigned warm = 0; warm < 4; ++warm) arm.run();
++            check(hipEventRecord(slotTime.begin, problem.stream));
++            for(auto& sample : samples)
++            {
++                binding.stamp = &sample;
++                arm.run();
++                binding.stamp = nullptr;
++            }
++            check(hipEventRecord(slotTime.end, problem.stream));
++            check(hipEventSynchronize(slotTime.end));
++            double main = 0, post = 0;
++            for(const auto& sample : samples)
++            {
++                main += sample.main.us();
++                if(split) post += sample.post.us();
++            }
++            const auto directMain = isolated(binding, false);
++            const auto directPost = split ? isolated(binding, true) : 0;
++            std::printf("COMP %u %u %c 48 %u %u %.9f %.9f %.9f %.9f %.9f\n", block, slot,
++                        binding.config.arm, binding.main.count, binding.post.count, slotTime.us() / 48,
++                        main / 48, post / 48, directMain, directPost);
++        }
++}
++
+@@ -556,0 +657 @@
++        std::vector<std::string> measured;
+@@ -565,0 +667 @@
++                measured.push_back(extra);
+@@ -571,0 +674,6 @@
++        for(const auto& pair : measured)
++        {
++            std::printf("ATTR %s %s\n", id.c_str(), pair.c_str());
++            attribute(problem, *arms.at(pair[0]), *arms.at(pair[1]));
++        }
++        std::printf("FINAL %s\n", id.c_str());

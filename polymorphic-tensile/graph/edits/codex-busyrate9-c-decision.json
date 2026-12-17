@@ -1,0 +1,44 @@
+{
+  "schema": "busyrate9/decision/1",
+  "regime": "C: static gfx942, 750 W, USO1, same body, natural to forced GSU. Each cell has 128 bodies.",
+  "primary": {"contrast": "F2-F0", "n": 512, "median_abs_log_gap": -0.02665452, "ci95": [-0.07078024, 0.00616582], "passed": false},
+  "nodes": ["GlobalSplitU", "GlobalAccumulation", "PARTIAL_BYTES", "POSTGSU", "GRID_FILL", "L2_MISS_BYTES", "TIME"],
+  "edges": ["perf:GlobalAccumulation->PARTIAL_BYTES", "perf:PARTIAL_BYTES->TIME", "perf:POSTGSU->TIME", "perf:GRID_FILL->TIME", "perf:L2_MISS_BYTES->TIME"],
+  "structural_changes": [],
+  "enable": false,
+  "as_of": "C decision before D release; no pooling",
+  "follow_up": {
+    "record": "graph/edits/codex-busyrate9-d-measured.json",
+    "sha256": "ee0cf8fa3b7bacd51b0a0859c2e624d47c2ad71f1f2958ab2919566b8ceaa2e7",
+    "result": "D confirms GA2 F2-F0 magnitude only. C still failed. No GA3 validation or enablement."
+  },
+  "price_order": ["F0", "F1", "F2"],
+  "units": "Cell medians of latency deltas in percent (positive slower); losses are medians of individual absolute log-ratio errors, not errors of medians.",
+  "ops": [
+    {
+      "op": "replace performance weight",
+      "condition": "GA3, MultipleBufferSingleKernel, prefetch method 0",
+      "path": "F1: GSU -> elected finalist + output rounds -> handoff + max(read, adds) + final store -> TIME",
+      "status": "measured negative: F1 inline price worsened both held-out C cells versus F0; do not promote",
+      "add": {"predicted_delta": [65.58079, 18.15640, 18.92925], "measured_delta": 44.54145, "median_abs_log": [0.17000, 0.23955, 0.23779]},
+      "remove": {"predicted_delta": [80.71108, 167.16294, 156.35231], "measured_delta": 82.48608, "median_abs_log": [0.18614, 0.40423, 0.36260]}
+    },
+    {
+      "op": "replace performance weights",
+      "condition": "GA2, MultipleBuffer, one separate PostGSU",
+      "path": "F1: GSU -> write floor + measured synthetic PostGSU -> TIME; F2 adds L2_MISS_BYTES / padded work -> compute rate -> overlap -> TIME",
+      "status": "improved in C's secondary cells, confirmatory test D pending; not a validated edge",
+      "add": {"predicted_delta": [47.97248, 86.99216, 74.19003], "measured_delta": 83.20678, "median_abs_log": [0.15973, 0.08677, 0.07664]},
+      "remove": {"predicted_delta": [269.48697, 241.71670, 171.49340], "measured_delta": 123.66629, "median_abs_log": [0.48266, 0.37989, 0.15613]}
+    }
+  ],
+  "costs": "Offline host estimates only. No new device work, packing, workspace, or dispatch; no recovery rule.",
+  "predicted_delta": "graph/busyrate9/held-c.json:rows[case].delta_pct.gsu_strict.edit",
+  "measured_delta": "graph/busyrate9/c-pairs.jsonl:observed for gsu_strict.edit",
+  "evidence": {
+    "forecast": "1d39f7aea2a0d462d34158d8f9cf92fe0600b1e1",
+    "timing": "747badb1544ac6ee53a8aa0e99d2bfd7e262c63c",
+    "score": "graph/edits/codex-busyrate9-c-measured.json:primary_strata",
+    "score_sha256": "d4c415774eccc7d718cf4293986f1cba6c103b6030c8497a8dc56b4622c1fbd0"
+  }
+}

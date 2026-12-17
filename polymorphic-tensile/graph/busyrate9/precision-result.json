@@ -1,0 +1,104 @@
+{
+  "primary": "f3cde9a86ad243ff8a650f9edad057c9767edb35d96d0711ebd71263e3d866e7",
+  "receipt": {
+    "after": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "before": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "end": "2026-12-17T21:09:55.317260+00:00",
+    "forecast": "72c43780c94625c8a4b9afe9bcc0488213a164ecf7c225f5a0f743b57a83ea16",
+    "idle": 126,
+    "pin": "c7f2eebceed19d2ba80924b95d9df289347d8133",
+    "post": {
+      "0": 0,
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0
+    },
+    "readings": 920,
+    "seconds": 91.344844,
+    "sha256": "7b08758a88dcc5c19886266e6686b0ed8a3bf40b9079fffaa30a5758f4030c42",
+    "start": "2026-12-17T21:08:23.972416+00:00"
+  },
+  "results": {
+    "AG": {
+      "median_range_us": {
+        "gap": 1.2990021896149173,
+        "main": 1.0853380499991108,
+        "measured_main": 0.9102003728749963,
+        "measured_post": 0.8330626660000036,
+        "post": 0.8838639670275974,
+        "split": 1.277300839750005,
+        "unsplit": 1.120689014875012
+      },
+      "n": 151,
+      "precision": {
+        "closure": 129,
+        "full": 142,
+        "joint": 142,
+        "main": 150,
+        "post": 151
+      },
+      "range_over_5us": {
+        "gap": 11,
+        "main": 1,
+        "measured_main": 0,
+        "measured_post": 0,
+        "post": 0,
+        "split": 7,
+        "unsplit": 2
+      },
+      "repeats": 110
+    },
+    "ST": {
+      "median_range_us": {
+        "gap": 1.4209197154317579,
+        "main": 1.0653538751974203,
+        "measured_main": 0.766174474875001,
+        "measured_post": 0.925513005,
+        "post": 0.9676023456784248,
+        "split": 1.2203964093749846,
+        "unsplit": 1.0841457792500009
+      },
+      "n": 151,
+      "precision": {
+        "closure": 128,
+        "full": 144,
+        "joint": 144,
+        "main": 151,
+        "post": 151
+      },
+      "range_over_5us": {
+        "gap": 10,
+        "main": 4,
+        "measured_main": 0,
+        "measured_post": 0,
+        "post": 0,
+        "split": 4,
+        "unsplit": 6
+      },
+      "repeats": 110
+    }
+  },
+  "rows_sha256": "21d0930dcff7d43029b5bcb68249021467af3db6a21884d780c820db360ad7da"
+}

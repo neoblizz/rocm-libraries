@@ -1,0 +1,68 @@
+{
+  "catalog": 23271,
+  "history": {
+    "closed": {
+      "body": 3579,
+      "index": 472,
+      "macro": 848,
+      "problem": 5052,
+      "symbol": 4364,
+      "tile": 265,
+      "uid": 7319
+    },
+    "closed_sha256": "b1d688c89b56a081c4b50205e8b68d6bdea1a083d69c232ce9714fa8ab3c3593",
+    "excluded": {
+      "body": 2145,
+      "index": 472,
+      "macro": 670,
+      "problem": 2959,
+      "symbol": 2930,
+      "tile": 265,
+      "uid": 4227
+    },
+    "expanded_sha256": "97da8c118d576a8fa8ac9df9c35f96daadc27834e7ffa6daf94eced2941e8a14",
+    "sha256": {
+      "graph/detaxis/axis.json": "2c54883679f7856a8959b72deb2ccbb4f0789b4d37c8e9f2f00b989954465037",
+      "graph/detaxis/column.json": "51800b9ecf8b6be79393575bec4b1408c74af2d287530b281f58e3e30c38c80f",
+      "graph/split8/plan.json": "0d57e01b7504d7d50aba864630cda2ecc51ee51d16c5348cb912b43aa8e467a0",
+      "graph/steer7/exposure-ledger.json": "55a3897b33e23a0090f60c2a351c6f4a2b7511f9017acfda289c617033d38e3b",
+      "graph/underfill/plan.json": "9183cf421ba7941ab1e7960c03a615d7584e41a7505e138f882aa97ddd0f4793",
+      "orchestration/ledger/libsample_mi300x_wave1.jsonl": "5a4afc8cfcdf4e233572c5420f2f95ed0cb7591e42123b764e5de00609b52a22",
+      "orchestration/ledger/libsample_mi300x_wave2.jsonl": "6bdeed3a57d5e9ce764ea0aba929411779ad0dbb597c8d27ab87911995355f14",
+      "orchestration/ledger/libsample_mi300x_wave3.jsonl": "467920d76efae8851a3086a9916b9f7952bfabf12843243cde3812b2ebafc33e",
+      "orchestration/libsample/wave2/sample.json": "97112501ba1f6258202e9b8a50622bca71f2d137e53a7c242e3b998288590be9",
+      "orchestration/libsample/wave3/sample.json": "a8a91790294e7747a7254995dd22b95115e36bb6bab3989e4c4f6a25b7f33bf6",
+      "smoke2_out.jsonl": "a2bd3e04ae7355fccc1f7c8d4d782736fbe0c7fb2b409ad08cbfec0d7ea054d0",
+      "smoke_out.jsonl": "85500f1b08c0c5a2f2f48c9b7693d5dcb30d3eb4a625334003cc4601501adc83"
+    },
+    "wave_distinct_picks": 842,
+    "wave_status": {
+      "invalid": 52,
+      "no_incumbent": 58,
+      "ok": 1458
+    }
+  },
+  "intersections": {
+    "body": 0,
+    "problem": 0,
+    "symbol": 0,
+    "uid": 0
+  },
+  "novel_macro": 68,
+  "packet_sha256": "398ca5c1af602866f1689d112d200912534e1a867a1f350394c029f782c31301",
+  "peer": "ca39d019f5b3c53297c1f0fa0cd43145e2bc18fb",
+  "schema": "busyrate9/holdout/1",
+  "sources": {
+    "jobs": "f3f19ddf83bd17d3ba8fcf13b504b9b3dd1ccde9319f1084a444bb632c636f77",
+    "plan": "40e4e0d3abaad6a0a6e5247bfed13d9a602661bc172eeb8f5939bd4edf51bcd7",
+    "prices": "5f878d7b95b2e9703d3ea9a1f21790ca90af34c4ab154379b0d710acd646efb2",
+    "tranches": "c900f9302fccded4a7da3d8940bfa649c04571ce530eed44b79e50a002f05254"
+  },
+  "tranche": "B",
+  "unique": {
+    "body": 193,
+    "problem": 193,
+    "symbol": 193,
+    "uid": 193
+  }
+}

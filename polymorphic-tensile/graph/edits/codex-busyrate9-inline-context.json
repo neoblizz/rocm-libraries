@@ -1,0 +1,647 @@
+{
+  "calibration_only": true,
+  "comparison": "implied missing = measured unsplit us * (observed - predicted) split/unsplit ratios",
+  "cut_sha256": "e3ebda456ab4f82bdeff8ae4c4d5512956a42914b7b65c83d776ea1ef0e3fac5",
+  "edges": [
+    "PARTIAL_WRITE -> TICKET",
+    "G=2 -> POLL",
+    "G>2 -> ELECT",
+    "TICKET -> WINNER_READ -> ADD -> D_STORE"
+  ],
+  "enable": false,
+  "evidence": {
+    "c": "6c87faa00667f661b38d0f03d7cf4f142cf38c30",
+    "panel_sha256": {
+      "A": "1305416ce590bdb24b7d96919f87f0f8df06cbf1913c2827d7d0a6a4c31b5795",
+      "B": "4fa283a34cbe72e4516a99b492c45860cc1a0251318f07240f77e3856e803f0b",
+      "C": "f7db132279c1f1ae95a13fbd60e65a08a8b007b34114fc112b4d65953557f563"
+    },
+    "peer_ab": "00776d4e9d53556146108ace5a0fe0a5e45dad0e",
+    "sources": [
+      "graph/busyrate9/inline-gemm.jsonl",
+      "graph/busyrate9/inline-events.jsonl",
+      "tools/busyrate9/inline_context.py:compare",
+      "notes/codex-busyrate9.md:R30"
+    ],
+    "synthetic": "6440ea1e7bdc146f14f6d919bc8bfd76c9d2c65d"
+  },
+  "limits": "A/B have ext only. No prices derived from GEMM labels. No held-out score or intervention.",
+  "measured_delta": {
+    "excluded": {
+      "3": 73,
+      "5": 64,
+      "6": 39,
+      "7": 39
+    },
+    "matched": 668,
+    "panels": {
+      "A": {
+        "fixed2_by_split_arm": {
+          "S": {
+            "fw_above_total_split": 4,
+            "gemm_excess_us": -20.570329509602995,
+            "host_at_least_event": 0,
+            "measured_split_us": 49.28780719625,
+            "methods": {
+              "ext": {
+                "missing_us": 6.385617853557557,
+                "positive": 82,
+                "positive_within_factor_two": 13,
+                "rho_residual": 0.7219260316527433,
+                "same_sign": 82
+              }
+            },
+            "n": 83,
+            "rho_fw_vs_gemm_excess": -0.7886318794341127,
+            "split_is_second": 0,
+            "synthetic_fw_us": 26.0028355,
+            "synthetic_gap_us": 24.482046260533334
+          },
+          "T": {
+            "fw_above_total_split": 186,
+            "gemm_excess_us": 22.11671111765091,
+            "host_at_least_event": 4,
+            "measured_split_us": 44.92134911325,
+            "methods": {
+              "ext": {
+                "missing_us": -11.278054642738766,
+                "positive": 66,
+                "positive_within_factor_two": 0,
+                "rho_residual": -0.8982860528431772,
+                "same_sign": 66
+              }
+            },
+            "n": 246,
+            "rho_fw_vs_gemm_excess": 0.9342779355249554,
+            "split_is_second": 246,
+            "synthetic_fw_us": 64.50008749999999,
+            "synthetic_gap_us": 61.23839497579733
+          }
+        },
+        "matched": {
+          "fw_above_total_split": 190,
+          "gemm_excess_us": 8.867205299487848,
+          "host_at_least_event": 4,
+          "measured_split_us": 44.49975490575,
+          "methods": {
+            "ext": {
+              "missing_us": -0.18216768548621798,
+              "positive": 177,
+              "positive_within_factor_two": 26,
+              "rho_residual": -0.6796916759413952,
+              "same_sign": 177
+            }
+          },
+          "n": 365,
+          "rho_fw_vs_gemm_excess": 0.7466330884475956,
+          "split_is_second": 246,
+          "synthetic_fw_us": 39.24317,
+          "synthetic_gap_us": 37.08382550165333
+        },
+        "no_host_flag": {
+          "fw_above_total_split": 186,
+          "gemm_excess_us": 9.101295894895157,
+          "host_at_least_event": 0,
+          "measured_split_us": 44.7887654105,
+          "methods": {
+            "ext": {
+              "missing_us": -0.2392041213814655,
+              "positive": 174,
+              "positive_within_factor_two": 26,
+              "rho_residual": -0.6859189993011023,
+              "same_sign": 174
+            }
+          },
+          "n": 361,
+          "rho_fw_vs_gemm_excess": 0.7511286940818168,
+          "split_is_second": 242,
+          "synthetic_fw_us": 40.15516550000001,
+          "synthetic_gap_us": 38.130253687733344
+        },
+        "paths": {
+          "elect4": {
+            "fw_above_total_split": 0,
+            "gemm_excess_us": -24.57294046893123,
+            "host_at_least_event": 0,
+            "measured_split_us": 23.66520836925,
+            "methods": {
+              "ext": {
+                "missing_us": 3.678532794529173,
+                "positive": 27,
+                "positive_within_factor_two": 13,
+                "rho_residual": 0.8802419354838711,
+                "same_sign": 27
+              }
+            },
+            "n": 31,
+            "rho_fw_vs_gemm_excess": -0.8342741935483873,
+            "split_is_second": 0,
+            "synthetic_fw_us": 12.627206999999999,
+            "synthetic_gap_us": 11.120421165333331
+          },
+          "elect8": {
+            "fw_above_total_split": 0,
+            "gemm_excess_us": -41.865133685075435,
+            "host_at_least_event": 0,
+            "measured_split_us": 16.9859637195,
+            "methods": {
+              "ext": {
+                "missing_us": -1.650671964256194,
+                "positive": 2,
+                "positive_within_factor_two": 0,
+                "rho_residual": 0.6,
+                "same_sign": 2
+              }
+            },
+            "n": 5,
+            "rho_fw_vs_gemm_excess": -0.8999999999999998,
+            "split_is_second": 0,
+            "synthetic_fw_us": 9.520121,
+            "synthetic_gap_us": 8.053789445866666
+          },
+          "fixed2": {
+            "fw_above_total_split": 190,
+            "gemm_excess_us": 11.84131557525333,
+            "host_at_least_event": 4,
+            "measured_split_us": 47.30618745075,
+            "methods": {
+              "ext": {
+                "missing_us": -1.0475202678332494,
+                "positive": 148,
+                "positive_within_factor_two": 13,
+                "rho_residual": -0.7325773862878171,
+                "same_sign": 148
+              }
+            },
+            "n": 329,
+            "rho_fw_vs_gemm_excess": 0.7650162758880975,
+            "split_is_second": 246,
+            "synthetic_fw_us": 48.053335,
+            "synthetic_gap_us": 45.88950941211733
+          }
+        }
+      },
+      "B": {
+        "fixed2_by_split_arm": {
+          "S": {
+            "fw_above_total_split": 2,
+            "gemm_excess_us": -21.158944090420384,
+            "host_at_least_event": 1,
+            "measured_split_us": 54.74133789525,
+            "methods": {
+              "ext": {
+                "missing_us": 6.763352541952581,
+                "positive": 18,
+                "positive_within_factor_two": 2,
+                "rho_residual": 0.7666666666666666,
+                "same_sign": 18
+              }
+            },
+            "n": 19,
+            "rho_fw_vs_gemm_excess": -0.7052631578947368,
+            "split_is_second": 0,
+            "synthetic_fw_us": 25.645369999999996,
+            "synthetic_gap_us": 24.06408605179733
+          },
+          "T": {
+            "fw_above_total_split": 71,
+            "gemm_excess_us": 16.324503412606788,
+            "host_at_least_event": 3,
+            "measured_split_us": 44.482534130625,
+            "methods": {
+              "ext": {
+                "missing_us": -6.524485007864787,
+                "positive": 20,
+                "positive_within_factor_two": 0,
+                "rho_residual": -0.8908627765460635,
+                "same_sign": 20
+              }
+            },
+            "n": 86,
+            "rho_fw_vs_gemm_excess": 0.9461106655974338,
+            "split_is_second": 86,
+            "synthetic_fw_us": 52.347292499999995,
+            "synthetic_gap_us": 49.76224449573333
+          }
+        },
+        "matched": {
+          "fw_above_total_split": 73,
+          "gemm_excess_us": 7.431147275348222,
+          "host_at_least_event": 4,
+          "measured_split_us": 37.404039253875,
+          "methods": {
+            "ext": {
+              "missing_us": -0.6395993865729135,
+              "positive": 49,
+              "positive_within_factor_two": 7,
+              "rho_residual": -0.7267796374748245,
+              "same_sign": 49
+            }
+          },
+          "n": 120,
+          "rho_fw_vs_gemm_excess": 0.8110632682825195,
+          "split_is_second": 86,
+          "synthetic_fw_us": 35.7493125,
+          "synthetic_gap_us": 33.48774647062933
+        },
+        "no_host_flag": {
+          "fw_above_total_split": 70,
+          "gemm_excess_us": 8.259654514488982,
+          "host_at_least_event": 0,
+          "measured_split_us": 40.303174406375,
+          "methods": {
+            "ext": {
+              "missing_us": -0.6953631829013254,
+              "positive": 46,
+              "positive_within_factor_two": 7,
+              "rho_residual": -0.7379464114096798,
+              "same_sign": 46
+            }
+          },
+          "n": 116,
+          "rho_fw_vs_gemm_excess": 0.8214738784453927,
+          "split_is_second": 83,
+          "synthetic_fw_us": 36.57949925,
+          "synthetic_gap_us": 34.74391347062934
+        },
+        "paths": {
+          "elect4": {
+            "fw_above_total_split": 0,
+            "gemm_excess_us": -22.33358966899495,
+            "host_at_least_event": 0,
+            "measured_split_us": 29.905318593,
+            "methods": {
+              "ext": {
+                "missing_us": 5.203322792231655,
+                "positive": 9,
+                "positive_within_factor_two": 5,
+                "rho_residual": 0.6818181818181819,
+                "same_sign": 9
+              }
+            },
+            "n": 11,
+            "rho_fw_vs_gemm_excess": -0.8727272727272729,
+            "split_is_second": 0,
+            "synthetic_fw_us": 12.473541499999998,
+            "synthetic_gap_us": 10.924745450933331
+          },
+          "elect8": {
+            "fw_above_total_split": 0,
+            "gemm_excess_us": -51.70185348192719,
+            "host_at_least_event": 0,
+            "measured_split_us": 21.18713269,
+            "methods": {
+              "ext": {
+                "missing_us": 0.5348429335202696,
+                "positive": 2,
+                "positive_within_factor_two": 0,
+                "rho_residual": 0.7999999999999999,
+                "same_sign": 2
+              }
+            },
+            "n": 4,
+            "rho_fw_vs_gemm_excess": -0.7999999999999999,
+            "split_is_second": 0,
+            "synthetic_fw_us": 12.653976499999999,
+            "synthetic_gap_us": 10.811108950133333
+          },
+          "fixed2": {
+            "fw_above_total_split": 73,
+            "gemm_excess_us": 10.570733987132007,
+            "host_at_least_event": 4,
+            "measured_split_us": 45.2502345045,
+            "methods": {
+              "ext": {
+                "missing_us": -2.6161339878315815,
+                "positive": 38,
+                "positive_within_factor_two": 2,
+                "rho_residual": -0.7746941737507774,
+                "same_sign": 38
+              }
+            },
+            "n": 105,
+            "rho_fw_vs_gemm_excess": 0.8267053701015965,
+            "split_is_second": 86,
+            "synthetic_fw_us": 43.146755,
+            "synthetic_gap_us": 40.81264800974933
+          }
+        }
+      },
+      "C": {
+        "fixed2_by_split_arm": {
+          "S": {
+            "fw_above_total_split": 1,
+            "gemm_excess_us": -7.111749940002278,
+            "host_at_least_event": 0,
+            "measured_split_us": 39.67267709475,
+            "methods": {
+              "F0": {
+                "missing_us": 1.3454893397849352,
+                "positive": 10,
+                "positive_within_factor_two": 5,
+                "rho_residual": 0.23157894736842102,
+                "same_sign": 10
+              },
+              "F1": {
+                "missing_us": 2.860822314485057,
+                "positive": 17,
+                "positive_within_factor_two": 5,
+                "rho_residual": 0.519298245614035,
+                "same_sign": 17
+              },
+              "F2": {
+                "missing_us": 2.861930249180087,
+                "positive": 16,
+                "positive_within_factor_two": 2,
+                "rho_residual": 0.48947368421052634,
+                "same_sign": 16
+              },
+              "ext": {
+                "missing_us": 1.3624489170191674,
+                "positive": 10,
+                "positive_within_factor_two": 5,
+                "rho_residual": 0.2421052631578947,
+                "same_sign": 10
+              }
+            },
+            "n": 19,
+            "rho_fw_vs_gemm_excess": -0.8105263157894737,
+            "split_is_second": 0,
+            "synthetic_fw_us": 26.488875,
+            "synthetic_gap_us": 24.862780156437335
+          },
+          "T": {
+            "fw_above_total_split": 71,
+            "gemm_excess_us": 21.276749015002665,
+            "host_at_least_event": 1,
+            "measured_split_us": 51.077739025125,
+            "methods": {
+              "F0": {
+                "missing_us": -17.209591128478635,
+                "positive": 27,
+                "positive_within_factor_two": 1,
+                "rho_residual": -0.9043730543856436,
+                "same_sign": 27
+              },
+              "F1": {
+                "missing_us": 9.28110847465432,
+                "positive": 123,
+                "positive_within_factor_two": 5,
+                "rho_residual": 0.7699711591283647,
+                "same_sign": 123
+              },
+              "F2": {
+                "missing_us": 8.411720655322625,
+                "positive": 119,
+                "positive_within_factor_two": 5,
+                "rho_residual": 0.6967645577733015,
+                "same_sign": 119
+              },
+              "ext": {
+                "missing_us": -17.306029060357616,
+                "positive": 28,
+                "positive_within_factor_two": 1,
+                "rho_residual": -0.8987078831715803,
+                "same_sign": 28
+              }
+            },
+            "n": 128,
+            "rho_fw_vs_gemm_excess": 0.9168936550082402,
+            "split_is_second": 128,
+            "synthetic_fw_us": 65.73798,
+            "synthetic_gap_us": 62.185016655957334
+          }
+        },
+        "matched": {
+          "fw_above_total_split": 74,
+          "gemm_excess_us": 7.889716260394389,
+          "host_at_least_event": 1,
+          "measured_split_us": 47.49746372325,
+          "methods": {
+            "F0": {
+              "missing_us": -3.816985247978133,
+              "positive": 63,
+              "positive_within_factor_two": 17,
+              "rho_residual": -0.7453592380534649,
+              "same_sign": 63
+            },
+            "F1": {
+              "missing_us": 8.36784802705946,
+              "positive": 176,
+              "positive_within_factor_two": 30,
+              "rho_residual": 0.5942838344834069,
+              "same_sign": 176
+            },
+            "F2": {
+              "missing_us": 7.763241174695838,
+              "positive": 171,
+              "positive_within_factor_two": 27,
+              "rho_residual": 0.5458162649894653,
+              "same_sign": 171
+            },
+            "ext": {
+              "missing_us": -3.825361499931198,
+              "positive": 64,
+              "positive_within_factor_two": 17,
+              "rho_residual": -0.7364184283286209,
+              "same_sign": 64
+            }
+          },
+          "n": 183,
+          "rho_fw_vs_gemm_excess": 0.7613199345202197,
+          "split_is_second": 128,
+          "synthetic_fw_us": 38.852211999999994,
+          "synthetic_gap_us": 36.40067925838933
+        },
+        "no_host_flag": {
+          "fw_above_total_split": 73,
+          "gemm_excess_us": 8.369611925323433,
+          "host_at_least_event": 0,
+          "measured_split_us": 47.9809666675,
+          "methods": {
+            "F0": {
+              "missing_us": -3.8486444466889287,
+              "positive": 62,
+              "positive_within_factor_two": 17,
+              "rho_residual": -0.7460574024291079,
+              "same_sign": 62
+            },
+            "F1": {
+              "missing_us": 8.512581280455695,
+              "positive": 175,
+              "positive_within_factor_two": 30,
+              "rho_residual": 0.5945521736663844,
+              "same_sign": 175
+            },
+            "F2": {
+              "missing_us": 7.786438563471936,
+              "positive": 170,
+              "positive_within_factor_two": 27,
+              "rho_residual": 0.5463462359576842,
+              "same_sign": 170
+            },
+            "ext": {
+              "missing_us": -3.839895875168195,
+              "positive": 63,
+              "positive_within_factor_two": 17,
+              "rho_residual": -0.7371813948211013,
+              "same_sign": 63
+            }
+          },
+          "n": 182,
+          "rho_fw_vs_gemm_excess": 0.7627683429694118,
+          "split_is_second": 127,
+          "synthetic_fw_us": 38.91402075,
+          "synthetic_gap_us": 36.59737940618133
+        },
+        "paths": {
+          "elect4": {
+            "fw_above_total_split": 2,
+            "gemm_excess_us": -7.6182001276605416,
+            "host_at_least_event": 0,
+            "measured_split_us": 13.765466244125,
+            "methods": {
+              "F0": {
+                "missing_us": 0.417902954220447,
+                "positive": 10,
+                "positive_within_factor_two": 2,
+                "rho_residual": 0.4117647058823529,
+                "same_sign": 10
+              },
+              "F1": {
+                "missing_us": 4.043487079337148,
+                "positive": 18,
+                "positive_within_factor_two": 5,
+                "rho_residual": 0.7378740970072238,
+                "same_sign": 18
+              },
+              "F2": {
+                "missing_us": 3.8891156127027213,
+                "positive": 18,
+                "positive_within_factor_two": 5,
+                "rho_residual": 0.6986584107327141,
+                "same_sign": 18
+              },
+              "ext": {
+                "missing_us": 0.43931566705896413,
+                "positive": 10,
+                "positive_within_factor_two": 2,
+                "rho_residual": 0.4117647058823529,
+                "same_sign": 10
+              }
+            },
+            "n": 18,
+            "rho_fw_vs_gemm_excess": -0.7936016511867906,
+            "split_is_second": 0,
+            "synthetic_fw_us": 10.91414525,
+            "synthetic_gap_us": 9.63279884425641
+          },
+          "elect8": {
+            "fw_above_total_split": 0,
+            "gemm_excess_us": -206.11471849246308,
+            "host_at_least_event": 0,
+            "measured_split_us": 73.63958284275,
+            "methods": {
+              "F0": {
+                "missing_us": 17.84927348802037,
+                "positive": 16,
+                "positive_within_factor_two": 9,
+                "rho_residual": 0.7481940144478844,
+                "same_sign": 16
+              },
+              "F1": {
+                "missing_us": 27.178619328937458,
+                "positive": 18,
+                "positive_within_factor_two": 15,
+                "rho_residual": 0.7647058823529412,
+                "same_sign": 18
+              },
+              "F2": {
+                "missing_us": 19.16883564017955,
+                "positive": 18,
+                "positive_within_factor_two": 15,
+                "rho_residual": 0.5789473684210527,
+                "same_sign": 18
+              },
+              "ext": {
+                "missing_us": 18.885999534079758,
+                "positive": 16,
+                "positive_within_factor_two": 9,
+                "rho_residual": 0.7481940144478844,
+                "same_sign": 16
+              }
+            },
+            "n": 18,
+            "rho_fw_vs_gemm_excess": -0.8452012383900928,
+            "split_is_second": 0,
+            "synthetic_fw_us": 13.74714675,
+            "synthetic_gap_us": 11.924350747013335
+          },
+          "fixed2": {
+            "fw_above_total_split": 72,
+            "gemm_excess_us": 15.0875243930453,
+            "host_at_least_event": 1,
+            "measured_split_us": 48.705016573500004,
+            "methods": {
+              "F0": {
+                "missing_us": -9.43332971386054,
+                "positive": 37,
+                "positive_within_factor_two": 6,
+                "rho_residual": -0.8055633212188986,
+                "same_sign": 37
+              },
+              "F1": {
+                "missing_us": 8.358039908970687,
+                "positive": 140,
+                "positive_within_factor_two": 10,
+                "rho_residual": 0.7614375628074258,
+                "same_sign": 140
+              },
+              "F2": {
+                "missing_us": 7.715353541482361,
+                "positive": 135,
+                "positive_within_factor_two": 7,
+                "rho_residual": 0.6975874392704138,
+                "same_sign": 135
+              },
+              "ext": {
+                "missing_us": -9.01421260076129,
+                "positive": 38,
+                "positive_within_factor_two": 6,
+                "rho_residual": -0.7988613438711285,
+                "same_sign": 38
+              }
+            },
+            "n": 147,
+            "rho_fw_vs_gemm_excess": 0.7984419980506086,
+            "split_is_second": 128,
+            "synthetic_fw_us": 54.149,
+            "synthetic_gap_us": 51.49897619746133
+          }
+        }
+      }
+    }
+  },
+  "nodes": [
+    "G",
+    "WG_TILES",
+    "PARTIAL_WRITE",
+    "TICKET",
+    "ELECT",
+    "POLL",
+    "WINNER_READ",
+    "ADD",
+    "D_STORE"
+  ],
+  "ops": [
+    "split the GA3 inline edge into producer, ticket and winner DAG stages in a diagnostic only"
+  ],
+  "predicted_delta": {
+    "controls": "E-W vs sync (fixed skips second write); F-E vs max(read,add)+D in both; elect2 not a shipped method",
+    "path": "F1 native inline service: output rounds -> SALU+2 barriers+SMEM, finalist bytes and VALU turns -> sync + max(read,add) + D (D only for election)",
+    "per_case": "graph/busyrate9/inline.json:design.shapes[].predicted_us[variant].full_minus_writers",
+    "units": "microseconds over writing g FP32 planes; not a GEMM delta"
+  },
+  "regime": "gfx942, 750 W, synthetic inline GA3, exposed A/B/C geometries only, method 0",
+  "schema": "busyrate9/inline-plausibility/1"
+}

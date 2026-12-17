@@ -1,0 +1,18 @@
+{
+  "anchor_reversals": 208,
+  "batches": 47,
+  "corrected_first": 1797546237.9838588,
+  "device": "DEVICE gfx942 304 70226015 70226015 2100000",
+  "first_pool": 1797546184.669,
+  "missed_pool_samples": 18,
+  "offset_s": 53.31485891342163,
+  "physical": 3411,
+  "protocol": "380f41c9e8843ab197461f51e067f0c1bfdad9f8",
+  "public": "1f5da2a0c23a9b4dc853ca39889917fbf8ba3e52187db5b309f3fce0cb385b1d",
+  "publication": "d1497e1ee7df04771ad143e4097e01c7b26eb522",
+  "raw": "5f2f345ae8d26158124245ba1b8b7e650723caf45093b0da726a27f1223e85fe",
+  "samples": 939,
+  "scope": "post hoc; raw timings and aggregate review predate mapping",
+  "selected_sha256": "07c05cdffcc8e4123acd137a630f88d9ac4a699019376df36fac3cc791709166",
+  "uncertainty_s": 0.10286831855773926
+}
