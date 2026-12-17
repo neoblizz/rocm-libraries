@@ -1,0 +1,580 @@
+{
+  "direct": {
+    "body": 44,
+    "macro": 118,
+    "problem": 3,
+    "symbol": 44,
+    "uid": 25
+  },
+  "eligible": [
+    "s8-0006d4e43dca4958",
+    "s8-008b01ca91be4951",
+    "s8-0669fce3a4da331c",
+    "s8-0b814832018fd29f",
+    "s8-20050b36d23d4750",
+    "s8-3930aa83d5c9c235",
+    "s8-1f96c47000d02191",
+    "s8-24474155aa1d549b",
+    "s8-62ca786cf4e3b464",
+    "s8-e06c8238567aa9f2",
+    "s8-4ceb2ba323b86191",
+    "s8-2827a7110b3b8784",
+    "s8-0882153a026e791d",
+    "s8-36e6d1aa601160c6",
+    "s8-440a34555d94e674",
+    "s8-1aa2c3c80eb78813",
+    "s8-82c6cbb599255551",
+    "s8-316d52abe21d0641",
+    "s8-64fcbdd1550360b8",
+    "s8-21e5500cb6173531",
+    "s8-254a8920556741e9",
+    "s8-2ed998e694cae0f7",
+    "s8-446b20f1c71703a2",
+    "s8-2346133bfb0fef8b",
+    "s8-056581e5c1edf4ba",
+    "s8-50febc44dd5031eb",
+    "s8-aa36817c37673eed",
+    "s8-03917704d4f312ae",
+    "s8-691e7d14bcaee0a0",
+    "s8-98590d4e4492004d",
+    "s8-3954823ad4227e8c",
+    "s8-973d8e3759578b0c",
+    "s8-c31e31e55b79ea74",
+    "s8-c7cf915b9f457ae1",
+    "s8-ee2bc97eaff8a712",
+    "s8-60728fb9bb9cf94d",
+    "s8-4681a0caf86b786c",
+    "s8-cc37268c10a5d9ec",
+    "s8-09ba1cf8d4a84064",
+    "s8-7e068d483fa87870",
+    "s8-62b809ff8883855b",
+    "s8-03134720b04f1bba",
+    "s8-be1681b186bc1c3c",
+    "s8-0b354385539b0811",
+    "s8-ed216374c9fc5329",
+    "s8-3bc0d623cc7ede73",
+    "s8-130a812aa134e82d",
+    "s8-39f687498107041a",
+    "s8-07570bcde8f561ca",
+    "s8-4d6dd0fac5a877d6",
+    "s8-4655dda1cc2fbd60",
+    "s8-11ca322a00c5db90",
+    "s8-9811dcb9e21a7551",
+    "s8-6fc0bef53f9e4615",
+    "s8-d4b528586ba828f1",
+    "s8-52b4527bda236d31",
+    "s8-0323de218cc2d405"
+  ],
+  "excluded": {
+    "s8-0023c421f069abb6": [
+      "macro"
+    ],
+    "s8-003c6a3362f6046f": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-005a130e8a17a6ae": [
+      "macro"
+    ],
+    "s8-006a804c76610f1f": [
+      "macro"
+    ],
+    "s8-0073df8bec05f4e3": [
+      "macro"
+    ],
+    "s8-011ab6279c47d9fd": [
+      "macro"
+    ],
+    "s8-01337a1542e40806": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-018b3fef74fefed5": [
+      "macro"
+    ],
+    "s8-01c4d64b23e35fa0": [
+      "macro"
+    ],
+    "s8-022bfe670f5c360a": [
+      "macro"
+    ],
+    "s8-0246c86a6d44c5d6": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-02654ae9797e3586": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-0272a38c3308ef59": [
+      "macro"
+    ],
+    "s8-0297850c7640c452": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-0385315da2b07b94": [
+      "macro"
+    ],
+    "s8-03864bf6e06c9a58": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-03e723b41c4b223b": [
+      "macro"
+    ],
+    "s8-04024008aa21ff8c": [
+      "macro"
+    ],
+    "s8-04b5a1bb793acbf1": [
+      "macro"
+    ],
+    "s8-04d8d727d559c0f2": [
+      "macro"
+    ],
+    "s8-052c61d8e709029e": [
+      "macro"
+    ],
+    "s8-0530d1dbe2145906": [
+      "macro"
+    ],
+    "s8-05ec404847ee1e40": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-060b933fe3a482c4": [
+      "macro"
+    ],
+    "s8-06e9d1b364fe1cd2": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-08040fbaa642971c": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-08f78ccec9cc04c0": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-0909e421e00d6d47": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-0a97219736188cda": [
+      "macro"
+    ],
+    "s8-0c323ad36790f318": [
+      "macro"
+    ],
+    "s8-0e3e51b9d568feff": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-0efa6604b646bf50": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-1154832843163805": [
+      "macro"
+    ],
+    "s8-123168037d4ed667": [
+      "macro"
+    ],
+    "s8-12b2c4a1e7c54409": [
+      "macro"
+    ],
+    "s8-12ce06082f656601": [
+      "macro"
+    ],
+    "s8-138a58e59f4de21a": [
+      "macro"
+    ],
+    "s8-14cdf426870f4db4": [
+      "macro"
+    ],
+    "s8-15245a0aff20ef56": [
+      "macro"
+    ],
+    "s8-18041f4f061b2c05": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-194225570b792963": [
+      "macro"
+    ],
+    "s8-1a15b2a8d712fe17": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-1ae7638854864723": [
+      "macro"
+    ],
+    "s8-1c421853efb43ffa": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-1c8a6a87819b8d6c": [
+      "macro"
+    ],
+    "s8-1d34bd6d77600ea8": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-20afc165d32bcdcb": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-220efdb804b884b2": [
+      "macro"
+    ],
+    "s8-2446302658e9de2d": [
+      "macro"
+    ],
+    "s8-26ac911757236d70": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-2741ef8c52e7a59d": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-28f6e888e6161b09": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-2943029ff7ed6406": [
+      "macro"
+    ],
+    "s8-2ba5153beaeec90d": [
+      "macro"
+    ],
+    "s8-2be0508c1eca8443": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-2f08a1f90c5d514c": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-2f4713a8dc62cf5a": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-301cdc632bc38f7e": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-336626055824f02b": [
+      "macro"
+    ],
+    "s8-33dd032f8dcde62c": [
+      "macro"
+    ],
+    "s8-348c27da11e2c2df": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-365e9a618e271959": [
+      "macro"
+    ],
+    "s8-3800074cac3106bd": [
+      "macro"
+    ],
+    "s8-39bcb4440f96189e": [
+      "macro"
+    ],
+    "s8-3a185c911da57b41": [
+      "macro"
+    ],
+    "s8-3cde9acd0e856149": [
+      "macro"
+    ],
+    "s8-436e84737b0019ec": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-44244ec7aa6f50f9": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-45993df2b8ec1128": [
+      "macro"
+    ],
+    "s8-465995f4f13ef192": [
+      "macro"
+    ],
+    "s8-48a5b10ff800fe35": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-49f8ebb6b587b845": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-4a443d450f87c9b6": [
+      "macro"
+    ],
+    "s8-4c4dd0f19c81ce9d": [
+      "macro"
+    ],
+    "s8-4d69556c131e352d": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-4eefbf57771d6397": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-4f559bc7310b0cc8": [
+      "macro"
+    ],
+    "s8-5110254f8e42094b": [
+      "problem"
+    ],
+    "s8-533e4e5f67f56373": [
+      "macro"
+    ],
+    "s8-545f360db42c7442": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-54b9a1a71681d2c8": [
+      "macro",
+      "problem"
+    ],
+    "s8-57d42474d81d7605": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-5a2e86dedfd53f5d": [
+      "macro"
+    ],
+    "s8-5bb3811e97f255aa": [
+      "macro"
+    ],
+    "s8-5d594a604b3358e9": [
+      "macro"
+    ],
+    "s8-5f491e977cedc937": [
+      "macro"
+    ],
+    "s8-5fabb7cb30ef25d4": [
+      "macro"
+    ],
+    "s8-62083385353f878f": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-626e099c9864d0c1": [
+      "macro"
+    ],
+    "s8-65c81590f708b003": [
+      "macro"
+    ],
+    "s8-6702d7537102ab77": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-6cf920d95c86f8db": [
+      "macro"
+    ],
+    "s8-6d42e2e8b4f2bc3a": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-72de5e4d2197d41b": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-731f44eedd63e3ab": [
+      "macro"
+    ],
+    "s8-74062ade32904a69": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-76765d103bf5957f": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-788671e55e00ae57": [
+      "macro"
+    ],
+    "s8-7a4bb8b804e462cd": [
+      "macro"
+    ],
+    "s8-7c4f8f92ec21be6f": [
+      "macro"
+    ],
+    "s8-966ce25c6a642f39": [
+      "macro"
+    ],
+    "s8-97e64541d5f5b1db": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-9a6fd57784d0ba1e": [
+      "macro"
+    ],
+    "s8-a3002c6c759ec2c9": [
+      "macro"
+    ],
+    "s8-a402f6a9eab79c0c": [
+      "macro"
+    ],
+    "s8-b204f5dddbb80898": [
+      "macro"
+    ],
+    "s8-b357b2983a714032": [
+      "macro"
+    ],
+    "s8-b56476f86f6ab7f5": [
+      "macro"
+    ],
+    "s8-bb9ed932b7dcfe51": [
+      "macro"
+    ],
+    "s8-c085c86e99687856": [
+      "macro"
+    ],
+    "s8-c87d114c20cfd03e": [
+      "macro"
+    ],
+    "s8-cf85af5ecebef391": [
+      "macro"
+    ],
+    "s8-d7b929ecd59cd9bb": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-df39563d5799de3a": [
+      "problem"
+    ],
+    "s8-e6a54b41414e2b14": [
+      "macro"
+    ],
+    "s8-e8399a8a32e2491a": [
+      "macro"
+    ],
+    "s8-ed7ccc0008bce8b0": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-f04112e85dfa3d6a": [
+      "body",
+      "macro",
+      "symbol",
+      "uid"
+    ],
+    "s8-f3bbed3beb3d573e": [
+      "macro"
+    ],
+    "s8-fca362ee8dae6837": [
+      "macro"
+    ]
+  },
+  "exposed_sha256": "4491a0e6a869b34a8b67b1a4b681f3582447baaa79183091159799e32201d0cf",
+  "libraries": {
+    "GridBased-HHS": {
+      "files": 12,
+      "manifest_sha256": "49a9e0ec8e25bc3aa13a76a3c59bed69206f22ef7f4986039edb5eab64fc2106"
+    },
+    "GridBased2": {
+      "files": 28,
+      "manifest_sha256": "1f438168a027ef6b72a646e09078391f44dea1755fd3308aba6d457370263425"
+    }
+  },
+  "panel": "78df517cb6aebcf6978e4e8d7574c653e629a47d",
+  "peer": "5ec8ac6967c0da3130f3294314d2ec9c1f20afd3",
+  "peer_n": 1445,
+  "plan_sha256": "0d57e01b7504d7d50aba864630cda2ecc51ee51d16c5348cb912b43aa8e467a0",
+  "sample": "orchestration/libsample/wave2/sample.json",
+  "sample_sha256": "97112501ba1f6258202e9b8a50622bca71f2d137e53a7c242e3b998288590be9"
+}

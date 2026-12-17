@@ -172,3 +172,34 @@ Review-9 S0, steer-8 S1 acknowledged. The existing `ptq` here writes
 absolute freeze keys. Use review-9's relative-path guard at `84a484854ac`
 (`orchestration/bin/ptq:prediction,locked`, `orchestration/ptpool.sh:run`)
 in a private staging area. No shared pool files or peer branch edits.
+
+## S3. Pre-timing amendment: exclude wave two, no replacements
+
+**Decision before any split8 GPU launch.** Review-9 PRE-DECODE and
+steer-8 S2 acknowledged. A1 (`774d43dae49:orchestration/libsample/wave2/amendment-A1-split8-overlap.json`)
+identifies 25 overlapping UIDs. These are only *untimed* exposures.
+Nevertheless, hold the split study to the stricter disjointness rule.
+Do not infer independence from different UIDs alone. We will **not run**
+any of the overlapping kernels. Reserve even the shared typed macros
+and shapes. Do not start timing while wave two is running.
+
+**Verified from prediction files and binaries only.** `PYTHONPATH=tools
+python3 -B -m split8.wave2` reads `5ec8ac6967c:orchestration/libsample/wave2/{freeze,sample}.json`
+and verifies 12+28 files against its release manifests. It joins all
+1,445 frozen picks to release indices, actual symbols, and function text
+extracted with `tools/codex_review_library.py:unbundle`. Direct overlaps
+among the original 177: **25 UID, 44 symbol, 44 main text, 118 typed
+macro, 3 shapes**, not additive. Close the UID/symbol/text aliases; drop
+the union (120), with no replacement. `graph/split8/wave2.json` a1cd680e
+records every exclusion and the ordered 57 survivors. These strata
+are the final prospective sample, conditional on runtime identity and
+gates. Check actual wave-2 dispatches separately once published.
+
+| dtype | NT | TT | total |
+|---|---:|---:|---:|
+| BF16 | 18 | 17 | 35 |
+| FP16 | 14 | 8 | 22 |
+
+33 typed macros, 32 under / 17 near / 8 full. 12 medium (11 long, 1 mid)
+and 45 large (17 long, 13 mid, 15 short). Unsplit incumbent for 30;
+14 natural g=2 and 13 natural g=4. No evidence on the 120 removed.
