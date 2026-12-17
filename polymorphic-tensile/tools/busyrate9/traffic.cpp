@@ -2,11 +2,15 @@
 #include <hip/hip_runtime.h>
 
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <string>
 #include <strings.h>
+#include <thread>
 #include <vector>
 
 static void require(bool ok, const char* message) {
@@ -48,6 +52,7 @@ __global__ void init(half4_t* source, unsigned count, unsigned salt) {
     }
 }
 
+template<unsigned steps>
 __global__ void mixed(const half4_t* __restrict__ wide, const half4_t* __restrict__ hot,
                       float* output, Stamp* stamps) {
     const unsigned worker = blockIdx.x * width + threadIdx.x;
@@ -72,7 +77,7 @@ __global__ void mixed(const half4_t* __restrict__ wide, const half4_t* __restric
         }
         __builtin_amdgcn_sched_barrier(0);
 #pragma unroll
-        for(unsigned step = 0; step < 16; ++step) {
+        for(unsigned step = 0; step < steps; ++step) {
 #pragma unroll
             for(unsigned lane = 0; lane < 8; ++lane) {
                 accum[lane] = __builtin_amdgcn_mfma_f32_16x16x16f16(
@@ -91,17 +96,38 @@ __global__ void mixed(const half4_t* __restrict__ wide, const half4_t* __restric
     }
 }
 
+template<unsigned steps>
 static std::vector<float> product(float* output, unsigned groups) {
     std::vector<float> values(groups * width);
     check(hipMemcpy(values.data(), output, values.size() * sizeof(float), hipMemcpyDeviceToHost));
     for(unsigned index = 0; index < values.size(); ++index) {
         require(std::isfinite(values[index]), "nonfinite mixed output");
-        if(index < 64) require(values[index] == 32.f * depth, "MFMA sentinel");
+        if(index < 64) require(values[index] == 2.f * steps * depth, "MFMA sentinel");
     }
     return values;
 }
 
-static void ladder() {
+static long long nowUs() {
+    return std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+static void barrier(unsigned slot) {
+    check(hipDeviceSynchronize());
+    auto directory = std::filesystem::path(std::getenv("PT_MIX_SYNC"));
+    const auto prefix = "ready-" + std::to_string(slot) + "-";
+    require(std::filesystem::create_directory(directory / (prefix + std::getenv("PT_GPU"))), "stale barrier");
+    const auto limit = nowUs() + 30000000;
+    for(unsigned peer = 0; peer < 8; ++peer) {
+        while(!std::filesystem::exists(directory / (prefix + std::to_string(peer)))) {
+            require(nowUs() < limit, "barrier timeout");
+            std::this_thread::sleep_for(std::chrono::microseconds(100));
+        }
+    }
+}
+
+template<unsigned steps>
+static void ladder(bool array) {
     half4_t *wide, *hot;
     float* output;
     Stamp* stamps;
@@ -111,42 +137,77 @@ static void ladder() {
     check(hipMalloc(&output, capacity * width * sizeof(float)));
     init<<<2048, width>>>(wide, capacity * width * depth, 137);
     init<<<2048, width>>>(hot, capacity * width * reuse, 941);
-    hipEvent_t begin, end;
+    hipEvent_t first, begin, end, last;
+    check(hipEventCreate(&first));
     check(hipEventCreate(&begin));
     check(hipEventCreate(&end));
-    for(unsigned block = 0; block < 7; ++block) {
-        for(unsigned step = 0; step < 4; ++step) {
-            const unsigned groups = 76 * (1 + (step + block) % 4);
-            auto launch = [&] { mixed<<<groups, width, lds>>>(wide, hot, output, stamps); };
-            check(hipMemset(output, 0xff, groups * width * sizeof(float)));
-            launch();
-            const auto reference = product(output, groups);
-            check(hipMemset(output, 0x55, groups * width * sizeof(float)));
-            for(unsigned warm = 0; warm < 32; ++warm) launch();
-            check(hipEventRecord(begin));
-            launch();
-            check(hipEventRecord(end));
-            check(hipEventSynchronize(end));
-            float ms;
-            check(hipEventElapsedTime(&ms, begin, end));
-            require(ms > 0 && product(output, groups) == reference, "mixed replay");
-            std::vector<Stamp> samples(groups);
-            check(hipMemcpy(samples.data(), stamps, groups * sizeof(Stamp), hipMemcpyDeviceToHost));
-            std::array<Stamp, 8> total{};
-            for(auto item : samples) {
-                require(item.die < 8 && item.cycles && item.ticks, "stamp");
-                auto& sum = total[item.die];
-                ++sum.die;
-                sum.cycles += item.cycles;
-                sum.ticks += item.ticks;
+    check(hipEventCreate(&last));
+    float* tail;
+    Stamp* scratch;
+    check(hipMalloc(&tail, capacity * width * sizeof(float)));
+    check(hipMalloc(&scratch, capacity * sizeof(Stamp)));
+    constexpr unsigned base = 100 * steps;
+    int blocks;
+    check(hipOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, mixed<steps>, width, lds));
+    require(blocks == 1, "unexpected residency");
+    const bool leader = !std::strcmp(std::getenv("PT_GPU"), "7") && steps == 16;
+    if(array) barrier(base);
+    auto execute = [&](unsigned phase) {
+        if(phase) barrier(base + 1);
+        for(unsigned block = 0; block < 7; ++block) {
+            for(unsigned step = 0; step < 4; ++step) {
+                const unsigned groups = 76 * (1 + (step + block) % 4);
+                auto launch = [&] { mixed<steps><<<groups, width, lds>>>(wide, hot, output, stamps); };
+                check(hipMemset(output, 0xff, groups * width * sizeof(float)));
+                launch();
+                const auto reference = product<steps>(output, groups);
+                check(hipMemset(output, 0x55, groups * width * sizeof(float)));
+                if(phase) barrier(base + 2 + 4 * block + step);
+                const auto issued = nowUs();
+                check(hipEventRecord(first));
+                for(unsigned warm = 0; warm < 32; ++warm) launch();
+                check(hipEventRecord(begin));
+                launch();
+                check(hipEventRecord(end));
+                if(array)
+                    for(unsigned warm = 0; warm < 32; ++warm) mixed<steps><<<groups, width, lds>>>(wide, hot, tail, scratch);
+                check(hipEventRecord(last));
+                check(hipEventSynchronize(last));
+                const auto finished = nowUs();
+                float ms, warmMs, tailMs;
+                check(hipEventElapsedTime(&ms, begin, end));
+                check(hipEventElapsedTime(&warmMs, first, begin));
+                check(hipEventElapsedTime(&tailMs, end, last));
+                require(ms > 0 && product<steps>(output, groups) == reference, "mixed replay");
+                if(array) {
+                    require(product<steps>(tail, groups) == reference, "tail replay");
+                    std::printf("WINDOW %u %u %lld %lld %.9f %.9f\n", phase, steps, issued, finished,
+                                warmMs * 1000., tailMs * 1000.);
+                }
+                std::vector<Stamp> samples(groups);
+                check(hipMemcpy(samples.data(), stamps, groups * sizeof(Stamp), hipMemcpyDeviceToHost));
+                std::array<Stamp, 8> total{};
+                for(auto item : samples) {
+                    require(item.die < 8 && item.cycles && item.ticks, "stamp");
+                    auto& sum = total[item.die];
+                    ++sum.die;
+                    sum.cycles += item.cycles;
+                    sum.ticks += item.ticks;
+                }
+                std::printf("MIX %u %u %.9f", block, groups, ms * 1000.);
+                for(auto sum : total) std::printf(" %u %llu %llu", sum.die, sum.cycles, sum.ticks);
+                std::puts("");
             }
-            std::printf("MIX %u %u %.9f", block, groups, ms * 1000.);
-            for(auto sum : total) std::printf(" %u %llu %llu", sum.die, sum.cycles, sum.ticks);
-            std::puts("");
         }
-    }
+    };
+    if(!array || leader) execute(0);
+    if(array) execute(1);
+    check(hipFree(scratch));
+    check(hipFree(tail));
+    check(hipEventDestroy(first));
     check(hipEventDestroy(begin));
     check(hipEventDestroy(end));
+    check(hipEventDestroy(last));
     check(hipFree(output));
     check(hipFree(stamps));
     check(hipFree(hot));
@@ -219,8 +280,9 @@ static void bandwidth() {
 }
 
 int main(int argc, char** argv) {
-    require(argc == 2 && std::getenv("PT_GPU") && std::getenv("PT_SPLIT8_BUS") && !std::strcmp(argv[1], "traffic"),
-            "locked driver required");
+    require(argc == 2 && std::getenv("PT_GPU") && std::getenv("PT_SPLIT8_BUS"), "locked driver required");
+    const bool array = !std::strcmp(argv[1], "array");
+    require(array ? std::getenv("PT_MIX_SYNC") != nullptr : !std::strcmp(argv[1], "traffic"), "mode");
     hipDeviceProp_t device{};
     int runtime, driver, wall, devices, blocks;
     char bus[32];
@@ -230,12 +292,17 @@ int main(int argc, char** argv) {
     check(hipDriverGetVersion(&driver));
     check(hipDeviceGetAttribute(&wall, hipDeviceAttributeWallClockRate, 0));
     check(hipDeviceGetPCIBusId(bus, sizeof(bus), 0));
-    check(hipOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, mixed, width, lds));
+    check(hipOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, mixed<16>, width, lds));
     require(devices == 1 && !strcasecmp(bus, std::getenv("PT_SPLIT8_BUS")) && wall > 0
             && !std::strncmp(device.gcnArchName, "gfx942", 6) && device.multiProcessorCount == capacity && blocks == 1,
             "device or occupancy");
     std::printf("DEVICE gfx942 304 %d %d %d %d %d\n", runtime, driver, device.clockRate, wall, blocks);
-    ladder();
-    bandwidth();
+    ladder<16>(array);
+    if(array) {
+        ladder<32>(true);
+        ladder<4>(true);
+    } else {
+        bandwidth();
+    }
     std::puts("END");
 }

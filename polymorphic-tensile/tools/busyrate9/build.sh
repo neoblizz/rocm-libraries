@@ -13,8 +13,8 @@ traffic)
     hipcc --offload-arch=gfx942 -O3 -std=c++20 traffic.cpp -o probe
     /opt/rocm/llvm/bin/llvm-objdump --offloading probe >devimage.log
     /opt/rocm/llvm/bin/llvm-objdump -d --mcpu=gfx942 probe.0.hipv4-amdgcn-amd-amdhsa--gfx942 >device.isa
-    [[ $(grep -c v_mfma_f32_16x16x16 device.isa) == 128 && $(grep -c 's_memtime ' device.isa) == 2
-       && $(grep -c 's_memrealtime ' device.isa) == 2 && $(grep -c global_load_dwordx2 device.isa) == 16 ]]
+    [[ $(grep -c v_mfma_f32_16x16x16 device.isa) == 416 && $(grep -c 's_memtime ' device.isa) == 6
+       && $(grep -c 's_memrealtime ' device.isa) == 6 && $(grep -c global_load_dwordx2 device.isa) == 48 ]]
     sha256sum probe traffic.cpp /opt/rocm/lib/libamdhip64.so
     ;;
 micro|gemm)
