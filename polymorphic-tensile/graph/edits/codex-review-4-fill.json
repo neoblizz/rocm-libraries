@@ -1,0 +1,52 @@
+{
+  "id": "codex-review-4.fill-credit",
+  "role": "review-only, verify contributions at fixed background and denominator",
+  "edit_ops": [{"op": "cut_edge", "id": "perf:GRID_FILL->TIME", "control": "set only fill_bw_frac to zero"}],
+  "nodes": ["SummationSplit", "GRID_FILL", "TIME", "IDLE_SERVICE"],
+  "edges": [
+    {"source": "SummationSplit", "target": "GRID_FILL", "kind": "performance", "form": "active = min(g * tiles, 32 * occupancy); compute fraction c and memory fraction m saturate separately"},
+    {"source": "GRID_FILL", "target": "TIME", "kind": "performance", "sign": "-", "form": "edited minus base log F; F=((c^-4+(r/m)^4)/(1+r^4))^0.25"}
+  ],
+  "regime": "gfx1201 M2 f16 TN, same pin, primary WGP form vs edge cut with all other coefficients fixed; split vs clamp obtained by ratio division",
+  "predicted_delta": {
+    "protocol": "5f3e386c3a1", "path": "SummationSplit -> GRID_FILL -> TIME",
+    "quantity": "primary minus edge-cut forecast in percentage points",
+    "formula": "100 * time_ratio_cut * (F_edit/F_base - 1); nonpositive, zero for unchanged fractions",
+    "sources": ["ad8d825786c:graph/edits/graph-mag2-m2-frozen.json:cells", "5e8aad9d9e8:graph/edits/codex-mech-cross-split.json:predictions"]
+  },
+  "measured_delta": {
+    "kind": "CPU forecast comparison, not observed hardware improvement", "nonzero": 18, "total": 44,
+    "range_pp": [-124.510874174,0], "common_split_vs_clamp": 33, "opposite_signs": 6,
+    "kernel_latency_change_pct": null
+  },
+  "holdout_cut": {
+    "protocol": "d88fe8bb1ff", "source": "8bf40fa2e9a:graph/eval/graph-mag2-p3-e-predictions.csv:2",
+    "path": "GRID_FILL -> TIME cut with fixed p3 constants", "expected_gated_change_pp": 0,
+    "observed_forecast_changes": 0, "compared": 1220, "hardware_delta_pct": null,
+    "interpretation": "No E evidence for split credit, even ungated; two nonzero substitution prices persist with this edge cut.",
+    "evidence": "tools/codex_review_efreeze4.py:fill_cut; notes/codex-review-4.md:R28"
+  },
+  "validation": {
+    "kind": "external ID GEMM archive replay, not a measurement of the isolated edge",
+    "protocol": ["417ebf5fd88", "5f3e386c3a1", "20384a43ac5"],
+    "cells": "767e3ab34dc:data/graph_mag2_m2_cells_gfx1201.csv:2",
+    "raw_manifest": "c3dcf2c46d1:data/graph_mag2_m2_raw_manifest.txt:1",
+    "units": "percentage change vs shipped for the source rows; median per-problem absolute natural-log errors below",
+    "retained_problems": 8, "split_contrasts": 24, "median_floor_pct_all_arms": 1.0731,
+    "vs_shipped": {"wgp": 0.183468, "zero": 0.186305, "nofill": 0.334701, "wgp_minus_zero_ci95": [-0.951679,0.140425]},
+    "vs_clamp": {"peer": 0.185132, "wgp": 0.201060, "zero": 0.193377, "peer_minus_wgp_ci95": [-0.081964,0.155133]},
+    "fixed_price_audit": {
+      "protocol": "5660af03a73", "matched_intervals": 240,
+      "equal_kernel_peer_minus_zero": 0.037931, "ci95": [-0.459088,0.222696],
+      "underfilled_kernel_problem_counts": {"10591": 3, "10638": 1},
+      "ordering": {"pin": 10591, "M": 2048, "N": 128, "K": [11008,24576], "g": 2,
+        "path": "SummationSplit -> IDLE_SERVICE + common post -> TIME, short minus long K vs clamp",
+        "shared_exposure_implied_pp": [0.984820,3.939281], "observed_pp": -18.413736,
+        "interpretation": "post hoc counterexample, no shared exposure coefficient suffices"},
+      "sources": ["1937bc5e0ca:graph/edits/codex-mech-cross-fill.json:order_witness", "059a56b7b5e:graph/codex-mech/peer-split-score.json:post_hoc_dependence", "tools/codex_review_fill_cross4.py:audit"]
+    },
+    "peer_timing_order": "frozen rule but explicit peer projection follows six process starts",
+    "bitwise_claim": false, "recommendation": "no general latency or enablement conclusion"
+  },
+  "evidence": ["tools/codex_review_fill4.py:estimate,comparison", "tools/codex_review_fill_trials4.py:frames,verify,panels", "notes/codex-review-4.md:R23,R25"]
+}

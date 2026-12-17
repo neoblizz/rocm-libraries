@@ -1,0 +1,158 @@
+{
+  "id": "codex-review-4.independent-support",
+  "role": "review-only; no kernel edit, selection or recalibration",
+  "edit_ops": [
+    {"op": "add_node", "node": "IndependentSupport"},
+    {"op": "rewire_edge", "from": "FrozenPrice", "via": "IndependentSupport", "to": "ProblemScore"}
+  ],
+  "nodes": ["FrozenPrice", "Incumbent", "Identification", "Trial", "IndependentSupport", "ProblemScore", "AxisBits"],
+  "edges": [
+    {"source": "Incumbent", "target": "IndependentSupport", "kind": "constraint", "rule": "same physical solution and reference; check launch and library bindings"},
+    {"source": "Identification", "target": "IndependentSupport", "kind": "constraint", "rule": "exclude shared kernel keys across ID sets; audit spillover by problem"},
+    {"source": "Trial", "target": "IndependentSupport", "kind": "constraint", "rule": "valid paired trials, measured noise and complete identity before reduction"},
+    {"source": "AxisBits", "target": "IndependentSupport", "kind": "constraint", "rule": "require matching bitwise evidence to extend timing to a USO claim"},
+    {"source": "FrozenPrice", "target": "IndependentSupport", "kind": "derivation", "rule": "price and reference fixed before scoring; tag retrospective labels"},
+    {"source": "IndependentSupport", "target": "ProblemScore", "kind": "derivation", "rule": "paired median absolute log error vs ratio one, resample whole problems"}
+  ],
+  "regime": "phase 3 graph-mag-2 and codex-mech; retrospective and new trials kept separate",
+  "predicted_delta": {
+    "path": "FrozenPrice -> IndependentSupport -> ProblemScore filters evidence only; no path to TIME or dispatch",
+    "kernel_latency_change_pct": 0,
+    "unchanged_case_price_delta_pp": 0,
+    "invalid_rows_allowed": 0,
+    "paired_control": "Exchanging same-arm replicates or scaling all times by two -> slot means -> ratios and relative null: 0 pp change; absolute null scales by the time factor.",
+    "score_direction": "unknown; changing support can reverse an apparent win"
+  },
+  "measured_delta": {
+    "kind": "CPU review of published evidence only; no reviewer timing",
+    "latency_pct": null,
+    "structural_exclusion_frame": {
+      "protocol": "b989ecaabc7", "source": "7b4a6a37990", "path": "Identification -> IndependentSupport",
+      "role": "exclude shared reference pins or macro keys, distinguish exposure from fitting",
+      "groups": ["M1", "M2", "M2-probe-only", "M3", "M4-observed"],
+      "rows": [22,11,5,10,3], "legacy_exposure_rows": [22,9,0,10,0], "E_exposure_rows": [0,0,5,0,3],
+      "evidence": "tools/codex_review_struct4.py:pool,matches; notes/codex-review-4.md:R47"
+    },
+    "E_replay": {
+      "protocols": ["417ebf5fd88", "0d1ebce405f"],
+      "input": "8bf40fa2e9a:graph/eval/graph-mag2-p3-e-predictions.json:inputs",
+      "path": "FrozenPrice -> IndependentSupport -> ProblemScore",
+      "forecast_comparisons": 1220, "disagreements": 0,
+      "provenance_guard": {
+        "protocol": "5ca0d60102e", "target": "3bf087d08f2", "malformed_consumed_inputs_rejected": 20,
+        "accepted_non_numeric_metadata_changes": 2, "generator_change_allows_new_alternate_csv": true,
+        "original_csv_pin_bypassed": false, "evidence": "tools/codex_review_eguard4.py:check"
+      },
+      "rows": 305, "priced": 102, "abstained": 203, "priced_structure_zeros": 44,
+      "ID_split_LOPO_upstream_shared_problems": 13,
+      "score_source": "5fa30ac79d8:graph/eval/graph-mag2-e-score.json:E",
+      "score_replay": "tools/codex_review_escore4.py:verify,independent; notes/codex-review-4.md:R28",
+      "matched_panels": 396, "matched_paired_intervals": 180,
+      "units": "absolute natural log error, median within problem then across problems; CI for model minus zero",
+      "anchored": {"problem": 0.022309, "zero": 0.022309, "ci95": [-0.003960,0.002807], "rho": 0.386680},
+      "structure": {"problem": 0.022604, "zero": 0.022309, "ci95": [-0.003890,0.003217], "rho": 0.273621},
+      "priced_anchored": {"problem": 0.030431, "zero": 0.042786, "ci95": [-0.020612,0.008387]},
+      "priced_structure": {"problem": 0.030431, "zero": 0.042786, "ci95": [-0.019353,0.011580]},
+      "rank_target": 0.549, "meets_joint_criterion": false,
+      "anchor_control": {
+        "protocol": "a0e4134d5d1", "source": "9b1cc2fa33a:graph/measurements.csv:426",
+        "edit": "replace measured incumbent reference with structural clock; hold prices outside Stream-K and all gates fixed",
+        "path": "Incumbent -> FrozenPrice -> IndependentSupport -> ProblemScore",
+        "changed_stream_prices": 14, "changed_other_prices": 0, "rows": 17, "acquisitions": 11, "problems": 10,
+        "E_problem_gap_ci95": [-0.0010243,0.0018842], "stream_problem_gap_ci95": [-0.0143415,0.3485309],
+        "evidence": "tools/codex_review_escore4.py:queue_times,anchors; notes/codex-review-4.md:R43"
+      },
+      "family_cut": {
+        "protocol": "b2550534458", "source": "8895e395e70", "scope": "secondary attribution only, same 102 rows and 68 problems",
+        "path": "Stream-K -> FrozenPrice -> IndependentSupport -> ProblemScore",
+        "edit": "zero just the Stream-K forecasts; unchanged other prices and observations",
+        "zeroed_rows": 17, "previously_zero": 3, "cut_loss": 0.043256, "zero_loss": 0.042786,
+        "anchored_full_minus_cut": -0.012825, "anchored_full_minus_cut_ci95": [-0.027431,-0.000037],
+        "structure_full_minus_cut_ci_includes_zero": true, "stream_rank_anchored": 0.856452,
+        "stream_rank_structure": -0.538286, "nonstream_rank": 0.595415, "su_removal_rank": 0.554513,
+        "evidence": "tools/codex_review_escore4.py:families; notes/codex-review-4.md:R40"
+      },
+      "secondary_R10": {
+        "protocol": "3cff1aae138", "evidence": "tools/codex_review_escore4.py:reliability; notes/codex-review-4.md:R29",
+        "regime": "admitted, numeric index, not 10793, measured floor, retrospective, 10000 paired problem draws",
+        "rows": 40, "problems": 20, "zero": 0.161250,
+        "anchored": 0.043915, "anchored_ci95": [-0.244718,-0.010445],
+        "structure": 0.099951, "structure_ci95": [-0.091203,0.024600],
+        "single_arch_resolved": false, "decision": "do not promote a secondary mask to the primary gate"
+      },
+      "evidence": "tools/codex_review_efreeze4.py:lineage,audit; notes/codex-review-4.md:R27"
+    },
+    "m1_synthetic": {
+      "protocol": "02cf61060d9", "source": "c7fa8405e8d",
+      "accepted_ledger_of_16": 16, "accepted_freeze_of_4": 4, "accepted_exploratory_of_5": 4,
+      "recheck_at": "28dde2b14a0", "rejected_after_repair_of_25": 25,
+      "evidence": "tools/codex_review_mall_guard4.py:check,camp; notes/codex-review-4.md:R13,R39"
+    },
+    "transfer_backtest": {
+      "protocols": ["417ebf5fd88", "e3f2a5fa094"],
+      "predictions": "a1f964b879e:graph/edits/codex-mech-frozen.json:predictions",
+      "scored": "289cdc640bd:graph/edits/codex-mech-heldout.json:edits",
+      "path": "FrozenPrice -> IndependentSupport -> ProblemScore",
+      "admitted": 43, "unbound_diagnostics": 24, "unchanged_price_delta_pp": 0,
+      "p3_archived_provenance": {"matched_checksums": 14, "matched_slots": 168, "shared_test_kernels": 5, "both_arm_floor_gt_5pct": 4, "evidence": "tools/codex_review_provenance4.py:audit; notes/codex-review-4.md:R12"},
+      "paired_interval_matches": 80, "metric": "median of within-problem median absolute log latency-ratio errors, model minus zero",
+      "independent_bootstrap": {"seed": 4104, "draws": 10000, "unit": "problem"},
+      "split": {"rows": 15, "problems": 5, "row_gap": -0.170551, "gap": 0.078708, "ci95": [-0.269327, 0.164958]},
+      "stream_SP": {"rows": 12, "problems": 12, "gap": 0.164448, "ci95": [-0.155822, 0.574987]},
+      "stream_SP_two_arm_null_le_5pct": {"problems": 11, "gap": 0.232544, "ci95": [-0.101216, 0.823501]},
+      "direct_paired_split": {"largest_label_shift_pp": 7.58272, "gap": 0.078708, "ci95": [-0.269371, 0.167347]},
+      "verdict": "neither primary resolves vs zero; single underfilled problem",
+      "evidence": "tools/codex_review_mech4.py:publication,sensitivity,repeated; notes/codex-review-4.md:R11"
+    },
+    "remote_receipts": {
+      "protocol": "730edb8b291", "source": "4aa82dc0135", "faults": 51,
+      "acquisition_accepted": 8, "matched_publication_hash": 0,
+      "guarded_revision": "4113a15d05a", "guarded_accepted": 0,
+      "evidence": "tools/codex_review_remote4.py:faults,audit; notes/codex-review-4.md:R8"
+    },
+    "identification_replay": {
+      "protocol": "730edb8b291", "prediction_source": "9cd45c510fd:graph/edits/codex-mech-prior.json:predictions",
+      "source": "4aa82dc0135:graph/codex-mech/id.json:contrasts", "role": "ID only, not transfer",
+      "cells": ["R", "W", "S"], "paired_delta_pct": [-39.480495, 0.190656, -46.245510],
+      "paired_null_pct": [0.612440, 0.035712, 0.169233], "delta_change_under_mirror_and_scale_pp": 0,
+      "absolute_null_scale_when_times_doubled": 2,
+      "evidence": "tools/codex_review_id4.py:review; tools/codex_review_model4.py:evaluate; notes/codex-review-4.md:R9"
+    },
+    "regressions": {
+      "e_import": {"source": "836572939d5", "accepted_of_six": 0},
+      "local": {"fixture": "5a9b7b014eb", "published": "4aa82dc0135", "accepted_of_33_each": 0},
+      "evidence": "notes/codex-review-4.md:R7"
+    },
+    "synthetic_bitwise_receipts": {
+      "source": "9cd45c510fd", "protocol": "a871b0f64df", "faults": 33,
+      "accepted": ["rows-exact-digest", "cols-zero-digest"],
+      "evidence": "tools/codex_review_local4.py:faults,audit; notes/codex-review-4.md:R6"
+    },
+    "holdout": {
+      "revision": "ebf1d9b8718", "eligible": 305, "problems": 145,
+      "unresolved_indices": 87, "LOCO_control_exposed": 28,
+      "reference_screen": {
+        "resolution": "local gfx1201 metadata only; not proof of historical dispatch",
+        "mapped_e_rows": 166, "mapped_e_indices": 17, "prior_id_indices": 39,
+        "distinct_uids": 56, "symbols": 54, "symbol_overlap": 0,
+        "custom_geometry_rows": 6, "unresolved_pooled_sd_rows": 80,
+        "evidence": "tools/codex_review_identity4.py:audit; notes/codex-review-4.md:R10"
+      },
+      "peer_K12_overlap": 4, "conditional_peer_disjoint_max_rows": 301,
+      "synthetic_changed_admissions_or_regenerations": 5, "faults": 6,
+      "evidence": "tools/codex_review_holdout4.py:holdout,exposure,gate; notes/codex-review-4.md:R5"
+    },
+    "historical_control": {
+      "predeclared": "417ebf5fd88",
+      "source": "9b1cc2fa33a:graph/eval/graph-mag-predictions.csv:id_anchored_pct",
+      "regime": "after external plans and own folded fit, R1 keys",
+      "rows": 285, "problems": 147, "price_change_pp": 0,
+      "median_problem_abs_log": 0.0234111, "zero": 0.0223093,
+      "problem_gap_ci95": [-0.0018890, 0.0045611],
+      "verdict": "not a resolved win; no new measurements",
+      "evidence": "tools/codex_review_score4.py:legacy,bootstrap; notes/codex-review-4.md:R3"
+    },
+    "baseline_support": {"source": "9b1cc2fa33a", "eligible": 893, "after_camp": 409, "also_in_own_fold_training": 61, "after_external_plans": 315, "after_external_and_fold": 285, "whole_problem_sensitivity": 137, "evidence": "tools/codex_review_support4.py:audit; notes/codex-review-4.md:R1"}
+  },
+  "evidence": ["9b1cc2fa33a:notes/codex-review-3.md:Verdict and replay guide", "notes/codex-review-4.md:R0"]
+}

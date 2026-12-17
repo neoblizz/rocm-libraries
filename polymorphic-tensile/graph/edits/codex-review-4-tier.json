@@ -1,0 +1,35 @@
+{
+  "id": "codex-review-4.cache-cut",
+  "role": "CPU review of frozen price path; no new kernel or device timing",
+  "edit_ops": [{"op": "cut_edge", "id": "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS", "counterfactual": "set only mall_bw_ratio to 1"}],
+  "nodes": ["MALL_RESIDENCY", "MEMORY_BOUNDNESS", "CHANNEL_CAMPING", "TIME"],
+  "edges": [
+    {"source": "MALL_RESIDENCY", "target": "MEMORY_BOUNDNESS", "kind": "performance", "sign": "-", "form": "r = rho / (rho0 m)"},
+    {"source": "MEMORY_BOUNDNESS", "target": "CHANNEL_CAMPING", "kind": "performance", "sign": "+", "form": "fourth-norm roof"},
+    {"source": "CHANNEL_CAMPING", "target": "TIME", "kind": "performance", "sign": "+", "form": "edited divided by base roof"}
+  ],
+  "regime": "gfx1201 fixed pair, other constants held fixed, warm batch*(A+B+D) <= 64 MiB and m>1; no impact when nonresident",
+  "predicted_delta": {
+    "path": "MALL_RESIDENCY -> MEMORY_BOUNDNESS -> CHANNEL_CAMPING -> TIME",
+    "quantity": "predicted clamp latency change with edge minus edge cut, percentage points; not the separately fitted flat control",
+    "resident_pp": "100*(R(r/m)-R(r)); r=rho/rho0; R(x)=((1+(x*(1+edited_inflation))^4)/(1+(x*(1+base_inflation))^4))^(1/4)",
+    "sign_for_positive_camping_cost": "negative",
+    "cold_or_over_limit_pp": 0, "unit_multiplier_pp": 0
+  },
+  "measured_delta": {
+    "kind": "CPU price replay, not a timing observation", "protocol": "02cf61060d9",
+    "warm_resident_cases": 9, "warm_price_delta_pp_min_median_max": [-14.583287, -3.0379334, -0.7149971],
+    "nonresident_cases": 13, "nonresident_delta_pp": 0, "cold_delta_pp": 0, "unit_multiplier_delta_pp": 0,
+    "latency_pct": null, "evidence": "tools/codex_review_mall4.py:audit; notes/codex-review-4.md:R13"
+  },
+  "separate_fitted_arm_check": {
+    "predictions": "c7fa8405e8d:graph/edits/graph-mag2-m1-frozen.json:cells.pred_pct",
+    "observations": "43c45396436:data/graph_mag2_m1_cells_gfx1201.csv:2",
+    "scope": "19 retained M1 ID problems, 18 previously seen reference pins; not a timing estimate for the isolated edge cut",
+    "unit": "difference of per-problem median absolute natural-log ratio errors",
+    "gap_and_95pct_ci": {"tier_minus_zero": [-0.0087196,-0.1295658,-0.0000400], "flat_minus_zero": [-0.0328546,-0.1060883,-0.0175997], "tier_minus_flat": [0.0241350,-0.0323529,0.0365557]},
+    "same_reference_pair_gaps_pp": [19.9043,10.0164,-1.0533,-1.6577,29.6712],
+    "evidence": ["tools/codex_review_mall_trials4.py:audit,trials,crossings", "notes/codex-review-4.md:R15"]
+  },
+  "evidence": ["e5091c57a69:tools/graph_core.py:regime,log_cost", "c7fa8405e8d:graph/edits/graph-mag2-m1-frozen.json:cells", "notes/codex-review-4.md:R12"]
+}

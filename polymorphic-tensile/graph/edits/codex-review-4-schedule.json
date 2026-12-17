@@ -1,0 +1,70 @@
+{
+  "id": "codex-review-4.schedule-gate",
+  "role": "adversarial source and arithmetic control; not a runtime proposal",
+  "edit_ops": [
+    {"op": "add_node", "node": "PackedIterationMode"},
+    {"op": "rewire_edge", "from": "StaticLaunch", "via": "PackedIterationMode", "to": "InteriorCuts"}
+  ],
+  "nodes": ["StaticLaunch", "PackedIterationMode", "InteriorCuts", "PartialTraffic", "TIME"],
+  "edges": [
+    {"kind": "derivation", "source": "StaticLaunch", "target": "PackedIterationMode", "form": "Use actual host capability, launch and packed bit, not USO descriptor alone"},
+    {"kind": "derivation", "source": "PackedIterationMode", "target": "InteriorCuts", "form": "Count tile-interior boundaries of the realized assignment"},
+    {"kind": "derivation", "source": "InteriorCuts", "target": "PartialTraffic", "form": "tree, 4-byte partial: 8 MT0 MT1 bytes per internal cut; parallel(DP) counts every part instead"},
+    {"kind": "performance", "source": "PartialTraffic", "target": "TIME", "sign": "+", "form": "isolated additive service microseconds = bytes / positive effective bytes per microsecond; not end-to-end timing"}
+  ],
+  "regime": "Synthetic static single-batch SK3 tree, MT16x64, two tiles with five DepthU iterations each, grid four, unit granularity, generated capable nonsparse ungrouped path, not spatial or subtile; condition on realized mode",
+  "predicted_delta": {
+    "path": "StaticLaunch -> PackedIterationMode -> InteriorCuts -> PartialTraffic -> TIME",
+    "global_boundaries": [0, 3, 6, 8, 10],
+    "per_tile_boundaries": [0, 3, 5, 8, 10],
+    "per_tile_minus_global_cuts": -1,
+    "per_tile_minus_global_bytes": -8192,
+    "isolated_change_us": "-8192 / B for effective rate B in bytes/us; zero difference for even division by two",
+    "kernel_latency_change_pct": null
+  },
+  "measured_delta": {
+    "kind": "CPU structural replay only",
+    "predeclared": "2560ae95c39",
+    "per_tile_minus_global_cuts": -1,
+    "per_tile_minus_global_bytes": -8192,
+    "even_division_change_bytes": 0,
+    "archived_probes": 30,
+    "validation_passes": 21,
+    "archived_count_disagreements": 0,
+    "kernel_latency_change_pct": null,
+    "evidence": ["tools/codex_review_schedule4.py:synthetic,accounting,audit", "notes/codex-review-4.md:R2"]
+  },
+  "m3_control": {
+    "regime": "3ad736bf4c1 static gfx942 SK3 cells 201-210, launch mode conditional, not a packet observation",
+    "evidence": ["3ad736bf4c1:data/graph_mag2_sk_idset_gfx942.csv:2", "tools/codex_review_skplan4.py:audit", "notes/codex-review-4.md:R14"],
+    "structural_replay": {"proxy_minus_conditional_transfers": [15,16,0,-16,-13,13,0,0,0,0], "proxy_minus_peak_segments": [1,1,0,0,0,1,1,1,1,1], "skipped_validation": [210]},
+    "edit_ops": ["use realized peak segments instead of segment proxy", "count all stored parts for conversion and only nonowners for serial fixup"],
+    "predicted_delta": {"path": "PackedIterationMode -> InteriorCuts -> PartialTraffic -> traffic floor; PackedIterationMode -> peak segments -> tile overhead", "unit": "percentage points of predicted relative time", "formula": "100 * (change of max(work envelope, traffic floor, compulsory floor) + tile_us * (peak - proxy)) / t_base at fixed coefficients, fixed fix and split terms"},
+    "measured_delta": {
+      "kind": "CPU forecast difference only; no change to published measurements or coefficients",
+      "protocol": "e7432f412e4",
+      "source": "tools/codex_review_skprice4.py:controls",
+      "order": "201 through 210 inclusive; last cell unvalidated; not calibration data",
+      "A_structural_pp": [3.287573,2.772940,0,0.023808,0.048816,1.269988,2.303296,0.693646,1.779064,0.608498],
+      "B_structural_pp": [5.800502,3.740629,0,0,0,1.015174,2.557582,0.479547,1.649786,0.412446],
+      "A_traffic_only_pp": [0,0,0,0.023808,0.048816,0,0,0,0,0],
+      "B_traffic_only_pp": [0,0,0,0,0,0,0,0,0,0],
+      "kernel_latency_change_pct": null
+    }
+  },
+  "static_fanin": {
+    "regime": "2f05030be2e:graph/edits/codex-mech-static-fanin.json:edits; integral static S with even tree or parallel(DP)",
+    "edit_ops": ["replace interval enumeration by SK_FAN_IN counts within scope only"],
+    "predicted_delta": {"protocol": "323fb34e187", "path": "SK_FAN_IN -> PARTIAL_TILE_FIXUP -> EXPOSED_SPAN; SK_FAN_IN -> SERIAL_HANDOFF -> TIME", "change_in_forecast_pp": 0},
+    "measured_delta": {"kind": "CPU equivalence only", "matches": 14, "trials": 14, "kernel_latency_change_pct": null},
+    "evidence": ["tools/codex_review_fanin4.py:fragments,challenges", "notes/codex-review-4.md:R19"]
+  },
+  "bridge_control": {
+    "regime": "b279c6bc647:graph/codex-mech/bridge.json:canonical_closures, 43 admitted archival contrasts",
+    "edit_ops": ["cut IDLE_SERVICE -> TIME", "replace unit partial transfer by unpriced PARTIAL_PANEL_SERVICE"],
+    "predicted_delta": {"protocol": "f97649051fb", "path": "IDLE_SERVICE -> TIME: remove idle contribution from each arm before division; PARTIAL_TILE_FIXUP -> PARTIAL_PANEL_SERVICE -> EXPOSED_SPAN -> TIME: abstain on transfers"},
+    "measured_delta": {"kind": "CPU replay only", "changed_idle_prices": 3, "unpriced_on_guard": 17, "kernel_latency_change_pct": null},
+    "evidence": ["tools/codex_review_bridge4.py:audit,faults", "notes/codex-review-4.md:R22"]
+  },
+  "evidence": ["9b1cc2fa33a:projects/hipblaslt/tensilelite/src/StreamK.cpp:usePerTileSplit", "9b1cc2fa33a:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1093", "9b1cc2fa33a:projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:skAssignItersPerTile"]
+}

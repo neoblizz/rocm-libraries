@@ -1,0 +1,48 @@
+{
+  "id": "codex-review-4.cap-admission",
+  "role": "review of frozen existing graph predictions; not a product edit or new timing",
+  "edit_ops": [
+    {"op": "add_node", "node": "USO", "mode": 2},
+    {"op": "set", "node": "StaggerU", "from": 32, "to": 2}
+  ],
+  "nodes": ["USO", "StaggerUMapping", "StaggerU", "K_START_SPREAD", "CHANNEL_DIVERSITY", "CHANNEL_CAMPING", "TIME"],
+  "edges": ["clamp:USO2->StaggerUMapping", "der:StaggerUMapping->K_START_SPREAD", "perf:StaggerU->K_START_SPREAD", "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING", "perf:CHANNEL_CAMPING->TIME"],
+  "regime": {"arch": "gfx1201", "uid": "366143595390346780", "solution_index": 10555, "dtype": "f16 TN", "axis": "column", "band": "transition", "role": "test only", "shapes": [[14336,512,4096],[8192,512,8192],[28672,512,8192]]},
+  "predicted_delta": {
+    "source": "c74d64f235c:graph/edits/graph-mag2-m4-frozen.json:predictions",
+    "path": "USO2 -> StaggerUMapping=0 -> cap StaggerU at 2 -> K_START_SPREAD -> CHANNEL_DIVERSITY -> CHANNEL_CAMPING -> TIME",
+    "latency_pct_uncapped_vs_base": [-0.246638,-0.187925,-0.160433],
+    "latency_pct_cap_vs_base": [0,0,0], "latency_pct_cap_vs_uncapped": [0.247248,0.188279,0.160691],
+    "gate": "abstain on all; all raw magnitudes below the minimum 0.5 pp floor"
+  },
+  "measured_delta": {
+    "protocol": ["c74d64f235c", "1a2e3ffee8e", "957f3b7ca2d"],
+    "source": "78550a77c99:data/graph_mag2_m4_cells_gfx1201.csv:2",
+    "latency_pct_uncapped_vs_base": [-1.5479,6.4748,11.4307],
+    "latency_pct_cap_vs_base": [1.6447,-4.9420,0.1996],
+    "latency_pct_cap_vs_uncapped": [1.9713,-8.6766,-11.3108],
+    "floor_pp": [6.7623,3.8043,9.6655], "complete_repeats": [4,4,4], "repeats_without_noisy_slot": [2,2,1],
+    "resolved_direction_errors": 2, "descriptive_one_sided_no_slowdown": true, "equivalence_established": false,
+    "direct_problem_loss": 0.0559162, "zero": 0.0551133, "gap_ci95": [-0.0012347,0.0009405],
+    "recommendation": "cap is a guarded recovery check only; camping-only graph sign wrong on two resolved contrasts",
+    "evidence": "tools/codex_review_cap_score4.py:verify; notes/codex-review-4.md:R37"
+  },
+  "trial_checks": {
+    "protocol": "1a2e3ffee8e", "source": "78550a77c99:data/graph_mag2_m4_raw_manifest.txt:2",
+    "evidence": "tools/codex_review_cap_trials4.py:provenance,gate_files,replay; notes/codex-review-4.md:R36",
+    "matched_hashes": 24, "complete_timing_slots": 96, "noisy_slots": 9, "max_cv": 1.88915,
+    "gate_repeats": 27, "C_pass_cells": 3, "F_pass_cells": 3, "A_pass_cells": 0,
+    "scope": "f16 wide replicated columns, alpha 2^-10, per-column byte hashes; not end-to-end or cross-arm equality"
+  },
+  "scope_repair": {"source": "65a93e8692b:graph/edits/graph-mag2-m4-cap.json:evidence_scope", "score_changed": false, "evidence": "notes/codex-review-4.md:R49"},
+  "admission_checks": {
+    "protocol": "1a2e3ffee8e", "reader": "b2da5746e1c:tools/graph_mag2_cap.py:parse_gate,parse_ab",
+    "evidence": "tools/codex_review_cap_guard4.py:check; notes/codex-review-4.md:R34",
+    "synthetic_only": true, "gate_faults": 21, "accepted_gate_faults": 14,
+    "timing_faults": 18, "accepted_as_complete": 6, "accepted_with_drops": 2,
+    "publication_faults": {"target": "78550a77c99", "damaged": 14, "published_C5_pass": 12, "evidence": "tools/codex_review_cap_guard4.py:publish_check"},
+    "guard_followup": {"target": "1e7eb3bac05", "malformed_gate_accepted": 0, "damaged_slots_as_complete": 0, "partial_reductions": 2, "faults": 18, "publication_passes": 2, "evidence": "notes/codex-review-4.md:R38"},
+    "verified_repair": {"target": "7b4a6a37990", "gate_faults": 21, "timing_faults": 18, "publication_faults": 18, "admitted": 0, "evidence": "tools/codex_review_cap_guard4.py:check,publish_check; notes/codex-review-4.md:R40"}
+  },
+  "evidence": ["8bf40fa2e9a:graph/eval/graph-mag2-p3-e-predictions.csv:2", "608cbe8c748:data/graph_mag2_m4_args_gfx1201.csv:2", "tools/codex_review_cap4.py:packets,replay", "notes/codex-review-4.md:R33"]
+}
