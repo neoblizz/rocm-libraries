@@ -5,6 +5,7 @@ import re
 
 from graph_origami.evidence import ROOT, encode, require, sha
 from splitcost.trace import arguments
+from splitcost.validate import forecast_set
 from splitx.protocol import ARCH, WARNING, approval_time, canonical, read, timestamp
 
 
@@ -15,6 +16,10 @@ DESIGN = 'd6719b7c22e9f6301c204bff254338840666afd1'
 ORIGINAL = ('probe-gate', 'test-gate')
 ORIGINAL_DRIVER = 'ca23f0d1bdbd136e910230214b37ca37dcdf5692'
 ORIGINAL_SOURCES = 'b539c9bbf4177e8782a25506c6015ce8ee944e8c1dc042fc8e4401b869e06c15'
+ARCHIVED = (*ORIGINAL, 's1-gate', 'probe')
+PROBE_SOURCES = '0da78ea054eee6d32afe857a740345e51009da574d64bbca068ef0b2592df1ec'
+TIMING_PINS = {'gfx1201': '0da9213644b1d0dc4ad06d936e0edbddf0c687e2',
+               'gfx942': 'bb6f1d2afab128dac2ee72571dec445a5f881496'}
 SUPPLEMENT = 'f15c794dc0a9bd2e99f49aeb1aaf4ae40eacfd1e'
 EXTRA = '0e1343c5e7be3e61fd487e9f4416cb24752939a2f3c12a6ed3cdc367b774aff8'
 STAGES = (*ORIGINAL, 's1-gate', 'probe', 'test')
@@ -23,7 +28,8 @@ TERMINAL = {'probe-gate': 'probe', 'test-gate': 'panel', 's1-gate': 'supplement'
 SOURCES = ('tools/graph_origami/evidence.py', 'tools/splitx/protocol.py', 'tools/splitx/collect.py',
            'tools/splitx/clock.py', 'tools/splitx/trace.py', 'tools/splitx/probe.cpp', 'tools/splitcost/build.sh',
            'tools/splitcost/probe.patch', 'tools/splitcost/trace.py', 'tools/splitcost/protocol.py',
-           'tools/splitcost/collect.py', 'orchestration/gpu-lock.sh', 'bench/gfx1201/gpu_busy_check.sh')
+           'tools/splitcost/collect.py', 'tools/splitcost/validate.py', 'orchestration/gpu-lock.sh',
+           'bench/gfx1201/gpu_busy_check.sh')
 
 
 def plan():
@@ -96,6 +102,9 @@ def validate_permit(permit, stage, arch):
     if stage in ORIGINAL:
         require(permit['code_pin'] == ORIGINAL_DRIVER and sha(encode(permit['sources'])) == ORIGINAL_SOURCES,
                 'original C2 collector drift')
+    elif stage in ARCHIVED:
+        pin = 'a12f5b10ab5d9c6e32f021c6658cd6464b626aff' if stage == 's1-gate' else TIMING_PINS[arch]
+        require(permit['code_pin'] == pin and sha(encode(permit['sources'])) == PROBE_SOURCES, 'C6 collector drift')
     else:
         require(permit['sources'] == sources(), 'acquisition source drift')
     require(set(permit) == {'schema', 'stage', 'arch', 'design', 'plan_sha256', 'sources', 'inputs', 'code_pin',
@@ -120,6 +129,11 @@ def validate_permit(permit, stage, arch):
         require(steps.get('supplement') == SUPPLEMENT, 'S1 gate not approved')
     else:
         request = read(OUT / f'{stage}-{arch}-request.json')
+        freeze = read(OUT / f'{stage}-freeze.json')
+        forecast_set(stage_frame(stage), stage, gates(stage), freeze)
+        require(freeze['design'] == DESIGN and freeze['plan_sha256'] == PLAN and freeze['supplement'] == SUPPLEMENT
+                and freeze['supplement_sha256'] == EXTRA and sha(encode(freeze)) == request['freeze_sha256'],
+                'wrong design or scope')
         require(request == dict(stage=stage, arch=arch, plan_sha256=PLAN, supplement_sha256=EXTRA,
                                 freeze_sha256=permit['inputs'][f'{stage}-freeze.json']), 'not requested in this scope')
         require(steps.get(TERMINAL[stage]) == permit['code_pin'], 'timing approval must bind the freeze')
@@ -137,6 +151,7 @@ def selection(frame, stage, lane):
     if stage == role:
         gate = gates(role)
         freeze = read(OUT / (role + '-freeze.json'))
+        forecast_set(frame, role, gate, freeze)
         require(freeze['role'] == gate['role'] == role and freeze['gate_sha256'] == sha(encode(gate))
                 and freeze['plan_sha256'] == gate['plan_sha256'] == PLAN, 'gate/forecast identity')
     for row in frame['rows']:

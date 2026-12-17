@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T3 + T4 issued local and bare probe grants only. R6 #12 independently validated all 36 prices and endpoints before remote launch; adding to replay. #13 numerical vs build hashes noted.
-Next: Complete probes; no fit until all 36 accounted for. Term-off identity check on both frames. T4 switch only unseen gates if still queued at 04:55 PST, time all MI300X test cases on bare.
-Blockers: Test timing not approved. Scheduled gate waiting. Local interferences unknown: post-idle guard while locked; cannot attribute to a process or confirm a lock violation.
-Last-updated: 2026-12-17T04:31:51-08:00
+Done: C10 36/36 timed probes, no fit yet. T3/T4/T5 and R6–7 #12/13 addressed: semantic checks at permit and replay. Disabled equality 374/374 including identical sentinel returns.
+Next: Fit C2 pairs; obtain constants approval. Request one more scheduled allocation (same guard), 04:55 PST deadline and bare fallback for unseen gates.
+Blockers: Scheduled allocation started 12:32:43 UTC, failed 12:32:45 in device assignment guard BEFORE any begin. No attempts, no bypass. Unknown postflight interference on 2 local gates.
+Last-updated: 2026-12-17T04:35:01-08:00
 
 Summary:
-T4 acquisition bb6f1d2afab acknowledged, bare 20. T3 local 16 in progress.
-No test timing / fitting. Test gates: bare 44 receipts; scheduled pending until 04:55 PST.
-Unknown interference while locked at 4105 bridge2 and 4072 long4. Both final refusals.
-R6 #12 checked prices, packets and identity; #13 separate numerical replay planned.
+Steering needed: Slurm started but failed pre-begin, zero files, see scheduled-stop.json. T4 pending rule unclear.
+Propose one unchanged guard retry, 04:55 PST deadline then bare for unseen gates. Tests timed bare per T4.
+T3/T4 probes 36/36; T5 semantic replays passed. No fit or test timing yet.
+374/374 term-off identical; 7 gfx942 unpriced on 75 and 177. Local 4105 bridge2,4072 long4 interfered.

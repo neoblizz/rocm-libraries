@@ -434,3 +434,55 @@ queued, one outstanding allocation at a time, not a reason to duplicate,
 retune or discard those cases. Two local test gates detected post-launch
 interference as of this checkpoint; retain refusals and never retime
 or replace. Additional multi-sample quiet check before local batches.
+
+## C10. Probe receipt archive [before fit]
+
+**Measured.** `graph/splitcost/probe-raw.json` and `probe.json:passed`
+include every C8 forecast: 16/16 gfx1201 (the same permitted warning),
+20/20 bare MI300X. Six complete mirrored D/M/C blocks each, no refusal,
+busy preflight or repeated dispatch. No test time label. C8 command and
+detached transport, local 4/6/6 cases, bare 10/10, one lock per problem.
+Device, driver and clock context as C5. Workstation UTC on 2026-12-17:
+
+| scope | decision | permit committed at | paired bracket range |
+|---|---|---|---|
+| local T3 C8 | 12:29:11 | `cc190899476` | 12:30:12.083577–12:32:22.852648 |
+| bare T4 C9 | 12:30:48 | `9bde59ab650` | 12:31:57.127141–12:33:14.266472 |
+
+**T5, R6–7 #12.** `tools/splitcost/validate.py:forecast_set,check` now
+checks partition, components, prices, identity, packets and path in
+`protocol.py:validate_permit,selection`; validate T3/T4 retrospectively
+using the original source pins and also at the next permit. The C8/C9
+acquisitions did **not** run a repinned driver. The independent semantic
+pass at the workstation came after the first local batches and before
+the remote launch. All checks passed before fit. `audit.py:audit` replay:
+
+```sh
+permits=cc190899476d3998bf18e0274e5296c36940ab07,9bde59ab6509e29bc3fb4e5facabdd97ab30f867
+PYTHONPATH=tools python3 -B -m splitcost.audit probe "$permits" --at <C10>
+```
+
+**T3 #4 and R6 #13.** After the 36 cases were accounted for, ran
+`tools/splitcost/identity.py:identity` (C8 paths) on every registered
+endpoint. The term-off cycle and diagnostic objects match ext byte for
+byte on **374/374**, including 14 identical `DBL_MAX` refusals. Seven
+gfx942 tests (all strata on indices 75 and 177, plus 75 exact) have no
+price; do not turn those into ties. `graph/splitcost/identity.json`
+publishes only the digests and refusal IDs. This extends C4's embargo
+exception only for T3's term-off check, not active test forecasts.
+Independent R6 replay (`notes/codex-review-7.md:R6 #13` on the reviewer
+branch) reproduced 36/36 **forecast records**, not native build artifact
+hashes. Historical hashes remain unchanged. No numerical tolerance or
+claim of byte-identical toolchains.
+
+**Steering alert.** Scheduled job **started** at 12:32:43 UTC (scheduler
+clock), failed before any gate `begin` at 12:32:45. The unchanged
+`tools/splitx/collect.py:device` would not attest a single assigned GPU.
+`graph/splitcost/scheduled-stop.json` contains the sanitized accounting
+and error digests; zero attempt files, zero device calls. The T4 pending
+job rule doesn't directly cover a failed allocation. Request a single
+fresh scheduled allocation with the identical device guard and 04:55
+PST cutoff, then bare for any still unseen gates on failure or timeout.
+No bypass. Local postflight interference was **unknown**: the combined
+guard fired while the driver held the lock (4105 bridge2, 4072 long4),
+not evidence identifying any particular process or lock violation.

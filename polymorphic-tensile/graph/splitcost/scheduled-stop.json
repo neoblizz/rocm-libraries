@@ -1,0 +1,39 @@
+{
+  "accounting": [
+    {
+      "elapsed": "00:00:02",
+      "end": "2026-12-17T12:32:45",
+      "exit": "1:0",
+      "start": "2026-12-17T12:32:43",
+      "state": "FAILED",
+      "submit": "2026-12-17T12:19:19"
+    },
+    {
+      "elapsed": "00:00:02",
+      "end": "2026-12-17T12:32:45",
+      "exit": "0:0",
+      "start": "2026-12-17T12:32:43",
+      "state": "COMPLETED",
+      "submit": "2026-12-17T12:32:43"
+    },
+    {
+      "elapsed": "00:00:01",
+      "end": "2026-12-17T12:32:45",
+      "exit": "1:0",
+      "start": "2026-12-17T12:32:44",
+      "state": "FAILED",
+      "submit": "2026-12-17T12:32:44"
+    }
+  ],
+  "accounting_sha256": "4f301ba7c2c69ce2e921a6ef14c5970d06746fcb2fde30d4611bcf97dc3340f7",
+  "attempt_files": 0,
+  "device_dispatches": 0,
+  "permit": "16df4231cf024cc609f24cf000602d196ae87efd",
+  "query_utc": "2026-12-17T12:33:09+00:00",
+  "scheduled_arch": "gfx942",
+  "schema": "splitcost/scheduler-stop/1",
+  "stage": "test-gate",
+  "stop": "splitx.collect:device expected one assigned MI300X before begin",
+  "transport_rc": 1,
+  "transport_stderr_sha256": "5fe5146a8be7c4c245abb858007945b7e2b49e851d792b08b5acec83eed2f834"
+}

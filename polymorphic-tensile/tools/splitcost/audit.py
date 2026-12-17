@@ -8,7 +8,7 @@ import math
 from graph_origami.evidence import encode, git, publish, require, sha, verified
 from splitcost.collect import receipts
 from splitcost.prepare import published
-from splitcost.protocol import (ARCH, DATA, ORIGINAL, OUT, PLAN, STAGES, approval_time, bound, gates, permit_path,
+from splitcost.protocol import (ARCH, ARCHIVED, DATA, OUT, PLAN, STAGES, approval_time, bound, gates, permit_path,
                                 read, selection, stage_frame, timestamp, validate_pair, validate_permit)
 from splitcost.screen import blob
 from splitcost.trace import verify
@@ -84,7 +84,7 @@ def authorization(stage, arch, permit_pin):
         require(published(item['pin']) <= approval_time(item['issued_utc']) and
                 git('merge-base', item['pin'], permit['code_pin']) == item['pin'], 'unpublished decision')
     for name, digest in permit['sources'].items():
-        source = blob(permit['code_pin'], name) if stage in ORIGINAL else verified(name, permit['code_pin'])
+        source = blob(permit['code_pin'], name) if stage in ARCHIVED else verified(name, permit['code_pin'])
         require(sha(source) == digest, 'source drift')
     for name, digest in permit['inputs'].items():
         require(sha(verified(OUT / name, permit['code_pin'])) == digest, 'input drift')
