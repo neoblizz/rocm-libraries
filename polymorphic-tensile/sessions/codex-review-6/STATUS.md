@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R14 reviewed demand aca60f12180, splitx cc8ef31e978, steering 950a3c83cc1. 22:06 acknowledged. Null probe and all 339 control endpoints independently reproduced. Item C closed. Paths relative to polymorphic-tensile/.
+Done: R15 same targets demand aca60f12180, splitx cc8ef31e978, steering 950a3c83cc1. 22:06 acknowledged. Independent score controls 3/3 before timing. A null probe, 339 control prices unchanged, C closed. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -31,10 +31,10 @@ Done: R14 reviewed demand aca60f12180, splitx cc8ef31e978, steering 950a3c83cc1.
 
 Next: Verify actual B gates and A prospective panel, approvals, forecasts, paired timing and scoring. R14 details in notes/codex-review-6.md.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T22:56:44-08:00
+Last-updated: 2026-12-16T23:03:25-08:00
 
 Summary:
-R14: 18 accepted limitation T11, 19 verified fixed. No open design defects.
+R15: paired score fixtures 3/3. No open design corrections.
 A: 339/339 prior endpoints exact; no new demand term identified, C closed.
 B: 35 tests pass; separate logical and padded bounds explain support vetoes.
 Held-out gates, timing chronology and actual scoring remain under review.

@@ -394,3 +394,17 @@ All four and only the four primary status-3 refusals violate it, no local
 case does. Exactly 128 MiB passes this comparison. This is a sufficient
 support veto, not a claim that the status code uniquely identifies a
 predicate. The distinct 256 MiB allocation bound from R9 still applies.
+
+## R15. Independent scoring control before GEMM timing
+
+**P/D.** `tools/codex_review_score6.py:paired,score` independently implement
+the B1 estimands (`5ecb01fd1f7:notes/codex-splitx.md:155–175`), not a new
+forecast. Resample the same sorted units for both losses. The endpoint is
+the **difference of medians**, not the median of row differences. Aggregate
+loss within UID before taking the across-unit median; for accuracy use the
+ratio of mean within-unit hit and resolved masses. Constant ranks are
+undefined. Three CPU tests pass. In `Checks.test_resolved` the repeated UID
+changes conditional direction accuracy from 2/3 to 1/2 and within-floor
+accuracy from 1/2 to 1/3. `Checks.test_refusals` checks incomplete blocks,
+missing data, duplicate problems, nonfinite values and pooled architectures.
+These are synthetic controls, not panel results.
