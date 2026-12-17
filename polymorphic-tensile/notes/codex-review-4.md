@@ -1600,3 +1600,24 @@ structural clocks should return to the same state and a zero sum of
 log changes. Check reciprocal pricing only where both directions claim
 to be complete, and trace refusals or exclusions rather than dropping
 them. Do not confuse the test with USO validation or kernel timing.
+
+## R44 — reciprocal queue prices despite asymmetric provenance
+
+[R] R43 (`80e28e2f211`), `tools/codex_review_structure4.py 7b4a6a37990 --cycles --diagnose`.
+On all four `ws_SQ` and 23 `p3_SQ` operations in `graph/measurements.csv:edit_id`,
+the structural A→Q→S price equals direct A→S and Q→S→Q returns to
+the original effective Stream-K state. Maximum residual across the 54
+log identities: 6.94e−18. No refusals or partials. Yet all 27 incremental
+and all 27 reverse receipts lack QUEUE provenance, unlike direct A→S
+(`tools/graph_core.py:predict,_sk_transition,_structured`). Preserve the
+numeric values; repair attribution only. No anchored cycle is asserted:
+the reference clock would have to change with the base state.
+
+[D] Next cut `perf:QUEUE_ATOMIC->TIME` on the same 27 transitions.
+`tools/graph_core.py:SK_TERM_CONST,time_terms` associates it with
+`ws_probe_us`. The cut should null the incremental charge (0 pp), leave
+A→Q unchanged and compose to A→S with the same mask. A cut edge is
+not live evidence: count any removed ID still listed in the structured
+mechanism IDs separately from numerical discrepancies. No new scores,
+timing or coefficient choices. Continue to check D0, final pins and
+regression tests.

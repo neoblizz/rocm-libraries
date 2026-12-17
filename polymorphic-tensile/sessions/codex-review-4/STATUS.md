@@ -17,17 +17,19 @@ Phase: RESEARCH
 
 - **R43 MAG** `tools/codex_review_escore4.py 7b4a6a37990 --anchors`: 17 references trace to incumbent A, not edited time. 11 acquisitions, 10 problems (gfx942 128×128×640 in two runs); structural minus anchored problem CI [−.01434,+.34853]. Rank reversal is not a magnitude guarantee.
 
+- **R44 MAG** `tools/codex_review_structure4.py 7b4a6a37990 --cycles --diagnose`: all 54 structural log identities hold; 27 forward and 27 reverse incremental receipts omit queue provenance. Keep prices unchanged in fix.
+
 ## Next
-- Verify R43 queue identity control, D0 follow-ups, final tips and publication history.
+- Check queue edge cut, D0 follow-ups, final tips and publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:47:59-08:00
+2026-12-16T17:49:04-08:00
 
 Summary:
 R42 MAG: duplicate filename in evidence.sha256 passes.
 D0 also check R30/32 stale overlay, QUEUE + KRing inverse.
 R40 line 587 rank .687 mixed NOT tier; .595 non-SK.
-R43 anchor changes rank but magnitude unresolved. No steering.
+R44 preserve queue prices (54 identities). No steering.

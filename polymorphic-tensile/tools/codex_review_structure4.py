@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_structure4.py MAG_REV [--diagnose] — replay coverage and inverse edit invariants."""
+"""Usage: codex_review_structure4.py MAG_REV [--diagnose] [--cycles] — receipt coverage and inverse invariants."""
 
 import argparse
 from collections import Counter
@@ -134,7 +134,44 @@ def split(model, target, current, rebuilt):
     return saved['delta_pct'] != fresh['delta_pct']
 
 
-def check(target, diagnose):
+def cycles(model, prices, graph, rows):
+    known = {edge['id'] for edge in graph.v2['edges']}
+    tests = [row for row in rows if row['edit_id'] in ('ws_SQ', 'p3_SQ')]
+    require(len(tests) == 27, 'queue coverage')
+    gaps, skipped, missing, residuals = [], [], Counter(), []
+    for row in tests:
+        original = cell_of(row, False)
+        require('base_us' not in original, 'structural only')
+        first = invoke(model, graph, prices, original, row['base_edit'])
+        forward = invoke(model, graph, prices, first['edited'], row['edit'])
+        reverse = invoke(model, graph, prices, forward['edited'], 'remove_node(WorkQueueStealing)')
+        direct = invoke(model, graph, prices, original, row['base_edit'] + ';' + row['edit'])
+        results = {'first': first, 'forward': forward, 'reverse': reverse, 'direct': direct}
+        incomplete = []
+        for label, record in results.items():
+            edges = verify(record, known)
+            if record['refusals'] or record['structured']['partial']:
+                incomplete.append(label)
+            elif label != 'first' and not QUEUE <= edges:
+                missing[label] += 1
+        if incomplete:
+            skipped.append((row['mid'], incomplete))
+            continue
+        queue, stealing, undo, combined = [model._sk_key(item['edited']) for item in results.values()]
+        require(queue == undo and stealing == combined and queue[:4] == stealing[:4] and
+                queue[0] and queue[1] == 'queue' and not queue[4] and stealing[4], 'queue state mismatch')
+        residual = max(abs(forward['dlog'] + reverse['dlog']),
+                       abs(first['dlog'] + forward['dlog'] - direct['dlog']))
+        residuals.append(residual)
+        if not math.isfinite(residual) or residual > 1e-11:
+            gaps.append((row['mid'], residual))
+    print('queue cycles', len(residuals), 'max absolute dlog residual', max(residuals, default=None),
+          'omitted provenance', dict(missing), 'incomplete', skipped, 'nonreciprocal', gaps)
+    require(residuals and not gaps, 'structural pricing does not compose')
+    return bool(missing)
+
+
+def check(target, diagnose, run_cycles=False):
     rows = list(target.csv(LEDGER).values())
     require(len(rows) == len({item['mid'] for item in rows}) == 1026, 'ledger')
     with graphs(target) as settings:
@@ -142,12 +179,14 @@ def check(target, diagnose):
         missing = history(*settings, rows)
         failed = inverse(model, prices, current, rows)
         stale = split(model, target, current, rebuilt)
-        require(diagnose or not (missing or failed or stale), 'incomplete receipt coverage')
+        broken = run_cycles and cycles(model, prices, current, rows)
+        require(diagnose or not (missing or failed or stale or broken), 'incomplete receipt coverage')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('graph')
     parser.add_argument('--diagnose', action='store_true')
+    parser.add_argument('--cycles', action='store_true', help='also check structural queue inverse and direct path prices')
     options = parser.parse_args()
-    check(published('graph-mag-2', options.graph), options.diagnose)
+    check(published('graph-mag-2', options.graph), options.diagnose, options.cycles)
