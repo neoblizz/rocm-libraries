@@ -43,20 +43,56 @@
  },
  "costs": {
   "contract": "PREPACKED_WEIGHTS",
+  "packing_bytes_added": "256 * (M/Tm - 1) for each packed A, excluding any dense copy",
+  "prologue": "five extra instructions per wave (notes/codex-remap.md:159-183)",
   "per_call_pack": "PROXY only: +60.6..+185.3% vs stagger on was measured for StripA + per-call pack (+A), not PanelPitchA (notes/codex-remap-r2.md:648-662); rejected",
   "workspace_bytes": 0,
   "extra_launches": 0,
   "numerics": "unchanged summation order (USO=1 kept)"
  },
+ "qualification": {
+  "source_commit": "db6dd744142",
+  "sources": [
+   "data/codex_remap_strip_gfx1201.csv:2-2825",
+   "data/codex_remap_strip_gfx1201_gates.json",
+   "notes/codex-remap-r2.md:526-579",
+   "notes/codex-remap-r2.md:644-662",
+   "notes/codex-remap-r2.md:184-224"
+  ],
+  "result": "gfx1201 same-address replay, prepacked A vs stagger-on. Both axes passed and D matched dense USO. q128 failed the null guard; gate128 retains a small loss.",
+  "measurements": {
+   "cases": [
+    "q128",
+    "down128",
+    "gate128",
+    "gate512"
+   ],
+   "panel_vs_on_pct": [
+    -10.533,
+    -1.555,
+    0.583,
+    -0.263
+   ],
+   "null_sd_pp": [
+    3.625,
+    0.693,
+    0.178,
+    1.577
+   ]
+  }
+ },
+ "limits": [
+  "Private packed layout keyed by Tm. A dense lda cannot express the gaps."
+ ],
  "handoff": {
-  "status": "private prepacked prototype (codex-remap)",
+  "status": "Private prepacked prototype, not a dense-layout patch.",
   "commits": [],
   "patch_series": null,
-  "note": null,
+  "note": [
+   "handoff/two-axis-recoveries.md"
+  ],
   "gaps": [
-   "no commits in hipBLASLt",
-   "no handoff note",
-   "needs a prepacked-weights API contract"
+   "Needs a prepacked-weights API contract and matching code object."
   ]
  },
  "derived_from": [

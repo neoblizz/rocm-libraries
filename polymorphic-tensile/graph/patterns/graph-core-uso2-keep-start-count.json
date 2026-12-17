@@ -40,7 +40,7 @@
   "note": "E1 guard S_ship >= 2 and ceil_pow2(S_ship) < S_col is graph_core.e1_start_count (binds $E1_SU, fails closed); one summation index and no fused A2A are not visible in a cell (assumed)"
  },
  "handoff_guard": {
-  "patch": "pt/handoff-uso2-start-count at 423a131c1c6 (handoff/uso2-start-count.md; grouped fix/test 125838c1b7b, af099456dec; earlier 29e8fa4d23b, f827c2749b4); E1g single-problem limit de541ef3806",
+  "patch": "pt/handoff-uso2-start-count: 3d1da8200b1 -> 3deb1b496cd (host) -> 5ecc792883c (test)",
   "predicates": {
    "single_problem": true,
    "batch_eq": 1,
@@ -58,11 +58,11 @@
   "unverified": [
    "default controls (no explicit StaggerU override)"
   ],
-  "note": "the host rule (423a131c1c6:ContractionSolution.cpp:1734-1765) applies across arch, but the evidence is gfx1201 only; <= 8 clamp steps; an ABI change; grouped launches keep the merged re-aim (shared_node_rule; grouped fix/test 125838c1b7b, af099456dec) (Codex 09:05)"
+  "note": "5ecc792883c:ContractionSolution.cpp:calculateAutoStaggerU is not architecture-specific. Evidence on gfx1201 only. Grouped launches keep the full re-aim or strict mode."
  },
- "shared_node_rule": "when a per-problem derivation edge (K_START_SPREAD(shipped) -> StaggerU) targets a node a grouped launch shares, drop the edge in that regime and keep the unlowered value (de541ef3806 graph/patterns/uso2-keep-start-count.json shared_node_rule)",
+ "shared_node_rule": "when a per-problem derivation edge (K_START_SPREAD(shipped) -> StaggerU) targets a node a grouped launch shares, drop the edge in that regime and keep the unlowered value (notes/uso-col-parity.md section 8)",
  "expected_recovery": {
-  "sign": "- on the over class (S_col > ceil_pow2(S_ship)); not applicable on the under class",
+  "sign": "not fixed on the over class; keeping the start count can cost time vs COL",
   "magnitude": "graph path: K starts back to S_ship (reuse_excess down) against the channel phases the column driver added",
   "regime": {
    "requirement": "column uniformity",
@@ -73,37 +73,60 @@
   "device_instructions_added": 0,
   "workspace_bytes": 0,
   "extra_launches": 0,
-  "host": "one calculateGrid and a clamp loop of at most 8 steps per launch (423a131c1c6:handoff/uso2-start-count.md Costs)",
+  "packing_bytes": 0,
+  "host": "one calculateGrid and up to eight clamp steps; +416 B .text. Rebuild C++ consumers of calculateAutoStaggerU (fifth parameter).",
   "numerics": "column-only uniform"
  },
+ "qualification": {
+  "source_commit": "db6dd744142",
+  "sources": [
+   "data/uso_col_parity_inproc_summary_gfx1201.csv:2-11",
+   "data/uso_col_parity_inproc_intervals_gfx1201.csv:2-11",
+   "data/uso_col_parity_ab_summary_gfx1201.csv:2-11",
+   "graph/edits/codex-struct-recovery.json:edits"
+  ],
+  "result": "gfx1201 changed E1 vs stagger-on: 7/7 points, 5/7 intervals below the positive floor. Only 4/7 points and 2/7 intervals within +/-floor. The unchanged 10132 N8192 still loses. Six forced two-start settings on other pins lost vs COL, not E1/on tests.",
+  "measurements": {
+   "changed_cells": 7,
+   "no_slower_points": 7,
+   "no_slower_intervals": 5,
+   "inside_points": 4,
+   "inside_intervals": 2,
+   "unchanged_10132_N8192_vs_on_pct": 5.619,
+   "other_pins_forced_vs_COL_range_pct": [
+    1.915,
+    27.133
+   ]
+  }
+ },
+ "verification": {
+  "source": "graph/edits/codex-handoff-qualification.json:measured_delta",
+  "result": "30/30 exact columns, finite, expected index/UID, words and E1 hashes. Not a UID check of historical timings."
+ },
  "limits": [
-  "single problems only: the grouped latency bound in de541ef3806 graph/patterns/uso2-keep-start-count.json:111 is an untested hypothesis, not a timing guarantee (codex-review-2 08:25)",
+  "Single problems only. No grouped latency bound or grouped device claim.",
   "E1 recovered pp vs OFF is not a paired incremental price: 70b gate +11.77 pp vs the measured E1/COL -9.918% (codex-review-2 08:25)",
-  "R2 round 77 grouped-GEMM counterexample"
+  "C1-C6: E1_SU=2 gives the same action as the band cap. Do not stack or infer E1/OFF."
  ],
  "handoff": {
-  "status": "on polymorphic-tensile since the pt/uso-col-parity merge (0b9ed7ad655); not in develop",
+  "status": "Guarded checks only. On shared reset 3d1da8200b1; C++ ABI change.",
   "commits": [
-   "423a131c1c6",
-   "125838c1b7b",
-   "af099456dec",
-   "29e8fa4d23b",
-   "f827c2749b4"
+   "3deb1b496cd",
+   "5ecc792883c"
   ],
   "patch_series": [
    "pt/handoff-uso2-start-count"
   ],
   "note": [
-   "423a131c1c6:handoff/uso2-start-count.md"
+   "handoff/uso2-start-count.md"
   ],
-  "conflicts": "423a131c1c6 and 6a55be3ebd7 conflict at ContractionSolution.cpp:1607 (see graph-core-col-band-cap)",
+  "conflicts": "Alternative to 9640a3857e1, not an additional recovery.",
   "gaps": [
-   "the host patch and its test reached polymorphic-tensile with the pt/uso-col-parity merge (0b9ed7ad655): ContractionSolution.cpp blob fbfd355ac9a and row_uniformity_gtest.cpp blob c4c880b1281 are identical at 423a131c1c6 and 0b9ed7ad655 (Codex 10:07); it is not in develop",
    "gfx1201 evidence only, though the host rule applies across arch"
   ]
  },
  "derived_from": [
-  "pt/uso-col-parity de541ef3806 graph/patterns/uso2-keep-start-count.json (recovery-pattern/1)"
+  "graph/patterns/uso2-keep-start-count.json (recovery-pattern/1)"
  ],
  "measured_recovery": [
   {

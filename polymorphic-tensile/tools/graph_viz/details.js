@@ -285,10 +285,30 @@ function editPanel(item) {
 }
 
 function measuredGroups(pattern) {
-  inspector.append(el("h3", "Measured recovery"), el("p", "Time vs trigger · negative is faster. Stored medians cover all rows; filters narrow the pairs below."));
-  if (!pattern.measured_recovery?.length) inspector.append(el("p", "No measured recovery recorded."));
+  inspector.append(el("h3", "Measured recovery"));
+  if (pattern.qualification) {
+    const panel = pattern.qualification;
+    const box = el("div", null, "group");
+    box.append(el("strong", "Qualification · separate from lookup"), el("p", panel.result),
+      el("p", "Fixed panel · not filtered or used to rank proposals.", "hint"),
+      details("Measurements and controls", panel.measurements), pair("Evidence commit", panel.source_commit));
+    for (const source of panel.sources) box.append(el("p", source, "hint"));
+    if (pattern.verification) box.append(el("strong", "Clean-stack recheck"),
+      el("p", pattern.verification.result), el("p", pattern.verification.source, "hint"));
+    inspector.append(box);
+  }
+  if (!pattern.measured_recovery?.length) {
+    if (!pattern.qualification) inspector.append(el("p", "No measured recovery recorded."));
+    return;
+  }
+  inspector.append(el("p", "Ledger time vs trigger · negative is faster. Stored medians cover all rows; filters narrow the pairs below."));
   for (const group of pattern.measured_recovery ?? []) {
     const box = el("div", null, "group");
+    if (!group.n) {
+      box.append(el("strong", group.label), el("p", "No same-source ledger pairs for this contrast.", "hint"));
+      inspector.append(box);
+      continue;
+    }
     const pairs = (group.pairs ?? []).filter(item => matches(byMid.get(item.compensation_mid)));
     box.append(el("strong", group.label), pair(`All ${group.n} · median`, group.median_recovery_vs_trigger_pct == null ? "Not recorded" : pct(group.median_recovery_vs_trigger_pct)));
     if (group.range_pct) box.append(pair("Range", group.range_pct.map(pct).join(" to ")));
@@ -323,7 +343,10 @@ function patternPanel(pattern) {
       el("h3", "Costs"), el("pre", pretty(pattern.costs)), details("Independent edit and keys", info.edit));
   } else if (pattern.schema !== nativeSchema) {
     inspector.append(el("p", "Foreign pattern schema · catalogue only. Graph-core does not price this record.", "caution"));
-    for (const key of ["rule", "trigger", "compensation", "measured_recovery", "costs", "handoff_guard", "handoff"]) {
+    if (pattern.native_pattern) inspector.append(button(`Open ${pattern.native_pattern} →`, () => showPattern(pattern.native_pattern), "link"));
+    if (pattern.source_commit) inspector.append(pair("Evidence commit", pattern.source_commit));
+    if (pattern.status) inspector.append(el("p", pattern.status));
+    for (const key of ["rule", "trigger", "compensation", "measured_recovery", "costs", "handoff_guard", "handoff", "limits", "invalid_transfer"]) {
       if (pattern[key] != null) inspector.append(el("h3", key.replaceAll("_", " ")), el("pre", pretty(pattern[key])));
     }
   } else {
@@ -333,6 +356,8 @@ function patternPanel(pattern) {
     const comp = pattern.compensation.edit ?? pattern.compensation.rule;
     inspector.append(el("pre", `${trigger || "Incumbent"}\n→ ${comp}`),
       pair("Requirement", pattern.requirement.join(", ")), pair("Contracts", pattern.needs.join(", ") || "None"));
+    if (pattern.trigger.condition) inspector.append(el("p", pattern.trigger.condition));
+    for (const limit of pattern.limits ?? []) inspector.append(el("p", limit, "caution"));
     const option = matchingCases().find(item => Object.values(item.menus).some(menu => menu.patterns.some(entry => entry.pattern === pattern.id)));
     if (option && !pattern.unpriced) inspector.append(button("Replay matching trigger →", () => {
       state.requirement = Object.keys(option.menus).find(key => option.menus[key].patterns.some(entry => entry.pattern === pattern.id));
@@ -340,9 +365,12 @@ function patternPanel(pattern) {
     }, "cta"));
     measuredGroups(pattern);
     inspector.append(el("h3", "Costs"), el("pre", pretty(pattern.costs)),
-      el("h3", "Handoff and guards"), el("p", pattern.handoff.status),
-      el("pre", pretty(pattern.handoff_guard ?? "No machine-readable handoff guard")),
-      details("Handoff status and limitations", pattern.handoff), details("Expected recovery", pattern.expected_recovery));
+      el("h3", "Handoff and guards"), el("p", pattern.handoff.status));
+    for (const path of pattern.handoff.note ?? []) inspector.append(el("p", path, "hint"));
+    for (const branch of pattern.handoff.patch_series ?? []) inspector.append(el("p", branch));
+    if (pattern.handoff.commits.length) inspector.append(pair("Product commits", pattern.handoff.commits.join(" → ")));
+    if (pattern.handoff_guard) inspector.append(el("pre", pretty(pattern.handoff_guard)));
+    inspector.append(details("Handoff status and limitations", pattern.handoff), details("Expected recovery", pattern.expected_recovery));
     if (pattern.applicability) inspector.append(details("Applicability", pattern.applicability));
   }
   if (info.nodes.length) inspector.append(el("h3", "Linked nodes"), nodeLinks(info.nodes));

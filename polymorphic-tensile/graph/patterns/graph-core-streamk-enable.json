@@ -49,21 +49,67 @@
   }
  },
  "costs": {
-  "workspace_bytes": "allocation follows the host's partialTileSize(grid) and path (static, parallel GSU and dynamic differ; ContractionSolution.cpp:6793-6799,7973), e.g. one tile on 304 workers allocates 9961472 B (data/feature_enable_p2_measured_gfx942.csv:45); the model's 2 x MT0 x MT1 x ws_bpe per inside boundary is TRAFFIC, not allocation (Codex 09:05)",
-  "extra_launches": 0,
-  "numerics": "split tiles reduce in a different order; not row/column uniform"
+  "workspace_bytes": "allocation follows the host's partialTileSize(grid) and path (static, parallel GSU and dynamic differ; ContractionSolution.cpp:partialTileSize), e.g. one tile on 304 workers allocates 9961472 B (data/feature_enable_p2_measured_gfx942.csv:45); the model's 2 x MT0 x MT1 x ws_bpe per inside boundary is TRAFFIC, not allocation (Codex 09:05)",
+  "code": "new persistent code object; no tensor repack",
+  "numerics": "split tiles can reduce in a different order; no USO guarantee"
  },
+ "qualification": {
+  "source_commit": "db6dd744142",
+  "sources": [
+   "data/feature_enable_p3_measured_gfx942.csv:2-41",
+   "data/feature_enable_p3_measured_gfx950.csv:2-31",
+   "notes/feature-enable.md:1273-1294"
+  ],
+  "result": "Separate P3 results: six guarded static Stream-K picks over the same grid incumbent. No dynamic picks. Both strict validations passed on 69 measured arm rows, not USO bits.",
+  "measurements": {
+   "gfx942_cells": [
+    11,
+    12,
+    15
+   ],
+   "gfx942_vs_grid_pct": [
+    -86.02,
+    -42.07,
+    -26.19
+   ],
+   "gfx942_guard_floor_pp": [
+    6.96,
+    9.01,
+    3.05
+   ],
+   "gfx950_cells": [
+    11,
+    25,
+    26
+   ],
+   "gfx950_vs_grid_pct": [
+    -63.38,
+    -38.14,
+    -38.66
+   ],
+   "gfx950_guard_floor_pp": [
+    1.0,
+    1.0,
+    1.11
+   ]
+  }
+ },
+ "limits": [
+  "Not deployed. Recheck workspace, grid, compiled identities and strict validation per pin.",
+  "No v5 result on gfx942 cell 20. No transfer to USO or a different architecture."
+ ],
  "handoff": {
-  "status": "logic edits in the feature-enable sessions",
+  "status": "Incumbent logic edits only, not a product series or stale solution selection.",
   "commits": [],
   "patch_series": null,
-  "note": null,
+  "note": [
+   "handoff/feature-enable-p3-work-stealing.md"
+  ],
   "edit_records": [
    "graph/edits/feature-enable-p3-sk3-static-streamk.json"
   ],
   "gaps": [
-   "no handoff note",
-   "no recovery pattern from the session"
+   "No library-wide enable."
   ]
  },
  "derived_from": [

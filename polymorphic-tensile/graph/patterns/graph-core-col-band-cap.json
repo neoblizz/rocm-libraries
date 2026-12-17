@@ -47,7 +47,7 @@
   "note": "structural: any single-problem USO=2 launch; the graph picks b by its own price"
  },
  "handoff_guard": {
-  "patch": "c2208e89851 (host), 63e38335903 (test) on pt/handoff-col-band-cap (tip 6a55be3ebd7, handoff/col-band-cap.md)",
+  "patch": "pt/handoff-col-band-cap: 3d1da8200b1 -> 559a01d9c0f (host) -> 9640a3857e1 (test)",
   "word": "02200001 -> 02020001 (StaggerU 32 -> 2)",
   "edit": "set(StaggerU=2)",
   "predicates": {
@@ -101,12 +101,12 @@
    "beta zero",
    "no bias / fused epilogue",
    "dense leading dimensions",
-   "default controls (no explicit StaggerU / mapping overrides)"
+   "default controls, GSUC, GSUWGMRR, C layout and unit first strides"
   ],
-  "note": "exact UID 366143595390346780 (index 10555), dense half TN, beta zero, default controls, no fused epilogue; the cell carries no UID, so the guard is checked as MT 128x256 + the three qualified (M, K) pins"
+  "note": "Tested defaults on UID 366143595390346780 (index 10555), not host eligibility. useTwoTileColumnBand does not reject GSUC or GSUWGMRR, or check C or first strides."
  },
  "expected_recovery": {
-  "sign": "- where the reuse excess of the uncapped column stagger exceeds the channel diversity it buys; 0 where b >= SU_eff",
+  "sign": "indeterminate: fewer B phases alone cannot price the lost spread",
   "magnitude": "graph path: fewer distinct K starts per shared B panel (reuse_excess down, kappa_reuse) against fewer channel phases (D_g down, kappa_camp); b chosen by the graph's own prediction",
   "regime": {
    "requirement": "column uniformity",
@@ -117,20 +117,79 @@
   "device_instructions_added": 0,
   "workspace_bytes": 0,
   "extra_launches": 0,
-  "host": "+672 B .text (handoff/col-band-cap.md)",
+  "packing_bytes": 0,
+  "host": "+672 B .text; eligibility checks, API cost not timed",
   "numerics": "column-only uniform; a different summation order from the uncapped column mode"
  },
+ "qualification": {
+  "source_commit": "db6dd744142",
+  "sources": [
+   "data/codex_col_square_gfx1201_controls.json:4-939",
+   "data/codex_col_band_host_cap.json:2-25",
+   "data/graph_mag2_m4_cells_gfx1201.csv:2-4",
+   "data/graph_mag2_m4_gate_gfx1201.csv:2-10",
+   "graph/edits/graph-mag2-m4-frozen.json",
+   "graph/edits/codex-struct-recovery.json:edits",
+   "notes/graph-mag-2.md:435-548"
+  ],
+  "result": "gfx1201 10555, N512. F=cap, C=plain column, A=stagger-on. Original forced F/A: 24 blocks in three acquisitions per case, full byte gates. Separate paired M4 host F/C: unresolved at K4096, faster at K8192 against the p3 sign. Four repeats, column hash gates. F/A <= +floor is one-sided, not equivalence. STRUCT C1-C6 are different pins.",
+  "measurements": {
+   "cases_M_K": [
+    [
+     14336,
+     4096
+    ],
+    [
+     8192,
+     8192
+    ],
+    [
+     28672,
+     8192
+    ]
+   ],
+   "forced_F_A_pct": [
+    -1.48,
+    -1.297,
+    0.034
+   ],
+   "forced_null_sd_pp": [
+    0.956,
+    0.703,
+    0.862
+   ],
+   "host_F_C_pct": [
+    1.9713,
+    -8.6766,
+    -11.3108
+   ],
+   "host_F_A_pct": [
+    1.6447,
+    -4.942,
+    0.1996
+   ],
+   "host_floor_pp": [
+    6.7623,
+    3.8043,
+    9.6655
+   ],
+   "other_pins_forced_vs_COL_range_pct": [
+    1.915,
+    27.133
+   ]
+  }
+ },
  "limits": [
-  "no paired F/C measurement (handoff/col-band-cap.md): the F/A and C/A panels are separate",
+  "Original panels separate; later paired M4 on 10555. C1-C6 outside the guard all cost time.",
+  "The host predicate is broader than the evidence. GSUC or GSUWGMRR may leave the cap active with 02028001 or 02024001, not tested 02020001. No claim about frontend reachability or numerical failure (9640a3857e1:ContractionSolution.cpp:1612-1657,2112-2134).",
   "stress pins, not heuristic coverage: do not extrapolate to q512, FP8 or 10132 (handoff/col-band-cap.md)",
   "the window model cannot price this cap on the fp8 E1/COL cells nor fit both 10555 K8192 F/C intervals with one nonnegative kappa_reuse (Codex 08:17; notes/graph-core.md section 7)"
  ],
  "handoff": {
-  "status": "review candidate on a handoff branch, not in develop",
+  "status": "Guarded checks only. Alternative to E1g on common reset 3d1da8200b1.",
   "commits": [
-   "c2208e89851",
-   "63e38335903",
-   "6a55be3ebd7"
+   "559a01d9c0f",
+   "9640a3857e1"
   ],
   "patch_series": [
    "pt/handoff-col-band-cap"
@@ -138,7 +197,7 @@
   "note": [
    "handoff/col-band-cap.md"
   ],
-  "conflicts": "423a131c1c6 and 6a55be3ebd7 (common base 85cccfff5a5) conflict at ContractionSolution.cpp:1607 in either order; on the overlapping qualified pins (M8192 K8192, M28672 K8192) both give the same final word: one action, not two gains (codex-review-2 08:25)",
+  "conflicts": "Do not stack with 5ecc792883c. One final word on both overlapping 10555 K8192 pins, not two gains.",
   "gaps": [
    "needs USO=2 (graph-core-uso1-col-rewire) first",
    "M14336 K4096 is a band-cap input but not in the measured E1 panel; M4096 K4096 the reverse"

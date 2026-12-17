@@ -1,0 +1,41 @@
+{
+  "id": "codex-handoff-qualification",
+  "schema": "codex-handoff/qualification/1",
+  "edit_ops": [
+    "add_node(USO,mode=2)",
+    "set(StaggerU=$E1_SU) for eligible singles; keep the full re-aim for a shared grouped launch",
+    "alternative: set(StaggerU=2) on the three qualified band inputs",
+    "alternative on the 10132 under-spread input: set(WorkGroupMapping=1);set(strideShift=1)"
+  ],
+  "nodes": ["USO", "StaggerU", "StaggerUMapping", "strideShift", "WorkGroupMapping", "COL_UNIFORM"],
+  "edges": ["clamp:USO2->StaggerUMapping", "der:StaggerUMapping->K_START_SPREAD", "perf:StaggerU->K_START_SPREAD", "der:strideShift->SU_eff"],
+  "regime": "gfx1201, unchanged incumbent and inputs. Audit only; no new optimization, search or timing. The three product deltas are alternatives, not summed.",
+  "predicted_delta": {
+    "path": "Mode 2 pins the driver to the M tile; count or spacing changes cannot introduce dependence on the N tile. The clean stack preserves every touched product blob, so relative to the corresponding old patch the predicted change in kernel work is zero, not a prediction of parity vs stagger-on.",
+    "changed_device_instructions_vs_old_patch": 0,
+    "unequal_columns_per_replicated_input": 0,
+    "correctness_protocol": "Recheck the ten E1 single-problem inputs with three wide-fill repetitions on the original indices, including controls; check the mode restore and shared grouped arguments. No inference from another index, skipped test or incomplete record. Cap and transpose have committed packet gates. No grouped GPU performance inference.",
+    "guard": "A return to preference -1 must restore the setProblem modes and key. A grouped column-only launch must keep the full stagger independent of member order."
+  },
+  "protocol_commit": "fc95dd42e7c",
+  "measured_delta": {
+    "scope": "Correctness only, 2026-12-16, local gfx1201, ROCm 7.2.0, Release 5ecc792883c. Not new timing evidence.",
+    "columns": {"cells": 10, "repeats_each": 3, "unequal_columns": 0, "nonfinite": 0, "matching_e1_words": 30, "matching_e1_output_digests": 30},
+    "restore": {"discriminating_single_cases": 12, "tested_single_cases": 12, "grouped_state_test": "pass; not a grouped device launch"},
+    "client_gtests": {"focused_passed": 6, "store_passed": 42, "store_skipped": ["TuningStore.NumericLocaleDoesNotChangeReadTiming"]},
+    "latency_change": null,
+    "receipt": "data/codex_handoff_columns_gfx1201.csv:2-31",
+    "sha256": "0b1367bf1b5cd5daa5d99c766543c82adbe2b3158aac71376fe87c90fa6debbb",
+    "hipblaslt_sha256": "58b5e012a799ef589ace62bcfb1d42931d4c314f1c69a3d01a7a2bb227ac6832",
+    "tensilelite_host_sha256": "baf7572d071dc300aac1378754b1fc2b03a64a27db3d5e99afbf3414c9154857",
+    "gate_sha256": "6fcbef32dd763507ffa9690ea577e0d78727d7cb509eeb8c153ccd7c02d9bedb",
+    "replay": "tools/handoff_columns.py:reference,log_rows,verify; notes/handoff-verification.md"
+  },
+  "evidence": [
+    "db6dd744142:data/uso_col_parity_ab_summary_gfx1201.csv:2-11",
+    "db6dd744142:data/uso_col_parity_inproc_summary_gfx1201.csv:2-11",
+    "db6dd744142:data/graph_mag2_m4_cells_gfx1201.csv:2-4",
+    "db6dd744142:data/codex_col_transpose_gates.csv:22-27",
+    "db6dd744142:notes/codex-review-4.md:R67-R68"
+  ]
+}

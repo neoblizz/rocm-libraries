@@ -2,6 +2,8 @@
   "schema": "recovery-pattern/1",
   "id": "col-transpose-issue-lag",
   "session": "codex-col-transpose",
+  "native_pattern": "graph-core-col-transpose-issue-lag",
+  "source_commit": "db6dd744142",
   "arch": "gfx1201",
   "kind": "performance",
   "status": "Partial recovery. The primary and clustered P/A intervals both fail containment in the A/A band. Do not enable.",
@@ -74,8 +76,8 @@
     "shape": [1024, 8192, 4096],
     "uid": "366143595750346751",
     "patch": "pt/handoff-col-transpose",
-    "source": "243b930cca9:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:useShortColumnStagger,generateSingleCall",
-    "test": "d02580920be:projects/hipblaslt/tensilelite/tests/ContractionSolutionCoverage_test.cpp:ShortColumnStaggerIsLocalToOneLaunch",
+    "source": "4eff4d457b9:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:useShortColumnStagger,generateSingleCall",
+    "test": "f64e8be3839:projects/hipblaslt/tensilelite/tests/ContractionSolutionCoverage_test.cpp:ShortColumnStaggerIsLocalToOneLaunch",
     "note": "handoff/col-transpose.md",
     "shape_match_is_host_eligibility": false
   },
@@ -92,6 +94,7 @@
   },
   "measured_recovery_use": "paired device evidence only, never fit or extrapolate to held-out shapes",
   "limits": [
+    "Inherits the E1g C++ ABI change. Require both words: shift alone does not identify WGM1.",
     "Post-hoc adjacent-lock pairing gives P/A +0.477% [-0.108,0.785]. Sign uncertain, not proof of exceeding the floor. See data/codex_col_transpose_sensitivity.csv:29.",
     "Prediction missed the residual and the direction of T/A at kv2048. The matcher is diagnostic, not a recommendation.",
     "Tested only one changed shape; paired P/T measures both argument and private-image differences, not shift alone.",

@@ -325,9 +325,12 @@ not carry `structured`.
  "shared_node_rule": "...", "limits": ["..."],
  "costs": {...}, "handoff": {"status", "commits", "patch_series", "note", "gaps", "conflicts"},
  "derived_from": [...],
+ "qualification": {"source_commit": "...", "sources": ["path:rows", ...],
+                   "result": "...", "measurements": {"..._pct": ..., "..._pp": ...}},
+ "verification": {"source": "path:symbol", "result": "..."},
  "measured_recovery": [{"trigger", "compensation", "label", "n",
                         "median_recovery_vs_trigger_pct", "range_pct",
-                        "n_paired", "faster_than_trigger", "slower_than_trigger",
+                        "n_direct", "faster_than_trigger", "slower_than_trigger",
                         "pairs": [{"trigger_mid", "compensation_mid",
                                    "derived_vs_trigger_pct", "paired_vs_trigger_pct",
                                    "recovery_vs_trigger_pct", "recovery_basis", ...}]}],
@@ -379,8 +382,91 @@ Lookup rules:
     rep-matched pairs, and it is not paired in time (Codex 09:05; codex-review-2 09:29).
   - Otherwise the recovery is derived as a ratio of two deltas against a shared base. It is
     labelled `recovery_basis: derived` and is not a paired price.
-- **Catalogue only.** Correctness patterns (`kind: correctness`) and foreign-schema patterns
-  are never priced.
+- **Supplemental evidence.** `qualification` is optional, fixed historical evidence by
+  `source_commit` (paths under `polymorphic-tensile/`). Its measurements keep their own
+  denominators: `_pct` is percent latency change, negative faster, `_pp` percentage points;
+  parallel arrays follow the listed case order. A `verification` may separately cite a
+  current check by path and symbol. Neither field enters lookup, filters, ledger joins or
+  proposal scores. Never fabricate MIDs or replace native pairs with external record keys.
+  In particular, the original cap ledger has **no** same-source F/C pair; the later M4 host
+  F/C measurements are not a repair of that historical ledger. The STRUCT amendments in
+  `graph/edits/codex-struct-recovery.json:pattern_updates` change signs/limits only.
+- **Catalogue only.** Correctness patterns (`kind: correctness`), event triggers with
+  `trigger.edit: null`, and foreign-schema patterns are never priced. A foreign record may
+  name its v2 adapter in `native_pattern` (the adapter has its own ID, not another trial).
+  `graph-core-col-transpose-issue-lag` needs both WGM and shift: `final_action` alone does
+  not distinguish WGM1 from WGM8. `graph-core-cell38-dtv-swizzle` records validation norms,
+  not bitwise USO. See `tools/graph_core.py:pattern_lookup` and `tools/graph_viz/details.js:measuredGroups`.
+
+## Optional Origami weights and fixed menu
+
+`tools/graph_origami/bridge.py:predict,attach` is a separate, additive
+adapter for the **fixed** v2 graph. It does not replace `graph_core.predict`,
+rewrite `graph-v2.json`, or interpret term cuts. It accepts a bound incumbent
+recipe, not a list of kernels. Example from `polymorphic-tensile/`, with
+`PYTHONPATH=tools:<isolated-build>/py` (`notes/graph-origami.md:§8`):
+
+```sh
+tools/origami_eval.py predict --case F-6636724d3ff1 --method traffic
+tools/origami_eval.py propose --case K1s --base-edit '' --edit 'add_node(USO,mode=1)' \
+    --method all --available WORKSPACE --as-graph
+```
+
+The stock build uses `--method stock` (default); native switches need the
+separate extension build. `--case` binds a `panel.json` or `fresh.json` ID
+to its declared UID, release/source index, regime and operations. The Python
+entry point `predict(edit, incumbent, regime, *, method='stock', base_edit='',
+graph=None)` accepts the corresponding `kernels[uid]` and `rows[i].cell`
+objects. External callers are responsible for the authenticity of their
+recipes. Graph, recipe and switch identities are in the weight. Invalid
+inputs, substitutions of kernels and failed structural gates raise
+`ValueError`, not a forecast. Regime integers must be integers (not
+booleans, floating-point values or strings), including `n_sum_idx`, PGR,
+workspace bytes and stagger fields. `grouped`, `fusedA2A`, `persistent`
+and `prepacked` are booleans. The reference `base_edit` is closed before
+`edit`. `reference` and `edited` include the requested `_req` layer;
+`closure` holds the original trace pairs returned by `apply_edit`.
+
+`polymorphic-tensile/graph-origami-weight/1` prediction fields:
+
+| field | meaning |
+|---|---|
+| `uid`, `graph_schema`, `changed`, `needs` | Same incumbent on both sides, changed effective fields, required host contracts (not proof of availability). |
+| `status` | `priced_grid_proxy` (signed change), `projected_tie` (literal estimator tie, not measured parity), `unsupported` (no usable cost). No status certifies a physical schedule. |
+| `delta_cycles`, `delta_pct` | After minus before; percent of before, positive = slower. Both null for unsupported. `refusals` explains why. |
+| `weight_id`, `weight` | SHA-256 of `evidence.py:encode(weight)` and its payload. Includes method, source revision, regime, edit, both endpoint cycles, flags, stock launch audit, and where available native launch/observables. `effective_su_pre_partial` precedes SK partial suppression. `projection` preserves even a mismatched numerical estimate for auditing; **never** rank that field. |
+| `paths`, `edge_ids` | Mechanism names and routing edges from `graph_core.MECH_EDGES` (explanatory, not a claim that every link has a native term); separately, the actual annotation targets. Only `perf` edges to TIME and applicable `substitution` edges can carry refs. Packing time and KRing local work have no numerical edge. |
+
+`--as-graph` returns **the existing graph schema** with only
+`origami: {schema, weights: {weight_id: weight}}` and selected
+`edges[].origami_weight_ids: [weight_id, ...]` added. Resolve references in
+the top-level dictionary. `aggregation: joint_once` means **one endpoint
+difference for the entire transition**. Display it once, not per incident
+edge; never sum annotations or add ablation prices. No-op transitions can
+have no targets. Dropping these two optional fields recovers the input.
+No extra value on constraint, derivation, gate, clamp, requires or codegen
+edges (`test_bridge.py:test_one_joint_price_no_structure_changes_or_selector`).
+`attach` requires complete prediction objects, one per distinct weight ID.
+Duplicate targets, inconsistent top-level summaries or changed routes are
+errors even when the caller recomputes the content hash. A substitution
+target is only available for a recovery transition matching its admissible
+proposal. The hash is a content key, not an authentication mechanism.
+
+`tools/graph_origami/menu.py:propose` returns
+`polymorphic-tensile/graph-origami-menu/1`. Same arguments, with a
+`trigger` instead of `edit`, `requirement` (`both` by default), `available`
+(empty by default; `WORKSPACE`, `PREPACKED_WEIGHTS`). `prices` contains
+the trigger price against the closed base, then **recovery** prices for
+final actions against the trigger. For role `recovery`, apply `trigger`
+and `edit` **separately** on the same closed `base_edit`; `edit` already
+includes any retained trigger. `delta_vs_trigger_pct` is positive slower,
+`recovery_pct` is its negative. `candidates` lists eligible template IDs,
+shape-only guard information, costs by `weight_id`, ties and unsupported
+variants; `excluded` lists local structural/contract failures. `ranked`
+orders distinct signed actions by increasing latency, `predicted_improvements`
+keeps strictly positive recovery only. Neither list includes mere ties or
+missing prices. These are model orderings, **not** enabled actions. The
+fixed catalogue is not withheld, discovered, or expanded by measurement.
 
 ## Edit records (`graph/edits/graph-core-*.json`)
 

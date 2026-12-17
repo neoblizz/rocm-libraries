@@ -1,0 +1,184 @@
+{
+  "abi": {
+    "0uR2wL16rWiE": {
+      "args_sha256": "6cc6315401cd5be5400cf5c8c44ff6ce1dd7da7d53e315832c83e389904c4645",
+      "object": "TensileLibrary_HH_HH_HA_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.co",
+      "packed": 152,
+      "symbol_sha256": "1cf2cc54a5f70918f9bca33ff835f4587d5024c05c0f30dd427ad41e73bbb521"
+    },
+    "0uR2wL16uMho": {
+      "args_sha256": "6cc6315401cd5be5400cf5c8c44ff6ce1dd7da7d53e315832c83e389904c4645",
+      "object": "TensileLibrary_HH_HH_HA_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.co",
+      "packed": 152,
+      "symbol_sha256": "95dff4cc933eb345737498a9b3d5cb4a1873fcbca15d120cc3859b67fbab3e72"
+    },
+    "0uR2wL17EFuf": {
+      "args_sha256": "6cc6315401cd5be5400cf5c8c44ff6ce1dd7da7d53e315832c83e389904c4645",
+      "object": "TensileLibrary_HH_HH_HA_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.co",
+      "packed": 152,
+      "symbol_sha256": "c0171bc3d282d083466cacd0eb8f7dae058f6ad2c0f74a0229fe211cea456331"
+    },
+    "0uR2wL17LVjl": {
+      "args_sha256": "6cc6315401cd5be5400cf5c8c44ff6ce1dd7da7d53e315832c83e389904c4645",
+      "object": "TensileLibrary_HH_HH_HA_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.co",
+      "packed": 152,
+      "symbol_sha256": "964ab940823cec3292262565bb63390a0934f015d61ad068d4364cd0e1adad08"
+    },
+    "0uR2wL17OJ7R": {
+      "args_sha256": "6cc6315401cd5be5400cf5c8c44ff6ce1dd7da7d53e315832c83e389904c4645",
+      "object": "TensileLibrary_HH_HH_HA_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.co",
+      "packed": 152,
+      "symbol_sha256": "7f3907b49bacd38619a15fec09669c889bfee25541e84d7e56cac68870bba897"
+    },
+    "0uR2wL17dRoH": {
+      "args_sha256": "6cc6315401cd5be5400cf5c8c44ff6ce1dd7da7d53e315832c83e389904c4645",
+      "object": "TensileLibrary_HH_HH_HA_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.co",
+      "packed": 152,
+      "symbol_sha256": "95dd895871d4940fed5f747ab5649c8d345352b8ce39641295aa16f2aeabc13b"
+    },
+    "0uR2wL17eMU1": {
+      "args_sha256": "6cc6315401cd5be5400cf5c8c44ff6ce1dd7da7d53e315832c83e389904c4645",
+      "object": "TensileLibrary_HH_HH_HA_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.co",
+      "packed": 152,
+      "symbol_sha256": "367426390180a724c2d21e71a7baf0918f8f720c619412f22df0b5babd2f3e62"
+    },
+    "0uR2wL1J5rTJ": {
+      "args_sha256": "6cc6315401cd5be5400cf5c8c44ff6ce1dd7da7d53e315832c83e389904c4645",
+      "object": "TensileLibrary_HH_HH_HA_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.co",
+      "packed": 152,
+      "symbol_sha256": "06106039b6f13f2339aceb10f02fc88d617c4536fab2bda535f10eaa7071163c"
+    }
+  },
+  "baseline": "0fa366b43fb",
+  "binary_sha256": "907326a396c1f41848fad926d8c21ecddacaaacb44a8c9c6b5cc48de42109a6c",
+  "clock_policy": "shared unmodified baseline, not pinned; device clockRate is nominal",
+  "libraries": {
+    "library/libhipblaslt.so": "f6710f9044e502b846c8d9061785e512b24d100dd4e8c957cf36ebe63f2730df",
+    "tensilelite/libtensilelite-host.so": "83b9879ee66a53d831866deb9bd9e7e8417e0e985dfb1ccf68e6b9bb75c4afed"
+  },
+  "objects": {
+    "Kernels.so-000-gfx1201.hsaco": "baed2782f4945b78113c1f387f2107910a4b2bf3aca1bfad73692bfed51f8b6b",
+    "TensileLibrary_HH_HH_HA_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.co": "214054ed10cbe34c3978cc229c4fd6d68c08e950214b13bfd9aaa450f740143f",
+    "TensileLibrary_HH_HH_HA_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.dat.zlib": "27a39986ea0e563100d09aedd766dc42693845fc195368f3aa5565e8adee8a86",
+    "TensileLibrary_HH_HH_HA_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.co": "5b0ebcd4bc6981ec2e8985433f3761b11487a75d53ae98d80d4b929355f941bd",
+    "TensileLibrary_HH_HH_HA_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib": "b3ff51ecffacdc8e4c6b052e50b68d4ac4355775009720c107b1eb4b839bbf07",
+    "TensileLibrary_lazy_gfx1201.dat.zlib": "5a4ad2a0db31033402c8156cd9284db576708b4a9dd3a9e97a147492ea6d9795",
+    "TensileLiteLibrary_lazy_gfx1201_Mapping.dat.zlib": "bb1725dec4575599258e7cfa6b4cc63bc5475c020c615aed3399b9f0bc98db4a",
+    "TensileLiteLibrary_lazy_gfx1201_UidMapping.dat.zlib": "5fdbcf83938a2ec4ace2225df24918aac374948c9ebadb01f027a9553db87c72"
+  },
+  "panel_commit": "36de97491cc444a858c6fcd90376560d4ff2643d",
+  "panel_sha256": "a0eaf5d7dc1ef4dc598750a6dfe73feeee57fba965513907f56de432c1020606",
+  "plan": {
+    "F-28125eda3a65": [
+      768,
+      77,
+      3072,
+      "N",
+      10762,
+      366143464441361905,
+      "95dd895871d4940fed5f747ab5649c8d345352b8ce39641295aa16f2aeabc13b",
+      60,
+      555745281,
+      128
+    ],
+    "F-454ba0d98c31": [
+      2304,
+      77,
+      768,
+      "N",
+      10766,
+      366143464429941006,
+      "1cf2cc54a5f70918f9bca33ff835f4587d5024c05c0f30dd427ad41e73bbb521",
+      60,
+      572522497,
+      128
+    ],
+    "F-4d635ba9ee7b": [
+      3072,
+      77,
+      768,
+      "N",
+      10767,
+      366143464441579757,
+      "367426390180a724c2d21e71a7baf0918f8f720c619412f22df0b5babd2f3e62",
+      48,
+      572522497,
+      128
+    ],
+    "F-6636724d3ff1": [
+      512,
+      16384,
+      16384,
+      "N",
+      10773,
+      366143464437753577,
+      "7f3907b49bacd38619a15fec09669c889bfee25541e84d7e56cac68870bba897",
+      684,
+      572522497,
+      4
+    ],
+    "F-6c1635510709": [
+      1280,
+      77,
+      1280,
+      "T",
+      10791,
+      366143464610673429,
+      "06106039b6f13f2339aceb10f02fc88d617c4536fab2bda535f10eaa7071163c",
+      30,
+      572522497,
+      128
+    ],
+    "F-9401ba7dab6b": [
+      1280,
+      77,
+      5120,
+      "N",
+      10765,
+      366143464437087097,
+      "964ab940823cec3292262565bb63390a0934f015d61ad068d4364cd0e1adad08",
+      60,
+      555745281,
+      69
+    ],
+    "F-9dbcf6d758dc": [
+      512,
+      16384,
+      512,
+      "N",
+      10759,
+      366143464430617524,
+      "95dff4cc933eb345737498a9b3d5cb4a1873fcbca15d120cc3859b67fbab3e72",
+      684,
+      572522497,
+      8
+    ],
+    "F-9eef6699108b": [
+      3840,
+      77,
+      1280,
+      "N",
+      10768,
+      366143464435357973,
+      "c0171bc3d282d083466cacd0eb8f7dae058f6ad2c0f74a0229fe211cea456331",
+      60,
+      555745281,
+      91
+    ],
+    "F-e9f9a3dd5742": [
+      262144,
+      256,
+      512,
+      "N",
+      10773,
+      366143464437753577,
+      "7f3907b49bacd38619a15fec09669c889bfee25541e84d7e56cac68870bba897",
+      6144,
+      572522497,
+      4
+    ]
+  },
+  "schema": "graph-origami/probe/2",
+  "source": "tools/graph_origami/fresh_probe.cpp",
+  "source_sha256": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb"
+}

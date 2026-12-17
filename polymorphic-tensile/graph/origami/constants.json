@@ -1,0 +1,15 @@
+{
+  "schema": "polymorphic-tensile/origami-hardware/1",
+  "units": "Bytes per block (LDS, RF) and per L2 domain; reference compute clock in kHz. No measured timing inputs.",
+  "source": {
+    "N_CU,compute_clock_khz": "polymorphic-tensile/tools/graph_core.py:ARCH (reference, not effective clocks); CDNA CU counts also data/feature_enable_p2_frozen_gfx{942,950}.csv:cu",
+    "L2_capacity": "polymorphic-tensile/tools/graph_core.py:ARCH.l2_mb (gfx1201), l2_mb_per_xcd (CDNA); shared/origami/src/origami/hardware.cpp:hardware_t::hardware_t uses one L2",
+    "lds_capacity,rf_capacity": "Offline model inputs, not device claims: bindings/python/rocm-origami/tests/helpers.py:HARDWARE for gfx1201,gfx942; shared/origami/tests/test_olc.cpp:gfx950 for gfx950",
+    "other": "shared/origami/src/origami/hardware.cpp:hardware_t::get_hardware_for_arch; default PCI row, no device lookup or clock calibration"
+  },
+  "profiles": {
+    "gfx1201": {"N_CU": 64, "lds_capacity": 131072, "rf_capacity": 524288, "L2_capacity": 8388608, "compute_clock_khz": 2970000},
+    "gfx942": {"N_CU": 304, "lds_capacity": 65536, "rf_capacity": 524288, "L2_capacity": 4194304, "compute_clock_khz": 2100000},
+    "gfx950": {"N_CU": 256, "lds_capacity": 163840, "rf_capacity": 524288, "L2_capacity": 4194304, "compute_clock_khz": 2400000}
+  }
+}

@@ -45,7 +45,7 @@
   "WORKSPACE"
  ],
  "expected_recovery": {
-  "sign": "- for small g on skinny memory-bound shapes; + once the partials traffic and the extra launch exceed the camping gain",
+  "sign": "underfill can help; full grids mixed; no portable K or pass price",
   "magnitude": "graph path: split starts -> K_START_SPREAD (S_split) -> CHANNEL_CAMPING (gain), plus the positive costs REDUCTION_TRAFFIC(2 g M N acc_bpe / BW) + EXTRA_LAUNCH + SPLIT_OVERHEAD (log_cost)",
   "regime": {
    "memory_bound": "rho > rho0",
@@ -56,16 +56,48 @@
  "costs": {
   "workspace_bytes": "g x M x N x 4",
   "extra_launches": 1,
-  "numerics": "fixed reduction order (deterministic run to run)"
+  "packing_bytes": 0,
+  "partial_traffic": "8gMN logical bytes, not measured DRAM. One existing PostGSU helper.",
+  "numerics": "fixed reduction order; do not infer bitwise equality across edits"
  },
+ "qualification": {
+  "source_commit": "db6dd744142",
+  "sources": [
+   "graph/edits/codex-struct-recovery.json:edits",
+   "notes/codex-struct.md:390-412",
+   "notes/codex-struct.md:451-485",
+   "notes/codex-mech.md:799-843",
+   "notes/uso-column-mode.md:513-584",
+   "bench/gfx1201/results/uso_col_optb_bytes_gfx1201.csv:2-25"
+  ],
+  "result": "gfx1201: all 32 STRUCT split arms passed both axis byte checks. Underfilled g2 beat the clamp on 10/10 points (one within its larger null); full grids mixed. Earlier g4 on two down pins was slower than shipped stagger-on despite improving on clamp.",
+  "measurements": {
+   "under_g2_vs_clamp_range_pct": [
+    -52.2,
+    -1.734
+   ],
+   "full_g2_g8_vs_clamp_range_pct": [
+    -23.595,
+    204.777
+   ],
+   "strict_g4_vs_on_pct": [
+    14.81,
+    10.97
+   ]
+  }
+ },
+ "limits": [
+  "g2 at 8/40 groups vs clamp supports guarded checks, not parity. Full g2/g8 mixed. USO1 and workspace mandatory in these trials."
+ ],
  "handoff": {
-  "status": "measured on gfx1201 (pt/uso-column-mode option B)",
+  "status": "Existing controls, not a product patch. No general parity vs stagger-on.",
   "commits": [],
   "patch_series": null,
-  "note": null,
+  "note": [
+   "handoff/two-axis-recoveries.md"
+  ],
   "gaps": [
-   "no handoff note",
-   "no parity statement vs SU on"
+   "No hard occupancy threshold or portable K ordering."
   ]
  },
  "derived_from": [

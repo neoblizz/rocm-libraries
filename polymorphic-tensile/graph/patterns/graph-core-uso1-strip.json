@@ -43,20 +43,61 @@
  },
  "costs": {
   "contract": "PREPACKED_WEIGHTS",
+  "packing_bytes_added": "256 * (M/Tm - 1) for each packed A, excluding any dense copy",
+  "prologue": "two more scalar moves than panel (notes/codex-remap-r2.md:469-475)",
   "per_call_pack": "+60.6..+185.3% vs stagger on (rejected)",
   "workspace_bytes": 0,
   "extra_launches": 0,
   "numerics": "unchanged summation order (USO=1 kept)"
  },
+ "qualification": {
+  "source_commit": "db6dd744142",
+  "sources": [
+   "data/codex_remap_strip_gfx1201.csv:2-2825",
+   "data/codex_remap_strip_gfx1201_gates.json",
+   "notes/codex-remap-r2.md:526-579",
+   "notes/codex-remap-r2.md:644-662"
+  ],
+  "result": "gfx1201 prepacked A vs stagger-on. Both axes passed and D matched dense USO. 2/4 inside the symmetric band, 3/4 one-sided with null guard. Packing per call loses on all four.",
+  "measurements": {
+   "cases": [
+    "q128",
+    "down128",
+    "gate128",
+    "gate512"
+   ],
+   "strip_vs_on_pct": [
+    -9.753,
+    -10.671,
+    0.303,
+    -0.784
+   ],
+   "null_sd_pp": [
+    3.625,
+    0.693,
+    0.178,
+    1.577
+   ],
+   "pack_plus_strip_vs_on_pct": [
+    150.33,
+    147.04,
+    185.3,
+    60.59
+   ]
+  }
+ },
+ "limits": [
+  "Private layout keyed by Tm and DepthU, incompatible with panel. q128 failed the null guard."
+ ],
  "handoff": {
-  "status": "private prepacked prototype (codex-remap)",
+  "status": "Private prepacked prototype, not a dense-layout patch.",
   "commits": [],
   "patch_series": null,
-  "note": null,
+  "note": [
+   "handoff/two-axis-recoveries.md"
+  ],
   "gaps": [
-   "no commits in hipBLASLt",
-   "no handoff note",
-   "needs a prepacked-weights API contract"
+   "Needs a prepacked-weights API contract and matching code object."
   ]
  },
  "derived_from": [

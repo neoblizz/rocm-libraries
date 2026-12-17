@@ -1,0 +1,2018 @@
+{
+  "costs": "Worker context, traffic and fixup proxies; no packing, allocation or host timing. No new kernels.",
+  "edits": [
+    {
+      "available": [
+        "WORKSPACE",
+        "PREPACKED_WEIGHTS"
+      ],
+      "excluded": [
+        {
+          "compensation": "add_node(USO,mode=2)",
+          "reasons": [
+            "requirement 'both' not in ['col', 'none']"
+          ],
+          "source": "sub:StaggerUMapping(free0)~StaggerU"
+        },
+        {
+          "compensation": "add_node(StreamK)",
+          "reasons": [
+            "duty of GlobalSplitU is not removed by the trigger (lost=['StaggerU'], added=['USO'])"
+          ],
+          "source": "sub:StreamK~GlobalSplitU"
+        },
+        {
+          "compensation": "add_node(WorkQueueStealing)",
+          "reasons": [
+            "duty of StreamK is not removed by the trigger (lost=['StaggerU'], added=['USO'])"
+          ],
+          "source": "sub:WorkQueueStealing~StaticGrid"
+        },
+        {
+          "compensation": "add_node(StreamK,WA=queue)",
+          "reasons": [
+            "duty of StreamK is not removed by the trigger (lost=['StaggerU'], added=['USO'])"
+          ],
+          "source": "sub:StreamKDynamicQueue~StaticGrid"
+        },
+        {
+          "compensation": "add_node(KernelSubstitution)",
+          "reasons": [
+            "inadmissible substitution"
+          ],
+          "source": "sub:KernelSubstitution~StaggerU"
+        },
+        {
+          "reasons": [
+            "catalogue only; not priced"
+          ],
+          "source": "graph-core-kernel-substitution"
+        }
+      ],
+      "id": "K1s",
+      "index": 10542,
+      "matched_edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "proposals": [
+        {
+          "closure": {
+            "base": [],
+            "edit": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 1
+                }
+              ],
+              [
+                "op:add_node(StripA)",
+                {}
+              ],
+              [
+                "clamp:USO1->StaggerU",
+                {
+                  "SU": 0
+                }
+              ],
+              [
+                "clamp:USO1->strideShift",
+                {
+                  "shift": 0
+                }
+              ]
+            ],
+            "trigger": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 1
+                }
+              ],
+              [
+                "clamp:USO1->StaggerU",
+                {
+                  "SU": 0
+                }
+              ],
+              [
+                "clamp:USO1->strideShift",
+                {
+                  "shift": 0
+                }
+              ]
+            ]
+          },
+          "compensation": "add_node(StripA)",
+          "edges": [
+            "perf:CHANNEL_CAMPING->TIME",
+            "perf:SHARED_OPERAND_REUSE->TIME",
+            "sub:StripA~StaggerU"
+          ],
+          "edit": "add_node(USO,mode=1);add_node(StripA)",
+          "evidence": null,
+          "measured_delta": null,
+          "needs": [
+            "PREPACKED_WEIGHTS"
+          ],
+          "nodes": [
+            "CHANNEL_CAMPING",
+            "SHARED_OPERAND_REUSE",
+            "StaggerU",
+            "StripA",
+            "TIME"
+          ],
+          "paths": [
+            {
+              "edge_ids": [
+                "perf:StaggerU->K_START_SPREAD",
+                "der:SU_eff->K_START_SPREAD",
+                "der:StaggerUMapping->K_START_SPREAD",
+                "der:SummationSplit->K_START_SPREAD",
+                "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+                "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                "der:iters_per_wg->PHASE_LOCK",
+                "perf:CHANNEL_CAMPING->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "CHANNEL_CAMPING"
+            },
+            {
+              "edge_ids": [
+                "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                "perf:SHARED_OPERAND_REUSE->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "SHARED_OPERAND_REUSE"
+            }
+          ],
+          "patterns": [
+            {
+              "guard": null,
+              "needs": [
+                "PREPACKED_WEIGHTS"
+              ],
+              "pattern": "graph-core-uso1-strip"
+            }
+          ],
+          "predicted_cycles": 0.0,
+          "predicted_delta": 0.0,
+          "rank": null,
+          "recovery_pct": -0.0,
+          "refusals": [],
+          "replaces_trigger": false,
+          "status": "projected_tie",
+          "weight_id": "e8daad69f073d978ffdd26935dace824bea500257182303308ea6f5d1371590e"
+        },
+        {
+          "closure": {
+            "base": [],
+            "edit": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 1
+                }
+              ],
+              [
+                "op:add_node(PanelPitchA)",
+                {}
+              ],
+              [
+                "clamp:USO1->StaggerU",
+                {
+                  "SU": 0
+                }
+              ],
+              [
+                "clamp:USO1->strideShift",
+                {
+                  "shift": 0
+                }
+              ]
+            ],
+            "trigger": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 1
+                }
+              ],
+              [
+                "clamp:USO1->StaggerU",
+                {
+                  "SU": 0
+                }
+              ],
+              [
+                "clamp:USO1->strideShift",
+                {
+                  "shift": 0
+                }
+              ]
+            ]
+          },
+          "compensation": "add_node(PanelPitchA)",
+          "edges": [
+            "perf:CHANNEL_CAMPING->TIME",
+            "perf:SHARED_OPERAND_REUSE->TIME",
+            "sub:PanelPitchA~StaggerU"
+          ],
+          "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+          "evidence": null,
+          "measured_delta": null,
+          "needs": [
+            "PREPACKED_WEIGHTS"
+          ],
+          "nodes": [
+            "CHANNEL_CAMPING",
+            "PanelPitchA",
+            "SHARED_OPERAND_REUSE",
+            "StaggerU",
+            "TIME"
+          ],
+          "paths": [
+            {
+              "edge_ids": [
+                "perf:StaggerU->K_START_SPREAD",
+                "der:SU_eff->K_START_SPREAD",
+                "der:StaggerUMapping->K_START_SPREAD",
+                "der:SummationSplit->K_START_SPREAD",
+                "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+                "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                "der:iters_per_wg->PHASE_LOCK",
+                "perf:CHANNEL_CAMPING->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "CHANNEL_CAMPING"
+            },
+            {
+              "edge_ids": [
+                "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                "perf:SHARED_OPERAND_REUSE->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "SHARED_OPERAND_REUSE"
+            }
+          ],
+          "patterns": [
+            {
+              "guard": null,
+              "needs": [
+                "PREPACKED_WEIGHTS"
+              ],
+              "pattern": "graph-core-uso1-panelpitch"
+            }
+          ],
+          "predicted_cycles": 0.0,
+          "predicted_delta": 0.0,
+          "rank": null,
+          "recovery_pct": -0.0,
+          "refusals": [],
+          "replaces_trigger": false,
+          "status": "projected_tie",
+          "weight_id": "6fb4987ff8bc318fe7bb0605d2934eb8608028cd15cb4094c1676a67c73657a6"
+        },
+        {
+          "closure": {
+            "base": [],
+            "edit": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 1
+                }
+              ],
+              [
+                "op:add_node(SummationSplit)",
+                {
+                  "GA": 2,
+                  "GSUC": 0,
+                  "g": 2
+                }
+              ],
+              [
+                "clamp:USO1->StaggerU",
+                {
+                  "SU": 0
+                }
+              ],
+              [
+                "clamp:USO1->strideShift",
+                {
+                  "shift": 0
+                }
+              ]
+            ],
+            "trigger": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 1
+                }
+              ],
+              [
+                "clamp:USO1->StaggerU",
+                {
+                  "SU": 0
+                }
+              ],
+              [
+                "clamp:USO1->strideShift",
+                {
+                  "shift": 0
+                }
+              ]
+            ]
+          },
+          "compensation": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "edges": [
+            "perf:CHANNEL_CAMPING->TIME",
+            "perf:EXTRA_LAUNCH->TIME",
+            "perf:GRID_FILL->TIME",
+            "perf:REDUCTION_TRAFFIC->TIME",
+            "perf:SHARED_OPERAND_REUSE->TIME",
+            "sub:SummationSplit~StaggerU"
+          ],
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "evidence": "graph/codex-struct/raw/pairs-measure.txt:5-47",
+          "floor_kind": "repeat",
+          "floor_pct": 0.6856181297127183,
+          "measured_delta": -46.32309388860253,
+          "needs": [
+            "WORKSPACE"
+          ],
+          "nodes": [
+            "CHANNEL_CAMPING",
+            "EXTRA_LAUNCH",
+            "GRID_FILL",
+            "REDUCTION_TRAFFIC",
+            "SHARED_OPERAND_REUSE",
+            "StaggerU",
+            "SummationSplit",
+            "TIME"
+          ],
+          "paths": [
+            {
+              "edge_ids": [
+                "perf:StaggerU->K_START_SPREAD",
+                "der:SU_eff->K_START_SPREAD",
+                "der:StaggerUMapping->K_START_SPREAD",
+                "der:SummationSplit->K_START_SPREAD",
+                "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+                "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                "der:iters_per_wg->PHASE_LOCK",
+                "perf:CHANNEL_CAMPING->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "CHANNEL_CAMPING"
+            },
+            {
+              "edge_ids": [
+                "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                "perf:SHARED_OPERAND_REUSE->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "SHARED_OPERAND_REUSE"
+            },
+            {
+              "edge_ids": [
+                "der:archCaps.CUCount->GRID_FILL",
+                "der:CONCURRENCY_WINDOW->GRID_FILL",
+                "der:archCaps.FillSlots->GRID_FILL",
+                "der:WorkGroup->GRID_FILL",
+                "perf:SummationSplit->GRID_FILL",
+                "perf:GRID_FILL->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "GRID_FILL"
+            },
+            {
+              "edge_ids": [
+                "perf:SummationSplit->REDUCTION_TRAFFIC",
+                "perf:REDUCTION_TRAFFIC->TIME"
+              ],
+              "mechanism": "REDUCTION_TRAFFIC"
+            },
+            {
+              "edge_ids": [
+                "perf:SummationSplit->EXTRA_LAUNCH",
+                "perf:EXTRA_LAUNCH->TIME"
+              ],
+              "mechanism": "EXTRA_LAUNCH"
+            }
+          ],
+          "patterns": [
+            {
+              "guard": null,
+              "needs": [
+                "WORKSPACE"
+              ],
+              "pattern": "graph-core-uso1-split"
+            }
+          ],
+          "predicted_cycles": -440459.37178697565,
+          "predicted_delta": -48.744829949979476,
+          "rank": 4,
+          "recovery_pct": 48.744829949979476,
+          "refusals": [],
+          "replaces_trigger": false,
+          "status": "priced_grid_proxy",
+          "weight_id": "b8c154252aeca66b462a30dbbfa2a491389feab168d501f983c9081ae020aad2"
+        },
+        {
+          "closure": {
+            "base": [],
+            "edit": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 1
+                }
+              ],
+              [
+                "op:add_node(SummationSplit)",
+                {
+                  "GA": 2,
+                  "GSUC": 0,
+                  "g": 4
+                }
+              ],
+              [
+                "clamp:USO1->StaggerU",
+                {
+                  "SU": 0
+                }
+              ],
+              [
+                "clamp:USO1->strideShift",
+                {
+                  "shift": 0
+                }
+              ]
+            ],
+            "trigger": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 1
+                }
+              ],
+              [
+                "clamp:USO1->StaggerU",
+                {
+                  "SU": 0
+                }
+              ],
+              [
+                "clamp:USO1->strideShift",
+                {
+                  "shift": 0
+                }
+              ]
+            ]
+          },
+          "compensation": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "edges": [
+            "perf:CHANNEL_CAMPING->TIME",
+            "perf:EXTRA_LAUNCH->TIME",
+            "perf:GRID_FILL->TIME",
+            "perf:REDUCTION_TRAFFIC->TIME",
+            "perf:SHARED_OPERAND_REUSE->TIME",
+            "sub:SummationSplit~StaggerU"
+          ],
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "evidence": null,
+          "measured_delta": null,
+          "needs": [
+            "WORKSPACE"
+          ],
+          "nodes": [
+            "CHANNEL_CAMPING",
+            "EXTRA_LAUNCH",
+            "GRID_FILL",
+            "REDUCTION_TRAFFIC",
+            "SHARED_OPERAND_REUSE",
+            "StaggerU",
+            "SummationSplit",
+            "TIME"
+          ],
+          "paths": [
+            {
+              "edge_ids": [
+                "perf:StaggerU->K_START_SPREAD",
+                "der:SU_eff->K_START_SPREAD",
+                "der:StaggerUMapping->K_START_SPREAD",
+                "der:SummationSplit->K_START_SPREAD",
+                "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+                "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                "der:iters_per_wg->PHASE_LOCK",
+                "perf:CHANNEL_CAMPING->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "CHANNEL_CAMPING"
+            },
+            {
+              "edge_ids": [
+                "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                "perf:SHARED_OPERAND_REUSE->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "SHARED_OPERAND_REUSE"
+            },
+            {
+              "edge_ids": [
+                "der:archCaps.CUCount->GRID_FILL",
+                "der:CONCURRENCY_WINDOW->GRID_FILL",
+                "der:archCaps.FillSlots->GRID_FILL",
+                "der:WorkGroup->GRID_FILL",
+                "perf:SummationSplit->GRID_FILL",
+                "perf:GRID_FILL->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "GRID_FILL"
+            },
+            {
+              "edge_ids": [
+                "perf:SummationSplit->REDUCTION_TRAFFIC",
+                "perf:REDUCTION_TRAFFIC->TIME"
+              ],
+              "mechanism": "REDUCTION_TRAFFIC"
+            },
+            {
+              "edge_ids": [
+                "perf:SummationSplit->EXTRA_LAUNCH",
+                "perf:EXTRA_LAUNCH->TIME"
+              ],
+              "mechanism": "EXTRA_LAUNCH"
+            }
+          ],
+          "patterns": [
+            {
+              "guard": null,
+              "needs": [
+                "WORKSPACE"
+              ],
+              "pattern": "graph-core-uso1-split"
+            }
+          ],
+          "predicted_cycles": -660827.9638372457,
+          "predicted_delta": -73.13261741429527,
+          "rank": 3,
+          "recovery_pct": 73.13261741429527,
+          "refusals": [],
+          "replaces_trigger": false,
+          "status": "priced_grid_proxy",
+          "weight_id": "fe7d7989b335bcb4a5799251d4b9465ce0f8ac6a9a60d871945e2c4983dbe2ba"
+        },
+        {
+          "closure": {
+            "base": [],
+            "edit": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 1
+                }
+              ],
+              [
+                "op:add_node(SummationSplit)",
+                {
+                  "GA": 2,
+                  "GSUC": 0,
+                  "g": 8
+                }
+              ],
+              [
+                "clamp:USO1->StaggerU",
+                {
+                  "SU": 0
+                }
+              ],
+              [
+                "clamp:USO1->strideShift",
+                {
+                  "shift": 0
+                }
+              ]
+            ],
+            "trigger": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 1
+                }
+              ],
+              [
+                "clamp:USO1->StaggerU",
+                {
+                  "SU": 0
+                }
+              ],
+              [
+                "clamp:USO1->strideShift",
+                {
+                  "shift": 0
+                }
+              ]
+            ]
+          },
+          "compensation": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "edges": [
+            "perf:CHANNEL_CAMPING->TIME",
+            "perf:EXTRA_LAUNCH->TIME",
+            "perf:GRID_FILL->TIME",
+            "perf:REDUCTION_TRAFFIC->TIME",
+            "perf:SHARED_OPERAND_REUSE->TIME",
+            "sub:SummationSplit~StaggerU"
+          ],
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "evidence": null,
+          "measured_delta": null,
+          "needs": [
+            "WORKSPACE"
+          ],
+          "nodes": [
+            "CHANNEL_CAMPING",
+            "EXTRA_LAUNCH",
+            "GRID_FILL",
+            "REDUCTION_TRAFFIC",
+            "SHARED_OPERAND_REUSE",
+            "StaggerU",
+            "SummationSplit",
+            "TIME"
+          ],
+          "paths": [
+            {
+              "edge_ids": [
+                "perf:StaggerU->K_START_SPREAD",
+                "der:SU_eff->K_START_SPREAD",
+                "der:StaggerUMapping->K_START_SPREAD",
+                "der:SummationSplit->K_START_SPREAD",
+                "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+                "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                "der:iters_per_wg->PHASE_LOCK",
+                "perf:CHANNEL_CAMPING->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "CHANNEL_CAMPING"
+            },
+            {
+              "edge_ids": [
+                "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                "perf:SHARED_OPERAND_REUSE->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "SHARED_OPERAND_REUSE"
+            },
+            {
+              "edge_ids": [
+                "der:archCaps.CUCount->GRID_FILL",
+                "der:CONCURRENCY_WINDOW->GRID_FILL",
+                "der:archCaps.FillSlots->GRID_FILL",
+                "der:WorkGroup->GRID_FILL",
+                "perf:SummationSplit->GRID_FILL",
+                "perf:GRID_FILL->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "GRID_FILL"
+            },
+            {
+              "edge_ids": [
+                "perf:SummationSplit->REDUCTION_TRAFFIC",
+                "perf:REDUCTION_TRAFFIC->TIME"
+              ],
+              "mechanism": "REDUCTION_TRAFFIC"
+            },
+            {
+              "edge_ids": [
+                "perf:SummationSplit->EXTRA_LAUNCH",
+                "perf:EXTRA_LAUNCH->TIME"
+              ],
+              "mechanism": "EXTRA_LAUNCH"
+            }
+          ],
+          "patterns": [
+            {
+              "guard": null,
+              "needs": [
+                "WORKSPACE"
+              ],
+              "pattern": "graph-core-uso1-split"
+            }
+          ],
+          "predicted_cycles": -766620.1835865062,
+          "predicted_delta": -84.84044812927576,
+          "rank": 2,
+          "recovery_pct": 84.84044812927576,
+          "refusals": [],
+          "replaces_trigger": false,
+          "status": "priced_grid_proxy",
+          "weight_id": "1498546719983cc17d184ec485b07559c490a4aba877c2c7371b7ea4126a440e"
+        },
+        {
+          "closure": {
+            "base": [],
+            "edit": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 1
+                }
+              ],
+              [
+                "op:add_node(SummationSplit)",
+                {
+                  "GA": 2,
+                  "GSUC": 0,
+                  "g": 16
+                }
+              ],
+              [
+                "clamp:USO1->StaggerU",
+                {
+                  "SU": 0
+                }
+              ],
+              [
+                "clamp:USO1->strideShift",
+                {
+                  "shift": 0
+                }
+              ]
+            ],
+            "trigger": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 1
+                }
+              ],
+              [
+                "clamp:USO1->StaggerU",
+                {
+                  "SU": 0
+                }
+              ],
+              [
+                "clamp:USO1->strideShift",
+                {
+                  "shift": 0
+                }
+              ]
+            ]
+          },
+          "compensation": "add_node(SummationSplit,g=16,GSUC=0,GA=2)",
+          "edges": [
+            "perf:CHANNEL_CAMPING->TIME",
+            "perf:EXTRA_LAUNCH->TIME",
+            "perf:GRID_FILL->TIME",
+            "perf:REDUCTION_TRAFFIC->TIME",
+            "perf:SHARED_OPERAND_REUSE->TIME",
+            "sub:SummationSplit~StaggerU"
+          ],
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=16,GSUC=0,GA=2)",
+          "evidence": null,
+          "measured_delta": null,
+          "needs": [
+            "WORKSPACE"
+          ],
+          "nodes": [
+            "CHANNEL_CAMPING",
+            "EXTRA_LAUNCH",
+            "GRID_FILL",
+            "REDUCTION_TRAFFIC",
+            "SHARED_OPERAND_REUSE",
+            "StaggerU",
+            "SummationSplit",
+            "TIME"
+          ],
+          "paths": [
+            {
+              "edge_ids": [
+                "perf:StaggerU->K_START_SPREAD",
+                "der:SU_eff->K_START_SPREAD",
+                "der:StaggerUMapping->K_START_SPREAD",
+                "der:SummationSplit->K_START_SPREAD",
+                "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+                "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                "der:iters_per_wg->PHASE_LOCK",
+                "perf:CHANNEL_CAMPING->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "CHANNEL_CAMPING"
+            },
+            {
+              "edge_ids": [
+                "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                "perf:SHARED_OPERAND_REUSE->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "SHARED_OPERAND_REUSE"
+            },
+            {
+              "edge_ids": [
+                "der:archCaps.CUCount->GRID_FILL",
+                "der:CONCURRENCY_WINDOW->GRID_FILL",
+                "der:archCaps.FillSlots->GRID_FILL",
+                "der:WorkGroup->GRID_FILL",
+                "perf:SummationSplit->GRID_FILL",
+                "perf:GRID_FILL->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "GRID_FILL"
+            },
+            {
+              "edge_ids": [
+                "perf:SummationSplit->REDUCTION_TRAFFIC",
+                "perf:REDUCTION_TRAFFIC->TIME"
+              ],
+              "mechanism": "REDUCTION_TRAFFIC"
+            },
+            {
+              "edge_ids": [
+                "perf:SummationSplit->EXTRA_LAUNCH",
+                "perf:EXTRA_LAUNCH->TIME"
+              ],
+              "mechanism": "EXTRA_LAUNCH"
+            }
+          ],
+          "patterns": [
+            {
+              "guard": null,
+              "needs": [
+                "WORKSPACE"
+              ],
+              "pattern": "graph-core-uso1-split"
+            }
+          ],
+          "predicted_cycles": -778917.6987184444,
+          "predicted_delta": -86.20139154950917,
+          "rank": 1,
+          "recovery_pct": 86.20139154950917,
+          "refusals": [],
+          "replaces_trigger": false,
+          "status": "priced_grid_proxy",
+          "weight_id": "1b1a279fcbe2f561f3b2836c6ac4e0b818158a51f97ca873ae99f1e56dd2089c"
+        }
+      ],
+      "ranked": [
+        "1b1a279fcbe2f561f3b2836c6ac4e0b818158a51f97ca873ae99f1e56dd2089c",
+        "1498546719983cc17d184ec485b07559c490a4aba877c2c7371b7ea4126a440e",
+        "fe7d7989b335bcb4a5799251d4b9465ce0f8ac6a9a60d871945e2c4983dbe2ba",
+        "b8c154252aeca66b462a30dbbfa2a491389feab168d501f983c9081ae020aad2"
+      ],
+      "regime": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 22528,
+        "M": 1024,
+        "MT0": 128,
+        "MT1": 64,
+        "N": 64,
+        "arch": "gfx1201",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "requirement": "both",
+      "trigger": "add_node(USO,mode=1)",
+      "uid": "0uR2wNK4bseS"
+    },
+    {
+      "available": [],
+      "excluded": [
+        {
+          "compensation": "add_node(USO,mode=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=['StaggerUMapping'], added=['USO'])"
+          ],
+          "source": "sub:StaggerUMapping(free0)~StaggerU"
+        },
+        {
+          "compensation": "add_node(StripA)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=['StaggerUMapping'], added=['USO'])"
+          ],
+          "source": "sub:StripA~StaggerU"
+        },
+        {
+          "compensation": "add_node(PanelPitchA)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=['StaggerUMapping'], added=['USO'])"
+          ],
+          "source": "sub:PanelPitchA~StaggerU"
+        },
+        {
+          "compensation": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=['StaggerUMapping'], added=['USO'])"
+          ],
+          "source": "sub:SummationSplit~StaggerU"
+        },
+        {
+          "compensation": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=['StaggerUMapping'], added=['USO'])"
+          ],
+          "source": "sub:SummationSplit~StaggerU"
+        },
+        {
+          "compensation": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=['StaggerUMapping'], added=['USO'])"
+          ],
+          "source": "sub:SummationSplit~StaggerU"
+        },
+        {
+          "compensation": "add_node(SummationSplit,g=16,GSUC=0,GA=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=['StaggerUMapping'], added=['USO'])"
+          ],
+          "source": "sub:SummationSplit~StaggerU"
+        },
+        {
+          "compensation": "add_node(KernelSubstitution)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=['StaggerUMapping'], added=['USO'])"
+          ],
+          "source": "sub:KernelSubstitution~StaggerU"
+        },
+        {
+          "compensation": "add_node(StreamK)",
+          "reasons": [
+            "duty of GlobalSplitU is not removed by the trigger (lost=['StaggerUMapping'], added=['USO'])"
+          ],
+          "source": "sub:StreamK~GlobalSplitU"
+        },
+        {
+          "compensation": "add_node(WorkQueueStealing)",
+          "reasons": [
+            "duty of StreamK is not removed by the trigger (lost=['StaggerUMapping'], added=['USO'])"
+          ],
+          "source": "sub:WorkQueueStealing~StaticGrid"
+        },
+        {
+          "compensation": "add_node(StreamK,WA=queue)",
+          "reasons": [
+            "duty of StreamK is not removed by the trigger (lost=['StaggerUMapping'], added=['USO'])"
+          ],
+          "source": "sub:StreamKDynamicQueue~StaticGrid"
+        }
+      ],
+      "id": "C1",
+      "index": 10582,
+      "matched_edit": "set(StaggerU=2)",
+      "proposals": [
+        {
+          "closure": {
+            "base": [],
+            "edit": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 2
+                }
+              ],
+              [
+                "op:set",
+                {
+                  "StaggerU": 2
+                }
+              ],
+              [
+                "clamp:USO2->StaggerUMapping",
+                {
+                  "mapping": 0
+                }
+              ]
+            ],
+            "trigger": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 2
+                }
+              ],
+              [
+                "clamp:USO2->StaggerUMapping",
+                {
+                  "mapping": 0
+                }
+              ]
+            ]
+          },
+          "compensation": "set(StaggerU=2)",
+          "edges": [
+            "perf:CHANNEL_CAMPING->TIME",
+            "perf:SHARED_OPERAND_REUSE->TIME"
+          ],
+          "edit": "add_node(USO,mode=2);set(StaggerU=2)",
+          "evidence": "graph/codex-struct/raw/cap-measure.txt:5-43",
+          "floor_kind": "repeat",
+          "floor_pct": 1.33861412357891,
+          "measured_delta": 1.9153676139109566,
+          "needs": [],
+          "nodes": [
+            "CHANNEL_CAMPING",
+            "SHARED_OPERAND_REUSE",
+            "TIME"
+          ],
+          "paths": [
+            {
+              "edge_ids": [
+                "perf:StaggerU->K_START_SPREAD",
+                "der:SU_eff->K_START_SPREAD",
+                "der:StaggerUMapping->K_START_SPREAD",
+                "der:SummationSplit->K_START_SPREAD",
+                "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+                "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                "der:iters_per_wg->PHASE_LOCK",
+                "perf:CHANNEL_CAMPING->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "CHANNEL_CAMPING"
+            },
+            {
+              "edge_ids": [
+                "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                "perf:SHARED_OPERAND_REUSE->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "SHARED_OPERAND_REUSE"
+            }
+          ],
+          "patterns": [
+            {
+              "guard": {
+                "edit": "set(StaggerU=2)",
+                "failed": [
+                  "N 320 not in [512]",
+                  "MT 96x160 != 128x256",
+                  "(M, K) = (6144, 6144) not in the qualified pins"
+                ],
+                "shape_only": true,
+                "unknown": [
+                  "single_problem=True: the cell does not state grouped",
+                  "fusedA2A_ne=True: the cell does not state fusedA2A",
+                  "persistent_ne=True: the cell does not state persistent"
+                ],
+                "unverified": [
+                  "solution UID 366143595390346780 (the cell carries an index only)",
+                  "beta zero",
+                  "no bias / fused epilogue",
+                  "dense leading dimensions",
+                  "default controls (no explicit StaggerU / mapping overrides)"
+                ]
+              },
+              "needs": [],
+              "pattern": "graph-core-col-band-cap"
+            },
+            {
+              "guard": {
+                "edit": null,
+                "failed": [],
+                "shape_only": true,
+                "unknown": [
+                  "single_problem=True: the cell does not state grouped",
+                  "TPS_ne='SK': the cell does not state TPS",
+                  "fusedA2A_ne=True: the cell does not state fusedA2A",
+                  "persistent_ne=True: the cell does not state persistent",
+                  "sum_idx_eq=1: the cell does not state n_sum_idx"
+                ],
+                "unverified": [
+                  "default controls (no explicit StaggerU override)"
+                ]
+              },
+              "needs": [],
+              "pattern": "graph-core-uso2-keep-start-count"
+            }
+          ],
+          "predicted_cycles": 100.82526291429531,
+          "predicted_delta": 0.017237098345403573,
+          "rank": 3,
+          "recovery_pct": -0.017237098345403573,
+          "refusals": [],
+          "replaces_trigger": false,
+          "status": "priced_grid_proxy",
+          "weight_id": "c1a3c6193d6594086de629f4187c2c87a03ec54d7e80fcb03b50c8ec80254cb6"
+        },
+        {
+          "closure": {
+            "base": [],
+            "edit": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 2
+                }
+              ],
+              [
+                "op:set",
+                {
+                  "StaggerU": 4
+                }
+              ],
+              [
+                "clamp:USO2->StaggerUMapping",
+                {
+                  "mapping": 0
+                }
+              ]
+            ],
+            "trigger": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 2
+                }
+              ],
+              [
+                "clamp:USO2->StaggerUMapping",
+                {
+                  "mapping": 0
+                }
+              ]
+            ]
+          },
+          "compensation": "set(StaggerU=4)",
+          "edges": [
+            "perf:CHANNEL_CAMPING->TIME",
+            "perf:SHARED_OPERAND_REUSE->TIME"
+          ],
+          "edit": "add_node(USO,mode=2);set(StaggerU=4)",
+          "evidence": null,
+          "measured_delta": null,
+          "needs": [],
+          "nodes": [
+            "CHANNEL_CAMPING",
+            "SHARED_OPERAND_REUSE",
+            "TIME"
+          ],
+          "paths": [
+            {
+              "edge_ids": [
+                "perf:StaggerU->K_START_SPREAD",
+                "der:SU_eff->K_START_SPREAD",
+                "der:StaggerUMapping->K_START_SPREAD",
+                "der:SummationSplit->K_START_SPREAD",
+                "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+                "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                "der:iters_per_wg->PHASE_LOCK",
+                "perf:CHANNEL_CAMPING->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "CHANNEL_CAMPING"
+            },
+            {
+              "edge_ids": [
+                "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                "perf:SHARED_OPERAND_REUSE->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "SHARED_OPERAND_REUSE"
+            }
+          ],
+          "patterns": [
+            {
+              "guard": {
+                "edit": "set(StaggerU=2)",
+                "failed": [
+                  "N 320 not in [512]",
+                  "MT 96x160 != 128x256",
+                  "(M, K) = (6144, 6144) not in the qualified pins"
+                ],
+                "shape_only": true,
+                "unknown": [
+                  "single_problem=True: the cell does not state grouped",
+                  "fusedA2A_ne=True: the cell does not state fusedA2A",
+                  "persistent_ne=True: the cell does not state persistent"
+                ],
+                "unverified": [
+                  "solution UID 366143595390346780 (the cell carries an index only)",
+                  "beta zero",
+                  "no bias / fused epilogue",
+                  "dense leading dimensions",
+                  "default controls (no explicit StaggerU / mapping overrides)"
+                ]
+              },
+              "needs": [],
+              "pattern": "graph-core-col-band-cap"
+            }
+          ],
+          "predicted_cycles": 43.21082696330268,
+          "predicted_delta": 0.007387327862321504,
+          "rank": 2,
+          "recovery_pct": -0.007387327862321504,
+          "refusals": [],
+          "replaces_trigger": false,
+          "status": "priced_grid_proxy",
+          "weight_id": "c9071d1b8e291c704d6f9424313b9e471a769a669c7f2ef78b08ef684c581c54"
+        },
+        {
+          "closure": {
+            "base": [],
+            "edit": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 2
+                }
+              ],
+              [
+                "op:set",
+                {
+                  "StaggerU": 8
+                }
+              ],
+              [
+                "clamp:USO2->StaggerUMapping",
+                {
+                  "mapping": 0
+                }
+              ]
+            ],
+            "trigger": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 2
+                }
+              ],
+              [
+                "clamp:USO2->StaggerUMapping",
+                {
+                  "mapping": 0
+                }
+              ]
+            ]
+          },
+          "compensation": "set(StaggerU=8)",
+          "edges": [
+            "perf:CHANNEL_CAMPING->TIME",
+            "perf:SHARED_OPERAND_REUSE->TIME"
+          ],
+          "edit": "add_node(USO,mode=2);set(StaggerU=8)",
+          "evidence": null,
+          "measured_delta": null,
+          "needs": [],
+          "nodes": [
+            "CHANNEL_CAMPING",
+            "SHARED_OPERAND_REUSE",
+            "TIME"
+          ],
+          "paths": [
+            {
+              "edge_ids": [
+                "perf:StaggerU->K_START_SPREAD",
+                "der:SU_eff->K_START_SPREAD",
+                "der:StaggerUMapping->K_START_SPREAD",
+                "der:SummationSplit->K_START_SPREAD",
+                "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+                "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                "der:iters_per_wg->PHASE_LOCK",
+                "perf:CHANNEL_CAMPING->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "CHANNEL_CAMPING"
+            },
+            {
+              "edge_ids": [
+                "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                "perf:SHARED_OPERAND_REUSE->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "SHARED_OPERAND_REUSE"
+            }
+          ],
+          "patterns": [
+            {
+              "guard": {
+                "edit": "set(StaggerU=2)",
+                "failed": [
+                  "N 320 not in [512]",
+                  "MT 96x160 != 128x256",
+                  "(M, K) = (6144, 6144) not in the qualified pins"
+                ],
+                "shape_only": true,
+                "unknown": [
+                  "single_problem=True: the cell does not state grouped",
+                  "fusedA2A_ne=True: the cell does not state fusedA2A",
+                  "persistent_ne=True: the cell does not state persistent"
+                ],
+                "unverified": [
+                  "solution UID 366143595390346780 (the cell carries an index only)",
+                  "beta zero",
+                  "no bias / fused epilogue",
+                  "dense leading dimensions",
+                  "default controls (no explicit StaggerU / mapping overrides)"
+                ]
+              },
+              "needs": [],
+              "pattern": "graph-core-col-band-cap"
+            }
+          ],
+          "predicted_cycles": 14.403608987806365,
+          "predicted_delta": 0.0024624426207804687,
+          "rank": 1,
+          "recovery_pct": -0.0024624426207804687,
+          "refusals": [],
+          "replaces_trigger": false,
+          "status": "priced_grid_proxy",
+          "weight_id": "6697b97c74d53caccb2b5cbd25ff2a3e7bd341f727effa66e5bee8471084e3dc"
+        },
+        {
+          "closure": {
+            "base": [],
+            "edit": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 2
+                }
+              ],
+              [
+                "op:set",
+                {
+                  "StaggerU": 16
+                }
+              ],
+              [
+                "clamp:USO2->StaggerUMapping",
+                {
+                  "mapping": 0
+                }
+              ]
+            ],
+            "trigger": [
+              [
+                "op:add_node(USO)",
+                {
+                  "mode": 2
+                }
+              ],
+              [
+                "clamp:USO2->StaggerUMapping",
+                {
+                  "mapping": 0
+                }
+              ]
+            ]
+          },
+          "compensation": "set(StaggerU=16)",
+          "edges": [
+            "perf:CHANNEL_CAMPING->TIME",
+            "perf:SHARED_OPERAND_REUSE->TIME"
+          ],
+          "edit": "add_node(USO,mode=2);set(StaggerU=16)",
+          "evidence": null,
+          "measured_delta": null,
+          "needs": [],
+          "nodes": [
+            "CHANNEL_CAMPING",
+            "SHARED_OPERAND_REUSE",
+            "TIME"
+          ],
+          "paths": [
+            {
+              "edge_ids": [
+                "perf:StaggerU->K_START_SPREAD",
+                "der:SU_eff->K_START_SPREAD",
+                "der:StaggerUMapping->K_START_SPREAD",
+                "der:SummationSplit->K_START_SPREAD",
+                "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+                "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                "der:iters_per_wg->PHASE_LOCK",
+                "perf:CHANNEL_CAMPING->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "CHANNEL_CAMPING"
+            },
+            {
+              "edge_ids": [
+                "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                "perf:SHARED_OPERAND_REUSE->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "SHARED_OPERAND_REUSE"
+            }
+          ],
+          "patterns": [
+            {
+              "guard": {
+                "edit": "set(StaggerU=2)",
+                "failed": [
+                  "N 320 not in [512]",
+                  "MT 96x160 != 128x256",
+                  "(M, K) = (6144, 6144) not in the qualified pins"
+                ],
+                "shape_only": true,
+                "unknown": [
+                  "single_problem=True: the cell does not state grouped",
+                  "fusedA2A_ne=True: the cell does not state fusedA2A",
+                  "persistent_ne=True: the cell does not state persistent"
+                ],
+                "unverified": [
+                  "solution UID 366143595390346780 (the cell carries an index only)",
+                  "beta zero",
+                  "no bias / fused epilogue",
+                  "dense leading dimensions",
+                  "default controls (no explicit StaggerU / mapping overrides)"
+                ]
+              },
+              "needs": [],
+              "pattern": "graph-core-col-band-cap"
+            }
+          ],
+          "predicted_cycles": 0.0,
+          "predicted_delta": 0.0,
+          "rank": null,
+          "recovery_pct": -0.0,
+          "refusals": [],
+          "replaces_trigger": false,
+          "status": "projected_tie",
+          "weight_id": "6f7951151a79ce0456386aec3d737f5cb5b6ed0e0d2111443e8b06e49da159cc"
+        }
+      ],
+      "ranked": [
+        "6697b97c74d53caccb2b5cbd25ff2a3e7bd341f727effa66e5bee8471084e3dc",
+        "c9071d1b8e291c704d6f9424313b9e471a769a669c7f2ef78b08ef684c581c54",
+        "c1a3c6193d6594086de629f4187c2c87a03ec54d7e80fcb03b50c8ec80254cb6"
+      ],
+      "regime": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 6144,
+        "M": 6144,
+        "MT0": 96,
+        "MT1": 160,
+        "N": 320,
+        "arch": "gfx1201",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "requirement": "col",
+      "trigger": "add_node(USO,mode=2)",
+      "uid": "0uR2wNK3Db9h"
+    },
+    {
+      "available": [
+        "WORKSPACE"
+      ],
+      "excluded": [
+        {
+          "compensation": "add_node(USO,mode=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=[])"
+          ],
+          "source": "sub:StaggerUMapping(free0)~StaggerU"
+        },
+        {
+          "compensation": "add_node(StripA)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=[])"
+          ],
+          "source": "sub:StripA~StaggerU"
+        },
+        {
+          "compensation": "add_node(PanelPitchA)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=[])"
+          ],
+          "source": "sub:PanelPitchA~StaggerU"
+        },
+        {
+          "compensation": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=[])"
+          ],
+          "source": "sub:SummationSplit~StaggerU"
+        },
+        {
+          "compensation": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=[])"
+          ],
+          "source": "sub:SummationSplit~StaggerU"
+        },
+        {
+          "compensation": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=[])"
+          ],
+          "source": "sub:SummationSplit~StaggerU"
+        },
+        {
+          "compensation": "add_node(SummationSplit,g=16,GSUC=0,GA=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=[])"
+          ],
+          "source": "sub:SummationSplit~StaggerU"
+        },
+        {
+          "compensation": "add_node(KernelSubstitution)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=[])"
+          ],
+          "source": "sub:KernelSubstitution~StaggerU"
+        },
+        {
+          "compensation": "add_node(StreamK)",
+          "reasons": [
+            "duty of GlobalSplitU is not removed by the trigger (lost=[], added=[])"
+          ],
+          "source": "sub:StreamK~GlobalSplitU"
+        },
+        {
+          "compensation": "add_node(WorkQueueStealing)",
+          "reasons": [
+            "duty of StreamK is not removed by the trigger (lost=[], added=[])"
+          ],
+          "source": "sub:WorkQueueStealing~StaticGrid"
+        },
+        {
+          "compensation": "add_node(StreamK,WA=queue)",
+          "reasons": [
+            "duty of StreamK is not removed by the trigger (lost=[], added=[])"
+          ],
+          "source": "sub:StreamKDynamicQueue~StaticGrid"
+        }
+      ],
+      "id": "m5f2598e925",
+      "index": 298,
+      "matched_edit": "add_node(StreamK)",
+      "proposals": [
+        {
+          "closure": {
+            "base": [],
+            "edit": [
+              [
+                "op:add_node(StreamK)",
+                {}
+              ],
+              [
+                "clamp:StreamK->GlobalSplitU",
+                {
+                  "GSU": 1
+                }
+              ],
+              [
+                "clamp:StreamK->GlobalSplitU",
+                {
+                  "GA": "PartialsBuffer"
+                }
+              ]
+            ],
+            "trigger": []
+          },
+          "compensation": "add_node(StreamK)",
+          "edges": [
+            "perf:CHANNEL_CAMPING->TIME",
+            "perf:EXTRA_LAUNCH->TIME",
+            "perf:GRID_FILL->TIME",
+            "perf:PARTIAL_TILE_FIXUP->TIME",
+            "perf:REDUCTION_TRAFFIC->TIME",
+            "perf:SHARED_OPERAND_REUSE->TIME",
+            "perf:TAIL_WAVE_FILL->TIME",
+            "sub:StreamK~GlobalSplitU"
+          ],
+          "edit": "add_node(StreamK)",
+          "evidence": "graph/measurements.csv:428",
+          "floor_kind": "repeat",
+          "floor_pct": 1.0,
+          "measured_delta": -6.91,
+          "needs": [
+            "WORKSPACE"
+          ],
+          "nodes": [
+            "CHANNEL_CAMPING",
+            "EXTRA_LAUNCH",
+            "GRID_FILL",
+            "GlobalSplitU",
+            "PARTIAL_TILE_FIXUP",
+            "REDUCTION_TRAFFIC",
+            "SHARED_OPERAND_REUSE",
+            "StreamK",
+            "TAIL_WAVE_FILL",
+            "TIME"
+          ],
+          "paths": [
+            {
+              "edge_ids": [
+                "perf:StaggerU->K_START_SPREAD",
+                "der:SU_eff->K_START_SPREAD",
+                "der:StaggerUMapping->K_START_SPREAD",
+                "der:SummationSplit->K_START_SPREAD",
+                "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
+                "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                "der:iters_per_wg->PHASE_LOCK",
+                "perf:CHANNEL_CAMPING->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "CHANNEL_CAMPING"
+            },
+            {
+              "edge_ids": [
+                "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                "perf:SHARED_OPERAND_REUSE->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "SHARED_OPERAND_REUSE"
+            },
+            {
+              "edge_ids": [
+                "der:archCaps.CUCount->GRID_FILL",
+                "der:CONCURRENCY_WINDOW->GRID_FILL",
+                "der:archCaps.FillSlots->GRID_FILL",
+                "der:WorkGroup->GRID_FILL",
+                "perf:SummationSplit->GRID_FILL",
+                "perf:GRID_FILL->TIME",
+                "der:rho->MEMORY_BOUNDNESS"
+              ],
+              "mechanism": "GRID_FILL"
+            },
+            {
+              "edge_ids": [
+                "perf:SummationSplit->REDUCTION_TRAFFIC",
+                "perf:REDUCTION_TRAFFIC->TIME"
+              ],
+              "mechanism": "REDUCTION_TRAFFIC"
+            },
+            {
+              "edge_ids": [
+                "perf:SummationSplit->EXTRA_LAUNCH",
+                "perf:EXTRA_LAUNCH->TIME"
+              ],
+              "mechanism": "EXTRA_LAUNCH"
+            },
+            {
+              "edge_ids": [
+                "clamp:StreamK->GlobalSplitU",
+                "perf:StreamK->TAIL_WAVE_FILL",
+                "perf:TAIL_WAVE_FILL->TIME",
+                "perf:StreamK->PARTIAL_TILE_FIXUP",
+                "perf:PARTIAL_TILE_FIXUP->TIME",
+                "perf:BW_SATURATION->TIME",
+                "perf:KERNEL_FIXED_LATENCY->TIME",
+                "perf:StreamK->SK_SETUP_COST",
+                "perf:SK_SETUP_COST->TIME",
+                "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+                "perf:PERSISTENT_TILE_OVERHEAD->TIME"
+              ],
+              "mechanism": "STREAMK"
+            }
+          ],
+          "patterns": [
+            {
+              "guard": null,
+              "needs": [
+                "WORKSPACE"
+              ],
+              "pattern": "graph-core-streamk-enable"
+            }
+          ],
+          "predicted_cycles": -70342.40302065777,
+          "predicted_delta": -16.696448371145664,
+          "rank": 1,
+          "recovery_pct": 16.696448371145664,
+          "refusals": [],
+          "replaces_trigger": false,
+          "status": "priced_grid_proxy",
+          "weight_id": "3c3d590c18b77fb086d52a7e9596d809a64079cc5d0f158a37ab73e640ad51b7"
+        }
+      ],
+      "ranked": [
+        "3c3d590c18b77fb086d52a7e9596d809a64079cc5d0f158a37ab73e640ad51b7"
+      ],
+      "regime": {
+        "DU": 16,
+        "GSU": 7,
+        "K": 16384,
+        "M": 256,
+        "MT0": 128,
+        "MT1": 48,
+        "N": 768,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "c128",
+        "dtypeB": "c128",
+        "layoutA": "natural",
+        "occupancy": 1,
+        "planned_grid": 288,
+        "planned_reduction": "parallel",
+        "transA": "T",
+        "transB": "T",
+        "ws_bpe": 16
+      },
+      "requirement": "none",
+      "trigger": "",
+      "uid": "0uad50TKxlQq"
+    },
+    {
+      "available": [
+        "WORKSPACE"
+      ],
+      "excluded": [
+        {
+          "compensation": "add_node(USO,mode=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=['StreamK'])"
+          ],
+          "source": "sub:StaggerUMapping(free0)~StaggerU"
+        },
+        {
+          "compensation": "add_node(StripA)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=['StreamK'])"
+          ],
+          "source": "sub:StripA~StaggerU"
+        },
+        {
+          "compensation": "add_node(PanelPitchA)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=['StreamK'])"
+          ],
+          "source": "sub:PanelPitchA~StaggerU"
+        },
+        {
+          "compensation": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=['StreamK'])"
+          ],
+          "source": "sub:SummationSplit~StaggerU"
+        },
+        {
+          "compensation": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=['StreamK'])"
+          ],
+          "source": "sub:SummationSplit~StaggerU"
+        },
+        {
+          "compensation": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=['StreamK'])"
+          ],
+          "source": "sub:SummationSplit~StaggerU"
+        },
+        {
+          "compensation": "add_node(SummationSplit,g=16,GSUC=0,GA=2)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=['StreamK'])"
+          ],
+          "source": "sub:SummationSplit~StaggerU"
+        },
+        {
+          "compensation": "add_node(KernelSubstitution)",
+          "reasons": [
+            "duty of StaggerU is not removed by the trigger (lost=[], added=['StreamK'])"
+          ],
+          "source": "sub:KernelSubstitution~StaggerU"
+        },
+        {
+          "compensation": "add_node(StreamK)",
+          "reasons": [
+            "duty of GlobalSplitU is not removed by the trigger (lost=[], added=['StreamK'])"
+          ],
+          "source": "sub:StreamK~GlobalSplitU"
+        },
+        {
+          "compensation": "add_node(StreamK,WA=queue)",
+          "edges": [
+            "sub:StreamKDynamicQueue~StaticGrid"
+          ],
+          "edit": "add_node(StreamK,WA=queue)",
+          "needs": [],
+          "patterns": [],
+          "reasons": [
+            "duplicate final action: keep"
+          ],
+          "replaces_trigger": true
+        }
+      ],
+      "id": "mbc1f81d0d0",
+      "index": 5,
+      "matched_edit": "add_node(WorkQueueStealing)",
+      "proposals": [
+        {
+          "closure": {
+            "base": [],
+            "edit": [
+              [
+                "op:add_node(StreamK)",
+                {
+                  "WA": "queue",
+                  "grid": 912,
+                  "parts": 1
+                }
+              ],
+              [
+                "op:add_node(WorkQueueStealing)",
+                {}
+              ],
+              [
+                "clamp:StreamK->GlobalSplitU",
+                {
+                  "GA": "PartialsBuffer"
+                }
+              ]
+            ],
+            "trigger": [
+              [
+                "op:add_node(StreamK)",
+                {
+                  "WA": "queue",
+                  "grid": 912,
+                  "parts": 1
+                }
+              ],
+              [
+                "clamp:StreamK->GlobalSplitU",
+                {
+                  "GA": "PartialsBuffer"
+                }
+              ]
+            ]
+          },
+          "compensation": "add_node(WorkQueueStealing)",
+          "edges": [
+            "perf:QUEUE_ATOMIC->TIME",
+            "perf:STEAL_BOUND->TIME",
+            "sub:WorkQueueStealing~StaticGrid"
+          ],
+          "edit": "add_node(StreamK,WA=queue,grid=912,parts=1);add_node(WorkQueueStealing)",
+          "evidence": "graph/measurements.csv:486",
+          "floor_kind": "repeat_composite",
+          "floor_pct": 1.0,
+          "measured_delta": 0.1969387,
+          "needs": [
+            "WORKSPACE"
+          ],
+          "nodes": [
+            "QUEUE_ATOMIC",
+            "STEAL_BOUND",
+            "StreamK",
+            "TIME",
+            "WorkQueueStealing"
+          ],
+          "paths": [
+            {
+              "edge_ids": [
+                "perf:WorkQueueStealing->QUEUE_ATOMIC",
+                "perf:QUEUE_ATOMIC->TIME",
+                "perf:WorkQueueStealing->STEAL_BOUND",
+                "perf:STEAL_BOUND->TIME"
+              ],
+              "mechanism": "QUEUE"
+            }
+          ],
+          "patterns": [
+            {
+              "guard": null,
+              "needs": [],
+              "pattern": "graph-core-streamk-ws"
+            }
+          ],
+          "predicted_cycles": 2887.9271383921878,
+          "predicted_delta": 2.3470315050162487,
+          "rank": 1,
+          "recovery_pct": -2.3470315050162487,
+          "refusals": [],
+          "replaces_trigger": false,
+          "status": "priced_grid_proxy",
+          "weight_id": "9637c0967649d0639ae037998ce6e2f2ae8034593f96e87e9df696e7daf6c943"
+        }
+      ],
+      "ranked": [
+        "9637c0967649d0639ae037998ce6e2f2ae8034593f96e87e9df696e7daf6c943"
+      ],
+      "regime": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 512,
+        "M": 48,
+        "MT0": 48,
+        "MT1": 256,
+        "N": 317440,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "bf8",
+        "dtypeB": "fp8",
+        "layoutA": "natural",
+        "occupancy": 3,
+        "queue_grid": 912,
+        "queue_parts": 1,
+        "transA": "T",
+        "transB": "T"
+      },
+      "requirement": "none",
+      "trigger": "add_node(StreamK,WA=queue,grid=912,parts=1)",
+      "uid": "0uR2w1biDp2C"
+    }
+  ],
+  "forecast_commit": "009712c7438c7b9857aa06fa9eafc743b46530cf",
+  "forecast_sha256": "b0e63f6a513e774e5e3fb21cb0370ee0e514e1a654bba752610a2c1e721ad851",
+  "id": "codex-origami-d3",
+  "limits": "No discovery, menu accuracy or enabling claim. Null measurement is not zero.",
+  "method": "all",
+  "model_commit": "dcc13e3a69bdbe0cf4b8bb1ce095c074caa34df3",
+  "schema": "graph-origami/menu-examples/1",
+  "scope": "Illustrative cases after exposure. Quotes precede the join. Only exact archived contrasts joined.",
+  "scores_commit": "b002ffea126d656ada192661957e644cb3018c71",
+  "scores_sha256": "f8f52eda6bba545e76cd80d263b6e0276a4dd5017f98e26023c3b6aea09f2647",
+  "status": "retrodiction",
+  "units": "predicted_delta and measured_delta in % vs trigger; negative is faster. Recovery has opposite sign."
+}
