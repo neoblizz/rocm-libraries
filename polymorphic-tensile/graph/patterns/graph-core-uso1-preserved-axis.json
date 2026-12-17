@@ -1,0 +1,147 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-pattern/1",
+ "id": "graph-core-uso1-preserved-axis",
+ "kind": "correctness",
+ "unpriced": true,
+ "label": "Strict USO -> retain the natural OFF packet when its K starts protect the requested axis",
+ "trigger": {
+  "edit": "add_node(USO,mode=1)",
+  "node_ids": [
+   "USO",
+   "StaggerU",
+   "StaggerUMapping"
+  ],
+  "edge_ids": [
+   "clamp:USO1->StaggerU",
+   "clamp:USO1->StaggerUMapping",
+   "clamp:USO1->strideShift"
+  ]
+ },
+ "requirement": [
+  "row",
+  "col",
+  "both"
+ ],
+ "needs": [],
+ "compensation": {
+  "edit": "remove_node(USO)",
+  "replaces_trigger": true,
+  "rule": "Read the selected solution and verify its natural OFF word. Test OFF only if the requested duplicate axis is protected. Never force a mapping change.",
+  "node_ids": [
+   "USO",
+   "StaggerU",
+   "StaggerUMapping",
+   "SU_eff",
+   "K_START_SPREAD",
+   "ROW_UNIFORM",
+   "COL_UNIFORM"
+  ],
+  "edge_ids": [
+   "der:StaggerUMapping->K_START_SPREAD",
+   "der:SU_eff->K_START_SPREAD",
+   "der:tiles0->K_START_SPREAD",
+   "der:tiles1->K_START_SPREAD",
+   "breaks:row",
+   "breaks:col"
+  ]
+ },
+ "expected_recovery": {
+  "sign": "correctness only",
+  "magnitude": "zero duplicate differences on protected axes; time unpriced",
+  "regime": {
+   "device": "MI300X",
+   "layouts": [
+    "TT",
+    "NT",
+    "TN"
+   ],
+   "scope": "D2 exact-key, dense static single GEMM, natural strides, no bias or zero bias; both tile counts > 1; M,N,K <= 16384, MN <= 2^24, (M+N)K <= 2^27; exact K/1024",
+   "starts": "min(max(1, device-clamped SU_eff), driver tile count)",
+   "single_start": [
+    "row",
+    "col",
+    "both"
+   ],
+   "multi_start_by_mapping": {
+    "0": [
+     "col"
+    ],
+    "1": [
+     "row"
+    ]
+   }
+  }
+ },
+ "applicability": {
+  "arch_in": [
+   "gfx942"
+  ],
+  "dtype_in": [
+   "f16",
+   "bf16"
+  ],
+  "dtypeB_same": true,
+  "single_problem": true,
+  "batch_eq": 1,
+  "GSU_eq": 1,
+  "TPS_ne": "SK",
+  "mapping_in": [
+   0,
+   1
+  ],
+  "note": "Necessary only. Require the D2 regime and detaxis.recovery.protected before gating."
+ },
+ "costs": {
+  "device_instructions_added": 0,
+  "workspace_bytes_added": 0,
+  "packing_bytes_added": 0,
+  "extra_launches": 0,
+  "host": "Use the unmodified OFF call; qualification checks are separate."
+ },
+ "qualification": {
+  "source_commit": "618a3e10325b2c81ce0e07b307d490f616ad31fe",
+  "sources": [
+   "graph/detaxis/axis.json:rows",
+   "graph/detaxis/axis-raw.json:attempts",
+   "graph/edits/codex-detaxis-axis.json:arms",
+   "graph/edits/codex-detaxis-axis.json:measured_delta"
+  ],
+  "result": "D7 excluding NN: 0/120 protected breaks on 85 arms, 30 bodies. Natural OFF: rows held on 23 active N drivers, columns on 2 active M drivers, both on 5 single starts. USO1 held both on all 30.",
+  "measurements": {
+   "bodies": 30,
+   "protected_checks": 120,
+   "violations": 0,
+   "natural_M": 2,
+   "natural_N": 23,
+   "natural_single": 5,
+   "natural_M_row_breaks": 1,
+   "natural_N_col_breaks": 18,
+   "probe_flips": 25,
+   "paired_axis_changes": 17
+  }
+ },
+ "limits": [
+  "No NN: the only active pair was non-discriminating. No inference outside D2.",
+  "Active natural M evidence is only two TN BF16 cases; M support rests mostly on within-body flips.",
+  "The other axis need not differ. Checks are correlated, not independent samples.",
+  "No cross-mode equality or time claim. Gate every use bitwise; do not weaken a strict USO request."
+ ],
+ "handoff": {
+  "status": "Guarded bitwise check on existing controls only; no patch or default change.",
+  "commits": [],
+  "patch_series": null,
+  "note": [
+   "handoff/preserved-axis.md"
+  ],
+  "gaps": [
+   "No active natural M in TT or NT. No grouped or split launches."
+  ]
+ },
+ "derived_from": [
+  "graph/edits/codex-detaxis-axis.json",
+  "notes/codex-detaxis.md:D2,D3,D7,D14"
+ ],
+ "measured_recovery": [],
+ "measured_recovery_use": "catalogue only; not priced",
+ "generated_by": "tools/graph_core_patterns.py"
+}
