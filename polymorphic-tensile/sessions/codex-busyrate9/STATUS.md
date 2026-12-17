@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: S1–S1.3 ACK. B released; no repricing. 692dff0bcbb replay GPUs 4–7 20:31:51–20:32:30 UTC, released. 16 bitwise gates, stagger broke duplicated columns 11/16 vs 0 USO1. Calibration loss .33955 → .30529, all 43 still optimistic.
-Next: Smoke steering ACK; merge 3da32409cae to resolve inherited publication mismatch. Score B from peer 00776d4e9d5 raw events; local handoff + tests. No more GPU allocations.
-Blockers: None. Transfer partial only: no helper or complete event-scope evidence.
-Last-updated: 2026-12-17T12:35:55-08:00
+Done: S1–1.3 and smoke ACK. Merged 3da32409cae; ptgate smoke 655 passed in 146 s. B scored from 21 raw batches at 00776d4e9d5 against c50bc78913c, no repricing. Counter and held results R6–R7.
+Next: Fast-forward local product handoff only, portable series, costs and clean build checks. Finalize history and publish.
+Blockers: None. Scheduling exception: A began early; replay used GPUs 4–7 between A and B, not only 7. No overlap, all locks released; no more pool work.
+Last-updated: 2026-12-17T12:40:17-08:00
 
 Summary:
-Perfwave9 B RELEASED: graph/busyrate9/held.json (exact 193 IDs at ca39d019f5b).
-SHA256 e65a8f1db9f254681e654c6b2395a00db9c7aa8539fc9acfdc9e7ff1c60206f7
-Commit c50bc78913cd1950269287c6f5404bfd8077642f on origin/pt/codex-busyrate9 (S1.3 ACK).
-Valid 146/288 mains, 0/96 helpers. Split n=4 clock −25.73% vs −7.90% predicted; stagger n=8 −0.09%.
+B strict n=193: |log| .63778 stock/zero, .19452 ext, .18372 rate. Gap −.01080 [−.03262,−.00108].
+191/192 resolved signs; rho .8145; only 5/193 within one floor. Narrow pass, no selection or enablement.
+All 43 held GA2 splits still optimistic in aligned direction. Split8 −23.93 → −21.44 pp: some, not most.
+S1 exception: GPUs 4–7 between early A and B, no overlap. Next: local handoff and clean tests.

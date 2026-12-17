@@ -1,0 +1,81 @@
+{
+  "clock_changes": {
+    "improvers": 144,
+    "median_abs_log": {
+      "ext": 0.18644643145906145,
+      "rate": 0.1803703775207893
+    },
+    "median_movement_pp": 0.912442797253739,
+    "n": 182
+  },
+  "cluster": {
+    "draws": 10000,
+    "gap_ci95": [
+      -0.03262183280042352,
+      -0.0011153771843698257
+    ],
+    "histogram": {
+      "1": 138,
+      "2": 15,
+      "3": 7,
+      "4": 1
+    },
+    "macros": 161,
+    "seed": 9304,
+    "unit": "typed macro (all registered bodies per sampled macro); paired difference of medians"
+  },
+  "constant_clock": {
+    "improvers": 8,
+    "median_abs_log": {
+      "ext": 0.2412587100365301,
+      "rate": 0.24298340532586538
+    },
+    "median_movement_pp": 1.3078760586399483,
+    "n": 11
+  },
+  "host_below_event": {
+    "improvers": 148,
+    "median_abs_log": {
+      "ext": 0.21188497332023776,
+      "rate": 0.18723231158037534
+    },
+    "median_movement_pp": 0.9768645572504333,
+    "n": 189
+  },
+  "measured_sha256": "ee7ee382da9b8d669c721f8030782fa59637b402fc041c7286103574455a6e45",
+  "recovery": {
+    "gsu": {
+      "losses": 133,
+      "one_floor_parity": 0,
+      "proposals": 134,
+      "rescues": 0
+    },
+    "gsu_strict": {
+      "losses": 133,
+      "one_floor_parity": 0,
+      "proposals": 134,
+      "rescues": 0
+    },
+    "su0": {
+      "losses": 0,
+      "one_floor_parity": 0,
+      "proposals": 0,
+      "rescues": 0
+    },
+    "uso1": {
+      "losses": 0,
+      "one_floor_parity": 0,
+      "proposals": 0,
+      "rescues": 0
+    },
+    "uso2": {
+      "losses": 0,
+      "one_floor_parity": 0,
+      "proposals": 0,
+      "rescues": 0
+    }
+  },
+  "schema": "busyrate9/sensitivity/1",
+  "status": "descriptive only, after labels; no re-pricing",
+  "workspace_max": 130023424
+}

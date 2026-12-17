@@ -1,5 +1,13 @@
 # Does an independent clock measurement fix split-K optimism?
 
+**Verdict: a small held-out improvement, not a fix for split optimism.**
+The direction was already easy; absolute log error falls .19452 → .18372
+on 193 new kernels. Only **5/193** prices land within one measurement
+floor. On the exposed 43 the clock term explains some, not most, of the
+optimism (−23.93 → −21.44 pp); on the 22 comparable held-out PostGSU
+additions it still underprices every split. Keep this opt-in for analysis,
+not feature enablement or kernel selection. See R2, R6 and R7.
+
 ## R0. Prediction contract, December 17, 2026, before new measurements
 
 **Prior evidence.** On 43 already exposed MI300X kernels, splitting the K
@@ -311,3 +319,100 @@ change. A short uniform probe may miss sustained power or instruction-mix
 effects, or the counter window correction may not transfer. The small,
 duration-selected subset cannot separate those hypotheses. Do not use
 the GEMM rates to adjust the frozen knots.
+
+## R7. Held-out test, December 17, 2026
+
+**Provenance.** `c50bc78913c:graph/busyrate9/held.json` committed at
+12:30:47 PST; peer observed on origin at 12:31:52
+(`40f857223da:graph/perfwave9/release-b.json`). Peer release 12:32:10,
+B dispatch 12:33:28.615 ± .099 s (workstation time; bracket, not a
+drift bound). `00776d4e9d5:graph/perfwave9/dp-B.json:start,windows,ledger,end`
+records GPUs 0–6, M3000100, 750 W, unpinned clocks, driver/runtime
+70226015; all locks, 0% use before/after, 34.98 s release to end, 14.08%
+idle samples. Only this MI300X machine, no cross-pool timing comparison.
+
+**Scheduling exception.** The peer started timing A early, before the
+approximately 13:00 estimate in S1. I learned this from the retrospective
+receipts. I used GPUs 4–7 for the accepted R6 replay **between** A and B,
+not just GPU 7 as requested once timing began. No concurrency on those
+GPUs: last A batch ended 20:31:49.595, calibration envelope ran
+20:31:51.624–20:32:30.307, first B batch began 20:32:35.540, all pool UTC
+(`00776d4e9d5:graph/perfwave9/dp-{A,B}.json:batches`, R6 receipt). All
+were locked. No further pool use. Potential thermal carryover is not
+ruled out by the idle checks.
+
+**Independent replay, no repricing.** `tools/busyrate9/evaluate.py:audit,check_batches,observations,measure`
+checked 21 raw batch manifests and stdout hashes, re-decoded the actual
+packets, top-1 bindings, calls, bitwise gates and slots using the peer's
+`tools/perfwave9/trace.py:validate`, then reconstructed all 1,269 physical
+pairs from raw events. 1,405 B arm gates passed. No missing or refused
+bodies. Measurements match the peer's `dp-B-pairs.jsonl` exactly. 1,750
+logical observations because edits share packets, not independent extra
+samples. `graph/busyrate9/pairs.jsonl:labels,observed,prices,floor,sd_pp`
+gives the complete join. Use the label, **not** just the pair letters.
+The denominator for each edit is the count of changed pairs only.
+
+**Primary ST.** Error = median |ln(predicted latency ratio) − ln(observed
+ratio)|; positive signed error means too pessimistic. A mirror floor is
+the larger of the two median within-arm discrepancies; SD is across eight
+paired block ratios, both in pp. Medians: floor 1.84, SD 3.62. Actual
+latency Δ median +89.23%. 192/193 resolve direction and 192/193 resolve
+size under the frozen rule. At max(SD, floor), both counts are 187.
+
+| Price | All signs | Resolved signs | Spearman | Median absolute log error | Within 1 floor |
+|---|---:|---:|---:|---:|---:|
+| zero | 0/193 | 0/192 | undefined | .63778 | 1/193 |
+| stock | 0/193 | 0/192 | undefined | .63778 | 1/193 |
+| existing mechanisms | 192/193 | 191/192 | .7973 | .19452 | 6/193 |
+| mechanisms + rate | 192/193 | 191/192 | .8145 | .18372 | 5/193 |
+
+Source: `graph/edits/codex-busyrate9-measured.json:metrics[gsu_strict.edit]`.
+Stock and zero tie throughout. Rate minus existing: **−.01080**, paired
+95% bootstrap interval **[−.03262, −.00108]**. R0 passes, narrowly. Rate
+minus stock and zero: −.45406 [−.50360, −.39139]. 152 improve, 41 worsen.
+A constant vote that the forced change is slower already gets 190/192
+resolved signs; the rate term adds no sign hits. Rate clears only 5/192
+resolved sizes within one floor, 13/187 under max(SD, floor). 50 too
+optimistic and 138 too pessimistic by over one floor. Median signed
+error +21.63 pp. There is no general recovery guarantee.
+
+**Where the bias lives.** Descriptive strict split strata, same file
+`:primary_strata`. GA2 has a separate helper, GA3 uses the inline tree
+proxy (`tools/graph_origami/extensions.py:resolved_launch`, peer
+`tools/perfwave9/protocol.py:validate`). Directions are natural → forced.
+
+| Group | n | Existing error | Rate error | Rate signed log error | Improved |
+|---|---:|---:|---:|---:|---:|
+| GA2, 1 → 2 | 22 | .28325 | .27281 | −.2728 | 12 |
+| GA2, 2–8 → 1 | 21 | .42653 | .40910 | +.4091 | 21 |
+| GA3, 1 → 2 | 86 | .17439 | .16405 | +.1413 | 66 |
+| GA3, 2–8 → 1 | 64 | .15878 | .14793 | +.1287 | 53 |
+| Unseen typed macro, both directions | 68 | .21599 | .18571 | +.1791 | 57 |
+
+All 22 GA2 additions and all 21 GA2 removals miss by over a floor on
+opposite sides: **when expressed as the cost of splitting, every GA2
+case is still optimistic**. This agrees with split8. GA3 additions lean
+the other way. A universal clock multiplier cannot explain those signs.
+Next hypothesis, not priced here: distinguish actual extra dispatch and
+partial-buffer service from inline reduction before assigning a missing
+cost to a clock. Do not infer a coefficient from B.
+
+**Controls.** Same file `:metrics[gsu.edit,uso1.edit,uso2.edit,gsu_strict.incremental]`.
+Shipped-mode GSU: 191/192 resolved, rate rho .8095, error .19743 vs
+existing .21188 and zero .63816. For SU0/USO1, 87 identical launches
+untimed, 106 changed, 34 direction/21 size resolved. Rate gets 1/34
+resolved signs (1/3 calls), rho −.0417, error .00832 vs zero .00769.
+USO2: 29/106 direction, 15/106 size; 1/29 signs (1/4 calls), rho −.1155,
+error .00588 vs zero .00588. A fixed grid does not change the predicted
+clock; it can still slightly change the relative cost through overlap.
+All 137 strict WGM incremental prices tie although 73 direction changes
+resolve. Of the peer's 134 strict proposals, 133 are realized losses,
+**0 rescued**. No incremental rate-based recovery recommendation.
+
+**Post-hoc sensitivity, not the decision rule.** Grouping the bootstrap
+by 161 typed macros rather than bodies gives [−.03262, −.00112]. Four
+strict pairs had at least one host submission ≥ event time, kept in the
+primary; on the other 189, error .21188 → .18723. Max reported workspace
+130,023,424 bytes belongs to the split launch, **not** this host-only
+term. `graph/busyrate9/sensitivity.json:cluster,recovery,host_below_event,workspace_max`
+and `tools/busyrate9/sensitivity.py:evaluate,cluster`.
