@@ -34,12 +34,12 @@ def ledger(kind, **fields):
 def freeze(mode, manifest, target):
     files = unique((name, value) for value, name in (line.split() for line in manifest.read_text().splitlines()))
     require(all(re.fullmatch('[a-f0-9]{64}', value) for value in files.values()), 'bad manifest')
-    require(files[DEFINITIONS] == 'a4f129653c1f1ea35458a09c81eb8f6e2be3be62661ec5bbd4b5aadceb11a2e5'
-            and files[HIP] == '36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d'
-            and files[SDK] == 'e9d1a11bd42a9658fd14deadfba5f961b1c4462b6112d1d9967e47c2dc5ab25d',
-            'wrong SDK or runtime')
+    require(files[HIP] == '36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d', 'wrong HIP runtime')
+    if mode in ('smoke', 'clock', 'gemm', 'replicate'):
+        require(files[DEFINITIONS] == 'a4f129653c1f1ea35458a09c81eb8f6e2be3be62661ec5bbd4b5aadceb11a2e5'
+                and files[SDK] == 'e9d1a11bd42a9658fd14deadfba5f961b1c4462b6112d1d9967e47c2dc5ab25d'
+                and files['counters.hpp'] == digest(ROOT / 'tools/busyrate9/counters.hpp'), 'wrong SDK or counters')
     staged = list(STAGED)
-    require(files['counters.hpp'] == digest(ROOT / 'tools/busyrate9/counters.hpp'), 'counter drift')
     if mode in ('smoke', 'clock'):
         require(set(files) == {SDK, HIP, DEFINITIONS, 'clock.cpp', 'counters.hpp', 'meter'}
                 and files['clock.cpp'] == digest(ROOT / 'tools/busyrate9/clock.cpp'), 'meter drift')
@@ -52,6 +52,12 @@ def freeze(mode, manifest, target):
                                        clock_ghz_null=2.1) for count in groups],
                       reference='76 groups at fixed loop count; smoke sets no prices')
         shards = {str(gpu): [dict(id=mode, argv=[mode])] for gpu in range(1 if smoke else 8)}
+    elif mode == 'traffic':
+        from busyrate9.traffic import registration
+        require(set(files) == {HIP, 'traffic.cpp', 'probe'}
+                and files['traffic.cpp'] == digest(ROOT / 'tools/busyrate9/traffic.cpp'), 'mixed probe drift')
+        design = registration()
+        shards = {'7': [dict(id=mode, argv=[mode])]}
     else:
         from busyrate9.calibration import registration
         design, shards, extra = registration(files, manifest.parent)
@@ -197,7 +203,7 @@ def run(root, forecast):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('smoke', 'clock', 'gemm', 'replicate'))
+    parser.add_argument('mode', choices=('smoke', 'clock', 'gemm', 'replicate', 'traffic'))
     parser.add_argument('action', choices=('freeze', 'stage', 'run', 'locked'))
     parser.add_argument('path', type=Path)
     args = parser.parse_args()

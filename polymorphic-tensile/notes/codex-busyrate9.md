@@ -426,3 +426,41 @@ main vs helper plus partial bandwidth and a mixed-power compute probe.
 The 778 A/B entries are now exposed. Neither old price inputs nor B scores
 change. No new test on C until a new independent profile and comparator
 are frozen. Use GPU 7 only unless the peer explicitly vacates other slots.
+
+## R9. S2/S2.1 power and partial-service probes (before timing)
+
+**Graph edit to test.** Replace only the input profile on the R2
+`GRID_FILL → TIME` edge; keep every structural edge, R0–R7 result and
+all old price files fixed. Independently probe `GlobalAccumulation=2 →
+partial traffic → TIME`. Source: `tools/busyrate9/traffic.py:registration`,
+`graph/busyrate9/traffic.json:design`. No exposed A/B rate or helper
+measurement becomes a constant. The review-10 B replication agrees with R7.
+
+- **Mixed.** Predicted rate at 76/152/228/304 groups is R2's MFMA-only
+  profile; predicted fixed-work change is `100*(rate76/rate−1)`, **not**
+  a prediction of total dispatch time as traffic increases. Hypothesis:
+  the drop is larger with concurrent memory demand. One full-width stream
+  (1,275,068,416 bytes at full fill), one wrapping stream (9,961,472 bytes),
+  eight independent FP32 accumulators and a one-step prefetch. At 256
+  threads, 48 KiB dynamic LDS, require one WG/CU. Seven rotated blocks of
+  32 warm + one hot per fill. Output must repeat including an exact first
+  wave. Extract median across blocks of `0.1*Σcycles/Σticks` from stamps,
+  not event time, at each fill. Source: `tools/busyrate9/traffic.cpp:mixed,ladder`,
+  `tools/busyrate9/build.sh:traffic`. This tests the power hypothesis;
+  cache residency and HBM transactions are not measured by these stamps.
+- **Partial service.** Nine rotations at 64 KiB–256 MiB FP32 payload,
+  8 warm + 48 hot HIP calls. Control launch, coalesced write, four-plane
+  read/reduce plus write of payload/4, then both consecutively; check each
+  reduction element. `tools/busyrate9/traffic.cpp:bandwidth,fill,reduce`.
+  Null predicts 3520/2100 µs per launch plus logical bytes at the
+  analytical 7.3125 TB/s MALL rate (no occupancy correction), from
+  `shared/origami/include/origami/heuristics.hpp:POSTGSU_KERNEL_LAUNCH_OVERHEAD`,
+  `shared/origami/include/origami/hardware.hpp:get_arch_constants` and
+  `shared/origami/src/origami/hardware.cpp:get_hardware_for_arch`.
+  Interpolate median elapsed time linearly in byte count, no extrapolation.
+  A streaming control is not a PostGSU kernel. The GA2 attribution must
+  debit what Origami **already** charges to stores and the helper.
+- **Decision boundary.** S2.1 requests 5 µs resolution per arm of new
+  exposed GA2 attribution. A/B expose where to look, not magnitude inputs.
+  No timing C before separate registration. Record disagreements, not
+  just improvements. All these probes are calibration, never held out.

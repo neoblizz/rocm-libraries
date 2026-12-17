@@ -1,12 +1,21 @@
 #!/usr/bin/env bash
-# Usage: tools/busyrate9/build.sh prepare DIR | build.sh {micro|gemm} under ptpool.sh nogpu in DIR.
+# Usage: tools/busyrate9/build.sh prepare DIR | build.sh {micro|gemm|traffic} under ptpool.sh nogpu in DIR.
 set -euo pipefail
 case $1 in
 prepare)
     here=$(cd "$(dirname "$0")" && pwd)
     "$here/../split8/build.sh" prepare "$2"
     patch --batch --fuzz=0 -p1 -d "$2" < "$here/dispatch.patch"
-    cp "$here"/{build.sh,counters.hpp,clock.cpp} "$2/"
+    cp "$here"/{build.sh,counters.hpp,clock.cpp,traffic.cpp} "$2/"
+    ;;
+traffic)
+    [[ ${HIP_VISIBLE_DEVICES:-} == -1 ]]
+    hipcc --offload-arch=gfx942 -O3 -std=c++20 traffic.cpp -o probe
+    /opt/rocm/llvm/bin/llvm-objdump --offloading probe >devimage.log
+    /opt/rocm/llvm/bin/llvm-objdump -d --mcpu=gfx942 probe.0.hipv4-amdgcn-amd-amdhsa--gfx942 >device.isa
+    [[ $(grep -c v_mfma_f32_16x16x16 device.isa) == 128 && $(grep -c 's_memtime ' device.isa) == 2
+       && $(grep -c 's_memrealtime ' device.isa) == 2 && $(grep -c global_load_dwordx2 device.isa) == 16 ]]
+    sha256sum probe traffic.cpp /opt/rocm/lib/libamdhip64.so
     ;;
 micro|gemm)
     [[ ${HIP_VISIBLE_DEVICES:-} == -1 ]]
