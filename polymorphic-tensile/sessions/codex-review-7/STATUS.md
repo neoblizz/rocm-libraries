@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done:
 - R1 on base d611b122582: splitcost af234618cf2, usotail 7b9e7f71550; steering not published yet. No ORCHESTRATOR.md. Harness database unset.
@@ -23,17 +23,19 @@ Done:
 - R19: 2a71ffdebae, 220f71133a6, 71b8b1a2405. #29 both study DONE claims independently verified. No ORCHESTRATOR.md.
 - R20: same tips; combined replay clean. #30 steering status stale at 05:16 PST. No ORCHESTRATOR.md.
 - R21: 4561678bd19, 220f71133a6, 71b8b1a2405. #30 resolved, #31 post hoc count verified. All three DONE. No ORCHESTRATOR.md.
+- Audit, replay tools and graph evidence pushed through 8b7ed5bf15c. Current origin/polymorphic-tensile d611b122582 is an ancestor. No ORCHESTRATOR.md at finalization.
+- orchestration/finalize-history.sh codex-review-7: pt/codex-review-7 tip=8b7ed5bf15c contains_old_base=no host_hits_in_history=0
 
 Next:
-- Final history and publication checks.
+- None this phase. Any new price requires a fresh registration and held-out evaluation.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-17T05:19:38-08:00
+Last-updated: 2026-12-17T05:20:17-08:00
 
 Summary:
 R21 VERIFIED DONE 3/3: steering 4561678bd19, splitcost 220f71133a6, usotail 71b8b1a2405.
 Split H1 −.045235 [−.138722,+.082039]: gain not established. 66/73 signs, 1/73 sizes within floor.
 USO TIME unpriced: XOR fails 1432/7680. Scoped bitwise evidence verified, not a universal claim.
-Combined graph and both raw replays match. Final history check next.
+Combined graph and both raw replays match. History clean. No new weight or product patch.
