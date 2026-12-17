@@ -1,0 +1,3830 @@
+{
+  "axis": "8c3216f0dac3f1f2ec6fc3a640061dda46648447",
+  "axis_sha256": "2c54883679f7856a8959b72deb2ccbb4f0789b4d37c8e9f2f00b989954465037",
+  "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
+  "cohort": "column",
+  "coverage": {
+    "NN/M": {
+      "bodies": 0,
+      "keys": 0,
+      "selected": 0
+    },
+    "NN/N": {
+      "bodies": 0,
+      "keys": 0,
+      "selected": 0
+    },
+    "NN/single": {
+      "bodies": 0,
+      "keys": 0,
+      "selected": 0
+    },
+    "NT/M": {
+      "bodies": 0,
+      "keys": 0,
+      "selected": 0
+    },
+    "NT/N": {
+      "bodies": 131,
+      "keys": 5181,
+      "selected": 8
+    },
+    "NT/single": {
+      "bodies": 0,
+      "keys": 0,
+      "selected": 0
+    },
+    "TN/M": {
+      "bodies": 0,
+      "keys": 0,
+      "selected": 0
+    },
+    "TN/N": {
+      "bodies": 0,
+      "keys": 0,
+      "selected": 0
+    },
+    "TN/single": {
+      "bodies": 0,
+      "keys": 0,
+      "selected": 0
+    },
+    "TT/M": {
+      "bodies": 0,
+      "keys": 0,
+      "selected": 0
+    },
+    "TT/N": {
+      "bodies": 85,
+      "keys": 2460,
+      "selected": 8
+    },
+    "TT/single": {
+      "bodies": 0,
+      "keys": 0,
+      "selected": 0
+    }
+  },
+  "host": "5ecc792883c8a818715620243f2b4195dc23917e",
+  "inventory": {
+    "Equality/bf16/NN/M/exposed": 9,
+    "Equality/bf16/NN/M/inexact_control": 1,
+    "Equality/bf16/NN/M/shape": 16,
+    "Equality/bf16/NN/M/split": 1,
+    "Equality/bf16/NN/N/N": 1,
+    "Equality/bf16/NN/N/abi_or_schedule": 6,
+    "Equality/bf16/NN/N/exposed": 12,
+    "Equality/bf16/NN/N/inexact_control": 2,
+    "Equality/bf16/NN/N/shape": 14,
+    "Equality/bf16/NN/N/split": 1,
+    "Equality/bf16/NN/other/shape": 2,
+    "Equality/bf16/NN/zero/exposed": 7,
+    "Equality/bf16/NN/zero/shape": 25,
+    "Equality/bf16/NN/zero/single": 1,
+    "Equality/bf16/NN/zero/split": 2,
+    "Equality/bf16/NT/M/abi_or_schedule": 1,
+    "Equality/bf16/NT/M/inexact_control": 3,
+    "Equality/bf16/NT/M/shape": 5,
+    "Equality/bf16/NT/M/single": 3,
+    "Equality/bf16/NT/M/split": 1,
+    "Equality/bf16/NT/N/abi_or_schedule": 1,
+    "Equality/bf16/NT/N/exposed": 5,
+    "Equality/bf16/NT/N/inexact_control": 22,
+    "Equality/bf16/NT/N/shape": 48,
+    "Equality/bf16/NT/N/split": 1,
+    "Equality/bf16/NT/other/abi_or_schedule": 1,
+    "Equality/bf16/NT/other/inexact_control": 1,
+    "Equality/bf16/NT/other/shape": 2,
+    "Equality/bf16/NT/other/split": 1,
+    "Equality/bf16/NT/zero/inexact_control": 1,
+    "Equality/bf16/NT/zero/shape": 3,
+    "Equality/bf16/TN/M/M": 2,
+    "Equality/bf16/TN/M/abi_or_schedule": 2,
+    "Equality/bf16/TN/M/exposed": 51,
+    "Equality/bf16/TN/M/inexact_control": 2,
+    "Equality/bf16/TN/M/shape": 33,
+    "Equality/bf16/TN/M/split": 1,
+    "Equality/bf16/TN/N/N": 4,
+    "Equality/bf16/TN/N/abi_or_schedule": 7,
+    "Equality/bf16/TN/N/exposed": 15,
+    "Equality/bf16/TN/N/inexact_control": 6,
+    "Equality/bf16/TN/N/shape": 54,
+    "Equality/bf16/TN/N/split": 2,
+    "Equality/bf16/TN/other/abi_or_schedule": 3,
+    "Equality/bf16/TN/other/shape": 4,
+    "Equality/bf16/TN/zero/abi_or_schedule": 5,
+    "Equality/bf16/TN/zero/exposed": 13,
+    "Equality/bf16/TN/zero/inexact_control": 1,
+    "Equality/bf16/TN/zero/shape": 25,
+    "Equality/bf16/TT/M/shape": 2,
+    "Equality/bf16/TT/zero/shape": 3,
+    "Equality/f16/NN/M/underfill_family": 25,
+    "Equality/f16/NN/N/underfill_family": 19,
+    "Equality/f16/NN/zero/underfill_family": 66,
+    "Equality/f16/NT/N/N": 1,
+    "Equality/f16/NT/N/abi_or_schedule": 4,
+    "Equality/f16/NT/N/exposed": 3,
+    "Equality/f16/NT/N/shape": 22,
+    "Equality/f16/NT/N/split": 2,
+    "Equality/f16/NT/zero/shape": 1,
+    "Equality/f16/TN/M/abi_or_schedule": 2,
+    "Equality/f16/TN/M/exposed": 27,
+    "Equality/f16/TN/M/inexact_control": 2,
+    "Equality/f16/TN/M/shape": 4,
+    "Equality/f16/TN/M/split": 1,
+    "Equality/f16/TN/N/N": 3,
+    "Equality/f16/TN/N/abi_or_schedule": 6,
+    "Equality/f16/TN/N/exposed": 40,
+    "Equality/f16/TN/N/inexact_control": 1,
+    "Equality/f16/TN/N/shape": 40,
+    "Equality/f16/TN/N/split": 2,
+    "Equality/f16/TN/other/abi_or_schedule": 1,
+    "Equality/f16/TN/other/shape": 1,
+    "Equality/f16/TN/zero/abi_or_schedule": 4,
+    "Equality/f16/TN/zero/exposed": 5,
+    "Equality/f16/TN/zero/shape": 13,
+    "GridBased/f16/NN/M/exposed": 3,
+    "GridBased/f16/NN/M/shape": 71,
+    "GridBased/f16/NN/M/single": 28,
+    "GridBased/f16/NN/N/exposed": 12,
+    "GridBased/f16/NN/N/shape": 15,
+    "GridBased/f16/NN/N/split": 2,
+    "GridBased/f16/NN/zero/abi_or_schedule": 19445,
+    "GridBased/f16/NN/zero/exposed": 25048,
+    "GridBased/f16/NN/zero/shape": 345964,
+    "GridBased/f16/NN/zero/single": 13345,
+    "GridBased/f16/NN/zero/split": 20687,
+    "GridBased/f16/NT/N/N": 9229,
+    "GridBased/f16/NT/N/abi_or_schedule": 14820,
+    "GridBased/f16/NT/N/exposed": 16472,
+    "GridBased/f16/NT/N/inexact_control": 10,
+    "GridBased/f16/NT/N/peer_index": 1118,
+    "GridBased/f16/NT/N/shape": 243715,
+    "GridBased/f16/NT/N/single": 2,
+    "GridBased/f16/NT/N/split": 17840,
+    "GridBased/f16/TN/zero/abi_or_schedule": 20957,
+    "GridBased/f16/TN/zero/exposed": 23511,
+    "GridBased/f16/TN/zero/shape": 229649,
+    "GridBased/f16/TN/zero/single": 6761,
+    "GridBased/f16/TN/zero/split": 12506,
+    "GridBased/f16/TT/N/N": 3695,
+    "GridBased/f16/TT/N/abi_or_schedule": 15581,
+    "GridBased/f16/TT/N/exposed": 25048,
+    "GridBased/f16/TT/N/shape": 226304,
+    "GridBased/f16/TT/N/single": 1,
+    "GridBased/f16/TT/N/split": 15143
+  },
+  "kernels": {
+    "0uR2vuwoxi6q": {
+      "abi": {
+        "args_sha256": "78e4d82ddc25c8b000ddba09877a0a2950fb411f9300f1181e287191973e35d3",
+        "body": "3d0e378674e350280756c76ac649fe1641678dd9402a07fb2221154ad2ca36c9",
+        "packed": 172,
+        "segment": 176
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 752,
+          "macro": "gfx942|f16|512|64|32",
+          "release": "GridBased",
+          "symbol": "67c2566af64e9dfc45c10199ac334a523a05d0d8756411671b808687436003e7",
+          "uid": "0uR2vuwpLROb"
+        },
+        {
+          "index": 755,
+          "macro": "gfx942|f16|512|64|32",
+          "release": "GridBased",
+          "symbol": "67c2566af64e9dfc45c10199ac334a523a05d0d8756411671b808687436003e7",
+          "uid": "0uR2vuwoxi6q"
+        },
+        {
+          "index": 805,
+          "macro": "gfx942|f16|512|64|32",
+          "release": "GridBased",
+          "symbol": "67c2566af64e9dfc45c10199ac334a523a05d0d8756411671b808687436003e7",
+          "uid": "0uR2vuwjCVEL"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 755,
+      "macro": "gfx942|f16|512|64|32",
+      "mapping_sha256": "3182d1d13a6f737b51d32ee2875c8645c0893499cc4421d5a6d699db481bb1d7",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 755,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 2,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": true,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 0,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 8,
+          "VectorWidthB": 4,
+          "WaveGroup": [
+            4,
+            1
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 32,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 8,
+          "hasTemporalHint": false,
+          "macroTile": [
+            512,
+            64,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 6,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "67c2566af64e9dfc45c10199ac334a523a05d0d8756411671b808687436003e7",
+        "transA": "N",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2vuwoxi6q"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2vuxAPyaE": {
+      "abi": {
+        "args_sha256": "cc5862a5687e9c230ea3710b9a58a6fbe8a00967e4f3fc86feba4953f25d54cf",
+        "body": "88d29520148802a06d2f36ce7330330cfbd42be40edaadec44d0ef1a05ceaf68",
+        "packed": 192,
+        "segment": 192
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 571,
+          "macro": "gfx942|f16|512|64|64",
+          "release": "GridBased",
+          "symbol": "c56ea260a8a12cb2e485d3c54e0f156318d144eb2b74ef4d01068aa68659a3a7",
+          "uid": "0uR2vuxA3BiV"
+        },
+        {
+          "index": 572,
+          "macro": "gfx942|f16|512|64|64",
+          "release": "GridBased",
+          "symbol": "c56ea260a8a12cb2e485d3c54e0f156318d144eb2b74ef4d01068aa68659a3a7",
+          "uid": "0uR2vuxAUJp1"
+        },
+        {
+          "index": 573,
+          "macro": "gfx942|f16|512|64|64",
+          "release": "GridBased",
+          "symbol": "c56ea260a8a12cb2e485d3c54e0f156318d144eb2b74ef4d01068aa68659a3a7",
+          "uid": "0uR2vuxAPyaE"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 573,
+      "macro": "gfx942|f16|512|64|64",
+      "mapping_sha256": "daf89158ada11998b71f00760f210df6680991587ccf18be824b3bc47a8a2308",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 573,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": true,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 0,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 8,
+          "VectorWidthB": 4,
+          "WaveGroup": [
+            4,
+            1
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 3,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 8,
+          "hasTemporalHint": false,
+          "macroTile": [
+            512,
+            64,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 8,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "c56ea260a8a12cb2e485d3c54e0f156318d144eb2b74ef4d01068aa68659a3a7",
+        "transA": "N",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2vuxAPyaE"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2vuxG6h3M": {
+      "abi": {
+        "args_sha256": "cc5862a5687e9c230ea3710b9a58a6fbe8a00967e4f3fc86feba4953f25d54cf",
+        "body": "3f132075dfec6cb8df5118177cf3f73c8ae59ae747a1d0139205fd36ba26d864",
+        "packed": 192,
+        "segment": 192
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 519,
+          "macro": "gfx942|f16|128|384|64",
+          "release": "GridBased",
+          "symbol": "1d21e0c9aae9f3250e531a711b524793876164ed9f545e34344dd3d2cce5ebb3",
+          "uid": "0uR2vuxGZydR"
+        },
+        {
+          "index": 521,
+          "macro": "gfx942|f16|128|384|64",
+          "release": "GridBased",
+          "symbol": "1d21e0c9aae9f3250e531a711b524793876164ed9f545e34344dd3d2cce5ebb3",
+          "uid": "0uR2vuxG6h3M"
+        },
+        {
+          "index": 523,
+          "macro": "gfx942|f16|128|384|64",
+          "release": "GridBased",
+          "symbol": "1d21e0c9aae9f3250e531a711b524793876164ed9f545e34344dd3d2cce5ebb3",
+          "uid": "0uR2vuxG5QND"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 521,
+      "macro": "gfx942|f16|128|384|64",
+      "mapping_sha256": "f345048086d442608583f34f4c259b07eee87d53db7fb2ff3e451c88281f93e3",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 521,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 0,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 4,
+          "VectorWidthB": 4,
+          "WaveGroup": [
+            2,
+            2
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 3,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 4,
+          "hasTemporalHint": false,
+          "macroTile": [
+            128,
+            384,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 6,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "1d21e0c9aae9f3250e531a711b524793876164ed9f545e34344dd3d2cce5ebb3",
+        "transA": "N",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2vuxG6h3M"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2vuy2b1qw": {
+      "abi": {
+        "args_sha256": "78e4d82ddc25c8b000ddba09877a0a2950fb411f9300f1181e287191973e35d3",
+        "body": "3ea79f09efee5221c52a987d12d5c0acff48f10031e32ca0b9bf60b1b7df8cb5",
+        "packed": 172,
+        "segment": 176
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 131,
+          "macro": "gfx942|f16|192|192|32",
+          "release": "GridBased",
+          "symbol": "b90a07ed4beaa06b9f5172857fcb17f50009ceba90e1c2b1ccfe49940eb14b0c",
+          "uid": "0uR2vuy2lVIa"
+        },
+        {
+          "index": 132,
+          "macro": "gfx942|f16|192|192|32",
+          "release": "GridBased",
+          "symbol": "b90a07ed4beaa06b9f5172857fcb17f50009ceba90e1c2b1ccfe49940eb14b0c",
+          "uid": "0uR2vuy2b1qw"
+        },
+        {
+          "index": 133,
+          "macro": "gfx942|f16|192|192|32",
+          "release": "GridBased",
+          "symbol": "b90a07ed4beaa06b9f5172857fcb17f50009ceba90e1c2b1ccfe49940eb14b0c",
+          "uid": "0uR2vuy3IjfN"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 132,
+      "macro": "gfx942|f16|192|192|32",
+      "mapping_sha256": "dec24487abc5522a1d7fd8da22800c072bc5621564ffe0e6c790a8a6388045f7",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 132,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 0,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 4,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 32,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 4,
+          "hasTemporalHint": false,
+          "macroTile": [
+            192,
+            192,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 6,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "b90a07ed4beaa06b9f5172857fcb17f50009ceba90e1c2b1ccfe49940eb14b0c",
+        "transA": "N",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2vuy2b1qw"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2vuy2gWI0": {
+      "abi": {
+        "args_sha256": "78e4d82ddc25c8b000ddba09877a0a2950fb411f9300f1181e287191973e35d3",
+        "body": "f5ca706702d123db3584a47bc25db3e92851b14bcae138c82b2ae114d973d785",
+        "packed": 172,
+        "segment": 176
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 127,
+          "macro": "gfx942|f16|192|128|32",
+          "release": "GridBased",
+          "symbol": "98f498355c670a48d15bb23ee53bbf18cb576f1fa84e14aef9dd7bba2d448d02",
+          "uid": "0uR2vuy3HYaM"
+        },
+        {
+          "index": 128,
+          "macro": "gfx942|f16|192|128|32",
+          "release": "GridBased",
+          "symbol": "98f498355c670a48d15bb23ee53bbf18cb576f1fa84e14aef9dd7bba2d448d02",
+          "uid": "0uR2vuy2gWI0"
+        },
+        {
+          "index": 129,
+          "macro": "gfx942|f16|192|128|32",
+          "release": "GridBased",
+          "symbol": "98f498355c670a48d15bb23ee53bbf18cb576f1fa84e14aef9dd7bba2d448d02",
+          "uid": "0uR2vuy3W8t2"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 128,
+      "macro": "gfx942|f16|192|128|32",
+      "mapping_sha256": "380fb6e19ebfee88aca31f2931441b3f45dca722843434d3130efe8e586d3eed",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 128,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 2,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": true,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 0,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 4,
+          "VectorWidthB": 2,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 32,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 8,
+          "grvwB": 2,
+          "gwvwD": 4,
+          "hasTemporalHint": false,
+          "macroTile": [
+            192,
+            128,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 6,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "98f498355c670a48d15bb23ee53bbf18cb576f1fa84e14aef9dd7bba2d448d02",
+        "transA": "N",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2vuy2gWI0"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2vuyAJt4v": {
+      "abi": {
+        "args_sha256": "78e4d82ddc25c8b000ddba09877a0a2950fb411f9300f1181e287191973e35d3",
+        "body": "9362cff710835c2c297495b2e5b4d655d56260a3c8f72a27b6b35c01555c39e0",
+        "packed": 172,
+        "segment": 176
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 74,
+          "macro": "gfx942|f16|128|448|32",
+          "release": "GridBased",
+          "symbol": "7c168aceeae81dd9a59035e2f5830a022f97359f334858204c3abb6085d0fb02",
+          "uid": "0uR2vuyANohk"
+        },
+        {
+          "index": 76,
+          "macro": "gfx942|f16|128|448|32",
+          "release": "GridBased",
+          "symbol": "7c168aceeae81dd9a59035e2f5830a022f97359f334858204c3abb6085d0fb02",
+          "uid": "0uR2vuyAA9jq"
+        },
+        {
+          "index": 78,
+          "macro": "gfx942|f16|128|448|32",
+          "release": "GridBased",
+          "symbol": "7c168aceeae81dd9a59035e2f5830a022f97359f334858204c3abb6085d0fb02",
+          "uid": "0uR2vuyAJt4v"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 78,
+      "macro": "gfx942|f16|128|448|32",
+      "mapping_sha256": "15c3f64ee414c74a3dfbc27ef4d61364bd478764adaac858b1f23a722cc6ed31",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 78,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 0,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 8,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 32,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 8,
+          "hasTemporalHint": false,
+          "macroTile": [
+            128,
+            448,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 8,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "7c168aceeae81dd9a59035e2f5830a022f97359f334858204c3abb6085d0fb02",
+        "transA": "N",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2vuyAJt4v"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2vuyEXnf4": {
+      "abi": {
+        "args_sha256": "78e4d82ddc25c8b000ddba09877a0a2950fb411f9300f1181e287191973e35d3",
+        "body": "b8e5d568f365b576b8f039b030a94e62a661a84e382dccfa516de0239d16e465",
+        "packed": 172,
+        "segment": 176
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 44,
+          "macro": "gfx942|f16|96|512|32",
+          "release": "GridBased",
+          "symbol": "1b688dd4100ca1de0b0eb244c61b557d225e695be378492c0a2f8f0cf93336fe",
+          "uid": "0uR2vuyEXnf4"
+        },
+        {
+          "index": 45,
+          "macro": "gfx942|f16|96|512|32",
+          "release": "GridBased",
+          "symbol": "1b688dd4100ca1de0b0eb244c61b557d225e695be378492c0a2f8f0cf93336fe",
+          "uid": "0uR2vuyEIV3W"
+        },
+        {
+          "index": 46,
+          "macro": "gfx942|f16|96|512|32",
+          "release": "GridBased",
+          "symbol": "1b688dd4100ca1de0b0eb244c61b557d225e695be378492c0a2f8f0cf93336fe",
+          "uid": "0uR2vuyEIA1n"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 44,
+      "macro": "gfx942|f16|96|512|32",
+      "mapping_sha256": "fe089053f795957da1a66891966a7d2afb8c6f5aa1fddc8f01b87e6c19234589",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 44,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": true,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 0,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 2,
+          "VectorWidthB": 8,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 32,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 4,
+          "grvwB": 8,
+          "gwvwD": 2,
+          "hasTemporalHint": false,
+          "macroTile": [
+            96,
+            512,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "1b688dd4100ca1de0b0eb244c61b557d225e695be378492c0a2f8f0cf93336fe",
+        "transA": "N",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2vuyEXnf4"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2vuyGZhaq": {
+      "abi": {
+        "args_sha256": "78e4d82ddc25c8b000ddba09877a0a2950fb411f9300f1181e287191973e35d3",
+        "body": "1cde5867d5bf9bb04f29b9a1d5916f2a7f87c8f9b6cbeb857e232cb214f17dce",
+        "packed": 172,
+        "segment": 176
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 22,
+          "macro": "gfx942|f16|64|640|32",
+          "release": "GridBased",
+          "symbol": "f6cc1ba94e1efd3c8587c85fc9ffcc8ddf3c65874cc31a7830e38d13715bded0",
+          "uid": "0uR2vuyGZhaq"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 22,
+      "macro": "gfx942|f16|64|640|32",
+      "mapping_sha256": "d7f78c7c8717ba15ad9964fb5cd44d3e6e9881035db72235475d50cb40b4ee11",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 22,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 0,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 4,
+          "VectorWidthB": 2,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 32,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 4,
+          "hasTemporalHint": false,
+          "macroTile": [
+            64,
+            640,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "f6cc1ba94e1efd3c8587c85fc9ffcc8ddf3c65874cc31a7830e38d13715bded0",
+        "transA": "N",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2vuyGZhaq"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2w4xDBu15": {
+      "abi": {
+        "args_sha256": "cc5862a5687e9c230ea3710b9a58a6fbe8a00967e4f3fc86feba4953f25d54cf",
+        "body": "a4b2ebb2a27b74f1164b8a81596a104f88d0657131b21d28ff9ae453ef1f72ab",
+        "packed": 192,
+        "segment": 192
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 2789,
+          "macro": "gfx942|f16|144|128|64",
+          "release": "GridBased",
+          "symbol": "0fb43181598bb067a529e2d8aa8291524e1924c9e689eeefcd1e94bc6c876111",
+          "uid": "0uR2w4xMaQUV"
+        },
+        {
+          "index": 2876,
+          "macro": "gfx942|f16|144|128|64",
+          "release": "GridBased",
+          "symbol": "0fb43181598bb067a529e2d8aa8291524e1924c9e689eeefcd1e94bc6c876111",
+          "uid": "0uR2w4xDBu15"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 817,
+      "macro": "gfx942|f16|144|128|64",
+      "mapping_sha256": "e75b34c9fe7c600370a0ca8fee76305ec4f4c9037e8ce508f32a9909f007a8e0",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 2876,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 2,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": true,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 1,
+          "VectorWidthB": 2,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 3,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 4,
+          "grvwB": 2,
+          "gwvwD": 1,
+          "hasTemporalHint": false,
+          "macroTile": [
+            144,
+            128,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 6,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "0fb43181598bb067a529e2d8aa8291524e1924c9e689eeefcd1e94bc6c876111",
+        "transA": "T",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2w4xDBu15"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2w4xGpjxq": {
+      "abi": {
+        "args_sha256": "cc5862a5687e9c230ea3710b9a58a6fbe8a00967e4f3fc86feba4953f25d54cf",
+        "body": "b29f205e6064ddee80b5a81e6653ad73f10ad489dd211abdac531ba358d5ec98",
+        "packed": 192,
+        "segment": 192
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 2839,
+          "macro": "gfx942|f16|80|256|64",
+          "release": "GridBased",
+          "symbol": "bf48bc6d99b376997483f57827a5f0790e4b52268ee05afaba2141b4e5d7e08e",
+          "uid": "0uR2w4xGpjxq"
+        },
+        {
+          "index": 2840,
+          "macro": "gfx942|f16|80|256|64",
+          "release": "GridBased",
+          "symbol": "bf48bc6d99b376997483f57827a5f0790e4b52268ee05afaba2141b4e5d7e08e",
+          "uid": "0uR2w4xGjXbj"
+        },
+        {
+          "index": 2843,
+          "macro": "gfx942|f16|80|256|64",
+          "release": "GridBased",
+          "symbol": "bf48bc6d99b376997483f57827a5f0790e4b52268ee05afaba2141b4e5d7e08e",
+          "uid": "0uR2w4xGrXUq"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 780,
+      "macro": "gfx942|f16|80|256|64",
+      "mapping_sha256": "fd6565bbcf6ad3a5ac1b7e89f98e6fc136f348912e89f69132ba88a0a8015547",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 2839,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 1,
+          "VectorWidthB": 4,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 3,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 4,
+          "grvwB": 8,
+          "gwvwD": 1,
+          "hasTemporalHint": false,
+          "macroTile": [
+            80,
+            256,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "bf48bc6d99b376997483f57827a5f0790e4b52268ee05afaba2141b4e5d7e08e",
+        "transA": "T",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2w4xGpjxq"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2w4xHmAl4": {
+      "abi": {
+        "args_sha256": "78e4d82ddc25c8b000ddba09877a0a2950fb411f9300f1181e287191973e35d3",
+        "body": "778a45bcde945f685feb629fd4c6b9be758ac061b2c1ee141d81fce11bc60ddf",
+        "packed": 172,
+        "segment": 176
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 2831,
+          "macro": "gfx942|f16|64|320|32",
+          "release": "GridBased",
+          "symbol": "b36d6a199d9c79127c5e36ea8e42172413e2fdcddc77338ab8c28d68a198f194",
+          "uid": "0uR2w4xHmAl4"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 772,
+      "macro": "gfx942|f16|64|320|32",
+      "mapping_sha256": "adc52c8db781b1844a2ec990efec4069c3ff81e08d324f238215ef7267f6df48",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 2831,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 2,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 4,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 32,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 4,
+          "grvwB": 8,
+          "gwvwD": 4,
+          "hasTemporalHint": false,
+          "macroTile": [
+            64,
+            320,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "b36d6a199d9c79127c5e36ea8e42172413e2fdcddc77338ab8c28d68a198f194",
+        "transA": "T",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2w4xHmAl4"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2w4xJKYC6": {
+      "abi": {
+        "args_sha256": "cc5862a5687e9c230ea3710b9a58a6fbe8a00967e4f3fc86feba4953f25d54cf",
+        "body": "ff1b62d4041ca87d8c4e05b92ea5ff40066d10f1f1ed73ecfbedf19bd325ac6e",
+        "packed": 192,
+        "segment": 192
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 2817,
+          "macro": "gfx942|f16|48|64|64",
+          "release": "GridBased",
+          "symbol": "1eac704b238094d6155d982908f799f819e6ff69ac2cd65658e76e46cd4daaa1",
+          "uid": "0uR2w4xJKYC6"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 758,
+      "macro": "gfx942|f16|48|64|64",
+      "mapping_sha256": "7aad7e5e20df466b622f3974ac103e261376688e892c761289d7a8524d6c1d37",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 2817,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 2,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 1,
+          "VectorWidthB": 1,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 3,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 4,
+          "grvwB": 8,
+          "gwvwD": 1,
+          "hasTemporalHint": false,
+          "macroTile": [
+            48,
+            64,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "1eac704b238094d6155d982908f799f819e6ff69ac2cd65658e76e46cd4daaa1",
+        "transA": "T",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2w4xJKYC6"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2w4y8vCba": {
+      "abi": {
+        "args_sha256": "78e4d82ddc25c8b000ddba09877a0a2950fb411f9300f1181e287191973e35d3",
+        "body": "b4e63b69b012522d7d7c22e44e818ff2b267de7ee00550db46d6bf2dbc38909f",
+        "packed": 172,
+        "segment": 176
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 2363,
+          "macro": "gfx942|f16|128|384|32",
+          "release": "GridBased",
+          "symbol": "b56e40ea41b896379bb18a597b96dbef90d03b1ecd44d25a49a8c445ffeb997b",
+          "uid": "0uR2w4y9F569"
+        },
+        {
+          "index": 2366,
+          "macro": "gfx942|f16|128|384|32",
+          "release": "GridBased",
+          "symbol": "b56e40ea41b896379bb18a597b96dbef90d03b1ecd44d25a49a8c445ffeb997b",
+          "uid": "0uR2w4y8vCba"
+        },
+        {
+          "index": 2372,
+          "macro": "gfx942|f16|128|384|32",
+          "release": "GridBased",
+          "symbol": "b56e40ea41b896379bb18a597b96dbef90d03b1ecd44d25a49a8c445ffeb997b",
+          "uid": "0uR2w4y8Roio"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 307,
+      "macro": "gfx942|f16|128|384|32",
+      "mapping_sha256": "33ce55e42c30d9c6b69713024971d35f269c4ddb8b7cfd2cc220727b149f0ba1",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 2366,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": false,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": true,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 8,
+          "VectorWidthB": 2,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 32,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 4,
+          "grvwB": 8,
+          "gwvwD": 8,
+          "hasTemporalHint": false,
+          "macroTile": [
+            128,
+            384,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 8,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "b56e40ea41b896379bb18a597b96dbef90d03b1ecd44d25a49a8c445ffeb997b",
+        "transA": "T",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2w4y8vCba"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2w4yAe5SV": {
+      "abi": {
+        "args_sha256": "78e4d82ddc25c8b000ddba09877a0a2950fb411f9300f1181e287191973e35d3",
+        "body": "6b170c0be17409a07964d36030660789ded92e2441192fe93d4296b7cbed09af",
+        "packed": 172,
+        "segment": 176
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 2353,
+          "macro": "gfx942|f16|128|512|32",
+          "release": "GridBased",
+          "symbol": "0e027c6804f6c4e2ff1bf4e47800156471ada6e24018722ffd9f05b2f6da5986",
+          "uid": "0uR2w4yA7tyM"
+        },
+        {
+          "index": 2355,
+          "macro": "gfx942|f16|128|512|32",
+          "release": "GridBased",
+          "symbol": "0e027c6804f6c4e2ff1bf4e47800156471ada6e24018722ffd9f05b2f6da5986",
+          "uid": "0uR2w4yApOGg"
+        },
+        {
+          "index": 2356,
+          "macro": "gfx942|f16|128|512|32",
+          "release": "GridBased",
+          "symbol": "0e027c6804f6c4e2ff1bf4e47800156471ada6e24018722ffd9f05b2f6da5986",
+          "uid": "0uR2w4yAe5SV"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 297,
+      "macro": "gfx942|f16|128|512|32",
+      "mapping_sha256": "e1f6c255bb959b4c8557c80a14b07831f16141632e2d655eec7745fd93edde0f",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 2356,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": true,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 8,
+          "VectorWidthB": 8,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 32,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 2,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 4,
+          "grvwB": 8,
+          "gwvwD": 8,
+          "hasTemporalHint": false,
+          "macroTile": [
+            128,
+            512,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 8,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "0e027c6804f6c4e2ff1bf4e47800156471ada6e24018722ffd9f05b2f6da5986",
+        "transA": "T",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2w4yAe5SV"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2w4yIMG2k": {
+      "abi": {
+        "args_sha256": "cc5862a5687e9c230ea3710b9a58a6fbe8a00967e4f3fc86feba4953f25d54cf",
+        "body": "b180db1ce46c8d5a3ea4c57878cadeb08ec414470e1bfa88dd0cf639e4c95eab",
+        "packed": 192,
+        "segment": 192
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 2284,
+          "macro": "gfx942|f16|96|512|64",
+          "release": "GridBased",
+          "symbol": "38e3a1ec751aa81905d17cc12f09436274e0c5d07b0068c8b3d6b358325a6713",
+          "uid": "0uR2w4yJWwki"
+        },
+        {
+          "index": 2285,
+          "macro": "gfx942|f16|96|512|64",
+          "release": "GridBased",
+          "symbol": "38e3a1ec751aa81905d17cc12f09436274e0c5d07b0068c8b3d6b358325a6713",
+          "uid": "0uR2w4yJ9uIf"
+        },
+        {
+          "index": 2286,
+          "macro": "gfx942|f16|96|512|64",
+          "release": "GridBased",
+          "symbol": "38e3a1ec751aa81905d17cc12f09436274e0c5d07b0068c8b3d6b358325a6713",
+          "uid": "0uR2w4yIMG2k"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 227,
+      "macro": "gfx942|f16|96|512|64",
+      "mapping_sha256": "7e7479aa97f55a770aa1299a23e3089f98c075f59141862c75970d036942e0ab",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 2286,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 1,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": true,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 2,
+          "VectorWidthB": 8,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 3,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 2,
+          "hasTemporalHint": false,
+          "macroTile": [
+            96,
+            512,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "38e3a1ec751aa81905d17cc12f09436274e0c5d07b0068c8b3d6b358325a6713",
+        "transA": "T",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2w4yIMG2k"
+      },
+      "release": "GridBased",
+      "threads": 256
+    },
+    "0uR2w4yeGKuW": {
+      "abi": {
+        "args_sha256": "cc5862a5687e9c230ea3710b9a58a6fbe8a00967e4f3fc86feba4953f25d54cf",
+        "body": "e4542ea7a3f8cf6164f7e92aed82e7da51e5d2c6c7e6ca9d409134647b0b0d19",
+        "packed": 192,
+        "segment": 192
+      },
+      "adaptive_nt": 0,
+      "aliases": [
+        {
+          "index": 2113,
+          "macro": "gfx942|f16|32|512|64",
+          "release": "GridBased",
+          "symbol": "f1e448407aa416fe38aeecd999201f9682033f0c4832569f7c69ab42e7001a82",
+          "uid": "0uR2w4yeGKuW"
+        },
+        {
+          "index": 2114,
+          "macro": "gfx942|f16|32|512|64",
+          "release": "GridBased",
+          "symbol": "f1e448407aa416fe38aeecd999201f9682033f0c4832569f7c69ab42e7001a82",
+          "uid": "0uR2w4ydmtOk"
+        },
+        {
+          "index": 2115,
+          "macro": "gfx942|f16|32|512|64",
+          "release": "GridBased",
+          "symbol": "f1e448407aa416fe38aeecd999201f9682033f0c4832569f7c69ab42e7001a82",
+          "uid": "0uR2w4ydTOI6"
+        }
+      ],
+      "dtype": "f16",
+      "internal": {
+        "gsu": true,
+        "perTileExtraIters": false,
+        "persistentLoopArgsVersion": 0,
+        "staggerU": true,
+        "useSFC": false,
+        "useUniversalArgs": true,
+        "version": 3,
+        "wgm": true
+      },
+      "logic_index": 54,
+      "macro": "gfx942|f16|32|512|64",
+      "mapping_sha256": "f646e36f136037a13806a21345374bac6dc9d8524f82502a29b37a7a31f5da66",
+      "recipe": {
+        "arch": "gfx942",
+        "index": 2113,
+        "size": {
+          "BufferLoad": true,
+          "BufferStore": true,
+          "CUOccupancy": 2,
+          "DirectToLdsA": false,
+          "DirectToLdsB": false,
+          "DirectToVgprA": false,
+          "DirectToVgprB": true,
+          "HalfPLR": 0,
+          "LocalSplitU": 1,
+          "Multicast": 0,
+          "NonTemporalD": 4,
+          "OneLDSBuffer": false,
+          "PrefetchGL2": 0,
+          "PrefetchGlobalRead": 2,
+          "PrefetchLocalRead": 1,
+          "SourceSwap": true,
+          "TDMFuse": 0,
+          "TDMInst": 0,
+          "UnrollMajorLDSA": 1,
+          "UnrollMajorLDSB": 0,
+          "VectorWidthA": 2,
+          "VectorWidthB": 8,
+          "WaveGroup": [
+            1,
+            4
+          ],
+          "WavefrontSize": 64,
+          "adaptiveGemm": 0,
+          "clusterDim": [
+            1,
+            1
+          ],
+          "customMainLoopScheduling": 0,
+          "depthU": 64,
+          "enableLDSTrA": false,
+          "enableLDSTrB": false,
+          "globalAccumulation": 3,
+          "globalSplitU": -1,
+          "globalSplitUCoalesced": true,
+          "globalSplitUWorkGroupMappingRoundRobin": true,
+          "grvwA": 8,
+          "grvwB": 8,
+          "gwvwD": 2,
+          "hasTemporalHint": false,
+          "macroTile": [
+            32,
+            512,
+            1
+          ],
+          "matrixInstruction": [
+            16,
+            16,
+            16,
+            1
+          ],
+          "nonTemporalA": 0,
+          "nonTemporalB": 0,
+          "staggerStrideShift": 0,
+          "staggerU": 16,
+          "staggerUMapping": 1,
+          "temporalHintA": 0,
+          "temporalHintB": 0,
+          "temporalHintD": 0,
+          "useSubtileImpl": false,
+          "waveNum": 4,
+          "workGroupMapping": 1,
+          "workGroupMappingXCC": 8,
+          "workGroupMappingXCCGroup": -1,
+          "workspaceSizePerElemC": 4
+        },
+        "source": "release-sizeMapping",
+        "swizzleA": false,
+        "swizzleB": false,
+        "symbol_sha256": "f1e448407aa416fe38aeecd999201f9682033f0c4832569f7c69ab42e7001a82",
+        "transA": "T",
+        "transB": "T",
+        "types": {
+          "a": "Half",
+          "b": "Half",
+          "c": "Half",
+          "d": "Half",
+          "mi": "Half"
+        },
+        "uid": "0uR2w4yeGKuW"
+      },
+      "release": "GridBased",
+      "threads": 256
+    }
+  },
+  "lane": "bare",
+  "ledger": "55a3897b33e23a0090f60c2a351c6f4a2b7511f9017acfda289c617033d38e3b",
+  "libraries": {
+    "library/libhipblaslt.so": "1d7e95282c5f766d8d5491594f7683902d4d73bb428496ef4730de174a16e78b",
+    "tensilelite/libtensilelite-host.so": "8ce886660e7b4cb59f33392a1fde9107cbcb6fbd785c6ade2157d0afd0925d99"
+  },
+  "physical": 2,
+  "release": {
+    "Equality": {
+      "images": {
+        "Kernels.so-000-gfx942.hsaco": "d0d43b7bea547cfa01fcd2d568e14bd8068125904ab852071793b5d92a0c05ec",
+        "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "ededb6e57b79b5fa75fbdc2b30e7407e7c70c4efa0b5f09a56e4a6f2c0eb2524",
+        "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "4fff2f8212923696c366923af9bbc4a8cc4eb28e9e2b9e7883e5c814b565055a",
+        "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "a85e611a444cf9a2c026f8ea6091dcb56a81d653363f23e819f506256730e8f3",
+        "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.dat.zlib": "4a0e2bf8c5aee540d60b958d895f8e9992828874233d558e4f533a31e693d89f",
+        "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "7cc7b4ffd16ef732bf733be044d4e2acbdff640228cae9b1bcad661533ffdc75",
+        "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "3a41d74b03bf970bb8ee7dc10aaa940ca20b62e289c08fb3a60c84b1b50f0329",
+        "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "6a01b0e6839bb5ad710d1f8f4ca25830a153ca624881297f19553e4a2c878237",
+        "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.dat.zlib": "f595915be6b518f884af2393b2c939c401f811d56adaeacd44b14a0aebf7b8e1",
+        "TensileLibrary_HH_HH_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "dea0da1719d1bcbb517e542b71a773ec05b9078e09fb304402a58e13620d1668",
+        "TensileLibrary_HH_HH_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.dat.zlib": "68eb04a1885ee021ae7ce893f07e0432046762a23844c2b4ce2ac8b84479059a",
+        "TensileLibrary_HH_HH_UA_Type_HH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "5a0b62553615d3915ee189225289751ec32b8026c912320d7f8f02ab4a88d84f",
+        "TensileLibrary_HH_HH_UA_Type_HH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "87d0570b768aeaac463bd6af27ae19fa33afd9860bc0c3a59d12101fcead1d72",
+        "TensileLibrary_HH_HH_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "8a144fb269423cd3b0a297c7bbfc6c4a81e19fb360ce23be32c68d63f4fd0076",
+        "TensileLibrary_HH_HH_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.dat.zlib": "9141c82ba3841824b7086de58a8907b4a83244c27da4a1cf866dced5f3a3535a",
+        "TensileLibrary_lazy_gfx942.dat.zlib": "8b4f87221637d0ddd549ce686089008fc6b89a4723e40a99cf1261cab1413ddc",
+        "TensileLiteLibrary_lazy_gfx942_Mapping.dat.zlib": "472856821f063992c9cdd06e327be16ca01f9c52cc2de4c344684020b485c0e9",
+        "TensileLiteLibrary_lazy_gfx942_UidMapping.dat.zlib": "52c21249a3386ed0a1a6ae63615c7c65e208b6587f1143377dc80800a0e5ec11"
+      },
+      "kernels_sha256": "a40c1ccaf440401a3cb1c46df3ddbe21650997b439839a07d70ce488f6891fca",
+      "keys": 729,
+      "revision": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
+      "solutions": 581,
+      "tables": {
+        "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942": {
+          "keys": 99,
+          "logic": "aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_UserArgs.yaml",
+          "sha256": "89db01ca33265409275572c46a462c57fb84d26a897695946f16d6f4cd33acc2",
+          "solutions": 78,
+          "symbols": 68
+        },
+        "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942": {
+          "keys": 100,
+          "logic": "aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_UserArgs.yaml",
+          "sha256": "0812da4d9ac3372afcebbdc0359c7891f4d43d4f6466f98798593b42bf6b325d",
+          "solutions": 79,
+          "symbols": 79
+        },
+        "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942": {
+          "keys": 5,
+          "logic": "aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_UserArgs.yaml",
+          "sha256": "2db013eb812ef6757a49870ba2831bfd9cd56fb6d1fa3fa27a07ae0f52e16c68",
+          "solutions": 4,
+          "symbols": 4
+        },
+        "TensileLibrary_BB_BB_UA_Type_BB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942": {
+          "keys": 230,
+          "logic": "aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_UserArgs.yaml",
+          "sha256": "2c801a1ec49d6f960ed10d5d27c758d08cf5c911b003c4e447925ae6e1ffca51",
+          "solutions": 175,
+          "symbols": 164
+        },
+        "TensileLibrary_HH_HH_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942": {
+          "keys": 110,
+          "logic": "aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_UserArgs.yaml",
+          "sha256": "49e1a3c3ea851eec25f94ae846097d22d16ffc98252c0f4404c63de7ec428f3c",
+          "solutions": 87,
+          "symbols": 76
+        },
+        "TensileLibrary_HH_HH_UA_Type_HH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942": {
+          "keys": 33,
+          "logic": "aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_UserArgs.yaml",
+          "sha256": "44982572bd057b302bb654355e2144fc2df31fba35b73cbd24a326b012dfbe04",
+          "solutions": 19,
+          "symbols": 16
+        },
+        "TensileLibrary_HH_HH_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942": {
+          "keys": 152,
+          "logic": "aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_UserArgs.yaml",
+          "sha256": "bda7bba76b55415ccd84aa59d13b5bdd6b0d83c75ed2b43850d69e87f106fe9a",
+          "solutions": 139,
+          "symbols": 135
+        }
+      }
+    },
+    "GridBased": {
+      "images": {
+        "Kernels.so-000-gfx942.hsaco": "ae6c207eda875267fc4585016cd61e781a49fc2325e272e1251da226d7893e39",
+        "TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "60e5e13ad588e3cd1220b3db5a56ec755f6a8c0e844d311b1e53073e698e8c1b",
+        "TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "f7cfb1f4772d2f755da2ab905eecaf85ea3b17d16bf6ec1579441fbecf39c214",
+        "TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "ef3233801c8acb6a141e9b9afe7b6b91532a6931c5817a2da4e58c6ee83df9e4",
+        "TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.dat.zlib": "e4220bb1d93710a4880e983ec57087045278bb6bf6cc4c91d35f18d1c6fd24c1",
+        "TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "7d778efc5b90c61a3c5a687655cbc3937f504b50d8ea34956063dc4f78dbb551",
+        "TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "af8b354f8dd65ba7c656c779975b0baadf8abfacb828ec6c082c7616b3fa1293",
+        "TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "934bf6c1d1202b22f2283a0d11726406854736973e8c1e102ae7ed077275945b",
+        "TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.dat.zlib": "13328cbf89c77748a8cbc1413d7258448dce8b72b58410fc6903308980c37fb1",
+        "TensileLibrary_lazy_gfx942.dat.zlib": "ac2a53c2cf3a73a97449de434a658070afe013fbbd2237e046765b0ef5292f01",
+        "TensileLiteLibrary_lazy_gfx942_Mapping.dat.zlib": "1e42bb27213fe412ff90a1900fd7f0670862caf3992003c753a984822ddde6a1",
+        "TensileLiteLibrary_lazy_gfx942_UidMapping.dat.zlib": "18c23e7050bf6b7053537ca15439f01a774a37adf859caec16334f0a1bc2bb7c"
+      },
+      "kernels_sha256": "5810af557f6d2199b03d0681b26c7a09448ce5bffe2afc792060af549ac4a479",
+      "keys": 1306982,
+      "revision": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
+      "solutions": 4040,
+      "tables": {
+        "TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942": {
+          "keys": 303206,
+          "logic": "aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml",
+          "sha256": "edc97574daa3b52b03037b782e38856beb494c78d29b100abd026c12010fc3be",
+          "solutions": 1077,
+          "symbols": 611
+        },
+        "TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942": {
+          "keys": 424620,
+          "logic": "aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml",
+          "sha256": "4fdf2839b381e2d47b57c5e575b82c355d1118dc18c0631a09e7d51d3cddfb4d",
+          "solutions": 982,
+          "symbols": 502
+        },
+        "TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942": {
+          "keys": 285772,
+          "logic": "aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml",
+          "sha256": "dc868f04555007dda2e82edca3906189be7c7bc53b30d330bec4c54e117422ae",
+          "solutions": 1092,
+          "symbols": 555
+        },
+        "TensileLibrary_HH_HH_HA_Bias_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942": {
+          "keys": 293384,
+          "logic": "aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml",
+          "sha256": "bc575da7707f1b53e68e234c8f3c3d9d9e1a657b16719aa12694caabd4f98173",
+          "solutions": 889,
+          "symbols": 367
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "arch": "gfx942",
+      "body": "b180db1ce46c8d5a3ea4c57878cadeb08ec414470e1bfa88dd0cf639e4c95eab",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 2048,
+        "M": 2688,
+        "MT0": 96,
+        "MT1": 512,
+        "N": 4096,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 224,
+      "id": "d7-fe49e073127667a9",
+      "index": 2286,
+      "launch": [
+        2688,
+        4096,
+        2048,
+        "TT",
+        "f16",
+        2286,
+        366142553047636954,
+        "38e3a1ec751aa81905d17cc12f09436274e0c5d07b0068c8b3d6b358325a6713",
+        224,
+        256,
+        4,
+        1,
+        "0100000001c010200100084ce0000000800a000000100000010000000008000000000000000000000000000000000000000800000000540000100000000080000000803a0000000000000000000000000000000000000000800a00000000a800800a00000000a80000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000100084ce0000000800a000000100000010000000008000000000000000000000000000000000000000800000000540000100000000080000000803a0000000000000000000000000000000000000000800a00000000a800800a00000000a80000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c008000100084ce0000000800a000000100000010000000008000000000000000000000000000000000000000800000000540000100000000080000000803a0000000000000000000000000000000000000000800a00000000a800800a00000000a80000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "TT",
+      "macro": "gfx942|f16|96|512|64",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 8,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 8,
+          "word": 573441
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 8,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|2688|4096|2048|1",
+      "release": "GridBased",
+      "starts": 8,
+      "stratum": "exact",
+      "symbol": "38e3a1ec751aa81905d17cc12f09436274e0c5d07b0068c8b3d6b358325a6713",
+      "uid": "0uR2w4yIMG2k"
+    },
+    {
+      "arch": "gfx942",
+      "body": "b4e63b69b012522d7d7c22e44e818ff2b267de7ee00550db46d6bf2dbc38909f",
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 2048,
+        "M": 3968,
+        "MT0": 128,
+        "MT1": 384,
+        "N": 3072,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 248,
+      "id": "d7-e18e300ce16da7c3",
+      "index": 2366,
+      "launch": [
+        3968,
+        3072,
+        2048,
+        "TT",
+        "f16",
+        2366,
+        366142552908201858,
+        "b56e40ea41b896379bb18a597b96dbef90d03b1ecd44d25a49a8c445ffeb997b",
+        248,
+        256,
+        4,
+        1,
+        "0100000001c010200800084cf8000000800f0000000c00000100000000080000000000000000000000000000000000000008000000007c00000c0000000060000000803a0000000000000000000000000000000000000000800f00000000ba00800f00000000ba000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000800084cf8000000800f0000000c00000100000000080000000000000000000000000000000000000008000000007c00000c0000000060000000803a0000000000000000000000000000000000000000800f00000000ba00800f00000000ba000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c008000800084cf8000000800f0000000c00000100000000080000000000000000000000000000000000000008000000007c00000c0000000060000000803a0000000000000000000000000000000000000000800f00000000ba00800f00000000ba000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "TT",
+      "macro": "gfx942|f16|128|384|32",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 8,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 8,
+          "word": 573441
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 8,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|3968|3072|2048|1",
+      "release": "GridBased",
+      "starts": 8,
+      "stratum": "exact",
+      "symbol": "b56e40ea41b896379bb18a597b96dbef90d03b1ecd44d25a49a8c445ffeb997b",
+      "uid": "0uR2w4y8vCba"
+    },
+    {
+      "arch": "gfx942",
+      "body": "1cde5867d5bf9bb04f29b9a1d5916f2a7f87c8f9b6cbeb857e232cb214f17dce",
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 2048,
+        "M": 1984,
+        "MT0": 64,
+        "MT1": 640,
+        "N": 5120,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 248,
+      "id": "d7-ef96fb04d2004125",
+      "index": 22,
+      "launch": [
+        1984,
+        5120,
+        2048,
+        "NT",
+        "f16",
+        22,
+        366141985018932608,
+        "f6cc1ba94e1efd3c8587c85fc9ffcc8ddf3c65874cc31a7830e38d13715bded0",
+        248,
+        256,
+        4,
+        1,
+        "0100000001c010200100084cf8000000c007000000140000010000000008000000000000000000000000000000000000c007000000003e00001400000000a0000000803a0000000000000000000000000000000000000000c007000000009b00c007000000009b000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000100084cf8000000c007000000140000010000000008000000000000000000000000000000000000c007000000003e00001400000000a0000000803a0000000000000000000000000000000000000000c007000000009b00c007000000009b000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c008000100084cf8000000c007000000140000010000000008000000000000000000000000000000000000c007000000003e00001400000000a0000000803a0000000000000000000000000000000000000000c007000000009b00c007000000009b000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "NT",
+      "macro": "gfx942|f16|64|640|32",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 8,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 8,
+          "word": 573441
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 8,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|1984|5120|2048|1",
+      "release": "GridBased",
+      "starts": 8,
+      "stratum": "exact",
+      "symbol": "f6cc1ba94e1efd3c8587c85fc9ffcc8ddf3c65874cc31a7830e38d13715bded0",
+      "uid": "0uR2vuyGZhaq"
+    },
+    {
+      "arch": "gfx942",
+      "body": "9362cff710835c2c297495b2e5b4d655d56260a3c8f72a27b6b35c01555c39e0",
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 2048,
+        "M": 3968,
+        "MT0": 128,
+        "MT1": 448,
+        "N": 3584,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 248,
+      "id": "d7-2c98cdbe59f4db8d",
+      "index": 78,
+      "launch": [
+        3968,
+        3584,
+        2048,
+        "NT",
+        "f16",
+        78,
+        366141984926505493,
+        "7c168aceeae81dd9a59035e2f5830a022f97359f334858204c3abb6085d0fb02",
+        248,
+        256,
+        4,
+        1,
+        "0100000001c010200800084cf8000000800f0000000e0000010000000008000000000000000000000000000000000000800f000000007c00000e0000000070000000803a0000000000000000000000000000000000000000800f00000000d900800f00000000d9000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000800084cf8000000800f0000000e0000010000000008000000000000000000000000000000000000800f000000007c00000e0000000070000000803a0000000000000000000000000000000000000000800f00000000d900800f00000000d9000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c008000800084cf8000000800f0000000e0000010000000008000000000000000000000000000000000000800f000000007c00000e0000000070000000803a0000000000000000000000000000000000000000800f00000000d900800f00000000d9000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "NT",
+      "macro": "gfx942|f16|128|448|32",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 8,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 8,
+          "word": 573441
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 8,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|3968|3584|2048|1",
+      "release": "GridBased",
+      "starts": 8,
+      "stratum": "exact",
+      "symbol": "7c168aceeae81dd9a59035e2f5830a022f97359f334858204c3abb6085d0fb02",
+      "uid": "0uR2vuyAJt4v"
+    },
+    {
+      "arch": "gfx942",
+      "body": "e4542ea7a3f8cf6164f7e92aed82e7da51e5d2c6c7e6ca9d409134647b0b0d19",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 1024,
+        "M": 992,
+        "MT0": 32,
+        "MT1": 512,
+        "N": 3584,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 217,
+      "id": "d7-aa228ef66b9da6b4",
+      "index": 2113,
+      "launch": [
+        992,
+        3584,
+        1024,
+        "TT",
+        "f16",
+        2113,
+        366142553371305088,
+        "f1e448407aa416fe38aeecd999201f9682033f0c4832569f7c69ab42e7001a82",
+        217,
+        256,
+        10,
+        1,
+        "0100000001c010200100084cd9000000e0030000000e00000100000000040000000000000000000000000000000000000004000000800f00000e0000000038000000803a0000000000000000000000000000000000000000e003000000403600e00300000040360000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000100084cd9000000e0030000000e00000100000000040000000000000000000000000000000000000004000000800f00000e0000000038000000803a0000000000000000000000000000000000000000e003000000403600e00300000040360000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c008000100084cd9000000e0030000000e00000100000000040000000000000000000000000000000000000004000000800f00000e0000000038000000803a0000000000000000000000000000000000000000e003000000403600e00300000040360000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "TT",
+      "macro": "gfx942|f16|32|512|64",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 8,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 8,
+          "word": 573441
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 7,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|992|3584|1024|1",
+      "release": "GridBased",
+      "starts": 7,
+      "stratum": "rounded",
+      "symbol": "f1e448407aa416fe38aeecd999201f9682033f0c4832569f7c69ab42e7001a82",
+      "uid": "0uR2w4yeGKuW"
+    },
+    {
+      "arch": "gfx942",
+      "body": "6b170c0be17409a07964d36030660789ded92e2441192fe93d4296b7cbed09af",
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 2048,
+        "M": 4608,
+        "MT0": 128,
+        "MT1": 512,
+        "N": 3328,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 252,
+      "id": "d7-bfd9fc2ffce5c142",
+      "index": 2356,
+      "launch": [
+        4608,
+        3328,
+        2048,
+        "TT",
+        "f16",
+        2356,
+        366142552933675483,
+        "0e027c6804f6c4e2ff1bf4e47800156471ada6e24018722ffd9f05b2f6da5986",
+        252,
+        256,
+        4,
+        1,
+        "0100000001c010200800084cfc00000000120000000d00000100000000080000000000000000000000000000000000000008000000009000000d0000000068000000803a0000000000000000000000000000000000000000001200000000ea00001200000000ea000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000800084cfc00000000120000000d00000100000000080000000000000000000000000000000000000008000000009000000d0000000068000000803a0000000000000000000000000000000000000000001200000000ea00001200000000ea000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c008000800084cfc00000000120000000d00000100000000080000000000000000000000000000000000000008000000009000000d0000000068000000803a0000000000000000000000000000000000000000001200000000ea00001200000000ea000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "TT",
+      "macro": "gfx942|f16|128|512|32",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 8,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 8,
+          "word": 573441
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 7,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|4608|3328|2048|1",
+      "release": "GridBased",
+      "starts": 7,
+      "stratum": "rounded",
+      "symbol": "0e027c6804f6c4e2ff1bf4e47800156471ada6e24018722ffd9f05b2f6da5986",
+      "uid": "0uR2w4yAe5SV"
+    },
+    {
+      "arch": "gfx942",
+      "body": "b8e5d568f365b576b8f039b030a94e62a661a84e382dccfa516de0239d16e465",
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 4096,
+        "M": 3456,
+        "MT0": 96,
+        "MT1": 512,
+        "N": 3584,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 252,
+      "id": "d7-df9dcb379c6be819",
+      "index": 44,
+      "launch": [
+        3456,
+        3584,
+        4096,
+        "NT",
+        "f16",
+        44,
+        366141984988926606,
+        "1b688dd4100ca1de0b0eb244c61b557d225e695be378492c0a2f8f0cf93336fe",
+        252,
+        256,
+        4,
+        1,
+        "0100000001c010200100084cfc000000800d0000000e0000010000000010000000000000000000000000000000000000800d00000000d800000e00000000e0000000803a0000000000000000000000000000000000000000800d00000000bd00800d00000000bd000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000100084cfc000000800d0000000e0000010000000010000000000000000000000000000000000000800d00000000d800000e00000000e0000000803a0000000000000000000000000000000000000000800d00000000bd00800d00000000bd000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c008000100084cfc000000800d0000000e0000010000000010000000000000000000000000000000000000800d00000000d800000e00000000e0000000803a0000000000000000000000000000000000000000800d00000000bd00800d00000000bd000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "NT",
+      "macro": "gfx942|f16|96|512|32",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 8,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 8,
+          "word": 573441
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 7,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|3456|3584|4096|1",
+      "release": "GridBased",
+      "starts": 7,
+      "stratum": "rounded",
+      "symbol": "1b688dd4100ca1de0b0eb244c61b557d225e695be378492c0a2f8f0cf93336fe",
+      "uid": "0uR2vuyEXnf4"
+    },
+    {
+      "arch": "gfx942",
+      "body": "3f132075dfec6cb8df5118177cf3f73c8ae59ae747a1d0139205fd36ba26d864",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 4096,
+        "M": 4864,
+        "MT0": 128,
+        "MT1": 384,
+        "N": 2688,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 266,
+      "id": "d7-6b771faf91cccd78",
+      "index": 521,
+      "launch": [
+        4864,
+        2688,
+        4096,
+        "NT",
+        "f16",
+        521,
+        366141984095886188,
+        "1d21e0c9aae9f3250e531a711b524793876164ed9f545e34344dd3d2cce5ebb3",
+        266,
+        256,
+        4,
+        1,
+        "0100000001c010200600084c0a01000000130000800a00000100000000100000000000000000000000000000000000000013000000003001800a00000000a8000000803a0000000000000000000000000000000000000000001300000080c700001300000080c70000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000600084c0a01000000130000800a00000100000000100000000000000000000000000000000000000013000000003001800a00000000a8000000803a0000000000000000000000000000000000000000001300000080c700001300000080c70000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c008000600084c0a01000000130000800a00000100000000100000000000000000000000000000000000000013000000003001800a00000000a8000000803a0000000000000000000000000000000000000000001300000080c700001300000080c70000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "NT",
+      "macro": "gfx942|f16|128|384|64",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 8,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 8,
+          "word": 573441
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 7,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|4864|2688|4096|1",
+      "release": "GridBased",
+      "starts": 7,
+      "stratum": "rounded",
+      "symbol": "1d21e0c9aae9f3250e531a711b524793876164ed9f545e34344dd3d2cce5ebb3",
+      "uid": "0uR2vuxG6h3M"
+    },
+    {
+      "arch": "gfx942",
+      "body": "778a45bcde945f685feb629fd4c6b9be758ac061b2c1ee141d81fce11bc60ddf",
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 256,
+        "M": 1984,
+        "MT0": 64,
+        "MT1": 320,
+        "N": 2816,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 8,
+      "grid": 279,
+      "id": "d7-32aeec9f23f1d5f0",
+      "index": 2831,
+      "launch": [
+        1984,
+        2816,
+        256,
+        "TT",
+        "f16",
+        2831,
+        366142552122903998,
+        "b36d6a199d9c79127c5e36ea8e42172413e2fdcddc77338ab8c28d68a198f194",
+        279,
+        256,
+        25,
+        1,
+        "0100000001c010200100084c17010000c0070000000b00000100000000010000000000000000000000000000000000000001000000c00700000b000000000b000000803a0000000000000000000000000000000000000000c007000000405500c0070000004055000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000100084c17010000c0070000000b00000100000000010000000000000000000000000000000000000001000000c00700000b000000000b000000803a0000000000000000000000000000000000000000c007000000405500c0070000004055000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c010000100084c17010000c0070000000b00000100000000010000000000000000000000000000000000000001000000c00700000b000000000b000000803a0000000000000000000000000000000000000000c007000000405500c0070000004055000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "TT",
+      "macro": "gfx942|f16|64|320|32",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 8,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 8,
+          "word": 1097729
+        },
+        "off": {
+          "driver": "N",
+          "effective": 8,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 8,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|1984|2816|256|1",
+      "release": "GridBased",
+      "starts": 8,
+      "stratum": "control",
+      "symbol": "b36d6a199d9c79127c5e36ea8e42172413e2fdcddc77338ab8c28d68a198f194",
+      "uid": "0uR2w4xHmAl4"
+    },
+    {
+      "arch": "gfx942",
+      "body": "b29f205e6064ddee80b5a81e6653ad73f10ad489dd211abdac531ba358d5ec98",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 2048,
+        "M": 1472,
+        "MT0": 80,
+        "MT1": 256,
+        "N": 4096,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 304,
+      "id": "d7-b1a27c2a3ea2924e",
+      "index": 2839,
+      "launch": [
+        1472,
+        4096,
+        2048,
+        "TT",
+        "f16",
+        2839,
+        366142552108977978,
+        "bf48bc6d99b376997483f57827a5f0790e4b52268ee05afaba2141b4e5d7e08e",
+        304,
+        256,
+        4,
+        1,
+        "0100000001c010200100084c30010000c0050000001000000100000000080000000000000000000000000000000000000008000000002e0000100000000080000000803a0000000000000000000000000000000000000000c005000000005c00c005000000005c0000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000100084c30010000c0050000001000000100000000080000000000000000000000000000000000000008000000002e0000100000000080000000803a0000000000000000000000000000000000000000c005000000005c00c005000000005c0000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c010000100084c30010000c0050000001000000100000000080000000000000000000000000000000000000008000000002e0000100000000080000000803a0000000000000000000000000000000000000000c005000000005c00c005000000005c0000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "TT",
+      "macro": "gfx942|f16|80|256|64",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 16,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 16,
+          "word": 1097729
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 16,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|1472|4096|2048|1",
+      "release": "GridBased",
+      "starts": 16,
+      "stratum": "control",
+      "symbol": "bf48bc6d99b376997483f57827a5f0790e4b52268ee05afaba2141b4e5d7e08e",
+      "uid": "0uR2w4xGpjxq"
+    },
+    {
+      "arch": "gfx942",
+      "body": "ff1b62d4041ca87d8c4e05b92ea5ff40066d10f1f1ed73ecfbedf19bd325ac6e",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 1024,
+        "M": 336,
+        "MT0": 48,
+        "MT1": 64,
+        "N": 2688,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 294,
+      "id": "d7-8fed9918c53b9ae4",
+      "index": 2817,
+      "launch": [
+        336,
+        2688,
+        1024,
+        "TT",
+        "f16",
+        2817,
+        366142552145873574,
+        "1eac704b238094d6155d982908f799f819e6ff69ac2cd65658e76e46cd4daaa1",
+        294,
+        256,
+        38,
+        1,
+        "0100000001c010200100084c2601000050010000800a00000100000000040000000000000000000000000000000000000004000000400500800a000000002a000000803a00000000000000000000000000000000000000005001000000c80d005001000000c80d0000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000100084c2601000050010000800a00000100000000040000000000000000000000000000000000000004000000400500800a000000002a000000803a00000000000000000000000000000000000000005001000000c80d005001000000c80d0000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c010000100084c2601000050010000800a00000100000000040000000000000000000000000000000000000004000000400500800a000000002a000000803a00000000000000000000000000000000000000005001000000c80d005001000000c80d0000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "TT",
+      "macro": "gfx942|f16|48|64|64",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 16,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 7,
+          "word": 1097729
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 16,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|336|2688|1024|1",
+      "release": "GridBased",
+      "starts": 16,
+      "stratum": "control",
+      "symbol": "1eac704b238094d6155d982908f799f819e6ff69ac2cd65658e76e46cd4daaa1",
+      "uid": "0uR2w4xJKYC6"
+    },
+    {
+      "arch": "gfx942",
+      "body": "a4b2ebb2a27b74f1164b8a81596a104f88d0657131b21d28ff9ae453ef1f72ab",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 4096,
+        "M": 3072,
+        "MT0": 144,
+        "MT1": 128,
+        "N": 1664,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 286,
+      "id": "d7-0fcfe3647d8e1af7",
+      "index": 2876,
+      "launch": [
+        3072,
+        1664,
+        4096,
+        "TT",
+        "f16",
+        2876,
+        366142552055154491,
+        "0fb43181598bb067a529e2d8aa8291524e1924c9e689eeefcd1e94bc6c876111",
+        286,
+        256,
+        4,
+        1,
+        "0100000001c010200600084c1e010000000c000080060000010000000010000000000000000000000000000000000000001000000000c00080060000000068000000803a0000000000000000000000000000000000000000000c000000004e00000c000000004e0000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000600084c1e010000000c000080060000010000000010000000000000000000000000000000000000001000000000c00080060000000068000000803a0000000000000000000000000000000000000000000c000000004e00000c000000004e0000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c010000600084c1e010000000c000080060000010000000010000000000000000000000000000000000000001000000000c00080060000000068000000803a0000000000000000000000000000000000000000000c000000004e00000c000000004e0000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "TT",
+      "macro": "gfx942|f16|144|128|64",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 16,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 16,
+          "word": 1097729
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 13,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|3072|1664|4096|1",
+      "release": "GridBased",
+      "starts": 13,
+      "stratum": "control",
+      "symbol": "0fb43181598bb067a529e2d8aa8291524e1924c9e689eeefcd1e94bc6c876111",
+      "uid": "0uR2w4xDBu15"
+    },
+    {
+      "arch": "gfx942",
+      "body": "88d29520148802a06d2f36ce7330330cfbd42be40edaadec44d0ef1a05ceaf68",
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 2048,
+        "M": 2560,
+        "MT0": 512,
+        "MT1": 64,
+        "N": 3072,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 240,
+      "id": "d7-686715ba9acf52a4",
+      "index": 573,
+      "launch": [
+        2560,
+        3072,
+        2048,
+        "NT",
+        "f16",
+        573,
+        366141984011823790,
+        "c56ea260a8a12cb2e485d3c54e0f156318d144eb2b74ef4d01068aa68659a3a7",
+        240,
+        256,
+        4,
+        1,
+        "0100000001c010200800084cf0000000000a0000000c0000010000000008000000000000000000000000000000000000000a000000005000000c0000000060000000803a0000000000000000000000000000000000000000000a000000007800000a00000000780000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000800084cf0000000000a0000000c0000010000000008000000000000000000000000000000000000000a000000005000000c0000000060000000803a0000000000000000000000000000000000000000000a000000007800000a00000000780000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c010000800084cf0000000000a0000000c0000010000000008000000000000000000000000000000000000000a000000005000000c0000000060000000803a0000000000000000000000000000000000000000000a000000007800000a00000000780000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "NT",
+      "macro": "gfx942|f16|512|64|64",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 16,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 5,
+          "word": 1097729
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 16,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|2560|3072|2048|1",
+      "release": "GridBased",
+      "starts": 16,
+      "stratum": "control",
+      "symbol": "c56ea260a8a12cb2e485d3c54e0f156318d144eb2b74ef4d01068aa68659a3a7",
+      "uid": "0uR2vuxAPyaE"
+    },
+    {
+      "arch": "gfx942",
+      "body": "3d0e378674e350280756c76ac649fe1641678dd9402a07fb2221154ad2ca36c9",
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 2048,
+        "M": 2560,
+        "MT0": 512,
+        "MT1": 64,
+        "N": 3200,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 250,
+      "id": "d7-d0c9dec48e6204c0",
+      "index": 755,
+      "launch": [
+        2560,
+        3200,
+        2048,
+        "NT",
+        "f16",
+        755,
+        366141983694784224,
+        "67c2566af64e9dfc45c10199ac334a523a05d0d8756411671b808687436003e7",
+        250,
+        256,
+        4,
+        1,
+        "0100000001c010200600084cfa000000000a0000800c0000010000000008000000000000000000000000000000000000000a000000005000800c0000000064000000803a0000000000000000000000000000000000000000000a000000007d00000a000000007d000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000600084cfa000000000a0000800c0000010000000008000000000000000000000000000000000000000a000000005000800c0000000064000000803a0000000000000000000000000000000000000000000a000000007d00000a000000007d000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c010000600084cfa000000000a0000800c0000010000000008000000000000000000000000000000000000000a000000005000800c0000000064000000803a0000000000000000000000000000000000000000000a000000007d00000a000000007d000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "NT",
+      "macro": "gfx942|f16|512|64|32",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 16,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 5,
+          "word": 1097729
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 16,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|2560|3200|2048|1",
+      "release": "GridBased",
+      "starts": 16,
+      "stratum": "control",
+      "symbol": "67c2566af64e9dfc45c10199ac334a523a05d0d8756411671b808687436003e7",
+      "uid": "0uR2vuwoxi6q"
+    },
+    {
+      "arch": "gfx942",
+      "body": "f5ca706702d123db3584a47bc25db3e92851b14bcae138c82b2ae114d973d785",
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 1024,
+        "M": 2688,
+        "MT0": 192,
+        "MT1": 128,
+        "N": 1984,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 224,
+      "id": "d7-8f1b3b0b7cbab584",
+      "index": 128,
+      "launch": [
+        2688,
+        1984,
+        1024,
+        "NT",
+        "f16",
+        128,
+        366141984813688748,
+        "98f498355c670a48d15bb23ee53bbf18cb576f1fa84e14aef9dd7bba2d448d02",
+        224,
+        256,
+        7,
+        1,
+        "0100000001c010200600084ce0000000800a0000c0070000010000000004000000000000000000000000000000000000800a000000002a00c007000000001f000000803a0000000000000000000000000000000000000000800a000000605100800a0000006051000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000600084ce0000000800a0000c0070000010000000004000000000000000000000000000000000000800a000000002a00c007000000001f000000803a0000000000000000000000000000000000000000800a000000605100800a0000006051000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c010000600084ce0000000800a0000c0070000010000000004000000000000000000000000000000000000800a000000002a00c007000000001f000000803a0000000000000000000000000000000000000000800a000000605100800a0000006051000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "NT",
+      "macro": "gfx942|f16|192|128|32",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 16,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 14,
+          "word": 1097729
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 16,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|2688|1984|1024|1",
+      "release": "GridBased",
+      "starts": 16,
+      "stratum": "control",
+      "symbol": "98f498355c670a48d15bb23ee53bbf18cb576f1fa84e14aef9dd7bba2d448d02",
+      "uid": "0uR2vuy2gWI0"
+    },
+    {
+      "arch": "gfx942",
+      "body": "3ea79f09efee5221c52a987d12d5c0acff48f10031e32ca0b9bf60b1b7df8cb5",
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 2048,
+        "M": 3456,
+        "MT0": 192,
+        "MT1": 192,
+        "N": 2944,
+        "arch": "gfx942",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "T"
+      },
+      "driver": "N",
+      "effective": 16,
+      "grid": 288,
+      "id": "d7-7cd5070ba791994e",
+      "index": 132,
+      "launch": [
+        3456,
+        2944,
+        2048,
+        "NT",
+        "f16",
+        132,
+        366141984812380110,
+        "b90a07ed4beaa06b9f5172857fcb17f50009ceba90e1c2b1ccfe49940eb14b0c",
+        288,
+        256,
+        4,
+        1,
+        "0100000001c010200600084c20010000800d0000800b0000010000000008000000000000000000000000000000000000800d000000006c00800b000000005c000000803a0000000000000000000000000000000000000000800d000000409b00800d000000409b000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c000000600084c20010000800d0000800b0000010000000008000000000000000000000000000000000000800d000000006c00800b000000005c000000803a0000000000000000000000000000000000000000800d000000409b00800d000000409b000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "0100000001c010000600084c20010000800d0000800b0000010000000008000000000000000000000000000000000000800d000000006c00800b000000005c000000803a0000000000000000000000000000000000000000800d000000409b00800d000000409b000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "layout": "NT",
+      "macro": "gfx942|f16|192|192|32",
+      "predictions": {
+        "e1": {
+          "driver": "M",
+          "effective": 16,
+          "mapping": 0,
+          "preserved": [
+            "cols"
+          ],
+          "starts": 16,
+          "word": 1097729
+        },
+        "off": {
+          "driver": "N",
+          "effective": 16,
+          "mapping": 1,
+          "preserved": [
+            "rows"
+          ],
+          "starts": 16,
+          "word": 537968641
+        },
+        "uso1": {
+          "driver": "M",
+          "effective": 0,
+          "mapping": 0,
+          "preserved": [
+            "rows",
+            "cols"
+          ],
+          "starts": 1,
+          "word": 49153
+        }
+      },
+      "problem": "gfx942|3456|2944|2048|1",
+      "release": "GridBased",
+      "starts": 16,
+      "stratum": "control",
+      "symbol": "b90a07ed4beaa06b9f5172857fcb17f50009ceba90e1c2b1ccfe49940eb14b0c",
+      "uid": "0uR2vuy2b1qw"
+    }
+  ],
+  "schema": "codex-detaxis/plan/1",
+  "steering": "5f05f6ef22d8e6be36711ee3fc9f20464d185fd8",
+  "strata": {
+    "NT/control": {
+      "keys": 4528,
+      "requested": 4,
+      "selected": 4,
+      "texts": 127
+    },
+    "NT/exact": {
+      "keys": 296,
+      "requested": 2,
+      "selected": 2,
+      "texts": 58
+    },
+    "NT/rounded": {
+      "keys": 357,
+      "requested": 2,
+      "selected": 2,
+      "texts": 63
+    },
+    "TT/control": {
+      "keys": 1858,
+      "requested": 4,
+      "selected": 4,
+      "texts": 81
+    },
+    "TT/exact": {
+      "keys": 324,
+      "requested": 2,
+      "selected": 2,
+      "texts": 18
+    },
+    "TT/rounded": {
+      "keys": 278,
+      "requested": 2,
+      "selected": 2,
+      "texts": 29
+    }
+  },
+  "underfill": "2bbbbea84ce359f57d831f64254f578f62aaed0a",
+  "visible": 1
+}

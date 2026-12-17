@@ -1,15 +1,15 @@
-Phase: BUILD
+Phase: BENCH
 
-Done: D0 at 55fcc9a9d6b; D1 at 445458900f9; D2 at 20de24cbd8d. D3 registers the prospective axis panel. Six CPU tests pass. T0–T2 acknowledged: bare MI300X GPU 2; separate grants and timing freeze; update handoff here. Adopted steering T3 revision 2 and F1 reservations, review-8 through R6 (#3, #7–9, #12–13).
+Done: D0–D2 retrospective and selection; D3 at 8c3216f0dac; D4 at ea38693af14. T0–T3 acknowledged. T3 grants D3 bitwise only, issued 14:42:05 UTC. Require discrimination for both drivers; NN thin, flips non-product. Reviewed through R8. D5 column registration and scoring rules; 13 CPU tests pass.
 
-Next: Await panel grant for D3. D4 ticket and detached worker pass five more CPU tests; R7 #15 addressed by table pins. Stage CPU preflight and register E1g on fresh bodies per D4. Recheck joint candidates as peers publish.
+Next: Finish untimed D3, publish raw before decode. Request separate APPROVED panel on D5 (this commit). Only after that, freeze the same-kernel column prices before timing and update the handoff note here.
 
-Blockers: None for CPU work. No GPU authorization yet.
+Blockers: None for D3. No column or timing permission yet.
 
-Last-updated: 2026-12-17T06:39:47-08:00
+Last-updated: 2026-12-17T06:45:44-08:00
 
 Summary:
-D3 panel requested on 8c3216f0dac3f1f2ec6fc3a640061dda46648447. 34 texts, 94 frozen arms.
-Natural M only TN; 26 paired flips, 8 single controls. 68/68 CPU packets identical on three builds.
-Ledger 7 rev 2: 0 hard/soft, F1 both files disjoint. No chanphase GEMM roster yet.
-No GPU launches, timings or pattern. D1 retrospective only. E1g panel will be separate.
+D5: request panel on this commit. 16 fresh E1g TT/NT texts: 4 exact, 4 rounded, 8 controls.
+48/48 CPU packets match on both tip builds; 32/32 common match base. No column launches.
+Ledger 7 rev 2: 0 hard/soft; D3, D5 + F1 both files disjoint. Full D5 replay after T3 identical.
+D3 T3 granted: untimed receipts in progress, no decoding yet. No timings or pattern.

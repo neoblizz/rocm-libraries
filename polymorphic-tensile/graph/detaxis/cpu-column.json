@@ -1,0 +1,50 @@
+{
+  "arms": 48,
+  "bindings": {
+    "baseline": {
+      "modes": 2,
+      "pack": "49d30dcb78f18b2b1567519e31fab78ad4743f4939c67cdddb26c6f3756ddfe8",
+      "packets": 32,
+      "pin": "9adc6cf75025dfc31a29d9a20cd549ba87c15ea9",
+      "stdout_sha256": "14fb9725360c48a691b76cd3a681d6d3e450a6d6b6ed6e4e3f09dbde6c0c86ae",
+      "tensile": "f3619c1840419c3b0c22a4dfaf0ed5567017861fa65897f43748a943fb30930c"
+    },
+    "cpu": {
+      "modes": 3,
+      "pack": "e37dc8b275ee51a7b11ae2154d75defebdf0fdfbff8c500a812b14f31041a888",
+      "packets": 48,
+      "pin": "5ecc792883c8a818715620243f2b4195dc23917e",
+      "stdout_sha256": "e02f7d85bcfd0689a22bed5b031f048881f1371ec20bb3632615d3966ee9eb9e",
+      "tensile": "8ce886660e7b4cb59f33392a1fde9107cbcb6fbd785c6ade2157d0afd0925d99"
+    },
+    "pack": {
+      "modes": 3,
+      "pack": "59837f04cdb81848998ce9e34f9ce0697adcb2f22e8f8c83c85b56d00064985b",
+      "packets": 48,
+      "pin": "5ecc792883c8a818715620243f2b4195dc23917e",
+      "stdout_sha256": "e02f7d85bcfd0689a22bed5b031f048881f1371ec20bb3632615d3966ee9eb9e",
+      "tensile": "baf7572d071dc300aac1378754b1fc2b03a64a27db3d5e99afbf3414c9154857"
+    }
+  },
+  "cohort": "column",
+  "input_sha256": "cb0fd6c4c682d00e2af6762f0b620df19c3f40961f3100ff43bf92f5b8eb2178",
+  "libraries": {
+    "library/libhipblaslt.so": "1d7e95282c5f766d8d5491594f7683902d4d73bb428496ef4730de174a16e78b",
+    "tensilelite/libtensilelite-host.so": "8ce886660e7b4cb59f33392a1fde9107cbcb6fbd785c6ade2157d0afd0925d99"
+  },
+  "normalization": "null pointers, all other bytes retained; images in rows[].launch[12:]",
+  "order": [
+    "off",
+    "uso1",
+    "e1"
+  ],
+  "pack_cpp": "67de3da666ff7246af5f110a2c4b5c7c4882b9bc888038935d38c19158fd40df",
+  "plan_sha256": "51800b9ecf8b6be79393575bec4b1408c74af2d287530b281f58e3e30c38c80f",
+  "result": "byte match; OFF and USO1 common to all three builds",
+  "schema": "codex-detaxis/cpu/1",
+  "target": {
+    "binary": "b6c9d6f7f1c27705fb62c65ca2d4f2cfdded6e65c2e108a20011bbef8afc33a1",
+    "compiled": "9bf86dce01f2236a948da1b3bc21ab947c7d13d8faced6b1d0194e5153b016f8",
+    "hip": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d"
+  }
+}
