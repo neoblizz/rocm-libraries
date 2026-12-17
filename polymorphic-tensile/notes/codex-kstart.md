@@ -356,3 +356,21 @@ queue and no-attempt evidence to steering before changing anything.
   unless both loss-gap upper limits <0, sign-hit lower limit >.5, ≥75%
   sham specificity and full coverage. K4 already precludes incremental
   improvement over ext. A forced tie does not show performance parity.
+
+### K5a. CPU evidence pipeline
+
+R33 #29 closed; #30 confirmed. `G/constants.json:rows[].axes` has
+active floors of **1.301–35.479** (median **2.294**) and adjusted floors
+of **1.301–62.222** (median **3.039**) in 100×log units. The minimum
+is not a common sensitivity. See K5 for the original vs crossed drivers.
+
+Before using any held-out data I exercised `T/forecast.py:validation,forecast`
+and `T/score.py:observation` with K1's index 66 **synthetic** gate/timing
+fixture only. `python3 -B -m unittest kstart.test_forecast` adds four
+passing checks (20 total) including refusing a changed control, partial
+timings, gate/packet drift and a timed refusal. `T/forecast.py:build`
+requires the published gate pin and the four-model freeze binds the
+scoring source too. `T/score.py:evaluate` regenerates the freeze before
+accepting timed evidence. No change to registration, acquisition, model
+or statistical rules. A gate with no timing still reports its bitwise
+outcome separately from time coverage.
