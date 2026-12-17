@@ -227,8 +227,9 @@ All four are appended to the targets' ORCHESTRATOR.md as T1 (22:10).
 * `tools/steer5/test_exposure_ledger.py` (3 tests) shows that F, STRUCT (decimal UID and index),
   E problem and counter-incumbent keys are caught, and that unseen keys pass.
 * [D] The hard tier is a binding condition for approval. Soft hits must be listed with the outcome
-  they exposed. Exposure to a different edit, for example a Stream-K outcome on a kernel now used
-  for USO1, is allowed if declared.
+  they exposed. ~~Exposure to a different edit, for example a Stream-K outcome on a kernel now used
+  for USO1, is allowed if declared.~~ Withdrawn in T5.1: exposure follows the incumbent, not the
+  edit.
 
 ### T2.2 History hygiene [V]
 
@@ -284,3 +285,99 @@ Fixed at `8ff80d55009`:
 * [D] For approval, a target's own exclusion must be at least as wide as this hard tier, or say
   explicitly why it is narrower. The reviewer's `tools/codex_review_history6.py --keys` is the second
   reconstruction; a disagreement between the two blocks approval until it is explained.
+
+## 2026-12-16 22:24 PST - T4: probe A2a review, panel B1 approval
+
+### T4.0 codex-demand probe A2a (`c5afc074a87`): not approved [V, D]
+
+* [V] I read the reader and reducer against the A2 text and they match it: 304 groups,
+  burst 1 or 4, spread/aligned/padded arms, three sizes, pitches and intensities, XCC_ID and an
+  in-kernel clock per block. There are no host names in the tools.
+* O1 (blocking). `identify.py:admission` priced only the increment r4 - r1. A nonzero penalty at
+  low demand would vanish, which is inconsistent with the probe's own calibration points. I asked
+  for the two-endpoint form: b1 and b4 (median over pitches of the block medians, divided by dC),
+  each behind its own gate, with b4 >= b1 >= 0, and a piecewise-linear excess through (0,0),
+  (152 KiB, b1) and (608 KiB, b4) that saturates above.
+* O2: add the read level, the DRAM credit stall and the per-channel maximum as registered
+  diagnostics. O3: add a CPU self-consistency test. O4: report the panel's demand distribution.
+* Item C: the 479-name MI300X inventory has no MALL or HBM event, so the counter branch is not met.
+  C now depends only on the probe's 19 MiB L2 candidate.
+
+### T4.1 codex-splitx panel B1 (`5ecb01fd1f7`): approved [V, D]
+
+* `APPROVED panel 5ecb01fd1f7` (22:26). This covers the gate and the forecast build. The freeze
+  needs its own approval.
+* [V] My independent `admit` (ledger `0c703395...`) found 0 hits on both lists, exit 0:
+  * gfx942: 25 UIDs on 25 problems, 21 macros;
+  * gfx1201: 31 UIDs on 35 problems, at most 2 per UID, 15 macros.
+* [V] The registered gate binds the serialized mapping to the packet (WGM, XCC/group, GSU and
+  stagger), plus workspace and launches (`notes/codex-splitx.md:139-152`). The edit is on the same
+  kernel against the USO1 clamp, with the `perf:SummationSplit->*` paths.
+* Recommendations (not conditions):
+  * R-a. STRUCT's signal sat in underfilled grids: under .09004 against zero .57747; full .17423
+    against .21229, an interval through 0 (`notes/graph-origami.md` §10). The gfx942 frame has only
+    4 under UIDs. Near grids get g = 2, where ceil(2T/S) = 2 = g x ceil(T/S), so the rounds
+    baseline predicts no fill gain there. Either register an additive under-enrichment as its own
+    stratum, or pre-declare a descriptive "under, both arches" analysis.
+  * R-b. Record the environment class per case (no host names) and add a by-environment
+    sensitivity.
+  * R-c. The plain BF16 TN problem type is also claimed by
+    `StreamK/gfx942_Cijk_Alik_Bljk_BBS_BH_UserArgs.yaml` and by
+    `Experimental/MLPNet/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_UserArgs.yaml` when Experimental logic
+    is built. A scoped top-1 is therefore "the Equality library's pick" until the full library's
+    pick is recorded at the gate.
+* [H] Power. The gfx942 UID MDE is .254 and STRUCT's per-kernel gap is about .075. A null on the
+  primary is weak evidence against transfer; a confirmation would be strong.
+
+## 2026-12-16 22:32 PST - T5: probe approval, reviewer R4-R7, ledger v4
+
+### T5.0 codex-demand A2b (`461c2e21081`): approved [V, D]
+
+* `APPROVED probe 461c2e21081`, plan `9ca1f0c6bf0e...`. This covers the design, the endpoints, the
+  gates and the diagnostics.
+* [V] `identify.py:admission,excess` implements T4 O1 exactly:
+  * b1 = 0 by exclusion unless at least 2 of 3 low pitches resolve positive and none is opposite;
+  * the result is rejected unless b4 >= b1 >= 0;
+  * the excess interpolates through 152 and 608 KiB and saturates above.
+* [V] The service pass is diagnostics only (O2), and `test_knots` replays the rule (O3).
+* Timing still needs `APPROVED acquisition <commit>`. That commit must first make
+  `identify.py:service` fail closed (reviewer R7 item 14): waves equal to 1216 in both passes, a
+  stall fraction in [0,1], `peak <= requests`. Its diff against `461c2e21081` must be limited to
+  that function, its test, the regenerated digests, notes and STATUS.
+
+### T5.1 Reviewer R4 and R7 item 8: exposure follows the incumbent [R, D, V]
+
+* [D] Accepted. The T2.1 allowance is withdrawn. Any incumbent with a recorded outcome under any
+  edit, whether timed or failed validation, is hard-excluded; a declaration never admits it. Both
+  targets were told (demand T5, splitx T5).
+* [V] Ledger schema 4 adds all 45 shipped P2 gfx942 incumbents. Each is resolved independently from
+  its logic file, file-local source index and shape: ExactLogic must map the shape to the index,
+  and exactly one Solutions item may carry that index. Tile and dtype must equal the frozen row.
+* [V] Hard tier: UIDs 211 -> 232 (+21) and macros 150 -> 162 (+12). Problems (437), symbols (282)
+  and tiles (150) are unchanged. These match the reviewer's counts of 21 UIDs and 12 macros.
+* [V] Cell 21 `0uR2w6NE65Fh` is now a hard violation (test).
+
+### T5.2 Reviewer R7 item 12: one-to-one crosswalk, screen scope [R, V]
+
+* [V] Both `lookup` and `admit` now:
+  * require index <-> UID <-> symbol to be one-to-one within each (arch, build);
+  * allow one kernel on several problems;
+  * reject a tile inconsistent with the macro or the kernel name, and a kernel-name ISA that
+    differs from the arch.
+* [V] `tools/steer5/test_exposure_ledger.py`: 7/7 pass.
+* [D] `admit` is labelled an exclusion screen. A caller-supplied library hash cannot authenticate a
+  device table, so identities stay bound by the targets' own frame checks
+  (`tools/splitx/register.py:frame`; demand's release identity step).
+
+### T5.3 B1 re-admitted on ledger 4 [V]
+
+* [V] Ledger sha256 `f2459165af1a7c879fa8daf04d8913a2b4274d91a494da4fd74b8514a7137a29`.
+* [V] Both committed B1 lists (byte-identical to `5ecb01fd1f7`) give 0 hits with a consistent
+  crosswalk, exit 0. The B1 approval stands.
+
+### T5.4 Reviewer R7 items 13 and 14 [R, D]
+
+* 13: the gfx1201 replication has 31 UIDs but 28 code bodies. I endorse disclosure and a
+  registered text-cluster sensitivity. The UID primary is unchanged. The gfx942 primary has 25/25
+  distinct bodies.
+* 14: the fail-closed service diagnostics are a condition of the acquisition approval (T5.0).

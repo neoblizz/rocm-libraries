@@ -11,8 +11,11 @@ build   Reads committed objects only (git show REV:path), never the working tree
         cases, F (rows, kernels, exclusion lists), every graph-mag2 group cell (gfx1201 and gfx942,
         including M3/phase-2 Stream-K), graph-mag2-split.csv, graph/measurements.csv, the CDNA
         feature-enable / codex-ws / graph-mag Stream-K data files (UIDs, kernel symbols, problems,
-        tiles, including declined plans), and every UID and symbol in the ext counter and ext edit
-        records (incumbent and edit arms).
+        tiles, including declined plans), every UID and symbol in the ext counter and ext edit
+        records (incumbent and edit arms), and all 45 shipped phase-2 gfx942 incumbents resolved
+        from their exact logic file, file-local source index and shape (timed or not).
+        Rule: an incumbent with any recorded outcome under ANY edit (timed, or failed validation)
+        is hard-excluded; a declaration never admits it.
         SOFT tier = any other UID, kernel symbol, problem or tile mentioned in tracked
         polymorphic-tensile/{data,graph,bench} files on base and ext.
 lookup  Optional diagnostic for partial identities. Exit 1 on any hard hit.
@@ -22,7 +25,11 @@ admit   Final admission: every candidate must carry the complete tuple
         declared_soft list; exit 1 on any hard hit, undeclared soft hit or malformed record.
 Both check modes authenticate the ledger bytes (--ledger-sha256), verify its internal counts and
 ordering, and reject duplicate JSON keys, unknown fields, non-canonical or >= 2**64 UIDs and
-malformed keys.  Fail closed everywhere.
+malformed keys.  They also require a one-to-one identity crosswalk within each (arch, build):
+index <-> uid <-> symbol, and a tile consistent with the macro and the kernel name.  Fail closed.
+SCOPE: admit is an exclusion SCREEN.  It does not prove that an identity exists in --release
+(a caller-supplied library hash cannot authenticate a device table); bind each candidate to the
+release's own mapping tables separately (e.g. the panel's frame / inverse-mapping check).
 """
 import argparse, csv, hashlib, io, json, re, subprocess, sys
 
@@ -33,7 +40,7 @@ ISA = {'ISA942': 'gfx942', 'ISA950': 'gfx950', 'ISA1201': 'gfx1201'}
 ARCHES = ('gfx1201', 'gfx942', 'gfx950')
 DTYPES = ('f16', 'bf16', 'f32', 'f64', 'xf32', 'fp8', 'bf8', 'i8', 'i32', 'f8', 'b8', 'c64', 'c128', 'i8x4', 'i64')
 KINDS = ('uid', 'index', 'macro', 'tile', 'problem', 'symbol')
-SCHEMA = 'polymorphic-tensile/steer5-exposure-ledger/3'
+SCHEMA = 'polymorphic-tensile/steer5-exposure-ledger/4'
 ROOT = 'polymorphic-tensile'
 REQUIRED = ['graph/origami/fresh.json', 'graph/origami/panel.json', 'graph/codex-struct/panel.json',
             'graph/eval/graph-mag2-sets.json', 'graph/eval/graph-mag2-split.csv', 'graph/measurements.csv']
@@ -42,6 +49,12 @@ EXT_REQUIRED = ['graph/origami/counter-pins.json']
 HARD_BASE = re.compile(r'^data/(feature_enable_.*gfx9(42|50)|codex_ws_|graph_mag2?_sk_|graph_mag2?_.*gfx942)')
 HARD_EXT = re.compile(r'^graph/(origami/counter-|edits/codex-origami-ext-)')
 CAND_FIELDS = {'id', 'arch', 'uid', 'index', 'symbol', 'macro', 'tile', 'problem', 'build', 'declared_soft'}
+LOGIC_942 = 'projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram'
+P2_FROZEN = 'data/feature_enable_p2_frozen_gfx942.csv'
+P2_ROWS = 45
+# ProblemType DataType code -> macro dtype token (same tokens as the phase-4 macro keys)
+DT_TOKENS = ('f32', 'f64', 'c64', 'c128', 'f16', 'i8x4', 'i32', 'bf16', 'i8', 'i64', 'xf32',
+             'fp8', 'bf8', 'fp8', 'bf8', 'fp8', 'bf8')
 
 
 def die(msg):
@@ -72,6 +85,10 @@ def git(*args):
 
 def show(rev, path):
     return git('show', f'{rev}:{ROOT}/{path}')
+
+
+def show_repo(rev, path):
+    return git('show', f'{rev}:{path}')
 
 
 def uid_int(v):
@@ -251,6 +268,67 @@ def structured(H, rev):
                 H.add('index', f"gfx1201|{num(r['solution'])}")
 
 
+def top_block(text, key):
+    """Lines of one top-level mapping block (2-space keys) of a dict-form logic file."""
+    m = re.search(rf'(?m)^{key}:\n', text)
+    if not m:
+        die(f'logic file has no {key}')
+    rest = text[m.end():]
+    end = re.search(r'(?m)^[A-Za-z_]', rest)
+    return rest[:end.start()] if end else rest
+
+
+def scalar(block, name):
+    vals = re.findall(rf'(?m)^[- ] {name}: (\S+)$', block)
+    return vals[0] if len(vals) == 1 else None
+
+
+def logic_entry(text, index, shape):
+    """Independent resolver: ExactLogic must map this exact shape to `index`, and exactly one
+    Solutions item must carry SolutionIndex == index.  Returns (uid, mt0, mt1, du, datatype)."""
+    if text.count('\nSolutions:\n') != 1 or text.count('\nExactLogic:\n') != 1:
+        die('unexpected logic file layout')
+    sols = top_block(text, 'Solutions')
+    exact = top_block(text, 'ExactLogic')
+    items = [it for it in re.split(r'(?m)^(?=- )', sols)
+             if re.search(rf'(?m)^[- ] SolutionIndex: {index}$', it)]
+    if len(items) != 1:
+        die(f'source index {index}: {len(items)} Solutions items')
+    dims = ', '.join(str(v) for v in shape)
+    if not re.search(rf'(?m)^- - \[{dims}(?:,|\]).*\n  - \[{index},', exact):
+        die(f'ExactLogic does not map {shape} to {index}')
+    item, default = items[0], top_block(text, 'DefaultSolution')
+    get = lambda name: scalar(item, name) if scalar(item, name) is not None else scalar(default, name)
+    uid = uid_int(scalar(item, 'SolutionUID'))
+    dt = scalar(top_block(text, 'ProblemType'), 'DataType')
+    vals = [get(n) for n in ('MacroTile0', 'MacroTile1', 'DepthU')]
+    if uid is None or dt is None or not all(v and v.isdigit() for v in vals):
+        die(f'source index {index}: missing SolutionUID, DataType or tile')
+    return (uid, *(int(v) for v in vals), int(dt))
+
+
+def p2_incumbents(H, rev):
+    """All shipped phase-2 gfx942 incumbents (45 cells), timed or not: UID, macro, tile, problem."""
+    rows = list(csv.DictReader(io.StringIO(show(rev, P2_FROZEN).decode())))
+    if len(rows) != P2_ROWS:
+        die(f'{P2_FROZEN}: expected {P2_ROWS} rows, found {len(rows)}')
+    cache, uids = {}, set()
+    for r in rows:
+        path = f"{LOGIC_942}/{r['group']}/{r['file']}"
+        if path not in cache:
+            cache[path] = show_repo(rev, path).decode()
+        shape = tuple(int(r[k]) for k in ('M', 'N', 'B', 'K'))
+        uid, t0, t1, du, dt = logic_entry(cache[path], int(r['solution']), shape)
+        if (t0, t1, du) != tuple(int(r[k]) for k in ('mt0', 'mt1', 'depthu')) or dt != int(r['pt_DataType']):
+            die(f"P2 cell {r['cell']}: logic tile or dtype differs from the frozen row")
+        H.uid(uid)
+        H.cell('gfx942', DT_TOKENS[dt], t0, t1, du, shape[0], shape[1], shape[3], shape[2])
+        uids.add(uid)
+    if len(uids) != P2_ROWS:
+        die(f'P2 incumbents: {len(uids)} distinct UIDs, expected {P2_ROWS}')
+    return len(uids)
+
+
 def tracked(rev, sub):
     out = git('ls-tree', '-r', '--name-only', rev, '--', f'{ROOT}/{sub}').decode().split('\n')
     return [p[len(ROOT) + 1:] for p in out if p]
@@ -270,6 +348,7 @@ def build(a):
     for path in EXT_REQUIRED:
         show(revs['ext'], path)
     structured(H, revs['base'])
+    p2 = p2_incumbents(H, revs['base'])
     scanned, promoted = 0, []
     for which, subs, hard in (('base', ('data', 'graph', 'bench'), HARD_BASE), ('ext', ('data', 'graph'), HARD_EXT)):
         for path in (p for s in subs for p in tracked(revs[which], s)):
@@ -299,11 +378,15 @@ def build(a):
     out = {'schema': SCHEMA,
            'about': 'exposed kernel and problem keys before phase 5 (audit list for kernel disjointness; not a ranking or selector)',
            'revisions': revs, 'files_scanned': scanned, 'hard_files': sorted(promoted),
-           'tiers': {'hard': 'phase<=4 evaluation and identification sets (structured sources plus the promoted '
-                             'CDNA data files and ext counter/edit records listed in hard_files)',
+           'tiers': {'hard': 'phase<=4 evaluation and identification sets (structured sources, all shipped P2 '
+                             'gfx942 incumbents resolved from logic, plus the promoted CDNA data files and ext '
+                             'counter/edit records listed in hard_files); an incumbent with any recorded outcome '
+                             'under any edit is excluded, declarations never admit it',
                      'soft': 'any other UID, kernel symbol, problem or tile mentioned in tracked data/graph/bench '
                              'files; exposure of some outcome, possibly of a different edit'},
-           'rule': 'admit: hard hit or undeclared soft hit fails; lookup: hard hit fails; tile-only is info',
+           'rule': 'admit: hard hit or undeclared soft hit fails; lookup: hard hit fails; tile-only is info; '
+                   'admit is an exclusion screen, not authentication of identities against a device table',
+           'p2_incumbents_resolved': p2,
            'counts': {t: {n: len(v) for n, v in keys.items()} for t, keys in (('hard', hard), ('soft', soft))},
            'keys': {'hard': hard, 'soft': soft}}
     text = json.dumps(out, indent=1, sort_keys=True) + '\n'
@@ -364,6 +447,17 @@ def validate(i, c, complete, release):
             die(f'candidate {i}: malformed {kind} {v!r} (or arch mismatch)')
         if kind == 'macro' and m.group(2) not in DTYPES:
             die(f'candidate {i}: unknown dtype in macro {v!r}')
+    mt = None
+    if c.get('macro') is not None:
+        a_, _, t0, t1, du = c['macro'].split('|')
+        mt = f'{a_}|{int(t0)}|{int(t1)}|{int(du)}'
+    st = sym_tile(sym) if isinstance(sym, str) and SYM_RE.fullmatch(sym) else None
+    if st and arch and st.split('|')[0] != arch:
+        die(f'candidate {i}: kernel name ISA {st.split("|")[0]} differs from arch {arch}')
+    for label, a_t, b_t in (('tile vs macro', c.get('tile'), mt), ('kernel name vs macro', st, mt),
+                            ('tile vs kernel name', c.get('tile'), st)):
+        if a_t and b_t and a_t != b_t:
+            die(f'candidate {i}: {label} inconsistent ({a_t} != {b_t})')
     ds = c.get('declared_soft', [])
     if not isinstance(ds, list) or not all(isinstance(x, str) for x in ds):
         die(f'candidate {i}: declared_soft must be a list of strings')
@@ -375,6 +469,30 @@ def validate(i, c, complete, release):
             die(f'candidate {i}: build {c["build"]!r} is not the declared release')
     elif not any(c.get(f) is not None for f in ('uid', 'symbol', 'macro', 'problem', 'index')):
         die(f'candidate {i}: no identity key')
+
+
+def sym_hash(sym):
+    if not sym:
+        return None
+    return sym if re.fullmatch(r'[0-9a-f]{64}', sym) else hashlib.sha256(sym.encode()).hexdigest()
+
+
+def crosswalk(cands):
+    """One-to-one identity within each (arch, build): index <-> uid <-> symbol.  The same kernel may
+    appear on several problems; two different identities may not share any of the three keys."""
+    maps = {}
+    for i, c in enumerate(cands):
+        ident = {'index': c.get('index'), 'symbol': sym_hash(c.get('symbol')),
+                 'uid': uid_int(c['uid']) if c.get('uid') is not None else None}
+        for src in ident:
+            for dst in ident:
+                if src == dst or ident[src] is None or ident[dst] is None:
+                    continue
+                m = maps.setdefault((c.get('arch'), c.get('build'), src, dst), {})
+                seen = m.setdefault(ident[src], (ident[dst], c.get('id', i)))
+                if seen[0] != ident[dst]:
+                    die(f'candidate {c.get("id", i)}: {src} {ident[src]} maps to two {dst}s '
+                        f'(also candidate {seen[1]}); the crosswalk must be one-to-one within a release')
 
 
 def check(a, complete):
@@ -390,11 +508,11 @@ def check(a, complete):
     report = {'VIOLATION': [], 'UNDECLARED-SOFT': [], 'warning': [], 'info': []}
     for i, c in enumerate(cands):
         validate(i, c, complete, a.release)
+    crosswalk(cands)
+    for i, c in enumerate(cands):
         u = uid_int(c['uid']) if c.get('uid') is not None else None
         sym = c.get('symbol')
-        h = None
-        if sym:
-            h = sym if re.fullmatch(r'[0-9a-f]{64}', sym) else hashlib.sha256(sym.encode()).hexdigest()
+        h = sym_hash(sym)
         tile = c.get('tile') or (sym_tile(sym) if sym and not re.fullmatch(r'[0-9a-f]{64}', sym) else None)
         found = {}
         for t in ('hard', 'soft'):
@@ -425,6 +543,7 @@ def check(a, complete):
         for cid, f in items:
             print(f'{label} {cid}: ' + '; '.join(f))
     print(f"{len(cands)} candidates: " + ', '.join(f'{len(v)} {k}' for k, v in report.items()))
+    print('scope: exclusion screen; identities are not authenticated against the release device table')
     sys.exit(1 if report['VIOLATION'] or report['UNDECLARED-SOFT'] else 0)
 
 

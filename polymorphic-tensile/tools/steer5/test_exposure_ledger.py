@@ -43,7 +43,8 @@ class Ledger(unittest.TestCase):
                      {'arch': 'gfx1201', 'index': struct['pins'][1]['index']},
                      {'problem': 'gfx1201|8192|2048|8192|1'},                   # an E problem
                      {'arch': 'gfx942', 'uid': '0uR2vufj0wCw'},                 # ext counter incumbent
-                     {'arch': 'gfx942', 'problem': 'gfx942|2560|4864|1088|1'}):  # graph-mag2 phase-2 Stream-K
+                     {'arch': 'gfx942', 'problem': 'gfx942|2560|4864|1088|1'},   # graph-mag2 phase-2 Stream-K
+                     {'arch': 'gfx942', 'uid': '0uR2w6NE65Fh'}):                 # timed P2 incumbent, cell 21
             code, out = run([cand])
             self.assertEqual(code, 1, (cand, out))
             self.assertIn('VIOLATION', out)
@@ -68,6 +69,27 @@ class Ledger(unittest.TestCase):
         self.assertEqual(run([c], mode='admit')[0], 1)
         self.assertEqual(run([complete(build='cd' * 32)], mode='admit')[0], 1)
         self.assertEqual(run([complete(), complete()], mode='admit')[0], 1)  # duplicate ids
+
+    def test_crosswalk_is_one_to_one_within_a_release(self):
+        two = lambda **kw: [complete(), complete(id='c1', problem='gfx942|12345|678|9999|1', **kw)]
+        self.assertEqual(run(two(), mode='admit')[0], 0)                     # same kernel, two problems
+        for kw in ({'uid': '0uZZZZZZZZZ2'},                                     # one index, two UIDs
+                   {'index': 2},                                                # one UID, two indices
+                   {'symbol': 'e' * 64}):                                       # one UID, two symbols
+            code, out = run(two(**kw), mode='admit')
+            self.assertEqual(code, 1, (kw, out))
+            self.assertIn('one-to-one', out)
+        other = complete(id='c1', uid='0uZZZZZZZZZ2', index=2, symbol='f' * 64)  # two UIDs, one symbol
+        self.assertEqual(run([complete(), other], mode='admit')[0], 1)
+
+    def test_tile_consistent_with_macro_and_kernel_name(self):
+        name = 'Cijk_Alik_Bljk_HHS_BH_MT256x128x64_MI32x32x8_ISA942_SN'
+        self.assertEqual(run([complete(symbol=name)], mode='admit')[0], 0)
+        for kw in ({'tile': 'gfx942|1|1|1'},
+                   {'symbol': name.replace('MT256x128x64', 'MT128x256x64')},
+                   {'symbol': name.replace('ISA942', 'ISA1201')}):
+            code, out = run([complete(**kw)], mode='admit')
+            self.assertEqual(code, 1, (kw, out))
 
     def test_ledger_is_authenticated(self):
         self.assertEqual(run([complete()], digest='0' * 64)[0], 1)
