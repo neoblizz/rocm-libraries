@@ -22,17 +22,18 @@ Done:
 
 - U15: one T12 reader batch under ea59a4ce365; 960/960 output tags complete. Raw before decode. First staging attempt lacked empty input directory; no READY, request or launch.
 - U16: unpriced — mechanism inputs unidentified. 1,432/7,680 XCD labels wrong. T10/T12 stop. No GEMM acquisition, freeze or panel score.
+- T13 acknowledged: verdict accepted. Review R17 independently decoded U15; R18 reproduced U16. U17 adds U11 provenance only. 16 session and 21 viewer tests pass; 14 U3 prices unchanged.
 
 Next:
-- Request steering and review verification of U16. Check reproducibility and finalize history. No new device work.
+- Finalize history after pushing the verdict table and additional scoped receipts. No further device work.
 
 Blockers:
 - None for the registered stop verdict. The channel map failed; the 8+32 bodies remain untimed.
 
-Last-updated: 2026-12-17T05:04:57-08:00
+Last-updated: 2026-12-17T05:09:00-08:00
 
 Summary:
-U16: unpriced — mechanism inputs unidentified. Stopped per T10/T12.
-Min peak 97.48%, but 288 + 1144 errors. 0/2 MiB collision flips across regions.
-No GEMM times or counters on 8+32. No fit, no test, no claim of zero cost.
-Request steering and review verification of the U15 raw and U16 graph result.
+T13 accepted, review R17–18 verified: USO1→TIME unpriced, not zero.
+No timed MI300X GEMM or fitting. Local median +6.62%, descriptive only.
+Graph evidence: 40/40 TT USO1 clean. OFF rows fail 0/40, columns 36/40.
+U17 verdict and receipts ready. 37 tests pass. Finalizing history.

@@ -1008,7 +1008,7 @@
     {
      "type": "measurement",
      "at": "graph/edits/codex-usotail-determinism.json#facts",
-     "sha256": "98c5ac2973fb01f1e136986fe022fde80a93545fd8bd23a98c3ca9bb93e8e488",
+     "sha256": "d831d34ae9e759ac28ac37932a2c8129e9a67801f271b68a3500a90bdc62a7c0",
      "observed": {
       "uso": 1,
       "ROW_UNIFORM": true,
@@ -1086,6 +1086,21 @@
        "plan": "K5",
        "planned": 19,
        "uso1_pass_both": 10
+      },
+      "U11": {
+       "arch": "gfx942",
+       "driver": "N",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TT",
+       "off_failed_axes": {
+        "cols": 28,
+        "rows": 0
+       },
+       "off_failed_either": 28,
+       "planned": 32,
+       "stride": "natural",
+       "uso1_pass_both": 32
       },
       "U4": {
        "arch": "gfx942",
@@ -1155,7 +1170,7 @@
     {
      "type": "measurement",
      "at": "graph/edits/codex-usotail-determinism.json#facts",
-     "sha256": "98c5ac2973fb01f1e136986fe022fde80a93545fd8bd23a98c3ca9bb93e8e488",
+     "sha256": "d831d34ae9e759ac28ac37932a2c8129e9a67801f271b68a3500a90bdc62a7c0",
      "observed": {
       "uso": 1,
       "ROW_UNIFORM": true,
@@ -1233,6 +1248,21 @@
        "plan": "K5",
        "planned": 19,
        "uso1_pass_both": 10
+      },
+      "U11": {
+       "arch": "gfx942",
+       "driver": "N",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TT",
+       "off_failed_axes": {
+        "cols": 28,
+        "rows": 0
+       },
+       "off_failed_either": 28,
+       "planned": 32,
+       "stride": "natural",
+       "uso1_pass_both": 32
       },
       "U4": {
        "arch": "gfx942",
@@ -1302,7 +1332,7 @@
     {
      "type": "measurement",
      "at": "graph/edits/codex-usotail-determinism.json#facts",
-     "sha256": "98c5ac2973fb01f1e136986fe022fde80a93545fd8bd23a98c3ca9bb93e8e488",
+     "sha256": "d831d34ae9e759ac28ac37932a2c8129e9a67801f271b68a3500a90bdc62a7c0",
      "observed": {
       "uso": 1,
       "ROW_UNIFORM": true,
@@ -1380,6 +1410,21 @@
        "plan": "K5",
        "planned": 19,
        "uso1_pass_both": 10
+      },
+      "U11": {
+       "arch": "gfx942",
+       "driver": "N",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TT",
+       "off_failed_axes": {
+        "cols": 28,
+        "rows": 0
+       },
+       "off_failed_either": 28,
+       "planned": 32,
+       "stride": "natural",
+       "uso1_pass_both": 32
       },
       "U4": {
        "arch": "gfx942",
@@ -1884,7 +1929,7 @@
     {
      "type": "measurement",
      "at": "graph/edits/codex-usotail-determinism.json#facts",
-     "sha256": "98c5ac2973fb01f1e136986fe022fde80a93545fd8bd23a98c3ca9bb93e8e488",
+     "sha256": "d831d34ae9e759ac28ac37932a2c8129e9a67801f271b68a3500a90bdc62a7c0",
      "observed": {
       "uso": 1,
       "ROW_UNIFORM": true,
@@ -1962,6 +2007,21 @@
        "plan": "K5",
        "planned": 19,
        "uso1_pass_both": 10
+      },
+      "U11": {
+       "arch": "gfx942",
+       "driver": "N",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TT",
+       "off_failed_axes": {
+        "cols": 28,
+        "rows": 0
+       },
+       "off_failed_either": 28,
+       "planned": 32,
+       "stride": "natural",
+       "uso1_pass_both": 32
       },
       "U4": {
        "arch": "gfx942",
@@ -2026,7 +2086,7 @@
     {
      "type": "measurement",
      "at": "graph/edits/codex-usotail-determinism.json#facts",
-     "sha256": "98c5ac2973fb01f1e136986fe022fde80a93545fd8bd23a98c3ca9bb93e8e488",
+     "sha256": "d831d34ae9e759ac28ac37932a2c8129e9a67801f271b68a3500a90bdc62a7c0",
      "observed": {
       "uso": 1,
       "ROW_UNIFORM": true,
@@ -2104,6 +2164,21 @@
        "plan": "K5",
        "planned": 19,
        "uso1_pass_both": 10
+      },
+      "U11": {
+       "arch": "gfx942",
+       "driver": "N",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TT",
+       "off_failed_axes": {
+        "cols": 28,
+        "rows": 0
+       },
+       "off_failed_either": 28,
+       "planned": 32,
+       "stride": "natural",
+       "uso1_pass_both": 32
       },
       "U4": {
        "arch": "gfx942",

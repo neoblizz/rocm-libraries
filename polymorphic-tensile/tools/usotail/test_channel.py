@@ -6,6 +6,23 @@ from usotail import address, channel, reader
 
 
 class ChannelTests(unittest.TestCase):
+    def test_post_hoc_offsets(self):
+        from usotail import readout, ticket
+        rows = ticket.controller(reader.STEP, readout.REGISTRATION, 'check', readout.PUBLICATION)
+        result = channel.recover(rows)
+        self.assertFalse(result['identified'])
+        self.assertIsNone(result['columns'])
+        masks = result['diagnostics']['xor_hypothesis']
+        for pool, first in enumerate((24 << 20, 2 << 20)):
+            sites = rows[480 * pool:480 * (pool + 1)]
+            self.assertEqual(sum(offset < 2 << 20 for offset, _ in sites), 193)
+            for domain in range(8):
+                origin = sites[0][1][0][domain]
+                baseline = origin.index(max(origin))
+                wrong = [offset for offset, (reads, _) in sites
+                         if reads[domain].index(max(reads[domain])) ^ baseline != address.channel(masks, offset)]
+                self.assertEqual(min(wrong), first)
+
     def test_tagged(self):
         totals = [int(line.split()[-1]) for line in reader.outputs().splitlines() if line.startswith('CHECK ')]
         self.assertEqual(totals, list(range(512, 961 * 512, 512)))

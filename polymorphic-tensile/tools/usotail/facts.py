@@ -171,9 +171,37 @@ def natural_scopes(pins):
     return observations
 
 
+def panel_scope(pins):
+    from usotail import bare
+    pin = 'c3d22fdd7f19e878bf7ca7006eda15c4e3a8effa'
+    path = 'graph/origami/usotail/panel-gate-raw.json'
+    raw = verified(path, pin)
+    data = parse(raw)
+    pins['U11'] = dict(commit=pin, path=path, sha256=sha(raw))
+    rows = bare.controller('9d9b5f0e233d90cbd49eca77b170db60cf48826f', 'check', pin)
+    records = unique((item['begin']['pins']['key']['id'], (group, ordinal, item))
+                     for group in ('initial', 'remainder')
+                     for ordinal, item in enumerate(data[group]['attempts']))
+    require(len(rows) == len(records) == 32 and len({row['key']['uid'] for row in rows}) == 32, 'U11 support')
+    cases = []
+    for row in rows:
+        key = row['key']
+        group, ordinal, receipt = records[key['id']]
+        require(row['refusal'] is None and key['arch'] == 'gfx942' and key['lane'] == 'bare'
+                and encode(key) == encode(receipt['begin']['pins']['key']), 'U11 receipt mismatch')
+        outputs = row['validation']['outputs']
+        differences = [[outputs[f'{axis}:{arm}'][0] for axis in AXES] for arm in (0, 1)]
+        ref = reference('U11', ordinal, receipt) | dict(group=group)
+        cases.append(observation(key, [ref], *differences))
+    return dict(arch='gfx942', dtype='f16', gsu=1, layout='TT', stride='natural', driver='N',
+                planned=32, uso1_pass_both=32, off_failed_either=sum(any(row['off_differences'].values()) for row in cases),
+                unverified=[], cases=cases)
+
+
 def document():
     data, pins = sources()
     results = static(data) | split_gates(data) | natural_scopes(pins)
+    results['U11'] = panel_scope(pins)
     for label, group in results.items():
         group.setdefault('layout', 'TN')
         group['off_failed_axes'] = None if label.startswith('B-') else {
@@ -189,7 +217,7 @@ def document():
                                      expected_unequal_elements_per_axis=0, time=None),
                 measured_delta=None, evidence=pins, facts=results,
                 scope=['Retrospective gate replay. No new timings. Refused and missing cases are not passes.',
-                       'Natural TT N-driven U4 failed OFF columns only; TN M-driven U6 failed OFF rows only.',
+                       'Natural TT N-driven U4/U11 failed OFF columns only; TN M-driven U6 failed OFF rows only.',
                        'Observed direction varies with layout and driver; not a causal contrast between layouts.',
                        'B: USO1 in both arms, two repeats per axis per arm. Array order is g=1, then g=2 or 4.',
                        'Not equality across modes, partitions, shapes or reduction orders. No OFF arm at g>1.'])

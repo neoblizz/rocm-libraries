@@ -14,6 +14,10 @@ class FactTests(unittest.TestCase):
         self.assertEqual(records['U4']['off_failed_axes'], {'rows': 0, 'cols': 8})
         self.assertEqual(records['U6']['off_failed_axes'], {'rows': 4, 'cols': 0})
         self.assertEqual(records['U6']['nonobservations'][0]['index'], 10484)
+        self.assertEqual(records['U11']['off_failed_axes'], {'rows': 0, 'cols': 28})
+        receipts = [case['receipts'][0] for case in records['U11']['cases']]
+        self.assertEqual({(entry['group'], entry['attempt']) for entry in receipts},
+                         {(group, offset) for group in ('initial', 'remainder') for offset in range(16)})
         for label, planned, passed, off in [('A6', 111, 111, 84), ('K1', 8, 8, 4), ('K8', 19, 10, 3)]:
             group = records[label]
             self.assertEqual(group['uso1_pass_both'], passed)

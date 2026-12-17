@@ -3,6 +3,17 @@
 Paths are relative to `polymorphic-tensile/` except `TL/` =
 `projects/hipblaslt/tensilelite/` and `O/` = `shared/origami/`.
 
+## Verdict — graph-predict-6, item 2
+
+| Question | Result | Receipts |
+|---|---|---|
+| Does USO1 preserve duplicate rows and columns? | **Observed, promoted as scoped evidence**, not a guarantee. In particular 40/40 gfx942 FP16 TT and 6/6 gfx1201 FP16 TN passed both axes. OFF on the 40 N-driven TT bodies failed rows 0/40 and columns 36/40. | `graph/edits/codex-usotail-determinism.json:facts`, U0, U8, U17 |
+| Can we price USO1 → TIME on MI300X? | **Unpriced: mechanism inputs unidentified.** 1,432 of 7,680 channel-label checks failed a zero-error requirement. No GEMM timing on the eight probe or 32 panel bodies. No held-out skill estimate. | `graph/edits/codex-usotail-channel-result.json`, U15–16 |
+| Local same-body OFF → USO1 replication | **+6.62%** median time on six gfx1201 keys, descriptive. Five resolved slowdowns, four magnitudes resolved; stock, ext and zero tie on median absolute log error. | `graph/origami/usotail/local-score.json`, U9–10 |
+
+Steering T13 accepted the stop; independent review R17–18 reproduced the
+rejection. No retuning, kernel substitution or product change.
+
 ## U0. What the bitwise evidence establishes (December 17, 2026)
 
 **Verified graph edit.** `graph/graph-v2.json:clamp:USO1->StaggerU`,
@@ -619,3 +630,31 @@ Replay from `polymorphic-tensile/` with the session and steering refs:
 ```sh
 PYTHONPATH=tools:tools/demand python3 -B -m usotail.readout
 ```
+
+## U17. Scope and falsifier checks (T13)
+
+**Post hoc, not an estimator.** The smallest tested failing offset is
+24 MiB in region 0 and 2 MiB in region 1. All 193 offsets tested below
+2 MiB in each region agree with the registered law. At 2 MiB the
+collision with zero already differs between regions (U16). This is a
+sample, not a claim about every offset. See `T/test_channel.py:test_post_hoc_offsets`
+on U15 and `G/reader-result.json:descriptive`. Independent review-7
+`notes/codex-review-7.md:R17–18` verified the failure before any fit.
+
+**Hypothesis only.** Selection bits at 2 MiB and above may depend on
+physical page placement. If so, a virtual-offset-only rule might work
+within a page but not across pages. A separately registered study could
+test per-page phase measurement at allocation or driver-provided
+physical layout information. No new mapping is fitted here.
+
+**Observed bitwise scope.** `T/facts.py:panel_scope` adds U11's two
+16-key groups to the U8 provenance. `facts.U11.cases[].receipts` locates
+each observation by `group`, zero-based `attempt` and hash. OFF failed
+columns in 8/8 + 28/32, rows in 0/8 + 0/32 on TT. The TN local result
+is different and confounded (U8). This does not establish that leaving
+OFF is safe on a future launch, or authorize a row-only mode. No such
+rule, feature, pattern, new edge or time effect has been added.
+`T/overlay.py:validate` preserves all U0 and U8 facts, their evidence,
+and topology. The five measurement attachments use the new digest in
+`tools/graph_core.py:uso1_observation`. Viewer rebuild (no browser),
+21 viewer tests and all 14 U3 prices reproduced.
