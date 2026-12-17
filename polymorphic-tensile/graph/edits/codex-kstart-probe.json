@@ -1,0 +1,247 @@
+{
+  "edges": [
+    "USO -> StaggerU (clamp)",
+    "K, DepthU, PrefetchGlobalRead, shift -> effective count",
+    "effective count, driver extent -> K_START_SPREAD",
+    "K_START_SPREAD -> log LATENCY (optional -rate[axis] per unit spread)"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)",
+    "cut StaggerU -> K_START_SPREAD",
+    "add optional performance edge K_START_SPREAD -> LATENCY"
+  ],
+  "evidence": {
+    "plan": "graph/origami/kstart/probe.json",
+    "registration": "notes/codex-kstart.md:K1",
+    "sha256": "dcfcd5dbd2ff9f7ee8ae2eb302296385101b33bd17c6d2fa7405b9efebd79c31"
+  },
+  "id": "codex-kstart-probe",
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "StaggerUStrideShift",
+    "K",
+    "DepthU",
+    "PrefetchGlobalRead",
+    "MacroTile",
+    "K_START_SPREAD",
+    "LATENCY"
+  ],
+  "predicted_delta": {
+    "pairs": [
+      {
+        "axis": "M",
+        "id": "ks-1b425969ad0d5600",
+        "single_to_on_pct": 0.0,
+        "spread": 0.5,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphyFJL1"
+      },
+      {
+        "axis": "N",
+        "id": "ks-1b425969ad0d5600",
+        "single_to_on_pct": 0.0,
+        "spread": 0.4986149584487535,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphyFJL1"
+      },
+      {
+        "axis": "M",
+        "id": "ks-31cf5008cf9ee365",
+        "single_to_on_pct": 0.0,
+        "spread": 0.875,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphxAWLt"
+      },
+      {
+        "axis": "N",
+        "id": "ks-31cf5008cf9ee365",
+        "single_to_on_pct": 0.0,
+        "spread": 0.9365244536940687,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphxAWLt"
+      },
+      {
+        "axis": "M",
+        "id": "ks-47fa68acf8ac19fb",
+        "single_to_on_pct": 0.0,
+        "spread": 0.7482993197278911,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphyWHh2"
+      },
+      {
+        "axis": "N",
+        "id": "ks-47fa68acf8ac19fb",
+        "single_to_on_pct": 0.0,
+        "spread": 0.7448979591836735,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphyWHh2"
+      },
+      {
+        "axis": "M",
+        "id": "ks-5cf6bddbd0590a4a",
+        "single_to_on_pct": 0.0,
+        "spread": 0.75,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphxubmD"
+      },
+      {
+        "axis": "N",
+        "id": "ks-5cf6bddbd0590a4a",
+        "single_to_on_pct": 0.0,
+        "spread": 0.75,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphxubmD"
+      },
+      {
+        "axis": "M",
+        "id": "ks-74fee553cf766d93",
+        "single_to_on_pct": 0.0,
+        "spread": 0.75,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphz9VqW"
+      },
+      {
+        "axis": "N",
+        "id": "ks-74fee553cf766d93",
+        "single_to_on_pct": 0.0,
+        "spread": 0.7466666666666666,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphz9VqW"
+      },
+      {
+        "axis": "M",
+        "id": "ks-7fdddd726276654c",
+        "single_to_on_pct": 0.0,
+        "spread": 0.7466666666666666,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vpi00sZJ"
+      },
+      {
+        "axis": "N",
+        "id": "ks-7fdddd726276654c",
+        "single_to_on_pct": 0.0,
+        "spread": 0.75,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vpi00sZJ"
+      },
+      {
+        "axis": "M",
+        "id": "ks-a7782335be45dfd3",
+        "single_to_on_pct": 0.0,
+        "spread": 0.7346938775510203,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphx5Dzj"
+      },
+      {
+        "axis": "N",
+        "id": "ks-a7782335be45dfd3",
+        "single_to_on_pct": 0.0,
+        "spread": 0.7495943753380205,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphx5Dzj"
+      },
+      {
+        "axis": "M",
+        "id": "ks-aeb7f19c39c16cd3",
+        "single_to_on_pct": 0.0,
+        "spread": 0.75,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphxtypJ"
+      },
+      {
+        "axis": "N",
+        "id": "ks-aeb7f19c39c16cd3",
+        "single_to_on_pct": 0.0,
+        "spread": 0.74,
+        "spread_to_on_pct": {
+          "ext": 0.0,
+          "kstart": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "uid": "0uR2vphxtypJ"
+      }
+    ],
+    "path": "USO1 cuts observed finite-driver spread; uncalibrated increment=0, signed residual test"
+  },
+  "regime": "MI300X gfx942, 304 CU, static GSU1 BF16 TN single batch, dense, buffer load, one body per pair",
+  "schema": "codex-kstart/edit/1"
+}
