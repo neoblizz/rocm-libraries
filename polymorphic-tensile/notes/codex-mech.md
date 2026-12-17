@@ -1,5 +1,32 @@
 # Split fill and Stream-K: price only the exposed tail
 
+## Decision and entry points
+
+**Carry forward the schedule counts, not a general latency rule.**
+Neither model beats zero on its primary historical panel by point or
+paired interval (`graph/codex-mech/scores.json:panels.split,panels.SP`).
+In separate comparisons, fill helps four underfilled problems and
+static Stream-K beats two peer designs on three skinny problems. Each
+subset spans only two kernels. No broad advantage and no deployment
+decision. No kernel substitution, tuning sweep or product code change.
+
+* **Count and cost separately:** `graph/edits/codex-mech-static-fanin.json:overlay`
+  gives the v2 count proposal, with 14 regular skinny schedules and
+  low-confidence timing edges. The unpriced override lives in
+  `graph/edits/codex-mech-guard.json:overlay`. Do not infer a transfer
+  cost from the count or interpret missing prices as zero.
+* **Test the reference too:** `graph/edits/codex-mech-cross-fill.json:order_witness`
+  rules out fixing a same-pin reversal by changing one common fill
+  coefficient. `graph/edits/codex-mech-cross-score.json:panels` compares
+  only launch-matched and validated peer SK trials. These are external
+  replays, not additions to the historical tests.
+* **Reproduce from the project directory** with the named evidence
+  commits available: `python3 tools/test_codex_mech.py`, then
+  `python3 tools/codex_mech_score.py --check`. The two external checks
+  are `python3 tools/codex_mech_fill_score.py --check` and
+  `python3 tools/codex_mech_cross_score.py --check`. Add `--raw` to
+  either external check on a machine with the private trial archives.
+
 ## Protocol frozen before peer fetch or measurement, December 16, 2026
 
 **Question.** How much of an unequal division of work really changes time?
@@ -823,6 +850,15 @@ disagreement 10638 g8 the actual was **+5.94%**, not −19.12% or
 +30.16% (`data/graph_mag2_m2_cells_gfx1201.csv:30,33`). At 10603 g8
 both credits are zero and both prices miss: +69.48/+48.37 vs **−8.14%**
 (`:42,45`), another background failure. Excluded 10445 is not scored.
+
+R25, post hoc leverage: take one median error per problem as before,
+then one median per kernel. On all eight problems this **reverses** our
+point vs zero: .18513 vs .14720, gap +.03793 [−.45909,+.22270]. With
+problem weighting, omitting any one kernel gives a gap from −.03673 to
++.07446. Underfilled only, omitting 10591 leaves one case and an
+advantage of just .00177. No generalization claim on two pins
+(`tools/codex_mech_fill_score.py:dependence`,
+`graph/codex-mech/peer-split-score.json:post_hoc_dependence`).
 
 **Different question, R22.** Their C1–C3 use pooled split arms against
 shipped, not the matched recovery endpoint. From the same pinned trials
