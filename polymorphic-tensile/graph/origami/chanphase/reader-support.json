@@ -1,0 +1,38 @@
+{
+  "challenges": 5254,
+  "exposure": {
+    "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
+    "inputs": {
+      "graph/origami/usotail/local.json": "b135738a2b7dc239c82389115acca52b9b53f526a71929cfcd90b35ba496c602",
+      "graph/origami/usotail/panel.json": "23d7fcd7819329c35f4811725b1d2006dc9792d5e082c7e6c560faf434190b5b",
+      "graph/origami/usotail/probe.json": "6c61d93cfbe0430cfb3f4306f27d95a1645259c3a55304a3c60b91accb91be6b",
+      "graph/splitcost/plan.json": "eaabfc7b3b0391545655e51c6650c40085b0b80efafeebaa72ca4f9b9253e37a",
+      "graph/splitcost/supplement.json": "0e1343c5e7be3e61fd487e9f4416cb24752939a2f3c12a6ed3cdc367b774aff8"
+    },
+    "phase6_counts": {
+      "body": 97,
+      "index": 154,
+      "macro": 76,
+      "problem": 274,
+      "symbol": 105,
+      "tile": 76,
+      "uid": 154
+    },
+    "phase6_sha256": "7bbc39cfab839ea4494f06abbe66a52ccb76c5189a08b30e231db11d825789dd"
+  },
+  "incumbent_keys": [],
+  "limit": "Assumes common low-bit masks. Coverage and a pass would not identify independent page hashes.",
+  "page_rank_histogram": {
+    "10": 2,
+    "11": 2,
+    "19": 16,
+    "6": 82,
+    "7": 102,
+    "8": 36,
+    "9": 16
+  },
+  "pages_with_bits_8_and_17_equal": 136,
+  "plan_sha256": "d5201b8df0f58d9a0f368596c057647e40fa63832db0b8c66fcb0385c958bfd5",
+  "rank_all_pages": 19,
+  "registration": "6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0"
+}
