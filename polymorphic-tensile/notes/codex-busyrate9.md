@@ -574,3 +574,61 @@ claim about measured HBM bytes. See `tools/busyrate9/neighbors.py:rates`,
 This ignores sparse loads, load-only caches, duration transients and
 power from non-matrix ops. F0 keeps R2 exactly. F1 and F2 are nested
 prospective comparisons, not a rewrite of B.
+
+## R13. A helper is missing time, not the whole gap [exposed]
+
+Source: `graph/edits/codex-busyrate9-service.json:results`, per-body
+`graph/busyrate9/attribution.jsonl:times,budget_us,precise`. Replay
+`PYTHONPATH=PEER_TOOLS:tools python3 -B -m busyrate9.attribution` with
+`00776d4e9d5:tools/perfwave9`. `tools/busyrate9/attribution.py:analyze`
+also replays the unmodified peer checks on picked and bound UID, packed
+launch, workspace, gates, and slot counts, then every instrumented launch
+count. All 151 × 2 pairs returned. Medians in µs are taken separately;
+they need not sum. Per-body budgets close algebraically.
+
+| Pair / exposed group | n | Missing | Main excess | Post excess | Unassigned | Both-arm joint precision |
+|---|---:|---:|---:|---:|---:|---:|
+| AG | 151 | 19.15 | 9.31 | 10.69 | −1.54 | 70 |
+| AG forced split | 83 | 17.40 | 6.64 | 12.66 | −.29 | 42 |
+| AG natural split | 68 | 24.91 | 18.73 | 8.66 | −2.42 | 28 |
+| AG joint precision subset | 70 | 14.08 | 7.00 | 9.32 | −2.42 | 70 |
+| ST | 151 | 18.93 | 8.95 | 10.98 | −1.51 | 79 |
+| ST joint precision subset | 79 | 14.36 | 7.52 | 9.34 | −2.29 | 79 |
+
+**Precision is component-specific.** At R11's 5 µs screen AG passes
+74/151 full, 137/151 main, 151/151 helper; ST 83, 134, 150. This agrees
+with review-10 R12. Joint includes both arms of all three, not closure.
+AG 128/151 and ST 126/151 have both event sums within 5 µs of plain
+whole-call timing. Outer instrumented AG wall time itself is +11.61 µs
+on the split arm: **do not** assign timestamp overhead to PostGSU.
+Main isolation difference +.91 µs, helper medians 21.49 in situ, 18.41
+isolated. `tools/busyrate9/attribution.py:interval,blocks,decompose`.
+
+**Hypothesis check.** Post costs more than the scaled native allowance
+in 148/151 AG cases, main in 147. Pricing a real helper is justified;
+equating its entire price to the missing amount is not. After accounting
+for post **excess**, even the entire R10 write screen leaves >5 µs
+unexplained in 42/68 natural splits but only 8/83 forced splits. The
+four-plane incremental probe overshoots real post in 136/151 (median
++7.87 µs). Replacing the helper with that proxy is a strong extrapolation.
+These errors are not rate inputs. A post change alone cannot repair both
+directions; the natural-split main remains an open mechanism.
+
+## R14. Array instrument refusal and prospective repeat
+
+Reject `4868d8d6942` in full. All 8 jobs exited successfully but six
+aggregate samples exceed the 2.2 GHz sanity limit, some sums near 2⁶⁴,
+and one synchronized slot fails conservative time containment by 1.112 ms.
+Cause of the counter discontinuity is unknown; not a price or a physical
+frequency. `orchestration/ledger/busyrate9-array.jsonl`, 21:01:52–21:02:06
+UTC pool clock, 83/160 zero polls, all eight idle at boundaries.
+`tools/busyrate9/neighbors.py:rejected_run` retains the rejection audit.
+
+**Before repeat.** Keep R12's nulls and graph path. Add a per-group
+physical-rate check **before** aggregating unsigned counts and increase
+7 to 15 rotated blocks. Exclude the *whole* matched slot (all cards,
+including solo wherever paired) for any group outside (0,2.2) GHz or
+nonpositive shared-window margin. Require at least seven complete slots
+per fill. Use all complete slots, report refusals, never borrow old ones.
+`graph/busyrate9/cohort.json:design`, `tools/busyrate9/traffic.cpp:ladder`,
+`tools/busyrate9/neighbors.py:registration,replay`.

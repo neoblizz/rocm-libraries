@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: S1–1.3, smoke, S2–2.1, review-10, S3–3.1 ACK. R11 all 151 GA2 AG+ST captured 20:57:55–20:58:54 UTC pool clock, raw ledger verified. R12 synchronized forecast 5df5d1632b31…
-Next: Score attribution precision; run solo/all-eight load and 2 extra intensities. Freeze nested F0/F1/F2 on exact 512 C on 5119dbe89424… before peer release.
-Blockers: None. No C timing authorized yet.
-Last-updated: 2026-12-17T13:01:39-08:00
+Done: S1–1.3, smoke, S2–2.1, S3–3.1 and review-10 R12 ACK. R13 main and helper accounting for all 151 AG+ST. R14 first array refused 6 nonphysical rates and one interval.
+Next: Synchronized clock repeat. Resolve precision limits; nested F0/F1/F2 on exact 512 C 5119dbe89424… before peer release.
+Blockers: No C timing authorized yet. Array repeat registered 3734f43b20da…
+Last-updated: 2026-12-17T13:05:16-08:00
 
 Summary:
 S2.1 and review-10 ACK. B .19452 → .18372 [gap −.03262,−.00108]. All 43 aligned GA2 optimistic.
-S3.1 ACK: 19,328 component slots from 151 exposed bodies, checking closure. Nested F0/F1/F2 planned.
-R10 GPU7 mixed 2.06558 / 1.71431 / 1.43370 / 1.22307 GHz (−40.79%); consecutive write + read > isolated by 12–15 µs from 16 MiB.
+R13 AG gap +19.15 µs; main +9.31, post +10.69, unassigned −1.54. Precision 74/137/151 full/main/post; joint 70/151, ST 79.
+After post and full write, 42/68 natural and 8/83 forced remain >5 µs short. R14 repeat, old array not priced.
 Perfwave9: hold C pending our new 512-row freeze, target 16:30, hard stop 17:00 PST.
