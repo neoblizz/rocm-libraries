@@ -259,3 +259,27 @@ ruff check --no-cache tools/chanphase
 30 tests passed including refusal, tamper and splice cases in
 `T/test_stop.py`; graph self-check and lint passed. Stop record and
 graph edit replayed byte-for-byte. No live device access in replay.
+
+## P9. T3/T4: header-only diagnosis; P8 applies to P7, not a final item verdict
+
+**Decision.** Steering T3/T4 (`b00f95a1c6c:notes/claude-steer-7.md:T2`)
+verified P7 and permits registering **one** outcome-blind replacement.
+Neither section grants a launch. P8 remains the refusal record. Its
+parser stopped on file framing; no matrix or label was extracted. Keep
+P7 blind until the replacement is scored. The P7 subset then gets a
+single descriptive read only and cannot change the decision.
+
+**Verified metadata.** `T/metadata.py:headers` and `G/reader-headers.json`
+check all available `DISPATCH` headers and show the 400–423 window:
+IDs 1 through 1,261 in steps of three, kernel 11, queue 1, agent
+handle 37,188, no exceptions among 421 headers. Tag 422 was 216,064,
+as expected. Neither header 422 nor 423 survived. There is no observed
+ID jump, queue switch or internal launch in that prefix, but it stops
+short of the failing guard. As P8 explains, **the broken invariant is
+callback completion count at host inspection**, not an observed ID gap.
+The leading hypothesis is an unfinished callback: the host never waits
+for the atomic increment after `tools/usotail/reader.cpp:receive` writes
+the metrics. Missing callbacks remain possible. Preserve the exact ID
+test and never infer ID from arrival time or renumber the stream.
+
+Replay: `PYTHONPATH=tools:tools/demand python3 -BO -m chanphase.metadata`.
