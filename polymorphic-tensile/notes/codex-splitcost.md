@@ -763,3 +763,47 @@ in-kernel clocks. Reference clocks are C7's. Replay before scoring:
 ```sh
 PYTHONPATH=tools python3 -B -m splitcost.audit test 8134bd85bca2a63136179d46ccb8aa09be794ede --at <C16>
 ```
+
+## C17. Held-out verdict: insufficient evidence against zero
+
+**Do not enable the split price.** On MI300X the new term reduced the
+point estimate of error, but did **not** establish a gain over zero.
+`graph/splitcost/scores.json:hypotheses,arches.gfx942.groups.transfer.uid`
+reports the registered median absolute log errors over 25 incumbent
+UIDs: stock = zero .308, ext .322, ext+cost .263. H1 cost minus zero
+**−.04523 [−.13872, +.08204]**. The upper endpoint is positive. H2 cost
+minus ext **−.05915 [−.10450, −.04229]** is therefore **descriptive
+only**, not a confirmatory win. The price is still too optimistic. Sign
+and rank are not magnitude: 66/73 resolved directions correct, Spearman
+.948 per problem, but **1/73** within the measured floor on signed
+change and **1/73** on absolute size. 71 of 75 forecasts are below the
+observed change by more than a floor (`scores.json:rows`, gfx942 transfer,
+`prices.ext+cost < observed - floor`).
+
+**No, not every MI300X long4 speedup prediction came true.** Of 25
+forecast faster, 22 had lower measured latency: 20 beyond the floor
+and two unresolved. Three were **slower beyond the floor**. Median
+prediction −39.87%, observed −19.31%. Even the correct sign is not enough:
+the long4 median log loss .323 exceeded zero's .215. `bridge2` also
+overpredicted the underfill benefit (−41.59% vs −22.30%); `near2`
+underpredicted the cost (+42.45% vs +60.98%). These are different
+problems, **not** a same-shape g=4 vs g=2 comparison. The 19 measured
+local long4 cases were all faster beyond the floor. No cross-arch pooling
+or promotion by the descriptive local result.
+
+**Graph action.** `graph/edits/codex-splitcost-test.json:recovery,rows`
+binds every assigned edit, predicted and measured latency change,
+refusal where applicable, workspace, helper, receipt digests, support,
+strata and hypotheses. Leave `candidate_price` null. The negative result
+is about the **combined** graph weight on this transfer panel. It does
+not disprove the additional launch, dense traffic or observed wins, and
+does not establish a separate price for a component. T5: no product patch,
+no library or selection change and no change to the canonical pattern.
+The disabled-by-default research implementation remains replayable.
+
+**Replay requested (T8/R12)** from the published raw archive. This
+command reproduced the score and measured graph bytes twice:
+
+```sh
+PYTHONPATH=tools python3 -B -m splitcost.score b4ea5453b86f4b03cc5839043786142e71a8e685
+```
