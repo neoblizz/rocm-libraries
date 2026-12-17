@@ -4,7 +4,7 @@ import unittest
 
 from detaxis.packet import uid_number
 from gfx1201_axis.frame import SAMPLE, SESSION, forecast
-from gfx1201_axis.score import check_receipt, driver_test, guard_sensitivity, tally
+from gfx1201_axis.score import check_receipt, cross_arch, driver_test, exact_misses, guard_sensitivity, tally
 from gfx1201_axis.worker import WARNING, classify, decode, load, termination
 from graph_origami.evidence import sha
 
@@ -117,6 +117,24 @@ class TestLocalAxis(unittest.TestCase):
         for invalid in [[event, event], [dict(event, first='g0006')], [dict(event, preflight='busy')]]:
             with self.assertRaises(ValueError):
                 guard_sensitivity(rows, invalid)
+
+    def test_exposure_and_driver_ties_are_not_protected_failures(self):
+        from datetime import datetime
+        cutoff = datetime.fromisoformat('2026-12-17T10:28:36-08:00').timestamp()
+        base = load(SAMPLE)[1]
+        counts = dict(su_on_rows=0, su_on_cols=0, uso1_rows=0, uso1_cols=0)
+        rows = [(base, dict(t0=cutoff - 30, dt=1, status='invalid'))]
+        for position, offset in enumerate((-0.5, 1, 30), 3):
+            case = dict(base, id=f'g{position:04d}')
+            result = classify(case, dict(counts, su_on_rows=int(position == 4), su_on_cols=int(position == 5)))
+            rows.append((case, dict(t0=cutoff + offset, dt=1, status='ok', **result)))
+        scopes = cross_arch(rows)
+        self.assertEqual(scopes['outside_s1'], ['g0001'])
+        self.assertEqual(scopes['straddled_freeze'], ['g0003'])
+        self.assertEqual(scopes['unlaunched_at_freeze']['valid'], 2)
+        self.assertEqual(scopes['unlaunched_at_commit']['valid'], 1)
+        self.assertEqual(exact_misses(rows), dict(at_risk_driver_held={'bf16': [], 'f16': [], 'f32': ['g0003']},
+                                                  other=['g0004']))
 
 
 if __name__ == '__main__':

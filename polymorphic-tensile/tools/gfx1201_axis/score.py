@@ -17,6 +17,7 @@ from graph_origami.evidence import encode, require, sha
 DRIVER = OUT / 'driver.json'
 DRIVER_SHA256 = 'a7a5f6a01fa1a154cbbe5d8224487da89c214bd7aa505e0796396aa325474fba'
 RECEIPTS = OUT / 'receipts.jsonl'
+STEERING_SHA256 = 'c2861dc15d71bbd2f515848c3d31c9dc25b1c7f503e28513a687a191b3eac5fb'
 
 
 def check_receipt(case, result, payload):
@@ -130,11 +131,43 @@ def group(rows, key):
     return {name: tally(groups[name]) for name in sorted(groups)}
 
 
-def driver_test(rows):
+def driver_test(rows, registration=DRIVER_SHA256):
     active = tally([(case, result) for case, result in rows if case['dest'] == 'f32' and case['starts'] >= 2])
     breaks, total = active['driver_breaks'], active['valid']
-    return dict(registered_sha256=DRIVER_SHA256, attempted=active['attempted'], valid=total,
+    return dict(registered_sha256=registration, attempted=active['attempted'], valid=total,
                 breaks=breaks, break_pct=rate(breaks, total), meets_95pct=total > 0 and 100 * breaks >= 95 * total)
+
+
+def cross_arch(rows):
+    active = [(case, result) for case, result in rows if case['dest'] == 'f32' and case['starts'] >= 2]
+    frozen = '2026-12-17T10:28:36-08:00'
+    committed = '2026-12-17T10:29:02-08:00'
+    cutoff = datetime.fromisoformat(frozen).timestamp()
+    commit_time = datetime.fromisoformat(committed).timestamp()
+    return dict(source='5ec8ac6967c:orchestration/libsample/wave2/freeze.json:cross_arch',
+                frozen_at=frozen, committed_at=committed, full=driver_test(active, STEERING_SHA256),
+                outside_s1=[case['id'] for case, result in active if case['id'] < 'g0003'],
+                refused=[case['id'] for case, result in active if result['status'] != 'ok'],
+                finished_before_freeze=sum(result['t0'] + result['dt'] < cutoff for case, result in active),
+                straddled_freeze=[case['id'] for case, result in active
+                                  if result['t0'] < cutoff <= result['t0'] + result['dt']],
+                unlaunched_at_freeze=driver_test([(case, result) for case, result in active
+                                                  if result['t0'] >= cutoff], STEERING_SHA256),
+                unlaunched_at_commit=driver_test([(case, result) for case, result in active
+                                                  if result['t0'] >= commit_time], STEERING_SHA256))
+
+
+def exact_misses(rows):
+    held = {dest: [] for dest in ('f16', 'bf16', 'f32')}
+    other = []
+    for case, result in rows:
+        if result['status'] != 'ok' or result['axis_exact']:
+            continue
+        if case['starts'] >= 2 and all(result['observed'][key] == 'pass' for key in ('su_on_rows', 'su_on_cols')):
+            held[case['dest']].append(case['id'])
+        else:
+            other.append(case['id'])
+    return dict(at_risk_driver_held=held, other=other)
 
 
 def guard_sensitivity(rows, events):
@@ -159,7 +192,8 @@ def report(rows):
     issues = {result['id']: result.get('reason', result['status']) for case, result in rows if result['status'] != 'ok'}
     return dict(attempts_sha256=sha(LEDGER.read_bytes()), freeze_sha256=sha(FREEZE.read_bytes()),
                 amendment_sha256=sha(AMENDMENT.read_bytes()), overall=tally(rows),
-                driver_forecast=driver_test(rows[3:]),
+                driver_forecast=driver_test(rows[3:]), cross_arch=cross_arch(rows),
+                exact_misses=exact_misses(rows), first_600_misses=exact_misses(rows[:600]),
                 guard_sensitivity=guard_sensitivity(rows, load(LEDGER.with_name('ledger.jsonl'))),
                 runtime_uids=len({case['uid'] for case, result in valid}),
                 runtime_symbols=len({case['symbol'] for case, result in valid}),
