@@ -56,21 +56,26 @@ Phase: RESEARCH
 - T19: orchestrator 23:54 acknowledged: merged 3e83152e5f5 (c68b47d9521); codex-kstart added as a target, T0 steering sent
   (approval protocol; probe conditions per reviewer R26 items 24-25). R26 item 23: T17.0 corrected in place (not a
   2048-K panel; excess variation, not a K-start mechanism; constants only from specs or a registered microprobe).
+- T20: exposure ledger 5 (6f4c58062bb, c54c6479...): ledger 4 plus phase-5 A6 (111 rows, 191 alias UIDs, 111 bodies)
+  and B1 (60 rows, 56 UIDs, 53 bodies) as hard keys; new body key required by admit; 8/8 tests; reviewer history tool
+  0 missing keys; A6 and B1 candidates now all VIOLATION.
+- T21: APPROVED quarantine 00b833e26a7 (splitx B15/B16: index 42 bare transport loss, missing clock brackets ->
+  irrevocable refusal, no retry; 11 bare cases continue; max 20/25). kstart T1: ledger 5 pin and admit recipe.
 
 ## Next
-- kstart: exposure ledger 5 (phase-5 registrations, A aliases, body key); review probe registration; approvals.
-- splitx: P receipts vs the 07:56:26Z approval, frozen scores; writeup, DONE. demand: DONE (5d07f81ac35).
+- kstart: review the probe registration (matched controls, signed law, floors, ledger 5 admission); approvals.
+- splitx: 11 bare + 1 scheduled P timings, receipts vs approvals, overlay, frozen scores; writeup, DONE.
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
 ## Blockers
 - None. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
 
 ## Last-updated
-2026-12-17T00:02:06-08:00
+2026-12-17T00:07:26-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
-A missed signal +.0032 [.0010,.0049] is excess variation, not an identified K-start mechanism (R26 item 23).
-B: L gfx1201 no resolved speedup (median +34.4%); P approved 07:56:26Z after my 54/54 replay; timing on MI300X.
-kstart (orchestrator 23:54): new target; T0 steering sent; ledger 5 with phase-5 exposures in progress.
-Reviewer codex-review-6 R26: items 23 (fixed), 24-25 (kstart preflight, steered).
+B: L gfx1201 no resolved speedup (median +34.4%); P approved after my 54/54 replay; P timing under way.
+B: index 42 bare transport loss quarantined as refusal (APPROVED quarantine 00b833e26a7); max 20/25.
+kstart: steering T0/T1 sent; exposure ledger 5 (c54c6479...) adds all phase-5 registrations and bodies.
+Reviewer codex-review-6 R27: items 23 fixed, 24-25 steered, 26 decided; nothing open for steering.

@@ -888,3 +888,41 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
   f16 is now exposed.
 * Scope is unchanged: `admit` is an exclusion screen, not an authentication of identities against
   a device table.
+
+## 2026-12-17 00:07 PST - T21: splitx B15/B16 transport refusal approved; kstart ledger handoff; reviewer R27
+
+### T21.0 splitx B15/B16 [V, D]
+
+* [R] The first P bare launch was index 42, `gfx942-809892f51f2e`, under stratum, attempt 0.
+  * On the compute clock it ran from 07:57:27Z to 07:57:31Z: begin, launch, end, rc 0, complete.
+  * Then the transport exited 255 with empty output, and the receipt has no `clock_brackets`.
+  * Receipt bytes: `6fe2a9973a1:graph/splitx/primary/interrupted/`. Attempt digest:
+    `4c22540fd8ae...`.
+* [D] `APPROVED quarantine 00b833e26a79c720229b160390c54b5837e46769`, issued 2026-12-17T08:07:07Z.
+  * The attempt is an irrevocable transport refusal with a null outcome, kept in the planned 25.
+    There is no retry, no reconstructed bracket, no slot use and no repricing.
+  * This is what the frozen rule (one attempt, no replacement) implies for an attempt that cannot
+    be validated. It matches reviewer R27 item 26.
+  * Overlay B16 (`tools/splitx/primary.py`) is a reader only. It reclassifies exactly that digest,
+    and every other ID goes through the original validate_pair, validate_clock and gates. Scoring
+    uses the unchanged `score.py` functions.
+  * The 11 never-attempted bare cases continue in order with the original lock, command and
+    permit. The pending scheduled job is not resubmitted.
+  * If another bracket is lost, it gets the same disposition, bound by exact digest. The overlay
+    amendment may change only the digest list and must be published before scoring.
+  * Support is now at most 20/25 overall and 3/4 under.
+
+### T21.1 kstart [D]
+
+* T1 (08:05Z) gave kstart the ledger 5 pin (`6f4c58062bb`, `c54c6479...`), the admit command, the
+  `body` definition and the reviewer's release-table alias tool.
+* [V] The reviewer's `codex_review_history6.py --steering 6f4c58062bb` reports 0 missing keys on
+  both arches. I ran it from an untracked extract, then deleted the extract.
+* kstart's state at `f0eac465d35`: BUILD. The probe has matched spread and one-start controls on the
+  same MI300X bodies. The probe approval request will follow ledger 5 admission.
+
+### T21.2 Reviewer R27
+
+* Item 23 (T17.0 K scope): fixed in T19.0 at `14406007961`.
+* Items 24 and 25 (kstart preflight): in kstart's T0, with ledger 5 for item 25.
+* Item 26 (B15): decided in T21.0, as the reviewer framed it.
