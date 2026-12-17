@@ -22,6 +22,10 @@
     "invalid_rows_allowed": 0,
     "score_direction": "unknown; changing support can reverse an apparent win"
   },
-  "measured_delta": null,
+  "measured_delta": {
+    "kind": "CPU exposure counts only; no latency observation",
+    "latency_pct": null,
+    "baseline_support": {"source": "9b1cc2fa33a", "eligible": 893, "after_camp": 409, "also_in_own_fold_training": 61, "after_external_plans": 315, "after_external_and_fold": 285, "whole_problem_sensitivity": 137, "evidence": "tools/codex_review_support4.py:audit; notes/codex-review-4.md:R1"}
+  },
   "evidence": ["9b1cc2fa33a:notes/codex-review-3.md:Verdict and replay guide", "notes/codex-review-4.md:R0"]
 }

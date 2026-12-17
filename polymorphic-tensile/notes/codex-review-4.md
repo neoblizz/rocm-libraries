@@ -63,3 +63,51 @@ if evidence is missing. Do not expose either design to the other before both fre
 
 The graph edit `graph/edits/codex-review-4-admission.json` is a review rule on
 evidence, not a kernel feature. No case-study code or handoff branch is in scope.
+
+## R1 — which kernels are new? Before phase-3 scores
+
+[V] `417ebf5fd88` is the protocol. On the first fetch only setup
+(`d6b2cfca2d1:sessions/graph-mag-2/STATUS.md:Done`) was available. At
+`76fd1895a6e:notes/codex-mech.md:98` the independent design reserves two
+incumbents, with fallbacks only before timing. No new result in that diff.
+The gfx1201 pin 10424 is **not** new to earlier identification:
+`9b1cc2fa33a:data/graph_mag_id_cells_gfx1201.csv:16,25,35` are retained.
+This is not overlap with a scored arm by itself. Distinguish new shapes,
+disjointness between current sessions and disjointness from all previous ID.
+Do not change a reservation because of an observed outcome.
+
+[R] From `polymorphic-tensile/` run `tools/codex_review_support4.py --examples`.
+The script uses `9b1cc2fa33a`, not the current checkout. `roster` checks the
+893 eligible IDs against 1,026 attempts. `training` reconstructs each family
+fold from the case, source and problem purge and checks both saved fit counts
+(`tools/graph_mag_eval.py:fit_pinned,cmd_run`, `tools/graph_core_eval.py:trainable,purge`,
+`graph/eval/graph-mag-predictions.json:folds`). This checks exposure, not
+whether every shared observation moved a particular coefficient.
+
+`id_sets` uses the dated camping plan and retained probes, all split and
+gfx942 Stream-K probes (`data/graph_mag_*_gfx*.csv` in the pinned tree),
+and service pin 10613 (`graph/codex-2/gate.txt:10`, scoped 729; `graph/kernels_gfx1201.csv:26`,
+`notes/uso-column-mode.md:467`). An attempted but skipped validation counts
+as exposure, **not** as a valid label. `keys` counts either an equal
+architecture/A-type/MT0/MT1/DU or an equal gfx1201 reference index. These
+are exclusion proxies, not proof of physical UID equality. Do not match
+small indices across scoped gfx942 builds. Unknown historical indices
+stay unknown.
+
+| Remove from prior scoreboard | Left | No index | Also touches own fold's fit | Same index in fit | Neither | Problems in neither |
+|---|---:|---:|---:|---:|---:|---:|
+| 92 retained camping IDs | 409 | 105 | 61 | 25 | 348 | 183 |
+| All above external ID plans | 315 | 87 | 30 | 24 | 285 | 147 |
+| Whole problems sharing any external key | 137 | 79 | 0 | 0 | 137 | 112 |
+
+[D] **Before reusing old forecasts:** the 409 in the first row are not a
+kernel-disjoint test of the other fitted constants. Example on a priced arm:
+`graph/measurements.csv:194` (column mode, test) and `:144` (stagger removal,
+train) share gfx1201 9478, 128×64×128, different problems. The 30 second-row
+collisions include eight column, ten cap, ten KRing and two substitution
+rows. No option-B row survives even the external screen. Freeze a structural
+holdout before scoring, purge its keys from every fit or use independent
+priors, label the remaining support and report the missing-index and
+within-problem sensitivities. Do not silently report a KRing partial sum,
+substitution or missing price as a same-kernel prediction. This is a
+warning about reusing legacy arms, not a result against a future split.
