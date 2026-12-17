@@ -7,6 +7,8 @@ import json
 import unittest
 from unittest.mock import patch
 
+import numpy as np
+
 from codex_mech import (LOCAL, PRIOR, SKINNY, WHOLE, Services, Tile, split_ratio, split_terms,
                         stream_ratio, stream_terms)
 from codex_mech_graph import OUT, admitted_work, overlay, prior, validate
@@ -18,6 +20,7 @@ from codex_mech_receipts import receipts
 from codex_mech_replay import index, number, parse, pinned
 from codex_mech_panel import build, stream_panel
 from codex_mech_forecast import FROZEN, document, forecast
+from codex_mech_score import joined, loss, measured, paired, panels, summarize
 
 
 class Admission(unittest.TestCase):
@@ -167,6 +170,48 @@ class Forecast(unittest.TestCase):
         self.assertEqual(sum(row['cuts'] for row in rows), 2994)
         self.assertEqual(sum(row['transfers'] for row in rows), 3146)
         self.assertEqual(sum(row['fix_bytes'] for row in rows), 667828224)
+
+    def test_admission_split(self):
+        rows = joined(self.plan, self.panel.outcomes)
+        stats = panels(rows)
+        for group, counts in [('SP', (12, 12, 4)), ('split', (15, 5, 4)), ('transfer-p3', (7, 7, 7)),
+                              ('label-only-clamp', (12, 2, 1))]:
+            self.assertEqual(tuple(stats[group][field] for field in ('contrasts', 'problems', 'kernels')), counts)
+        result = measured(rows, self.plan, 'fixture')
+        emitted = [row for group in result['edits'] for row in group['predictions']]
+        self.assertEqual(len(emitted), 43)
+        self.assertTrue(all(row['identity'] and row['admitted'] and 'catalogue_label_pct' not in row
+                            for row in emitted))
+        for group in result['edits']:
+            for row in group['predictions']:
+                for attr in ('edit', 'base_edit'):
+                    self.assertEqual(row[attr], group[attr])
+        broken = deepcopy(self.plan)
+        broken['predictions'][0]['identity'] = None
+        with self.assertRaises(ValueError):
+            joined(broken, self.panel.outcomes)
+
+
+class Statistics(unittest.TestCase):
+    def test_vote_by_problem_and_paired_score(self):
+        rows = [dict(key=str(pos), problem=key, kernel='A', losses=dict(model=value, zero=reference))
+                for pos, (key, value, reference) in enumerate(
+                    [('first', 0, 0)] * 4 + [('second', 0, 6), ('third', 4, 4)])]
+        result = summarize(rows, ['model', 'zero'], ['zero'])
+        self.assertEqual(result['scores'], dict(model=0, zero=4))
+        self.assertEqual(result['against']['zero']['model']['delta'], -4)
+        self.assertEqual(result['against']['zero']['model']['ci95'], [-6, 0])
+        with self.assertRaises(ValueError):
+            summarize(rows + rows[:1], ['model', 'zero'], ['zero'])
+        sample = np.asarray([1., 5., 7.])
+        self.assertEqual(paired(sample, sample)['ci95'], [0., 0.])
+        self.assertEqual(paired(sample[:1], sample[1:2])['verdict'], 'one problem')
+
+    def test_invalid_score(self):
+        for value in (None, True, float('nan'), float('inf'), -100, -110):
+            with self.assertRaises(ValueError):
+                loss(value, 0)
+        self.assertAlmostEqual(loss(100, 0), loss(-50, 0))
 
 
 class Structure(unittest.TestCase):
