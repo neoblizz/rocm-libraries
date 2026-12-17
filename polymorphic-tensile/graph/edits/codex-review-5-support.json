@@ -57,7 +57,7 @@
       },
       "cap": {"M": [14336,8192,28672], "K": [4096,8192,8192], "N": 512, "latency_vs_on_pct": [-1.480,-1.297,0.034], "acquisitions_each": 3, "source": "data/codex_col_square_gfx1201_controls.json:cells"},
       "transpose": {"index": 10132, "N": 8192, "latency_vs_on_pct": 0.562, "interval": [0.308,0.786], "null_sd_pp": 0.479, "latency_vs_E1g_pct": -5.061, "inside": false, "source": "data/codex_col_transpose_summary.csv:38-43"},
-      "cell38": {"kind": "correctness only", "valid_prefix_speed_comparison": false, "latency_vs_incumbent_pct": [1.686,0.189,0.386], "arms": ["sk3","sk4","sk4_ws"], "source": "data/feature_enable_p3_measured_gfx942.csv:33-35"},
+      "cell38": {"kind": "correctness only", "valid_pre_fix_speed_comparison": false, "latency_vs_incumbent_pct": [1.686,0.189,0.386], "arms": ["sk3","sk4","sk4_ws"], "source": "data/feature_enable_p3_measured_gfx942.csv:33-35"},
       "evidence": "tools/codex_review_transfer5.py:check; notes/codex-review-5.md:R75,R76"
     },
     "product_baseline": {
@@ -66,6 +66,9 @@
       "path": "ProductBase -> Launch -> AxisBits",
       "historical_note_matches": 4,
       "original_expected_product_blob_differences": 0,
+      "clean_tips": {"cell38": "ee0657f88a4", "uso2_reset": "3d1da8200b1", "cap": "9640a3857e1", "e1g": "5ecc792883c", "transpose_on_e1g": "f64e8be3839"},
+      "clean_expected_product_blob_differences": 0,
+      "constraint": "E1g and transpose replace a shared host C++ method signature; require rebuild or shim for callers of the old symbol. See notes/codex-review-5.md:R77.",
       "cap_default_word_hex": "02020001",
       "untested_host_only_counterfactuals_derived_not_measured": {"GSUC": "02028001", "GSUWGMRR": "02024001"},
       "scope": "no automatic transfer to untested controls"

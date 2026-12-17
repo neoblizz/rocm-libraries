@@ -279,3 +279,47 @@ unchanged 10132 at N8192 remains +5.62%. Do not pool away this loss.
 * R75 means give +1.686/+.189/+.386% vs guard floors 2.39/2.39/2.82%.
   Check fractions vs percent in adapters. This replays summary arithmetic,
   not pre-fix validations or reassembly. No cross-platform generalization.
+
+## R77 — product history passes; a default argument is not an ABI shim [IMPORTANT]
+
+**V/R.** R70 **resolved** on the following fork tips. Unqualified
+`tools/codex_review_series5.py` passes, including the separate implementation
+and test commits below, linear parents, every intermediate path, whitespace,
+history checks and identical final product blobs vs R73. The common stack
+at `3d1da8200b1` matches the entire `projects/hipblaslt` tree at
+`6cc68261afc`. No retired commit required. No inference of CI success.
+
+| Increment | Parent | Implementation | Tests | Net files vs product |
+|---|---|---|---|---:|
+| cell38 | `9adc6cf7502` | `f0345c9ecef` | `ee0657f88a4` | 4 |
+| USO2 | `9adc6cf7502` | `750d09174d6` | `0aabd58851b` | prerequisite |
+| reset | `0aabd58851b` | `054fadc91aa` | `3d1da8200b1` | 23 |
+| cap | `3d1da8200b1` | `559a01d9c0f` | `9640a3857e1` | 24 |
+| E1g | `3d1da8200b1` | `3deb1b496cd` | `5ecc792883c` | 24 |
+| transpose | `5ecc792883c` | `4eff4d457b9` | `f64e8be3839` | 25 |
+
+**V/D.** Keep the warning in `db6dd744142:handoff/uso2-start-count.md:146`
+and carry it over to **transpose**, not cap. Relative to `3d1da8200b1`,
+`5ecc792883c:T/include/Tensile/ContractionSolution.hpp:523,1218`
+replaces the four-argument exported `calculateAutoStaggerU` with a
+five-argument method. `T/src/ContractionSolution.cpp:1611,1808` defines
+only the new signature and uses `false` for grouped. The default `true`
+helps recompiled direct calls, not a binary expecting the former symbol.
+The shared host build still uses `rocm_set_soversion(... "1.0")`
+(`T/CMakeLists.txt:43,141,151,244`). No claim that the public C API
+lost a symbol. **Correction:** document rebuilding C++ consumers of that
+method (or preserve the old overload and verify it before adoption).
+Zero new device instructions do not mean zero host cost.
+
+**V.** Test scope matters. At the table pins, in
+`projects/hipblaslt/clients/tests/src/`, `row_uniformity_gtest.cpp:UsoColumnOnlyKeepsTheShippedStartCount,UsoGroupedColumnStaggerIgnoresMemberOrder`
+test host triples, not D bytes. `grouped_matmul_gtest.cpp:2708,2884`
+distinguishes the single-device preference reset with output copies
+(can skip without a solution) from per-member **state** restoration;
+`tuning_store_test.cpp:277` exercises serialization of 2. At the transpose
+tip `T/src/ContractionSolution.cpp:2545` applies the two edits in
+`generateSingleCall` under `useUniversalArgs`, not in the generic stagger
+helper. `T/tests/ContractionSolutionCoverage_test.cpp:1212` compares the
+packed words. Do not present a helper-only check, a skip or a grouped
+state check as new device equivalence. R73/R76 still require current
+notes, graph and receipts.
