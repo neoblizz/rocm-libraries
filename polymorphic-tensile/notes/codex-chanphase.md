@@ -363,3 +363,35 @@ empty stderr, exit 0 and the compressed raw bytes and SHA256. December
 14:33:38.208106–14:33:46.014869. No conversion; authorization ordering
 uses the workstation only. `T/fenced.py:receipt` accepted the envelope.
 This is not a label verdict. No P7 or P10 matrix or label read yet.
+
+## P13. USO1 → TIME unpriced: per-page phase not identified; two invalid captures
+
+**Frozen decision.** The P10 amendment is invalid **despite** completing
+the dispatch sequence. The only permitted replacement is spent. Neither
+capture supplies a zero-error result or a label-error count. No third
+attempt, relaxed threshold, omitted dispatch, mask change or pricing.
+
+| Registration | Outcome | Evidence |
+| --- | --- | --- |
+| P1/P5 | P1 linkage refusal before READY. P5 reached ordinal 423; callback-count guard failed before copy-back. 422 tags checked; no bound PMC. | `2ed0010eb4b:G/reader-prelaunch.json`, `8edbb1d3770:G/reader-rejected.json`, `94b6d19df87:G/reader-stop.json` |
+| P10 replacement | 5,824 tags checked. Complete counter structure; one metric total below the frozen minimum. | `c757f3efc25:G/fenced-raw.json`, `G/fenced-invalid.json:replacement` |
+
+**Measurement.** `T/phase.py:peaks` requires at least 304 × 512 =
+155,648 events per metric per dispatch. At ordinal **5,436**, a stripe
+on **C, page 120, byte 431,020** within the page, `TCC_REQ` totals
+**140,158** (15,490 short): 19,954 on each of XCDs 0–6 but just 480
+on XCD 7. `TCC_READ` totals 159,328, with 19,916 on each XCD. This is
+the sole below-floor metric among 11,648 matrices. The counts do not
+identify why. This is not a callback timeout, a demonstrated channel
+mismatch or grounds to exclude C after seeing the data.
+
+**Replay.** `T/invalid.py:report` requires the P10 scorer to raise
+`fewer events than reader loads` and `T/invalid.py:counts` checks every
+P1-decoded matrix for total support, not a label score. Both outputs
+reproduce with `PYTHONPATH=tools:tools/demand python3 -BO -m chanphase.invalid`.
+`graph/edits/codex-chanphase-fenced-stop.json` preserves the exact P10
+prediction, with null label and time measurements. Do not infer zero
+cost, install `PAGE_PHASE`, or open the T13 gates. No incumbent exposure,
+GEMM timing, product fix or recovery pattern. P7 descriptive analysis
+remains sealed: the published **score** required by `T/diagnostic.py:once`
+does not exist. P13 is an invalidity record, not that score.
