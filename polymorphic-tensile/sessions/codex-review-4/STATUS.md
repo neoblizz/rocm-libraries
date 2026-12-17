@@ -28,6 +28,8 @@ Phase: RESEARCH
 
 - **R33 MAG** `tools/codex_review_fill_guard4.py b2da5746e1c`: R25 fixed (0/16 scored). `tools/codex_review_cap4.py b2da5746e1c`: M4 freeze verified, all predictions inside .5 pp. Pin UID 366143595390346780; `graph_mag2_cap.py:parse_gate` require 3 ALGO/NONFINITE pairs not just ran=1; bind exact geometry, path, alpha, dtype. C4 one-sided, not equivalence.
 
+- **R34 MAG high** `tools/codex_review_cap_guard4.py b2da5746e1c --diagnose`: 14/21 gate faults still pass; 6/18 timing faults score four reps incl consistent foreign UID, failed status, NaN CV and extra `00`; two more score three. Full-match header/summary, three exact 512-column pairs, canonical slots, pin gate CSV as well as raw manifest. See notes R34. Synthetic only.
+
 ## Next
 - Check M4 receipts, gates and reduction, D0 historical vs live viewer and browser, then final publication history.
 
@@ -35,10 +37,10 @@ Phase: RESEARCH
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:26:16-08:00
+2026-12-16T17:27:48-08:00
 
 Summary:
-R33 MAG: require 3 ALGO/NONFINITE pairs, UID 366143595390346780.
+R34 MAG: 14/21 bad gates pass; 6/18 bad timings look complete.
+Run tools/codex_review_cap_guard4.py b2da5746e1c --diagnose.
 R30/32 stale overlay flips +4.42% vs −47.79%; rebuild fails.
-R32 name QUEUE on SK transitions; KRing inverse must abstain.
-R25 fixed. R27 conditional; R28 fill moves 0 E. No steering.
+R32 QUEUE transitions + KRing reverse. R25 fixed. No steering.

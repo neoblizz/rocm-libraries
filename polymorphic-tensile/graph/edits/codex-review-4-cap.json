@@ -16,5 +16,11 @@
     "gate": "abstain on all; all raw magnitudes below the minimum 0.5 pp floor"
   },
   "measured_delta": null,
+  "admission_checks": {
+    "protocol": "1a2e3ffee8e", "reader": "b2da5746e1c:tools/graph_mag2_cap.py:parse_gate,parse_ab",
+    "evidence": "tools/codex_review_cap_guard4.py:check; notes/codex-review-4.md:R34",
+    "synthetic_only": true, "gate_faults": 21, "accepted_gate_faults": 14,
+    "timing_faults": 18, "accepted_as_complete": 6, "accepted_with_drops": 2
+  },
   "evidence": ["8bf40fa2e9a:graph/eval/graph-mag2-p3-e-predictions.csv:2", "608cbe8c748:data/graph_mag2_m4_args_gfx1201.csv:2", "tools/codex_review_cap4.py:packets,replay", "notes/codex-review-4.md:R33"]
 }

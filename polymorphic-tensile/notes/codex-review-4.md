@@ -1268,3 +1268,32 @@ UID, kernel and full-cell/ledger substitutions. Check full original
 96-slot, 27-trial coverage, manifest, available acquisition order,
 ratios, medians, nulls and C1–C5. Use R0 intervals also on the six
 direct contrasts grouped by three problems; one pin, no generalization.
+
+## R34 — synthetic M4 gate and timing counterexamples
+
+[R] `tools/codex_review_cap_guard4.py b2da5746e1c --diagnose` exercises
+the target's parsers on synthetic controls in a private directory.
+No run, no claim that original logs are corrupted. Healthy controls
+before and after: all nine gate files pass, all 96 timing slots complete.
+
+- **14/21** damaged gate copies still pass all nine. One or four pairs,
+  missing ALGO or NONFINITE, wrong header index prefix, header USO,
+  path, axis count, M, dtype, layout, fill, alpha, or ran=uniform=3.
+  Full-match header and summary (not substring/`.*`), require three
+  ordered NONFINITE/ALGO pairs for 10555, 512 columns, one algorithm,
+  exact geometry and arm. `tools/graph_mag2_cap.py:load_reduced,score`
+  also needs to pin or regenerate the committed gate table; membership
+  alone cannot authenticate `passes`.
+- **6/18** damaged timing pairs accepted as four complete repeats:
+  min > mean, NaN CV, failed status, one or all cells with consistent
+  foreign UID, or extra position `00` aliasing `0`. Validate canonical
+  positions, adaptive fields, exact UID per index and complete slot set.
+  Two more accept **three** repeats after a partial/absent fourth.
+  This drops the incomplete repeat as predeclared, but is not full
+  evidence under the review rule. Keep such diagnostics explicitly
+  unqualified rather than using them for parity. Rerun without
+  `--diagnose` for strict checks.
+
+[D] Check R33 on the first complete pinned result, then mutate its gate
+table and raw manifest independently of these parser controls. Continue
+R32 viewer diagnostics and publication scans.
