@@ -1,0 +1,261 @@
+{
+  "schema": "codex-review-6/evidence-audit/1",
+  "scope": "CPU review only; not a calibration point, dispatch policy or product change",
+  "edit_ops": ["require an evidence gate on measured performance edges; keep every frozen price"],
+  "nodes": ["StaggerU", "K_START_SPREAD", "CONCENTRATION_SERVICE", "MEMORY_SERVICE", "SummationSplit", "GRID_FILL", "TIME"],
+  "edges": ["K_START_SPREAD -> CONCENTRATION_SERVICE -> TIME", "K_START_SPREAD -> MEMORY_SERVICE -> TIME", "SummationSplit -> GRID_FILL -> TIME"],
+  "regime": {
+    "demand": "gfx942 primary, same incumbent, registered probe only for new constants",
+    "kstart": "gfx942 follow-up; independent matched probe and different prospective incumbents; never calibrate from completed panels",
+    "split": "gfx942 primary; separate gfx1201 replication; fixed uniform order and one structural split per problem",
+    "exclusions": "prior UID, compiled symbol, unresolved identity proxies and cross-panel overlap",
+    "required": ["approval and registration", "mapping and packet", "committed forecasts before timing", "validated complete repeats", "paired scores against zero by problem and UID"]
+  },
+  "predicted_delta": {
+    "graph_path": "frozen Origami(after) - Origami(before) -> identity and completeness gate -> same quoted weight or no evidence",
+    "admitted_price_change_log": 0,
+    "invalid_record": null,
+    "interpretation": "The audit changes no latency estimate. A refused observation never becomes a zero delta."
+  },
+  "forced_closure_audit": {
+    "edge": "req:SummationSplit->WORKSPACE",
+    "regime": "B1 GA2, single batch, 4-byte workspace elements, g>1",
+    "payload_bytes": "4*g*M*N",
+    "reservation_bytes": "4*g*ceil(M/MT0)*ceil(N/MT1)*MT0*MT1",
+    "logical_limit_bytes": 134217728,
+    "logical_refusals_gfx942_indices": [3, 35, 83, 119],
+    "allocation_limit_bytes": 268435456,
+    "padded_problem_count": {"gfx942": 12, "gfx1201": 14},
+    "over_cap": {"gfx942-1d2b1f3a55b3": 278921216},
+    "interpretation": "Structural check after untimed support evidence, before timing. Enforce both bounds; all four status-3 cases fail the logical predicate, not necessarily only that predicate.",
+    "evidence": ["5ecb01fd1f7:graph/splitx/plan.json", "1d8c067bffa:graph/splitx/initial.json", "tools/codex_review_panels6.py:inspect", "projects/hipblaslt/tensilelite/include/Tensile/ContractionTaskPredicates.hpp:WorkspaceCheck"]
+  },
+  "demand_transfer_audit": {
+    "regime": "gfx942 A2d, two registered pressure tiers, before held-out GEMM timing",
+    "path": "pressure and padding controls -> admission -> demand contribution to CONCENTRATION_SERVICE -> TIME",
+    "registered": "a493078a3d0",
+    "acquired": "2030b852aea:graph/origami/demand/reader.json",
+    "reduced": "15ac5d5179f:graph/origami/demand/constants.json",
+    "admitted": {"mall": null, "hbm": null, "exposure": null},
+    "l2_candidate": false,
+    "predicted_increment_over_ext_pct": 0,
+    "interpretation": "No transfer by exclusion. Equality of prices cannot establish performance equivalence.",
+    "replay": "tools/codex_review_probe6.py 2030b852aea 15ac5d5179f"
+  },
+  "demand_panel_audit": {
+    "regime": "gfx942 FP16 TN, 111 paired single-incumbent packets, USO0 to USO1",
+    "path": "StaggerU and mapping -> distinct K starts -> summation order -> output equivalence; modeled time contrast zero",
+    "verified_bitwise": {"uso1_both_axes_pass": 111, "off_row_failures_of_25_mapping0": 25, "off_column_failures_of_66_mapping1": 59, "off_inactive_failures_of_20": 0, "general_hash_changed_of_91_active": 91},
+    "predicted_pct_each_priced_uid": {"stock": 0, "ext": 0, "ext+demand": 0, "zero": 0},
+    "priced": 109,
+    "stock_rejected_indices": [297, 265],
+    "forecast_sha256": "b140239b3226f2aa6fd9dfa53bedea2e41b3bc108837e08696966bc661bf7373",
+    "evidence": ["666e90adc6e:graph/origami/demand/panel.json", "0d1662e244a:graph/origami/demand/gate.json", "0c1bce8daa9:graph/origami/demand/forecast.json", "tools/codex_review_demand6.py:gates,freeze"]
+  },
+  "split_panel_audit": {
+    "regime": "B8 L, same BF16 main UID, USO1 both arms, split after clamp, primary not yet authorized for timing",
+    "path": "SummationSplit -> grid fill and partial traffic -> Origami time -> support and receipt gate",
+    "bitwise_gate": {
+      "path": "USO1 held fixed -> GSU1 vs GSU2 or GSU4 -> duplicate-axis bitwise checks in each arm",
+      "gfx942_passed_pairs": {"GSU2": 17, "GSU4": 4, "uids": 21},
+      "gfx1201_passed_pairs": {"GSU2": 27, "GSU4": 6, "uids": 29},
+      "scope": "Both axes clean on the passed gates only. Not OFF vs ON at g>1, cross-arm equality or timing eligibility after acquisition failures.",
+      "evidence": ["5ecb01fd1f7:graph/splitx/plan.json", "4fdb3c77844:graph/splitx/primary/gate.json:passed", "83247f9094f:tools/splitx/probe.cpp:Arm::gate", "tools/codex_review_split6.py:scheduled,products,confirm_packets"]
+    },
+    "digest_forecasts": "f9a59fe88c807df80a6e3387123cdc6861486458fb08470e4780ab0370315386",
+    "predicted_all_per_problem_median_pct": {"gfx942_available_17": 20.954435134890602, "gfx1201_33": 9.485677768969358},
+    "gfx942": {"planned": 25, "admitted": 17, "refused": 4, "pending": 4, "uids": 17, "bodies": 17},
+    "gfx1201": {"planned": 35, "admitted": 33, "refused": 2, "pending": 0, "uids": 29, "bodies": 26},
+    "evidence": ["382475790f9:graph/splitx/gate.json", "af105a91dcc:graph/splitx/freeze.json", "tools/codex_review_split6.py:staged"],
+    "primary_P": {
+      "frame": {"registered": 25, "refused": 4, "uids": 21, "bodies": 21, "bare": 12, "scheduled": 9},
+      "L_preserved": 50,
+      "newly_admitted": 4,
+      "predicted_all_median_pct": 20.849013503596932,
+      "predicted_faster": 2,
+      "raw_check": {
+        "source": "85675565a4c:graph/splitx/primary/raw.json",
+        "sha256": "0a1219eecc3c91ebb41b2f6fe07edd9ef527f06f8f1c2547017667e5eef5e398",
+        "attempts_sha256": "d675c4173792c632dac6ba0e436958b73a0861560e63135e4b1ee957b05676fe",
+        "attempts": 21, "bracketed": 20, "unbracketed": 1,
+        "scheduled_elapsed_us": 38000000, "workstation_lower_us": 35667229,
+        "disjoint_offset_intervals": {"scheduled": 9, "bare": 4},
+        "scope": "Per-exchange chronology; no constant offset assumed. UTC differences do not price the graph.",
+        "replay": "tools/codex_review_split6.py --raw-primary 85675565a4c"
+      },
+      "switch_identifiability": {
+        "path": "SummationSplit -> frozen all and fixup log ratios -> common-support absolute log errors",
+        "prices_same_sign": 21, "prices_equal": 14,
+        "underfilled_max_abs_difference_in_median_loss_after_index_42_refusal": 0.00001867,
+        "scope": "Outward-rounded analytic bound on the remaining underfilled pairs only, not on all vs zero. No outcomes or repricing.",
+        "evidence": ["83247f9094f:graph/splitx/primary/freeze.json:forecasts", "notes/codex-review-6.md:R47"]
+      },
+      "raw_gate": {
+        "path": "registered P timing -> B18 bare receipt seal + B24 allocation and elapsed check -> B16 disposition -> paired score",
+        "unchanged_price_count": 21, "max_complete": 20, "elapsed_tolerance_us": 2000001,
+        "unscorable_receipt_sha256": "4c22540fd8aede80527235208a0cdaa1cbd60f264d04b988cbfa08cf609fb174",
+        "evidence": ["00b833e26a7:tools/splitx/primary.py:quarantine", "d9b517295fb:notes/codex-splitx.md:B18", "b9174dd1fe8:tools/splitx/raw.py:receipts", "tools/codex_review_split6.py:primary_raw"]
+      },
+      "scheduled_reallocation": {"source": "45eb9e4e1f3:graph/splitx/primary/reallocation.json", "sha256": "24ba8e1db6027b63ba07c9ab05ff92d0424167972c8cf7dadbf293f7942c0e0e", "prior_attempt_files": 0, "scheduled_cases": 9, "replay": "tools/codex_review_split6.py:reallocation"},
+      "freeze_sha256": "a9675e2ba9fa55f09aa2d89177d5407816eb2995cd9f2ba52208e64bf69548b4",
+      "evidence": ["4fdb3c77844:graph/splitx/primary/gate.json", "83247f9094f:graph/splitx/primary/freeze.json", "tools/codex_review_split6.py:primary"]
+    }
+  },
+  "kstart_probe_audit": {
+    "registration": "0330df99ac3:graph/origami/kstart/probe.json",
+    "approval": "f48c4dd53f0:notes/claude-steer-5.md:T23",
+    "scope": "calibration only; design approval is not an acquisition approval",
+    "acquisition_approval": "50e44ef6cfe:notes/claude-steer-5.md:T25.1",
+    "identification": "a52657ebc6d:graph/origami/kstart/constants.json",
+    "prospective_selector_check": {"distinct_bodies": 19, "sorted_case_ids_sha256": "b3e9250cb7872a5ba9122cae5c6cf216cff6e972ba4aa4e0259ce6acb0a73180", "source": "0330df99ac3:tools/kstart/registry.py:select"},
+    "path": "effective K count and driver extent -> unequal-start fraction Q -> optional signed log rate -> extended Origami time",
+    "work_ratio_between_roles": 1,
+    "incumbents": 8,
+    "alias_uids": 10,
+    "spread_contrasts": 16,
+    "one_start_controls": 16,
+    "distinct_starts_range": [2, 16],
+    "Q_range": [0.4986149584487535, 0.9365244536940687],
+    "predicted_pct_each_pair": {"stock": 0, "ext": 0, "ext+kstart_uncalibrated": 0, "zero": 0},
+    "exclusions_sha256": "392cad662225f57b7dc60e3b0d27559314ebd4fe9b3420964f8f7e7969112e7d",
+    "replay": "tools/codex_review_kstart6.py:probe_registration,packets"
+  },
+  "kstart_panel_audit": {
+    "registration": "a2e253e85ea:graph/origami/kstart/panel.json",
+    "constant_approval": "a2afdad8f12:notes/claude-steer-5.md:T27",
+    "untimed_approval": "90930adf4e9:notes/claude-steer-5.md:T28",
+    "untimed_scheduled_cutoff": {"source": "414c5c18908:notes/claude-steer-5.md:T30", "utc": "2026-12-17T10:00:00Z", "preserve_planned": 19, "applies_to_B": false, "superseded_by_transport_stop": "3d4113527cd:notes/claude-steer-5.md:T32"},
+    "path": "USO1 -> single K start -> Q=0; both frozen K-start rates null, ext+kstart equals ext",
+    "predicted_increment_over_ext_pct": 0,
+    "support": {"uids": 19, "texts": 19, "alias_uids": 23, "macro_families": 11, "M": 14, "N": 5, "bare": 10, "scheduled": 9},
+    "first_untimed_tranche": {
+      "source": "36782c86d42:graph/origami/kstart/gate-bare-raw.json",
+      "attempts_sha256": "e200071e9ceb9a8ab5de0294f5af3552a5e04e67f62e8c408e72596eb61d4344",
+      "tested": 10, "uso1_both_axes_pass": 10, "off_row_failures": 2, "off_column_failures": 1,
+      "replay": "tools/codex_review_kpanel6.py:bare,gates"
+    },
+    "combined_gate": {
+      "source": "cd0366ab542:graph/origami/kstart/gate-raw.json",
+      "proof_sha256": "3398f7ca6c253f4943516f13cd3bf1cbfebf3e1f77ce6b386ba7e3e7249f5832",
+      "planned": 19, "tested": 10, "not_acquired": 9, "reason": "transport_lost_before_first_exchange",
+      "replay": "tools/codex_review_kpanel6.py --gate cd0366ab542"
+    },
+    "forecast": {
+      "pin": "b812956bfa6:graph/origami/kstart/forecast.json",
+      "sha256": "1e8011262b90945fc464e5c8981f3c37c5d76a0a664b5b0e543427e7b8d2345c",
+      "priced": 10, "not_acquired": 9,
+      "predicted_pct_each_priced_uid": {"stock": 0, "ext": 0, "kstart": 0, "zero": 0},
+      "changed_modeled_endpoints": {"arguments": 10, "concentration": 7, "l2_miss_bytes": 2, "mall_read_bytes": 2},
+      "replay": "tools/codex_review_kpanel6.py --freeze"
+    },
+    "replay": "tools/codex_review_kstart6.py:panel_registration"
+  },
+  "measured_delta": {
+    "source": "independent CPU replay of registered peer contrasts; never use for calibration or substitution",
+    "gfx942_kstart_probe": {
+      "source": "4e96cf4b690:graph/origami/kstart/probe-raw.json",
+      "sha256": "0c54696ecb109c8d3e5c675cf23f83dfe0d526b5dc22a5dc8462e183d4be39a5",
+      "replay": "tools/codex_review_kprobe6.py",
+      "support": {"uids": 8, "axes": 2, "slots": 1536, "enqueue_ge_event": 9},
+      "bitwise": {"uso1_both_axes_pass": 8, "incumbent_row_failures": 3, "incumbent_column_failures": 1, "changed_general_output": 8},
+      "floor_times_100_log_min_median_max": {"active": [1.30077, 2.29368, 35.47886], "adjusted": [1.30077, 3.03878, 62.22242]},
+      "quantity": "median_UID(median_block(log(A/S)-log(R/C)-log(ext_A/ext_S))/Q)",
+      "M": {"median": -0.008732599391326633, "ci95": [-0.03826690812863816, 0.012232476820439197], "resolved_concordant": 0, "resolved_sham": 0, "rate": null},
+      "N": {"median": -0.012977908644087141, "ci95": [-0.036722147544750866, -0.0015720607014817203], "resolved_concordant": 0, "resolved_sham": 0, "rate": null},
+      "decision": "Both fail the 6/8 concordance gate. Keep ext unchanged; neither a fitted price nor a physical zero."
+    },
+    "gfx942_kstart_holdout": {
+      "approval": "f3041401fc9:notes/claude-steer-5.md:T36",
+      "measure": "a9b501e6d45:graph/origami/kstart/measure-raw.json",
+      "scores": "58a3c1eaa2d:graph/origami/kstart/scores.json",
+      "graph_record": "58a3c1eaa2d:graph/edits/codex-kstart-measured.json",
+      "sha256": "559b388837746cf8c67941fe64f771fb615b4e9afca5a4d4e4ad77266b8867b6",
+      "replay": "tools/codex_review_kpanel6.py --measure",
+      "support": {"planned": 19, "complete": 10, "not_acquired": 9, "slots": 960, "enqueue_ge_event": 4},
+      "active_log": {"median": -0.00018236186014235136, "ci95": [-0.004369233290896775, 0.0025154251634919196], "median_floor": 0.033052821160109463},
+      "active_minus_sham_median_absolute_log": {"gap": -0.000526539680504627, "ci95": [-0.0036651511770521526, 0.0021354621866633908]},
+      "all_models": {"median_absolute_log_error": 0.0028122737619189807, "gap_vs_zero": 0, "gap_ci95": [0, 0], "rank": null, "conditional_sign_accuracy": null, "conditional_magnitude_accuracy": null},
+      "resolved": {"one_floor": 0, "two_floors": 0, "resolved_shams": 0, "absolute_tail_gt_10pct": 0, "tail_ci95_complete": [0, 0.27753279986288915]},
+      "model_only": "L2 term sets memory maximum at 20/20 tested endpoints; MALL change on two pairs does not change this maximum.",
+      "attribution": "16cff659f39:graph/origami/kstart/attribution.json",
+      "verdict": "No identified incremental term, no full coverage, no parity claim or deployable edge."
+    },
+    "gfx942_demand": {
+      "measure": "3e821ca664a:graph/origami/demand/measure.json",
+      "approval": "36d7ab48e31:notes/claude-steer-5.md:T16",
+      "scores": "22434c1bc11:graph/origami/demand/scores.json",
+      "sha256": "70d63671967a5818f33ccf8b8d8e4a63247fd9aac66e8944c0162c9140b9cffd",
+      "replay": "tools/codex_review_demand6.py --measure 3e821ca664a",
+      "support": {"planned": 111, "priced_and_complete": 109, "active": 89, "inactive": 20},
+      "median_pct": {"active": -0.06321, "inactive": -0.00784, "pooled": -0.02815},
+      "resolved": {"one_floor": 10, "two_floors": 3, "inactive_one_floor": 0, "sign_hits": 0, "magnitude_hits": 0},
+      "zero_median_absolute_log_error": 0.003937460692956327,
+      "stock_minus_zero": {"gap": 0, "ci95": [0, 0], "rank": null, "verdict": "identical forecast, not evidence of parity"},
+      "active_minus_inactive_median_absolute_log_ratio": {"gap": 0.0032066461090024356, "ci95": [0.0009657916319086826, 0.004897368832549463], "causal": false},
+      "mechanism": "Frozen native maximum is unchanged even on the 30 pairs with changed modeled MALL time. No inferred hardware cause or new fitted weight.",
+      "mechanism_source": "251362af100:graph/origami/demand/roofs.json"
+    },
+    "gfx942_split_P": {
+      "path": "USO1 clamp -> same BF16 TN main UID, GSU2 or GSU4 + PostGSU -> complete operation latency",
+      "registration": "5ecb01fd1f7:notes/codex-splitx.md:B1",
+      "freeze": "83247f9094f:graph/splitx/primary/freeze.json",
+      "approval": "1a50d07e3d6:graph/splitx/primary/permit.json",
+      "measure": "9064da5d79b:graph/splitx/primary/measure.json",
+      "scores": "ce9c0a57054:graph/splitx/primary/scores.json",
+      "graph_record": "ce9c0a57054:graph/edits/codex-splitx-measured.json",
+      "table_replay": "tools/codex_review_split_tables6.py P ce9c0a57054",
+      "sha256": "79a6f97e992a70a1ab57a29ae464c9298eab9c5075f721229f6cf05412218f12",
+      "passed_sha256": "a745645c4077cdf2a445ad5921130a7d61bdc40a4772d29e44f8e94ec7fea30b",
+      "replay": "tools/codex_review_split6.py --measure-primary 9064da5d79b",
+      "support": {"registered": 25, "gate_refused": 4, "timing_refused": 1, "complete": 20, "uids": 20, "texts": 20, "bare": 11, "scheduled": 9, "slots": 640},
+      "transport_refusal": {"index": 42, "predicted_all_pct": 9.04847711139777, "observed_pct": null, "floor_pp": null},
+      "observed_regimes": {"under_g4": 3, "near_g2": 12, "full_g2_at_exact_fill": 5},
+      "attribution_limit": "Underfill and g4 coincide on complete pairs. No separation of their effects, no evidence here above exact fill.",
+      "common_problem_median_pct": {"predicted_all": 20.90172431924377, "observed": 46.810001529076445},
+      "median_floor_pp": 1.6777853364873039,
+      "resolved_problems": {"sign": 20, "magnitude": 20, "sign_hits": 18, "magnitude_hits": 0, "resolved_faster": 0},
+      "predicted_faster_indices_both_resolved_slower": [95, 97],
+      "magnitude_hit_rule": "abs(predicted - observed) <= floor when abs(observed) > 2 * floor; use signed changes",
+      "underpredicted_signed_change_beyond_floor": 20,
+      "all_minus_zero_median_absolute_log_error": {
+        "uid": {"all": 0.2320109143498703, "zero": 0.3837575483210971, "gap": -0.15174663397122679, "ci95": [-0.40385154406323476, -0.07680809570599084], "rank_all": 0.932330827067669, "rank_zero": null},
+        "problem": {"gap": -0.15174663397122679, "ci95": [-0.4072900167583493, -0.07680809570599084]},
+        "text": {"gap": -0.15174663397122679, "ci95": [-0.4080110154842461, -0.07680809570599084]}
+      },
+      "verdict": "Only the pooled UID gap is confirmatory: all beats zero on complete cases. No resolved speedup, magnitude hit or enablement rule."
+    },
+    "gfx1201_split_L": {
+      "measure": "d04d7e9ee1e:graph/splitx/measure.json",
+      "scores": "86ce461e8e5:graph/splitx/scores.json",
+      "graph_record": "86ce461e8e5:graph/edits/codex-splitx-local-measured.json",
+      "table_replay": "tools/codex_review_split_tables6.py L 86ce461e8e5",
+      "approval": "bf8dca063d4:graph/splitx/permit.json",
+      "sha256": "270714dab7e3a55fb36866a5845d2fc70237587e0efbdf53e1ac1a96cf835cfe",
+      "replay": "tools/codex_review_split6.py --measure d04d7e9ee1e",
+      "support": {"registered": 35, "gate_refused": 2, "timing_refused": 4, "complete": 29, "uids": 26, "texts": 25},
+      "common_problem_median_pct": {"predicted_all": 9.485677768969358, "observed": 34.38006874477075},
+      "resolved_problems": {"sign": 26, "magnitude": 25, "sign_hits": 17, "magnitude_hits": 2, "resolved_faster": 0},
+      "exposure_correction": {
+        "path": "prior selection measurement -> release index 4034 -> alias 4119 -> B1 text -> interpretation gate",
+        "historical_executable_authenticated": false,
+        "status": "descriptive only, not fully kernel-disjoint; preserve all registered rows",
+        "peer_posthoc": "71da68b36e0:graph/edits/codex-splitx-local-history.json",
+        "evidence": ["f117d96005a:graph/codex/measurements.csv:1004", "197e589ca2c:graph/steer5/exposure-ledger.json:keys.soft.index", "tools/codex_review_split6.py:alias_sensitivity"],
+        "body": "39987a643044f46acbcfd482a83db55d31c834dc352d14b2eda3b59af2921a0a",
+        "body_cases": ["gfx1201-18fdb440ba76", "gfx1201-2f7b4ca30721"],
+        "macro": "gfx1201|bf16|64|16|128",
+        "other_macro_cases": ["gfx1201-24cd3d87289f", "gfx1201-64ff30d22503"],
+        "posthoc_uid_all_minus_zero": {
+          "without_body": {"n": 25, "gap": -0.043387, "ci95": [-0.121068, 0.094301], "rank_all": 0.44385},
+          "without_macro": {"n": 23, "gap": -0.052237, "ci95": [-0.129790, 0.066144], "rank_all": 0.48419}
+        }
+      },
+      "all_minus_zero_median_absolute_log_error": {
+        "uid": {"gap": -0.06905562477296964, "ci95": [-0.12431273724189834, 0.07699677728875504], "rank_all": 0.44752136752136745},
+        "problem": {"gap": -0.08587379881325874, "ci95": [-0.13412086750713173, 0.0586762703272756], "rank_all": 0.49605911330049257},
+        "text": {"gap": -0.043387344379685555, "ci95": [-0.11893646210246125, 0.07649258844470314], "rank_all": 0.44538461538461543}
+      }
+    }
+  },
+  "evidence": ["f117d96005a:orchestration/specs/graph-predict-5.md", "3e83152e5f5:orchestration/specs/codex-kstart.md", "tools/codex_review_history6.py:history"]
+}
