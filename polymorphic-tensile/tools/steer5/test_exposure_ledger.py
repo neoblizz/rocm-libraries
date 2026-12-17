@@ -1,42 +1,85 @@
 #!/usr/bin/env python3
-"""Usage: python3 tools/steer5/test_exposure_ledger.py  (run from polymorphic-tensile/; needs graph/steer5/exposure-ledger.json)"""
-import json, os, subprocess, sys, tempfile, unittest
+"""Usage: python3 tools/steer5/test_exposure_ledger.py  (from polymorphic-tensile/; uses the committed ledger)"""
+import hashlib, json, os, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+PT = os.path.join(HERE, '..', '..')
 TOOL = os.path.join(HERE, 'exposure_ledger.py')
-LEDGER = os.path.join(HERE, '..', '..', 'graph', 'steer5', 'exposure-ledger.json')
+LEDGER = os.path.join(PT, 'graph', 'steer5', 'exposure-ledger.json')
+DIGEST = hashlib.sha256(open(LEDGER, 'rb').read()).hexdigest()
+RELEASE = 'ab' * 32
 
 
-def run(cands):
-    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f:
-        json.dump(cands, f)
-    r = subprocess.run([sys.executable, TOOL, 'check', f.name, '--ledger', LEDGER], capture_output=True, text=True)
-    os.unlink(f.name)
+def tmp(text):
+    f = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False)
+    f.write(text)
+    f.close()
+    return f.name
+
+
+def run(cands, mode='lookup', ledger=LEDGER, digest=DIGEST, raw=None, release=RELEASE):
+    path = tmp(raw if raw is not None else json.dumps(cands))
+    cmd = [sys.executable, TOOL, mode, path, '--ledger', ledger, '--ledger-sha256', digest]
+    if mode == 'admit':
+        cmd += ['--release', release]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    os.unlink(path)
     return r.returncode, r.stdout + r.stderr
+
+
+def complete(**kw):
+    c = {'id': 'c0', 'arch': 'gfx942', 'uid': '0uZZZZZZZZZ1', 'index': 1, 'symbol': 'f' * 64,
+         'macro': 'gfx942|f16|256|128|64', 'problem': 'gfx942|12345|678|9101|1', 'build': RELEASE}
+    c.update(kw)
+    return c
 
 
 class Ledger(unittest.TestCase):
     def test_known_exposed_keys_are_hard_violations(self):
-        fresh = json.load(open(os.path.join(HERE, '..', '..', 'graph', 'origami', 'fresh.json')))
-        struct = json.load(open(os.path.join(HERE, '..', '..', 'graph', 'codex-struct', 'panel.json')))
-        uid = next(iter(fresh['kernels']))
-        for cand in ({'arch': 'gfx1201', 'uid': uid},
-                     {'arch': 'gfx1201', 'uid': struct['pins'][0]['uid']},   # decimal form
+        fresh = json.loads(open(os.path.join(PT, "graph", "origami", "fresh.json")).read())
+        struct = json.load(open(os.path.join(PT, 'graph', 'codex-struct', 'panel.json')))
+        for cand in ({'arch': 'gfx1201', 'uid': next(iter(fresh['kernels']))},
+                     {'arch': 'gfx1201', 'uid': struct['pins'][0]['uid']},      # decimal form
                      {'arch': 'gfx1201', 'index': struct['pins'][1]['index']},
-                     {'problem': 'gfx1201|8192|2048|8192|1'},                # an E problem
-                     {'arch': 'gfx942', 'uid': '0uR2vufj0wCw'}):             # ext counter incumbent
+                     {'problem': 'gfx1201|8192|2048|8192|1'},                   # an E problem
+                     {'arch': 'gfx942', 'uid': '0uR2vufj0wCw'},                 # ext counter incumbent
+                     {'arch': 'gfx942', 'problem': 'gfx942|2560|4864|1088|1'}):  # graph-mag2 phase-2 Stream-K
             code, out = run([cand])
-            self.assertEqual(code, 1, out)
+            self.assertEqual(code, 1, (cand, out))
             self.assertIn('VIOLATION', out)
 
-    def test_unseen_candidate_passes(self):
-        code, out = run([{'arch': 'gfx942', 'uid': '0uZZZZZZZZZ1', 'problem': 'gfx942|12345|678|9101|1'}])
+    def test_unseen_candidate_passes_lookup_and_admit(self):
+        self.assertEqual(run([{'arch': 'gfx942', 'uid': '0uZZZZZZZZZ1', 'problem': 'gfx942|12345|678|9101|1'}])[0], 0)
+        code, out = run([complete()], mode='admit')
         self.assertEqual(code, 0, out)
 
-    def test_fails_closed(self):
-        self.assertEqual(run([{'id': 'no-identity'}])[0], 1)
-        self.assertEqual(run([{'uid': 'not-a-uid'}])[0], 1)
-        self.assertEqual(run([])[0], 1)
+    def test_fails_closed_on_malformed_candidates(self):
+        dup = '[{"arch": "gfx942", "uid": "0uR2vufj0wCw", "uid": "0uZZZZZZZZZ1"}]'
+        self.assertEqual(run(None, raw=dup)[0], 1)                       # duplicate key cannot hide a hit
+        for bad in ([], [{'id': 'no-identity'}], [{'uid': 'not-a-uid'}], [{'uid': str(2 ** 64)}],
+                    [{'uid': '0uzzzzzzzzzzz'}], [{'arch': 'gfx999', 'uid': '0uZZZZZZZZZ1'}],
+                    [{'problem': 'gfx942|1|2|3'}], [{'macro': 'gfx942|f16|0|1|1'}],
+                    [{'uid': '0uZZZZZZZZZ1', 'colour': 'red'}], [{'index': True}]):
+            self.assertEqual(run(bad)[0], 1, bad)
+
+    def test_admission_needs_complete_tuple_bound_to_release(self):
+        c = complete()
+        del c['symbol']
+        self.assertEqual(run([c], mode='admit')[0], 1)
+        self.assertEqual(run([complete(build='cd' * 32)], mode='admit')[0], 1)
+        self.assertEqual(run([complete(), complete()], mode='admit')[0], 1)  # duplicate ids
+
+    def test_ledger_is_authenticated(self):
+        self.assertEqual(run([complete()], digest='0' * 64)[0], 1)
+        text = open(LEDGER).read()
+        led = json.loads(text)
+        led['keys']['hard']['uid'] = led['keys']['hard']['uid'][:-5]          # truncated list
+        trunc = json.dumps(led, indent=1, sort_keys=True) + '\n'
+        path = tmp(trunc)
+        code, out = run([complete()], ledger=path, digest=hashlib.sha256(trunc.encode()).hexdigest())
+        os.unlink(path)
+        self.assertEqual(code, 1, out)
+        self.assertIn('truncated', out)
 
 
 if __name__ == '__main__':
