@@ -83,10 +83,13 @@ Phase: RESEARCH
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
 ## Blockers
-- None. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
+- None for steering. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
+- Watch item for the orchestrator: splitx P's scheduled lane (9 of 21 eligible) has been pending in Slurm since 07:57Z
+  (still pending 08:35:57Z). The frozen timed frame has no start deadline (reviewer R29), so P scoring waits for those
+  receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13 are acquired.
 
 ## Last-updated
-2026-12-17T00:34:17-08:00
+2026-12-17T00:37:13-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
