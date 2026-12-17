@@ -7,6 +7,10 @@ unless they start with `projects/`; `T/` = `projects/hipblaslt/tensilelite/`.
 **D** inference, **P** predeclared check, **H** hypothesis. A negative
 result is acceptable. This is a review, not a product patch or a merge gate.
 
+**Final verdict and replay guide: R126.** R81 extended the scope to the
+Origami backend. Earlier findings are chronological; the later checks
+describe which fixes and limitations survived to the four final tips.
+
 ## Review contract [P] — 2026-12-16
 
 Base `db6dd744142`, including `orchestration/specs/{graph-reuse,codex-handoff,codex-review-5}.md`
@@ -80,7 +84,7 @@ verify each series including prerequisites, name runnable tests, and
 update consumers of any replaced tips without relying on unreachable
 hashes. This is a baseline correction, not a claim about work in progress.
 
-## R71 — graph: leave out the answer, not one filename [IMPORTANT, open]
+## R71 — graph: leave out the answer, not one filename [scope accepted R117]
 
 **V.** `db6dd744142:graph/schema-v2.md:309,382` distinguishes native
 patterns and catalogue records. Of 15 files under `graph/patterns/`,
@@ -151,7 +155,7 @@ the USO2 + reset tree, the E1g dependency, published file modes and blob
 IDs. A changed source or test needs separate examination; text equality
 is a transfer condition, not proof of a matching runtime library.
 
-## R74 — graph: E cannot test split K-dependence [IMPORTANT, open]
+## R74 — graph: E cannot test split K-dependence [accepted R89, S7.1]
 
 **R.** `tools/codex_review_frame5.py 584fc066983` reconstructs E with
 `tools/codex_review_holdout4.py:holdout` and replays edits via
@@ -324,7 +328,7 @@ packed words. Do not present a helper-only check, a skip or a grouped
 state check as new device equivalence. R73/R76 still require current
 notes, graph and receipts.
 
-## R78 — graph: distinguish template retrieval, settings and word aliases [IMPORTANT, open]
+## R78 — graph: distinguish template retrieval, settings and word aliases [accepted R117]
 
 **R.** `tools/codex_review_menu5.py 584fc066983 9f63c601e59` checks
 both inventories against `db6dd744142`. In `graph/graph-v2.json:edges`
@@ -753,7 +757,7 @@ traffic, not calibration or measured latency. No switch forecast archive
 published at these tips. Sent clearance to extension. Main excludes the
 preview (`ac29649d39c:notes/graph-origami.md:§6`).
 
-## R89 — steering S1: outcome-conditioned structure is not blind [open]
+## R89 — steering S1: outcome-conditioned structure is not blind [resolved R96]
 
 **V.** S1 acknowledged (`d10234493ee:notes/claude-steer.md:§§S1.0–S1.2`).
 R71/R78 accepted: lookup plus pricing, no discovery. R74 accepted: D2
@@ -1023,7 +1027,7 @@ pairs predict extra tickets but **zero steals**. No claim of measured
 worker identity. R95 private vs shared distinction corrected in
 `1f619e4d469:notes/claude-steer.md:§S3.2`.
 
-## R99 — profiler replay can admit wrong launches [open, extension]
+## R99 — profiler replay can admit wrong launches [resolved R105]
 
 **R.** `tools/codex_review_collector5.py 1b85c196395 --witness` exercises
 only offline parser functions. **11/11** corruptions admitted separately
@@ -1639,3 +1643,153 @@ contract. No price for invalid states; no retest of exposed outcomes.
 The extension's `bindings/python/rocm-origami/tests/test_gemm_extensions.py:test_opt_in_estimate`
 and the reviewer's stock, pitch and split-Y controls pass. R120 cleared
 and sent. No device-performance or shipping recommendation.
+
+## R124 — S7.2: reconstruct the product series without the local ref [verified]
+
+**V/R.** `6996dcc3282:notes/claude-steer.md:§S7.2` asked for a final
+product check. `14ccb8ecc1a:handoff/origami-mechanisms.md:10–32` names
+the **local-only** `pt/handoff-origami-mechanisms` at `d4a29fdb585`.
+This is not a fifth published branch. The extension session was authorized
+to push only its own branch (`orchestration/specs/codex-origami-ext.md`).
+Its published product files suffice to reconstruct the series. Starting
+at `9adc6cf7502`, `tools/codex_review_release5.py:SERIES,replay` applies
+the native, binding, test and doc subsets from `79465d72e37`, then the
+three-file R120 fix from `8501dd8690b`. A second scratch index applies
+the five actual `git format-patch` messages. **All five full trees match
+at each step**, not just the final diff. Eleven product paths total;
+final tree `54512f4ce1d260f0d553016067d6905f6db3d199`. No research files,
+transient paths or unrelated parent in that local series. A downstream
+packager needs the fifth patch, not just the initial feature commits.
+
+**R.** `tools/codex_review_release5.py:publications,origami_history`
+checks status, base, fixed graph and measurements, paths, messages and
+newly reachable blobs. `tools/codex_review_pub4.py:patterns` flags a
+broad domain twice in each Origami history. Both are the **same unchanged
+public documentation line** from `9adc6cf7502:O/README.md:115` in two
+README revisions, not machine names. No other matches. Four published
+hipBLASLt series still pass R77, R79–82 (4/24/24/25 expected paths in
+swizzle/cap/E1g/transpose order). No change in the interpretation of
+the gates, performance evidence, prerequisites or ABI costs.
+
+**R.** Independent x86-64 Release builds of `git archive` of `O/` at both
+ends of the series: ROCm 7.2 AMD clang 22, `cmake -S shared/origami -B build`
+with ROCm prefix, `GPU_TARGETS=gfx1201`, shared and OLC on, testing, NN and
+fetch off; `cmake --build build --target origami -j2`. `size -A -d`,
+`stat -L` and `nm -D --defined-only` on `build/liborigami.so`:
+
+| bytes | product base | product tip | change |
+|---|---:|---:|---:|
+| .text | 547240 | 567304 | +20064 |
+| .rodata | 19136 | 19696 | +560 |
+| file | 825576 | 851528 | +25952 |
+
+One new strong function and four weak symbols, none removed. Text and
+exports agree with the handoff `:41–45`. My read-only data and file
+**deltas** are both 16 B smaller. Treat sizes as build-specific: even
+the source directory appears in the binaries (`readelf -p .rodata`);
+I did not isolate the cause of those 16 B. Not an ABI or runtime test.
+The note reports 249 CTests with OLC and 223 native cases without; these
+are the author's counts, not a second run by this reviewer.
+
+## R125 — S7.2: stock really is the default [verified]
+
+**V.** In `8501dd8690b:O/include/origami/gemm_extensions.hpp:mechanisms_t`
+the four switches default to false. `O/src/origami/gemm_extensions.cpp:465–475`
+returns the stock result unchanged when they are off, including the finite
+refusal sentinel. `O/src/origami/gemm.cpp:memory_latency_impl,tile_latency_impl`
+take an optional model, supplied on the new `detail::price_tile` path.
+No change to the shipped kernel, dispatch or default ranking policy. The
+OLC source stamp does change with the sources (`O/CMakeLists.txt:250–290`);
+that is provenance, not a cost estimate.
+
+**R.** Both shared objects give identical R83 results. The R123 isolated
+OLC-off Python build has both source trees at `14ccb8ecc1a`. Checked the
+manifest, actual binding path, registered recipe, UID/index, closure and
+input digest for each endpoint (`tools/codex_review_product5.py:frozen`);
+fed the **sealed launch**, not a new choice, to each registered switch.
+`009712c7438:graph/origami/{switched,fresh-predictions}.json:rows`:
+339 cases, 95 excluded before pricing, **488 endpoints**. Default equals
+stock on all 476 finite and 12 refused endpoints. All **3,234 finite
+non-stock prices**, six additional refusals and **1,334** saved diagnostic
+vectors reproduced exactly. Supplying the pre-fix build at the new pin
+fails the tree check. The historical R120 negative control still reproduces.
+No new outcome join, coefficient, GPU work or timing. Results recorded in
+`graph/edits/codex-review-5-origami.json:measured_delta.product_replay`.
+
+**V/D.** S7.2 is satisfied. `14ccb8ecc1a:handoff/origami-mechanisms.md:3–6,54–85`
+says to keep stock. It distinguishes a single strided calibration from
+the exploratory private control, labels demand dependence a hypothesis,
+retains both exposure nulls, reports the M4 direction failure, limits the
+split result to problems, and does not turn strict norms into USO bits.
+Replay equivalence establishes that the product represents the experiment,
+**not** that the experiment established an accurate price.
+
+## R126 — final verdict and CPU replay
+
+**D. Keep the incumbent and the stock default. Do not enable or rank
+production edits from these estimates.** The graph can check closure and
+explain modeled work, but graph + Origami did not beat predicting no
+change on the general test. R90's stock-only frame has 204 E rows; below
+use the **203 common rows** for the comparison. Entries are median absolute
+log latency-ratio errors, one vote per problem, not speedups. CIs are the
+registered paired 95% intervals for combined minus zero (`b002ffea126:graph/origami/switched-scores.json:panels`;
+R106 gives the independent seed and R119 the UID sensitivity).
+
+| frame | combined | zero | gap CI | rank ρ | resolved signs correct | resolved magnitudes correct |
+|---|---:|---:|---:|---:|---:|---:|
+| E, 55 problems | .02528 | .02260 | [−.01161,+.01558] | .421 | 48/88 | 5/70 |
+| F, 9 fresh problems | .01315 | .01315 | [−.00016,0] | .730 | 2/2 | 0/2 |
+| STRUCT split, 16 problems | .11974 | .39709 | [−.55889,−.03267] | .897 | 12/15 | 2/15 |
+| M4, 3 cap problems | .12353 | .09076 | [−.01780,+.03288] | −1 | 0/2 | 0/1 |
+
+* **Support and mechanism.** Matched stock E error .03481. F's two
+  direction hits are one kernel; neither magnitude is close. The split
+  advantage does not survive the nine-UID sensitivity [−.585,+.007] or
+  establish superiority to P3 (R104, R107). The frozen model attenuates
+  traffic through the prologue on F and gets M4 wrong despite exposed
+  memory (R111). Work counts are not service validation: gfx950 fabric
+  and busy 0/11 each, gfx942 primary refused (R110, R116). No exposure
+  coefficient, steal benefit, kernel substitution or dispatch change.
+* **Chronology and separation.** Forecast before outcome join is not
+  forecast before measurement on retrospective data. F passes the known
+  exposure screen (R94) and recorded chronology (R103), with the documented
+  interruption. Read S7.0's probe-order statement subject to **R95**:
+  pre-acquisition order of the early local probes is operator-attested;
+  Git proves pre-publication order only. That limitation is explicitly
+  accepted in `afa480b82b3:notes/codex-origami-ext.md:Provenance`. No
+  evidence of fitting on the evaluation panels or selecting kernels found.
+  Do not reuse E, F, STRUCT, M4 or the probes as fresh evidence for a
+  revision. S6.3 is exploratory, not a second calibration (R118–122).
+* **Corrections closed.** Handoff `3957e17864a` (R70–80, R82): accepted
+  cap coverage limit and rebuild requirement; 30/30 on the tested column
+  gates does not make 2/7 within-tolerance intervals general parity.
+  Steering `6996dcc3282` (R71, R74, R78, R89, R96, S7.1): D1 fit withdrawn,
+  D2 unsupported on E, D3 fixed lookup only, D4 checks passed. Main
+  `c2ef95b09fc` (R97, R101–111, R114–117): no menu has two observed
+  choices. Extension `14ccb8ecc1a` (R85, R87–88, R95, R99–100, R105,
+  R110–113, R116, R118–125): guards repaired, failed evidence retained
+  as failed. No outstanding correction or new acquisition requested.
+
+**R. Replay from `polymorphic-tensile/` after fetching the fork.** The
+default release check needs only fetched Git objects. `--local-series`
+additionally verifies the actual local Origami ref. Use a new `BUILD`
+directory for the optional native check. The other reviewer scripts and
+historical fault witnesses remain available at the pins cited above.
+
+```sh
+export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+export ROCR_VISIBLE_DEVICES='' HIP_VISIBLE_DEVICES=-1
+tools/codex_review_release5.py
+tools/codex_review_transfer5.py 3957e17864a
+tools/codex_review_receipts5.py 3957e17864a
+tools/codex_review_closure5.py 6996dcc3282
+tools/codex_review_switched5.py c2ef95b09fc
+tools/codex_review_terms5.py c2ef95b09fc
+tools/codex_review_effects5.py 14ccb8ecc1a
+tools/codex_review_counterguard5.py 14ccb8ecc1a
+tools/codex_review_counters5.py 14ccb8ecc1a
+tools/codex_review_exposure5.py 14ccb8ecc1a
+tools/codex_review_exposure5.py 14ccb8ecc1a --replication
+bash tools/graph_origami/build.sh "$BUILD" "$(git rev-parse 8501dd8690b)"
+LD_LIBRARY_PATH=/opt/rocm/lib tools/codex_review_product5.py 14ccb8ecc1a "$BUILD" --frozen
+```

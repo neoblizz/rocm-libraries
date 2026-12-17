@@ -2,15 +2,15 @@ Phase: WRITEUP
 
 ## Done
 - Read guidance, specs, baseline and R68/R69. Frozen review contract and graph record: notes/codex-review-5.md, graph/edits/codex-review-5-support.json. CPU review only. Entries chronological; later dispositions supersede initial findings.
-- R70 (open, handoff): all four original product ranges include research docs. Separate clean prerequisites: product base lacks the USO2 method even though transpose applies textually; test against E1g, keep cap alternative and cell38 independent. Update stale tip references.
-- R71 (open, graph): 15 initial patterns, 10 native. Withhold aliases and evidence too; freeze inventory, isolate truth, test without records, score settings/rank, account for concurrent additions and equivalent words.
-- R72 (open, handoff): cap useTwoTileColumnBand omits GSUC/GSUWGMRR, C and first strides. Derived words 02028001/02024001 vs tested 02020001. Accept/document host coverage limit in note and graph or tighten/test. Not a claim of numerical failure.
-- R73 (open, handoff): all old notes equal db6dd744142:handoff/ copies. Old R68 ancestry checks will cease to apply; keep historical tools. Update active pattern generator and index, not just JSON. tools/codex_review_series5.py --original matched 27/24/24/29 paths and no new history markers; strict check rejects old series.
-- R74 (open, graph): tools/codex_review_frame5.py 584fc066983: E has 253/253 local modeled g1→1 and 52 Stream-K. All 12 option_b excluded. Freeze separate split test disjoint from ID or report D2 unsupported; show edge cut. STRUCT 25 non-design cases disjoint, design D1–3 overlap E. M4 shares 36 index+problem E rows. R68 controls replayed on original shared pins.
+- R70 (resolved R77): four original product ranges included research docs. The clean series separate the common USO2 prerequisite, E1g, cap alternative and independent swizzle fix. Transpose needs E1g.
+- R71 (accepted R117): 15 initial patterns, 10 native. Withholding files alone would leak aliases and evidence. Discovery withdrawn; fixed lookup only.
+- R72 (accepted R82): cap useTwoTileColumnBand omits GSUC/GSUWGMRR, C and first strides. Derived words 02028001/02024001 vs tested 02020001. Coverage limit explicit in note and graph, not a claim of numerical failure.
+- R73 (resolved R82): old notes equal db6dd744142:handoff/ copies. Preserved historical tools; live generator and index updated. tools/codex_review_series5.py --original matched 27/24/24/29 paths; strict check rejects old series.
+- R74 (accepted S7): tools/codex_review_frame5.py 584fc066983: E has 253/253 local modeled g1→1 and 52 Stream-K. All 12 option_b excluded. D2 unsupported. STRUCT 25 non-design cases disjoint, design D1–3 overlap E. M4 shares 36 index+problem E rows. R68 controls replayed on original shared pins.
 - R75: fc95dd42e7c accepts R72 scope, R70/R73 in progress. Clean standalone ee0657f88a4 swizzle, four product blobs verified; strict norms are not USO bits. No pre-fix speed denominator.
-- R76 (open, handoff): tools/codex_review_transfer5.py fc95dd42e7c. E1/on no-slower 7/7 points vs 5/7 intervals; ±tol 4/7 points vs 2/7 intervals. Join AB gates by cell. Cap 24 blocks in three acquisitions, not 24 independent sessions. Transpose 26 gate arms/160 acquisitions; P/A +.562 [+.308,+.786] vs ±.479 fails containment, no enable.
+- R76 (resolved R80): tools/codex_review_transfer5.py fc95dd42e7c. E1/on no-slower 7/7 points vs 5/7 intervals; ±tol 4/7 points vs 2/7 intervals. Join AB gates by cell. Cap 24 blocks in three acquisitions, not 24 independent sessions. Transpose 26 gate arms/160 acquisitions; P/A +.562 [+.308,+.786] vs ±.479 fails containment, no enable.
 - R77: R70 resolved. Strict series and history checks pass on ee0657f88a4, 9640a3857e1, 5ecc792883c, f64e8be3839. Document C++ rebuild for calculateAutoStaggerU on E1g AND transpose; cap not affected. Distinguish grouped state, packet, device and skipped tests.
-- R78 (open, graph): tools/codex_review_menu5.py 584fc066983 9f63c601e59. 6/8 eligible template strings already on graph edges. Separate lookup from discovery. final_action conflates shift-only V with WGM1+shift P despite distinct packet words. Match settings or unpriced miss.
+- R78 (accepted R117): tools/codex_review_menu5.py 584fc066983 9f63c601e59. 6/8 eligible template strings already on graph edges. final_action conflates shift-only V with WGM1+shift P despite distinct packet words. The D3 adapter distinguishes settings.
 - R79 resolved: tools/codex_review_receipts5.py 9f63c601e59 --witness reproduced truncated batchOffsetB and 3+5 header. At 13aa4eeb6f3 strict mode rejects 13/13 faults; 30/30 unchanged receipts pass. Native handoff 5/5 tests including both ABI layouts.
 - R80 (11496675920): R76/R77 notes resolved, R72 accepted in note. 18 host calls, 8+7+14 CPU tests and four remap/split replays pass. Column null SD from 39/57 nonempty controls; six static picks, zero production stealing wins. R73 and R72 graph copy pending.
 - R81: acknowledged ORCHESTRATOR.md 2026-12-16 20:25 PST. Merged e10dc962140, read graph-origami including Scope and roles. Review now includes codex-origami, codex-origami-ext and graph-reuse as steering, alongside handoff. Origami prices only, no selection or structural changes. Registered audit in graph/edits/codex-review-5-origami.json. R71/R78 conditional on claims under new scope.
@@ -22,7 +22,7 @@ Phase: WRITEUP
 - R86: tools/codex_review_freeze5.py 11dcdbbaeb1. Registration, panel, model, stock freeze, score in order. Archive panel and forecasts byte-replay; 330 reverse singleton checks and 16 native tests pass. Of 204 E prices 178 tie, only five move on matching grids, none strict. No selector or structural change seen.
 - R87–88 resolved: 75661cfe6f7 before switch forecasts; tools/codex_review_stride5.py 189b95f50bd build. Correct +37.5% padded sectors; sub-K LDA rejected. GSU split-Y fixed; RR0/1 model miss .75/1 vs .75/.75. Sent verification.
 - Acknowledged steering S1 (ORCHESTRATOR.md label 2026-12-16 20:56 PST, d10234493ee). Audit outcome exposure, effective capacity, stock closure, D1–3 scope, and independently check fresh F selection and disjointness if registered.
-- R89 open, steering: tools/codex_review_closure5.py d10234493ee --witness. Without outcomes original closure audit counts 0/305, exit 0; four faults accepted. 251 non-substitution local closures; 158 actual modeled ties. R71/R74/R78 accepted via S1; avoid exposed effective capacity.
+- R89 (resolved R96): tools/codex_review_closure5.py d10234493ee --witness. Without outcomes original closure audit counts 0/305, exit 0; four faults accepted. 251 non-substitution local closures; 158 actual modeled ties. R71/R74/R78 accepted via S1; avoid exposed effective capacity.
 - R90 verified: tools/codex_review_backtest5.py e9856fc6182, 330 joins, 38 panels/118 models; stock E .03486 vs zero .02685, gap CI crosses zero. Five grid-compatible movers insufficient. Stock scores and mapping replay; 29 then 31 CPU tests.
 - R91 registered: f2e020027d9 strided-reader calibration and ac29649d39c switch/F proposal review. No reviewer measurements.
 - R92: 72b4131eacc strided-reader replay, all 672 slots, eight corruption rejections. Median excesses .28778/.13425 independent of E, not a GEMM validation; large shared padding controls. Registration unchanged.
@@ -35,7 +35,7 @@ Phase: WRITEUP
 - R97 cleared: 507ed8efe73 admitted 7/7 malformed synthetic F gates. 532d80fa1ed rejects all; review actual packet and UTC receipts separately.
 - R98: 438cafb30d9 counter-plan hash checked. Registered CPU replay of 20 endpoints / 14 contrasts. Dated findings sent to three active targets.
 - R95 private controls wording fixed 1f619e4d469. R98 all forecasts match. Six counter UIDs overlap 15 E rows; zero model steals. Retrospective diagnostics only.
-- R99 open: 1b85c196395 admits 11/11 synthetic profiler faults including wrong PostGSU, unchecked packet fields, duplicate rc. Asked for offline hardening.
+- R99 (resolved R105): 1b85c196395 admits 11/11 synthetic profiler faults including wrong PostGSU, unchecked packet fields, duplicate rc. Asked for offline hardening.
 - R100 sent: 7 split endpoints suppress stagger despite effective_su label. R101 sent: gfx950 P2 off assumption unverified on 25 E rows, 13 UIDs. FE3 retry explicit off not confirmation.
 - R102: dcc13e3a69b → 009712c7438 → 5f7f80c5e92. Independent frozen F controls + all switch reports byte-match. F traffic 7 ties, +.015969%, −.004046%. No reviewer measurements.
 - R103: tools/codex_review_frun5.py --measure 3dc76ff81ff: chronology and 8 release ABIs verified. OFF column failures 7/7 active, 0/2 controls. ON rows/columns uniform. Interrupted attempt excluded, trace unavailable.
@@ -47,32 +47,36 @@ Phase: WRITEUP
 - Acknowledged S5 (21:25), R108–109 corrections including pin clarification (21:26–27) and 21:29 follow-up. R107–109 cleared at 73828408b6a / 2e501ee63ea and 4b14d9fe2a0. R109 mismatched CDNA stock grids 14 worse, 7 equal, 7 better than zero.
 - R110: R98 corrected. Five of nine scoped gfx942 packet forecasts used XCC1 but serialized XCC8; full primary frame refused. f99265e0f24 projection byte-replays, diagnostic only.
 - R111: independent rebuild reproduced 4b14d9fe2a0. All 476/475/475 finite endpoint costs exact. 67/97 local traffic ties move C under L2 max. Two F movers via prologue only, not main. Sent qualifications.
-- R112 open (extension): de795647f8b counter_score accepts 6/6 graph faults, notably deleting gfx950:30:sk3 from both forecast and report. Three receipt faults rejected. Sent offline fix request.
+- R112 (resolved R116): de795647f8b counter_score accepts 6/6 graph faults, notably deleting gfx950:30:sk3 from both forecast and report. Three receipt faults rejected. Sent offline fix request.
 - R113: 440bb777964 exposure plan and six sources verified. Both pitches C changes 0→1, padded 0→0, all steps. Await independent receipt replay.
 - R113: cd3fa297ed7 108 gates, 1,512 slots, 10/10 corruption rejections. 0/18 signals incl. 0/6 no-math. Unidentified exposure, not zero measured exposure.
-- R114–115 open (main): 5fa0b58f7be bridge.attach accepts nonterminal perf refs, raw regime wrong numeric types admitted or native TypeError. 8 native + 12 bridge tests OK. Sent.
+- R114–115 (resolved R117): 5fa0b58f7be bridge.attach accepts nonterminal perf refs, raw regime wrong numeric types admitted or native TypeError. 8 native + 12 bridge tests OK. Sent.
 - R116: R112 cleared 7d52d08c789 9/9; 7 native tests. Recomputed 100 slots, 88 profiled dispatches, 20 endpoints, 14 contrasts. Primary gfx950 L2 10/11 but busy and fabric 0/11. Sent. No time or steal validation.
 - R117: 66c1fa552c4 resolves R114–115, all nine faults rejected. 25+8 tests. 12 D3 offers, 9 ranked, 4 exact joins, no within-menu order test possible. Main c2ef95b09fc DONE. Sent clearance.
 - R118: S6 steering acknowledged (21:40 PST, 2608c2ba0af plus fbf15877759 §S6.6). One optional outcome-informed follow-up only. Require fresh controls; private alone does not replicate coefficient. Sent safeguards.
 - R119: 07c4b1cc287 extension cross-check all 135 summaries match; just 3 incremental stealing rows, 1 resolved. No evidence to enable.
 - Acknowledged 21:42 PST steering. R117–118 applied at 1a04eec77ca. Optional control explicitly exploratory, no rank validation. CPU extension tree 79465d72e37 builds and passes Python/stride controls.
-- R120 open: 79465d72e37 static parallel API accepts 3 contradictions, charging zero partial bytes instead of refusing. Semantic region 4 tiles, packed word 2. Product guard requested and acknowledged. No impacted forecast seen.
+- R120 (resolved R123): 79465d72e37 static parallel API accepts 3 contradictions, charging zero partial bytes instead of refusing. Semantic region 4 tiles, packed word 2. Product guard requested and acknowledged. No impacted forecast seen.
 - R121: 9a39eb47abd registered the single exploratory replication: six original geometries, all three pitches per size, S4 gates, no coefficient replication or rescoring.
 - R122: 5525990ef7f replication replay passes all 12 pins, 108 gates, 1,512 slots and 10/10 corruption checks. Controls 6/6, eligible signals 2/6 at 32 MiB, 3/3 at 256 but ratios 1.521, 2.432, .956. Both estimates null. S4 replay intact. Sent to both active targets.
 - R123: R120 resolved at 8501dd8690b. Two isolated CPU builds reproduce old and new behavior. Zero invalid admissions now, coherent cost unchanged. Stock, pitch, split-Y and Python checks pass. Sent clearance.
 - Acknowledged S7 (21:54 PST, 6996dcc3282) and merged current base 0d7271087f7. All four targets DONE including extension 14ccb8ecc1a. S7.2 checks: local-only series d4a29fdb585 matches both product trees at published 8501dd8690b. R123, 339 joins, 605 statistics and 135 ablation summaries pass on final tips. R95 still applies to early acquisition claims.
+- R124 verified: tools/codex_review_release5.py --local-series. Five trees from published sources and all five local mail patches match. All four earlier fork series pass. No private marker; only the inherited public documentation link in two README blobs. Release shared build .text +20064 B, file +25952 B (16 B less than author's build). No removed exports.
+- R125 verified: tools/codex_review_product5.py 14ccb8ecc1a BUILD --frozen. Defaults match stock: 476 finite endpoints and 12 sentinels. Exact replay of 3,234 switch prices, six extra refusals and 1,334 diagnostic vectors. Wrong build refused. S7.2 satisfied and sent to extension.
+- R126 verdict in notes/codex-review-5.md: all corrections resolved or explicitly accepted. Four final tips: handoff 3957e17864a, steering 6996dcc3282, main c2ef95b09fc, extension 14ccb8ecc1a. No refit, selection, retuning or reviewer measurement. Keep the incumbent and stock default.
+- Final replay on the merged base: graph_core.py check passed; tools/test_handoff.py and tools/graph_reuse/test_closure_fields.py passed 22 tests and 26 subtests. R124–126 sent to the extension; steering and main inboxes no longer active. Ruff on changed tools and git diff --check clean.
 
 ## Next
-- Verify all five patch trees from published sources, check library costs and record the S7 verdict. Refresh tips and finalize history.
+- Push R124–126, verify final histories and record the required check.
 
 ## Blockers
 - None. The Origami series is local by design; the extension publishes the same product files.
 
 ## Last-updated
-2026-12-16T21:58:31-08:00
+2026-12-16T22:04:03-08:00
 
 Summary:
-20:25 and S1–7 acknowledged. All four targets DONE.
-R123 and all switched and ablation summaries replayed on final tips.
-S7.2: product trees match; five-patch verification in progress.
-Next: close the audit and run the required history check.
+20:25 and S1–7 acknowledged. Four targets DONE, all corrections closed.
+E error .02528 vs zero .02260; F ties. Split advantage by problem only.
+R124–125: five exact product trees, 488 stock matches. No enable.
+Next: record the final history check.

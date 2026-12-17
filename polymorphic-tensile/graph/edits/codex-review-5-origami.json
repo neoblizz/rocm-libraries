@@ -127,6 +127,20 @@
       "archived_observed_pct": [-46.323094,1.915368,-6.91,0.196939], "unobserved_other_offers": 8,
       "selection_allowed": false, "evidence": "tools/codex_review_bridge5.py; notes/codex-review-5.md:R114–115,R117"
     },
+    "product_replay": {
+      "scope": "S7.2 CPU equivalence to the frozen forecasts, not validation of their accuracy on a device",
+      "path": "Incumbent -> Closure -> BackendInputs -> AnalyticalTime -> FrozenDelta",
+      "product_base": "9adc6cf7502", "published_sources": ["79465d72e37", "8501dd8690b"],
+      "local_series_tip": "d4a29fdb585", "product_tree": "54512f4ce1d260f0d553016067d6905f6db3d199",
+      "matching_patch_trees_from_published_files": 5, "matching_patch_trees_from_local_mail": 5,
+      "forecast": "009712c7438", "model": "371a329f7b6", "excluded_cases": 95,
+      "finite_default_endpoints": 476, "stock_sentinels": 12, "off_minus_stock_cycles": 0,
+      "finite_switch_prices": 3234, "switch_refusals_after_finite_stock": 6, "diagnostic_vectors": 1334,
+      "price_or_diagnostic_mismatches": 0, "structural_changes": 0, "kernel_substitutions": 0,
+      "review_build_bytes": {"text_delta": 20064, "rodata_delta": 560, "file_delta": 25952},
+      "device_delta": null, "automatic_enable": false,
+      "evidence": "14ccb8ecc1a:handoff/origami-mechanisms.md:10-85; tools/codex_review_release5.py:replay; tools/codex_review_product5.py:frozen; notes/codex-review-5.md:R124-R126"
+    },
     "high_demand_check": {
       "freeze": "9a39eb47abd", "publication": "5525990ef7f", "scope": "one exploratory private-reader check after the S4 null; not GEMM evidence",
       "source_pins": 12, "validation_markers": 108, "slots": 1512, "malformed_rejected": 10,
