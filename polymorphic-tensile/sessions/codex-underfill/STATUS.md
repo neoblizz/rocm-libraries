@@ -1,12 +1,12 @@
 Phase: BENCH
 
-Done: T0–8 and relaunch acknowledged; review-8 R1–19. F2a probe raw on f655102b883, all 84 local levels pass. Panel envelopes sealed; corrected staging from repo root before remote launch.
-Next: Decode local panel, bare GPU 0 gates under T3. F3 bounds and synthetic estimator in parallel, no idle rounds.
-Blockers: Timing awaits F3 and dated grants. MI300X cap not identifiable on F1.
-Last-updated: 2026-12-17T08:00:12-08:00
+Done: T0–8, relaunch and review-8 R1–19 acknowledged. Local gates all passed; primary probe raw sealed. Synthetic estimator tests including R15 #29 pass.
+Next: Decode published raw, finish primary panel gates. F3 bounds, arm forecasts and dated requests. No idle rounds.
+Blockers: No timing or counters until F3 grant. No cap fit on MI300X.
+Last-updated: 2026-12-17T08:03:22-08:00
 
 Summary:
-Local gate: 12/12 probe batches pass; 18 panel receipts sealed before decode.
-Ledger 7 v2.1 joint screen clean. No timing or counters yet.
-F3: censored saturated test, CPU bounds and local service-or-clock.
-MI300X item 2 independent: busy/event includes replay, idle and gaps.
+F2a local: all 84 probe levels and 18 panel pairs gate-verified. Primary probe sealed before decode.
+T7 synthetic impossible targets: OOF .318 → .105 but [181.187,1932.660] reaches peak, STOP.
+MI300X item 1 not identifiable with F1; item 2 independent. No clock-only attribution.
+F3 in progress. No timing or counters yet.
