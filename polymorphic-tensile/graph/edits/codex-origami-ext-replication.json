@@ -1,0 +1,79 @@
+{
+  "edges": [
+    "K_START_SPREAD -> miss start concentration -> memory service",
+    "max(MemoryService,ComputeService) -> ExposedService"
+  ],
+  "edit_ops": [
+    "cut(StaggerU -> K_START_SPREAD)",
+    "test_rewire(MemoryService -> ExposedService)"
+  ],
+  "evidence": [
+    "graph/origami/replication-plan.json:cases,admission",
+    "tools/origami_ext/replication.cpp:private_reader,experiment",
+    "tools/origami_ext/exposure.py:contrast,level",
+    "tools/origami_ext/replication.py:reduce_slots"
+  ],
+  "measured_delta": null,
+  "nodes": [
+    "StaggerU",
+    "K_START_SPREAD",
+    "MemoryService",
+    "ComputeService",
+    "ExposedService"
+  ],
+  "predicted_delta": {
+    "cases": [
+      {
+        "aligned_C_x31": 15,
+        "pitch": 2048,
+        "size_mib": 32,
+        "spread_C_x31": 0,
+        "zero_math_service_pct": 13.924622523139186
+      },
+      {
+        "aligned_C_x31": 31,
+        "pitch": 4096,
+        "size_mib": 32,
+        "spread_C_x31": 0,
+        "zero_math_service_pct": 28.77755321448765
+      },
+      {
+        "aligned_C_x31": 31,
+        "pitch": 8192,
+        "size_mib": 32,
+        "spread_C_x31": 1,
+        "zero_math_service_pct": 27.593096081492046
+      },
+      {
+        "aligned_C_x31": 31,
+        "pitch": 16384,
+        "size_mib": 256,
+        "spread_C_x31": 1,
+        "zero_math_service_pct": 12.935702414237648
+      },
+      {
+        "aligned_C_x31": 31,
+        "pitch": 32768,
+        "size_mib": 256,
+        "spread_C_x31": 0,
+        "zero_math_service_pct": 13.424778809263435
+      },
+      {
+        "aligned_C_x31": 31,
+        "pitch": 65536,
+        "size_mib": 256,
+        "spread_C_x31": 1,
+        "zero_math_service_pct": 12.935702414237648
+      }
+    ],
+    "compute_dominant_pct": 0,
+    "exposed_fraction": 0,
+    "hypothesis": "128 FLOP/B dominates. Test the same zero at 16 FLOP/B only if eligible at all three pitches of that size.",
+    "model": "371a329f7b6",
+    "pad_pct": 0,
+    "path": "aligned/spread=(1+excess*C_aligned)/(1+excess*C_spread) before overlap; strict max hides the gap if arithmetic dominates.",
+    "plan_sha256": "7be58991c24c7b70cab545f0b8ab8d603ce86be084e88731e96e326789101b03"
+  },
+  "regime": "Exploratory gfx1201 private reader only, S3 geometries and S4 gates. New ISA and order after a null. High-demand prices applied irrespective of demand.",
+  "schema": "origami-ext-private-check/1"
+}
