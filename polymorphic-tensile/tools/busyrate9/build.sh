@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
-# Usage: tools/busyrate9/build.sh prepare DIR | build.sh {micro|gemm|traffic|post} under ptpool.sh nogpu in DIR.
+# Usage: tools/busyrate9/build.sh prepare DIR | build.sh {micro|gemm|traffic|post|inline} under ptpool.sh nogpu in DIR.
 set -euo pipefail
 case $1 in
 prepare)
     here=$(cd "$(dirname "$0")" && pwd)
     "$here/../split8/build.sh" prepare "$2"
     patch --batch --fuzz=0 -p1 -d "$2" < "$here/dispatch.patch"
-    cp "$here"/{build.sh,counters.hpp,clock.cpp,traffic.cpp,post.cpp} "$2/"
+    cp "$here"/{build.sh,counters.hpp,clock.cpp,traffic.cpp,post.cpp,inline.cpp} "$2/"
+    ;;
+inline)
+    [[ ${HIP_VISIBLE_DEVICES:-} == -1 ]]
+    hipcc --offload-arch=gfx942 -O3 -std=c++20 inline.cpp -o probe
+    /opt/rocm/llvm/bin/llvm-objdump --offloading probe >devimage.log
+    /opt/rocm/llvm/bin/llvm-objdump -d --mcpu=gfx942 probe.0.hipv4-amdgcn-amd-amdhsa--gfx942 >device.isa
+    [[ $(grep -c 'global_atomic_sub ' device.isa) == 12 && $(grep -c 's_memrealtime ' device.isa) == 52
+       && $(grep -c 'HW_REG_XCC' device.isa) == 8 && $(grep -c 'global_store_short ' device.isa) == 12
+       && $(grep -c 'v_add_f32' device.isa) == 36 ]]
+    sha256sum probe inline.cpp /opt/rocm/lib/libamdhip64.so
     ;;
 post)
     [[ ${HIP_VISIBLE_DEVICES:-} == -1 ]]

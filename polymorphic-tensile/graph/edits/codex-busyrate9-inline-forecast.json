@@ -1,0 +1,17 @@
+{
+  "schema": "busyrate9/attribution/1",
+  "regime": "gfx942, 750 W, synthetic inline GA3, exposed A/B/C geometries only, method 0",
+  "ops": ["split the GA3 inline edge into producer, ticket and winner DAG stages in a diagnostic only"],
+  "nodes": ["G", "WG_TILES", "PARTIAL_WRITE", "TICKET", "ELECT", "POLL", "WINNER_READ", "ADD", "D_STORE"],
+  "edges": ["PARTIAL_WRITE -> TICKET", "G=2 -> POLL", "G>2 -> ELECT", "TICKET -> WINNER_READ -> ADD -> D_STORE"],
+  "predicted_delta": {
+    "path": "F1 native inline service: output rounds -> SALU+2 barriers+SMEM, finalist bytes and VALU turns -> sync + max(read,add) + D (D only for election)",
+    "units": "microseconds over writing g FP32 planes; not a GEMM delta",
+    "per_case": "graph/busyrate9/inline.json:design.shapes[].predicted_us[variant].full_minus_writers",
+    "controls": "E-W vs sync (fixed skips second write); F-E vs max(read,add)+D in both; elect2 not a shipped method"
+  },
+  "measured_delta": null,
+  "evidence": ["tools/busyrate9/inline.cpp:measure", "tools/busyrate9/inline.py:registration", "notes/codex-busyrate9.md:R26"],
+  "calibration_only": true,
+  "enable": false
+}

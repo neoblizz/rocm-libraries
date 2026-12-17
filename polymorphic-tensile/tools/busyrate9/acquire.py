@@ -71,6 +71,9 @@ def freeze(mode, manifest, target):
     elif mode == 'post':
         from busyrate9.post import registration
         design, shards = registration(files)
+    elif mode == 'inline':
+        from busyrate9.inline import registration
+        design, shards = registration(files)
     else:
         from busyrate9.calibration import registration
         design, shards, extra = registration(files, manifest.parent)
@@ -225,7 +228,7 @@ def run(root, forecast):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=('smoke', 'clock', 'gemm', 'replicate', 'traffic', 'service', 'cohort',
-                                        'precision', 'post'))
+                                        'precision', 'post', 'inline'))
     parser.add_argument('action', choices=('freeze', 'stage', 'run', 'locked'))
     parser.add_argument('path', type=Path)
     args = parser.parse_args()

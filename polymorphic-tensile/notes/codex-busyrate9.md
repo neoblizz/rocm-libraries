@@ -1181,3 +1181,69 @@ telemetry verification. `tools/busyrate9/score_d.py:same_model,directions,score`
 and `tools/busyrate9/score_c.py:audit,batches,observations,metrics`.
 The C result is still a failed primary. The D evidence applies only
 to the measured GA2 regime and **not** to an enablement decision.
+
+## R26. GA3 stage attribution [premeasurement, calibration only]
+
+**Contract.** C failed, and F1's inline GA3 path made the secondary
+cells worse. Split the graph edge for diagnosis, not as a replacement
+price. Test whether the existing proxy undercharges even a synthetic
+inline tail in isolation. No new GEMM predictions, retuning, or changes
+to R18's model. Only the exposed A/B/C GA3 method-0 population enters
+this calibration. No access to the embargoed panel.
+
+**Source checks.** `tools/busyrate9/inline.py:population` binds both
+strict endpoints from the pinned packet transcripts and checks both
+high bits and the count in packed word 1; no name-derived assignment.
+It re-reads every solution's method from source with
+`tools/busyrate9/cohort.py:verify_logic`. The 477 A, 150 B and 256 C
+UIDs give 878 distinct (M,N,MT0,MT1,width,D) tuples. Keep repeats at
+their original weight; the unit is a body, **not** an independent
+dispatch. R18's codegen distinction is essential: for two splits the
+designated reducer keeps its partial local and polls; with more splits
+one decrement winner fetches all planes. See
+`projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:344-346,1191-1219,1753-1787,1813-1820`.
+
+**Prediction before timing.** `graph/busyrate9/inline.json:design.shapes`
+and `graph/edits/codex-busyrate9-inline-forecast.json`. Apply only the
+existing native F1 service term (`tools/busyrate9/reduction.cpp:service`)
+over a synthetic baseline that writes g FP32 planes. With output rounds
+`r=ceil(tiles/304)` and `b=1.21875121875121875122*6e6*min(1,.015*tiles)`
+bytes/µs, the added µs are `r*2135/2100 + max(4*M*N*reads/b,
+r*(g-1)*ceil(MT0*MT1/width)*4/2100) + D`. Fixed2 reads one and credits
+the missing second store against D. Election reads g and adds
+`M*N*sizeof(output)/b` for D. Sources:
+`shared/origami/include/origami/hardware.hpp:228-236,354-355`,
+`include/origami/heuristics.hpp:65-68` and
+`src/origami/gemm.cpp:compute_mem_bw_from_occupancy` under `shared/origami/`.
+`tools/busyrate9/inline.py:price` matches `f1.new/2100` in
+`graph/busyrate9/c-components.jsonl` to <6e−15 µs on all 183 matching
+g=2,4,8 cases in C. Across 883 shapes, predicted median F−W is 1.474,
+3.134, 4.888 µs for fixed2, elect4, elect8, and 2.287 µs for elect2
+(**counterfactual control**). No constants from GEMM outcomes.
+
+**Method.** `tools/busyrate9/inline.cpp:inline_tail,measure,gate,verify`.
+Column-major scalar copies; contiguous FP32 planes; one counter per
+tile. W writes all g planes, E stops after handoff, F completes the
+reduction. E−W vs sync is confounded by one fewer store at fixed2.
+Compare F−E to `max(read,add)+D` with a real D store in both paths.
+Use seven mirrored blocks alternating WEFFEW and FEWWEF, 4 warm/12 hot
+dispatches per slot. Median of within-block differences of mirrored
+means, not difference of aggregate medians. Floor = maximum over arms
+of median absolute mirror gap in µs. Keep unresolved and negative
+differences. Poison/verify before and after; require exact integer
+outputs, tickets modulo g, bounded polls and one winner per stamped tile.
+
+`tools/busyrate9/build.sh:inline` describes CPU assembly checks on the
+pool. The disassembly SHA-256 is
+`d9b424322cd7d399d744ec02fada981debf1bfe29d0f9670803342bb5acdc778`;
+e.g. elect8 fine reads at offsets `0xea90..0xeb88`, seven adds between
+`s_memrealtime` at `0xeb9c` and `0xebd8`, then short store `0xec6c`.
+Coarse stamps (three launches) separate producer writes, ticket and
+winner tail; fine (three more) force waits and WG barriers **each turn**
+around reads, adds, D store and empty control. Record per-WG sample
+p50/p90 (floor order statistic) across repeats, sums over turns for
+fine stages. Stamps perturb scheduling: report inflation, never sum
+their medians as a latency model. Scalar traffic, exact-integer register
+surrogates, no MFMA, no WGM, no producer arrival distribution from K,
+and agent-scope atomics are not the shipped instruction stream. Compare
+only same-device increments; exposed GEMMs check plausibility, not fit.
