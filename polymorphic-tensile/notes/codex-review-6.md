@@ -709,3 +709,31 @@ dispatches. Bind the probe and new panel separately to compiled identity,
 and prove disjointness between them. Record any unresolved and soft
 keys explicitly. Repeating an old evaluation with a new switch does not
 make it held out. These are prospective requirements, not leakage findings.
+
+## R26. Exposed body aliases for the K-start follow-up
+
+**V/D.** `tools/codex_review_kstart6.py SPLIT_GFX942 SPLIT_GFX1201 A6_DIR
+--keys` takes the same image directories as R17 and augments the original
+`tools/codex_review_history6.py:history`. SHA-256 of the output is
+`392cad662225f57b7dc60e3b0d27559314ebd4fe9b3420964f8f7e7969112e7d`.
+For each R25 panel, `exposed` joins release mappings and full code objects
+via `tools/codex_review_panels6.py:table`. Group all solution records by
+compiled text, not just their symbol, and expand the planned body keys
+**before** looking at gates. The rows below are additions to the prior
+screen; counts include the selected UID itself.
+
+| set | planned cases | selected UIDs | bodies | UIDs including aliases | symbols including aliases |
+|---|---:|---:|---:|---:|---:|
+| A6 gfx942 | 111 | 111 | 111 | 191 | 119 |
+| B1 gfx942 | 25 | 25 | 25 | 32 | 26 |
+| B1 gfx1201 | 35 | 31 | 28 | 41 | 34 |
+
+`--keys` supplements, not replaces, the T5 release and unresolved-key
+checks. Release indices do not transfer to another build. To use an
+alternative independent screen, check every candidate alias against prior
+UIDs and symbols, and the actual compiled body against all 136 registered
+gfx942 bodies. A different symbol alone does not imply a different body.
+
+**V.** `c7e86b71e39:notes/claude-steer-5.md:T18` approves the B11 primary
+freeze `83247f9094f` at 07:56:26 UTC. Verify its publication and actual
+acquisition order when the receipts land.

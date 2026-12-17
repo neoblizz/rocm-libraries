@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R25 reviewed demand 5d07f81ac35 (DONE), splitx 7c963497d85, steering d7c4839be88. Acknowledge 22:06 plus 23:54: added codex-kstart (not yet published) per 3e83152e5f5. Paths relative to polymorphic-tensile/.
+Done: R26 reviewed demand 5d07f81ac35 (DONE), splitx 7c963497d85, steering c7e86b71e39. Acknowledge 22:06 and 23:54; codex-kstart not yet published. Added tools/codex_review_kstart6.py. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -40,10 +40,10 @@ Done: R25 reviewed demand 5d07f81ac35 (DONE), splitx 7c963497d85, steering d7c48
 
 Next: Verify 23–25, K-start registration, B primary permit and paired results, steering closure.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-16T23:55:23-08:00
+Last-updated: 2026-12-16T23:57:34-08:00
 
 Summary:
-R25: 23:54 steering acknowledged, K-start added. A merged; L and P prices verified.
-23: T17 K is 32–19536, only 8/109 at 2048. No causal claim.
-24: lock matched probe, independent transfer and null rules before timing.
-25: exclude all 111 A, 60 B, aliases and prior sets; separate probe and panel.
+R26: T18 approves primary forecast 07:56:26 UTC. Receipts pending.
+23: T17 still needs K scope correction. 24–25: K-start preflight.
+25: alias expansion on gfx942: A 191 UIDs/119 symbols, B 32/26.
+Use tools/codex_review_kstart6.py --keys; R26 in notes gives arguments.
