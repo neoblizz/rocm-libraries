@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_underfill8.py probe-gate|panel-gate gfx1201|gfx942 RAW_SHA [SUMMARY_SHA]. CPU only."""
+"""Usage: tools/codex_review_underfill8.py STAGE ARCH [RAW_SHA [SUMMARY_SHA]]. Omit RAW_SHA for permits only."""
 
 import argparse
 from collections import Counter, defaultdict
 from datetime import datetime
 from hashlib import sha256
+from math import fsum
 import re
 from struct import pack
 
@@ -16,6 +17,16 @@ from codex_review_split7 import WARNING, brackets, check_sample, commit_time, nu
 GATE_CODE = '85d65394f146b4bbdb63096dcf987eff533e35e2'
 GATE_TICKETS = '4c2592899343f08aec0268b73e4e56a5aaaa4aa0'
 ISSUE = '2026-12-17T14:38:54Z'
+FREEZE = 'fb82822d48b6891a309772a83accf9f5cc748b2d'
+AUTHORITY = 'de76881a8f77b127389abd9b95941adeff2e9b69'
+APPROVED = '2026-12-17T16:15:28Z'
+TIMED_TICKETS = 'aefc741301bf6cf07f6f3655ccb4b9f5393d14ed'
+CONTACT = '08c2b88392cec847ccfa9d8f9acf4f85e367ff56'
+CONTROL = {('probe', LOCAL): ('f655102b883', '797651a72e6'), ('panel', LOCAL): ('797651a72e6', '9ab6e43c5e3'),
+           ('probe', PRIMARY): ('9ab6e43c5e3', '37a5738d57e'), ('panel', PRIMARY): ('37a5738d57e', FREEZE)}
+PRIOR = '62c91001258945856c6e91e56b25132c95ce3f7a9b62cd88d4ccf0f07d87508e'
+ARMS = '8e67a5c9339e75155b3cd428ca2586d2712ac0f09a2eaf5dc9814d8393cc2b5b'
+BOUNDS = '0abfda9523c68cbbb434db64a0525ee584c60246f297bcab5eb87c6fe687881e'
 PLAN_SHA = '9183cf421ba7941ab1e7960c03a615d7584e41a7505e138f882aa97ddd0f4793'
 IDENTITY = ('id', 'arch', 'role', 'uid', 'index', 'body', 'symbol', 'source', 'problem', 'stratum', 'workspace',
             'padded', 'parts', 'activity')
@@ -33,9 +44,16 @@ def read(revision, filename):
     return value
 
 
+def introduced(sha1, filename, since):
+    git('merge-base', '--is-ancestor', since, sha1)
+    path = ':/polymorphic-tensile/' + FOLDER + filename + '.json'
+    require(git('log', '--format=%H', '--diff-filter=A', since + '..' + sha1, '--', path) == sha1,
+            'not original publication: ' + filename)
+
+
 def ticket(stage, arch, published, code, grants, extra=()):
     permit = read(published, stage + '-' + arch + '-permit')
-    git('merge-base', '--is-ancestor', pin(code, TARGET), pin(published, TARGET))
+    introduced(pin(published, TARGET), stage + '-' + arch + '-permit', pin(code, TARGET))
     inputs = {FOLDER + name + '.json' for name in ('runtime', 'screen', 'plan', 'roofs', 'CANDIDATES-' + arch)}
     inputs.add('graph/edits/codex-underfill-probe-freeze.json')
     inputs.update(extra)
@@ -209,24 +227,119 @@ def gates(panel, rows, lines):
     return bindings
 
 
-def audit(stage, arch, raw_pin, summary_pin=None):
+def authorized(stage, arch):
     role = stage.split('-')[0]
-    permit = ticket(stage, arch, GATE_TICKETS, GATE_CODE, [(role, DESIGN, ISSUE)])
+    grants = [(role, DESIGN, ISSUE)]
+    if stage == role + '-gate':
+        return GATE_TICKETS, ticket(stage, arch, GATE_TICKETS, GATE_CODE, grants), None
+    require(stage == 'probe' or stage == 'panel' and arch == PRIMARY, 'not approved by F3')
+    note = blob(pin(AUTHORITY, 'graph-steer-7'), 'notes/claude-steer-7.md').decode()
+    require(note.count(f'`APPROVED acquisition {FREEZE}`, issued {APPROVED}') == 1, 'no recorded grant')
+    grants.append(('acquisition', FREEZE, APPROVED))
+    path = stage + '-' + arch + '-request'
+    capture = stage + '-gate-' + arch + '-summary'
+    forecast = 'graph/edits/codex-underfill-arms-freeze.json'
+    extra = [forecast, FOLDER + 'bounds.json', FOLDER + path + '.json', FOLDER + capture + '.json']
+    permit = ticket(stage, arch, TIMED_TICKETS, FREEZE, grants, extra)
+    hashes = permit['inputs']
+    gateset, _ = decode(stage + '-gate', arch, *CONTROL[stage, arch])
+    request = dict(stage=stage, arch=arch, plan_sha256=PLAN_SHA, gate_sha256=sha(encode(gateset)),
+                   cases=sorted(gateset['passed']), forecast_sha256=ARMS if arch == PRIMARY else PRIOR,
+                   bounds_sha256=BOUNDS, study='item2-descriptive-busy-and-event' if arch == PRIMARY
+                   else 'item1-descriptive-service-or-clock')
+    require(hashes[forecast] == ARMS and hashes[FOLDER + 'bounds.json'] == BOUNDS
+            and hashes['graph/edits/codex-underfill-probe-freeze.json'] == PRIOR and not gateset['refused']
+            and hashes[FOLDER + capture + '.json'] == request['gate_sha256']
+            and encode(request) == encode(read(FREEZE, path)), 'different cohort or forecast')
+    return TIMED_TICKETS, permit, gateset['passed']
+
+
+def counters(lines, state, packets_by_arm, block, slot, position):
+    result = []
+    for part, (_, kernel, _) in enumerate(packets_by_arm):
+        header = f'BUSY {block} {slot} {position} {part} {state["ordinal"]}'
+        match = re.fullmatch(header + r' (0|[1-9]\d*)' * 16, next(lines), re.ASCII)
+        require(match, 'missing or malformed counter group')
+        dispatch, agent, queue, function, start, finish, groups, width, *samples = map(int, match.groups())
+        _, _, _, symbol, _, grid, threads = kernel.split()
+        require(dispatch > state['last'] and state['end'] <= start < finish and min(agent, queue, function) > 0
+                and agent == state.setdefault('agent', agent) and (grid, threads) == (str(groups), str(width))
+                and state.setdefault(('queue', position), queue) == queue
+                and state.setdefault(('symbol', function), symbol) == symbol
+                and state.setdefault(('function', symbol), function) == function
+                and state.setdefault(('kernel', position, part), function) == function
+                and 0 < max(samples) < 10**12, 'counter identity, order, geometry or value')
+        state.setdefault('start', start)
+        state.update(last=dispatch, end=finish, ordinal=state['ordinal'] + 1)
+        result.append(dict(cycles=max(samples), ns=finish - start))
+    return result
+
+
+def timing(panel, rows, end, gate):
+    lines = iter(end['stdout'])
+    arms, bindings = prefix(panel, rows, lines)
+    require(encode(bindings) == encode(gate), 'not the gated launch')
+    for _, _, packets_by_arm in arms:
+        for _, kernel, payload in packets_by_arm:
+            require(next(lines) == kernel and next(lines) == payload, 'timed dispatch drift')
+    levels = len(arms)
+    blocks, hot = {2: (8, 48), 7: (7, 24)}[levels]
+    primary = rows[0]['arch'] == PRIMARY
+    totals = [1] * levels
+    state = dict(last=-1, end=1, ordinal=0)
+    samples, hosts, readings = [], [], []
+    for block in range(blocks):
+        pairs = [[] for _ in arms]
+        order = [(block + offset) % levels for offset in range(levels)]
+        counts = [None] * levels
+        for slot, position in enumerate(order + order[::-1]):
+            _, edit, packets_by_arm = arms[position]
+            totals[position] += hot + 4
+            total = totals[position]
+            header = f'SLOT {block} {slot} {position} {hot} {total} {edit * total}'
+            match = re.fullmatch(header + r' ((?:0|[1-9]\d*)\.\d{9})' * 2, next(lines), re.ASCII)
+            require(match, 'slot order or count')
+            event, host = map(float, match.groups())
+            require(0 < min(event, host) <= max(event, host) < 1e6, 'invalid duration')
+            hosts.append(host)
+            pairs[position].append(event)
+            if primary and slot < levels:
+                counts[position] = counters(lines, state, packets_by_arm, block, slot, position)
+                totals[position] += 1
+        samples.append(pairs)
+        if primary:
+            readings.append(counts)
+    require(list(lines) == [f'END {total} {total * edit}' for total, (_, edit, _) in zip(totals, arms, strict=True)],
+            'extra or incomplete launches')
+    elapsed = stamp(end['ended_utc']) - stamp(end['launched_utc'])
+    events = fsum(value for block in samples for pair in block for value in pair)
+    require(hot * max(events, fsum(hosts)) <= 1e6 * elapsed and (not primary or
+            state['end'] - state['start'] <= 1e9 * elapsed), 'attempt too short')
+    return dict(blocks=samples, host_slots=hosts, busy=readings, hot=hot, device=gate[rows[0]['id']]['device'])
+
+
+def decode(stage, arch, raw_pin, summary_pin=None):
+    role = stage.split('-')[0]
+    permit_pin, permit, captures = authorized(stage, arch)
     published = pin(raw_pin, TARGET)
-    git('merge-base', '--is-ancestor', GATE_TICKETS, published)
     plan = read(PLAN, 'plan')
     runtime = read(GATE_CODE, 'runtime')
     require(sha(encode(plan)) == PLAN_SHA == runtime['plan_sha256'], 'design drift')
     name = stage + '-' + arch + '-'
+    introduced(published, name + 'raw', permit_pin)
     raw = read(published, name + 'raw')
-    require(raw == dict(arch=arch, stage=stage, permit_pin=GATE_TICKETS, permit_sha256=sha(encode(permit)),
+    require(raw == dict(arch=arch, stage=stage, permit_pin=permit_pin, permit_sha256=sha(encode(permit)),
                         attempts=raw['attempts']) and isinstance(raw['attempts'], list), 'raw binding')
     entries = iter(raw['attempts'])
     passed, refused, states = {}, {}, Counter()
     panel = plan['panels'][arch]
-    prior = (max(stamp(permit['created_utc']), commit_time(GATE_TICKETS)), 0)
+    minimum = max(stamp(permit['created_utc']), commit_time(permit_pin))
+    if captures is not None:
+        git('merge-base', '--is-ancestor', pin(CONTACT, TARGET), published)
+        minimum = max(minimum, commit_time(CONTACT), commit_time(AUTHORITY))
+    prior = (minimum, 0)
     for case, rows in batches(plan, arch, role).items():
-        command = [arg for row in rows for arg in arguments(panel, row, False)]
+        command = [arg for row in rows for arg in arguments(panel, row, captures is not None)]
         ordinal = 0
         while True:
             entry = next(entries)
@@ -237,26 +350,40 @@ def audit(stage, arch, raw_pin, summary_pin=None):
             if end['state'] != 'busy':
                 break
             ordinal += 1
+        decoded = (gates(panel, rows, iter(end['stdout'])) if captures is None
+                   else timing(panel, rows, end, captures[case]))
         if end['state'] == 'interfered':
             refused[case] = 'post-dispatch-interference'
             continue
-        passed[case] = gates(panel, rows, iter(end['stdout']))
+        passed[case] = decoded
     require(not list(entries) and passed, 'extra attempts or zero coverage')
-    summary = dict(arch=arch, stage=stage, passed=passed, refused=refused, plan_sha256=PLAN_SHA, permit_pin=GATE_TICKETS,
+    summary = dict(arch=arch, stage=stage, passed=passed, refused=refused, plan_sha256=PLAN_SHA, permit_pin=permit_pin,
                    raw_pin=published, raw_sha256=sha(encode(raw)))
     if summary_pin:
         checked = pin(summary_pin, TARGET)
-        git('merge-base', '--is-ancestor', published, checked)
+        introduced(checked, name + 'summary', published)
         require(commit_time(published) < commit_time(checked) and encode(read(checked, name + 'summary')) == encode(summary)
                 and encode(read(checked, name + 'raw')) == encode(raw), 'late raw, different summary or support')
-    return dict(stage=stage, arch=arch, passed_batches=len(passed), rows=sum(map(len, passed.values())),
-                refused=refused, states=states, raw_sha256=summary['raw_sha256'], summary_sha256=sha(encode(summary)))
+    return summary, states
+
+
+def audit(stage, arch, raw_pin=None, summary_pin=None):
+    if not raw_pin:
+        published, permit, _ = authorized(stage, arch)
+        return dict(stage=stage, arch=arch, permit_pin=published, permit_sha256=sha(encode(permit)))
+    summary, states = decode(stage, arch, raw_pin, summary_pin)
+    passed = summary['passed']
+    counts = dict(rows=sum(map(len, passed.values()))) if stage.endswith('-gate') else dict(
+        slots=sum(len(item['host_slots']) for item in passed.values()),
+        dispatches_profiled=sum(len(arm) for item in passed.values() for block in item['busy'] for arm in block))
+    return dict(stage=stage, arch=arch, passed_batches=len(passed), refused=summary['refused'], states=states,
+                raw_sha256=summary['raw_sha256'], summary_sha256=sha(encode(summary)), **counts)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=('probe-gate', 'panel-gate'))
+    parser.add_argument('stage', choices=('probe-gate', 'panel-gate', 'probe', 'panel'))
     parser.add_argument('arch', choices=(PRIMARY, LOCAL))
-    parser.add_argument('raw_pin')
+    parser.add_argument('raw_pin', nargs='?')
     parser.add_argument('summary_pin', nargs='?')
     print(encode(audit(**vars(parser.parse_args()))).decode(), end='')

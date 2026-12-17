@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=$F2/tools:$EXT/py python3 -PBO tools/codex_review_bounds8.py [--phase6|--plateau] [--keys]."""
+"""Usage: PYTHONPATH=$ARCHIVE/tools:$EXT/py python3 -PBO tools/codex_review_bounds8.py [--phase6|--plateau|--freeze] [--keys]."""
 
 import argparse
 from math import ceil, isclose, log
@@ -11,6 +11,7 @@ from underfill.design import roofs, series
 
 
 REGISTRATION = 'ba0e51b3f138cc642c39656fae5872a5964f22c6'
+F3 = 'fb82822d48b6891a309772a83accf9f5cc748b2d'
 
 
 def checked_graph():
@@ -19,6 +20,80 @@ def checked_graph():
     for name in ('model.py', 'design.py', 'roof.cpp'):
         verified('tools/underfill/' + name, REGISTRATION)
     return parse(verified(model.GRAPH, model.BASE))
+
+
+def forecasts():
+    """Audit the F2 probe priors and F3 arm projections, without using the peer scorer or service fitter."""
+    git('merge-base', '--is-ancestor', F3, 'origin/pt/codex-underfill')
+    frame, graph = model.plan(), checked_graph()
+    probe = parse(verified('graph/edits/codex-underfill-probe-freeze.json', REGISTRATION))
+    frozen = parse(verified('graph/edits/codex-underfill-arms-freeze.json', F3))
+    for name, digest in frozen['evidence'].items():
+        require(sha(verified(name, F3)) == digest, 'missing forecast input')
+    require(frozen['extension'] == model.extensions.NATIVE and frozen['stock'] == model.STOCK
+            and frozen['reference_cycles_per_us'] == 2100 and frozen['registration'] == REGISTRATION,
+            'wrong model or units')
+    prior, primary = [unique((item['id'], item) for item in entry['rows']) for entry in (probe, frozen)]
+    roster = unique((row['id'], row) for row in frame['rows'])
+    controls = unique((row['series'], row['id']) for row in roster.values() if row.get('reference'))
+    model.DATA = model.build().parent
+    stock = model.stock_control()
+    rates = parse(verified('graph/splitcost/constants.json', model.BASE))['arches']['gfx942']['rates']
+    traces, limits = {}, {}
+    for key, row in roster.items():
+        if row['arch'] != 'gfx942' and row['role'] != 'probe':
+            continue
+        traces[key] = []
+        for (item, roof), original in zip(model.endpoints(frame, row, graph), stock[key], strict=True):
+            count = item['parts']
+            post = item['native_post']
+            require(roof is not None and original['input_sha256'] == item['input_sha256']
+                    and original['effective_su'] == 0 and original['gsu'] == count
+                    and original['cycles'] == item['cycles']['stock'] and (post > 0) == (count > 1), 'stock identity')
+            cycles = item['cycles']['ext']
+            if count > 1:
+                output = 2 * row['cell']['M'] * row['cell']['N']
+                partial = row['workspace']
+                require(row['role'] == 'panel' and count in (2, 4) and partial == 2 * count * output, 'split shape')
+                cycles = cycles - post + rates['F'] + rates['R'] * (partial + output) + rates['W'] * (partial - output)
+            require(cycles == item['cycles']['ext+cost'], 'C11 or helper counted incorrectly')
+            values = {'stock': original['cycles'], 'ext+cost': cycles}
+            traces[key].append(dict(input_sha256=item['input_sha256'], native_post=post, cycles=values, parts=count,
+                                    reference_us={method: value / 2100 for method, value in values.items()}))
+            if row['role'] == 'probe':
+                limits[key] = roof.price(cycles, item['terms']['peak_l2'])
+    result = {'gfx942': {}, 'gfx1201': {}}
+    for key, endpoints in traces.items():
+        row = roster[key]
+        testing = row['role'] == 'probe'
+        reference = controls[row['series']] if testing else key
+        before, after = traces[reference][0], endpoints[-1]
+        require(len(endpoints) == (1 if testing else 2) and row['body'] == roster[reference]['body']
+                and row['uid'] == roster[reference]['uid'] and row['cell']['K'] == roster[reference]['cell']['K'],
+                'not a same-body contrast')
+        identity = {field: row[field] for field in ('id', 'arch', 'role', 'uid', 'index', 'body', 'symbol', 'source',
+                    'problem', 'stratum', 'workspace', 'padded', 'parts', 'activity')}
+        identity.update(reference=reference, level=row.get('level'), measured_delta_pct=None)
+        change = {name: 100 * (after['cycles'][name] / value - 1) for name, value in before['cycles'].items()}
+        if testing:
+            bound = 100 * (limits[key] / before['cycles']['ext+cost'] - 1)
+            expected = dict(identity, predicted_delta_pct=change, series=row['series'], peak_service_bound_pct=bound)
+            require(encode(expected) == encode(prior.pop(key)), 'F2 probe forecast')
+        if row['arch'] == 'gfx942':
+            expected = dict(identity, before=before, after=after, predicted_delta_pct=dict(change, zero=0))
+            require(encode(expected) == encode(primary.pop(key)), 'F3 forecast')
+        result[row['arch']][key] = dict(change, stratum=row['stratum'])
+    require(not prior and not primary and len(controls) == 24 and len(traces) == 204, 'incomplete coverage')
+    return result
+
+
+def changes(series):
+    summary = {}
+    for stratum in sorted({item['stratum'] for item in series.values()}):
+        rows = [item for item in series.values() if item['stratum'] == stratum]
+        summary[stratum] = dict(rows=len(rows), **{method: median(item[method] for item in rows)
+                                                for method in ('stock', 'ext+cost')})
+    return summary
 
 
 def pairs():
@@ -174,9 +249,10 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--phase6', action='store_true')
     mode.add_argument('--plateau', action='store_true')
+    mode.add_argument('--freeze', action='store_true')
     args = parser.parse_args()
     generate, summarize = ((phase6, historical_summary) if args.phase6 else (plateau, censored_summary)
-                           if args.plateau else (pairs, support))
+                           if args.plateau else (forecasts, changes) if args.freeze else (pairs, support))
     report = generate()
     summary = {group: summarize(values) for group, values in report.items()}
     print(encode(report if args.keys else dict(summary, sha256=sha(encode(report)))).decode(), end='')

@@ -19,7 +19,21 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R20",
+    "findings": "notes/codex-review-8.md:R1-R21",
+    "underfill_probes": {
+      "cpu": ["tools/codex_review_bounds8.py --freeze", "tools/codex_review_underfill8.py probe ARCH RAW [SUMMARY]"],
+      "authority": "de76881a8f77b127389abd9b95941adeff2e9b69",
+      "permits": "aefc741301bf6cf07f6f3655ccb4b9f5393d14ed",
+      "plateau_correction": "08c2b88392cec847ccfa9d8f9acf4f85e367ff56",
+      "path": "same incumbent -> static split -> Origami ext minus native post plus C11 F/R/W once -> before/after quotient",
+      "forecast_replay_sha256": "6562bf715df92805ad62c6da9c97ab48c758518aa5e85107760d770067eebc02",
+      "primary_median_predicted_delta_pct": {"long4": -38.36881900819792, "bridge2": -29.66096339704726, "near2": 32.50403038126463},
+      "gfx942": {"raw": "2b9f0f108db5e0425115d98ed27c8a9cb4b69aee", "accepted_slots": 1176, "counter_dispatches": 588},
+      "primary_panel": {"raw": "c40e184692a1e80c13a22dcdd62e56cc7fb00724", "accepted_slots": 1152, "counter_dispatches": 864},
+      "primary_summaries": "92ecae5324d5fea93b289e05bbf859887707d202",
+      "gfx1201": {"raw": "1831aa94710947d67a9bf4d955ea68d107e8ce69", "summary": "2aff9f23e7283464b26708b08c6c0326523cbc0d", "accepted_slots": 980, "counter_dispatches": 0, "excluded_series": ["5d8a02b5ac9f4268", "9709a1cf08b633ff"]},
+      "measured_delta": null
+    },
     "underfill_controls": {
       "cpu": "tools/codex_review_underfill8.py STAGE ARCH RAW SUMMARY (R20 #34)",
       "path": "fixed incumbent -> USO1 plus registered split -> actual packed dispatches -> exact product and both duplicate-axis gates",

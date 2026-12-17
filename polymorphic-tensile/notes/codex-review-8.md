@@ -866,3 +866,81 @@ sign change (#21). Accept **not identifiable for the gfx942 F1 cap**.
 F3's 120 primary predictions are for item 2, not an H1 test. The
 three requests in `tools/underfill/registration.py:register` do not
 include a local panel. Approval and observations are separate checks.
+
+## R21. F3 forecasts, authorization and probe exposure
+
+**35. V/D — the forecasts are frozen and reproducible.** Run
+`tools/codex_review_bounds8.py --freeze` per its usage with a reviewer
+archive at `08c2b88392c`, separate sibling `stock` and `ext` CPU builds
+(R6), `GIT_DIR` for object access and `GIT_WORK_TREE` pointing to the
+archive root. `forecasts` compares 168 priors and 120 primary records
+against independently joined inputs (84 probes in both sets). It
+uses `tools/underfill/model.py:endpoints` for native Origami only,
+cross-checks the isolated stock, and recomputes the split arithmetic:
+for output bytes D and partials P, ext − native_post + F + R(P+D) +
+W(P−D). Native post removed **once**. No new price fitted. Every
+signed forecast, reference, UID, body, input digest and null outcome
+matches `graph/edits/codex-underfill-{probe,arms}-freeze.json:rows`.
+For the 12 pairs in each primary stratum the median ext+cost latency
+changes are −38.369% long4, −29.661% bridge2, +32.504% near2. Stock
+medians are zero. These are **predictions**, not an H1 or speed result.
+
+**36. V — grant valid; one T15 citation correction.** `de76881a8f7:notes/claude-steer-7.md:T15`
+records the 16:15:28Z grant against F3. `tools/codex_review_underfill8.py:authorized`
+verifies all three permits at `aefc741301b`: request cases equal the
+passed gates; each permit binds 22 sources and ten inputs, including
+gate, bounds and forecast digests. No local panel. **The screen first
+appears at F2a `85d65394f14`, not F2 `ba0e51b3f13`** (`git diff
+--name-status ba0e51b3f13 85d65394f14 -- graph/underfill/` adds
+`screen.json` and `runtime.json`). Plan and candidate bytes unchanged.
+The reported 138 and 114 admissions and four-file disjointness are
+unaffected. `08c2b88392c:tools/underfill/cap.py:inverse` extends the
+upper limit to peak on **exact** plateau contacts as required by T15,
+without changing the point estimate. Peer tests on CPU passed 20/20
+before and 21/21 after (`tools/underfill/test_{cap,protocol,score}.py`
+and the added panel guard). Both the correction and the steering
+record precede the first brackets. Compare both estimators at scoring.
+
+**37. V/M — no retime of interfered series.** `tools/codex_review_underfill8.py
+probe gfx1201 1831aa94710 2aff9f23e72` matches the summary, 980
+accepted slots, no counters. In `graph/underfill/probe-gfx1201-raw.json:attempts`
+the only retry was `3ea420c9748440dd` before dispatch. The full series
+`5d8a02b5ac9f4268` and `9709a1cf08b633ff` have valid launch records
+but no idle postflight; neither can enter scoring. The other ten have
+the registered warning. `probe gfx942 2b9f0f108db` reconstructs 1,176
+slots and 588 eight-domain records from all 12 primary series.
+`timing,counters` check gated arguments, order, repeat counts, function
+and queue continuity, counter dimensions, dispatch chronology and
+durations. Time ordering uses **workstation brackets**, not device UTC
+across machines: first openings at 16:17:08.336141Z and 16:17:14.224925Z
+for local and primary, after T15 and F3b. The first primary device start
+reads 16:16:21.622622Z on its own clock. The recorded checks and detached
+launcher (`tools/underfill/{collect.py:run,remote.sh:stage}`) are auditable;
+physical host identity and unrecorded work are not observable from Git.
+
+**V — history correction.** T15 correctly noticed the pull had replayed
+38 patch-identical commits, not retained the base merge as R20 status
+implied. `840e5359752` joins `0bb758a0cce` with an empty first-parent
+diff; `git merge-base --is-ancestor` now passes. No pushed commit
+rewritten or outside content changed.
+
+**37. V/M — primary decode comparison.** At `92ecae5324d`, both
+`probe gfx942 2b9f0f108db 92ecae5324d` and
+`panel gfx942 c40e184692a 92ecae5324d` reproduce summaries byte for
+byte. `graph/underfill/panel-gfx942-raw.json:attempts` adds 36/36
+pairs, 1,152 slots, 864 counter dispatches. No interference or
+deferrals. Busy-rate plausibility is separate from identity.
+
+**38. V/H — possible reviewer overlap with a deferred preflight.**
+Following the T16 disclosure (`1b0168625bf:notes/claude-steer-7.md`),
+I checked my own CPU work. My F3b 21-test replay started around
+16:17:58Z (concurrent shell timestamp, tests took 7.24 s) outside the
+GPU lock. It loads HIP-linked Origami (`tools/underfill/model.py:native`)
+but does not benchmark. That window could overlap the **busy preflight**
+at 16:18:03.138884–03.284928Z. No dispatch or outcome there; the
+actual launch was at 16:20:29.102873Z. The receipts cannot identify
+what caused the deferral. Steering's reported 16:22:01–11Z run starts
+after the last local bracket (16:21:54.081705Z). I have no evidence of
+contamination of an accepted timing. Use `orchestration/gpu-lock.sh`
+also for any subsequent HIP-linked CPU replay; pure Git/NumPy checks
+do not need HIP. No retiming or changes to support.

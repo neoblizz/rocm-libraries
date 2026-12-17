@@ -22,15 +22,16 @@ Done:
 - R18: 8a7cc2be01a, ba0e51b3f13, fa6fd7232fd, 6a0f98dc10a. #30 detaxis DONE verified. #31 scope, #32 clock interpretation. No ORCHESTRATOR.md.
 - R19: 06f4c4432fe, ba0e51b3f13, fa6fd7232fd, 6a0f98dc10a. #31–32 corrected in T12 notes. #33 sign vs magnitude. No ORCHESTRATOR.md.
 - R20: 7d33fd9b442, fb82822d48b, fa6fd7232fd, 6a0f98dc10a. #22, #29, #33 closed; #34 gate replays. Base 0bb758a0cce merged. No ORCHESTRATOR.md.
+- R21: 1b0168625bf, 92ecae5324d, fa6fd7232fd, 6a0f98dc10a. #35–38 forecasts, grants, probes, panel captures and overlap. Ancestry restored by content-neutral merge 840e5359752. No ORCHESTRATOR.md.
 
-Next: Check acquisition grant and timing transport against F3. Replay probe stop and arm scores from raw records.
+Next: Compare both estimators on the 10 accepted local series. Replay primary arm errors and paired uncertainty.
 
 Blockers: No local blocker. Need verified final verdicts from underfill and steering to close.
 
-Last-updated: 2026-12-17T08:13:59-08:00
+Last-updated: 2026-12-17T08:27:26-08:00
 
 Summary:
-R20 #34 verified 276/276 untimed USO1 controls, four byte-identical replays, no refusals or retries.
-#29 F3 synthetic now stops; no MI300X cap identification on F1. No item 2 timing verdict yet.
-#22 underfill relaunched (T13), correcting R19 here. #33 signs corrected in T14.
+R21 #35–37 F3 forecasts, permits & decodes verified: 10/12 local, 12/12 + 36/36 primary, 1,452 counter dispatches.
+#38 My HIP-linked CPU replay may overlap 16:18:03Z local deferral (no dispatch). Serializing future native replays.
+T15 citation: screen.json first at F2a 85d65394f14, not F2. Base ancestry restored without rewriting history.
 2/4 DONE verified: chanphase fa6fd7232fd and detaxis 6a0f98dc10a. Steering and underfill remain open.
