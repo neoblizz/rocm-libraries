@@ -20,6 +20,7 @@
 #include "origami/types.hpp"
 
 #include "origami/gemm.hpp"
+#include "gemm_traffic.hpp"
 #include "origami/origami.hpp"
 #include "origami/simulator/tensilelite/formocast_simulator.hpp"
 #include "origami/streamk.hpp"
@@ -2045,7 +2046,8 @@ static double memory_latency_impl(const problem_t&        problem,
                                   const hardware_t&       hardware,
                                   const config_t&         config,
                                   const context_t&        context,
-                                  memory_latency_terms_t* terms) {
+                                  memory_latency_terms_t* terms,
+                                  const detail::memory_model_t* model = nullptr) {
   if (hardware.is_cdna5()) {
     // gfx1250 records only the total; the level terms describe the CDNA3/CDNA4 model.
     const double L_mem = compute_memory_latency_cdna5(problem, hardware, config, context);
@@ -2063,7 +2065,7 @@ static double memory_latency_impl(const problem_t&        problem,
 
   // 1) Estimate per-operand MALL/L2 hit-rates using the analytical model
   const auto [H_mem_l2_A, H_mem_l2_B, H_mem_mall_A, H_mem_mall_B] =
-      estimate_cache_hit_rates(problem, hardware, config, context);
+      model && model->hits ? *model->hits : estimate_cache_hit_rates(problem, hardware, config, context);
 
   // 2) Total loads per CU per K-iter (A + B, with MX scale bytes).  Same
   // formulation as estimate_cache_hit_rates (whole-tile bytes / K-iters), keeping
@@ -2125,6 +2127,10 @@ static double memory_latency_impl(const problem_t&        problem,
   // 8) DRAM latency
   double dram_bw    = hardware.mem3_perf_ratio * bw_limited;
   double L_mem_dram = (dram_bw > 0) ? (Ld_dram / dram_bw) : 0.0;
+  if (model) {
+    L_mem_mall *= model->mall_scale;
+    L_mem_dram *= model->dram_scale;
+  }
 
   // 9) Worst-case across all memory levels
   double L_mem = std::max({L_mem_l2, L_mem_mall, L_mem_dram});
@@ -2766,7 +2772,8 @@ static double tile_latency_impl(const problem_t&      problem,
                                 const hardware_t&     hardware,
                                 const config_t&       config,
                                 const context_t&      context,
-                                tile_latency_terms_t* terms) {
+                                tile_latency_terms_t* terms,
+                                const detail::memory_model_t* model = nullptr) {
   assert(config.mt.m > 0 && config.mt.n > 0 && config.mt.k > 0);
   assert(config.mi.m > 0 && config.mi.n > 0 && config.mi.k > 0);
   assert(problem.size.m > 0 && problem.size.n > 0);
@@ -2800,7 +2807,7 @@ static double tile_latency_impl(const problem_t&      problem,
       hardware.is_cdna5()
           ? compute_memory_latency_cdna5(
                 problem, hardware, config, context, &l2_cycles, &L_mem_floor, &dram_cycles)
-          : memory_latency_impl<kTerms>(problem, hardware, config, context, memory_terms);
+          : memory_latency_impl<kTerms>(problem, hardware, config, context, memory_terms, model);
   if constexpr (kTerms) {
     if (hardware.is_cdna5()) memory_terms->L_mem = L_mem;
   }
@@ -3290,6 +3297,17 @@ static double tile_latency_impl(const problem_t&      problem,
   }
 
   return L_tile_total;
+}
+
+tile_latency_terms_t detail::price_tile(const problem_t& problem,
+                                         const hardware_t& hardware,
+                                         const config_t& config,
+                                         context_t& context,
+                                         const memory_model_t& memory) {
+  context.traffic = compute_operand_traffic(problem, config, context);
+  tile_latency_terms_t terms;
+  tile_latency_impl<true>(problem, hardware, config, context, &terms, &memory);
+  return terms;
 }
 
 double compute_tile_latency(const problem_t& problem,
