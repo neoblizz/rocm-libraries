@@ -20,5 +20,5 @@
   },
   "predicted_delta": {"file": "graph/perfwave9/d-prices.json", "sha256": "d3502c5293371cf1936ea9065faf09b1166a7490b62313b9d362e96fc9d1b64f", "key": "rows[case].delta_pct[edit]", "path": "graph_paths", "units": "% elapsed time: (after-before)/before"},
   "measured_delta": null,
-  "evidence": ["graph/perfwave9/d-jobs.json", "graph/perfwave9/d-commitment.json", "notes/codex-perfwave9.md#P17"]
+  "evidence": ["graph/perfwave9/d-jobs.json", "graph/perfwave9/d-commitment.json", "graph/perfwave9/d-gate.json", "graph/perfwave9/d-freeze.json", "notes/codex-perfwave9.md#P17"]
 }

@@ -899,3 +899,15 @@ the same devices after the primary barrier. See `cohort_c.py:replicas,commitment
 and `graph/edits/codex-perfwave9-d.json`. Blind gates only until peer
 release; first timed launch must precede 16:30 PST. `worker.py:controller`
 reserves two minutes of pool-clock margin at the dispatch barrier.
+
+### P17.2. D blind admission [pass/fail and identity only]
+
+Pre-gate publication `b2bc00a049a`. All 186/186 incumbents passed every
+required bitwise and identity check on 1,272/1,272 arms under the eight
+pool locks. Zero slots, no per-batch or per-kernel durations. No exclusions,
+no replacements. `graph/perfwave9/d-gate.json` SHA-256
+`256af40b63075ecff79be51ea141fbd01b0ae64aea1aceb66549ea4c15deb22f`.
+`tools/perfwave9/freeze.py:contract` binds all 1,428 + 144 unchanged in
+`graph/perfwave9/d-freeze.json` SHA-256
+`9b1c1c0c4155e71020746785839461413dbb3258e2c06a780a2adab6f7babb44`.
+Neither artifact releases the embargo.
