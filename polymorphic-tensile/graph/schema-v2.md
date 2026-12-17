@@ -404,7 +404,10 @@ graph=None)` accepts the corresponding `kernels[uid]` and `rows[i].cell`
 objects. External callers are responsible for the authenticity of their
 recipes. Graph, recipe and switch identities are in the weight. Invalid
 inputs, substitutions of kernels and failed structural gates raise
-`ValueError`, not a forecast. The reference `base_edit` is closed before
+`ValueError`, not a forecast. Regime integers must be integers (not
+booleans, floating-point values or strings), including `n_sum_idx`, PGR,
+workspace bytes and stagger fields. `grouped`, `fusedA2A`, `persistent`
+and `prepacked` are booleans. The reference `base_edit` is closed before
 `edit`. `reference` and `edited` include the requested `_req` layer;
 `closure` holds the original trace pairs returned by `apply_edit`.
 
@@ -427,6 +430,11 @@ edge; never sum annotations or add ablation prices. No-op transitions can
 have no targets. Dropping these two optional fields recovers the input.
 No extra value on constraint, derivation, gate, clamp, requires or codegen
 edges (`test_bridge.py:test_one_joint_price_no_structure_changes_or_selector`).
+`attach` requires complete prediction objects, one per distinct weight ID.
+Duplicate targets, inconsistent top-level summaries or changed routes are
+errors even when the caller recomputes the content hash. A substitution
+target is only available for a recovery transition matching its admissible
+proposal. The hash is a content key, not an authentication mechanism.
 
 `tools/graph_origami/menu.py:propose` returns
 `polymorphic-tensile/graph-origami-menu/1`. Same arguments, with a

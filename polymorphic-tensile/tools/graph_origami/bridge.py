@@ -18,6 +18,8 @@ REGIME = {*backend.STATIC_FIELDS, 'GSU', 'occupancy', 'ws_bpe', 'PGR', 'SU', 'sh
           'layoutA', 'layoutB', 'panel_pitch', 'prepacked', 'lda', 'ldb', 'uso', 'SU_eff_override', 'SU_eff_at',
           'planned_grid', 'planned_reduction', 'queue_grid', 'queue_parts', 'grouped', 'fusedA2A', 'n_sum_idx',
           'persistent'}
+FLAGS = {'prepacked', 'grouped', 'fusedA2A', 'persistent'}
+STRINGS = {'arch', 'transA', 'transB', 'dtype', 'dtypeB', 'layoutA', 'layoutB', 'planned_reduction'}
 
 
 @lru_cache(maxsize=1)
@@ -51,7 +53,12 @@ def case_inputs(key):
 
 
 def validate(incumbent, regime):
-    require(not regime.keys() - REGIME, f'unrecognized incumbent fields: {sorted(regime.keys() - REGIME)}')
+    require(isinstance(regime, dict) and isinstance(incumbent, dict), 'need a recipe and regime object')
+    require(not regime.keys() - REGIME, 'unrecognized incumbent fields')
+    require({*backend.STATIC_FIELDS, 'GSU'} <= regime.keys(), 'missing regime fields')
+    for field in regime.keys() - {'SU_eff_at'}:
+        expected = bool if field in FLAGS else str if field in STRINGS else int
+        require(type(regime[field]) is expected, f'{field} must be {expected.__name__}')
     require(not any(regime.get(field) for field in ('grouped', 'fusedA2A', 'persistent'))
             and regime.get('n_sum_idx', 1) == 1, 'need one dense, nonpersistent GEMM')
     require(incumbent['arch'] in backend.HARDWARE, 'missing hardware profile')
@@ -59,30 +66,28 @@ def validate(incumbent, regime):
             and regime.get('layoutB', 'natural') in ('natural', 'PanelPitchB'), 'unsupported layout')
     for key in ('occupancy', 'lda', 'ldb', 'panel_pitch', 'planned_grid', 'queue_grid', 'queue_parts'):
         if key in regime:
-            require(type(regime[key]) is int and regime[key] > 0, f'need a positive integer for {key}')
+            require(regime[key] > 0, f'need a positive integer for {key}')
     size = incumbent['size']
     if size['CUOccupancy'] > 0:
         require(regime.get('occupancy', size['CUOccupancy']) == size['CUOccupancy'], 'occupancy mismatch')
     require(regime.get('ws_bpe', size['workspaceSizePerElemC']) == size['workspaceSizePerElemC'],
             'workspace bytes differ from incumbent')
-    if 'uso' in regime:
-        require(type(regime['uso']) is int and regime['uso'] in (0, 1, 2), 'invalid USO mode')
-    if 'prepacked' in regime:
-        require(type(regime['prepacked']) is bool, 'prepacking contract must be explicit')
+    require(regime.get('uso', 0) in (0, 1, 2), 'invalid USO mode')
     if 'SU_eff_at' in regime:
         require('SU_eff_override' in regime and type(regime['SU_eff_at']) in (tuple, list)
-                and len(regime['SU_eff_at']) == len(core.SU_SIG), 'invalid override signature')
+                and len(regime['SU_eff_at']) == len(core.SU_SIG)
+                and all(type(entry) is int for entry in regime['SU_eff_at']), 'invalid override signature')
     if 'SU_eff_override' in regime:
         count = regime['SU_eff_override']
-        require(type(count) is int and 0 <= count <= size['staggerU'] and not count & (count - 1),
+        require(0 <= count <= size['staggerU'] and not count & (count - 1),
                 'invalid observed stagger count')
 
 
 def closed(edit, incumbent, regime, base_edit, method, graph):
-    require(method in extensions.SWITCHES, 'unknown weight method')
+    validate(incumbent, regime)
+    require(isinstance(method, str) and method in extensions.SWITCHES, 'unknown weight method')
     require(method != 'sliding' or regime['arch'] == 'gfx1201', 'sliding sensitivity is local only')
     require(isinstance(edit, str) and isinstance(base_edit, str), 'use canonical edit strings')
-    validate(incumbent, regime)
     revision = BASE if method == 'stock' else extensions.NATIVE
     backend.clean_environment()
     pair = backend.close(incumbent, regime, base_edit, edit, graph, revision=revision)
@@ -219,6 +224,40 @@ def predict(edit, incumbent, regime, *, method='stock', base_edit='', graph=None
                  {'base': reference, 'edit': trace})
 
 
+def applies(edge, weight, reference):
+    if edge['type'] == 'perf':
+        return edge['target'] == 'TIME'
+    if edge['type'] != 'substitution' or weight['role'] != 'recovery':
+        return False
+    proposal = edge.get('proposal')
+    if not proposal or not edge.get('admissible', True) or proposal.get('unpriced'):
+        return False
+    prefix = weight['trigger'] + ';' if weight['trigger'] and not proposal.get('replaces_trigger') else ''
+    template = dict(edit=proposal['ops'], params=proposal.get('params'))
+    return any(prefix + variant == weight['edit'] for variant in core._variants(template, reference))
+
+
+def check_annotation(price, weight, document, edges):
+    require(price['schema'] == SCHEMA and price['weight_id'] == sha(encode(weight))
+            and price['graph_schema'] == document['schema'] and weight['graph_sha256'] == _graph()[1],
+            'wrong price or graph')
+    for key in ('uid', 'status', 'delta_pct', 'delta_cycles', 'refusals', 'needs', 'edge_ids'):
+        require(encode(price[key]) == encode(weight[key]), 'inconsistent weight summary: ' + key)
+    role = weight['role']
+    require((role == 'edit' and weight['trigger'] is None) or
+            (role == 'recovery' and isinstance(weight['trigger'], str)), 'wrong transition role')
+    targets = weight['edge_ids']
+    require(isinstance(targets, list) and all(isinstance(key, str) for key in targets)
+            and len(targets) == len(set(targets)), 'invalid or duplicate weight target')
+    require(all(key in edges and applies(edges[key], weight, price['reference']) for key in targets),
+            'not a weight edge for this transition')
+    before, after = price['reference'], price['edited']
+    changed = {key for key in before.keys() | after.keys() if not key.startswith('_') and before.get(key) != after.get(key)}
+    traces, terminals = paths(changed, before, after, document)
+    require(price['changed'] == sorted(changed) and price['paths'] == traces and
+            sorted(key for key in targets if edges[key]['type'] == 'perf') == terminals, 'wrong routes for this edit')
+
+
 def attach(prices, graph=None):
     """Produce a new graph-v2 document. Structural edges are preserved byte-for-byte."""
     document = fixed_graph(graph)
@@ -226,15 +265,10 @@ def attach(prices, graph=None):
     weights = {}
     for price in prices:
         key, weight = price['weight_id'], price['weight']
-        require(price['schema'] == SCHEMA and key == sha(encode(weight))
-                and price['edge_ids'] == weight['edge_ids'] and weight['graph_sha256'] == _graph()[1],
-                'wrong price or graph')
+        require(key not in weights, 'duplicate weight id')
+        check_annotation(price, weight, document, edges)
         weights[key] = deepcopy(weight)
         for target in price['edge_ids']:
-            require(target in edges and edges[target]['type'] in ('perf', 'substitution'), 'not a weight edge')
-            edge = edges[target]
-            refs = edge.setdefault('origami_weight_ids', [])
-            if key not in refs:
-                refs.append(key)
+            edges[target].setdefault('origami_weight_ids', []).append(key)
     document['origami'] = dict(schema=SCHEMA, weights=weights)
     return document

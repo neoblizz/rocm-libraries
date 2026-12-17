@@ -23,7 +23,9 @@ def test_one_joint_price_no_structure_changes_or_selector(monkeypatch):
     assert price['status'] == 'projected_tie' and price['delta_pct'] == 0
     assert price['edited']['SU'] == 0 and price['edited'][core.REQ]['SU'] == price['reference']['SU'] > 0
     assert price['edge_ids'] == ['perf:CHANNEL_CAMPING->TIME', 'perf:SHARED_OPERAND_REUSE->TIME']
-    marked = bridge.attach([price, price], graph)
+    with pytest.raises(ValueError, match='duplicate weight id'):
+        bridge.attach([price, price], graph)
+    marked = bridge.attach([price], graph)
     table = marked.pop('origami')['weights']
     assert table == {price['weight_id']: price['weight']}
     for edge in marked['edges']:
@@ -50,6 +52,40 @@ def test_no_injected_fields(change):
     case, kernel = bridge.case_inputs('C1')
     with pytest.raises(ValueError):
         bridge.predict(case['edit'], kernel, case['cell'] | change)
+
+
+@pytest.mark.parametrize('change', [dict(mapping=False), dict(n_sum_idx=True), dict(SU=32.), dict(PGR=2.),
+                                   dict(ws_bpe=4.), dict(fusedA2A=0), dict(persistent=0), dict(shift=0.),
+                                   dict(prepacked=0), dict(occupancy=1.), dict(SU_eff_override=0.),
+                                   dict(SU_eff_override=0, SU_eff_at=[32, 1, 128, 64, True, 2])])
+def test_raw_types_before_binding(change, monkeypatch):
+    case, kernel = bridge.case_inputs('K1s')
+    monkeypatch.setattr(backend, 'bind', lambda *_args, **_kwargs: pytest.fail('accepted malformed input'))
+    with pytest.raises(ValueError):
+        bridge.predict(case['edit'], kernel, case['cell'] | change)
+
+
+def test_rehashed_but_inapplicable_routes_and_contradictory_summary():
+    case, kernel = bridge.case_inputs('K1s')
+    direct = bridge.predict(case['edit'], kernel, case['cell'], base_edit=case['base'])
+    for extra in ('perf:SummationSplit->GRID_FILL', 'sub:SummationSplit~StaggerU', 'perf:QUEUE_ATOMIC->TIME',
+                  'perf:GRID_FILL->TIME'):
+        bad = deepcopy(direct)
+        bad['edge_ids'].append(extra)
+        bad['weight']['edge_ids'] = bad['edge_ids']
+        bad['weight_id'] = bridge.sha(encode(bad['weight']))
+        with pytest.raises(ValueError):
+            bridge.attach([bad])
+    for key, value in [('delta_pct', 0), ('status', 'projected_tie'), ('refusals', []), ('uid', None), ('needs', [])]:
+        with pytest.raises(ValueError, match='summary'):
+            bridge.attach([direct | {key: value}])
+    result = menu.propose(case['base'], kernel, case['cell'], available=['WORKSPACE'])
+    wrong = deepcopy(result['prices'][1])
+    wrong['edge_ids'] = [key for key in wrong['edge_ids'] if not key.startswith('sub:')] + ['sub:StripA~StaggerU']
+    wrong['weight']['edge_ids'] = wrong['edge_ids']
+    wrong['weight_id'] = bridge.sha(encode(wrong['weight']))
+    with pytest.raises(ValueError, match='not a weight edge'):
+        bridge.attach([wrong])
 
 
 def test_unsupported_is_not_zero():

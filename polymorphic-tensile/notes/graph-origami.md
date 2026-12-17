@@ -818,6 +818,11 @@ tools/origami_eval.py propose --case m858bd1c2ad --method all --requirement none
   shape-only guard is not host support. These predictions do not license
   a kernel change. R111 independently reproduced the diagnostic replay:
   F movement is **attenuated, not zero** (§11). That is a model-path fact.
+* R114–115 diagnostic hardening, no price or evidence changes:
+  `bridge.py:validate,applies,check_annotation` requires exact host types
+  before binding and validates terminal routes, recovery-only substitutions,
+  summary/payload consistency and unique IDs before attachment. See
+  `test_bridge.py:test_raw_types_before_binding,test_rehashed_but_inapplicable_routes_and_contradictory_summary`.
 
 ### D3 lookup examples [V, R]
 
