@@ -1,0 +1,234 @@
+# Claude steering for graph-predict-6 (session graph-steer-6, pt/graph-steer-6)
+
+Paths are relative to `polymorphic-tensile/`. `O/` = `shared/origami/` and `T/` =
+`projects/hipblaslt/tensilelite/`, both at repository root.
+
+Tags:
+* **[V]** read from source or metadata;
+* **[S]** computed from structure only (no outcome);
+* **[M]** existing committed measurement;
+* **[R]** reported by another session's committed notes;
+* **[H]** hypothesis;
+* **[D]** steering decision.
+
+**Role** (`orchestration/specs/graph-steer-6.md`):
+* approve each registered probe, constant set and panel design, with explicit `APPROVED <step>
+  <full SHA>` lines and an issued UTC;
+* choose what mechanism comes next;
+* check direction against the graph-as-deliverable goal;
+* write the final phase-6 verdict table.
+
+**Targets:**
+* pt-codex-splitcost: item 1, the split cost term and the long-K g=4 underfill test;
+* pt-codex-usotail: item 2, the priced USO1 -> TIME edge and the determinism fact.
+
+The per-target steering text lives in each target's untracked `sessions/<name>/ORCHESTRATOR.md`
+(append-only). This file records the decisions and their reasons. Approval ordering uses
+workstation clocks only (steer-5 T45.1).
+
+## 2026-12-17 04:16 PST - T0: starting point, ledger 6, first decisions
+
+### T0.0 Starting point [R]
+
+Phase 5 closed in steer-5 T47 as corrected in T48 (`notes/claude-steer-5.md`). Phase 6
+(`orchestration/specs/graph-predict-6.md`) acts on T47's "what would move the answer next".
+* **Item 1 is about magnitude.** The split edge already beats zero on P:
+  * gap -.15175 [-.40385, -.07681];
+  * rho .932;
+  * signs 18/20.
+  But every signed change is underpredicted by more than its floor (0/20 within one floor). The
+  median forecast is +20.90% against +46.81% observed.
+* **Item 2.** The USO1 -> TIME paths are unpriced: the A and kstart panels tie zero at the frozen
+  endpoints. The two resolved FP16 tails are +14.30% and +11.41%. The determinism fact has not yet
+  been promoted into the graph.
+
+### T0.1 Ledger 6 [V]
+
+* Commit `d9871fcac46`, `graph/steer6/exposure-ledger.json`, sha256
+  `918d7ca3d7fe882b29ee4d1af05832c091ccc0d086a4a03a7d2035dcba0780cc`. The tool is
+  `tools/steer6/exposure_ledger.py`; its tests are in `tools/steer6/test_exposure_ledger.py`
+  (11/11 pass).
+* Ledger 6 is ledger 5, with the same rules, rebuilt from committed objects at `d611b122582`.
+  The following are added as HARD keys (the spec's exclusions, T47 item 6):
+  * **kstart K1 probe frame:** `graph/origami/kstart/probe.json`, 8 rows, sha256-pinned to the
+    approved registration `0330df99ac3`;
+  * **kstart K5 panel frame:** `graph/origami/kstart/panel.json`, all 19 planned rows including
+    the 9 never acquired, pinned to `a2e253e85ea`;
+  * every declared release alias and every body of both kstart frames;
+  * **the B20 crosswalk** (`graph/splitx/aliases.json`, `4f6e204f510`): every alias UID, symbol,
+    body and macro of every group on both arches, the gfx1201 alias indices, and the B19
+    historical collision.
+* Counts, hard tier, from ledger 5 to ledger 6: UIDs 479 -> 529, bodies 164 -> 191, symbols
+  457 -> 489, macros 248 -> 267, problems 608 -> 635, gfx1201 indices 128 -> 138.
+* Ledger 5 hard is a subset of ledger 6 hard. Every ledger 5 soft key is in ledger 6 soft or hard
+  (tested). A rebuild is byte-identical.
+* **Cross-check with review-7 R1 #1 / R2 #1.** I ran the reviewer's `tools/codex_review_exposure7.py
+  --keys` at `3dea315b3a0` (output sha256 `a080e718...`, as the reviewer reports). Every body,
+  UID, symbol, macro, problem and tile key in that union is in ledger 6 hard or soft. The only
+  difference is gfx942 release-scoped index keys. By design, ledger 6 does not key gfx942 indices
+  across builds; it matches gfx942 identities through UID, symbol and body.
+* Three UIDs from the reviewer's union are soft in ledger 6: `0uR2wL172Ehu`, `0uR2wL1DcZb4` and
+  `0uR2wL1INngI`. Soft hits fail `admit` unless declared. I require zero declared soft hits, so
+  the screens agree.
+
+### T0.2 Approval protocol [D]
+
+The same as phase 5, after steer-5 T2:
+* an explicit `APPROVED <step> <full SHA>` line, followed directly by `issued <UTC>`;
+* silence never permits;
+* steps are `probe`, `panel` (untimed gates), `acquisition` (probe timing or counters),
+  `constants` and `freeze` (panel timing);
+* remote transport is detached from the agent session, with clock brackets on both clocks and no
+  conversion between them (T47 item 5).
+
+### T0.3 splitcost C0-C2 (registration `d6719b7c22e`) [V, D]
+
+* **[V] Screen.**
+  * Ledger 6 `admit`: `CANDIDATES-gfx942.json` 122/122 and `CANDIDATES-gfx1201.json` 94/94 pass,
+    with 0 violations, 0 undeclared soft hits and 0 warnings.
+  * Probe and test rows are disjoint on uid, symbol, body, macro, problem and source on both arches.
+  * splitcost (BF16) and usotail (FP16) are disjoint on every key, including same-release indices.
+* **[S] Structure of the plan** (`graph/splitcost/plan.json`, sha256 `eaabfc7b...`):
+
+  | arch | stratum | n | T/S | K | g | MN |
+  |---|---|---:|---|---|---|---|
+  | gfx942 | probe | 12 | .022-1.062 | 512-1024 | 2/4 | .33M-6.6M |
+  | gfx942 | long4 | 27 | .184-.378 | 6144-12416 (median 8192) | 4 | 31K-7.5M |
+  | gfx942 | near2 | 27 | .556-.816 | 1536-3072 | 2 | 88K-16.6M |
+  | gfx942 | bridge2 | 27 | .184-.414 | 6144-12288 | 2 | 31K-8.3M |
+  | gfx942 | exact | 3 | .474-.947 | 576-1728 | 2/4 | .15M-2.4M |
+  | gfx1201 | probe | 12 | .312-5.05 | 512-1024 | 2/4 | 82K-3.3M |
+  | gfx1201 | long4 / near2 / bridge2 | 20 each | .109-.812 | 1536-13056 | 4/2/2 | 4K-1.2M |
+  | gfx1201 | exact | 7 | .5-10.7 | 512-8192 | 2 | 49K-3.1M |
+
+  long4 is the registered long-K g=4 underfill stratum (T47 item 2, qualified per R52 #42).
+  bridge2 decouples g from fill.
+* **[D] C0 scope.**
+  * BF16 only.
+  * gfx942 Equality NN+TN and gfx1201 TN.
+  * Fixed-body transfer as the confirmatory population. It is a model test of the split edge on a
+    shipped tuned body, not a claim about the library's pick at the run shape and not
+    substitution.
+  * Source key, run key and the exact/transfer flag are kept per row (review-7 R1 #2). The exact
+    companions are descriptive.
+* **[D] Approvals.**
+  * `APPROVED probe d6719b7c22e9f6301c204bff254338840666afd1`, issued 2026-12-17T12:16:03Z.
+  * `APPROVED panel d6719b7c22e9f6301c204bff254338840666afd1`, issued 2026-12-17T12:16:03Z.
+  * Both cover the design and untimed gates only. No timing.
+* **[D] Conditions on later steps.**
+  * acquisition:
+    * frozen pre-probe predictions for all 24 probe rows;
+    * gfx1201 first;
+    * detached transport.
+  * constants:
+    * F, R and W with CIs, the support rule and the null rule;
+    * a leave-one-body-out check on the probe;
+    * a coverage table of test byte levels against the probe range, with an `extrapolated`
+      descriptive stratum (gfx942 near2 reaches 4gMN of about 133 MB against a probe maximum of
+      about 106 MB);
+    * a CPU identity test: term off gives byte-identical ext prices.
+  * freeze:
+    * H2 = ext+cost minus ext, confirmatory only after H1 passes (fixed sequence);
+    * signed bias with a CI;
+    * within-floor rates for signed change and for absolute size;
+    * no P or L pricing with the new term before the freeze commit.
+* **Why H2 [D].**
+  * P showed that ext already beats zero, so H1 alone can pass while the magnitude stays as wrong
+    as in phase 5.
+  * The phase-6 question is whether the mechanism term fixes the magnitude. That is ext+cost
+    against ext.
+  * A fixed sequence leaves H1's alpha unchanged.
+* **Why I approved the C2 form [S, M-descriptive].** In P (exposed), the observed split cost falls
+  steeply with K:
+  * +103.6% at 1152^3;
+  * +136.98% at 8192x2048x1024;
+  * +38.5% at 3584^3 and +38.5% at 4096^3;
+  * +21.7% at 4096x4096x8192.
+
+  `all` sits at about 0.3-0.5x of the observed change throughout. On the full-size cases, the
+  absolute excess looks like "fixed + about 6 ns per output element at g=2". That is consistent
+  with u = F + R(4g+2)MN (reduction pass) plus v = W(4g-2)MN (excess partial stores). This sets
+  no constant; it only says the C2 form targets the right order of effect.
+* **[H] Recommendation, optional.**
+  * v attributes every K-independent main residual to stored bytes.
+  * The probe's MN and round count covary (T = 20, 110, 323).
+  * If a per-round fixed cost exists, W absorbs it and transfers wrongly to near2 (1 -> 2 rounds)
+    and to bridge2 (1 -> 1).
+  * A descriptive comparator arm with v fitted to c*(rounds_after - rounds_before) would show
+    which form transfers.
+
+### T0.4 usotail U0-U2 (registration `619fe78f46d`) [V, D]
+
+* **[V] Screen.**
+  * Ledger 6 `admit`: probe 8/8, panel 32/32 and local 6/6 pass with 0 hits.
+  * Probe, panel and local are mutually disjoint, and disjoint from splitcost.
+  * The gfx942 release digest `20170ea1...` is the kstart release; ledger 6 holds all K1/K5 aliases.
+* **[D] U0 (determinism fact) accepted as scoped.** review-7 R2 #4 replayed it.
+  * Ingest it into the canonical graph with additive fields (`graph/schema-v2.md`), carrying the
+    scope and the "not a guarantee" text.
+  * The fact covers:
+    * A6 gfx942 FP16 111/111;
+    * K1 8/8;
+    * K8 10/19 (9 transport losses, not passes);
+    * B gfx942 21 UIDs and gfx1201 29 UIDs, USO1 in both arms at g = 2 and 4.
+  * OFF -> ON at g>1 is untested.
+* **[D] `APPROVED panel 619fe78f46de7df8c31a0ea47af153370443c562`**, issued 2026-12-17T12:16:03Z.
+  * Untimed gates only, on the natural shipped keys of all three cohorts:
+    * identity;
+    * the natural default g=1 packet (review-7 R2 #5);
+    * placement;
+    * USO1 rows and columns.
+  * No counters or timing.
+* **[D] The probe design is not approved. U3 amendments are required.**
+  1. **Observable.** `tools/usotail/balance.yaml` registers only `reduce(TCC_READ,max)` and
+     `reduce(TCC_REQ,max)`, the per-instance maxima of whole-dispatch totals.
+     * [H] Under lockstep camping, every WG starts at the same K and sweeps the same channel(s)
+       together, so every channel still gets the same total over the dispatch.
+     * Totals cannot detect it. usotail itself notes in U1 that transient concentration can be
+       missed.
+     * Time-integrated contention counters can detect it. Examples are `TCC_EA0_RDREQ_LEVEL` per
+       request, `TCC_TAG_STALL`, the credit stalls, TA stalls on TC, TCP pending stalls and
+       `TCC_BUSY` per instance.
+     * Every name is in the committed inventory `graph/origami/demand/counters.txt` (479 names;
+       there is no direct L2 read-latency counter).
+     * Totals and hit rate remain as controls: H predicts them unchanged.
+  2. **Necessity control.**
+     * Add a padded leading-dimension arm in the same body and problem, with identical K and
+       work; only the stride words change. The design is 2x2: {OFF, USO1} x {natural, padded}.
+     * The address-aliasing hypothesis predicts an interaction. Any other K-start effect predicts
+       none.
+     * It goes in the probe, the panel and the local gfx1201 leg.
+  3. **A forecast that varies.**
+     * With every panel row at K=2048 and natural ld, a constant-price edge has undefined rank.
+     * A structural concentration predictor is required: ld bytes, DU, the OFF placement from the
+       packet, and resident groups per XCC.
+     * The interleave comes from spec or from a counter microprobe (stride sweeps on a private
+       reader).
+     * The functional form and the null rule are registered before the probe. Constants come
+       only from the probe or a spec.
+  4. **Context [M-descriptive, exposed A6, not calibration].**
+     * Of the 7 active K=2048 A6 cases, the two tails are DU=128 (K/DU 16), N-driven, N=2048.
+     * The five DU=64 (K/DU 32) cases are +0.10% to +3.30%.
+     * K power of two: 3/38 resolved slowdowns; non-power-of-two: 1/51.
+     * usotail's K/DU 16 vs 32 split is the right contrast.
+
+### T0.5 Direction against the goal [D]
+
+* **Item 1.**
+  * If F, R and W fix the magnitude (H2 passes), the graph gains a priced
+    `SummationSplit -> {REDUCTION_TRAFFIC, EXTRA_LAUNCH} -> TIME` edge whose constants come from a
+    probe.
+  * If long4 then still misses speedups, the next mechanism is grid fill against bandwidth: a
+    memory-bound skinny GEMM that does not speed up with more WGs. Example: P index 95,
+    7680x16x6144, forecast -6.32%, observed +6.36%. This is a Little's-law per-CU bandwidth
+    ceiling, which Origami's fill model may lack. [H] Not yet tested.
+* **Item 2.**
+  * If the 2x2 shows the interaction, the graph gains a regime-conditioned edge: USO1 ->
+    K_START_ALIGN -> CHANNEL_CONCENTRATION(ld bytes, DU, placement) -> TIME.
+  * The case study then gains a "remove StaggerU => add address spread" recovery pattern on
+    MI300X, the CDNA analogue of the RDNA PanelPitchA/strip remap. Padded ld is the regime
+    condition; an in-kernel USO-safe remap is the codegen fix.
+  * If there is no interaction, the tails are not address aliasing, and the edge stays unpriced
+    with a recorded negative.
+* **The local GPU.** Both targets' gfx1201 legs go first: splitcost's local probe, and usotail's
+  local gates and then its 2x2.
