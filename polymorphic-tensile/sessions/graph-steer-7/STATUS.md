@@ -26,6 +26,8 @@ Phase: RESEARCH
 
 - T15 underfill: F3 (fb82822d48b) replayed on CPU with steering's own Origami builds: freeze, bounds, requests and all four gate decodes reproduce; 276/276 untimed gate arms pass. APPROVED acquisition fb82822d48b6891a309772a83accf9f5cc748b2d, issued 2026-12-17T16:15:28Z (gfx1201 probe events; MI300X item 2 probe 12 + panel 36). Correction to T7: an exact-plateau target is censored on [x*, peak]; fix before the constants grant.
 
+- T16 underfill: F3b contact correction (08c2b88392c) verified, 21/21 tests. MI300X probe receipts sealed; panel in transport; local probe 10 launched (2 postflight refusals, not steering's), 2 pending. Steering's 16:22:01-16:22:11Z HIP-linked replay ran outside gpu-lock; disclosed (underfill T10). Review-8 R20 closes #22/#29/#33; #34 agrees with T15.
+
 ## Next
 - Underfill: acquisition receipts (local probe under gpu-lock; MI300X item 2 probe and panel), sealed before decode; replay decodes and scores.
 - Underfill: exact-plateau fix and test before the constants grant; then local constants and freeze grants only if the local fit does not stop.
@@ -35,11 +37,11 @@ Phase: RESEARCH
 - None. Underfill holds an acquisition grant. This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T08:16:36-08:00
+2026-12-17T08:24:38-08:00
 
 Summary:
 Items 3+4 final and reviewer-verified: USO1 -> TIME unpriced; preserved axis predicted (0/136 incl. NN; 0/120 TT/NT/TN).
 E1g bitwise 0/64 protected breaks. One sign per contrast resolved, no magnitudes; no parity or price.
 Item 1 MI300X: not identifiable with the F1 probe (cap leverage <=0.27%); gfx1201 and item 2 granted, not yet measured.
-Underfill F3 verified on CPU; 276/276 untimed gate arms pass; APPROVED acquisition fb82822d48b (16:15:28Z).
+Underfill F3+F3b verified; 276/276 gate arms pass; acquisition fb82822d48b running (MI300X probe sealed).
 2/3 targets DONE and merged (chanphase, detaxis). finalize-history clean at 8a7cc2be01a. Verdict table: notes T11.2 + T12.

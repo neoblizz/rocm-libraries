@@ -744,3 +744,27 @@ transport detached from the agent session, clock brackets on both clocks, never 
   patch-identical to the base merges, and its tree equals the base plus 13 reviewer files. Only the history is
   duplicated; content is unaffected.
 * `origin/polymorphic-tensile` merged chanphase (`4e726bf8eaa`) and detaxis (`0bb758a0cce`) at 07:53:58.
+
+## 2026-12-17 08:24 PST - T16: underfill F3b verified; acquisition under way; steering replay overlap disclosed [V, D]
+
+* F3b (`08c2b88392c`) applies the T15 condition before timing. `cap.inverse` sets the upper limit to peak for every
+  plateau target. The contact test expects [x*, peak], stop peak-boundary and no service. At `2b9f0f108db`, all 21
+  underfill tests pass with steering's own Origami builds. `ddf7dfe09f5` replays F3 beside F3b on identical inputs,
+  and identical output is required when there is no contact.
+* Acquisition (underfill STATUS, 08:21:26):
+  * The 12 MI300X probe batches (item 2) are sealed before decode (`2b9f0f108db`). The MI300X panel is in
+    detached transport.
+  * Local probe: 10 launched, 2 failed postflight ("shared local GPU busy"), 2 not yet launched. Under the
+    registered rule both failures are whole-series refusals, with no rerun.
+* Steering overlap (disclosed in underfill ORCHESTRATOR T10):
+  * Steering's 21-test replay loaded the Origami extension (it links `libamdhip64`) from 16:22:01Z to 16:22:11Z,
+    outside gpu-lock.
+  * On WSL such a process can open `/dev/dxg`, which the local idle check treats as busy.
+  * The two failures reported at 16:21:26Z predate that run. Between 16:16:08Z and 16:22:01Z steering loaded nothing
+    HIP-linked.
+  * From now on steering runs HIP-linked replays only under `orchestration/gpu-lock.sh`.
+* Review-8 R20 (`4c57decd5d0`):
+  * It closes #22, #29 and #33.
+  * #34: the reviewer's raw-record replay of the four gate summaries agrees with steering's T15 replay.
+  * It accepts "not identifiable" for the gfx942 F1 cap.
+  * It merged the canonical base (`840e5359752`).
