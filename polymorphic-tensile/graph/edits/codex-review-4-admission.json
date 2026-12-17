@@ -26,6 +26,13 @@
   "measured_delta": {
     "kind": "CPU review of published evidence only; no reviewer timing",
     "latency_pct": null,
+    "structural_exclusion_frame": {
+      "protocol": "b989ecaabc7", "source": "7b4a6a37990", "path": "Identification -> IndependentSupport",
+      "role": "exclude shared reference pins or macro keys, distinguish exposure from fitting",
+      "groups": ["M1", "M2", "M2-probe-only", "M3", "M4-observed"],
+      "rows": [22,11,5,10,3], "legacy_exposure_rows": [22,9,0,10,0], "E_exposure_rows": [0,0,5,0,3],
+      "evidence": "tools/codex_review_struct4.py:pool,matches; notes/codex-review-4.md:R47"
+    },
     "E_replay": {
       "protocols": ["417ebf5fd88", "0d1ebce405f"],
       "input": "8bf40fa2e9a:graph/eval/graph-mag2-p3-e-predictions.json:inputs",

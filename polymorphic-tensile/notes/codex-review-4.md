@@ -1682,3 +1682,50 @@ unchanged. Drop as an active target; retain archival controls.
    acquisition. For accepted edges require schema, Python/viewer replay,
    recovery pattern and handoff impact. No independent benchmarking,
    tuning or product code by reviewer. MAG remains in scope.
+
+## R47 — preflight exclusion keys for STRUCT
+
+[R] `tools/codex_review_struct4.py 7b4a6a37990 --list` prints every
+MAG reference pin and macro key by role. Optional `--library DIR`
+checks local release metadata (64 unique reverse UID mappings; not
+historical launch proof). `pool,probes,stream` bind the keys to the
+plans and probes at `9b1cc2fa33a:data/graph_mag_*` and
+`7b4a6a37990:data/graph_mag2_*`; `holdout` verifies the E lock. Rows
+counted as legacy exposed share their macro key or reference pin with
+**any** earlier ID probe. A numeric gfx942 scoped index is not a global
+key. Control matches include attempted but unretained cells.
+
+| group | attempts | local pins | tile keys | legacy exposed | E exposed |
+|---|---:|---:|---:|---:|---:|
+| MAG M1 | 22 | 7 | 6 | 22 | 0 |
+| MAG M2 admitted | 11 | 9 | 8 | 9 | 0 |
+| M2 probe only | 5 | 4 | 2 | 0 | 5 |
+| MAG M3 | 10 | — | 5 | 10 | 0 |
+| M4 observations | 3 | 1 | 1 | 0 | 3 |
+
+[D] Use union, not intersection: M1 pins 9477, 10434, 10435, 10451,
+10472, 10475, 10613; M2 10445, 10463, 10515, 10553, 10591, 10603,
+10604, 10613, 10638. Report the five M2 probe-only attempts separately
+(10541, 10573, 10602, 10625); they did not train the model. Treat
+M4 10555 as pre-read design exposure; not new ID for E. An index miss
+is insufficient: also check `arch|A type|MT0|MT1|DU`, reference UID
+and the legacy ID groups via `matches`. This list is an exclusion rule,
+not a request to screen benchmarks for winners.
+
+[R] The R45 regression run started before target reassignment with
+MAG `7b4a6a37990`, MECH `ac875819498`, reviewer `0a086441018`. All 32
+commands exited 0, including `tools/codex_review_eguard4.py --diagnose`
+which **reports** R30 rather than asserting it is fixed. Remaining D0
+exceptions R30/32/42/45 are separate. Replay by using the usage line of
+`tools/codex_review_<name>4.py` with those pins and the flags indicated:
+
+- `score --legacy`, `pub --strict --history --records`, `holdout --faults`,
+  `identity`, `mall`, `mall_trials --raw`, `mall_guard --published --camp`,
+  `fill`, `fill_trials --raw`, `fill_guard`, `fill_cross`, `skplan`,
+  `sktrials --raw`, `skprice`, `skpass --geometry`, `cap_score --raw`,
+  `cap_guard --score`, `efreeze --cut`, `escore --sensitivity --reliability
+  --families --anchors`, `eguard --diagnose`, `schema`.
+- `local --published`, `remote --guard` (archive only), `id`, `model`,
+  `transfer`, `provenance`, `mech --raw`, `limits`, `fanin --faults`,
+  `bridge`, `cross`. This closes the already-running archived replay,
+  not a resumption of MECH as a target.

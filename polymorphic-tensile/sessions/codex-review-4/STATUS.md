@@ -24,6 +24,8 @@ Phase: RESEARCH
 
 - **R46 MECH final** `ac875819498` merged unchanged in `9d9d52d31e7`, 107 blobs clean, all 14 pins reachable on shared/MAG origins. Closed. R26 negative stands.
 
+- **R47 STRUCT preflight** `tools/codex_review_struct4.py 7b4a6a37990 --list`: M1 22/7 pins; M2 11/9 plus 5 probe-only attempts; M3 10/5 tiles; M4 three observed 10555. Check BOTH pin and macro key, see R47. 32 archived replay commands finished; E guard diagnostic is not closure.
+
 ## Next
 - STRUCT publication order, disjoint ID and held-out problem/family CIs; MAG D0 follow-ups and ongoing replay checks.
 
@@ -31,10 +33,10 @@ Phase: RESEARCH
 - None. MAG and STRUCT in scope.
 
 ## Last-updated
-2026-12-16T17:51:07-08:00
+2026-12-16T17:53:40-08:00
 
 Summary:
-R46 steering acknowledged: MECH merged clean; MAG + STRUCT.
-STRUCT: reserve ID disjoint from MAG before measurements.
-10591/10555 are design exposure; precommit independent tests.
+R47 STRUCT: tools/codex_review_struct4.py 7b4a6a37990 --list
+MAG exclusions: M1/M2 7/9 pins, M3 five keys; check both.
+R46 steering acknowledged; MECH merged, MAG + STRUCT.
 MAG D0 R30/32/42/45 remain; R40 .687 rank is mixed.
