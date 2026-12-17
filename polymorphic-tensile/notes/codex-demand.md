@@ -775,3 +775,27 @@ inactive (`G/gate.json:attempts[].stdout`, `GATE general` lines). This
 extra check is **not** a requirement for acceptance. T16 approved exactly
 109 paired timings at `9ceb4d149623dfa6dbadf05515bdb44d078d9269`, issued
 2026-12-17 07:26:57 UTC, retaining both N-driven model refusals.
+
+### A8c. Why the model predicted zero [CPU audit, not a new forecast]
+
+An attribution **of the frozen prices only**, during the approved collection.
+No timing input, new coefficient or change to the evaluation. `T/roofs.py:explain`
+reconstructs the sealed extension calls and verifies stock, ext, input hashes
+and observables. `T/roofs.cpp:terms` passes their native hit rates through
+`O/src/origami/gemm.cpp:detail::price_tile`, checks that this recovers each
+ext price exactly and returns the native memory terms. No separate model.
+Replay with the isolated Python 3.12 static build from A5, nanobind and
+`PYTHONPATH=polymorphic-tensile/tools:$BUILD/py python3 -B polymorphic-tensile/tools/demand/roofs.py`.
+
+`G/roofs.json:rows` joined on `id` to `G/forecast.json:rows` shows why
+price never moves. `O/src/origami/gemm.cpp:memory_latency_impl` takes
+the maximum of L2, MALL and DRAM times. L2 wins on **101/109 pairs**,
+MALL on two, DRAM on six, with the same winner in both arms. On exactly
+the 30 pairs where L2 misses change, MALL cycles per K iteration change
+(29 lower and one higher with USO1, range −346.75 to +89.40). **All 30
+are L2-limited under the model in both arms**; MALL reaches at most
+85.051% of the L2 time. L2 time is unchanged, and the largest absolute
+DRAM time change is below 2×10⁻¹³ cycles. The actual maximum is identical
+in every pair. A nonzero reuse change therefore gives no price here, even
+before compute overlap. This is not a measured L2 bottleneck. See
+`graph/edits/codex-demand-roofs.json` for the conditional zero-weight edge.

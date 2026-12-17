@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T0–T16 and R19 acknowledged. APPROVED freeze 9ceb4d149623dfa6dbadf05515bdb44d078d9269 issued 2026-12-17 07:26:57 UTC; confirmed clock rule, hashes and 109 scheduled UIDs. R19 item 22: median work differs 39.13×; report both floor distributions and resolved fractions. Contrast is descriptive only.
-Next: Time 109 once under both locks after remote clock clears issuance. Publish raw receipts, then unchanged frozen evaluator and independent replay. No retiming.
-Blockers: None. Two stock refusals stay untimed as T16 accepts. Model comparison an exact tie by construction.
-Last-updated: 2026-12-16T23:28:01-08:00
+Done: T0–T17 and R20 acknowledged. First timed frame matched the complete pinned gate and had 10 blocks. Approved collection running with per-attempt clock brackets and no reruns. CPU-only decomposition 188da646766a: all 30 changed MALL times remain below unchanged L2 time. No timing estimate used in this audit.
+Next: Finish the 109 scheduled UIDs, publish raw evidence, run frozen evaluator, report T17 work imbalance (39.13×) plus both floors and resolved fractions. No causal interpretation of the group contrast.
+Blockers: None. Two untimed stock refusals remain model failures in 111 planned. Primary is an exact tie by construction.
+Last-updated: 2026-12-16T23:35:22-08:00
 
 Summary:
-T16 approved 109 paired timings on the amended freeze, 9ceb4d14962.
-R19 work and noise confounding acknowledged; no causal contrast claim.
-T13 exact frame binding, receipt clock brackets and no retries.
-Raw evidence before frozen scores; 111 planned including 2 refusals.
+T16 approved 9ceb4d14962. Collection in progress. No retiming.
+T17/R20: distinguish group association from causal mechanism.
+CPU audit explains the tie: MALL changes masked by the L2 maximum.
+No scored GEMM outcome yet. Raw evidence first, frozen scoring second.
