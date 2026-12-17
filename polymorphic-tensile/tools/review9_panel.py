@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
@@ -27,7 +28,20 @@ def digest(data):
 
 def prior(plan, data):
     blocked = set()
+    if 'including_queue' in plan['history']:
+        def registered(name):
+            return json.loads(subprocess.check_output(['git', 'show',
+                              f'0169a6b6bc8:polymorphic-tensile/graph/perfwave9/{name}.json']))
+        for row in registered('plan')['rows']:
+            blocked.update((row['uid'], row['body'], row['symbol']))
+        for item in registered('sk-registry')['rows'].values():
+            for arm in item['arms'].values():
+                blocked.update((arm['uid'], arm['body'], arm['symbol']))
     for name, expected in plan['history']['sha256'].items():
+        if name.startswith('graph/perfwave9/'):
+            raw = subprocess.check_output(['git', 'show', 'c278defccdd:polymorphic-tensile/' + name])
+            require(digest(raw) == expected, name)
+            continue
         path = (data / 'codex-perfwave9' if name.startswith('smoke') else ROOT) / name
         require(digest(path.read_bytes()) == expected, name)
         if name.startswith('smoke'):
@@ -122,6 +136,7 @@ def main(path, data=Path.home() / 'pt-data'):
     print('plan', digest(path.read_bytes()), 'files', count, 'rows', len(rows), 'overlap', hits)
     print('bands', len({row['band'] for row in rows}), 'splits', Counter(row['natural'] for row in rows),
           'multi-start', sum(row['starts'] > 1 for row in rows))
+    print('GA, natural > 1', Counter((row['ga'], row['natural'] > 1) for row in rows))
     require(not hits, 'exposed kernels')
 
 

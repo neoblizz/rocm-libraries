@@ -241,3 +241,20 @@ calls, undefined rank, error **.0130763** tied with zero. Of 45 losses, 21 recov
 within noise and nine faster; 22 pass the stricter joint criterion. One-axis proposals
 do not satisfy a two-axis requirement. Verified receipt bytes and recorded gates,
 not private process snapshots, pinned clocks, or end-to-end packing cost.
+
+## R9 — C frame, queue receipts and rate patch portability
+
+* Repeat R1 using `c278defccdd:graph/perfwave9/c-plan.json` (SHA-256
+  `5119dbe89424cbffa8deda20cef269835009e123b81b55f58ab5ca63bd70b0f6`).
+  `tools/review9_panel.py:prior,main` covers the A/B incumbents and queue variants
+  too. All 78 file hashes match. **512** distinct bodies across 20 bands, 296
+  multi-start, 128 in each GA2/3 × natural GSU 1/>1 cell, no exposure collision.
+  Frame only, **not** a price freeze or permission to time C.
+* Repeated R8 against `c278defccdd:graph/perfwave9/sk-{A,B}.json` and adjacent
+  pair logs. `tools/review9_queue.py:main` and `tools/review9_dp.py:transcript`
+  verify batch digests, IDs, pair ratios, floors, deviations and residuals for all
+  5,078 contrasts. Use 778 for attempted coverage and 771 for measured rates.
+* `e95c663de72:handoff/origami-mechanisms/000*.patch`: in a disposable index,
+  `git read-tree d4a29fdb585`, `git apply --cached` in numeric order, `git write-tree`
+  yielded the claimed `125b7bb2d941e32637352d4daa41dc691fc4c6b4`. Portable series
+  verified, not a fork ref update: `pt/handoff-origami-mechanisms` still at the base.

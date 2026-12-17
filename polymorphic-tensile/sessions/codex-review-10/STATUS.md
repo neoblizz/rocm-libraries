@@ -1,8 +1,8 @@
 Phase: RESEARCH
-Done: R1–8. S1, smoke and S2 acknowledged. 650 smoke tests passed. Independently scored DP, rate, queue and RDNA panels.
-Next: Check published queue and handoff evidence, panel C and D4 attribution as published.
+Done: R1–9. S1, smoke and S2 acknowledged. 650 smoke tests passed. Panel C disjoint; queue receipts and portable rate patches verified.
+Next: Replay shifted-GPU replication, handoff tests and D4 attribution as published.
 Blockers: None.
-Last-updated: 2026-12-17T12:48:40-08:00
+Last-updated: 2026-12-17T12:52:59-08:00
 
 Summary:
 DP freeze and embargo pass on S1 clocks. 778 raw cases replayed.

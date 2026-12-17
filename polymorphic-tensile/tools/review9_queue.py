@@ -3,7 +3,7 @@
 
 from collections import Counter, defaultdict
 import json
-from math import isclose
+from math import isclose, log1p
 import struct
 import sys
 
@@ -76,6 +76,8 @@ def replay(commit, *runs):
         folder = DATA / name
         start, end = (json.loads((folder / filename).read_bytes()) for filename in ('start.json', 'end.json'))
         group = start['mode']
+        published = json.loads(blob('c278defccdd', f'graph/perfwave9/sk-{group}.json'))
+        require(start == published['start'] and end == published['end'], group)
         require(start['freeze'] == sha(blob(commit, 'graph/perfwave9/sk-freeze.json'))
                 and start['prices'] == manifest['price_sha256'] and not any(end['codes']), group)
         for meta in (start['before'], end['after']):
@@ -84,6 +86,7 @@ def replay(commit, *runs):
         for path in sorted(folder.glob('gpu*.json')):
             info = json.loads(path.read_bytes())
             raw = path.with_suffix('.out').read_bytes()
+            require(sha(raw) == published['batches'][path.stem]['stdout'], path.name)
             times.append(datetime.fromisoformat(info['started']) + timedelta(seconds=51.5))
             require(sha(raw) == info['stdout_sha256'] and not info['returncode']
                     and sha(b'') == info['stderr_sha256'], path.name)
@@ -99,6 +102,15 @@ def replay(commit, *runs):
                 results[key] = pairs
             require(next(lines, None) is None, path.name)
         require(sorted(results) == sorted(manifest['admit'][group]), group)
+        pending = {(key, pair): values for key, pairs in results.items() for pair, values in pairs.items()}
+        for line in blob('c278defccdd', f'graph/perfwave9/sk-{group}-pairs.jsonl').splitlines():
+            entry = json.loads(line)
+            key, pair = entry['case'], entry['pair']
+            observed, floor, spread = pending.pop((key, pair))
+            require(all(isclose(entry[field], result, abs_tol=1e-10) for field, result in
+                        [('observed', observed), ('floor', floor), ('sd_pp', spread),
+                         ('r', log1p(observed / 100) - log1p(entry['prices'][1] / 100))]), key)
+        require(not pending, group)
         print(group, min(times).isoformat(), counts)
         combined.update(results)
     return logical(combined, costs['rows'], work['jobs'], costs['ordered_methods'])
