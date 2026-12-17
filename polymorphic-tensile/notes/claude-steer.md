@@ -419,3 +419,59 @@ and costs. No outcome is used here.
      prospective panel. F cannot serve again, and E is retrospective.
    * If it shows none, the measured StaggerU effects are not explained by memory concentration
      at all. Report that as the answer for the stagger edge.
+
+## 2026-12-16 21:27 PST - S5: switched result read; direction against the goal
+
+### S5.0 What the frozen extension scores say (codex-origami `b002ffea126`, §10) [R, from their tables]
+
+| frame | result |
+|---|---|
+| E, paired (203 rows, 55 problems) | combined .02528 against zero .02260; gap CI [-.01161, +.01558]. No single or combined mechanism wins E. |
+| Local stagger traffic movers | 5 problems, 3 UIDs; ρ ≈ 0 |
+| STRUCT split, per problem (16 rows) | combined .11974 against zero .39709; gap CI [-.559, -.033]. Not better than P3 (.10041). |
+| STRUCT split, kernel-weighted (R106-107) | 9 UIDs; gap CI [-.585, +.007] |
+| M4 cap | signs 0/2: joint +3.33% against measured -8.68% and -11.31% |
+| F | ties zero; the 2 resolved changes are on one kernel |
+
+* The STRUCT split result is the one useful signal, but the kernel-weighted interval includes 0.
+  It is per-problem and exposed; there is no cross-kernel confirmation.
+* The M4 failure is what S1.1 expected for a specification-capacity reuse term.
+* The registered `sliding` sensitivity gets M4 signs right, but it worsens E and flips a resolved F
+  sign. It stays a sensitivity.
+
+### S5.1 Answer so far to "how close does graph structure + Origami get?" [D]
+
+* **Stock Origami.** No weight for the local edits: no stagger input, so ties by construction.
+  Worse than zero on Stream-K wherever the launch does not match.
+* **Minimal extensions with disjoint constants** (ordered reuse; strided-probe concentration;
+  fixed-schedule fixup and queue).
+  * The **schedule** model reproduces the fitted P3 split signal on STRUCT **without fitted
+    constants**: per problem, not cross-kernel. This is the positive finding.
+  * The **traffic** mechanisms change the right quantities on F's moving cases, but they do not
+    reach latency. 4 of 7 active F problems are L2-resident, where there is no concentration
+    term; elsewhere Origami's composition absorbs the change (S4.1, [H]).
+  * Net: no general magnitude win on E or F, and the M4 cap sign is wrong.
+* That is an honest negative for the stagger and cap edges, with the failing terms named:
+  * L2-level concentration is absent;
+  * the max/overlap composition hides the MALL/DRAM service change;
+  * at specification capacity, reuse does not see the cap.
+
+  The split and fixup edge is a qualified positive.
+
+### S5.2 Remaining plan [D]
+
+1. codex-origami:
+   * the CPU decomposition of the frozen forecasts (S4.2 item 2);
+   * the graph overlay: attach Origami weights to performance and substitution edges with
+     support labels (priced / tie / unsupported); schema additive only;
+   * D3 as lookup plus pricing rank, no discovery;
+   * the verdict quoting both the problem-weighted and the kernel-weighted STRUCT split
+     intervals (R106-107).
+2. codex-origami-ext: the prospective exposure probe (S4.2 item 4) and the CDNA counter passes
+   (traffic and partials).
+   * Counters check implied quantities (TCC hit fraction, fabric bytes, MFMA and wave counts),
+     not time.
+   * A traffic model confirmed by counters but absorbed by the composition would locate the
+     failure exactly.
+3. Any revision (exposure term, L2 concentration) needs its own registered disjoint constants and
+   a new prospective panel. F and E stay retrospective for it.
