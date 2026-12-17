@@ -535,3 +535,40 @@ dated approval and published permit are mandatory for **any** gfx942
 timing. `tools/splitx/audit.py:timing_cases`, `prepare.py:permit` and
 `score.py:join` enforce exact frame and track identity. 104 CPU tests
 passed (B6 combined command, including five new staging checks).
+
+## B8 — freeze L [predictions only, before timing]
+
+**Request `APPROVED freeze <full SHA of this commit>` followed by
+`issued <UTC>` for gfx1201 only.** No timing yet. T9–10 and R18 #21:
+the 21 final primary gates give **17** prices and 4 refusals. All four
+pending IDs have null predictions, not ties. They alone may receive
+new prices in P under the rules in B1–7.
+
+Gate and method `382475790f9fa65cbaa7501cb2517e0ba05b0b35`; B6
+`splitx.forecast --track L` command run with and without `--write`,
+byte-equal SHA-256 `45e813a29e015916daebc90a6c72ef551357e47d5a7a8b2e7fe857aaac6f0f09`.
+See `graph/splitx/freeze.json:forecasts,support,drivers,inference,admission`
+and `graph/edits/codex-splitx-frozen.json:rows`. All six arms on all
+50 accepted problems. Both T5 ledger 4 `admit`s clear, zero reviewer
+key gaps, A6 aliases disjoint, 16/16 STRUCT replay. Same stock and native
+pins as B5, constants SHA-256 `fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8`.
+Local registration **31 UIDs / 28 bodies**, prices **29 / 26**; primary
+registration **25 / 25**, L prices **17 / 17**. Full support and MDE
+breakdown in B7. These are scoped incumbents, not a global ranking.
+
+**Predicted** median percent latency change per problem (negative faster),
+not a measured delta, launch recommendation or mechanism attribution.
+Stock projects a tie on every case (`after.stock_launch.flags` includes
+`dp_gsu_unmodeled` and `grid_differs`), as does the zero control. Split
+over clamp, both USO1 on the same main symbol with distinct packets.
+
+| target | problems | fixup | all | P3 | rounds | all < 0 |
+|---|---:|---:|---:|---:|---:|---:|
+| gfx1201 | 33 | +16.94 | +9.49 | +4.12 | −12.50 | 12 |
+| under | 6 | +21.36 | +6.52 | −24.43 | −50 | 2 |
+| near | 13 | +12.23 | +10.59 | +3.11 | 0 | 4 |
+| full | 14 | +23.45 | +10.54 | +4.40 | −25 | 6 |
+| gfx942 available | 17 | +22.33 | +20.95 | −1.11 | 0 | 2 |
+| under | 3 | −6.32 | −6.32 | −52.56 | −50 | 2 |
+| near | 10 | +32.29 | +35.24 | −6.66 | 0 | 0 |
+| full | 4 | +19.95 | +20.27 | +4.40 | 0 | 0 |
