@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done
 - 778 A/B registrations, graph/stock/zero prices frozen before labels; no prior UID/symbol/text/problem overlap.
@@ -43,17 +43,22 @@ Done
 - S6.2 ACK: at eight parts F0 overstates cost in both regimes. No correction to P21–22 needed.
 - P23.1 S6.1 complete by 14:45: stochastic PC maps to both bodies, incomplete region coverage. No prices or timings.
 - ATT missing decoder before dispatch; stopped, no environment changes. Locks free. Ledger current. 57 tests and Ruff pass.
+- Final CPU replay: all DP, queue, C, D, replication, GA3 curve and six measured graph records reproduced.
+- Verified 31 perfwave9_mi300x ledger entries (27 with matching digests), 11 ptq freezes and 1,982 disjoint A–E identities.
+- CPU ptgate smoke at 7ccc92c2d24: exit=0, 125 s, 29 suites, 0 failed, 724 passed. Full branch diff check clean.
+- All deliverables pushed through 7ccc92c2d24. Fetched base c9f2eda0f4e is an ancestor. No rewrite requested.
+- orchestration/finalize-history.sh codex-perfwave9: pt/codex-perfwave9 tip=7ccc92c2d24 contains_old_base=no host_hits_in_history=0
 
 Next
-- Final CPU smoke, verify evidence and history, check branch ancestry, push. No further device work.
+- No remaining phase 9 work. Keep E unpriced and untimed for phase 10. Separate real GA3 events before changing prices.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-17T14:47:43-08:00
+Last-updated: 2026-12-17T14:50:19-08:00
 
 Summary:
-C failed. D strict F2−F0 −.11942 [−.19160,−.02926], 186 fresh GA2, 0 new macros. Magnitude only.
-All 186 GSU edits lose; WGM rescues 0/77. Both F2 gain calls lose. No enablement, no pooled endpoints.
-E registered SHA c70dd922…, 506 GA3 (63 new), g1/2/4/8=128/128/128/122. Embargoed, no prices or timings.
-S6–6.2: P22 records pushed. PC maps loop, sync waits, reads/adds and D stores; no partial-store/atomic PC. ATT unavailable.
+1,476 measured incumbents. GSU magnitude beats zero; sign does not beat always slower. No automatic enablement.
+C primary failed. Separate D GA2 F2−F0 −.11942 [−.19160,−.02926]; 186 losses, 0 new typed macros, WGM 0/77 rescues.
+Queue 771/778 measured (279/286 new). E 506 GA3 reserved: 128/128/128/122 at g1/2/4/8. No E prices or timings.
+Six measured records; PC mapping partial, ATT decoder unavailable. Locks free. 724 tests pass; history clean.
