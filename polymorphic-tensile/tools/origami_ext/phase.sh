@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Usage: bash polymorphic-tensile/tools/origami_ext/phase.sh build|run
+# Usage: bash polymorphic-tensile/tools/origami_ext/phase.sh build|run [phase|strided]
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)/polymorphic-tensile
-src=$root/tools/origami_ext/phase.cpp
-out=$HOME/pt-data/codex-origami-ext/phase
+probe=${2:-phase}
+[[ "$probe" == phase || "$probe" == strided ]]
+src=$root/tools/origami_ext/$probe.cpp
+out=$HOME/pt-data/codex-origami-ext/$probe
 export PATH=/opt/rocm/bin:/usr/local/bin:/usr/bin:/bin
 case "$1" in
   build)
