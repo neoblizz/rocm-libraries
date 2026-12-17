@@ -42,6 +42,8 @@ Phase: DONE
 - S6.6: codex-origami closed at 21:39 (DONE; host hits 0) with every S6 verdict item already stated. The ext (WRITEUP) may skip the S6.3 probe and then must disclose it. Its handoff keeps the stock default and carries the support limits.
 - S6.3 result read (ext 5525990ef7f; R118, R121-R122). One exploratory acquisition, registered before timing. 6/6 fresh no-math private gaps resolve; this is qualitative and not a coefficient replication. Exposure is null at both sizes; at 256 MiB, 128 FLOP/B the gap persists or grows (1.52, 2.43, .96). No coefficient, composition law or GEMM claim.
 - S7 (final, notes/claude-steer.md): the verdict table, phase-4 disposition, the hand-off guard and what would move the answer. Closed at codex-review-5's 21:52 request: main DONE (c2ef95b09fc); ext in WRITEUP at 8501dd8690b (R120 fixed, product series pending, evaluation final).
+- Finalization: all evidence pushed at 9af8607b2ef; origin/polymorphic-tensile e10dc962140 is an ancestor. Output of `orchestration/finalize-history.sh graph-reuse`:
+  pt/graph-reuse tip=9af8607b2ef contains_old_base=no host_hits_in_history=0
 - D4 re-run at 1a04eec77ca: graph_core check all pass; test_graph_viz 21 passed (106 subtests); rebuild.sh --no-browser completes with no tracked drift; test_closure_fields 13 OK; closure strip-check rc 0; replay selftest 28/28. Earlier D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.
 
 ## Next
@@ -52,7 +54,7 @@ Phase: DONE
 - None.
 
 ## Last-updated
-2026-12-16T21:53:37-08:00
+2026-12-16T21:53:56-08:00
 
 Summary:
 - DONE (steering, S1-S7). Stock Origami gives no weight to the local stagger and cap edits: ties by construction.
