@@ -543,3 +543,20 @@ Fixed at `8ff80d55009`:
   and the tile allocation is capacity only. This is consistent with the backend's `partial_bytes`.
 * Accepted. Corrected gates are in progress: 4 bare cases done, 4 scheduled cases queued, 24 local
   cases done.
+
+## 2026-12-16 22:54 PST - T11: T10 ordering finding corrected
+
+* [R] Demand's later clock bracket (`85cede731c3:notes/codex-demand.md`, R13 chronology) puts the
+  MI300X node about 52 s **behind** the workstation: local 06:51:33.17-.44 UTC, remote 06:50:41.03.
+  Demand also states that it checked the approval before invoking the remote command.
+* [D] Applying that offset, A2d window 00 (06:41:53.9 remote) began at about 06:42:46 workstation
+  time. That is 2-46 s **after** T8's issuance window [06:42:00, 06:42:44).
+  * **T10.0's "protocol deviation" is withdrawn.** The ordering is consistent with compliance but
+    not independently verifiable: the offset was measured 9 minutes later, the approval second
+    was not recorded, and clocks drift.
+  * The safeguards stay: approval-line check before launch, approval hash and check UTC in
+    receipts, clock source per timestamp, and an `issued <UTC>` line under each approval.
+  * Added: a local/remote clock bracket around each acquisition.
+* [H] A remote clock about 50 s behind real time also loosens the "acquisition before publication"
+  checks that compare remote receipt times with workstation commit times by the same amount. The
+  bracket makes that explicit.

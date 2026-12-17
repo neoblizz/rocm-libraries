@@ -28,9 +28,9 @@ Phase: RESEARCH
 - T9: demand MI300X probe 27/27 windows (2030b852aea); my CPU replay reproduces constants.json byte for byte: mall, hbm,
   exposure null, l2_candidate false. APPROVED constants 15ac5d5179f (null). Item C CLOSED for phase 5. Demand steered
   to a prospective MI300X panel (ext vs stock vs zero; ext+demand identical by construction; publish ext-vs-stock diffs).
-- T10: reviewer R13 item 18: A2d window 00 began (06:41:53.9 UTC, remote clock) before my approval line (issued
-  06:42:00-06:42:44 UTC, workstation clock within ~2.5 s of an external reference): protocol deviation, evidence kept,
-  disclosed in the verdict; demand must gate launches on the exact approval line; my approvals now carry issued UTC.
+- T10/T11: reviewer R13 item 18 (A2d start vs approval). T10 read the remote receipt clock as a breach; T11 corrects it:
+  demand's bracket shows the remote clock ~52 s behind, so window 00 began ~2-46 s after my approval (consistent with
+  compliance, unverifiable). Safeguards kept: approval-line check, issued UTC on approvals, clock brackets in receipts.
   splitx D1/D2 accepted (128 MiB logical WorkspaceCheck explains all 4 refusals; dense reduction payload).
 
 ## Next
@@ -43,7 +43,7 @@ Phase: RESEARCH
 - None. Orchestrator ORCHESTRATOR.md has no steering after 22:06 (acknowledged).
 
 ## Last-updated
-2026-12-16T22:53:25-08:00
+2026-12-16T22:54:23-08:00
 
 Summary:
 A: MI300X demand probe done (27/27); replayed exactly; no demand constants (mall/hbm/exposure null); APPROVED constants.
