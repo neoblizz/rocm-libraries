@@ -16,12 +16,13 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   R97 verification acknowledged. Native switch adapter and comparison rules (§8); S2, R87/88, R95 caveats. 35 stock and 4 isolated native tests passed. No F forecasts or device work yet.
   F controls (stock, P3 structure, zero) frozen with 5f9db2aa6ca, byte replayed: 9 stock ties. Original stock archive unchanged. No F launch.
   Switched forecasts on dcc13e3a69b + native 371a329f7b6: original and replay hashes identical. Fresh graph-edit record and all 9 forecasts sealed pre-gate. No F launches to this point.
-Next: Validate OFF/ON fixed packets and USO bitwise gates. No measurement until the gate is published. Then score, integrate the edge overlay and D3.
+  Gate after pushed 009712c7438: 9/9 OFF picks and packet, exact, row/column USO and API/replay checks passed under gpu-lock. No timings yet. WSL SMI unavailable, fallback idle checks passed.
+Next: After publishing the gate, collect the 9 fixed interleaved pairs. Then score, integrate edge overlay and D3.
 Blockers: None.
-Last-updated: 2026-12-16T21:14:14-08:00
+Last-updated: 2026-12-16T21:15:26-08:00
 
 Summary:
 S1 E stock: 129 unsupported, 171 ties, 5 grid-matched movers.
 Four moving problems, gap CI [-.91850,+.02579]; 0 strictly flag-free.
 F traffic: 7 ties, +.01597% and -.00405%; S3(b) diagnostic only.
-All switches frozen: 203/305 E, 22 STRUCT, 3 M4, 9 F. Gate next.
+Published freeze 009712c7438, 9/9 gate passes. Timing next.
