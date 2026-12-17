@@ -73,6 +73,7 @@ def contrasts(lane, mode):
                                 f'{case} {pair}: different prices on shared measurement')
                         result['r'] = log_ratio(result['observed']) - log_ratio(delta[1])
                 logical[edit].append(dict(row=row, action=job['action'][edit], gpu=timing['gpu'],
+                                          queue_parts=quote['split']['Q'] if lane == 'sk' else None,
                                           **{name: physical[pair] if pair else None for name, pair in links.items()}))
             require(labels.keys() == physical.keys(), 'untagged probe')
             for pair, result in physical.items():
@@ -158,6 +159,8 @@ def groups(rows):
                     ga_split=f"GA{row['ga']}/" + ('g1' if row['natural'] == 1 else 'g>1'),
                     grid='full' if row['tiles'] >= 304 else 'under', gpu=str(item['gpu']),
                     novelty='new' if row['novel_macro'] else 'seen', starts='multi' if row['starts'] > 1 else 'one')
+        if item.get('queue_parts'):
+            tags['queue'] = 'whole' if item['queue_parts'] == 1 else 'split'
         for name, value in tags.items():
             cuts[name, value].append(item)
     return cuts
@@ -192,11 +195,27 @@ def score(lane, mode, write):
         destinations[prefix + '-pairs.jsonl'] = b''.join(map(compact, records))
     summary = dict(schema='perfwave9/score/1', lane=lane, mode=mode, traces=provenance,
                    measured_pairs=len(records), methods=METHODS, plan_sha256=PANEL_DIGEST, edits={})
+    if lane == 'sk':
+        frame = plan()['rows']
+        tranches = parse((OUT / 'tranches.json').read_bytes())
+        submitted = set(tranches[mode]) if mode != 'both' else {row['id'] for row in frame}
+        refused = set(parse((OUT / 'sk-registry.json').read_bytes())['refused']) & submitted
+        excluded = groups([dict(row=row, gpu='unassigned') for row in frame if row['id'] in refused])
+        summary.update(submitted=len(submitted), abstentions=sorted(refused))
     strata = []
     for edit, rows in sorted(logical.items()):
         by_group = groups(rows)
         result = summary['edits'][edit] = {cut: assess(selected, edit) for cut, selected in
                 [('all', rows), ('new', by_group['novelty', 'new'])]}
+        if lane == 'sk':
+            require({row['row']['id'] for row in rows} == submitted - refused, 'queue attrition mismatch')
+            for cut, detail in result.items():
+                abstentions = len(refused) if cut == 'all' else len(excluded['novelty', 'new'])
+                total = detail['rows'] + abstentions
+                primary = detail['primary']
+                detail.update(submitted=total, abstentions=abstentions, timed_fraction=detail['rows'] / total,
+                              resolved_per_submitted=primary['resolved'] / total,
+                              hits_per_submitted={key: primary[key]['hits'] / total for key in METHODS})
         for cut, data in result.items():
             metrics, repair = data['primary'], data['recovery']
             print(edit, cut, *(metrics[key] for key in ('n', 'resolved')), metrics['ext']['hits'],
@@ -204,7 +223,13 @@ def score(lane, mode, write):
                     (metrics['ext']['spearman'], metrics['ext']['error'], metrics['zero']['error'])),
                   repair['hits'], '/', repair['compared'], 'rescues', repair['rescues'], '/', repair['losses'])
         if mode == 'both':
-            strata.extend(stratum(edit, *key, selected) for key, selected in sorted(by_group.items()))
+            for key, selected in sorted(by_group.items()):
+                group = stratum(edit, *key, selected)
+                if lane == 'sk':
+                    total = len(selected) + len(excluded[key])
+                    group.update(submitted=total, abstentions=len(excluded[key]),
+                                 resolved_per_submitted=group['resolved'] / total)
+                strata.append(group)
     if strata:
         destinations[prefix + '-strata.tsv'] = table(strata)
     summary['artifacts'] = {name: sha(data) for name, data in destinations.items()}

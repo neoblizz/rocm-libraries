@@ -114,10 +114,10 @@ def regime(item, gsu=None):
                 wg_threads=item['threads'], sync_per_wg=item['sync_per_wg'])
 
 
-def candidates(kernels, choices, blocked, rng):
+def candidates(kernels, choices, blocked, rng, *, max_dim=16384, allocation=160 << 20):
     groups = defaultdict(list)
     for (rows, cols, batch, depth), index in choices:
-        if (batch != 1 or min(rows, cols) < 16 or max(rows, cols, depth) > 16384
+        if (batch != 1 or min(rows, cols) < 16 or max(rows, cols, depth) > max_dim
                 or rows % 16 or cols % 16 or depth % 16 or rows * cols < 4096
                 or index not in kernels or problem(rows, cols, depth) in blocked['problem']):
             continue
@@ -138,7 +138,7 @@ def candidates(kernels, choices, blocked, rng):
             natural = resolved['gsu']
             parts = 2 if natural == 1 else 1
             space = 4 * tiles * info['mt0'] * info['mt1'] * max(natural, parts)
-            if (natural > 8 or space > 128 << 20 or 4 * (rows + cols) * depth + 4 * rows * cols > 160 << 20
+            if (natural > 8 or space > 128 << 20 or 4 * (rows + cols) * depth + 4 * rows * cols > allocation
                     or info['ga'] == 3 and tiles * item['sync_per_wg'] > 409600 * 16):
                 continue
             bucket = size_class(rows, cols, depth)

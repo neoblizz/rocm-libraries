@@ -17,6 +17,14 @@
     "decision": "candidate only, not a deployment decision"
   },
   "predicted_delta": {"file":"graph/perfwave9/sk-prices.json", "sha256":"2b608269f7bcb1d65889cb111290b8efc6eea3b1af35a7d0961e9bd2b7922de4", "key":"rows[case].delta_pct[edit]", "path":"graph_paths", "units":"% elapsed time: (after-before)/before"},
-  "measured_delta": null,
-  "evidence": ["graph/perfwave9/sk-registry.json", "graph/perfwave9/sk-jobs.json", "notes/codex-perfwave9.md#P5"]
+  "measured_delta": {
+    "files": ["graph/perfwave9/sk-A-pairs.jsonl", "graph/perfwave9/sk-B-pairs.jsonl"],
+    "key": "case, pair; labels include streamk.edit, streamk_ws.edit, stealing.edit and their repaired/incremental versions",
+    "units": "observed = % latency change; floor = mirror pp; r = ln(measured ratio)-ln(extension ratio)",
+    "summary": "graph/perfwave9/sk-both-score.json",
+    "strata": "graph/perfwave9/sk-both-strata.tsv",
+    "coverage": {"submitted": 778, "codegen_refused": 7, "timed": 771, "new_typed_macro_submitted": 286, "new_typed_macro_timed": 279},
+    "verdict": "Magnitude beats zero in each contrast, but sign does not beat always-slower; rare measured gains do not justify blanket enablement."
+  },
+  "evidence": ["graph/perfwave9/sk-registry.json", "graph/perfwave9/sk-jobs.json", "graph/perfwave9/sk-freeze.json", "graph/perfwave9/sk-gate.json", "notes/codex-perfwave9.md#P5", "notes/codex-perfwave9.md#P6"]
 }

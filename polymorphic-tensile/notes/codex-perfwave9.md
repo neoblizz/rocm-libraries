@@ -307,3 +307,77 @@ forecasts: 477 ties, 39 slower, 37 faster per 553 scheduled contrasts.
 Measure all changed packets regardless of price. No solution flags or
 library substitution; unedited control remains the first pick on the
 scoped library and will be live-checked again.
+
+## P6. Stream-K and stealing [measured]
+
+`graph/perfwave9/sk-{A,B,both}-score.json:edits` and
+`sk-both-strata.tsv`, same estimands as P4. Coverage is **771/778**
+(new: **279/286**). All seven construction abstentions are in the submitted
+denominator, not invented zeros. All 3,419 bound arms passed every required
+gate both before and at timing. Each row below reports resolution across
+**all submitted** kernels, sign among resolved timings, and rank/error on
+the common timed support. `hits_per_submitted` also counts abstentions
+against decision yield. Q/A is the queue edit on the actual incumbent, W/A
+adds stealing too, W/Q isolates stealing at equal decomposition.
+
+| Contrast | Resolved / submitted | Hits / resolved | ρ ext | Median absolute log error ext / stock / zero | Median measured Δ |
+|---|---:|---:|---:|---:|---:|
+| Q/A | 675/778 | 612/675 | .368 | .04050 / .13460 / .07405 | +7.49% |
+| Q/A new | 240/286 | 222/240 | .380 | .03990 / .09737 / .06486 | +6.46% |
+| W/A | 718/778 | 669/718 | .418 | .04766 / .18817 / .09904 | +10.35% |
+| W/A new | 253/286 | 241/253 | .455 | .04006 / .13503 / .08220 | +8.29% |
+| W/Q | 420/778 | 413/420 | .685 | .00853 / .01847 / .01847 | +1.81% |
+| W/Q new | 143/286 | 139/143 | .661 | .00848 / .01852 / .01852 | +1.75% |
+
+**Verdict.** Lower absolute log error is not a safe enablement rule.
+Always voting slower gets 644, 697 and 413 hits respectively (225, 243,
+139 new), **better than or tied with** the predictor. In particular the
+model calls no W/Q wins. Only 31, 21 and 7 resolved faster (15, 10, 4
+new). Whole-tile Q/A median +5.52% vs +15.93% when split; not a causal
+contrast because tile regimes differ. `*.recovery` hits/proposals by
+Q/A, W/A, W/Q: 36/422, 24/454, 27/206 (new: 12/136, 7/156, 17/80).
+Rescued actual losses: 13/370, 9/425, 17/172 (new: 6/122, 2/144,
+11/66). Only **3, 1, 6** (new: 1, 0, 4) of those rescues also show an
+independently timed WGM improvement beyond its own mirror. Do not ship a
+repair based on these counts. W/Q and W/A share the WV diagnostic.
+
+**Chronology and instrumentation.** Prices `0169a6b6bc8`, then gate on all
+eight after the peer released its shared slot. `sk-gate.json` 11.96 s,
+2.78% sampled zero use. `sk-freeze.json` SHA `e3023fdd…`, commit
+`a0a1ecb9580` at 12:45:49 PST. `sk-{A,B}.json:{start,end,ledger,windows}`
+records each worker, same SKU/cap/runtime, all eight devices both times.
+A 12:46:07.313 ±.102 s; B 12:47:08.736 ±.125 s, converted with +53.034
+and +51.226 s clock offsets. 3,841 and 1,237 physical pairs. Release to
+last exit: 47.01 s / 0.90% zero samples, 14.55 s / 4.93%; mean busy
+83.46% and 79.46%. Including locks 50.02 s / 5.63%, 17.42 s / 18.68%.
+Separate slower `ptq pool-sample` availability measure (zero load **and**
+no KFD ownership, integrated across timed-start/exit envelope): 48.44 s /
+5.95% and 16.20 s / 20.98%. Treat those coarse estimates cautiously:
+9 and 1 intermediate owner queries were inconclusive at process turnover;
+the high-frequency direct use sampler and the under-lock initial idle
+checks are independent (`tools/perfwave9/worker.py:controller,empty`).
+
+## P7. Panel C [CPU registration only, embargoed]
+
+**512 new incumbents**, 96 new typed macros, **128 per GA2/GA3 × natural
+g=1/g>1**. File `graph/perfwave9/c-plan.json`, SHA-256
+`5119dbe89424cbffa8deda20cef269835009e123b81b55f58ab5ca63bd70b0f6`.
+No GPU labels, no launch. Do not time without peer publication for exactly
+this set, observed by 17:00 PST; otherwise reserve for phase 10. Exact input
+keys on the same 20 tables; 249 BF16, 207 FP16, 56 FP32 storage; 370 distinct
+typed macros. `tools/perfwave9/panel_c.py:exclusion,choose,draw` uses
+seed 9420917. Start from P1, add all 778 registrations, close aliases
+(9,043 UIDs / 5,142 symbols / 4,357 bodies / 5,830 problems), then add the
+entire queue build including alignment variants and close again (10,585 /
+6,684 / 5,902 / 5,830). Zero overlap and no repeated identity on any of the
+four axes. 8,231 exposed release records removed, 75 non-static, 14
+unsupported, 12,185 remaining before shape screening.
+
+The original shape caps leave only 47 eligible GA2/g>1 bodies before
+within-draw collisions, not enough for four balanced cells. **Before any C
+measurement** raise the maximum dimension to 65,536 and the conservative
+matrix-allocation bound to 640 MiB for all cells. Keep the 128 MiB partial
+cap, g≤8, aligned keys and same dispatch criteria. This yields 473, 271,
+4,010 and 2,129 candidate bodies (GA2/g1, GA2/g>1, GA3/g1, GA3/g>1).
+222 selected shapes exceed the previous 16,384 dimension limit. C is an
+explicit distribution shift, not a second estimate of the P4 population.
