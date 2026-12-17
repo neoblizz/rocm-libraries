@@ -185,8 +185,11 @@ detail::memory_model_t trace_panels(const problem_t& problem,
   const dim4_t grid{parts, context.grid_m, context.grid_n, problem.batch};
   const size_t iters = safe_ceil_div(problem.size.k, config.mt.k);
   const size_t full  = problem.size.k / config.mt.k;
-  const size_t live =
-      std::min(result.grid, context.n_cu * static_cast<size_t>(std::max(config.occupancy, 1)));
+  const size_t units =
+      std::max<size_t>(1, context.n_cu * hardware.simds_per_cu() / hardware_t::OCCUPANCY_SIMDS);
+  const size_t live = std::min(
+      result.grid, options.resident_workers ? options.resident_workers : units * config.occupancy);
+  result.resident_workers = live;
   const auto stagger =
       params.buffer_load && !(config.stream_k && parts > 1) ? options.stagger : staggerU_t{};
   const auto mapping = options.mapping.value_or(context.wgm);
@@ -198,12 +201,15 @@ detail::memory_model_t trace_panels(const problem_t& problem,
   for (size_t domain = 0; domain < hardware.num_l2_domains(); ++domain)
     caches.emplace_back(hardware.l2_domain_capacity());
   panel_cache_t mall(hardware.has_MALL() ? options.mall_bytes : 0);
-  std::vector<panel_t> wave;
+  std::vector<panel_t> wave, previous;
   wave.reserve(live);
+  const size_t steps = safe_ceil_div(iters, parts);
   traffic_t traffic[2];
   double collision_bytes = 0;
   for (int pass = options.warm ? -1 : 0; pass <= 0; ++pass) {
-    for (size_t base = 0; base < grid.total(); base += live) {
+    wave.clear();
+    for (size_t base = 0; base < grid.total() + (options.sliding ? live : 0); base += live) {
+      if (options.sliding) wave.swap(previous);
       wave.clear();
       for (size_t rank = base; rank < std::min(base + live, grid.total()); ++rank) {
         size_t mapped = remap_rank(rank, grid.total(), mapping);
@@ -216,12 +222,18 @@ detail::memory_model_t trace_panels(const problem_t& problem,
                         stagger_start(stagger, tile, grid, count, params.prefetch_global_read),
                         count});
       }
-      for (size_t step = 0; step < safe_ceil_div(iters, parts); ++step) {
+      const auto active = std::max(wave.size(), previous.size());
+      for (size_t tick = 0; tick < steps; ++tick) {
         phase_histogram_t histogram;
         double phase_bytes = 0;
-        for (const auto& worker : wave) {
-          const auto& tile = worker.tile;
-          const bool tail  = step == worker.count && iters != full && tile.k == full % parts;
+        for (size_t slot = 0; slot < active; ++slot) {
+          const size_t delay = options.sliding ? slot * steps / live : 0;
+          const auto& cohort = tick < delay ? previous : wave;
+          if (slot >= cohort.size()) continue;
+          const auto& worker = cohort[slot];
+          const size_t step  = tick < delay ? steps + tick - delay : tick - delay;
+          const auto& tile   = worker.tile;
+          const bool tail    = step == worker.count && iters != full && tile.k == full % parts;
           if (!tail && step >= worker.count) continue;
           const size_t local = tail ? 0 : (step + worker.start) % worker.count;
           const size_t iter  = tail ? full
@@ -250,15 +262,20 @@ detail::memory_model_t trace_panels(const problem_t& problem,
           }
         }
         if (phase_bytes) collision_bytes += histogram.collision() * phase_bytes;
-      }
-      if (config.cache_hints_d <= 3) {
-        for (const auto& worker : wave) {
-          const auto& tile = worker.tile;
-          if (tile.k != 0) continue;
-          const size_t key   = ~(tile.m + grid.m * (tile.n + grid.n * tile.b));
-          const size_t bytes = static_cast<size_t>(context.output_tile_bytes);
-          caches[worker.domain].hit(key, bytes);
-          mall.hit(key, bytes);
+        if (config.cache_hints_d <= 3 && (options.sliding || tick + 1 == steps)) {
+          for (size_t slot = 0; slot < active; ++slot) {
+            const size_t delay = options.sliding ? slot * steps / live : 0;
+            if ((tick + 1) % steps != delay) continue;
+            const auto& cohort = delay ? previous : wave;
+            if (slot >= cohort.size()) continue;
+            const auto& worker = cohort[slot];
+            const auto& tile   = worker.tile;
+            if (tile.k != 0) continue;
+            const size_t key   = ~(tile.m + grid.m * (tile.n + grid.n * tile.b));
+            const size_t bytes = static_cast<size_t>(context.output_tile_bytes);
+            caches[worker.domain].hit(key, bytes);
+            mall.hit(key, bytes);
+          }
         }
       }
     }
@@ -271,9 +288,9 @@ detail::memory_model_t trace_panels(const problem_t& problem,
     result.dram_read_bytes += counts.dram;
   }
   detail::memory_model_t memory;
-  if (options.reuse)
-    memory.hits = cache_hit_rates_t{
-        traffic[0].hit_l2(), traffic[1].hit_l2(), traffic[0].hit_mall(), traffic[1].hit_mall()};
+  result.hits = {
+      traffic[0].hit_l2(), traffic[1].hit_l2(), traffic[0].hit_mall(), traffic[1].hit_mall()};
+  if (options.reuse) memory.hits = result.hits;
   if (options.camping && result.l2_miss_bytes) {
     result.concentration = collision_bytes / result.l2_miss_bytes;
     memory.mall_scale += result.concentration * options.mall_phase_excess;

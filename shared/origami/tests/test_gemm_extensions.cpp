@@ -117,6 +117,26 @@ TEST_CASE("GEMM: explicit phase and panel layout are not a USO boolean", "[gemm]
                     std::invalid_argument);
 }
 
+TEST_CASE("GEMM: RDNA occupancy counts workgroups per WGP", "[gemm][mechanisms]") {
+  const auto hardware = hardware_t::get_hardware_for_arch(
+      hardware_t::architecture_t::gfx1201, 64, 131072, 524288, 8 << 20, 2970000);
+  const auto problem = make_problem(1088, 256, 448);
+  auto config        = dense();
+  mechanisms_t options;
+  options.reuse       = true;
+  options.mall_bytes  = 64ULL << 20;
+  const auto lockstep = estimate_with_mechanisms(problem, hardware, config, options);
+  REQUIRE(lockstep.resident_workers == 32);
+  options.sliding    = true;
+  const auto sliding = estimate_with_mechanisms(problem, hardware, config, options);
+  REQUIRE(sliding.l2_read_bytes == lockstep.l2_read_bytes);
+  REQUIRE(sliding.dram_read_bytes == lockstep.dram_read_bytes);
+  config.occupancy = 2;
+  REQUIRE(estimate_with_mechanisms(problem, hardware, config, options).resident_workers == 64);
+  options.resident_workers = 128;
+  REQUIRE(estimate_with_mechanisms(problem, hardware, config, options).resident_workers == 68);
+}
+
 TEST_CASE("GEMM: static Stream-K counts only interior cuts", "[gemm][mechanisms]") {
   const auto problem  = make_problem(320, 64, 256);
   const auto config   = dense(3);
