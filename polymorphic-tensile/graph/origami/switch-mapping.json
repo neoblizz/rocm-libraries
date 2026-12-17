@@ -1,0 +1,36 @@
+{
+  "schema": "graph-origami/switch-mapping/1",
+  "extends": "graph/origami/mapping.json",
+  "stock_mapping_at": "dcc13e3a69bdbe0cf4b8bb1ce095c074caa34df3",
+  "native_at": "371a329f7b60774e6f71a7dd1459b8ef8b9a6f05",
+  "adapter": "tools/graph_origami/extensions.py:resolved_launch,options,observations",
+  "native": "shared/origami/src/origami/gemm_extensions.cpp:estimate_with_mechanisms,schedule,trace_panels,queue_rounds",
+  "constants": "graph/origami/fresh-predictions.json:receipt.native_inputs (copy of graph/origami/constants-ext.json at native_at)",
+  "policy": "Stock fields and audit unchanged. Only mechanisms_t adds reads; all other parameters remain as classified by the stock inventory. No inferred grid, traversal or chooser from timing.",
+  "mechanisms_t": {
+    "grid": "DP: batch * ceil(M/MT0) * ceil(N/MT1) * GSU. Static SK: sk_grid or planned_grid. Dynamic: sk_grid or queue_grid.",
+    "parts": "DP: GSU. Static SK: 1 input; schedule derives the uniform parts or models the cut region. Dynamic: sk_parts or queue_parts.",
+    "reduction": "DP split: GA2 parallel, GA3 tree proxy. Static SK: planned_reduction. Queue: arrival modeled as tree.",
+    "dynamic": "TPS=SK and WA=queue. Hybrid is not an executed schedule.",
+    "work_stealing": "WQS, valid only for a resolved dynamic queue.",
+    "mapping": "WGM, size.workGroupMappingXCC and group/XCC chunk when XCC>1. Default group is 32 WGP on gfx1201 or physical CUs on CDNA. Split-Y/RR uses stock tensile fields.",
+    "stagger": "Graph mapping, valid SU_eff_override else effective_su(SU,shift,K,DU,GSU,PGR), shift. After closure, before native partial suppression; not nominal SU or the USO boolean.",
+    "lda": "Explicit elements or zero for dense contiguous dimension.",
+    "ldb": "Explicit elements or zero for dense contiguous dimension.",
+    "strip_a": "layoutA=StripA; requires K-contiguous A and already packed operand.",
+    "panel_gap_a_bytes": "layoutA=PanelPitchA: panel_pitch bytes, default 256, prepacked only. No B-pitch price.",
+    "mall_bytes": "Device profile from native_inputs.devices; L2 capacity from stock hardware.",
+    "mall_phase_excess": "native_inputs.address_phase.mall_excess on gfx1201 only, otherwise zero.",
+    "dram_phase_excess": "native_inputs.address_phase.dram_excess on gfx1201 only, otherwise zero.",
+    "warm": "True on local repeat-buffer regime, false on rotating CDNA.",
+    "ticket_cycles": "Dynamic only: ticket_round_us * reference_clock_ghz * 1000 / workers_per_queue.",
+    "queues": "0: use hardware.NUM_XCD. No queue-count optimization."
+  },
+  "switches": {
+    "stock": [], "reuse": ["reuse"], "camping": ["camping"], "traffic": ["reuse", "camping"],
+    "fixup": ["fixup"], "stealing": ["stealing"], "all": ["reuse", "camping", "fixup", "stealing"],
+    "sliding": ["reuse", "camping", "sliding"]
+  },
+  "not_supplied": ["resident_workers override", "sk_tiles override", "dp_only override"],
+  "not_priced": ["KRing scalar work", "B layout changes", "online packing", "workspace allocation", "host setup", "actual issue or arrival order", "L2 concentration"]
+}
