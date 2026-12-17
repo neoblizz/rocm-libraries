@@ -294,7 +294,9 @@ seal the source, binary, metadata and object digests in
   host support, host computation or the handoff guard.** Split: no
   patching, USO1 and explicit g on both, require word 1 and direct
   output vs word g, FP32 scratch and matching PostGSU g VW4. Check
-  names, grid, pointers, dimensions and strides on every launch
+  names, grid, pointers, dimensions, scalars and split on every launch,
+  and **main leading strides**. The post hook does not check strides
+  (R57; `tools/codex_graph2_device/incumbent.cpp:125-145`)
   (`probe.patch:hipExtModuleLaunchKernel,Arm`; packet layout
   `T/src/ContractionSolution.cpp:2150-2162,4535-4598,4961-4973`).
 * `device.py gate BATCH` then `measure BATCH` for `id`, later `cap`,
@@ -385,3 +387,25 @@ p3 inside the guard, leaving p3 unchanged elsewhere. No score-based
 choice of subcases. The frozen split control cuts are joint-arm cuts
 with the same background and constants. No claim for standalone idle or
 post cost from a win by the combined contrast.
+
+### 4.3 Prospective acquisition [M]
+
+`219c57353ff` (18:20:08 PST) on both sides of every pair. Ran §4's
+`device.py gate` then `measure` once each, in order `cap`, `pairs`,
+`under`, `full`. Gate started 18:20:23; last timing command finished
+18:21:37, December 16. Same local device, clock limits, build and WSL
+warnings as §4.1. Eight short exclusive acquisitions; no concurrent
+throughput tests or retries. Raw `graph/codex-struct/raw/` records:
+
+| batch | cases | gate lines | measure lines | slots |
+|---|---:|---:|---:|---:|
+| cap | 6 | `cap-gate.txt:1-71` | `cap-measure.txt:1-239` | 168 |
+| pairs | 6 | `pairs-gate.txt:1-95` | `pairs-measure.txt:1-263` | 168 |
+| under | 4 | `under-gate.txt:1-65` | `under-measure.txt:1-177` | 112 |
+| full | 6 | `full-gate.txt:1-95` | `full-measure.txt:1-263` | 168 |
+
+All 44 test arms passed their exact comparison and replicated-column
+byte gates. All 32 split arms also passed the replicated-row check.
+All 616 slot calls and every repeated gate accepted by `device.py:read`;
+zero exclusions by the two median nulls. No bitwise assertion across
+arms, across shapes, or for any untested operand distribution.
