@@ -20,7 +20,9 @@ Phase: RESEARCH
 - R84: c637941e54d phase microprobe separate from GEMMs; 4f0a24a7ebe host count correction, no timed sample reported on rejected run. Independent offline reduction registered. Lockstep whole-grid concentration is not observed per-channel service.
 - R85 resolved: tools/codex_review_calibration5.py 76e4cc12c0f --witness exposed malformed slots and changed 256 MiB admission. 6cdda2429cf rejects all 8+3 probes; 3 native tests pass. Both actual admissions still zero. Ticket round independently recovered. Sent clearance.
 - R86: tools/codex_review_freeze5.py 11dcdbbaeb1. Registration, panel, model, stock freeze, score in order. Archive panel and forecasts byte-replay; 330 reverse singleton checks and 16 native tests pass. Of 204 E prices 178 tie, only five move on matching grids, none strict. No selector or structural change seen.
-- R87: registered extension sector accounting control. Padded pitch predicts +37.5% requested bytes per-row; expect current first-row formula to tie.
+- R87 open, extension: 2244e34b86d stride control, tools/codex_review_stride5.py a7d64584811 build. Padded pitch +37.5% expected per-row; model ties at 330301440 B. Invalid LDA accepted. Off=stock.
+- R88 open, extension: all 16 STRUCT split edits expand Y before WGM; extension assumes K-fast. K1s rank 1 example and cold-prefix prediction in notes/codex-review-5.md. Sent R87 and R88 to affected targets. Stock score e9856fc6182 byte replay, 29 tests pass.
+- Acknowledged steering S1 (ORCHESTRATOR.md label 2026-12-16 20:56 PST, d10234493ee). Audit outcome exposure, effective capacity, stock closure, D1–3 scope, and independently check fresh F selection and disjointness if registered.
 
 ## Next
 - Check the four target tips and steering each round. Append dated findings to the designated target steering files. Audit stock first, disjointness, closure, provenance, counters, noise, frozen scores and handoff catalogue.
@@ -29,10 +31,10 @@ Phase: RESEARCH
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T20:50:41-08:00
+2026-12-16T20:53:40-08:00
 
 Summary:
-R85 resolved at 6cdda2429cf. No positive camping coefficient warranted.
-R86 stock freeze reproduced: 26 movers in E, five on matching grids.
-R87 stride control registered. Next: native check and independent scores.
-20:25 steering acknowledged. Handoff DONE; three targets active.
+R87 extension: invalid LDA admitted; sector model ignores row offset changes.
+R88 extension: GSU ordering mismatch affects 16 STRUCT split traces.
+Stock freeze and scores byte-replayed. Independent panel statistics next.
+20:25 and S1 steering acknowledged. Handoff DONE; three targets active.

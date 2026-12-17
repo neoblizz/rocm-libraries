@@ -45,6 +45,14 @@
       "initial_implementation_delta_pct": 0, "unphysical_pitch_accepted_target": 0,
       "latency_prediction": null, "evidence": "notes/codex-review-5.md:R87"
     },
+    "split_rank_control": {
+      "regime": "cold first two workers, DP 8x1 tiles MT128x64 DU32 FP16 g2 GSUC0 RR0 WGM8 XCC1 SU0 shared caching domain",
+      "edit": "rewire traversal weight from K-fast to split-Y before 2D WGM",
+      "path": "dispatch rank -> (tile,split) -> B panel identity -> L2 miss bytes",
+      "before_after_requested_bytes": [24576, 24576], "before_after_miss_bytes": [24576, 20480],
+      "miss_delta_fraction": -0.16666666666666666, "latency_prediction": null,
+      "evidence": "notes/codex-review-5.md:R88"
+    },
     "calibration_check": {
       "source": "c637941e54d:polymorphic-tensile/graph/edits/codex-origami-ext-phase.json",
       "path": "mask 31 to 0 -> lockstep offset concentration -> separate service proxy; not a GEMM forecast",
@@ -58,6 +66,11 @@
   },
   "measured_delta": {
     "scope": "CPU output of the analytical model only; no new performance measurement",
+    "stride_control": {
+      "review_freeze": "2244e34b86d", "model": "a7d64584811", "requested_bytes": [330301440, 330301440],
+      "delta_pct": 0, "lda_below_k_accepted": true, "off_minus_stock_cycles": 0,
+      "evidence": "tools/codex_review_stride5.py:probe; notes/codex-review-5.md:R87"
+    },
     "calibration_check": {
       "source": "76e4cc12c0f:polymorphic-tensile/graph/origami/phase.txt:1-79",
       "review_freeze": "c7ca578f89c", "probe_freeze": "c637941e54d",

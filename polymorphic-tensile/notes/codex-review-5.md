@@ -683,7 +683,7 @@ projections as verified prices. The 49 auto-GSU references and queue
 workers are excluded from grid matches; a strict discrepancy such as
 XCC 0 vs 1 need not change actual addressing.
 
-## R87 — extension: stride must reach the traffic edge [P]
+## R87 — extension: stride must reach the traffic edge [IMPORTANT, open]
 
 `a7d64584811:O/src/origami/gemm_extensions.cpp:operand_t::access,trace_panels`
 and `O/include/origami/heuristics.hpp:48`: the sector model uses the **first**
@@ -698,3 +698,44 @@ tie, because each A tile begins aligned. Also check refusal below K,
 and equality of all-off to stock. This tests internal byte accounting,
 not physical coalescing, DRAM transfer, applicability to the E pitches or
 a claim that padding is beneficial. No device work or parameter search.
+
+**R after `2244e34b86d`.** Build `a7d64584811` as in R86, changing
+only `rev` in the isolated build script. With the runtime library on the
+loader path, `tools/codex_review_stride5.py <build> --witness` reproduces
+330,301,440 B for **both** pitches and a finite price for LDA=4472<K.
+All-off agrees exactly with R83. Correct per-row accounting on both
+operands (period `64/gcd(stride_bytes,64)` suffices on full panels) or
+refuse/label the unsupported projection. Reject invalid pitch; test tails.
+Preserve old forecasts and document any impacted support. Sent to both
+targets. Neither a fit nor a measured penalty.
+
+## R88 — extension: split-Y is not K-fast dispatch [IMPORTANT, open]
+
+**V.** Nonpersistent ordinary DP: `T/src/ContractionSolution.cpp:2326,2417–2422`
+expands **Y** by `g`. `T/tensilelite/KernelWriterAssembly.py:5055–5072`
+applies GSU before WGM. For `y = floor(rank/m)` within a batch, with `m,n`
+the tile counts before GSU, `T/tensilelite/Components/GSU.py:386–396`
+computes `(unsplit_y,split) = divmod(y,g)` for RR0 and
+`(split,unsplit_y) = divmod(y,n)` for RR1. WGM then permutes the **2D**
+tile (`T/tensilelite/Components/WorkGroupMappingAlgos.py:414–436`).
+`a7d64584811:O/src/origami/gemm_extensions.cpp:164–191` instead passes
+`{parts,m,n,batch}` to `O/src/origami/gemm.cpp:wgm_to_grid:783–790`:
+`split = mapped_rank % parts`, independent of RR. This is a difference
+in the trace's assumed logical order, **not** proof of device issue order.
+
+**R/D.** Filter `c2e60383af6:graph/origami/panel.json:rows` to STRUCT
+non-cap and join `kernels[uid].size`: all 16 have `M > MT0`, WGM 8, XCC
+1 and RR0; 13 request g2, three g8. K1s geometry (m=8, n=1) with g2:
+rank 1 maps to `(m_index,n_index,split)=(1,0,0)` under X-fast indexing
+but `(0,0,1)` in that estimator. Correct **DP** split decoding before
+2D WGM or explicitly exclude/qualify incompatible traversal. Do not
+replace persistent schedules by this formula. Check static and queue
+separately; preserve any earlier freezes. Sent to main, extension and
+steering.
+
+**P.** Synthetic cold prefix only: MT128×64 DU32 FP16, g2 GSUC0, WGM8,
+XCC1, zero stagger, dense, same cache domain with room, no bypass. Two
+workers' first reads share B under the corrected Y split (2 A panels +
+1 B = 20,480 B), not the K-fast split (2 A + 2 B = 24,576 B). Predicted
+miss-byte delta −1/6, **no whole-run latency or counter claim**. Total
+requested bytes are identical; an order-insensitive test cannot tell.
