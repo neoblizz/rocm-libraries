@@ -1,40 +1,160 @@
 #!/usr/bin/env python3
-"""ptq: consolidated ledger helper. Subcommands:
-  ptq ledger-add JSON          append one record (adds time) to orchestration/ledger/ledger.jsonl
-  ptq scoreboard               short summary of the ledger (<= 15 lines)
-  ptq freeze FILE              record sha256 of a prediction/sample file before measurement
-  ptq check-frozen FILE        fail if FILE changed since freeze
-Metadata (power cap, clocks, SKU) should be included by the caller from ptpool meta."""
-import json, sys, os, time, hashlib
-HERE = os.path.dirname(os.path.abspath(__file__))
-LEDGER = os.path.join(HERE, '..', 'ledger', 'ledger.jsonl')
-FROZEN = os.path.join(HERE, '..', 'ledger', 'frozen.json')
+"""Usage: ptq ledger-add JSON | scoreboard | freeze FILE | check-frozen FILE
+       ptq timed FILE local -- CMD...
+       ptq timed FILE pool GPUS -- CMD...   (run on the pool, GPUS as for ptpool run)
+Commit FILE and orchestration/ledger/frozen.json before checking or timing.
+"""
+import datetime
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
 
-def sha(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()
 
-def main(a):
-    if not a: print(__doc__); return 2
-    cmd = a[0]
-    if cmd == 'ledger-add':
-        rec = json.loads(a[1]); rec.setdefault('time', time.strftime('%Y-%m-%dT%H:%M:%S%z'))
-        os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
-        open(LEDGER, 'a').write(json.dumps(rec) + '\n'); print('ledger +=', rec.get('kind', 'record')); return 0
-    if cmd == 'scoreboard':
-        if not os.path.exists(LEDGER): print('ledger empty'); return 0
-        rows = [json.loads(l) for l in open(LEDGER)]
+HERE = Path(__file__).resolve().parents[1]
+LEDGER = HERE / 'ledger/ledger.jsonl'
+FROZEN = LEDGER.with_name('frozen.json')
+
+
+def now():
+    return datetime.datetime.now().astimezone().isoformat(timespec='seconds')
+
+
+def append(record):
+    record.setdefault('time', now())
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    with LEDGER.open('a') as output:
+        fcntl.flock(output, fcntl.LOCK_EX)
+        print(json.dumps(record), file=output)
+
+
+def git(*args):
+    return subprocess.check_output(['git', '-C', HERE, *args], stderr=subprocess.DEVNULL)
+
+
+def prediction(filename, freeze=False):
+    root = Path(git('rev-parse', '--show-toplevel').decode().strip())
+    path = Path(filename).resolve(strict=True)
+    key = path.relative_to(root).as_posix()
+    content = path.read_bytes()
+    if not content.strip() or path in (FROZEN, LEDGER):
+        raise ValueError('expected a nonempty prediction file')
+    digest = hashlib.sha256(content).hexdigest()
+    if freeze:
+        FROZEN.parent.mkdir(parents=True, exist_ok=True)
+        directory = os.open(FROZEN.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(directory, fcntl.LOCK_EX)
+            records = json.loads(FROZEN.read_bytes()) if FROZEN.exists() else {}
+            if any(Path(name).is_absolute() or '..' in Path(name).parts for name in records):
+                raise ValueError('legacy freeze paths: regenerate the registry before committing')
+            records[key] = dict(sha256=digest, time=now())
+            with tempfile.NamedTemporaryFile(mode='w', dir=FROZEN.parent, delete=False) as output:
+                print(json.dumps(records, indent=2, sort_keys=True), file=output)
+            Path(output.name).replace(FROZEN)
+        finally:
+            os.close(directory)
+        return digest
+    commit = git('rev-parse', 'HEAD').decode().strip()
+    registry = git('show', f'{commit}:{FROZEN.relative_to(root)}')
+    if (registry != FROZEN.read_bytes() or json.loads(registry).get(key, {}).get('sha256') != digest
+            or git('show', f'{commit}:{key}') != content):
+        raise ValueError('predictions or freeze changed or not committed')
+    return dict(prediction=key, sha256=digest, commit=commit)
+
+
+def timed(args):
+    filename, target, *rest = args
+    if target == 'pool':
+        selection, *rest = rest
+        launcher = [HERE / 'ptpool.sh', 'run', selection]
+    elif target == 'local':
+        launcher = [HERE / 'gpu-lock.sh']
+    else:
+        raise ValueError('expected local or pool')
+    if len(rest) < 2 or rest[0] != '--':
+        raise ValueError('expected -- CMD...')
+    frozen = prediction(filename)
+    os.execv(launcher[0], [*launcher, sys.executable, __file__, '_locked', filename, target,
+                           json.dumps(frozen), *rest[1:]])
+
+
+def locked(args):
+    filename, target, prior, *command = args
+    locks = Path.home() / 'pt-locks'
+    if target == 'pool':
+        gpu = os.environ['PT_GPU']
+        if gpu not in tuple('01234567') or gpu != os.environ['HIP_VISIBLE_DEVICES']:
+            raise ValueError('missing GPU pin')
+        lock = locks / 'pool' / f'gpu{gpu}.lock'
+    elif target == 'local':
+        lock = locks / 'gpu-local.lock'
+        gpu = 'local'
+    else:
+        raise ValueError('unknown lock')
+    descriptors = [int(entry.name) for entry in Path('/proc/self/fd').iterdir()
+                   if entry.resolve() == lock.resolve()]
+    if len(descriptors) != 1:
+        raise ValueError('expected inherited GPU lock')
+    fcntl.flock(descriptors[0], fcntl.LOCK_EX | fcntl.LOCK_NB)
+    if target == 'local':
+        use = subprocess.check_output(['rocm-smi', '--showuse'], text=True, timeout=15)
+        if re.findall(r'GPU\[(\d+)\]\s*:\s*GPU use \(%\):\s*(\d+)', use) != [('0', '0')]:
+            raise ValueError('local timing requires one idle workstation GPU')
+    meta = json.loads(subprocess.check_output([HERE / 'ptpool.sh', 'meta']))
+    if not (meta['clocks'] and meta['sku'] and meta['power_cap_w']):
+        raise ValueError('incomplete GPU metadata')
+    if target == 'pool' and (meta['power_cap_w'] != [750] * 8 or len(set(meta['skus'])) != 1):
+        raise ValueError('expected eight matching 750 W GPUs')
+    frozen = prediction(filename)
+    if frozen != json.loads(prior):
+        raise ValueError('prediction changed during lock wait')
+    record = dict(**frozen, gpu=gpu, meta=meta, started=now())
+    append(dict(record, kind='timed-start'))
+    try:
+        result = subprocess.run(command, pass_fds=descriptors)
+    except OSError:
+        append(dict(record, kind='timed-exit', returncode=None, launch_failed=True))
+        raise
+    append(dict(record, kind='timed-exit', returncode=result.returncode))
+    return result.returncode if result.returncode >= 0 else 128 - result.returncode
+
+
+def main(args):
+    if not args:
+        print(__doc__, file=sys.stderr)
+        return 2
+    action, *rest = args
+    if action == 'ledger-add' and len(rest) == 1:
+        record = json.loads(rest[0])
+        append(record)
+        print('ledger +=', record.get('kind', 'record'))
+    elif action == 'scoreboard':
+        rows = list(map(json.loads, LEDGER.read_text().splitlines())) if LEDGER.exists() else []
         print(f'ledger records: {len(rows)}')
-        for r in rows[-12:]:
-            print(' ', r.get('time', '')[:16], r.get('kind', ''), str(r.get('summary', ''))[:120])
-        return 0
-    if cmd == 'freeze':
-        d = json.load(open(FROZEN)) if os.path.exists(FROZEN) else {}
-        d[os.path.abspath(a[1])] = dict(sha256=sha(a[1]), time=time.strftime('%Y-%m-%dT%H:%M:%S%z'))
-        json.dump(d, open(FROZEN, 'w'), indent=1); print('frozen', sha(a[1])[:16]); return 0
-    if cmd == 'check-frozen':
-        d = json.load(open(FROZEN)); k = os.path.abspath(a[1])
-        ok = k in d and d[k]['sha256'] == sha(a[1])
-        print('frozen-ok' if ok else 'NOT frozen or changed'); return 0 if ok else 1
-    print(__doc__); return 2
+        for row in rows[-12:]:
+            print(row.get('time', '')[:16], row.get('kind', ''), str(row.get('summary', ''))[:120])
+    elif action == 'freeze' and len(rest) == 1:
+        print('frozen; commit prediction and registry:', prediction(rest[0], freeze=True))
+    elif action == 'check-frozen' and len(rest) == 1:
+        print('frozen-ok', prediction(rest[0])['sha256'])
+    elif action == 'timed':
+        return timed(rest)
+    elif action == '_locked':
+        return locked(rest)
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return 0
+
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (ValueError, OSError, KeyError, subprocess.SubprocessError) as error:
+        sys.exit(f'ptq refused: {error}')
