@@ -189,3 +189,28 @@ or a calibrated price. Preliminary raw replay, not evidence of a production win.
 * Full merge `547606d543b` with graphfix9 `3da32409cae`: `orchestration/bin/ptgate smoke`
   exit 0, 149 s, 27 suites, 650 passed. `orchestration/smoke.py:replay` isolates the
   historical graph and evaluator, not a change of production evidence hashes.
+
+## R7 — S2 statistical replay and queue preflight
+
+`python3 -B tools/review9_residual.py` reconstructs the steering covariates from
+`ca39d019f5b` tiles, splits, GA, padded dimensions and cycles, not a steering export.
+Outcomes use the checked `00776d4e9d5` pair logs. `3fe1b486f69` (12:26:08) and
+`14230e0cd94` (12:28:34) predate A and B. Sent results to steering and busyrate9.
+
+* **B strict:** 10,000 paired body resamples in plan order, seed 9304. Difference
+  of median absolute log errors (rate − existing) **−.01080027**, percentile interval
+  **[−.03262329, −.00108262]**. Matches `2ba8783ac5f:notes/codex-busyrate9.md`.
+* **GSU shipped:** orient residual toward more splits. Correlation with the absolute
+  nonzero change in fill +.46114 (739), dispatches per base cycle −.15159 (151),
+  partial transfer per base cycle −.28228 (778). GA2/3 fill +.41287/+.55863;
+  saturated residuals +.22871 (11) and −.43342 (28), not zero. GA3 removing an
+  automatic split reverses the fill correlation (−.24087, 295). The pooled result
+  does not identify a cause. Matches `92a4d241919:notes/claude-steer-9.md:S4.3`.
+* **Queue:** `python3 -B tools/review9_queue.py 0169a6b6bc8` checked DP control
+  UID, symbol and packet continuity, Q/W text distinction, dimensions, split/grid,
+  workspace, tranche, digests and primary ratios. 771/778 plus seven explicit refusals;
+  physical parts 1/2/3/4/6/8 = 413/125/50/102/53/28. Do not call all queues split.
+  `tools/review9_gate.py:seal` checked `a0a1ecb9580:graph/perfwave9/sk-freeze.json`
+  (12:45:49, `e3023fdd6a2a7ce45801fe4d1dd43f9d73598f956b573f315f86c26178fc916f`),
+  staged pins and gate digest. This is a **new contrast on the DP frame**, not a new
+  kernel holdout from DP. Prices committed 12:44:17 after the DP results.
