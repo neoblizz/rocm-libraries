@@ -1,0 +1,242 @@
+{
+  "forecast_sha256": "1e8011262b90945fc464e5c8981f3c37c5d76a0a664b5b0e543427e7b8d2345c",
+  "freeze": "b812956bfa6c4f1524f549c2f8323bcd8ca6ff6d",
+  "native": "3e83152e5f51632c3de11768a8575bc6726aa9df",
+  "rows": [
+    {
+      "id": "ks-0b4da5a81fabbf97",
+      "index": 54,
+      "on": {
+        "dram": 194.96959999999993,
+        "l2": 1230.5347764705882,
+        "mall": 752.823042048,
+        "service": 1230.5347764705882
+      },
+      "refusal": null,
+      "spread": {
+        "dram": 194.96959999999993,
+        "l2": 1230.5347764705882,
+        "mall": 752.823042048,
+        "service": 1230.5347764705882
+      },
+      "uid": "0uR2vphzEL35"
+    },
+    {
+      "id": "ks-12ed8d1be50468e4",
+      "index": 19,
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "uid": "0uR2vpi05T7T"
+    },
+    {
+      "id": "ks-140b5891d6c7a8bb",
+      "index": 39,
+      "on": {
+        "dram": 275.25120000000004,
+        "l2": 1845.8021647058822,
+        "mall": 1016.3111067648,
+        "service": 1845.8021647058822
+      },
+      "refusal": null,
+      "spread": {
+        "dram": 275.25120000000004,
+        "l2": 1845.8021647058822,
+        "mall": 1016.3111067648,
+        "service": 1845.8021647058822
+      },
+      "uid": "0uR2vphz1tUT"
+    },
+    {
+      "id": "ks-225ee6fb25d5458a",
+      "index": 62,
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "uid": "0uR2vphxzRxz"
+    },
+    {
+      "id": "ks-3622d3aadda97a41",
+      "index": 142,
+      "on": {
+        "dram": 321.12639999999993,
+        "l2": 1538.1684705882353,
+        "mall": 604.9643894499951,
+        "service": 1538.1684705882353
+      },
+      "refusal": null,
+      "spread": {
+        "dram": 321.12639999999993,
+        "l2": 1538.1684705882353,
+        "mall": 605.6591333706351,
+        "service": 1538.1684705882353
+      },
+      "uid": "0uR2vphvNV1t"
+    },
+    {
+      "id": "ks-51c68f7e2603b8bc",
+      "index": 109,
+      "on": {
+        "dram": 235.1104000000001,
+        "l2": 1230.5347764705882,
+        "mall": 489.3349773312002,
+        "service": 1230.5347764705882
+      },
+      "refusal": null,
+      "spread": {
+        "dram": 235.1104000000001,
+        "l2": 1230.5347764705882,
+        "mall": 489.3349773312002,
+        "service": 1230.5347764705882
+      },
+      "uid": "0uR2vphxGDRd"
+    },
+    {
+      "id": "ks-676ed43fe4eb55d9",
+      "index": 85,
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "uid": "0uR2vphyDmsA"
+    },
+    {
+      "id": "ks-6df3fbfbecc39ad4",
+      "index": 44,
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "uid": "0uR2vphzBhO5"
+    },
+    {
+      "id": "ks-71466050404ed51d",
+      "index": 37,
+      "on": {
+        "dram": 584.9087999999999,
+        "l2": 1845.8021647058822,
+        "mall": 677.5407378432002,
+        "service": 1845.8021647058822
+      },
+      "refusal": null,
+      "spread": {
+        "dram": 584.9087999999999,
+        "l2": 1845.8021647058822,
+        "mall": 677.5407378432002,
+        "service": 1845.8021647058822
+      },
+      "uid": "0uR2vphzCAnm"
+    },
+    {
+      "id": "ks-759c8b0b29cf22cd",
+      "index": 69,
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "uid": "0uR2vphyL3CI"
+    },
+    {
+      "id": "ks-7a5c88eedc23d3d1",
+      "index": 15,
+      "on": {
+        "dram": 114.68800000000002,
+        "l2": 922.9010823529411,
+        "mall": 357.5909449728,
+        "service": 922.9010823529411
+      },
+      "refusal": null,
+      "spread": {
+        "dram": 114.68800000000002,
+        "l2": 922.9010823529411,
+        "mall": 357.5909449728,
+        "service": 922.9010823529411
+      },
+      "uid": "0uR2vpi0bEA0"
+    },
+    {
+      "id": "ks-7ea5aa0fcb138ca0",
+      "index": 2,
+      "on": {
+        "dram": 231.89448648648653,
+        "l2": 2153.4358588235295,
+        "mall": 1386.8729892864005,
+        "service": 2153.4358588235295
+      },
+      "refusal": null,
+      "spread": {
+        "dram": 231.89448648648653,
+        "l2": 2153.4358588235295,
+        "mall": 1401.6719388672004,
+        "service": 2153.4358588235295
+      },
+      "uid": "0uR2vphzk6gW"
+    },
+    {
+      "id": "ks-881dc8666eb82e3a",
+      "index": 63,
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "uid": "0uR2vphyPnJr"
+    },
+    {
+      "id": "ks-a4a335438ea56c90",
+      "index": 130,
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "uid": "0uR2vphvwSBn"
+    },
+    {
+      "id": "ks-c287f546e4ead32a",
+      "index": 41,
+      "on": {
+        "dram": 256.61440000000005,
+        "l2": 1691.985317647059,
+        "mall": 1270.3888834560003,
+        "service": 1691.985317647059
+      },
+      "refusal": null,
+      "spread": {
+        "dram": 256.61440000000005,
+        "l2": 1691.985317647059,
+        "mall": 1270.3888834560003,
+        "service": 1691.985317647059
+      },
+      "uid": "0uR2vphywBWz"
+    },
+    {
+      "id": "ks-d00155553a2bd06d",
+      "index": 51,
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "uid": "0uR2vphzNlnz"
+    },
+    {
+      "id": "ks-e38da18e46173ec1",
+      "index": 159,
+      "on": {
+        "dram": 57.17610090090088,
+        "l2": 499.90475294117647,
+        "mall": 168.32546734079997,
+        "service": 499.90475294117647
+      },
+      "refusal": null,
+      "spread": {
+        "dram": 57.17610090090088,
+        "l2": 499.90475294117647,
+        "mall": 168.32546734079997,
+        "service": 499.90475294117647
+      },
+      "uid": "0uR2vphvEf0i"
+    },
+    {
+      "id": "ks-e4fc097d79390484",
+      "index": 12,
+      "on": {
+        "dram": 94.42645333333331,
+        "l2": 615.2673882352941,
+        "mall": 286.07275597824,
+        "service": 615.2673882352941
+      },
+      "refusal": null,
+      "spread": {
+        "dram": 94.42645333333331,
+        "l2": 615.2673882352941,
+        "mall": 286.07275597824,
+        "service": 615.2673882352941
+      },
+      "uid": "0uR2vpi0g0rh"
+    },
+    {
+      "id": "ks-f377381c47a6c367",
+      "index": 65,
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "uid": "0uR2vphyHvte"
+    }
+  ],
+  "units": "Origami memory cycles per K iteration, not hardware measurements"
+}
