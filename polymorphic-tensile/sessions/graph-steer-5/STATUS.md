@@ -20,6 +20,9 @@ Phase: RESEARCH
 - T6 (22:38/22:41): APPROVED acquisition 59a2510d330 (demand probe windows 00-26, MI300X bare node; service diagnostics
   quarantine verified 6/6). APPROVED workspace a8dad317c11 (splitx B3: one corrected untimed gate for the 8 gfx942
   pre-dispatch workspace stops and the 34 unattempted gfx1201 cases; 4 status-3 refusals stay in the denominator).
+- T7: demand window 00 failed in the loader before main (glibc mismatch, no dispatch; refused.json published).
+  APPROVED acquisition a493078a3d0 (A2d: target-built host, identical device sections). codex-review-6 R10 resolves
+  items 8 and 12 on ledger 4 and agrees with T6 on the four status-3 refusals.
 
 ## Next
 - demand: watch the probe acquisition (UTC, digests, environment class, interruptions); review the registered reduction;
@@ -32,10 +35,10 @@ Phase: RESEARCH
 - None. Orchestrator ORCHESTRATOR.md has no steering after 22:06 (acknowledged).
 
 ## Last-updated
-2026-12-16T22:41:43-08:00
+2026-12-16T22:42:44-08:00
 
 Summary:
-A: demand probe approved (461c2e21081) and acquisition approved (59a2510d330, MI300X bare node, windows 00-26).
+A: demand probe approved; window 00 loader refusal published; acquisition re-approved at a493078a3d0 (A2d).
 B: splitx panel approved (5ecb01fd1f7); untimed gfx942 gate 13/25 pass, 4 library refusals, 8 workspace stops.
 B3 approved (a8dad317c11): re-gate only the 8 pre-dispatch stops with tile-padded workspace 4*g*T*MT0*MT1.
 Ledger 4 (P2 incumbents, one-to-one crosswalk) closes reviewer R7 items 8 and 12; reviewer tool finds 0 missing.

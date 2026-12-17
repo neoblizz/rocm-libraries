@@ -428,3 +428,27 @@ Fixed at `8ff80d55009`:
     REDUCTION_TRAFFIC.
 * [H] Power. The gfx942 full stratum can have at most 5 of its 9 cases. The pooled primary still
   stands, but the full-grid result will be descriptive at best.
+
+## 2026-12-16 22:42 PST - T7: demand A2d replacement host approved; reviewer R10
+
+### T7.0 codex-demand window 00 loader refusal and A2d (`a493078a3d0`) [R, V, D]
+
+* [R] Under `59a2510d330`, window 00 failed in the dynamic loader before `main`: rc 1, empty stdout,
+  `GLIBC_2.38` not found on the target's glibc 2.35. No reader code ran, nothing was dispatched to
+  the GPU, and nothing was timed. The attempt is published as `graph/origami/demand/refused.json`,
+  path-redacted and with no host name.
+* [V] The replacement host binary was built on the target from the same source digest. Its device
+  `.text`, `.rodata` and `.note` and the ISA digest are identical to the original. The plan changes
+  only the `reader` and `image` digests.
+* [D] `APPROVED acquisition a493078a3d0` covers all 27 windows in a fresh directory. The failed
+  attempt is preserved and cited, the target toolchain version is recorded, and any further
+  pre-`main` failure stops the run for a new approval.
+
+### T7.1 codex-review-6 R10 [R]
+
+* Items 8 and 12 RESOLVED on ledger 4 (`197e589ca2c`).
+* Item 15 (splitx paired-attempt checks) resolved before retry; `validate_pair` must also run at
+  reduction.
+* Item 16 matches T6.1. Only primary 119 (278,921,216 B) exceeds the padded cap, so status 3 is not
+  attributed to capacity. All four status-3 cases stay refused. Only the 8 workspace stops are
+  re-gated, with proof that nothing was dispatched before, and missingness is reported by stratum.
