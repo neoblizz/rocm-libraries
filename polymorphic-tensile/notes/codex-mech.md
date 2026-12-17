@@ -272,3 +272,39 @@ both gates, all timing receipts, exact slots and reduction, and graph
 records. R3 paired resampling is specified above. R4 found no session
 issue. R5: drop K12 including aliases from any common comparison;
 do not redefine the peer's full set. No steering at this checkpoint.
+
+### Pre-score admission and raw replay [F]
+
+* Reviewer R6/R7 at `4aa82dc0135`: 0/33 synthetic and 0/33 published
+  local negative controls admitted (`tools/codex_review_local4.py:audit`
+  on the review branch). R8 found eight additional contradictions that
+  the **acquisition** parser alone did not catch. None passed the hash
+  pins. Supplemental `tools/codex_mech_guard.py:read` checks typed
+  context, exact device and support lines, rotations (W 161 MiB/4, S
+  80 MiB/7, capped at 1 for validation), per-stage columns and epilogue
+  settings. Against `tools/codex_review_remote4.py:faults` this pre-score
+  entry point admits 0/51, accepts the original and reproduces unchanged
+  ID bytes. The original driver, hash locks and data were not edited.
+* `python3 tools/codex_mech_replay.py --check` is the additional CPU
+  replay with private archives. `graph/codex-mech/replay.json` is its
+  portable receipt, **not** replacement raw evidence. Source summaries
+  and the split and SK raw manifests are pinned to `9b1cc2fa33a`.
+  `tools/codex_mech_replay.py:local` checks all probes and all retained
+  slots using `tools/graph_mag_split.py:parse_probe,load_cells` with
+  mean, pct, no S2 exception. `:stream` checks launch summaries and
+  validations and replays both runs, UID/index, log echoes, order and
+  reduction (`tools/graph_mag_sk.py:read_run,slots,contrast`), no fit.
+  Thirty geometries, 21 pass/pass, nine skipped(size) for geometry only.
+* `tools/codex_mech_replay.py:p3,p3_slots` checks the three full source
+  batches containing the seven eligible P3 SK3 contrasts, all 48 slots
+  and echoes per included cell, and the validation and launch of both
+  relevant arms. The other two interleaved arms are not contrasts. The
+  hashes for P3 are taken **now**, not claimed contemporaneous. P2's
+  `timing.csv` has `cell,arm,block,pos,us,iters` without UID or index;
+  reject even when the summary reports validation. Keep old option B
+  **only as a label-reproduction diagnostic**, separate from every
+  admitted score: the old slot CSV and raw result headers do not give
+  a launched UID (`tools/codex_review_blocks.py:validate_block`; see
+  `notes/uso-column-mode.md` §5 on UID reuse among library variants).
+  No imputation from another launch. Forecast all 12 original labels as
+  declared; neither their error nor their gate summaries certify a run.

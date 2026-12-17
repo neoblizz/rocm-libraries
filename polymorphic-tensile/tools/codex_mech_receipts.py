@@ -5,6 +5,7 @@ import argparse
 
 from codex_mech import Services, require, split_ratio, stream_ratio
 from codex_mech_graph import EDITS, OUT, ROOT, prior, publish, source
+from codex_mech_guard import read as guarded
 from codex_mech_id import identify
 from graph_core import parse_edit
 
@@ -16,6 +17,7 @@ def receipts():
     for file in ('id.py', 'remote.py', 'trace.cpp', 'local.py', 'incumbent.patch'):
         path = 'tools/codex_mech_' + file
         require((ROOT / path).read_bytes() == source(path, ESTIMATOR), 'changed acquisition: ' + path)
+    guarded((OUT / 'sk-measure.jsonl').read_bytes(), (OUT / 'sk-gate.jsonl').read_bytes())
     result = identify()
     publish(OUT / 'id.json', result, True)
     return result

@@ -11,11 +11,23 @@ from codex_mech import (LOCAL, PRIOR, SKINNY, WHOLE, Services, Tile, split_ratio
 from codex_mech_graph import OUT, admitted_work, overlay, prior, validate
 from codex_mech_local import read as local_read, sha
 from codex_mech_id import contrast, estimate, exposure, gates
-from codex_mech_remote import encode, read as remote_read
+from codex_mech_remote import encode
+from codex_mech_guard import read as remote_read
 from codex_mech_receipts import receipts
+from codex_mech_replay import index, number, parse, pinned
 
 
 class Admission(unittest.TestCase):
+    def test_archive_shape(self):
+        for broken in [b'', b'key\n', b'key,key\n1,1\n', b'key\nvalue', b'key\n1,1\n', b'key\n1\n1\n']:
+            with self.assertRaises(ValueError):
+                index(parse(broken), 'key')
+        for broken in (' nan', 'NaN', 'Infinity', '-1', '0', '1 '):
+            with self.assertRaises(ValueError):
+                number(broken)
+        with self.assertRaisesRegex(ValueError, 'differs'):
+            pinned('notes/codex-mech.md', '76fd1895a6e')
+
     def test_gate_receipts(self):
         local, remote = gates()
         self.assertEqual(local, (OUT / 'gate.txt').read_bytes())
@@ -52,9 +64,9 @@ class Admission(unittest.TestCase):
             with self.assertRaises(ValueError):
                 remote_read(raw.replace(original, broken, 1))
         lines = raw.splitlines(keepends=True)
-        for index in range(15):
+        for position in range(15):
             item = json.loads(lines[-2])
-            item['trace']['packet'][index] += 1
+            item['trace']['packet'][position] += 1
             with self.assertRaises(ValueError):
                 remote_read(b''.join(lines[:-2]) + encode(item).encode() + b'\n' + lines[-1])
         for broken in [raw[:-1], b''.join(lines[:-2] + lines[-1:]), b''.join(lines[:2] + lines[1:])]:
@@ -88,6 +100,25 @@ class Admission(unittest.TestCase):
             self.assertIn(original, timed)
             with self.assertRaises(ValueError):
                 remote_read(timed.replace(original, broken, 1), gate)
+
+    def test_supplemental_contract(self):
+        gate, timed = [(OUT / f'sk-{key}.jsonl').read_bytes() for key in ('gate', 'measure')]
+        for original, broken in [(b'"cu":304', b'"cu":304.0'), (b'gfx942:', b'gfx950:'),
+                                 (b'Is supported 1', b'Is supported 0'), (b'count: 4', b'count: 1'),
+                                 (b'GB/s,us', b'GB/s,us,norm_error')]:
+            self.assertIn(original, timed)
+            with self.assertRaises(ValueError):
+                remote_read(timed.replace(original, broken, 1), gate)
+        lines = timed.splitlines(keepends=True)
+        for column in ('scaleA', 'scaleB', 'scaleC', 'scaleD', 'bias_vector', 'amaxD'):
+            row = json.loads(lines[1])
+            body = row['stdout'].splitlines()
+            values = body[10].split(',')
+            values[body[9][4:].split(',').index(column)] = '1'
+            body[10] = ','.join(values)
+            row['stdout'] = '\n'.join(body) + '\n'
+            with self.assertRaisesRegex(ValueError, 'epilogue'):
+                remote_read(lines[0] + encode(row).encode() + b'\n' + b''.join(lines[2:]), gate)
 
 
 class Structure(unittest.TestCase):
