@@ -1,0 +1,72 @@
+{
+  "admission": {
+    "gfx1201": {
+      "candidates_sha256": "431ea2d236ef1ec49d2bba5b9175c582a8aa0755c4765748efe55ac02d383e0d",
+      "release": "f6710f9044e502b846c8d9061785e512b24d100dd4e8c957cf36ebe63f2730df",
+      "report": [
+        "94 candidates: 0 VIOLATION, 0 UNDECLARED-SOFT, 0 warning, 0 info",
+        "scope: exclusion screen; identities are not authenticated against the release device table"
+      ]
+    },
+    "gfx942": {
+      "candidates_sha256": "823d93f89c8091e841a22cc72a80fd0a8aa139b13530f5e93efcd851000832e0",
+      "release": "7789d3971ea53ffb03b7502433ad4feb6a13aaaff49c9d277d750e331daf6f5c",
+      "report": [
+        "122 candidates: 0 VIOLATION, 0 UNDECLARED-SOFT, 0 warning, 0 info",
+        "scope: exclusion screen; identities are not authenticated against the release device table"
+      ]
+    }
+  },
+  "crosswalk": {
+    "local": {
+      "aliases": 13,
+      "overlaps": {
+        "body": 0,
+        "index": 0,
+        "macro": 0,
+        "problem": 0,
+        "symbol": 0,
+        "uid": 0
+      },
+      "own_aliases": 25,
+      "rows": 6,
+      "same_release": true,
+      "sha256": "b135738a2b7dc239c82389115acca52b9b53f526a71929cfcd90b35ba496c602"
+    },
+    "panel": {
+      "aliases": 67,
+      "overlaps": {
+        "body": 0,
+        "macro": 0,
+        "problem": 0,
+        "symbol": 0,
+        "uid": 0
+      },
+      "own_aliases": 32,
+      "rows": 32,
+      "same_release": false,
+      "sha256": "23d7fcd7819329c35f4811725b1d2006dc9792d5e082c7e6c560faf434190b5b"
+    },
+    "probe": {
+      "aliases": 17,
+      "overlaps": {
+        "body": 0,
+        "macro": 0,
+        "problem": 0,
+        "symbol": 0,
+        "uid": 0
+      },
+      "own_aliases": 32,
+      "rows": 8,
+      "same_release": false,
+      "sha256": "6c61d93cfbe0430cfb3f4306f27d95a1645259c3a55304a3c60b91accb91be6b"
+    }
+  },
+  "ledger": "d9871fcac46133b4763f80a50de3818fa7d156c0",
+  "ledger_sha256": "918d7ca3d7fe882b29ee4d1af05832c091ccc0d086a4a03a7d2035dcba0780cc",
+  "peer": "619fe78f46de7df8c31a0ea47af153370443c562",
+  "plan_sha256": "eaabfc7b3b0391545655e51c6650c40085b0b80efafeebaa72ca4f9b9253e37a",
+  "runtime_sha256": "00da53a976a59aa0541c1e695b9ee8dc58ef7f6c5645bd067741e47d44ffa1b8",
+  "schema": "splitcost/screen/1",
+  "tool_sha256": "647cb0ae78c94e65d00559fc848980c80cb5b3c0dd3ae9ba9cdcbf21a7f33d15"
+}

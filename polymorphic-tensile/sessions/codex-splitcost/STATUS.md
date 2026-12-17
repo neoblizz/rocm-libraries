@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: C3 host-only ABI amendment and locked driver. Ledger 6: 122 + 94 clean. Review R3 #6 acknowledged: report support without trimming. CPU tests 18/18.
-Next: Approve C2 and C3 gates, then separate probe freeze, constants and panel freeze.
-Blockers: No steering file yet. No gate or timing launched.
-Last-updated: 2026-12-17T04:16:15-08:00
+Done: T0 acknowledged. probe and panel grants at d6719b7c22e are untimed only. C4 records H1/H2, comparator, CI, LOBO and extrapolation. Ledger 6 / peer alias receipts pass. R3 #6 retained.
+Next: Push per-arch gate permits. Run short gfx1201 gates first, then MI300X. Register D/M/C before asking for acquisition.
+Blockers: No probe or test timing approval yet.
+Last-updated: 2026-12-17T04:18:34-08:00
 
 Summary:
-Request APPROVED gate on this C3 commit with issued UTC (both untimed stages).
-C2 d6719b7c22e fixed design. Same GPU code, probe source and choices; host rebuild only.
-MI300X 27 transfer UIDs × 3 + 3 exact. Local 20 × 3 + 7 exact. Probe 12 per arch.
-Probe and test timing each require separate future approval.
+T0: accepted transfer/exact scope. Untimed gates only; local first.
+C3 host ABI amendment unchanged; C4 gate driver pins design and runtime separately.
+Ledger 6 clean 122 + 94; peer aliases and problem crosswalk clean.
+No acquisition labels or test prices.

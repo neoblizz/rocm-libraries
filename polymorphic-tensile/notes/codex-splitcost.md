@@ -251,3 +251,35 @@ truncated and missing evidence). No device observations yet.
 after fit. Do not trim any case or change the primary endpoint based on
 extrapolation. R3 #1–3 verified the registered separation; #7 concerns
 the other study, not the parser here.
+
+## C4. T0 addendum [no launches yet]
+
+**Approval and separation.** T0 grants `probe` and `panel` on C2 at
+2026-12-17 12:16:03 UTC, **untimed only**, both arches. This supersedes
+the proposed step names in C3. `tools/splitcost/protocol.py:validate_permit`
+binds each gate to the approved design and independently to the published
+driver. Timed permits require the `acquisition` or `freeze` approval on
+the actual forecast pin, separately from these design approvals. Keep
+permits per architecture, local first, driver inputs hashed. Before each
+permit `tools/splitcost/screen.py:screen` reproduces `graph/splitcost/screen.json`:
+ledger 6 clean; U2 peer crosswalk includes aliases on both sides, index
+only on the same release; 0 hits (8 + 32 + 6 FP16 rows). The host-only
+build manifest and C2 design hash remain separate.
+
+**Inference locked before probes.** T0 H1 as C2; H2 (ext+cost minus
+ext, same estimand and paired draws) confirmatory only after H1. Publish
+signed log bias and the requested descriptive cuts. `extrapolated` means
+outside the admitted pair min–max on **any** of dense, post, or excess
+main bytes on that arch. This flag never selects or excludes a row.
+Give F/R/W percentile intervals conditional on the two fixed bodies and
+grids: 10,000 draws resampling the six complete mirrored blocks per
+probe independently with replacement, preserving roles within block,
+seed 6106 per arch. Show leave-one-body-out predictions, not a population
+CI from two bodies. Add T0's optional **descriptive only** comparator:
+same F/R, replace W's term by a nonnegative through-zero slope fitted
+to v using `ceil(gT/S) - ceil(T/S)` as the regressor, zero contribution
+if no round change (null comparator if all probe differences zero).
+No change in g, data collection, test cases, four registered arms,
+primary or licensing of the graph weight. No tests priced before the
+constants approval, no enabled term on the exposed P/L controls before
+freeze. R3 #6: also give unconstrained design leverage.

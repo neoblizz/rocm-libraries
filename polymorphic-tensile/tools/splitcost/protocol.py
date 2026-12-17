@@ -13,8 +13,7 @@ OUT = ROOT / 'graph/splitcost'
 PLAN = 'eaabfc7b3b0391545655e51c6650c40085b0b80efafeebaa72ca4f9b9253e37a'
 DESIGN = 'd6719b7c22e9f6301c204bff254338840666afd1'
 STAGES = ('probe-gate', 'test-gate', 'probe', 'test')
-TERMINAL = {'probe-gate': ('gate', 'probe-gate'), 'test-gate': ('gate', 'test-gate'),
-            'probe': ('probe', 'probe-freeze'), 'test': ('freeze', 'test-freeze')}
+TERMINAL = {'probe-gate': 'probe', 'test-gate': 'panel', 'probe': 'acquisition', 'test': 'freeze'}
 SOURCES = ('tools/graph_origami/evidence.py', 'tools/splitx/protocol.py', 'tools/splitx/collect.py',
            'tools/splitx/clock.py', 'tools/splitx/trace.py', 'tools/splitx/probe.cpp', 'tools/splitcost/build.sh',
            'tools/splitcost/probe.patch', 'tools/splitcost/trace.py', 'tools/splitcost/protocol.py',
@@ -33,7 +32,7 @@ def sources():
 
 def inputs(stage):
     require(stage in STAGES, 'wrong acquisition step')
-    files = [OUT / 'runtime.json']
+    files = [OUT / 'runtime.json', OUT / 'screen.json']
     if not stage.endswith('-gate'):
         files.extend([OUT / f'{stage}-gate.json', OUT / f'{stage}-freeze.json'])
     return {path.name: sha(path.read_bytes()) for path in files}
@@ -50,10 +49,15 @@ def approval(steering, name, pin):
                 lines_sha256=sha(matches[0][0].encode()))
 
 
-def validate_permit(permit, stage):
-    require(set(permit) == {'schema', 'stage', 'design', 'plan_sha256', 'sources', 'inputs', 'code_pin',
+def permit_path(stage, arch):
+    require(stage in STAGES and arch in ARCH.values(), 'unregistered authorization')
+    return OUT / f'{stage}-{arch}-permit.json'
+
+
+def validate_permit(permit, stage, arch):
+    require(set(permit) == {'schema', 'stage', 'arch', 'design', 'plan_sha256', 'sources', 'inputs', 'code_pin',
                             'approvals', 'created_utc'} and permit['stage'] == stage and permit['design'] == DESIGN
-            and permit['schema'] == 'splitcost/permit/1' and permit['plan_sha256'] == PLAN
+            and permit['schema'] == 'splitcost/permit/1' and permit['plan_sha256'] == PLAN and permit['arch'] == arch
             and permit['inputs'] == inputs(stage) and permit['sources'] == sources()
             and re.fullmatch('[a-f0-9]{40}', permit['code_pin']), 'permit or artifacts changed')
     created = timestamp(permit['created_utc'])
@@ -66,9 +70,15 @@ def validate_permit(permit, stage):
                 and re.fullmatch('[a-f0-9]{64}', item['lines_sha256'])
                 and sha(key.encode()) == item['approval_sha256'] and approval_time(item['issued_utc']) < created,
                 'invalid approval')
-    last = permit['approvals'][-1]
-    require(last['pin'] == permit['code_pin'] and last['step'] in TERMINAL[stage],
-            'last approval must bind this step and driver')
+    steps = {item['step']: item['pin'] for item in permit['approvals']}
+    if stage.endswith('-gate'):
+        require(steps.get(TERMINAL[stage]) == DESIGN, 'gate not approved for this design')
+    else:
+        require(steps.get(TERMINAL[stage]) == permit['code_pin'], 'timing approval must bind the freeze')
+        require(steps.get(TERMINAL[stage + '-gate']) == DESIGN, 'missing design approval')
+        if stage == 'test':
+            require('constants' in steps and steps['constants'] == read(OUT / 'test-freeze.json')['constants_pin'],
+                    'missing constants approval')
 
 
 def selection(frame, stage, lane):
@@ -97,7 +107,7 @@ def selection(frame, stage, lane):
 def bound(permit, frame, row, args):
     arch = row['arch']
     runtime = read(OUT / 'runtime.json')
-    require(runtime['plan_sha256'] == PLAN and ARCH[row['lane']] == arch, 'lane/build mismatch')
+    require(runtime['plan_sha256'] == PLAN and ARCH[row['lane']] == arch == permit['arch'], 'lane/build mismatch')
     return dict(permit_sha256=sha(encode(permit)), created_utc=permit['created_utc'], stage=permit['stage'],
                 id=row['id'], lane=row['lane'], args=args, plan_sha256=PLAN, code_pin=permit['code_pin'],
                 inputs=permit['inputs'], sources_sha256=sha(encode(permit['sources'])),

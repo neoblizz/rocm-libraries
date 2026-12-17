@@ -11,7 +11,7 @@ import sys
 import time
 
 from graph_origami.evidence import ROOT, encode, require, sha
-from splitcost.protocol import (ARCH, DATA, OUT, STAGES, WARNING, bound, plan, read, selection,
+from splitcost.protocol import (ARCH, DATA, OUT, STAGES, WARNING, bound, permit_path, plan, read, selection,
                                 validate_pair, validate_permit)
 from splitcost.trace import verify
 from splitx.collect import bracket, device, idle, interrupted, lock_guard, save
@@ -120,9 +120,9 @@ def acquire(folder, frame, row, expected, previous):
 def run(options):
     stage, lane = options.stage, options.lane
     frame = plan()
-    permit = read(OUT / (stage + '-permit.json'))
+    permit = read(permit_path(stage, ARCH[lane]))
     require(sha(encode(permit)) == options.permit_sha, 'wrong permit file')
-    validate_permit(permit, stage)
+    validate_permit(permit, stage, ARCH[lane])
     folder = DATA / 'runs' / stage / lane
     folder.mkdir(parents=True, exist_ok=True)
     rows = list(selection(frame, stage, lane))

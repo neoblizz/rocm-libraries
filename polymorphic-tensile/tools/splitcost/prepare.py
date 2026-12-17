@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m splitcost.prepare runtime|STAGE [STEP=FULL_SHA ...] [--write]."""
+"""Usage: PYTHONPATH=tools python3 -B -m splitcost.prepare runtime|STAGE [STEP=FULL_SHA ...] [--arch ARCH] [--write]."""
 
 import argparse
 from pathlib import Path
@@ -11,9 +11,10 @@ from tempfile import TemporaryDirectory
 from graph_origami.evidence import ROOT, encode, git, parse, publish, require, sha, verified
 from splitcost.collect import verify_files
 from splitcost.inventory import BASE, HOST, LEDGER, LEDGER_HASH, LOCAL, PRIMARY
-from splitcost.protocol import (DATA, DESIGN, OUT, PLAN, SOURCES, STAGES, approval, inputs, plan,
+from splitcost.protocol import (DATA, DESIGN, OUT, PLAN, SOURCES, STAGES, approval, inputs, permit_path, plan,
                                 read, validate_permit)
 from splitcost.register import candidates
+from splitcost.screen import screen
 from splitx.protocol import approval_time, timestamp, utc
 
 
@@ -62,24 +63,26 @@ def runtime(write):
     verify_files(frame, 'local')
 
 
-def permit(stage, steps, write):
+def permit(stage, arch, steps, write):
+    screen()
+    path = permit_path(stage, arch)
     steering = (ROOT / 'sessions/codex-splitcost/ORCHESTRATOR.md').read_text()
     approvals = [approval(steering, *item.split('=', 1)) for item in steps]
     require(approvals, 'explicit steering required')
-    pin = approvals[-1]['pin']
+    pin = (git('rev-parse', 'HEAD') if write else read(path)['code_pin']) if stage.endswith('-gate') else approvals[-1]['pin']
+    published(pin)
     for decision in approvals:
         require(published(decision['pin']) <= approval_time(decision['issued_utc']) and
                 git('merge-base', decision['pin'], pin) == decision['pin'], 'approval precedes registration')
     for path in ('tools/splitcost/prepare.py', 'tools/splitcost/audit.py', OUT / 'plan.json',
                  *[OUT / name for name in inputs(stage)]):
         verified(path, pin)
-    path = OUT / f'{stage}-permit.json'
     created = utc() if write else read(path)['created_utc']
     require(timestamp(created) <= timestamp(utc()), 'future permit')
-    item = dict(schema='splitcost/permit/1', design=DESIGN, stage=stage, plan_sha256=PLAN, code_pin=pin,
+    item = dict(schema='splitcost/permit/1', design=DESIGN, stage=stage, arch=arch, plan_sha256=PLAN, code_pin=pin,
                 approvals=approvals, created_utc=created, sources={name: sha(verified(name, pin)) for name in SOURCES},
                 inputs=inputs(stage))
-    validate_permit(item, stage)
+    validate_permit(item, stage, arch)
     publish(path, encode(item), write)
 
 
@@ -87,9 +90,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stage', choices=('runtime', *STAGES))
     parser.add_argument('steps', nargs='*')
+    parser.add_argument('--arch', choices=(LOCAL, PRIMARY))
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     if args.stage == 'runtime':
         runtime(args.write)
     else:
-        permit(args.stage, args.steps, args.write)
+        permit(args.stage, args.arch, args.steps, args.write)
