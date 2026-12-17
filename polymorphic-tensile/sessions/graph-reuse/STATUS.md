@@ -1,24 +1,33 @@
-# STATUS: graph-reuse (graph-core phase 4: K-start spread reuse node, split background K-dependence, held-out pattern proposals)
+# STATUS: graph-reuse (Claude STEERING for graph-origami since 2026-12-16 20:25 PST; phase-4 reuse work folded in)
 
 Phase: RESEARCH
 
 ## Done
-- Read the spec, notes/graph-mag-2.md, notes/codex-struct.md, notes/codex-review-4.md R68/R69 and sessions/graph-mag-2/STATUS.md.
-- No ORCHESTRATOR.md yet. Reviewer branch pt/codex-review-5 does not exist yet.
+- Read the phase-4 spec, notes/graph-mag-2.md, notes/codex-struct.md, notes/codex-review-4.md R68/R69 and sessions/graph-mag-2/STATUS.md.
+- Checkpoint 14d6cfabe01 adds the structural LRU replay (tools/graph_reuse/spread_reuse.py, replay.cpp). The C++ kernel matches the Python reference on 28/28 selftest replays; the full gfx1201 replay takes 19 s. Nothing fitted or frozen.
+- Acknowledged ORCHESTRATOR.md 2026-12-16 20:25 PST (role change to steering; Origami as edge-weight backend). Merged the base e10dc962140 at f4274aef7b8 and read specs/graph-origami.md, including "Scope and roles".
+- Acknowledged ORCHESTRATOR.md 2026-12-16 20:31 PST (codex-review-5 R74/R78/R81). E stays separate from M4 and STRUCT. D2 is unsupported on E. D3 becomes lookup plus pricing, with no discovery claim. The exposure record is in notes/claude-steer.md S1.1.
+- Steering S1 is in notes/claude-steer.md and appended to the codex-origami, codex-origami-ext and codex-review-5 ORCHESTRATOR.md files.
+  - Stock ties on all 253 local E rows by construction (tools/graph_reuse/closure_fields.py).
+  - Concentration and ordered reuse are frozen together as four arms.
+  - Reuse is a rate replacement with no new coefficient.
+  - The concentration probe must be shaped like the GEMM.
+  - A fresh blind panel F is the clean test.
+- D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.
 
 ## Next
-- Read graph_core.py (reuse, camping, split terms), the E split, the codex-struct cap/split data and graph/patterns.
-- Predeclare the identification set (non-E, kernel-disjoint) and the protocol before fitting anything.
+- Each round: read the codex-origami, codex-origami-ext and codex-review-5 tips and ORCHESTRATOR.md, check hygiene (freeze before score, constants not from evaluands, no selector, support split), and append dated steering.
+- Review the stock baseline freeze when published: support split and the Stream-K launch identity.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-16T19:55:45-08:00
+2026-12-16T20:53:00-08:00
 
 Summary:
-- Phase RESEARCH: reading phase-3 results and tooling.
-- D1 reuse node, D2 split K-dependence, D3 held-out pattern proposals, D4 tests/notes: not started.
-- Key fact: the cap hurts on codex-struct's non-E pins (+1.9..+27%) but helps on 10555 K8192 (-8.7/-11.3%).
-- No protocol frozen yet; nothing measured.
-- No steering file; reviewer round five not yet published.
+- Phase RESEARCH, steering role (ORCH 20:25 and 20:31 acknowledged). Base merged at f4274aef7b8.
+- S1: stock Origami ties on 253/305 E rows; only the 52 CDNA Stream-K/WS rows can move stock-vs-zero.
+- S1: freeze concentration + ordered reuse as four arms; constants from spec or pre-registered probes only.
+- S1: E is exposed (record in notes/claude-steer.md S1.1); fresh blind panel F proposed to codex-origami.
+- D1 fitting withdrawn, D2 unsupported on E, D3 recast as lookup + pricing; D4 checks green.
