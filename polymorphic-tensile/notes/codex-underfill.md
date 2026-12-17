@@ -4,6 +4,20 @@ Paths below are relative to `polymorphic-tensile/`, except `projects/`
 and `shared/`. Base `6cec8bbf141`; T = `tools/underfill/`, G =
 `graph/underfill/`. No change to a product kernel or selector.
 
+## Verdict — graph-predict-7 items 1 and 2
+
+**Leave the underfill price unassigned.** No cap weight passed a
+transfer test. Zero here is the no-change comparator, not the assigned
+price. No retuning, kernel substitution, product patch or new recovery
+rule. The requests below are a chronological record, not open work.
+
+| Question | Result | Evidence |
+|---|---|---|
+| Can F1 identify an L2-only cap on MI300X? | No. Maximum absolute log movement .00265 on probe levels and .00613 on panel pairs, below .02. No fit, H1 or H2. | F3, `fb82822d48b:G/bounds.json` |
+| Did the local probe pass? | Narrowly. The fitted service-or-clock proxy moves no pair by even .01. No local panel timing. | F5 `eb0c7ef2f1e`, F8 `638eb8a5152` |
+| Which MI300X arm has the larger absolute error with ext+cost? | Full busy contrast not identified. Event-time contrast unresolved overall; larger on the base for bridge2. No clock attribution. | F6–7, `03adceb4c42:G/gfx942-score.json` |
+| Does ext+cost price the MI300X split better than zero? | No gain established on these 12 transfer UIDs: loss difference +.1427 [−.0259, .2475], descriptive. | F7, `graph/edits/codex-underfill-arms.json` |
+
 ## F0. Scope request, CPU only
 
 **Request for steering:** reserve MI300X FP16 **NN** plain Equality and
@@ -536,8 +550,9 @@ pairs on 10 UIDs only**; all other cells have 36 pairs on 12 UIDs.
 | ext+cost, split | 1.222 [1.194, 1.271] | .870 [.722, 1.042] | 1.524 | 1.008 | 1.519 |
 
 Rate columns include all arms as diagnostics, not validated clocks.
-On complete busy pairs **only**, ext+cost base minus split absolute
-relative error was +.452 [.197, .570]. Each stratum lacks some pairs
+**Diagnostic only, not an attribution claim:** on the 25 complete busy
+pairs, ext+cost base minus split absolute relative error was +.452
+[.197, .570]. Each stratum lacks some pairs
 (long4 10/12, bridge2 5/12, near2 10/12); **no whole-stratum cycle
 contrast passes F3**. Split price includes C11's F once, with submission
 effects. The residual against busy cycles is not pure issue error.
