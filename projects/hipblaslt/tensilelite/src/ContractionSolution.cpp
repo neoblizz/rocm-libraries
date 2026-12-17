@@ -2386,6 +2386,59 @@ namespace TensileLite
         {
             return {checkedMultiply(clusters, clusterDim.x), clusterDim.y, 1};
         }
+
+        bool useShortColumnStagger(ContractionSolution const&          solution,
+                                   ContractionSolution::Problem const& problem,
+                                   Hardware const&                     hardware)
+        {
+            constexpr uint64_t qualifiedSolution = 366143595750346751ULL;
+            auto const&        params            = problem.getParams();
+            if(solution.solutionUid != qualifiedSolution
+               || !params.uniformSummationOrderColumnsOnly())
+                return false;
+
+            auto const* device = dynamic_cast<AMDGPU const*>(&hardware);
+            if(!device || device->processor != AMDGPU::Processor::gfx1201)
+                return false;
+
+            auto const& mapping = solution.sizeMapping;
+            auto const& support = solution.internalArgsSupport;
+            if(!support.wgm || !support.staggerU || support.useSFC || support.version != 3
+               || mapping.isPersistent() || mapping.globalSplitU != 1 || mapping.macroTile.x != 128
+               || mapping.macroTile.y != 128 || mapping.depthU != 32
+               || mapping.PrefetchGlobalRead != 2 || mapping.DirectToVgprA || !mapping.DirectToVgprB
+               || mapping.staggerUMapping != 1 || mapping.workGroupMappingXCC != 1
+               || mapping.workGroupMappingXCCGroup != -1 || solution.problemType.groupedGemm
+               || solution.problemType.fusedA2A != FusedA2A::Disabled || problem.groupedGemm())
+                return false;
+
+            constexpr auto unset = std::numeric_limits<size_t>::max();
+            if(device->fixedStaggerU != unset || device->fixedStaggerUMapping != unset
+               || device->fixedStaggerUStrideShift != unset || device->fixedWGMXCC != unset
+               || device->fixedWGMXCCCHUNK != unset || device->fixedWGMXCCSPLITK != unset
+               || device->fixedWGM != std::numeric_limits<int>::max() || params.gsu() != 0
+               || params.gsuc() != 0 || params.gsuwgmrr() != 0 || params.wgm() != 0
+               || params.wgmxcc() != 0 || params.wgmxccg() != 0 || params.smCountTarget() != 0
+               || params.deviceScalarAlpha() || Debug::Instance().disableStaggerU())
+                return false;
+
+            auto const& sizes = problem.problemSizes();
+            if(sizes.size() != 4 || sizes[0] != 1024 || sizes[1] != 8192 || sizes[2] != 1
+               || sizes[3] != 4096 || !problem.transA() || problem.transB()
+               || problem.transposeC01() || !problem.stridedBatched())
+                return false;
+
+            auto denseHalf = [](auto const& tensor, size_t leading) {
+                return tensor.dataType() == rocisa::DataType::Half && tensor.strides().size() >= 2
+                       && tensor.strides()[0] == 1 && tensor.strides()[1] == leading;
+            };
+            return denseHalf(problem.a(), sizes[3]) && denseHalf(problem.b(), sizes[3])
+                   && denseHalf(problem.c(), sizes[0]) && denseHalf(problem.d(), sizes[0])
+                   && problem.beta() == 0 && !problem.useBias() && !problem.useE()
+                   && problem.useScaleAB().empty() && !problem.useScaleCD()
+                   && !problem.useScaleAlphaVec()
+                   && problem.activationType() == ActivationType::None;
+        }
     }
 
     // Temporary: restored from develop. Builds the kernarg buffer via the
@@ -2495,6 +2548,13 @@ namespace TensileLite
                 = calculateAutoWGM(problem, &hardware, launch.grid);
             auto [autoStaggerUMapping, autoStaggerU, autoStaggerUStrideShift]
                 = calculateAutoStaggerU(problem, &hardware, launch.grid, autoWGM);
+            if(autoStaggerUMapping == 0 && autoStaggerU == 32 && autoStaggerUStrideShift == 2
+               && autoWGM == 8 && gsu == 1 && !enableCluster
+               && useShortColumnStagger(*this, problem, hardware))
+            {
+                autoWGM                 = 1;
+                autoStaggerUStrideShift = 1;
+            }
             if constexpr(T_Debug)
             {
                 std::cout << "OCCUPANCY: " << sizeMapping.CUOccupancy << std::endl;
