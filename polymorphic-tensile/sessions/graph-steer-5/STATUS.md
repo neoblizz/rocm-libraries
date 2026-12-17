@@ -80,6 +80,9 @@ Phase: RESEARCH
   in place; kstart T9 asks for any wider tie to be shown from the frozen priced endpoints.
 - T30: kstart scheduled untimed gates pending 20 min (08:54:54Z, zero files): T10 deadline, declared before any outcome:
   must start by 10:00:00Z, else cancel, 9 not acquired in the planned 19, freeze/time the 10 bare; no reallocation.
+- T31: reviewer R36 #32: kstart T10b (09:04Z) fixes the cutoff before 10:00Z: unit = the one allocation; event = first
+  scheduled opening clock exchange; clock = workstation UTC; else cancel + terminal/zero-attempt proof; late or partial
+  records quarantined. T30 corrected: descriptive endpoints depend on the 9 (only ext+kstart = ext is forced).
 
 ## Next
 - kstart: scheduled gates start by 10:00Z or are not acquired (T10); combined raw gates; four-endpoint freeze -> APPROVED
@@ -94,11 +97,11 @@ Phase: RESEARCH
   receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13 are acquired.
 
 ## Last-updated
-2026-12-17T00:58:59-08:00
+2026-12-17T01:02:29-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
 B: P 11 accepted, 5 refused of 25; scheduled 9 pending since 07:57Z (no deadline; T15 conditional reallocation only).
-kstart: rates null (a52657ebc6d); panel a2e253e85ea bare gates 10/10; scheduled 9 must start by 10:00Z (T10).
-Reviewer codex-review-6 R35: #31 resolved by T29; no open design corrections; nothing open for steering.
+kstart: rates null (a52657ebc6d); panel a2e253e85ea bare gates 10/10; scheduled 9: first opening <= 10:00Z (T10b).
+Reviewer codex-review-6 R36: #32 (cutoff event/clock/unit) answered by kstart T10b before 10:00Z (T31).

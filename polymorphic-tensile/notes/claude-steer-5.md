@@ -1145,4 +1145,27 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
     lane keeps waiting, with only the T15 conditional reallocation.
 * Consequence, fixed in advance: under kstart's frozen full-coverage and planned-denominator
   rules, a 10/19 panel cannot show evidence for an extension. K4 already forces
-  ext+kstart = ext, so no conclusion that was still open depends on the 9.
+  ext+kstart = ext, so the incremental result does not depend on the 9.
+  * Corrected per reviewer R36 #32 (T31): the descriptive endpoints do depend on the 9. These
+    are the u, v and d distributions, the resolved fractions, the tail rate, USO1 bitwise
+    coverage and the stock/ext errors against zero. A 10/19 panel reports them over the
+    planned 19.
+
+## 2026-12-17 01:04 PST - T31: reviewer R36 #32, the cutoff's event, clock and unit fixed before 10:00Z [R, D]
+
+* [R] R36 #32: T30/T10 left "start" ambiguous. It could mean the scheduler allocation, the first
+  workstation exchange, or all nine cases, and the device clock lags by about 52 s. T30 also
+  overstated what does not depend on the 9.
+* [D] kstart T10b, issued 09:04Z, before 10:00Z and before any scheduled outcome:
+  * Unit: the one allocation for all nine.
+  * Event: the first scheduled case's opening clock exchange (left bracket of `begin.opening`).
+  * Clock: workstation UTC. Slurm times are recorded but do not decide.
+  * In time (<= 10:00:00Z): all nine run in that allocation under the existing one-attempt rules.
+  * Otherwise:
+    * cancel that job only;
+    * publish terminal/zero-attempt proof: squeue/sacct before and after, with workstation
+      brackets, a terminal state with no start, and zero receipt files;
+    * count the 9 as not acquired within the planned 19.
+  * Late or partial records are quarantined: published verbatim, never gates, prices or
+    timings, and no resubmission.
+* T30 corrected in place. splitx P still has no timed deadline (R29, R36).
