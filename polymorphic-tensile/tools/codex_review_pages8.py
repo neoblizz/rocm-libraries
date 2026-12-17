@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_pages8.py [--rejected SHA | --raw SHA [--score SHA]]. CPU only."""
+"""Usage: tools/codex_review_pages8.py [--rejected SHA | --raw SHA [--invalid SHA | --score SHA]]. CPU only."""
 
 import argparse
 from base64 import b64decode, b64encode
@@ -309,30 +309,68 @@ def evaluate(counts):
                 minima=dict(zip(METRICS, (maxima / totals).min(axis=(0, 2)).tolist(), strict=True)))
 
 
-def replay(raw_revision, score_revision):
+def validate_sources(result, graph, path, published, revision):
+    require(result['evidence'][DIRECTORY + 'fenced-raw.json']['commit'] == published
+            and graph['evidence'] == dict(path=path, sha256=sha(encode(result)), sources=result['evidence'])
+            and graph['predicted_delta'] == parse(blob(FENCED, FIX))['predicted_delta']
+            and graph['eligible_for_pricing'] is False, 'wrong graph provenance')
+    for source, evidence in result['evidence'].items():
+        git('merge-base', '--is-ancestor', evidence['commit'], revision)
+        require(sha(blob(evidence['commit'], source)) == evidence['sha256'] == sha(blob(revision, source)),
+                'source drift: ' + source)
+
+
+def invalid(publication, record, counts, revision):
+    git('merge-base', '--is-ancestor', publication, revision)
+    minimum = 304 * 512
+    xcd = counts.sum(axis=-1)
+    totals = xcd.sum(axis=-1)
+    require(xcd.min() > 0 and np.argwhere(totals < minimum).tolist() == [[5435, 1]], 'different support')
+    metrics = {name: dict(dispatches=len(values), minimum=int(values.min()), maximum=int(values.max()),
+                          below_floor=int((values < minimum).sum()))
+               for name, values in zip(METRICS, totals.T, strict=True)}
+    role, page, within = program()[5435]
+    short = dict(ordinal=5436, purpose='stripe', role=role, page=page, within=within,
+                 deficits={'TCC_REQ': minimum - int(totals[5435, 1])},
+                 per_xcd=dict(zip(METRICS, xcd[5435].tolist(), strict=True)),
+                 totals=dict(zip(METRICS, totals[5435].tolist(), strict=True)))
+    support = dict(floor_per_metric=minimum, metrics=metrics, invalid_dispatches=[short])
+    path = DIRECTORY + 'fenced-invalid.json'
+    result = parse(blob(revision, path))
+    graph = parse(blob(revision, 'graph/edits/codex-chanphase-fenced-stop.json'))
+    validate_sources(result, graph, path, publication, revision)
+    expected = dict(raw_sha256=record['pmc']['sha256'], checked_outputs=len(program()), exit_status=0,
+                    refusal='fewer events than reader loads', counts=support)
+    require(encode(result['replacement']) == encode(expected) and result['incumbent_keys'] == []
+            and result['original']['first_unchecked']['ordinal'] == 423
+            and result['evaluation'] is result['first_label_errors'] is result['old_rule_diagnostic'] is None
+            and graph['measured_delta'] == dict.fromkeys(('time', 'labels', 'minimum_share', 'minimum_labels'))
+            and graph['constants'] is None and graph['permits_next_design'] is result['permits_next_design'] is False,
+            'wrong refusal or admission')
+    return dict(invalid=short, time=None, errors=None, verified=sha(encode(result)))
+
+
+def replay(raw_revision, score_revision, invalid_revision):
     publication = pin(raw_revision, TARGET)
     record = receipt(publication)
-    summary = evaluate(histograms(record['pmc']))
+    counts = histograms(record['pmc'])
+    if invalid_revision:
+        return invalid(publication, record, counts, pin(invalid_revision, TARGET))
+    summary = evaluate(counts)
     if score_revision:
         score_commit = pin(score_revision, TARGET)
         git('merge-base', '--is-ancestor', publication, score_commit)
         path = DIRECTORY + 'fenced-result.json'
         result = parse(blob(score_commit, path))
         graph = parse(blob(score_commit, 'graph/edits/codex-chanphase-fenced-result.json'))
+        validate_sources(result, graph, path, publication, score_commit)
         measurements = dict(labels=summary['totals'], time=None, minimum_share=summary['minima'],
                             minimum_labels=summary['minimum_distinct_labels'])
         require(encode(summary) == encode(result['evaluation'])
                 and result['fitted_labels'] == 2048 and result['dispatches'] == 5824
-                and result['evidence'][DIRECTORY + 'fenced-raw.json']['commit'] == publication
-                and graph['evidence'] == dict(path=path, sha256=sha(encode(result)), sources=result['evidence'])
                 and encode(measurements) == encode(graph['measured_delta'])
-                and graph['predicted_delta'] == parse(blob(FENCED, FIX))['predicted_delta']
-                and graph['permits_next_design'] is summary['identified'] and graph['eligible_for_pricing'] is False,
+                and graph['permits_next_design'] is summary['identified'],
                 'reader score or eligibility mismatch')
-        for source, evidence in result['evidence'].items():
-            git('merge-base', '--is-ancestor', evidence['commit'], score_commit)
-            require(sha(blob(evidence['commit'], source)) == evidence['sha256'] == sha(blob(score_commit, source)),
-                    'source drift: ' + source)
         summary['verified'] = sha(encode(result))
     summary['phase_sha256'] = sha(encode(summary.pop('phases')))
     summary['workstation'] = [record['begin']['opening']['left'], record['closing']['right']]
@@ -344,14 +382,16 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--raw')
     mode.add_argument('--rejected')
-    parser.add_argument('--score')
+    result = parser.add_mutually_exclusive_group()
+    result.add_argument('--score')
+    result.add_argument('--invalid')
     args = parser.parse_args()
-    require(args.raw or not args.score, 'score needs raw data')
+    require(args.raw or not (args.score or args.invalid), 'result needs raw data')
     report = registration()
     if args.rejected:
         report.update(refusal(args.rejected))
     elif args.raw:
-        report.update(replay(args.raw, args.score))
+        report.update(replay(args.raw, args.score, args.invalid))
     else:
         report['amended_reader_sha256'] = sha(encode(replacement()))
     print(encode(report).decode(), end='')

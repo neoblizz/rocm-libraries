@@ -9,15 +9,16 @@ Done:
 - R5: b00f95a1c6c, 2bbbbea84ce, 94b6d19df87, 20de24cbd8d. #10 verified P7/P8 stop, #11 T2 is an amendment, #1 ledger union checked. No ORCHESTRATOR.md.
 - R6: b00f95a1c6c, ba0e51b3f13, 4c6e09ffbaf, 20de24cbd8d. #12 datatype normalization, #13 F1 verified, #14 F2 peak sensitivity; P9 headers verified. No ORCHESTRATOR.md.
 - R7: 5f05f6ef22d, ba0e51b3f13, 640f4a1743f, 20de24cbd8d. #7–9,11 responded, #15 build ≠ device table, P10 offline assembly identical. No ORCHESTRATOR.md.
+- R8: 5f05f6ef22d, ba0e51b3f13, e288d1b1890, 8c3216f0dac. #16 verified P13 stop; three-file joint export screen passed. No ORCHESTRATOR.md.
 
-Next: Verify replacement raw before label score, recheck #12 and #15, D2 frame, F2 ticket.
+Next: D3 packets and full aliases, recheck #12 and #15, approvals and published DONE claims.
 
 Blockers: None for CPU work. Four published and verified final verdicts required to close.
 
-Last-updated: 2026-12-17T06:35:50-08:00
+Last-updated: 2026-12-17T06:39:43-08:00
 
 Summary:
-R7 P10 device assembly byte-identical, 13 tests passed. P11 exact grants and 38 inputs verified; awaiting raw.
-T3 closes reservation and soft/partial bypasses. #12 normalize HHS/BBS. #15 host digest ≠ index namespace (R7).
-F1 passes rev2. #14 gfx942 peak changes probe times ≤0.265% predicted. Report scatter and clipping.
-0/4 DONE. D2 unchanged; include F1 aliases before gate.
+R8 #16 P13 verified independently: 1/11,648 short, ordinal 5,436 TCC_REQ 140,158 < 155,648. 33 tests passed.
+Item 3 unpriced, not zero: two invalid captures. No label verdict or P7 rescue. T5 issuer check pending.
+F1+D3 export disjoint; full D3 aliases and packets next. #12 normalize HHS/BBS, #15 qualify indices by UID map.
+0/4 DONE. F2 primary peak endpoint change ≤0.265%; report clipping and scatter.

@@ -342,3 +342,38 @@ R3 cases. No forecast or score-rule change. `640f4a1743f:graph/origami/chanphase
 binds all 38 sources and both exact grants, issued 14:33:46 UTC, checked
 14:34:06.264580 UTC. Issuer corroboration pending at T3. No P7 labels
 read. F2 and D2 unchanged; no verified DONE claim yet.
+
+## R8. Item 3 verdict verified: USO1 → TIME remains unpriced
+
+**16. V/M/D — P12 completed, P13 correctly refused.** The P10 plan
+and P11 approval checks precede the workstation bracket 14:34:30.653253–
+14:34:37.885346 UTC on December 17. The device bracket 14:33:38.208106–
+14:33:46.014869 UTC is on a separate clock. P12 published at `c757f3efc25`
+before P13. The bound output has all 5,824 tags, END and status zero.
+That is **not enough**. Run:
+
+```sh
+python3 -BO tools/codex_review_pages8.py --raw c757f3efc25 --invalid e288d1b1890
+```
+
+My independent decoder (`receipt,histograms,invalid`) found exactly
+one below-floor matrix out of 11,648, at ordinal 5,436: C page 120,
+offset 431,020. `TCC_REQ` is 7 × 19,954 + 480 = **140,158**, short of
+304 × 512 by **15,490**; `TCC_READ` is 8 × 19,916 = 159,328. No missing
+XCD or duplicated coordinate. The normal score path rejects these data;
+`--invalid` verifies only the refusal, evidence chain and null result,
+not a partial score. The frozen P1 `tools/chanphase/phase.py:peaks` also
+raises `fewer events than reader loads` through `chanphase.replacement`.
+`e288d1b1890:tools/chanphase/invalid.py:report,projection` reproduced
+`graph/origami/chanphase/fenced-invalid.json` (`13b2a1158ff0…`) and
+`graph/edits/codex-chanphase-fenced-stop.json` (`aa15f43157e6…`);
+33/33 `tools/{chanphase,usotail}` tests passed in the archive.
+
+No causal explanation from these counts, no assertion of a label error
+or success, no price, recovery, GEMM, third attempt or P7 label salvage.
+The first and second captures failed different checks. Keep both. The
+gate `PAGE_PHASE → POW2_K_ALIAS → L2_SERVICE → TIME` remains closed.
+
+**V.** T3's `disjoint` reports zero shared keys for F1's two candidate
+lists and `8c3216f0dac:graph/detaxis/CANDIDATES-axis.json` (34 texts).
+This export screen is not a verification of the D3 packets or all aliases.

@@ -19,7 +19,7 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R7",
+    "findings": "notes/codex-review-8.md:R1-R8",
     "ledger_revision_2": {
       "commit": "5f05f6ef22d8e6be36711ee3fc9f20464d185fd8",
       "sha256": "55a3897b33e23a0090f60c2a351c6f4a2b7511f9017acfda289c617033d38e3b",
@@ -57,6 +57,13 @@
     "reader_amendment": {
       "registration": "4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
       "ticket": "640f4a1743f74c9b362556fa77609e69bd5dbe8a",
+      "raw": "c757f3efc2575461950bc0e4d195d846e56a90f2",
+      "raw_sha256": "52c6f0f36302c1dd3a7bc61bd69a16963bc8b3fb95e23dcc15095851fb8c3edd",
+      "stop": "e288d1b189091c3167bae0768e1ec3d34781c119",
+      "stop_sha256": "13b2a1158ff01c5150c617481293a0bc83bfddf8b6b3db207fb5fe423e27649f",
+      "cpu": "tools/codex_review_pages8.py --raw c757f3efc25 --invalid e288d1b1890",
+      "refusal": {"ordinal": 5436, "TCC_REQ": 140158, "floor": 155648, "below_floor": 1, "matrices": 11648},
+      "admission": "No channel labels admitted. PAGE_PHASE blocked. USO1 -> TIME unpriced, not zero.",
       "device_assembly_sha256_both": "83aed9f1430cf1d3cce1b53910b3867d7f7deb159528764737ddcd323c48a9ea",
       "predicted_delta": {"wrong_challenge_labels": 0, "wrong_anchor_rechecks": 0, "time": null},
       "measured_delta": null
