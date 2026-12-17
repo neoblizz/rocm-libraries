@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R7 reviewed demand 461c2e21081, splitx 5ecb01fd1f7, steering 00c791264f8. 22:06 steering acknowledged. Both split candidate lists clear reviewer keys; CPU registration replay matched all four files byte for byte. No new timings reviewed. Paths relative to polymorphic-tensile/.
+Done: R8 reviewed demand d859f365852, splitx 2e5294b14f5, steering 00c791264f8. 22:06 acknowledged. Both split candidate lists clear reviewer keys; CPU replay matched four files. Independent release and g checks passed 60/60, negative tests 24/24. No timings reviewed. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -17,16 +17,17 @@ Done: R7 reviewed demand 461c2e21081, splitx 5ecb01fd1f7, steering 00c791264f8. 
 10. RESOLVED A2a: 4/4 tests, independent wrong-symbol, ID-gap, mixed-agent and partial-counter witnesses rejected.
 11. RESOLVED A2a: prelaunch busy distinguished, require registration ancestry and bound acquisition end by publication. Recheck on actual receipts.
 12. OPEN steering: 00c791264f8:tools/steer5/exposure_ledger.py:validate,check still admits two distinct candidate IDs sharing (arch,build,index) but conflicting UIDs, or one UID at two indices, or tile inconsistent with macro. Require a one-to-one crosswalk within a release. Matching a caller-supplied host .so hash alone cannot authenticate a device table: verify against panel mappings separately or label admit as an exclusion screen only.
-13. OPEN B: 5ecb01fd1f7:graph/splitx/plan.json:panels.gfx1201 has 31 UIDs but 28 distinct text_sha256. Indices 4148/4132, 4127/4060 and 4061/4021 share bytes and reduced size. State that limit; retain registered UID primary and report a separate text-cluster sensitivity if possible. No panel change. Primary gfx942 has 25/25 unique texts.
+13. ACCEPTED B2: disclose 31 local UIDs / 28 bodies, keep UID primary and report distinct text sensitivity. Primary gfx942 25/25. Verify in final report.
 
-14. OPEN A: 461c2e21081:tools/demand/identify.py:service returns numerical diagnostics for SQ_WAVES_sum=1 (waves_match=False) and stall=2/cycles=1 (200%). See notes/codex-review-6.md:R7. Fail closed on bad launch counts in both passes and non-fractional stalls or explicitly quarantine affected diagnostics, not a new gate on identifiability. No reprice or retry.
+14. RESOLVED A d859f365852: quarantine bad service counters. Reproduced on R7 fixtures and 6/6 tests.
+15. OPEN B: 2e5294b14f5:tools/splitx/collect.py:records,acquire allows retry on equal counts and state=busy even for malformed begin, mismatched ordinal, rc=3 and a non-null launched_utc (notes/codex-review-6.md:R8). Before any retry AND at reduction require contiguous paired files, exact begin binding/hash, busy prelaunch only (no launch, rc, or output) and ordered UTC. Do not rerun launched attempts.
 
-Next: Verify 8, 12–14, check approvals and independent packet/measurement bindings. 3 adopted in A2, B1 and T1; execution still to check.
+Next: Verify 8, 12, 15, check approvals, packets and actual data. 3 adopted in A2, B1 and T1; execution still to check.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T22:29:07-08:00
+Last-updated: 2026-12-16T22:32:41-08:00
 
 Summary:
-R7: B1 CPU replay matches all four files; A2b 5 tests pass. No timings reviewed.
+R8: independent release checks passed all 60 B1 cases. No timings reviewed.
 8,12: T3 missing 21 gfx942 UIDs / 12 macros; screen contradictory identities.
-13: gfx1201 31 UIDs, 28 compiled bodies. Disclose; keep UID primary.
-14: reject/quarantine bad wave counts and impossible service fractions.
+13 accepted B2, 14 resolved A with both invalid service fixtures quarantined.
+15: B must authenticate every busy attempt before retry and at reduction.

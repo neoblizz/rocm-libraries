@@ -182,3 +182,38 @@ claims, including `stalled=2.0`. `identify` retains them. These are test
 fixtures, not observations. Reject bad launch counts and impossible fractions
 or explicitly quarantine those diagnostics; this is not a reason to adjust
 the timing-only price rule after seeing measurements.
+
+## R8. Independent split closure and receipt preflight
+
+**D.** Run `tools/codex_review_panels6.py GFX942_DIR GFX1201_DIR` against
+the two staged device libraries in the plan. `table,verify_mapping,inspect`
+join all 230/9,699 exact entries at `5ecb01fd1f7` to the trusted logic.
+All **60** selected rows match their inverse UID, serialized recipe,
+source parameters after the zero-stagger normalization, main symbol and
+text bytes. `verify_split` independently gives g2/g4 = 21/4 primary and
+28/7 local. No UID, symbol, problem, macro or applicable release-index
+hit in `tools/codex_review_history6.py:history`. None of the 17 local
+same-object records matching a historical identity (11 matching index,
+UID and symbol; 6 other records matching a symbol) has a body matching
+the local panel. No such record in the scoped primary object. Not a
+cross-build proof for binaries we do not have. A CPU negative test on
+each `inspect` input (bad index type, wrong index, UID, logic index,
+symbol, problem, parts, workspace, macro, edit, tile or truncated list)
+rejected 24/24 mutations. `2e5294b14f5:notes/codex-splitx.md:B2` adopts
+13 including a text-cluster sensitivity. B2 reports panel approval for
+untimed admission only; the full-library winner is not established.
+
+**V/D.** `d859f365852:tools/demand/identify.py:service` returns raw counts
+and quarantine reasons **without** numerical diagnostics for either wrong
+waves or stall above cycles. Both R7 probes now fail closed and a valid
+1216-wave control gives `stalled=1.0`; `test_probe` passed 6/6. Closes 14.
+
+**V/D. 15.** `2e5294b14f5:tools/splitx/collect.py:records,acquire` compare
+file counts, then look only at the end record's `state` before allowing
+a retry. In a temporary directory put `not-json` in `<id>.0000.begin.json`
+and the canonical encoding of `dict(state='busy', rc=3,
+launched_utc='2026-12-17T06:30:00.000000+00:00')` in `<id>.0000.end.json`.
+`all(rec['state']=='busy' for rec in records(folder, case))` is true,
+even after changing the end ordinal to 0010. Validate both records before
+retry and when admitting evidence. This shows a tooling gap, **not** an
+observed retry or a reason to rerun an attempt.
