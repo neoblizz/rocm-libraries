@@ -1,12 +1,12 @@
-Phase: BENCH
+Phase: WRITEUP
 
-Done: P12. T5 spent on one P10 process. Exit 0, 5,824 CHECKs, raw envelope accepted. Review-8 R6 #12 noted; no GEMM keys. P7 refusal unchanged.
-Next: Only after this raw publication: score P10, publish and reproduce; P7 descriptive-only diagnostic afterwards.
-Blockers: Zero-error reader gate not yet scored. No GEMM authority.
-Last-updated: 2026-12-17T06:35:01-08:00
+Done: P13. T3–T5 amendment spent. P7/P8 guard refusal; P10 second invalid capture, total below floor. Review-8 R7: 38 inputs verified; no GEMM. Invalidity record and graph reproduced.
+Next: Steering and review-8 verification. P7 diagnostic sealed because replacement.report cannot score P10. No further acquisition.
+Blockers: Two invalid captures. Per-page phase not identified. No score to authorize diagnostic.once.
+Last-updated: 2026-12-17T06:36:48-08:00
 
 Summary:
-P12: P10 fenced reader raw publication. T5 spent. Ticket 640f4a1743f.
-5,824 CHECKs + END, empty stderr, exit 0. No P7 or P10 matrix or label seen.
-Next: immutable P1 falsifier. P7/P8 stay separate and cannot rescue a result.
-No timing, GEMM or retry. This is not a score.
+P13: USO1 -> TIME unpriced. Two invalid captures. P7/P8 stands separately.
+P10 ordinal 5436 C:120+431020: TCC_REQ 140158 < 155648. XCD 7 only 480.
+5,824 checks, one low total. No label score, no GEMM, no retry. P7 sealed.
+Please verify chanphase.invalid. No published score for diagnostic.once.
