@@ -1,5 +1,13 @@
 # Do fixed-schedule split prices transfer across kernels?
 
+**Yes for predicting slowdown on the primary MI300X panel, not for
+finding speedups.** The combined model beat a prediction of no change
+on 20 distinct kernels (25 planned). Yet **all 20 splits were slower**
+than the same kernel under USO1 without a split. Both predicted speedups
+failed and no prediction was within one noise floor. See B30 for the
+primary result, B28–29 for receipts, and B12/B19–21 for the separate,
+descriptive gfx1201 result. No enablement or retuning recommendation.
+
 ## Coordination before registration
 
 Item B of `orchestration/specs/graph-predict-5.md`. The target is the
@@ -1274,3 +1282,94 @@ unknown. B26 checks allocation plausibility, not synchronization. The
 ordered exchanges and same-clock bounds (`tools/splitx/protocol.py:validate_clock`)
 stand. The paired durations come from HIP events, **not UTC subtraction**
 (`tools/splitx/probe.cpp:371–401`). No correction, exclusion or rerun.
+
+## B30 — MI300X result: cross-kernel loss gap confirmed, no speedup [measured]
+
+**The registered test passes.** On 20 distinct incumbent UIDs, median
+absolute log error was **.23201** for combined Origami (`all`) versus
+**.38376** for zero. The paired gap was **−.15175 [−.40385, −.07681]**.
+The upper 95% bound is below zero, B1's only confirmation criterion.
+This is evidence for a better prediction of the **cost** of splitting
+in this sample. It does not reproduce the underfilled speedups in STRUCT.
+
+**All 20 observed changes were slowdowns**, +6.14% to +234.83%.
+Median change +46.81%, versus +20.90% predicted on these 20 (B11's
++20.85% includes index 42). Every `all` prediction **understated** the
+observed latency change by more than that case's floor. The model ranked
+the costs well but did not predict their sizes to measurement precision.
+On this one-sided support even a constant positive sign would hit 20/20.
+
+Source: `graph/splitx/primary/scores.json:rows,panels.gfx942,primary` and
+`graph/edits/codex-splitx-measured.json:rows`. B28 `85675565a4c` and B29
+`9064da5d79b` passed `splitx.raw --at RAW --measure MEASURE` and the
+published B16 replay. All 21 attempts identical. Independent
+`0ac440909a5:tools/codex_review_split6.py --raw-primary RAW --measure-primary MEASURE`
+also passed. `PYTHONPATH=tools python3 -B -m splitx.primary score --measure
+9064da5d79bb6ac1ff6780d3a58bbf34a868db8b --write` uses the unchanged
+B11 scorer. No repricing. Four gate refusals and one **priced** transport
+refusal (index 42, `all` +9.05%, null observation) stay in the planned 25.
+
+### Paired results
+
+Median absolute log errors. Gap = `all` minus zero with paired percentile
+95% CI. Signed Spearman rank and direction hits for `all`. Other than the
+first row, these are descriptive. The units coincide one-to-one; sorting
+the three key sets differently changes finite bootstrap draws, not the
+point estimates (B1: 10,000 draws, seed 5105).
+
+| unit or UID subset | n | zero | all | fixup | P3 | rounds | gap [CI] | ρ | sign |
+|---|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| UID | 20 | .38376 | .23201 | .24534 | .45063 | .56919 | −.15175 [−.40385,−.07681] | .932 | 18/20 |
+| problem | 20 | .38376 | .23201 | .24534 | .45063 | .56919 | −.15175 [−.40729,−.07681] | .932 | 18/20 |
+| text body | 20 | .38376 | .23201 | .24534 | .45063 | .56919 | −.15175 [−.40801,−.07681] | .932 | 18/20 |
+| under | 3 | .06167 | .32752 | .32750 | .87640 | .75481 | +.26585 [−.49199,+.26792] | 1.000 | 1/3 |
+| near | 12 | .68833 | .30130 | .39178 | .71808 | .68833 | −.38703 [−.43020,−.17102] | .825 | 12/12 |
+| full | 5 | .32570 | .17523 | .17523 | .28261 | .32570 | −.15046 [−.20155,−.07943] | .900 | 5/5 |
+| bare | 11 | .40433 | .24442 | .27108 | .42954 | .47262 | −.15990 [−.42134,−.03567] | .909 | 10/11 |
+| scheduled | 9 | .35738 | .18361 | .18705 | .84009 | .71090 | −.17376 [−.45739,−.05538] | .967 | 8/9 |
+
+* **Resolution is not accuracy.** All 20/20 pairs exceeded twice their
+  mirror floor: 100% resolved for both direction and magnitude (20/25
+  documented among planned, no inference on missing cases). Direction
+  accuracy 90% [75%,100%]; within one floor **0/20** for `all` and each
+  other arm. A bootstrap of all misses is degenerate, not a population
+  upper bound. Floors .47–4.48 pp, median 1.68 pp; ≤5 pp leaves all 20.
+  Median sample SD of block ratios 3.61 pp. Every change also exceeds
+  one SD (human review, not a release gate). Maximum host/event ratio
+  .8532 bare, .5984 scheduled; no slot ≥1. Not a stall or clock test.
+* **Switches.** Stock projects zero everywhere (`dp_gsu_unmodeled`),
+  so its gap is [0,0] and rank undefined. `fixup` alone also beats zero
+  descriptively: −.13842 [−.33027,−.05335], ρ .937, 18/20 signs. As B27
+  shows, sign does not identify the additional switches. P3 signs 8/20,
+  ρ −.400; rounds 0/20, ρ .206. `all` minus P3: −.21862, UID interval
+  [−.55412,−.10907], problem [−.55412,−.11090]. Secondary comparisons
+  do not promote a new arm or establish a general superiority claim.
+* **Where the gap comes from.** Near and full grids (all g=2) had
+  median slowdowns of +99.09% and +38.50%, predicted +31.20% and
+  +19.58%. Rounds gives zero on both groups. All five full cases sit at
+  T=S; these data say little about strongly oversubscribed grids. The
+  two lanes differ in runtime and cases; within-lane results agree in
+  direction, not a randomized environment comparison (B18, B28–29).
+
+### Underfill and the graph
+
+Underfill is **underpowered**: three of four planned UIDs; B1 approximate
+minimum detectable log gap .733, versus .284 on the pooled 20. Its two
+K=6144, g=4 predictions of a speedup were both wrong. Index 95 forecast
+−6.32%, measured +6.36% (floor 1.70 pp); 97 forecast −23.50%, measured
++6.14% (.69 pp). Index 113, K=576, forecast +63.56%, measured +234.83%
+(1.08 pp). The perfect three-case rank is not evidence of sign accuracy.
+Likewise B12's five measured local underfilled cases gave no resolved
+speedup, four resolved slowdowns. Do not pool them or extrapolate to the
+longer-K, g=2, FP16 STRUCT cases (B13).
+
+`graph/edits/codex-splitx-measured.json` adds evidence to
+`graph-core-uso1-split`, not a new scheduling policy. Adding
+`SummationSplit` on the same USO1 kernel changes `GRID_FILL`,
+`REDUCTION_TRAFFIC`, `EXTRA_LAUNCH` and `SPLIT_OVERHEAD` together;
+`WORKSPACE` remains a prerequisite (B4). The **joint** cost often has
+useful predictive structure even though counting rounds alone misses it.
+The experiment does not isolate a physical bottleneck, validate the
+size of any one edge, or license replacing the unsplit incumbent. These
+are scoped BF16 TN Equality picks, not the full library's global ranking
+(B2). No product fix, alternative kernel, re-fit or follow-up sweep.

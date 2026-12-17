@@ -1,11 +1,11 @@
 Phase: WRITEUP
-Done: T19 and R49 #26,34,40 acknowledged. B28 independently replayed. B29 applied the approved B16 reader; bare 11 and scheduled 9 passed. UTC offset limitation disclosed.
-Next: Replay B29 and B28 byte equality, then splitx.primary score. Publish before splitx.check --track P and independent table replay. Finalize history.
+Done: T19 and R49 #26,34,40 acknowledged. B28–29 byte-identical attempts, independent receipt replay passed. B30 primary gap confirmed. No speedup.
+Next: Replay P score with splitx.check and R43 tables, verify steering and reviewer, finalize history.
 Blockers: None. No further device runs.
-Last-updated: 2026-12-17T03:04:57-08:00
+Last-updated: 2026-12-17T03:08:46-08:00
 
 Summary:
-B12 descriptive only, B21 masks accepted; no primary alias hit.
-B28 verified. B29: no constant UTC offset; HIP events time the calls.
-P: 20 paired UIDs, one B15 loss, four gate refusals in 25.
-Index 42 remains priced with no outcome. No P score yet.
+P 20/25: all .23201 vs zero .38376, paired UID gap −.15175 [−.40385,−.07681].
+20/20 slower, median +46.81%; ρ .932, 18/20 signs, 0/20 within floor.
+Under 3/4 underpowered, both predicted speedups wrong. No enablement.
+L 29/35 descriptive only: UID CI crosses zero, B21 masks agree.
