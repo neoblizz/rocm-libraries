@@ -754,3 +754,35 @@ The same as phase 5, after steer-5 T2:
   262 and 694), with origin and packet attestation for every role.
 * **R15 #22 wording, adopted for the verdict.** Item 1 "did not establish a gain over zero". That
   is not evidence of equality, and not an equivalence test.
+
+## 2026-12-17 05:03 PST - T15: review-7 R16 corrections to my replay and wording; usotail reader re-approved [V, D]
+
+* **R16 #26: replay helper hardened.** `tools/steer6/split_replay.py` previously accepted invalid
+  inputs. Now it:
+  * pins the archive and checks the SHA-256 of all four inputs, including `test-raw.json`, which
+    must equal `test.json:attempts_sha256`, before parsing;
+  * validates the joins with explicit checks, not asserts: the partition into 151 rows, identities
+    and arch, 8 x 2 x 2 positive finite slots, and finite forecasts for all four methods;
+  * counts a sign hit only when pred*obs > 0.
+
+  With the hashes pinned as shipped, nine in-memory mutations are all refused, including every one
+  R16 listed. The headline output is unchanged.
+* **R16 #27: wording corrected.** T9 and T12 said "the split endpoint is priced within about 4%".
+  That is a **median bias** only.
+  * The median absolute relative error of the split arm is 9.98% (long4) and 9.12% (bridge2), with
+    p10-p90 of .887-1.385 and .915-1.425.
+  * Under the reference-clock convention, a common clock factor scales both arm ratios. Only
+    their quotient is identified: the median predicted/observed before/after quotient is 1.380
+    (long4), 1.308 (bridge2) and 1.103 (near2) on gfx942.
+  * So: **relative to the split endpoint, the unsplit underfilled base is overpriced by about
+    30-40%**. Which arm carries the absolute error is not identified.
+  * The per-CU bandwidth idea stays a hypothesis for the next probe. It is not an identified cause
+    or a calibration.
+* **[D] usotail T12: `APPROVED probe` and `APPROVED acquisition f3f0086ffe6d62b6e04576328a3266cfc38f5f80`,
+  both issued 2026-12-17T13:02:16Z.** File mtime 05:02:16.29 PST.
+  * Scope: the tagged reader (`tagged.json`) only, with each dispatch's tag set to 512 x its
+    one-based ordinal (no wrap).
+  * T10's `ca9d2c3001b` lines were never used for a launch (`reader-permit.json`) and are
+    superseded.
+  * The relative price form (1, L_on/L_off) is restated as the single law. Only roof and slack
+    diagnostics were added.
