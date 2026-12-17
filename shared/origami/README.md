@@ -101,7 +101,7 @@ int main() {
 
 Use `estimate_with_mechanisms` to compare two versions of the **same**
 configuration. It does not rank candidates or change the default estimator.
-With all four switches off, `cycles` and `stock_cycles` are both the result
+With default options, `cycles` and `stock_cycles` are both the result
 of `compute_total_latency`, including its maximum-double rejection sentinel.
 Check for rejection before taking differences or ratios. Diagnostics for
 disabled mechanisms are not observations.
@@ -145,6 +145,18 @@ estimate = origami.estimate_with_mechanisms(problem, hardware, config, options)
   false and omit `sk_tiles` or pass the total output tile count, **not** the
   split factor packed in the kernel argument (`grid / tiles`). Omitted grid
   sizes use tiles × parts for data parallel or the stock Stream-K projection.
+* `compute_clocks_ghz` is an optional array of four independently measured
+  compute rates for static MI300X launches (304 CUs, eight XCDs). Supply
+  positive finite GHz at 76, 152, 228 and 304 workgroups, in that order.
+  The estimate linearly interpolates the clock at the resolved main grid
+  and clamps outside that range. It scales tile arithmetic by the hardware
+  reference clock divided by this rate **before** overlap, not the memory
+  time, the reduction or the final estimate. `compute_clock_ghz` reports
+  the interpolated rate (zero when inactive). For split launches enable
+  `fixup` and set `parts` and `reduction`; if Tensile parameters are present,
+  `global_split_u` must be resolved and equal to `parts`. No profile is
+  built in. Grid fill is a proxy, not measured residency. Leave this unset
+  without independent measurements for the device and power regime.
 * `stealing` models queue rounds and drain probes. For a dynamic queue set
   `dynamic`, the actual `grid`, `queues` and `work_stealing` state. The
   `ticket_cycles` price per serialized ticket defaults to zero. Ticket
