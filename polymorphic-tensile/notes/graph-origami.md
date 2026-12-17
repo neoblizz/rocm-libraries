@@ -705,3 +705,70 @@ On the interrupted-case exclusion 1/1 direction, 0/1 magnitude, gap
 bootstrap from two hits is degenerate, not evidence above chance; even
 two *independent* fair guesses would both hit with probability .25.
 No power claim, no extra cells, no promotion of a sensitivity arm.
+
+## 11. S4/S5: which term bound the price? [V, R]
+
+Post-score diagnostic, **not** a new forecast. S4 (`999ecb97814`) was
+committed after `b002ffea126`; not counting a possible pre-read expectation
+as preregistration. No coefficient, overlap function, traversal or forecast
+changed. `graph/origami/binding-terms.json:rows` carries every E, F, STRUCT
+and M4 ID including refusals, both endpoints and signed changes. Reproduce
+from §8's build with no GPU or label input:
+
+```sh
+obs="$HOME/pt-data/codex-origami/observer"
+tools/graph_origami/observer/build.sh "$ext" "$obs"
+PYTHONPATH="tools:$ext/py:$obs" python3 -m graph_origami.decompose
+```
+
+`tools/graph_origami/observer/terms.cpp:observe_tile` copies the return
+of the **actual** `detail::price_tile` in a separate diagnostic compilation
+of `371a329f7b6:O/src/origami/gemm_extensions.cpp:estimate_with_mechanisms`.
+Calling stock `compute_memory_latency_terms` would omit the hits/scales
+override. `tools/graph_origami/decompose.py:observe,binding,decompose`
+checks the exact frozen input hashes, native options, stock and switched
+cycles, observable fields, refusals and deltas. It also reconstructs
+`L_main` (including efficiency, utilization and conversion) to roundoff.
+All 339 rows byte-replay. No counter or physical occupancy claim.
+
+* `O/src/origami/gemm.cpp:2068,2105-2136,2914-2943,2964-2965` at that
+  revision: one iteration takes the **maximum** of L2, MALL and DRAM for
+  memory. The steady main loop adds memory and compute when PGR ≤ 1;
+  otherwise takes their maximum on these devices. `binding` describes
+  that stage, **not** the entire GEMM. Prologue, drain, tail, epilogue,
+  rounds, partials and queue charges can move while the winner stays put.
+* `gemm_extensions.cpp:trace_panels` counts C only on modeled L2 misses;
+  only MALL and DRAM service get scaled. R108 correction: exactly **3/7**
+  active F cases have zero L2 misses on both ends, plus **one inactive**
+  (4/9 total). The other two active ties, `F-9401…` and `F-9dbc…`, have
+  misses and ΔC +.0010 and +.1935; **L2** wins the memory maximum on
+  both ends. On **158** local E projections, 97 traffic ties = ten
+  resident + 20 other unchanged C + **67 with C movement**. Every one
+  of the 67 has L2 as both memory maxima (37 main compute, 28 additive
+  compute+L2, two L2). No L2 concentration term. See
+  `test_decompose.py:test_concentration_is_not_a_direct_price`.
+* `binding-terms.json:F-6636724d3ff1` goes from L2 474.74 to DRAM 579.56
+  cycles on the memory maximum but **compute 769.5 wins twice** for
+  510 main iterations. `L_main` = 392,445 cycles on both. `F-e9f9a3dd5742`:
+  DRAM 750.89→749.79, below compute 864, `L_main` = 12,096 twice. In
+  both cases Δ`L_mainloop` = 0; Δ`L_prologue` +104.83 and −1.10 cycles
+  per tile still reach the total. The small price is explained by
+  composition; that does not prove the modeled hit rates or the overlap
+  match hardware.
+* **M4 cap:** on both resolved rows the specification-capacity traversal
+  **does** see fewer L2 misses (−8.13 and −28.44 MB, decimal), but predicts
+  **more** DRAM reads (+6.23 and +21.79 MB), ΔC +.447 and additive
+  compute+DRAM (DRAM 1213.60→1341.29 cycles). It misses the *beneficial*
+  reuse signal rather than being invariant to the cap. Different failure
+  from F: here memory is exposed and the direction is wrong. No post-hoc
+  amplification, smaller cache or timing choice.
+
+**Split qualification (R106–107).** The fixed-schedule model captures a
+split signal comparable to P3's without fitting GEMM constants, **per
+problem only**: §10 registered all minus zero interval **[−.559,−.033]**.
+Post-hoc equal weight per kernel (median within UID then across nine UIDs):
+.20200 vs .27742, **[−.585,+.007]**, not conclusive. Sorted keys with
+10,000 paired resamples and seed 5105 reproduce per-problem [−.558,−.031]
+vs zero and [−.065,+.133] vs P3 (`test_decompose.py:test_posthoc_split_unit_sensitivity`).
+Not a superiority or statistical equivalence claim. Neither the evidence
+unit nor seed replaces the registration.

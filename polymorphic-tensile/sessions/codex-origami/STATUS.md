@@ -21,12 +21,13 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   Resumed the frozen plan after idle. Accepted measures after gate 5f7f80c5e92: 9/9 complete, 360 slots, rechecked exact transcripts, no prices scored yet. No more GPU work planned.
   CPU scorer verifies 330 + 9 forecasts, gate and publication chronology, corrupt-slot refusal, signed paired panels and support. Reversed held-out studies exactly replay without selectors (5 native and 5 new scorer tests).
   Switched scores byte replay and measured graph record (§10). R101 no-950 and R103–104 10773-exclusion reported; no success claim from 2/2 on one kernel or conditional subset.
-Next: Implement graph performance/substitution weights and D3 lookup only. Verify counters/handoff status with extension branch and finalize history.
+  S4/S5, R106–108 acknowledged. Frozen observer replay (§11): 3/7 active warm resident, all 67 changing-C local ties have L2 maxima; both 10773 main loops compute-bound. No amplification or price changes.
+Next: Finish performance/substitution overlay and D3 fixed-menu pricing. Verify counter/handoff status, finalize history.
 Blockers: None. Guard interruption before second isolated invocation documented (§9).
-Last-updated: 2026-12-16T21:21:06-08:00
+Last-updated: 2026-12-16T21:26:57-08:00
 
 Summary:
 E 203 projections: all .02528 vs zero .02260; gap CI [-.01161,+.01558].
 48/88 signs, 5/70 magnitude. Just 58 supported movers on 15 problems.
 F 2/9 resolved, both 10773; signs 2/2 but magnitude 0/2. M4 signs 0/2.
-STRUCT split improves .39709 to .11974 vs P3 .10041. No general win.
+Split gap CI [-.559,-.033] per problem, [-.585,+.007] per kernel.
