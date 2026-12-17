@@ -21,14 +21,14 @@ from splitx.score import paired
 METHODS = ('stock', 'ext', 'zero')
 
 
-def measure(samples):
+def measure(samples, *, reverse=False):
     events, hosts = samples
     require(len(events) == len(hosts) == 4 * BLOCKS, 'missing samples')
     blocks = []
     for block in range(BLOCKS):
         first, second, third, fourth = events[4 * block:4 * block + 4]
         sides = [[first, fourth], [second, third]]
-        blocks.append(sides[::-1] if block % 2 else sides)
+        blocks.append(sides[::-1] if bool(block % 2) != reverse else sides)
     result = paired(blocks, [host / event for host, event in zip(hosts, events)])
     del result['ratios']
     return result
@@ -104,7 +104,7 @@ def med(values):
     return median(data) if data else None
 
 
-def evaluation(rows, name):
+def evaluation(rows, name, *, methods=METHODS):
     entries = [row[name] for row in rows if row.get(name)]
     resolved = [item for item in entries if abs(item['observed']) > item['floor']]
     observed = [item['observed'] for item in entries]
@@ -115,7 +115,7 @@ def evaluation(rows, name):
                    sd_pp=med(item['sd_pp'] for item in entries), median_r=med(item['r'] for item in entries),
                    actual_losses=sum(item['observed'] > 0 for item in resolved),
                    host_limited=sum(item['host_at_least_event'] > 0 for item in entries))
-    for index, method in enumerate(METHODS):
+    for index, method in enumerate(methods):
         forecast = [item['prices'][index] for item in entries]
         hits = sum(item['observed'] * item['prices'][index] > 0 for item in resolved)
         votes = sum(item['prices'][index] != 0 for item in resolved)

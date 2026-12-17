@@ -35,6 +35,10 @@
     "sha256": "707c7449a085c7f1a64c1ccb5aa792e39f5f0b0a43a62d0a9120f73328ff5dc4",
     "time": "2026-12-17T12:30:24-08:00"
   },
+  "polymorphic-tensile/graph/perfwave9/inline-freeze.json": {
+    "sha256": "668b9dde75aa23cc461b9f5b353f3c80d548419be49aa8401ac0a30d22c07122",
+    "time": "2026-12-17T14:23:10.181125-08:00"
+  },
   "polymorphic-tensile/graph/perfwave9/inline-prices.json": {
     "sha256": "3a3c4c23da0bd45332b099ed65fb16ff522cf900b9e63413441ee2e72ae58500",
     "time": "2026-12-17T14:16:18.639834-08:00"

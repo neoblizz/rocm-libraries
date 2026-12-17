@@ -22,13 +22,13 @@ from perfwave9.protocol import plan, uid_number
 from perfwave9.queue_registry import REGISTRY
 from perfwave9.repeat import sample
 from perfwave9.schedule import repair
-from perfwave9.score import assess, contrasts, recovery
+from perfwave9.score import assess, contrasts, measure, recovery
 from perfwave9.trace import decode, slots, stamp, validate_gate
 from perfwave9.uncertainty import bootstrap, weighted_median
 from steer8.regime import structural
 
 
-@pytest.mark.parametrize('lane', ['dp', 'sk', 'c', 'd'])
+@pytest.mark.parametrize('lane', ['dp', 'sk', 'c', 'd', 'inline'])
 def test_freeze_reproduces(lane):
     assert encode(contract(lane, historical=True)) == worker.filenames(lane)[2].read_bytes()
 
@@ -100,6 +100,19 @@ def test_inline_gate_refuses_command_substitution(monkeypatch, tmp_path):
     (tmp_path / inline.RUN.name).write_bytes(compact(data))
     with pytest.raises(ValueError, match='exposed panel mismatch'):
         worker.admission(args)
+
+
+def test_reverse_s1_exchanges_arms_before_median():
+    events = []
+    for index in range(8):
+        ratio = index + 1
+        events.extend([ratio, 1, 1, ratio] if index % 2 else [1, ratio, ratio, 1])
+    forward = measure([events, events])
+    reverse = measure([events, events], reverse=True)
+    assert forward['observed'] == 350
+    assert reverse['observed'] == pytest.approx(100 * ((1 / 4 + 1 / 5) / 2 - 1))
+    assert reverse['floor'] == forward['floor'] == 0
+    assert reverse['median_us'] == forward['median_us'][::-1]
 
 
 def test_replay_contracts():

@@ -1166,3 +1166,14 @@ workspace policy. `inline-run.json` SHA-256
 Re-gate all 883 cases (3,454 arms) from scratch before freezing
 admission. Up to 3,411 physical contrasts, 2,363 in each correlated
 view, 116 natural-one and 412 natural-split common-support bodies.
+
+### P20.2. Full fresh admission [before timing]
+
+`af93c27d95e`, `graph/perfwave9/inline-gate.json:rows,windows`: all 883
+incumbents and 3,454 remaining arms passed 13,816 bitwise pattern checks
+and packet binding, **zero timed slots**, 55.73 s / 26.24% idle on all
+eight pool devices. This includes the three legal arms with >128 MiB
+*padded* workspace. Freeze `inline-freeze.json`, SHA-256
+`668b9dde75aa23cc461b9f5b353f3c80d548419be49aa8401ac0a30d22c07122`,
+pins all 3,411 physical comparisons and the R25 exclusions. P20 prices
+and estimands unchanged. Timing includes re-attestation; no refit.
