@@ -2,6 +2,7 @@
 
 import csv
 import io
+import json
 import math
 from pathlib import Path
 import sys
@@ -10,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import graph_core as core
 from graph_core_ingest import row_cell
 from graph_core_records import touched
+import p3_record
 
 RECORD = "polymorphic-tensile/graph-v2-edit-record/1"
 P3 = "edits/graph-core-p3-frozen.json"
@@ -21,11 +23,18 @@ def require(condition, message):
 
 
 def p3_scores(inputs, rows, held, folds):
-    """The older P3 freeze lacks a schema. Accept only the pinned bytes, never a new version."""
-    frozen = inputs.read(P3)
+    """The P3 freeze wrote no schema; one metadata-only commit added the key. Accept only the
+    pinned freeze bytes, alone or plus exactly that key (p3_record.frozen_bytes)."""
+    frozen = inputs.read(P3, {None, p3_record.SCHEMA})
     scores = inputs.read("eval/p3_heldout.json")
     pin = scores["trusted_snapshot"]["pins"]["graph/" + P3]
-    require(pin["sha256"] == inputs.hashes[P3], "P3 frozen record digest mismatch")
+    original = p3_record.frozen_bytes(inputs.raw[P3])
+    require(
+        pin["sha256"] == p3_record.digest(original)
+        and {key: value for key, value in frozen.items() if key != "schema"}
+        == json.loads(original),
+        "P3 frozen record digest mismatch",
+    )
     keyed = {
         (row["shape"], row["edit_id"]): row
         for row in rows
@@ -209,6 +218,7 @@ def export_cases(rows, graph, constants, pattern_dir, overlay):
         control_mid=queue["mid"],
     )
     impacts, cases = {}, []
+    known = {edge["id"] for edge in overlay["edges"]}
     for row in [*rows, example]:
         edit = row["edit"]
         if edit not in impacts:
@@ -223,6 +233,15 @@ def export_cases(rows, graph, constants, pattern_dir, overlay):
             row_cell(row), core.parse_edit(row["base_edit"]), graph
         )
         pred = core.predict(base, core.parse_edit(edit), k=constants, graph=graph)
+        structured = pred["structured"]
+        require(
+            structured["schema"] == core.PREDICT_SCHEMA,
+            f"unknown predict schema {structured['schema']!r}",
+        )
+        missing = sorted(set(structured["mechanism_edge_ids"]) - known)
+        require(
+            not missing, f"predict names edges absent from graph-v2.json: {missing}"
+        )
         flags = []
         if row["case"] == "kernel_substitution":
             flags.append("Historical baseline only · different kernel")
@@ -235,7 +254,7 @@ def export_cases(rows, graph, constants, pattern_dir, overlay):
         if "intent_miss" in row["tags"]:
             flags.append("Launched grid differs from frozen plan")
         abstain = pred.get("error")
-        if any("unpriced" in path for path, _ in pred["paths"]):
+        if structured["unpriced_nodes"]:
             abstain = "Unpriced path · the partial model sum is not an end-to-end price"
         if refusals or pred["refusals"]:
             abstain = "Gate refused: " + ", ".join(refusals + pred["refusals"])

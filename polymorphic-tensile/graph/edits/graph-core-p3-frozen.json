@@ -1,4 +1,5 @@
 {
+ "schema": "polymorphic-tensile/graph-core-p3-frozen/1",
  "edit_id": "graph-core-p3-frozen",
  "session": "graph-core",
  "status": "predicted (frozen before the measured P3 values were read)",

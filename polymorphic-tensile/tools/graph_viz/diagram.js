@@ -90,6 +90,7 @@ function edgeText(edge) {
 
 function edgeTip(edge) {
   return [edge.id, `${edge.type} · Confidence: ${confidence(edge)}`,
+    edge.confidence_basis && `Basis: ${edge.confidence_basis}`,
     magnitude(edge) && `Magnitude: ${edge.sign ?? ""} ${magnitude(edge)}`,
     edge.regime && `Regime: ${pretty(edge.regime)}`,
     `Provenance: ${compact(pretty(evidenceOf(edge)), 580)}`].filter(Boolean).join("\n");

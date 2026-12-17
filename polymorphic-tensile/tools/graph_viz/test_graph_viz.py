@@ -15,9 +15,34 @@ from unittest.mock import patch
 from urllib.parse import unquote
 
 import generate
-from replay import core, row_cell
+import p3_record
+from replay import P3, core, row_cell
 
 ROOT = generate.GRAPH_DIR
+RATING = generate.RATING
+
+
+def downgrade(graph):
+    """The schema-1 twin of a schema-2 param graph: the same edges without id and rating."""
+    old = json.loads(json.dumps(graph))
+    old["schema"] = 1
+    for edge in old["edges"]:
+        for field in RATING:
+            edge.pop(field, None)
+    return old
+
+
+def strip_metadata(payload):
+    """A payload without the fields a metadata-only update may change, keys in one order."""
+    data = json.loads(json.dumps(payload, sort_keys=True))
+    for edge in data["base"]["edges"]:
+        edge.pop("confidence", None)
+        edge.pop("confidence_basis", None)
+    data["base"].pop("schema")
+    data["graph"]["overlay_of"].pop("sha256_16")
+    for name in ("param-graph.json", "graph-v2.json", P3):
+        data["sha256"].pop(name)
+    return data
 
 
 def read(name):
@@ -86,8 +111,14 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(payload["graph"], read("graph-v2.json"))
         self.assertEqual(payload["graph"]["schema"], core.SCHEMA_V2)
         base = read("param-graph.json")
+        self.assertIn(base["schema"], generate.PARAM_GRAPH)
         for edge in base["edges"]:
-            edge["id"] = f"v1:{edge['kind']}:{edge['src']}->{edge['dst']}"
+            derived = f"v1:{edge['kind']}:{edge['src']}->{edge['dst']}"
+            if base["schema"] == 1:
+                edge["id"] = derived
+            self.assertEqual(edge["id"], derived)
+            if base["schema"] == 2:
+                self.assertIn(edge["confidence"], generate.CONFIDENCE)
         self.assertEqual(payload["base"], base)
         codex = read("edits/codex-graph-recovery.json")
         codex["evidence"]["join"] = codex["evidence"]["join"].replace(
@@ -238,6 +269,88 @@ class SnapshotTests(unittest.TestCase):
                 self.assertNotEqual(entry["launched_grid"], entry["priced_grid"])
                 self.assertNotIn("anchored_error_pp", entry)
 
+    def test_partial_prices_are_flagged_and_abstain(self):
+        edges = {edge["id"] for edge in self.payload["graph"]["edges"]}
+        partial = 0
+        for item in self.payload["cases"]:
+            structured = item["prediction"]["structured"]
+            mid = item["row"]["mid"]
+            self.assertEqual(structured["schema"], core.PREDICT_SCHEMA, mid)
+            self.assertTrue(set(structured["mechanism_edge_ids"]) <= edges, mid)
+            text = any("unpriced" in path for path, _ in item["prediction"]["paths"])
+            self.assertEqual(bool(structured["unpriced_nodes"]), text, mid)
+            if structured["partial"]:
+                partial += 1
+                self.assertTrue(item["abstain"], mid)
+                self.assertFalse(item["menus"], mid)
+            if structured["unpriced_nodes"]:
+                self.assertEqual(
+                    item["abstain"],
+                    "Unpriced path · the partial model sum is not an end-to-end price",
+                    mid,
+                )
+                self.assertEqual(
+                    [node["node"] for node in structured["unpriced_nodes"]],
+                    ["SCALAR_LOOP_OVERHEAD"],
+                )
+            if item["row"]["case"] == "codegen_kring":
+                self.assertTrue(structured["partial"], mid)
+        self.assertGreater(partial, 0)
+        kring = core.predict(
+            self.payload["cases"][0]["base"], core.parse_edit("add_node(KRing)")
+        )["structured"]
+        self.assertTrue(kring["partial"])
+        self.assertIn("perf:KRing->SCALAR_LOOP_OVERHEAD", kring["mechanism_edge_ids"])
+
+    def test_metadata_only_update_changes_no_price(self):
+        """Old inputs (schema-1 param graph, keyless P3 record) and new ones replay alike."""
+        base = read("param-graph.json")
+        self.assertEqual(base["schema"], 2)
+        old_base = json.dumps(downgrade(base), indent=1, sort_keys=True).encode()
+        overlay = read("graph-v2.json")
+        overlay["overlay_of"]["sha256_16"] = hashlib.sha256(old_base).hexdigest()[:16]
+        record = (ROOT / P3).read_bytes()
+        old_record = p3_record.frozen_bytes(record)
+        self.assertNotEqual(old_record, record)
+        manifest = generate.EVIDENCE.read_text(encoding="utf-8").replace(
+            hashlib.sha256(record).hexdigest(), hashlib.sha256(old_record).hexdigest()
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = Path(directory)
+            for path in ROOT.iterdir():
+                if path.name not in ("param-graph.json", "graph-v2.json", "edits"):
+                    (snapshot / path.name).symlink_to(path)
+            (snapshot / "edits").mkdir()
+            for path in (ROOT / "edits").iterdir():
+                if path.name != Path(P3).name:
+                    (snapshot / "edits" / path.name).symlink_to(path)
+            (snapshot / P3).write_bytes(old_record)
+            (snapshot / "param-graph.json").write_bytes(old_base)
+            (snapshot / "graph-v2.json").write_text(
+                json.dumps(overlay), encoding="utf-8"
+            )
+            (snapshot / "evidence.sha256").write_text(manifest, encoding="utf-8")
+            with patch.object(generate, "EVIDENCE", snapshot / "evidence.sha256"):
+                old = generate.build_payload(snapshot)
+        self.assertEqual(old["base"]["schema"], 1)
+        self.assertFalse(
+            any(set(RATING[1:]) & set(edge) for edge in old["base"]["edges"])
+        )
+        new, before = strip_metadata(self.payload), strip_metadata(old)
+        for key in new:
+            self.assertEqual(before[key], new[key], key)
+        self.assertEqual(
+            [
+                [item["abstain"], item["prediction"]["delta_pct"], list(item["menus"])]
+                for item in old["cases"]
+            ],
+            [
+                [item["abstain"], item["prediction"]["delta_pct"], list(item["menus"])]
+                for item in self.payload["cases"]
+            ],
+        )
+        self.assertEqual(generate.render(before), generate.render(new))
+
     def test_offline_document(self):
         self.assertEqual(self.document.sources, [])
         self.assertEqual(set(self.document.scripts), {"graph-data", "viewer"})
@@ -342,7 +455,9 @@ class RefusalTests(unittest.TestCase):
                 "graph-v2.json",
                 lambda record: record.update(schema="polymorphic-tensile/graph-v2/4"),
             ),
-            ("param-graph.json", lambda record: record.update(schema=2)),
+            ("param-graph.json", lambda record: record.update(schema=3)),
+            ("param-graph.json", lambda record: record.update(schema="2")),
+            ("param-graph.json", lambda record: record.update(schema=True)),
             (
                 "edits/codex-graph-recovery.json",
                 lambda record: record.update(schema_version="codex.delta/2"),
@@ -358,6 +473,16 @@ class RefusalTests(unittest.TestCase):
             (
                 "edits/graph-core-p3-frozen.json",
                 lambda record: record.update(schema_version=1),
+            ),
+            (
+                "edits/graph-core-p3-frozen.json",
+                lambda record: record.update(
+                    schema="polymorphic-tensile/graph-core-p3-frozen/2"
+                ),
+            ),
+            (
+                "edits/graph-core-p3-frozen.json",
+                lambda record: record["predictions"][0].update(pred_anchored_pct=7.125),
             ),
             ("constants-v2.json", lambda record: record.update(schema="unknown")),
             (
@@ -381,6 +506,81 @@ class RefusalTests(unittest.TestCase):
                 generate.Inputs, "text", mutated
             ), self.assertRaises(ValueError):
                 generate.build_payload()
+
+    def test_param_graph_ids_and_ratings_fail_closed(self):
+        original = generate.Inputs.text
+
+        def mutated(inputs, name):
+            text = original(inputs, name)
+            if name == "param-graph.json":
+                record = json.loads(text)
+                mutate(record["edges"])
+                return json.dumps(record)
+            return text
+
+        def duplicate(edges):
+            edges[-1] = dict(edges[0])
+
+        for message, mutate in (
+            ("missing v1 edge id", lambda edges: edges[0].pop("id")),
+            ("duplicate v1 edge id", duplicate),
+            ("is not", lambda edges: edges[0].update(id="v1:constraint:a->b")),
+            ("invalid confidence", lambda edges: edges[0].update(confidence="certain")),
+            ("invalid confidence", lambda edges: edges[0].pop("confidence")),
+            ("invalid confidence", lambda edges: edges[0].update(confidence_basis=" ")),
+            ("invalid confidence", lambda edges: edges[0].update(confidence=None)),
+        ):
+            with self.subTest(message=message), patch.object(
+                generate.Inputs, "text", mutated
+            ), self.assertRaisesRegex(ValueError, message):
+                generate.build_payload()
+
+        def downgraded(inputs, name):
+            text = original(inputs, name)
+            if name == "param-graph.json":
+                record = json.loads(text)
+                record["schema"] = 1
+                return json.dumps(record)
+            return text
+
+        with patch.object(generate.Inputs, "text", downgraded), self.assertRaisesRegex(
+            ValueError, "schema-1 edge with schema-2 fields"
+        ):
+            generate.build_payload()
+
+    def test_p3_record_accepts_only_the_schema_key(self):
+        record = (ROOT / P3).read_bytes()
+        frozen = p3_record.frozen_bytes(record)
+        self.assertEqual(hashlib.sha256(frozen).hexdigest(), p3_record.FREEZE_SHA256)
+        self.assertEqual(p3_record.frozen_bytes(frozen), frozen)
+        self.assertEqual(p3_record.add_schema(frozen), record)
+        self.assertTrue(p3_record.same_record(frozen.decode(), record.decode()))
+        line = p3_record.SCHEMA_LINE
+        data = json.loads(record)
+        for label, bad in (
+            ("other value", record.replace(b"frozen/1", b"frozen/2", 1)),
+            (
+                "key last",
+                b"{"
+                + record[len(b"{" + line) :].rstrip()[:-1]
+                + b',\n "schema": "'
+                + p3_record.SCHEMA.encode()
+                + b'"\n}\n',
+            ),
+            (
+                "price",
+                record.replace(b'"pred_anchored_pct": ', b'"pred_anchored_pct": 1', 1),
+            ),
+            ("whitespace", record + b"\n"),
+            ("duplicate key", b"{" + line + record[1:]),
+            ("compact", json.dumps(data).encode()),
+            ("second key", record.replace(line, line + b'\n "note": "",', 1)),
+        ):
+            with self.subTest(case=label):
+                self.assertNotEqual(bad, record)
+                with self.assertRaises(ValueError):
+                    p3_record.frozen_bytes(bad)
+                self.assertFalse(p3_record.same_record(frozen.decode(), bad.decode()))
 
     def test_missing_graph_does_not_build_one(self):
         with tempfile.TemporaryDirectory() as directory:

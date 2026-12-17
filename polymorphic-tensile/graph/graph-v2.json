@@ -4,7 +4,7 @@
  "generated_by": "tools/graph_core.py build",
  "overlay_of": {
   "path": "graph/param-graph.json",
-  "sha256_16": "9520120628b7ae4b",
+  "sha256_16": "87f3313e3943e4cd",
   "nodes": 456,
   "edges": 4023
  },
@@ -33,6 +33,7 @@
    "channels": 16,
    "granule": 256,
    "cu_fill_bytes_per_clk": 64,
+   "mall_tier_camping": true,
    "provenance": "AMD RX 9070 XT spec sheet (peak dense matrix TFLOPs, 640 GB/s, 64 MB Infinity Cache, 256-bit GDDR6); granule = hypothesis"
   },
   "gfx942": {
@@ -178,6 +179,13 @@
    "meaning": "stealing adds one queue probe per worker (codex-ws pops Q->S grow by exactly G: notes/codex-ws.md:254-258), so its cost is a fixed time on the critical path, not a fraction",
    "provenance": "untrained prior 0"
   },
+  "mall_bw_ratio": {
+   "value": 1.0,
+   "unit": "x DRAM bandwidth",
+   "meaning": "MALL_RESIDENCY: when the warm working set batch*(A+B+D) fits the MALL (Infinity Cache) the memory side of the camping roofline is served by that tier, r = rho/(rho0*m); m is its effective bandwidth over DRAM (arch flag mall_tier_camping; cell field cache=cold disables the tier)",
+   "provenance": "prior 1 = no tier (the phase-2 form; every phase-2 price is unchanged at the prior).  No public gfx1201 MALL bandwidth figure, so m is identified on graph-mag-2 identification cells only (notes/graph-mag-2.md section 3)",
+   "prior_kind": "untrained"
+  },
   "pow2_alias": {
    "value": 0.0,
    "unit": "fraction",
@@ -198,15 +206,15 @@
   "node:contract": 2,
   "node:correctness": 3,
   "node:gate_clause": 5,
-  "node:mechanism": 26,
+  "node:mechanism": 27,
   "node:regime": 14,
   "node:external": 13,
   "edge:clamp": 5,
   "edge:gate": 5,
-  "edge:derivation": 28,
+  "edge:derivation": 29,
+  "edge:perf": 50,
   "edge:breaks": 5,
   "edge:requires": 5,
-  "edge:perf": 49,
   "edge:substitution": 8,
   "edge:policy_constraint": 80,
   "edge:policy_derivation": 16,
@@ -551,6 +559,17 @@
    "expr": "r = rho/rho0; memory-side inflation x enters as the roofline ratio smax(r*(1+x),1)/smax(r,1), smax = 4-norm (roof_log; the legacy weight phi = rho^2/(rho^2+rho0^2) is not used by log_cost)",
    "in_v1": false,
    "label": "MEMORY_BOUNDNESS"
+  },
+  {
+   "id": "MALL_RESIDENCY",
+   "kind": "mechanism",
+   "symbol": "m",
+   "expr": "resident = cache != cold and batch*(M*K*bpe_A + N*K*bpe_B + M*N*bpe_D) <= mall_bytes (arch flag mall_tier_camping); when resident the memory side of the camping roofline is the MALL tier: r = rho/(rho0*m), m = mall_bw_ratio",
+   "at": [
+    "notes/graph-mag-2.md section 3 (M1)"
+   ],
+   "in_v1": false,
+   "label": "MALL_RESIDENCY"
   },
   {
    "id": "CHANNEL_CAMPING",
@@ -1315,6 +1334,37 @@
    "source": "rho",
    "target": "MEMORY_BOUNDNESS",
    "type": "derivation"
+  },
+  {
+   "id": "der:mall_bytes->MALL_RESIDENCY",
+   "source": "mall_bytes",
+   "target": "MALL_RESIDENCY",
+   "type": "derivation",
+   "note": "working set batch*(A+B+D) bytes against the arch's MALL capacity"
+  },
+  {
+   "id": "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS",
+   "source": "MALL_RESIDENCY",
+   "target": "MEMORY_BOUNDNESS",
+   "type": "perf",
+   "sign": "-",
+   "magnitude": {
+    "form": "r = rho/(rho0*m) when resident (m = mall_bw_ratio >= 1)",
+    "params": [
+     "mall_bw_ratio"
+    ]
+   },
+   "regime": {
+    "mall_resident": true,
+    "arch": "gfx1201 (mall_tier_camping)"
+   },
+   "provenance": [
+    {
+     "type": "measurement",
+     "at": "data/graph_mag_probe_gfx1201.csv ID cells (graph-mag-2 design: N>=128 clamp costs ~0 inside the MALL); notes/graph-mag-2.md 3"
+    }
+   ],
+   "confidence": "low"
   },
   {
    "id": "der:iters_per_wg->PHASE_LOCK",
