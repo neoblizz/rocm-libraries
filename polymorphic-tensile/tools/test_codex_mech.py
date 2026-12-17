@@ -5,6 +5,7 @@ from copy import deepcopy
 from dataclasses import replace
 import json
 import unittest
+from unittest.mock import patch
 
 from codex_mech import (LOCAL, PRIOR, SKINNY, WHOLE, Services, Tile, split_ratio, split_terms,
                         stream_ratio, stream_terms)
@@ -15,6 +16,8 @@ from codex_mech_remote import encode
 from codex_mech_guard import read as remote_read
 from codex_mech_receipts import receipts
 from codex_mech_replay import index, number, parse, pinned
+from codex_mech_panel import build, stream_panel
+from codex_mech_forecast import FROZEN, document, forecast
 
 
 class Admission(unittest.TestCase):
@@ -119,6 +122,51 @@ class Admission(unittest.TestCase):
             row['stdout'] = '\n'.join(body) + '\n'
             with self.assertRaisesRegex(ValueError, 'epilogue'):
                 remote_read(lines[0] + encode(row).encode() + b'\n' + b''.join(lines[2:]), gate)
+
+
+class Forecast(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.panel = build()
+        cls.plan = document(cls.panel)
+
+    def test_reproduce_without_outcomes(self):
+        self.assertEqual(json.loads(FROZEN.read_bytes()), self.plan)
+        self.assertEqual(len(self.plan['predictions']), 67)
+        self.assertEqual(sum(row['admitted'] for row in self.plan['predictions']), 43)
+        params = Services(**self.plan['constants'])
+        for row in self.plan['predictions']:
+            self.assertIsNone(row['measured_pct'])
+            self.assertEqual(forecast(self.panel.rows[row['key']], params), row)
+            self.assertAlmostEqual(row['pred_pct'], sum(row['terms_pp'].values()))
+            self.assertEqual(row['paths'], self.plan['routes'][row['route']]['edge_ids'])
+            if row['regime']['stratum'] == 'full':
+                self.assertEqual(row['pred_pct'], row['off_pct'])
+            if not row['admitted']:
+                self.assertIsNone(row['identity'])
+                self.assertEqual(row['cohort'], 'label')
+
+    def test_wrong_identity_or_packing(self):
+        original = json.loads((OUT / 'replay.json').read_bytes())['stream']['cells']
+        for field, value in [('inc_index', ''), ('sk3_index', '33'), ('inc_uid', ''), ('sk3_uid', '0u0'),
+                             ('sk3_skTiles', '300'), ('sk3_reduction', 'queue'), ('admitted_slots', 23),
+                             ('validated', False)]:
+            damaged = deepcopy(original)
+            damaged['101'][field] = value
+            with self.assertRaises(ValueError):
+                stream_panel(type(self.panel)(), damaged)
+
+    def test_missing_source(self):
+        with patch('codex_mech_panel.table', return_value=[]), self.assertRaises(ValueError):
+            build()
+
+    def test_geometry_counts(self):
+        rows = self.plan['geometry']
+        self.assertEqual(len(rows), 30)
+        self.assertEqual(sum(row['admitted'] for row in rows), 21)
+        self.assertEqual(sum(row['cuts'] for row in rows), 2994)
+        self.assertEqual(sum(row['transfers'] for row in rows), 3146)
+        self.assertEqual(sum(row['fix_bytes'] for row in rows), 667828224)
 
 
 class Structure(unittest.TestCase):

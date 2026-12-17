@@ -308,3 +308,53 @@ do not redefine the peer's full set. No steering at this checkpoint.
   `notes/uso-column-mode.md` §5 on UID reuse among library variants).
   No imputation from another launch. Forecast all 12 original labels as
   declared; neither their error nor their gate summaries certify a run.
+
+## Held-out forecast freeze [P]
+
+After identification and before scoring: `tools/codex_mech_panel.py:build`
+and `tools/codex_mech_forecast.py:document` freeze 43 admitted contrasts
+plus 24 catalogue comparisons. Every operation, reference, evidence row,
+regime, graph path, baseline geometry, control and **signed contribution
+to latency in percentage points** is in `graph/edits/codex-mech-frozen.json`.
+The sum of the contributions must equal the forecast. The overlay is a
+replacement projection, not an additive surcharge to the old graph. No
+estimated times or penalties from another model. `forecast()` takes
+only a case and five services. An immutable archive supplies the
+reference, never the edit time, to the anchored prediction. Graph edits
+for these data are retrospective: the old outcomes were already public
+within the project. The new ID is not used as a held-out observation.
+
+* Split: one score per `(arch,M,N,K,batch)`, not per acquisition. Use the
+  arm and USO1 deltas against the same base from the four complete
+  repeats. This is a ratio of reported ratios, **not** a median of
+  paired slot recoveries. Drop the high-null problem and the crash, no
+  three-repeat exception (`data/graph_mag_split_cells_gfx1201.csv:18,22`).
+  Tiny underfilled stratum: 28 groups is only one problem. ID 10424 is
+  absent, as is its tile. In labels match the strict source lines and
+  MID, never pool the two acquisitions of g4 before grouping by problem.
+  WGP occupancy for the label-only pin from `data/graph_mag_probe_gfx1201.csv:65`.
+* Stream: realized geometry and anchors from
+  `data/graph_mag_sk_{idset,cells}_gfx942.csv` (median incumbent for
+  anchor, ratio of means for label), and
+  `data/feature_enable_p3_{frozen,measured}_gfx942.csv` (mean incumbent,
+  ratio of means). Use max CU grid 304, static, effective GSU 1, batch
+  one, no queues, `SKFTR0`. Peak units from `tools/graph_core.py:70-71`;
+  mixed f16/FP8 uses f16 compute, FP8/BF8 uses FP8. Compare S+P primary,
+  then S, P, and W+C controls. Keep P3 separate: it is not kernel-disjoint
+  from the primary **test** set. Both are disjoint from ID. Across all
+  30 geometry-only rows, 2,994 cuts, 3,146 transfer pairs, 667,828,224
+  bytes, including validation skips, matching R2. No skips in the score.
+* Project each partial path onto work and span. Report its no-fix and
+  fixed `Q_SK/Q_DP` as `raw_ratio` and `path_ratio`. `fill_us` is the
+  no-fix effect; `transfer_us` is the extra exposed span and volume;
+  `handoff_us` is serial excess or a conversion dispatch. Their sum plus
+  setup is the delta. For splits assign the interaction of placement
+  and exposure to `IDLE_SERVICE` (`tools/codex_mech_forecast.py:split,stream`).
+* Bootstrap: sort problem keys, draw an array with replacement with
+  `numpy.random.default_rng(20261216)` per panel, 10,000 rows, same
+  sampled keys for all methods. Linear percentiles of paired differences
+  of medians, not a median of paired differences. A degenerate one-key
+  interval never establishes a resolved win. Report medians by problem,
+  not a gate to enable any feature. Peer joins require the same
+  denominator, arm, acquisition and problem. R9 independently reproduced
+  the guard and ID arithmetic; no evidence of transfer yet.
