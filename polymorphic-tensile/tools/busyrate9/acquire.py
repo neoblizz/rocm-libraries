@@ -58,6 +58,11 @@ def freeze(mode, manifest, target):
         staged.extend(extra)
     record = dict(schema='busyrate9/instrument/1', mode=mode, files=files, design=design, shards=shards,
                   staged={name: digest(ROOT / name) for name in staged})
+    if mode == 'replicate':
+        initial = parse(verified(OUT / 'gemm.json', 'd5ea93582f0c38ad05f9db268c3a1f66692504f3'))
+        require(all(encode(record[key]) == encode(initial[key]) for key in ('files', 'design', 'shards')),
+                'cannot change panel, prices or programs during envelope retry')
+        record['prior'] = sha(encode(initial))
     publish(target, encode(record), True)
     subprocess.run([PTQ, 'freeze', target], check=True)
 
@@ -99,6 +104,33 @@ def check(root, forecast):
     return record
 
 
+def confirm_idle(gpu):
+    for attempt in range(1, 21):
+        try:
+            reading = idle(int(gpu))
+            if reading == 0:
+                return reading, attempt
+        except ValueError as error:
+            if str(error) != 'unknown process ownership':
+                raise
+        time.sleep(.5)
+    raise ValueError('no confirmed idle sample while locked')
+
+
+def admission(gpus):
+    for attempt in range(1, 21):
+        try:
+            free = output(POOL, 'gpus').split()
+        except subprocess.CalledProcessError:
+            free = []
+        if set(gpus) <= set(free):
+            readings = use()
+            if all(readings[int(gpu)] == 0 for gpu in gpus):
+                return free, readings, attempt
+        time.sleep(1)
+    raise ValueError('no confirmed free device set')
+
+
 def locked(root, forecast):
     record = check(root, forecast)
     gpu = os.environ['PT_GPU']
@@ -120,7 +152,7 @@ def locked(root, forecast):
     require(not re.search(r'not found|undefined symbol', links)
             and all(linked.count((root / name).resolve()) == 1 for name in record['files']
                     if name in (SDK, HIP) or name.startswith('../host/')), 'links')
-    require(idle(int(gpu)) == 0, 'GPU not idle at admission')
+    before, pre_checks = confirm_idle(gpu)
     for case in record['shards'][gpu]:
         time.sleep(.15)
         if 'release' in case:
@@ -136,7 +168,9 @@ def locked(root, forecast):
                argv_sha256=sha(encode(case['argv'])))
         require(run.returncode == 0 and not run.stderr, 'capture failure, retain transcript')
     time.sleep(1)
-    ledger('shard', gpu=gpu, after_use=idle(int(gpu)), after_meta=parse(output(POOL, 'meta')),
+    after, post_checks = confirm_idle(gpu)
+    ledger('shard', gpu=gpu, before_use=before, after_use=after, pre_checks=pre_checks, post_checks=post_checks,
+           after_meta=parse(output(POOL, 'meta')),
            rocm=Path('/opt/rocm/.info/version').read_text().strip())
 
 
@@ -144,9 +178,9 @@ def run(root, forecast):
     require(not LEDGER.exists(), 'fresh stage required')
     record = check(root, forecast)
     gpus = list(record['shards'])
-    free = output(POOL, 'gpus').split()
-    require(set(gpus) <= set(free), 'GPU unavailable')
-    ledger('pool', before=use(), free=free, started=utc(), sha256=digest(forecast), commit=git('rev-parse', 'HEAD'))
+    free, before, checks = admission(gpus)
+    ledger('pool', before=before, free=free, checks=checks, started=utc(), sha256=digest(forecast),
+           commit=git('rev-parse', 'HEAD'))
     jobs = [subprocess.Popen([PTQ, 'timed', forecast, 'pool', gpu, '--', sys.executable, '-B', '-m',
                               'busyrate9.acquire', record['mode'], 'locked', root]) for gpu in gpus]
     samples = []
@@ -156,13 +190,14 @@ def run(root, forecast):
     codes = [job.wait() for job in jobs]
     ended = utc()
     time.sleep(1)
-    ledger('pool-end', ended=ended, samples=samples, after=use(), codes=codes, free=output(POOL, 'gpus').split())
+    free, after, checks = admission(gpus)
+    ledger('pool-end', ended=ended, samples=samples, after=after, checks=checks, codes=codes, free=free)
     require(not any(codes), 'worker failure, preserve the entire ledger')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('smoke', 'clock', 'gemm'))
+    parser.add_argument('mode', choices=('smoke', 'clock', 'gemm', 'replicate'))
     parser.add_argument('action', choices=('freeze', 'stage', 'run', 'locked'))
     parser.add_argument('path', type=Path)
     args = parser.parse_args()

@@ -230,3 +230,24 @@ Use R0 exactly (`graph/busyrate9/held.json:primary`). Stock abstains;
 rate predicts 190 slower and 3 faster for each split edit, 5 slower and
 188 ties for each stagger edit. ST predicted median +103.41% existing,
 +104.12% with rate. These are forecasts, **not** measured deltas.
+
+## R5. Pool guard failures and pre-replay protocol
+
+Tranche B release `c50bc78913cd1950269287c6f5404bfd8077642f` is on the
+session branch. The following concerns **only the exposed GEMMs**.
+`d5ea93582f0:graph/busyrate9/gemm.json` had two incomplete pool receipts,
+both rejected wholesale. GPU 4 failed admission in the first (nonzero
+use); the end ownership check failed on GPU 6 in the first and GPU 5 in
+the second. Retain all 12 and 16 captures, respectively; do not splice
+them, select by labels or use them for prices. Windows GPUs 4–7, pool
+UTC December 17: 20:27:09–33 and 20:27:58–20:28:43. Evidence:
+`orchestration/ledger/busyrate9-first.jsonl` and `busyrate9-retry.jsonl`,
+pool envelopes and timed exits. The inaccessible transient process list
+does not establish who or what caused it.
+
+**New envelope, identical experiment.** `tools/busyrate9/acquire.py:freeze,admission,confirm_idle`
+requires the prior design, binaries, predictions, assignments and full
+argument lists unchanged. Retry a transient ownership read or busy sample
+up to 20 times and fail closed unless all admission, ownership and idle
+checks succeed, including post-checks. No change to gate or measurement
+code, analysis or previously registered acceptance criteria.
