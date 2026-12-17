@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: ptpool.sh run GPUS CMD... | launch NAME GPUS CMD... | nogpu CMD... | status | gpus | meta
+# Usage: ptpool.sh run GPUS CMD... | launch NAME GPUS CMD... | nogpu CMD... | status | gpus | sample | meta
 # GPUS is auto or a comma list of physical indices on the eight-device pool.
 set -euo pipefail
 LOCKDIR="$HOME/pt-locks/pool"
@@ -91,6 +91,7 @@ case "$command" in
       flock -n "$file" true || echo "locked: ${file##*/}"
     done ;;
   meta) probe meta ;;
+  sample) probe idle ;;
   nogpu)
     (( $# )) || exit 2
     unset PT_GPU ROCR_VISIBLE_DEVICES CUDA_VISIBLE_DEVICES GPU_DEVICE_ORDINAL

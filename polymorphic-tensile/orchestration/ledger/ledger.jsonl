@@ -35,3 +35,4 @@
 {"kind": "cpu-check", "session": "codex-tool-graphfix9", "summary": "9 auto-GSU tests and graph_core check pass; regenerated catalog, recovery and 9 handoff tests pass", "time": "2026-12-17T12:13:16-08:00"}
 {"kind": "cpu-check", "session": "codex-tool-graphfix9", "summary": "8 worker tests passed. Exposed wave-1 CPU replay: 1046/1458 admitted; zero protected failures; no new gates.", "time": "2026-12-17T12:16:29-08:00"}
 {"kind": "cpu-check", "session": "codex-tool-graphfix9", "summary": "10 graph tests and 9 pool tests pass; R2 trigger + original GA regression verified. Mock availability 5/8, 0/8.", "time": "2026-12-17T12:19:12-08:00"}
+{"kind": "cpu-check", "session": "codex-tool-graphfix9", "summary": "18 orchestration tests passed; synthetic tranche wall 10 s, time-weighted GPU idle 15%, not a pool measurement.", "time": "2026-12-17T12:30:14.999009-08:00"}
