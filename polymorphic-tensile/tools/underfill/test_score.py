@@ -12,6 +12,8 @@ from underfill.arms import arm, paired_errors
 from underfill.cap import PRIMARY
 from underfill.design import UNCAPPED
 from underfill.observations import predictions, probe_ratios
+from underfill.panel import eligible
+from underfill.protocol import BOUNDS, PRIOR
 from underfill.protocol import locked_plan, selection
 from underfill.score import add_pairs, add_probe, summarize
 from underfill.statistics import DRAWS, SEED, Clusters, accuracy
@@ -43,6 +45,18 @@ def test_same_block_ratio_not_ratio_of_medians():
     assert result['noise_sd_pp'] > 0 and result['mirror_pp'] == 0
     with pytest.raises(ValueError):
         probe_ratios(observations[:-1], 0)
+
+
+def test_conditional_freeze_guard():
+    synthetic = dict(arch='gfx1201', data='probe only', stop=[], prior_sha256=PRIOR, bounds_sha256=BOUNDS,
+                     support=dict(bodies=6, shapes=4, points=72, series=12), domain=[30., 100.], service=40.,
+                     median_inverse_interval=[40., 45.], uncapped_loss=.2, held_out_loss=.1)
+    assert eligible(synthetic) == 40.
+    for change in (dict(stop=['no-held-out-shrinkage']), dict(arch='gfx942'), dict(data='panel'),
+                   dict(held_out_loss=.2), dict(median_inverse_interval=[40., 100.]),
+                   dict(service=30., median_inverse_interval=[30., 32.]), dict(service=None)):
+        with pytest.raises(ValueError):
+            eligible(synthetic | change)
 
 
 def test_busy_identity_and_invalid_scope(primary):
