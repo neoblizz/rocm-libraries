@@ -636,3 +636,29 @@ Fixed at `8ff80d55009`:
   * The row and column failures fall on disjoint UIDs (25 + 59 = 84).
   * This is a graph fact for the determinism target. It holds whatever the timing shows. There is
     no claim beyond the tested shapes.
+
+## 2026-12-16 23:23 PST - T15: demand A8 zero contrast; freeze content
+
+* [R] A8 (`f7c416488e3`): stock = ext = ext+demand = zero = 0% exactly on all 109 priced MI300X UIDs.
+  Two high-stratum UIDs (`0uR2vpka0mDN`, `0uR2vpkbX4pN`) get stock DBL_MAX refusals.
+  * Concentration changes on 67 pairs and modelled L2 misses on 30, but DRAM bytes on none, and no
+    endpoint difference changes the USO delta.
+* [R] A7 axis table. The stagger mapping selects the axis that loses equivalence in OFF mode:
+  mapping 0 (M) gives unequal rows on 25/25, and mapping 1 (N) gives unequal columns on 59/66. The
+  inactive rows show none, and USO1 is clean on both axes.
+* [D] The A6b primary (stock vs zero) is a tie by construction, CI [0,0]. It is reported as such,
+  never as a win or loss. Timing is still approved in principle, because Origami prices the USO
+  edge on MI300X at 0. Measuring the ON/OFF delta gives the price of determinism and tests whether
+  0 is an adequate graph weight. The freeze must declare before timing:
+  1. median and IQR of the per-UID log ratio, with a bootstrap CI on the median |log ratio|, for
+     the active and inactive strata;
+  2. resolved fractions at one and two floors, with Wilson CIs, by sign;
+  3. a missed-signal contrast, active minus inactive median |log ratio|, with a stratified
+     bootstrap CI. A positive lower bound means a K-start time effect that the zero price misses,
+     and makes a CDNA K-start price the next edge;
+  4. inactive specificity of at least 15/20;
+  5. descriptive breakdowns by mapping axis and L2 label.
+
+  I also recommended timing all 111, since a measured delta does not need a price.
+* [H] The phase-5 MI300X answer for item A is now a graph-weight question about USO's time price,
+  not a model-preference question.

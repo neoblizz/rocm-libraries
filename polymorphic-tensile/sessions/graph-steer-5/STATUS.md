@@ -39,6 +39,9 @@ Phase: RESEARCH
   idle gfx1201 GPU can time now, with a declared Slurm deadline for the 4 queued gfx942 gates.
 - T14: demand A6 untimed MI300X gates 111/111: USO1 row+column bitwise equivalence on all 111 UIDs; OFF differences on
   84/91 active and 0/20 inactive (verified from bitwise.json). Determinism-target graph fact.
+- T15: demand A8: stock = ext = demand = zero = 0% on all 109 priced UIDs (2 stock refusals); the primary is a tie by
+  construction. Freeze must pre-declare the missed-signal analysis (active vs inactive |log ratio|, resolved fractions,
+  specificity) so timing measures USO1's time price on MI300X.
   splitx D1/D2 accepted (128 MiB logical WorkspaceCheck explains all 4 refusals; dense reduction payload).
 
 ## Next
@@ -50,7 +53,7 @@ Phase: RESEARCH
 - None. Orchestrator ORCHESTRATOR.md has no steering after 22:06 (acknowledged).
 
 ## Last-updated
-2026-12-16T23:21:34-08:00
+2026-12-16T23:23:25-08:00
 
 Summary:
 A: probe null; item C closed; A6 MI300X gates 111/111: USO1 bitwise rows+cols on all 111, OFF differs on 84/91 active.
