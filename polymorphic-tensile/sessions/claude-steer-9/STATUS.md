@@ -1,6 +1,6 @@
 # STATUS: claude-steer-9 (phase 9 steering)
 
-Phase: RESEARCH
+Phase: DONE
 
 ## Done
 - S0: read spec/practices/phase-8 notes; all six targets alive; pool idle at 12:20 PST (8/8 GPUs 0%, locks free), pool clock 51.5 s behind workstation; base smoke exit 1 at the known catalog check (graphfix9 owns).
@@ -34,20 +34,25 @@ Phase: RESEARCH
 - S9 phase-10 proposal written (GA3 attribution first; F2 decomposition; between-run floors; enablement gate; MI300X/gfx950/gfx1201 coverage; gfx1260 path). Ledger steer9_heldout_verification.
 - S10: merged new base c9f2eda0f4e (merge commit 54e400026d0, ledger union 101 lines); smoke green (28 suites, 667 passed). Panel E (506 GA3, embargoed for phase 10) disjoint by my 1,518-token scan. GA3 calibration started on the idle pool per the orchestrator.
 - S10.1 GA3 calibration checked: busyrate9 synthetic probe attempt 3 (freeze df57bc8fcea on origin 14:17:46 < pool start 14:18:45-47; attempts 1-2 rejected in full, unused) and perfwave9 P20 timing (380f41c9e88 on origin 14:23:44 < first batch 14:23:56-58, 3,411 exposed pairs); no overlap between runs; panel E untouched (0/2,024 tokens, positive control finds C's 256 GA3). R29: synthetic handoff grows with g (E-W 5.5/14.9/35.0 us) but R30a: increment exceeds the whole measured GEMM in 337/668 bodies -> not a price. P21: F0 errs in opposite directions by regime at g=2-4 and overprices g=8 in both (natural-one +584% vs +186%; natural-split +5% vs -21%); R30d (post hoc): F2 shortfall grows with g in both regimes, tracks synthetic handoff growth in direction (rho .66) but not size (277/528 within 2x). D6 (revised): attribute the real GA3 kernel first, then price, freeze, test on E; perfwave9 P23.1 (7ccc92c2d24, untimed): stochastic PC sampling works on gfx942/ROCm 7.2.0 and maps to code regions (occupancy, not wall-time cost); ATT blocked (trace decoder missing); instrumented copy remains the wall-time fallback. R30b pin followed review-10 R26 medians by 16 s (post-hoc, disclosed).
+- S10.1 follow-ups: perfwave9 P22 graph records (ga2-magnitude, ga3-negative, ga3-exposed); busyrate9 R30d post hoc (F2 shortfall grows with g; shape supported, size not); P21 reading corrected (opposite directions only at g=2-4).
+- All six targets DONE, each checked with my finalize replica and base ancestry: graphfix9 d162528748, gfx1201-9 4b64a2331be, handoff9 8b77e09d88f, busyrate9 8feabed87aa, perfwave9 16e99ecf382, review-10 b512e3524fe; all contains_old_base=no, host_hits_in_history=0; c9f2eda0f4e in every unmerged tip.
+- All 14 busyrate9 pool ledgers start after their freezes reached origin (uncorrected +7-10 s, retry +59 s). Pool sampler stopped 14:54; pool idle .893 over 12:22-14:54.
+- S11 phase verdict written (notes/claude-steer-9.md S11); ledger steer9_ga3_calibration_check and steer9_phase_verdict.
+- Final smoke on my branch: exit 0, 28 suites, 0 failed, 667 passed, 107 s.
+- orchestration/finalize-history.sh claude-steer-9 (exit 0): pt/claude-steer-9 tip=b6e13616bfd contains_old_base=no host_hits_in_history=0
 
 ## Next
-- perfwave9 (no more device work), busyrate9 (WRITEUP) and review-10 DONE, each checked with my finalize replica and base ancestry.
-- S11 honest phase verdict, my finalize-history, Phase: DONE by 19:00.
+- None for phase 9. Phase 10 follows S9 as amended by D6, with S9.7 giving the launch order; the orchestrator launches it.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T14:30:06-08:00
+2026-12-17T14:57:59-08:00
 
 Summary:
-GSU magnitude transfers to fresh panels (C: ext .232 vs zero .598); sign/enablement does not (always-slower wins).
-D4 held-out C failed its primary (F2-F0 -.027 [-.071, +.006]): GA2 path helped, structural GA3 path hurt.
-D5 confirmation on fresh GA2 panel D passed: F2-F0 -.119 [-.192, -.029]; validated GA2 magnitude edge, no enablement.
-Floors need a between-run term; SK and WGM measured negatives. graphfix9, gfx1201-9, handoff9 DONE.
-GA3: synthetic costs do not transfer; F2 shortfall grows with g (P21, R30d post hoc); D6 = attribute the real kernel first. Next: targets DONE, S11 verdict, finalize, DONE by 19:00.
+Verdict mixed: GSU sizing magnitude edge validated on 3 held-out MI300X panels (C ext .232 vs zero .598); GA2 F2 confirmed on D (F2-F0 -.119 [-.192,-.029]).
+Not achieved: enablement. Always-slower ties or beats the sign on every panel; predicted gains mostly lose; no edit passes the S9.4 gate.
+Negatives: D4 pooled C failed (-.027 [-.071,+.006]); structural and synthetic GA3 prices; SK; WGM repair; gfx1201 ties zero; floors need a between-run term.
+Process clean: every freeze preceded its timing; B/C/D/E kernel-disjoint, E never priced or launched; all six targets DONE with clean history; pool 89% idle.
+Next (phase 10, S9/S9.7): attribute the real GA3 kernel (PC sampling works, ATT blocked), then freeze F0<F1<F2<F2+GA3 and test on embargoed E.
