@@ -19,7 +19,12 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R17",
+    "findings": "notes/codex-review-8.md:R1-R18",
+    "detaxis_done": {
+      "commit": "6a0f98dc10a823a1b9ef4489a8273d03e2690650",
+      "verdict": "Protected duplicate axis verified for tested launches. No speed recovery or equivalence established.",
+      "unpriced": true
+    },
     "censored_inverse": {
       "cpu": "tools/codex_review_bounds8.py --plateau",
       "sha256": "5657d5a34e52d41863799cc53ae66afb6c2c53ece3831ff17de2f57a665094b9",

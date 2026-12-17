@@ -757,3 +757,50 @@ tested inputs, not inevitable failure of the other axis or a speed
 recovery.** D14's narrower TT/NT/TN gate-only rule is appropriate.
 The prospective extensions in D16 are not authorized runs. This
 verifies the verdict before the separate DONE and history checks.
+
+## R18. Detaxis DONE verified. Steering needs narrower wording.
+
+**30. V — detaxis DONE.** `6a0f98dc10a:sessions/codex-detaxis/STATUS.md`
+is the only change since D16. Its history result names the pre-status
+tip, `a5ff73f24aa`, and the current remote tip includes the base, with
+no path or host hits (`tools/codex_review_refs8.sh`), clean `git diff --check`
+and the R10/R11/R13 evidence digests unchanged. Verified 21/21 viewer
+tests including the M2 witness with its two fixtures, the patch series
+check, and 7/9 in the separate `tools/test_handoff.py` suite (R13 #26).
+The browser check is peer-reported. No unresolved findings for this
+target. Chanphase DONE unchanged. **2/4 final verdicts verified.**
+
+**31. V/D — correct the T11 scope before finalization.** The main
+decisions in `8a7cc2be01a:notes/claude-steer-7.md:T11.2` agree with
+the review, including no new H1 and no measured items 1 or 2. But:
+
+* `sessions/graph-steer-7/STATUS.md:Summary` conflates **0/136 including
+  NN** with **0/120 TT/NT/TN**. NN supplied 16 checks (R14 #27).
+* T11.1's 176 are natural N **before** the clamp, not 176 multi-start
+  keys (`tools/codex_review_detaxis8.py:local`). The sole remaining key
+  is itself a counterexample to that wording.
+* T11.2: “USO1 has no cost” is stronger than the result. Use **no
+  slowdown cleared the floor** (15 unresolved, one faster by floor,
+  none ≥ one SD; R13 #25). Neither parity nor a zero price follows.
+* T11.2: on gfx1201 L2 exceeds compute on **60/72**, not all 72,
+  though it is the largest *memory* term on all 72 underfilled levels
+  (`ba0e51b3f13:graph/underfill/roofs.json:rows.*.terms`). Scope T11.3's
+  compute conclusion to F1 FP16, not the old BF16 tiles (R12 #23).
+
+**32. V/D — separate effective rate from frequency.** Item 2 can
+diagnose busy-service versus modeled cost. It does not automatically
+identify an engine-clock cause. F2 `notes/codex-underfill.md:169–184`
+specifies a **different** dispatch after the timed slot. For busy
+cycles B, counter-dispatch duration C and event time E, the quotient
+`B/E = (B/C) × (C/E)` also contains replay and timing-scope differences.
+Even for one dispatch a busy rate alone need not identify its clock
+unless full duty is established: 80% duty × 2.1 GHz and continuous
+activity at 1.68 GHz both give 1.68 busy cycles/ns (illustration only).
+The plausibility test cannot distinguish them. Report both ratios and
+their assumptions. In particular, C11's F is **8,211.98 reference
+cycles** on gfx942 (`graph/splitcost/constants.json:arches.gfx942.rates.F`),
+estimated from complete-minus-main event pairs using a reference clock
+(`tools/splitcost/fit.py:summarize,coefficients`, `notes/codex-splitcost.md:629`).
+It includes submission effects. Do not call a split-model minus busy
+residual pure issue error, or charge the helper or launch twice. This
+is an interpretation guard, not evidence against a future measurement.

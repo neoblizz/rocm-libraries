@@ -19,15 +19,16 @@ Done:
 - R15: 7629b237e5d, ba0e51b3f13, fa6fd7232fd, 6138036103c. #26 fixed, #29 synthetic saturated cap, #30 empty D15 support. No ORCHESTRATOR.md.
 - R16: 7629b237e5d, ba0e51b3f13, fa6fd7232fd, ac0505b7b66. #28 fixed, D14b and full Git-only replay pass. No ORCHESTRATOR.md.
 - R17: 7629b237e5d, ba0e51b3f13, fa6fd7232fd, a5ff73f24aa. #30 D15 and D16 verdict verified. No ORCHESTRATOR.md.
+- R18: 8a7cc2be01a, ba0e51b3f13, fa6fd7232fd, 6a0f98dc10a. #30 detaxis DONE verified. #31 scope, #32 clock interpretation. No ORCHESTRATOR.md.
 
-Next: Check detaxis DONE and history. Check F3's censoring rule, probes and arm transport after relaunch.
+Next: Check steering corrections, F3's censoring rule, probe and arm transport after relaunch.
 
 Blockers: #22 underfill relaunch needed per steering T7.2. Four published and verified final verdicts required to close.
 
-Last-updated: 2026-12-17T07:45:47-08:00
+Last-updated: 2026-12-17T07:52:41-08:00
 
 Summary:
-R17 #30 D15 + D16 verified at a5ff73f24aa. 53 hard + 116 soft exclusions + one single start. No local column panel.
-D14b #28 verified. Item 4 verdict accepted: protected axis in scope, no time recovery demonstrated. Await detaxis DONE.
-#29 F3: require a pre-outcome saturated inverse check. 72/72 clipped synthetic points pass naive stop.
-1/4 DONE verified (chanphase). #22 Underfill runner exhausted per T7.2. Orchestrator relaunch needed.
+R18 #31 steering: 0/136 includes NN, TT/NT/TN is 0/120. 176 pre-clamp N. No USO1 slowdown over floor ≠ no cost.
+#31 local L2 > compute 60/72. #32 busy/event effective rate includes replay, idle and gap effects, not clock alone.
+#29 F3: require saturated inverse test before timing. #22 underfill relaunch needed per T7.2. No item 2 verdict.
+2/4 DONE verified: chanphase fa6fd7232fd and detaxis 6a0f98dc10a. Steering and underfill remain open.
