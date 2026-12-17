@@ -1,11 +1,11 @@
-Phase: RESEARCH
-Done: Registered probe geometry, physical arithmetic reference, resolution, transfer law and stopping rule in notes/codex-demand.md A1 and graph/edits/codex-demand-probe.json (6e7c9cd2e4d). No timing.
-Next: Request graph-steer-5 approval of A1 via ORCHESTRATOR.md. Build and audit on CPU. Exclude splitx UIDs from A.
-Blockers: None for CPU work. No steering file or review-6 status at registration. GPU timing awaits approval.
-Last-updated: 2026-12-16T22:06:25-08:00
+Phase: BUILD
+Done: Acknowledge T0 and 22:06 MI300X directive. Merged f117d96005a and phase-four extension 14ccb8ecc1a. A1 withdrawn before acquisition. Review-6 R1–2: require UTC/digests, disjoint compiled identities, serialized packet and explicit approval.
+Next: Register wave64 probe with in-block issue calibration, three-constant reducer and disassembly. Prepare independent scoped MI300X library.
+Blockers: None for CPU work. No timing until the revised design has explicit steering approval.
+Last-updated: 2026-12-16T22:10:28-08:00
 
 Summary:
-Steering requested: approve notes/codex-demand.md A1 before timing.
-32 WGs; 1/4 vector bursts × 3 pitches × 3 footprints × 3 intensities.
-Hot-load reference + peak bound, nine fixed windows; no timing yet.
-Splitx has first claim on its registered UIDs. No panel selected.
+Item A now MI300X only. No gfx1201 acquisition or constant transfer.
+CPU image: 304 groups × 256 lanes; one or four vectors before wait.
+Proposing shipped FP16 TN GSU1. Splitx has priority on reserved keys.
+Next: push revised probe registration for approval. No timing.

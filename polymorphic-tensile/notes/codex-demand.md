@@ -1,5 +1,14 @@
 # Does concurrent demand change the price of losing K-start spread?
 
+**A1 withdrawn before acquisition.** The 22:06 targeting directive in
+`orchestration/specs/graph-predict-5.md` assigns item A to **MI300X**.
+No gfx1201 timing or carry-over of constants. T0 and review-6 R1–2:
+register the gfx942 image, physical reference, reducer and three-constant
+law together and wait for explicit steering. The new panel will be gfx942
+only. Coordinate with item B by macro key, UID and symbol. Proposed partition:
+A uses FP16 TN from shipped M/N/K entries, with GSU1, no Stream-K;
+B gets priority on any reserved keys. Not a panel registration or price.
+
 ## A1. Registration for steering, before acquisition (December 16, 2026)
 
 **Question [hypothesis].** When the same reader issues more independent
