@@ -19,7 +19,7 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R16",
+    "findings": "notes/codex-review-8.md:R1-R17",
     "censored_inverse": {
       "cpu": "tools/codex_review_bounds8.py --plateau",
       "sha256": "5657d5a34e52d41863799cc53ae66afb6c2c53ece3831ff17de2f57a665094b9",
@@ -30,8 +30,10 @@
     "local_column_screen": {
       "cpu": "tools/codex_review_detaxis8.py --local",
       "registration": "6138036103cb94139ea83169f70f5cf68ac1f159",
+      "screen": "a5ff73f24aa9bb943a881c559baaac79f5308dbe",
+      "screen_sha256": "dfaae674d8fe9893d142bebf1796fc3100012009f5f1c2f992bebc90a5868282",
       "path": "TT/NT FP16 source -> natural N -> shape -> fresh typed macro -> K-loop clamp -> number of starts",
-      "shape_keys": 170, "macro_excluded": 169, "single_start_remaining": 1,
+      "shape_keys": 170, "macro_excluded": {"hard": 53, "soft": 116}, "single_start_remaining": 1,
       "active_upper_bound": 0, "predicted_delta": null, "measured_delta": null
     },
     "preserved_axis": {

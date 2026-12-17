@@ -743,3 +743,17 @@ including both refused capture checks, P17 restricted support, D13 and
 D15. Digests agree. Replayed the R15 synthetic fixture, no change.
 `ruff check tools/codex_review_*8.py` and branch `git diff --check`
 passed. `ba0e51b3f13:sessions/codex-underfill/STATUS.md` remains F2.
+
+## R17. Item 4 verdict verified
+
+**30. V/D — D15 and D16 accepted.** `tools/codex_review_detaxis8.py --local`
+now also checks `a5ff73f24aa:graph/edits/codex-detaxis-local.json`
+against R15's independent screen. Of 176 N keys, 6 out of shape or
+tail, 53 hard and 116 soft macro exclusions, 1 single start. No panel,
+no device observation, no price. `notes/codex-detaxis.md:D16` at
+that revision agrees with R2 #3, R10 #19, R11 #20, R13 #25 and R16 #28.
+**Verified item 4: prediction of the protected duplicate axis on the
+tested inputs, not inevitable failure of the other axis or a speed
+recovery.** D14's narrower TT/NT/TN gate-only rule is appropriate.
+The prospective extensions in D16 are not authorized runs. This
+verifies the verdict before the separate DONE and history checks.

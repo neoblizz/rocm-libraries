@@ -209,8 +209,10 @@ def local():
     tree = 'projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/gfx1201/GridBased'
     names = git('ls-tree', '--full-tree', '--name-only', BASE + ':' + tree).splitlines()
     require(len(names) == 42 and set(names) == {path.name for path in folder.glob('*.yaml')}, 'incomplete source tree')
-    ledger = parse(blob(pin(LEDGER, 'graph-steer-7'), 'graph/steer7/exposure-ledger.json'))
-    macros = {value.replace('|HHS|', '|f16|') for tier in ('hard', 'soft') for value in ledger['keys'][tier]['macro']}
+    ledger_raw = blob(pin(LEDGER, 'graph-steer-7'), 'graph/steer7/exposure-ledger.json')
+    ledger = parse(ledger_raw)
+    hard, soft = ({value.replace('|HHS|', '|f16|') for value in ledger['keys'][tier]['macro']}
+                  for tier in ('hard', 'soft'))
     tables, controls, survivors = {}, [], []
     counts = Counter()
     for name in names:
@@ -223,12 +225,14 @@ def local():
             head = yaml.load(raw.split(b'\nSolutions:\n', 1)[0], Loader=yaml.CSafeLoader)
             require(head['ArchitectureName'] == 'gfx1201', 'unexpected logic architecture')
             problem = head['ProblemType']
-        if problem['DataType'] != 4 or problem['DestDataType'] != 4 or not problem['TransposeB']:
+        if any(problem.get(key, problem['DataType']) != 4 for key in ('DataTypeA', 'DataTypeB', 'DestDataType')) \
+                or not problem['TransposeB']:
             continue
         layout = 'TT' if problem['TransposeA'] else 'NT'
         original, states, exact = equality(raw)
         require(original == problem and layout == 'TT' and name not in tables, 'changed local family')
-        tables[name] = dict(layout=layout, sha256=sha(raw), solutions=len(states), exact=len(exact))
+        tables[name] = dict(layout=layout, sha256=sha(raw), solutions=len(states), keys=len(exact))
+        require(len(set(tuple(shape) for shape, _ in exact)) == len(exact), 'ambiguous picks')
         for shape, choice in exact:
             params = states[choice[0]]
             if not params['StaggerU'] or params['StaggerUMapping'] != 1:
@@ -239,10 +243,11 @@ def local():
             if not (batch == 1 and min(ceil(rows / height), ceil(cols / width)) > 1 and 0 < depth <= 16384
                     and max(rows, cols) <= 16384 and rows * cols <= 2**24 and (rows + cols) * depth <= 2**27
                     and depth % step == 0):
+                counts['outside_shape_or_tail'] += 1
                 continue
-            counts['shape'] += 1
-            if f'gfx1201|f16|{height}|{width}|{step}' in macros:
-                counts['ledger_macro'] += 1
+            tile = f'gfx1201|f16|{height}|{width}|{step}'
+            if tile in hard or tile in soft:
+                counts['hard_macro' if tile in hard else 'soft_macro'] += 1
                 continue
             require(params['GlobalSplitU'] == params['LocalSplitU'] == params['PrefetchGlobalRead'] == 1,
                     'unexpected schedule')
@@ -251,9 +256,19 @@ def local():
             while count and (count << shift) > depth // step:
                 count //= 2
             output = controls if count < 2 else survivors
-            output.append(dict(shape=shape, uid=params['SolutionUID'], shift=shift, effective=count))
+            output.append(dict(M=rows, N=cols, batch=batch, K=depth, uid=params['SolutionUID'], shift=shift,
+                               effective=count, logic_index=choice[0], DU=step, SU=params['StaggerU'], starts=max(1, count)))
     require(len(tables) == 1 and not survivors and len(controls) == 1, 'redo release and joint exposure checks')
-    return dict(tables=tables, counts=counts, remaining_single_start=controls, possible_active=survivors)
+    raw = blob(pin('a5ff73f24aa', TARGET), 'graph/edits/codex-detaxis-local.json')
+    record = parse(raw)
+    evidence = record['evidence']
+    require(evidence['base'] == BASE and evidence['tree'] == tree and evidence['headers'] == len(names)
+            and evidence['ledger'] == LEDGER and evidence['ledger_sha256'] == sha(ledger_raw)
+            and evidence['rule'] == pin('6138036103c', TARGET) and encode(evidence['tables']) == encode(tables)
+            and encode(record['counts']) == encode(counts) and encode(record['remaining_single_start']) == encode(controls)
+            and record['eligible_upper_bound'] == len(survivors) and record['predicted_delta']['time_pct'] is None
+            and record['measured_delta'] is None, 'incorrect local screen')
+    return dict(tables=tables, counts=counts, remaining_single_start=controls, possible_active=survivors, edit=sha(raw))
 
 
 if __name__ == '__main__':
