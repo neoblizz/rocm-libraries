@@ -752,3 +752,48 @@ both predict zero. No prediction for a GEMM or new fit to any panel.
   slot guard: `tools/origami_ext/replication.sh:build,run`, `replication.py:design,check_registration`.
   `tools/origami_ext/test_replication.py:Admission` passes three CPU tests
   covering all-pitch eligibility, the positive case and control failures.
+
+### S6.3 result [measured]: qualitative private gap, no exposure coefficient
+
+**Six of six fresh no-math controls resolved; neither size identifies a
+partial-exposure fraction.** The gap does not simply go away with math.
+At 256 MiB and 128 FLOP/B the zero-gap prediction fails on all three
+pitches. Two absolute gaps **grow** instead of shrinking. Do not fit a
+fraction to the remaining pitch. This exploratory check after the S4 null
+does not replicate the original coefficient or justify a GEMM correction.
+
+One acquisition, `bash polymorphic-tensile/tools/origami_ext/replication.sh run`
+on the local gfx1201 under the lock, same image at **9a39eb47abd** both
+ways. ROCm 7.2; nominal clocks only, same WSL SMI error and exit warning
+as the other readers. `graph/origami/replication.txt:1–2,3–812,813–1622,1623–1624`
+binds UTC (05:46:05–19 December 17, 2026), image plan, header, 108 CPU
+comparisons, 1,512 slots and idle completion. No tuning database. Reproduce
+with `python3 -B tools/origami_ext/replication.py`. Median aligned vs spread
+% ± sample SD in pp across seven paired blocks. Last three columns are
+median **absolute time differences** (signed aligned minus spread, µs).
+
+|pitch KiB|0 FLOP/B|16 FLOP/B|128 FLOP/B|gap 0|gap 16|gap 128|
+|---:|---:|---:|---:|---:|---:|---:|
+|2|+117.70 ± 16.39|+17.88 ± 8.26|−.17 ± .10|31.716|9.324|−.515|
+|4|+44.50 ± 5.23|+11.62 ± 5.93|−.43 ± 1.05|12.279|6.359|−1.285|
+|8|+22.65 ± 6.69|+6.28 ± 6.09|+.03 ± .94|12.989|5.889|.150|
+|16|+24.94 ± 3.41|+21.49 ± 4.17|+12.94 ± .50|203.008|188.689|308.676|
+|32|+14.35 ± 3.66|+38.22 ± 5.65|+5.77 ± .73|107.900|270.792|262.394|
+|64|+12.12 ± 2.14|+13.94 ± 2.22|+2.55 ± .48|61.501|70.466|58.806|
+
+`graph/edits/codex-origami-ext-replication.json:measured_delta.levels`:
+
+* 32 MiB: arithmetic exceeds both no-math times in all seven blocks at
+  both intensities for each pitch. At 16 FLOP/B two of three gaps resolve;
+  8 KiB fails (only 4/7 positive, pad-adjusted gap 5.24 ± 6.85 µs).
+  At 128 FLOP/B none resolves. A null is not an equivalence test.
+* 256 MiB: 16 FLOP/B fails dominance at every pitch, 0/7 in each.
+  At 128 FLOP/B all three pass dominance and signal. Ratios of median
+  gaps to no-math gaps are 1.52, 2.43, .96. Ratios above one violate the
+  registered partial-exposure condition. **Both estimates stay null.**
+* An arithmetic-only time is not a physical lower bound: at 32 MiB, 2 KiB
+  pitch and 16 FLOP/B, for instance, the arithmetic-only median is 69.60 µs
+  vs 53.09 µs with spread loads. Scheduling, instruction mix or clock
+  response could matter [hypotheses]. The strict maximum misses on this
+  proxy; its role in GEMM timing is not isolated. S4, the prior constants
+  and every held-out score stand unchanged. No more acquisitions.
