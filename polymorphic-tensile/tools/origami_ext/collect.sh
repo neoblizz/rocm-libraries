@@ -30,12 +30,15 @@ ldd "$bench" > "$out.ldd"
 grep -Fq "$build/library/libhipblaslt" "$out.ldd" || exit 3
 guard() {
     rocm-smi --showuse --showpids > "$out.$1-usage" 2>&1
-    rocm-smi -d "$gpu" --showuse --showmemuse --showclocks --showproductname --json > "$out.$1-card"
+    rocm-smi --showuse --showmemuse --showclocks --showproductname --json > "$out.$1-card"
     python3 - "$arch" "$gpu" "$out.$1-card" <<'PY'
 import json, sys
 from pathlib import Path
 arch, gpu, path = sys.argv[1:]
-card = json.loads(Path(path).read_text())['card' + gpu]
+stats = json.loads(Path(path).read_text())
+if arch == 'gfx950' and len(stats) != 1:
+    raise SystemExit('expected exactly one Slurm-visible card')
+card = next(iter(stats.values())) if arch == 'gfx950' else stats['card' + gpu]
 if int(card['GPU use (%)']) or int(card['GPU Memory Allocated (VRAM%)']):
     raise SystemExit('GPU busy')
 proc = Path('/sys/class/kfd/kfd/proc')
@@ -47,7 +50,7 @@ if arch == 'gfx950':
     nodes = Path('/sys/class/kfd/kfd/topology/nodes')
     identifiers = [entry.read_text().strip() for entry in sorted(nodes.glob('*/gpu_id'), key=lambda path: int(path.parent.name))
                    if entry.read_text().strip() != '0']
-    device = identifiers[int(gpu)]
+    device = identifiers[0 if len(identifiers) == 1 else int(gpu)]
     if any(int(entry.read_text()) for entry in proc.glob('*/vram_' + device)):
         raise SystemExit('allocated GPU has live VRAM users')
 print('idle', arch, card.get('sclk clock speed:'), card.get('mclk clock speed:'))

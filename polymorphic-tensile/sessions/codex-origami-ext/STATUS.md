@@ -7,12 +7,12 @@ S2 (20:59) acknowledged: WGP units corrected before extension freeze, sensitivit
 S3 acknowledged: keep the registered excesses, with pitch/size confounding, inadequate C alone, and level attribution only by proxy. Froze all 20 counter endpoints before profiling.
 R95 acknowledged: both local acquisition orders operator-attested only. UTC start/end and plan digest required for new dispatches. Collector bound to 438cafb30d9.
 Next: Validate matched launch packets and collect both counter passes. No private HARNESS_DB; no new origin/develop Origami changes.
-Blockers: No free accelerator reported on the allowed MI355X partition at first inventory. No device reservations made.
+Blockers: First MI355X allocation stopped before acquisition: `WARNING: No such device card3`, then `json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)`. Slurm exposed only card0; require one visible device, not its physical ID. MI300X validation in progress.
 First phase launch stopped with 'wrong architecture' before timing. HIP reports 32 WGPs, not 64 CUs (shared/origami/src/origami/hardware.cpp:113). Corrected the host gate only.
-Last-updated: 2026-12-16T21:07:14-08:00
+Last-updated: 2026-12-16T21:08:34-08:00
 
 Summary:
 S2 units fix: use 371a329f7b6 for extension freeze. 48/48 replays, 222 native cases and Python smoke pass.
 R87/R88 independently accepted. Stock 11dcdbbaeb1 unchanged.
 Use updated constants-ext.json on gfx1201 only: MALL +0.2877755321 C, DRAM +0.1342477881 C.
-20 CDNA endpoint predictions frozen; next, shared GPU guards and Slurm. Main owns held-out panel.
+20 CDNA endpoint predictions frozen. MI300X validating; MI355X guard corrected before launch.
