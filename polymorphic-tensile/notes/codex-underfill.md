@@ -375,3 +375,23 @@ and all-faster tests must stop (`T/test_cap.py:test_unreachable_saturation_must_
 No change to launcher, forecast, domains, split assignment or requests.
 The fit will report the contact count and compare F3 with F3b on the same
 published observations. If no contact, identical output is required.
+
+## F4. Local probe receipts [measured; before fitting]
+
+`1831aa94710:G/probe-gfx1201-raw.json:attempts` covers 16:17:08.336141
+to 16:21:54.081705 UTC on December 17. T9 permit `aefc741301b`, F3
+forecast, local gfx1201 HIP runtime/driver 70226015/70226015, clocks
+unlocked. `PYTHONPATH=tools python3 -B -m underfill.collect probe local
+--permit-sha <SHA256 of G/probe-gfx1201-permit.json> --limit N` (N ≤ 4),
+one `orchestration/gpu-lock.sh` per series. WSL reported no initialized
+driver to `rocm-smi --showuse`; `tools/splitx/collect.py:idle` therefore
+checked device users and workloads. No counters.
+
+**10/12 accepted.** `G/probe-gfx1201-summary.json:passed,refused`.
+One prelaunch deferral (`3ea420c9748440dd`), later launched once. Two
+postflight failures (`5d8a02b5ac9f4268`, `9709a1cf08b633ff`), cause
+unknown: keep the raw launches but **exclude all seven levels** of each,
+including its reference. No replacements or reruns. Only the known
+`tools/splitx/protocol.py:WARNING` on accepted launches. F3 and F3b
+`T/audit.py:decode` both reproduced `37ef2cfd3c45…` from the published
+raw. The decoder, protocol and trace files are identical at those pins.
