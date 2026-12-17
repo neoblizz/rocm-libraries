@@ -8,20 +8,13 @@ tier="${1:-smoke}"; t0=$(date +%s)
 case "$tier" in
   smoke)
     cd "$ROOT" || exit 1
-    export PYTHONPATH="$ROOT/tools:$ROOT/tools/demand${PYTHONPATH:+:$PYTHONPATH}"
-    export HIP_VISIBLE_DEVICES=-1 PYTHONDONTWRITEBYTECODE=1
+    export HIP_VISIBLE_DEVICES=-1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
     log=$(mktemp) || exit 1
     trap 'rm -f "$log"' EXIT
-    timeout -k 5s 230s bash -ec '
-      for suite in orchestration/tests tools/test_*.py tools/*/; do
-        if [[ -d $suite ]] && ! compgen -G "${suite%/}/test_*.py" >/dev/null; then continue; fi
-        python3 -m pytest -q -x --no-header --import-mode=append -p no:cacheprovider "$suite"
-      done
-    ' >"$log" 2>&1
+    timeout -k 5s 230s python3 orchestration/smoke.py >"$log" 2>&1
     result=$?
     echo "ptgate smoke: exit=$result elapsed=$(( $(date +%s) - t0 ))s ledger=orchestration/ledger/ledger.jsonl"
-    grep -E '^(E +|FAILED |ERROR |.*[0-9]+ (passed|failed|errors?)\b.* in [0-9.]+s)' "$log" | tail -10
-    if (( result != 0 )); then tail -2 "$log"; fi
+    tail -12 "$log" | cut -c1-250
     exit "$result" ;;
   pool)
     : "${PT_POOL_HOST:?set PT_POOL_HOST}"; ssh -o BatchMode=yes -- "$PT_POOL_HOST" 'bash ~/pt-pool/ptpool.sh status' | grep -E 'GPU use|idle|locked|power_cap_w' ;;
