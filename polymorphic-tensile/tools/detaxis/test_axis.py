@@ -45,8 +45,21 @@ class AxisTests(unittest.TestCase):
         self.assertEqual(encode(retro.document()), retro.OUTPUT.read_bytes())
 
     def test_cpu_ab(self):
-        plan = parse((OUT / 'axis.json').read_bytes())
-        self.assertEqual(encode(report(plan, False)), (OUT / 'cpu-axis.json').read_bytes())
+        for cohort in ('axis', 'column'):
+            plan = parse((OUT / f'{cohort}.json').read_bytes())
+            self.assertEqual(encode(report(plan, False)), (OUT / f'cpu-{cohort}.json').read_bytes())
+
+    def test_disjoint_column(self):
+        from detaxis.column import identities, stratum
+        prior = set()
+        for cohort in ('axis', 'column'):
+            plan = parse((OUT / f'{cohort}.json').read_bytes())
+            for row in plan['rows']:
+                keys = identities(row, plan['kernels'][row['uid']])
+                if cohort == 'column':
+                    self.assertEqual(row['stratum'], stratum(row))
+                    self.assertTrue(prior.isdisjoint(keys))
+                prior.update(keys)
 
     def test_bad_packets(self):
         for field in ('index', 'symbol', 'body', 'uid', 'grid', 'problem', 'launch', 'predictions'):
