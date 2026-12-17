@@ -306,3 +306,13 @@ One profile sample per cell, no uncertainty claim (`T/identify.py:service`).
 Five CPU tests pass. New plan `9ca1f0c6bf0e71e293a4b3405f5084aa391c50b13e8669ea65bedc9c5851b572`.
 No reader dispatch yet. O4: report both structural and traced demand
 coverage before pricing; do not equate traced L2 misses with measured bytes.
+
+### A2c. Counter quarantine — reducer-only correction before dispatch
+
+Review-6 R7 item 14. `T/identify.py:service` quarantines the entire cell's
+diagnostics (raw counts and reasons only) unless both wave counts are 1216,
+the stall fraction is defined and in [0,1], sum and peak are consistent
+across 128 TCCs and the work totals are possible. `T/test_probe.py:Reader.test_quarantine`
+exercises both wave passes and each veto. Six tests pass. This changes no
+timing, admission or price and does not authorize a retry. Approval requested
+on this pin, plan `e46c1f7c6017140ddfee1576ff8c50279758de03ba87e5b8d0a85b1e3c1bc050`.

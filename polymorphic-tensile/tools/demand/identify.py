@@ -122,18 +122,22 @@ def exposure(pitches, both):
 def service(counts, second, size, arm):
     hit, miss = counts['TCC_HIT_sum'], counts['TCC_MISS_sum']
     reads, small = counts['TCC_EA0_RDREQ_sum'], counts['TCC_EA0_RDREQ_32B_sum']
-    check(hit + miss > 0 and small <= reads, 'inconsistent counter totals')
     fabric = 32 * small + 64 * (reads - small)
     expected = 0 if size == 19 or arm == 4 else size << 20
     expected_hit = 0 if expected else 1
     cycles = second['TCC_CYCLE_sum']
     requests = second['TCC_EA0_RDREQ_sum']
     peak = second['DEMAND_MAX_RDREQ']
-    check(cycles > 0 and peak <= requests <= 128 * peak, 'invalid service counters')
-    return dict(counts=counts, service_counts=second,
-                waves_match=counts['SQ_WAVES_sum'] == second['SQ_WAVES_sum'] == 1216,
+    stall = second['TCC_EA0_RDREQ_DRAM_CREDIT_STALL_sum']
+    waves = counts['SQ_WAVES_sum'] == second['SQ_WAVES_sum'] == 1216
+    failures = [name for name, valid in [('waves', waves), ('work', hit + miss > 0 and small <= reads),
+                                         ('stall', cycles > 0 and 0 <= stall <= cycles),
+                                         ('peak', 0 <= peak <= requests <= 128 * peak)] if not valid]
+    if failures:
+        return dict(counts=counts, service_counts=second, waves_match=waves, quarantined=failures)
+    return dict(counts=counts, service_counts=second, waves_match=waves, quarantined=[],
                 inflight=second['TCC_EA0_RDREQ_LEVEL_sum'] / cycles,
-                stalled=second['TCC_EA0_RDREQ_DRAM_CREDIT_STALL_sum'] / cycles,
+                stalled=stall / cycles,
                 max_mean=128 * peak / requests if requests else None,
                 hit_rate=hit / (hit + miss), expected_hit=expected_hit,
                 hit_within_10pp=abs(hit / (hit + miss) - expected_hit) <= .1,

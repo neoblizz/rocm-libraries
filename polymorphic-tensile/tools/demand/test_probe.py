@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import guard
-from identify import DELTA_C, admission, excess, exposure, signal
+from identify import DELTA_C, admission, excess, exposure, service, signal
 import probe
 
 
@@ -33,6 +33,19 @@ def transcript():
 
 
 class Reader(unittest.TestCase):
+    def test_quarantine(self):
+        work = dict.fromkeys(probe.COUNTERS, 1216)
+        second = dict.fromkeys(probe.SERVICE, 1216)
+        self.assertEqual(service(work, second, 19, 0)['stalled'], 1.)
+        for target, name, value in [(work, 'SQ_WAVES_sum', 1), (second, 'SQ_WAVES_sum', 1),
+                                    (second, 'TCC_CYCLE_sum', 1), (second, 'DEMAND_MAX_RDREQ', 0),
+                                    (work, 'TCC_EA0_RDREQ_32B_sum', 1217)]:
+            target[name] = value
+            result = service(work, second, 19, 0)
+            self.assertTrue(result['quarantined'])
+            self.assertEqual(set(result), {'counts', 'service_counts', 'waves_match', 'quarantined'})
+            target[name] = 1216
+
     def test_counter_sequence(self):
         header = b'Dispatch_Id,Agent_Id,Queue_Id,Grid_Size,Workgroup_Size,Kernel_Name,Counter_Name,Counter_Value\n'
         body = [f'{index},Agent 2,4,77824,256,{probe.SYMBOLS[int(index>2)]},{name},10\n'.encode()
