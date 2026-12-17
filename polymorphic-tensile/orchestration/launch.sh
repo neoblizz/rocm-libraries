@@ -6,7 +6,15 @@
 set -euo pipefail
 NAME="$1"; SPEC="$(readlink -f "$2")"; AGENT="${AGENT:-claude}"
 # Effort (2026-12-17 09:15 PST): PT_EFFORT=high for tooling builders/checkers/reviewers of tooling; default max.
-EFFORT="${PT_EFFORT:-max}"
+# Tier default by session name when PT_EFFORT is unset: tool builders/checkers/reviewers of tooling -> high;
+# design, steering, merge/integration and prediction/modeling -> max.
+TIER=max
+if [ -z "${PT_EFFORT:-}" ]; then
+  case "$NAME" in
+    *pool*|*batch*|*tool*|*gate*|*harness*|*review*) TIER=high ;;
+  esac
+fi
+EFFORT="${PT_EFFORT:-$TIER}"
 if [ "$AGENT" = codex ]; then MODEL="${3:-gpt-6.3-astra}"; else MODEL="${3:-claude-opus-5-5[1m]}"; fi; MAX_ROUNDS="${4:-12}"
 REPO="$HOME/polymorphic-tensile"; WT="$HOME/pt-worktrees/$NAME"; LOGS="$HOME/pt-logs"; BR="${PT_BRANCH:-pt/$NAME}"
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
