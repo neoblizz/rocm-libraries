@@ -509,7 +509,11 @@ def cmd_score(a):
     if fz["inputs"]["probe"]["sha256"] != sha256(PROBE_CSV):
         raise Refused("the freeze was not made on the committed probe table")
     by = {c["cell_id"]: c for c in fz["cells"]}
-    rows = [r for r in csv.DictReader(open(CELLS_CSV)) if r["retained"] == "1"]
+    # R25: the pinned, committed ledger regenerated from the raw manifest (m2_cells), never the
+    # csv bytes alone; its retained rows are the scored rows.
+    rows = [r for r in m2_cells()[0] if r["retained"] == "1"]
+    if {r["cell_id"] for r in rows} - set(by):
+        raise Refused("a retained ledger cell has no frozen prediction")
     out = {"frozen": {"path": os.path.relpath(FROZEN, PT), "sha256": sha256(FROZEN)},
            "cells": {"path": os.path.relpath(CELLS_CSV, PT), "sha256": sha256(CELLS_CSV)},
            "arms": {}, "rows": [], "claims": {}}
