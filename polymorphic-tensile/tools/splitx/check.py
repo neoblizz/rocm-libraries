@@ -59,7 +59,12 @@ def check(track, pin):
     data = canonical(verified(root / 'scores.json', pin))
     evidence = data['evidence']
     published(pin, evidence['score_pin'])
-    require(encode(document(evidence['measure_pin'], evidence['score_pin'], track)) == encode(data), 'score drift')
+    if track == 'P':
+        from splitx.primary import document as primary
+        replay = primary(evidence['measure_pin'], evidence['score_pin'])
+    else:
+        replay = document(evidence['measure_pin'], evidence['score_pin'], track)
+    require(encode(replay) == encode(data), 'score drift')
     edit = measured_edit(data)
     require(verified(EDITS / (edit['id'] + '.json'), pin) == encode(edit), 'outcome graph drift')
     accepted = canonical(verified(root / 'measure.json', evidence['measure_pin']))['passed']

@@ -825,3 +825,43 @@ it has no attempt yet. Do not resubmit it.
   are unchanged. R26's alias counts for future exclusions are 32 UIDs / 26
   symbols primary, 41 / 34 parallel (`notes/codex-review-6.md` R26 on
   `origin/pt/codex-review-6`).
+
+### B16 — B15 refusal overlay [CPU; awaiting steering]
+
+T13 and R27 item 26. `tools/splitx/primary.py` is **not** a modified
+collector, model or scorer. Its `contract` reconstructs the P gate and
+permit and checks the frozen drivers. `quarantine` requires the exact B15
+digest **and** the bytes at `6fe2a9973a1`, on the bound lane and command,
+exactly once; its only possible disposition is
+`transport-missing-clock-brackets`. No slot enters a statistic. All 20
+other IDs must go through `protocol.py:validate_pair,validate_clock` and
+the original idle/packet/launch gates before admission. No other missing
+bracket can even be quarantined by this code. `primary.py:measurement`
+binds the published overlay commit and source digest; `document` calls
+**unchanged** `score.py:join,panels` on the original full frame. No
+replacement estimate. It checks index 42 retains its prices with a null
+observation and floor. Use frozen `score.py:measured_edit` and then
+`splitx.check --track P` as for L. The only change to the independent
+check is which receipt reader to replay for P. Upper bound on support:
+20/25 overall, 3/4 under, 11/13 bare. No other evidence reclassified.
+
+`PYTHONPATH=tools python3 -B -m pytest -q tools/splitx/{test_primary,test_check,test_timing}.py`:
+29 passed. Synthetic preflight refusals exercise the complete denominator,
+changing bytes, adding brackets or duplicating the first attempt, missing
+IDs, and dropping either lane's required clocks on each other ID.
+Separate CPU-only `splitx.clock` transport check with a non-multiplexed
+connection at 08:00:37–49 UTC completed two pairs of clock exchanges.
+Those times are not a substitute for any acquisition clock. No new bare
+device call while waiting. T13's one scheduled step pending for resources.
+
+After approval and the actual acquisitions, run from `polymorphic-tensile/`:
+
+```sh
+export PYTHONPATH=tools
+python3 -B -m splitx.primary measure --write
+# Publish all raw attempts, then replay the ledger and only then score.
+python3 -B -m splitx.primary measure --at "$measure_pin"
+python3 -B -m splitx.primary score --measure "$measure_pin" --write
+# Publish score, then independently check every table.
+python3 -B -m splitx.check --track P --at "$score_pin"
+```
