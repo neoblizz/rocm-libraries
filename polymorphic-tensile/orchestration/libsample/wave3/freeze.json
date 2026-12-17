@@ -1,0 +1,165 @@
+{
+ "base_commit": "1d8f81db1daef43e010b1e835ea922cb4a758cd9",
+ "endpoints": {
+  "G1": "predicted preserved axis passes (USO off): 100%",
+  "G2": "USO1 both axes pass: 100%",
+  "P1": "per output type, driver-axis breaks inside the central 95% Poisson-binomial interval of the primary p",
+  "P2": "per output type and pooled: hold-class breaks and break-class holds <= 97.5% Poisson-binomial bound",
+  "P3": "mean log loss primary < wave-2 model; paired bootstrap (10,000, seed 1219) 95% interval below 0",
+  "S1": "secondary: primary vs theory exponent, same bootstrap, no criterion",
+  "consequence": "G, P1, P2 and P3 all pass: the GSU-corrected single constant replaces the wave-2 per-type constants in graph/edits/claude-steer-8-determinism-regime.json. Otherwise the record keeps the wave-2 constants and states the failure.",
+  "size": "if the primary model is exactly right, P1 fails with probability up to ~10% (two 95% tests) and P2 up to ~15% (six 97.5% bounds); a P1 or P2 failure is reported as such, not explained away"
+ },
+ "frozen_at": "2026-12-17T10:51:12-0800",
+ "host": "same pool build, libraries and worker as wave 2 (orchestration/libsample/wave2/freeze.json:host,libraries)",
+ "predicted": {
+  "bf16": {
+   "expected_breaks": 140.99,
+   "expected_breaks_theory": 139.44,
+   "expected_breaks_wave2": 166.56,
+   "interval95": [
+    129,
+    153
+   ],
+   "per_class": {
+    "break": 40,
+    "hold": 40,
+    "indeterminate": 200
+   },
+   "rows": 280
+  },
+  "f16": {
+   "expected_breaks": 144.26,
+   "expected_breaks_theory": 134.88,
+   "expected_breaks_wave2": 116.88,
+   "interval95": [
+    132,
+    156
+   ],
+   "per_class": {
+    "break": 40,
+    "hold": 40,
+    "indeterminate": 200
+   },
+   "rows": 280
+  }
+ },
+ "purpose": "claude-steer-8 wave 3: calibration test of the GSU-corrected, single-constant visibility layer",
+ "rule": {
+  "code": "tools/steer8/regime3.py",
+  "fit": "waves 1+2 at-risk 16-bit rows (1,278; exposed). Decision rule fixed before the fit: alpha by 5-fold out-of-fold log loss by UID over {0.1,0.2,0.25,0.3,0.35,0.4,0.5}, then c by maximum likelihood; OOF 0.3750/0.3643/0.3613/0.3599/0.3602/0.3622/0.3714; per-type constants at alpha 0.5 OOF 0.3747 (no gain). Fit on wave 1 only and scored on wave 2: log loss 0.3220 (primary form) vs 0.4078 (wave-2 frozen form).",
+  "primary": {
+   "alpha": 0.3,
+   "c": 4.963
+  },
+  "structural": "unchanged: tools/steer8/regime.py:structural (wave-2 freeze)",
+  "theory": {
+   "alpha": 0.5,
+   "c": 2.904
+  },
+  "visibility": "p_vis = min(1, c*2^(p_out-24)*(T_split/12)^alpha), T_split = K/(k_inst*GSU); E = (starts-1)*L_other*p_vis; P(break) = 1-exp(-E)",
+  "wave2": {
+   "bf16": 3.98,
+   "f16": 1.41,
+   "f32": 1.0
+  }
+ },
+ "sample": {
+  "exclusions": {
+   "f32_output": "not sampled",
+   "split8": {
+    "candidates_sha256": "56a96f8a1b1fe46b94425cf1982cf58f30361889427dbd3da9a15246ce0781b3",
+    "n": 177,
+    "source": "pt/codex-split8 graph/split8/CANDIDATES-gfx942.json"
+   },
+   "streamk": "Stream-K tile-strategy kernels",
+   "wave1_detaxis": 920,
+   "wave2": {
+    "n": 1445,
+    "sample_sha256": "97112501ba1f6258202e9b8a50622bca71f2d137e53a7c242e3b998288590be9"
+   }
+  },
+  "meta": {
+   "available": {
+    "bf16:0": 664,
+    "bf16:1": 1075,
+    "bf16:2": 1178,
+    "bf16:3": 1083,
+    "bf16:4": 995,
+    "bf16:5": 887,
+    "bf16:6": 748,
+    "f16:0": 75,
+    "f16:1": 229,
+    "f16:2": 378,
+    "f16:3": 477,
+    "f16:4": 649,
+    "f16:5": 832,
+    "f16:6": 936
+   },
+   "bins": [
+    [
+     0.0,
+     0.05
+    ],
+    [
+     0.05,
+     0.2
+    ],
+    [
+     0.2,
+     0.4
+    ],
+    [
+     0.4,
+     0.6
+    ],
+    [
+     0.6,
+     0.8
+    ],
+    [
+     0.8,
+     0.95
+    ],
+    [
+     0.95,
+     1.0
+    ]
+   ],
+   "n_excluded_split8": 177,
+   "n_excluded_total": 2517,
+   "n_excluded_wave1_detaxis": 920,
+   "n_excluded_wave2": 1445,
+   "n_half_kernels_after_exclusion": 6338,
+   "n_universe_rows": 4944312,
+   "quota": 40,
+   "seed": 1219
+  },
+  "path": "orchestration/libsample/wave3/sample.json",
+  "rows": 560,
+  "seed": 1219,
+  "sha256": "a8a91790294e7747a7254995dd22b95115e36bb6bab3989e4c4f6a25b7f33bf6",
+  "shards": {
+   "shard0.json": "01e23985db41f31bc527edeae12236979feefbf169693c652e40126da19ed9e1",
+   "shard1.json": "4d3890f086c12f19e750d850696dcc08eea76891bade6fbface5eb7d47c530e6",
+   "shard2.json": "40a11b7afe899d1d27bf206c78a4c0e5cbf50d89730b667c42b4bd8ec9a6897b",
+   "shard3.json": "dbe2ea044b3ade316010e34a78a85b7a3d9607e7151c8a5c065c8f53ef320daa",
+   "shard4.json": "2b0b9e13a1860c364c6214522da4d46fa272eb87d95f5344af7445aa778fb92f",
+   "shard5.json": "f31b70a0d8fae5a6beae2a66d6396cfa7a67e2e1a29d375be8a8016678fcb188",
+   "shard6.json": "78c8eabad7e5407cfa62942da5f36269d0470e5d9c1f60e969de6c0f33459096",
+   "shard7.json": "1fd5dd1ca731555c18cfe2beb8a60f459fbcf428de824796f7d4f8e5095ea2c0"
+  },
+  "strata": "output type x 7 bins of primary P(break), 40 per stratum, one row per UID"
+ },
+ "tools": {
+  "tools/steer8/freeze_wave3.py": "045976b72c33b0e3d2de721ef2bac125dbc52a94ae40dd37e50cc58ed0236c58",
+  "tools/steer8/regime.py": "2d7dbca4fbde46f1bde170f89e123d0b50a9302648e9c583f82690db58605e2e",
+  "tools/steer8/regime3.py": "aab3c9dd588b108d4c871f9f8f5a84d53bcf5a09de07ea2854b39ae73f04e148",
+  "tools/steer8/wave1.py": "29cb3ed1c5abab0ed21db12c5f59a04220163fae934ec27287532aa54290e2c4",
+  "tools/steer8/wave2_sample.py": "a13c44474de586ff9db0299b91d04a845743fdaec18f13c5eae6b2fddeb3ae60",
+  "tools/steer8/wave2_score.py": "b330c468bea61f670c6e84cdc9f1de119ac09d43bc2cda8ce3be6a75e319bc34",
+  "tools/steer8/wave2_worker.py": "ea37eeff4fb7397651dcb2d7e7b374af20135263db606fdbb2f3425f489b342a",
+  "tools/steer8/wave3_sample.py": "88e90b7ce9a33792503084c990e5fa8e237d8218fb701fcddb29d7c9a8a70ca6",
+  "tools/steer8/wave3_score.py": "f40d1bd7e8a7c0a349f6a4e10e0322dccede36656acd320f8ed33bf84addd0ca"
+ }
+}

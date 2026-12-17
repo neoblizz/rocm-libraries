@@ -1,6 +1,6 @@
 # STATUS: claude-steer-8
 
-Phase: WRITEUP
+Phase: BENCH
 
 ## Done
 - Wave-1 audit (S0.1): five defects. Structural rule replay (S0.2): one start exact 712/712, preserved 1458/1458.
@@ -25,6 +25,8 @@ Phase: WRITEUP
   may start); S2 (10:38) to gfx1201-axis (score both cross-arch scopes, classify the exact-set misses).
 
 ## Next
+- Wave 3 (frozen in this commit, before launch): 560 kernel-disjoint at-risk 16-bit rows test the GSU-corrected,
+  single-constant visibility layer (notes S3). Launch on the idle pool, publish raw records, then decode.
 - Score the frozen cross-arch claim (gfx1201 f32-destination multi-start rows break >= 95%) when pt-codex-gfx1201-axis
   finishes. Interim: 193/193.
 - Watch split8's locked ABBA (freeze a281a3b5082) and gfx1201-axis to completion. Post review-9 and poolbatch notes.
@@ -34,11 +36,11 @@ Phase: WRITEUP
 - None.
 
 ## Last-updated
-2026-12-17T10:43:53-08:00
+2026-12-17T10:51:34-08:00
 
 Summary:
 Wave 2 (1,442 kernel-disjoint MI300X incumbents, frozen before launch): every frozen endpoint passes.
-Preserved axes 1442/1442, one-start exact 597/597, f32 multi-start breaks 310/313, USO1 1442/1442.
-Determinate exact f16 262/272, bf16 273/285, f32 650/651; indeterminate log loss 0.604. Review-9 replay identical.
-Weak spot: the visibility tails are off (hold 9/128 broke vs 3.0; break 14/483 held vs 2.7); bf16 constant overfit.
-Pending: gfx1201 cross-arch f32 claim (interim 193/193) and split8 ABBA; then finalize.
+Preserved 1442/1442, one-start exact 597/597, f32 multi-start breaks 310/313, USO1 1442/1442, indet LL 0.604.
+Weak spot: visibility tails off by output type; exposed refit shows GSU (rotation per split) explains it.
+Wave 3 frozen (560 at-risk 16-bit rows; GSU-corrected one-constant layer vs the wave-2 layer); launching now.
+Pending: wave-3 decode, gfx1201 cross-arch f32 claim (interim 239/239), finalize.

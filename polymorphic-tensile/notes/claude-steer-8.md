@@ -252,3 +252,61 @@ directions for the two 16-bit types. Poisson-binomial tails use the frozen per-r
   * record the measured counts.
 * **Verdict.** The regime condition held prospectively on every frozen criterion. Its weak part is the visibility
   constant: both tails are miscalibrated, by output type, in the direction shown in S2.4.
+
+## 2026-12-17 10:52 PST - S3: wave-3 freeze, a GSU-corrected visibility layer (before any wave-3 launch) [D]
+
+### S3.1 Why a third wave [M exposed, S]
+
+S2.4 found the frozen visibility constants miscalibrated at both tails, and in opposite directions for f16 and bf16. I
+refit on waves 1 + 2 together: 1,278 at-risk 16-bit rows, all exposed. Before running the fit I fixed the selection
+rule: choose alpha by 5-fold out-of-fold (OOF) log loss by UID over {0.1, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5}, then fit c
+by maximum likelihood.
+
+* **Structural correction [S].** StaggerU rotates the K loop inside each GSU split, and the split partials are reduced
+  in a fixed order. The rounding difference should therefore scale with the per-split step count,
+  T_split = K / (k_inst x GSU), not with K / k_inst. 334 of the 1,278 rows have a resolved GSU above 1.
+* **Fit results** (OOF log loss; "w1 to w2" means fit on wave 1 only, then scored on wave 2):
+
+  | form | constants | OOF | w1 to w2 |
+  |---|---|---:|---:|
+  | wave-2 frozen form: per type, T^0.5, no GSU | 1.58 / 2.84 refit | 0.398 | 0.408 |
+  | GSU-corrected, alpha 0.5 (theory exponent) | one c = 2.90 | 0.371 | 0.352 |
+  | GSU-corrected, alpha 0.5, per type | f16 2.68, bf16 3.15 | 0.375 | 0.363 |
+  | GSU-corrected, alpha 0.3 (OOF minimum) | one c = 4.96 | 0.360 | 0.322 |
+
+* **Reading.** Once GSU is counted, the f16/bf16 difference disappears: per-type constants add nothing, and the
+  2^(p_out - 24) scaling holds. The wave-1 and wave-2 constants agree within about 10% at every alpha. The fitted
+  exponent 0.3 sits below the random-walk 0.5. I have no mechanism for that [H], so the theory exponent goes in as a
+  frozen comparator. The comparison-count exponent stays at 1 (fitted 0.8 gives NLL 474.6, 1.0 gives 467.0).
+
+### S3.2 Freeze (`orchestration/libsample/wave3/freeze.json`)
+
+* **Primary model:** `tools/steer8/regime3.py`, c = 4.963, alpha = 0.3, one constant for f16 and bf16. The structural
+  layer is unchanged from wave 2.
+* **Comparators, frozen per row:** the theory exponent (c = 2.904, alpha = 0.5) and the wave-2 model.
+* **Sample:** `tools/steer8/wave3_sample.py`, seed 1219, 560 rows (sha256 `a8a91790...`).
+  * 16-bit output only. 40 kernels per (output type x bin of primary P(break)), 7 bins.
+  * One row per UID. Layouts NT and TT; no NN or TN at-risk kernel remains after the exclusions.
+  * Excluded: every wave-1, detaxis and wave-2 UID, the 177 pt-codex-split8 candidates (sha256 `56a96f8a...`, the
+    same file as A1), and Stream-K kernels. 6,338 16-bit kernels remain.
+* **Predicted driver-axis breaks:**
+
+  | output | primary | 95% interval | theory | wave-2 model |
+  |---|---:|---|---:|---:|
+  | f16 | 144.3 / 280 | [132, 156] | 134.9 | 116.9 |
+  | bf16 | 141.0 / 280 | [129, 153] | 139.4 | 166.6 |
+
+  The wave-2 model's expectation lies outside the primary interval for both types, so the test separates them.
+* **Endpoints:**
+  * G1: preserved axes 100%.
+  * G2: USO1 100%.
+  * P1: breaks per output type fall inside the 95% interval.
+  * P2: tail counts are within their 97.5% bounds, per type and pooled.
+  * P3: the primary log loss is below the wave-2 model's, with a paired bootstrap 95% interval below 0.
+  * S1 (secondary): primary vs theory exponent.
+  * Stated size: even if the model is exactly right, P1 can fail by chance up to about 10% of the time, and P2 up to
+    about 15%.
+  * Consequence: only if everything passes does the corrected layer replace the wave-2 constants in the graph edit.
+* **Run:** same worker (`wave2_worker.py`, sha `ea37eeff`), host build and libraries as wave 2. The run is untimed.
+  The pool was idle; pt-codex-split8 finished its ABBA at 10:41 and plans no more GPU work. split8 is told before
+  launch.
