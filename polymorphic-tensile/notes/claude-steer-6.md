@@ -487,3 +487,31 @@ The same as phase 5, after steer-5 T2:
   * Before any launch, commit a lane amendment with `scheduled-stop.json` and the exact untouched
     remainder. Then gate the remainder on bare with the same guard.
   * No case is gated twice, and interference refusals are not retried.
+
+## 2026-12-17 04:40 PST - T6: review-7 R9, MI300X lane for usotail, condition-4 amendment [V, D]
+
+* **[V] R9.** Review-7 replayed C11 from the raw slots:
+  * 1,296 slots and both clock domains;
+  * all rates, CI endpoints and leave-one-body-out folds, to within 8e-12;
+  * `constants.json` byte for byte from a clean archive.
+
+  The probe brackets start strictly after their permit commits (12:29:58 -> 12:30:12 local;
+  12:31:52 -> 12:31:57 bare). This settles the T5.3 publication-order question at commit level.
+  The `freeze` prerequisite from T5.4 is met.
+* **[D] Amendment to splitcost freeze condition 4 (R9 #16).** I withdraw the descriptive
+  host-pacing refit: it adds an analysis path, and R9 rules out pruning or refitting on that
+  diagnostic. The report instead:
+  * gives the slot-ratio distribution (gfx942 .172/.804/.999, gfx1201 .063/.199/.291 for
+    median/p99/max);
+  * calls F "fixed cost per split including submission-path effects";
+  * calls local W = 0 a boundary solution.
+* **[D] usotail MI300X lane.**
+  * Why: the scheduled lane refused before READY. It remapped the device (physical 1 shown as
+    visible ordinal 0) and runs a HIP digest different from the bare lane's.
+  * Decision: it is closed for usotail in phase 6. All remaining MI300X work runs bare: panel
+    gates, padded gates, counters and timing.
+  * Before launch, commit a lane amendment with the remainder list, the runtime digest and one
+    attested GPU per process.
+  * The counter probe and the panel timing share that runtime, on a GPU distinct from splitcost's.
+* **R9 #17 relayed.** Replay frozen forecasts from the registration archives, never from a merged
+  checkout with relaxed graph hashes. This matters once both targets merge into the base.
