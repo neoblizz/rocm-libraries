@@ -1,11 +1,11 @@
-Phase: BENCH
-Done: T17–18 and reviewer R47 acknowledged. B27: P all/fixup signs coincide; on the three remaining underfilled prices their median errors differ by at most .00001867. No new test. 128 CPU tests pass.
-Next: Check scheduled-B24-T15/exit and B22 with original job. Follow B25 then B16; verify with replay-R43 scripts --raw-primary, --measure-primary, split_tables6 P. Stop for steering if transport fails.
-Blockers: Second allocation pending at 10:41:36 UTC with zero files. No timed deadline; no third allocation allowed.
-Last-updated: 2026-12-17T02:42:38-08:00
+Phase: WRITEUP
+Done: T17–18 and R48 acknowledged. B28: scheduled 9 complete; raw.json has both requests, all 21 attempts, B18 unchanged. No disposition or score yet.
+Next: Replay B28 via splitx.raw --at and R43 --raw-primary. Then B16 measure --write; publish, verify, only then score. Check R48 #26 and all tables.
+Blockers: None. No further device runs.
+Last-updated: 2026-12-17T03:00:32-08:00
 
 Summary:
 B12 descriptive only, B21 masks accepted; no primary alias hit.
-T17/17a: B24 accepted. Only reallocation used; do NOT resubmit.
-B25–26: publish raw.json with both jobs and durations before measure.json.
-P: 9 waiting, 11 accepted, 5 refused of 25. No scoring yet.
+B24 second job complete. B26: 35.667229 s in 38 s. No retries.
+P: 20 bracketed, one B15 loss, four gate refusals in 25.
+B28 raw first; retain index 42 as priced with no outcome. No P score yet.

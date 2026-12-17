@@ -1220,3 +1220,30 @@ Bounds rounded up. In particular the underfilled cases cannot identify
 a meaningful incremental effect of the extra switches over `fixup` on
 this metric. This does **not** constrain `all` versus zero. No timing
 value or revised threshold enters the calculation.
+
+## B28 — scheduled acquisition and raw publication [T17–18, R48]
+
+**Both requests are terminal.** `graph/splitx/primary/raw.json` SHA-256
+`0a1219eecc3c91ebb41b2f6fe07edd9ef527f06f8f1c2547017667e5eef5e398`
+contains all 21 attempts, no decisions or scores. The B24 proof at
+`45eb9e4e1f3` gives the first failure and zero-file check. The second
+request ran **10:58:29–10:59:07 UTC** on December 17, 2026, completed
+`0:0`. At 10:59:13 the scheduler reported no active request and the
+directory had exactly 18 files (`raw.json:accounting`). No third job,
+substitution or retry. T16: the 09:30 cutoff was for B10 only.
+
+* B24's exact `submitted.command`, B17 transport, T13 permit, locked
+  B11 collector. All nine in `reallocation.json:scheduled_order` have
+  attempt 0 and two exchanges. Workstation outer bounds 10:58:31.087066
+  to 10:59:06.874178 UTC; compute begin through end 10:58:31.338854 to
+  10:59:07.037587 UTC. B26's lower bound is **35.667229 s** in a 38 s
+  allocation, inside even without the 2.000001 s allowance. See
+  `raw.json:elapsed_us,attempts` and `tools/splitx/raw.py:receipts`.
+* Scheduled MI300X, HIP runtime/driver 70253211, 2100000 kHz property,
+  all 18 idle samples 132/900 MHz (sclk/mclk). Not pinned or evidence of
+  effective clocks in the kernel. Runtime differs from bare (B18).
+* The twelve bare attempts match B18's digest, including B15. Across the
+  twenty bracketed attempts the earliest opening is 08:08:21.559652 on
+  the workstation and 08:07:29.468380 on the compute clock, both after
+  the T13 approval and P permit. No brackets inferred for B15. Run B25's
+  published replay before the B16 refusal overlay. No P score yet.
