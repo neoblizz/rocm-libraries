@@ -179,3 +179,76 @@ tranches, staged files and gate. `stage.py:export,worker.py:check_release`
 require evidence of a published peer forecast matching exactly the 193 B
 IDs, including ancestry and forecast bytes, or the recorded 16:00 PST
 fallback. A calibration freeze cannot release B.
+
+## P4. First results [measured DP; December 17, 12:34 PST]
+
+**Forecast improves split magnitude over zero, but not calibrated; no
+evidence to deploy the repair. SU/USO prices do not improve on zero.**
+`graph/perfwave9/dp-{A,B,both}-score.json:edits`, `tools/perfwave9/score.py:measure,evaluation,recovery`.
+Notation: changed pairs, resolved above one mirror / changed, extension
+sign hits / resolved (ties miss), Spearman on all changed, median absolute
+log errors ext vs zero (= stock). Slash within an edit label denotes aliases,
+not two trials. A and A+B are **not** independent tests. New is the never-seen
+typed-macro cut (218/585 A; 286/778 pooled). Undefined ρ is a constant forecast.
+
+| Panel | Edit | Resolved / timed | Hits / resolved | ρ | Log error vs zero |
+|---|---|---:|---:|---:|---:|
+| A | SU0/USO1 | 77/304 | 2/77 | .030 | .00636 vs .00630 |
+| A new | SU0/USO1 | 10/50 | 0/10 | — | .00744 vs .00744 |
+| A | USO2 | 72/304 | 2/72 | .008 | .00522 vs .00515 |
+| A new | USO2 | 8/50 | 0/8 | — | .00705 vs .00705 |
+| A | GSU | 582/585 | 570/582 | .783 | .19497 vs .60369 |
+| A new | GSU | 216/218 | 212/216 | .830 | .20008 vs .63201 |
+| A | GSU strict | 582/585 | 571/582 | .786 | .19200 vs .61345 |
+| A new | GSU strict | 215/218 | 212/215 | .828 | .20008 vs .63201 |
+| A+B | SU0/USO1 | 111/410 | 3/111 | −.005 | .00678 vs .00670 |
+| A+B new | SU0/USO1 | 12/62 | 0/12 | — | .00726 vs .00726 |
+| A+B | USO2 | 101/410 | 3/101 | −.034 | .00527 vs .00524 |
+| A+B new | USO2 | 11/62 | 0/11 | — | .00696 vs .00696 |
+| A+B | GSU | 774/778 | 761/774 | .787 | .19734 vs .61821 |
+| A+B new | GSU | 284/286 | 280/284 | .836 | .20402 vs .62792 |
+| A+B | GSU strict | 774/778 | 762/774 | .790 | .19226 vs .61986 |
+| A+B new | GSU strict | 283/286 | 280/283 | .833 | .20419 vs .63067 |
+
+**Automatic GSU comparator.** Predicting the forced edit is slower gets
+761/774 (new: 279/284) on GSU, **the same aggregate** as ext (new: one
+fewer), not the same individual votes. Strict: 761/774 (279/283). Only
+17/778 (8/286) GSU prices are within one signed floor. Unlike split8,
+**most are pessimistic** on this orientation: 214/778 (51/286) too
+optimistic and 547/778 (227/286) too pessimistic. GSU median residual
+−.1423 (−.1935). Do not compare the direction of errors to split8
+without aligning the baseline. `dp-both-strata.tsv` has every primary
+by input/output/layout, exact typed macro, size and descriptive cuts.
+GA2 g1 → 2 median log residual **+.291** (83), GA2 g>1 → 1 **−.512**
+(68); GA3 **−.168** (332) and **−.144** (295), respectively. The change
+in sign for the PostGSU path warrants mechanism tests, not a fitted factor.
+
+**Recovery.** Of 558 proposed GSU WGM changes, 3 were at or better than
+parity, **zero of 553** actual losses rescued. New: 2/205, 0/203. Strict:
+2/558 and 0/553 (new: 2/205 and 0/203). `*.recovery` separately reports
+two-sided parity; `*.incremental` includes unconditional diagnostic checks.
+No SU or USO proposals crossed the historical floor. Their rate is undefined,
+not a zero hit rate. These are label-free choices, not a search over WGM.
+
+**Evidence and clocks.** DP freeze `079c535fa8f` (12:30:55 PST, SHA
+`707c7449…`); launch barrier A 12:31:14.445 ±.101 s. S1.3: independently
+observed `c50bc78913c` at 12:31:52; 193/193 B exact, release `40f857223da`
+at 12:32:10. B 12:33:28.615 ±.099 s. Workstation minus pool clock +53.004 s,
++53.180 s (bracket half RTT, not a clock-drift bound). One MI300X machine,
+M3000100, 750 W, runtime/driver 70226015, reported nominal 2.1 GHz. GPUs
+0–6 per S1 while peer retained 7; all zero pre/post. A 88.24 s, B 34.98 s
+from release to completion; 10.73%, 14.08% of samples idle (zero use),
+mean busy 61.51%, 48.67%. Including lock checks: 90.60 s / 13.04% idle,
+37.44 s / 19.70%. `dp-{A,B}.json:{windows.per_gpu,start,end,ledger}` has
+occupancy windows, pre/post clocks and each ptq lock record. No clipping
+of host-limited slots: 8/778 GSU pairs (new: 1/286) have at least one
+submission time ≥ event time, so these are not pure kernel cycles.
+
+`dp-{A,B}.json:rows[case].pairs[pair]` contains [32 event µs, 32 host µs]
+in actual block/slot order, per-call. Raw transcripts archived outside git
+by batch digest. `dp-{A,B}-pairs.jsonl` has exactly one row per physical
+pair. Filter `labels` for `gsu.edit`, not for `pair == 'AG'` when looking
+for strict GSU. `r = ln(measured ratio) − ln(ext ratio)`, with tiles, GA,
+g, workspace and absolute ext cycles in before/after order. Prices in
+[stock, ext, zero] % latency; positive is slower. Join on case to `plan.json`.
+No failed arms among the 5,668 at timing. All 5,046 physical contrasts kept.

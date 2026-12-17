@@ -19,6 +19,14 @@
     "decision": "structural candidate, not predicted savings; unavailable or no recovery needed otherwise"
   },
   "predicted_delta": {"file": "graph/perfwave9/prices.json", "sha256": "5f878d7b95b2e9703d3ea9a1f21790ca90af34c4ab154379b0d710acd646efb2", "key": "rows[case].delta_pct[edit]", "path": "graph_paths", "units": "% elapsed time: (after-before)/before"},
-  "measured_delta": null,
-  "evidence": ["graph/perfwave9/jobs.json", "graph/perfwave9/tranches.json", "notes/codex-perfwave9.md#P2"]
+  "measured_delta": {
+    "files": ["graph/perfwave9/dp-A-pairs.jsonl", "graph/perfwave9/dp-B-pairs.jsonl"],
+    "key": "case, pair; select labels with <edit>.edit, .repaired or .incremental; never pool aliases",
+    "units": "observed = percent latency cost, floor = mirror pp, r = ln(measured ratio)-ln(extension ratio)",
+    "summary": "graph/perfwave9/dp-both-score.json",
+    "strata": "graph/perfwave9/dp-both-strata.tsv",
+    "gsu_recovery": {"proposed": 558, "hits": 3, "actual_losses": 553, "rescued": 0, "new_macro_rescued": 0, "new_macro_losses": 203},
+    "verdict": "Do not deploy stationary-band WGM as GSU recovery; no rescued loss. Split rank and absolute log error improve on the blind baseline, but not a calibrated price; SU and USO deltas do not beat zero."
+  },
+  "evidence": ["graph/perfwave9/jobs.json", "graph/perfwave9/tranches.json", "graph/perfwave9/freeze.json", "graph/perfwave9/dp-gate.json", "graph/perfwave9/dp-A.json", "graph/perfwave9/dp-B.json", "notes/codex-perfwave9.md#P4"]
 }

@@ -9,17 +9,18 @@ Done
 - S1.1 acknowledged before any timings: GA × g, tiles >=304, auto vote, publish per-pair raw residuals. Staged batch and queue builders.
 - P3: untimed checks 778/778, 5668/5668 arms passed on 0–3. S1.2/R4 acknowledged: peer release binding, no below-floor proposals or pooling.
 - A started after 079c535fa8f on 0–6. S1.3: B forecast c50bc78913c independently verified at 12:31:52 PST (193/193).
+- P4 A and B measured: 5046 distinct pairs, no refusals. Ledger, raw slots, per-pair r and scores available. 0–6 released.
 
 Next
-- A scoring and ledger. B scheduled next, all available devices. SK separately.
+- SK control/body and live binding, price, separate freeze, gate/timing on all eight when released. Validate tooling and smoke.
 
 Blockers
 - Base smoke fails publication drift (graphfix9 assigned); no outcome-dependent changes.
 
-Last-updated: 2026-12-17T12:32:10-08:00
+Last-updated: 2026-12-17T12:35:18-08:00
 
 Summary:
-S1.3 ACK: A=585 (218 new macros); B=193 (68 new), graph/perfwave9/tranches.json.
-B verified release: peer c50bc78913c e65a8f1d… on origin (12:31:52 PST), 193/193 exact IDs.
-All untimed gates pass. DP ptq freeze 707c7449…; A=3777 physical pairs, B=1269.
-A running 0–6; B after A, 7 if released. Next raw residuals, scores, queue bindings.
+DP BOTH READY: graph/perfwave9/dp-{A,B}-pairs.jsonl (r, ext cycles, workspace, g); dp-both-score.json, dp-both-strata.tsv.
+778 (new 286) GSU 761/774 (280/284), rho .787 (.836), error .197 vs .618 (.204 vs .628). Sign ties auto overall.
+SU0 3/111 (new 0/12), USO2 3/101 (0/11); zero not beaten; WGM rescues 0/553 (0/203).
+S1.3 ACK; first results 12:34. 0–6 released. Now SK CPU identity and pricing before separate gates/freeze.
