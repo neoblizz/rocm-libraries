@@ -474,3 +474,63 @@ oversize, malformed Unicode, geometry and impossible uniformity witnesses.
 The registration, device plan, exact release, forecast bytes, phase, case,
 start/end UTC, transcript, gate and publication history are checked on
 replay (`device.py:verify_plan,receipt,validate`).
+
+## 8. Native switches and comparison rules [V, P, H]
+
+Source **371a329f7b60774e6f71a7dd1459b8ef8b9a6f05** on the extension
+branch, including R87/R88 and S2; paths in this section starting `O/` or
+`graph/origami/constants-ext.json` refer to that revision. Fetch the branch
+to obtain the object, **do not check it out**. From `polymorphic-tensile/`:
+
+```sh
+export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+export PYTHONPATH="tools:$HOME/pt-data/codex-origami/stock/py"
+tools/origami_eval.py fresh-controls
+ext="$HOME/pt-data/codex-origami/ext-371a329f7b6"
+# First build only, into a fresh directory:
+tools/graph_origami/build.sh "$ext" 371a329f7b60774e6f71a7dd1459b8ef8b9a6f05
+export PYTHONPATH="tools:$ext/py"
+python3 -m pytest -q -p no:cacheprovider tools/graph_origami/native_checks.py
+tools/origami_eval.py switched
+```
+
+* `tools/graph_origami/switched.py:metadata,controls,assemble` pins the
+  recipe and reference blobs, source trees, original build and the complete
+  native inputs. `previous_price` uses the existing unanchored P3 costs
+  (`tools/graph_mag2_p3.py:cmd_freeze`, `tools/graph_core.py:log_cost`) on
+  F only as a control. `extensions.py:endpoint,transition` checks stock
+  identity on **both** sides against the independent stock executable and
+  against the disabled extension. No scoring-time choice of mechanism.
+* `extensions.py:resolved_launch,options` takes the closed GSU, RR, WGM,
+  XCC and group divided by XCC, clamp-adjusted stagger driver/count/shift,
+  natural pitch unless specified, optional A gap or strip; no B remap,
+  packing time or KRing local work price. `O/src/origami/gemm_extensions.cpp:trace_panels,gsu_rank,stagger_start`
+  traces aligned logical panels, LRU by XCD and last-level cache, a shared
+  K-step wave, not measured issue order. `sliding` is the preregistered
+  local traversal sensitivity, **not** an alternative to pick by error.
+  `observations` checks window units and traffic conservation.
+* `graph/origami/constants-ext.json:devices,address_phase,queue` pins
+  8/64 MiB L2/last-level for the workstation, 4 MiB/XCD and 256 MiB
+  last-level for those CDNA devices. On gfx1201 only, 32 row-start bins
+  per 4 KiB; normalized concentration C prices MALL and DRAM service at
+  **1 + .2877755321 C** and **1 + .1342477881 C**. Independent private
+  strided-reader medians, not GEMM residuals. R95: probe acquisition order
+  operator-attested, not independently timestamp-bound. Pitch and footprint
+  are confounded; controls near zero for private, not shared. These are
+  size/service proxies, **not** isolated levels, an address hash, a counter
+  validation or evidence that C suffices. Both excesses zero by exclusion
+  on CDNA. Queue ticket = .458401133078125 µs × 2100 cycles/µs / 38,
+  MI300X atomics; equal cycles elsewhere a transfer hypothesis only.
+* `O/src/origami/gemm_extensions.cpp:schedule,missing_fixup,estimate_with_mechanisms`:
+  the **fixup** switch is required to replace the stock split/schedule
+  context. Passing `grid` alone is not sufficient. DP uses tiles × GSU,
+  GA2 parallel or GA3 inline/tree proxy. Static SK uses the recorded
+  grid/reduction, modeled static region; queue uses executed grid and
+  parts and a tree/arrival proxy. `stealing` adds ticket and idle-round
+  accounting, not a switch to another SK kernel. `all` is the fixed
+  combined contrast for split and queue, `traffic` the primary local
+  stagger contrast. Report ablations and projections on common support,
+  the moving grid proxies separately, and **no** exact-launch inference
+  from nonzero estimates. A native refusal stays missing; no imputation
+  as a correct answer. The switch replaces internal cost components;
+  summing the single-switch deltas would double count interactions.

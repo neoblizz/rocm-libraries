@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/origami_eval.py {panel,freeze,score,mapping} [--write]. CPU-only, from polymorphic-tensile/."""
+"""Usage: tools/origami_eval.py COMMAND [--write]. CPU only except device gate/measure."""
 
 import argparse
 from pathlib import Path
@@ -28,6 +28,10 @@ def main():
     device.add_argument('stage', choices=['build', 'gate', 'measure'])
     device.add_argument('--freeze', help='published forecast commit (full SHA)')
     device.add_argument('--gate', help='published gate commit (full SHA; mandatory for measure)')
+    controls = commands.add_parser('fresh-controls', help='replay stock and unanchored P3 on F before timing')
+    controls.add_argument('--write', action='store_true', help='publish F controls with current model SHA')
+    switched = commands.add_parser('switched', help='check switched forecasts against stock; no outcomes')
+    switched.add_argument('--write', action='store_true', help='freeze native switches on all four frames')
     args = parser.parse_args()
     if args.command == 'panel':
         from graph_origami.panel import build, DEFAULT_RELEASE
@@ -53,6 +57,12 @@ def main():
     elif args.command == 'device':
         from graph_origami.device import run
         run(args.stage, args.freeze, args.gate)
+    elif args.command == 'fresh-controls':
+        from graph_origami.switched import controls
+        controls(args.write)
+    elif args.command == 'switched':
+        from graph_origami.switched import switched
+        switched(args.write)
 
 
 if __name__ == '__main__':
