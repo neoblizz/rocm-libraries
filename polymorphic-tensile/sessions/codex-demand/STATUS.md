@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: T0–T13 and R18 acknowledged. T12 untimed gate 111/111 acquired and verified, no retries, gate SHA256 21c5aaa7a68d. G/bitwise.json per UID: USO1 passes both axes 111/111, OFF differences on 84/91 active and 0/20 inactive. R18 confirms T13 validation correction; evaluate.py calls validate.pairs. No GEMM timing or prospective price.
-Next: Calculate all four forecasts, publish ext-stock attribution first, then freeze for explicit timing approval.
-Blockers: None for CPU prices. Timing requires separate freeze approval.
-Last-updated: 2026-12-16T23:20:41-08:00
+Done: T0–T13 and R18 acknowledged. G/attribution.json 78018412ac47 covers 111 gate UIDs. 109 priced: stock = ext = demand = zero = 0% on every row. Two high-stratum stock DBL_MAX refusals, no replacements. No timing. A8 describes mapping limits, predicted tie and missed-signal test.
+Next: Publish the bound four-arm freeze, then request explicit approval before timing 109 paired cases.
+Blockers: No CPU blocker. The models cannot be discriminated; timing would test the common zero prediction and inactive specificity only.
+Last-updated: 2026-12-16T23:21:56-08:00
 
 Summary:
-111/111 untimed gates complete. T12 clocks after approval on both systems.
-USO1 passed both axes at all tested shapes; OFF 25 row, 59 column failures.
-T13 and R18 acknowledged. No timed GEMM, no retries.
-Next: attribution, then freeze. No demand signal admitted; C closed.
+Published ext-stock contrasts before freeze. All 109 priced deltas exactly 0%.
+Two explicit refusals stay in 111; no ext-specific stratum. T9 stock vs zero only.
+Predicted gap 0 and undefined rank; timing tests missed signal, not model preference.
+No timing until APPROVED freeze and issued UTC.

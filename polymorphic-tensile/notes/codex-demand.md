@@ -663,3 +663,41 @@ outputs. Minimum M and N are 10 and 16 (`G/panel.json:rows[].cell`), so
 neither test is vacuous. See `tools/graph_origami/fresh_probe.cpp:fill,main`
 plus `T/frame.patch` for the separate patterns, finite/exact controls and
 packet replay. `graph/edits/codex-demand-gate.json` links the graph fact.
+
+### A8. The price has no contrast [predicted before timing]
+
+After gate publication `0d1662e244a33389404d518216569feb521d7947`,
+`T/forecast.py:forecast` reconstructed the full panel and applied the
+native backend to the two closed, packet-checked endpoints. **All 109
+priced UIDs have stock = ext = ext+demand = zero = 0% delta exactly.**
+`G/attribution.json:rows` reports every UID, mechanism and sequential
+contrast (SHA256 `78018412ac4738b252809aac4522a44bccc3bd1f3bf4b7503e2b11a4f60ea604`).
+No ext-specific stratum. T9/T12/A6b therefore make this **stock versus
+zero only**; demand is an identity check. Even before measurement, for
+any complete outcome the paired gap and CI must equal 0 and [0,0],
+neither a win nor a loss. Spearman is undefined. Timing can measure how
+much variation a zero forecast misses, resolution and control specificity,
+not discriminate the models or rescue the demand term.
+
+**Refusals.** 53/53 low, 36/38 high and 20/20 inactive priced. For high
+UIDs `0uR2vpka0mDN` and `0uR2vpkbX4pN` both endpoints return maximum
+double under `O/src/origami/gemm.cpp:compute_total_latency`. Not physical
+failures: both passed A7. `T/forecast.py:endpoint` records `stock_rejected`;
+`O/src/origami/gemm_extensions.cpp:estimate_with_mechanisms` likewise
+short-circuits this value. No fallback, replacement, or timing of those
+two. They stay in the planned denominator of 111.
+
+**Interpretation of the frozen endpoint records.** `G/forecast.json:rows`
+contains every decoded launch, native cycle price and observable. In the
+109 pairs, concentration changes on 67, modelled L2 misses on 30 and
+modelled DRAM bytes on zero. Eight pairs have different absolute stock
+and ext prices, but neither endpoint difference changes the USO delta.
+No inferred physical cache result: `O/src/origami/gemm_extensions.cpp:trace_panels`
+uses an ordered reuse proxy; its gfx942 excess is zero. The general stock
+context predicts its own mapping (`O/src/origami/gemm.cpp:context_t`,
+`tools/graph_origami/backend.py:launch`), not an exact serialized replay.
+Every valid stock context has at least one mapping flag, identical in
+both arms (94 WGM+XCC, 11 XCC only, 2 WGM+group, 2 all three); no grid
+mismatch. The extended launch, in contrast, is the checked packet
+projection including actual XCC group and ordinal grid (`T/forecast.py:capture_launch`).
+No dispatch change follows from any model context.
