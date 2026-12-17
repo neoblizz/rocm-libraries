@@ -1,4 +1,4 @@
-Phase: RESEARCH
+Phase: WRITEUP
 
 Done:
 - R1: base 6cec8bbf141, underfill efda23c4f1d, chanphase 809841a8e6b; steering and detaxis not yet published. No ORCHESTRATOR.md. Harness database unset.
@@ -26,14 +26,16 @@ Done:
 
 - R22: 776fa17a9ab, 5b939ecba57, fa6fd7232fd, 6a0f98dc10a. #39 F5 and #40 F8 verified, #36 corrected. No ORCHESTRATOR.md.
 
-Next: Independently reconstruct F7 primary errors, rates and paired UID uncertainty. Check the final steering verdict and both remaining DONE claims.
+- R23: 00c14f35f45, 5b939ecba57, fa6fd7232fd, 6a0f98dc10a. #41–43 independent F7 verdict, #44 underfill DONE verified. No ORCHESTRATOR.md.
 
-Blockers: None locally. Steering not yet DONE at T18.
+Next: Verify steering DONE and history. Check final merged evidence, update ancestry and run finalize-history.
 
-Last-updated: 2026-12-17T08:38:42-08:00
+Blockers: None locally. Steering can finalize; only its DONE remains to verify.
+
+Last-updated: 2026-12-17T08:41:47-08:00
 
 Summary:
-R22 #39 local probe pass verified: .032175 → .029605 pooled; median of six body losses worsens .060497 → .067484.
-#40 F8 and T17 verified: max shift .005075, no constants grant, no local panel timing, no new price.
-Peer outputs reproduced, 182 tests pass. Independent F7 contrast replay next. T18.1 corrects #36.
-2/4 DONE verified. Underfill 5b939ecba57 DONE under review. Steering 776fa17a9ab RESEARCH.
+R23 #41–42 F7 independent byte matches. Ext+cost − zero +.14267 [−.02587,.24747], no gain established.
+All event error +.07447 [−.05762,.24774], not +.075. 25/36 busy pairs, no full attribution.
+#43 Near-constant probe P/B is descriptive only. B/E includes C/E, not just duty × frequency. No clock claim.
+#44 Underfill DONE verified 5b939ecba57. 3/4 DONE verified. T18.2 + T19 checked; steering can finalize now.

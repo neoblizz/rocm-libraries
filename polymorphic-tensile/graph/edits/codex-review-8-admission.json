@@ -19,7 +19,22 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R22",
+    "findings": "notes/codex-review-8.md:R1-R23",
+    "underfill_done": {
+      "commit": "5b939ecba57821cd311e63d4303d98d5f6f9ae95",
+      "cpu": "tools/codex_review_score8.py (R23 #41-44)",
+      "score": "03adceb4c42326369feb11ceb94d05808c6d3de9",
+      "score_sha256": "7908f5c86ca599b59ac9bbd43cda02c433fbcaa6d3e4b733bcacf388f2f5f785",
+      "edit_sha256": "910959f86fb931b37e43724551ea45588dbf72d6d4b0a469288e53013623d8a7",
+      "path": "gfx942 FP16 NN USO1 -> fixed incumbent split -> ext minus native post plus C11 once -> signed latency ratio",
+      "regime": "12 UIDs x 3 transfers. Median within UID then across UIDs. Descriptive, not H1/H2.",
+      "predicted_delta_pct": {"ext+cost": -26.978054168874266, "stock": 0, "zero": 0},
+      "measured_delta_pct": 7.841489787781475,
+      "loss_vs_zero": {"estimate": 0.14266794215777565, "ci95": [-0.025872158117385635, 0.24747400455960833]},
+      "event_abs_relative_base_minus_split": {"estimate": 0.07447308627997695, "ci95": [-0.057624214860780065, 0.2477448272430247]},
+      "busy_valid": {"probe": 84, "base": 36, "split": 25, "whole_panel_contrast": null},
+      "admission": "No demonstrated overall gain; only bridge2 resolves larger base event error. No clock inference or new graph weight."
+    },
     "local_transfer_stop": {
       "cpu": "tools/codex_review_fit8.py (R22 #39-40)",
       "fit": "eb0c7ef2f1e46c06e9ffbef41481c4924abb71ef",

@@ -993,3 +993,78 @@ to the private archive. No source changes or test exclusions. HIP-linked
 replays used the lock. Eleven synthetic malformed probes refused by
 `probe_stats`. `776fa17a9ab:notes/claude-steer-7.md:T18.1` corrects #36.
 Independent MI300X scoring and the two remaining DONE audits follow.
+
+## R23. MI300X arm attribution and split loss; underfill DONE verified
+
+**41. V/M/D — F7 reproduces from both raw captures without the peer
+scorer.** `OPENBLAS_NUM_THREADS=1 python3 -BO tools/codex_review_score8.py`
+checks the F3 freeze against the F1 roster, replays R21's receipts and
+reconstructs all 120 rows, every summary and the graph edit. Byte matches
+at `03adceb4c42`: `graph/underfill/gfx942-score.json` (`7908f5c86ca5…`)
+and `graph/edits/codex-underfill-arms.json` (`910959f86fb9…`). The target
+scorer `tools/underfill/{observations,arms,statistics,score}.py` was in
+`c7c60535483` before timing, unchanged through F7.
+
+`rates` sums the per-dispatch maxima across dispatches, checks the
+per-position median B/C and total median B/E against 1.05–2.31 busy
+cycles/ns. All 84 probes and 36 panel bases pass. Eleven helpers exceed
+the upper limit (2.365–4.781); one split also fails B/E. No main fails.
+Only 10/12 long4, 5/12 bridge2 and 10/12 near2 are paired for cycles.
+**No whole-stratum busy contrast**: +.4523 [.1969, .5703] base minus
+split absolute relative error is diagnostic for just 25 pairs on 10
+UIDs. Nine malformed arms were refused in CPU checks (block, mirror,
+helper, host, field, count, duration or clock faults). Substituting an
+additional out-of-range helper in a copy leaves 24 busy pairs, still
+unidentified, without changing any event accuracy statistic.
+
+**42. D — event error is unresolved overall, not equal.** In `paired`
+the change uses the median of eight within-block ratios, whereas each
+arm's time uses its own median of mirror means. `Sample` takes the median
+within UID, resamples the sorted UIDs 10,000 times (seed 7107) and expands
+ties for each rank calculation. For `accuracy`, subtract the two losses
+**after** aggregation on the same draw. `difference` instead aggregates
+the **within-pair** absolute relative error difference. Positive latency
+change is slower; positive loss difference is worse. Descriptive 95%
+percentile intervals, 12 UIDs, stock ties zero on all 36 pairs:
+
+| Cut | Median ext+cost / observed change % | Absolute log loss, ext+cost − zero | Event absolute relative error, base − split |
+|---|---:|---:|---:|
+| All | −26.98 / +7.84 | +.14267 [−.02587, .24747] | +.07447 [−.05762, .24774] |
+| long4 | −38.37 / −6.75 | +.30679 [.17463, .40234] | +.11349 [−.09371, .37214] |
+| bridge2 | −29.66 / −9.08 | +.17631 [−.01446, .27601] | +.13911 [.04063, .35877] |
+| near2 | +32.50 / +42.54 | −.26841 [−.28582, −.13735] | +.02510 [−.05445, .09522] |
+
+Only bridge2 resolves larger time error on the base. For precision,
+the F7 and T18.2 shorthand +.075 is **+.0744730863** (long4 F7 +.114
+is +.1134949214); no decision changes. Relative quotient 1.33855
+[1.27016, 1.45817] does not identify absolute error (#2). No overall
+gain versus zero (.29510 vs .15243). Of 35 floor-resolved signs 26 hit;
+of 35 size-resolved pairs just 4 absolute sizes and 2 signed changes
+land within a floor. SD exceeds the mirror floor in 27/36; only 28/36
+changes reach one SD. Maximum enqueue/event .939. No selection by cut,
+new test of the cap, new price or speed recommendation.
+
+**43. D — T18.2's “near-constant” is descriptive, not a multiplier.**
+`776fa17a9ab:notes/claude-steer-7.md:T18.2–3` correctly describes the
+probe medians (predicted/busy 1.517–1.608). Overlapping marginal
+intervals do not test constancy. `fill_check` pairs each level with
+the 304-CU control at identical body and K, then takes log ratios and
+the same UID bootstrap. At 144 CUs the paired log change in P/B is
++.03063 [.02868, .04337], at 224 it is +.01586 [.01199, .05225].
+At 9 it is +.04019 [−.14543, .05324] versus **+.66213 [.46251,
+.67525]** in reference-time/observed. These are post hoc diagnostics
+on six UIDs, not a fitted edge. In particular, **B/E is not just duty
+times frequency**: it also contains C/E (median .92949 at 9, .99779
+at 304; #32). Keep a future rate edge hypothetical. Do not convert
+an effective rate or the common overlap near 1.55 into a clock reading
+or a fixed model correction.
+
+**44. V — underfill DONE verified.** `5b939ecba57` adds only final
+STATUS to `92e6640d14d` (F7 diagnostic label). All five underfill edits
+and their evidence hashes match; no score or forecast changed after
+F7. F8 and 182 tests verified in R22. Base `0bb758a0cce` is an ancestor,
+published history check cites the pre-status tip. Independent read-only
+checks of all four target histories (including messages) found no old
+base or host hits and `git diff --check` passed. `00c14f35f45:notes/claude-steer-7.md:T19`
+applies #39. **T18.2 plus T19 verified with the precision and scope notes
+above. Steering can finalize.** Only steering's own DONE remains to check.
