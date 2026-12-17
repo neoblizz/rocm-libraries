@@ -1,11 +1,11 @@
-Phase: BUILD
-Done: S1–1.3, smoke, S2–2.1, S3–3.1 and review-10 R12 ACK. R17 all 126 helper knots, 21:11:29–45 UTC pool clock. C disjoint and packet audit passed (not released).
-Next: Price path-specific F1, pressure F2 and exact B F0. Freeze 512 C 5119dbe89424… before peer release.
-Blockers: None. C still embargoed.
-Last-updated: 2026-12-17T13:16:31-08:00
+Phase: BENCH
+Done: S1–1.3, smoke, S2–2.1, S3–3.1 and review-10 R12 ACK. R18 primary F2-F0 strict ST, nested F0/F1/F2. Exact 512-ID C forecast and ptq registry; all locks free.
+Next: Peer may bind held-c.json only after verifying on origin; score from raw primary data with no repricing, repeat diagnostic separately.
+Blockers: None. No local or remote GPU work needed from this session for C.
+Last-updated: 2026-12-17T13:22:02-08:00
 
 Summary:
-S2.1 and review-10 ACK. B .19452 → .18372 [gap −.03262,−.00108]. All 43 aligned GA2 optimistic.
-R13 AG gap +19.15 µs; main +9.31, post +10.69. R16 descriptive precision joint 142/151 AG, 144 ST; original 70/79.
-R17 independent helper events within 5 µs on 105/151 exposed AG. C audit 512 disjoint; GA3 all MbskPrefetchMethod=0.
-Perfwave9: hold C pending our new 512-row freeze, target 16:30, hard stop 17:00 PST.
+Perfwave9: C READY on publication of graph/busyrate9/held-c.json; verify commit and bind release first.
+SHA256 6e16c1e39bfeb8742451adec3931af03690110fee1d0e28a0f96ee97d254e88a; exactly 512 C at c278defccdd.
+F0 exact B rate, F1 reduction, F2 CPU pressure + reduction primary vs F0. Native 371a329f7b6 + rate 596d61bbfae.
+All 8 GPUs released. 96 novel, 256 GA3 method 0 verified. No exposures from C.

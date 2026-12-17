@@ -1,0 +1,109 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:GlobalAccumulation->PARTIAL_BYTES",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:POSTGSU->TIME",
+    "perf:L2_MISS_BYTES->TIME"
+  ],
+  "evidence": {
+    "details": "e4de2c07466f053efb5be849ac3d1a3b120f95ac799f4c4ad9b5108e14616a2c",
+    "held": "6e16c1e39bfeb8742451adec3931af03690110fee1d0e28a0f96ee97d254e88a",
+    "plan": "5119dbe89424cbffa8deda20cef269835009e123b81b55f58ab5ca63bd70b0f6",
+    "profiles": {
+      "array-rates.json": "12d9a6d43bbb9f9a3611d6771400dd7ea9c1ccb78ce5a23648e442a59144e526",
+      "clocks.json": "12f78bf2b9a880cb74410dbfcd5cc49889b93e56189d1ff763bfa561bceffcbc",
+      "post-rates.json": "16aa5657d418b54a0e336bd13363e6ad5678142e5b00aa2e4a8501e578bd610d",
+      "stream.json": "8a96059568b2e2498a275b811543dea0b05dd7e0756caaa1b17421ea88a1c30f"
+    }
+  },
+  "measured_delta": null,
+  "methods": [
+    "stock",
+    "ext",
+    "F0",
+    "F1",
+    "F2",
+    "zero"
+  ],
+  "nodes": [
+    "GlobalSplitU",
+    "SummationSplit",
+    "StaggerU",
+    "USO",
+    "GRID_FILL",
+    "TIME",
+    "WorkGroupMapping",
+    "GlobalAccumulation",
+    "PARTIAL_BYTES",
+    "POSTGSU",
+    "L2_MISS_BYTES"
+  ],
+  "ops": [
+    {
+      "costs": "four independent probe inputs; no device, packing or workspace change",
+      "formula": "price_tile(compute * reference / interpolated clock, memory) then existing reduction",
+      "mechanism": "main compute clock in GHz at clamped resolved grid / 304",
+      "op": "rewire performance weight only",
+      "source": "GRID_FILL",
+      "structural_changes": [],
+      "target": "TIME"
+    },
+    {
+      "GA2": "credit the native post; add fresh synthetic PostGSU; impose independent write floor on paid epilogue",
+      "GA3": "credit only inline tree; add one handoff, finalist partial reads/adds and final D if not in base",
+      "name": "F1",
+      "op": "replace performance weights",
+      "structural_changes": []
+    },
+    {
+      "cost": "four profiles, no kernel or workspace changes; interpolate GHz in pressure then grid fill",
+      "intensity": "512 * warm L2 miss bytes / padded matrix FLOPs; f16 or bf16 only, f32 retains F1",
+      "name": "F2",
+      "op": "rewire clock input",
+      "structural_changes": []
+    }
+  ],
+  "paths": {
+    "F0": "GRID_FILL -> compute_clock_ghz -> compute -> overlap -> TIME",
+    "F1": "F0 + GA and GSU -> partial store / reducer topology -> service replacement -> TIME",
+    "F2": "F1 with L2_MISS_BYTES per padded MFMA FLOP -> clock profile -> compute -> overlap -> TIME",
+    "gsu": "GlobalSplitU->grid+split K loops+partials+reduction->TIME",
+    "gsu_strict": "USO1;GlobalSplitU->grid+split K loops+partials+reduction->TIME",
+    "repair": "WorkGroupMapping->SHARED_OPERAND_REUSE->TIME",
+    "su0": "StaggerU->SU_eff->K_START_SPREAD->TIME",
+    "uso1": "USO1->StaggerU=0->SU_eff->K_START_SPREAD->TIME",
+    "uso2": "USO2->StaggerUMapping=0+start_cap->K_START_SPREAD->TIME"
+  },
+  "predicted_delta": "held-c.json:rows[case].delta_pct[edit][contrast]",
+  "primary": {
+    "arms": "ST",
+    "comparator": "F0",
+    "contrast": "edit",
+    "edit": "gsu_strict",
+    "inference": {
+      "draws": 10000,
+      "seed": 9315
+    },
+    "method": "F2",
+    "metric": "median absolute log-ratio error",
+    "population": "all valid C primary pairs once, no sign, floor, replicate or novelty selection",
+    "rule": "paired plan-order body bootstrap percentile 95% CI upper(F2 minus F0) < 0",
+    "secondary": [
+      "F1-F0 service",
+      "F2-F1 intensity",
+      "F2-ext",
+      "F2-stock",
+      "F2-zero",
+      "AG",
+      "by GA and direction",
+      "novel macro",
+      "same-GPU repeat sensitivity"
+    ]
+  },
+  "regime": "gfx942, static incumbent, 750W, held-out C: 512 unique bodies, four balanced GA/direction cells",
+  "schema": "busyrate9/edit/1",
+  "status": "prospective nested ablations; not an enable rule",
+  "units": "latency: 100 * (after - before) / before, positive slower; cycles omit zero predictor"
+}

@@ -4,8 +4,48 @@ import math
 
 import pytest
 
-from busyrate9 import acquire, gemm, meter, neighbors, post, score, traffic
-from graph_origami.evidence import ROOT, parse
+from busyrate9 import acquire, gemm, meter, neighbors, post, reduction, score, traffic
+from graph_origami.evidence import ROOT, parse, sha, unique
+
+
+def test_power_pressure_normalization():
+    row = dict(cell=dict(dtype='bf16', DU=32, MT0=128, MT1=128, K=47), tiles=4)
+    assert reduction.pressure(row, 16384) == 1.
+    assert reduction.pressure(row, 0) == 0.
+    row['cell']['dtype'] = 'f32'
+    assert reduction.pressure(row, 16384) is None
+
+
+def test_c_nested_service_not_additive():
+    document = parse((meter.OUT / 'held-c.json').read_bytes())
+    raw = (meter.OUT / 'c-components.jsonl').read_bytes()
+    assert sha(raw) == document['components_sha256'] and document['methods'] == ['stock', 'ext', 'F0', 'F1', 'F2', 'zero']
+    components = unique((entry['case'], entry['arms']) for entry in map(parse, raw.splitlines()))
+    assert len(components) == 512 and components.keys() == document['rows'].keys()
+    checked = set()
+    for case, row in document['rows'].items():
+        for arm, detail in components[case].items():
+            _, _, original, f1, f2 = row['cycles'][arm]
+            assert original == detail['f1']['original']
+            assert (detail['pressure'] is None) == (row['dtype'] == 'f32')
+            if detail['pressure'] is None:
+                assert f1 == f2
+            for label, total in (('f1', f1), ('f2', f2)):
+                bill = detail[label]
+                assert total == bill['total'] and total > 0
+                if 'old' not in bill:
+                    assert bill['original'] == total
+                    continue
+                assert math.isclose(total, bill['original'] - bill['old'] + bill['new'] + bill['store_floor'])
+                parts = max(row['natural'], row['parts'])
+                checked.add((row['ga'], parts))
+                if row['ga'] == 2:
+                    assert bill['sync'] == bill['reads'] == bill['adds'] == bill['final_store'] == 0.
+                    assert bill['store_floor'] >= 0.
+                else:
+                    assert bill['store_floor'] == 0. and (bill['final_store'] == 0.) == (parts == 2)
+                    assert math.isclose(bill['new'], bill['sync'] + max(bill['reads'], bill['adds']) + bill['final_store'])
+    assert checked == {(ga, parts) for ga in (2, 3) for parts in range(2, 9)}
 
 
 def test_synchronous_knots_and_refusals():

@@ -720,3 +720,66 @@ entries have `MultipleBufferSingleKernel` and `MbskPrefetchMethod=0`
 in the source logic referenced by the UID/index crosswalk over 20 files.
 All GA2 entries have `MultipleBuffer`. Method is read from codegen state,
 not a name or a new default. Runtime split is still verified from packets.
+
+## R18. C contract [prospective, before release]
+
+**Decision.** One primary: **F2 minus F0** on strict ST as in B, all
+valid C bodies in plan order, first pass only. Pass if the upper end
+of the paired 95% bootstrap interval for the difference of medians of
+absolute log-ratio error is strictly negative (10,000 body draws,
+NumPy default generator seed 9315). No filtering on direction, SD,
+noise or repeats. Report all 512 submissions; separate refusal count.
+F1−F0, F2−F1, comparisons vs native, stock and zero, four GA/direction
+cells, novel macros, shipped AG, USO/WGM and repeat diagnostics are
+secondary. No promotion by picking the best realized ablation.
+`tools/busyrate9/forecast_c.py:PRIMARY,independent,predict_c`.
+
+**Counterfactuals.** Same tile, problem and UID at both endpoints. Use
+`100*(after/before−1)` on each model's total reference cycles. No
+calibration intercept; unsplit measurements used for R13 attribution
+are never forecast inputs. `tools/busyrate9/reduction.cpp:service` is
+a research-only native analytical adapter built against pinned Origami.
+It checks reconstruction of the original bill to 1e−7 cycles and
+refuses inconsistent split, class or residency assumptions. No change
+to the three-patch product series. Profiles and build hashes in the
+forecast; per-arm term audit in `graph/busyrate9/c-components.jsonl`.
+
+- **F0:** the same `371a329f7b6` mechanisms plus R2 rate from B
+  (`596d61bbfae`), not an updated choice of clocks. Require independent
+  stock/native cycles, flags and launch diagnostic hashes, and check
+  aliases have identical costs. `tools/busyrate9/held.py:reference`.
+- **F1, GA2:** replace `compute_parallel_reduction_latency` with R17
+  direct post µs × 2100. Raise the **entire already paid** main epilogue
+  to at least R10 stand-alone write minus control at `4*g*M*N` bytes,
+  not another write on top. `shared/origami/src/origami/gemm.cpp:compute_epilogue_latency`
+  already charges split FP32 stores. This floor is a conservative
+  accounting convention, not proof of non-overlap.
+- **F1, GA3:** the existing `gemm.cpp:compute_epilogue_latency` charges
+  one sync per peer plus read, accumulate and D, then
+  `shared/origami/src/origami/gemm_extensions.cpp:estimate_with_mechanisms`
+  multiplies the tile total by grid rounds. Instead, subtract exactly the
+  difference between that bill and the **same** `detail::price_tile`
+  with inline reduction suppressed. This is a cost component, **not** a
+  parallel launch. Assert prologue, main loop, LSU and weight unchanged.
+  In `projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:344-346,1191-1199,1213-1218,1767-1785,1813-1820`,
+  method 0 with g=2 keeps one partial local and the designated final WG
+  polls; g>2 uses a decrement to elect one WG which reads **g**, not
+  g−1, workspace partials (`GSUSynccodegenOpt`). Charge one critical
+  handoff per **output** round, not one serial poll per peer in every
+  split round. Use native SALU + 2 barriers + one SMEM as the latency
+  proxy for either handoff, not a claim of identical instructions.
+  Add max(read time, VALU add time) over finalists, plus D time for
+  g>2. At g=2 the base's second FP32 store stands in for the D writer.
+  Use native MALL bandwidth limited by active output tiles, 64 lanes,
+  actual packed threads, tile area and g−1 adds per output. Constants:
+  `shared/origami/include/origami/heuristics.hpp:EPILOGUE_SALU_OVERHEAD,L_BARRIER,EPILOGUE_L_SMEM`,
+  `shared/origami/src/origami/gemm.cpp:compute_mem_bw_from_occupancy`.
+  Does not price multiple polling iterations, cross-die contention,
+  partial overlap across tiles, or atomic latency separately.
+- **F2:** add R15's pressure-dependent rate to F1. For the measured
+  16×16×16 f16/bf16 instruction class use `512*l2_miss_bytes / (2 *
+  tiles * MT0 * MT1 * DU * ceil(K/DU))`, 0–4 clamped, then interpolate
+  by fill. DepthU tail waste and full edge tiles are explicit proxies.
+  The 56 unmatched f32 bodies **retain F1**, counted in the primary.
+  Inputs in `tools/busyrate9/reduction.py:pressure,profiles,inputs,price`.
+  Validated only as prediction, never as an enable rule.
