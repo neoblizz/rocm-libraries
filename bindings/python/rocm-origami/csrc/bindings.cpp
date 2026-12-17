@@ -517,8 +517,12 @@ NB_MODULE(_pyorigami, m) {
       .def_ro("tickets", &mechanism_estimate_t::tickets)
       .def_ro("stolen_items", &mechanism_estimate_t::stolen_items)
       .def_ro("queue_cycles", &mechanism_estimate_t::queue_cycles);
-  m.def("estimate_with_mechanisms", &origami::gemm::estimate_with_mechanisms,
-        "problem"_a, "hardware"_a, "config"_a, "options"_a);
+  m.def("estimate_with_mechanisms",
+        &origami::gemm::estimate_with_mechanisms,
+        "problem"_a,
+        "hardware"_a,
+        "config"_a,
+        "options"_a);
 
   m.def("compute_total_latency",
         &origami::gemm::compute_total_latency,

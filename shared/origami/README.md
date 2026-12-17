@@ -97,6 +97,63 @@ int main() {
 }
 ```
 
+### Offline estimates for a single GEMM launch
+
+Use `estimate_with_mechanisms` to compare two versions of the **same**
+configuration. It does not rank candidates or change the default estimator.
+With all four switches off, `cycles` and `stock_cycles` are both the result
+of `compute_total_latency`, including its maximum-double rejection sentinel.
+Check for rejection before taking differences or ratios. Diagnostics for
+disabled mechanisms are not observations.
+
+For a dense, unsplit launch, given `problem`, `hardware`, `config` and the
+device's last-level cache capacity in bytes:
+
+```cpp
+#include <origami/gemm_extensions.hpp>
+
+origami::gemm::mechanisms_t options;
+options.reuse = true;
+options.mall_bytes = device_mall_bytes;
+auto estimate = origami::gemm::estimate_with_mechanisms(problem, hardware, config, options);
+```
+
+```python
+import origami
+
+options = origami.mechanisms_t()
+options.reuse = True
+options.mall_bytes = device_mall_bytes
+estimate = origami.estimate_with_mechanisms(problem, hardware, config, options)
+```
+
+* `reuse` traces A/B panels through per-domain L2 caches and a shared
+  last-level cache (MALL). Supply `mall_bytes` on devices with MALL for
+  either traffic switch. `lda` and `ldb` are in elements (zero means dense);
+  `panel_gap_a_bytes` and `strip_a` describe an already transformed A.
+  `warm` replays one uncounted pass before counting. The default is cold.
+* `camping` measures concentration of row starts on L2 misses in the trace.
+  Supply the **resolved** `mapping` and post-clamp `stagger` (count, not
+  mask). `mall_phase_excess` and `dram_phase_excess` are fractional service
+  increases at maximum concentration, both zero by default. This is an
+  address proxy, not a physical channel decoder.
+* `fixup` models the realized split schedule and partial reductions. `grid`
+  counts workers; `parts` is the split count per tile for data parallel or
+  dynamic work. For static Stream-K leave `parts` at one and specify the
+  grid, `sk_tiles`, `dp_only` and `reduction` as applicable. Omitted grid
+  sizes use tiles × parts for data parallel or the stock Stream-K projection.
+* `stealing` models queue rounds and drain probes. For a dynamic queue set
+  `dynamic`, the actual `grid`, `queues` and `work_stealing` state. The
+  `ticket_cycles` price per serialized ticket defaults to zero. Ticket
+  counts include unsuccessful probes; they are not counts of stolen work.
+
+Use valid byte-addressable analytical GEMMs. Inconsistent launch inputs
+can throw `std::invalid_argument` (`ValueError` in Python). Mixed dynamic
+split/whole queues and the CDNA5 memory model are not supported. The trace
+approximates swizzles and nonuniform static cuts and assumes equal work-item
+times. Its cost scales with output tiles × K iterations; it is intended for
+offline analysis, not the selection hot path.
+
 ## Supported GPUs
 
 | LLVM Target | GPUs | Functional | Optimized |
