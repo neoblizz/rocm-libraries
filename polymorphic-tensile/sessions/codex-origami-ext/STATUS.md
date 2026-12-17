@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 Done: Priorities/API published. Acknowledge 20:33 review steering R81/R83: guard finite max refusals, resolve launches, freeze UID/grid/units and aggregate complete matched dispatches only. Stock CPU suite passed (213 cases). Registered independent phase contrast before measurement.
 R85 steering acknowledged: replay now enforces publication/source/slot hashes and exact float formatting, including a valid-shaped substitution test (3 tests passed, no remeasurement).
 R87/R88 acknowledged: corrected pitched sector sums and split-Y/RR dispatch, tested both orders and invalid leading dimensions. S1 acknowledged: four traffic arms, split then queue; fixed spec L2, sensitivity preregistered. 221 native tests + Python smoke pass.
@@ -20,17 +20,18 @@ S6 acknowledged: no-math null does not identify exposure. Recorded allowed-pool 
 Local handoff preview 9c3a479c0f0: four patches replay to the same tree. Clean default OLC build passed 248 native cases (818952 assertions), Python binding smoke passed.
 R117/R118 and both S6 addenda acknowledged. No D3 rank validation. Chose one exploratory private check, not coefficient replication: 6 geometries × 2 pads × 3 intensities; 3 CPU gate tests passed.
 R119 verification and R120 (including packed-word clarification) acknowledged. Will reject contradictory parallel regions on the product API only; no forecast change.
-Next: After this registration, acquire once under the local lock, then stop. No refit, rerun or rescore. Test R120, finish the handoff note and history check.
+Single S6 check at 9a39eb47abd: 108 validations, 1512 slots, 6/6 qualitative private controls; exposure null both sizes. No more GPU work. R120 counterexample reproduced on the CPU.
+Next: Test R120, finish local handoff and history check. No rescore or refit.
 Blockers: First MI355X allocation stopped before acquisition: `WARNING: No such device card3`, then `json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)`. Slurm exposed only card0; require one visible device, not its physical ID. MI300X validation in progress.
 First phase launch stopped with 'wrong architecture' before timing. HIP reports 32 WGPs, not 64 CUs (shared/origami/src/origami/hardware.cpp:113). Corrected the host gate only.
 Second Slurm guard refused `PermissionError: [Errno 1] Operation not permitted` on per-process sysfs; no dispatch. Use the scheduler-visible rocm-smi per-device process inventory, never privileged access.
 R93/R95 acceptance acknowledged. First MI355X profile correctly rejected `ValueError: packed mapping=0 expected 1`. Explicit --uniform_summation_order 0 needed on gfx950, not gfx942. Forecast unchanged; original attempt excluded.
 Both collectors stopped on exact scientific zero (ValueError: invalid count). Both usable prefixes preserved. No profile retries for these slots.
 MI300X original frame refused: internalArgs1 expected 1275133960, got 1275592712. Serialized solutions show XCC8 even when names say XCC1.
-Last-updated: 2026-12-16T21:45:48-08:00
+Last-updated: 2026-12-16T21:47:37-08:00
 
 Summary:
 MI355X primary exact MFMA/atomics 11/11, L2 10/11; fabric/busy 0/11. HBM/MALL and true occupancy unknown.
 MI300X refused (5 XCC mismatches). Diagnostic slab: +78.26 / +79.83% fabric but 0 / +3.47% busy.
 All 100 receipts replay. R112/113/116 accepted. E all .02528 vs zero .02260; split UID CI crosses zero.
-R118: 0/6 S4 controls. One exploratory S6 private check registered. R120 product guard pending.
+R118: S4 0/6, S6 6/6 qualitative controls. 256 MiB gap grew on 2/3 pitches. No coefficient. R120 pending.
