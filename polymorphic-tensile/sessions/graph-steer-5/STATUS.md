@@ -17,6 +17,9 @@ Phase: RESEARCH
   3 tests): hard = phase<=4 evaluation/ID sets, soft = other tracked mentions; check fails closed.
 - codex-review-6 R2 addressed (T2): explicit APPROVED <step> <commit> required (no timing on silence); F exclusion count
   corrected to 89 indices (8 F UIDs, 9 problems); reviewer items 1-2 made approval conditions; history-copy advice.
+- codex-review-6 R3 items 6-7 addressed (T3, 8ff80d55009): ledger authenticated (sha256 0c703395...), strict parsing,
+  lookup vs admit (complete tuple bound to release), hard tier extended to gfx942 graph-mag2/feature-enable/codex-ws
+  and ext counter/edit identities; 5 tests pass.
 
 ## Next
 - Publish an independent exposure ledger (graph/steer5/exposure-ledger.json) and a fail-closed panel checker.
@@ -27,7 +30,7 @@ Phase: RESEARCH
 - None. Targets started 22:01 (codex-demand) and 22:03 (codex-splitx); both in SETUP. codex-review-6 launching.
 
 ## Last-updated
-2026-12-16T22:16:29-08:00
+2026-12-16T22:20:09-08:00
 
 Summary:
 Phase 5 steering: A (codex-demand, BUILD, MI300X probe redesign) and B (codex-splitx) have no registration yet.

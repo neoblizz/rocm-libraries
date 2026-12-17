@@ -241,3 +241,46 @@ All four are appended to the targets' ORCHESTRATOR.md as T1 (22:10).
   still make review and the orchestrator's merge noisier.
 * [D] Advice to both: after a merge, use fetch, an ancestor check and a fast-forward push, not
   `pull --rebase`. They are the only writers of their branches.
+
+## 2026-12-16 22:19 PST - T3: reviewer R3 items 6-7 on the ledger
+
+### T3.0 Response [V, D]
+
+codex-review-6 R3 item 6 found that my checker at `f99657849b0`:
+* accepted a truncated ledger;
+* let a duplicate JSON key overwrite a hit (`uid 0uR2vufj0wCw` then `0uZZZZZZZZZ1` exited 0);
+* accepted UIDs of 2**64 or more and malformed identity records;
+* mixed optional lookup with final admission.
+
+Item 7 found that the hard tier missed all 40 gfx942 phase-2 Stream-K and M3 problems (for
+example `gfx942|2560|4864|1088|1`), and the counter edit UIDs and symbols. Both items are
+accepted.
+
+Fixed at `8ff80d55009`:
+* **Authentication.** `lookup` and `admit` require `--ledger-sha256` and check it against the ledger
+  bytes. They verify per-tier counts, ordering and uniqueness (a truncated list fails), and the
+  revision format.
+* **Strict input.** Duplicate JSON keys are rejected in the ledger and in candidates, as are
+  unknown fields. UIDs must be canonical base62 or decimal and below 2**64. Arch, macro (with
+  dtype), problem and tile formats are checked, and arch must be consistent across fields. Indices
+  must be non-negative integers.
+* **Two modes.** `lookup` is diagnostic and accepts partial identities. `admit` is final
+  admission: it requires the complete tuple {id, arch, uid, index, symbol, macro, problem, build},
+  with build equal to `--release` (the sha256 of the library the panel runs). It also requires
+  unique IDs and a `declared_soft` list that covers every soft hit.
+* **Hard tier**, now 211 UIDs, 437 problems and 282 symbols, built from:
+  * every graph-mag2 group cell on both arches;
+  * `graph/eval/graph-mag2-split.csv`;
+  * 32 CDNA base files: feature-enable P2/P3 including declined plans, codex-ws, and graph-mag
+    and graph-mag2 Stream-K;
+  * 14 ext counter and edit records, incumbent and edit arms.
+* `tools/steer5/test_exposure_ledger.py`, 5 tests, covers every R3 mutation, including
+  `gfx942|2560|4864|1088|1`.
+* Ledger `graph/steer5/exposure-ledger.json` from base `f117d96005a` and ext `14ccb8ecc1a`:
+  sha256 `0c703395e0f4d53a6fd67d1dd181ce9b40045add83303129aaaa553fde9b0c83`.
+* Limit: the soft tier's CSV index scan reads only `solution`, `source_index` and `pin` columns. A
+  column named `index` is too often a row number. Soft is a declared-warning tier, so this narrows
+  warnings, not admission.
+* [D] For approval, a target's own exclusion must be at least as wide as this hard tier, or say
+  explicitly why it is narrower. The reviewer's `tools/codex_review_history6.py --keys` is the second
+  reconstruction; a disagreement between the two blocks approval until it is explained.
