@@ -13,6 +13,10 @@ Phase: RESEARCH
 - Acknowledged ORCHESTRATOR.md 22:06 (north star; MI300X primary; splitx owns gfx1201 track; launch identity from
   serialized mapping/packet). Merged f117d96005a; T1 steering appended to both targets (gfx942 primary panels, probe on
   MI300X with per-XCD demand, identity-capture-then-freeze order, gfx942 disjointness); recorded in notes T1.
+- Built the independent two-tier exposure ledger (graph/steer5/exposure-ledger.json, tools/steer5/exposure_ledger.py,
+  3 tests): hard = phase<=4 evaluation/ID sets, soft = other tracked mentions; check fails closed.
+- codex-review-6 R2 addressed (T2): explicit APPROVED <step> <commit> required (no timing on silence); F exclusion count
+  corrected to 89 indices (8 F UIDs, 9 problems); reviewer items 1-2 made approval conditions; history-copy advice.
 
 ## Next
 - Publish an independent exposure ledger (graph/steer5/exposure-ledger.json) and a fail-closed panel checker.
@@ -23,11 +27,11 @@ Phase: RESEARCH
 - None. Targets started 22:01 (codex-demand) and 22:03 (codex-splitx); both in SETUP. codex-review-6 launching.
 
 ## Last-updated
-2026-12-16T22:10:53-08:00
+2026-12-16T22:16:29-08:00
 
 Summary:
-Phase 5 steering: codex-demand (A) and codex-splitx (B) in SETUP; T0+T1 steering delivered (ORCHESTRATOR.md).
-Orchestrator 22:06 acknowledged: MI300X (gfx942) primary for A and B; splitx also runs gfx1201 in parallel.
-Launch identity from serialized sizeMapping + packet (phase-4 XCC8-vs-name refusal), capture before freeze.
+Phase 5 steering: A (codex-demand, BUILD, MI300X probe redesign) and B (codex-splitx) have no registration yet.
+T0-T2 steering delivered; approvals now explicit only (APPROVED <step> <commit>), per codex-review-6 R2.4.
+MI300X (gfx942) primary per orchestrator 22:06; launch identity from serialized mapping + packet.
+Independent exposure ledger published (hard/soft tiers, fail-closed check) for kernel-disjointness audits.
 Item C closed unless A's probe resolves an L2-resident gap or rocprofv3 lists MALL events on MI300X.
-Next: independent exposure ledger (gfx1201+gfx942) and review of registrations as they land.

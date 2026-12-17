@@ -45,8 +45,10 @@ Phase 5 acts on S7.3 items 1 and 4 prospectively (`orchestration/specs/graph-pre
 ### T0.2 Approval rule and the no-idle rule [D]
 
 * The binding artifact is the target's pushed registration commit. My approval is advisory.
-* Timing for a registered step may start once its registration is on origin and either an
-  `APPROVED` line appears in the target's ORCHESTRATOR.md or 20 minutes pass with no objection.
+* ~~Timing for a registered step may start once its registration is on origin and either an
+  `APPROVED` line appears in the target's ORCHESTRATOR.md or 20 minutes pass with no objection.~~
+  **Withdrawn in T2** (codex-review-6 R2 item 4): timing needs an explicit `APPROVED` line naming
+  the exact registration commit. Silence never permits timing.
 * Reason: the spec says not to let the Codex sessions idle, and a registration pushed to origin is
   already the public, timestamped freeze. My review adds a second reader; it is not a lock.
 
@@ -112,7 +114,9 @@ Phase 5 acts on S7.3 items 1 and 4 prospectively (`orchestration/specs/graph-pre
 
 The following are exposed. They cannot be held-out data or a source of constants in phase 5:
 * E and STRUCT: `graph/origami/panel.json`;
-* F: `graph/origami/fresh.json`, including its 91-index and macro exclusion lists;
+* F: `graph/origami/fresh.json`: its own 8 kernel UIDs and 9 problems, plus its exclusion lists
+  (89 indices, 86 symbols, 99 UIDs, 101 macros, 318 problems). (Corrected after codex-review-6 R2
+  item 5; I first wrote "91-index".)
 * M4;
 * the codex-struct ID and test pins: `graph/codex-struct/panel.json`;
 * the graph-mag2 E keys and identification union: `graph/eval/graph-mag2-sets.json`;
@@ -186,3 +190,54 @@ Merged `f117d96005a` into pt/graph-steer-5 at `f39697e2c76`.
    gate is met and I will decide C on it. Otherwise the probe's per-XCD L2-resident cells decide.
 
 All four are appended to the targets' ORCHESTRATOR.md as T1 (22:10).
+
+## 2026-12-16 22:16 PST - T2: reviewer R2, approval rule, ledger
+
+### T2.0 codex-review-6 R2 (22:08) [R]
+
+* Item 4: my T0.2 permitted timing on silence. `orchestration/specs/codex-demand.md` asks for
+  steering approval of the probe.
+  * [D] Accepted. Timing on any registered step (probe, panel, freeze) now needs an explicit
+    `APPROVED <commit>` line in the target's ORCHESTRATOR.md, naming the exact registration
+    commit.
+  * To avoid idling, I check both branches about every 10 minutes. CPU work never waits.
+  * Corrected in T0.2 (struck through) and sent to both targets as T2.
+* Item 5: F's exclusion lists have 89 indices, not 91 (my T0.6 error). They also have 86 symbols,
+  99 UIDs, 101 macros and 318 problems; F's own kernels are 8 UIDs on 9 problems. Corrected in
+  place.
+* Item 3 (gfx942 scope, serialized identity, remote-only counters) matches T1.
+* Items 1-2: acquisition UTC and digests, including interrupted attempts; exclusions bound to
+  compiled symbols and UIDs. They are passed to both targets as approval conditions.
+
+### T2.1 Independent exposure ledger [V]
+
+* `tools/steer5/exposure_ledger.py build` reads committed objects only:
+  * base `f117d96005a`;
+  * ext `14ccb8ecc1a`.
+
+  It writes `graph/steer5/exposure-ledger.json` (`f99657849b0`). There are two tiers:
+  * **hard**: the phase 4 and earlier evaluation and identification sets: E and STRUCT/ID, F with
+    its exclusions, the graph-mag2 sets, `graph/measurements.csv`, and the ext counter endpoints.
+    It holds 138 UIDs, 97 gfx1201 indices, 150 macros, 371 problems and 94 symbols.
+  * **soft**: any other kernel or problem mentioned in tracked `data/`, `graph/` or `bench/` files
+    (878 files, token and CSV scan). It holds 214 UIDs, 1,018 gfx1201 indices and 1,283 problems.
+* `check CANDIDATES.json` fails closed on a hard hit, a candidate without identity, or an
+  unparsable UID. It normalizes base62 and decimal UIDs, and hashes symbol names. A soft hit is a
+  warning that the registration must declare. A tile-only hit is information.
+* `tools/steer5/test_exposure_ledger.py` (3 tests) shows that F, STRUCT (decimal UID and index),
+  E problem and counter-incumbent keys are caught, and that unseen keys pass.
+* [D] The hard tier is a binding condition for approval. Soft hits must be listed with the outcome
+  they exposed. Exposure to a different edit, for example a Stream-K outcome on a kernel now used
+  for USO1, is allowed if declared.
+
+### T2.2 History hygiene [V]
+
+* The rebase did not stop at re-hashed ext copies. `origin/pt/codex-demand` at `3b6cbf59381`
+  contains copies of the ext commits with new hashes: for example `0bfc85a53a7`, a copy of
+  `8501dd8690b` (21:49:31). The originals were merged back by "Retain original extension commits".
+* codex-splitx re-hashed the base: `16e08c23629`, a copy of `f117d96005a`.
+* Both look like `git pull --rebase` replaying merged commits.
+* Content is identical, so `finalize-history.sh` host checks are unaffected. Duplicated commits
+  still make review and the orchestrator's merge noisier.
+* [D] Advice to both: after a merge, use fetch, an ancestor check and a fast-forward push, not
+  `pull --rebase`. They are the only writers of their branches.
