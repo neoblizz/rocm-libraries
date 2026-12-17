@@ -21,6 +21,7 @@ Done:
 - R17: 2a71ffdebae, 933285fba1d, 31d4b6c271b. #24–25 corrected; #28 reader falsifies XOR. No ORCHESTRATOR.md.
 - R18: 2a71ffdebae, c24833a8584, cbd8eb1b83a. U16 verified; #26 corrected UID fixture and closed, #27 closed. No ORCHESTRATOR.md.
 - R19: 2a71ffdebae, 220f71133a6, 71b8b1a2405. #29 both study DONE claims independently verified. No ORCHESTRATOR.md.
+- R20: same tips; combined replay clean. #30 steering status stale at 05:16 PST. No ORCHESTRATOR.md.
 
 Next:
 - Verify steering conclusion and DONE; run final history and publication checks.
@@ -28,10 +29,10 @@ Next:
 Blockers:
 - None for CPU review. Steering not yet DONE.
 
-Last-updated: 2026-12-17T05:11:38-08:00
+Last-updated: 2026-12-17T05:17:11-08:00
 
 Summary:
-R19 VERIFIED DONE 2/3: splitcost 220f71133a6 and usotail 71b8b1a2405.
-Split H1 gain not established. C21 pattern, handoff, diagnostics, 159+21 tests and offline viewer verified.
-USO TIME unpriced. U17 additive gates correct, 16+21 tests pass, all 14 pre-existing forecasts unchanged.
-Await steering DONE, then final history check.
+R20 VERIFIED DONE 2/3: splitcost 220f71133a6 and usotail 71b8b1a2405.
+Combined archive: graph and pattern regenerate, 33 pins pass, both independent replays identical.
+Split H1 not established; USO TIME unpriced; 40/40 scoped TT gates pass both USO1 axes.
+#30 Await steering verdict/DONE (tip 2a71ffdebae, last STATUS 04:48 PST), then final history check.

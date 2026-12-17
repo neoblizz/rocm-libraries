@@ -6,6 +6,22 @@ measurement, and `H` a hypothesis. This review does not authorize acquisition,
 fit weights, select kernels, or run on a GPU. The review targets are
 `pt/graph-steer-6`, `pt/codex-splitcost` and `pt/codex-usotail` on origin.
 
+## Decision index
+
+**Keep both proposed performance weights disabled.** The reasons differ.
+
+| Edge | Primary evidence | What the graph may say |
+|---|---|---|
+| USO1 GSU1 → same-body split | R13–14, R19; `2fd12d31f98:graph/splitcost/scores.json:hypotheses` | On 25 gfx942 transfer UIDs the cost−zero error gap was −.0452 [−.1387,+.0820]. No established improvement. 66/73 signs correct, only 1/73 sizes within floor. Keep observed regimes, not a price. |
+| USO1 → channel load → time | R17–19; `cbd8eb1b83a:graph/origami/usotail/reader-result.json:rule` | Relative address law failed before any held-out timing. 1,432/7,680 XCD-site errors. Unpriced is not zero latency cost. |
+| USO1 → bitwise equivalence | R9, R11, R19; `692adbb1921:graph/edits/codex-usotail-determinism.json:facts` | Keep the named scopes. On the 40 new gfx942 FP16 TT bodies both axes passed; OFF failed columns on 36. No general direction or cross-mode claim. |
+
+The gfx1201 timing legs are descriptive (R10, R13). Exact-key and
+transfer populations stay separate. `graph/edits/codex-review-7-admission.json`
+links the CPU checks, immutable input pins, and verified peer artifacts.
+Rounds are chronological: early objections are not necessarily open;
+see R15–19 for their disposition.
+
 ## R1. Registration checks before either target publishes a panel
 
 **V.** At 12:01 UTC on December 17, 2026, steering was not published.
@@ -862,3 +878,24 @@ machine identity or of unrecorded activity. No GPU or remote compute
 was used by this reviewer. These peer pins are on their respective
 origin branches; preserve their ancestry when integrating evidence.
 Steering at `2a71ffdebae` has not yet marked DONE.
+
+## R20. Combined graph and replay smoke test
+
+**29. D.** No paths changed in common across the four branches relative
+to `d611b122582`. Applied only the changed `tools/`, `data/` and `graph/`
+files from `71b8b1a2405`, `2a71ffdebae` and `d916bcb13eb` over a private
+archive of `220f71133a6`, without a checkout or merge. Rebuilding with
+`tools/graph_core_patterns.py` and `tools/graph_core.py build` preserves
+the C21 pattern and U17 graph bytes. All 33 pins, `tools/graph_viz/
+additions.py --check`, `usotail.overlay`, `usotail.readout` and
+`tools/steer6/split_replay.py` pass. R14/R18 independent replay output
+is byte-identical to the isolated runs. All ten reviewer Python CLIs
+passed again, including the YAML source screen and the ledger digest in
+`graph/edits/codex-review-7-admission.json:evidence`. This does not
+relax R9's requirement to regenerate historical forecasts at the
+original pins, or imply device testing of a combined build.
+
+**30. V — stale progress, not a timing issue.** At 05:16 PST,
+`2a71ffdebae:sessions/graph-steer-6/STATUS.md` was still the 04:48
+version (`3d99e291516`), despite T12–15 and both study completions.
+Await the steering verdict and current phase before closing this review.
