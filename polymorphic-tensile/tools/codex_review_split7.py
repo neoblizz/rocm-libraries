@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_split7.py [--probe-gate SHA] [--s1-gate SHA] [--test-gate SHA]. CPU-only replay."""
+"""Usage: tools/codex_review_split7.py [--probe-gate SHA] [--s1-gate SHA] [--test-gate SHA] [--moved-gate SHA]."""
 
 import argparse
 from collections import Counter
@@ -16,6 +16,7 @@ from codex_review_split6 import WARNING, WORKERS, commit_time, numeric, packets,
 DESIGN = 'd6719b7c22e9f6301c204bff254338840666afd1'
 PERMIT = '16df4231cf0'
 S1 = 'f15c794dc0a'
+PLACEMENT = 'cb8283f6438'
 T0 = '2026-12-17T12:16:03Z'
 ROOT = 'graph/splitcost/'
 LANES = {'local': LOCAL, 'bare': PRIMARY, 'scheduled': PRIMARY}
@@ -268,21 +269,55 @@ def validate_gate(panel, row, end):
     return result
 
 
+def placement():
+    at = revision(PLACEMENT)
+    placement = document(at, 'placement')
+    stop = document(at, 'scheduled-stop')
+    original = document(DESIGN, 'plan')
+    require(placement['plan_sha256'] == sha(encode(original)) and placement['stop_sha256'] == sha(encode(stop))
+            and stop == document('5386f4c5dca', 'scheduled-stop')
+            and all(type(stop[field]) is int and stop[field] == 0 for field in ('attempt_files', 'device_dispatches'))
+            and placement['timed_lanes'] == {PRIMARY: 'bare', LOCAL: 'local'},
+            'unsupported lane amendment')
+    active, moved, started = [], [], []
+    for row in original['rows']:
+        if row['role'] != 'test':
+            continue
+        if row['lane'] == 'scheduled':
+            require(row['arch'] == PRIMARY, 'unexpected moved architecture')
+            final = row | dict(lane='bare')
+            moved.append(dict(id=row['id'], lane='bare', original_sha256=sha(encode(row)), amended_sha256=sha(encode(final))))
+        else:
+            final = row
+            started.append(row['id'])
+        active.append(final)
+    attempts = document(at, 'test-gate-raw')
+    require(len(active) == len({row['id'] for row in active}) == 151 and len(moved) == 40 and moved == placement['remainder']
+            and sorted(started) == placement['original_gate_ids'] == sorted({item['begin']['id'] for item in attempts})
+            and all(item['begin']['lane'] != 'scheduled' for item in attempts), 'wrong remainder')
+    return active, {item['id'] for item in moved}
+
+
 def gate(name, at=None):
     plan = document(revision(DESIGN), 'plan')
     plan_sha = sha(encode(plan))
-    publication = revision('fc46ed19498' if name == 's1' else PERMIT)
+    publication = revision({'s1': 'fc46ed19498', 'moved': '9c6717b57ec'}.get(name, PERMIT))
     stage = name + '-gate'
-    role = 'test' if name == 'test' else 'probe'
+    role = 'test' if name in ('test', 'moved') else 'probe'
     if name == 's1':
         decisions = [('supplement', revision(S1), '2026-12-17T12:23:27Z')]
         plan['rows'] = document(revision(S1), 'supplement')['rows']
     else:
         decisions = [('probe' if role == 'probe' else 'panel', DESIGN, T0)]
-    permits = {arch: authorization(stage, arch, publication, decisions, plan_sha) for arch in (LOCAL, PRIMARY)}
+    if role == 'test':
+        active, moved = placement()
+        plan['rows'] = [row for row in active if (row['id'] in moved) == (name == 'moved')]
+    architectures = (PRIMARY,) if name == 'moved' else (LOCAL, PRIMARY)
+    permits = {arch: authorization(stage, arch, publication, decisions, plan_sha) for arch in architectures}
     runtime = document(publication, 'runtime')
     rows = [row for row in plan['rows'] if row['role'] == role]
-    require(len(unique((row['id'], row) for row in rows)) == {'s1': 12, 'probe': 24, 'test': 151}[name], 'gate population')
+    require(len(unique((row['id'], row) for row in rows)) == {'s1': 12, 'probe': 24, 'test': 111, 'moved': 40}[name],
+            'gate population')
     if not at:
         return dict(authorized=len(rows), normalized_packets=sum(len(images(plan['panels'][row['arch']], row)) for row in rows))
     at = revision(at)
@@ -320,6 +355,7 @@ if __name__ == '__main__':
     parser.add_argument('--probe-gate')
     parser.add_argument('--s1-gate')
     parser.add_argument('--test-gate')
+    parser.add_argument('--moved-gate')
     args = parser.parse_args()
     print(encode(dict(probe=gate('probe', args.probe_gate), test=gate('test', args.test_gate), s1=gate('s1', args.s1_gate),
-                      supplement=supplement())).decode(), end='')
+                      moved=gate('moved', args.moved_gate), supplement=supplement())).decode(), end='')

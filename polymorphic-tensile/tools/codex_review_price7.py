@@ -4,8 +4,8 @@
 import argparse
 from math import ceil, isclose, isfinite
 
-from codex_review_split7 import (DESIGN, LOCAL, PRIMARY, ROOT, S1, blob, document, encode, git, images, parse,
-                                 require, revision, sha, unique)
+from codex_review_split7 import (DESIGN, LOCAL, PLACEMENT, PRIMARY, ROOT, S1, blob, document, encode, git, images,
+                                 parse, placement, require, revision, sha, unique)
 
 
 PROBE = '0da9213644b'
@@ -17,16 +17,16 @@ def frame(role):
     plan = document(revision(DESIGN), 'plan')
     if role == 'probe':
         plan['rows'].extend(document(revision(S1), 'supplement')['rows'])
+    else:
+        plan['rows'], _ = placement()
     plan['rows'] = [row for row in plan['rows'] if row['role'] == role]
     return plan
 
 
 def gates(role, at):
     base = document(at, role + '-gate')
-    if role == 'test':
-        return base
-    extra = document(at, 's1-gate')
-    require(encode(base) == encode(document(S1, 'probe-gate')), 'changed probe gates')
+    extra = document(at, 's1-gate' if role == 'probe' else 'moved-gate')
+    require(encode(base) == encode(document(S1 if role == 'probe' else PLACEMENT, role + '-gate')), 'changed gates')
     result = dict(role=role, plan_sha256=base['plan_sha256'], supplement_sha256=sha(blob(S1, ROOT + 'supplement.json')),
                   archives={item['stage']: sha(encode(item)) for item in (base, extra)})
     for name in ('passed', 'refused'):
@@ -39,6 +39,27 @@ def features(row):
     parts, groups, slots = row['parts'], row['tiles'], row['slots']
     return dict(dense_bytes=4 * parts * area, post_bytes=(4 * parts + 2) * area,
                 excess_bytes=(4 * parts - 2) * area, extra_rounds=ceil(parts * groups / slots) - ceil(groups / slots))
+
+
+def support(plan, constants):
+    probes = frame('probe')['rows']
+    ranges = {}
+    for arch in (PRIMARY, LOCAL):
+        admitted = {case for pair in constants['arches'][arch]['pairs'] for case in pair['ids']}
+        predictors = [features(row) for row in probes if row['arch'] == arch and row['id'] in admitted]
+        require(len(predictors) == len(admitted) == (20 if arch == PRIMARY else 16), 'incomplete probe support')
+        ranges[arch] = {name: (min(item[name] for item in predictors), max(item[name] for item in predictors))
+                        for name in ('dense_bytes', 'post_bytes', 'excess_bytes')}
+    output = {}
+    for row in plan['rows']:
+        outside = []
+        for name, (low, high) in ranges[row['arch']].items():
+            observed = features(row)[name]
+            if not low <= observed <= high:
+                outside.append(name + (':below' if observed < low else ':above'))
+        output[row['id']] = dict(extrapolated=bool(outside), outside=outside, K=row['cell']['K'],
+                                 macro=row['macro'], layout=row['layout'])
+    return output
 
 
 def check(row, panel, capture, price, rates=None):
@@ -98,12 +119,22 @@ def review(role, value):
     if role == 'test':
         constants = document(revision(frozen['constants_pin']), 'constants')
         expected[ROOT + 'constants.json'] = sha(encode(constants))
-        require(frozen['constants_sha256'] == expected[ROOT + 'constants.json'], 'changed constants')
+        expected[ROOT + 'placement.json'] = sha(blob(PLACEMENT, ROOT + 'placement.json'))
+        require(frozen['constants_pin'] == revision('b04e7717bee')
+                and frozen['constants_sha256'] == expected[ROOT + 'constants.json']
+                and frozen['placement_sha256'] == expected[ROOT + 'placement.json']
+                and frozen['timing_lanes'] == {PRIMARY: 'bare', LOCAL: 'local'}
+                and frozen['support'] == support(plan, constants) and frozen['primary'] == plan['primary']
+                and frozen['resamples'] == 10000 and frozen['seed'] == 6106, 'changed test contract')
     else:
         require(frozen['constants_pin'] is None and frozen['constants_sha256'] is None, 'premature fit')
     require(graph['evidence'] == expected and frozen['plan_sha256'] == expected[ROOT + 'plan.json']
             and frozen['supplement_sha256'] == expected[ROOT + 'supplement.json'], 'graph or design')
     forecasts, refused = frozen['forecasts'], frozen['refused']
+    if role == 'test':
+        invalid = document(revision('5386f4c5dca'), 'identity')['stock_refused']
+        require(refused == gate['refused'] | {key: 'stock_rejected' for key in invalid}
+                and len(refused) == 9, 'removed valid cases or priced refusals')
     ids = unique((row['id'], row) for row in plan['rows']).keys()
     require(forecasts and ids == forecasts.keys() | refused.keys() == gate['passed'].keys() | gate['refused'].keys()
             and forecasts.keys().isdisjoint(refused) and gate['passed'].keys().isdisjoint(gate['refused'])
@@ -116,6 +147,8 @@ def review(role, value):
             require(role == 'probe' or rates, 'unpriced architecture')
             check(row, plan['panels'][arch], gate['passed'][case], record, rates)
         expected = {field: row[field] for field in META}
+        if role == 'test':
+            expected.update(frozen['support'][case])
         expected.update(predicted_delta_pct=record['delta_pct'] if record else None, measured_delta_pct=None,
                         predicted_components_cycles=record.get('component_cycles') if record else None,
                         refusal=refused.get(case))

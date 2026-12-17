@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_natural7.py [--panel SHA]. Replay natural USO gates from Git objects only."""
+"""Usage: tools/codex_review_natural7.py [--panel SHA] [--hot]. Replay natural USO receipts from Git only."""
 
 import argparse
 from collections import Counter
@@ -7,6 +7,7 @@ from datetime import datetime
 import re
 from struct import pack
 
+from codex_review_score6 import paired, score, slots
 from codex_review_split7 import T0, WARNING, WORKERS, check_sample, commit_time, git, stamp
 from codex_review_usotail7 import DESIGN, DIRECTORY, LOCAL, PRIMARY, blob, encode, packets, parse, pin, require, sha
 
@@ -178,12 +179,68 @@ def natural(name, published, full_release=False):
     return dict(outcomes=outcomes, violations=errors)
 
 
+def local_observations():
+    driver, freeze, gated, at = map(revision, ('c9a6d5478c4', '5d4b390595b', LOCAL_FULL, 'f7e597ac1cc'))
+    for parent, child in ((DESIGN, freeze), (freeze, gated), (gated, driver), (driver, at)):
+        git('merge-base', '--is-ancestor', parent, child)
+    plan, raw = data(DESIGN, 'local'), data(at, 'local-hot-raw')
+    prior, prices = data(gated, 'local-full-raw'), data(freeze, 'local-pre')
+    require(raw['registration'] == driver and set(raw) == {'registration', 'attempts'} and len(raw['attempts']) == 6,
+            'partial local timing data')
+    for name, original in [('local', DESIGN), ('local-release', revision(PROBE)), ('local-pre', freeze), ('local-full-raw', gated)]:
+        require(data(driver, name) == data(original, name), 'changed ' + name)
+    plan['release']['images'] = data(gated, 'local-release')['images']
+    files = [*COMMON, *(DIRECTORY + name + '.json' for name in ('local', 'local-release', 'local-pre', 'local-full-raw')),
+             *('tools/usotail/' + name + '.py' for name in ('fullgate', 'hot', 'local', 'natural', 'exposure'))]
+    sources = {path: sha(blob(driver, path)) for path in files}
+    issued = '2026-12-17T12:36:58Z'
+    approval = dict(panel=decision('panel', revision(PROBE), '2026-12-17T12:26:32Z'),
+                    acquisition=decision('acquisition', driver, issued))
+    lower = datetime.fromisoformat(issued.replace('Z', '+00:00')).timestamp()
+    require(commit_time(driver) <= lower, 'approval predates driver')
+    previous = lower, 0
+    results = []
+    for row, price, gate, item in zip(plan['rows'], prices['rows'], prior['attempts'], raw['attempts'], strict=True):
+        key = gate['begin']['pins']['key']
+        require(encode(key) == encode(price['key']) and price['refusal'] is None, 'price identity')
+        launch = packets(row, plan['kernels'][row['uid']])
+        signature, _, tail = gates(gate['stdout'], launch)
+        require(tail == ['END'], 'non-gate receipt')
+        delta = {name: price['on']['cycles'][name] - price['off']['cycles'][name] for name in ('stock', 'ext')}
+        changes = {name: 100 * value / price['off']['cycles'][name] for name, value in delta.items()} | dict(zero=0.)
+        require(encode(changes) == encode(price['delta_pct']) and delta == price['delta_cycles'], 'incorrect forecast')
+        permit = dict(checked=item['begin']['pins']['approval']['checked'], permits=approval)
+        pins = dict(step='local-hot', registration=driver, path='OFF-heuristic/same-function/packet-replay', key=key,
+                    approval=permit, sources=sources, binary=plan['binary'], compiled=plan['compiled'],
+                    runtime=plan['runtime'], release_sha256=sha(encode(plan['release'])), gate=gated, freeze=freeze,
+                    forecast=changes, command=['measure', *launch, signature])
+        previous = envelope(item, pins, previous, commit_time(at) + 1)
+        require(item['end']['outcome'] == 'complete' and item['end']['status'] == 0
+                and item['stdout'].startswith(gate['stdout'].removesuffix('END\n')), 'failed or changed validation')
+        observed, _, lines = gates(item['stdout'], launch)
+        require(observed == signature, 'not the registered gate')
+        blocks, _ = slots(lines, hot=launch[9])
+        results.append(dict(**key, **paired(blocks, count=10), prices=changes))
+    return results
+
+
+def local_scores():
+    rows = local_observations()
+    stats = {name: score(rows, name, 'uid', seed=94206, repeats=20000) for name in ('zero', 'stock', 'ext')}
+    cells = {row['index']: {key: row[key] for key in ('observed', 'floor', 'sd')} for row in rows}
+    return dict(cases=cells, methods={name: {key: item[key] for key in ('loss', 'gap', 'ci', 'rank')}
+                                     for name, item in stats.items()})
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--panel')
+    parser.add_argument('--hot', action='store_true')
     args = parser.parse_args()
     summary = dict(pre_pick=natural('local', PROBE), probe=natural('probe', PROBE),
                    local=natural('local', LOCAL_FULL, True))
     if args.panel:
         summary['panel'] = natural('panel', args.panel)
+    if args.hot:
+        summary['local_hot'] = local_scores()
     print(encode(summary).decode(), end='')

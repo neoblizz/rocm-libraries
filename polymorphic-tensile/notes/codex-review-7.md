@@ -471,3 +471,58 @@ sanitized `5386f4c5dca:graph/splitcost/scheduled-stop.json` reports a
 failed allocation with zero dispatches; U8 reports refusal before READY.
 These are not gate observations. Neither result proves physical host
 identity. Await separately bound scheduled recovery or lane amendments.
+
+## R10. Lane amendments, C14 freeze and descriptive U10 score
+
+**18. V/D — lane and chronology.** `70de3982572:notes/claude-steer-6.md:T5`
+corroborates `APPROVED constants` on C11 at 12:38:31 UTC and U7 local
+acquisition at 12:36:58; it accepts #14–15. `f3e39269024:T6` accepts
+#16–17, rules out a pacing refit and closes the scheduled lane for USO.
+I independently read the remote-tracking reflog `update by push` events:
+`cc190899476` at 12:30:02 and `9bde59ab650` at 12:31:55 UTC, earlier
+than the first brackets in R9 even at whole-second precision. These
+workstation acknowledgments agree with `cb8283f6438:graph/splitcost/
+placement.json:workstation_receipts`. They are not server timestamps.
+
+**D/M.** `tools/codex_review_split7.py --test-gate cb8283f6438
+--moved-gate a9e111b0129`: all 111 original and 40 moved IDs accounted
+for. Only the original scheduled lane changed, both hashes per row match.
+Four local pre-launch busy deferrals, two terminal local interferences,
+no evidence of a post-launch retry. First 44 and remaining 40 MI300X
+passed; 65/67 local passed. `9c6717b57ec` binds the amended permit before
+the 40 gate receipts. No scheduled observations. `9d9b5f0e233:graph/origami/
+usotail/remainder.json` likewise lists exactly the 16 scheduled U2 keys,
+changing only the lane in the identity projection, same pinned runtime.
+Verify that launch set and bus attestation against receipts, not the plan.
+
+**12–14. D — C14 forecast verified before test receipts.**
+`tools/codex_review_price7.py --test b34ec47cc06` reconstructs the
+entire coverage partition, launch, replacement charge, comparator,
+deltas, gate and graph joins. `cb8283f6438:tools/splitcost/identity.py`
+agrees on 374/374 endpoints including 14 refused; `replay.py:numerical`
+reproduces C8 and properly separates the #13 artifact hashes. On C14,
+41 CPU tests and the isolated stock/ext `forecast.py:document` replay
+agree on **142/142** complete forecast records, only build metadata
+different. C14 SHA-256 `46235eeeb8f917a582b78918ec0b6572104c0cc25e252bb0cf2130dcb9c95248`;
+projection with the original freeze matches `graph/edits/codex-splitcost-test-freeze.json`
+(`8ad664ad3b74…`). No change to C11 rates, no test outcomes in these
+inputs. Seven stock refusals (indices 75,177) and both interference
+refusals stay excluded. 25 primary UIDs (75 transfer + 2 exact) and
+20 local (58 + 7). All 7 and 9 extrapolated transfer cases retained.
+**Forecast, not observation:** cost predicts faster on 25/25 long4,
+25/25 bridge2 and 1/25 near2 primary. Check each stratum after timing;
+the primary estimand remains the transfer UID median, not long4 alone.
+
+**19. D/M — U10 verified, descriptive.** `tools/codex_review_natural7.py
+--hot` joins `5d4b390595b` forecasts, U6 gates, `c9a6d5478c4` driver and
+T5.1 approval to `f7e597ac1cc:graph/origami/usotail/local-hot-raw.json`.
+The 240 timed slots match the six validated bodies and mirrored orders,
+12:37:34–12:38:18 UTC, no repeats. Every case's signed change, SD and
+floor agrees with `9d9b5f0e233:graph/origami/usotail/local-score.json`.
+Archived `tools/usotail/score.py` also reproduces the graph result.
+Five resolved directions (all slower), four resolved sizes; 10484
+inside floor. Only ext gives a nonzero prediction, +7.845% vs +17.049%
+on 10635. **All three tie** at median absolute log error .064064; ext
+minus zero 0 [−.040964, 0]. Ext midrank correlation .655 relies entirely
+on one nontied prediction; not a ranking result for a priced mechanism.
+No constants or validation credit for these six now-exposed keys.
