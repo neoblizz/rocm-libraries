@@ -1,0 +1,243 @@
+{
+  "edges": [
+    "USO -> StaggerU (clamp)",
+    "K, DepthU, PrefetchGlobalRead, shift -> effective count",
+    "effective count, driver extent -> K_START_SPREAD",
+    "K_START_SPREAD -> log LATENCY (optional -rate[axis] per unit spread)"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)",
+    "cut StaggerU -> K_START_SPREAD",
+    "add optional performance edge K_START_SPREAD -> LATENCY"
+  ],
+  "evidence": {
+    "acquisition": "6607b168161caf96bf9c3833f327dadba30424c6",
+    "design": "0330df99ac398b5870c4d3315de698b911578586",
+    "detail": "graph/origami/kstart/constants.json",
+    "detail_sha256": "5c84a3a17101117e93dd85393dc1dc27863334fe854273b4a3e800da076a21ef",
+    "plan_sha256": "dcfcd5dbd2ff9f7ee8ae2eb302296385101b33bd17c6d2fa7405b9efebd79c31",
+    "raw": "4e96cf4b690ad24b923781756acc0e628b8d8705",
+    "raw_sha256": "0c54696ecb109c8d3e5c675cf23f83dfe0d526b5dc22a5dc8462e183d4be39a5"
+  },
+  "id": "codex-kstart-identification",
+  "measured_delta": {
+    "null": "no incremental price",
+    "pairs": [
+      {
+        "adjusted_log": -0.01913345406431908,
+        "axis": "M",
+        "delta_pct": -1.0191851872893565,
+        "floor_log": 0.019447502294845348,
+        "id": "ks-1b425969ad0d5600",
+        "refusal": null,
+        "residual_log": -0.01913345406431908,
+        "sham_pct": 0.8860329533999446,
+        "spread": 0.5,
+        "uid": "0uR2vphyFJL1"
+      },
+      {
+        "adjusted_log": 0.00698864495958898,
+        "axis": "N",
+        "delta_pct": 0.06937715576896192,
+        "floor_log": 0.021480505615777457,
+        "id": "ks-1b425969ad0d5600",
+        "refusal": null,
+        "residual_log": 0.00698864495958898,
+        "sham_pct": -0.3977928062058574,
+        "spread": 0.4986149584487535,
+        "uid": "0uR2vphyFJL1"
+      },
+      {
+        "adjusted_log": 0.008607867203300461,
+        "axis": "M",
+        "delta_pct": 0.3219967916604141,
+        "floor_log": 0.021914427555848427,
+        "id": "ks-31cf5008cf9ee365",
+        "refusal": null,
+        "residual_log": 0.008607867203300461,
+        "sham_pct": -0.41809784641464437,
+        "spread": 0.875,
+        "uid": "0uR2vphxAWLt"
+      },
+      {
+        "adjusted_log": -0.009070264663417555,
+        "axis": "N",
+        "delta_pct": -0.3049324028257566,
+        "floor_log": 0.029072840876727374,
+        "id": "ks-31cf5008cf9ee365",
+        "refusal": null,
+        "residual_log": -0.009070264663417555,
+        "sham_pct": 0.15205136945701891,
+        "spread": 0.9365244536940687,
+        "uid": "0uR2vphxAWLt"
+      },
+      {
+        "adjusted_log": -0.008575372207846942,
+        "axis": "M",
+        "delta_pct": -0.9754329862412432,
+        "floor_log": 0.043428404490270786,
+        "id": "ks-47fa68acf8ac19fb",
+        "refusal": null,
+        "residual_log": -0.008575372207846942,
+        "sham_pct": 1.2096204214572013,
+        "spread": 0.7482993197278911,
+        "uid": "0uR2vphyWHh2"
+      },
+      {
+        "adjusted_log": -0.02735425276292667,
+        "axis": "N",
+        "delta_pct": -0.7993079158280934,
+        "floor_log": 0.02688909465582703,
+        "id": "ks-47fa68acf8ac19fb",
+        "refusal": null,
+        "residual_log": -0.02735425276292667,
+        "sham_pct": 0.6171248677486912,
+        "spread": 0.7448979591836735,
+        "uid": "0uR2vphyWHh2"
+      },
+      {
+        "adjusted_log": 0.01037951690318122,
+        "axis": "M",
+        "delta_pct": 0.7422041803735272,
+        "floor_log": 0.01990554848069736,
+        "id": "ks-5cf6bddbd0590a4a",
+        "refusal": null,
+        "residual_log": 0.01037951690318122,
+        "sham_pct": -0.20856442060281627,
+        "spread": 0.75,
+        "uid": "0uR2vphxubmD"
+      },
+      {
+        "adjusted_log": -0.012203092681510486,
+        "axis": "N",
+        "delta_pct": -0.9073774144053627,
+        "floor_log": 0.013007698266218492,
+        "id": "ks-5cf6bddbd0590a4a",
+        "refusal": null,
+        "residual_log": -0.012203092681510486,
+        "sham_pct": 0.15979133814511864,
+        "spread": 0.75,
+        "uid": "0uR2vphxubmD"
+      },
+      {
+        "adjusted_log": 0.009174357615329398,
+        "axis": "M",
+        "delta_pct": 0.6899627868074727,
+        "floor_log": 0.01623621449217117,
+        "id": "ks-74fee553cf766d93",
+        "refusal": null,
+        "residual_log": 0.009174357615329398,
+        "sham_pct": 0.05908787686295731,
+        "spread": 0.75,
+        "uid": "0uR2vphz9VqW"
+      },
+      {
+        "adjusted_log": -0.01926074141918957,
+        "axis": "N",
+        "delta_pct": -0.7479820812892077,
+        "floor_log": 0.01934642077407507,
+        "id": "ks-74fee553cf766d93",
+        "refusal": null,
+        "residual_log": -0.01926074141918957,
+        "sham_pct": 0.5425355166556555,
+        "spread": 0.7466666666666666,
+        "uid": "0uR2vphz9VqW"
+      },
+      {
+        "adjusted_log": -0.0125581832371033,
+        "axis": "M",
+        "delta_pct": -0.6262774115382506,
+        "floor_log": 0.019493218048412364,
+        "id": "ks-7fdddd726276654c",
+        "refusal": null,
+        "residual_log": -0.0125581832371033,
+        "sham_pct": 0.47241052767618824,
+        "spread": 0.7466666666666666,
+        "uid": "0uR2vpi00sZJ"
+      },
+      {
+        "adjusted_log": -0.006370875787811832,
+        "axis": "N",
+        "delta_pct": -0.9618237223567423,
+        "floor_log": 0.03247508555875149,
+        "id": "ks-7fdddd726276654c",
+        "refusal": null,
+        "residual_log": -0.006370875787811832,
+        "sham_pct": -0.2267364018353462,
+        "spread": 0.75,
+        "uid": "0uR2vpi00sZJ"
+      },
+      {
+        "adjusted_log": -0.004412118266304437,
+        "axis": "M",
+        "delta_pct": 0.6241489888713387,
+        "floor_log": 0.041660623318715354,
+        "id": "ks-a7782335be45dfd3",
+        "refusal": null,
+        "residual_log": -0.004412118266304437,
+        "sham_pct": 1.2218228874265369,
+        "spread": 0.7346938775510203,
+        "uid": "0uR2vphx5Dzj"
+      },
+      {
+        "adjusted_log": -0.0011784078595206404,
+        "axis": "N",
+        "delta_pct": -0.08901272676302768,
+        "floor_log": 0.02395923240402863,
+        "id": "ks-a7782335be45dfd3",
+        "refusal": null,
+        "residual_log": -0.0011784078595206404,
+        "sham_pct": -0.10584954831883854,
+        "spread": 0.7495943753380205,
+        "uid": "0uR2vphx5Dzj"
+      },
+      {
+        "adjusted_log": -0.33729679296386184,
+        "axis": "M",
+        "delta_pct": -12.594716681627727,
+        "floor_log": 0.3158657938075506,
+        "id": "ks-aeb7f19c39c16cd3",
+        "refusal": null,
+        "residual_log": -0.33729679296386184,
+        "sham_pct": 11.9986483702748,
+        "spread": 0.75,
+        "uid": "0uR2vphxtypJ"
+      },
+      {
+        "adjusted_log": -0.3091123928570794,
+        "axis": "N",
+        "delta_pct": -12.809386958528762,
+        "floor_log": 0.354788566756753,
+        "id": "ks-aeb7f19c39c16cd3",
+        "refusal": null,
+        "residual_log": -0.3091123928570794,
+        "sham_pct": -0.13838977559720683,
+        "spread": 0.74,
+        "uid": "0uR2vphxtypJ"
+      }
+    ],
+    "signed_log_rate_by_axis": {
+      "M": null,
+      "N": null
+    }
+  },
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "StaggerUStrideShift",
+    "K",
+    "DepthU",
+    "PrefetchGlobalRead",
+    "MacroTile",
+    "K_START_SPREAD",
+    "LATENCY"
+  ],
+  "predicted_delta": {
+    "path": "StaggerU -> finite driver spread Q -> optional signed log-time correction",
+    "registration": "graph/edits/codex-kstart-probe.json",
+    "uncalibrated_pct": 0
+  },
+  "regime": "MI300X gfx942, 304 CU, static GSU1 BF16 TN single batch, dense, buffer load, one body per pair",
+  "schema": "codex-kstart/edit/1"
+}

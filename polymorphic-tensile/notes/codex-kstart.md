@@ -211,3 +211,60 @@ verifies the published sequence. No environment names are in the receipts.
   passes nine tests including malformed packet and UID/index, failed axis,
   wrong clock/receipt, incomplete blocks, matched control, opposite signs,
   null and simulated nonzero rates through the native backend. No GPU work.
+
+## K3. Probe acquisition [measured, raw first]
+
+T4 approved `6607b168161caf96bf9c3833f327dadba30424c6` for this probe
+only, December 17 at 08:19:39 UTC. K2 commands, bare MI300X under lock,
+HIP runtime/driver 70226015, reported 2,100,000 kHz (not fixed clocks).
+`4e96cf4b690ad24b923781756acc0e628b8d8705:G/probe-raw.json` SHA-256
+`0c54696ecb109c8d3e5c675cf23f83dfe0d526b5dc22a5dc8462e183d4be39a5`:
+first remote start 08:19:43.463955, workstation opening bracket
+08:20:35.968714–36.035382 and final close 08:21:44.546350 UTC. Index 66
+first, then the other seven. Eight of eight complete, no retries, no
+refusals; T5 also checked. Published before reduction. Enqueue duration
+was at least event duration for 9/1,536 slots, all on index 64. Keep it.
+
+## K4. No transferable signed rate [measured; constants approval requested]
+
+Run `python3 -B -m kstart.identify ACQUISITION RAW` with K3's two full
+commits. `T/identify.py:reduce,summarize` verifies acquisition and calls
+the K1 estimator unchanged. `G/constants.json` SHA-256
+`5c84a3a17101117e93dd85393dc1dc27863334fe854273b4a3e800da076a21ef`:
+`rows[].axes` gives full UIDs, block logs, times, floors, counts and
+controls. Each cell below is **100 × natural log**, center/floor and
+(positive:negative blocks), **not** percent. d=r blockwise (ext delta 0).
+Last column: S duplicate-row/column unequal counts. All A and C counts
+are 0/0, C matches A on every pattern and S replays OFF on the original
+axis for every UID. These are bitwise observations on the tested inputs,
+not universal guarantees. No sign was resolved on u, v, d or r under K1.
+
+| Index · UID prefix · axis | u | v | d = r | S row/col |
+|---|---:|---:|---:|---:|
+| 66 0uR2vphyFJ M | -1.02/1.94 (2:10) | +0.88/2.58 (8:4) | -1.91/2.91 (3:9) | 0/0 |
+| 66 0uR2vphyFJ N | +0.07/2.15 (6:6) | -0.40/2.62 (5:7) | +0.70/3.04 (7:5) | 0/0 |
+| 100 0uR2vphxAW M | +0.32/2.19 (7:5) | -0.42/2.71 (3:9) | +0.86/2.78 (7:5) | 2304/0 |
+| 100 0uR2vphxAW N | -0.31/2.91 (5:7) | +0.15/2.48 (6:6) | -0.91/3.42 (4:8) | 0/2213 |
+| 29 0uR2vphyWH M | -0.98/4.34 (4:8) | +1.20/7.47 (8:4) | -0.86/8.82 (5:7) | 1920/0 |
+| 29 0uR2vphyWH N | -0.80/2.69 (4:8) | +0.62/3.28 (7:5) | -2.74/4.65 (5:7) | 0/2688 |
+| 58 0uR2vphxub M | +0.74/1.99 (9:3) | -0.21/2.31 (6:6) | +1.04/2.31 (8:4) | 1152/0 |
+| 58 0uR2vphxub N | -0.91/1.30 (1:11) | +0.16/1.29 (8:4) | -1.22/1.30 (2:10) | 0/3456 |
+| 31 0uR2vphz9V M | +0.69/1.62 (9:3) | +0.06/1.53 (6:6) | +0.92/2.20 (8:4) | 0/0 |
+| 31 0uR2vphz9V N | -0.75/1.93 (4:8) | +0.54/1.29 (10:2) | -1.93/1.93 (2:10) | 0/2816 |
+| 14 0uR2vpi00s M | -0.63/1.95 (4:8) | +0.47/1.46 (8:4) | -1.26/2.81 (3:9) | 0/0 |
+| 14 0uR2vpi00s N | -0.97/3.25 (4:8) | -0.23/4.01 (4:8) | -0.64/4.01 (5:7) | 0/0 |
+| 120 0uR2vphx5D M | +0.62/4.17 (8:4) | +1.21/3.00 (9:3) | -0.44/5.84 (5:7) | 2176/0 |
+| 120 0uR2vphx5D N | -0.09/2.40 (5:7) | -0.11/3.04 (4:8) | -0.12/3.04 (6:6) | 0/6272 |
+| 64 0uR2vphxty M | -13.46/31.59 (3:9) | +11.33/38.37 (9:3) | -33.73/61.75 (3:9) | 0/0 |
+| 64 0uR2vphxty N | -13.71/35.48 (4:8) | -0.14/34.28 (5:7) | -30.91/62.22 (4:8) | 0/0 |
+
+`G/constants.json:axes` and `graph/edits/codex-kstart-identification.json`:
+M median r/Q −.008733 (95% interval [−.038267,+.012232]); N −.012978
+[−.036722,−.001572]. The N interval excludes zero but **0/8** clear
+the joint floor/sign guard (need 6); zero resolved shams. Both rates
+therefore **null**: ext+kstart ≡ ext, no evidence for deploying a signed
+increment. In particular the large index 64 contrasts are smaller than
+their floors. This is not proof that K-start is free. Request `APPROVED
+constants` for this decision. No panel gate or timing. Before prospective
+registration, join index-only exposure keys to the release and expand to
+all aliases and macro families (T5, R30 #28).
