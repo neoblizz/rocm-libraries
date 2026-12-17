@@ -43,3 +43,4 @@
 {"kind": "cpu-check", "session": "codex-tool-graphfix9", "summary": "18 orchestration tests passed; synthetic tranche wall 10 s, time-weighted GPU idle 15%, not a pool measurement.", "time": "2026-12-17T12:30:14.999009-08:00"}
 {"kind": "review10_cpu", "summary": "R6: matched 5046/5046 published DP pairs; first 24 RDNA cases replayed. Full merged smoke 27 suites 650 passed in 149s.", "time": "2026-12-17T12:40:40.908232-08:00"}
 {"kind": "review10_cpu", "summary": "S2 replicated B strict paired bootstrap gap -.01080027 CI [-.03262329,-.00108262]. GSU M1 .46114, M2 -.15159, M3 -.28228. 771 queue preflights verified.", "time": "2026-12-17T12:46:57.550819-08:00"}
+{"kind": "review10_cpu", "summary": "SK 771: Q/A 612/675, W/A 669/718, W/Q 413/420 sign hits. 224 RDNA receipts confirmed: 47/206 active resolved, 22/45 strict recovery.", "time": "2026-12-17T12:48:40.884985-08:00"}

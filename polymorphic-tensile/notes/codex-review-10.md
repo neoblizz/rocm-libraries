@@ -214,3 +214,30 @@ Outcomes use the checked `00776d4e9d5` pair logs. `3fe1b486f69` (12:26:08) and
   (12:45:49, `e3023fdd6a2a7ce45801fe4d1dd43f9d73598f956b573f315f86c26178fc916f`),
   staged pins and gate digest. This is a **new contrast on the DP frame**, not a new
   kernel holdout from DP. Prices committed 12:44:17 after the DP results.
+
+## R8 — queue and RDNA timing replays
+
+`python3 -B tools/review9_queue.py a0a1ecb9580 qa qb` on the workstation copies.
+First measured batches (S1 clock correction) 12:46:05.883 / 12:47:09.111, i.e.
++16.883 / +80.111 s after the SK seal. Verified both tranches, all scheduled pair
+orders, checked arguments and 13,676 gate records over 3,419 arms. `tools/review9_gate.py:check_case`
+distinguishes incumbent PICK from derived EDIT, checks the actual BIND, and requires
+every scheduled slot's call count. `tools/review9_dp.py:blocks_from,logical` and the
+same R5 metrics give the following **prospective edit** scores (not fresh DP bodies).
+
+| Contrast | Resolved / measured | Extension hits | rho | Extension / zero / stock error | Rescues / actual proposed losses |
+|---|---:|---:|---:|---:|---:|
+| Q/A | 675/771 | 612/675 | .367624 | .040501 / .074050 / .134603 | 13/370 |
+| W/A | 718/771 | 669/718 | .417893 | .047660 / .099036 / .188172 | 9/425 |
+| W/Q | 420/771 | 413/420 | .685251 | .008534 / .018466 / .018466 | 17/172 |
+
+One-floor nonregression is not equivalence. The repair denominators exclude unproposed
+arms and require a resolved trigger loss. A prediction of a slowdown can count as a
+sign hit. None of these counts is a recommendation to enable work stealing.
+
+`python3 -B tools/review9_events.py 1e844ee2f53` on the **complete** gfx1201 ledger:
+19 chunks, 224/224 valid. Strict/on active 47/206 resolved, 45 slower, zero traffic
+calls, undefined rank, error **.0130763** tied with zero. Of 45 losses, 21 recoveries
+within noise and nine faster; 22 pass the stricter joint criterion. One-axis proposals
+do not satisfy a two-axis requirement. Verified receipt bytes and recorded gates,
+not private process snapshots, pinned clocks, or end-to-end packing cost.

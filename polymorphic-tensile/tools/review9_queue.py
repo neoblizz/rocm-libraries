@@ -7,7 +7,8 @@ from math import isclose
 import struct
 import sys
 
-from review9_dp import DATA, blob, load, packets, require, sha
+from datetime import datetime, timedelta
+from review9_dp import DATA, blob, blocks_from, check_case, load, logical, packets, require, seal, sha
 
 
 def inspect(commit):
@@ -62,5 +63,46 @@ def inspect(commit):
     return rows, table, costs, work, queue
 
 
+def replay(commit, *runs):
+    rows, table, costs, work, queue = inspect(commit)
+    if not runs:
+        return
+    manifest = seal(commit, 'sk-')
+    evidence = defaultdict(dict)
+    for (key, arm, post), packet in queue.items():
+        evidence[key][arm, post] = packet
+    combined = {}
+    for name in runs:
+        folder = DATA / name
+        start, end = (json.loads((folder / filename).read_bytes()) for filename in ('start.json', 'end.json'))
+        group = start['mode']
+        require(start['freeze'] == sha(blob(commit, 'graph/perfwave9/sk-freeze.json'))
+                and start['prices'] == manifest['price_sha256'] and not any(end['codes']), group)
+        for meta in (start['before'], end['after']):
+            require(meta['power_cap_w'] == [750] * 8 and meta['skus'] == [meta['sku']] * 8 and meta['clocks'], group)
+        results, counts, times = {}, Counter(), []
+        for path in sorted(folder.glob('gpu*.json')):
+            info = json.loads(path.read_bytes())
+            raw = path.with_suffix('.out').read_bytes()
+            times.append(datetime.fromisoformat(info['started']) + timedelta(seconds=51.5))
+            require(sha(raw) == info['stdout_sha256'] and not info['returncode']
+                    and sha(b'') == info['stderr_sha256'], path.name)
+            lines = iter(raw.decode().splitlines())
+            require(next(lines).startswith('DEVICE gfx942 304 '), name)
+            for key in info['cases']:
+                require(next(lines) == 'CASE ' + key and key not in results and key not in combined, key)
+                segment = list(iter(lambda: next(lines), 'END ' + key))
+                pairs = blocks_from(segment)
+                job = work['jobs'][key]
+                require(job['tranche'] == group and list(pairs) == job['command'].split()[-len(pairs):], key)
+                counts.update(check_case(rows[key], segment, evidence[key], pairs, table['rows'][key]['arms']))
+                results[key] = pairs
+            require(next(lines, None) is None, path.name)
+        require(sorted(results) == sorted(manifest['admit'][group]), group)
+        print(group, min(times).isoformat(), counts)
+        combined.update(results)
+    return logical(combined, costs['rows'], work['jobs'], costs['ordered_methods'])
+
+
 if __name__ == '__main__':
-    inspect(sys.argv[1])
+    replay(*sys.argv[1:])

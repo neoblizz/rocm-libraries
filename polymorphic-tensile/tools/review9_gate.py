@@ -21,7 +21,7 @@ def seal(commit, prefix=''):
     return manifest
 
 
-def check_case(row, lines, expected, pairs=()):
+def check_case(row, lines, expected, pairs=(), variants=None):
     arms = {arm for arm, post in expected if not post}
     bindings, gates, calls, seen = set(), set(), set(), set()
     failures = 0
@@ -30,10 +30,12 @@ def check_case(row, lines, expected, pairs=()):
         if tag in ('PAIR', 'SLOT') and pairs:
             continue
         require(arm in arms, line)
-        if tag in ('BIND', 'PICK'):
+        if tag in ('BIND', 'PICK', 'EDIT'):
             index, uid, symbol = fields
+            target = row if not variants else variants[{'L': 'Q', 'V': 'W'}.get(arm, arm)]
+            require(tag == 'BIND' or tag == ('EDIT' if variants and arm != 'A' else 'PICK'), line)
             require((tag, arm) not in bindings and (int(index), encoded(int(uid)), symbol)
-                    == (row['index'], row['uid'], row['symbol']), line)
+                    == (target['index'], target['uid'], target['symbol']), line)
             bindings.add((tag, arm))
         if tag == 'PACK':
             post, symbol, image, grid, width = fields
