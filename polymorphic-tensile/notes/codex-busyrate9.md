@@ -189,3 +189,44 @@ per dispatch, and require all six for an arm-level comparison. Shard by
 round robin on pool GPUs 4–7 per S1. S1.1 pins prospective B separately
 to `ca39d019f5b:graph/perfwave9/tranches.json:B` and that freeze's native
 comparator and graph edits, including WGM recoveries.
+
+## R4. Tranche B preregistration (no labels)
+
+S1 through S1.2. **Only** IDs in `ca39d019f5b:graph/perfwave9/tranches.json:B`:
+193 kernels selected by UID hash before this price calculation. Replayed
+the peer's historical-body closure across five releases (hard **and**
+soft phase-7 exposure ledger, other phase-8 panels including all split8
+registrations, waves 1–3 and smoke rows). 0 overlapping UIDs, symbols,
+instruction-body hashes or shapes against that history or A; 68 unseen
+typed macros, not 193. `graph/busyrate9/disjoint.json:history,unique`,
+`tools/busyrate9/peer.py:roster,audit`, peer `tools/perfwave9/panel.py:history`
+and `tools/split8/screen.py:exclusions`. No prior outcomes are used to
+select clock constants. Blindness is by kernel, not by layout family.
+
+**Freeze.** `graph/busyrate9/held.json`, SHA-256
+`e65a8f1db9f254681e654c6b2395a00db9c7aa8539fc9acfdc9e7ff1c60206f7`.
+`tools/busyrate9/peer.py:bind` validates the 1,580 B packets (1,405 main
+and 175 helper) from the peer's complete CPU transcript against *both*
+the ABI and their exact frozen worker commands. `tools/busyrate9/held.py:reference,price`
+recomputes stock and the exact pre-rate native comparator
+`371a329f7b60774e6f71a7dd1459b8ef8b9a6f05` in separate builds. All
+1,681 logical endpoints match the peer's diagnostics, cycles and input
+identities; then add **only** the four device clocks. Constants SHA-256
+`fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8`.
+The same warm-cache assumption and inline GA3 reduction proxy apply to
+both. Source and launch hashes, exact graph operations and 2,011 logical
+contrasts are preserved. Contrast count is *not* sample size.
+
+**Direction, aliases and decision.** Primary ST = USO1, natural split →
+forced split: 108 go 1 → 2 and 85 go 2–8 → 1. 87 ST pairs use the AG
+observations because the packed launches coincide. Other edits:
+AG (USO off), AS (USO1), AC (USO2), AX (direct stagger removal, same
+packets as AS); WGM endpoints U, H, R, D, Y respectively. Compare each
+repair to both original and edited endpoints. Count each logical
+comparison separately; don't pool aliases, identical endpoints with no
+timing or repaired and unrepaired pairs. Mirror and SD definitions:
+`tools/splitx/score.py:paired`, `tools/split8/score.py:resolution`.
+Use R0 exactly (`graph/busyrate9/held.json:primary`). Stock abstains;
+rate predicts 190 slower and 3 faster for each split edit, 5 slower and
+188 ties for each stagger edit. ST predicted median +103.41% existing,
++104.12% with rate. These are forecasts, **not** measured deltas.

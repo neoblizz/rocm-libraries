@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: S1 and S1.1 acknowledged. 301c0b838cf clock results and calibration replay. CPU-validated 64 calibration packets; frozen per-dispatch predictions. Term built; 252/252 CTest, 2 Python.
-Next: Measure 16 exposed split8 bodies on GPUs 4–7. Freeze only B with exact peer ext and all contrasts, then local handoff and portable series.
-Blockers: None. No tranche A outcomes used. Local handoff only; no handoff push.
-Last-updated: 2026-12-17T12:26:55-08:00
+Done: S1 through S1.2 ACK. Exact B peer roster, native costs and diagnostics, 193 disjoint kernels. Clock ladder and split8 replay at 301c0b838cf. Two GEMM transactions rejected by pool guards; no labels used.
+Next: Release B hash to perfwave9. Recover a complete GEMM calibration receipt with the same guards and predictions; local handoff and tests.
+Blockers: None. GPU ownership check raced on exit. Keep both rejected ledgers and require clean replay.
+Last-updated: 2026-12-17T12:30:47-08:00
 
 Summary:
-S1 + S1.1 ACK. Clock ladder complete before S1; controls pass 32/32 long, 25/32 shorter.
-Clock GHz 2.085, 2.064, 2.032, 1.857. Exposed split8 loss .33955 → .30529; 43/43 still optimistic.
-Perfwave9: B held for our forecast; 193 at ca39d019f5b, exact native 371a329f7b6.
-Next: GPUs 4–7 counters only before 13:00, B freeze pending.
+S1.2 ACK. Tranche B freeze: graph/busyrate9/held.json (193 rows at ca39d019f5b).
+SHA256 e65a8f1db9f254681e654c6b2395a00db9c7aa8539fc9acfdc9e7ff1c60206f7
+Native 371a329f7b6 comparator, no A outcomes; wait for release commit hash.
+Exposed split8: fill explains some but not most optimism (−23.93 → −21.44 pp).
