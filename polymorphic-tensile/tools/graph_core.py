@@ -1984,8 +1984,10 @@ def streamk_structure(cell):
     M, N, K = int(cell["M"]), int(cell["N"]), int(cell["K"])
     B = int(cell.get("batch", 1) or 1)
     mt0, mt1, du = int(cell["MT0"]), int(cell["MT1"]), int(cell["DU"])
+    incumbent = dict(cell, GSU=cell.get("GSU_inc", cell.get("GSU", 1)),
+                     GA=cell.get(REQ, {}).get("GA", cell.get("GA")))
     sol = {"mt0": mt0, "mt1": mt1, "depthu": du,
-           "gsu": cell.get("GSU_inc", cell.get("GSU", 1)) or 1,
+           "gsu": resolved_gsu(incumbent),
            "occupancy": cell.get("occupancy", 1)}
     bpe = BPE.get(dtype_of(cell), 2)
     bpe_b = BPE.get(cell.get("dtypeB"), bpe) if cell.get("dtypeB") else bpe
@@ -2393,7 +2395,7 @@ def trigger_effect(base_cell, trig_cell):
         lost.append("StaggerU")
     if (t.get("SU") or 0) and int(b.get("mapping", 0) or 0) != int(t.get("mapping", 0) or 0):
         lost.append("StaggerUMapping")
-    gb, gt = b.get("GSU", 1) or 1, t.get("GSU", 1) or 1
+    gb, gt = resolved_gsu(b), resolved_gsu(t)
     if isinstance(gb, int) and gb > 1 and gt == 1:
         lost.append("GlobalSplitU")
     for f, node, off in (("TPS", "StreamK", "DP"), ("WQS", "WorkQueueStealing", 0),

@@ -40,3 +40,17 @@ def test_auto_needs_geometry_and_respects_accumulation_gate():
     assert graph.apply_edit(dict(CELL, GA=0), ops)[2]
     assert graph.apply_edit(dict(CELL, GA=None), ops)[2]
     assert not graph.apply_edit(dict(CELL, GA=0, K=64), ops)[2]
+
+
+def test_trigger_effect_and_streamk_incumbent():
+    explicit = dict(CELL, GSU=32)
+    single = dict(CELL, GSU=1)
+    assert graph.trigger_effect(CELL, single) == graph.trigger_effect(explicit, single) == (['GlobalSplitU'], [])
+    assert graph.trigger_effect(CELL, explicit) == graph.trigger_effect(explicit, CELL) == ([], [])
+    assert graph.trigger_effect(single, CELL) == graph.trigger_effect(single, explicit)
+    ops = graph.parse_edit('add_node(StreamK)')
+    auto, fixed = [graph.apply_edit(cell, ops)[0] for cell in (CELL, explicit)]
+    assert auto['GSU_inc'] == -1 and auto['GSU'] == 1
+    assert graph.streamk_structure(auto) == graph.streamk_structure(fixed)
+    assert graph.streamk_structure(dict(auto, sync_per_wg=409600 * 8 + 1)) == graph.streamk_structure(
+        dict(fixed, GSU_inc=1))
