@@ -98,3 +98,6 @@ missing mechanisms (StaggerU/USO/remap/channel camping, traversal-order L2/MALL 
 stealing), constants from specs/microbenchmarks. Counter validation on MI300X/MI355X (allowed clusters only). Kernel-disjoint
 held-out, frozen predictions, rank + median |log| vs zero, noise-floor-resolved fraction; first baseline stock Origami.
 Overrides 2026-12-15 22:10 "origami is a reference only". Origami not used for selection/substitution.
+
+## 2026-12-16 20:25 PST - scope and role flip (user)
+Structural edges fixed; Origami only for performance estimates on perf/substitution edges. Codex does the bulk of the engineering (pt-codex-origami, pt-codex-origami-ext); Claude (pt-graph-reuse) becomes the steering session, not the main implementer; pt-codex-handoff and pt-codex-review-5 continue.
