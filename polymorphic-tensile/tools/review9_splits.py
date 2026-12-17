@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review9_splits.py [GATE_DIRECTORY ...] (offline GA3 contrast audit)."""
+"""Usage: python3 -B tools/review9_splits.py [igates igates2 I1] (paths to local GA3 raw directories)."""
 
 from collections import Counter, defaultdict
+from datetime import datetime, timedelta
 import json
 from math import ceil, isclose
 from pathlib import Path
@@ -9,9 +10,9 @@ from statistics import median
 from struct import unpack_from
 import sys
 
-from review9_dp import DATA, blob, packets, require, sha
+from review9_dp import DATA, blob, blocks_from, packets, require, sha
 from review9_forecast import encoded
-from review9_gate import check_case
+from review9_gate import check_case, seal
 from review9_inline import exposed
 
 
@@ -124,8 +125,76 @@ def gates(folder, frames, evidence):
     print(folder.name, counts, 'refusals (arm, large, natural one)', refused)
 
 
+def replay(folder, frames, design, evidence, run):
+    frozen = '380f41c9e88'
+    manifest = seal(frozen, 'inline-')
+    start = json.loads((folder / 'start.json').read_bytes())
+    end = json.loads((folder / 'end.json').read_bytes())
+    require(start['freeze'] == sha(blob(frozen, 'graph/perfwave9/inline-freeze.json')) and
+            start['commit'].startswith(frozen) and start['prices'] == run['price_sha256'] and
+            end['codes'] == [0] * 8 and set(manifest['admit']['I']) == frames.keys(), 'envelope')
+    for meta in (start['before'], end['after']):
+        require(meta['power_cap_w'] == [750] * 8 and meta['skus'] == [meta['sku']] * 8 and meta['clocks'], 'device')
+    remaining, counts = set(frames), Counter()
+    starts, changes, common = [], defaultdict(list), defaultdict(list)
+    prices = json.loads(blob(PRICES, 'graph/perfwave9/inline-prices.json'))['rows']
+    for path in sorted(folder.glob('gpu*.json')):
+        batch = json.loads(path.read_bytes())
+        starts.append(datetime.fromisoformat(batch['started']))
+        raw = path.with_suffix('.out').read_bytes()
+        require(batch['returncode'] == 0 and sha(raw) == batch['stdout_sha256'] and
+                not path.with_suffix('.err').read_bytes(), path.name)
+        lines = iter(raw.decode().splitlines())
+        require(next(lines).startswith('DEVICE gfx942 304 '), path.name)
+        for key in batch['cases']:
+            remaining.remove(key)
+            require(next(lines) == 'CASE ' + key, key)
+            segment = list(iter(lambda: next(lines), 'END ' + key))
+            values = blocks_from(segment)
+            require(list(values) == run['jobs'][key]['command'].split()[-len(values):], key)
+            counts.update(check_case(frames[key][0], segment, evidence[key], values))
+            counts.update(pairs=len(values))
+            timing = [line.split() for line in segment if line.startswith('SLOT ')]
+            case = design['cases'][key]
+            shared = all(case['from_one'].get(part) in values for part in ('2', '4', '8'))
+            for view in ('from_natural', 'from_one'):
+                for part, pair in case[view].items():
+                    if pair not in values:
+                        continue
+                    change = values[pair][0]
+                    if view == 'from_one' and pair == 'S1':
+                        index = list(values).index(pair) * 32
+                        slots = timing[index:index+32]
+                        ratios = []
+                        for block in range(8):
+                            group = slots[block*4:block*4+4]
+                            left, right = (sum(float(slot[7]) for slot in group if slot[3] == side) for side in '01')
+                            ratios.append(left/right)
+                        change = 100 * (median(ratios) - 1)
+                    changes[view, case['natural'] > 1, int(part)].append(change)
+                    if view == 'from_one' and shared and part in ('2', '4', '8'):
+                        start_arm, end_arm = '1' if case['natural'] > 1 else 'S', part
+                        cycles = prices[key]['cycles']
+                        prediction = 100 * (cycles[end_arm][2] / cycles[start_arm][2] - 1)
+                        common[case['natural'] > 1, int(part)].append((change, prediction))
+    first = min(starts) + timedelta(seconds=51.5)
+    require(not remaining and counts['pairs'] == 3411 and not counts['unprotected_mismatches'] and
+            first > datetime.fromisoformat('2026-12-17T14:23:39-08:00'), 'coverage or order')
+    print('corrected first', first, counts)
+    for view in ('from_natural', 'from_one'):
+        require(sum(len(series) for key, series in changes.items() if key[0] == view) == 2363, view)
+    for group in sorted(changes):
+        print(*group, len(changes[group]), median(changes[group]))
+    for group, series in sorted(common.items()):
+        print('common measured/F0', *group, len(series), *map(median, zip(*series)))
+
+
 if __name__ == '__main__':
     population, design, packets_by_case, work = inspect()
     accepted, run = eligible(population, packets_by_case, work)
     for directory in sys.argv[1:]:
-        gates(Path(directory), population, packets_by_case if Path(directory).name == 'igates' else accepted)
+        folder = Path(directory)
+        if folder.name.startswith('I'):
+            replay(folder, population, design, accepted, run)
+        else:
+            gates(folder, population, packets_by_case if folder.name == 'igates' else accepted)

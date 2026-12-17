@@ -710,3 +710,27 @@ Median measured F−W (µs) fixed2 25.64537, elect2 22.33104, elect4 36.30809,
 elect8 64.82850. These differ sharply from R23. This scalar synthetic
 handoff is **not** the shipped GEMM instruction sequence; do not assign
 the full residual to atomic latency or use GEMM labels as constants.
+
+## R26 — observed split curves; calibration, never candidate selection
+
+`python3 -B tools/review9_splits.py ~/pt-data/codex-perfwave9/I1`:
+`380f41c9e88:graph/perfwave9/inline-freeze.json` SHA-256
+`668b9dde75aa23cc461b9f5b353f3c80d548419be49aa8401ac0a30d22c07122`,
+committed 14:23:39, S1-corrected first batch 14:23:56.169 PST. Eight
+successful exits at 750 W, 13,816 clean gates, 3,411 physical pairs.
+Reversed S→1 within each block, **not** by reciprocating its median.
+Both from-natural and from-one views contain 2,363 contrasts. Do not
+add them or use these exposed labels to fit a price.
+
+Matched support only; median latency changes in percent from one split
+to 2/4/8, measured and frozen F0, respectively:
+
+| Incumbent | Bodies | Measured | F0 |
+|---|---:|---:|---:|
+| Natural one | 116 | +36.78 / +99.00 / +185.84 | +40.45 / +158.05 / +584.05 |
+| Natural split | 412 | −31.06 / −31.10 / −20.87 | −39.42 / −35.86 / +4.98 |
+
+At eight, F0 overstates median cost on both, even reversing the sign of
+the second median. The large synthetic F−W does not justify simply adding
+that cost to F0. Sent to both teams and steering. This is evidence from
+already exposed A/B/C only; no E estimate and no enablement decision.
