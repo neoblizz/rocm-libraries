@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: T0–T2 acknowledged; review-6 R28 #23–25,27. K1 seals eight disjoint bodies, both drivers and matched nulls, signed transfer/null law and baseline prices. Frame compiled on CPU. No GPU work.
-Next: Steering please issue APPROVED probe on this design. Implement and test the separately approved acquisition driver.
-Blockers: No GPU launch until acquisition approval.
-Last-updated: 2026-12-17T00:11:13-08:00
+Done: T0–3 acknowledged. K1 design 0330df99ac3 approved. K2 CPU preflight and nine tests passed. R28 items 24–25,27 covered by both ledgers plus sealed release and controls. No GPU dispatch.
+Next: Steering please issue APPROVED acquisition on this K2 commit. Preserve every attempt; publish raw first, then reduce by UID and axis.
+Blockers: Awaiting separate acquisition permission; no timing on silence.
+Last-updated: 2026-12-17T00:18:08-08:00
 
 Summary:
-K1 request APPROVED probe on this design; acquisition pin follows.
-T0–2: ledger 5 via 8639bc7ab58 and R26 keys; 8/8 admitted.
-16 spread contrasts (2–16 starts), 16 one-start controls, same work.
-All baseline predictions 0%. No GPU dispatch or evaluation price.
+K2 request APPROVED acquisition; T3 design only at 0330df99ac3.
+CPU preflight and 9 tests pass. No GPU dispatch or evaluation price.
+Eight bodies, 16 contrasts, 16 matched controls. Both clocks per case.
+Exposure list: graph/origami/kstart/probe-candidates.json + probe.json aliases.

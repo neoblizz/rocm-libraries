@@ -171,3 +171,43 @@ any missing UID makes both null. Null means no identified increment:
 ext+kstart = ext exactly, not evidence that the physical cost is zero.
 No post-result threshold, sign, regime or sample changes. A separate
 kernel-disjoint incumbent test follows constants approval even on a null.
+
+## K2. Probe acquisition approval requested (still before timing)
+
+T3 approved the **design** at `0330df99ac398b5870c4d3315de698b911578586`
+on December 17, 2026 at 08:13:11 UTC. Request `APPROVED acquisition`
+on this new commit for the eight K1 cases only. The design, estimator,
+plan and device source are unchanged. Declare **no transfer** to another
+dtype, GSU, device or library build. `G/probe-candidates.json` and
+`G/probe.json:kernels[uid].aliases` are the exposure list for steering.
+The evaluation will screen all eight including aliases, macros and shapes
+irrespective of outcomes (`T/registry.py:select`).
+
+**Driver.** From `polymorphic-tensile/` with K1's `PYTHONPATH` and the
+worker files under the same relative paths on the remote, use
+`python3 -B -m kstart.acquire probe ACQUISITION_SHA run bare HOST 1`,
+then the same without `1` for **unattempted only**, and `publish` instead
+of `run ...` for the complete registration. The single-case first window
+checks integration, never effect size. No stopping on signal. `check RAW_SHA`
+verifies the published sequence. No environment names are in the receipts.
+
+* `T/acquire.py:setup,run,exchange,checked` checks publication ancestry,
+  frozen source and plan bytes, exact approval pairs with issuance UTC for
+  **both** pins, and an ordered two-sided clock exchange at each boundary
+  of **each** attempt. Device time must also be past approval. Keep output
+  raw, publish before reduction. Noncontiguous, malformed, changed,
+  repeated or partial evidence is not a timing sample.
+* `T/worker.py:run,runtime,attempt,locks,idle` checks driver and release
+  hashes, loader and canonical request under `orchestration/gpu-lock.sh`
+  and service/device locks. Check SMI and KFD processes before and after
+  with idle gaps; record clocks, not a claim of pinned frequency. Keep
+  start, stdout/stderr, end and closing records with exclusive creation.
+  A busy refusal or failed gate is a missing case, never a repeat. Stop
+  on interruption or anomalous output and preserve the evidence. Both
+  constants null on incomplete support. Report each u, v, d, r, block
+  agreement and validation, including failures, per T3.
+* CPU preflight on the bare MI300X passed (`T/worker.py:runtime`). `ruff
+  check tools/kstart` clean. `python3 -B -m unittest kstart.test_probe`
+  passes nine tests including malformed packet and UID/index, failed axis,
+  wrong clock/receipt, incomplete blocks, matched control, opposite signs,
+  null and simulated nonzero rates through the native backend. No GPU work.
