@@ -914,3 +914,19 @@ incomplete repeats and denominator choices. Verify total, group and
 matched support; report direct within-repeat split/clamp sensitivity if
 raw slots permit it. Reject failed validations even if an earlier stage
 accepted them. Test R21/R22 faults first on a verified ledger.
+
+## R24 — verification of the independent geometry correction
+
+[R] `tools/codex_review_skpass4.py 741559b4631 --geometry` checks the
+declaration `d6954fb6253` predates `graph/eval/graph-mag2-sk-r14-forecast.json`.
+`geometry_check` independently matches all 600 changes: ten cells × two
+partition hypotheses × five frozen parameter sets × two clocks × three
+cuts. Maximum absolute joint changes (pp) 3.287573/5.800502 for designs
+A/B, .369471 original replay, 3.392985 pass/pass A and 11.108153 stricter B.
+These are the maximum changes on that fixed set, not guarantees or
+performance measurements. Changing coefficients can even change the sign.
+
+[R] `tools/codex_review_pub4.py --history --strict --tips d6954fb6253
+e69ecd72dce 20384a43ac5` validates the archived data pin and finds no
+new policy flags (53/95/96 distinct content blobs respectively). R4's
+inherited-history caveat remains. No external execution by this review.
