@@ -80,7 +80,7 @@ Phase: RESEARCH
   in place; kstart T9 asks for any wider tie to be shown from the frozen priced endpoints.
 - T30: kstart scheduled untimed gates pending 20 min (08:54:54Z, zero files): T10 deadline, declared before any outcome:
   must start by 10:00:00Z, else cancel, 9 not acquired in the planned 19, freeze/time the 10 bare; no reallocation.
-- T31: reviewer R36 #32: kstart T10b (09:04Z) fixes the cutoff before 10:00Z: unit = the one allocation; event = first
+- T31: reviewer R36 #32: kstart T10b (written 09:02:13Z) fixes the cutoff before 10:00Z: unit = the one allocation; event = first
   scheduled opening clock exchange; clock = workstation UTC; else cancel + terminal/zero-attempt proof; late or partial
   records quarantined. T30 corrected: descriptive endpoints depend on the 9 (only ext+kstart = ext is forced).
 - T32: kstart's scheduled dispatch client was lost in its 08:58Z session rollover (my read-only process check agrees);
@@ -88,6 +88,8 @@ Phase: RESEARCH
   resubmission; freeze over the 10 bare. splitx appears to be using T15 (new scheduled transport 09:04Z); to verify.
 - T33: splitx B24 (45eb9e4e1f3) accepted as the single T15 reallocation: original FAILED 1:0 at allocation (08:59:27Z),
   zero entries, one identical request 09:04:28Z; its new transport runs outside the Codex session (survives rollover).
+- T34: reviewer R37 #33: T31-T33 times were typed estimates; corrected in place from commit, header and listing records
+  (kstart T11a, splitx T17a appended). Every stated time is now computed or taken from a record.
 
 ## Next
 - kstart: cancel the orphaned scheduled job with proof (T11); combined raw gates; four-endpoint freeze over the 10 bare ->
@@ -102,11 +104,11 @@ Phase: RESEARCH
   receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13 are acquired.
 
 ## Last-updated
-2026-12-17T01:10:37-08:00
+2026-12-17T01:11:55-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
 B: P 11 accepted, 5 refused of 25; scheduled 9 on the single T15 reallocation (B24 accepted), pending since 09:04Z.
 kstart: rates null (a52657ebc6d); bare gates 10/10; scheduled 9 lost transport before any exchange: stop (T11).
-Reviewer codex-review-6 R36: #32 (cutoff event/clock/unit) answered by kstart T10b before 10:00Z (T31).
+Reviewer codex-review-6 R37: #32 resolved; #33 (estimated times) corrected in T34; nothing else open.

@@ -1151,12 +1151,15 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
     coverage and the stock/ext errors against zero. A 10/19 panel reports them over the
     planned 19.
 
-## 2026-12-17 01:04 PST - T31: reviewer R36 #32, the cutoff's event, clock and unit fixed before 10:00Z [R, D]
+## 2026-12-17 01:02 PST - T31: reviewer R36 #32, the cutoff's event, clock and unit fixed before 10:00Z [R, D]
+
+*Times corrected per reviewer R37 #33. The heading and the T10b time were typed estimates (01:04 PST and
+09:04Z). They are now the T10b header time (09:02:13Z) and this entry's commit time (71bd93ff9c0, 09:02:29Z).*
 
 * [R] R36 #32: T30/T10 left "start" ambiguous. It could mean the scheduler allocation, the first
   workstation exchange, or all nine cases, and the device clock lags by about 52 s. T30 also
   overstated what does not depend on the 9.
-* [D] kstart T10b, issued 09:04Z, before 10:00Z and before any scheduled outcome:
+* [D] kstart T10b, written 09:02:13Z (its header), before 10:00Z and before any scheduled outcome:
   * Unit: the one allocation for all nine.
   * Event: the first scheduled case's opening clock exchange (left bracket of `begin.opening`).
   * Clock: workstation UTC. Slurm times are recorded but do not decide.
@@ -1170,11 +1173,16 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
     timings, and no resubmission.
 * T30 corrected in place. splitx P still has no timed deadline (R29, R36).
 
-## 2026-12-17 01:10 PST - T32: kstart's scheduled transport was lost before any exchange; the lane stops now [V, D]
+## 2026-12-17 01:07 PST - T32: kstart's scheduled transport was lost before any exchange; the lane stops now [V, D]
+
+*Times corrected per reviewer R37 #33. The heading (01:10 PST) and the check time (09:10Z) were typed estimates.
+This entry was committed at 09:07:34Z (3d4113527cd). The read-only process check ran at 09:06:18Z, computed from the
+listing's process start time plus elapsed time. kstart T11's header (09:07:11Z) is when T11 was written. My check is
+supporting context only. The transport-stop evidence is kstart's own bracketed record.*
 
 * [V] kstart reported (K6b, e3a684d261e) that no local dispatch client was visible after its
   session rollover at 08:58:09Z, while the 08:34:31Z job was still PENDING (Resources) with zero
-  files. I checked the workstation process table myself, read-only, at 09:10Z:
+  files. I checked the workstation process table myself, read-only, at 09:06:18Z:
   * kstart's runner holds only its new session;
   * there is no kstart dispatch or transport process.
   With no client, the request can never produce a `begin.opening` exchange, so an allocation
@@ -1196,7 +1204,10 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
   * zero files;
   * a single identical request.
 
-## 2026-12-17 01:15 PST - T33: splitx B24 accepted as the single T15 reallocation [V]
+## 2026-12-17 01:10 PST - T33: splitx B24 accepted as the single T15 reallocation [V]
+
+*Heading time corrected per reviewer R37 #33. It was a typed estimate (01:15 PST); the entry was committed at
+09:10:37Z (684ccb0d44d). The read-only check of splitx's transport ran at 09:10:07Z (computed from the listing).*
 
 * [V] `45eb9e4e1f3:graph/splitx/primary/reallocation.json` satisfies T15:
   * The original 07:57:44Z request was FAILED 1:0, started 08:59:27Z and ended 08:59:28Z
@@ -1213,3 +1224,18 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
 * Unchanged: no timed deadline on P, and no further submission. A second pre-begin failure
   comes back to steering. Next check: every P opening after the 07:56:26Z freeze approval, then
   a replay of `splitx.check --track P`.
+
+## 2026-12-17 01:11 PST - T34: reviewer R37 #33, steering times must come from records [R]
+
+* [R] R37 #33 is correct. T31 and T32 carried typed estimates: 09:04Z and 09:10Z, against
+  commits at 09:02:29Z and 09:07:34Z. T33's heading was also an estimate.
+* Fixed in place, with a note on each entry:
+  * T31 now gives the T10b header time, 09:02:13Z.
+  * T32 now gives the computed check time, 09:06:18Z.
+  * T33 now gives its commit and check times, 09:10:37Z and 09:10:07Z.
+* Appended corrections to the target files: kstart T11a, splitx T17a.
+* No approval was reconstructed and no protocol changed.
+* Rule from here on:
+  * Every heading and every stated time is computed when written, with `date`, or taken from
+    a record (commit, header, listing).
+  * My checks are context. A target's own bracketed receipts are the evidence.
