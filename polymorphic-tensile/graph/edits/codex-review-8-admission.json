@@ -19,7 +19,19 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R5",
+    "findings": "notes/codex-review-8.md:R1-R6",
+    "underfill_design": {
+      "cpu": "tools/codex_review_plan8.py",
+      "cohorts": "2bbbbea84ce359f57d831f64254f578f62aaed0a",
+      "reserved_keys_sha256": "2aa89daf1ec69076eacf8aec48b731d76647b25cd3d077f64c611ea17c6d8e48",
+      "freeze": "ba0e51b3f138cc642c39656fae5872a5964f22c6",
+      "roofs_sha256": "517dfc9e3dfd603312332ff8a1bb7137b55f532b2809425c6d3eb549c268182c",
+      "path": "fixed body and K, M,N -> active CUs -> L2 bandwidth at peak vs stock share -> probe time ratio",
+      "predicted_reduction_pct_min_median_max": {
+        "gfx942": [0.009938, 0.108691, 0.264406], "gfx1201": [4.390233, 19.176803, 44.043949]
+      },
+      "measured_delta": null
+    },
     "ledger_registration": {
       "commit": "22a3ab2d44c72876efebaf25647b0558e3a4434b",
       "sha256": "d8415bec0cb5d692ff89814706ae48cc2b6ab530e6205702e3abdcf9db624907",

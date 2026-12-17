@@ -196,6 +196,9 @@ def refusal(publication):
             and b64encode(packed).decode() == archive['data'] and sha(content) == archive['sha256']
             and not content.endswith(b'\n') and content.count(b'\n') == 1264
             and content.count(b'\nDISPATCH ') == 421, 'different partial file')
+    headers = re.findall(rb'^DISPATCH .*$', content, re.MULTILINE)
+    require(headers == [f'DISPATCH {3 * index + 1} 11 1 37188'.encode() for index in range(421)],
+            'different available dispatch metadata')
     digests = {name + '.json': sha(encode(record[name])) for name in ('begin', 'end', 'closing')}
     digests.update(stdout=sha(record['stdout'].encode('ascii')), stderr=sha(b''), counters=sha(content))
     retrieved = Counter(line for line in raw['retrieval_log'].splitlines() if re.match('[0-9a-f]{64} ', line))

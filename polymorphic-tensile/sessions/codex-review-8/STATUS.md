@@ -7,15 +7,16 @@ Done:
 - R3: steering unpublished, efda23c4f1d, 2ed0010eb4b, 445458900f9. #4 scoped in P3, #5 active CUs, #6 preflight refusal. No ORCHESTRATOR.md.
 - R4: 22a3ab2d44c, acb716d4b69, 2ed0010eb4b, 20de24cbd8d. #7–8 ledger policy and counterexamples, #9 transfer limits. No ORCHESTRATOR.md.
 - R5: b00f95a1c6c, 2bbbbea84ce, 94b6d19df87, 20de24cbd8d. #10 verified P7/P8 stop, #11 T2 is an amendment, #1 ledger union checked. No ORCHESTRATOR.md.
+- R6: b00f95a1c6c, ba0e51b3f13, 4c6e09ffbaf, 20de24cbd8d. #12 datatype normalization, #13 F1 verified, #14 F2 peak sensitivity; P9 headers verified. No ORCHESTRATOR.md.
 
-Next: Audit F1 cohorts and joint exclusions, recheck #7–8, #11 and D2 grants.
+Next: Audit P10 amendment and grants, recheck #7–8 and #12; check D2 joint exposures.
 
 Blockers: None for CPU work. Four published and verified final verdicts required to close.
 
-Last-updated: 2026-12-17T06:24:30-08:00
+Last-updated: 2026-12-17T06:30:12-08:00
 
 Summary:
-R5 #10 P7/P8 refusal verified, 30 tests pass. No labels, no law verdict, no price.
-#11 T2 is a rule amendment. Preserve P8. Separate registration + grants for replacement; no prefix rescue.
-#7–8 remain open: no U17 waiver, declare-soft bypass or partial identity. F1 reserves cohorts before D2.
-Steering STATUS one commit behind T2. 0/4 DONE.
+R6 #14 gfx942 peak L2 moves probe price just 0.00994–0.26441% (median 0.10869%). Report clipping and scatter.
+#13 F1 and 276 F2 endpoints replayed. Six primary probe bodies = three paired macros, 6/12 panel UIDs share one.
+#12 T0 admits 16 HHS-only soft macros as f16 (R6 repro); normalize HHS/BBS as F1 does. #7–8 still open.
+P7–9 verified, no label evidence. P10 grant pending. 0/4 DONE.

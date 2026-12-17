@@ -231,3 +231,73 @@ checks both tiers, including all phase-6 additions as hard. Together:
 265 tiles and 472 local indices. `--keys` also keeps the MI300X indices
 qualified by release mapping; digest `4cb68753cf0b…`. F1 at `2bbbbea84ce`
 reserves both cohorts; D2 unchanged. Check the joint frame next.
+
+## R6. Underfill before grants: small primary effect, large secondary effect
+
+**12. D — datatype spelling can defeat the soft macro screen.** T0
+`22a3ab2d44c:tools/steer7/exposure_ledger.py:hits` compares raw strings.
+In the R4 fixture `run([complete(arch='gfx1201', index=999999,
+macro='gfx1201|f16|128|128|16', problem='gfx1201|12345|678|9101|1')], 'admit')`
+exits 0 (soft **tile** info only). The corresponding soft **macro** is
+stored as `gfx1201|HHS|128|128|16`; submitting that spelling is itself
+rejected as malformed. There are 16 such HHS-only keys. Normalize HHS
+to f16 and BBS to bf16 for lookup, joint checks and counts, not by
+silently replacing the frozen digest. The R5 union of 420 strings is
+367 distinct normalized macros: 343 hard, 76 soft with 52 also hard.
+`2bbbbea84ce:tools/underfill/inventory.py:exclusions` already does this
+for admission; **no actual F1 collision**.
+
+**13. V/D — F1 passes, but body and macro support differ.**
+`python3 -BO tools/codex_review_plan8.py` joins the two logic YAMLs
+named by `2bbbbea84ce:graph/underfill/inventory.json:releases.*.family`
+at base `6cec8bbf141`, checks the shipped anchor UID and transfer
+geometry, all declared aliases, build, candidates, both normalized
+tiers, probe/panel separation, activity and edit. `--keys` includes
+the extra aliases (SHA-256 `2aa89daf1ec6…`). 222 transfers, 252 unique
+admission tuples counting anchors; 30 bodies, 34 UIDs including aliases.
+No selector claim at a transfer. The binary/table crosswalk is reported
+by the producer, not independently rebuilt from the ELF here.
+
+On gfx942 the six probe bodies come in three pairs by typed macro.
+**Every** leave-one-body-out fold can still train on the same macro.
+In the disjoint panel 6/12 UIDs share `gfx942|f16|256|128|32`. Keep the
+body/UID estimand fixed. Do not call the probe stop macro-held-out,
+or the UID interval a seven-macro or whole-library interval. On local:
+5 probe and 6 panel macros. Multiwave within resident slots affects
+9 before and 8 after arms (17/36 primary pairs), 5 and 5 (10/18 local).
+
+**14. D — binding among memory roofs is not binding the tile.**
+`ba0e51b3f13:graph/underfill/roofs.json:rows`, joined by ID to the 72
+nonreference probes per arch: `terms.compute > terms.l2` on **72/72**
+gfx942 and 12/72 gfx1201. `tools/codex_review_plan8.py:sensitivity`
+recomputes all registered forecasts and compares the peak-service
+endpoint to ext+cost. The reference never moves. Predicted reduction
+in total latency from stock share to peak, min / median / max:
+
+| arch | min % | median % | max % | max movement in log q |
+|---|---:|---:|---:|---:|
+| gfx942 | 0.00994 | 0.10869 | 0.26441 | 0.002648 |
+| gfx1201 | 4.39023 | 19.17680 | 44.04395 | 0.580604 |
+
+Thus even 72/72 sensitive points may be **weakly informative** for
+the primary mechanism. Under the registered monotonicity assumption
+the absolute log-loss change cannot exceed the last column, by the
+triangle inequality. Report censoring at both endpoints and compare
+to observed block scatter. Preserve the predeclared strict stop; a
+tiny pass need not be meaningful identification. No inference from
+local to MI300X. No claim about the unsampled split arm here.
+
+**V.** I built the isolated stock and extension with
+`tools/graph_origami/build.sh` (`e10dc962140`, `371a329f7b6`, both on
+the base). In an archive of F2 with only the private stock build path
+redirected, `tools/underfill/model.py:diagnostic` replayed **276** CPU
+endpoints to identical `roofs.json` (`517dfc9e3dfd…`), and
+`underfill.design` reproduced `graph/edits/codex-underfill-probe-freeze.json`
+(`62c910012589…`). `model.py:cost` imports C11 probe rates without
+new outcomes. `roof.cpp:Roof::price` varies only the per-tile L2
+denominator on these architectures. No new fitted value at F2.
+
+**10–11. V.** Reproduced `10a2bc90233:tools/chanphase/metadata.py:headers`
+and checked the uninterrupted 421-header prefix independently in
+`tools/codex_review_pages8.py:refusal`. Still no metadata at 422–423.
+P10 `4c6e09ffbaf` requests a new grant; audit it next. D2 unchanged.
