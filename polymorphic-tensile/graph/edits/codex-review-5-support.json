@@ -28,6 +28,19 @@
   "measured_delta": {
     "kind": "CPU review only; no new timing",
     "latency_pct": null,
+    "evaluation_support": {
+      "source": "db6dd744142:polymorphic-tensile/graph/eval/graph-mag2-split.csv",
+      "path": "Identification -> PredeclaredSupport -> ProblemScore",
+      "rows": 305,
+      "problems": 145,
+      "local_g1_to_g1": 253,
+      "other_family_stream": 52,
+      "option_b_excluded_by_prior_camping_id": 12,
+      "m4_problem_and_index_overlap_rows": 36,
+      "struct_non_design_attempts": 25,
+      "struct_attempts_on_E_key_or_problem": 0,
+      "evidence": "tools/codex_review_frame5.py:frame,registered; notes/codex-review-5.md:R74"
+    },
     "product_baseline": {
       "protocol": "d8a6edcd48a",
       "source": "db6dd744142:polymorphic-tensile/handoff/",

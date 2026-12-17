@@ -150,3 +150,71 @@ The strict series replay checks the root, every parent and changed path,
 the USO2 + reset tree, the E1g dependency, published file modes and blob
 IDs. A changed source or test needs separate examination; text equality
 is a transfer condition, not proof of a matching runtime library.
+
+## R74 — graph: E cannot test split K-dependence [IMPORTANT, open]
+
+**R.** `tools/codex_review_frame5.py 584fc066983` reconstructs E with
+`tools/codex_review_holdout4.py:holdout` and replays edits via
+`db6dd744142:tools/graph_core.py:apply_edit,mechanism_state`. The data
+are `graph/measurements.csv`, `graph/eval/graph-mag2-split.csv`,
+`data/graph_mag2_m4_set_gfx1201.csv:2–4`, `graph/codex-struct/panel.json:cases`.
+
+* Every one of the **253** gfx1201 E rows has *modeled* g=1 both before
+  and after. This is not a statement about an unlogged launch. The
+  other 52 are Stream-K/stealing, not tests of this split term. All 12
+  `option_b` split rows are on 10613, already matched by retained camping
+  ID. A new term only for g>1 cannot change those 253 forecasts. Do not
+  interpret better pooled error or a zero change as testing that term.
+* STRUCT has 25 non-design cases on disjoint keys and problems (seven
+  cap, seven full, 11 under including its original ID). **Not** all 30
+  entries are ID candidates. D1–3 overlap E and the M4 kernel. D4–5
+  are design examples too. Three M4 problems on 10555 already have 36
+  rows in E: 8 removal, 17 column, 6 ring, 5 cap. Do not treat the M4
+  test as three additional independent kernels or pool it with E.
+* E has 305 rows, 145 problems. 33 problems also occur among rows excluded
+  by kernel; 209 indices numeric, 87 missing, nine other. Retain the old
+  scope warning. A frozen retrospective benchmark is not a new validated
+  launch panel. `tools/codex_review_holdout4.py db6dd744142 --faults`
+  kept the original decision on six damaged inputs (refusal or no effect).
+
+**Correction.** Freeze a **separate** non-ID split test if available,
+with disjoint keys, fixed g and control, or report D2 unsupported on E.
+Do not use a design example for ID or a fitted sample as corroboration.
+Keep E unchanged. Show the changed-row count and split-edge cut.
+
+**R.** R68 replay controls, no new prices. `tools/codex_review_escore4.py
+387bb31a581 --anchors` reproduces 1,220 prices and the unresolved anchored
+vs structural gap [−.001024,+.001884]. `tools/codex_review_cap_score4.py
+387bb31a581` confirms four repeats per M4 pin, one-sided C4 only, not
+equivalence on all three. `tools/codex_review_struct_score4.py 069bcc8985a
+--controls --p3 --cut --exact` confirms all six adverse cap signs and that
+cutting fill removes the resolved pooled P3 win. Use the named publication
+commits on the shared branch. The `--full-history -m` check in
+`tools/codex_review_id4.py:timeline` refuses the integrated `db6dd744142`
+for the first two commands: a merge also lists the additions. No blob
+change in the M4 inputs, split, P3 constants or E forecasts
+(`git diff 387bb31a581 db6dd744142 -- graph/graph-mag2-p3-constants.json graph/eval/graph-mag2* graph/edits/graph-mag2* data/graph_mag2*`).
+
+## R75 — handoff: swizzle is a correctness fix [verified]
+
+**V/R.** `fc95dd42e7c:sessions/codex-handoff/STATUS.md:Done` accepts R72
+as a limitation and addresses the old-ref warning. Recheck the actual
+notes and generator at completion. `tools/codex_review_series5.py:inspect_chain,blobs`
+verifies `9adc6cf7502` → `f0345c9ecef` → `ee0657f88a4`, exactly four
+regular product blobs equal to `db6dd744142`. No new history flags.
+`T/tensilelite/Components/GSU.py:GSUOff.graIncrements` and
+`Components/StreamK.py:StreamK._preShuffleRows` change the K advance and
+start. `T/tensilelite/Tests/unit/characterization/_codegen/test_r7_gsu_reduce_char.py:TestGSUOffGraIncrementsSwizzlePath`
+and `test_r9_preshuffled_char.py:test_r9_stream_k_start_offset_scales_classic_swizzle_by_mi_rows`
+exercise the multiplier; a return to one fails both tests. No production
+edit or test waiver by reviewer. A/B operand tests do not establish
+device behavior on B, MI32 or every affected architecture.
+
+**V.** `fc95dd42e7c:handoff/feature-enable-p3-cell38-dtv-swizzle.md:21–42`
+correctly distinguishes norms from bits. `db6dd744142:data/feature_enable_p3_measured_gfx942.csv:33–35`
+has three distinct edited UIDs, pass/pass, norm .00019338 on each side,
+272.654 µs incumbent vs 277.252/273.169/273.707, all keep incumbent.
+No valid pre-fix performance denominator. The earlier K sweep relies on
+archived evidence (`notes/codex-review-2.md:2276`), not raw logs in git.
+The 53 CPU passes and five unpatched failures are the handoff author's
+report, not a new reviewer run or evidence of shared CI.
