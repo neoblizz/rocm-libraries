@@ -1,0 +1,91 @@
+{
+  "consequence": "Keep PAGE_PHASE out of the price. No GEMM test, no recovery weight.",
+  "constants": null,
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "perf:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->POW2_K_ALIAS",
+    "PAGE_PHASE + low offset -> POW2_K_ALIAS -> L2_SERVICE -> TIME"
+  ],
+  "edit_ops": [
+    "add_node(PAGE_PHASE, allocation and XCD scoped)",
+    "rewire(virtual high bits -> PAGE_PHASE, POW2_K_ALIAS input only)"
+  ],
+  "eligible_for_pricing": false,
+  "evidence": {
+    "path": "graph/origami/chanphase/fenced-invalid.json",
+    "sha256": "13b2a1158ff01c5150c617481293a0bc83bfddf8b6b3db207fb5fe423e27649f",
+    "sources": {
+      "graph/edits/codex-chanphase-fenced.json": {
+        "commit": "4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
+        "sha256": "2a0f5b2bcd5755160f057e64a35cc4b09391576b06f8d307e12620308f32c2e4"
+      },
+      "graph/edits/codex-chanphase-reader-stop.json": {
+        "commit": "94b6d19df871bc7d1533e493d2dc5ba801a76cce",
+        "sha256": "d88e690f549f6a0293ace22d52066402dfae17fd29f82032c51d50758cd67991"
+      },
+      "graph/origami/chanphase/fenced-build.json": {
+        "commit": "4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
+        "sha256": "e611001949f331c2b15ba7c0864669503cb09c409e6475e4164d6873d3584adb"
+      },
+      "graph/origami/chanphase/fenced-permit.json": {
+        "commit": "640f4a1743f74c9b362556fa77609e69bd5dbe8a",
+        "sha256": "b7ff7c83c519bce19e54eca591950cb769a500327fca53488e19f2e3ca18aed4"
+      },
+      "graph/origami/chanphase/fenced-raw.json": {
+        "commit": "c757f3efc2575461950bc0e4d195d846e56a90f2",
+        "sha256": "52c6f0f36302c1dd3a7bc61bd69a16963bc8b3fb95e23dcc15095851fb8c3edd"
+      },
+      "graph/origami/chanphase/fenced.json": {
+        "commit": "4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
+        "sha256": "63085d960aff6d7146a5b9f0ef72985eb56981dda21845913dc0dc2da079856f"
+      },
+      "graph/origami/chanphase/reader-stop.json": {
+        "commit": "94b6d19df871bc7d1533e493d2dc5ba801a76cce",
+        "sha256": "60089c3faea31af6913807bdb386f8f6cf389edce1655139f017d86e31bda33e"
+      },
+      "graph/origami/chanphase/reader.json": {
+        "commit": "6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0",
+        "sha256": "d5201b8df0f58d9a0f368596c057647e40fa63832db0b8c66fcb0385c958bfd5"
+      },
+      "tools/chanphase/phase.py": {
+        "commit": "6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0",
+        "sha256": "00d835cbaae42176be7ec1b43cdedbc71d454ca4ed94d04a922c61784d236929"
+      },
+      "tools/chanphase/replacement.py": {
+        "commit": "4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
+        "sha256": "ae55dacfd744acfe26acf7b1fcaf4236d6b78857fbe07e4b9d799599f125f259"
+      }
+    }
+  },
+  "limitation": "P7 callback count mismatch. P10 incomplete event count, not a label error.",
+  "measured_delta": {
+    "labels": null,
+    "minimum_labels": null,
+    "minimum_share": null,
+    "time": null
+  },
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "K_START_SPREAD",
+    "PAGE_PHASE",
+    "POW2_K_ALIAS",
+    "L2_SERVICE",
+    "TIME"
+  ],
+  "permits_next_design": false,
+  "predicted_delta": {
+    "path": "anchor XOR bits[2:20] -> per-XCD TCC -> natural vs padded max load -> after L2 service only -> Origami(USO1) - Origami(OFF), same incumbent",
+    "time": null,
+    "wrong_anchor_rechecks": 0,
+    "wrong_challenge_labels": 0
+  },
+  "regime": {
+    "address": "live aligned device operands; no phase reuse after free",
+    "arch": "gfx942",
+    "experiment": "kernel-independent reader; no GEMM or time labels"
+  },
+  "schema": "codex-chanphase/reader-result/1",
+  "status": "USO1 -> TIME unpriced: per-page phase not identified: two invalid captures"
+}
