@@ -10,6 +10,7 @@ import numpy as np
 
 from graph_origami.evidence import encode, parse, require, sha, verified
 from perfwave9.cohort_c import COMMITMENT
+from perfwave9.freeze import check_c_amendment
 from perfwave9.inventory import OUT
 from perfwave9.panel import compact, save
 from perfwave9.protocol import plan
@@ -77,10 +78,10 @@ def summary(rows):
 
 def report():
     commitment = verified(COMMITMENT, '7280c1d7e95')
-    freeze = verified(filenames('c')[2], '50ee0fae9f2')
-    contract = parse(freeze)
     raw = trace_path('c', 'C').read_bytes()
     evidence = parse(raw)
+    freeze = verified(filenames('c')[2], evidence['start']['commit'])
+    contract = check_c_amendment(parse(freeze))
     require(evidence['start']['freeze'] == sha(freeze) and evidence['start']['commitment_sha256'] == sha(commitment)
             and set(contract['replicate']) == evidence['replicates'].keys(), 'not the C replication')
     panel = {row['id']: row for row in plan('C')['rows']}

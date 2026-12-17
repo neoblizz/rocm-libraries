@@ -4,12 +4,20 @@
 import argparse
 from collections import Counter
 
-from graph_origami.evidence import encode, parse, require, sha
+from graph_origami.evidence import encode, parse, require, sha, verified
 from perfwave9.panel import save
 from perfwave9.protocol import C_DIGEST, PANEL_DIGEST, plan
 from perfwave9.stage import staged_hashes
 from perfwave9.trace import decode, trace_path
 from perfwave9.worker import BOUND, RECORDS, digest, filenames
+
+
+def check_c_amendment(freeze):
+    original = parse(verified(RECORDS / 'c-freeze.json', '50ee0fae9f2'))
+    worker = 'tools/perfwave9/worker.py'
+    original['staged'][worker] = freeze['staged'][worker]
+    require(original == freeze, 'only the C worker digest may change')
+    return freeze
 
 
 def contract(lane, historical=False):
@@ -47,11 +55,12 @@ def contract(lane, historical=False):
     if lane == 'c':
         replicate = sorted(eligible.intersection(commitment['replicate']))
         replica_pairs = sum(len(decode(jobs['jobs'][case]['command'])[2]) for case in replicate)
-        return dict(schema='perfwave9/freeze/1', lane=lane, plan_sha256=C_DIGEST,
+        result = dict(schema='perfwave9/freeze/1', lane=lane, plan_sha256=C_DIGEST,
                     price_sha256=digest(prices_path), gate_sha256=digest(gate_path), staged=staged_hashes(lane, historical),
                     commitment_sha256=digest(commitment_path), admit=admit, physical_pairs=pairs,
                     exclusions=sorted(gate['rows'].keys() - eligible), replicate=replicate, replica_pairs=replica_pairs,
                     **{field: commitment[field] for field in ('primary', 'timing', 'metrics', 'sensitivity', 'sampling')})
+        return check_c_amendment(result)
     return dict(schema='perfwave9/freeze/1', lane=lane, plan_sha256=PANEL_DIGEST, tranches_sha256=BOUND,
                 price_sha256=digest(prices_path), gate_sha256=digest(gate_path),
                 staged=staged_hashes(lane, historical),

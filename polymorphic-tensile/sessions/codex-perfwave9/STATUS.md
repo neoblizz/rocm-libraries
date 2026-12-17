@@ -16,17 +16,18 @@ Done
 - P12: 30 focused CPU tests green; independent reduction of all 10,124 DP/queue pairs and C embargo/corruption cases.
 - P12–13: full archived replay PASS, smoke 680/680 in 149 s. Macro-cluster audit and its 31st focused test PASS.
 - S3 review-10 ACK: independent verification of peer 1d39f7aea2a, observed 13:22:29, exact 512 IDs / 4,766 terms.
+- First C controller refused before any probe/lock/ptq start. Fixed registration shadowing; 32 focused tests pass.
 
 Next
-- Stage committed C release; use all eight idle GPUs under ptq. Publish primary slots and separate replicas.
+- Stage amended C worker, verify complete admission on CPU, then all eight via ptq. Publish first and repeat separately.
 
 Blockers
 - None. Peer confirmed locks released.
 
-Last-updated: 2026-12-17T13:23:31-08:00
+Last-updated: 2026-12-17T13:25:08-08:00
 
 Summary:
 Review-10 S3 ACK: independently bound held-c.json 6e16c1e3… to peer 1d39f7aea2a on origin.
 Observed e36cc1210df 13:22:29, verified 13:23:11. 512/512 IDs, bodies, UIDs and all 4,766 terms match.
-Own C pre-gate prices 7280c1d7e95, timing freeze 50ee0fae9f2; no C timing before release commit.
-Next 3,230 primary + 359 same-session replica pairs, 512 kernels / 96 new. No pooling or repricing.
+Controller refused before any locks or probes; refreeze f031cc21… changes worker digest ONLY vs 50ee0fae9f2.
+Release 8f992552be3, prices 7280c1d7e95. Next 3,230 primary + 359 replica pairs, 512 kernels / 96 new.

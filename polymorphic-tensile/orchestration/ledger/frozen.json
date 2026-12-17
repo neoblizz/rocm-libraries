@@ -7,6 +7,10 @@
     "sha256": "c7bc116f659d80ed0b0ca266d18eaf597990d9ac8a12e225a7a59b404b2b6756",
     "time": "2026-12-17T13:12:12.583295-08:00"
   },
+  "polymorphic-tensile/graph/perfwave9/c-launch.json": {
+    "sha256": "f031cc212122fc4a803af238bc653879e6156064612ef4fdcaa3bf6f491db75d",
+    "time": "2026-12-17T13:24:47.111116-08:00"
+  },
   "polymorphic-tensile/graph/perfwave9/freeze.json": {
     "sha256": "707c7449a085c7f1a64c1ccb5aa792e39f5f0b0a43a62d0a9120f73328ff5dc4",
     "time": "2026-12-17T12:30:24-08:00"

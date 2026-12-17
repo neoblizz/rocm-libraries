@@ -3,6 +3,7 @@
 from collections import Counter
 import math
 from statistics import median
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -10,7 +11,7 @@ import pytest
 from graph_origami.evidence import encode, parse, sha
 from perfwave9 import worker
 from perfwave9.cohort_c import COMMITMENT, commitment
-from perfwave9.freeze import contract
+from perfwave9.freeze import check_c_amendment, contract
 from perfwave9.inventory import OUT
 from perfwave9.noise import diagnose, uid_drifts
 from perfwave9.panel import compact
@@ -36,6 +37,18 @@ def test_gate_only_and_replay_contracts():
     assert all(batch.keys() == {'stdout', 'sha256'} for batch in evidence['batches'].values())
     assert all(not row['failed'] and not row['pairs'] for row in evidence['rows'].values())
     assert sum(len(row['gates']) for row in evidence['rows'].values()) == 3474
+
+
+def test_c_admission_keeps_registration_after_digest_checks(monkeypatch):
+    monkeypatch.setattr(worker, 'check_release', lambda mode: None)
+    monkeypatch.setattr(worker, 'output', lambda *args: '')
+    monkeypatch.setattr(worker, 'committed', lambda path: None)
+    data = worker.admission(SimpleNamespace(lane='c', mode='C', timed=True))
+    assert len(data['jobs']) == 512 and data['replicate'] == commitment()['replicate']
+    changed = parse(worker.filenames('c')[2].read_bytes())
+    changed['replicate'].pop()
+    with pytest.raises(ValueError, match='worker digest'):
+        check_c_amendment(changed)
 
 
 @pytest.mark.parametrize('lane,cohort', [('dp', 'AB'), ('c', 'C')])

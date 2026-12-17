@@ -681,3 +681,14 @@ finite. `tools/perfwave9/cohort_c.py:observe,validate_nested`;
 `graph/perfwave9/release-c.json`. No C measurement was used to do this.
 Our primary remains P11. The peer's separate primary is strict GSU F2
 relative to F0. Repeats feed neither score.
+
+**Controller refusal, no labels.** The first controller at `8f992552be3`
+stopped with a Python `TypeError` before creating a run directory, taking
+locks, starting ptq or invoking any GPU process. A digest-loop variable
+shadowed the replica registration. `tools/perfwave9/worker.py:admission`
+now keeps these separate, with a focused regression test. Retain the
+original `c-freeze.json` and peer receipt. New `c-launch.json` SHA-256
+`f031cc212122fc4a803af238bc653879e6156064612ef4fdcaa3bf6f491db75d`,
+also frozen before timing: `freeze.py:check_c_amendment` enforces equality
+to `50ee0fae9f2` **except the staged worker digest**. No price, admission,
+gate, command, sample, GPU assignment rule or estimand changed.

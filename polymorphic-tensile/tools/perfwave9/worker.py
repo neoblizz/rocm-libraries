@@ -62,6 +62,8 @@ def filenames(lane):
     require(lane in MODES, 'unknown lane')
     if lane in ('repeat', 'repeat2'):
         return [RECORDS / name for name in (lane + '-jobs.json', 'prices.json', lane + '-freeze.json')]
+    if lane == 'c':
+        return [RECORDS / name for name in ('c-jobs.json', 'c-prices.json', 'c-launch.json')]
     prefix = '' if lane == 'dp' else lane + '-'
     return [RECORDS / (prefix + stem + '.json') for stem in ('jobs', 'prices', 'freeze')]
 
@@ -121,7 +123,7 @@ def check_release(mode='B'):
     return release
 
 
-def check(args):
+def admission(args):
     require(args.mode in MODES[args.lane] and args.timed == (args.mode not in ('trial', 'gate')), 'lane mismatch')
     jobs_path, prices_path, freeze_path = filenames(args.lane)
     for path in (jobs_path, prices_path, POOL, PTQ, Path(__file__).resolve()):
@@ -131,10 +133,10 @@ def check(args):
     if args.lane == 'c':
         commitment = RECORDS / 'c-commitment.json'
         output(PTQ, 'check-frozen', commitment)
-        expected = json.loads(commitment.read_bytes())
+        registration = json.loads(commitment.read_bytes())
         plan = json.loads((RECORDS / 'c-plan.json').read_bytes())
-        require(expected['jobs_sha256'] == digest(jobs_path) and expected['price_sha256'] == digest(prices_path)
-                and expected['plan_sha256'] == data['plan_sha256'] == digest(RECORDS / 'c-plan.json') == C_BOUND
+        require(registration['jobs_sha256'] == digest(jobs_path) and registration['price_sha256'] == digest(prices_path)
+                and registration['plan_sha256'] == data['plan_sha256'] == digest(RECORDS / 'c-plan.json') == C_BOUND
                 and data['jobs'].keys() == {row['id'] for row in plan['rows']}
                 and all(task['tranche'] == 'C' for task in data['jobs'].values()), 'C population drift')
         if args.timed:
@@ -142,19 +144,24 @@ def check(args):
     if args.timed:
         output(PTQ, 'check-frozen', freeze_path)
         freeze = json.loads(freeze_path.read_bytes())
-        for name, expected in freeze['staged'].items():
+        for name, expected_digest in freeze['staged'].items():
             path = ROOT / name
             committed(path)
-            require(digest(path) == expected, 'guard or work changed: ' + name)
+            require(digest(path) == expected_digest, 'guard or work changed: ' + name)
         allowed = set(freeze['admit'][args.mode])
         data['jobs'] = {case: spec for case, spec in data['jobs'].items() if case in allowed}
         require(len(data['jobs']) == len(allowed) and all(spec['tranche'] == args.mode for spec in data['jobs'].values()),
                 'tranche mismatch')
         if args.mode == 'C':
-            data['replicate'] = sorted(allowed.intersection(expected['replicate']))
+            data['replicate'] = sorted(allowed.intersection(registration['replicate']))
             require(data['replicate'] == freeze['replicate'], 'C replica set drift')
         if args.mode == 'B':
             check_release()
+    return data
+
+
+def check(args):
+    data = admission(args)
     build = data['build']
     binary = WORK / 'sk-probe' if args.lane == 'sk' else WORK
     env = dict(PATH='/opt/rocm/bin:/opt/rocm/llvm/bin:/usr/bin:/bin', HOME=str(Path.home()), LC_ALL='C',
