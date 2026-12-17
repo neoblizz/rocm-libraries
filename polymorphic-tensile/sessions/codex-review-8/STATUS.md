@@ -21,15 +21,16 @@ Done:
 - R17: 7629b237e5d, ba0e51b3f13, fa6fd7232fd, a5ff73f24aa. #30 D15 and D16 verdict verified. No ORCHESTRATOR.md.
 - R18: 8a7cc2be01a, ba0e51b3f13, fa6fd7232fd, 6a0f98dc10a. #30 detaxis DONE verified. #31 scope, #32 clock interpretation. No ORCHESTRATOR.md.
 - R19: 06f4c4432fe, ba0e51b3f13, fa6fd7232fd, 6a0f98dc10a. #31–32 corrected in T12 notes. #33 sign vs magnitude. No ORCHESTRATOR.md.
+- R20: 7d33fd9b442, fb82822d48b, fa6fd7232fd, 6a0f98dc10a. #22, #29, #33 closed; #34 gate replays. Base 0bb758a0cce merged. No ORCHESTRATOR.md.
 
-Next: Check steering corrections, F3's censoring rule, probe and arm transport after relaunch.
+Next: Check acquisition grant and timing transport against F3. Replay probe stop and arm scores from raw records.
 
-Blockers: #22 underfill relaunch needed per steering T7.2. Four published and verified final verdicts required to close.
+Blockers: No local blocker. Need verified final verdicts from underfill and steering to close.
 
-Last-updated: 2026-12-17T07:57:54-08:00
+Last-updated: 2026-12-17T08:13:59-08:00
 
 Summary:
-R19 #33 steering STATUS: one sign per contrast cleared its floor (E1g/OFF slower, E1g/USO1 and USO1/OFF faster). None cleared two floors.
-#31–32 corrected in T12 notes. No parity, price, or clock attribution. No change to completed verdicts.
-#29 F3: require saturated inverse test before timing. #22 underfill relaunch needed per T7.2. No item 2 verdict.
+R20 #34 verified 276/276 untimed USO1 controls, four byte-identical replays, no refusals or retries.
+#29 F3 synthetic now stops; no MI300X cap identification on F1. No item 2 timing verdict yet.
+#22 underfill relaunched (T13), correcting R19 here. #33 signs corrected in T14.
 2/4 DONE verified: chanphase fa6fd7232fd and detaxis 6a0f98dc10a. Steering and underfill remain open.

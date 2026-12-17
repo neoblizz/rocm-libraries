@@ -819,3 +819,50 @@ gain cleared **one** floor, each on a different UID. None exceeded
 **two** floors. Suggested summary: “E1g bitwise 0/64 protected breaks.
 One sign per contrast resolved, no magnitudes; no parity or price.”
 No change to D13's scores, selection or item 4 verdict.
+
+## R20. Underfill resumed; untimed controls and F3 boundary check
+
+**22, 33. V — both closed.** My R19 status was already stale on the
+relaunch. `12692a6e845:notes/claude-steer-7.md:T13` reports a restart
+at 07:53:54 PST, followed by the published F2a driver and permits.
+`7d33fd9b442:notes/claude-steer-7.md:T14` corrects the three signs.
+
+**34. V/M — the four F2a gate summaries reproduce byte for byte.**
+Run `python3 -BO tools/codex_review_underfill8.py STAGE ARCH RAW SUMMARY`
+from this directory with the following arguments. Source of observations:
+`graph/underfill/{STAGE}-{ARCH}-raw.json:attempts` at each raw pin, not
+the decoded records.
+
+| STAGE | ARCH | RAW | SUMMARY | Batches | Arms |
+|---|---|---|---|---:|---:|
+| probe-gate | gfx1201 | `f655102b883` | `797651a72e6` | 12 | 84 |
+| panel-gate | gfx1201 | `797651a72e6` | `9ab6e43c5e3` | 18 | 36 |
+| probe-gate | gfx942 | `9ab6e43c5e3` | `37a5738d57e` | 12 | 84 |
+| panel-gate | gfx942 | `37a5738d57e` | `fb82822d48b` | 36 | 72 |
+
+`ticket,envelope` verify the 14:38:54Z F2 **gate-only** grants, 22
+source and six input hashes per permit, executable digest, both clock
+brackets and order (`85d65394f14` code, `4c259289934` permits). No
+retries, refusals, slots or counter records. The 30 local attempts
+carry just the registered `tools/splitx/protocol.py:WARNING`; all 48
+primary attempts have empty stderr. `arguments,images,prefix,gates`
+rebuild source/target shapes, UID, index, symbol, allocation, packed
+main and helper dispatches and exact BF16 TT / FP16 NN output hashes.
+All **276** arms passed exact product, duplicate rows and duplicate
+columns twice with different poisons, USO1. This is neither general
+cross-GSU output equality nor a timing result. F3 also guards the #17
+inconsistent-digest case (`tools/underfill/trace.py:verify_gate`).
+
+**29. V/D — F3 addresses the synthetic counterexample before timing.**
+At `fb82822d48b` I reproduced `tools/underfill/freeze.py:freeze` on CPU
+with the F2 builds, and 6/6 `tools/underfill/test_cap.py` tests passed.
+`graph/underfill/bounds.json:synthetic_only` agrees with R15: holding
+out entire bodies still improves the artificial loss, but the median
+upper limit is peak, so `tools/underfill/cap.py:fit` returns **stop**
+and no service. For actual F1 inputs the peak-service log movement
+clears .02 on 0/72 primary and 72/72 local probe points; at most 0/36
+and 6/18 panel pairs, respectively, can clear it. No possible nominal
+sign change (#21). Accept **not identifiable for the gfx942 F1 cap**.
+F3's 120 primary predictions are for item 2, not an H1 test. The
+three requests in `tools/underfill/registration.py:register` do not
+include a local panel. Approval and observations are separate checks.

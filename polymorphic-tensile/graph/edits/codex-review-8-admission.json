@@ -19,7 +19,24 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R19",
+    "findings": "notes/codex-review-8.md:R1-R20",
+    "underfill_controls": {
+      "cpu": "tools/codex_review_underfill8.py STAGE ARCH RAW SUMMARY (R20 #34)",
+      "path": "fixed incumbent -> USO1 plus registered split -> actual packed dispatches -> exact product and both duplicate-axis gates",
+      "code": "85d65394f146b4bbdb63096dcf987eff533e35e2",
+      "permit": "4c2592899343f08aec0268b73e4e56a5aaaa4aa0",
+      "raw": {
+        "probe-gate-gfx1201": "f655102b88311df678cd7aa606c7a1e74d95014f",
+        "panel-gate-gfx1201": "797651a72e61698b74e01bc4f4603323159c65d9",
+        "probe-gate-gfx942": "9ab6e43c5e3df19710cf884560aff405997bd59b",
+        "panel-gate-gfx942": "37a5738d57e476f551c26f7b99a8fd09a4a63ebb"
+      },
+      "measured_delta": {"arms": 276, "gate_failures": 0, "time": null},
+      "freeze": "fb82822d48b6891a309772a83accf9f5cc748b2d",
+      "bounds_sha256": "0abfda9523c68cbbb434db64a0525ee584c60246f297bcab5eb87c6fe687881e",
+      "primary_arms_sha256": "8e67a5c9339e75155b3cd428ca2586d2712ac0f09a2eaf5dc9814d8393cc2b5b",
+      "admission": "Censored synthetic stops. No cap identification for gfx942 F1. No timing admitted by gate approvals."
+    },
     "detaxis_done": {
       "commit": "6a0f98dc10a823a1b9ef4489a8273d03e2690650",
       "verdict": "Protected duplicate axis verified for tested launches. No speed recovery or equivalence established.",
