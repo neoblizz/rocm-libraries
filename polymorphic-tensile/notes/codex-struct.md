@@ -364,3 +364,24 @@ Do not call these estimates physical constants or switch to a better
 control. All test prices therefore stay at the pre-ID priors. Large
 IF dispersion warrants human review, not another ID run. ID results
 do not count as held-out gains or failures.
+
+### 4.2 Held-out freeze [P]
+
+`python3 tools/codex_struct/freeze.py` verifies original inputs at
+`00d4a3b0861` and ID receipts at `4973b4d0177`. See
+`graph/edits/codex-struct-identification.json:decisions`: all seven
+deletions per ID still pass both null thresholds, IC and IF remain
+wrong-sided, IU still resolves in the expected direction. No new fit.
+`graph/edits/codex-struct-frozen.json:predictions` has the 22 same
+test prices byte for byte, including controls; `:overlay` replaces
+only the cited CU shortcut in cap traces with FillSlots and occupancy
+derivations. Both remain live inputs to the resident window. The
+shared default graph and the original prior record are untouched.
+
+For each scoped comparison vs zero in §1, use the **whole frozen
+contrast** in that family, zero outside it, not an isolated contribution
+or a learned gate. Also report the corresponding replacement of repaired
+p3 inside the guard, leaving p3 unchanged elsewhere. No score-based
+choice of subcases. The frozen split control cuts are joint-arm cuts
+with the same background and constants. No claim for standalone idle or
+post cost from a win by the combined contrast.

@@ -6,6 +6,7 @@ from unittest.mock import patch
 import unittest
 
 import device
+import freeze
 import identify
 import model
 import panel
@@ -141,6 +142,45 @@ class Projection(unittest.TestCase):
         trials['IC'].pop()
         with self.assertRaisesRegex(ValueError, 'partial'):
             identify.estimate(trials, self.record)
+
+
+class Admission(unittest.TestCase):
+    def test_freeze(self):
+        observations, prospective = freeze.assemble()
+        self.assertEqual(panel.encode(observations), freeze.ID_RECORD.read_bytes())
+        self.assertEqual(panel.encode(prospective), device.FROZEN.read_bytes())
+        self.assertFalse(any(rule['identified'] for rule in observations['decisions'].values()))
+        for row in prospective['predictions'].values():
+            self.assertIsNone(row['measured_delta'])
+            if row['family'] == 'cap':
+                self.assertNotIn(freeze.CU_DEFAULT, row['edge_ids'])
+                self.assertIn('der:archCaps.FillSlots->CONCURRENCY_WINDOW', row['edge_ids'])
+
+    def test_corrupted_trials(self):
+        build = panel.load(device.BUILD_RECORD.read_bytes())
+        gate = (device.RAW / 'id-gate.txt').read_bytes()
+        timed = (device.RAW / 'id-measure.txt').read_bytes()
+        device.read(timed, 'id', build, gate)
+        lines = timed.splitlines(keepends=True)
+        for record, field in [('BUILD', 2), ('DEVICE', 1), ('BIND', 6), ('BIND', 7), ('BIND', 8),
+                              ('BIND', 9), ('BIND', 10), ('BIND', 11), ('BIND', 12), ('BIND', 13),
+                              ('BIND', 14), ('BIND', 15), ('BIND', 16), ('GATE', 5), ('GATE', 6),
+                              ('GATE', 7), ('SLOT', 2), ('SLOT', 3), ('SLOT', 4), ('SLOT', 5),
+                              ('SLOT', 6), ('SLOT', 7), ('SLOT', 8), ('END', 2)]:
+            original = next(line for line in lines if line.startswith(record.encode() + b' '))
+            tokens = original.split()
+            for mutation in (tokens[:field] + tokens[field + 1:], tokens[:field] + [b'-1'] + tokens[field + 1:]):
+                damaged = b' '.join(mutation) + b'\n'
+                with self.subTest(record=record, field=field), self.assertRaises(ValueError):
+                    if record == 'SLOT' or record == 'END':
+                        device.read(timed.replace(original, damaged, 1), 'id', build, gate)
+                    else:
+                        self.assertIn(original, gate)
+                        device.read(gate.replace(original, damaged, 1), 'id', build)
+        for damaged in (timed[:-1], timed + b'\n', timed.replace(b'SLOT ', b'\nSLOT ', 1),
+                        b''.join(line for line in lines if not line.startswith(b'SLOT IU 6 '))):
+            with self.assertRaises(ValueError):
+                device.read(damaged, 'id', build, gate)
 
 
 if __name__ == '__main__':
