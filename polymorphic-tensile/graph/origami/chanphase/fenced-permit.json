@@ -1,0 +1,58 @@
+{
+  "approval": {
+    "checked": "2026-12-17T14:34:06.264580+00:00",
+    "permits": {
+      "acquisition": {
+        "issued": "issued 2026-12-17T14:33:46Z",
+        "line": "APPROVED acquisition 4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
+        "sha256": "2a76aeeb243fe42fe2a41f13ace2697b0cb9b7e78ba369b2c5c5f1ab38844492"
+      },
+      "probe": {
+        "issued": "issued 2026-12-17T14:33:46Z",
+        "line": "APPROVED probe 4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
+        "sha256": "2a2877b382758e5cc5ff5acfefec7e28332b8419881d96912c2270d5fe29cd76"
+      }
+    }
+  },
+  "inputs": {
+    "graph/edits/codex-chanphase-fenced.json": "2a0f5b2bcd5755160f057e64a35cc4b09391576b06f8d307e12620308f32c2e4",
+    "graph/edits/codex-chanphase-reader-abi.json": "9c880a6d54dce7aebd8352092cb1bf5b3208691bac90610d76991254f1c86fcf",
+    "graph/origami/chanphase/fenced-build.json": "e611001949f331c2b15ba7c0864669503cb09c409e6475e4164d6873d3584adb",
+    "graph/origami/chanphase/fenced.json": "63085d960aff6d7146a5b9f0ef72985eb56981dda21845913dc0dc2da079856f",
+    "graph/origami/chanphase/ledger7.json": "411490f0a9c87fcfebbe3455e96eb04f2e95f4c9fc1a97753ae785aaca1e8d2c",
+    "graph/origami/chanphase/reader-abi.json": "73f4bba953ae322b70d40b9f43602a3fb7b4060de6f99c867dbebedfcc0c1e45",
+    "graph/origami/chanphase/reader-headers.json": "378990ec0421264a5cc73f58bf84ff64e74f6f1f326580ce1c351e3c3958c021",
+    "graph/origami/chanphase/reader-prelaunch.json": "1054176a08937678705148958c9e76f4fff1686aa3a582d00bcef49058b46b9d",
+    "graph/origami/chanphase/reader-stop.json": "60089c3faea31af6913807bdb386f8f6cf389edce1655139f017d86e31bda33e",
+    "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "tools/chanphase/build.py": "96dd4790e84717cff742fd45e74fcdb5515401bd2500c51ef6356fafd1f20f09",
+    "tools/chanphase/diagnostic.py": "0acf934323f663ecbdac11d1e5ed59531fa3aedabdffb8872ea53bbdfa0e93c4",
+    "tools/chanphase/driver.cpp": "a272cfe1449e7d315d6092ed0af1e4d881c2bf818e7fc1a04890ff08f932a036",
+    "tools/chanphase/fence.hpp": "d176835fd8f1ed7a6d1440b74fba315511c67166cbfc25222f5d75923191d3ad",
+    "tools/chanphase/fence.py": "33cb4b244013d2038065b6a766c5fdd553a21d20245102323f370878e63aeb7e",
+    "tools/chanphase/fenced.py": "9ccbf24c2b2af719f4d949b000d6369384c1af34f9cfee4f0a358a06f40e12e8",
+    "tools/chanphase/operands.hpp": "3c25820452ebc8b513670bc290d62053926b0045ce3e0d0b7aa4ee09f6db1f44",
+    "tools/chanphase/phase.py": "00d835cbaae42176be7ec1b43cdedbc71d454ca4ed94d04a922c61784d236929",
+    "tools/chanphase/readout.py": "326a9f5a8625f3f8c8e7caf630ad0d3d6662d55203adad4a13eb9981d82e8604",
+    "tools/chanphase/replacement.py": "ae55dacfd744acfe26acf7b1fcaf4236d6b78857fbe07e4b9d799599f125f259",
+    "tools/chanphase/run.py": "316e12cbef84219deb8dfc0f32957d6817b2bdc1916129562ac9960cef5a5778",
+    "tools/chanphase/test_fence.cpp": "2eae50d2fbf885bd6f0e54c9cd6231f498c5cd265b4574718026d8d443a3ed6a",
+    "tools/chanphase/test_fence.py": "93537eb58203578a04f16aeb65782f05eac68e81894d152075a5d951908022f7",
+    "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+    "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+    "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd",
+    "tools/splitx/collect.py": "109b2960a57bbf3281667168e80c490b37b7bd1583ac35c958a7b74adeac8442",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/usotail/acquire.py": "8af821ed85577b7ab00927b91f16ce938616979e17774f4231a11b8aa977841d",
+    "tools/usotail/frame.py": "206d62d0f46b5af2aee0371fb1e544103ac21928a1007b3cbc541c7a63c36562",
+    "tools/usotail/natural.py": "cc950b3257511071a8fc15431235d2c4e91c3cb3fdd096fc6893107c33310ecd",
+    "tools/usotail/pack.py": "a8aaad9937e8b2b3a5cc43d3498f8f340937b36f303903c1712af36a4eab857d",
+    "tools/usotail/reader.cpp": "25c73ba4da41560e3841e9e4dec56c925fbbc5ed0a4267b93f8c1c2c6261fbe9",
+    "tools/usotail/reader.py": "d6d2bd555449e6fa07f7ec76555d21d285e4a3042338c1a5238d61656d2d8ec2",
+    "tools/usotail/service.py": "c81f2896b46b36c8bcbd91f292760d7eb4635969e5df66963ac4c1cca8d72824",
+    "tools/usotail/worker.py": "f8c0eb738f80eec9a03f6410fc4a4f046564589f85911b9734d82e2f66887e60"
+  },
+  "registration": "4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3"
+}
