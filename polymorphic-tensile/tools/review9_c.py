@@ -210,6 +210,13 @@ def infer(rows, panels, lane='c'):
     for first, second in [(2, 0), (1, 0), (2, 1)]:
         print('F%d-F%d' % (first, second), np.median(errors[:, first])-np.median(errors[:, second]),
               np.quantile(draws[:, first]-draws[:, second], [.025, .975]))
+    labels, groups = np.unique([row['macro'] for row in rows.values()], return_inverse=True)
+    weights = np.random.default_rng(9420918).multinomial(len(labels), np.full(len(labels), 1/len(labels)), 10000)
+    gaps = []
+    for draw in weights:
+        baseline, final = np.median(np.repeat(errors[:, [0, 2]], draw[groups], axis=0), axis=0)
+        gaps.append(final - baseline)
+    print('diagnostic F2-F0', len(labels), 'macros', np.quantile(gaps, [.025, .975]))
 
 
 def peer_pairs(measured, forecast, jobs, commit, lane='c'):

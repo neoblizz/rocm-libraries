@@ -539,3 +539,33 @@ python3 -B tools/review9_d.py 597d43f9400 1f30bd53335
   the unchanged C endpoint. All comparator cycles and nested ratios checked.
   Same paired plan-order statistic, fresh seed 9327, 10,000 draws. Sent
   pre-release observation to perfwave and steering. First batch checked separately.
+
+## R19 — C failed; D confirms GA2 magnitude, not enablement
+
+**C remains a failed primary** (R16). Separate confirmation on D1 only.
+Source: `~/pt-data/codex-perfwave9/D1/gpu*.{json,out}`, `597d43f9400:graph/busyrate9/held-d.json:primary,rows`.
+First timed batch 13:45:57.536 pool PST → **13:46:49.036** on S1, 34.036 s
+after release and before 16:30. Eight successful exits. Eight primary batches,
+seven replica batches. Recomputed 1,428 physical comparisons from primary slots,
+144 more from separate repeats. **10/144** outside summed within-run floors.
+
+Strict GSU, all 186 D bodies once in plan order (`tools/review9_c.py:infer`):
+
+| Difference of median absolute log errors | Estimate | Paired percentile 95% interval |
+|---|---:|---:|
+| F2 − F0, primary | −.11942269 | [−.19159846, −.02925809] |
+| F1 − F0 | −.00616312 | [−.06972085, +.07496350] |
+| F2 − F1 | −.11325957 | [−.14754387, −.07425677] |
+
+Median errors stock/zero .76895, extension .32712, F0 .29953, F1 .29337,
+F2 .18011. F0 → F2 .15846 → .12416 on 105 additions and .53177 → .19607
+on 81 removals. **No winning edit in either GSU mode**: always-slower
+186/186, F2 184/186, both F2 gain calls lose, WGM rescues 0/77 in each.
+The strict rank correlation .93774 does not imply a usable enable rule.
+Sent the independent findings to both producers and steering.
+
+**Post hoc sensitivity only**, not another success criterion. Resample
+complete typed macros uniformly 10,000 times with replacement, methods paired,
+seed 9420918. F2−F0 interval on C (370 families) [−.07684,+.01179]; on D
+(112 families) [−.19741,−.02363]. Neither verdict changes. D tests new
+bodies in **existing** families only; it says nothing about GA3 or gfx1260.

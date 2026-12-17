@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review9_clusters.py 41563821c43 dp sk (or C_RESULT c)."""
+"""Usage: python3 -B tools/review9_clusters.py 41563821c43 dp sk (or C_RESULT c / D_RESULT d)."""
 
 import json
 import sys
@@ -41,16 +41,20 @@ def check(rows, families, expected):
 def main(commit, *lanes):
     for lane in lanes:
         report = json.loads(blob(commit, f'graph/perfwave9/{lane}-uncertainty.json'))
-        frame = 'c-plan' if lane == 'c' else 'plan'
+        frame = f'{lane}-plan' if lane in ('c', 'd') else 'plan'
+        groups = lane.upper() if lane in ('c', 'd') else 'AB'
         families = {row['id']: row['macro'] for row in json.loads(blob(commit, f'graph/perfwave9/{frame}.json'))['rows']}
-        records = [json.loads(line) for group in ('C' if lane == 'c' else 'AB') for line in
+        records = [json.loads(line) for group in groups for line in
                    blob(commit, f'graph/perfwave9/{lane}-{group}-pairs.jsonl').splitlines()]
         for edit, subsets in report['edits'].items():
             for cut, expected in subsets.items():
                 sample = [row for row in records if edit + '.edit' in row['labels'] and
                           (cut == 'all' or row['novel_macro'])]
+                if not sample:
+                    require(cut == 'new' and expected is None, 'unsupported cluster cut')
+                    continue
                 check(sample, families, expected)
-            print(lane, edit, 'matched', len(subsets), 'cuts')
+            print(lane, edit, 'matched', sum(item is not None for item in subsets.values()), 'supported cuts')
 
 
 if __name__ == '__main__':
