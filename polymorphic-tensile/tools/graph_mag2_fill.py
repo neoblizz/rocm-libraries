@@ -21,10 +21,14 @@ own committed probe table).
 Admission: a problem whose pin shares a kernel key with the held-out split E
 (graph_mag2_split.e_kernel, fail closed) is dropped at `probe`, before the freeze.
 Arms frozen per problem x arm (each against base, structure: no measured time enters):
-  nofill = graph_core with GRID_FILL off (fill_bw_frac 0), split constants identified on the
-           phase-2 split cells with the camping constants of the M1 `tier` arm;
-  fill   = the same with fill_bw_frac identified jointly on the same cells.
-No E row and no M2 measurement enters either.
+  nofill   = graph_core with GRID_FILL off (fill_bw_frac 0); split constants (split_wg_cost,
+             reduce_eff, launch_us) identified on the phase-2 split cells;
+  fill_cu  = GRID_FILL with compute fill on CUs (f_c = min(1, W/64)); fill_bw_frac identified
+             jointly with the split constants on the same cells;
+  fill_wgp = GRID_FILL with compute fill on WGPs (WGP mode: f_c = min(1, W*cover/32)); same fit.
+Camping constants in every arm: the M1 `flat` arm (the phase-2 ID triple, mall_bw_ratio 1), the
+basis the phase-2 split constants were identified on; M1 found no tier magnitude gain (R15).
+No E row and no M2 measurement enters any arm.
 """
 import argparse
 import csv
@@ -67,6 +71,9 @@ PROBLEMS = [(1024, 128, 16384), (1536, 128, 14336), (2048, 128, 11008), (1280, 6
 SET_COLS = ["cell_id", "M", "N", "K", "dtype", "layout", "ws_g2_mib", "ws_g4_mib", "ws_g8_mib",
             "l2_onset_g"]
 FIT = ("split_wg_cost", "reduce_eff", "launch_us", "fill_bw_frac")
+ARMS = {"nofill": (FIT[:3], 0.0), "fill_cu": (FIT, 0.0), "fill_wgp": (FIT, 1.0)}
+WG_RE = re.compile(r"_WG(\d+)_(\d+)_(\d+)_")
+WS_RE = re.compile(r"_WS(32|64)_")
 FILL_BOUNDS = (0.25, 16.0)
 UID_RE = re.compile(r"^    --Solution UID:   (\S+)$")
 NAME_RE = re.compile(r"^    --Solution name:  (\S+?)( \(Custom tuning: GSU: (\d+)\))?$")
@@ -198,9 +205,18 @@ def load_probe():
     return {r["cell_id"]: r for r in rows if r["admitted"] == "1"}
 
 
+def wg_waves(kernel):
+    """Waves per workgroup from the compiled kernel name (WG<x>_<y>_<z>, WS<32|64>)."""
+    wg, ws = WG_RE.search(kernel), WS_RE.search(kernel)
+    if not wg or not ws:
+        raise Refused(f"kernel name without WG/WS fields: {kernel[:60]}")
+    return int(wg[1]) * int(wg[2]) * int(wg[3]) // int(ws[1])
+
+
 def graph_cell(sr, pr):
     c = gs.graph_cell(sr, pr)
     c["resident_wg"] = 32 * int(pr["occupancy"])      # RDNA occupancy metadata is per WGP
+    c["wg_waves"] = wg_waves(pr["kernel"])
     return c
 
 
@@ -210,10 +226,10 @@ def pair(sr, pr, arm):
     return base, ed
 
 
-def m1_tier():
+def m1_flat():
     if not committed(M1_FROZEN):
         raise Refused("the M1 freeze is not the committed file")
-    return json.load(open(M1_FROZEN))["constants"]["tier"]["constants"]
+    return json.load(open(M1_FROZEN))["constants"]["flat"]["constants"]
 
 
 def phase2_split_rows():
@@ -227,9 +243,7 @@ def phase2_split_rows():
         if r["retained"] != "1":
             continue
         sr, pr = cells[r["cell_id"]], probe[r["cell_id"]]
-        c = gs.graph_cell(sr, pr)
-        c["resident_wg"] = 32 * int(pr["occupancy"])
-        base, _, _ = gc.apply_edit(c, [])
+        base, _, _ = gc.apply_edit(graph_cell(sr, pr), [])
         ed, _, _ = gc.apply_edit(base, gc.parse_edit(gs.EDITS[r["arm"]]))
         out.append({"cid": r["cell_id"], "arm": r["arm"], "prob": r["cell_id"], "cb": base,
                     "ce": ed, "y": math.log1p(float(r["delta_pct"]) / 100),
@@ -277,24 +291,25 @@ def summarize(pairs):
 
 
 def cmd_constants(a):
-    tier = m1_tier()
-    k0 = dict(ge.untrained(), **tier)
+    flat = m1_flat()
+    k0 = dict(ge.untrained(), **flat)
     rows = phase2_split_rows()
     out = {"schema": "polymorphic-tensile/graph-mag2-fill-constants/1",
            "inputs": {"phase2_split_cells": {"path": os.path.relpath(gs.CELLS_CSV, PT),
                                              "sha256": sha256(gs.CELLS_CSV)},
-                      "m1_tier_constants": tier,
+                      "m1_flat_constants": flat,
                       "graph_core": {"sha256": sha256(os.path.join(HERE, "graph_core.py"))}},
            "rows": len(rows), "problems": len({x["prob"] for x in rows}), "arms": {}}
-    for arm, names in (("nofill", FIT[:3]), ("fill", FIT)):
-        k0a = dict(k0, fill_bw_frac=0.0)
+    for arm, (names, wgp) in ARMS.items():
+        k0a = dict(k0, fill_bw_frac=0.0, fill_wgp=wgp)
         k, cost = fit(rows, k0a, names)
         ins = summarize([(100 * math.expm1(pred(x, k)), x["meas"]) for x in rows])
         lopo = []
         for prob in sorted({x["prob"] for x in rows}):
             kf, _ = fit([x for x in rows if x["prob"] != prob], k0a, names)
             lopo += [(100 * math.expm1(pred(x, kf)), x["meas"]) for x in rows if x["prob"] == prob]
-        out["arms"][arm] = {"fitted": list(names), "constants": {n: k[n] for n in FIT},
+        out["arms"][arm] = {"fitted": list(names),
+                            "constants": dict({n: k[n] for n in FIT}, fill_wgp=wgp),
                             "cost": cost, "in_sample": ins, "lopo": summarize(lopo)}
         print(f"{arm:6s} {({n: round(k[n], 4) for n in FIT})} in-sample "
               f"{ins['med_abs_log']:.4f} LOPO {out['arms'][arm]['lopo']['med_abs_log']:.4f} "
@@ -321,9 +336,8 @@ def cmd_freeze(a):
     point_phase2_readers()
     cells, probe = gs.set_rows(), load_probe()
     cons = json.load(open(CONST_OUT))
-    tier = cons["inputs"]["m1_tier_constants"]
-    ks = {arm: dict(ge.untrained(), **tier, **cons["arms"][arm]["constants"])
-          for arm in ("nofill", "fill")}
+    flat = cons["inputs"]["m1_flat_constants"]
+    ks = {arm: dict(ge.untrained(), **flat, **cons["arms"][arm]["constants"]) for arm in ARMS}
     ks["nofill"]["fill_bw_frac"] = 0.0
     out = []
     for c, sr in cells.items():
@@ -334,11 +348,19 @@ def cmd_freeze(a):
                "kernel_key": f"MT{pr['MT0']}x{pr['MT1']}x{pr['DU']}",
                "base_grid": int(pr["base_grid"]), "resident": 32 * int(pr["occupancy"]),
                "arms": {}}
+        one["wg_waves"] = graph_cell(sr, pr)["wg_waves"]
+        one["paths"] = {}
         for arm in gs.ARMS:
             b, e = pair(sr, pr, arm)
-            r = gc.predict(b, [], ks["fill"])        # noqa: F841 (structure check only)
             one["arms"][arm] = {m: round(100 * math.expm1(pred({"cb": b, "ce": e}, k)), 4)
                                 for m, k in ks.items()}
+            res = gc.predict(b, gc.parse_edit(gs.EDITS[arm]), ks["fill_wgp"])
+            if abs(res["delta_pct"] - 100 * math.expm1(pred({"cb": b, "ce": e},
+                                                            ks["fill_wgp"]))) > 1e-6:
+                raise Refused(f"{c} {arm}: graph_core.predict disagrees with the term sum")
+            one["paths"][arm] = [{"mechanism": t["mechanism"], "dlog": round(t["dlog"], 6),
+                                  "edge_ids": t["edge_ids"]}
+                                 for t in res["structured"]["priced_terms"] if t["dlog"]]
         out.append(one)
     ts = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     doc = {"schema": "polymorphic-tensile/graph-mag2-m2-frozen/1", "freeze_ts": ts,
@@ -350,9 +372,16 @@ def cmd_freeze(a):
                     "graph_path": "add_node(SummationSplit,g) -> GRID_FILL (W -> g*W, f_c, f_m) "
                                   "-> TIME, against REDUCTION_TRAFFIC + EXTRA_LAUNCH + "
                                   "SPLIT_OVERHEAD; the USO=1 clamp via CHANNEL_CAMPING"},
-           "claims": ["under-filled problems (base grid < 64 CUs): the best split arm is faster "
-                      "than uso1 and the fill arm's |log| on the split arms is below nofill's",
-                      "the near-full control (3584x128x8192) gains nothing from splitting"],
+           "primary": "fill_wgp",
+           "camping": "M1 flat arm constants (phase-2 ID triple, mall_bw_ratio 1)",
+           "claims": ["C1: on the split arms (s2, s4, s8) the primary's median |log| is below "
+                      "nofill's and below zero's",
+                      "C2: every problem whose base grid fills at most a quarter of the WGPs "
+                      "(fill_wgp f_c <= 0.25) has a split arm faster than base by more than its "
+                      "floor",
+                      "C3: on problems the two fill forms separate (base W between 32 and 63: "
+                      "under-filled on CUs, full on WGPs), fill_wgp's |log| on the split arms is "
+                      "below fill_cu's"],
            "inputs": {n: {"path": os.path.relpath(p, PT), "sha256": sha256(p)} for n, p in (
                ("set", SET), ("probe", PROBE_CSV), ("constants", CONST_OUT),
                ("graph_core", os.path.join(HERE, "graph_core.py")))},
@@ -363,7 +392,7 @@ def cmd_freeze(a):
     print(f"wrote {FROZEN} at {ts}: {len(out)} problems")
     for o in out:
         print(f"  {o['cell_id']:22s} {o['kernel_key']:12s} grid {o['base_grid']:4d} "
-              + " ".join(f"{arm} {v['nofill']:+6.1f}/{v['fill']:+6.1f}"
+              + " ".join(f"{arm} " + "/".join(f"{v[m]:+6.1f}" for m in ARMS)
                          for arm, v in o["arms"].items()))
     return 0
 
@@ -416,7 +445,7 @@ def cmd_score(a):
     out = {"frozen": {"path": os.path.relpath(FROZEN, PT), "sha256": sha256(FROZEN)},
            "cells": {"path": os.path.relpath(CELLS_CSV, PT), "sha256": sha256(CELLS_CSV)},
            "arms": {}, "rows": [], "claims": {}}
-    for m in ("nofill", "fill"):
+    for m in ARMS:
         for sel, name in ((lambda r: True, "all"), (lambda r: r["arm"] != "uso1", "split"),
                           (lambda r: r["arm"] != "uso1" and by[r["cell_id"]]["base_grid"] < 64,
                            "split_underfilled")):
@@ -428,8 +457,7 @@ def cmd_score(a):
         out["rows"].append({"cell_id": r["cell_id"], "arm": r["arm"],
                             "measured_pct": float(r["delta_pct"]),
                             "floor_pct": float(r["floor_pct"]),
-                            "nofill_pct": by[r["cell_id"]]["arms"][r["arm"]]["nofill"],
-                            "fill_pct": by[r["cell_id"]]["arms"][r["arm"]]["fill"],
+                            **{f"{m}_pct": by[r["cell_id"]]["arms"][r["arm"]][m] for m in ARMS},
                             "base_grid": by[r["cell_id"]]["base_grid"]})
     under = {}
     for r in out["rows"]:

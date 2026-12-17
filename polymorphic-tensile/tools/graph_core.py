@@ -61,6 +61,11 @@ ARCH = {
         # table in notes/graph-core.md shows 128-512 B within the same fit quality.
         "granule": 256,
         "cu_fill_bytes_per_clk": 64,
+        # graph-mag-2 M2 (GRID_FILL, fill_wgp form): TensileLite kernels run in WGP mode here.
+        # rocisa emits no .amdhsa_workgroup_processor_mode (rocisa/include/code.hpp:1424-1468),
+        # so the gfx10+ assembler default applies (WGP mode unless -mcumode). One workgroup then
+        # spreads its waves over the 4 SIMD32 of a WGP: 32 compute slots of 4 SIMDs each.
+        "fill_slots": 32, "fill_slot_simds": 4,
         # graph-mag-2 M1 (notes/graph-mag-2.md section 3): the camping roofline sees the MALL
         # tier when the warm working set fits it (MALL_RESIDENCY).  Its bandwidth ratio over
         # DRAM is NOT public (no figure found, 2026-12-16): the constant mall_bw_ratio is
@@ -207,6 +212,13 @@ PRIOR_CONSTANTS = {
                      "provenance": "prior 0 = term off; identified on gfx1201 split "
                                    "identification cells only (notes/graph-mag-2.md section 4)",
                      "prior_kind": "untrained"},
+    "fill_wgp": {"value": 0.0, "unit": "switch (0 or 1)",
+                 "meaning": "GRID_FILL compute-fill basis: 0 = CUs (f_c = min(1, W/CUs)); 1 = the "
+                            "arch's fill slots (WGPs in WGP mode: f_c = min(1, W*cover/slots), "
+                            "cover = min(1, waves per workgroup / SIMDs per slot))",
+                 "provenance": "structural choice, frozen per arm before the M2 timing "
+                               "(notes/graph-mag-2.md section 4)",
+                 "prior_kind": "untrained"},
     "pow2_alias": {"value": 0.0, "unit": "fraction",
                    "meaning": "empirical stagger cost at compute-bound power-of-two K*bpe",
                    "provenance": "empirical edge; magnitude only from measurements in the "
@@ -477,7 +489,8 @@ V2_NODES = [
                "camping roofline is the MALL tier: r = rho/(rho0*m), m = mall_bw_ratio",
           at=["notes/graph-mag-2.md section 3 (M1)"]),
     _node("GRID_FILL", "mechanism", symbol="f",
-          expr="W = min(tiles0*tiles1*batch*GSU, resident window); f_c = min(1, W/CUs), "
+          expr="W = min(tiles0*tiles1*batch*GSU, resident window); f_c = min(1, W/CUs) "
+               "(fill_wgp 0) or min(1, W*cover/fill_slots) (fill_wgp 1, WGP mode), "
                "f_m = min(1, W*fill_bw_frac/CUs); dlnT = ln(smax(r/f_m, 1/f_c)/smax(r, 1)), "
                "r = the camping roofline's r (tier-aware)",
           at=["notes/graph-mag-2.md section 4 (M2)"]),
@@ -647,6 +660,10 @@ V2_EDGES = [
     _edge("der:archCaps.CUCount->GRID_FILL", "archCaps.CUCount", "GRID_FILL", "derivation"),
     _edge("der:CONCURRENCY_WINDOW->GRID_FILL", "CONCURRENCY_WINDOW", "GRID_FILL", "derivation",
           note="active workgroups = min(grid, resident window)"),
+    _edge("der:archCaps.FillSlots->GRID_FILL", "archCaps.FillSlots", "GRID_FILL", "derivation",
+          note="fill_wgp form: compute slots = WGPs in WGP mode (gfx1201: 32 x 4 SIMD32)"),
+    _edge("der:WorkGroup->GRID_FILL", "WorkGroup", "GRID_FILL", "derivation",
+          note="fill_wgp form: a workgroup covers min(1, waves/SIMDs per slot) of its slot"),
     _edge("perf:SummationSplit->GRID_FILL", "SummationSplit", "GRID_FILL", "perf", sign="-",
           magnitude={"form": "W -> g*W: f_c, f_m rise toward 1 on an under-filled grid",
                      "params": ["fill_bw_frac"]},
@@ -1858,7 +1875,12 @@ def log_cost(cell, k, base_us=None, st=None):
     fb = k.get("fill_bw_frac", 0.0)
     if fb and fb > 0:                            # GRID_FILL (graph-mag-2 M2)
         n_act = max(1, min(st["n_wg"], st["n_res_cap"]))
-        f_c = min(1.0, n_act / a["cu"])
+        if k.get("fill_wgp", 0.0) >= 0.5 and a.get("fill_slots"):
+            w = cell.get("wg_waves")
+            cover = min(1.0, float(w) / a["fill_slot_simds"]) if w else 1.0
+            f_c = min(1.0, n_act * cover / a["fill_slots"])
+        else:
+            f_c = min(1.0, n_act / a["cu"])
         f_m = min(1.0, n_act * fb / a["cu"])
         out["GRID_FILL"] = (math.log(_smax(r / f_m, 1.0 / f_c) / _smax(r, 1.0))
                             if r > 0 else math.log(1.0 / f_c))
@@ -2115,6 +2137,7 @@ MECH_EDGES = {
                              "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
                              "perf:SHARED_OPERAND_REUSE->TIME"] + _MB,
     "GRID_FILL": ["der:archCaps.CUCount->GRID_FILL", "der:CONCURRENCY_WINDOW->GRID_FILL",
+                  "der:archCaps.FillSlots->GRID_FILL", "der:WorkGroup->GRID_FILL",
                   "perf:SummationSplit->GRID_FILL", "perf:GRID_FILL->TIME"] + _MB,
     "REDUCTION_TRAFFIC": ["perf:SummationSplit->REDUCTION_TRAFFIC", "perf:REDUCTION_TRAFFIC->TIME"],
     "EXTRA_LAUNCH": ["perf:SummationSplit->EXTRA_LAUNCH", "perf:EXTRA_LAUNCH->TIME"],
