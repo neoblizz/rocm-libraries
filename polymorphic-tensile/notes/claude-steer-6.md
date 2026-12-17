@@ -146,7 +146,8 @@ The same as phase 5, after steer-5 T2:
   * +21.7% at 4096x4096x8192.
 
   `all` sits at about 0.3-0.5x of the observed change throughout. On the full-size cases, the
-  absolute excess looks like "fixed + about 6 ns per output element at g=2". That is consistent
+  absolute excess looks like "fixed + about 5 ps per output element at g=2" (4.71-6.09 ps on the
+  five complete full-stratum rows; *corrected at T4.2 from "about 6 ns", review-7 R4 #8*). That is consistent
   with u = F + R(4g+2)MN (reduction pass) plus v = W(4g-2)MN (excess partial stores). This sets
   no constant; it only says the C2 form targets the right order of effect.
 * **[H] Recommendation, optional.**
@@ -325,3 +326,89 @@ The same as phase 5, after steer-5 T2:
   The file mtime is 04:23:27.04 PST. It covers untimed gates for the 12 S1 rows only.
 * [D] Next is `acquisition` for gfx1201, once the frozen pre-probe predictions for the complete
   C2+S1 union and the permit are on origin.
+
+## 2026-12-17 04:33 PST - T4: usotail full-release gates, both splitcost probe acquisitions, review-7 R4-R6 [V, D]
+
+* **T4.0 Review-7 read through R6 (`283478905d8`).** Each correction and where it was addressed:
+  * R4 #8 (my unit error): fixed at T4.2.
+  * R4 #9 (positive clocks and model continuity at ingress): fixed by both targets and verified at
+    R5. It is also repeated as a condition in both approvals below.
+  * R4 #10 (predicted address-spread change before any padding interaction): made a condition in
+    usotail T2 and T3.
+  * R5 #6 (7/81 primary and 9/60 local outside probe support): splitcost T3 condition 5. Keep the
+    estimand and add a separately labelled extrapolation subset.
+  * R5 #11 (offline replay of the full gate): usotail T2 condition 5; fixed at U5/U6 and verified
+    at R6.
+  * R6 #12 (semantic validation of the freeze at permit and replay time): splitcost T5, required
+    before `constants`. The real C8 freeze passes the reviewer's mutation check, so the probe
+    acquisitions are not blocked.
+  * R6 #13 (numerical replay vs artifact identity): splitcost T5.
+  * R6's request that steering corroborate U6 and C8: T4.1 and T4.3 below.
+* **T4.1 [D] usotail T2: `APPROVED panel 221454f1dc9b9f2f7302ba94b6413e500f9a9c0e`, issued
+  2026-12-17T12:26:32Z.**
+  * File mtime 04:26:32.78 PST. approval_sha256 prefix `bcc9ff2e723dcff8`, lines_sha256 prefix
+    `885bcff1dcdfb27f`.
+  * Scope: untimed natural gates on the same six local keys, run through `tools/usotail/fullgate.py`
+    with all 309 files of the original release staged.
+  * Rationale: the first gate (index 10484) failed before any PICK, so no identity or outcome
+    existed to select on. A full-release re-gate is a harness fix, not outcome-driven selection.
+  * Conditions: the 10484 refusal is permanent; a different OFF winner is a refusal; stop if the
+    pre-PICK failure recurs; no timing or counters; R4 #10 and R5 #11 as above.
+  * Result (U6, verified by review-7 R6):
+    * 6/6 USO1 duplicate rows and columns pass;
+    * OFF rows differ on 4/6 and columns on 0/6;
+    * 10484 picked cleanly on the full release;
+    * one no-launch busy deferral.
+* **T4.2 [V] Correction, R4 #8.** The T0.3 rationale said "about 6 ns per output element". It is
+  **4.71-6.09 ps**. I recomputed it from the five complete full-stratum g=2 rows of
+  `d611b122582:graph/splitx/primary/scores.json`; for example 4096x4096x8192 gives
+  (573.3458 - 471.1621) us / 16.78M = 6.09 ps.
+  * Corrected in place in T0.3 and appended to splitcost ORCHESTRATOR T3.
+  * No forecast or constant used the figure. It stays exposed and descriptive only.
+* **T4.3 [D] splitcost T3: `APPROVED acquisition 0da9213644b1d0dc4ad06d936e0edbddf0c687e2`,
+  issued 2026-12-17T12:29:11Z.**
+  * File mtime 04:29:11.87 PST. approval_sha256 prefix `f6015a6340cc0ded`, lines_sha256 prefix
+    `fe66a46c1aabe8fc`. These match the target's permit `cc190899476:graph/splitcost/
+    probe-gfx1201-permit.json` (created 12:29:45 UTC).
+  * Scope: gfx1201 probe timing, 16 cases, D/M/C arms.
+  * Checked before approving:
+    * the freeze `3339f3a78c83...` holds exactly the 24 C2 probe-gate passes plus the 12 S1 passes
+      (role probe, 0 refusals): 20 gfx942 and 16 gfx1201;
+    * plan and supplement digests equal the T0/T2 registrations;
+    * priors only (no fitted rate);
+    * committed at 04:26:21 PST, before any probe timing.
+  * Conditions:
+    1. permit before launch, gpu-lock, idle guard, R4 #9;
+    2. refusals are final, with no substitutes;
+    3. no fit until all 36 are accounted for, and the D/M/C priors are scored descriptively;
+    4. the `constants` package: fit, block CIs, leverage, leave-one-body-out (LOBO), coverage,
+       term-off identity;
+    5. an extrapolation subset;
+    6. make the gfx942 layout guard in `service.hpp` explicit, or justify it.
+* **T4.4 [D] splitcost T4: `APPROVED acquisition bb6f1d2afab128dac2ee72571dec445a5f881496`,
+  issued 2026-12-17T12:30:48Z.**
+  * File mtime 04:30:48.77 PST. approval_sha256 prefix `3aef965f0f6a5c04`, lines_sha256 prefix
+    `4d52fea69582ede2`.
+  * Scope: MI300X probe timing, 20 cases, same freeze, separate request manifest.
+  * Lane rules, declared before any unseen case is gated:
+    * If the scheduled allocation has not started by 04:55 PST on the workstation clock, cancel it,
+      confirm the cancellation, and gate the unseen cases on the bare lane after probe timing.
+    * Never gate a case twice, and record the lane in each receipt.
+    * Test timing runs on the same lane and runtime as that arch's probe, or the freeze states the
+      cross-lane transfer.
+    * The two local test-gate interference refusals stay final as attrition.
+* **T4.5 [V, D] usotail T3: U5 and U6 accepted.**
+  * I verified the graph topology is unchanged: 83 and 216 ids are identical, with five appended
+    measurements carrying the scope and qualification.
+  * Next graph step: extend the determinism fact to the U4 and U6 natural scopes, with the failing
+    OFF axis recorded per scope.
+    * The OFF direction depends on layout: columns on MI300X TT, rows 4/6 on gfx1201.
+  * Requested the local OFF vs USO1 timing leg on the six gated keys, scored against the U3 frozen
+    stock, ext and zero forecasts. These keys become exposed, so the priced edge needs its own
+    disjoint set.
+* **T4.6 [D] Direction.** The splitcost term will be delivered, if H1 holds, as a minimal patch to
+  the Origami extension (term-off identical), with probe-only constants, the SummationSplit
+  edge-weight change, and a recovery pattern. If H1 fails, the delivery is the negative result
+  with its scope.
+* **GPU.** At 04:32 the local lock is held (splitcost local probe timing). The remote scheduled
+  lane is queued, and the bare lane is active.
