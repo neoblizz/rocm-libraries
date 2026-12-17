@@ -70,3 +70,72 @@ and compiled text. Capture max/mean TCC read and request counts on the
 bare MI300X; use both bare and scheduled lanes for prospective testing.
 Whole-dispatch imbalance may miss **transient** concentration. A new
 time edge is a hypothesis, not a deployment rule or a recovery patch.
+
+## U2. Locked cohorts and design request (CPU only)
+
+`T/` below means `tools/usotail/`; `G/` means `graph/origami/usotail/`.
+Request design approval for the following sets. **Not** a timing or
+counter request yet. `graph/edits/codex-usotail-{gfx942,gfx1201}.json:evidence`
+pins each plan. The FP16 TT primary is a regime transfer, **not** the
+exposed TN tail, a fresh estimate on A, or evidence for all FP16.
+
+| Plan | Keys, UIDs, symbols and bodies (one each) | K/DU=16 | K/DU=32 | Location |
+|---|---:|---:|---:|---|
+| `G/probe.json` | 8 | 4 | 4 | bare MI300X, counters only |
+| `G/panel.json` | 32 | 8 | 24 | 16 bare + 16 scheduled MI300X |
+| `G/local.json` | 6 | 5 | 1 | gfx1201 timing only, descriptive |
+
+**Checked before dispatch.** `T/device.sh` scoped an unmodified GridBased
+TT logic file to the gfx942 release build, not a reconstruction of the
+full product's selector. `T/registry.py:release,object_table` joins **all**
+285,772 TT keys and 9,699 local TN keys by ExactLogic → serialized index
+→ solution UID and inverse → ELF symbol, ABI and text. `G/*:release`
+identifies the source logic relative to the `asm_full` directory in U1,
+the images and host digests. `T/build.sh` builds the same `frame.cpp`
+from `tools/graph_origami/fresh_probe.cpp` and `T/frame.patch` separately
+for each platform. The first local `ldd -r` found unresolved rocRoller
+symbols with the system library. Using the pinned build's own rocRoller
+resolves them; `G/local.json:release.libraries`. No device execution.
+
+**Exposure and sampling.** Review-7 R1 #1–2 and R2 #4–5. `T/registry.py:ledger,expand_release`
+joins both tiers of ledger 5, the independent prior-release expansion
+(`tools/codex_review_kstart6.py:expanded,exclusions`, re-derived with
+`--audit`), both full K plans including the nine losses, and B20
+`graph/splitx/aliases.json:panels.*.groups`. A prior UID, symbol, body or
+local index also blocks its aliases and their typed macros in the actual
+release. Cross-build gfx942 ordinal equality is not identity. All three
+`G/*-candidates.json` lists separately pass the ledger's `admit` check
+(`T/register.py:documents`). R2's B local correction: the 33 accepted
+gates span 29 UIDs but only 26 texts, not 33 independent replications.
+
+`T/registry.py:candidate` restricts to active, budgeted, supported K=2048
+keys. `T/register.py:nearest,cohorts,selection,validate` takes the minimum
+Manhattan distance to (2048,2048) per body with DU 128 or 64, ties by
+hashed ID. Use **all** six surviving local texts. Per primary DU, order
+macro groups by increasing body count then nearest key. Take one from
+each of the first four groups for the counter probe; reserve **all** their
+aliases and macros. Take up to 24 remaining bodies in hashed order for the
+panel, alternating lanes within DU. No transferred sizes, price-based
+selection, fallback for a refused row, or extra chance at a primary test.
+
+**Graph closure and CPU A/B.** No kernel assembly edit: one compiled
+function per pair. The CPU comparison is of the two registered normalized
+argument images (`T/frame.py:packet_args`, `G/*:rows[].launch[-2:]`).
+Only high bits of word 1 differ. TT's 1,092 solution overrides have
+auto-GSU: require >152 groups, so `floor(304/groups) <= 1` and default g=1
+(`TL/src/ContractionSolution.cpp:calculateAutoGSU`). Do **not** set GSU.
+Require that same actual low word, grid, WGM and XCC and all other argument
+bytes at the gate. `rows[].placement` records the driver, shift, distinct
+K offsets, WGM and XCC. The two prior A bodies have eight starts and
+shifts **0 and 1**; TT here has shift 0, requested SU16, XCC8 instead of
+XCC1. K/DU is matched, not the whole placement. Local is M-driven. There
+is no non-power-of-two negative control here: no test of necessity.
+
+Replay the three registrations with the releases present:
+
+```sh
+export PYTHONPATH=polymorphic-tensile/tools
+python3 -B -m usotail.registry gfx1201 --audit
+python3 -B -m usotail.register gfx1201
+python3 -B -m usotail.register gfx942
+```
