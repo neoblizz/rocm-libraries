@@ -443,3 +443,34 @@ floor and two-boundary stop before acquisition. R6 gives **0/72**
 qualifying primary and **72/72** local. Keep an arm-cycle study separate
 from the stopped split-cap test. T4 records F2 approvals at 14:38:54 UTC
 for untimed gates only and D3 panel at 14:42:05 UTC.
+
+## R10. Paired intervention distinguishes the protected axis
+
+**19. V/M/D — D7 reproduced from raw, #17 not present in D6.**
+`python3 -BO tools/codex_review_gates8.py` checks all 34 requests,
+24 source hashes, bindings, permits and both ordered clocks against
+`a1e5b0495dd:graph/detaxis/axis-raw.json`. D3 panel issued December 17
+14:42:05 UTC, before the first workstation bracket at 14:42:43.668 UTC.
+No busy, refused, missing or extra row. Every expected launch image,
+analytical output hash, duplicate count, same-hash consistency test,
+validation signature and graph observation checked. Eight synthetic
+changes to a real transcript failed (pick index/UID, arm, device,
+exact result, axis, identity and truncation). `detaxis.gates axis` in
+an archive of `618a3e10325` also reproduced the edit (`9284a637f2f6…`).
+
+`graph/edits/codex-detaxis-axis.json:measured_delta` verified:
+**0/136** protected violations, 94 arms on 34 texts, no missing.
+Both drivers discriminate: M broke rows on 23/26 active arms, N broke
+columns on 18/26. **Natural only**: 1/2 M, 18/24 N. 17 matched flips
+moved the observed difference from columns to rows (8 NT, 6 TT, 3 TN);
+seven pairs broke on just one arm and two on neither. The sole active
+NN pair is non-discriminating. This supports the protected-axis
+prediction on the tested inputs, not inevitable failure on the other
+axis. The axes are not 136 independent samples. No time price here.
+
+**V.** `114d7a1bb43:notes/claude-steer-7.md:T5.2` grants D5 gates only,
+issued 14:54:00 UTC, not timing. Its D3 STATUS snapshot predates the D7
+review; the score is now available. T5.1's “law intact” shorthand in
+STATUS needs the restriction: no error seen on the retained support,
+the two full tests remain invalid. Channel DONE unchanged. F2 has not
+yet been followed by a gate publication at this check.

@@ -19,7 +19,16 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R9",
+    "findings": "notes/codex-review-8.md:R1-R10",
+    "axis_gates": {
+      "cpu": "tools/codex_review_gates8.py",
+      "raw": "a1e5b0495dd59f9bda4ee55dfd300e6a58ffdfbe",
+      "score": "618a3e10325b2c81ce0e07b307d490f616ad31fe",
+      "edit_sha256": "9284a637f2f61a6c1eb5c230b22192d626a661f1f8e070741626564bc9aff4cd",
+      "measured_delta": {"protected_violations": 0, "checks": 136, "bodies": 34, "arms": 94, "time": null},
+      "discrimination": {"M": [23, 26], "N": [18, 26], "natural_M": [1, 2], "natural_N": [18, 24], "moved": [17, 26]},
+      "scope": "Sampled inputs, 26 paired mapping interventions. No performance or universal-input inference."
+    },
     "axis_design": {
       "cpu": "tools/codex_review_detaxis8.py --column d86a15c8791",
       "axis": "8c3216f0dac3f1f2ec6fc3a640061dda46648447",

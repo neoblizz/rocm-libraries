@@ -11,15 +11,16 @@ Done:
 - R7: 5f05f6ef22d, ba0e51b3f13, 640f4a1743f, 20de24cbd8d. #7–9,11 responded, #15 build ≠ device table, P10 offline assembly identical. No ORCHESTRATOR.md.
 - R8: 5f05f6ef22d, ba0e51b3f13, e288d1b1890, 8c3216f0dac. #16 verified P13 stop; three-file joint export screen passed. No ORCHESTRATOR.md.
 - R9: 7f277940cdb, ba0e51b3f13, fa6fd7232fd, d86a15c8791. #16 chanphase DONE verified. #17 gate contradiction, #18 D3/D5 packets. T4 addresses #12,#14–15. No ORCHESTRATOR.md.
+- R10: 114d7a1bb43, ba0e51b3f13, fa6fd7232fd, 618a3e10325. #19 D7 verified; no #17 contradiction in D6 receipts. No ORCHESTRATOR.md.
 
-Next: Replay D3/D5 raw gates, check #17, F2 gate transport, F3 cycle design and steering.
+Next: D5 raw gates, #17 consistency fix, timing freeze, F3 study design and actual gate transport.
 
 Blockers: None for CPU work. Four published and verified final verdicts required to close.
 
-Last-updated: 2026-12-17T06:53:03-08:00
+Last-updated: 2026-12-17T06:57:05-08:00
 
 Summary:
-R9 #17 detaxis.decode accepts identical rows hashes with differences 1,0,0. Check offline before score; see R9 repro.
-#18 D3/D5 142 packet predictions, 102 alias UIDs replayed; clean vs both F1 files and ledger 7.2.
-#16 chanphase DONE verified incl P17 subset, not a full pass. T4 grants corroborated; ledger tool 2.1 passes.
-1/4 DONE verified. T4 leverage floor 0/72 primary, 72/72 local. Keep arm-cycle study separate.
+R10 #19 D7 independently verified: 0/136 protected violations on 34 texts; 17/26 paired flips moved failure.
+Natural-only M 1/2, N 18/24 broke unprotected. NN non-discriminating. #17 absent in raw; check timing metadata too.
+D5 T5 gates only (14:54 UTC). No price inferred. F2 gates and F3 design awaited.
+1/4 DONE verified. P17 zero errors applies only to retained support; USO1 → TIME unpriced.
