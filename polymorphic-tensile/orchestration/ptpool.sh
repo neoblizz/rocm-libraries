@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: ptpool.sh run GPUS CMD... | launch NAME GPUS CMD... | nogpu CMD... | status | gpus | meta
+# Usage: ptpool.sh run GPUS CMD... | launch NAME GPUS CMD... | nogpu CMD... | status | gpus | sample | meta
 # GPUS is auto or a comma list of physical indices on the eight-device pool.
 set -euo pipefail
 LOCKDIR="$HOME/pt-locks/pool"
@@ -44,6 +44,8 @@ if sys.argv[1] == 'meta':
                           time=datetime.datetime.now().astimezone().isoformat())))
 else:
     use = readings('--showuse', r'GPU use \(%\):\s*(\d+)')
+    if use.keys() != set('01234567'):
+        sys.exit('expected usage readings for all eight pool devices')
     pids = smi('--showpidgpus')
     busy = set()
     if 'No KFD PIDs currently running' not in pids:
@@ -82,11 +84,14 @@ case "$command" in
     rocm-smi --showpids | tail -6
     probe meta
     echo "idle: ${idle//$'\n'/ }"
+    count=$(grep -c '^[0-7]$' <<<"$idle" || true)
+    printf 'idle snapshot: %d.%d%% (%d/8 available)\n' "$((count*100/8))" "$((count*1000/8%10))" "$count"
     for file in "$LOCKDIR"/gpu*.lock; do
       [[ -e $file ]] || continue
       flock -n "$file" true || echo "locked: ${file##*/}"
     done ;;
   meta) probe meta ;;
+  sample) probe idle ;;
   nogpu)
     (( $# )) || exit 2
     unset PT_GPU ROCR_VISIBLE_DEVICES CUDA_VISIBLE_DEVICES GPU_DEVICE_ORDINAL

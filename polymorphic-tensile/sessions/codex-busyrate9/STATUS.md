@@ -1,8 +1,8 @@
 Phase: BUILD
 Done: S1–S1.3 ACK. B released; no repricing. 692dff0bcbb replay GPUs 4–7 20:31:51–20:32:30 UTC, released. 16 bitwise gates, stagger broke duplicated columns 11/16 vs 0 USO1. Calibration loss .33955 → .30529, all 43 still optimistic.
-Next: Local handoff branch + portable implementation, tests and docs. Score B from peer raw records. No more device allocations planned.
+Next: Smoke steering ACK; merge 3da32409cae to resolve inherited publication mismatch. Score B from peer 00776d4e9d5 raw events; local handoff + tests. No more GPU allocations.
 Blockers: None. Transfer partial only: no helper or complete event-scope evidence.
-Last-updated: 2026-12-17T12:35:20-08:00
+Last-updated: 2026-12-17T12:35:55-08:00
 
 Summary:
 Perfwave9 B RELEASED: graph/busyrate9/held.json (exact 193 IDs at ca39d019f5b).
