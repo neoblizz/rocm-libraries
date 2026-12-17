@@ -46,7 +46,7 @@ def exclusion(kernels, prior):
     return blocked, proof
 
 
-def choose(cells):
+def choose(cells, prefix=()):
     seen, result, counts = set(), [], Counter()
 
     def keys(row):
@@ -57,6 +57,9 @@ def choose(cells):
 
     for group in sorted(cells, key=lambda name: (len({row['body'] for row in cells[name]}), name)):
         counts.clear()
+        for row in prefix:
+            if stratum(row) == group:
+                counts.update(keys(row))
         pool = [row for row in cells[group] if not any((key, row[key]) in seen for key in IDENTITY)]
         for _ in range(QUOTA):
             if not pool:
@@ -69,7 +72,7 @@ def choose(cells):
     return result
 
 
-def draw():
+def universe():
     prior = plan()
     rng = random.Random(SEED)
     kernels = {}
@@ -94,6 +97,11 @@ def draw():
         for row in candidates(eligible, choices, blocked, rng, **LIMITS):
             row['id'] = 'pw9-' + sha(compact([SEED, row['uid'], row['problem']]))[:16]
             cells[stratum(row)].append(row)
+    return prior, kernels, blocked, proof, counts, cells
+
+
+def draw():
+    prior, kernels, blocked, proof, counts, cells = universe()
     available = {group: len({row['body'] for row in pool}) for group, pool in cells.items()}
     print('candidate bodies before within-C dedup', available, counts, flush=True)
     rows = choose(cells)

@@ -844,3 +844,39 @@ independent slot/cycle reduction in `tools/perfwave9/test_perfwave9.py`
 now includes C and checks all 13,354 first-pass pairs. The replay of the
 completed C transcript matches SHA-256
 `390730ef997e85dce9da5bc5ab9f5e633fe8935ae19ea6d72d610b33204f1728`.
+
+## P17. D5: GA2-only confirmation [new frame, CPU only]
+
+**The C primary failed (P15.1).** The GA2 subgroup is a hypothesis from
+that failure, not evidence of success. S4 asks for one independent test
+on new kernels, with F0/F1/F2 code and constants unchanged. No pooling.
+`graph/perfwave9/d-plan.json` SHA-256
+`2b0b16f56577dfeacc035d75bde8c049da6f62a7d488a4849e7757a2211207c4`:
+**186 GA2 incumbents: 105 natural g=1, 81 g>1. Zero new typed macros.**
+These are unseen kernels and problems but not unseen geometries. No D
+timing before an independent release for exactly D, and no start at or
+after 16:30 PST on December 17, 2026. No replacement.
+
+`tools/perfwave9/panel_d.py:draw` reproduces C's complete candidate
+stream and all 512 ordered picks (`panel_c.py:universe,choose`, seed
+9420917, same dimensions, allocation caps and eligibility). It does not
+reshuffle after dropping C or refill a previously rejected size bucket.
+Carry forward each cell's priority counts and original seeded tie order,
+close aliases including C and exclude on all four axes. Novelty is
+reported against the enlarged history. Hard + soft history including
+the three waves, split8, A+B, queue and C now excludes 11,677 UIDs,
+7,196 symbols, 6,414 main texts and 6,342 problems. Of the 20,505 scoped
+release records: 9,323 exposed, 75 nonstatic, 14 unsupported, 10,331
+non-GA2 and 762 eligible before the shape screen.
+
+| Cell, scarce first | Bodies in C candidate stream | Remaining keys / bodies | Admitted | Compatible left |
+|---|---:|---:|---:|---:|
+| GA2 g>1 | 271 | 265 / 84 | 81 | 0 |
+| GA2 g=1 | 473 | 759 / 192 | 105 | 0 |
+
+The candidate-body counts are not disjoint samples. Selections in the
+first cell also consume identities in the second. Both pools exhaust
+before 128 under C's prescribed greedy order and four-axis exclusions.
+All compatible picks are kept; not a maximum matching, no search for a
+larger hand-picked panel. Reproduce with `python3 -B -m perfwave9.panel_d`
+under P12's archive environment. No measurement enters the draw.

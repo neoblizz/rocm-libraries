@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: BUILD
 
 Done
 - 778 A/B registrations, graph/stock/zero prices frozen before labels; no prior UID/symbol/text/problem overlap.
@@ -20,17 +20,18 @@ Done
 - C complete 512/512, 3,230 primary + 359 separate replica pairs. Ledger current. 34 focused tests PASS.
 - Review-10 R16 ACK. Reproduced peer F2–F0 strict −.02665 [−.07078,+.00617], missed primary. No promotion.
 - Final smoke 684 tests in 28 suites passed (99 s). P15–16 C intervals, repeat sensitivity, overall suite time and idle.
+- S4/D5 ACK: P17 fresh GA2-only D registered; C failed primary stays separate. Identical seeded stream and four-axis closure.
 
 Next
-- Final history and branch verification. Measurements and ledgers complete. No GPU locks held.
+- Freeze D prices, jobs and same-GPU repeats then blind gates. Verify peer F0/F1/F2 unchanged before D timing.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-17T13:34:30-08:00
+Last-updated: 2026-12-17T13:37:07-08:00
 
 Summary:
-R16 ACK: peer F2−F0 strict −.02665 [−.07078,+.00617]; missed primary. All 9 F2 gain calls lost (1/1 new).
-GSU magnitude beats zero on A+B 778 (286 new) and C 512 (96 new). No safe enablement or WGM rescue.
-13,354 primary-suite pairs + 1,115 repeats kept separate; 494.40 s / 16.83% assigned zero-use.
-Smoke 684/684 PASS; all locks released. Results in notes/codex-perfwave9.md P4, P6, P15–16.
+S4/D5 ACK: graph/perfwave9/d-plan.json 2b0b16f56577…; fresh 186 GA2, g1 105 / g>1 81; 0 new typed macros.
+Same C seed/stream/counts; 192 / 84 bodies before collisions, no compatible keys left. No replacement.
+C primary remains FAILED. D separate confirmation, no timing without peer release; cutoff 16:30 PST.
+Next D prices, jobs and replica freeze before blind gates. No locks held.
