@@ -572,3 +572,40 @@ manifest. The `--measure` options consume committed raw evidence; they do
 not collect data. `cd972093d90:notes/codex-splitx.md:B9` reports two
 provisional post-launch idle refusals on L. Neither may be retried or
 scored, even with a successful subprocess exit. No timing scores here.
+
+## R22. Local split result from the sealed attempts
+
+**V/D.** `tools/codex_review_split6.py --measure d04d7e9ee1e` reads only
+`graph/splitx/measure.json` and its predecessors. T16 approval 07:27:52,
+L permit `bf8dca063d4` 07:30:12, workstation brackets 07:30:16–07:39:12,
+receipt commit 07:40:00 (December 17 UTC). On the local gfx1201 track,
+35 planned → 33 eligible → 29 complete; 34 acquisition records include one
+prelaunch busy and four post-launch isolation failures, none scored or
+retried after launch. All accepted receipts carry the approved warning.
+The 928 hot slots follow the frozen order and counts; max host/event 0.342
+(rounded up), not evidence for absence of every source of noise. The
+median floor is 2.534 pp. No measurements by the reviewer.
+
+**D.** From those 29 cases and `af105a91dcc:graph/splitx/freeze.json:forecasts`
+via `tools/codex_review_split6.py:timing,summary` and
+`tools/codex_review_score6.py:paired,score` (10,000 paired resamples, 5105):
+
+| unit | n | all loss | zero loss | gap [95% CI] | rank | resolved 1× / 2× | sign hit / magnitude hit |
+|---|---:|---:|---:|---|---:|---|---|
+| problem | 29 | .20963 | .29550 | −.08587 [−.13412, +.05868] | .4961 | 26/29, 25/29 | 17/26, 2/25 |
+| UID | 26 | .23087 | .29993 | −.06906 [−.12431, +.07700] | .4475 | .8846, .8462 | .6087, .0455 |
+| text | 25 | .25211 | .29550 | −.04339 [−.11894, +.07649] | .4454 | .8800, .8400 | .6364, .0476 |
+
+Median measured split penalty +34.38% vs `all` +9.49% on common support.
+Ten predicted speedups, no measured speedup, **all 26 resolved signs
+slower**. Positive rank does not imply actionable direction or scale. All
+three loss-gap intervals cross zero. This parallel result is **not** the
+primary test; no post hoc choice of model, problem or kernel follows.
+
+**D.** Separately replayed `251362af100:tools/demand/roofs.py:explain`
+on the independent native build, exactly `188da646766a…` for
+`graph/origami/demand/roofs.json`. For 101/109 pairs L2 wins the native
+maximum (`1563f188173:shared/origami/src/origami/gemm.cpp:2143`), including
+all 30 where MALL changes. Maximum MALL/L2 on those 60 endpoints is
+0.850509. That explains a zero **model** derivative on this path, not
+the actual hardware bottleneck.

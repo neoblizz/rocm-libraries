@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R21 reviewed demand 251362af100, splitx cd972093d90, steering 36d7ab48e31. 22:06 acknowledged. Native A and B prices reproduced. Four independent score tests, 22 + 104 target tests passed. Paths relative to polymorphic-tensile/.
+Done: R22 reviewed demand 251362af100, splitx d04d7e9ee1e, steering 36d7ab48e31. 22:06 acknowledged. Independent L receipt replay and A native service decomposition agree. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -35,10 +35,10 @@ Done: R21 reviewed demand 251362af100, splitx cd972093d90, steering 36d7ab48e31.
 
 Next: Replay timing, denominators, scores and uncertainty. Check pending P admission, preserved L prices and separate approval.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T23:37:39-08:00
+Last-updated: 2026-12-16T23:43:50-08:00
 
 Summary:
-R21: receipt and independent CI checks ready. No timing score yet.
-T16 authorizes 109 MI300X A and 33 gfx1201 B trials only.
-B9 provisional two post-launch idle failures: no retries or scoring.
-Preserve 25/35 B frames. Primary needs P. No open design corrections.
+R22 L replay: 29/35 complete, 26 UIDs, 25 bodies. Four timing refusals kept.
+All 26 resolved signs slower. All model: 17/26 sign, 2/25 magnitude hits.
+UID loss gap −.0691 [−.1243,+.0770], rank .448. No resolved local win.
+Await A, official scores and primary P. T16 timing clocks and L permits pass.

@@ -60,6 +60,22 @@
     "gfx1201": {"planned": 35, "admitted": 33, "refused": 2, "pending": 0, "uids": 29, "bodies": 26},
     "evidence": ["382475790f9:graph/splitx/gate.json", "af105a91dcc:graph/splitx/freeze.json", "tools/codex_review_split6.py:staged"]
   },
-  "measured_delta": null,
+  "measured_delta": {
+    "source": "independent CPU replay of peer evidence; descriptive, never use for calibration or substitution",
+    "gfx1201_split_L": {
+      "measure": "d04d7e9ee1e:graph/splitx/measure.json",
+      "approval": "bf8dca063d4:graph/splitx/permit.json",
+      "sha256": "270714dab7e3a55fb36866a5845d2fc70237587e0efbdf53e1ac1a96cf835cfe",
+      "replay": "tools/codex_review_split6.py --measure d04d7e9ee1e",
+      "support": {"registered": 35, "gate_refused": 2, "timing_refused": 4, "complete": 29, "uids": 26, "texts": 25},
+      "common_problem_median_pct": {"predicted_all": 9.485677768969358, "observed": 34.38006874477075},
+      "resolved_problems": {"sign": 26, "magnitude": 25, "sign_hits": 17, "magnitude_hits": 2, "resolved_faster": 0},
+      "all_minus_zero_median_absolute_log_error": {
+        "uid": {"gap": -0.06905562477296964, "ci95": [-0.12431273724189834, 0.07699677728875504], "rank_all": 0.44752136752136745},
+        "problem": {"gap": -0.08587379881325874, "ci95": [-0.13412086750713173, 0.0586762703272756], "rank_all": 0.49605911330049257},
+        "text": {"gap": -0.043387344379685555, "ci95": [-0.11893646210246125, 0.07649258844470314], "rank_all": 0.44538461538461543}
+      }
+    }
+  },
   "evidence": ["f117d96005a:orchestration/specs/graph-predict-5.md", "tools/codex_review_history6.py:history"]
 }
