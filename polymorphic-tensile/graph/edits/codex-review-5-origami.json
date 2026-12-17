@@ -37,6 +37,13 @@
       "occupancy_zero": "finite DBL_MAX; reject before pricing"
     },
     "accepted_invalid_records": 0,
+    "calibration_check": {
+      "source": "c637941e54d:polymorphic-tensile/graph/edits/codex-origami-ext-phase.json",
+      "path": "mask 31 to 0 -> lockstep offset concentration -> separate service proxy; not a GEMM forecast",
+      "sizes_mib": [32, 256], "whole_grid_concentration_delta": 1,
+      "reviewer_latency_forecast": null, "evaluation_measurements_used_for_calibration": 0,
+      "method": "notes/codex-review-5.md:R84"
+    },
     "same_model_prediction_changes_after_outcome_removal": 0,
     "latency_change_caused_by_review_pct": 0,
     "held_out_improvement": "not assumed; test vs ratio one"

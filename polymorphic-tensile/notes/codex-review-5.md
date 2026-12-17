@@ -560,3 +560,32 @@ USO all report 144 WGs, split 1, context WGM **3** and exactly
 Invalid occupancy returns finite max. Thus even a valid stock estimate
 can represent neither requested WGM. Use this as a mapping regression
 test, not an accuracy test, a benchmark or a latency equivalence claim.
+
+## R84 — distinguish calibration from a hardware validation [P/V]
+
+**V.** `c637941e54d:graph/edits/codex-origami-ext-phase.json:identification`
+is a separate gfx1201 page reader, not a GEMM or calibration on E. Both
+arms clear and check their own result (`tools/origami_ext/phase.cpp:42–54`).
+`4f0a24a7ebe` corrects the host guard (32 WGPs rather than 64 CUs),
+not `page_read` or its design. `sessions/codex-origami-ext/STATUS.md:Blockers`
+reports rejection before timing. That is not a timing sample.
+
+**D/P.** `phase.cpp:15–40,55–77`: 256 threads × 32 lines × 4 bytes per
+WG. 32 and 256 MiB give 1,024 and 8,192 groups. At a common loop step
+mask 31 covers all 32 offsets equally, mask 0 one offset. The normalized
+concentration `C` thus goes 0→1 for this **lockstep, whole-grid**
+histogram. It is not a measurement of concurrent service, cache hits,
+HBM bytes, hashing or the selected channel. Every lane sums a permutation
+of the same words; identical results alone cannot identify the mask.
+Check binary/source and order evidence, not just the reductions.
+
+**P.** For each size require the committed 9×4 slot order (outer spread
+on even blocks, outer aligned on odd). Compare aligned mean / spread
+mean minus one within each block; use the median, sample SD and median
+absolute later/earlier spread ratio minus one. Apply the registered
+threshold as a calibration rule, **not** significance. Report ranks 2–8
+of 9 as sensitivity (nominal 96.09% only under independent continuous
+block contrasts); inspect order strata. One run is not nine sessions.
+Require a frozen, dimensionally consistent transfer from these two
+probe sizes to predicted GEMM services before any scored use. Do not
+infer an RDNA address map on CDNA or set missing counters to zero.
