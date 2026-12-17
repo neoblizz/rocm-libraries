@@ -85,7 +85,7 @@ def task(row, ends, prices, edits):
 
 
 def receipt(lane, packed, releases):
-    checks = (DATA / (lane + 'pack-build.log')).read_text().splitlines()
+    checks = (DATA / (('' if lane == 'inline-' else lane) + 'pack-build.log')).read_text().splitlines()
     checks += (DATA / (lane + 'probe-build.log')).read_text().splitlines()
     require(len(checks) == 6 and all(re.fullmatch('[0-9a-f]{64}', value) for value in checks), 'toolchain manifest')
     with TemporaryDirectory() as scratch:

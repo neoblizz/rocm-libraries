@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/perfwave9/worker.py LANE trial|gate|A|B|C|D|R|R2 GPU_LIST RUN_DIR [locked]"""
+"""Usage: python3 -B tools/perfwave9/worker.py LANE trial|gate|A|B|C|D|I|R|R2 GPU_LIST RUN_DIR [locked]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -23,6 +23,9 @@ WORK = Path.home() / 'pt-data/codex-perfwave9'
 HOST = WORK.parent / 'codex-detaxis/host/build-gfx942'
 PEER = 'origin/pt/codex-busyrate9'
 BOUND = 'c900f9302fccded4a7da3d8940bfa649c04571ce530eed44b79e50a002f05254'
+INLINE_BOUND = 'd94828b5cb23f90a305c112c1d5da9d936a489ef9f65d676c133872a29161802'
+INLINE_JOBS = 'caa63115967169d6b9e56415c69871fd788584a1d1ee6de5e51131eb1e122155'
+INLINE_DEADLINE = datetime.fromisoformat('2026-12-17T17:30:00-08:00')
 C_PIN = 'c278defccdddda082080da289430cd49895e1aaf'
 C_BOUND = '5119dbe89424cbffa8deda20cef269835009e123b81b55f58ab5ca63bd70b0f6'
 C_DEADLINE = datetime.fromisoformat('2026-12-17T17:00:00-08:00')
@@ -31,7 +34,7 @@ D_BOUND = '2b0b16f56577dfeacc035d75bde8c049da6f62a7d488a4849e7757a2211207c4'
 D_DEADLINE = datetime.fromisoformat('2026-12-17T16:30:00-08:00')
 COHORTS = {'C': (C_PIN, C_BOUND, C_DEADLINE, 512), 'D': (D_PIN, D_BOUND, D_DEADLINE, 186)}
 BLIND_LANES = {group.lower() for group in COHORTS}
-MODES = {'dp': ('trial', 'gate', 'A', 'B'), 'sk': ('trial', 'gate', 'A', 'B'),
+MODES = {'dp': ('trial', 'gate', 'A', 'B'), 'sk': ('trial', 'gate', 'A', 'B'), 'inline': ('gate', 'I'),
          'repeat': ('R',), 'repeat2': ('R2',), **{group.lower(): ('gate', group) for group in COHORTS}}
 
 
@@ -139,6 +142,11 @@ def admission(args):
         committed(path)
     data = json.loads(jobs_path.read_bytes(), object_pairs_hook=distinct)
     require(data['price_sha256'] == digest(prices_path), 'price mismatch')
+    if args.lane == 'inline':
+        path = RECORDS / 'inline-plan.json'
+        committed(path)
+        require(digest(path) == data['plan_sha256'] == INLINE_BOUND and digest(jobs_path) == INLINE_JOBS
+                and json.loads(path.read_bytes())['cases'].keys() == data['jobs'].keys(), 'exposed panel mismatch')
     if args.lane in BLIND_LANES:
         group = args.lane.upper()
         commitment = RECORDS / f'{args.lane}-commitment.json'
@@ -174,7 +182,7 @@ def admission(args):
 def check(args):
     data = admission(args)
     build = data['build']
-    binary = WORK / 'sk-probe' if args.lane == 'sk' else WORK
+    binary = WORK / f'{args.lane}-probe' if args.lane in ('sk', 'inline') else WORK
     env = dict(PATH='/opt/rocm/bin:/opt/rocm/llvm/bin:/usr/bin:/bin', HOME=str(Path.home()), LC_ALL='C',
                LD_LIBRARY_PATH=f'{HOST}/library:{HOST}/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib',
                OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
@@ -240,8 +248,12 @@ def batch(args, env, binary, jobs, gpu, release, cases, index, replicate=False):
     text = ''.join(jobs[case]['command'] + '\n' for case in cases)
     env['HIPBLASLT_TENSILE_LIBPATH'] = str(WORK / 'inputs' / release)
     before = utc()
+    timeout = 450
+    if args.lane == 'inline':
+        timeout = min(timeout, INLINE_DEADLINE.timestamp() - time.time() - 120)
+        require(timeout > 0, 'inline cutoff')
     process = subprocess.run([binary, 'measure' if args.timed else 'gate'], input=text.encode(),
-                             capture_output=True, env=env, timeout=450)
+                             capture_output=True, env=env, timeout=timeout)
     after = utc()
     (args.folder / (name + '.out')).write_bytes(process.stdout)
     (args.folder / (name + '.err')).write_bytes(process.stderr)

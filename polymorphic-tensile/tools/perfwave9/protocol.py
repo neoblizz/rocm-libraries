@@ -93,11 +93,11 @@ def endpoints(row, kernel):
     return result
 
 
-def inputs(frame):
+def inputs(frame, *, resolve=endpoints):
     for row in frame['rows']:
         kernel = frame['kernels'][row['uid']]
         cell = row['cell']
-        for arm, item in endpoints(row, kernel).items():
+        for arm, item in resolve(row, kernel).items():
             fields = [row['id'], row['release'], kernel['table'], cell['M'], cell['N'], cell['K'], row['layout'],
                       cell['dtype'], row['out'], row['index'], uid_number(row['uid']), row['symbol'], row['tiles'],
                       kernel['threads'], arm, item['mode'], item['force'], item['wgm']]
@@ -142,13 +142,13 @@ def validate(row, kernel, arm, item, main, post):
                 'wrong helper')
 
 
-def bind(frame, text):
+def bind(frame, text, *, resolve=endpoints):
     images = packets(text)
     result = {}
     for row in frame['rows']:
         case = row['id']
         kernel = frame['kernels'][row['uid']]
-        result[case] = ends = endpoints(row, kernel)
+        result[case] = ends = resolve(row, kernel)
         for arm, item in ends.items():
             main = images.pop((case, arm, 0))
             post = images.pop((case, arm, 1), None)

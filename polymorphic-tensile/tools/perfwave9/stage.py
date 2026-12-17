@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.stage LANE gate|A|B|C|D|R|R2 NEW_SNAPSHOT"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.stage LANE gate|A|B|C|D|I|R|R2 NEW_SNAPSHOT"""
 
 import argparse
 from datetime import datetime
@@ -17,6 +17,8 @@ HISTORICAL = {'dp': '079c535fa8f', 'sk': 'a0a1ecb9580', 'repeat': '39a5f0cd534',
 def paths(lane):
     jobs, prices, _ = filenames(lane)
     registration = [f'{lane}-plan.json', f'{lane}-commitment.json'] if lane in BLIND_LANES else ['tranches.json']
+    if lane == 'inline':
+        registration = ['inline-plan.json']
     return [POOL, PTQ, ROOT / 'tools/perfwave9/worker.py', jobs, prices, *(RECORDS / name for name in registration)]
 
 

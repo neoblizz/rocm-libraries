@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from graph_origami.evidence import ROOT, encode, git, parse, sha, verified
-from perfwave9 import worker
+from perfwave9 import inline, worker
 from perfwave9.cohort_c import COMMITMENT, check_transfer, commitment
 from perfwave9.freeze import check_c_amendment, contract
 from perfwave9.inventory import OUT
@@ -31,6 +31,51 @@ from steer8.regime import structural
 @pytest.mark.parametrize('lane', ['dp', 'sk', 'c', 'd'])
 def test_freeze_reproduces(lane):
     assert encode(contract(lane, historical=True)) == worker.filenames(lane)[2].read_bytes()
+
+
+def test_inline_jobs_are_strict_exposed_ga3_only():
+    frame = inline.population()
+    registration = inline.registration(frame)
+    assert compact(registration) == inline.PLAN.read_bytes()
+    assert sha(inline.PLAN.read_bytes()) == worker.INLINE_BOUND
+    assert sha(inline.JOBS.read_bytes()) == worker.INLINE_JOBS
+    jobs = parse(inline.JOBS.read_bytes())
+    prices = parse(inline.PRICES.read_bytes())
+    assert jobs['price_sha256'] == sha(inline.PRICES.read_bytes())
+    assert registration['cases'].keys() == jobs['jobs'].keys() == prices['rows'].keys()
+    prior = {case: item for lane in ('dp', 'c')
+             for case, item in parse(worker.filenames(lane)[0].read_bytes())['jobs'].items()}
+    for row in frame['rows']:
+        case = row['id']
+        design = registration['cases'][case]
+        identity, arms, pairs = decode(jobs['jobs'][case]['command'])
+        assert case == identity and row['ga'] == 3 and row['origin'] == prior[case]['tranche']
+        assert design['requested'] == ([2, 4, 8] if row['natural'] == 1 else [1, 2, 4, 8])
+        assert arms.keys() == design['arms'].keys() == prices['rows'][case]['cycles'].keys()
+        assert pairs == sorted(design['pairs'], key=lambda pair: sha(compact([case, pair])))
+        assert set(pairs) == prices['rows'][case]['delta_pct'].keys()
+        assert not set(map(str, design['aliases'])).intersection(''.join(pairs))
+        for arm, (binding, space, launches, mask) in arms.items():
+            parts = row['natural'] if arm == 'S' else int(arm)
+            assert binding.split() == [arm, str(row['index']), str(uid_number(row['uid'])), row['symbol']]
+            assert mask == 3 and len(launches) == 1 and int(launches[0].split()[5]) == row['tiles'] * parts
+            assert int(space) <= (512 if arm == '8' else 256) << 20
+            assert parts <= math.ceil(row['cell']['K'] / row['cell']['DU'])
+            assert parts == 1 or row['cell']['K'] >= 32 * parts
+
+
+def test_inline_gate_refuses_command_substitution(monkeypatch, tmp_path):
+    monkeypatch.setattr(worker, 'RECORDS', tmp_path)
+    monkeypatch.setattr(worker, 'committed', lambda path: None)
+    for path in (inline.PLAN, inline.PRICES, inline.JOBS):
+        (tmp_path / path.name).write_bytes(path.read_bytes())
+    args = SimpleNamespace(lane='inline', mode='gate', timed=False)
+    data = worker.admission(args)
+    assert len(data['jobs']) == 883
+    next(iter(data['jobs'].values()))['command'] = 'changed packet'
+    (tmp_path / inline.JOBS.name).write_bytes(compact(data))
+    with pytest.raises(ValueError, match='exposed panel mismatch'):
+        worker.admission(args)
 
 
 def test_replay_contracts():

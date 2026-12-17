@@ -14,7 +14,8 @@ from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.inventory import OUT
 from perfwave9.panel import compact, save
 from perfwave9.protocol import BLOCKS, HOT, WARM, PANELS
-from perfwave9.worker import BLIND_LANES, COHORTS, D_DEADLINE, MODES, filenames, partition, repeat_shard
+from perfwave9.worker import (BLIND_LANES, COHORTS, D_DEADLINE, INLINE_BOUND, INLINE_DEADLINE, MODES, filenames,
+                              partition, repeat_shard)
 
 
 def decode(command):
@@ -177,6 +178,11 @@ def collect(directory):
     jobs_bytes = verified(jobs_path, pin)
     config = parse(jobs_bytes)
     panel_sha = PANELS[lane.upper() if lane in BLIND_LANES else 'AB']
+    if lane == 'inline':
+        panel_sha = INLINE_BOUND
+        registration = verified(OUT / 'inline-plan.json', pin)
+        require(sha(registration) == panel_sha and config['jobs'].keys() == parse(registration)['cases'].keys(),
+                'unregistered GA3 jobs')
     if lane in BLIND_LANES:
         require(sha(verified(OUT / f'{lane}-plan.json', pin)) == panel_sha and
                 sha(verified(OUT / f'{lane}-commitment.json', pin)) == start['commitment_sha256'], 'unregistered frame')
@@ -260,6 +266,9 @@ def collect(directory):
         first = min(stamp(batch['started']) for batch in manifest.values())
         require(first + result['windows']['offset_s'] + result['windows']['uncertainty_s'] < D_DEADLINE.timestamp(),
                 'D began after cutoff')
+    if lane == 'inline':
+        require(stamp(end['ended']) + result['windows']['offset_s'] + result['windows']['uncertainty_s']
+                < INLINE_DEADLINE.timestamp(), 'inline ended after cutoff')
     return result
 
 

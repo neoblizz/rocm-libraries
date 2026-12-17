@@ -1080,3 +1080,58 @@ and `d9c3c552469` found zero matches. P12 archive setup, run
 `python3 -B -m perfwave9.panel_e`. All three draws C, D, E replayed
 byte-for-byte. The A/B/C diagnostic requested after registration uses
 **only exposed** kernels and does not include E.
+
+## P20. S5.1: exposed GA3 split-count diagnostic [before launch]
+
+**Not another holdout, tuning run or source of constants.** This checks
+the shape of the GA3 price for the independent probe effort. Hold USO1
+and the physical incumbent fixed and change only GlobalSplitU. Use all
+883 previously timed GA3 bodies (477 A, 150 B, 256 C); no D, E, queue
+variants or substitutions. `tools/perfwave9/inline.py:population,registration`
+checks the two pinned frames and three exposure traces. The worker also
+pins the complete command set, not just the ID list (`worker.py:admission`).
+
+`graph/perfwave9/inline-plan.json` SHA-256
+`d94828b5cb23f90a305c112c1d5da9d936a489ef9f65d676c133872a29161802`.
+S is the automatic launch; numerals force that many parts. On 460
+natural-one bodies request 2/4/8. On the other 423 request 1/2/4/8.
+Of 3,072 requested arms, 11 eight-way splits violate the serialized
+`[32,-1]` minimum K and another 198 would give more parts than K-loop
+iterations. All 209 are natural-one. These are distinct **pre-launch
+abstentions**, not measured failures. The latter are unpriceable by the
+extension, not a claim that TensileLite would refuse them. See
+`inline.py:validate_limits,refusal`, `projects/hipblaslt/tensilelite/include/Tensile/ContractionProblemPredicates.hpp:GlobalSplitUCheckMinK`
+and `shared/origami/src/origami/gemm_extensions.cpp:389,452`.
+
+3,746 arms including S. CPU packet audit `inline.py:packets` and
+`protocol.py:validate`: GA3 main only, unchanged symbol and traversal,
+grid = tiles × parts; previous S/T packets match, including exact
+aliases (208 forced settings equal S, gate but do not time against S).
+104 eight-way arms need over 256 MiB workspace (maximum 536,346,624
+bytes). `tools/perfwave9/inline-probe.patch` permits up to 512 MiB for
+these only and raises the preference budget only to the required bytes.
+Recheck top-1, UID, binding, exact allocation and packet regardless of
+budget. No assembly edit. Apply P2's four bitwise tests to both axes of
+every arm before admission and again before timing. No pattern database.
+
+`graph/perfwave9/inline-prices.json` SHA-256
+`3a3c4c23da0bd45332b099ed65fb16ff522cf900b9e63413441ee2e72ae58500`;
+`inline-jobs.json` SHA-256 `caa63115967169d6b9e56415c69871fd788584a1d1ee6de5e51131eb1e122155`.
+`tools/perfwave9/inline_price.py:baseline,price,calculate` replays stock,
+extension and F0 (extension plus frozen grid-dependent compute clocks),
+checking previous endpoint cycles, including F0 on B and C. Zero is
+separate. No fit or use of outcomes in pricing. **Predicted** median
+costs vs one at 2/4/8: on natural-one bodies extension +102/+370/+848%,
+F0 +101/+365/+807% (460/460/251); on natural-split bodies extension
+−40/−38/+4%, F0 −39/−35/+5% (423 each). Stock ties zero.
+
+**Estimands.** 3,716 physical contrasts, ordered by `schedule.py:command`.
+Use P2's ABBA/BAAB slots, ratio, SD and mirror. Report separately (i)
+change from natural to each distinct target and (ii) cost curve from
+one to split. Reuse S→g when natural is one. For natural >1 use direct
+1→g or, for the natural g itself, reverse S→1 **inside each block**
+before reduction, not the reciprocal of the median. This also records
+3/5/6/7 when natural. Each view has 2,655 potential contrasts. **Never
+add the views** or select the best measured arm. Separate natural-one
+and natural-split and also compare 2/4/8 on common support so the
+eight-way exclusions cannot create a spurious trend. Stop by 17:30 PST.

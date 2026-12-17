@@ -1,4 +1,4 @@
-Phase: RESEARCH
+Phase: BENCH
 
 Done
 - 778 A/B registrations, graph/stock/zero prices frozen before labels; no prior UID/symbol/text/problem overlap.
@@ -31,17 +31,19 @@ Done
 - P19.1: E CPU-only 506 GA3 reserved for phase 10, disjoint including C and D. All three frames replay; 45 focused tests green.
 - S5.1 ACK: merge c9f2eda0f4e with ledger union; GA3 diagnostic only on exposed A/B/C, no fit, stop by 17:30 PST.
 - E registration 2301a8476b9. Merged c9f2eda0f4e: exact union of 126 ledger lines and 13 frozen entries verified.
+- Merge smoke 712/712 (29 suites, 117 s). P20 fixed 883 exposed A/B/C GA3 IDs and 3,716 comparisons, no E.
+- CPU replay PASS: 3,746 packets and stock/ext/F0/zero prices. 11 min-K and 198 model abstentions. 47 focused tests pass.
 
 Next
-- Freeze exposed GA3 split-count diagnostic, record F2 conditional magnitude and GA3 negative. Keep E sealed.
+- Untimed inline gates; freeze admission and time on free pool GPUs. Graph records for GA2 and GA3. Keep E sealed.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-17T13:59:23-08:00
+Last-updated: 2026-12-17T14:16:18-08:00
 
 Summary:
 C failed. D strict F2−F0 −.11942 [−.19160,−.02926], 186 fresh GA2, 0 new macros. Magnitude only.
 All 186 GSU edits lose; WGM rescues 0/77. Both F2 gain calls lose. No enablement, no pooled endpoints.
 E registered SHA c70dd922…, 506 GA3 (63 new), g1/2/4/8=128/128/128/122. Embargoed, no prices or timings.
-S5.1 ACK: base merge and exposed-only GA3 diagnostic on A/B/C. No fitting. Stop devices by 17:30 PST.
+S5.1 ACK: P20 exposed-only GA3 plan d94828b5…, prices 3a3c4c23… before gate. No fit. Stop by 17:30 PST.

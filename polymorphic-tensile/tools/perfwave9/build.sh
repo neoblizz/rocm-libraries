@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: tools/perfwave9/build.sh prepare EMPTY_DIR [dp|sk] | build [pack|probe] (under ptpool.sh nogpu)
+# Usage: tools/perfwave9/build.sh prepare EMPTY_DIR [dp|sk|inline] | build [pack|probe] (under ptpool.sh nogpu)
 set -euo pipefail
 case "$1" in
 prepare)
@@ -10,6 +10,8 @@ prepare)
         patch --batch --fuzz=0 -p1 -d "$2" < "$tools/perfwave9/$file.patch"
         if [[ ${3:-dp} == sk ]]; then
             patch --batch --fuzz=0 -p1 -d "$2" < "$tools/perfwave9/sk-$file.patch"
+        elif [[ ${3:-dp} == inline && $file == probe ]]; then
+            patch --batch --fuzz=0 -p1 -d "$2" < "$tools/perfwave9/inline-probe.patch"
         fi
     done ;;
 build)
