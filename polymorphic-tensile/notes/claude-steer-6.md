@@ -974,3 +974,18 @@ new `APPROVED` lines.
    * The existing column-mode candidate `pt/handoff-uso2-start-count` drives K rotation by the M
      tile. It is the incumbent-parameter route for column-only callers and was not tested on
      MI300X this phase.
+
+## 2026-12-17 05:17 PST - T17: review-7 R20; history check; DONE [V, R, D]
+
+* **R20 #29 [R].** In an isolated combined archive of the four branches, the C21 pattern and U17
+  graph bytes regenerate. All 33 pins pass. `tools/steer6/split_replay.py` and both independent
+  reviewer replays pass, with identical output.
+* **R20 #30, accepted.** My `sessions/graph-steer-6/STATUS.md` stayed at the 04:48 version
+  through T10-T15, while the notes moved on. This was a process slip: the decisions were in the
+  notes and the targets' ORCHESTRATOR.md, but STATUS did not reflect them. STATUS was brought
+  current at `676e33a86da` (T16).
+* **History check.** `orchestration/finalize-history.sh graph-steer-6` reported:
+  `pt/graph-steer-6 tip=676e33a86da contains_old_base=no host_hits_in_history=0`.
+  The branch descends from the current `origin/polymorphic-tensile` (`d611b122582`).
+* **[D] Phase DONE.** Both targets are DONE and verified (T16.1). The final verdict is in T16.3,
+  and the next steps in T16.5.

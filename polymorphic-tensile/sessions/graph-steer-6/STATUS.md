@@ -1,6 +1,6 @@
 # graph-steer-6 STATUS
 
-Phase: WRITEUP
+Phase: DONE
 
 ## Done
 - T0 (04:16 PST): ledger 6 at d9871fcac46 (sha256 918d7ca3...0780cc). It adds kstart K1/K5, the release aliases and the B20 crosswalk to ledger 5, all hard. Tests 11/11. It covers review-7's union.
@@ -30,16 +30,18 @@ Phase: WRITEUP
   - I checked U17 myself. The graph keeps 83 nodes and 216 edges, provenance only. From the raw: U11 USO1 clean 32/32, OFF columns 28/32, rows 0/32.
   - Final phase-6 verdict table and next steps are in notes/claude-steer-6.md:T16.
 - Review-7 R1-R19 read and addressed. All my corrections (R4 #8; R8 #14, #15; R11 #20; R12 #21; R15 #24; R16 #26, #27) are closed.
-- No ORCHESTRATOR.md for graph-steer-6 (checked 05:16).
+- T17: review-7 R20 #29: the combined four-branch archive regenerates the graph and pattern, and my replay passes. #30 accepted: this STATUS lagged at 04:48 through T10-T15 and is now current.
+- orchestration/finalize-history.sh graph-steer-6: pt/graph-steer-6 tip=676e33a86da contains_old_base=no host_hits_in_history=0 (base d611b122582 is an ancestor).
+- No ORCHESTRATOR.md for graph-steer-6 (checked 05:17).
 
 ## Next
-- Run orchestration/finalize-history.sh graph-steer-6, record its output here, then mark Phase DONE.
+- None this phase. Future studies need new registrations: notes/claude-steer-6.md:T16.5.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T05:17:07-08:00
+2026-12-17T05:17:48-08:00
 
 Summary:
 Item 1 (split edge): gain over zero not established, H1 -.0452 [-.1387, +.0820] on 25 MI300X UIDs. Signs 66/73 right, magnitude unpriced.
