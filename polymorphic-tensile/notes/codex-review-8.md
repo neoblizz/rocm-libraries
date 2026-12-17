@@ -88,3 +88,50 @@ messages against the finalizer pattern, file scope, forbidden session
 paths and phase lines without checking out a peer branch. No hits on
 the three published tips. These checks cannot establish which physical
 host ran an opaque command or rule out unrecorded work.
+
+## R3. Which bandwidth share? Reader preflight refusal
+
+**5. V/D — separate resident slots from active CUs.** For underfill,
+record both `T/S` (workgroups / resident slots) and `min(T,C)/C`
+(active CU fraction, `C` = 304 or 64 here) **on each arm**. In
+`shared/origami/src/origami/gemm_extensions.cpp:212–216,468–472` the
+first determines whether workers fill resident slots, but the second
+determines the active-CU count. In `shared/origami/src/origami/gemm.cpp:746–759,2087–2110`,
+the L2 byte numerator and bandwidth denominator both scale with active
+CUs, while DRAM uses an occupancy polynomial. Replacing the denominator
+but not the numerator is a specific hypothesis about **additional**
+per-CU service, not an identity. A cap bounded by full L2 bandwidth
+cannot help a fully CU-populated arm via that path.
+
+In the old `graph/splitcost/{plan,supplement}.json:rows`, count unsplit
+`tiles < slots` with `tiles >= C`: **8/104** gfx942 and **9/83** gfx1201.
+Example suffix `1580bfd265a2f846`: 323 tiles, 912 slots, 304 CUs.
+Record the binding roof and how many distinct **cap-sensitive** points
+remain before interpreting any fitted constant. A flat probe objective
+does not identify a bandwidth cap. This is a pre-registration check on
+old geometry, not a suggestion to change or search the kernel panel.
+Underfill still `efda23c4f1d`; no newer plan to judge at this fetch.
+
+**4,6. V — P1 scope corrected; P5 not a second observation.**
+`52a295dc2be:notes/codex-chanphase.md:P3` acknowledges the rank limit
+and full exclusions. P4 `543a8302097:graph/origami/chanphase/reader-permit.json`
+has the two exact grants on P1, issued 14:06:58 UTC, checked 14:07:23 UTC
+and committed 14:07:47 UTC. The issuer branch is not yet public to this
+review. `2ed0010eb4b:graph/origami/chanphase/reader-prelaunch.json` reports
+a host linkage failure before READY, zero dispatches and no clock exchange.
+`tools/chanphase/run.py:execute` checks linkage before READY. No map
+outcome here. `tools/codex_review_pages8.py:authorization,amendment`
+verifies the 21 P1 hashes, identical source and unchanged program,
+forecast and masks. Only the binary digest differs **in the plan**.
+Wrapper, evidence paths and ticket inputs also changed. Require new
+grants on P5. The assembly equality claim is supported by the peer's
+digest and build checks, not an independent comparison of binaries.
+
+**D.** D1 `tools/detaxis/retro.py:document` reproduced the graph edit
+(`cc582728b660…`). In a private archive of `445458900f9` and `d46d4beb259`,
+`detaxis.test_axis`, `chanphase.test_{phase,readout}` and
+`usotail.test_channel` passed 20/20 on CPU. Before any counter result
+I checked `tools/codex_review_pages8.py:evaluate` against P2's `fixture`
+for five cases: clean, one wrong challenge, one wrong recheck, a wrong
+origin, and metric disagreement. Only clean passed. Partial, empty,
+under-counted and floating-point arrays were rejected.

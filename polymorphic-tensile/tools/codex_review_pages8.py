@@ -1,16 +1,32 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_pages8.py. Independently reconstruct the registered MI300X page test."""
+"""Usage: tools/codex_review_pages8.py [--raw SHA [--score SHA]]. Replay the MI300X reader on CPU."""
 
+import argparse
 from collections import Counter, defaultdict
+from datetime import datetime
+import re
 
-from codex_review_channels7 import DEVICE, METRICS, offsets
+import numpy as np
+
+from codex_review_channels7 import DEVICE, METRICS, commit_time, decision, envelope, offsets, stamp, unpack
 from codex_review_exposure8 import BASE, blob, encode, git, parse, pin, require, sha
 
 
 REGISTRATION = '6dc7bf9ac42'
+REBUILD = '2ed0010eb4b'
 TARGET = 'codex-chanphase'
 DIRECTORY = 'graph/origami/chanphase/'
 PAGE = 2**21
+EDIT = 'graph/edits/codex-chanphase-reader.json'
+AMENDMENT = DIRECTORY + 'reader-abi.json'
+AMENDED_EDIT = 'graph/edits/codex-chanphase-reader-abi.json'
+REFUSAL = DIRECTORY + 'reader-prelaunch.json'
+FILES = ('orchestration/gpu-lock.sh', 'tools/demand/guard.py', 'tools/graph_origami/evidence.py',
+         'tools/kstart/worker.py', 'tools/kstart/frame.py', 'tools/kstart/acquire.py',
+         'tools/splitx/collect.py', 'tools/splitx/protocol.py', 'tools/usotail/worker.py', 'tools/usotail/frame.py',
+         'tools/usotail/service.py', 'tools/usotail/pack.py', 'tools/usotail/reader.py', 'tools/usotail/reader.cpp',
+         'tools/chanphase/operands.hpp', 'tools/chanphase/driver.cpp', 'tools/chanphase/build.py',
+         'tools/chanphase/phase.py', 'tools/chanphase/run.py', DIRECTORY + 'reader.json', EDIT)
 
 
 def program():
@@ -51,7 +67,10 @@ def registration():
     commit = pin(REGISTRATION, TARGET)
     raw = blob(commit, DIRECTORY + 'reader.json')
     doc = parse(raw)
-    graph = parse(blob(commit, 'graph/edits/codex-chanphase-reader.json'))
+    graph = parse(blob(commit, EDIT))
+    prefix, _ = blob(commit, 'tools/usotail/reader.cpp').split(b'int main(int argc, char** argv)\n')
+    require(sha(prefix + b'\n'.join(blob(commit, 'tools/chanphase/' + name) for name in ('operands.hpp', 'driver.cpp')))
+            == doc['compiled'], 'different reader source')
     require(graph['evidence'] == dict(path=DIRECTORY + 'reader.json', sha256=sha(raw))
             and graph['predicted_delta']['time'] is graph['measured_delta'] is None
             and graph['predicted_delta']['wrong_challenge_labels'] == graph['predicted_delta']['wrong_anchor_rechecks'] == 0,
@@ -81,5 +100,171 @@ def registration():
                 equal_8_17=sum(all(not ((word >> 8 ^ word >> 17) & 1) for word in words) for words in pages.values()))
 
 
+def authorization(revision, ticket, publication, path, files):
+    git('merge-base', '--is-ancestor', revision, ticket)
+    git('merge-base', '--is-ancestor', ticket, publication)
+    permit = parse(blob(ticket, path))
+    sources = {name: sha(blob(revision, name)) for name in files}
+    require(all(sha(blob(commit, name)) == expected for commit in (ticket, publication)
+                for name, expected in sources.items()) and blob(publication, path) == encode(permit), 'input drift')
+    approval = permit['approval']
+    permits = {}
+    last = commit_time(revision)
+    for step in ('probe', 'acquisition'):
+        issued = approval['permits'][step]['issued'].removeprefix('issued ')
+        require(re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', issued, re.ASCII), 'approval timestamp')
+        instant = datetime.fromisoformat(issued[:-1] + '+00:00').timestamp()
+        require(last <= instant, 'premature or unordered approval')
+        last = instant
+        permits[step] = decision(step, revision, issued)
+    checked = stamp(approval['checked'])
+    expected = dict(approval=dict(permits=permits, checked=approval['checked']), inputs=sources, registration=revision)
+    require(last < checked < commit_time(ticket) + 1 and encode(permit) == encode(expected), 'incorrect permit')
+    return permit
+
+
+def amendment():
+    original, ticket, rebuild = (pin(value, TARGET) for value in (REGISTRATION, '543a8302097', REBUILD))
+    permit = authorization(original, ticket, ticket, DIRECTORY + 'reader-permit.json', FILES)
+    git('merge-base', '--is-ancestor', ticket, rebuild)
+    first = parse(blob(original, DIRECTORY + 'reader.json'))
+    second = parse(blob(rebuild, AMENDMENT))
+    fact = parse(blob(original, EDIT))
+    fact['evidence'] = dict(path=AMENDMENT, sha256=sha(encode(second)))
+    stop = parse(blob(rebuild, REFUSAL))
+    require(stop['registration'] == original and stop['permit'] == ticket
+            and stop['permit_sha256'] == sha(encode(permit)) and stop['ready'] is stop['exchange_started'] is False
+            and stop['dispatches'] == stop['counter_records'] == 0 and stop['clock_brackets'] is None
+            and stop['diagnostics']['frame_sha256'] == first['binary'] != second['binary']
+            and stop['rebuild']['binary_sha256'] == second['binary']
+            and stop['rebuild']['source_sha256_both'] == second['compiled'], 'incorrect refusal or ABI record')
+    require(encode(first | {'binary': second['binary']}) == encode(second) and blob(rebuild, AMENDED_EDIT) == encode(fact)
+            and all(blob(rebuild, name) == blob(original, name) for name in FILES if name != 'tools/chanphase/run.py'),
+            'changed registration or reader')
+    return second
+
+
+def receipt(publication):
+    revision = pin(REBUILD, TARGET)
+    plan = amendment()
+    raw = parse(blob(publication, DIRECTORY + 'reader-raw.json'))
+    ticket = pin(raw['ticket'], TARGET)
+    require(raw['ticket'] == ticket and raw['registration'] == revision and len(raw['attempts']) == 1
+            and set(raw) == {'registration', 'ticket', 'attempts'}, 'unregistered reader')
+    files = FILES[:-2] + (AMENDMENT, AMENDED_EDIT, REFUSAL)
+    permit = authorization(revision, ticket, publication, DIRECTORY + 'reader-abi-permit.json', files)
+    sources, permits = permit['inputs'], permit['approval']['permits']
+    checked = stamp(permit['approval']['checked'])
+    record, = raw['attempts']
+    check = record['begin']['pins']['approval']['checked']
+    pins = dict(step='pages', registration=revision, publication=ticket, ticket_sha256=sha(encode(permit)),
+                key=dict(id='pages', lane='bare', kernel='usotail_map', arch='gfx942'), allocation=DEVICE,
+                path='kernel-independent/live-ABC/page-anchor/xcd-tcc', runtime=DEVICE['runtime'],
+                binary=plan['binary'], compiled=plan['compiled'], program=plan['program'], sources=sources,
+                argv=['./frame', 'receipts/pages/counters', 'sites'], approval=dict(permits=permits, checked=check))
+    envelope(record, pins, (max(checked, commit_time(ticket)), 0), commit_time(publication) + 1, counters=True)
+    headers = ['SINGLE 1 BUS_MATCH 1', 'READER gfx942 304 64 70226015', 'BUFFERS 0 134217728 0']
+    checks = [f'CHECK {role} {page} {offset} {number * 512}' for number, (role, page, offset)
+              in enumerate(program(), 1)]
+    require(record['end']['status'] == 0 and record['stdout'] == '\n'.join(headers + checks + ['END', '']),
+            'reader output or group check failed')
+    return record
+
+
+def histograms(archive):
+    lines = unpack(archive)
+    instance_first = {}
+    for _ in METRICS:
+        label, metric, *dimensions = next(lines).split(' ')
+        axes = [value.upper().removeprefix('DIMENSION_') for value in dimensions]
+        require(label == 'METRIC' and metric in METRICS and metric not in instance_first
+                and sorted(axes) == ['INSTANCE:16', 'XCC:8'], 'metric dimensions')
+        instance_first[metric] = axes[0] == 'INSTANCE:16'
+    result = np.full((len(program()), 2, 8, 16), -1, dtype=np.int64)
+    identity = None
+    cell = re.compile(r'((?:0|[1-9][0-9]?)):((?:0|[1-9][0-9]?)):(0|[1-9][0-9]{0,8})')
+    for position, dispatch in enumerate(result):
+        line = next(lines)
+        require(re.fullmatch(r'DISPATCH(?: [1-9][0-9]*){4}', line), 'missing dispatch')
+        number, *handles = line.split(' ')[1:]
+        require(int(number) == position * 3 + 1 and identity in (None, handles), 'dispatch or device changed')
+        identity = handles
+        for name, grid in zip(METRICS, dispatch, strict=True):
+            label, *entries = next(lines).split(' ')
+            require(label == name and len(entries) == grid.size, 'partial histogram')
+            for entry in entries:
+                match = cell.fullmatch(entry)
+                require(match, 'bad count field')
+                first, second, count = map(int, match.groups())
+                domain, channel = (second, first) if instance_first[name] else (first, second)
+                require(domain < 8 and channel < 16 and grid[domain, channel] == -1, 'bad or repeated coordinate')
+                grid[domain, channel] = count
+    require(next(lines, None) is None and result.min() >= 0, 'partial or extra counts')
+    return result
+
+
+def evaluate(counts):
+    sites = program()
+    require(counts.shape == (len(sites), 2, 8, 16) and counts.dtype == np.int64 and 0 <= counts.min()
+            and counts.max() < 10**9, 'incomplete or invalid reader')
+    totals = counts.sum(axis=-1)
+    require(totals.min() > 0 and totals.sum(axis=2).min() >= 304 * 512, 'missing events')
+    peaks = counts.argmax(axis=-1)
+    maxima = counts.max(axis=-1)
+    invalid = (10 * maxima < 9 * totals).any(axis=1) | (peaks[:, 0] != peaks[:, 1])
+    labels = peaks[:, 0]
+    anchors = {(role, page): idx for idx, (role, page, _) in enumerate(sites[:256])}
+    origin = np.array([anchors[role, page] for role, page, _ in sites])
+    wrong = (labels[origin] ^ labels) != np.array([relative(offset) for _, _, offset in sites])[:, None]
+    usable = ~(invalid | invalid[origin])
+    checks = np.arange(len(sites)) >= len(anchors)
+    challenge = np.array([offset != 0 for _, _, offset in sites])
+    fields = {}
+    for name, mask in [('challenge', challenge), ('anchor_recheck', checks & ~challenge)]:
+        fields[name] = int(mask.sum()) * 8
+        fields[name + '_wrong'] = int((wrong & usable)[mask].sum())
+    fields['dominance_failures'] = int(invalid.sum())
+    fields['unscorable'] = int((~usable[checks]).sum())
+    reached = np.zeros((len(anchors), 8, 16), dtype=bool)
+    addresses, dies = np.nonzero(usable & challenge[:, None])
+    reached[origin[addresses], dies, labels[addresses, dies]] = True
+    minimum = int(reached.sum(axis=2).min())
+    passed = minimum == 16 and not invalid.any() and not wrong.any()
+    phases = {role: labels[start:stop].tolist() for role, start, stop in [('A', 0, 64), ('B', 64, 128), ('C', 128, 256)]}
+    return dict(totals=fields, minimum_distinct_labels=minimum, identified=passed, phases=phases if passed else None,
+                minima=dict(zip(METRICS, (maxima / totals).min(axis=(0, 2)).tolist(), strict=True)))
+
+
+def replay(raw_revision, score_revision):
+    publication = pin(raw_revision, TARGET)
+    record = receipt(publication)
+    summary = evaluate(histograms(record['pmc']))
+    if score_revision:
+        score_commit = pin(score_revision, TARGET)
+        git('merge-base', '--is-ancestor', publication, score_commit)
+        path = DIRECTORY + 'reader-result.json'
+        result = parse(blob(score_commit, path))
+        graph = parse(blob(score_commit, 'graph/edits/codex-chanphase-channel-result.json'))
+        require(all(encode(value) == encode(result['evaluation'][name]) for name, value in summary.items())
+                and result['fitted_labels'] == 2048 and result['dispatches'] == 5824
+                and graph['evidence']['sha256'] == sha(encode(result)) and graph['measured_delta']['time'] is None
+                and graph['permits_next_design'] is summary['identified'] and graph['eligible_for_pricing'] is False,
+                'reader score or eligibility mismatch')
+        summary['verified'] = sha(encode(result))
+    summary['phase_sha256'] = sha(encode(summary.pop('phases')))
+    summary['workstation'] = [record['begin']['opening']['left'], record['closing']['right']]
+    return summary
+
+
 if __name__ == '__main__':
-    print(encode(registration()).decode(), end='')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--raw')
+    parser.add_argument('--score')
+    args = parser.parse_args()
+    require(args.raw or not args.score, 'score needs raw data')
+    report = registration()
+    if args.raw:
+        report.update(replay(args.raw, args.score))
+    else:
+        report['amended_reader_sha256'] = sha(encode(amendment()))
+    print(encode(report).decode(), end='')
