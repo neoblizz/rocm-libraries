@@ -24,14 +24,16 @@ Done:
 - R20: 7d33fd9b442, fb82822d48b, fa6fd7232fd, 6a0f98dc10a. #22, #29, #33 closed; #34 gate replays. Base 0bb758a0cce merged. No ORCHESTRATOR.md.
 - R21: 1b0168625bf, 92ecae5324d, fa6fd7232fd, 6a0f98dc10a. #35–38 forecasts, grants, probes, panel captures and overlap. Ancestry restored by content-neutral merge 840e5359752. No ORCHESTRATOR.md.
 
-Next: Compare both estimators on the 10 accepted local series. Replay primary arm errors and paired uncertainty.
+- R22: 776fa17a9ab, 5b939ecba57, fa6fd7232fd, 6a0f98dc10a. #39 F5 and #40 F8 verified, #36 corrected. No ORCHESTRATOR.md.
 
-Blockers: No local blocker. Need verified final verdicts from underfill and steering to close.
+Next: Independently reconstruct F7 primary errors, rates and paired UID uncertainty. Check the final steering verdict and both remaining DONE claims.
 
-Last-updated: 2026-12-17T08:27:26-08:00
+Blockers: None locally. Steering not yet DONE at T18.
+
+Last-updated: 2026-12-17T08:38:42-08:00
 
 Summary:
-R21 #35–37 F3 forecasts, permits & decodes verified: 10/12 local, 12/12 + 36/36 primary, 1,452 counter dispatches.
-#38 My HIP-linked CPU replay may overlap 16:18:03Z local deferral (no dispatch). Serializing future native replays.
-T15 citation: screen.json first at F2a 85d65394f14, not F2. Base ancestry restored without rewriting history.
-2/4 DONE verified: chanphase fa6fd7232fd and detaxis 6a0f98dc10a. Steering and underfill remain open.
+R22 #39 local probe pass verified: .032175 → .029605 pooled; median of six body losses worsens .060497 → .067484.
+#40 F8 and T17 verified: max shift .005075, no constants grant, no local panel timing, no new price.
+Peer outputs reproduced, 182 tests pass. Independent F7 contrast replay next. T18.1 corrects #36.
+2/4 DONE verified. Underfill 5b939ecba57 DONE under review. Steering 776fa17a9ab RESEARCH.

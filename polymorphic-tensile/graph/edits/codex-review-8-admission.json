@@ -19,7 +19,20 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R21",
+    "findings": "notes/codex-review-8.md:R1-R22",
+    "local_transfer_stop": {
+      "cpu": "tools/codex_review_fit8.py (R22 #39-40)",
+      "fit": "eb0c7ef2f1e46c06e9ffbef41481c4924abb71ef",
+      "constants_sha256": "9709eb56d193dab9b5faf72e2a9a64135cd2474a52b148bf15f9e8123023693a",
+      "stop": "638eb8a515294603899eaee7cad9bfa76c35b864",
+      "stop_sha256": "9cfba48ecb246a4eeb6404e97fadacbfadfca9ecb094e5b55c8c8e93d2a91c81",
+      "path": "gfx1201 BF16 TT -> unsplit fill -> effective service or clock -> bound split/base log movement at probe value",
+      "probe": {"series": 10, "bodies": 6, "underfilled": 60, "contacts": 0, "improved_bodies": 3,
+                "pooled_log_loss": [0.032174832297521966, 0.02960528558357091],
+                "descriptive_median_body_loss": [0.06049749381945271, 0.06748377248885688]},
+      "panel": {"pairs": 18, "max_abs_log_shift": 0.005074870392487595, "pairs_ge_002": 0, "measured_delta": null},
+      "admission": "Probe rule passed, no constants grant, no panel timing, no transferable price."
+    },
     "underfill_probes": {
       "cpu": ["tools/codex_review_bounds8.py --freeze", "tools/codex_review_underfill8.py probe ARCH RAW [SUMMARY]"],
       "authority": "de76881a8f77b127389abd9b95941adeff2e9b69",

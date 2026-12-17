@@ -7,9 +7,10 @@ from datetime import datetime
 from hashlib import sha256
 from math import fsum
 import re
+from statistics import mean, median, stdev
 from struct import pack
 
-from codex_review_exposure8 import git
+from codex_review_exposure8 import BASE, git
 from codex_review_plan8 import DESIGN, FOLDER, LOCAL, PLAN, PRIMARY, TARGET, blob, encode, parse, pin, require, sha
 from codex_review_split7 import WARNING, brackets, check_sample, commit_time, numeric, packets, product, stamp
 
@@ -22,6 +23,11 @@ AUTHORITY = 'de76881a8f77b127389abd9b95941adeff2e9b69'
 APPROVED = '2026-12-17T16:15:28Z'
 TIMED_TICKETS = 'aefc741301bf6cf07f6f3655ccb4b9f5393d14ed'
 CONTACT = '08c2b88392cec847ccfa9d8f9acf4f85e367ff56'
+LOCAL_SUMMARY = '2aff9f23e7283464b26708b08c6c0326523cbc0d'
+PRIMARY_SUMMARY = '92ecae5324d5fea93b289e05bbf859887707d202'
+ACQUISITIONS = {('probe', LOCAL): ('1831aa94710947d67a9bf4d955ea68d107e8ce69', LOCAL_SUMMARY),
+                ('probe', PRIMARY): ('2b9f0f108db5e0425115d98ed27c8a9cb4b69aee', PRIMARY_SUMMARY),
+                ('panel', PRIMARY): ('c40e184692a1e80c13a22dcdd62e56cc7fb00724', PRIMARY_SUMMARY)}
 CONTROL = {('probe', LOCAL): ('f655102b883', '797651a72e6'), ('panel', LOCAL): ('797651a72e6', '9ab6e43c5e3'),
            ('probe', PRIMARY): ('9ab6e43c5e3', '37a5738d57e'), ('panel', PRIMARY): ('37a5738d57e', FREEZE)}
 PRIOR = '62c91001258945856c6e91e56b25132c95ce3f7a9b62cd88d4ccf0f07d87508e'
@@ -378,6 +384,47 @@ def audit(stage, arch, raw_pin=None, summary_pin=None):
         dispatches_profiled=sum(len(arm) for item in passed.values() for block in item['busy'] for arm in block))
     return dict(stage=stage, arch=arch, passed_batches=len(passed), refused=summary['refused'], states=states,
                 raw_sha256=summary['raw_sha256'], summary_sha256=sha(encode(summary)), **counts)
+
+
+def observations(stage, arch, verdict):
+    raw, summary = ACQUISITIONS[stage, arch]
+    git('merge-base', '--is-ancestor', summary, pin(verdict, TARGET))
+    approved, _ = decode(stage, arch, raw, summary)
+    files = [stage + '-gate-' + arch + '-summary', *(stage + '-' + arch + '-' + suffix
+             for suffix in ('request', 'permit', 'raw', 'summary'))]
+    inputs = {}
+    for name in files:
+        digest = sha(encode(read(summary, name)))
+        require(sha(encode(read(verdict, name))) == digest, 'post-decode change')
+        inputs[FOLDER + name + '.json'] = digest
+    device, = {encode(item['device']) for item in approved['passed'].values()}
+    metadata = dict(baseline_commit=BASE, candidate_commit=BASE, gpu=arch, device=parse(device), benchmark_set=stage,
+                    repeat_count=7 if stage == 'probe' else 8, clocks='unlocked; device property is not a measured clock',
+                    pattern_check_result='skipped', permit_pin=TIMED_TICKETS, forecast_pin=FREEZE, raw_pin=raw,
+                    summary_pin=summary, inputs=inputs)
+    return approved, metadata
+
+
+def edit(revision, name):
+    raw = blob(pin(revision, TARGET), 'graph/edits/codex-underfill-' + name + '.json')
+    document = parse(raw)
+    require(encode(document) == raw and document['id'] == 'codex-underfill-' + name and document['evidence']
+            and all(sha(blob(revision, path)) == digest for path, digest in document['evidence'].items()),
+            'noncanonical or unbound edit: ' + name)
+    return document, sha(raw)
+
+
+def probe_stats(blocks, position):
+    require(isinstance(position, int) and not isinstance(position, bool) and 0 <= position < 7, 'bad probe level')
+    require(len(blocks) == 7 and all(len(block) == 7 and all(len(pair) == 2 and all(
+        type(value) in (float, int) and 0 < value < 1e6 for value in pair) for pair in block) for block in blocks),
+        'partial or malformed probe')
+    values = [mean(block[position]) for block in blocks]
+    ratios = [value / mean(block[-1]) for block, value in zip(blocks, values, strict=True)]
+    mirrors = [abs(block[position][0] - block[position][1]) / value for block, value in zip(blocks, values, strict=True)]
+    return dict(observed_ratio=median(ratios), measured_delta_pct=100 * (median(ratios) - 1), block_ratios=ratios,
+                noise_sd_pp=100 * stdev(ratios), median_us=median(values), noise_sd_us=stdev(values),
+                mirror_pp=100 * median(mirrors))
 
 
 if __name__ == '__main__':

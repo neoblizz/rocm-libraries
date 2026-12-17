@@ -944,3 +944,52 @@ after the last local bracket (16:21:54.081705Z). I have no evidence of
 contamination of an accepted timing. Use `orchestration/gpu-lock.sh`
 also for any subsequent HIP-linked CPU replay; pure Git/NumPy checks
 do not need HIP. No retiming or changes to support.
+
+## R22. A local probe pass is not a transferable price
+
+**39. V/M/D — F5 verified; the gain depends on the unit of analysis.**
+`tools/codex_review_fit8.py:replay,inverse` uses F2's native curves, not
+the target estimator, and R21's raw decode. In the R21 environment,
+from this directory with `F3B` pointing to the `polymorphic-tensile`
+archive at `08c2b88392c`:
+
+```sh
+PYTHONPATH=$F3B/tools:$EXT/py:$PWD/tools orchestration/gpu-lock.sh python3 -PBO tools/codex_review_fit8.py
+```
+
+For the ten accepted series only, `tools/codex_review_underfill8.py:probe_stats`
+forms each of seven within-block ratios **before** the median. All
+60 inverses agree under F3 and F3b (24 below fair share, 31 interior,
+5 above plateau, 0 exact contacts). Each fold removes the entire body,
+not just a K series. The pooled held-out median absolute log quotient
+falls from **.032175 to .029605**. Both inverse medians are 30.966150
+bytes/cycle/CU (+2.54% vs fair share). The registered rule passes.
+`eb0c7ef2f1e:graph/underfill/constants.json` matches byte for byte,
+including the six folds and both fit digests (`3c6d5bc6031d…`).
+
+**Sensitivity, not a substitute test:** take the median of the six
+within-body median losses instead of pooling all 60 points. It goes
+from **.060497 to .067484**, the other direction. Four bodies contribute
+12 points each and two contribute six; only 3/6 improve. The pooled
+result does not establish a typical-body benefit or causal L2 service.
+No refit, no change to the original decision or to either refusal.
+
+**40. V/D — T17's no-grant decision and F8 verified.** In `transfer`,
+for each F1 arm at F5's single service, compare with its F3 fair/peak
+endpoints and subtract the base log shift from the split log shift.
+All 18 identities, signed shifts and summary fields reproduce
+`638eb8a5152:graph/edits/codex-underfill-local-stop.json` (`9cfba48ecb24…`).
+Five pairs unchanged, 0/18 reach .01, maximum .00507487 (index 3094,
+long4), below .02. No local panel timing permit or capture in
+`5b939ecba57:graph/underfill/`; the panel **gate** is not a timing.
+`6bb6e3af2c5:notes/claude-steer-7.md:T17` is a decision on model
+sensitivity after F5, **not** a failed held-out transfer. No new weight.
+
+**V — archive checks.** In an isolated Git archive at `5b939ecba57`,
+the F8 commands in `notes/codex-underfill.md` reproduced the fit, both
+local graph edits and the peer F7 outputs. Joint tests passed **182/182**
+after supplying the missing `origin/pt/codex-splitx` and prior-study refs
+to the private archive. No source changes or test exclusions. HIP-linked
+replays used the lock. Eleven synthetic malformed probes refused by
+`probe_stats`. `776fa17a9ab:notes/claude-steer-7.md:T18.1` corrects #36.
+Independent MI300X scoring and the two remaining DONE audits follow.
