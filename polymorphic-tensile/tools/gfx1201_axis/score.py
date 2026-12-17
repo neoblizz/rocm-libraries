@@ -9,7 +9,7 @@ import json
 import math
 import re
 
-from gfx1201_axis.frame import DATA, INVENTORY, OUT, SAMPLE, forecast, line, stratum
+from gfx1201_axis.frame import DATA, INVENTORY, OUT, SAMPLE, SESSION, forecast, line, stratum
 from gfx1201_axis.worker import AMENDMENT, FREEZE, HEX, LEDGER, WARNING, classify, decode, load, termination
 from graph_origami.evidence import encode, require, sha
 
@@ -137,6 +137,21 @@ def driver_test(rows):
                 breaks=breaks, break_pct=rate(breaks, total), meets_95pct=total > 0 and 100 * breaks >= 95 * total)
 
 
+def guard_sensitivity(rows, events):
+    busy = set()
+    for event in events:
+        if event.get('kind') != 'libsample_gfx1201_guard' or event.get('session') != SESSION:
+            continue
+        batch = {case['id'] for case, result in rows if event['first'] <= case['id'] <= event['last']}
+        require(event['preflight'] == 'idle' and event['postflight'] == 'busy' and event['lock_exit'] == 3
+                and {event['first'], event['last']} <= batch and len(batch) <= 24 and not busy & batch,
+                'inconsistent postflight range')
+        busy.update(batch)
+    kept = [(case, result) for case, result in rows if case['id'] not in busy]
+    return dict(busy_postflight_ids=sorted(busy), excluding_busy=tally(kept),
+                driver_excluding_busy=driver_test([(case, result) for case, result in rows[3:] if case['id'] not in busy]))
+
+
 def report(rows):
     valid = [(case, result) for case, result in rows if result['status'] == 'ok']
     wall = rows[-1][1]['t0'] + rows[-1][1]['dt'] - rows[0][1]['t0']
@@ -145,6 +160,7 @@ def report(rows):
     return dict(attempts_sha256=sha(LEDGER.read_bytes()), freeze_sha256=sha(FREEZE.read_bytes()),
                 amendment_sha256=sha(AMENDMENT.read_bytes()), overall=tally(rows),
                 driver_forecast=driver_test(rows[3:]),
+                guard_sensitivity=guard_sensitivity(rows, load(LEDGER.with_name('ledger.jsonl'))),
                 runtime_uids=len({case['uid'] for case, result in valid}),
                 runtime_symbols=len({case['symbol'] for case, result in valid}),
                 macro_tiles=len({tuple(case['mt'][:2]) for case, result in valid}),

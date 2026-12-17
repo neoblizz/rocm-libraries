@@ -3,8 +3,8 @@
 import unittest
 
 from detaxis.packet import uid_number
-from gfx1201_axis.frame import SAMPLE, forecast
-from gfx1201_axis.score import check_receipt, driver_test, tally
+from gfx1201_axis.frame import SAMPLE, SESSION, forecast
+from gfx1201_axis.score import check_receipt, driver_test, guard_sensitivity, tally
 from gfx1201_axis.worker import WARNING, classify, decode, load, termination
 from graph_origami.evidence import sha
 
@@ -105,6 +105,18 @@ class TestLocalAxis(unittest.TestCase):
         self.assertEqual((stats['valid'], stats['exact'], stats['uso1_both']), (22, 20, 22))
         self.assertEqual(stats['valid_per_worker_hour'], 6600)
         self.assertIsNone(tally(excluded[:2])['exact_pct'])
+
+    def test_busy_postflight_sensitivity_does_not_change_frozen_score(self):
+        rows = [(case, dict(status='invalid', dt=1)) for case in load(SAMPLE)[:6]]
+        event = dict(kind='libsample_gfx1201_guard', session=SESSION, preflight='idle', postflight='busy',
+                     lock_exit=3, first='g0004', last='g0005')
+        stats = guard_sensitivity(rows, [event, dict(event, session='other')])
+        self.assertEqual(stats['busy_postflight_ids'], ['g0004', 'g0005'])
+        self.assertEqual(stats['excluding_busy']['attempted'], 4)
+        self.assertEqual(tally(rows)['attempted'], 6)
+        for invalid in [[event, event], [dict(event, first='g0006')], [dict(event, preflight='busy')]]:
+            with self.assertRaises(ValueError):
+                guard_sensitivity(rows, invalid)
 
 
 if __name__ == '__main__':
