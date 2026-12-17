@@ -1,11 +1,11 @@
-Phase: SETUP
-Done: Located the phase-five spec and phase-four extension, read S7 and the previous probe failures. No acquisition.
-Next: Publish a crossed, fixed-reader probe, its graph predictions and admission rule; request steering before timing. Prepare a disjoint panel on CPU.
-Blockers: None for CPU work. No steering file or review-6 status at setup. GPU timing awaits approval.
-Last-updated: 2026-12-16T22:02:28-08:00
+Phase: RESEARCH
+Done: Registered probe geometry, physical arithmetic reference, resolution, transfer law and stopping rule in notes/codex-demand.md A1 and graph/edits/codex-demand-probe.json (6e7c9cd2e4d). No timing.
+Next: Request graph-steer-5 approval of A1 via ORCHESTRATOR.md. Build and audit on CPU. Exclude splitx UIDs from A.
+Blockers: None for CPU work. No steering file or review-6 status at registration. GPU timing awaits approval.
+Last-updated: 2026-12-16T22:06:25-08:00
 
 Summary:
-Item A: same-incumbent Origami demand and exposure, no selection.
-Base 0d7271087f7; phase-four extensions available separately.
-Next: submit registered probe for steering; no timing yet.
-Historical panels and earlier probes are exposed, not new evidence.
+Steering requested: approve notes/codex-demand.md A1 before timing.
+32 WGs; 1/4 vector bursts × 3 pitches × 3 footprints × 3 intensities.
+Hot-load reference + peak bound, nine fixed windows; no timing yet.
+Splitx has first claim on its registered UIDs. No panel selected.
