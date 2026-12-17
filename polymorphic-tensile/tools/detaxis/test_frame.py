@@ -1,0 +1,90 @@
+"""Usage: PYTHONPATH=tools:tools/demand python3 -B -m unittest detaxis.test_frame."""
+
+import unittest
+
+from detaxis import frame, worker
+from detaxis.axis import compare
+from guard import sha
+from kstart.worker import authorize
+
+
+def fixture(row, timing=False):
+    rows, cols, depth, _, dtype, index, uid, symbol, grid, threads, calls, _, *images = row['launch']
+    lines = ['SINGLE 1 BUS_MATCH 1', 'DEVICE gfx942 304 70200000 70200000 2100000',
+             f'PICK {index} {uid} {symbol}']
+    signature = ''
+    for pattern in frame.PATTERNS:
+        for arm, image in enumerate(images):
+            digest = sha(pattern.encode('ascii'))
+            if pattern == 'exact':
+                signature += image
+                digest = frame.product(rows, cols, depth, dtype)
+                lines.append(f'BIND {arm} {grid} {threads} {image}')
+            signature += digest
+            lines.append(f'GATE {pattern} {arm} 0 {rows * cols} {digest}')
+    prior = sha(signature.encode('ascii'))
+    lines.append('IDENTITY ' + prior)
+    if timing:
+        for block in range(12):
+            order = frame.ORDER[block % 6]
+            for slot, arm in enumerate(order + order[::-1]):
+                lines.append(f'SLOT {block} {slot} {arm} {calls} 1.000000000 0.100000000')
+    return '\n'.join(lines) + '\nEND\n', prior
+
+
+class FrameTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.plan, cls.target, cls.grants, cls.cases = worker.inputs('axis')
+        cls.row = cls.plan['rows'][0]
+        cls.raw, cls.identity = fixture(cls.row)
+
+    def test_all_shapes(self):
+        for row, prior in self.cases.values():
+            raw, identity = fixture(row)
+            self.assertEqual(frame.decode(raw, 'axis', row, prior)['identity'], identity)
+
+    def test_falsifiers_counted(self):
+        for arm, name in enumerate(('off', 'uso1', 'flip')):
+            for axis in ('rows', 'cols'):
+                raw = self.raw.replace(f'GATE {axis} {arm} 0 ', f'GATE {axis} {arm} 1 ')
+                result = frame.decode(raw, 'axis', self.row)['outputs'][name]
+                prediction = self.row['predictions'][name]
+                verdict = compare(prediction, {key: result[key]['differences'] for key in ('rows', 'cols')})
+                self.assertEqual(verdict['violations'], [axis] if axis in prediction['preserved'] else [])
+
+    def test_omissions_and_tampering(self):
+        for token in ('SINGLE 1', 'PICK ', 'BIND 2', 'GATE exact 1', 'GATE cols 0', 'GATE rows 2',
+                      'GATE general 0', 'IDENTITY ', self.identity, 'END', self.row['launch'][12],
+                      str(self.row['launch'][6]), self.row['symbol']):
+            with self.subTest(token=token[:12]), self.assertRaises(ValueError):
+                frame.decode(self.raw.replace(token, '-', 1), 'axis', self.row)
+        for raw in (self.raw + 'END\n', self.raw.replace('GATE exact 0 0 ', 'GATE exact 0 1 '),
+                    self.raw.replace('GATE cols 0 0 ', 'GATE cols 0 999999999 ')):
+            with self.assertRaises(ValueError):
+                frame.decode(raw, 'axis', self.row)
+
+    def test_timing_needs_gate_and_all_slots(self):
+        row = dict(self.row, predictions={'off': {'preserved': ['rows']}, 'uso1': {'preserved': ['rows', 'cols']},
+                                          'e1': {'preserved': ['cols']}})
+        raw, identity = fixture(row, True)
+        self.assertEqual(len(frame.decode(raw, 'time', row, identity)['slots']), 72)
+        with self.assertRaises(ValueError):
+            frame.decode(raw, 'time', row, '0' * 64)
+        for invalid in (raw.replace('SLOT 11 5', 'SLOT 11 4'), raw.replace('1.000000000', '0.000000000'),
+                        raw.replace('GATE cols 2 0 ', 'GATE cols 2 1 ')):
+            with self.assertRaises(ValueError):
+                frame.decode(invalid, 'time', row, identity)
+
+    def test_permit_and_lane(self):
+        when = '2026-12-17T14:40:00.000000+00:00'
+        lines = ['APPROVED panel ' + self.grants['panel'], 'issued 2026-12-17T14:39:00Z']
+        for invalid in ([], lines[:1], lines * 2, lines[::-1], [lines[0], 'issued 2026-12-17T14:41:00Z']):
+            with self.assertRaises(ValueError):
+                authorize(self.grants, invalid, when)
+        receipt = authorize(self.grants, lines, when)
+        args = ['axis', self.grants['panel'], self.plan, self.target, self.grants, (self.row, '-'), receipt, {}]
+        self.assertEqual(worker.bound(*args)['allocation']['physical'], '2')
+        receipt['permits']['panel']['sha256'] = '0' * 64
+        with self.assertRaises(ValueError):
+            worker.bound(*args)
