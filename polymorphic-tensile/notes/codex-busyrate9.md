@@ -164,3 +164,28 @@ hits for both. Median signed error −23.93 → −21.44 percentage points
 This is not a sufficient explanation or an enablement rule. No panel
 outcomes determine a price. S1 narrows the prospective test to perfwave9
 tranche B only; no tranche A outcome is an input.
+
+## R3. Pre-dispatch GEMM counter contract
+
+`graph/busyrate9/gemm.json:design.prediction` freezes both latency deltas
+and the main-only clock and nominal fill (a duty proxy) **before** new
+GEMM counter acquisition. These 16 split8 bodies were already exposed,
+selected across 65–850 tiles with stagger varying along N. No new
+unprofiled timing. The split contrast is USO1, 1 → 2 or 4; the stagger
+contrast is USO off → USO1 with one part. Expect no clock change with
+stagger alone; expect a drop on fills rising toward 100%. PostGSU is
+observed separately; no rate price assigned. The 64 normalized CPU
+packets, including helpers, must match the independently reconstructed
+words (`tools/busyrate9/calibration.py:registration,launches`; manifest
+and release hashes in `graph/busyrate9/gemm.json:files`). No assembly edit.
+
+`tools/busyrate9/dispatch.patch:capture`, `tools/busyrate9/counters.hpp:capture`
+and `tools/busyrate9/acquire.py:run,locked`: six balanced permutations,
+32 warm calls then one profiled call per arm. Bind top-1 and compare the
+actual arguments, check exact products and duplicated rows/columns twice
+with different poison values. Columns at risk with stagger on are an
+observation, not a required pass. Reject partial traces, apply R1 gates
+per dispatch, and require all six for an arm-level comparison. Shard by
+round robin on pool GPUs 4–7 per S1. S1.1 pins prospective B separately
+to `ca39d019f5b:graph/perfwave9/tranches.json:B` and that freeze's native
+comparator and graph edits, including WGM recoveries.

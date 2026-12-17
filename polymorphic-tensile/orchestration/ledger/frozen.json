@@ -3,6 +3,10 @@
     "sha256": "347bb75d54bf8eb6de57567a7fe2de072639894709ce401eb36b2a1d244f682a",
     "time": "2026-12-17T12:16:33-08:00"
   },
+  "polymorphic-tensile/graph/busyrate9/gemm.json": {
+    "sha256": "eca7d171bae009279cafc2de4d44530134d6d11c98185496abf8a5b1d57f180d",
+    "time": "2026-12-17T12:26:21-08:00"
+  },
   "polymorphic-tensile/graph/busyrate9/smoke.json": {
     "sha256": "bfbb57ac509ebb80de75f99861b128036902338deb4f3cc37dfa2ab8a75a1953",
     "time": "2026-12-17T12:12:52-08:00"
