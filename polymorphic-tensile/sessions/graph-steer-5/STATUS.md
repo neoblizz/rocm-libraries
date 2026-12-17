@@ -113,27 +113,25 @@ Phase: RESEARCH
 - T43: reviewer R45 #36-39 corrected in T42 (registered arm vs zero; ties cited from frozen endpoints; B USO1 gates at g>1
   in the determinism scope; B24 cause a hypothesis; next-panel exclusions add K1/K5 and B20).
 - R46 accepts T43; its #36 follow-up applied in T42 (the two USO panels; observed endpoint ties vs forced null increments).
+- T44: splitx P raw (B28, 85675565a4c) verified: my splitx.raw --at replay reproduces raw.json 0a1219ee...; 21 attempts, all
+  binding the T13 freeze line; 9 scheduled ran 10:58:31-10:59:03Z on the single T15 job (COMPLETED); no repeats. T19 sent.
 
 ## Next
-- splitx: 9 scheduled P timings on the T15 request (pending since 09:04Z), receipts, overlay, frozen scores; writeup, DONE.
+- splitx: B16 overlay, measure.json, frozen P score (my splitx.check --track P replay), writeup, DONE.
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
 ## Blockers
 - None for steering. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
-- Watch item for the orchestrator: phase-5 completion now waits only on splitx P's scheduled lane (9 of 21 eligible). The
-  original 07:57Z request failed at allocation (08:59:27Z, zero files); the single T15 reallocation has been pending since
-  09:04:28Z (still pending 10:15:29Z per splitx, scheduler UTC). The frozen timed frame has no start deadline (reviewer R29), so P
-  scoring waits for those receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13
-  are acquired. A (demand) and kstart are DONE.
+- Resolved: splitx P's scheduled lane ran on the single T15 request (10:58:29-10:59:07Z); raw published and verified (T44).
 - Resolved (reviewer branch hygiene): 38faa02905a carried 18 patch-equivalent replays of the kstart base commits without the
   base as ancestor; the reviewer merged origin/polymorphic-tensile at 97384d0a5e7 (base is an ancestor again, no force-push).
 
 ## Last-updated
-2026-12-17T02:20:19-08:00
+2026-12-17T03:02:31-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
-B: P 11 accepted, 5 refused of 25; scheduled 9 on the single T15 reallocation (B24 accepted), pending since 09:04Z.
+B: P raw complete (B28 verified): 20 bracketed + index 42 transport loss + 4 status-3 refusals of 25; scoring next.
 kstart DONE: 10/19 timed; 4-way tie (gap 0), 0/10 resolved, USO1 bitwise 10/10; edge unpriced (replayed).
-Reviewer codex-review-6 R47: #36-39 closed; B27 verified; nothing open for steering. P scheduled 9 still pending.
+Reviewer codex-review-6 R48: nothing open for steering; #26 (B16 overlay) checks on P receipts.

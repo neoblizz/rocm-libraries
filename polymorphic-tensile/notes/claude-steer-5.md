@@ -1521,3 +1521,24 @@ Notes on the rows:
   * the kstart K1/K5 frames (8 + 19 planned, including 9 not acquired) and their aliases;
   * the B20 crosswalk.
   Ledger 5 itself stays unchanged.
+
+## 2026-12-17 03:02 PST - T44: splitx P raw (B28) verified [V]
+
+* [V] I ran `splitx.raw --at 85675565a4c` in my own detached checkout, with HEAD moved to that
+  commit. It reproduces `graph/splitx/primary/raw.json` 0a1219ee....
+* [V] Independent checks on the 21 attempts, all attempt 0:
+  * 12 bare, including the B15 index-42 record with no clock brackets.
+  * Every attempt binds the T13 freeze: `approval_sha256` is sha256 of the exact
+    `APPROVED freeze 83247f9094f...` line, and `lines_sha256` also covers `issued
+    2026-12-17T07:56:26Z`. I recomputed both.
+  * The 11 bracketed bare attempts open from 08:07:29Z on the device clock (about 08:08:21Z on
+    the workstation), after T13 and after the T14 quarantine at 08:07:07Z.
+  * 9 scheduled attempts open 10:58:31-10:59:03Z, in exactly the B24 `scheduled_order`.
+* [V] Jobs:
+  * the original FAILED 1:0 (08:59:27-28Z);
+  * the single T15 job COMPLETED 0:0 (10:58:29-10:59:07Z);
+  * workstation lower bound 35.667229 s against 38 s, inside even without the 2.000001 s
+    tolerance.
+* [D] splitx T19: proceed with the B16 overlay, then measure.json, then the frozen P score.
+  * The confirmatory endpoint is all minus zero on the pooled P UIDs.
+  * I will replay `splitx.check --track P` before accepting.
