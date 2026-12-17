@@ -462,3 +462,15 @@ bash tools/graph_origami/build.sh "$BUILD" "$(git rev-parse 6cec8bbf141)"  # fre
 PYTHONPATH=tools:tools/demand:$BUILD/py python3 -BO -m detaxis.forecast
 PYTHONPATH=tools:tools/demand python3 -BO -m unittest detaxis.test_axis detaxis.test_frame detaxis.test_timing
 ```
+
+## D11. Timing request bound to D10
+
+`graph/detaxis/control-time.json` binds the panel to D5 and both
+requested timing grants to `e0185f5936cde3a022deb5325022e218e4f48326`.
+This is a request, **not** permission. The D10 CPU replay reproduced
+both artifacts byte for byte. `tools/detaxis/worker.py:inputs,bound`
+and `acquire.py:permit,run` require the corresponding steering lines
+and D9 gate identities. Use `tools/detaxis/detach.sh time DRIVER stage
+HOST` for CPU preflight only; `run HOST N` needs both grants. DRIVER
+is this transport commit, not the forecast. No hardware change or
+timed observation here. Pattern check skipped (no harness database).
