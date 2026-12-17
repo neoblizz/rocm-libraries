@@ -305,3 +305,36 @@ usotail.local RAW_SHA` checks all six from Git, including the deferral,
 T2 authorization, launch pins and prior refusal. Physical images are
 required only on the acquisition side. Local gates have no SMI clock
 readings; the positive device property comes from `T/frame.py:parse_frame`.
+
+## U7. Local natural timing registration (T3)
+
+**Request `acquisition` approval at this commit.** Only the six U6
+natural keys. T3 supersedes the ordering in T2. No profiler, padded or
+MI300X dispatch. Once timed these six are **exposed**, never a test of
+the later USO1 → TIME price or a source of constants. This is a
+descriptive replication of U3's stock, ext and zero forecasts at
+`5d4b390595b`. Outcome-independent order: `G/local.json:rows`.
+
+`T/hot.py:inputs,price,setup,bound` joins U4 release, U6 validated
+packets and prior signatures and the complete UID/index/price vector,
+not just a forecast digest (R6 #12). `T/frame.patch:timeBlocks` on
+the identical hot packet, no host selection in the measured interval:
+10 blocks, even OFF/ON/ON/OFF, odd ON/OFF/OFF/ON. Each slot warms
+4 replays and times `rows[].launch[9]` replays with HIP events (128,
+94, 128, 128, 128, 5 in key order); record normalized enqueue cost too.
+Delta = 100 × (median of the 10 ON/OFF ratios of within-block two-slot
+means − 1). Floor = larger of the two arms' median absolute mirror
+differences divided by the respective pair mean, in percent. SD =
+sample SD of ratios × 100, not standard error. Use U3's paired UID
+analysis and floor rules, **descriptive only**.
+
+`T/hot.py:execute,matched,validate` uses one key per lock, the same
+idle checks and runtime hashes as U6, and requires revalidation and
+matching **full** untimed summaries (including counts, packet images,
+device, synchronizers and all hashes). Reject failed idle checks,
+interference, unexpected stderr, absent or altered validation, incomplete
+repeats, wrong approvals or changed pins. Stop on any launch failure.
+Only documented **prelaunch** busy can be deferred until idle, never
+repeat a launch; retain every refusal and the U4 pre-PICK record. No
+case removed on floor, speed, enqueue ratio or noise. Publish raw before
+scoring. `T/test_hot.py` exercises malformed prices, gate and slot failures.

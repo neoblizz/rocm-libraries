@@ -11,17 +11,18 @@ Done:
 - U4: MI300X natural probe 8/8 clean; local 10484 refused before PICK; stopped. No timing/counters.
 - U5: additive evidence on five canonical edges. Graph rebuild and 21 viewer tests pass. 14 U3 price traces unchanged. R5 #11 offline replay fixed.
 - T2 acknowledged: U4 221454f1dc9 full local gates passed 6/6. U6 preserves 10484 pre-PICK refusal plus one no-launch busy deferral.
+- T3 acknowledged: U5/U6 accepted; U7 local timing request registered before dispatch. R6 #11 verified; #12 forecast guard tested.
 
 Next:
-- Complete remote scheduled gates. Register the 2x2 design with address-aware predictor and counter passes.
+- Extend scoped fact with U4/U6 OFF axes. Complete scheduled gates. Register the 2x2 predictor and counter passes.
 
 Blockers:
 - Slurm queued. No approval yet for padded gates, counters or timing.
 
-Last-updated: 2026-12-17T04:28:18-08:00
+Last-updated: 2026-12-17T04:32:43-08:00
 
 Summary:
-T2 acknowledged. Local USO1 gates clean 6/6, OFF row mismatches 4/6. Earlier 10484 refusal retained.
-MI300X probe USO1 gates clean 8/8, OFF column mismatches 8/8. Slurm queued.
-USO1 evidence ingested on five canonical edges. R5 #11 offline replay fixed.
-2x2 design in progress. No timings or counters yet.
+U7 request APPROVED acquisition at this commit for 6 local natural timing windows (T3).
+Only U3 stock, ext and zero scored; once measured, these keys are exposed. No rates fit.
+U0 graph extension with U4/U6 axes next. MI300X scheduled job queued.
+R6 #11 confirmed. No timings or counters yet.
