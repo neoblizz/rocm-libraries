@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: BUILD
 Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami and the official Python binding offline at e10dc962140. No device queries or scoring.
   Acknowledged 20:31 R74/R81: separate E, STRUCT and overlapping M4. Audit physical identities, distinguish missing from projected zero and compare on common support. No selector or substitutions.
   Acknowledged 20:33 R83: reject both DBL_MAX endpoints and expose launch mismatches (including GSU and modeled WGM). Stock backend next; no selection.
@@ -18,12 +18,13 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   Switched forecasts on dcc13e3a69b + native 371a329f7b6: original and replay hashes identical. Fresh graph-edit record and all 9 forecasts sealed pre-gate. No F launches to this point.
   Gate after pushed 009712c7438: 9/9 OFF picks and packet, exact, row/column USO and API/replay checks passed under gpu-lock. No timings yet. WSL SMI unavailable, fallback idle checks passed.
   R101 acknowledged before switched scoring: historical gfx950 off-mode only, report no-950 separately. Pre-partial SK clamp. OFF columns differed on all seven active and neither control; ON uniform on both axes.
-Next: Resume the same F plan at case 4; score accepted receipts and report interruption sensitivity, then the graph overlay and D3.
-Blockers: Busy guard exit 3 on fourth timing attempt after three accepted receipts (§9). No failed-attempt slots used. Wait for idle, no schedule changes.
-Last-updated: 2026-12-16T21:16:41-08:00
+  Resumed the frozen plan after idle. Accepted measures after gate 5f7f80c5e92: 9/9 complete, 360 slots, rechecked exact transcripts, no prices scored yet. No more GPU work planned.
+Next: CPU-only receipt replay, switched score and interruption sensitivity. Then graph overlay and D3.
+Blockers: None. Guard interruption before second isolated invocation documented (§9).
+Last-updated: 2026-12-16T21:17:43-08:00
 
 Summary:
 S1 E stock: 129 unsupported, 171 ties, 5 grid-matched movers.
 Four moving problems, gap CI [-.91850,+.02579]; 0 strictly flag-free.
 F traffic: 7 ties, +.01597% and -.00405%; S3(b) diagnostic only.
-Freeze 009712c7438, 9/9 gates. 3 receipts, busy guard interrupted #4.
+Freeze 009712c7438, gate 5f7f80c5e92, all 9 complete. R101 noted.
