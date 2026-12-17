@@ -1,0 +1,40 @@
+{
+  "edges": [
+    "K_START_SPREAD -> phase concentration -> per-level service",
+    "MemoryService,ComputeService -> exposed maximum -> paired delta"
+  ],
+  "edit_ops": [
+    "cut(StaggerU -> K_START_SPREAD)",
+    "test_rewire(MemoryService -> ExposedService)"
+  ],
+  "evidence": [
+    "graph/origami/exposure-plan.json:admission",
+    "tools/origami_ext/exposure.cpp:exposure,experiment",
+    "tools/origami_ext/exposure.py:level,contrast"
+  ],
+  "measured_delta": null,
+  "nodes": [
+    "StaggerU",
+    "K_START_SPREAD",
+    "CacheReuse",
+    "MemoryService",
+    "ComputeService",
+    "ExposedService"
+  ],
+  "predicted_delta": {
+    "compute_dominant_pct": 0,
+    "exposed_fraction": 0,
+    "hypothesis": "128 FLOP/B arithmetic dominates. 16 FLOP/B is a transition control; test the same zero only if it too dominates. Numerical service priors are not kernel speedups.",
+    "model": "371a329f7b6",
+    "pad_pct": 0,
+    "path": "Power-of-two pitch: row-start C 0 to 1. Warm 4 MiB hits L2 (no premium); larger service-only fractional priors from the independent private probe. A strict max hides all of the isolated phase gap when arithmetic already exceeds both reader times. Padded C remains 0.",
+    "plan_sha256": "558b7e5c7330b384c59791e42aa843c2cce7ba389f11b98e2847e24cf59f43b1",
+    "zero_math_service_pct": {
+      "256": 13.424778809263435,
+      "32": 28.77755321448765,
+      "4": 0
+    }
+  },
+  "regime": "gfx1201 private reader; disjoint from all GEMMs. 4/32/256 MiB \u00d7 4/8 KiB pitches \u00d7 0/16/128 added FLOP/B; +128 B padded negative control.",
+  "schema": "origami-ext-exposure/1"
+}
