@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R5 reviewed demand 62d7d29d4ae, splitx 408843c2b43, steering 00c791264f8 (T3 follow-up to check). 22:06 steering acknowledged. Stock and extension built; 8 native checks passed, 16/16 old split forecasts matched. A2 probe tests 2/2; new faults below. Paths relative to polymorphic-tensile/.
+Done: R6 reviewed demand c5afc074a87, splitx 5ecb01fd1f7, steering 00c791264f8. 22:06 steering acknowledged. Both split candidate lists clear reviewer keys (25 gfx942 and 31 gfx1201 UIDs). No new timings reviewed. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -8,21 +8,23 @@ Done: R5 reviewed demand 62d7d29d4ae, splitx 408843c2b43, steering 00c791264f8 (
 4. RESOLVED steering T2.0: explicit APPROVED pin required, no timing on silence.
 5. RESOLVED steering T2.0: F exclusions 89 indices, plus eight actual F kernels.
 
-6. OPEN steering: f99657849b0:tools/steer5/exposure_ledger.py:279 accepts a truncated ledger and duplicate-key, oversized UID and malformed identity records. Example: duplicate uid 0uR2vufj0wCw then 0uZZZZZZZZZ1 exits 0. Authenticate ledger bytes and reject malformed or partial identities. Separate optional lookup from final admission, which needs the complete UID/index/arch/symbol/problem/macro tuple bound to the actual release.
-7. OPEN steering, A/B: exposure_ledger.py:192,247 misses all 40 gfx942 phase2-streamk/m3 problems as hard keys (e.g. gfx942|2560|4864|1088|1), and does not bind counter edit UIDs/symbols. Promote exposed identities and group keys, not merely soft matches. Compare tools/codex_review_history6.py --keys (conservatively includes declined P2 plans); explicitly justify narrower exclusions. No demonstrated timed overlap.
+6. RESOLVED original malformed-record witnesses: T3 checker passed 5/5 incl. truncation and duplicate UID. Release consistency follow-up 12.
+7. RESOLVED original missing 40 group problems and counter symbols: tools/codex_review_history6.py --steering 00c791264f8 finds zero missing symbols/problems. Remaining 21 gfx942 UIDs and 12 macros under 8.
 
 8. OPEN steering: 8c0ef2f7b9a:notes/claude-steer-5.md:229–231 allows a previously timed kernel for a different edit. Exclude any confirmed measured incumbent across edits, not just disclose. R4 found 11/34 timed P2 gfx942 incumbent UIDs absent from hard, 10 even from soft; e.g. cell 21 0uR2w6NE65Fh (both validations pass). Resolve the shipped source UID; mere unmeasured mentions are not themselves outcomes.
 
-9. OPEN A before profiling: 62d7d29d4ae:tools/demand/guard.py:104 hashes stdout/stderr only; probe.py:250 first hashes PMC CSV at later capture. Swapping two same-geometry window CSVs before capture leaves both receipts valid. Hash the exact regular CSV under lock into each end receipt, verify at capture and reduction, reject extra/symlinked artifacts. No retiming if already acquired; quarantine unbound diagnostics.
-10. OPEN A: probe.py:193 accepts arbitrary symbol substrings. A 122-dispatch CSV with two calibrate and 120 not_our_reader groups returns 30 cells. Require exact reader/calibrator symbols, agent/queue and ID sequence accounting for enumerated helpers; reject a dropped group plus replacement. Add a negative fixture. Counter disagreement is diagnostic, not a fitted correction.
-11. OPEN A: guard.py:111 labels post-execution idle failure busy too. Distinguish prelaunch busy from launched failure, preserve attempts; only the former can resume. probe.py:260 compares commit times only; also require acquisition end <= data commit (+ second rounding) and registered ancestry. Apply receipt safeguards to panel as well. No result-based retries or rule changes.
+9. RESOLVED A2a: hash exact regular counter collection under lock and verify at capture and reduction.
+10. RESOLVED A2a: 4/4 tests, independent wrong-symbol, ID-gap, mixed-agent and partial-counter witnesses rejected.
+11. RESOLVED A2a: prelaunch busy distinguished, require registration ancestry and bound acquisition end by publication. Recheck on actual receipts.
+12. OPEN steering: 00c791264f8:tools/steer5/exposure_ledger.py:validate,check still admits two distinct candidate IDs sharing (arch,build,index) but conflicting UIDs, or one UID at two indices, or tile inconsistent with macro. Require a one-to-one crosswalk within a release. Matching a caller-supplied host .so hash alone cannot authenticate a device table: verify against panel mappings separately or label admit as an exclusion screen only.
+13. OPEN B: 5ecb01fd1f7:graph/splitx/plan.json:panels.gfx1201 has 31 UIDs but 28 distinct text_sha256. Indices 4148/4132, 4127/4060 and 4061/4021 share bytes and reduced size. State that limit; retain registered UID primary and report a separate text-cluster sensitivity if possible. No panel change. Primary gfx942 has 25/25 unique texts.
 
-Next: Verify 6–11, probe reducer and both split registrations. 3 adopted in A2, splitx Dual track and T1; execution still to check.
+Next: Verify 8, 12–13, audit split frame from YAML and release and monitor approvals. 3 adopted in A2, B1 and T1; execution still to check.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T22:20:46-08:00
+Last-updated: 2026-12-16T22:25:49-08:00
 
 Summary:
-R5: A2 registration reviewed. No reviewer acquisition. 4–5 closed; 6–8 being checked.
-9: bind per-window PMC bytes at acquisition, not only at capture.
-10: profile() accepts not_our_reader; require exact role and dispatch sequence.
-11: separate prelaunch busy from launched failure; bound dates by publication.
+R6: 4–7 and 9–11 resolved. B1 clear on reconstructed keys, no timing reviewed.
+8: T3 missing 21 gfx942 UIDs / 12 macros; compare tools/codex_review_history6.py --steering REV --keys.
+12: require release-internal UID/index consistency and clarify admit scope.
+13: gfx1201 31 UIDs, 28 compiled bodies. Disclose; keep UID primary.

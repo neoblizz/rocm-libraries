@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_history6.py [--release GFX1201_DIR] [--keys] (CPU, no prices)."""
+"""Usage: tools/codex_review_history6.py [--release GFX1201_DIR] [--keys] [--steering REV]. CPU only."""
 
 import argparse
 from dataclasses import dataclass, field
@@ -185,12 +185,36 @@ def history(release=None):
     return exposures
 
 
+def missing(exposures, revision):
+    """Report keys absent from steering's mandatory tier, including skipped P2 plans."""
+    revision = git('rev-parse', '--verify', revision + '^{commit}')
+    git('merge-base', '--is-ancestor', revision, 'origin/pt/graph-steer-5')
+    hard = parse(blob(revision, 'graph/steer5/exposure-ledger.json'))['keys']['hard']
+    uids = {uid_string(int(value)) for value in hard['uid']}
+    require(len(uids) == len(hard['uid']), 'duplicate steering UID')
+    result = {}
+    for arch, info in exposures.items():
+        result[arch] = dict(uids=sorted(info.uids - uids),
+                            indices=sorted(index for index in info.indices
+                                           if key(arch, index) not in hard['index']),
+                            macros=sorted(info.macros - set(hard['macro'])),
+                            problems=sorted(info.problems - set(hard['problem'])),
+                            symbols=sorted(info.symbols - set(hard['symbol'])))
+    return result
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--release', type=Path, help='also verify the original gfx1201 release tables')
     parser.add_argument('--keys', action='store_true', help='emit all exposure keys, not only counts')
+    parser.add_argument('--steering', help='check inclusion against the published steering ledger')
     args = parser.parse_args()
-    result = {arch: info.export() for arch, info in history(args.release).items()}
+    exposures = history(args.release)
+    result = (missing(exposures, args.steering) if args.steering else
+              {arch: info.export() for arch, info in exposures.items()})
+    differences = any(any(row.values()) for row in result.values())
     if not args.keys:
         result = {arch: {name: len(keys) for name, keys in row.items()} for arch, row in result.items()}
     print(encode(result).decode(), end='')
+    if args.steering and differences:
+        raise SystemExit('historical exclusions missing from the hard tier')

@@ -98,3 +98,43 @@ Piping `git show 408843c2b43:polymorphic-tensile/tools/splitx/replay.py`
 to `python3 -B -` matched 16/16 (`97042710d2df8ef1d10830b15780898c993872478e7e4885cdd3f1e49b9003f5`).
 This exercises the peer's replay code with a separate build; it does not
 validate the new panel or provide independent evidence for the old signal.
+
+## R5–R6. Pre-acquisition review
+
+**V/D. Probe A2** (`62d7d29d4ae:notes/codex-demand.md:A2`). Single reader,
+304 groups, one/four bursts, three pitches, three footprints and three
+intensities; no RDNA calibration transfer. `tools/demand/reader.cpp:consume,window`
+and `identify.py:observations`: each lane reads four 16-byte vectors per
+step and performs `4 × intensity/8 × 64` FMACs, or `intensity` extra
+FLOPs/byte. Thirty-two spread bins have 16 counts of 10 and 16 of 9;
+`shared/origami/src/origami/gemm_extensions.cpp:phase_histogram_t::collision`
+gives `(32 × 16 × (100 + 81) / 304² − 1)/31 = 1/(361 × 31)` across the
+chip. This is not the concentration within one XCD or a measured cache level.
+
+**V/D. 9–11.** In the original registration `tools/demand/guard.py:104`
+sealed stdout and stderr, **not** the counter CSV (`probe.py:250` hashed it
+at capture, after transport). `probe.py:193` accepted `not_our_reader`
+because of substring matching: give `profile` consecutive dispatches 1–122,
+two `calibrate` then 120 false readers, grid 77824, workgroup 256, one
+agent/queue, all five counters per call. It returned 30 records. `guard.py:111`
+also called a post-execution busy failure `busy`. `c5afc074a87:tools/demand/guard.py:pmc_file,run,capture`
+and `probe.py:profile,verified,reduce` fix the binding, roles, prelaunch
+distinction, ancestry and upper time bound **before reported acquisition**.
+`python3 -B -m unittest -q test_probe` in the extracted `tools/demand`
+directory passed 4/4. Independent synthetic control accepted, substituting
+the false reader, renumbering ID 30 to 160, moving one counter to another
+agent, or deleting the last counter each raised `ValueError`. No timing
+or counter result inferred from this test.
+
+**V/D. 6–8, 12.** `00c791264f8:tools/steer5/test_exposure_ledger.py` passed
+5/5 on the archived checker and data. `tools/codex_review_history6.py --steering
+00c791264f8 --keys` now finds no missing local keys and no missing remote
+problems or symbols. The 21 missing remote UIDs and 12 macros include
+conservative exclusions. T3 `admit` still accepts two `complete()` test
+rows with distinct IDs, same index and different UIDs, or same UID and
+different indices. It also accepts `complete(tile='gfx942|1|1|1')` despite
+the 256×128×64 macro. `tools/steer5/exposure_ledger.py:370` checks the
+supplied release digest but not whether these identities exist in that
+release. This is a limitation of a screen, not a finding against either
+candidate list; `5ecb01fd1f7:tools/splitx/register.py:frame` separately
+checks inverse mapping, source UID and exact logic.
