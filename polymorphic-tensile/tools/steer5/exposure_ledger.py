@@ -2,7 +2,7 @@
 """Independent exposure ledger for phase-5 panels (steering audit, not a selector).
 
 Usage:
-  python3 tools/steer5/exposure_ledger.py build [--base REV] [--ext REV] [--out graph/steer5/exposure-ledger.json]
+  python3 tools/steer5/exposure_ledger.py build [--base REV] [--ext REV] [--split REV] [--out graph/steer5/exposure-ledger.json]
   python3 tools/steer5/exposure_ledger.py lookup CANDIDATES.json --ledger-sha256 HEX [--ledger PATH]
   python3 tools/steer5/exposure_ledger.py admit  CANDIDATES.json --ledger-sha256 HEX --release HEX [--ledger PATH]
 
@@ -16,11 +16,19 @@ build   Reads committed objects only (git show REV:path), never the working tree
         from their exact logic file, file-local source index and shape (timed or not).
         Rule: an incumbent with any recorded outcome under ANY edit (timed, or failed validation)
         is hard-excluded; a declaration never admits it.
+        Phase-5 registrations are HARD as registered (exposure = registration, not survivors):
+        demand A6 (graph/origami/demand/panel.json on base, sha256-pinned: 111 rows including the two
+        unpriced, every declared alias UID/symbol and every kernel body) and splitx B1
+        (graph/splitx/plan.json at --split, sha256-pinned and unchanged on origin/pt/codex-splitx:
+        60 rows including refusals, with their kernel bodies).  B aliases are covered by body keys
+        only (the plan declares no alias list); use the release tables for UID/symbol aliases.
         SOFT tier = any other UID, kernel symbol, problem or tile mentioned in tracked
         polymorphic-tensile/{data,graph,bench} files on base and ext.
 lookup  Optional diagnostic for partial identities. Exit 1 on any hard hit.
 admit   Final admission: every candidate must carry the complete tuple
-        {id, arch, uid, index, symbol, macro, problem, build}; build must equal --release (the
+        {id, arch, uid, index, symbol, body, macro, problem, build}; body is the sha256 of the kernel
+        symbol's .text bytes as tools/codex_review_library.py:bodies extracts them (abi.text_sha256 in
+        the demand and splitx panels; aliases share it); build must equal --release (the
         sha256 of the library the panel runs); soft hits must be listed in the candidate's
         declared_soft list; exit 1 on any hard hit, undeclared soft hit or malformed record.
 Both check modes authenticate the ledger bytes (--ledger-sha256), verify its internal counts and
@@ -39,8 +47,8 @@ SYM_RE = re.compile(r'\bCijk_[A-Za-z0-9_]+')
 ISA = {'ISA942': 'gfx942', 'ISA950': 'gfx950', 'ISA1201': 'gfx1201'}
 ARCHES = ('gfx1201', 'gfx942', 'gfx950')
 DTYPES = ('f16', 'bf16', 'f32', 'f64', 'xf32', 'fp8', 'bf8', 'i8', 'i32', 'f8', 'b8', 'c64', 'c128', 'i8x4', 'i64')
-KINDS = ('uid', 'index', 'macro', 'tile', 'problem', 'symbol')
-SCHEMA = 'polymorphic-tensile/steer5-exposure-ledger/4'
+KINDS = ('uid', 'index', 'macro', 'tile', 'problem', 'symbol', 'body')
+SCHEMA = 'polymorphic-tensile/steer5-exposure-ledger/5'
 ROOT = 'polymorphic-tensile'
 REQUIRED = ['graph/origami/fresh.json', 'graph/origami/panel.json', 'graph/codex-struct/panel.json',
             'graph/eval/graph-mag2-sets.json', 'graph/eval/graph-mag2-split.csv', 'graph/measurements.csv']
@@ -48,7 +56,15 @@ EXT_REQUIRED = ['graph/origami/counter-pins.json']
 # phase<=4 CDNA evaluation/identification files promoted to the hard tier (token + CSV scan)
 HARD_BASE = re.compile(r'^data/(feature_enable_.*gfx9(42|50)|codex_ws_|graph_mag2?_sk_|graph_mag2?_.*gfx942)')
 HARD_EXT = re.compile(r'^graph/(origami/counter-|edits/codex-origami-ext-)')
-CAND_FIELDS = {'id', 'arch', 'uid', 'index', 'symbol', 'macro', 'tile', 'problem', 'build', 'declared_soft'}
+CAND_FIELDS = {'id', 'arch', 'uid', 'index', 'symbol', 'body', 'macro', 'tile', 'problem', 'build', 'declared_soft'}
+DEMAND_PANEL = 'graph/origami/demand/panel.json'
+DEMAND_PANEL_SHA256 = '36b76b69698f9194f3bd8e36961a00c5136b0cd3d9b3813db5f47ef4387196f0'
+DEMAND_ROWS = 111
+SPLIT_PLAN = 'graph/splitx/plan.json'
+SPLIT_PLAN_SHA256 = 'b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2'
+SPLIT_BRANCH = 'origin/pt/codex-splitx'
+SPLIT_ROWS = 60
+HEX64 = re.compile(r'[0-9a-f]{64}')
 LOGIC_942 = 'projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram'
 P2_FROZEN = 'data/feature_enable_p2_frozen_gfx942.csv'
 P2_ROWS = 45
@@ -329,6 +345,79 @@ def p2_incumbents(H, rev):
     return len(uids)
 
 
+def registered_row(H, r, what):
+    """One registered (arch, uid, symbol, macro, problem, cell) row; fail closed on any inconsistency."""
+    c = r['cell']
+    arch = r['arch']
+    if c['arch'] != arch or arch not in ARCHES or uid_int(r['uid']) is None or not HEX64.fullmatch(r['symbol']):
+        die(f"{what} row {r.get('id')}: malformed identity")
+    if r['problem'] != f"{arch}|{c['M']}|{c['N']}|{c['K']}|{c['batch']}":
+        die(f"{what} row {r.get('id')}: problem key does not match its cell")
+    if r['macro'] != f"{arch}|{c['dtype']}|{c['MT0']}|{c['MT1']}|{c['DU']}":
+        die(f"{what} row {r.get('id')}: macro key does not match its cell")
+    H.uid(r['uid'])
+    H.add('symbol', r['symbol'])
+    H.add('macro', r['macro'])
+    H.add('problem', r['problem'])
+    H.cell(arch, c['dtype'], c['MT0'], c['MT1'], c['DU'], c['M'], c['N'], c['K'], c['batch'])
+
+
+def body_of(kernel, what):
+    b = kernel['abi']['text_sha256']
+    if not HEX64.fullmatch(b):
+        die(f'{what}: malformed kernel body hash')
+    return b
+
+
+def phase5(H, base, split):
+    """Phase-5 registrations; the registration is the exposure set (refusals and unpriced rows included)."""
+    raw = show(base, DEMAND_PANEL)
+    if hashlib.sha256(raw).hexdigest() != DEMAND_PANEL_SHA256:
+        die('demand panel is not the approved A6 registration')
+    a = strict_load(raw.decode(), 'demand panel')
+    if not len(a['rows']) == len(a['kernels']) == DEMAND_ROWS or {r['uid'] for r in a['rows']} != set(a['kernels']):
+        die('demand registration incomplete')
+    aliases, bodies = set(), set()
+    for r in a['rows']:
+        ident = {'index': r['index'], 'symbol': r['symbol'], 'uid': r['uid']}
+        if ident not in a['kernels'][r['uid']]['aliases']:
+            die(f"demand row {r['id']}: identity is not among its kernel's declared aliases")
+        registered_row(H, r, 'demand')
+    for uid, k in a['kernels'].items():
+        bodies.add(body_of(k, f'demand kernel {uid}'))
+        for al in k['aliases']:
+            if uid_int(al['uid']) is None or not HEX64.fullmatch(al['symbol']):
+                die(f'demand kernel {uid}: malformed alias')
+            H.uid(al['uid'])
+            H.add('symbol', al['symbol'])
+            aliases.add(al['uid'])
+    try:
+        git('merge-base', '--is-ancestor', split, SPLIT_BRANCH)
+    except SystemExit:
+        die(f'--split {split} is not on {SPLIT_BRANCH}')
+    raw = show(split, SPLIT_PLAN)
+    if hashlib.sha256(raw).hexdigest() != SPLIT_PLAN_SHA256:
+        die('split plan is not the approved B1 registration')
+    if show(SPLIT_BRANCH, SPLIT_PLAN) != raw:
+        die('split registration changed after approval')
+    b = strict_load(raw.decode(), 'split plan')
+    if len(b['rows']) != SPLIT_ROWS or len({r['id'] for r in b['rows']}) != SPLIT_ROWS:
+        die('split registration incomplete')
+    split_bodies = set()
+    for r in b['rows']:
+        registered_row(H, r, 'split')
+        k = b['panels'][r['arch']]['kernels'][r['uid']]
+        split_bodies.add(body_of(k, f"split kernel {r['uid']}"))
+        if r['arch'] == 'gfx1201':
+            H.add('index', f"gfx1201|{int(r['index'])}")
+    for x in bodies | split_bodies:
+        H.add('body', x)
+    return {'demand': {'path': DEMAND_PANEL, 'sha256': DEMAND_PANEL_SHA256, 'rows': len(a['rows']),
+                       'alias_uids': len(aliases), 'bodies': len(bodies)},
+            'split': {'path': SPLIT_PLAN, 'revision': split, 'sha256': SPLIT_PLAN_SHA256, 'rows': len(b['rows']),
+                      'uids': len({r['uid'] for r in b['rows']}), 'bodies': len(split_bodies)}}
+
+
 def tracked(rev, sub):
     out = git('ls-tree', '-r', '--name-only', rev, '--', f'{ROOT}/{sub}').decode().split('\n')
     return [p[len(ROOT) + 1:] for p in out if p]
@@ -342,13 +431,14 @@ def finish(T):
 
 def build(a):
     H, S = Tier(), Tier()
-    revs = {'base': git('rev-parse', a.base).decode().strip(), 'ext': git('rev-parse', a.ext).decode().strip()}
+    revs = {name: git('rev-parse', getattr(a, name)).decode().strip() for name in ('base', 'ext', 'split')}
     for path in REQUIRED:
         show(revs['base'], path)
     for path in EXT_REQUIRED:
         show(revs['ext'], path)
     structured(H, revs['base'])
     p2 = p2_incumbents(H, revs['base'])
+    p5 = phase5(H, revs['base'], revs['split'])
     scanned, promoted = 0, []
     for which, subs, hard in (('base', ('data', 'graph', 'bench'), HARD_BASE), ('ext', ('data', 'graph'), HARD_EXT)):
         for path in (p for s in subs for p in tracked(revs[which], s)):
@@ -376,17 +466,20 @@ def build(a):
             H.add('problem', f'{arch}|{mm.group(1)}|{mm.group(2)}|{mm.group(3)}|{mm.group(4)}')
     hard, soft = finish(H), finish(S)
     out = {'schema': SCHEMA,
-           'about': 'exposed kernel and problem keys before phase 5 (audit list for kernel disjointness; not a ranking or selector)',
+           'about': 'exposed kernel and problem keys through phase-5 registrations (audit list for kernel disjointness; '
+                    'not a ranking or selector)',
            'revisions': revs, 'files_scanned': scanned, 'hard_files': sorted(promoted),
            'tiers': {'hard': 'phase<=4 evaluation and identification sets (structured sources, all shipped P2 '
                              'gfx942 incumbents resolved from logic, plus the promoted CDNA data files and ext '
-                             'counter/edit records listed in hard_files); an incumbent with any recorded outcome '
-                             'under any edit is excluded, declarations never admit it',
+                             'counter/edit records listed in hard_files) and the phase-5 demand A6 and splitx B1 '
+                             'registrations with aliases and bodies (see phase5); an incumbent with any recorded '
+                             'outcome under any edit, or any phase-5 registration, is excluded; declarations never admit it',
                      'soft': 'any other UID, kernel symbol, problem or tile mentioned in tracked data/graph/bench '
                              'files; exposure of some outcome, possibly of a different edit'},
            'rule': 'admit: hard hit or undeclared soft hit fails; lookup: hard hit fails; tile-only is info; '
                    'admit is an exclusion screen, not authentication of identities against a device table',
            'p2_incumbents_resolved': p2,
+           'phase5': p5,
            'counts': {t: {n: len(v) for n, v in keys.items()} for t, keys in (('hard', hard), ('soft', soft))},
            'keys': {'hard': hard, 'soft': soft}}
     text = json.dumps(out, indent=1, sort_keys=True) + '\n'
@@ -436,6 +529,9 @@ def validate(i, c, complete, release):
     sym = c.get('symbol')
     if sym is not None and not (isinstance(sym, str) and (re.fullmatch(r'[0-9a-f]{64}', sym) or SYM_RE.fullmatch(sym))):
         die(f'candidate {i}: symbol must be a Cijk_ kernel name or its sha256')
+    body = c.get('body')
+    if body is not None and not (isinstance(body, str) and HEX64.fullmatch(body)):
+        die(f'candidate {i}: body must be the 64-hex sha256 of the kernel code-object text')
     for kind, pat in (('macro', r'(gfx[0-9]+)\|([a-z0-9]+)\|[1-9][0-9]*\|[1-9][0-9]*\|[1-9][0-9]*'),
                       ('problem', r'(gfx[0-9]+)\|[1-9][0-9]*\|[1-9][0-9]*\|[1-9][0-9]*\|[1-9][0-9]*'),
                       ('tile', r'(gfx[0-9]+)\|[1-9][0-9]*\|[1-9][0-9]*\|[1-9][0-9]*')):
@@ -462,12 +558,13 @@ def validate(i, c, complete, release):
     if not isinstance(ds, list) or not all(isinstance(x, str) for x in ds):
         die(f'candidate {i}: declared_soft must be a list of strings')
     if complete:
-        missing = [f for f in ('id', 'arch', 'uid', 'index', 'symbol', 'macro', 'problem', 'build') if c.get(f) is None]
+        missing = [f for f in ('id', 'arch', 'uid', 'index', 'symbol', 'body', 'macro', 'problem', 'build')
+                   if c.get(f) is None]
         if missing:
             die(f'candidate {i}: admission needs the complete identity tuple; missing {missing}')
         if c['build'] != release:
             die(f'candidate {i}: build {c["build"]!r} is not the declared release')
-    elif not any(c.get(f) is not None for f in ('uid', 'symbol', 'macro', 'problem', 'index')):
+    elif not any(c.get(f) is not None for f in ('uid', 'symbol', 'body', 'macro', 'problem', 'index')):
         die(f'candidate {i}: no identity key')
 
 
@@ -521,6 +618,8 @@ def check(a, complete):
                 f.append(f'uid:{c["uid"]}')
             if h and h in K['symbol']:
                 f.append(f'symbol:{h[:12]}')
+            if c.get('body') and c['body'] in K['body']:
+                f.append(f"body:{c['body'][:12]}")
             if c.get('index') is not None and c.get('arch') == 'gfx1201' and f"gfx1201|{c['index']}" in K['index']:
                 f.append(f'index:{c["index"]}')
             for kind in ('macro', 'problem'):
@@ -553,6 +652,7 @@ def main():
     b = sub.add_parser('build')
     b.add_argument('--base', default='origin/polymorphic-tensile')
     b.add_argument('--ext', default='origin/pt/codex-origami-ext')
+    b.add_argument('--split', default='5ecb01fd1f70909cb81dbd74ced6631c74df19a6')
     b.add_argument('--out', default='graph/steer5/exposure-ledger.json')
     for name in ('lookup', 'admit'):
         c = sub.add_parser(name)

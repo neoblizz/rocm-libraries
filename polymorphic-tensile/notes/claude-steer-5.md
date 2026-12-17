@@ -843,3 +843,48 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
   * disjointness from reviewer R26 item 25: all 111 A and all 60 B registrations including
     refusals, aliases and historical sets. The registration is the exposure set.
 * Completion now needs four targets: demand (DONE), splitx, kstart and the reviewer.
+
+## 2026-12-17 00:05 PST - T20: exposure ledger 5 (phase-5 registrations, aliases, kernel bodies) [V, D]
+
+* [D] For kstart's admission (reviewer R26 item 25), `tools/steer5/exposure_ledger.py` now builds
+  schema 5, `graph/steer5/exposure-ledger.json`, SHA-256
+  `c54c647960987de8ee4b6756f6de14ab10080c617820358c22711e86e1739438`. It was built from base
+  `3e83152e5f5`, ext `14ccb8ecc1a` and split `5ecb01fd1f7`, and a rebuild is byte-identical.
+* Everything in ledger 4 stays hard. Phase-5 registrations are added as hard keys **as registered**
+  (the registration is the exposure set, not the survivors):
+  * demand A6: `graph/origami/demand/panel.json` on base, SHA-256-pinned (`36b76b69...`).
+    * All 111 rows, including the two unpriced `0uR2vpka0mDN` and `0uR2vpkbX4pN`.
+    * Every declared alias: 191 UIDs and their symbols. Each row's (uid, index, symbol) must be
+      among its kernel's declared aliases.
+    * All 111 kernel bodies.
+  * splitx B1: `graph/splitx/plan.json` at `5ecb01fd1f7`, SHA-256-pinned (`b730e78f...`) and
+    required to be unchanged at the tip of origin/pt/codex-splitx.
+    * All 60 rows, including the refusals: 56 UIDs and 53 bodies.
+    * gfx1201 indices.
+  * Each row's problem and macro keys must match its cell, or the build dies.
+* [D] There is a new key kind, `body`: the SHA-256 of the kernel symbol's .text bytes, extracted
+  as `tools/codex_review_library.py:bodies` does (demand and splitx `abi.text_sha256`).
+  * `admit` now requires `body`.
+  * A matching body is a hard hit. This catches aliases under a new UID or symbol.
+  * B declares no alias list, so B aliases are caught by body only. The reviewer's
+    `tools/codex_review_kstart6.py --keys` covers release-table aliases.
+* [V] Hard counts went from ledger 4 to ledger 5 as follows:
+
+| key | ledger 4 | ledger 5 | added | made up of |
+|---|---:|---:|---:|---|
+| uid | 232 | 479 | 247 | 191 A aliases + 56 B |
+| symbol | 282 | 457 | 175 | 119 A + 56 B |
+| problem | 437 | 608 | 171 | 111 + 60 |
+| index | 97 | 128 | 31 | B gfx1201 |
+| body | (new) | 164 | 164 | 111 + 53 |
+
+  There was no overlap with ledger 4, consistent with the clean phase-5 admissions.
+* [V] `lookup` on the registered candidate files now gives VIOLATION on every row: B gfx942 25/25,
+  B gfx1201 35/35, A 111/111.
+* [V] Tests: 8/8 pass. The new test covers an A row, the unpriced UID, a declared alias that is not
+  a row, an alias symbol, A and B problems, a B gfx942 UID, a B gfx1201 index and symbol, and A
+  and B bodies under a new identity. `admit` without `body`, or with a malformed one, fails.
+  The default fixture moved to an unexposed macro (`gfx942|f16|160|224|64`), because 256x128x64
+  f16 is now exposed.
+* Scope is unchanged: `admit` is an exclusion screen, not an authentication of identities against
+  a device table.

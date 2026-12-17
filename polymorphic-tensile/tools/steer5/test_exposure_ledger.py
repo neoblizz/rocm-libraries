@@ -8,6 +8,13 @@ TOOL = os.path.join(HERE, 'exposure_ledger.py')
 LEDGER = os.path.join(PT, 'graph', 'steer5', 'exposure-ledger.json')
 DIGEST = hashlib.sha256(open(LEDGER, 'rb').read()).hexdigest()
 RELEASE = 'ab' * 32
+SPLIT = '5ecb01fd1f70909cb81dbd74ced6631c74df19a6'
+
+
+def split_plan():
+    raw = subprocess.run(['git', 'show', f'{SPLIT}:polymorphic-tensile/graph/splitx/plan.json'],
+                         capture_output=True, check=True).stdout
+    return json.loads(raw)
 
 
 def tmp(text):
@@ -28,8 +35,8 @@ def run(cands, mode='lookup', ledger=LEDGER, digest=DIGEST, raw=None, release=RE
 
 
 def complete(**kw):
-    c = {'id': 'c0', 'arch': 'gfx942', 'uid': '0uZZZZZZZZZ1', 'index': 1, 'symbol': 'f' * 64,
-         'macro': 'gfx942|f16|256|128|64', 'problem': 'gfx942|12345|678|9101|1', 'build': RELEASE}
+    c = {'id': 'c0', 'arch': 'gfx942', 'uid': '0uZZZZZZZZZ1', 'index': 1, 'symbol': 'f' * 64, 'body': '0b' * 32,
+         'macro': 'gfx942|f16|160|224|64', 'problem': 'gfx942|12345|678|9101|1', 'build': RELEASE}
     c.update(kw)
     return c
 
@@ -49,6 +56,34 @@ class Ledger(unittest.TestCase):
             self.assertEqual(code, 1, (cand, out))
             self.assertIn('VIOLATION', out)
 
+    def test_phase5_registrations_are_hard_including_aliases_and_bodies(self):
+        a = json.load(open(os.path.join(PT, 'graph', 'origami', 'demand', 'panel.json')))
+        rows = {r['uid'] for r in a['rows']}
+        alias = next(al for k in a['kernels'].values() for al in k['aliases'] if al['uid'] not in rows)
+        b = split_plan()
+        b942 = next(r for r in b['rows'] if r['arch'] == 'gfx942')
+        b1201 = next(r for r in b['rows'] if r['arch'] == 'gfx1201')
+        body_a = next(iter(a['kernels'].values()))['abi']['text_sha256']
+        body_b = b['panels']['gfx942']['kernels'][b942['uid']]['abi']['text_sha256']
+        unpriced = '0uR2vpka0mDN'                                                # stock-refused, never timed
+        self.assertIn(unpriced, rows)
+        for cand in ({'arch': 'gfx942', 'uid': a['rows'][0]['uid']},
+                     {'arch': 'gfx942', 'uid': unpriced},
+                     {'arch': 'gfx942', 'uid': alias['uid']},                     # declared alias, not a row
+                     {'arch': 'gfx942', 'symbol': alias['symbol']},
+                     {'arch': 'gfx942', 'problem': a['rows'][1]['problem']},
+                     {'arch': 'gfx942', 'uid': b942['uid']},
+                     {'arch': 'gfx942', 'problem': b942['problem']},
+                     {'arch': 'gfx1201', 'index': b1201['index']},
+                     {'arch': 'gfx1201', 'symbol': b1201['symbol']}):
+            code, out = run([cand])
+            self.assertEqual(code, 1, (cand, out))
+            self.assertIn('VIOLATION', out)
+        for body in (body_a, body_b):                                            # alias under a new identity
+            code, out = run([complete(body=body)], mode='admit')
+            self.assertEqual(code, 1, out)
+            self.assertIn('body:', out)
+
     def test_unseen_candidate_passes_lookup_and_admit(self):
         self.assertEqual(run([{'arch': 'gfx942', 'uid': '0uZZZZZZZZZ1', 'problem': 'gfx942|12345|678|9101|1'}])[0], 0)
         code, out = run([complete()], mode='admit')
@@ -64,9 +99,12 @@ class Ledger(unittest.TestCase):
             self.assertEqual(run(bad)[0], 1, bad)
 
     def test_admission_needs_complete_tuple_bound_to_release(self):
-        c = complete()
-        del c['symbol']
-        self.assertEqual(run([c], mode='admit')[0], 1)
+        for field in ('symbol', 'body'):
+            c = complete()
+            del c[field]
+            self.assertEqual(run([c], mode='admit')[0], 1, field)
+        for body in ('B' * 64, 'b' * 63, 7):
+            self.assertEqual(run([complete(body=body)], mode='admit')[0], 1, body)
         self.assertEqual(run([complete(build='cd' * 32)], mode='admit')[0], 1)
         self.assertEqual(run([complete(), complete()], mode='admit')[0], 1)  # duplicate ids
 
@@ -83,10 +121,10 @@ class Ledger(unittest.TestCase):
         self.assertEqual(run([complete(), other], mode='admit')[0], 1)
 
     def test_tile_consistent_with_macro_and_kernel_name(self):
-        name = 'Cijk_Alik_Bljk_HHS_BH_MT256x128x64_MI32x32x8_ISA942_SN'
+        name = 'Cijk_Alik_Bljk_HHS_BH_MT160x224x64_MI32x32x8_ISA942_SN'
         self.assertEqual(run([complete(symbol=name)], mode='admit')[0], 0)
         for kw in ({'tile': 'gfx942|1|1|1'},
-                   {'symbol': name.replace('MT256x128x64', 'MT128x256x64')},
+                   {'symbol': name.replace('MT160x224x64', 'MT224x160x64')},
                    {'symbol': name.replace('ISA942', 'ISA1201')}):
             code, out = run([complete(**kw)], mode='admit')
             self.assertEqual(code, 1, (kw, out))
