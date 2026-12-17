@@ -173,3 +173,19 @@ in either comparison. On B strict, rate vs extension: 191/192 hits each (193 tot
 rho .814550 vs .797300; error .183721 vs .194522 (zero .637777). Shipped B .197430 vs
 .211885 (zero .638161). Improvement of the median alone does not establish significance
 or a calibrated price. Preliminary raw replay, not evidence of a production win.
+
+## R6 — publication cross-check and local prefix
+
+* Replayed R5 again against `00776d4e9d5:graph/perfwave9/dp-{A,B}.json` and
+  `dp-{A,B}-pairs.jsonl` in that directory. `tools/review9_dp.py:transcript` verified
+  batch transcript hashes, run boundaries, UID, signed change, noise floor, sample SD
+  and log residual on all **5,046** distinct pairs. No missing or extra pair. R5 stands.
+* `python3 -B tools/review9_events.py e50acbab848` matched the first two chunk hashes,
+  normalized packet fields and output digest checks, reconstructed the rotating mirrors
+  and A/A floor. Forecast `244e2b88f00`, protocol `d07377dd89f` 12:35:17, first timed
+  case 12:35:23.136, all workstation clocks. Active strict/on **5/18** resolved, all
+  losses, traffic tied zero at .005450 median absolute log error, no directional calls;
+  sliding .005561. 3/5 inside noise, one faster, three strict checks pass. Prefix only.
+* Full merge `547606d543b` with graphfix9 `3da32409cae`: `orchestration/bin/ptgate smoke`
+  exit 0, 149 s, 27 suites, 650 passed. `orchestration/smoke.py:replay` isolates the
+  historical graph and evaluator, not a change of production evidence hashes.

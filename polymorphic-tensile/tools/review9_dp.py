@@ -10,7 +10,7 @@ import sys
 from review9_forecast import blob, load, packets, require, sha
 from review9_gate import check_case, seal
 from review9_score import paired, score, verify_clock
-from math import isclose
+from math import isclose, log1p
 
 
 DATA = Path.home() / 'pt-data/codex-perfwave9'
@@ -43,6 +43,8 @@ def transcript(folder, manifest, rows, job_map, evidence):
     first = json.loads((folder / 'start.json').read_bytes())
     last = json.loads((folder / 'end.json').read_bytes())
     group = first['mode']
+    report = json.loads(blob('00776d4e9d5', f'graph/perfwave9/dp-{group}.json'))
+    require(report['start'] == first and report['end'] == last, 'run metadata')
     require(first['freeze'] == sha(blob(FREEZE, 'graph/perfwave9/freeze.json'))
             and first['prices'] == manifest['price_sha256'] and not any(last['codes']), group)
     for meta in (first['before'], last['after']):
@@ -51,6 +53,7 @@ def transcript(folder, manifest, rows, job_map, evidence):
     for path in sorted(folder.glob('gpu*.json')):
         info = json.loads(path.read_bytes())
         raw = path.with_suffix('.out').read_bytes()
+        require(sha(raw) == report['batches'][path.stem]['stdout'], 'published transcript hash')
         require(sha(raw) == info['stdout_sha256'] and info['returncode'] == 0
                 and info['stderr_sha256'] == sha(b'') and not path.with_suffix('.err').read_bytes(), path.name)
         starts.append(datetime.fromisoformat(info['started']) + timedelta(seconds=51.5))
@@ -67,6 +70,16 @@ def transcript(folder, manifest, rows, job_map, evidence):
             result[key] = pairs
         require(next(lines, None) is None, path.name)
     require(sorted(result) == sorted(manifest['admit'][group]), group)
+    remaining = {(key, pair): observed for key, pairs in result.items() for pair, observed in pairs.items()}
+    for line in blob('00776d4e9d5', f'graph/perfwave9/dp-{group}-pairs.jsonl').splitlines():
+        record = json.loads(line)
+        key = record['case']
+        original = remaining.pop((key, record['pair']))
+        require(record['uid'] == rows[key]['uid'] and all(isclose(value, record[field], abs_tol=1e-10)
+                for value, field in zip(original, ('observed', 'floor', 'sd_pp'))), key)
+        residual = log1p(original[0] / 100) - log1p(record['prices'][1] / 100)
+        require(isclose(residual, record['r'], abs_tol=1e-10), key)
+    require(not remaining, 'unpublished pairs')
     print(group, 'corrected first batch UTC', min(starts).isoformat(), 'commit', first['commit'][:11], stats)
     return result
 
