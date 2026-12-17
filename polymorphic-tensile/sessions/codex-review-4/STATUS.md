@@ -15,17 +15,19 @@ Phase: RESEARCH
 
 - **R42 MAG** `tools/codex_review_d0build4.py 7b4a6a37990 --guards --diagnose`: 1/7 malformed inputs renders. `tools/graph_viz/generate.py:Inputs.verify_evidence` takes last digest for a duplicate file. Require uniqueness before building dict; retest without --diagnose. No evidence the published pins are damaged.
 
+- **R43 MAG** `tools/codex_review_escore4.py 7b4a6a37990 --anchors`: 17 references trace to incumbent A, not edited time. 11 acquisitions, 10 problems (gfx942 128×128×640 in two runs); structural minus anchored problem CI [−.01434,+.34853]. Rank reversal is not a magnitude guarantee.
+
 ## Next
-- Verify R42 anchor provenance and paired effects, D0 follow-ups, final tips and publication history.
+- Verify R43 queue identity control, D0 follow-ups, final tips and publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:45:02-08:00
+2026-12-16T17:47:59-08:00
 
 Summary:
 R42 MAG: duplicate filename in evidence.sha256 passes.
 D0 also check R30/32 stale overlay, QUEUE + KRing inverse.
 R40 line 587 rank .687 mixed NOT tier; .595 non-SK.
-Stream-K rank +.856 anchored vs −.538 structure. No steering.
+R43 anchor changes rank but magnitude unresolved. No steering.

@@ -1558,3 +1558,45 @@ priced Stream-K anchor to the published denominator; compare fixed-gate
 structure minus anchored, R0 paired losses, E and priced Stream-K only.
 Replacing the anchor by its structural estimate should change no other
 family's price (R40); no rank tuning or additional masks.
+
+## R43 — the anchor is the measured incumbent, not the edit
+
+[R] R42 (`a0e4134d5d1`), `tools/codex_review_escore4.py 7b4a6a37990 --anchors`.
+On `9b1cc2fa33a:graph/measurements.csv:426` onward, all 17 priced
+Stream-K family forecasts use an incumbent time. The 14 P2 rows map
+via `source` to matching plans and incumbent means in
+`data/feature_enable_p2_measured_gfx942.csv:3,7,12,15,16` and
+`data/feature_enable_p2_measured_gfx950.csv:2,5–10,17,18`. All have
+pass/pass, successful launch, StaticGrid and 12+12 calls in six blocks.
+Five floors exceed 5% (one 53.31%, two 12.41%, two 11.07%); a measured
+floor does not imply a precise label. These are table checks, not proof
+of dispatch from a UID on every historical run.
+
+[R] The other three are `data/codex_ws_measured.csv:8–10`, tied to
+`data/codex_ws_plan.json:12`, `data/codex_ws_pins.json:pins` and the
+40 `data/codex_ws_slots.csv:cell=12` rows. `queue_times` verifies three
+validation records and one witness against the UID/index bindings, and
+replays all six mirrored permutations (36 times). A, Q and S means are
+20.71575, 12.4010417 and 12.87815 μs. Incremental S/Q correctly scores
+against measured Q, but its *model* ratio divides two forecasts each
+anchored to A (`tools/codex_review_skprice4.py:transfer`). This is not
+reuse of S as input. The initial one-clock-per-problem check failed:
+gfx942 128×128×640 also has a separate 20.298 μs A in the P2 run
+(`graph/measurements.csv:432,490–492`). One clock per acquisition,
+**11** source groups but **10** resampling units. Do not split the
+problem to increase power or interchange the two clocks.
+
+[R] Anchored → structural with gates fixed moves 14 prices, only in this
+family. R0 structure minus anchored median error on E: .0215710 vs
+.0214317 [−.0010243,+.0018842]. On the 17 rows alone: .0247260 vs
+.0221779 [−.0143415,+.3485309]. R40's reversal of rank is real; this
+is not a resolved magnitude gain for the anchor. Incumbent and edit were
+measured in the same historical trial. The evidence supports conditional
+prediction given that reference, not a forecast before acquisition.
+
+[D] Next verify final D0 receipts and test a graph-identity control:
+adding and then removing a modeled queue feature with identical
+structural clocks should return to the same state and a zero sum of
+log changes. Check reciprocal pricing only where both directions claim
+to be complete, and trace refusals or exclusions rather than dropping
+them. Do not confuse the test with USO validation or kernel timing.

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_escore4.py MAG_REV [--sensitivity] [--reliability] [--families] — E scores and R0 checks."""
+"""Usage: codex_review_escore4.py MAG_REV [--sensitivity] [--reliability] [--families] [--anchors]."""
 
 import argparse
 from collections import Counter, defaultdict
-from statistics import median
+from itertools import permutations
+from statistics import mean, median
 
 from codex_review_corev3 import identifiers
 from codex_review_cross4 import read
@@ -15,6 +16,7 @@ from codex_review_mag import digest
 from codex_review_pub4 import published
 from codex_review_queue import require
 from codex_review_score4 import Contrast, bootstrap, spearman
+from codex_review_skpass4 import PRICES as STREAM_PRICES
 from codex_review_support4 import archive, collisions, keys, training
 
 
@@ -183,6 +185,89 @@ def reliability(rows):
             brief(label + '/' + arm, bootstrap(contrasts(subset, arm)))
 
 
+def queue_times(base):
+    plan = read(base, 'data/codex_ws_plan.json')['12']['arms']
+    pins = read(base, 'data/codex_ws_pins.json')['pins']
+    slots = [row for row in base.csv('data/codex_ws_slots.csv').values() if row['cell'] == '12']
+    require(len(slots) == 40, 'queue frame')
+    for row in slots:
+        arm = row['arm']
+        exact(row, index=pins['12' + arm]['index'], **{key: plan[arm][key] for key in ('uid', 'grid', 'items', 'workspace')})
+    validation = [row for row in slots if row['phase'] != 'time']
+    require([(row['arm'], row['phase']) for row in validation] ==
+            [(arm, 'verify') for arm in 'AQS'] + [('S', 'witness')], 'validation rows')
+    require(all(float(row['norm']) == 0 for row in validation), 'validation norm')
+    slots = [row for row in slots if row['phase'] == 'time']
+    times = defaultdict(list)
+    for block, order in enumerate(permutations('AQS')):
+        for position, arm in enumerate((*order, *reversed(order))):
+            row = slots[block * 6 + position]
+            exact(row, block=block, position=position, arm=arm, hot_iters=2000)
+            require(float(row['us']) > 0, 'invalid time')
+            times[arm].append(float(row['us']))
+    return {arm: mean(group) for arm, group in times.items()}
+
+
+def anchors(target, rows):
+    base = archive()
+    timings = queue_times(base)
+    selected = {row['mid']: row for row in rows if row['admitted'] and row['family'] == 'streamk+ws'}
+    receipts = {row['mid']: row for row in target.csv(STREAM_PRICES).values() if row['gate_priced'] == '1'}
+    require(selected.keys() == receipts.keys() and len(selected) == 17, 'wrong gate')
+    anchors_by_source = defaultdict(set)
+    anchors_by_problem = defaultdict(set)
+    seen = set()
+    for row in base.csv(LEDGER).values():
+        mid = row['mid']
+        if mid not in selected:
+            continue
+        require(mid not in seen, 'duplicate price')
+        seen.add(mid)
+        exact(row, valid='yes', exclude='')
+        first, second = row['source'].split('; ')
+        path, line = first.split(':')
+        sample = base.csv(path)[int(line)]
+        if path == 'data/codex_ws_measured.csv':
+            pair = row['edit_id'].removeprefix('ws_')
+            exact(sample, cell=12, pair=pair)
+            require(second == 'data/codex_ws_plan.json#12', 'queue plan')
+            after, before = [timings[arm] for arm in pair]
+            price_clock = timings['A']
+            for field, value in (('edit_us', after), ('base_us', before)):
+                require(abs(float(sample[field]) - value) < 5.1e-8, 'queue reduction')
+            near(float(row['noise_pct']), float(sample['floor_pct']))
+        else:
+            require(path == f"data/feature_enable_p2_measured_{row['arch']}.csv", path)
+            frozen, index = second.split(':')
+            require(frozen == path.replace('measured', 'frozen'), frozen)
+            plan = base.csv(frozen)[int(index)]
+            exact(sample, arm=row['edit_id'].removeprefix('sk_'), edit_effective='StaticGrid', inc_valid='pass',
+                  edit_valid='pass', edit_launched_ok=1, n_inc=12, n_edit=12, blocks=6,
+                  **{field: plan[field] for field in ('cell', 'M', 'N', 'K', 'B', 'file', 'solution', 'sk_grid')})
+            exact(row, base_ref='incumbent', batch=plan['B'], **{field: plan[field] for field in ('M', 'N', 'K', 'solution')})
+            price_clock = before = float(sample['inc_mean_us'])
+            after = float(sample['edit_mean_us'])
+            near(float(row['noise_pct']), 100 * float(sample['floor_used']))
+        require(abs(float(row['base_us']) - before) < 5.1e-8, 'denominator')
+        require(abs(float(receipts[mid]['base_us']) - price_clock) < 5.1e-8, 'anchor')
+        require(abs(selected[mid]['delta'] - 100 * (after / before - 1)) < .05, 'rounded observation')
+        anchors_by_source[selected[mid]['problem'], path].add(price_clock)
+        anchors_by_problem[selected[mid]['problem']].add(price_clock)
+    require(seen == selected.keys() and len(anchors_by_source) == 11 and len(anchors_by_problem) == 10, 'anchor scope')
+    require(all(len(values) == 1 for values in anchors_by_source.values()), 'clocks within acquisition')
+    shared = {key: values for key, values in anchors_by_problem.items() if len(values) > 1}
+    require(shared == {'gfx942|128|128|640|1': {20.298, timings['A']}}, 'cross-acquisition clocks')
+    print('P2 pass/pass and queue clocks 14 + 3; queue means', timings)
+    for label, group in [('E', rows), ('priced Stream-K', list(selected.values()))]:
+        values = [Contrast(row['mid'], row['problem'], row['p3_gated_structure'], row['delta'],
+                           row['p3_gated_anchored']) for row in group]
+        changed = {item.label for item in values if item.predicted != item.comparator}
+        require(changed <= selected.keys(), 'nonstream forecast changed')
+        output = bootstrap(values)
+        print(label, 'changed', len(changed), 'structure, anchored, problem gap CI', *(f'{value:+.7f}' for value in (
+            *output['points'][1], *output['intervals'][1])))
+
+
 def families(rows):
     priced = [row for row in rows if row['admitted']]
     for panel, group, count in [('E', priced, 102), ('R10', [row for row in priced if row['indexed'] and row['floor']], 40)]:
@@ -218,11 +303,15 @@ if __name__ == '__main__':
     parser.add_argument('--sensitivity', action='store_true')
     parser.add_argument('--reliability', action='store_true')
     parser.add_argument('--families', action='store_true')
+    parser.add_argument('--anchors', action='store_true')
     options = parser.parse_args()
-    table = verify(published('graph-mag-2', options.graph))
+    snapshot = published('graph-mag-2', options.graph)
+    table = verify(snapshot)
     if options.sensitivity:
         independent(table)
     if options.reliability:
         reliability(table)
     if options.families:
         families(table)
+    if options.anchors:
+        anchors(snapshot, table)

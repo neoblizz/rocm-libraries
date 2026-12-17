@@ -47,6 +47,14 @@
       "priced_anchored": {"problem": 0.030431, "zero": 0.042786, "ci95": [-0.020612,0.008387]},
       "priced_structure": {"problem": 0.030431, "zero": 0.042786, "ci95": [-0.019353,0.011580]},
       "rank_target": 0.549, "meets_joint_criterion": false,
+      "anchor_control": {
+        "protocol": "a0e4134d5d1", "source": "9b1cc2fa33a:graph/measurements.csv:426",
+        "edit": "replace measured incumbent reference with structural clock; hold prices outside Stream-K and all gates fixed",
+        "path": "Incumbent -> FrozenPrice -> IndependentSupport -> ProblemScore",
+        "changed_stream_prices": 14, "changed_other_prices": 0, "rows": 17, "acquisitions": 11, "problems": 10,
+        "E_problem_gap_ci95": [-0.0010243,0.0018842], "stream_problem_gap_ci95": [-0.0143415,0.3485309],
+        "evidence": "tools/codex_review_escore4.py:queue_times,anchors; notes/codex-review-4.md:R43"
+      },
       "family_cut": {
         "protocol": "b2550534458", "source": "8895e395e70", "scope": "secondary attribution only, same 102 rows and 68 problems",
         "path": "Stream-K -> FrozenPrice -> IndependentSupport -> ProblemScore",
