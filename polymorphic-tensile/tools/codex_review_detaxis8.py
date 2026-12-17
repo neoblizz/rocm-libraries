@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_detaxis8.py [--column SHA]. Check prospective packets and joint exclusions on CPU."""
+"""Usage: tools/codex_review_detaxis8.py [--column SHA | --local]. Check packets and source eligibility on CPU."""
 
 import argparse
 from collections import Counter, defaultdict
-from math import ceil
+from math import ceil, log2
 import re
 from struct import pack_into
 
@@ -12,7 +12,7 @@ import yaml
 from codex_review_exposure8 import (BASE, PRIMARY, blob, counts, disjoint, encode, extend, git, inverse, keys,
                                     parse, pin, require, sha, unique)
 from codex_review_plan8 import LOGIC, PLAN, exclusions, frame, verified
-from graph_origami.fresh import numeric
+from graph_origami.fresh import equality, numeric
 
 
 AXIS = '8c3216f0dac3f1f2ec6fc3a640061dda46648447'
@@ -203,8 +203,63 @@ def plans(column=None):
     return results
 
 
+def local():
+    """D15 upper bound: necessary conditions only, no runtime inference or fallback."""
+    folder = LOGIC / 'gfx1201/GridBased'
+    tree = 'projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/gfx1201/GridBased'
+    names = git('ls-tree', '--full-tree', '--name-only', BASE + ':' + tree).splitlines()
+    require(len(names) == 42 and set(names) == {path.name for path in folder.glob('*.yaml')}, 'incomplete source tree')
+    ledger = parse(blob(pin(LEDGER, 'graph-steer-7'), 'graph/steer7/exposure-ledger.json'))
+    macros = {value.replace('|HHS|', '|f16|') for tier in ('hard', 'soft') for value in ledger['keys'][tier]['macro']}
+    tables, controls, survivors = {}, [], []
+    counts = Counter()
+    for name in names:
+        raw = verified(folder / name, BASE)
+        if raw.startswith(b'- '):
+            head = yaml.load(b'\n- '.join(raw.split(b'\n- ', 5)[:5]), Loader=yaml.CSafeLoader)
+            require(len(head) == 5 and head[2] == 'gfx1201', 'unexpected release format')
+            problem = head[4]
+        else:
+            head = yaml.load(raw.split(b'\nSolutions:\n', 1)[0], Loader=yaml.CSafeLoader)
+            require(head['ArchitectureName'] == 'gfx1201', 'unexpected logic architecture')
+            problem = head['ProblemType']
+        if problem['DataType'] != 4 or problem['DestDataType'] != 4 or not problem['TransposeB']:
+            continue
+        layout = 'TT' if problem['TransposeA'] else 'NT'
+        original, states, exact = equality(raw)
+        require(original == problem and layout == 'TT' and name not in tables, 'changed local family')
+        tables[name] = dict(layout=layout, sha256=sha(raw), solutions=len(states), exact=len(exact))
+        for shape, choice in exact:
+            params = states[choice[0]]
+            if not params['StaggerU'] or params['StaggerUMapping'] != 1:
+                continue
+            counts['natural_N'] += 1
+            rows, cols, batch, depth = shape[:4]
+            height, width, step = (params[field] for field in ('MacroTile0', 'MacroTile1', 'DepthU'))
+            if not (batch == 1 and min(ceil(rows / height), ceil(cols / width)) > 1 and 0 < depth <= 16384
+                    and max(rows, cols) <= 16384 and rows * cols <= 2**24 and (rows + cols) * depth <= 2**27
+                    and depth % step == 0):
+                continue
+            counts['shape'] += 1
+            if f'gfx1201|f16|{height}|{width}|{step}' in macros:
+                counts['ledger_macro'] += 1
+                continue
+            require(params['GlobalSplitU'] == params['LocalSplitU'] == params['PrefetchGlobalRead'] == 1,
+                    'unexpected schedule')
+            shift = ceil(log2(max(1, params['StaggerUStride'] / (2 * step))))
+            count = params['StaggerU']
+            while count and (count << shift) > depth // step:
+                count //= 2
+            output = controls if count < 2 else survivors
+            output.append(dict(shape=shape, uid=params['SolutionUID'], shift=shift, effective=count))
+    require(len(tables) == 1 and not survivors and len(controls) == 1, 'redo release and joint exposure checks')
+    return dict(tables=tables, counts=counts, remaining_single_start=controls, possible_active=survivors)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--column')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--column')
+    mode.add_argument('--local', action='store_true')
     args = parser.parse_args()
-    print(encode(plans(args.column)).decode(), end='')
+    print(encode(local() if args.local else plans(args.column)).decode(), end='')

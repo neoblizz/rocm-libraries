@@ -671,3 +671,57 @@ PYTHONPATH=$D/tools:$D/tools/demand python3 -PBO tools/codex_review_recovery8.py
 <temporary-file>` actually refuses `graph/patterns/graph-core-uso1-preserved-axis.json`
 (`ab4097f1…`, no pin). The stale E1g pin also remains. T10 at `7629b237e5d`
 requests a correction. Its new local replication option is not a grant.
+
+## R15. A saturated inverse can look interior; local column screen empty
+
+**29. D — pre-outcome stress for F3, not a fit to data.** An upper
+endpoint check `b_cu == P` does **not** necessarily catch right censoring.
+`ba0e51b3f13:tools/underfill/roof.cpp:Roof::price` uses `min(P,A*b)`.
+For every F1 local underfilled level `A` is 2, 4, 8, 16, 32 or 48, so
+the smallest service on the final plateau is at most `P/A ≤ P/2`.
+Even an entirely unachievable speedup can yield an interior median.
+
+`tools/codex_review_bounds8.py --plateau` (R11 build and F2 archive) uses
+the 72 frozen gfx1201 levels with **synthetic** times: each underfilled
+level 90% of its fastest model time, each reference unchanged. Zero
+reachable roots; all 72 would clip to the fast boundary. Following
+`notes/codex-underfill.md:F2, Measurement and analysis lock` literally
+(60 bisections, smallest match within 1e−12, omit both K series of
+each body), the held-out median absolute log discrepancy drops from
+.318267 to .105394. All six fold fits ≈181.187 bytes/cycle/CU, strictly
+inside [30.198,1932.660]. The smallest-match estimator thus passes
+both a strict shrink and a naive two-global-endpoint check with **no**
+uncensored point. Digest `5657d5a34e52…`.
+
+Before measuring, explicitly code and test the saturated case. For
+example, retain lower and upper inverse limits for censored targets,
+report the median interval and stop if a boundary is included; here
+it is [181.187,1932.660]. This is a censoring diagnostic, **not** a
+statistical confidence interval. If F3 maps faster-than-reachable
+requests directly to `P` instead, document that rule and distinguish
+it from an exactly-at-plateau request. Do not change the rule after
+seeing data. No exposure, deployment, actual cap or GPU timing here.
+
+**26. V — resolved at D14a.** In an archive of `6138036103c`, both
+`sha256sum --quiet -c tools/graph_viz/evidence.sha256` and `python3 -B
+tools/graph_viz/generate.py -o <temporary-file>` passed: 1,027 replays.
+D14's guard is unchanged; #28 remains open. No independent browser claim.
+
+**30. V/D — D15 cannot supply a local cohort.** `6138036103c:notes/codex-detaxis.md:D15`
+locks the scope before the screen. `python3 -BO tools/codex_review_detaxis8.py --local`
+checks all 42 gfx1201 GridBased problem headers, **not** filenames,
+from `6cec8bbf141:projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/gfx1201/GridBased/`.
+Only `gfx1201_Cijk_Alik_Bjlk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml`
+(`ProblemType`, `Solutions`, `ExactLogic` via `tools/graph_origami/fresh.py:equality`)
+has TT or NT with FP16 inputs **and** output. TT only, 376 solutions,
+7,000 keys. Of 176 natural N nonzero StaggerU keys, 170 survive the
+necessary shape and whole-step checks. Ledger 7 revision 2's normalized
+hard+soft macro set alone excludes 169 of those.
+
+One remains, M/N/batch/K = 512/3072/1/64, UID `0uR2wMRVy6Nm`.
+DepthU 32, FP16, stride 256 gives shift 2. The two K iterations cannot
+support even `1 << 2`, so SU 32 clamps to 0 and only one start exists
+(`projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5531–5548`,
+`KernelWriterAssembly.py:8508–8521`). This is an **upper bound of zero**
+before any other exclusions or device checks. Stop on CPU, no mixed
+output, TN or artificial flip. No claim about other gfx1201 families.

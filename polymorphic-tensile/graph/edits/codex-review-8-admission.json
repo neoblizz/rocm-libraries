@@ -19,7 +19,21 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R14",
+    "findings": "notes/codex-review-8.md:R1-R15",
+    "censored_inverse": {
+      "cpu": "tools/codex_review_bounds8.py --plateau",
+      "sha256": "5657d5a34e52d41863799cc53ae66afb6c2c53ece3831ff17de2f57a665094b9",
+      "path": "active CU count -> L2 service plateau at or below peak/active -> inverse lower bound, not estimate",
+      "regime": "Synthetic only; every underfilled local ratio 90% of peak-service ratio, reference unchanged",
+      "unreachable": 72, "levels": 72, "naive_pass": true, "measured_delta": null
+    },
+    "local_column_screen": {
+      "cpu": "tools/codex_review_detaxis8.py --local",
+      "registration": "6138036103cb94139ea83169f70f5cf68ac1f159",
+      "path": "TT/NT FP16 source -> natural N -> shape -> fresh typed macro -> K-loop clamp -> number of starts",
+      "shape_keys": 170, "macro_excluded": 169, "single_start_remaining": 1,
+      "active_upper_bound": 0, "predicted_delta": null, "measured_delta": null
+    },
     "preserved_axis": {
       "commit": "8722da80f418be907e579234f6f4d93fbd73f9b4",
       "cpu": "tools/codex_review_recovery8.py 8722da80f41",

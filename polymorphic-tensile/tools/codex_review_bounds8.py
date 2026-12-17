@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=$F2/tools:$EXT/py python3 -PBO tools/codex_review_bounds8.py [--phase6] [--keys]. CPU only."""
+"""Usage: PYTHONPATH=$F2/tools:$EXT/py python3 -PBO tools/codex_review_bounds8.py [--phase6|--plateau] [--keys]."""
 
 import argparse
 from math import ceil, isclose, log
@@ -7,6 +7,7 @@ from statistics import mean, median
 
 from graph_origami.evidence import encode, git, parse, require, sha, unique, verified
 from underfill import model
+from underfill.design import roofs, series
 
 
 REGISTRATION = 'ba0e51b3f138cc642c39656fae5872a5964f22c6'
@@ -109,6 +110,57 @@ def historical_summary(series):
                 reachable_unity=sum(item['low'] <= 1 <= item['high'] for item in series.values()))
 
 
+def plateau():
+    """Synthetic F2 stress: no measured outcomes, no tuned or installed price."""
+    design, graph, frozen = model.plan(), checked_graph(), roofs()
+    arch = 'gfx1201'
+    controls = []
+    limits = set()
+    for rows in series(design, arch).values():
+        reference, = frozen['rows'][rows[-1]['id']]
+        require(reference['cycles']['ext+cost'] == reference['peak_bound_cycles'], 'moving reference')
+        for row in rows[:-1]:
+            (item, roof), = model.endpoints(design, row, graph)
+            control, = frozen['rows'][row['id']]
+            base = item['cycles']['ext+cost']
+            share, peak = item['share'], item['terms']['peak_l2']
+            limits.add((share, peak))
+            floor = roof.price(base, peak)
+            active = row['activity'][0]['active']
+            require(encode(dict(item, peak_bound_cycles=floor, sensitive=True)) == encode(control)
+                    and log(base / floor) >= .02 and active >= 2, 'probe drift')
+            lower, upper = share, peak
+            for _ in range(60):
+                midpoint = (lower + upper) / 2
+                if roof.price(base, midpoint) > floor * (1 + 1e-12):
+                    lower = midpoint
+                else:
+                    upper = midpoint
+            require(share < upper <= peak / active * (1 + 1e-10), 'unexpected saturation')
+            controls.append((row, roof, base, floor, upper))
+    require(len(controls) == 72 and len({row['body'] for row, *_ in controls}) == 6, 'incomplete probe')
+    (share, peak), = limits
+    stress = {}
+    for row, roof, base, floor, inverse in controls:
+        train = [limit for other, _, _, _, limit in controls if other['body'] != row['body']]
+        require(len(train) == 60, 'fold leak')
+        fit = median(train)
+        fake = .9 * floor
+        stress[row['id']] = dict(inverse=inverse, held_out=fit, fair=share, peak=peak,
+                                 loss_before=log(base / fake), loss_after=log(roof.price(base, fit) / fake))
+    return {arch: stress}
+
+
+def censored_summary(points):
+    anchors = {(point['fair'], point['peak']) for point in points.values()}
+    (share, peak), = anchors
+    estimates = [point['held_out'] for point in points.values()]
+    return dict(rows=len(points), fair=share, peak=peak, fold_range=[min(estimates), max(estimates)],
+                median_interval=[median(item['inverse'] for item in points.values()), peak],
+                stock_loss=median(item['loss_before'] for item in points.values()),
+                held_out_loss=median(item['loss_after'] for item in points.values()))
+
+
 def support(series):
     shifts = [item['movement'] for item in series.values()]
     return dict(rows=len(series), maximum_abs_log_shift=max(shifts), median_bound=median(shifts),
@@ -119,9 +171,12 @@ def support(series):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--keys', action='store_true')
-    parser.add_argument('--phase6', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--phase6', action='store_true')
+    mode.add_argument('--plateau', action='store_true')
     args = parser.parse_args()
-    report = phase6() if args.phase6 else pairs()
-    summarize = historical_summary if args.phase6 else support
+    generate, summarize = ((phase6, historical_summary) if args.phase6 else (plateau, censored_summary)
+                           if args.plateau else (pairs, support))
+    report = generate()
     summary = {group: summarize(values) for group, values in report.items()}
     print(encode(report if args.keys else dict(summary, sha256=sha(encode(report)))).decode(), end='')
