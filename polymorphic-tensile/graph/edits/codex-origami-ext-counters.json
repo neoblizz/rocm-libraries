@@ -1,0 +1,126 @@
+{
+  "edges": [
+    "StaggerU,WorkGroupMapping -> CacheReuse -> L2/MALL/DRAM service",
+    "StaggerU -> K_START_SPREAD -> phase penalty (excluded on CDNA)",
+    "GlobalSplitU,StreamK -> PartialFixup -> rounds + reduction",
+    "WorkAssignment,WorkQueueStealing -> queue drains -> serialized tickets"
+  ],
+  "edit_ops": [
+    "remove_node(StaggerU)",
+    "set(WorkGroupMapping) on clamped launch",
+    "add_node(StreamK)",
+    "add_node(StreamK,WA=queue)",
+    "add_node(WorkQueueStealing)"
+  ],
+  "evidence": [
+    "graph/origami/counter-plan.json:dispatches",
+    "graph/origami/counter-pins.json:records",
+    "tools/origami_ext/dispatch.py:predict,comparisons",
+    "notes/codex-origami-ext.md:Counter registration"
+  ],
+  "measured_delta": null,
+  "model": "371a329f7b6",
+  "nodes": [
+    "StaggerU",
+    "WorkGroupMapping",
+    "GlobalSplitU",
+    "WorkAssignment",
+    "StreamK",
+    "WorkQueueStealing",
+    "K_START_SPREAD",
+    "PartialFixup",
+    "CacheReuse"
+  ],
+  "predicted_delta": {
+    "comparisons": {
+      "gfx942:12:sk3": {
+        "before": "gfx942:12:inc",
+        "busy_pct": -47.50678253275468,
+        "delta_cycles": -24226.053333333337,
+        "latency_pct": -39.78336284944021
+      },
+      "gfx942:12:sk4": {
+        "before": "gfx942:12:inc",
+        "busy_pct": -46.635063347037395,
+        "delta_cycles": -23781.52069275057,
+        "latency_pct": -39.053363493152546
+      },
+      "gfx942:12:sk4_ws": {
+        "before": "gfx942:12:sk4",
+        "busy_pct": 0.7447119426830184,
+        "delta_cycles": 202.66155357137905,
+        "latency_pct": 0.546060102701218
+      },
+      "gfx942:22:clamp": {
+        "before": "gfx942:22:inc",
+        "busy_pct": -16.03962331142126,
+        "delta_cycles": -170392.4863691117,
+        "latency_pct": -15.891526896149555
+      },
+      "gfx942:22:slab": {
+        "before": "gfx942:22:clamp",
+        "busy_pct": 0.8810101377861868,
+        "delta_cycles": 7857.991590948193,
+        "latency_pct": 0.8713386889505514
+      },
+      "gfx942:3:sk4_ws": {
+        "before": "gfx942:3:sk4",
+        "busy_pct": 2.4076437141756557,
+        "delta_cycles": 2887.927138392173,
+        "latency_pct": 2.2240781450313385
+      },
+      "gfx950:11:sk3": {
+        "before": "gfx950:11:inc",
+        "busy_pct": -74.37267964510367,
+        "delta_cycles": -45780.35227147795,
+        "latency_pct": -60.08846334021089
+      },
+      "gfx950:11:sk4": {
+        "before": "gfx950:11:inc",
+        "busy_pct": -52.05849887251597,
+        "delta_cycles": -34508.670998360896,
+        "latency_pct": -45.293950555646646
+      },
+      "gfx950:11:sk4_ws": {
+        "before": "gfx950:11:sk4",
+        "busy_pct": 2.5508395230465775,
+        "delta_cycles": 810.6462142855235,
+        "latency_pct": 1.9449479029204575
+      },
+      "gfx950:30:sk3": {
+        "before": "gfx950:30:inc",
+        "busy_pct": 161.52210281385914,
+        "delta_cycles": 28364.86617770059,
+        "latency_pct": 85.53875969147668
+      },
+      "gfx950:9:clamp": {
+        "before": "gfx950:9:inc",
+        "busy_pct": 0.0,
+        "delta_cycles": 0.0,
+        "latency_pct": 0.0
+      },
+      "gfx950:9:sk4": {
+        "before": "gfx950:9:inc",
+        "busy_pct": 3.919792596181071,
+        "delta_cycles": 1621.2924285710542,
+        "latency_pct": 3.162776053162064
+      },
+      "gfx950:9:sk4_ws": {
+        "before": "gfx950:9:sk4",
+        "busy_pct": 1.8859701786611893,
+        "delta_cycles": 810.6462142855235,
+        "latency_pct": 1.5329056536498076
+      },
+      "gfx950:9:slab": {
+        "before": "gfx950:9:clamp",
+        "busy_pct": 0.0,
+        "delta_cycles": 0.0,
+        "latency_pct": 0.0
+      }
+    },
+    "path": "Trace the named edges on the same incumbent, extended Origami after minus before. Positive is slower. Busy excludes launch overhead.",
+    "plan_sha256": "efda929ecbd026212344b22d870e0e5844e2a28b2c1b09880a7ba514e549b9f1"
+  },
+  "regime": "FE3 scoped incumbent images only, XCC1, batch 1, 512 MiB rotating; gfx942 and gfx950. These retrospective cells are counter diagnostics, not fresh validation of timing.",
+  "schema": "origami-ext-counters/1"
+}
