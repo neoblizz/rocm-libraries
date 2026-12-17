@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <optional>
 #include <set>
 #include <sstream>
@@ -1206,6 +1207,95 @@ namespace
                 return c;
         throw std::runtime_error("main kernel missing");
     }
+}
+
+TEST(MainKernelArguments, ShortColumnStaggerIsLocalToOneLaunch)
+{
+    auto makeTN = [](size_t columns = 8192, size_t lda = 4096, double beta = 0.0) {
+        auto problem = ContractionProblemGemm::GEMM_Strides(true,
+                                                            false,
+                                                            DT::Half,
+                                                            DT::Half,
+                                                            DT::Half,
+                                                            DT::Half,
+                                                            1024,
+                                                            columns,
+                                                            4096,
+                                                            1,
+                                                            lda,
+                                                            lda * 1024,
+                                                            4096,
+                                                            4096 * columns,
+                                                            1024,
+                                                            1024 * columns,
+                                                            1024,
+                                                            1024 * columns,
+                                                            beta);
+        problem.setComputeInputTypeA(DT::Half);
+        problem.setComputeInputTypeB(DT::Half);
+        problem.setAlphaType(DT::Float);
+        problem.setBetaType(DT::Float);
+        problem.setParams().setUniformSummationOrder(2);
+        return problem;
+    };
+    auto                problem = makeTN();
+    ContractionSolution solution;
+    configure(solution, problem, 1, 0, 128);
+    solution.solutionUid                          = 366143595750346751ULL;
+    solution.kernelArgsLog                        = true;
+    solution.internalArgsSupport.version          = 3;
+    solution.sizeMapping.workGroupSize            = TensileLite::dim3(128, 1, 1);
+    solution.sizeMapping.workGroupMapping         = 8;
+    solution.sizeMapping.workGroupMappingXCCGroup = -1;
+    solution.sizeMapping.staggerU                 = 32;
+    solution.sizeMapping.staggerUMapping          = 1;
+    solution.sizeMapping.staggerStrideShift       = 2;
+    solution.sizeMapping.DirectToVgprB            = true;
+
+    Buffers buffers;
+    AMDGPU  device(AMDGPU::Processor::gfx1201, 32, "gfx1201");
+    auto    check = [&](ContractionProblemGemm const& request, uint32_t stagger, uint32_t mapping) {
+        auto inputs = buffers.inputs(0x1p-10f, request.beta());
+        decltype(solution.solve(request, inputs, device)) calls;
+        capturedStdout([&] { calls = solution.solve(request, inputs, device); });
+        ASSERT_EQ(calls.size(), 1u);
+        EXPECT_EQ(calls.front().kernelName, solution.kernelName);
+        EXPECT_EQ(calls.front().numWorkGroups.x, (request.problemSizes()[1] / 128) * 8);
+        EXPECT_EQ(argValue<uint32_t>(calls.front().args, "internalArgs"), stagger);
+        EXPECT_EQ(argValue<uint32_t>(calls.front().args, "internalArgs1"), mapping);
+    };
+
+    check(problem, 0x01200001, 0x08010001);
+    check(makeTN(2048), 0x02200001, 0x08010008);
+    check(makeTN(8192, 4112), 0x02200001, 0x08010008);
+    check(makeTN(8192, 4096, 1.0), 0x02200001, 0x08010008);
+    ++solution.solutionUid;
+    check(problem, 0x02200001, 0x08010008);
+    --solution.solutionUid;
+    device.processor = AMDGPU::Processor::gfx1200;
+    check(problem, 0x02200001, 0x08010008);
+    device.processor                     = AMDGPU::Processor::gfx1201;
+    solution.internalArgsSupport.version = 2;
+    check(problem, 0x02200001, 0x08010008);
+    solution.internalArgsSupport.version = 3;
+    problem.setParams().setUniformSummationOrder(0);
+    check(problem, 0x22200001, 0x08010008);
+    problem.setParams().setUniformSummationOrder(1);
+    check(problem, 0x00000001, 0x08010008);
+    problem.setParams().setUniformSummationOrder(2);
+    problem.setParams().setWgm(8);
+    check(problem, 0x02200001, 0x08010008);
+    problem.setParams().setWgm(0);
+    problem.setParams().setGSU(1);
+    check(problem, 0x02200001, 0x08010008);
+    problem.setParams().setGSU(0);
+    device.fixedWGM = 8;
+    check(problem, 0x02200001, 0x08010008);
+    device.fixedWGM                 = std::numeric_limits<int>::max();
+    device.fixedStaggerUStrideShift = 2;
+    check(problem, 0x02200001, 0x08010008);
+    device.fixedStaggerUStrideShift = std::numeric_limits<size_t>::max();
+    check(problem, 0x01200001, 0x08010001);
 }
 
 TEST(MainKernelArguments, EpilogueArguments)
