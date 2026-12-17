@@ -438,3 +438,39 @@ The negative WGM record is deliberately not an active substitution rule.
 and combined edges (771 measured of 778 attempted, 279/286 new). The same
 frozen prices and measured pairs, stratified by actual split state and
 novelty, support no default enablement (`patterns.py:queue_negative`).
+
+## P9. Direction is not a safe enablement rule [diagnostic]
+
+Count every **negative raw graph-extension price** for the primary edit,
+not proposals for compensation. Win / loss / unresolved are measured at
+the original one-mirror floor. These are diagnostics on P4 and P6, not a
+new filter, selection policy or C rule (`tools/perfwave9/gains.py:evaluate`,
+`graph/perfwave9/gain-diagnostics.json:edits`). The frame is 778, 286 new
+typed macros; queue **771/778 timed, 279/286 new**, same incumbents as DP.
+
+| Edit | Calls: win / loss / unresolved | New calls: win / loss / unresolved | All measured wins / new |
+|---|---:|---:|---:|
+| GSU shipped | 12: 5 / 5 / 2 | 4: 2 / 1 / 1 | 13 / 5 |
+| GSU strict | 12: 6 / 5 / 1 | 4: 2 / 1 / 1 | 13 / 4 |
+| SU0 = USO1 | 0 | 0 | 74 / 10 |
+| USO2 | 2: 1 / 1 / 0 | 0 | 51 / 6 |
+| Q/A | 46: 7 / 39 / 0 | 9: 3 / 6 / 0 | 31 / 15 |
+| W/A | 40: 6 / 34 / 0 | 8: 3 / 5 / 0 | 21 / 10 |
+| W/Q | 0 | 0 | 7 / 4 |
+
+Even where the magnitude model beats zero, acting on the sign alone would
+introduce resolved losses. The automatic-GSU vote is a control for the
+imbalance, not an alternative solution to install.
+
+## P10. Same-device noise audit [pre-measurement contract]
+
+`tools/perfwave9/repeat.py:prepare2` verifies that **only** the audit
+name and device change relative to R. Reuse all 378 pairs (263 UIDs;
+95 pairs on 75 new typed-macro UIDs), same commands, gates, forecasts,
+cost estimand and repetitions on the **original A devices**. Freeze
+`graph/perfwave9/repeat2-freeze.json` SHA-256 `a2fb65495249fa2f84fe5049f94a0f2f37e56ced312834a926fc5b66570115b4`.
+Report A/R2 (elapsed time, same device), A/R (time + device) and R/R2
+(different devices, shorter time gap), each exactly as in P8. If only
+cross-device comparisons leave the summed floors, that would support
+including a device term. R/R2 is not simultaneous; the design cannot
+identify pure hardware variance. Neither repeat is pooled into a primary.

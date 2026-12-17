@@ -14,7 +14,7 @@ from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.inventory import OUT
 from perfwave9.panel import compact, save
 from perfwave9.protocol import BLOCKS, HOT, WARM, PANEL_DIGEST
-from perfwave9.worker import filenames, partition
+from perfwave9.worker import MODES, filenames, partition
 
 
 def decode(command):
@@ -169,7 +169,7 @@ def collect(directory):
     end = parse((directory / 'end.json').read_bytes())
     metadata([start['before'], end['after']])
     pin, lane, mode, gpus = (start[key] for key in ('commit', 'lane', 'mode', 'gpus'))
-    require(mode in ('A', 'B', 'R', 'gate') and start['initial'] == end['codes'] == [0] * len(gpus)
+    require(mode in MODES[lane] and mode != 'trial' and start['initial'] == end['codes'] == [0] * len(gpus)
             and len(gpus) == len(set(gpus)) and start['committed'] == git('log', '-1', '--format=%cI', pin),
             'incomplete workers')
     timed = mode != 'gate'

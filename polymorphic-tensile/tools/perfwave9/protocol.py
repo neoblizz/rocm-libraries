@@ -14,6 +14,7 @@ from steer8.regime import structural
 
 
 PANEL_DIGEST = '40e4e0d3abaad6a0a6e5247bfed13d9a602661bc172eeb8f5939bd4edf51bcd7'
+C_DIGEST = '5119dbe89424cbffa8deda20cef269835009e123b81b55f58ab5ca63bd70b0f6'
 EDITS = {'su0': 'ASR', 'uso1': 'ASR', 'uso2': 'ACD', 'gsu': 'AGH', 'gsu_strict': 'STU'}
 GATES = {'A': (0, False), 'S': (1, False), 'C': (2, False), 'G': (0, True), 'T': (1, True)}
 REPAIRS = {'R': 'S', 'D': 'C', 'H': 'G', 'U': 'T'}
@@ -21,9 +22,10 @@ BLOCKS, WARM, HOT = 8, 4, 48
 GPUS = tuple(range(8))
 
 
-def plan():
-    raw = PLAN.read_bytes()
-    require(sha(raw) == PANEL_DIGEST, 'different registration')
+def plan(cohort='AB'):
+    require(cohort in ('AB', 'C'), 'unknown panel')
+    raw = (PLAN if cohort == 'AB' else PLAN.with_name('c-plan.json')).read_bytes()
+    require(sha(raw) == (PANEL_DIGEST if cohort == 'AB' else C_DIGEST), 'different registration')
     return parse(raw)
 
 
@@ -152,9 +154,10 @@ def bind(frame, text):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cohort', choices=('AB', 'C'), default='AB')
     parser.add_argument('packets', type=Path, nargs='?')
     args = parser.parse_args()
-    frame = plan()
+    frame = plan(args.cohort)
     if args.packets:
         registered = bind(frame, args.packets.read_text())
         print(sha(compact(registered)), Counter(arm for ends in registered.values() for arm in ends))

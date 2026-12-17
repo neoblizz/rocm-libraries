@@ -1,0 +1,208 @@
+{
+  "definition": "Raw extension delta < 0 on .edit only, with win/loss at one original mirror floor; not compensation, not a filter or a deployment recommendation.",
+  "edits": {
+    "gsu": {
+      "all": {
+        "actual_wins": 13,
+        "always_slower_hits": 761,
+        "losses": 5,
+        "missed_wins": 8,
+        "predicted_faster": 12,
+        "resolved": 774,
+        "timed": 778,
+        "unresolved": 2,
+        "wins": 5
+      },
+      "new": {
+        "actual_wins": 5,
+        "always_slower_hits": 279,
+        "losses": 1,
+        "missed_wins": 3,
+        "predicted_faster": 4,
+        "resolved": 284,
+        "timed": 286,
+        "unresolved": 1,
+        "wins": 2
+      }
+    },
+    "gsu_strict": {
+      "all": {
+        "actual_wins": 13,
+        "always_slower_hits": 761,
+        "losses": 5,
+        "missed_wins": 7,
+        "predicted_faster": 12,
+        "resolved": 774,
+        "timed": 778,
+        "unresolved": 1,
+        "wins": 6
+      },
+      "new": {
+        "actual_wins": 4,
+        "always_slower_hits": 279,
+        "losses": 1,
+        "missed_wins": 2,
+        "predicted_faster": 4,
+        "resolved": 283,
+        "timed": 286,
+        "unresolved": 1,
+        "wins": 2
+      }
+    },
+    "stealing": {
+      "all": {
+        "actual_wins": 7,
+        "always_slower_hits": 413,
+        "losses": 0,
+        "missed_wins": 7,
+        "predicted_faster": 0,
+        "resolved": 420,
+        "timed": 771,
+        "unresolved": 0,
+        "wins": 0
+      },
+      "new": {
+        "actual_wins": 4,
+        "always_slower_hits": 139,
+        "losses": 0,
+        "missed_wins": 4,
+        "predicted_faster": 0,
+        "resolved": 143,
+        "timed": 279,
+        "unresolved": 0,
+        "wins": 0
+      }
+    },
+    "streamk": {
+      "all": {
+        "actual_wins": 31,
+        "always_slower_hits": 644,
+        "losses": 39,
+        "missed_wins": 24,
+        "predicted_faster": 46,
+        "resolved": 675,
+        "timed": 771,
+        "unresolved": 0,
+        "wins": 7
+      },
+      "new": {
+        "actual_wins": 15,
+        "always_slower_hits": 225,
+        "losses": 6,
+        "missed_wins": 12,
+        "predicted_faster": 9,
+        "resolved": 240,
+        "timed": 279,
+        "unresolved": 0,
+        "wins": 3
+      }
+    },
+    "streamk_ws": {
+      "all": {
+        "actual_wins": 21,
+        "always_slower_hits": 697,
+        "losses": 34,
+        "missed_wins": 15,
+        "predicted_faster": 40,
+        "resolved": 718,
+        "timed": 771,
+        "unresolved": 0,
+        "wins": 6
+      },
+      "new": {
+        "actual_wins": 10,
+        "always_slower_hits": 243,
+        "losses": 5,
+        "missed_wins": 7,
+        "predicted_faster": 8,
+        "resolved": 253,
+        "timed": 279,
+        "unresolved": 0,
+        "wins": 3
+      }
+    },
+    "su0": {
+      "all": {
+        "actual_wins": 74,
+        "always_slower_hits": 37,
+        "losses": 0,
+        "missed_wins": 74,
+        "predicted_faster": 0,
+        "resolved": 111,
+        "timed": 410,
+        "unresolved": 0,
+        "wins": 0
+      },
+      "new": {
+        "actual_wins": 10,
+        "always_slower_hits": 2,
+        "losses": 0,
+        "missed_wins": 10,
+        "predicted_faster": 0,
+        "resolved": 12,
+        "timed": 62,
+        "unresolved": 0,
+        "wins": 0
+      }
+    },
+    "uso1": {
+      "all": {
+        "actual_wins": 74,
+        "always_slower_hits": 37,
+        "losses": 0,
+        "missed_wins": 74,
+        "predicted_faster": 0,
+        "resolved": 111,
+        "timed": 410,
+        "unresolved": 0,
+        "wins": 0
+      },
+      "new": {
+        "actual_wins": 10,
+        "always_slower_hits": 2,
+        "losses": 0,
+        "missed_wins": 10,
+        "predicted_faster": 0,
+        "resolved": 12,
+        "timed": 62,
+        "unresolved": 0,
+        "wins": 0
+      }
+    },
+    "uso2": {
+      "all": {
+        "actual_wins": 51,
+        "always_slower_hits": 50,
+        "losses": 1,
+        "missed_wins": 50,
+        "predicted_faster": 2,
+        "resolved": 101,
+        "timed": 410,
+        "unresolved": 0,
+        "wins": 1
+      },
+      "new": {
+        "actual_wins": 6,
+        "always_slower_hits": 5,
+        "losses": 0,
+        "missed_wins": 6,
+        "predicted_faster": 0,
+        "resolved": 11,
+        "timed": 62,
+        "unresolved": 0,
+        "wins": 0
+      }
+    }
+  },
+  "schema": "perfwave9/gain-diagnostic/1",
+  "sha256": {
+    "dp-A-pairs.jsonl": "1305416ce590bdb24b7d96919f87f0f8df06cbf1913c2827d7d0a6a4c31b5795",
+    "dp-B-pairs.jsonl": "4fa283a34cbe72e4516a99b492c45860cc1a0251318f07240f77e3856e803f0b",
+    "sk-A-pairs.jsonl": "8a2fd85c2839bb7fb27d12bb7b79f6c83601f51fe7a01252340b0ae4a98879c3",
+    "sk-B-pairs.jsonl": "6f3419b31715f536b3c833f0d4f696fbab07a30435420268047a6548a770a610"
+  },
+  "sources": {
+    "dp": "00776d4e9d5",
+    "sk": "c278defccdd"
+  }
+}

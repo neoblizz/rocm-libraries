@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.stage dp|sk|repeat gate|A|B|R NEW_SNAPSHOT"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.stage LANE gate|A|B|R|R2 NEW_SNAPSHOT"""
 
 import argparse
 from pathlib import Path
 import subprocess
 
-from graph_origami.evidence import ROOT, git, require, verified
-from perfwave9.worker import PEER, POOL, PTQ, RECORDS, check_release, filenames
+from graph_origami.evidence import ROOT, git, require, sha, verified
+from perfwave9.worker import MODES, PEER, POOL, PTQ, RECORDS, check_release, digest, filenames
+
+
+HISTORICAL = {'dp': '079c535fa8f', 'sk': 'a0a1ecb9580', 'repeat': '39a5f0cd534'}
 
 
 def paths(lane):
@@ -14,12 +17,21 @@ def paths(lane):
     return [POOL, PTQ, ROOT / 'tools/perfwave9/worker.py', jobs, prices, RECORDS / 'tranches.json']
 
 
+def staged_hashes(lane, historical=False):
+    revision = HISTORICAL.get(lane) if historical else None
+    if revision:
+        return {str(path.relative_to(ROOT)): sha(subprocess.check_output(
+            ['git', 'show', f'{revision}:{path.relative_to(ROOT.parent)}'], cwd=ROOT)) for path in paths(lane)}
+    return {str(path.relative_to(ROOT)): digest(path) for path in paths(lane)}
+
+
 def export(lane, mode, target):
+    require(mode in MODES[lane] and mode != 'trial', 'wrong stage')
     pin = git('rev-parse', 'HEAD')
     git('merge-base', '--is-ancestor', pin, 'origin/pt/codex-perfwave9')
     files = paths(lane)
     peer = None
-    if mode in ('A', 'B', 'R'):
+    if mode != 'gate':
         files.extend([filenames(lane)[2], ROOT / 'orchestration/ledger/frozen.json'])
     if mode == 'B':
         subprocess.run(['git', 'fetch', '-q', 'origin', 'pt/codex-busyrate9'], cwd=ROOT, check=True)
@@ -64,8 +76,8 @@ def export(lane, mode, target):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('lane', choices=['dp', 'sk', 'repeat'])
-    parser.add_argument('mode', choices=['gate', 'A', 'B', 'R'])
+    parser.add_argument('lane', choices=MODES)
+    parser.add_argument('mode')
     parser.add_argument('target', type=Path)
     args = parser.parse_args()
     export(args.lane, args.mode, args.target.resolve())

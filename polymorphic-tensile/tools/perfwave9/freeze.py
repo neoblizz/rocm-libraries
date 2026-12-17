@@ -4,15 +4,15 @@
 import argparse
 from collections import Counter
 
-from graph_origami.evidence import ROOT, encode, parse, require, sha
+from graph_origami.evidence import encode, parse, require, sha
 from perfwave9.panel import save
 from perfwave9.protocol import PANEL_DIGEST
-from perfwave9.stage import paths
+from perfwave9.stage import staged_hashes
 from perfwave9.trace import decode, trace_path
 from perfwave9.worker import BOUND, RECORDS, digest, filenames
 
 
-def contract(lane):
+def contract(lane, historical=False):
     jobs_path, prices_path, _ = filenames(lane)
     jobs = parse(jobs_path.read_bytes())
     gate_path = trace_path(lane, 'gate')
@@ -35,7 +35,7 @@ def contract(lane):
     require(sum(map(len, admit.values())) == len(eligible), 'unregistered case')
     return dict(schema='perfwave9/freeze/1', lane=lane, plan_sha256=PANEL_DIGEST, tranches_sha256=BOUND,
                 price_sha256=digest(prices_path), gate_sha256=digest(gate_path),
-                staged={str(path.relative_to(ROOT)): digest(path) for path in paths(lane)},
+                staged=staged_hashes(lane, historical),
                 B_rule="int(sha256('pw9-B:'+base62_uid_with_0u)[:8],16)%4 == 0",
                 B_condition='peer held-out forecast on origin including exactly B, else 2026-12-17T16:00:00-08:00',
                 admit=admit, physical_pairs=pairs, exclusions=sorted(gate['rows'].keys() - eligible),
@@ -52,7 +52,7 @@ if __name__ == '__main__':
     parser.add_argument('lane', choices=('dp', 'sk'))
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
-    content = contract(args.lane)
+    content = contract(args.lane, historical=not args.write)
     raw = encode(content)
     save(filenames(args.lane)[2], raw, args.write)
     print(sha(raw), content['physical_pairs'])

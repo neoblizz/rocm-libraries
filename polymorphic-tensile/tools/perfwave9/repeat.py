@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.repeat prepare|score|audit [--write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.repeat prepare|score|audit|prepare2|audit2 [--write]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -7,12 +7,12 @@ from statistics import median
 
 import numpy as np
 
-from graph_origami.evidence import ROOT, encode, parse, require, sha, verified
+from graph_origami.evidence import encode, parse, require, sha, verified
 from perfwave9.inventory import OUT
 from perfwave9.panel import compact, save
 from perfwave9.protocol import PANEL_DIGEST, plan
 from perfwave9.score import fraction, measure
-from perfwave9.stage import paths
+from perfwave9.stage import staged_hashes
 from perfwave9.trace import decode, trace_path
 from perfwave9.worker import digest, filenames
 
@@ -23,7 +23,7 @@ COUNT = 378
 JOBS, PRICES, FREEZE = filenames('repeat')
 
 
-def sample():
+def sample(same_device=False):
     control_path, _, freeze_path = filenames('dp')
     config = parse(verified(control_path, SOURCE))
     original = parse(verified(trace_path('dp', 'A'), SOURCE))
@@ -54,7 +54,8 @@ def sample():
         command = ' '.join(words[:-len(pairs)] + [pair for pair in pairs if pair in retained])
         labels = {edit: {name: pair for name, pair in links.items() if pair in retained}
                   for edit, links in source['pairs'].items() if retained.intersection(links.values())}
-        jobs[case] = dict(source, command=command, pairs=labels, tranche='R', forced_gpu=(gpu + 1) % 7)
+        jobs[case] = dict(source, command=command, pairs=labels, tranche='R2' if same_device else 'R',
+                          forced_gpu=gpu if same_device else (gpu + 1) % 7)
     require(sum(len(decode(job['command'])[2]) for job in jobs.values()) == COUNT, 'missing replay')
     return dict(config, jobs=jobs, source_sha256=digest(trace_path('dp', 'A')), rule=RULE)
 
@@ -63,7 +64,7 @@ def prepare(write):
     config = sample()
     save(JOBS, compact(config), write)
     freeze = dict(schema='perfwave9/freeze/1', lane='repeat', plan_sha256=PANEL_DIGEST, price_sha256=digest(PRICES),
-                  staged={str(path.relative_to(ROOT)): digest(path) for path in paths('repeat')},
+                  staged=staged_hashes('repeat', historical=not write),
                   source_sha256=config['source_sha256'], rule_commit=RULE, physical_pairs={'R': COUNT},
                   admit={'R': sorted(config['jobs'])},
                   schedule='First 378 by sha256(pw9-replicate:<UID>:<pair>) on A, gpu=(gpu+1)%7; all arm gates',
@@ -71,6 +72,27 @@ def prepare(write):
                   use='noise audit only; never pooled into any primary')
     save(FREEZE, encode(freeze), write)
     print(digest(FREEZE), len(config['jobs']), Counter(job['forced_gpu'] for job in config['jobs'].values()))
+
+
+def prepare2(write):
+    jobs, prices, freeze = filenames('repeat2')
+    config = sample(same_device=True)
+    expected = parse(verified(JOBS, '39a5f0cd534'))
+    for task in expected['jobs'].values():
+        task.update(tranche='R2', forced_gpu=(task['forced_gpu'] - 1) % 7)
+    require(config == expected and PRICES == prices, 'R2 is not R on original GPUs')
+    save(jobs, compact(config), write)
+    record = dict(schema='perfwave9/freeze/1', lane='repeat2', plan_sha256=PANEL_DIGEST, price_sha256=digest(PRICES),
+                  staged=staged_hashes('repeat2', historical=not write), source_sha256=config['source_sha256'],
+                  rule_commit=RULE, repeat_sha256=sha(verified(trace_path('repeat', 'R'), '70c4d42df2e')),
+                  admit={'R2': sorted(config['jobs'])}, physical_pairs={'R2': COUNT},
+                  schedule='Exact 378 A pairs and commands of R, original A GPUs 0-6; all gates, same ABBA protocol',
+                  metrics='A/R2, A/R, R/R2: abs difference of measured percent deltas in pp, p50 and p90; '
+                          'outside per-pair max and sum of mirror floors, direction kept given first resolved, '
+                          'flips given both resolved. All, new typed macro, GSU, SU/USO and WGM separately.',
+                  use='Noise audit only. No prices, eligibility, primary outcomes or floor rules change.')
+    save(freeze, encode(record), write)
+    print(digest(freeze), len(config['jobs']), Counter(job['forced_gpu'] for job in config['jobs'].values()))
 
 
 def metrics(rows):
@@ -163,7 +185,8 @@ def audit(write):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['prepare', 'score', 'audit'])
+    actions = {'prepare': prepare, 'score': score, 'audit': audit, 'prepare2': prepare2}
+    parser.add_argument('action', choices=actions)
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
-    {'prepare': prepare, 'score': score, 'audit': audit}[args.action](args.write)
+    actions[args.action](args.write)

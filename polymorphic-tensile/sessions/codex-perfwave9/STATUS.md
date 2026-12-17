@@ -8,17 +8,19 @@ Done
 - Separate A replication freeze 624b9d77… retains all prior prices and gates, shifts each GPU by +1 mod 7. No C labels.
 - S2 replication and graph records complete P8. R9 ACK: queue is new edit, same sample, 771 timed / 778 submitted.
 - S3 ACK: retention addendum, all three measured graph records current. CPUs only; GPUs 0–6 lent to busyrate9 until bound C release.
+- R11 ACK: P9 diagnostics separate raw predicted gains from repair attempts. No automatic enablement, no C rule change.
+- S3.1 ACK: R2 fixed P10 on original A GPUs; same 378 pairs, 263 UIDs. Historical freezes reproduce byte-for-byte.
 
 Next
-- CPU-only C replay/prices and release guard. Verify denominators, focused tests, final smoke. Timing C conditional only.
+- R2 on free locks only after peer R11. C CPU-only readiness and release guard, focused tests and final smoke.
 
 Blockers
 - None. No forecast for C verified yet, no C GPU work.
 
-Last-updated: 2026-12-17T12:56:54-08:00
+Last-updated: 2026-12-17T13:03:11-08:00
 
 Summary:
-S3 ACK: C 512 (96 new) STILL EMBARGOED, 0–6 lent to peer. No release means no C launch.
-R: 107/378 (22/95 new) exceed SUM of floors, p90 5.466 pp (4.762). Need between-run term.
-Signs kept 263/278 (69/72); 6/242 (0/64) flip when both resolved. No primary rescoring.
-Graph edits codex-perfwave9-{su-uso-weight,wgm-negative} at 70c4d42df2e, sk-negative now (771/778, 279/286 new).
+S3.1 ACK: R2 a2fb6549… on A GPUs after peer R11. Noise only. C 512/96 new remains embargoed.
+R11 ACK: GSU 12 predicted gains, 5 wins / 5 losses / 2 unresolved (new 2/1/1).
+Q/A 7/39 (new 3/6); W/A 6/34 (new 3/5); 771/778 timed, 279/286 new. No safe sign rule.
+R exceeded summed floors 107/378 (22/95 new). No change to any published primary.

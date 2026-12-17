@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/perfwave9/worker.py LANE trial|gate|A|B|R GPU_LIST RUN_DIR [locked]"""
+"""Usage: python3 -B tools/perfwave9/worker.py LANE trial|gate|A|B|R|R2 GPU_LIST RUN_DIR [locked]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -23,6 +23,8 @@ WORK = Path.home() / 'pt-data/codex-perfwave9'
 HOST = WORK.parent / 'codex-detaxis/host/build-gfx942'
 PEER = 'origin/pt/codex-busyrate9'
 BOUND = 'c900f9302fccded4a7da3d8940bfa649c04571ce530eed44b79e50a002f05254'
+MODES = {'dp': ('trial', 'gate', 'A', 'B'), 'sk': ('trial', 'gate', 'A', 'B'),
+         'repeat': ('R',), 'repeat2': ('R2',)}
 
 
 def require(ok, message):
@@ -54,8 +56,9 @@ def committed(path):
 
 
 def filenames(lane):
-    if lane == 'repeat':
-        return [RECORDS / name for name in ('repeat-jobs.json', 'prices.json', 'repeat-freeze.json')]
+    require(lane in MODES, 'unknown lane')
+    if lane in ('repeat', 'repeat2'):
+        return [RECORDS / name for name in (lane + '-jobs.json', 'prices.json', lane + '-freeze.json')]
     prefix = '' if lane == 'dp' else 'sk-'
     return [RECORDS / (prefix + stem + '.json') for stem in ('jobs', 'prices', 'freeze')]
 
@@ -276,8 +279,8 @@ def controller(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('lane', choices=['dp', 'sk', 'repeat'])
-    parser.add_argument('mode', choices=['trial', 'gate', 'A', 'B', 'R'])
+    parser.add_argument('lane', choices=MODES)
+    parser.add_argument('mode')
     parser.add_argument('gpus')
     parser.add_argument('folder', type=Path)
     parser.add_argument('child', nargs='?', choices=['locked'])
@@ -285,8 +288,8 @@ def main():
     os.environ['PATH'] = '/opt/rocm/bin:' + os.environ['PATH']
     args.gpus = list(map(int, args.gpus.split(',')))
     require(len(set(args.gpus)) == len(args.gpus) and set(args.gpus) <= set(range(8)), 'GPU ids')
-    require((args.lane == 'repeat') == (args.mode == 'R'), 'replication must remain separate')
-    args.timed = args.mode in ('A', 'B', 'R')
+    require(args.mode in MODES[args.lane], 'wrong lane or mode')
+    args.timed = args.mode not in ('trial', 'gate')
     args.folder = args.folder.resolve()
     (locked if args.child else controller)(args)
 

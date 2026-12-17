@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools:$HOME/pt-data/codex-splitx/ext/py python3 -B -m perfwave9.forecast [--write]"""
+"""Usage: PYTHONPATH=tools:$HOME/pt-data/codex-splitx/ext/py python3 -B -m perfwave9.forecast [--cohort AB|C] [--write]"""
 
 import argparse
 from collections import Counter
+import hashlib
 import math
 import os
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from graph_origami import backend, extensions
 from graph_origami.evidence import BASE, GRAPH, ROOT, parse, require, sha
 from perfwave9.inventory import DATA, OUT
 from perfwave9.panel import compact, save
-from perfwave9.protocol import EDITS, PANEL_DIGEST, bind, plan
+from perfwave9.protocol import C_DIGEST, EDITS, PANEL_DIGEST, bind, plan
 from splitx.forecast import runtime
 
 
@@ -22,6 +24,8 @@ PRICES = OUT / 'prices.json'
 METHODS = ('stock', 'ext', 'zero')
 PREVIOUS = Path.home() / 'pt-data/codex-splitx'
 SU0 = 'remove_node(StaggerU); set(StaggerUMapping=0,strideShift=0)'
+AB_REVISION = 'ca39d019f5b3c53297c1f0fa0cd43145e2bc18fb'
+AB_CORE = '3aabb1a4cf4d4a9067d1196eab24e553c7264665'
 GRAPH_PATHS = {
     'su0': 'StaggerU->SU_eff->K_START_SPREAD->TIME',
     'uso1': 'USO1->StaggerU=0->SU_eff->K_START_SPREAD->TIME',
@@ -44,9 +48,28 @@ def graph_input(row, kernel, item, graph, revision):
     return closed, trace
 
 
-def independent(lane):
-    env = dict(os.environ, PYTHONPATH=f'tools:{PREVIOUS}/stock/py', HIP_VISIBLE_DEVICES='-1')
-    return parse(subprocess.check_output([sys.executable, '-B', '-m', lane, '--stock'], env=env, cwd=ROOT))
+def independent(lane, *args):
+    core_dir = Path(backend.core.__file__).resolve().parent
+    env = dict(os.environ, PYTHONPATH=f'{core_dir}:tools:{PREVIOUS}/stock/py', HIP_VISIBLE_DEVICES='-1')
+    return parse(subprocess.check_output([sys.executable, '-B', '-m', lane, '--stock', *args], env=env, cwd=ROOT))
+
+
+def graph_blob():
+    raw = Path(backend.core.__file__).read_bytes()
+    return hashlib.sha1(f'blob {len(raw)}\0'.encode() + raw).hexdigest()
+
+
+def replay_ab():
+    with TemporaryDirectory() as scratch:
+        before = subprocess.check_output(['git', 'show', AB_REVISION + ':polymorphic-tensile/tools/graph_core.py'],
+                                         cwd=ROOT)
+        tools = Path(scratch) / 'tools'
+        tools.mkdir()
+        (tools / 'graph_core.py').write_bytes(before)
+        (tools.parent / 'graph').symlink_to(ROOT / 'graph', target_is_directory=True)
+        env = dict(os.environ, PYTHONPATH=f"{tools}:{os.environ['PYTHONPATH']}")
+        subprocess.run([sys.executable, '-B', '-m', 'perfwave9.forecast', '--pinned', *sys.argv[1:]],
+                       env=env, cwd=ROOT, check=True)
 
 
 def native(kernel, cell, control, launch):
@@ -91,12 +114,12 @@ def contrast(cycles, base, edit, repair):
     return result
 
 
-def calculate(stock_only=False):
-    frame = plan()
-    text = (DATA / 'packed.tsv').read_text()
+def calculate(stock_only=False, cohort='AB'):
+    frame = plan(cohort)
+    text = (DATA / ('packed.tsv' if cohort == 'AB' else 'c-packed.tsv')).read_text()
     endpoints = bind(frame, text)
     graph = parse((ROOT / GRAPH).read_bytes())
-    stock = {} if stock_only else independent('perfwave9.forecast')
+    stock = {} if stock_only else independent('perfwave9.forecast', '--cohort', cohort)
     flags = Counter()
     forecasts = {}
     for row in frame['rows']:
@@ -124,7 +147,8 @@ def calculate(stock_only=False):
                                diagnostics_sha256=sha(compact(details)))
     if stock_only:
         return dict(build=runtime(BASE), rows=forecasts)
-    return dict(schema='perfwave9/prices/1', plan_sha256=PANEL_DIGEST, packets_sha256=sha(text.encode()),
+    return dict(schema='perfwave9/prices/1', plan_sha256=PANEL_DIGEST if cohort == 'AB' else C_DIGEST,
+                packets_sha256=sha(text.encode()),
                 stock=stock['build'], native=runtime(NATIVE), ordered_methods=METHODS, graph_paths=GRAPH_PATHS,
                 graph_sha256=sha((ROOT / GRAPH).read_bytes()), constants_sha256=extensions.constants()[1],
                 zero_pct=0., flags=flags, arms=EDITS, su0_logical='AXY', rows=forecasts)
@@ -133,12 +157,18 @@ def calculate(stock_only=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stock', action='store_true')
+    parser.add_argument('--pinned', action='store_true', help=argparse.SUPPRESS)
+    parser.add_argument('--cohort', choices=('AB', 'C'), default='AB')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
-    result = calculate(args.stock)
+    if args.cohort == 'AB' and graph_blob() != AB_CORE:
+        require(not args.pinned, 'historical graph engine did not load')
+        replay_ab()
+        raise SystemExit(0)
+    result = calculate(args.stock, args.cohort)
     if args.stock:
         sys.stdout.buffer.write(compact(result))
     else:
         raw = compact(result)
         print(sha(raw), len(raw), result['flags'])
-        save(PRICES, raw, args.write)
+        save(PRICES if args.cohort == 'AB' else DATA / 'c-prices.json', raw, args.write)
