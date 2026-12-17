@@ -28,6 +28,13 @@
   "measured_delta": {
     "kind": "CPU review only; no new timing",
     "latency_pct": null,
+    "menu_controls": {
+      "source": "db6dd744142:polymorphic-tensile/graph/graph-v2.json:edges and graph/patterns/",
+      "path": "RecoveryProposal -> AnswerIsolation -> HeldOutHit",
+      "native": 10, "potentially_priced": 8, "already_literal_priced_templates": 6,
+      "same_final_action_counterexample": {"source": "data/codex_col_transpose_gates.csv:26-27", "arms": ["P", "V"], "WGM": [1, 8], "shift": 1, "alias_key_equal": true, "packet_equal": false},
+      "evidence": "tools/codex_review_menu5.py:overlap,alias; notes/codex-review-5.md:R78"
+    },
     "evaluation_support": {
       "source": "db6dd744142:polymorphic-tensile/graph/eval/graph-mag2-split.csv",
       "path": "Identification -> PredeclaredSupport -> ProblemScore",

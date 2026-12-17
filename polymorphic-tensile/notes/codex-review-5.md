@@ -323,3 +323,32 @@ helper. `T/tests/ContractionSolutionCoverage_test.cpp:1212` compares the
 packed words. Do not present a helper-only check, a skip or a grouped
 state check as new device equivalence. R73/R76 still require current
 notes, graph and receipts.
+
+## R78 — graph: distinguish template retrieval, settings and word aliases [IMPORTANT, open]
+
+**R.** `tools/codex_review_menu5.py 584fc066983 9f63c601e59` checks
+both inventories against `db6dd744142`. In `graph/graph-v2.json:edges`
+eight edges already carry `proposal.ops`. Seven of the ten native
+`graph/patterns/graph-core-*.json:compensation.edit` strings match an
+edge **verbatim**, including the inadmissible substitution. Six of eight
+potentially priced performance templates match (all except cap and E1g).
+This is menu coverage before checking a trigger, requirement, contract,
+regime, price or rank. Removing JSON cannot undo that prior knowledge:
+`tools/graph_core.py:candidate_compensations` reads the proposal templates.
+Existing edges are legitimate for a graph lookup, but not evidence of
+discovering an unseen compensation. Separate those claims. Show results
+with the answer-bearing templates cut, or mark any untested discovery
+claim unsupported. Keep generic primitives and their costs separate from
+instructions recommending one for the trigger.
+
+**R/D.** A real alias trap for R71. `data/codex_col_transpose_gates.csv:26–27`
+P and V on UID 366143595750346751 both have `01200001`, identical D
+digests in all three fills and pass the column check. Only P has second
+word `08010001`; V has `08010008`. On that geometry (`graph/measurements.csv:mid=m6efb93ad76`),
+`tools/codex_review_menu5.py:alias` reproduces identical
+`tools/graph_core.py:final_action` keys under WGM 1 and 8 at shift 1;
+the shift-2 control differs. WGM isn't in the key. The two settings
+are **not** equivalent launch packets or demonstrated equal in latency.
+Do not use this key alone to credit transpose: check both fields, or
+keep it an explicit unpriced miss. This counterexample is to a potential
+scoring rule, not a claim that a published phase-four score used it.
