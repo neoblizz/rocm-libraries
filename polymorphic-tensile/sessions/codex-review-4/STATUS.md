@@ -32,17 +32,19 @@ Phase: RESEARCH
 
 - **R35 MAG** `tools/codex_review_d0build4.py b2da5746e1c --direct-only --menus --browser` passes on the stale overlay (1,027 cases, 2,092 menus). Need full rebuild and R32 separately.
 
+- **R36 MAG** `tools/codex_review_cap_trials4.py 78550a77c99 --raw`: 24 hashes, 96 slots (nine noisy), 27 column checks, C/F pass all, A fails at 256. Hash-based at alpha 2⁻¹⁰; timings alpha 1. R34 faults persist with encoded UID. R25/27/28 corrections verified.
+
 ## Next
-- Check M4 receipts, gates and reduction, D0 fixes and final publication history.
+- Check M4 scores and gate tampering, D0 fixes and final publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:29:17-08:00
+2026-12-16T17:31:37-08:00
 
 Summary:
 R34 MAG: 14/21 bad gates pass; 6/18 bad timings look complete.
-Run tools/codex_review_cap_guard4.py b2da5746e1c --diagnose.
+R36 78550a77c99 actual receipts complete; R34 encoded faults persist.
 R30/32 stale overlay flips +4.42% vs −47.79%; rebuild fails.
-R35 direct viewer matches stale input. R25 fixed. No steering.
+R35 direct viewer matches stale input. R25/27/28 fixed. No steering.

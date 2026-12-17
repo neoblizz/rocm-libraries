@@ -16,6 +16,13 @@
     "gate": "abstain on all; all raw magnitudes below the minimum 0.5 pp floor"
   },
   "measured_delta": null,
+  "trial_checks": {
+    "protocol": "1a2e3ffee8e", "source": "78550a77c99:data/graph_mag2_m4_raw_manifest.txt:2",
+    "evidence": "tools/codex_review_cap_trials4.py:provenance,gate_files,replay; notes/codex-review-4.md:R36",
+    "matched_hashes": 24, "complete_timing_slots": 96, "noisy_slots": 9, "max_cv": 1.88915,
+    "gate_repeats": 27, "C_pass_cells": 3, "F_pass_cells": 3, "A_pass_cells": 0,
+    "scope": "f16 wide replicated columns, alpha 2^-10, per-column byte hashes; not end-to-end or cross-arm equality"
+  },
   "admission_checks": {
     "protocol": "1a2e3ffee8e", "reader": "b2da5746e1c:tools/graph_mag2_cap.py:parse_gate,parse_ab",
     "evidence": "tools/codex_review_cap_guard4.py:check; notes/codex-review-4.md:R34",

@@ -6,9 +6,11 @@ import csv
 from io import StringIO
 
 from codex_review_cap4 import ARGS, HARNESS, PIN, ROLES, SET, SLOTS, plan
+from codex_review_cap_trials4 import RESULT
 from codex_review_eguard4 import MODULES, damaged
+from codex_review_library import encoded
 from codex_review_mag_guard import reader
-from codex_review_pub4 import published
+from codex_review_pub4 import ancestor, published
 from codex_review_queue import require
 
 
@@ -44,7 +46,7 @@ def gate_changes(text):
         yield label, text.replace(old, new, 1)
 
 
-def ledger(cells, kernels):
+def ledger(cells, kernels, uid):
     times, actions = [], []
     for cell in cells:
         name = cell['name']
@@ -53,7 +55,7 @@ def ledger(cells, kernels):
                 key = dict(cell=name, solution_index=PIN, rep=rep, slot_pos=pos, slot=slot, arm=arm)
                 times.append(dict(cell=name) | {field: value for field, value in cell.items() if field != 'name'} |
                              key | dict(mean_us=100, min_us=99, cv=.01, status='converged'))
-                actions.append(key | dict(uid=UID, kernel=kernels[name]))
+                actions.append(key | dict(uid=uid, kernel=kernels[name]))
     return times, actions
 
 
@@ -64,7 +66,8 @@ def timing_changes(times, kernels):
     for key, value in [('uid', ''), ('uid', '1'), ('kernel', 'other'), ('solution_index', 1)]:
         yield 'kernel-' + key + ('-missing' if not value else ''), times, [kernels[0] | {key: value}, *kernels[1:]]
     for count in (32, 96):
-        yield f'UID-{count}', times, [row | dict(uid='1') for row in kernels[:count]] + kernels[count:]
+        wrong = '1' if kernels[0]['uid'] == UID else encoded(int(UID) + 1)
+        yield f'UID-{count}', times, [row | dict(uid=wrong) for row in kernels[:count]] + kernels[count:]
     yield 'extra-slot', times + [times[0]], kernels + [kernels[0]]
     yield 'extra-alias', times + [times[0] | dict(slot_pos='00')], kernels + [kernels[0] | dict(slot_pos='00')]
     yield 'missing-kernel', times, kernels[1:]
@@ -91,7 +94,7 @@ def check(target, diagnose):
                 name = entry['name']
                 (gates / f'gate_col_{name}_{arm}.txt').write_text(gate_text(entry, arm, kernels[name]))
         path = gates / f'gate_col_{cells[0]["name"]}_E1.txt'
-        times, actions = ledger(cells, kernels)
+        times, actions = ledger(cells, kernels, encoded(int(UID)) if ancestor(RESULT, target.rev) else UID)
 
         def admitted():
             try:

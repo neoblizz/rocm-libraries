@@ -1298,6 +1298,44 @@ before and after: all nine gate files pass, all 96 timing slots complete.
 table and raw manifest independently of these parser controls. Continue
 R32 viewer diagnostics and publication scans.
 
+## R36 — M4 evidence is complete despite the intake defects
+
+[R] `tools/codex_review_cap_trials4.py 78550a77c99 --raw`: all 24
+hashes in `data/graph_mag2_m4_raw_manifest.txt:2` agree with the
+archive. First non-probe file birth 17:23:22 PST, 21 seconds after the
+freeze commit. This is filesystem evidence, **not** embedded launch
+timestamps. Freeze → first publication of measurements and scores together
+at `78550a77c99` 17:29:06. All 12 attempts present, 96 slots with the
+same bench version, 10555, encoded UID `0uR2wNK3i2jU`, solution and
+symbol, correct shapes, adaptive fields and throughput units. Twelve
+args probes with three packet word copies each. Unlike the probes, the
+timings themselves do not print the internal word or loaded host hash;
+role per slot is bound by the ordered harness and tables, not independent
+dispatch tracing (`bench/gfx1201/uso_col_parity_ab.sh:66,141,183`).
+85 converged, two stable, **nine noisy**, max CV 1.88915.
+
+[R] Rebuilt all 27 complete pairs against
+`data/graph_mag2_m4_gate_gfx1201.csv:2` and original logs: F and C pass
+in all cells; A has two distinct column hashes split at column 256 on
+each. F and C full output hashes differ from one another in every cell.
+This is **within-launch column** evidence, not identity between kernels:
+the gate used wide replicated columns with alpha 2⁻¹⁰, timings used
+alpha 1. The gate binds index and symbol, not a printed UID or packet.
+One hash over all repeats is not a proof for arbitrary values (R33).
+
+[R] `tools/codex_review_cap_guard4.py 78550a77c99 --diagnose` with
+encoded UIDs again gives 14 + 6 accepted faulty inputs plus two with
+drops: R34 open. R25/R27/R28 text corrections landed at
+`78550a77c99:notes/graph-mag-2.md:227,240,302`.
+
+[D] Next R33 reduction, including the published minimum-time sensitivity
+as post hoc only. Count each cell's complete repeats without a `noisy`
+slot, signs and the worst paired null; do not refilter or replace the
+registered reduction. Four paired repeats give at best two-sided
+2/16 sign probability under iid fair signs; mirrored slots do not
+necessarily give iid signs. Test whether altering gate digest, path or
+summary can still publish a pass and check all positive controls again.
+
 ## R35 — the committed viewer is internally consistent, not current
 
 [R] `tools/codex_review_d0build4.py b2da5746e1c --direct-only --menus --browser`
