@@ -665,3 +665,49 @@ Each gate pass is one distinct UID and text. MDE as in B1, in log units.
 | under | 4 / 4 | .635 | +21.40 | +1.36 | −36.20 | −50 |
 | near | 12 / 12 | .366 | +30.51 | +31.20 | −1.18 | 0 |
 | full | 5 / 9 | .568 | +19.58 | +19.58 | +4.40 | 0 |
+
+## B12 — parallel gfx1201 result [measured, descriptive]
+
+**No resolved speedup.** All 26/29 direction-resolved problems got
+slower, including 4/5 underfilled. On these 29, median split over clamp
+was **+34.38%** versus +9.49% predicted by `all` and −12.50% by rounds.
+The combined model predicts ten speedups, nine contradicted beyond the
+floor. Counting rounds alone misses **every** resolved direction. A
+positive slowdown sign alone is not compelling on this one-sided panel.
+
+Data: `graph/splitx/scores.json:rows,panels.gfx1201` (B9 receipts
+`d04d7e9ee1e`, `splitx.score --track L --measure` with its full SHA),
+`graph/edits/codex-splitx-local-measured.json:rows`. B1 median absolute
+log error; brackets are paired 95% CIs for **all minus zero**, ρ is
+signed Spearman for `all`. Last columns are weighted hit / resolved mass
+for `all`. Stock equals zero exactly, both have undefined rank.
+
+| unit or UID subset | n | zero | all | fixup | P3 | rounds | gap [CI] | ρ | sign | magnitude |
+|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|
+| UID | 26 | .29993 | .23087 | .18446 | .30184 | .60215 | −.06906 [−.12431,+.07700] | .448 | 14/23 | 1/22 |
+| problem | 29 | .29550 | .20963 | .18204 | .30581 | .59579 | −.08587 [−.13412,+.05868] | .496 | 17/26 | 2/25 |
+| text | 25 | .29550 | .25211 | .18531 | .29787 | .59579 | −.04339 [−.11894,+.07649] | .445 | 14/22 | 1/21 |
+| under | 5 | .14171 | .20963 | .05296 | .20163 | .83485 | +.06792 [−.09062,+.30860] | −.100 | 2/4 | 0/4 |
+| near | 10 | .20168 | .18559 | .18905 | .29177 | .24516 | −.01610 [−.12530,+.06583] | .236 | 6/9 | 0/9 |
+| full | 11 | .37474 | .29389 | .18531 | .33176 | .61858 | −.08085 [−.20612,+.07243] | .691 | 6/10 | 1/9 |
+| floor ≤5 pp | 20 | .20168 | .20299 | .18283 | .28279 | .41452 | +.00131 [−.10688,+.10772] | .346 | 10/18 | 0/18 |
+
+* **Resolution vs accuracy.** Direction resolved on 89.7% of problems
+  and 88.5% of UID mass; magnitude on 86.2% and 84.6%. The corresponding
+  `all` UID hit rates are 60.9% [40.9%,80.0%] and 4.5% [0%,15.0%].
+  Against P3 the UID gap is −.07097 [−.15992,+.02059]; problem gap
+  −.09618 [−.16702,+.01968]. Neither comparison establishes superiority.
+* **Noise matters.** Median floor 2.53 pp, median block-ratio SD 8.60 pp.
+  All 26 direction-resolved changes also exceed one SD (human review,
+  not a release gate). Both magnitude hits were on **one** kernel,
+  index 4157, with floors 33.73 and 23.42 pp. Restricting to ≤5 pp
+  leaves 22 problems and no magnitude hit; all seven excluded problems
+  were full grids. Host submission time never reached the event time
+  on an accepted slot (maximum ratio .342 rounded up); not a stall test.
+  B9's warning and all six gate/timing refusals remain disclosed.
+* **Secondary comparator.** Fixup beats zero per problem (gap CI
+  [−.20457,−.00235]) but the UID interval crosses zero [−.16708,+.02368].
+  Its full-grid UID interval [−.29606,−.04467] is exploratory, not a
+  replacement endpoint. No choice of switch, g or new kernel from these
+  results. The STRUCT underfilled benefit did not recur on this small
+  BF16 sample. This is not evidence against all splits or a primary test.
