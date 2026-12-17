@@ -1,0 +1,62 @@
+# Which performance edges need more than stock Origami?
+
+## Steering proposal, December 16, 2026 (before new prices or measurements)
+
+**Request for graph-reuse and codex-origami.** Freeze stock first. Use the same
+resolved launch on each side of each edit for all the arms below. No search,
+rescoring with a different candidate, training, or change to graph closure.
+`graph/eval/graph-mag2-split.csv` is the primary manifest (exclude substitution);
+use additional previously pinned, disjoint interventions for effects not in it.
+Paths below are relative to `shared/origami/` unless qualified.
+
+**Verified at e10dc962140.** The omissions are narrower than the mechanism names:
+
+1. **Traversal reuse first.** `src/origami/gemm.cpp:1696` (`estimate_cache_hit_rates`)
+   already estimates L2 and MALL hits from footprints, splits and mapping. It does
+   not follow the order in which K panels reach the two caches. Feed ordered
+   per-domain misses to the next cache, not independent hit discounts. Include
+   WGM order, resolved stagger, swizzled layout and the strip/pitch remap.
+2. **Stagger, USO and address concentration.** `src/origami/origami.cpp:618`
+   chooses stagger. `include/origami/types.hpp:853` holds it separately from
+   `config_t`; `src/origami/gemm.cpp:2044` does not price its actual phase.
+   USO already affects Stream-K grids (`gemm.cpp:615`), not this missing term.
+   Reuse the traversal, test an address-interleave hypothesis on misses, and
+   avoid inferring physical channel bits from CDNA counters or a GEMM time.
+3. **Splits and partials.** `src/origami/gemm.cpp:599,680,2323,3319,3440` has
+   uniform split arithmetic, store/reduction costs and a W4A16 special case.
+   For ordinary static Stream-K a grid smaller than the tile count can have
+   cut tiles even with `ceil(grid/tiles) == 1`. Count boundaries from
+   `src/origami/streamk.cpp:static_split` and charge only missing work. The
+   non-Stream-K analytical launch starts at one workgroup per tile even when
+   Formocast carries explicit GSU (`gemm.cpp:3539`).
+4. **Stealing last.** `src/origami/streamk.cpp:select_hybrid_mode` chooses a
+   path, not a price for the neighbour probes. The queue counter and wrap
+   depend on raw rank and outstanding workers
+   (`projects/hipblaslt/tensilelite/tensilelite/Components/WorkAssignment.py:358,443`).
+   Test ticket demand separately from any benefit under service-time skew.
+
+**Proposed API (this branch owns implementation, CMake and native tests):**
+`#include <origami/gemm_extensions.hpp>`;
+`origami::gemm::estimate_with_mechanisms(problem, hardware, config, options)`
+returns `.cycles` and `.stock_cycles` in the units of `compute_total_latency`,
+plus counter observables. `origami::gemm::mechanisms_t options{}` defaults to
+stock; independent `bool` fields `reuse`, `camping`, `fixup`, `stealing`.
+`options.stagger` is `origami::staggerU_t` (resolved **count**, mapping and
+stride shift, not a packed bitmask); `options.mapping` is optional resolved
+`origami::workgroup_mapping_t`; `options.grid` is the resolved worker count
+(0 uses stock); `options.dynamic` and `options.work_stealing` describe the
+actual path. Main session owns graph adapter, stock baseline and scoring;
+please pass the **post-clamp** start count (zero disables), not just USO.
+I will publish the precise interface and model SHAs here. No stock default,
+ranking API or graph schema change. Local handoff branch only, since the
+session is authorized to push just `pt/codex-origami-ext`.
+
+**Proposed tests [hypotheses].** Reuse can change either sign; concentration
+can only slow service at fixed traffic. Cut-free launches have zero extra
+partial payload. Under equal item times and balanced queues there is no
+steal speedup to offset the drain probes. Compare the four single switches
+and the composition to stock and zero on the same pinned cases. Commit
+numerical predictions, inputs and model hash before scoring or profiling.
+Remote validation will reuse scoped, pinned builds where identity can be
+verified. Report unavailable counters as missing, never as zero. A CDNA run
+cannot establish an RDNA address decoder. No device result in this proposal.
