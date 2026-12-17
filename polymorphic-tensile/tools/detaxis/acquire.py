@@ -11,7 +11,7 @@ import tarfile
 from detaxis import worker
 from detaxis.cpu import check_packets, report
 from detaxis.frame import decode
-from detaxis.registry import BASE, DATA, OUT, library
+from detaxis.registry import BASE, DATA, OUT, blob, library
 from graph_origami.evidence import ROOT, git, verified
 from guard import check, digest, encode, read, sha, stamp, utc, write
 from kstart.acquire import clock, exchange
@@ -30,7 +30,7 @@ def revision(pin):
     return int(git('log', '-1', '--format=%ct', pin))
 
 
-def setup(stage, pin):
+def setup(stage, pin, *, replay=False):
     revision(pin)
     plan, target, permits, cases = worker.inputs(stage)
     for grant in permits.values():
@@ -42,7 +42,8 @@ def setup(stage, pin):
         verified(OUT / 'freeze.json', permits['freeze'])
     check_packets(plan)
     check(encode(report(plan, False)) == (OUT / f"cpu-{plan['cohort']}.json").read_bytes(), 'wrong target')
-    sources = {name: sha(verified(name, pin)) for name in worker.files(stage)}
+    archived = {'tools/detaxis/acquire.py', 'tools/detaxis/frame.py'} if replay and stage != 'time' else set()
+    sources = {name: sha(blob(pin, name) if name in archived else verified(name, pin)) for name in worker.files(stage)}
     return plan, target, permits, cases, sources
 
 
@@ -161,7 +162,7 @@ def captured(stage, cases):
 
 
 def checked(stage, pin, publication=None):
-    plan, target, permits, cases, sources = setup(stage, pin)
+    plan, target, permits, cases, sources = setup(stage, pin, replay=bool(publication))
     path = OUT / f'{stage}-raw.json'
     if publication:
         git('merge-base', '--is-ancestor', pin, publication)

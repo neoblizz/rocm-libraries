@@ -349,13 +349,13 @@ PATTERNS = [
                            "fusedA2A_ne": True, "persistent_ne": True, "sum_idx_eq": 1},
             "unverified": ["default controls (no explicit StaggerU override)"],
             "note": "5ecc792883c:ContractionSolution.cpp:calculateAutoStaggerU is not architecture-specific. "
-                    "Evidence on gfx1201 only. Grouped launches keep the full re-aim or strict mode."},
+                    "Single-problem gates on gfx1201 and gfx942. Grouped launches keep the full re-aim or strict mode."},
         "shared_node_rule": "when a per-problem derivation edge (K_START_SPREAD(shipped) -> "
                             "StaggerU) targets a node a grouped launch shares, drop the edge in "
                             "that regime and keep the unlowered value (notes/uso-col-parity.md section 8)",
         "expected_recovery": {
             "sign": "not fixed on the over class; keeping the start count can cost time vs COL",
-            "magnitude": "graph path: K starts back to S_ship (reuse_excess down) against the "
+            "magnitude": "graph path: K starts capped at ceil_pow2(S_ship) against the "
                          "channel phases the column driver added",
             "regime": {"requirement": "column uniformity", "class": "over"}},
         "costs": {"device_instructions_added": 0, "workspace_bytes": 0, "extra_launches": 0,
@@ -373,9 +373,12 @@ PATTERNS = [
              "data/uso_col_parity_ab_summary_gfx1201.csv:2-11", STRUCT],
             changed_cells=7, no_slower_points=7, no_slower_intervals=5, inside_points=4, inside_intervals=2,
             unchanged_10132_N8192_vs_on_pct=5.619, other_pins_forced_vs_COL_range_pct=[1.915, 27.133]),
-        "verification": {"source": "graph/edits/codex-handoff-qualification.json:measured_delta",
-                         "result": "30/30 exact columns, finite, expected index/UID, words and E1 hashes. "
-                                   "Not a UID check of historical timings."},
+        "verification": {"source": "graph/edits/codex-handoff-qualification.json:measured_delta; "
+                                   "graph/edits/codex-detaxis-column.json:arms,measured_delta.column",
+                         "result": "gfx1201: 30/30 exact columns, finite, expected index/UID, words and E1 hashes. "
+                                   "Not a UID check of historical timings. gfx942 FP16 TT/NT: 16/16 mode-2 "
+                                   "columns exact, 16/16 rows differed (4 exact caps, 4 rounded, 8 re-aim only). "
+                                   "OFF columns differed on 15/16; USO1 held both axes on all 16."},
         "limits": ["Single problems only. No grouped latency bound or grouped device claim.",
                    "E1 recovered pp vs OFF is not a paired incremental price: 70b gate "
                    "+11.77 pp vs the measured E1/COL -9.918% (codex-review-2 08:25)",
@@ -385,7 +388,7 @@ PATTERNS = [
                     "patch_series": ["pt/handoff-uso2-start-count"],
                     "note": ["handoff/uso2-start-count.md"],
                     "conflicts": "Alternative to 9640a3857e1, not an additional recovery.",
-                    "gaps": ["gfx1201 evidence only, though the host rule applies across arch"]},
+                    "gaps": ["No grouped check or isolated E1/COL price on gfx942."]},
         "derived_from": ["graph/patterns/uso2-keep-start-count.json (recovery-pattern/1)"],
     },
     {

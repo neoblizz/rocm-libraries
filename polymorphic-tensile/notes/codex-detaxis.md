@@ -377,3 +377,43 @@ All 16 envelopes in three detached batches (6, 6, 4). Workstation
 14:54:36.854–14:56:55.797, device 14:53:44.821–14:56:03.466 UTC.
 Grant corroboration `114d7a1bb43:notes/claude-steer-7.md:T5.2`.
 These are not timing observations. No decode before push.
+
+## D9. E1g passes the column gate; rows are not preserved
+
+**Offline correction.** Reproduced review-8 R9 #17: a synthetic
+same-output record changed a count without changing the identity.
+`tools/detaxis/frame.py:decode` now enforces equal nonzero counts per
+digest and equal difference counts per pattern and digest within each
+case. `match_gate` compares the full metadata for a timing replay.
+The negative fixtures use distinct digests for genuine falsifications.
+`acquire.py:setup` takes the two historical transport/decoder file hashes
+from their **driver commit** for offline panel replay only; no live
+source check is relaxed. No relaunch. D7 reproduces byte for byte after
+the change. Review-8 R10 #19 independently verified D7 including these
+checks. The 136 checks are not independent draws.
+
+**Observed, separate D5 cohort.** 16 bodies, 48 arms, zero violations
+in 64 protected checks, no missing or refused. Runtime and driver
+70226015; device property 2100000 kHz; idle SMI 132/900 MHz. OFF,
+USO1 and E1g all used `5ecc792883c`, not a before/after binary switch
+(`graph/detaxis/cpu-column.json:bindings.cpu,target,libraries`). Actual
+mode 2 preserved columns on 16/16 and differed on rows on 16/16. USO1
+held both axes on 16/16. OFF held rows on 16/16. T4 acceptance and
+discrimination both pass. Here are bodies with unprotected differences:
+
+| Layout | Mode 2 rows: exact / rounded / control | OFF columns: exact / rounded / control |
+|---|---|---|
+| TT | 2/2, 2/2, 4/4 | 2/2, 2/2, 3/4 |
+| NT | 2/2, 2/2, 4/4 | 2/2, 2/2, 4/4 |
+
+These observations distinguish the axis, **not** the cap from the
+re-aim. No grouping, cost or general correctness inference. The handoff
+note for `pt/handoff-uso2-start-count` lives here per T0; that product
+branch contains only the patch series. No patch or branch change.
+`tools/graph_core_patterns.py:PATTERNS` updates E1g `verification`, not
+historical pairs, graph structure, price or eligibility. Reproduce the
+edit `graph/edits/codex-detaxis-column.json:arms,measured_delta`:
+
+```sh
+PYTHONPATH=tools:tools/demand python3 -BO -m detaxis.gates column "$(git rev-parse a1e5b0495dd)" "$(git rev-parse 6eb689764c5)"
+```
