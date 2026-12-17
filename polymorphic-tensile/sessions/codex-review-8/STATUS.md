@@ -14,15 +14,16 @@ Done:
 - R10: 114d7a1bb43, ba0e51b3f13, fa6fd7232fd, 618a3e10325. #19 D7 verified; no #17 contradiction in D6 receipts. No ORCHESTRATOR.md.
 - R11: 2290bbf7f71, ba0e51b3f13, fa6fd7232fd, 286ee3b3583. #17 addressed, #20 D9 verified, #21 no split sign leverage, #22 stale F2. No ORCHESTRATOR.md.
 - R12: aabf60fd0e1, ba0e51b3f13, fa6fd7232fd, f9cf8b7b104. #23 direct C16 cap bounds and #24 D10/T8 verified. No ORCHESTRATOR.md.
+- R13: bef16c431e5, ba0e51b3f13, fa6fd7232fd, 17c09c41638. #23 corrected T9, #25 D13 verified, #26 stale visualization evidence. No ORCHESTRATOR.md.
 
-Next: Independently score D12. Verify driver pattern, handoff, F3 and the underfill gate/arm transport.
+Next: Check D13 manifest fix and driver pattern. Verify F3, probe and arm transport after relaunch.
 
 Blockers: None for CPU work. Four published and verified final verdicts required to close.
 
-Last-updated: 2026-12-17T07:16:17-08:00
+Last-updated: 2026-12-17T07:22:33-08:00
 
 Summary:
-R12 #24 D10 reproduced, D11 and T8 verified. Flat prices all 16. D12 raw published; replay next.
-#23 C16 itself: even peak L2 cannot erase median quotients (lower bounds 1.380/1.300/1.076). Individual leverage up to .392 log.
-#22 T7.2 reports underfill runner exhausted. Orchestrator relaunch needed. F2 still stale, no item 2 verdict.
-1/4 DONE verified (chanphase). Underfill and both other final verdicts pending.
+R13 #26 detaxis: refresh tools/graph_viz/evidence.sha256:32. D13 E1g pattern 8a849425… still pinned as D9 72fc3d24… . Check generation.
+#25 D13 verified from raw. E1g/OFF −.213%, E1g/USO1 −.193%, 15/16 unresolved signs, zero resolved sizes each. No parity claim.
+#23 T9 corrected. #22 Underfill runner exhausted per T7.2; orchestrator relaunch needed. No item 2 verdict.
+1/4 DONE verified (chanphase). Detaxis pattern, pin correction and final verdict pending.

@@ -19,7 +19,7 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R12",
+    "findings": "notes/codex-review-8.md:R1-R13",
     "column_freeze": {
       "cpu": "tools/codex_review_timing8.py",
       "commit": "e0185f5936cde3a022deb5325022e218e4f48326",
@@ -28,7 +28,17 @@
       "path": "same GridBased FP16 TT/NT incumbent -> USO1 clamp or E1g re-aim with guarded SU -> static Origami",
       "cases": 16, "stock_mapping_flags": 36,
       "predicted_delta_pct": {"e1/off": 0, "e1/uso1": 0, "uso1/off": 0},
-      "measured_delta": null
+      "measured_delta": {
+        "statistic": "Hot replay median latency percent over 16 D5 problems, positive slower. Descriptive only.",
+        "e1/off": -0.21262367425227136, "e1/uso1": -0.19288721680276733, "uso1/off": 0.09481721311657143,
+        "unresolved_signs_per_pair": 15, "resolved_magnitudes_per_pair": 0, "paired_loss_gap_vs_zero": 0
+      },
+      "raw": "f9cf8b7b1040f79c00b8be427c480e14f305b310",
+      "raw_sha256": "aa01bf407e69811f5d50c1dc70ba638b3caa91b34d356731ccce4c58bd5a4be0",
+      "score": "17c09c41638780c76abbe76003b464b9cd787a80",
+      "score_sha256": "e44053c36ac8daef6e3dc57b486280cd1553324119071b50b39ec341acf16534",
+      "edit_sha256": "7674bb23445e9d8d676d6ea841651685d21155826857380eee17808da1e6188e",
+      "replay": "tools/codex_review_timing8.py --score 17c09c41638"
     },
     "phase6_cap_sensitivity": {
       "cpu": "tools/codex_review_bounds8.py --phase6 --keys",

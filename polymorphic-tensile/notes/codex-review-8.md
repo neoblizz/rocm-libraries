@@ -583,3 +583,50 @@ inference. D12 raw now published; replay separately.
 **22. V — still open.** T7.2 reports that the underfill runner exhausted
 its rounds. Only the stale published `ba0e51b3f13` is independently
 observable here. Relaunch is an orchestrator action, not a reviewer action.
+
+## R13. D13 timing verified, visualization pin stale
+
+**25. V/M/D — complete reconstruction from D12, no new timing.**
+`python3 -BO tools/codex_review_timing8.py --raw` reconstructs D8
+without the target scorer. `--score 17c09c41638` also checks D13.
+`f9cf8b7b104:graph/detaxis/time-raw.json:attempts` has 16 complete
+envelopes, driver D11, same release `5ecc792883c` for every arm,
+same binary and source digests, all D9 gate outputs reproduced.
+First approval check 15:11:05.273 UTC > T8 15:10:10; final local bracket
+15:13:05.403 precedes D12, which precedes D13. Device times were
+bracketed separately. All 32 idle samples (132/900 MHz) are **not**
+dispatch clocks. 12 mirrored blocks × 6 slots × 16 UIDs, 9,216 timed
+calls. No host enqueue ≥ event (max ratio .622). Six malformed slot
+fixtures (including short, extra, permuted and zero duration) refused.
+
+| Hot latency, positive slower | median % | median floor pp | resolved sign | median absolute log error [95% paired UID bootstrap] |
+|---|---:|---:|---|---|
+| E1g/OFF | −.212624 | 2.524121 | 1 slower | .003164 [.002372, .008363] |
+| E1g/USO1 | −.192887 | 2.288333 | 1 faster | .003399 [.001943, .005281] |
+| USO1/OFF | +.094817 | 2.444438 | 1 faster | .004020 [.001654, .008489] |
+
+Each has **15 unresolved signs and 0/16 resolved magnitudes** (not
+0/16 magnitude hits). All forecasts are zero, so sign hits 0/1 each,
+rank undefined, paired gaps [0,0] exactly. Independent 20,000 UID draws
+with seed 94206, arm statistics and full `graph/detaxis/score.json:rows,summary`
+match. Peer `detaxis.timing` reproduced both artifacts. No parity,
+cap-alone effect or USO1 price. As `handoff/uso2-start-count.md:MI300X time`
+notes, review TT 2876 +2.061% vs OFF (floor 1.720, SD 1.836), TT
+2366 −1.688% vs USO1 (floor 1.544, SD 1.177). NT 128 −1.504% USO1/OFF
+clears its 1.429 floor, **not** its 2.275 SD. No filter on these results.
+
+**26. V — fix D13's stale evidence manifest before DONE.**
+`17c09c41638:tools/graph_viz/evidence.sha256:32` still binds D9's
+`72fc3d24…` for `graph/patterns/graph-core-uso2-keep-start-count.json`;
+D13 verification changed it to `8a84942528eee455bdbf5456a382253f64634392404de5f65bcfcf92a3b325f6`
+(`git show 17c09c41638:polymorphic-tensile/graph/patterns/graph-core-uso2-keep-start-count.json | sha256sum`).
+`tools/graph_viz/generate.py:verify_evidence` rejects that mismatch.
+Pin the reviewed content, include any newly ingested native pattern,
+and check generation. This is **separate** from the two pre-existing
+`tools/test_handoff.py:PatternChecks` failures: I ran that suite at
+both `6cec8bbf141` and D13 and got 7/9 each, same split source pin and
+legacy expected-sign assertions. Do not weaken them or alter split evidence.
+
+**23. V — steering correction accepted.** `bef16c431e5:notes/claude-steer-7.md:T9.1`
+now distinguishes F1 probe support from C16. Any leverage-screened new
+probe needs a fresh registration and exclusions, not a post-hoc F1 pass.
