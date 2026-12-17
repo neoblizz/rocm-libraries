@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_pages8.py [--raw SHA [--score SHA]]. Replay the MI300X reader on CPU."""
+"""Usage: tools/codex_review_pages8.py [--rejected SHA | --raw SHA [--score SHA]]. CPU only."""
 
 import argparse
+from base64 import b64decode, b64encode
 from collections import Counter, defaultdict
 from datetime import datetime
 import re
+import zlib
 
 import numpy as np
 
@@ -144,31 +146,64 @@ def amendment():
     return second
 
 
-def receipt(publication):
+def receipt(publication, rejected=False):
     revision = pin(REBUILD, TARGET)
     plan = amendment()
-    raw = parse(blob(publication, DIRECTORY + 'reader-raw.json'))
+    path = DIRECTORY + ('reader-rejected.json' if rejected else 'reader-raw.json')
+    raw = parse(blob(publication, path))
     ticket = pin(raw['ticket'], TARGET)
-    require(raw['ticket'] == ticket and raw['registration'] == revision and len(raw['attempts']) == 1
-            and set(raw) == {'registration', 'ticket', 'attempts'}, 'unregistered reader')
+    require(raw['ticket'] == ticket and raw['registration'] == revision, 'unregistered reader')
+    if rejected:
+        require(set(raw) == {'registration', 'ticket', 'schema', 'rejected', 'orphaned_bytes', 'retrieval_log'}
+                and raw['schema'] == 'chanphase/quarantine/1', 'not a quarantine')
+        record = raw['rejected']
+    else:
+        require(set(raw) == {'registration', 'ticket', 'attempts'}, 'unexpected observations')
+        record, = raw['attempts']
     files = FILES[:-2] + (AMENDMENT, AMENDED_EDIT, REFUSAL)
     permit = authorization(revision, ticket, publication, DIRECTORY + 'reader-abi-permit.json', files)
     sources, permits = permit['inputs'], permit['approval']['permits']
     checked = stamp(permit['approval']['checked'])
-    record, = raw['attempts']
     check = record['begin']['pins']['approval']['checked']
     pins = dict(step='pages', registration=revision, publication=ticket, ticket_sha256=sha(encode(permit)),
                 key=dict(id='pages', lane='bare', kernel='usotail_map', arch='gfx942'), allocation=DEVICE,
                 path='kernel-independent/live-ABC/page-anchor/xcd-tcc', runtime=DEVICE['runtime'],
                 binary=plan['binary'], compiled=plan['compiled'], program=plan['program'], sources=sources,
                 argv=['./frame', 'receipts/pages/counters', 'sites'], approval=dict(permits=permits, checked=check))
-    envelope(record, pins, (max(checked, commit_time(ticket)), 0), commit_time(publication) + 1, counters=True)
+    envelope(record, pins, (max(checked, commit_time(ticket)), 0), commit_time(publication) + 1, counters=not rejected)
     headers = ['SINGLE 1 BUS_MATCH 1', 'READER gfx942 304 64 70226015', 'BUFFERS 0 134217728 0']
     checks = [f'CHECK {role} {page} {offset} {number * 512}' for number, (role, page, offset)
               in enumerate(program(), 1)]
+    if rejected:
+        require(record['end']['status'] == 1 and record['end']['outcome'] == 'rejected'
+                and record['stdout'] == '\n'.join(headers + checks[:422] + ['REJECT dispatch sequence', '']),
+                'different rejection or wrong prefix')
+        return raw
     require(record['end']['status'] == 0 and record['stdout'] == '\n'.join(headers + checks + ['END', '']),
             'reader output or group check failed')
     return record
+
+
+def refusal(publication):
+    raw = receipt(pin(publication, TARGET), rejected=True)
+    record = raw['rejected']
+    archive = raw['orphaned_bytes']
+    require(set(archive) == {'size', 'data', 'sha256'} and archive['size'] == 774144, 'wrong quarantine size')
+    packed = b64decode(archive['data'], validate=True)
+    decoder = zlib.decompressobj()
+    content = decoder.decompress(packed, archive['size'] + 1)
+    require(decoder.eof and not decoder.unconsumed_tail and not decoder.unused_data and len(content) == archive['size']
+            and b64encode(packed).decode() == archive['data'] and sha(content) == archive['sha256']
+            and not content.endswith(b'\n') and content.count(b'\n') == 1264
+            and content.count(b'\nDISPATCH ') == 421, 'different partial file')
+    digests = {name + '.json': sha(encode(record[name])) for name in ('begin', 'end', 'closing')}
+    digests.update(stdout=sha(record['stdout'].encode('ascii')), stderr=sha(b''), counters=sha(content))
+    retrieved = Counter(line for line in raw['retrieval_log'].splitlines() if re.match('[0-9a-f]{64} ', line))
+    require(retrieved == {f'{digest}  {name}': 3 if name == 'counters' else 2 for name, digest in digests.items()},
+            'retrieval hashes')
+    return dict(raw_sha256=sha(encode(raw)), orphan_sha256=sha(content), first_unchecked=program()[422],
+                accepted=0, errors=None, time=None, scored=0,
+                workstation=[record['begin']['opening']['left'], record['closing']['right']])
 
 
 def histograms(archive):
@@ -258,12 +293,16 @@ def replay(raw_revision, score_revision):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--raw')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--raw')
+    mode.add_argument('--rejected')
     parser.add_argument('--score')
     args = parser.parse_args()
     require(args.raw or not args.score, 'score needs raw data')
     report = registration()
-    if args.raw:
+    if args.rejected:
+        report.update(refusal(args.rejected))
+    elif args.raw:
         report.update(replay(args.raw, args.score))
     else:
         report['amended_reader_sha256'] = sha(encode(amendment()))

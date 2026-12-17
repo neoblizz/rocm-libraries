@@ -19,10 +19,12 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R4",
+    "findings": "notes/codex-review-8.md:R1-R5",
     "ledger_registration": {
       "commit": "22a3ab2d44c72876efebaf25647b0558e3a4434b",
       "sha256": "d8415bec0cb5d692ff89814706ae48cc2b6ab530e6205702e3abdcf9db624907",
+      "cpu": "tools/codex_review_exposure8.py --ledger 22a3ab2d44c --keys",
+      "mapping_qualified_sha256": "4cb68753cf0ba06f21533213410d3aa2d7baccbca596ac204ebaeecd4d427373",
       "admission": "No reserved U17 rows for fresh timing; reject declared soft hits and partial candidates. See R4."
     },
     "exclusions": {
@@ -34,6 +36,16 @@
       "cpu": "tools/codex_review_axis8.py",
       "input": "graph/edits/codex-usotail-determinism.json:evidence",
       "protected_failures": 0, "observed": 129, "missing": 9, "active": 109, "driver_failures": 91
+    },
+    "reader_refusal": {
+      "cpu": "tools/codex_review_pages8.py --rejected 8edbb1d3770",
+      "registration": "2ed0010eb4bd8fdcdabece915233b145b0685306",
+      "ticket": "59c96fff07b26c5d354f67c1a9ab82b617765bb8",
+      "raw": "8edbb1d3770fdacc3414ec92951aa2459bfc2251",
+      "raw_sha256": "e9c89b8446ce92efe130308cf1dc23820baf91e5d6e71e7893fcbb9b82fa01c6",
+      "stop": "94b6d19df871bc7d1533e493d2dc5ba801a76cce",
+      "checked": 422, "scored": 0, "errors": null, "time": null,
+      "admission": "invalid capture, no labels or price; T2 replacement must be a separate registration"
     },
     "reader_design": {
       "cpu": "tools/codex_review_pages8.py",

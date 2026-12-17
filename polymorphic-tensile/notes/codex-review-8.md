@@ -186,3 +186,48 @@ acknowledges #2 and #5 and labels the C11 type/layout transfer.
 `20de24cbd8d:notes/codex-detaxis.md:D2` labels the bit-29 flip separately
 from natural OFF (#3). Both want gfx942 FP16 NN Equality: assign the
 reservation **before** fixing final cohorts and check both whole frames.
+
+## R5. A refused transport is not a test of phase
+
+**10. V/M/D — P7 refusal and P8 stop verified, no labels admitted.**
+`python3 -BO tools/codex_review_pages8.py --rejected 8edbb1d3770`
+checks the 22 P5 hashes, permit/launch sequence, request, two clocks,
+exact stdout prefix, null PMC, and retrieval hashes. Steering T1
+(`e43c3e8e50b:notes/claude-steer-7.md`) corroborates the two grants
+issued 14:15:10 UTC. The ticket `59c96fff07b` preceded the workstation
+bracket 14:16:03.971942–14:16:08.126383 UTC on December 17. Device
+bracket 14:15:13.162975–14:15:17.605370 UTC **on a different clock**.
+`graph/origami/chanphase/reader-rejected.json:rejected` has 422 correct
+CHECK lines then a dispatch-sequence refusal at ordinal 423 (A, page 0,
+byte 8448), not a wrong label. `tools/chanphase/operands.hpp:39–57`
+tests the callback count before result copyback. `tools/usotail/reader.cpp:18–28,75–105`
+increments it at callback end and the rejection exits without normal
+log flush. The later, unbound file (774,144 bytes; 421 dispatch headers;
+1,264 newlines; no final newline) cannot tell us the count at refusal.
+Callback delay is only a hypothesis. No matrix or label inspected here.
+
+At `94b6d19df87`, `chanphase.quarantine verify` and `chanphase.stop`
+replayed the refusal and reproduced `graph/origami/chanphase/reader-stop.json`
+(`60089c3faea3…`) and `graph/edits/codex-chanphase-reader-stop.json`
+(`d88e690f549f…`); 30/30 `tools/{chanphase,usotail}` tests passed in a
+Git archive. Zero labels scored; errors and time delta **null**. Neither
+evidence for nor against the law. No GEMM or use of a reserved key.
+
+**11. V — T2 changes the attempt rule.** `22a3ab2d44c:notes/claude-steer-7.md:T0.3`
+said one attempt once counters exist. `b00f95a1c6c:notes/claude-steer-7.md:T2`
+allows one replacement **after** the refusal. Keep P8 as the original
+outcome. Treat replacement as an explicit amendment, not completion of
+the original attempt. Require new registration and exact grants, CPU
+fault test, identical scientific inputs and scoring, no look at labels
+before replacement, new process/allocation, raw publication before
+decode. No rescue from a partial file: `tools/chanphase/phase.py:decode`
+rejects it before the first matrix. Any later partial diagnostic needs
+a separate name and must not be counted as a frozen full replay. At this
+fetch steering STATUS still ends at T1, behind T2 by one commit.
+
+**1. D — executable ledger comparison.** `tools/codex_review_exposure8.py --ledger 22a3ab2d44c`
+checks both tiers, including all phase-6 additions as hard. Together:
+413 bodies, 858 UIDs, 1,199 symbols, 420 typed macros, 1,790 problems,
+265 tiles and 472 local indices. `--keys` also keeps the MI300X indices
+qualified by release mapping; digest `4cb68753cf0b…`. F1 at `2bbbbea84ce`
+reserves both cohorts; D2 unchanged. Check the joint frame next.

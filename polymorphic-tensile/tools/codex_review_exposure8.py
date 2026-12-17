@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_exposure8.py [--keys]. Rebuild phase-seven exclusions from Git."""
+"""Usage: tools/codex_review_exposure8.py [--keys] [--ledger SHA]. Check the exclusions from Git."""
 
 import argparse
 from collections import defaultdict
@@ -112,11 +112,47 @@ def history():
     return dict(blocked), report
 
 
+def ledger(revision, minimum):
+    raw = blob(pin(revision, 'graph-steer-7'), 'graph/steer7/exposure-ledger.json')
+    doc = parse(raw)
+    reference = minimum.copy()
+    expected = earlier()
+    inherited = {field: set(values) for field, values in data('steer6/exposure-ledger')['keys']['hard'].items()}
+    inherited['uid'] = {uid_string(int(value)) for value in inherited['uid']}
+    for group in (reference, expected):
+        group['index'] = {key(LOCAL, value.split('|')[2]) for value in group['index'] if value.startswith(LOCAL + '|')}
+    tiers = {}
+    for name in ('hard', 'soft'):
+        tier = {field: set(values) for field, values in doc['keys'][name].items()}
+        tier['uid'] = {uid_string(int(value)) for value in tier['uid']}
+        require(counts(tier) == counts(doc['keys'][name]) == doc['counts'][name]
+                and tier.keys() == reference.keys(), 'ledger keys')
+        tiers[name] = tier
+    for kind in reference:
+        hard, soft = tiers['hard'][kind], tiers['soft'][kind]
+        require(hard.isdisjoint(soft), 'ledger tiers overlap')
+        require(inherited[kind] <= hard and reference[kind] <= hard | soft
+                and (reference[kind] - expected[kind]) <= hard, 'missing exclusion: ' + kind)
+    result = {field: hard | tiers['soft'][field] for field, hard in tiers['hard'].items()}
+    local = inverse(LOCAL, data('origami/usotail/local')['release']['images'])
+    require(all(re.fullmatch(r'gfx1201\|(0|[1-9]\d*)', value) for value in result['index']), 'index namespace')
+    report = dict(sha256=sha(raw), union=counts(result), extra=counts({field: values - reference[field]
+                  for field, values in result.items()}))
+    result['index'] = {key(LOCAL, local, value.split('|')[1]) for value in result['index']}
+    require(all(value.startswith((LOCAL + '|' + local + '|', PRIMARY + '|')) for value in minimum['index']),
+            'not one local release')
+    result['index'].update(minimum['index'])
+    return result, report
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--keys', action='store_true')
+    parser.add_argument('--ledger')
     args = parser.parse_args()
     exclusions, summary = history()
+    if args.ledger:
+        exclusions, summary['steering'] = ledger(args.ledger, exclusions)
     rendered = encode({field: sorted(values) for field, values in exclusions.items()})
     summary['sha256'] = sha(rendered)
     print((rendered if args.keys else encode(summary)).decode(), end='')
