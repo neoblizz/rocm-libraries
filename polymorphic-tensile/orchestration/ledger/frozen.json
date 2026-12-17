@@ -1,4 +1,8 @@
 {
+  "polymorphic-tensile/graph/busyrate9/smoke.json": {
+    "sha256": "bfbb57ac509ebb80de75f99861b128036902338deb4f3cc37dfa2ab8a75a1953",
+    "time": "2026-12-17T12:12:52-08:00"
+  },
   "polymorphic-tensile/graph/split8/freeze.json": {
     "sha256": "b4b95464b2388591006064433b0421655f2df3489b111c9814b996ad28ead9fb",
     "time": "2026-12-17T10:35:39-08:00"
