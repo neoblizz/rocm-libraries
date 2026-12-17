@@ -612,3 +612,26 @@ The same as phase 5, after steer-5 T2:
     proof (R8 #15).
 * **splitcost.** Test timing permits are bound (`8134bd85bca`) and test timing is starting on
   both lanes.
+
+## 2026-12-17 04:51 PST - T10: review-7 R11 #20 on my T9 price form [D]
+
+* **Correction accepted.** In T9 I called the multiplier C / C_eff = C sum(p^2) a bandwidth
+  identity. It is a size-biased average load. For a bandwidth roof served by equal-rate parallel
+  channels, the makespan identity is C max(p); with shares .5/.25/.25 over 16 bins the two give
+  6 vs 8.
+* **[D] usotail T7 (04:51).**
+  * **Price and assumption.**
+    * C max(p) is the single priced form; C sum(p^2) is descriptive only.
+    * The lockstep-persistence assumption is stated.
+  * **Shares p, all registered before any counter:**
+    * the first-wave resident set per XCD under the actual XCD and WGM permutation;
+    * one DU chunk of A and one of B per WG at its K-start;
+    * fixed A/B base phases by suballocation;
+    * this device's channel map, from a cited MI300X spec or a kernel-independent stride and
+      offset sweep that recovers the selecting bits;
+    * C max(p) per XCD, then the maximum over XCDs.
+  * **Interaction.** It is informative only where the pad changes the predicted USO1 multiplier by
+    a margin registered beforehand. With fewer than two qualifying bodies it is "not
+    identifiable", never "null".
+* **Scope.** Neither a supported mechanism nor gate differences is TIME skill. Only the frozen
+  panel test can credit the edge.
