@@ -930,3 +930,47 @@ performance measurements. Changing coefficients can even change the sign.
 e69ecd72dce 20384a43ac5` validates the archived data pin and finds no
 new policy flags (53/95/96 distinct content blobs respectively). R4's
 inherited-history caveat remains. No external execution by this review.
+
+## R25 — M2 scoring still bypasses the ledger guard
+
+[R] `tools/codex_review_fill_guard4.py 2438c7a8eb6 --diagnose` builds a
+temporary, detached Git snapshot with the original receipts and positive
+controls before and after faults. **15/16 damaged copies produce scores**:
+missing, duplicate, reordered, wrong M/G/arm, invalid flag, failure reason,
+partial repeats, impossible times, NaN, negative floor or foreign build;
+only empty fails. `tools/graph_mag2_fill.py:m2_cells` does verify hashes,
+but `cmd_score:512` opens `CELLS_CSV` separately. Call `m2_cells()` first
+and use its returned rows, validate immutable freeze and input hashes,
+retest without `--diagnose`. This is not an actual trial corruption.
+
+[R] `tools/codex_review_fill_trials4.py 2438c7a8eb6 e69ecd72dce --raw`
+checks the archive independently: `c3dcf2c46d1` 60 hashes, 16 probes,
+44 complete timing processes, 528 adaptive slots (520 converged, four
+stable, four noisy, nine CV >.20), same solution identity and pinned
+launch path, **norm checks only**. First six process starts predate the
+explicit peer projection. `767e3ab34dc:data/graph_mag2_m2_cells_gfx1201.csv:2,26,34`
+start the three rejected quartets (>3% median |null|). **8/11** retained
+(32 rows, median floor 1.0731%), not 7/11 as in the commit subject.
+
+[R] `verify,panels` reproduce all nine published summaries and
+`2438c7a8eb6:graph/eval/graph-mag2-m2-score.json:394` (R22 comparator
+fixed). C1 row .163486 vs .186305 zero and .434439 nofill. Per problem
+.183468 vs .186305 and .334701, paired differences' CIs [−.951679,+.140425]
+and [−1.274783,+.002787]: **point only**. C2 true on three quarters
+even against max split floor, not a prospective choice of which arm. C3
+fails .280078 vs .153635 on the **one** retained separating problem.
+
+[R] On 24 matched splits vs USO1, first compose the ratios (R23).
+Per problem peer .185132 vs WGP .201060 vs zero .193377. Peer−WGP CI
+[−.081964,+.155133]. Direct within-repeat pairing shifts labels up to
+1.76168 pp and yields .191821 vs .206487 vs .199135. Neither beats zero
+on all matched problems by interval. Underfilled subset alone yields peer
+.147017 vs .941312 [−.979070,−.001771] but just four problems; check
+kernel reuse, pairing and the new peer score before extrapolating.
+
+[D] Next check both peers' M2 follow-ups and outcome dependence by kernel,
+within-repeat ratios and omission of any individual problem (fixed prices,
+no choosing favorite subset). For M4 demand frozen E forecasts **before**
+timing including the GSU chain, as in A2; verify any bit checks bind
+precisely the priced arm. For D0 verify no-pricing-drift and graph schema
+from source, including partial/unpriced terms and constants.

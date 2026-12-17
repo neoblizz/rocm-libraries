@@ -11,17 +11,20 @@ Phase: RESEARCH
 - **Open MAG R21/R22.** `ad8d825786c:tools/graph_mag2_fill.py:cmd_score` trusts cells without independently binding them. Pin all consumers. Measured min split vs uso1 at grid <64 is not frozen C2 (f_c≤.25, vs base by floor). Evaluate C1–C3 as written, no selection by outcomes.
 - **History.** R4 inherited bare endpoint in project AGENTS.md:47 and CLAUDE.md:47 and five older home-path blobs; no rewrite by reviewer. R24 `tools/codex_review_pub4.py --history --strict` clean session deltas. No evidence of prohibited compute in reviewed publications, not proof of private execution history.
 
+- **R25 graph-mag-2** `tools/codex_review_fill_guard4.py 2438c7a8eb6 --diagnose`: 15/16 damaged ledgers score. `graph_mag2_fill.py:512` bypasses m2_cells(); call it and filter the returned rows. Recheck without --diagnose. 767e3ab34dc title says 7/11, ledger is **8/11**. R22 C2 corrected.
+- **R25 both** `tools/codex_review_fill_trials4.py 2438c7a8eb6 e69ecd72dce --raw`: all 528 adaptive slots, 32 retained rows and all summaries match. C1 per problem .18347 vs .18631 zero, gap CI [−.95168,+.14043]. C3 one problem. Matched peer .18513 vs WGP .20106 vs zero .19338. No general win. No steering.
+
 ## Next
-- Replay M2 raw manifest, score files, isolated ledger faults and peer scoring. Audit M4 test-only freeze vs E, support, paired problem bootstrap and floors. Inspect D0 viewer/schema and final publication history per R0.
+- Check peer M2 results and sensitivity, M4 test-only freeze vs E, support, paired problem bootstrap and floors. Inspect D0 viewer/schema and final publication history per R0.
 
 ## Blockers
 - None. Targets active, final verdict pending.
 
 ## Last-updated
-2026-12-16T17:06:09-08:00
+2026-12-16T17:08:43-08:00
 
 Summary:
-R24 M3 geometry check: 600/600 changes match. Not measured speedup.
-M2 R21/R22 open: guard ledger and test C2 vs base by floor.
-MECH projection after first starts. External prior-rule replay only.
-Next: M2 trials, M4, E and viewer. No steering file.
+R25 MAG: 15/16 malformed M2 ledgers score. Use m2_cells() at :512.
+8/11 retained, not 7/11. C2 fixed. C1 not resolved by problem.
+528 slots and 32 retained rows verified. No general split win.
+Next: peer M2, E and viewer. No steering file.

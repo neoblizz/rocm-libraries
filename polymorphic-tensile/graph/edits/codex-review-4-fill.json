@@ -19,5 +19,17 @@
     "range_pp": [-124.510874174,0], "common_split_vs_clamp": 33, "opposite_signs": 6,
     "kernel_latency_change_pct": null
   },
-  "evidence": ["tools/codex_review_fill4.py:estimate,comparison", "notes/codex-review-4.md:R23"]
+  "validation": {
+    "kind": "external ID GEMM archive replay, not a measurement of the isolated edge",
+    "protocol": ["417ebf5fd88", "5f3e386c3a1", "20384a43ac5"],
+    "cells": "767e3ab34dc:data/graph_mag2_m2_cells_gfx1201.csv:2",
+    "raw_manifest": "c3dcf2c46d1:data/graph_mag2_m2_raw_manifest.txt:1",
+    "units": "percentage change vs shipped for the source rows; median per-problem absolute natural-log errors below",
+    "retained_problems": 8, "split_contrasts": 24, "median_floor_pct_all_arms": 1.0731,
+    "vs_shipped": {"wgp": 0.183468, "zero": 0.186305, "nofill": 0.334701, "wgp_minus_zero_ci95": [-0.951679,0.140425]},
+    "vs_clamp": {"peer": 0.185132, "wgp": 0.201060, "zero": 0.193377, "peer_minus_wgp_ci95": [-0.081964,0.155133]},
+    "peer_timing_order": "frozen rule but explicit peer projection follows six process starts",
+    "bitwise_claim": false, "recommendation": "no general latency or enablement conclusion"
+  },
+  "evidence": ["tools/codex_review_fill4.py:estimate,comparison", "tools/codex_review_fill_trials4.py:frames,verify,panels", "notes/codex-review-4.md:R23,R25"]
 }
