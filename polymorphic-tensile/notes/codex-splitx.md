@@ -1246,4 +1246,31 @@ substitution or retry. T16: the 09:30 cutoff was for B10 only.
   twenty bracketed attempts the earliest opening is 08:08:21.559652 on
   the workstation and 08:07:29.468380 on the compute clock, both after
   the T13 approval and P permit. No brackets inferred for B15. Run B25's
-  published replay before the B16 refusal overlay. No P score yet.
+published replay before the B16 refusal overlay. No P score yet.
+
+## B29 — primary decisions and clock limitation [T19, R49 #26,34,40]
+
+Both `tools/splitx/raw.py --at` and the independent
+`0ac440909a5:tools/codex_review_split6.py --raw-primary` verified B28
+`85675565a4c`, including both durations. T19 confirmed the archive.
+`PYTHONPATH=tools python3 -B -m splitx.primary measure --write` applied
+only the approved `00b833e26a7` reader. `graph/splitx/primary/measure.json`
+SHA-256 `79a6f97e992a70a1ab57a29ae464c9298eab9c5075f721229f6cf05412218f12`.
+The canonical attempts list hashes to `d675c4173792…` in **both** files.
+No reconstructed exchanges or additional exclusions. Index 42's exact
+digest remains the sole transport refusal. B4's four status-3 cases had
+no timing. Twenty paired receipts (640 slots) pass the launch, packet,
+workspace and idle checks in `tools/splitx/primary.py:decisions` and
+`tools/splitx/trace.py:verify`. Bare 11/13, scheduled 9/12, total **20/25**
+distinct UIDs. Under 3/4, near 12/12, full 5/9. No P score yet.
+
+**The clocks are not synchronized.** Recomputed R49 #40 from B28
+`attempts[].end.clock_brackets`. For each exchange subtract `device_node`
+from `[workstation_start, workstation_end]`. Opening and closing offset
+intervals are disjoint on **9/9 scheduled and 4/11 bracketed bare**.
+Scheduled index 34: [−1.666035, −1.590641] s to [−.065059, −.005312] s,
+a 1.525582 s gap. No constant offset explains those observations. Cause
+unknown. B26 checks allocation plausibility, not synchronization. The
+ordered exchanges and same-clock bounds (`tools/splitx/protocol.py:validate_clock`)
+stand. The paired durations come from HIP events, **not UTC subtraction**
+(`tools/splitx/probe.cpp:371–401`). No correction, exclusion or rerun.
