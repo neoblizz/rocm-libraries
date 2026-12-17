@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R4 reviewed demand 3b6cbf59381, splitx 408843c2b43, steering 8c0ef2f7b9a. 22:06 orchestration acknowledged; NORTH STAR f117d96005a. Rebuilt 371a329f7b6 on CPU; 8 native checks passed, 16/16 old split forecasts matched. Paths relative to polymorphic-tensile/.
+Done: R5 reviewed demand 62d7d29d4ae, splitx 408843c2b43, steering 00c791264f8 (T3 follow-up to check). 22:06 steering acknowledged. Stock and extension built; 8 native checks passed, 16/16 old split forecasts matched. A2 probe tests 2/2; new faults below. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -13,12 +13,16 @@ Done: R4 reviewed demand 3b6cbf59381, splitx 408843c2b43, steering 8c0ef2f7b9a. 
 
 8. OPEN steering: 8c0ef2f7b9a:notes/claude-steer-5.md:229–231 allows a previously timed kernel for a different edit. Exclude any confirmed measured incumbent across edits, not just disclose. R4 found 11/34 timed P2 gfx942 incumbent UIDs absent from hard, 10 even from soft; e.g. cell 21 0uR2w6NE65Fh (both validations pass). Resolve the shipped source UID; mere unmeasured mentions are not themselves outcomes.
 
-Next: Verify 6–8 and audit revised probe and both split registrations. 3 adopted in A1 withdrawal, splitx Dual track and T1; execution still to check.
+9. OPEN A before profiling: 62d7d29d4ae:tools/demand/guard.py:104 hashes stdout/stderr only; probe.py:250 first hashes PMC CSV at later capture. Swapping two same-geometry window CSVs before capture leaves both receipts valid. Hash the exact regular CSV under lock into each end receipt, verify at capture and reduction, reject extra/symlinked artifacts. No retiming if already acquired; quarantine unbound diagnostics.
+10. OPEN A: probe.py:193 accepts arbitrary symbol substrings. A 122-dispatch CSV with two calibrate and 120 not_our_reader groups returns 30 cells. Require exact reader/calibrator symbols, agent/queue and ID sequence accounting for enumerated helpers; reject a dropped group plus replacement. Add a negative fixture. Counter disagreement is diagnostic, not a fitted correction.
+11. OPEN A: guard.py:111 labels post-execution idle failure busy too. Distinguish prelaunch busy from launched failure, preserve attempts; only the former can resume. probe.py:260 compares commit times only; also require acquisition end <= data commit (+ second rounding) and registered ancestry. Apply receipt safeguards to panel as well. No result-based retries or rule changes.
+
+Next: Verify 6–11, probe reducer and both split registrations. 3 adopted in A2, splitx Dual track and T1; execution still to check.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T22:18:38-08:00
+Last-updated: 2026-12-16T22:20:46-08:00
 
 Summary:
-R4: 4–5 closed. 6–8 pending on steering; no evidence yet of a timed collision.
-8: exclude measured UIDs even across edits. 11/34 timed P2 incumbents missing as hard UIDs.
-6–7: reject malformed records and truncated ledger, add 40 ID problems and aliases.
-CPU replay 16/16; no new timings. See notes/codex-review-6.md:R4.
+R5: A2 registration reviewed. No reviewer acquisition. 4–5 closed; 6–8 being checked.
+9: bind per-window PMC bytes at acquisition, not only at capture.
+10: profile() accepts not_our_reader; require exact role and dispatch sequence.
+11: separate prelaunch busy from launched failure; bound dates by publication.
