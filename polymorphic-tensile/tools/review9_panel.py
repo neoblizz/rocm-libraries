@@ -26,14 +26,23 @@ def digest(data):
     return sha256(data).hexdigest()
 
 
-def prior(plan, data):
+def problem(row):
+    return 'gfx942|{}|{}|{}|1'.format(row['M'], row['N'], row['K'])
+
+
+def prior(plan, data, include_c=False):
     blocked = set()
-    if 'including_queue' in plan['history']:
+    if include_c:
+        frame = json.loads(subprocess.check_output(['git', 'show',
+                           'c278defccdd:polymorphic-tensile/graph/perfwave9/c-plan.json']))
+        for row in frame['rows']:
+            blocked.update((row['uid'], row['body'], row['symbol'], row['problem']))
+    if 'including_queue' in plan['history'] or include_c:
         def registered(name):
             return json.loads(subprocess.check_output(['git', 'show',
                               f'0169a6b6bc8:polymorphic-tensile/graph/perfwave9/{name}.json']))
         for row in registered('plan')['rows']:
-            blocked.update((row['uid'], row['body'], row['symbol']))
+            blocked.update((row['uid'], row['body'], row['symbol'], row['problem']))
         for item in registered('sk-registry')['rows'].values():
             for arm in item['arms'].values():
                 blocked.update((arm['uid'], arm['body'], arm['symbol']))
@@ -45,25 +54,27 @@ def prior(plan, data):
         path = (data / 'codex-perfwave9' if name.startswith('smoke') else ROOT) / name
         require(digest(path.read_bytes()) == expected, name)
         if name.startswith('smoke'):
-            blocked.update(json.loads(line)['found_uid'] for line in path.read_text().splitlines())
+            for row in map(json.loads, path.read_text().splitlines()):
+                blocked.update((row['found_uid'], problem(row)))
     for phase in (5, 6, 7):
         ledger = json.loads((ROOT / f'graph/steer{phase}/exposure-ledger.json').read_bytes())
         for tier in ledger['keys'].values():
             blocked.update(encoded(int(uid)) for uid in tier['uid'] if int(uid) > 0)
-            blocked.update(tier['body'] + tier['symbol'])
+            blocked.update(tier['body'] + tier['symbol'] + tier['problem'])
     for name in ('underfill/plan', 'detaxis/axis', 'detaxis/column', 'split8/plan'):
         panel = json.loads((ROOT / f'graph/{name}.json').read_bytes())
         for row in panel['rows']:
             if row['arch'] != 'gfx942':
                 continue
             kernels = panel['kernels'] if 'kernels' in panel else panel['panels']['gfx942']['kernels']
-            blocked.add(row['body'])
+            blocked.update((row['body'], row['problem'], row.get('source', row['problem'])))
             for alias in [row, *kernels[row['uid']]['aliases']]:
                 blocked.update((alias['uid'], alias['symbol']))
     sources = {}
     for wave in (1, 2, 3):
         path = ROOT / f'orchestration/ledger/libsample_mi300x_wave{wave}.jsonl'
         for row in map(json.loads, path.read_text().splitlines()):
+            blocked.add(problem(row))
             if wave != 1:
                 blocked.update((encoded(row['uid']), row['found_uid']))
                 continue
@@ -114,9 +125,10 @@ def main(path, data=Path.home() / 'pt-data'):
     rows = plan['rows']
     for field in ('id', 'uid', 'symbol', 'body', 'problem'):
         require(len({row[field] for row in rows}) == len(rows), field)
-    blocked = prior(plan, data)
+    blocked = prior(plan, data, path.name == 'd-plan.json')
     targets, links = defaultdict(list), defaultdict(set)
     for row in rows:
+        require(row['problem'] == problem(row['cell']), row['id'])
         targets[row['release'], plan['kernels'][row['uid']]['table']].append(row)
     count = 0
     for release, directory in RELEASES.items():
@@ -132,7 +144,7 @@ def main(path, data=Path.home() / 'pt-data'):
         unseen = links.get(pending.pop(), set()) - blocked
         pending.extend(unseen)
         blocked.update(unseen)
-    hits = [row['id'] for row in rows if blocked.intersection((row['uid'], row['body'], row['symbol']))]
+    hits = [row['id'] for row in rows if blocked.intersection((row['uid'], row['body'], row['symbol'], row['problem']))]
     print('plan', digest(path.read_bytes()), 'files', count, 'rows', len(rows), 'overlap', hits)
     print('bands', len({row['band'] for row in rows}), 'splits', Counter(row['natural'] for row in rows),
           'multi-start', sum(row['starts'] > 1 for row in rows))

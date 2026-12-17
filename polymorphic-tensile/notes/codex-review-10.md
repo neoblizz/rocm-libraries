@@ -483,3 +483,31 @@ summed floors within-session. Leave-own-UID-out drift + small-effect repeat
 confirmation reproduces `747badb1544:graph/perfwave9/c-noise.json:checks`:
 508 per GSU mode, 18 SU0/USO1, 24 USO2 survive. This last screen excludes
 unreplicated small effects by construction. Not a new primary or weight fit.
+
+## R17 — S4 confirmatory frame and published handoff
+
+**C primary still failed.** Repeated R16 against all 3,230 peer pair rows in
+`9ce308ba6eb:graph/busyrate9/c-pairs.jsonl`. Per-contrast frozen prices and
+observations match. On strict C, F0 → F2 errors **.15973 → .07664** (GA2 add),
+**.48266 → .15613** (GA2 remove), but **.17000 → .23779** and **.18614 → .36260**
+on GA3. Each n=128. `python3 -B tools/review9_clusters.py 44ed41626d4 c` also
+matched all 30 cluster intervals. Do not turn a favorable subgroup into a claim
+about all splits. D tests the GA2 hypothesis, separately, not a pooled rescue.
+
+**D frame.** `a7115e3d818:graph/perfwave9/d-plan.json`, SHA-256
+`2b0b16f56577dfeacc035d75bde8c049da6f62a7d488a4849e7757a2211207c4`.
+Repeat R1 with this blob named `d-plan.json`. `tools/review9_panel.py:prior,main`
+now explicitly includes historical problem keys and sources as well as the alias
+closure. Reran C and D: 78 release file digests each, zero hits by UID, symbol,
+main body **or** problem. D excludes C, A/B, queue variants and the R1 panels.
+186 unique GA2 bodies (105 natural single, 81 split), five bands, 158 multi-start.
+`9e03d82736b:notes/codex-busyrate9.md:One D primary` preregisters seed **9327**.
+
+**Revised series** (`f3abe8fe3f3:graph/edits/codex-handoff9-refresh.json:measured_delta.r9`):
+new `-r9` refs E1g `156bbf1b7e8`, cap `d981f1121de`, transpose `7a02125b068`.
+Verified origin hashes and `git diff --numstat` vs R10 originals. Each descends
+from `61f681ea6d0` and adds only the seven grouped-test lines. Original refs
+unchanged. All three local host digests and MI300X grouped stdout digests match.
+Focused clients 25/23/25, store 43 each, coverage on cap/transpose 31 vs 30.
+All 72 grouped packets show the same controls, zero discriminating transitions.
+This fixes a reference test, not device behavior or the original performance gap.

@@ -1,8 +1,8 @@
-Phase: WRITEUP
-Done: R1–16. S1–S3 and smoke acknowledged. Replayed all 3230 C primary and 359 replica pairs. Primary missed. Smoke 650 passed in 100s.
-Next: Cross-check peer analysis and revised product tips, final history audit.
+Phase: RESEARCH
+Done: R1–17. S1–S4 (D5) and smoke acknowledged. C primary failed. Revised product refs checked; D frame 186 disjoint on all four axes. Smoke 650 passed in 100s.
+Next: D unchanged forecast and seed, release chronology and separate raw replay. Final history audit.
 Blockers: None.
-Last-updated: 2026-12-17T13:32:57-08:00
+Last-updated: 2026-12-17T13:38:35-08:00
 
 Summary:
 C strict F2 minus F0 −.02665 [−.07078,+.00617]. Primary NOT met.

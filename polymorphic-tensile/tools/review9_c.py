@@ -183,6 +183,12 @@ def infer(rows, panels):
     errors = np.array([[abs(log1p(strict[key]['observed']/100) - log1p(strict[key]['prices'][method]/100))
                         for method in ('F0', 'F1', 'F2')] for key in rows])
     generator = np.random.default_rng(9315)
+    for ga in (2, 3):
+        for adding in (True, False):
+            selected = [index for index, row in enumerate(rows.values()) if
+                        row['ga'] == ga and (row['natural'] == 1) == adding]
+            require(len(selected) == 128, 'stratum')
+            print(ga, 'add' if adding else 'remove', np.median(errors[selected], axis=0))
     draws = []
     for _ in range(100):
         picks = generator.integers(len(rows), size=(100, len(rows)))
@@ -191,6 +197,22 @@ def infer(rows, panels):
     for first, second in [(2, 0), (1, 0), (2, 1)]:
         print('F%d-F%d' % (first, second), np.median(errors[:, first])-np.median(errors[:, second]),
               np.quantile(draws[:, first]-draws[:, second], [.025, .975]))
+
+
+def peer_pairs(measured, forecast, jobs, commit):
+    remaining = {(key, pair) for key, values in measured.items() for pair in values}
+    for line in blob(commit, 'graph/busyrate9/c-pairs.jsonl').splitlines():
+        row = json.loads(line, object_pairs_hook=unique)
+        key, pair = row['case'], row['pair']
+        remaining.remove((key, pair))
+        item = forecast['rows'][key]
+        require(item['body'] == row['body'] and all(isclose(row[field], measured[key][pair][index], abs_tol=1e-10)
+                for index, field in enumerate(('observed', 'floor'))), key)
+        for label in row['labels']:
+            name, role = label.split('.')
+            require(jobs[key]['pairs'][name][role] == pair and all(isclose(value, row['prices'][method], abs_tol=1e-10)
+                    for method, value in zip(forecast['methods'], item['delta_pct'][name][role], strict=True)), label)
+    require(not remaining, 'missing peer pairs')
 
 
 def main(release_commit=None, result=None, directory=None):
@@ -206,6 +228,7 @@ def main(release_commit=None, result=None, directory=None):
     manifest = launch()
     if result:
         measured = replay(result, Path(directory), release_commit, digest, rows, evidence, work['jobs'], manifest)
+        peer_pairs(measured, forecast, work['jobs'], '9ce308ba6eb')
         panels = logical(measured, forecast['rows'], work['jobs'], forecast['methods'])
         infer(rows, panels)
 
