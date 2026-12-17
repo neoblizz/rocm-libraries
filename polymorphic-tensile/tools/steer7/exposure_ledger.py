@@ -12,6 +12,13 @@ for timing AND all U17 exclusions, so the 40 gated-but-untimed U2 rows are plain
 declared or not (the phase-7 policy is zero declared soft hits); disjoint validates complete records first.  The hard
 and soft key sets are byte-identical to revision 1 (sha256 d8415bec...).
 
+Tool revision 2.1 (steer-7 T4; the ledger bytes and sha256 55a3897b... are unchanged): review-8 R6 #12, the soft tier
+keeps 69 macros in Tensile type spelling (HHS, BBS) that admit grammar rejects, so lookup, joint checks and counts
+normalize HHS -> f16 and BBS -> bf16 on load (raw strings stay frozen in the file); review-8 R7 #15, a host build is
+not the index namespace, so in disjoint an index collision between different identities is printed as INDEX-ONLY
+(check the device mapping digest) and does not fail; uid, symbol, body, macro and problem still fail.  admit keeps
+failing closed on an index hit, with a hint when the index is the only hard key.
+
 Ledger 7 = ledger 6 (graph/steer6/exposure-ledger.json, sha256-pinned, same rules) plus every phase-6 frame as HARD
 (orchestration/specs/graph-predict-7.md: "ledger 6 exclusions plus all phase-6 C16/C21/U17 frames"; review-8 R1 #1).
 Registration = exposure: refusals, untimed rows and never-acquired rows are included.
@@ -267,6 +274,17 @@ def build(a):
         print(t, ' '.join(f'{n}={c}' for n, c in out['counts'][t].items()))
 
 
+MACRO_SPELLING = {'HHS': 'f16', 'BBS': 'bf16'}     # Tensile A/B/compute letters found in the soft tier (R6 #12)
+
+
+def norm_macro(m):
+    arch, dtype, *rest = m.split('|')
+    dtype = MACRO_SPELLING.get(dtype, dtype)
+    if dtype not in L6.DTYPES:
+        die(f'ledger macro {m!r} has an unknown type spelling')
+    return '|'.join([arch, dtype, *rest])
+
+
 def load(a):
     raw = open(a.ledger, 'rb').read()
     if not re.fullmatch(r'[0-9a-f]{64}', a.ledger_sha256 or ''):
@@ -291,7 +309,11 @@ def load(a):
         die('ledger 7 revision 2 has no reserved tier')
     if not re.fullmatch(r'[0-9a-f]{40}', led['revisions']['base']):
         die('ledger revision malformed')
-    return {t: {n: set(led['keys'][t][n]) for n in KINDS} for t in ('hard', 'soft')}
+    tiers = {t: {n: set(led['keys'][t][n]) for n in KINDS} for t in ('hard', 'soft')}
+    for t in ('hard', 'soft'):
+        tiers[t]['macro'] = {norm_macro(m) for m in tiers[t]['macro']}
+    tiers['soft']['macro'] -= tiers['hard']['macro']      # a respelled soft macro that is also hard is hard
+    return tiers
 
 
 def hits(K, c):
@@ -333,6 +355,8 @@ def check(a, complete):
         soft = hits(tiers['soft'], c)
         fmt = lambda found: [label for _, _, label in found]
         if hard:
+            if {kind for kind, _, _ in hard} == {'index'}:
+                hard = hard + [('index', None, 'index-only: compare the device mapping digest with steering')]
             report['VIOLATION'].append((cid, fmt(hard)))
         elif soft:
             # phase-7 policy: zero soft hits, declared or not (review-8 R4 #8.2); lookup only warns
@@ -350,6 +374,8 @@ def check(a, complete):
         for cid, f in items:
             print(f'{label} {cid}: ' + '; '.join(f))
     print(f"{len(cands)} candidates: " + ', '.join(f'{len(v)} {k}' for k, v in report.items()))
+    print('normalized macros (HHS->f16, BBS->bf16): ' +
+          ', '.join(f"{t} {len(tiers[t]['macro'])}" for t in ('hard', 'soft')))
     print('scope: exclusion screen; identities are not authenticated against the release device table')
     sys.exit(1 if report['VIOLATION'] or report['SOFT'] else 0)
 
@@ -357,7 +383,7 @@ def check(a, complete):
 def disjoint(a):
     if len(set(map(os.path.abspath, a.files))) != len(a.files) or len(a.files) < 2:
         die('disjoint needs at least two distinct files')
-    seen, bad = {}, []
+    seen, bad, index_seen, index_only = {}, [], {}, []
     for path in a.files:
         cands = strict_load(open(path, 'rb').read().decode(), path)
         if not isinstance(cands, list) or not cands:
@@ -372,16 +398,23 @@ def disjoint(a):
             L6.validate(i, c, True, build)
         L6.crosswalk(cands)
         for c in cands:
-            keys = {('uid', str(uid_int(c['uid']))), ('symbol', L6.sym_hash(c['symbol'])), ('body', c['body']),
-                    ('macro', c['macro']), ('problem', c['problem']),
-                    ('index', f"{c['arch']}|{c['build']}|{c['index']}")}
+            ident = (str(uid_int(c['uid'])), L6.sym_hash(c['symbol']), c['body'])
+            keys = {('uid', ident[0]), ('symbol', ident[1]), ('body', ident[2]),
+                    ('macro', c['macro']), ('problem', c['problem'])}
             for key in keys:
                 owner = seen.setdefault(key, path)
                 if owner != path:
                     bad.append((key, owner, path))
+            # R7 #15: the build is the host library, not the device table that numbers kernels; an index shared by
+            # two different identities is a namespace coincidence to cross-check, not a shared kernel
+            first = index_seen.setdefault(f"{c['arch']}|{c['build']}|{c['index']}", (path, ident))
+            if first[0] != path and first[1] != ident:
+                index_only.append((f"{c['arch']}|{c['index']}", first[0], path))
     for (kind, value), first, second in bad:
         print(f'SHARED {kind}:{str(value)[:24]} {first} {second}')
-    print(f'{len(a.files)} files: {len(bad)} shared keys')
+    for value, first, second in index_only:
+        print(f'INDEX-ONLY {value} {first} {second}: different identities; compare the device mapping digests')
+    print(f'{len(a.files)} files: {len(bad)} shared keys, {len(index_only)} index-only collisions (not failing)')
     sys.exit(1 if bad else 0)
 
 

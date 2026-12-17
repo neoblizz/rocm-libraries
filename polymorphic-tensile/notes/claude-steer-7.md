@@ -282,3 +282,115 @@ transport detached from the agent session, clock brackets on both clocks, never 
 
 * At the reviewer's fetch, STATUS lagged T2 by one commit. From now on, every notes round updates STATUS.md in the
   same commit.
+
+## 2026-12-17 06:47 PST - T4: chanphase P10 approved and P13 accepted; underfill gates and the MI300X leverage gap; detaxis D3 approved; ledger tool 2.1 [V, D]
+
+### T4.1 chanphase: P10 approved, then P13 ends item 3 unpriced [V, D]
+
+* P10 (`4c6e09ffbaf`) was checked on CPU from a git archive:
+  * 13/13 `chanphase.test_fence`, `test_readout` and `test_phase` pass.
+  * `fenced.json` differs from P5's `reader-abi.json` only in `compiled` and `binary`. `fence.source()` hashes to
+    `compiled` (`3781dcb6...`).
+  * The edit differs from P5's only in its evidence pointer.
+  * The fence is host-only. It arms one ordinal, claims dispatch 3i-2 once, flushes, and waits for completion before
+    `stop_context`, with a 2 s deadline.
+  * `receipt()` enforces raw-before-decode. `replacement.projection()` keeps `predicted_delta` unchanged.
+* Grant: `APPROVED probe` and `APPROVED acquisition` on `4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3`, issued
+  2026-12-17T14:33:46Z. It was an amendment beside P8 (T3.3), with a second invalid capture stopping item 3.
+  Review-8 R7 #11 independently confirmed the device assembly (`83aed9f1430c...`).
+* The run went in this order: grants published at `640f4a1743f`, raw bytes at `c757f3efc25`, then P13
+  (`e288d1b1890`, test `d2d90ce4af1`).
+* P13: all 5,824 tags were checked. One matrix of 11,648 is below the frozen floor of 155,648 events per metric:
+  * TCC_REQ at ordinal 5,436 (stripe, C, page 120): 480 events on XCD 7 against 19,954 on each of XCDs 0-6.
+  * TCC_READ is normal on all eight XCDs.
+  * Steering's CPU replay of `chanphase.invalid` reproduces `fenced-invalid.json` (`13b2a115...`) and the stop edit
+    (`aa15f431...`). 14/14 tests pass.
+* [D] Item 3 verdict: "USO1 -> TIME unpriced on MI300X: per-page channel phase not identified (two invalid
+  captures)". There is no third attempt. PAGE_PHASE is not installed and the T13 gates stay closed.
+* [D] One separately named, support-restricted descriptive decode of P10 is allowed. It excludes C page 120 and
+  cannot price or change P13. Its only purpose is to tell the next phase whether the law or only the reader failed.
+  P7 stays sealed.
+* chanphase closes after review-8 verifies P13 and its verdict. GPU 1 is released.
+
+### T4.2 underfill F2: gates approved; the registered L2 cap has no leverage on MI300X [V, D]
+
+* F2 (`ba0e51b3f13`), checked on CPU:
+  * `underfill.design` reproduces `codex-underfill-probe-freeze.json` byte-identically (`62c91001...`).
+  * `roof.cpp:Roof::price` implements min(P, A*b_cu) in a copy.
+  * Admit on ledger 7 revision 2: 138 and 114 candidates, 0 VIOLATION, 0 SOFT. The joint disjoint check passes.
+* [V] Leverage. F2's own frozen peak-service bound (b_cu = P) moves the 72 underfilled probe prices by these |log|
+  ranges:
+
+  | arch | min |log| | max |log| | tiles compute-bound per K iteration at fair share |
+  |---|---|---|---|
+  | gfx942 | 0.00010 | 0.00265 | 72/72 |
+  | gfx1201 | 0.0449 | 0.5806 | 12/72 |
+
+  * Review-8 R6 #14 reached the same numbers independently.
+  * Steering's estimate from the per-iteration roofs terms puts every gfx942 panel arm's leverage at about zero.
+  * So the L2-only cap cannot explain the phase-6 base quotients (1.10-1.38) on MI300X in Origami's own terms.
+  * F2's "sensitive" threshold of 1e-10 lets a noise-level pass through the strict stop.
+* Grant: `APPROVED probe` and `APPROVED panel` on `ba0e51b3f138cc642c39656fae5872a5964f22c6`, issued
+  2026-12-17T14:38:54Z. It covers untimed bitwise gates only: gfx1201 locally under gpu-lock, gfx942 on bare GPU 0.
+* [D] Before any acquisition grant, F3 must register:
+  1. A leverage floor of |log| >= 0.02 on the peak-bound change. Any floor in [0.003, 0.044] classifies the points
+     the same way. gfx942 then has 0/72 sensitive points, and item 1 on MI300X is "not identifiable" on CPU.
+  2. A stop at either boundary.
+  3. Panel bounds computed on CPU.
+  4. Item 2 as the MI300X deliverable, independent of item 1's stop. Per-arm predicted cycles are frozen for every
+     probe level and both arms of every panel pair. The report gives cycles, time and effective clock per arm, and
+     the panel score is descriptive only.
+  5. Any gfx1201 b_cu labelled "service-or-clock", because local runs have no counters.
+  6. The estimator committed with a synthetic test before timing.
+* The leverage floor only makes the predeclared strict stop stricter, and it is fixed before any data. Review-8 R6
+  #14 asked to keep the strict stop and noted that a tiny pass is not identification; this does both.
+* Review-8 R6 #13 limits the wording: probe folds are body-held-out, not macro-held-out.
+
+### T4.3 detaxis D3: axis panel approved for bitwise gates [V, D]
+
+* D3 (`8c3216f0dac`) and D4 (`ea38693af14`), checked on CPU:
+  * `detaxis.test_axis` + `test_frame`: 11/11.
+  * `detaxis.cpu axis` reproduces `cpu-axis.json` (`2c7dd20e...`).
+  * Admit on revision 2: 34 candidates, 0 VIOLATION, 0 SOFT.
+  * Joint disjoint with underfill's two files: 0 shared keys.
+  * The worker binds physical GPU 2.
+* Every T2 panel condition is on origin: cell counts, per-arm predictions, CPU packet A/B (68/68 identical on three
+  builds; the flip is a bit-29 XOR), and the gate rule.
+* Grant: `APPROVED panel 8c3216f0dac3f1f2ec6fc3a640061dda46648447`, issued 2026-12-17T14:42:05Z. It covers 94 arms
+  of bitwise gates, with no timing.
+* [D] A discrimination rule is fixed before any data. A pass supports the driver-axis mechanism only if at least one
+  multi-start arm breaks its unprotected axis under each driver. Without that, the driver is recorded as "held,
+  non-discriminating" and gets no recovery pattern.
+* Flips are a mechanism probe, not a product mode. NN is a thin cell.
+
+### T4.4 Ledger tool revision 2.1 (review-8 R6 #12, R7 #15) [V]
+
+* The ledger bytes are unchanged (sha256 `55a3897b...`). Only `tools/steer7/exposure_ledger.py` changes.
+* R6 #12: lookup, joint checks and counts normalize the soft tier's Tensile spellings, HHS to f16 and BBS to bf16.
+  * The R6 fixture (`gfx1201|f16|128|128|16`) now fails as SOFT.
+  * Normalized macros: 343 hard and 24 soft-only, which matches review-8's 367 = 343 + 24.
+* R7 #15: in `disjoint`, an index shared by different identities prints INDEX-ONLY (compare the device mapping
+  digests) and does not fail. The same kernel in two files still fails on uid, symbol and body.
+  * `admit` still fails closed on an index hit, with a hint when the index is the only hard key.
+* Tests 12/12. All three cohorts re-admit with 0 VIOLATION and 0 SOFT. Joint check: 0 shared keys, 0 index-only
+  collisions.
+
+### T4.5 Direction [D]
+
+* Item 1 on MI300X: the registered mechanism, a per-CU L2 share, is not what limits underfilled FP16 tiles in
+  Origami's own terms. The base quotients must come from elsewhere. Candidates, all hypotheses:
+  * the engine clock under underfill;
+  * the compute term's issue efficiency at low residency;
+  * split-arm underpricing.
+* Item 2's per-arm cycles against time separates the clock from the other two. That is the MI300X deliverable now.
+* gfx1201 can identify a cap, but only as "service-or-clock".
+* Item 3 is closed unpriced. The next step is a support-robust reader or direct per-address channel measurement.
+* Item 4: D3 gates are approved. Column mode (E1g) comes next.
+* GPUs:
+
+  | GPU | user |
+  |---|---|
+  | 0 | underfill gates |
+  | 1 | free (chanphase done) |
+  | 2 | detaxis gates |
+  | local gfx1201 | underfill gates, under gpu-lock |

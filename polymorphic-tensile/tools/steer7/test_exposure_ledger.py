@@ -210,8 +210,29 @@ class Ledger7(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)                             # indices are release-local
         same_index_same_build = tmp(json.dumps([complete(index=1, **fresh)]))
         r = dj(good, same_index_same_build)
+        self.assertEqual(r.returncode, 0, r.stdout)                             # R7 #15: host build != index namespace
+        self.assertIn('INDEX-ONLY gfx942|1', r.stdout)
+        self.assertIn('1 index-only collisions (not failing)', r.stdout)
+        same_identity = tmp(json.dumps([complete(id='z')]))                     # same kernel in two files still fails
+        r = dj(good, same_identity)
         self.assertEqual(r.returncode, 1, r.stdout)
-        self.assertIn('SHARED index', r.stdout)
+        self.assertIn('SHARED uid', r.stdout)
+        self.assertNotIn('INDEX-ONLY', r.stdout)
+
+    def test_type_spelling_is_normalized(self):
+        """review-8 R6 #12: the soft macro gfx1201|HHS|128|128|16 must catch the canonical gfx1201|f16|128|128|16."""
+        l7 = json.load(open(LEDGER))
+        self.assertIn('gfx1201|HHS|128|128|16', l7['keys']['soft']['macro'])
+        self.assertNotIn('gfx1201|f16|128|128|16', l7['keys']['hard']['macro'] + l7['keys']['soft']['macro'])
+        code, out = run([complete(arch='gfx1201', index=999999, macro='gfx1201|f16|128|128|16',
+                                  problem='gfx1201|12345|678|9101|1')], 'admit')
+        self.assertEqual(code, 1, out)
+        self.assertIn('SOFT c0: macro:gfx1201|f16|128|128|16', out)
+        self.assertIn('normalized macros (HHS->f16, BBS->bf16): hard 343, soft 24', out)   # R6 #12: 367 = 343 + 24
+        code, out = run([complete(arch='gfx1201', index=999999, macro='gfx1201|HHS|128|128|16',
+                                  problem='gfx1201|12345|678|9101|1')], 'admit')
+        self.assertEqual(code, 1, out)                                          # the raw spelling stays malformed
+        self.assertIn("malformed macro 'gfx1201|HHS|128|128|16'", out)
 
 
 if __name__ == '__main__':
