@@ -8,12 +8,13 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   Pushed freeze 11dcdbbaeb1 before outcome join. Verified negative stock baseline in notes/graph-origami.md §4. CPU replay exact, 29 tests pass.
   Stock field inventory in graph/origami/mapping.json (§5), exhaustive across both graph layers; 31 tests passed. Reviewer R86 independently reproduced the stock freeze.
   Acknowledged R86/87/88 and S1/S1.4: amended support (§6); no selector, use post-clamp SU and corrected split-Y/stride native revision. Stock replays identically with separate build support.
-Next: Blind F (local Equality, both activation strata); freeze all arms incl. P3 and zero before any launch. Extension pins, separate STRUCT, then fixed-menu D3 and graph costs.
+  Acknowledged R90: F protocol in notes/graph-origami.md §7, exclusions, attempts and panel in graph/origami/fresh.json. No F launches, forecasts or times. CPU build 55644bc0ac3 ready.
+Next: Switch adapter, blind probe, freeze all arms incl. P3/zero and mapping before any launch. Separate STRUCT, then fixed-menu D3 and graph costs.
 Blockers: None.
-Last-updated: 2026-12-16T20:56:26-08:00
+Last-updated: 2026-12-16T20:59:56-08:00
 
 Summary:
 S1 E stock: 129 unsupported, 171 ties, 5 grid-matched movers.
 Four moving problems, gap CI [-.91850,+.02579]; 0 strictly flag-free.
-R86/87/88, S1 and S1.4 acknowledged. F not yet launched.
-Ext: use corrected 55644bc0ac3 or successor; no prototype scoring.
+S1/S1.4 and R90: F fixed at 9/8 UIDs, 7 active and 2 controls.
+F planning gap .01721. No launch before a full prediction freeze.

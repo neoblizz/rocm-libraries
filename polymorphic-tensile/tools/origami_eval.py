@@ -21,6 +21,9 @@ def main():
     mapping.add_argument('--write', action='store_true', help='create the stock field inventory')
     support = commands.add_parser('support', help='separate launch mismatches and ties from movers')
     support.add_argument('--write', action='store_true', help='publish the S1 support audit')
+    fresh = commands.add_parser('fresh', help='construct the CPU-only disjoint Equality frame F')
+    fresh.add_argument('--write', action='store_true', help='publish the preregistration frame')
+    fresh.add_argument('--release', type=Path)
     args = parser.parse_args()
     if args.command == 'panel':
         from graph_origami.panel import build, DEFAULT_RELEASE
@@ -40,6 +43,9 @@ def main():
     elif args.command == 'support':
         from graph_origami.support import support
         support(args.write)
+    elif args.command == 'fresh':
+        from graph_origami.fresh import fresh
+        fresh(args.release, args.write)
 
 
 if __name__ == '__main__':

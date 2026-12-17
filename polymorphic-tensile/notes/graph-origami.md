@@ -355,3 +355,63 @@ including valid observed overrides, after forced closure (S1.4).
   model and mapping digests **before any F launch**, not merely before the
   score. Rank a fixed proposal menu only after the weights are frozen. No
   discovery, re-tuning or release enablement claim.
+
+## 7. F preregistration — fresh local, CPU only to this point [P, V]
+
+S1/R90: fix the frame before forecasts, probes or timings. The mechanism
+choice is informed by exposed E/STRUCT/M4. F labels have not been collected.
+The **public rule** is structural, taking exact decisions (not recorded
+efficiencies) in `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/gfx1201/Equality/*.yaml`
+at `e10dc962140`. I inspected sizes, counts, identity and structural
+eligibility before fixing the rule; no model price or timing was a filter.
+
+* `tools/graph_origami/fresh.py:build,candidates,equality` takes all
+  four-coordinate, single-batch dense exact entries, same-type half or
+  float, all layouts. min(M,N,K) ≥ 64, K multiple of 16, 2MNK ≥ 2^27,
+  A+B+D ≤ 768 MiB. Fixed GSU 1, non-auto WGM, positive XCC, buffer loads
+  and stores, mapping 0 or 1. SHA-256 order of canonical candidate JSON,
+  first per physical problem and at most two per UID, not by duration.
+  `graph/origami/fresh.json:attempts` records all 12 post-exclusion
+  candidates before caps, including three duplicate problems not used.
+* `fresh.py:exclusions` unions all gfx1201 cells of the mag2 registry
+  (including attempts and M4), E, all STRUCT roles including design,
+  and even the full historical local ledger. Exclude physical problem,
+  macro (arch,A type,MT0,MT1,DU), known UID and same-release index or
+  symbol digest. `fresh.json:exclusions` lists keys, `sha256` binds inputs.
+  Unindexed history has no UID/symbol guarantee beyond available macro
+  and shape. An exact pick in the public logic is not yet launch evidence.
+* Fixed **nine** distinct problems on **eight** UIDs (all half; eight NN,
+  one TN), in committed order. `fresh.py:case_for`: **seven active**
+  (`min(effective_su, tiles_along) > 1`), **two inactive** (one driver
+  tile). Inactive is an explicit negative control, not a training sample.
+  Edit: OFF descriptor → USO1 only, same algo. Report all attempts, gate
+  failures and nulls. **No replacement, no growth**, including after failed
+  bindings. F does not validate CDNA or provide a local split contrast.
+* Planning, not a guarantee: extrapolate a .003 log-unit half-width at
+  145 problems (`notes/graph-mag-2.md:611-614`) as .003√(145/n). A normal
+  two-sided 5%, 80%-power planning MDE is that × (1 + .841621/1.959964),
+  **.01721** overall, **.01952** active, **.03651** controls
+  (`fresh.json:planning_half_width,planning_gap`). Medians, repeated pins,
+  tiny strata and new noise need not obey this approximation. Use §1
+  paired problem intervals and UID sensitivity; report all, active and
+  control separately. No inference from just two controls. Primary =
+  traffic (both) vs zero, not best ablation. Any missing binding precludes
+  a full-panel success claim. Ties count as misses on resolved signs.
+* Pin the stock and switched adapters, unanchored historical P3, zero,
+  mapping and binaries before any F launch. One unmodified release binary
+  for both arms (`notes/baseline-gfx1201.md:171-182`). Rebuild the probe,
+  not the shared library. No generated instruction change; packet-level
+  differential, not product tier-2 certification. Require normal OFF
+  top-1 to match exact index/UID/symbol, both descriptors supported,
+  same compiled entry and grid, only stagger bits differ. Verify exact
+  input products, finite outputs and bitwise row/column equivalence on
+  repeated inputs under ON. No timed case without a passing gate. Capture
+  actual packets, replay without patching bytes, verify replay vs API.
+* Shared GPU lock, SMI and process-idle checks, gap between cases. Ten
+  interleaved blocks alternating ABBA and BAAB. Per slot four warm launches
+  then `max(4,min(128,ceil(2^36/(2MNK))))` event-timed calls. Same buffers,
+  stream, clock policy and compiled kernel within a pair. Require all
+  mirrors and finite positive times. Ratio of within-block means, median
+  across blocks, report block SD. Same two within-arm median absolute
+  mirror nulls as STRUCT, take the larger. No time-based trimming or
+  refitting. Flag host-exposure risk; no claim of clock pinning on WSL.
