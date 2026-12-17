@@ -20,7 +20,7 @@ def inventory():
     result = dict(plan_sha256=PLAN, sources=source(), lanes=placement(frame), executables={},
                   artifacts={}, text_clusters={}, post_symbols={}, prior_local_bf16={})
     for arch, panel in frame['panels'].items():
-        result['executables'][arch] = sha((DATA / ('probe-' + arch)).read_bytes())
+        result['executables'][arch] = sha((DATA / ('probe2-' + arch)).read_bytes())
         result['artifacts'][arch] = sha(encode({name: panel[name] for name in ('images', 'libraries')}))
         folder = LIB if arch == LOCAL else DATA / arch
         table = next(name for name in panel['images'] if '_Contraction_' in name and name.endswith('.dat.zlib'))
@@ -69,9 +69,9 @@ def permit(stage, pin):
     require(re.fullmatch('[a-f0-9]{40}', pin) and git('merge-base', pin, PANEL) == PANEL
             and git('merge-base', pin, 'origin/pt/codex-splitx') == pin and git('merge-base', pin, 'HEAD') == pin,
             'need published pin descending from panel')
-    for path in (*SOURCE, OUT / 'plan.json', OUT / 'devices.json', 'tools/splitx/prepare.py'):
+    for path in (*SOURCE, OUT / 'plan.json', OUT / 'initial.json', OUT / 'devices-v2.json', 'tools/splitx/prepare.py'):
         verified(path, pin)
-    build = read(OUT / 'devices.json')
+    build = read(OUT / 'devices-v2.json')
     freeze, capture = None, None
     if stage == 'measure':
         freeze = parse(verified(OUT / 'freeze.json', pin))
@@ -80,7 +80,7 @@ def permit(stage, pin):
     steering = (ROOT / 'sessions/codex-splitx/ORCHESTRATOR.md').read_text()
     for name, revision in token['approved'].items():
         require(re.search(rf'^APPROVED {name} {revision}(?:\s|$)', steering, re.M), f'missing {name} approval')
-    save(DATA / f'{stage}.permit.json', token)
+    save(DATA / f'{stage}.permit-v2.json', token)
     print(stage, pin, sha(encode(token)))
 
 
@@ -91,6 +91,6 @@ if __name__ == '__main__':
     parser.add_argument('--pin')
     options = parser.parse_args()
     if options.stage == 'build':
-        publish(OUT / 'devices.json', encode(inventory()), options.write)
+        publish(OUT / 'devices-v2.json', encode(inventory()), options.write)
     else:
         permit(options.stage, options.pin)

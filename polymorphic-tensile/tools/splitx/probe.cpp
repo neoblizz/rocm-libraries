@@ -1,4 +1,4 @@
-// Usage: python3 -B tools/splitx/collect.py (only through the locked driver).
+// Usage: PYTHONPATH=tools python3 -B -m splitx.collect gate local (only through the locked driver).
 #include <dlfcn.h>
 #include <hip/hip_ext.h>
 #include <hip/hip_runtime.h>
@@ -106,10 +106,11 @@ struct Problem
           threads(std::stoul(args[12])), packed(std::stoul(args[13])), mapping(std::stoul(args[14])),
           index(std::stoi(args[6])), uid(std::stoull(args[7])), measure(std::string(args[1]) == "measure"),
           captured{args[15], args[16], args[17]}, left(2ULL * rows * depth), right(2ULL * cols * depth),
-          output(2ULL * rows * cols), workspace(4ULL * parts * rows * cols)
+          output(2ULL * rows * cols), workspace(std::stoull(args[18]))
     {
         require((measure || std::string(args[1]) == "gate") && (parts == 2 || parts == 4)
-                    && workspace.bytes <= (256ULL << 20) && rows && cols && depth && tiles, "plan");
+                    && workspace.bytes >= 4ULL * parts * rows * cols && workspace.bytes <= (256ULL << 20)
+                    && rows && cols && depth && tiles, "plan");
         check(hipStreamCreate(&stream));
     }
 
@@ -403,7 +404,7 @@ static void timed(const Problem& problem, Arm& base, Arm& change)
 int main(int argc, char** argv)
 {
     std::setvbuf(stdout, nullptr, _IOLBF, 0);
-    require(argc == 18 && std::getenv("PT_SPLITX_LOCKED"), "locked driver required");
+    require(argc == 19 && std::getenv("PT_SPLITX_LOCKED"), "locked driver required");
     const std::string arch = argv[2];
     hipDeviceProp_t properties{};
     int runtime, driver, devices;

@@ -9,6 +9,10 @@ from graph_origami.evidence import ROOT, encode, parse, require, sha
 
 
 PANEL = '5ecb01fd1f70909cb81dbd74ced6631c74df19a6'
+FIRST = '2e5294b14f53838212f6df6cdb2334a0ccee27e2'
+AMENDMENT = '1d8c067bffab8e82bdadf1a42483eff0c6009cdd'
+INITIAL = '3eeaf2c81b94660127b4e5ae55538d4668a469b26ed1847b3d3f2c030b32b7a7'
+WARNING = 'Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.\n'
 PLAN = 'b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2'
 OUT = ROOT / 'graph/splitx'
 DATA = Path.home() / 'pt-data/codex-splitx'
@@ -71,7 +75,36 @@ def placement(frame):
     return {row['id']: known[row['uid']] for row in frame['rows']}
 
 
-def command(frame, row, captures=None):
+def allocation(row):
+    cell = row['cell']
+    return 4 * row['parts'] * row['tiles'] * cell['MT0'] * cell['MT1']
+
+
+def remaining(frame):
+    raw = (OUT / 'initial.json').read_bytes()
+    require(sha(raw) == INITIAL, 'prior attempt log changed')
+    prior = {entry['begin']['id']: entry['end'] for entry in canonical(raw)['attempts']}
+    allowed = set()
+    for row in frame['rows']:
+        key = row['id']
+        if key not in prior:
+            require(row['arch'] == 'gfx1201', 'missing prior remote case')
+            allowed.add(key)
+        else:
+            result = prior[key]
+            if result['stdout'][-1] != 'REJECT workspace':
+                continue
+            require(result['stdout'][-2] == f'SPACE 1 {allocation(row)}' and result['rc'] == 1
+                    and result['state'] == 'rejected' and not any(
+                        line.startswith(('KERNEL', 'PACK', 'GATE', 'SLOT')) for line in result['stdout']),
+                    'not a host-only workspace stop')
+            allowed.add(key)
+        require(row['workspace'] <= allocation(row) <= frame['limit'], 'over workspace cap')
+    require(len(allowed) == 42, 'unexpected amendment frame')
+    return allowed
+
+
+def command(frame, row, captures=None, *, initial=False):
     cell, arch = row['cell'], row['arch']
     panel = frame['panels'][arch]
     pin = panel['kernels'][row['uid']]
@@ -89,15 +122,21 @@ def command(frame, row, captures=None):
                 'missing normalized packets')
     return list(map(str, ['measure' if captures else 'gate', arch, cell['M'], cell['N'], cell['K'],
                           row['index'], uid_number(row['uid']), row['symbol'], post, row['parts'], row['tiles'],
-                          pin['threads'], pin['abi']['packed'], word, *(captures or ['-', '-', '-'])]))
+                          pin['threads'], pin['abi']['packed'], word, *(captures or ['-', '-', '-']),
+                          *([] if initial else [allocation(row)])]))
 
 
 def envelope(stage, build, pin, freeze=None, capture=None):
     require(stage in ('gate', 'measure') and (stage == 'gate') == (freeze is None and capture is None)
             and (stage == 'gate' or (freeze and capture)), 'stage evidence')
     require(re.fullmatch('[a-f0-9]{40}', pin), 'published stage pin')
+    approvals = {'panel': PANEL}
+    if pin != FIRST:
+        approvals['workspace'] = AMENDMENT
+    if stage == 'measure':
+        approvals['freeze'] = pin
     return dict(stage=stage, panel=PANEL, plan_sha256=PLAN, code_pin=pin, build_sha256=sha(encode(build)),
-                approved={'panel': PANEL} if stage == 'gate' else {'panel': PANEL, 'freeze': pin},
+                approved=approvals,
                 freeze_sha256=sha(encode(freeze)) if freeze else None,
                 gate_sha256=sha(encode(capture)) if capture else None)
 
@@ -107,3 +146,35 @@ def binding(permit, build, lane, row, args):
     require(row['arch'] == arch, 'wrong device lane')
     return dict(permit=permit, lane=lane, id=row['id'], args=args, sources=build['sources'],
                 image_sha256=build['executables'][arch], library_manifest_sha256=build['artifacts'][arch])
+
+
+def validate_pair(entry, bound, number, previous=0):
+    require(set(entry) == {'begin', 'end', 'stderr'}, 'attempt fields')
+    head, end, error = entry['begin'], entry['end'], entry['stderr']
+    started = timestamp(head['started_utc'])
+    ended = timestamp(end['ended_utc'])
+    require(previous < started < ended and encode(head) == encode(bound | dict(
+        attempt=number, started_utc=head['started_utc'])), 'attempt ordinal, identity or UTC')
+    require(set(end) == {'state', 'launched_utc', 'ended_utc', 'begin_sha256', 'rc', 'before', 'after',
+                         'stdout', 'stdout_sha256', 'stderr_sha256'} and end['begin_sha256'] == sha(encode(head)),
+            'attempt pairing')
+    lines = end['stdout']
+    require(isinstance(lines, list) and all(isinstance(line, str) and '\r' not in line and '\n' not in line
+                                          for line in lines) and isinstance(error, str), 'transcript format')
+    output = ''.join(line + '\n' for line in lines).encode('ascii')
+    require(sha(output) == end['stdout_sha256'] and sha(error.encode('ascii')) == end['stderr_sha256'],
+            'acquisition digest')
+    if end['state'] == 'busy':
+        require(not output and not error and all(end[key] is None for key in ('launched_utc', 'rc', 'before', 'after')),
+                'busy must be prelaunch and empty')
+    else:
+        require(end['state'] in ('complete', 'warning', 'rejected', 'interfered', 'interrupted', 'preflight-failed'),
+                'unknown state')
+        if end['state'] != 'preflight-failed':
+            require(started < timestamp(end['launched_utc']) < ended, 'launch timestamp')
+        if end['state'] in ('complete', 'warning', 'rejected'):
+            require(type(end['rc']) is int and end['before'] and end['after'], 'incomplete end record')
+            warning = head['lane'] == 'local' and error == WARNING and head['permit']['code_pin'] != FIRST
+            expected = 'rejected' if end['rc'] or (error and not warning) else 'warning' if warning else 'complete'
+            require(end['state'] == expected, 'inconsistent exit and error classification')
+    return ended

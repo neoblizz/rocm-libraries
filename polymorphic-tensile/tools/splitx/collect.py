@@ -13,7 +13,8 @@ import sys
 import time
 
 from graph_origami.evidence import ROOT, encode, parse, require, sha
-from splitx.protocol import ARCH, DATA, OUT, binding, command, envelope, placement, plan, read, source, utc
+from splitx.protocol import (ARCH, DATA, OUT, WARNING, binding, command, envelope, placement, plan,
+                             read, remaining, source, utc, validate_pair)
 
 
 def save(path, item):
@@ -25,7 +26,7 @@ def save(path, item):
 
 def verify_files(lane, panel, build):
     arch = ARCH[lane]
-    binary = DATA / ('probe-' + arch)
+    binary = DATA / ('probe2-' + arch)
     release = Path.home() / 'pt-build/gfx1201/release' if lane == 'local' else DATA / 'build-gfx942'
     library = release / 'Tensile/library' / arch
     expected = {'libraries': panel['libraries'], 'images': panel['images']}
@@ -87,11 +88,28 @@ def idle(lane, gpu):
     return dict(check='smi+kfd', model=info['Card Model'], **clocks)
 
 
-def records(folder, case):
-    starts = sorted(folder.glob(f'{case}.*.begin.json'))
-    ends = sorted(folder.glob(f'{case}.*.end.json'))
-    require(len(starts) == len(ends), 'incomplete attempt: quarantine, do not retry')
-    return [read(path) for path in ends]
+def records(folder, bound):
+    case = bound['id']
+    files = set(folder.glob(f'{case}.*'))
+    entries = []
+    previous = 0
+    while files:
+        number = len(entries)
+        stem = folder / f'{case}.{number:04}'
+        begin, end, stderr = (Path(str(stem) + suffix) for suffix in ('.begin.json', '.end.json', '.stderr'))
+        require(begin in files and end in files, 'missing, extra or noncontiguous attempt; no retry')
+        files.difference_update({begin, end})
+        error = b''
+        if stderr in files:
+            require(stderr.is_file() and not stderr.is_symlink() and stderr.stat().st_nlink == 1
+                    and stderr.stat().st_size > 0, 'bad stderr')
+            files.remove(stderr)
+            error = stderr.read_bytes()
+        entry = dict(begin=read(begin), end=read(end), stderr=error.decode('ascii'))
+        previous = validate_pair(entry, bound, number, previous)
+        require(not files or entry['end']['state'] == 'busy', 'attempt after launch')
+        entries.append(entry)
+    return entries
 
 
 def lock_guard(stack, lane, gpu):
@@ -113,9 +131,11 @@ def acquire(folder, frame, permit, build, lane, row, args):
     binary, env = verify_files(lane, frame['panels'][ARCH[lane]], build)
     if lane != 'local':
         env['ROCR_VISIBLE_DEVICES'] = gpu
-    previous = records(folder, row['id'])
-    require(all(record['state'] == 'busy' for record in previous), 'no retries after launch')
-    head = binding(permit, build, lane, row, args) | dict(attempt=len(previous), started_utc=utc())
+    bound = binding(permit, build, lane, row, args)
+    previous = records(folder, bound)
+    require(all(record['end']['state'] == 'busy' for record in previous), 'no retries after launch')
+    head = bound | dict(attempt=len(previous), started_utc=utc())
+    require(not previous or head['started_utc'] > previous[-1]['end']['ended_utc'], 'overlapping attempts')
     stem = folder / f"{row['id']}.{len(previous):04}"
     save(Path(str(stem) + '.begin.json'), head)
     state = 'preflight-failed'
@@ -134,7 +154,8 @@ def acquire(folder, frame, permit, build, lane, row, args):
             output, error, status = result.stdout, result.stderr, result.returncode
             time.sleep(1)
             after = idle(lane, gpu)
-            state = 'rejected' if status or error else 'complete'
+            warning = lane == 'local' and error == WARNING.encode()
+            state = 'rejected' if status or (error and not warning) else 'warning' if warning else 'complete'
     except BlockingIOError:
         state = 'interfered' if launched else 'busy'
     except subprocess.TimeoutExpired as exc:
@@ -148,31 +169,32 @@ def acquire(folder, frame, permit, build, lane, row, args):
             with Path(str(stem) + '.stderr').open('xb') as stream:
                 stream.write(error)
     print(lane, row['id'], state, flush=True)
-    return {'complete': 0, 'busy': 3, 'rejected': 4}.get(state, 5)
+    return {'complete': 0, 'warning': 0, 'busy': 3, 'rejected': 4}.get(state, 5)
 
 
 def run(options):
     frame = plan()
     lane, stage = options.lane, options.stage
-    folder = DATA / 'runs' / stage / lane
+    folder = DATA / 'runs' / ('adjusted' if stage == 'gate' else stage) / lane
     folder.mkdir(parents=True, exist_ok=True)
-    build = read(OUT / 'devices.json')
-    permit = read(DATA / f'{stage}.permit.json')
+    build = read(OUT / 'devices-v2.json')
+    permit = read(DATA / f'{stage}.permit-v2.json')
     freeze = read(OUT / 'freeze.json') if stage == 'measure' else None
     capture = read(OUT / 'gate.json') if stage == 'measure' else None
     require(encode(permit) == encode(envelope(stage, build, permit['code_pin'], freeze, capture)), 'wrong permit')
     assignments = placement(frame)
+    allowed = set(freeze['forecasts']) if freeze else remaining(frame)
     count = 0
     for row in frame['rows']:
         case = row['id']
-        if assignments[case] != lane or (freeze and case not in freeze['forecasts']):
+        if assignments[case] != lane or case not in allowed:
             continue
         args = command(frame, row, capture['passed'][case]['packets'] if capture else None)
         if options.locked:
             if options.locked == case:
                 return acquire(folder, frame, permit, build, lane, row, args)
             continue
-        if any(end['state'] != 'busy' for end in records(folder, case)):
+        if any(item['end']['state'] != 'busy' for item in records(folder, binding(permit, build, lane, row, args))):
             continue
         status = subprocess.run([ROOT / 'orchestration/gpu-lock.sh', '-w', '90', sys.executable, '-B',
                                  '-m', 'splitx.collect', stage, lane, '--locked', case]).returncode

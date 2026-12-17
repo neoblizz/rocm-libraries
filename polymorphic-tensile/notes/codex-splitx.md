@@ -291,3 +291,20 @@ workspace correction. R8 #15: there were no busy attempts during B2;
 bind every pair and ordinal, reject fake busy and enforce chronology
 before any further invocation and at reduction. R-c addendum acknowledged:
 Equality-only claim. **No estimates or measured performance yet.**
+
+### B3 tooling and R8 #15 [CPU]
+
+`tools/splitx/protocol.py:remaining` authenticates the initial 26 receipts
+and precludes any attempted kernel dispatch, support failure or other substitution
+in the amendment. Same build commands as B2, output `probe2-$arch` instead,
+`devices-v2.json`, `gate.permit-v2.json` and `runs/adjusted/` distinct from
+the initial files. Each launch requires its published plan, bound images
+and approval permit. `collect.py:records` and `protocol.py:validate_pair`
+reject noncontiguous pairs, mismatched bindings, ordinal or digest,
+overlapping timestamps, launch/output on a purported busy attempt and any
+attempt after launch. `PYTHONPATH=tools python3 -B -m pytest -q
+tools/splitx/test_protocol.py`: 16 tests passed. Rechecked B1 against T5
+ledger 4 (`197e589ca2c`, SHA-256
+`f2459165af1a7c879fa8daf04d8913a2b4274d91a494da4fd74b8514a7137a29`)
+with its `admit` command, 25 + 35 rows, zero hard/soft hits. Exclusion
+screen only; release authentication separately via B1/B2 crosswalk.
