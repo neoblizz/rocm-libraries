@@ -1,0 +1,71 @@
+{
+  "descriptive": {
+    "endpoint": "ln(median of ten within-block ON/OFF mean ratios); positive slower",
+    "missed_signal": "active minus inactive median absolute log ratio; lower bound > 0",
+    "resolution": "strict >1 and >2 mirror floors, by sign and either; Wilson 95% intervals",
+    "sampling": "default_rng(94205), active then inactive UIDs independently with replacement in panel order; 20000 draws; linear 2.5%,97.5%",
+    "specificity": "at least 15 of 20 inactive with absolute delta <= one floor",
+    "strata": [
+      "active",
+      "inactive",
+      "active_M",
+      "active_N",
+      "active_l2_size",
+      "active_larger",
+      "inactive_l2_size",
+      "inactive_larger"
+    ],
+    "summary": "median, linear Q25 and Q75, IQR, median absolute log ratio and percentile CI",
+    "table": "graph/origami/demand/scores.json:descriptive"
+  },
+  "edges": [
+    "USO1 -> one K start -> axis equivalence",
+    "K_START_SPREAD -> PANEL_REUSE -> LATENCY",
+    "K_START_SPREAD -> concentration x demand -> exposed service (unidentified)"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)",
+    "cut StaggerU -> K_START_SPREAD"
+  ],
+  "evidence": {
+    "bitwise": "graph/edits/codex-demand-gate.json",
+    "forecast_sha256": "b140239b3226f2aa6fd9dfa53bedea2e41b3bc108837e08696966bc661bf7373",
+    "gate_sha256": "21c5aaa7a68d471c48697152c10350cd37982f43258ffcb25da5ada1cf08519d",
+    "mapping": "666e90adc6eb3c51b1d9f2e98402123479daa4bd",
+    "model": "1563f188173db94dabbe7dbd5f89c1744100b216",
+    "panel_sha256": "36b76b69698f9194f3bd8e36961a00c5136b0cd3d9b3813db5f47ef4387196f0",
+    "price_freeze": "0c1bce8daa95ed6c7b1dc104a16479699c6951c6",
+    "rules": "notes/codex-demand.md:A8b",
+    "score_sha256": "34e63c70d4fb4e8c95631ea86ac364c883a0170732173db55e9b73b2092c919f"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "K_START_SPREAD",
+    "PANEL_REUSE",
+    "CHANNEL_CAMPING",
+    "LATENCY"
+  ],
+  "predicted_delta": {
+    "path": "closed graph -> Origami(USO1) - Origami(OFF) on fixed incumbent",
+    "pct": 0,
+    "priced": 109,
+    "primary": "stock versus zero; tie by construction"
+  },
+  "regime": {
+    "GSU": 1,
+    "active": 89,
+    "arch": "gfx942",
+    "exclusions": "keep the sealed schedule: no DBL_MAX cases; both active high N and L2-size",
+    "inactive": 20,
+    "planned": 111,
+    "timed": 109,
+    "unpriced": [
+      "d-288af07f10a1b1e7",
+      "d-739da1599c8c183c"
+    ]
+  },
+  "schema": "codex-demand/zero/1"
+}

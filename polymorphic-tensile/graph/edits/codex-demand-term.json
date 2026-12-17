@@ -1,0 +1,14 @@
+{
+  "schema": "codex-demand/term/1",
+  "edit_ops": ["add DEMAND", "replace phase excess when mechanisms_t.demand is set", "rewire overlapping main-loop composition"],
+  "nodes": ["PGR", "CUOccupancy", "MT", "DU", "K", "XCD", "L2_MISS_BYTES", "DEMAND", "ROW_HEAD_C", "CHANNEL_CAMPING", "MAIN_OVERLAP", "LATENCY"],
+  "regime": {"arch": "gfx942", "cu": 304, "xcd": 8, "GSU": 1, "schedule": "static", "reuse": true, "camping": true, "sliding": false},
+  "edges": [
+    {"from": ["PGR", "L2_MISS_BYTES"], "to": "DEMAND", "sign": "+", "magnitude": "max(1,PGR) * missed / (8 * ceil(grid/resident_workers) * ceil(K/DU))"},
+    {"from": ["DEMAND", "ROW_HEAD_C"], "to": "CHANNEL_CAMPING", "sign": "nonnegative by construction", "magnitude": "C times linear excess at [0,155648,622592] bytes per XCD, saturating", "admission": "neither size; both excesses zero by exclusion"},
+    {"from": "CHANNEL_CAMPING", "to": "MAIN_OVERLAP", "sign": "nonnegative", "magnitude": "PGR>1: max(scaled,max(raw,compute)+exposure*max(dM,dD)); additive unchanged", "admission": "strict maximum retained"}
+  ],
+  "predicted_delta": {"path": "L2_MISS_BYTES -> DEMAND x ROW_HEAD_C -> CHANNEL_CAMPING -> MAIN_OVERLAP -> LATENCY", "increment_vs_ext_cycles": 0, "reason": "null probe; neither intervention level is identified"},
+  "measured_delta": null,
+  "evidence": ["15ac5d5179fd6100852b025ef0412626ebb0af74:polymorphic-tensile/graph/origami/demand/constants.json", "shared/origami/src/origami/gemm_extensions.cpp:trace_panels", "shared/origami/src/origami/gemm.cpp:tile_latency_impl"]
+}

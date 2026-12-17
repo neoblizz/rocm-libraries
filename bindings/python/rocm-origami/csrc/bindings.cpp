@@ -11,6 +11,7 @@
 #include <nanobind/stl/vector.h>
 #include "origami/attention.hpp"
 #include "origami/gemm.hpp"
+#include "origami/gemm_extensions.hpp"
 #include "origami/gemm_intermediates.hpp"
 #include "origami/hardware.hpp"
 #include "origami/origami.hpp"
@@ -220,6 +221,7 @@ NB_MODULE(_pyorigami, m) {
 
   nanobind::class_<origami::workgroup_mapping_t>(m, "workgroup_mapping_t")
       .def(nanobind::init<>())
+      .def_rw("wgmxccsplitk", &origami::workgroup_mapping_t::wgmxccsplitk)
       .def_rw("wgmxccchunk", &origami::workgroup_mapping_t::wgmxccchunk)
       .def_rw("wgmxcc", &origami::workgroup_mapping_t::wgmxcc)
       .def_rw("wgm", &origami::workgroup_mapping_t::wgm);
@@ -466,6 +468,82 @@ NB_MODULE(_pyorigami, m) {
   m.def("compute_timestep_latency",
         &origami::gemm::compute_timestep_latency,
         "Compute latency per K-complete MT wave");
+  using origami::gemm::demand_curve_t;
+  using origami::gemm::mechanism_estimate_t;
+  nanobind::class_<demand_curve_t>(m, "demand_curve_t")
+      .def(nanobind::init<>())
+      .def_rw("low_bytes", &demand_curve_t::low_bytes)
+      .def_rw("high_bytes", &demand_curve_t::high_bytes)
+      .def_rw("mall_low", &demand_curve_t::mall_low)
+      .def_rw("mall_high", &demand_curve_t::mall_high)
+      .def_rw("dram_low", &demand_curve_t::dram_low)
+      .def_rw("dram_high", &demand_curve_t::dram_high)
+      .def_rw("exposure", &demand_curve_t::exposure);
+  using origami::gemm::mechanisms_t;
+  nanobind::class_<mechanisms_t>(m, "mechanisms_t")
+      .def(nanobind::init<>())
+      .def_rw("reuse", &mechanisms_t::reuse)
+      .def_rw("camping", &mechanisms_t::camping)
+      .def_rw("fixup", &mechanisms_t::fixup)
+      .def_rw("stealing", &mechanisms_t::stealing)
+      .def_rw("stagger", &mechanisms_t::stagger)
+      .def_rw("mapping", &mechanisms_t::mapping)
+      .def_rw("lda", &mechanisms_t::lda)
+      .def_rw("ldb", &mechanisms_t::ldb)
+      .def_rw("panel_gap_a_bytes", &mechanisms_t::panel_gap_a_bytes)
+      .def_rw("strip_a", &mechanisms_t::strip_a)
+      .def_rw("warm", &mechanisms_t::warm)
+      .def_rw("sliding", &mechanisms_t::sliding)
+      .def_rw("resident_workers", &mechanisms_t::resident_workers)
+      .def_rw("mall_bytes", &mechanisms_t::mall_bytes)
+      .def_rw("mall_phase_excess", &mechanisms_t::mall_phase_excess)
+      .def_rw("dram_phase_excess", &mechanisms_t::dram_phase_excess)
+      .def_rw("grid", &mechanisms_t::grid)
+      .def_rw("parts", &mechanisms_t::parts)
+      .def_rw("sk_tiles", &mechanisms_t::sk_tiles)
+      .def_rw("dp_only", &mechanisms_t::dp_only)
+      .def_rw("dynamic", &mechanisms_t::dynamic)
+      .def_rw("work_stealing", &mechanisms_t::work_stealing)
+      .def_rw("reduction", &mechanisms_t::reduction)
+      .def_rw("queues", &mechanisms_t::queues)
+      .def_rw("ticket_cycles", &mechanisms_t::ticket_cycles)
+      .def_rw("demand", &mechanisms_t::demand);
+  nanobind::class_<mechanism_estimate_t>(m, "mechanism_estimate_t")
+      .def_ro("stock_cycles", &mechanism_estimate_t::stock_cycles)
+      .def_ro("cycles", &mechanism_estimate_t::cycles)
+      .def_ro("grid", &mechanism_estimate_t::grid)
+      .def_ro("resident_workers", &mechanism_estimate_t::resident_workers)
+      .def_ro("hits", &mechanism_estimate_t::hits)
+      .def_ro("rounds", &mechanism_estimate_t::rounds)
+      .def_ro("l2_read_bytes", &mechanism_estimate_t::l2_read_bytes)
+      .def_ro("l2_miss_bytes", &mechanism_estimate_t::l2_miss_bytes)
+      .def_ro("mall_read_bytes", &mechanism_estimate_t::mall_read_bytes)
+      .def_ro("dram_read_bytes", &mechanism_estimate_t::dram_read_bytes)
+      .def_ro("concentration", &mechanism_estimate_t::concentration)
+      .def_ro("demand_bytes", &mechanism_estimate_t::demand_bytes)
+      .def_ro("mall_excess", &mechanism_estimate_t::mall_excess)
+      .def_ro("dram_excess", &mechanism_estimate_t::dram_excess)
+      .def_ro("partial_writes", &mechanism_estimate_t::partial_writes)
+      .def_ro("partial_reads", &mechanism_estimate_t::partial_reads)
+      .def_ro("peak_peers", &mechanism_estimate_t::peak_peers)
+      .def_ro("partial_bytes", &mechanism_estimate_t::partial_bytes)
+      .def_ro("fixup_cycles", &mechanism_estimate_t::fixup_cycles)
+      .def_ro("tickets", &mechanism_estimate_t::tickets)
+      .def_ro("stolen_items", &mechanism_estimate_t::stolen_items)
+      .def_ro("queue_cycles", &mechanism_estimate_t::queue_cycles);
+  m.def("trace_demand_bytes",
+        &origami::gemm::trace_demand_bytes,
+        "problem"_a,
+        "hardware"_a,
+        "config"_a,
+        "options"_a);
+  m.def("estimate_with_mechanisms",
+        &origami::gemm::estimate_with_mechanisms,
+        "problem"_a,
+        "hardware"_a,
+        "config"_a,
+        "options"_a);
+
   m.def("compute_total_latency",
         &origami::gemm::compute_total_latency,
         nanobind::arg("problem"),

@@ -1,0 +1,1480 @@
+{
+  "decision": {
+    "demand": "identity only",
+    "primary": "stock-zero, pooled UID upper 95% bound < 0",
+    "specificity": "15 of 20 inactive within floor"
+  },
+  "edges": [
+    "USO1 -> StaggerU=0 -> single K start",
+    "K start -> per-XCD reuse -> L2 misses -> service",
+    "DEMAND x ROW_HEAD_C -> CHANNEL_CAMPING (unidentified; zero excess)",
+    "service -> MAIN_OVERLAP -> LATENCY"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)",
+    "clamp StaggerU / mapping / shift"
+  ],
+  "evidence": {
+    "attribution": "f7c416488e3c01fc037c5a1e30d5934bbe63c652",
+    "attribution_sha256": "78018412ac4738b252809aac4522a44bccc3bd1f3bf4b7503e2b11a4f60ea604",
+    "constants": "15ac5d5179fd6100852b025ef0412626ebb0af74",
+    "constants_sha256": "0ffc8e2c33f8bf4d7d59daa6e4abfa1d9b192625bd4b295b609ec29315557afa",
+    "forecast": "graph/origami/demand/forecast.json",
+    "forecast_sha256": "b140239b3226f2aa6fd9dfa53bedea2e41b3bc108837e08696966bc661bf7373",
+    "gate": "0d1662e244a33389404d518216569feb521d7947",
+    "gate_sha256": "21c5aaa7a68d471c48697152c10350cd37982f43258ffcb25da5ada1cf08519d",
+    "mapping": "666e90adc6eb3c51b1d9f2e98402123479daa4bd",
+    "mappings_sha256": "ba754f55e741bfbb360a7da7491caad1d3ca33ac5391e878c05ea985a5c22440",
+    "model": "1563f188173db94dabbe7dbd5f89c1744100b216",
+    "panel": "666e90adc6eb3c51b1d9f2e98402123479daa4bd",
+    "panel_sha256": "36b76b69698f9194f3bd8e36961a00c5136b0cd3d9b3813db5f47ef4387196f0",
+    "rules": "notes/codex-demand.md:A6,A6b"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "K_START_SPREAD",
+    "PANEL_REUSE",
+    "DEMAND",
+    "CHANNEL_CAMPING",
+    "LATENCY"
+  ],
+  "predicted_delta": {
+    "path": "closed graph and packed mapping -> Origami cycles(USO1) - cycles(OFF)",
+    "rows": [
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-00d21dce28573fda",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkeQFK3"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-026c4b424890806e",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkkIf4q"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-03cc653d88dd9b02",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkdyL0o"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-06a259d044b6391a",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkiSav0"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-073e101b58cf3bac",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpklGsLE"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-086543212b400803",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkgrt12"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-098eb80513afb31f",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkkSDwl"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-0a6d3fcced0deed4",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkeyTEG"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-0a8bad3f02c0c046",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkknj8q"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-0df5ba090d87de6d",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkjyzw6"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-0eeae4a83d9fdf20",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkikl4D"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-0fd1e8922c67cd31",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkiSXLG"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-122b0f263e1f957b",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkeuirK"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-12d7c80780600ab4",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkk448i"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-12ee286e3f9db893",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkYff6N"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-13ec25fbc41fc439",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkk44V1"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-14c531362269e854",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkcMpoh"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-155b48d5ae1ddecc",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkc5rry"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-1662398d8c357d4a",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpka0gVe"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-19cdc43d83642531",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkeAkvP"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-1a37a6572eff61a3",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkiREyW"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-1ac122c0fb692b9c",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkeoDcs"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-1b5c7d05e9d41b9b",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkhA4mM"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-1d0e460963e1ec56",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkdzXvT"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-20a9260e34709406",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkbPqNS"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-222c9e2a1f9b75ab",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpklYcsx"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-27832d10899b1686",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkfnsRo"
+      },
+      {
+        "id": "d-288af07f10a1b1e7",
+        "refusal": "stock_rejected",
+        "stratum": "high",
+        "uid": "0uR2vpka0mDN"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-29d8b3d7791198a5",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpke37q3"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-2b8e65da11fdfda0",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkjxQgs"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-2cf3116a148837c2",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkdiwyn"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-2d37bfc1601adb8d",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkeRp5q"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-2d39dc37569ec878",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkejYSh"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-2dadf4b2c4c4a738",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkekheC"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-2eba6a511e0b1ba0",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkftiKp"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-2ff53d065dbb088d",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkhc6Qy"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-3093fc80cbd80ac6",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkigTUa"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-31487f8ad4983aa4",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkcC45J"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-31b25a0ad57f75bb",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpklEAfa"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-3338a7bab3c3e28e",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkZqH8V"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-361f8d61503a2d02",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkgJ04B"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-3808417c2aede886",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkgzRKb"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-383d8c846167f87f",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkhl714"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-38be11dac78d06ca",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkkz3nO"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-3c6e36d4bf3f5cb6",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkgmIem"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-3d2ff1aa99add3cb",
+        "refusal": null,
+        "stratum": "inactive",
+        "uid": "0uR2vpkcXXOU"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-3d85834ffea83dab",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkZGPiz"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-3f23fb4a7c07dee5",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkcdLNq"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-3f53d478bece2b53",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkcvALo"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-3fffc8b54fa0dd76",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkapsLs"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-4472ff59cd641a0d",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkjCOYW"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-461afd7aeaf6554d",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkeKQFB"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-482968c465eaf02a",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkgHJSN"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-4beb24c8c58c601f",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkiGepX"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-517aafe71178f20f",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkYqNUw"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-54477723b8598064",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkgRozJ"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-57ac7dab677ce3e5",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkfldPA"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-5a27e3c7770e3191",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkhoGX8"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-5bdbcfdc58992ddd",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkhdf6I"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-5cb8286a06689b7f",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkg87BH"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-60c2692a07e8fad0",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkcWWpY"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-6351b64464296af5",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkceecT"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-63e34b9b4f55cf80",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkZxBRh"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-63f067dc74b20853",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkljek4"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-65c00714ea492f26",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkhEYAQ"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-679b4219e29920ba",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkegvca"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-6aa9b4db50221177",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkbBJCm"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-6ccb13621f07b575",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkdj73N"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-6f5fab38a22b2f25",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkjniSy"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-6fe159c014dbb95f",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkjr1Pz"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-704d646e13711099",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpklDrHj"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-723bf6de5441963e",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkZxxyL"
+      },
+      {
+        "id": "d-739da1599c8c183c",
+        "refusal": "stock_rejected",
+        "stratum": "high",
+        "uid": "0uR2vpkbX4pN"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-74b9fc275eb11ee3",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkfh3dF"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-7a7944ba00bd98fb",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkZuCVr"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-810f45770da3721a",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkg8iYr"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-83b9476249e0c0f4",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkbzs07"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-987862d1ae2c2f01",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkYq6to"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-995660f90ce40075",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpki4Ing"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-9abe77925f130b72",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkdNRUp"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-9ccbdadba1f173c8",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkdZoli"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-9d7b2bdf1ec6b229",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkaGXE3"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-9ebeea34901881c0",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkb323k"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-a43fd8a9d65ddcd1",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkkPu6W"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-a5a421f8651bc206",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkd3Sl2"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-af625124daff1ccc",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkaPYVs"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-b37da6faed8c600a",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpklmo6v"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-b87d900ae20ad849",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkiqcaj"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-b9e17246f978a817",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkhLAfl"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-bc5c0dd2f4ca6311",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkgMA6b"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-bcc89d82290f2d9b",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkk5LEe"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-bd3a14090eeec35a",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkgBkgk"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-be9cb928b1065580",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkaP8zX"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-c20d97b363215a80",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkZsr8P"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-c2e1a3b17d2d841f",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkeExaA"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-ca8e6ec6eaa2fd8a",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkZf8cY"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-cb44fc9532724602",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkiZVVC"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-cef397edb1b5dddf",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkb3ODS"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-d4b34a0d0c2969ec",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkbOOkt"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-d570a71c784a193c",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkhWhaJ"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-db1710bfb59a5a80",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkkSYrk"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-dbb7067e4da6a47f",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkdSsYn"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-dbd8d5048d5118e8",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkcLne1"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-dc79b04bf8e19561",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkbqrZO"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-dd89e5fb44dd423a",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkbRZdV"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-de3703d3866397f8",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkm2pnl"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-ea98c6022c706ba1",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkg7u45"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-ebb469e12aff4321",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkhNlZT"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-ee1a23fec90236c0",
+        "refusal": null,
+        "stratum": "low",
+        "uid": "0uR2vpkdDb9e"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-f01eb5c03fc65184",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpka9hnp"
+      },
+      {
+        "delta_pct": {
+          "demand": 0.0,
+          "ext": 0.0,
+          "stock": 0.0,
+          "zero": 0.0
+        },
+        "ext_specific": false,
+        "id": "d-f076f0eb5f5fa75a",
+        "refusal": null,
+        "stratum": "high",
+        "uid": "0uR2vpkb3wuN"
+      }
+    ],
+    "units": "after - before cycles, 100 * difference / before; positive slower"
+  },
+  "regime": "gfx942 scoped FP16 TN; GSU1, static fixed UID; cold price, hot packet test",
+  "schema": "codex-demand/freeze/1"
+}

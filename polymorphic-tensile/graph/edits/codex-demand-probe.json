@@ -1,0 +1,23 @@
+{
+  "schema": "codex-demand/probe-registration/1",
+  "edit_ops": ["cut StaggerU -> K_START_SPREAD", "add ISSUED_BYTES -> CONCENTRATION_SERVICE", "rewire CONCENTRATION_SERVICE -> MAIN_OVERLAP -> LATENCY"],
+  "nodes": ["StaggerU", "K_START_SPREAD", "ROW_PITCH", "ISSUED_BYTES", "CONCENTRATION_SERVICE", "ARITHMETIC", "MAIN_OVERLAP", "LATENCY"],
+  "edges": ["K_START_SPREAD -> ROW_HEAD_C (-)", "ROW_PITCH -> ROW_HEAD_C", "ROW_HEAD_C x ISSUED_BYTES -> CONCENTRATION_SERVICE (+)", "ARITHMETIC -> MAIN_OVERLAP -> LATENCY"],
+  "regime": {
+    "arch": "gfx1201", "reader": "private; no GEMM, kernel selection or reuse of earlier probe code objects",
+    "groups": 32, "threads": 128, "rows": 64, "chunk_bytes": 128, "vector_bytes": 16,
+    "mib": [4, 32, 160], "pitch_bytes": [4096, 8192, 16384], "burst": [1, 4], "flop_per_byte": [0, 32, 384],
+    "arms": ["spread", "aligned", "spread_pad128", "aligned_pad128", "hot4096"],
+    "blocks": 9, "mirror_slots": 10, "warm": 2, "timed": 4, "windows": 9
+  },
+  "predicted_delta": {
+    "target": "aligned minus spread; service time, not a GEMM slowdown",
+    "no_math": "Demand hypothesis: pad-adjusted fractional gap larger for 256 than 64 KiB by more than paired noise on >=2/3 pitches per non-L2 footprint. Magnitude unknown; this probe identifies, not validates, coefficients.",
+    "row_head_C_change": {"4": 0.967741935483871, "32": 1, "160": 1, "padded": 0},
+    "padded_gap_us": 0, "L2_priced_gap_us": 0, "strict_max_gap_us_if_arithmetic_dominant": 0,
+    "mechanism": "cut spread -> greater concentration of misses -> slower lower-level service; strict maximum masks the shift under dominant arithmetic; prospective alternative partial exposure in (0,1]",
+    "admission": "notes/codex-demand.md A1, Acquisition, noise and stopping; all 54 cells retained"
+  },
+  "measured_delta": null,
+  "evidence": ["notes/codex-demand.md:A1", "notes/claude-steer.md:S7.3", "orchestration/specs/graph-predict-5.md:A"]
+}

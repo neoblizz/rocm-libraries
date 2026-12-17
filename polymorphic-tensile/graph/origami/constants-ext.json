@@ -1,0 +1,31 @@
+{
+  "schema": "origami-extension-inputs/1",
+  "policy": "No training on GEMMs. Inherit stock rates, latency and launch constants unchanged; numeric zeros below denote exclusion, not precise measurements. Only use full devices listed here, not an inferred architecture default.",
+  "stock": "shared/origami/include/origami/hardware.hpp:get_arch_constants; shared/origami/src/origami/gemm.cpp:compute_mem_bw_from_occupancy,memory_latency_impl,compute_parallel_reduction_latency; shared/origami/include/origami/heuristics.hpp:heuristic_defaults_t",
+  "devices": {
+    "gfx1201": {
+      "sku": "RX 9070 XT", "mall_bytes": 67108864, "l2_bytes_per_domain": 8388608,
+      "sources": ["AMD Radeon RX 9070 XT product specifications, GPU Memory, AMD Infinity Cache Technology, 64 MB", "graph/origami/phase.txt:1 (HIP L2 bytes); shared/origami/src/origami/hardware.cpp:cus_per_multiProcessorCount"]
+    },
+    "gfx942": {
+      "sku": "MI300X", "mall_bytes": 268435456, "l2_bytes_per_domain": 4194304,
+      "sources": ["AMD ROCm GPU specifications, AMD Instinct GPUs, MI300X L3/L2 (MiB)", "AMD CDNA 3 Architecture white paper, p. 10, L2 per XCD"]
+    },
+    "gfx950": {
+      "sku": "MI355X", "mall_bytes": 268435456, "l2_bytes_per_domain": 4194304,
+      "sources": ["AMD ROCm GPU specifications, AMD Instinct GPUs, MI355X L3/L2 (MiB)", "AMD Instinct MI355X GPU product brief, p. 2, Multi-chip architecture"]
+    }
+  },
+  "address_phase": {
+    "scope": "gfx1201 only; strided row-head phase, not a claim about unreported GDDR channel hashing. CDNA excesses remain zero by exclusion.",
+    "period_bytes": 4096, "bin_bytes": 128, "mall_excess": 0.2877755321448765, "dram_excess": 0.13424778809263435,
+    "source": "f2e020027d9 preregistration; graph/edits/codex-origami-ext-strided.json:identification,measured_delta; graph/origami/strided.txt:1-723; tools/origami_ext/strided.py:published",
+    "reason": "At each size all three private and all three shared gates passed, including padding controls. Use the preregistered private median, not the larger shared ratios. Proxy sizes do not separate cache levels perfectly.",
+    "page_only": {"mall_excess": 0, "dram_excess": 0, "reason": "Neither contiguous page estimate resolved; this probe is not strided.", "source": "graph/edits/codex-origami-ext-phase.json:identification,measured_delta; graph/origami/phase.txt:1-79; tools/origami_ext/phase.py:reduce_slots"}
+  },
+  "queue": {
+    "ticket_round_us": 0.458401133078125, "workers_per_queue": 38, "reference_clock_ghz": 2.1,
+    "source": "graph/codex-2/service.txt:1-103; graph/codex-2/identification.json:services.ticket_us; tools/codex_graph2_device/service.cpp:tickets; tools/codex_graph2_identify.py:admitted",
+    "scope": "Only the standalone 64 vs 128 dependent return-atomic slope on MI300X, not that study's GEMM estimates. Convert to cycles per serialized ticket. Equal cycles on MI355X are a transfer hypothesis, not a calibration."
+  }
+}
