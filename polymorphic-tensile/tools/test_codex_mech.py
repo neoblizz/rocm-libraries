@@ -241,6 +241,35 @@ class Diagnostics(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'invalid partial-service'):
             bridge.price(graph, row, PRIOR)
 
+    def test_bridge_sealed_trials(self):
+        graph = bridge.projection()
+        rows = bridge.scored()
+        params = Services(**json.loads(FROZEN.read_bytes())['constants'])
+        for row in (rows['stream/111/sk3/inc'], rows['p3/11/sk3/inc'], next(iter(rows.values()))):
+            self.assertEqual(bridge.price(graph, deepcopy(row), params), row['pred_pct'])
+            for field in row['identity']:
+                with self.assertRaisesRegex(ValueError, 'trial binding'):
+                    damaged = deepcopy(row)
+                    del damaged['identity'][field]
+                    bridge.price(graph, damaged, params)
+                with self.assertRaisesRegex(ValueError, 'trial binding'):
+                    bridge.price(graph, dict(row, identity=dict(row['identity'], **{field: 'wrong'})), params)
+            with self.assertRaisesRegex(ValueError, 'service parameters'):
+                bridge.price(graph, row, PRIOR)
+
+    def test_bridge_sealed_edges(self):
+        view = bridge.projection()
+        params = Services(**json.loads(FROZEN.read_bytes())['constants'])
+        row = bridge.scored()['stream/111/sk3/inc']
+        edge = next(item for item in view.v2['edges'] if item['id'] == bridge.UNIT)
+        for field, damaged in [('magnitude', {'form': 'unpriced', 'params': []}), ('sign', '-'),
+                               ('dst', 'TIME'), ('src', 'StreamK'), ('regime', {'arch': 'gfx950'}),
+                               ('kind', 'derivation')]:
+            with patch.dict(edge, {field: damaged}), self.assertRaisesRegex(ValueError, 'changed graph'):
+                bridge.price(view, row, params)
+        self.assertEqual(bridge.price(view, row, params), row['pred_pct'])
+        self.assertIsNone(bridge.price(bridge.projection(guard=True, cut=True), row, params))
+
     def test_fixed_frames(self):
         report = diagnose()['panels']
         self.assertEqual(report['split']['contrasts'], report['split-direct']['contrasts'])
