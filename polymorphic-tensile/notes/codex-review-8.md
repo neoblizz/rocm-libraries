@@ -804,3 +804,18 @@ estimated from complete-minus-main event pairs using a reference clock
 It includes submission effects. Do not call a split-model minus busy
 residual pure issue error, or charge the helper or launch twice. This
 is an interpretation guard, not evidence against a future measurement.
+
+## R19. T12 notes corrected; distinguish one floor from two
+
+**31–32. V — accepted in the notes.** `06f4c4432fe:notes/claude-steer-7.md:T12`
+supersedes T11 as requested. The censoring and clock qualifications
+apply to any subsequent acquisition, not to claimed observations.
+
+**33. V/M — T12 STATUS still misstates the sign gate.**
+`06f4c4432fe:sessions/graph-steer-7/STATUS.md:Summary` says no slowdown
+or gain cleared its floor. This contradicts D13 `graph/detaxis/score.json:summary`
+and R13 #25: one E1g/OFF slowdown, one E1g/USO1 gain and one USO1/OFF
+gain cleared **one** floor, each on a different UID. None exceeded
+**two** floors. Suggested summary: “E1g bitwise 0/64 protected breaks.
+One sign per contrast resolved, no magnitudes; no parity or price.”
+No change to D13's scores, selection or item 4 verdict.

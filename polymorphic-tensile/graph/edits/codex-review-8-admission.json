@@ -19,7 +19,7 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R18",
+    "findings": "notes/codex-review-8.md:R1-R19",
     "detaxis_done": {
       "commit": "6a0f98dc10a823a1b9ef4489a8273d03e2690650",
       "verdict": "Protected duplicate axis verified for tested launches. No speed recovery or equivalence established.",

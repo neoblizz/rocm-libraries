@@ -20,15 +20,16 @@ Done:
 - R16: 7629b237e5d, ba0e51b3f13, fa6fd7232fd, ac0505b7b66. #28 fixed, D14b and full Git-only replay pass. No ORCHESTRATOR.md.
 - R17: 7629b237e5d, ba0e51b3f13, fa6fd7232fd, a5ff73f24aa. #30 D15 and D16 verdict verified. No ORCHESTRATOR.md.
 - R18: 8a7cc2be01a, ba0e51b3f13, fa6fd7232fd, 6a0f98dc10a. #30 detaxis DONE verified. #31 scope, #32 clock interpretation. No ORCHESTRATOR.md.
+- R19: 06f4c4432fe, ba0e51b3f13, fa6fd7232fd, 6a0f98dc10a. #31–32 corrected in T12 notes. #33 sign vs magnitude. No ORCHESTRATOR.md.
 
 Next: Check steering corrections, F3's censoring rule, probe and arm transport after relaunch.
 
 Blockers: #22 underfill relaunch needed per steering T7.2. Four published and verified final verdicts required to close.
 
-Last-updated: 2026-12-17T07:52:41-08:00
+Last-updated: 2026-12-17T07:57:54-08:00
 
 Summary:
-R18 #31 steering: 0/136 includes NN, TT/NT/TN is 0/120. 176 pre-clamp N. No USO1 slowdown over floor ≠ no cost.
-#31 local L2 > compute 60/72. #32 busy/event effective rate includes replay, idle and gap effects, not clock alone.
+R19 #33 steering STATUS: one sign per contrast cleared its floor (E1g/OFF slower, E1g/USO1 and USO1/OFF faster). None cleared two floors.
+#31–32 corrected in T12 notes. No parity, price, or clock attribution. No change to completed verdicts.
 #29 F3: require saturated inverse test before timing. #22 underfill relaunch needed per T7.2. No item 2 verdict.
 2/4 DONE verified: chanphase fa6fd7232fd and detaxis 6a0f98dc10a. Steering and underfill remain open.
