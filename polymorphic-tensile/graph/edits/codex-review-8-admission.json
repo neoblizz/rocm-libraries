@@ -19,6 +19,22 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1"
+    "findings": "notes/codex-review-8.md:R1-R2",
+    "exclusions": {
+      "cpu": "tools/codex_review_exposure8.py --keys",
+      "sha256": "19318384db226ecd8f5f02444ac3752aedc9c4ea69e2338db5419f583628bea3",
+      "body": 288, "uid": 686, "symbol": 1032, "typed_macro": 412, "problem": 1790
+    },
+    "axis_retrospective": {
+      "cpu": "tools/codex_review_axis8.py",
+      "input": "graph/edits/codex-usotail-determinism.json:evidence",
+      "protected_failures": 0, "observed": 129, "missing": 9, "active": 109, "driver_failures": 91
+    },
+    "reader_design": {
+      "cpu": "tools/codex_review_pages8.py",
+      "registration": "6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0",
+      "program_sha256": "bd162f4bb5c06f2e1c7d492f99ad5803d830e0066ac8686c494bc3d0a69b97c2",
+      "scope": "256 live pages, common low-bit law assumed; 16 pages span all 19 low dword bits"
+    }
   }
 }
