@@ -179,6 +179,10 @@
    ]
   }
  },
+ "verification": {
+  "source": "graph/edits/codex-handoff9-refresh.json:measured_delta",
+  "result": "9640a3857e1 and d981f1121de on gfx1201: 31/31 CPU tests per build; only the new test fails on the respective parent. 18/18 calls matched, including 6/6 replicated-column checks. Word 02020001 on the three eligible cases, three unchanged controls. No guard expansion."
+ },
  "limits": [
   "Original panels separate; later paired M4 on 10555. C1-C6 outside the guard all cost time.",
   "The host predicate is broader than the evidence. GSUC or GSUWGMRR may leave the cap active with 02028001 or 02024001, not tested 02020001. No claim about frontend reachability or numerical failure (9640a3857e1:ContractionSolution.cpp:1612-1657,2112-2134).",
@@ -186,18 +190,18 @@
   "the window model cannot price this cap on the fp8 E1/COL cells nor fit both 10555 K8192 F/C intervals with one nonnegative kappa_reuse (Codex 08:17; notes/graph-core.md section 7)"
  ],
  "handoff": {
-  "status": "Guarded checks only. Alternative to E1g on common reset 3d1da8200b1.",
+  "status": "Guarded checks only. Alternative to E1g on shared prefix 61f681ea6d0.",
   "commits": [
-   "559a01d9c0f",
-   "9640a3857e1"
+   "1d3db2aef72",
+   "d981f1121de"
   ],
   "patch_series": [
-   "pt/handoff-col-band-cap"
+   "pt/handoff-col-band-cap-r9"
   ],
   "note": [
    "handoff/col-band-cap.md"
   ],
-  "conflicts": "Do not stack with 5ecc792883c. One final word on both overlapping 10555 K8192 pins, not two gains.",
+  "conflicts": "Do not stack with 156bbf1b7e8. One final word on both overlapping 10555 K8192 pins, not two gains.",
   "gaps": [
    "needs USO=2 (graph-core-uso1-col-rewire) first",
    "M14336 K4096 is a band-cap input but not in the measured E1 panel; M4096 K4096 the reverse"

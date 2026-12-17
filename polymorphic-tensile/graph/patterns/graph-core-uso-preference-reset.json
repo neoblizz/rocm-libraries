@@ -56,8 +56,8 @@
   }
  },
  "verification": {
-  "source": "graph/edits/codex-handoff-qualification.json:measured_delta",
-  "result": "12/12 single cases discriminated again on the clean E1g build."
+  "source": "graph/edits/codex-handoff-qualification.json:measured_delta; graph/edits/codex-handoff9-refresh.json:measured_delta",
+  "result": "12/12 single cases discriminated again on the clean E1g build. Reproduced on all three gfx1201 tips, 43/43 tuning-store tests each. Grouped preference reset checks state, not D bytes."
  },
  "limits": [
   "Grouped state is not grouped GPU equivalence. No performance claim."
@@ -69,9 +69,9 @@
    "3d1da8200b1"
   ],
   "patch_series": [
-   "pt/handoff-uso2-start-count",
-   "pt/handoff-col-band-cap",
-   "pt/handoff-col-transpose"
+   "pt/handoff-uso2-start-count-r9",
+   "pt/handoff-col-band-cap-r9",
+   "pt/handoff-col-transpose-r9"
   ],
   "note": [
    "handoff/column-mode.md"
