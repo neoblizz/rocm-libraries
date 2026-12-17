@@ -65,6 +65,9 @@ def freeze(mode, manifest, target):
     elif mode == 'service':
         from busyrate9.service import registration
         design, shards = registration(files)
+    elif mode == 'precision':
+        from busyrate9.precision import registration
+        design, shards = registration(files)
     else:
         from busyrate9.calibration import registration
         design, shards, extra = registration(files, manifest.parent)
@@ -173,7 +176,7 @@ def locked(root, forecast):
         if 'release' in case:
             env['HIPBLASLT_TENSILE_LIBPATH'] = str(root / 'inputs' / case['release'])
         data = None
-        if record['mode'] == 'service':
+        if record['mode'] in ('service', 'precision'):
             env['PT_PERFWAVE_BUS'] = buses[0]
             env['PT_PERFWAVE_FROZEN'] = digest(forecast)
             data = ('\n'.join(case['commands']) + '\n').encode('ascii')
@@ -218,7 +221,8 @@ def run(root, forecast):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('smoke', 'clock', 'gemm', 'replicate', 'traffic', 'service', 'cohort'))
+    parser.add_argument('mode', choices=('smoke', 'clock', 'gemm', 'replicate', 'traffic', 'service', 'cohort',
+                                        'precision'))
     parser.add_argument('action', choices=('freeze', 'stage', 'run', 'locked'))
     parser.add_argument('path', type=Path)
     args = parser.parse_args()

@@ -10,7 +10,7 @@ from statistics import mean, median
 from busyrate9 import evaluate, meter
 from busyrate9.predict import compact
 from busyrate9.score import EDITS
-from graph_origami.evidence import encode, parse, publish, require, sha, unique
+from graph_origami.evidence import encode, publish, require, sha, unique
 from perfwave9 import trace
 
 
@@ -61,7 +61,7 @@ def components(lines, pair, arms, full, design):
                 samples[arm][key].append(mean(item[key] for item in mirrored[arm]))
     for index, arm in enumerate(pair):
         samples[arm].update(full=blocks(full[0], index), host=blocks(full[1], index))
-    return {arm: {key: interval(data) for key, data in values.items()} for arm, values in samples.items()}
+    return samples
 
 
 def decompose(case, pair, row, timings, limit):
@@ -94,7 +94,7 @@ def decompose(case, pair, row, timings, limit):
                 precise=flags, times=timings, budget_us=costs)
 
 
-def analyze(frozen, runs):
+def analyze(frozen, runs, raw_blocks=None):
     require(Path(trace.__file__).read_bytes() == evaluate.blob(evaluate.RESULTS, 'tools/perfwave9/trace.py'),
             'wrong trace decoder')
     design = frozen['design']
@@ -118,7 +118,10 @@ def analyze(frozen, runs):
             require(not evidence['failed'], 'failed gate')
             for pair in pairs:
                 trace.expect(lines, f'ATTR {case} {pair}')
-                timings = components(lines, pair, arms, evidence['pairs'][pair], design)
+                samples = components(lines, pair, arms, evidence['pairs'][pair], design)
+                if raw_blocks is not None:
+                    raw_blocks[case, pair] = samples
+                timings = {arm: {key: interval(data) for key, data in values.items()} for arm, values in samples.items()}
                 rows.append(decompose(case, pair, metadata, timings, design['resolution_us']))
             trace.expect(lines, 'FINAL ' + case)
         require(next(lines, None) is None, 'extra stdout')
