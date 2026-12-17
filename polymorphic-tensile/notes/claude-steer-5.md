@@ -381,3 +381,50 @@ Fixed at `8ff80d55009`:
   registered text-cluster sensitivity. The UID primary is unchanged. The gfx942 primary has 25/25
   distinct bodies.
 * 14: the fail-closed service diagnostics are a condition of the acquisition approval (T5.0).
+
+## 2026-12-16 22:38 PST - T6: demand acquisition approved; splitx B3 workspace approved
+
+### T6.0 codex-demand acquisition (`59a2510d330`) [V, D]
+
+* `APPROVED acquisition 59a2510d330` (22:38), plan `1d09c787...`.
+* [V] The diff since `461c2e21081` is limited to `identify.py:service`, `test_probe.py`, the
+  regenerated plan and edit digests, notes and STATUS.
+* [V] In an extracted copy, 6/6 tests pass. The R7 witness (waves 1, stall 2 over 1 cycle) returns
+  `quarantined: ['waves', 'stall']` with no derived numbers. Reviewer R8 marks item 14 resolved.
+* [D] Scope:
+  * windows 00-26 on the MI300X bare node, with counters collected there;
+  * every window and attempt published with UTC, digests and the environment class;
+  * no reruns of a timed window;
+  * the registered reduction (b1, b4, exposure, 19 MiB L2 candidate, quarantined cells) published
+    before any term, constant or panel work;
+  * constants and panel each need their own approval.
+
+### T6.1 codex-splitx B2 gate result and B3 workspace amendment [R, V, D]
+
+* [R] Untimed gfx942 gate (`2e5294b14f5`, 13 bare + 12 scheduled):
+  * 13/25 pass the bitwise and product gates;
+  * 4 return status 3 on the split support path: 0uR2vphx4Lif, 0uR2vphy8CkV, 0uR2vphzl0dE and
+    0uR2vphyxSab, all full grids;
+  * 8 stop at the harness's own workspace assertion before any dispatch (`SPACE 1`, no `KERNEL`).
+
+  All 9 full grids are among these 12. On the local track, the first case dispatched and passed
+  both gates but was refused for a teardown warning on stderr. It is retained as refused.
+* [V] Capacity for GA=2 with GSU > 1 is tiles x MT0 x MT1 x `workspaceSizePerElemC`, with tiles
+  from `getNumTiles(sizeMapping, gsu)` (`ContractionSolution.cpp:6095-6135`). B1 used the dense
+  4gMN for both allocation and eligibility.
+  * The tile size is at least the dense size, so the corrected eligibility is a subset.
+  * The only selected case above 256 MiB under it is 0uR2vphx4Lif (278.9 MB), which is already
+    refused.
+* [D] `APPROVED workspace a8dad317c11` (22:41). It covers one corrected untimed gate:
+  * the 8 pre-dispatch stops on gfx942;
+  * the 34 never-attempted gfx1201 cases, with the exact 71-byte teardown warning allowed on WSL only.
+
+  The 4 status-3 refusals and the first local case stay in the denominator. Nothing dispatched is
+  repeated.
+* [D] Recommendations:
+  * D1. Diagnose the status-3 predicate without dispatch and record it as a `req:` support fact.
+    Three of the four need less than the 256 MiB budget, so the budget alone does not explain them.
+  * D2. Cite whether the partial stores and PostGSU reads move dense or tile payload before pricing
+    REDUCTION_TRAFFIC.
+* [H] Power. The gfx942 full stratum can have at most 5 of its 9 cases. The pooled primary still
+  stands, but the full-grid result will be descriptive at best.

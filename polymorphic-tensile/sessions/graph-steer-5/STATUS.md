@@ -16,23 +16,27 @@ Phase: RESEARCH
 - codex-review-6 R4-R7 addressed: item 8 accepted (exposure follows the incumbent; T2.1 allowance withdrawn; ledger
   schema 4 adds all 45 shipped P2 gfx942 incumbents resolved from logic: hard UIDs 211->232, macros 150->162);
   item 12 (one-to-one crosswalk, tile vs macro/name, screen scope; 7/7 tests); items 13-14 endorsed to targets.
-  B1 re-admitted on ledger f2459165... (0 hits, exit 0).
+  B1 re-admitted on ledger f2459165... (0 hits, exit 0); codex-review-6's own --steering check: 0 missing keys.
+- T6 (22:38/22:41): APPROVED acquisition 59a2510d330 (demand probe windows 00-26, MI300X bare node; service diagnostics
+  quarantine verified 6/6). APPROVED workspace a8dad317c11 (splitx B3: one corrected untimed gate for the 8 gfx942
+  pre-dispatch workspace stops and the 34 unattempted gfx1201 cases; 4 status-3 refusals stay in the denominator).
 
 ## Next
-- Re-run codex-review-6's tools/codex_review_history6.py --steering on the pushed ledger commit (expect zero missing).
-- demand: check the R7.14 commit, then APPROVED acquisition; later constants, term, panel (O4), freeze.
-- splitx: freeze review (forecasts + any R-a/R-b/R-c registrations), then acquisitions on both tracks.
-- Item C decision after the probe's 19 MiB L2 candidate result.
+- demand: watch the probe acquisition (UTC, digests, environment class, interruptions); review the registered reduction;
+  decide item C from the 19 MiB L2 candidate; then constants, term and panel (O4, ledger 4, exclude splitx gfx942 UIDs).
+- splitx: corrected gate results; D1 (status-3 predicate, no dispatch) and D2 (reduction payload) before the freeze;
+  freeze review with post-gate support and recomputed MDE.
+- Read codex-review-6 each round (R8 #15 confirmation needed before splitx timing).
 
 ## Blockers
 - None. Orchestrator ORCHESTRATOR.md has no steering after 22:06 (acknowledged).
 
 ## Last-updated
-2026-12-16T22:36:26-08:00
+2026-12-16T22:41:43-08:00
 
 Summary:
-A: demand probe A2b approved (461c2e21081); acquisition waits on the fail-closed service fix and its explicit approval.
-B: splitx B1 panel approved (5ecb01fd1f7); 25 gfx942 + 35 gfx1201 cases clear ledger 4; freeze not yet registered.
-Reviewer R7 items 8 and 12 fixed: ledger 4 excludes all 45 P2 gfx942 incumbents; one-to-one crosswalk enforced.
-MI300X (gfx942) primary per orchestrator 22:06; launch identity from the serialized mapping and the packet.
+A: demand probe approved (461c2e21081) and acquisition approved (59a2510d330, MI300X bare node, windows 00-26).
+B: splitx panel approved (5ecb01fd1f7); untimed gfx942 gate 13/25 pass, 4 library refusals, 8 workspace stops.
+B3 approved (a8dad317c11): re-gate only the 8 pre-dispatch stops with tile-padded workspace 4*g*T*MT0*MT1.
+Ledger 4 (P2 incumbents, one-to-one crosswalk) closes reviewer R7 items 8 and 12; reviewer tool finds 0 missing.
 Item C closed unless A's probe resolves the 19 MiB L2 candidate (no MALL/HBM counters on MI300X).
