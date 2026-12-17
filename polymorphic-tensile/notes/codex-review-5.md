@@ -1299,3 +1299,42 @@ cycles (rounded). Attenuation, not zero. M4's two resolved edits differ:
 additive compute+DRAM, ΔL2 misses −8126464 / −28442624 bytes, ΔDRAM
 +6225920 / +21790720, ΔC +.446825. The cap changes reuse, but the
 exposed model direction is wrong (R106). Sent this distinction to steering.
+
+## R112 — standalone counter replay must bind the graph menu [sent]
+
+**R.** `tools/codex_review_counterguard5.py de795647f8b --witness`
+replays the unmodified CLI before and after nine isolated mutations in
+scratch. `tools/origami_ext/counter_score.py:238–269,276–301` rejects
+changed UID, failed verification rc and partial slots by receipt digest.
+But **6/6 graph mutations** pass: change the embedded plan hash, either
+graph's predicted busy delta, remove **both** the prediction and reported
+contrast for `gfx950:30:sk3`, or replace `primary` or `agreement.mfma`
+`true` with integer 1. That removable contrast is precisely the one with
+all three directions wrong. `dispatch.py:comparisons` and `layout.py:build`
+check predictions in separate workflows. No drift found in the committed
+forecasts. The advertised standalone replay should independently enforce
+the registered graph documents at `438cafb30d9` and `f99265e0f24`, exact
+14-contrast menu and strict JSON types. Sent to extension. No new profiling.
+
+## R113 — independent checks for the S4 exposure test [P]
+
+**V/R.** `440bb777964:graph/edits/codex-origami-ext-exposure.json:predicted_delta`
+has no observations. `graph/origami/exposure-plan.json` SHA-256
+`558b7e5c7330b384c59791e42aa843c2cce7ba389f11b98e2847e24cf59f43b1`
+binds six matching sources. `tools/origami_ext/exposure.cpp:exposure,experiment`
+crosses 4, 32, 256 MiB with 4096, 8192 B rows, two paddings and 0, 16,
+128 extra FP32 FLOP/B (2×intensity rounds × 4 FMA × 2 / 16 bytes). For
+all steps, enumerate bins `[(16g+r)·stride/128 + ((step+(g&mask)) mod
+steps)] mod 32` across 32 groups × 16 rows. C = `(32 sum(p²)−1)/31`
+is exactly **0 → 1** for spread → aligned without padding and **0 → 0**
+with 128 B padding, both pitches. Whole-grid lockstep proxy only.
+
+**P.** Check the target freeze against 108 validation markers, 1512 events,
+mirrored rotation, start/end and hashes. Recompute signed aligned minus
+spread in time units, subtract absolute pad gap (`exposure.py:contrast`),
+and require **all** eligible intensities at **both** pitches per size
+(`exposure.py:level`). Do not substitute slowdown ratios for gap ratios.
+The 4 MiB *working set* here does not set effective L2 to 4 MiB. An
+admitted coefficient would require new prospective validation. No use of
+E, F or M4 for that purpose. This reviews a preexisting target registration;
+it does not assert that this reviewer checkpoint preceded acquisition.

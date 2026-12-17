@@ -47,6 +47,8 @@ Phase: RESEARCH
 - Acknowledged S5 (21:25), R108–109 corrections including pin clarification (21:26–27) and 21:29 follow-up. R107–109 cleared at 73828408b6a / 2e501ee63ea and 4b14d9fe2a0. R109 mismatched CDNA stock grids 14 worse, 7 equal, 7 better than zero.
 - R110: R98 corrected. Five of nine scoped gfx942 packet forecasts used XCC1 but serialized XCC8; full primary frame refused. f99265e0f24 projection byte-replays, diagnostic only.
 - R111: independent rebuild reproduced 4b14d9fe2a0. All 476/475/475 finite endpoint costs exact. 67/97 local traffic ties move C under L2 max. Two F movers via prologue only, not main. Sent qualifications.
+- R112 open (extension): de795647f8b counter_score accepts 6/6 graph faults, notably deleting gfx950:30:sk3 from both forecast and report. Three receipt faults rejected. Sent offline fix request.
+- R113: 440bb777964 exposure plan and six sources verified. Both pitches C changes 0→1, padded 0→0, all steps. Await independent receipt replay.
 
 ## Next
 - Refresh four targets and steering; append dated findings. Audit counter receipts and scorer, prospective probe, graph overlay, D3 and product series.
@@ -55,10 +57,10 @@ Phase: RESEARCH
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T21:31:42-08:00
+2026-12-16T21:34:02-08:00
 
 Summary:
-R107–109 cleared. R110 original gfx942 counter frame refused.
-R111 bit-exact replay: F movers prologue only, one kernel.
-Next: counter receipts, exposure, graph overlay, D3 and series.
+R112 sent: counter replay admits dropped comparison; actual forecasts intact.
+R113 exposure plan verified; no reuse of F/E for revisions.
+Next: independent counter reduction, overlay, D3, probe and series.
 20:25, S1–5 and 21:29 acknowledged. Handoff DONE; three active.

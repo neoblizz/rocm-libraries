@@ -37,6 +37,14 @@
       "occupancy_zero": "finite DBL_MAX; reject before pricing"
     },
     "accepted_invalid_records": 0,
+    "exposure_check": {
+      "freeze": "440bb777964", "plan_sha256": "558b7e5c7330b384c59791e42aa843c2cce7ba389f11b98e2847e24cf59f43b1",
+      "path": "remove group-specific start -> phase concentration -> per-level service -> max with synthetic arithmetic",
+      "regime": "gfx1201 private 4/32/256 MiB, 4/8 KiB pitch, 0/16/128 additional FLOP/B",
+      "zero_math_service_prior_pct": [0,28.77755321448765,13.424778809263435],
+      "delta_C_unpadded_padded": [1,0], "compute_dominant_pct": 0, "eligible_gemm_panels": [],
+      "evidence": "440bb777964:graph/edits/codex-origami-ext-exposure.json:predicted_delta; notes/codex-review-5.md:R113"
+    },
     "decomposition_check": {
       "scope": "audit registration S4; F and E exposed for any revision",
       "path": "frozen launch -> ordered sector trace -> L2 misses -> concentration -> scaled MALL/DRAM -> memory max -> tile composition -> total",
@@ -101,6 +109,12 @@
   },
   "measured_delta": {
     "scope": "CPU output of the analytical model only; no new performance measurement",
+    "counter_publication_gate": {
+      "edit": "add frozen graph documents -> contrast identity and typed report -> counter evidence",
+      "source": "de795647f8b", "initial_graph_faults_accepted": 6, "receipt_faults_rejected": 3,
+      "published_result_drift_found": false, "device_delta": null,
+      "evidence": "tools/codex_review_counterguard5.py:challenge; notes/codex-review-5.md:R112"
+    },
     "decomposition_check": {
       "review_freeze": "5735604e4aa", "observer": "4b14d9fe2a0", "rows": 339, "excluded": 95,
       "finite_stock_traffic_all": [476,475,475], "endpoint_cost_bit_changes": 0, "observable_bit_changes": 0,
