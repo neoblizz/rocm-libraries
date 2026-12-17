@@ -326,3 +326,54 @@ D6 from `polymorphic-tensile/` with `PYTHONPATH=tools:tools/demand`:
 ```sh
 python3 -B -m detaxis.gates axis "$(git rev-parse ea38693af14)" "$(git rev-parse a1e5b0495dd)"
 ```
+
+## D8. E1g test rules before decoding D5
+
+**T4.** The column panel grant on D5 was issued at 14:54:00 UTC.
+Same D6 transport, driver `a1e5b0495dd59f9bda4ee55dfd300e6a58ffdfbe`.
+All three arms use the **same** `5ecc792883c` Release build. The base
+in D5 was a CPU packet check only. `tools/detaxis/frame.cpp:main`
+sets modes 0, 1 and 2 on public descriptors. D7 was already published.
+`tools/detaxis/gates.py:column_checks` separates handoff acceptance
+(all 16 E1g column checks present and clean), discrimination (any E1g
+row breaks), and protected breaks on controls. Review-8 R9 #18 verified
+the predictions and aliases independently. For R9 #17, recheck D7 and
+require equal counts for equal same-pattern digests before scoring D5.
+
+**Conditional timing design; not a grant.** Only if all protected checks
+pass. No new bodies, price fitting, counter probes or substitution. Freeze
+OFF, USO1 and E1g on the same actual incumbent with stock Origami, the
+existing native extensions and zero. Price E1g/OFF first, E1g/USO1 second;
+for each reference subtract its own cycles and divide by them for percent.
+The zero comparator always predicts 0%, not a missing estimate. Report
+the measured USO1/OFF contrast descriptively as context. Distinguish
+re-aim controls from count reductions; these are not paired treatments
+of the same body. No estimate of the cap alone or of host-side latency.
+
+`frame.cpp:timeBlocks` times hot packet replay on general input only
+after fresh bitwise gates and matching D5 identity. One locked process
+per problem. Twelve blocks: all six arm permutations twice, each followed
+by its reverse. Per slot four warmups, then `rows[].launch[10]` calls
+between HIP events, separately recording enqueue time. Use the median
+of 12 ratios of within-block two-slot means, not the ratio of medians.
+Positive percent = slower. SD is sample SD of the 12 ratios × 100.
+Flag differences at least one SD for review. As in `notes/codex-usotail.md:U7`,
+floor = larger of two median within-arm absolute mirror differences
+divided by pair means, in percent. Resolve sign above one floor and
+score magnitude above two; neither a small point nor an unresolved
+difference proves equivalence. No exclusions on timing, noise or clocks.
+
+Use `tools/usotail/score.py:metrics` on complete, matched UIDs (one
+problem each), absolute log-ratio error, paired percentile 95% bounds
+on median-error gaps vs zero, 20,000 UID draws, seed 94206. Sign hits
+and within-one-floor hits have the denominators above. Descriptive
+timing check, not a population claim. Identical forecasts necessarily
+tie regardless of timings. No timing result until separate `freeze`
+and `acquisition` grants and raw publication. No retry or replacement.
+
+**Raw publication.** `graph/detaxis/column-raw.json:attempts` SHA256
+`2c84f4e94a0eb616767fdc8c4af16307ab1db0a157efd7f7b39821e6bb88ad74`.
+All 16 envelopes in three detached batches (6, 6, 4). Workstation
+14:54:36.854–14:56:55.797, device 14:53:44.821–14:56:03.466 UTC.
+Grant corroboration `114d7a1bb43:notes/claude-steer-7.md:T5.2`.
+These are not timing observations. No decode before push.
