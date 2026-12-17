@@ -1001,3 +1001,30 @@ Also distinguish **4/8** incumbent OFF duplicate-axis failures from
 **5/8** showing one under *either* experimental S mapping. Index 31
 is clean on its original M mapping and differs only under N. K5 already
 distinguishes these populations. Do not change the estimator or rates.
+
+## R34. Timing authority is not implied by K5
+
+**V/D.** `90930adf4e9:notes/claude-steer-5.md:T28` corrects T27 per 30
+and approves the K5 **untimed gates only** at 08:34:01 UTC. `0fd8fd50c81:tools/kstart/dispatch.py:verify`
+reconstructs K5, 20 tests pass (R33 qualified modules plus `test_forecast`).
+`tools/kstart/forecast.py:validation,build` binds the untimed identity and
+the scoring code. `tools/kstart/score.py:evaluate` regenerates the freeze
+before reduction. Check both properties against actual records, not only
+the fixture.
+
+**31. Steering wording.** T28's “four arms tie by construction” overstates
+the null rule. At `0fd8fd50c81:tools/kstart/model.py:endpoint,price` and
+`tools/kstart/forecast.py:forecast`, null enforces **kstart = ext**, not
+**ext = stock = zero**. `tools/graph_origami/extensions.py:options` passes
+the actual stagger to the ext path. `shared/origami/src/origami/gemm_extensions.cpp:217–246,276–332`
+can change memory traffic through `stagger_start` independently of K4.
+Whether it changes the final price here is a native endpoint question.
+If all four tie on the priced support, say so on the pending freeze's
+evidence. Do not force any model to zero or count a refusal as a tie.
+
+**V/D.** `2800dc5c1b5:tools/splitx/scheduler.py:accounting,inventory,vacant`
+checks the original submission and terminal status, no active request
+and zero directory entries before a conditional reallocation. Eight new
+tests, 121 combined pass. `notes/codex-splitx.md:B22` reports the first
+request still pending; this is not a vacancy or a refusal. This review
+has no direct scheduler access.

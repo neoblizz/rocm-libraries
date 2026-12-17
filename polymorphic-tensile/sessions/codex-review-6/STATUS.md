@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R33 reviewed demand 5d07f81ac35 (DONE), splitx 71da68b36e0, steering a2afdad8f12, K-start a2e253e85ea. 22:06 and 23:54 acknowledged. K5 and B21 replay match. Paths relative to polymorphic-tensile/.
+Done: R34 reviewed demand 5d07f81ac35 (DONE), splitx 2800dc5c1b5, steering 90930adf4e9, K-start 0fd8fd50c81. 22:06 and 23:54 acknowledged. T28 approves untimed gates only. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -46,14 +46,16 @@ Done: R33 reviewed demand 5d07f81ac35 (DONE), splitx 71da68b36e0, steering a2afd
 
 29. RESOLVED K5: admission.py:preflight on dispatch.py panel path. 19 pass; strict numeric launch UID/index rejects 8 mutations. No pinned K3 mismatch or retime.
 
-30. Steering T27: not a common 1–2% floor. Active 100×log floors 1.301–35.479 median 2.294, adjusted 1.301–62.222 median 3.039. Also separate original OFF 4/8 failures vs either experimental S mapping 5/8 (31 N-only). K5 already distinguishes. See notes/codex-review-6.md:R33.
+30. RESOLVED T28/K5a: measured floors, original 4/8 vs either S axis 5/8 corrected.
 
-Next: Check 24–25 in actual K gate, four-model freeze and timing; 26 at P publication. Await T27 clarification.
+31. Steering: T28 four-way tie by construction overstates K4. Only kstart=ext is forced by null rates; ext still sees stagger in gemm_extensions.cpp:217–246. Verify any wider tie from actual priced endpoints, not constants. R34. No protocol change.
+
+Next: Check 24–25 in actual K gate, four-model freeze and timing; 26 at P publication. Check T28 wording on actual forecasts.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-17T00:32:10-08:00
+Last-updated: 2026-12-17T00:37:59-08:00
 
 Summary:
-R33 #30 steering: correct floor range and distinguish original OFF (4/8).
-K5 matches R32 support, 76 packets, no hits. #29 closed. 16 tests pass.
-B21 matches both masks, 113 tests pass. #28 accepted; local descriptive.
-Await P receipts and K panel approval, gate, freeze and timing.
+R34 #31 steering: kstart=ext forced; any wider tie needs endpoint proof.
+#30 fixed T28. K5a 20 tests pass. Gate only approved, not timing.
+B22 121 tests pass. Pending allocation is not a refusal or vacancy.
+Check P receipts, K gates, freeze and timing before closing.
