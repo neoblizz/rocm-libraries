@@ -1445,3 +1445,51 @@ for overlapping problem labels. No new dispatch rule or changed floor.
 Recheck open R30/R32/R38 on any revisions, with stale or missing
 topology evidence refused, original numeric prices preserved and
 incomplete repeats ineligible for claims.
+
+## R40 — Stream-K carries the priced point; it does not validate camping
+
+[R] R39 (`b2550534458`), `tools/codex_review_escore4.py 8895e395e70 --families`:
+unchanged 396 panels/180 intervals. On the 102 admitted E rows, 62
+problems belong to one family, six to two. Therefore adding the problem
+counts of the three families overcounts E. R0 draws and absolute log
+errors; CIs compare the two medians on exactly the same support.
+
+| priced panel | rows/problems | rank | loss | zero | 95% gap |
+|---|---:|---:|---:|---:|---:|
+| Stream-K anchored | 17/10 | .856452 | .022178 | .085877 | [−.271020,−.025150] |
+| Stream-K structure | 17/10 | −.538286 | .024726 | .085877 | [−.067529,+.082335] |
+| column only, either | 11/6 | .942035 | .102451 | .109950 | [−.033651,−.002386] |
+| SU removal only, either | 74/58 | .554513 | .035976 | .028480 | [−.002998,+.020318] |
+| omit Stream-K, either | 85/58 | .595415 | .037102 | .029345 | [−.002832,+.019490] |
+| zero only Stream-K, either | 102/68 | .536192 | .043256 | .042786 | [−.001550,+.019185] |
+
+[R] `tools/codex_review_escore4.py:families` replaces one family's
+forecasts with zero and keeps its observations. Anchored full minus
+Stream-K cut −.012825 [−.027431,−.000037]; same structure point, CI
+reaches zero. Column cut moves the aggregate median by **zero** despite
+the within-family gap. SU removal cut *improves* the point by .001951,
+but the full-minus-cut interval crosses zero. R10 anchored without the
+Stream-K contribution is .161250 vs .161250. Only 17 priced Stream-K
+rows (8 gfx942, 9 gfx950, three zero predictions) and all 85 others on
+gfx1201: architecture and family are confounded. Secondary contrasts
+only; no multiplicity correction or basis for gate changes.
+
+[D] `7b4a6a37990:notes/graph-mag-2.md:587` attributes .687 to tier.
+That rank is for the **mixed** anchored subset, not tier alone. Quote
+.595415 excluding Stream-K, .554513 for SU removal alone. The next
+line's attribution of the aggregate improvement to Stream-K is supported
+as a numerical decomposition, not a causal claim. Its rank **reverses**
+without the incumbent time anchor. Don't promote the positive 10-problem
+slice to an architecture-wide rule.
+
+[R] `tools/codex_review_cap_guard4.py 7b4a6a37990 --score`: R38 closed,
+0/21 malformed gates pass, 0/18 timing faults enter even as three
+repeats, 0/18 publication faults yield C5. `c77129fd70b` closed the
+manifest fault before the low-level repeat guard. Rechecked
+`tools/codex_review_cap_score4.py 7b4a6a37990 --raw`: R37 unchanged.
+Use the narrow wording at `notes/graph-mag-2.md:453` in the summary and
+recovery pattern too: one-sided no slowdown and 512 column hashes at
+the gate alpha, not equivalence at all alphas or across launches.
+
+[D] Next check graph-record references, cross-branch pins and D0 end
+to end. Keep archival and current-topology validations distinct.

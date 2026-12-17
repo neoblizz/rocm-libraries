@@ -47,6 +47,16 @@
       "priced_anchored": {"problem": 0.030431, "zero": 0.042786, "ci95": [-0.020612,0.008387]},
       "priced_structure": {"problem": 0.030431, "zero": 0.042786, "ci95": [-0.019353,0.011580]},
       "rank_target": 0.549, "meets_joint_criterion": false,
+      "family_cut": {
+        "protocol": "b2550534458", "source": "8895e395e70", "scope": "secondary attribution only, same 102 rows and 68 problems",
+        "path": "Stream-K -> FrozenPrice -> IndependentSupport -> ProblemScore",
+        "edit": "zero just the Stream-K forecasts; unchanged other prices and observations",
+        "zeroed_rows": 17, "previously_zero": 3, "cut_loss": 0.043256, "zero_loss": 0.042786,
+        "anchored_full_minus_cut": -0.012825, "anchored_full_minus_cut_ci95": [-0.027431,-0.000037],
+        "structure_full_minus_cut_ci_includes_zero": true, "stream_rank_anchored": 0.856452,
+        "stream_rank_structure": -0.538286, "nonstream_rank": 0.595415, "su_removal_rank": 0.554513,
+        "evidence": "tools/codex_review_escore4.py:families; notes/codex-review-4.md:R40"
+      },
       "secondary_R10": {
         "protocol": "3cff1aae138", "evidence": "tools/codex_review_escore4.py:reliability; notes/codex-review-4.md:R29",
         "regime": "admitted, numeric index, not 10793, measured floor, retrospective, 10000 paired problem draws",

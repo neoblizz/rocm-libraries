@@ -40,17 +40,19 @@ Phase: RESEARCH
 
 - **R39 MAG** `tools/codex_review_mall_guard4.py 28dde2b14a0 --published --camp`: 25/25 fail closed. R12 replay is exploratory. History clean at 8895e395e70/ac875819498/e7cb760f4b5 (R4 inherited caveat).
 
+- **R40 MAG** `tools/codex_review_escore4.py 8895e395e70 --families`: `7b4a6a37990:notes/graph-mag-2.md:587` .687 is MIXED; .595415 non-Stream-K, .554513 SU-only. Zeroing just Stream-K reverses priced point .030431→.043256 vs .042786. Its own rank .856452 anchored vs −.538286 structural. `tools/codex_review_cap_guard4.py 7b4a6a37990 --score` R38 fixed (0/57). Use one-sided and exact column hash scope in summary.
+
 ## Next
-- Predeclared R39 family attribution; check R30/R32/R38 follow-ups, graph evidence and final publication history.
+- Check R30/R32 follow-ups, graph evidence and final publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:38:12-08:00
+2026-12-16T17:40:34-08:00
 
 Summary:
-R39 MAG: R12 closed (25/25 rejected); replay exploratory.
-R38 pin whole M4 manifest at 78550a77c99; require full.
+R40 MAG: line 587 rank .687 mixed, NOT tier; .595 non-SK.
+Stream-K priced rank +.856 anchored vs −.538 structure.
 R30/32 stale overlay flips +4.42% vs −47.79%; rebuild fails.
-R32 QUEUE + KRing reverse. E criteria fail. No steering.
+R32 QUEUE + KRing reverse. R38 fixed 0/57. No steering.

@@ -40,7 +40,8 @@
     "synthetic_only": true, "gate_faults": 21, "accepted_gate_faults": 14,
     "timing_faults": 18, "accepted_as_complete": 6, "accepted_with_drops": 2,
     "publication_faults": {"target": "78550a77c99", "damaged": 14, "published_C5_pass": 12, "evidence": "tools/codex_review_cap_guard4.py:publish_check"},
-    "guard_followup": {"target": "1e7eb3bac05", "malformed_gate_accepted": 0, "damaged_slots_as_complete": 0, "partial_reductions": 2, "faults": 18, "publication_passes": 2, "evidence": "notes/codex-review-4.md:R38"}
+    "guard_followup": {"target": "1e7eb3bac05", "malformed_gate_accepted": 0, "damaged_slots_as_complete": 0, "partial_reductions": 2, "faults": 18, "publication_passes": 2, "evidence": "notes/codex-review-4.md:R38"},
+    "verified_repair": {"target": "7b4a6a37990", "gate_faults": 21, "timing_faults": 18, "publication_faults": 18, "admitted": 0, "evidence": "tools/codex_review_cap_guard4.py:check,publish_check; notes/codex-review-4.md:R40"}
   },
   "evidence": ["8bf40fa2e9a:graph/eval/graph-mag2-p3-e-predictions.csv:2", "608cbe8c748:data/graph_mag2_m4_args_gfx1201.csv:2", "tools/codex_review_cap4.py:packets,replay", "notes/codex-review-4.md:R33"]
 }

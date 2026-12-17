@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_escore4.py MAG_REV [--sensitivity] — check E scores and R0 paired resamples."""
+"""Usage: codex_review_escore4.py MAG_REV [--sensitivity] [--reliability] [--families] — E scores and R0 checks."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -183,14 +183,46 @@ def reliability(rows):
             brief(label + '/' + arm, bootstrap(contrasts(subset, arm)))
 
 
+def families(rows):
+    priced = [row for row in rows if row['admitted']]
+    for panel, group, count in [('E', priced, 102), ('R10', [row for row in priced if row['indexed'] and row['floor']], 40)]:
+        require(len(group) == count, 'priced frame changed')
+        owners = defaultdict(set)
+        for row in group:
+            owners[row['problem']].add(row['family'])
+        print(panel, 'problem counts by number of families', dict(Counter(map(len, owners.values()))))
+        for family in sorted({row['family'] for row in group}):
+            inside = [row for row in group if row['family'] == family]
+            outside = [row for row in group if row['family'] != family]
+            print(panel, family, 'arch/has floor/frozen zero -> rows', dict(Counter(
+                (row['arch'], row['floor'], row['p3_gated_structure'] == 0) for row in inside)))
+            for mode in MODES:
+                arm = 'p3_gated_priced_' + mode
+                label = '/'.join((panel, family, mode))
+                brief(label + '/only', bootstrap(contrasts(inside, arm)))
+                if not outside:
+                    continue
+                brief(label + '/omit', bootstrap(contrasts(outside, arm)))
+                cut = [Contrast(row['mid'], row['problem'], 0. if row['family'] == family else row[arm],
+                                row['delta']) for row in group]
+                brief(label + '/cut', bootstrap(cut))
+                comparison = bootstrap([Contrast(item.label, item.problem, row[arm], item.measured, item.predicted)
+                                        for row, item in zip(group, cut, strict=True)])
+                print(label, 'full minus cut, problem gap and CI', *(f'{value:+.6f}' for value in (
+                    comparison['gaps'][1], *comparison['intervals'][1])))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('graph')
     parser.add_argument('--sensitivity', action='store_true')
     parser.add_argument('--reliability', action='store_true')
+    parser.add_argument('--families', action='store_true')
     options = parser.parse_args()
     table = verify(published('graph-mag-2', options.graph))
     if options.sensitivity:
         independent(table)
     if options.reliability:
         reliability(table)
+    if options.families:
+        families(table)
