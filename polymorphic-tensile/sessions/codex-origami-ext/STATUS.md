@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: BENCH
 Done: Priorities/API published. Acknowledge 20:33 review steering R81/R83: guard finite max refusals, resolve launches, freeze UID/grid/units and aggregate complete matched dispatches only. Stock CPU suite passed (213 cases). Registered independent phase contrast before measurement.
 R85 steering acknowledged: replay now enforces publication/source/slot hashes and exact float formatting, including a valid-shaped substitution test (3 tests passed, no remeasurement).
 R87/R88 acknowledged: corrected pitched sector sums and split-Y/RR dispatch, tested both orders and invalid leading dimensions. S1 acknowledged: four traffic arms, split then queue; fixed spec L2, sensitivity preregistered. 221 native tests + Python smoke pass.
@@ -17,17 +17,20 @@ R112: full canonical pre-result graph bindings, exactly 14 comparisons, ten grap
 Cross-checked 339 forecast joins, 15 paired panels including direct ws_SQ, UID and problem bootstraps. No single arm or composition beats zero on E. STRUCT split signal not conclusive per UID.
 R112 clearance and R113/R116 independent replays acknowledged: 88 profiled dispatches and all 14 contrasts matched. Both full private captures and every CPU replay pass here too.
 S6 acknowledged: no-math null does not identify exposure. Recorded allowed-pool provenance privately. API docs and formatting ready; no algorithm or freeze change.
-Next: Package and build the local handoff. Register one high-demand reader replication with arithmetic controls, then stop; no rescoring or refitting.
+Local handoff preview 9c3a479c0f0: four patches replay to the same tree. Clean default OLC build passed 248 native cases (818952 assertions), Python binding smoke passed.
+R117/R118 and both S6 addenda acknowledged. No D3 rank validation. Chose one exploratory private check, not coefficient replication: 6 geometries × 2 pads × 3 intensities; 3 CPU gate tests passed.
+R119 verification and R120 (including packed-word clarification) acknowledged. Will reject contradictory parallel regions on the product API only; no forecast change.
+Next: After this registration, acquire once under the local lock, then stop. No refit, rerun or rescore. Test R120, finish the handoff note and history check.
 Blockers: First MI355X allocation stopped before acquisition: `WARNING: No such device card3`, then `json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)`. Slurm exposed only card0; require one visible device, not its physical ID. MI300X validation in progress.
 First phase launch stopped with 'wrong architecture' before timing. HIP reports 32 WGPs, not 64 CUs (shared/origami/src/origami/hardware.cpp:113). Corrected the host gate only.
 Second Slurm guard refused `PermissionError: [Errno 1] Operation not permitted` on per-process sysfs; no dispatch. Use the scheduler-visible rocm-smi per-device process inventory, never privileged access.
 R93/R95 acceptance acknowledged. First MI355X profile correctly rejected `ValueError: packed mapping=0 expected 1`. Explicit --uniform_summation_order 0 needed on gfx950, not gfx942. Forecast unchanged; original attempt excluded.
 Both collectors stopped on exact scientific zero (ValueError: invalid count). Both usable prefixes preserved. No profile retries for these slots.
 MI300X original frame refused: internalArgs1 expected 1275133960, got 1275592712. Serialized solutions show XCC8 even when names say XCC1.
-Last-updated: 2026-12-16T21:40:41-08:00
+Last-updated: 2026-12-16T21:45:48-08:00
 
 Summary:
 MI355X primary exact MFMA/atomics 11/11, L2 10/11; fabric/busy 0/11. HBM/MALL and true occupancy unknown.
 MI300X refused (5 XCC mismatches). Diagnostic slab: +78.26 / +79.83% fabric but 0 / +3.47% busy.
 All 100 receipts replay. R112/113/116 accepted. E all .02528 vs zero .02260; split UID CI crosses zero.
-S6: 0/6 S4 controls. One high-demand replication planned, no change to frozen prices or panels.
+R118: 0/6 S4 controls. One exploratory S6 private check registered. R120 product guard pending.

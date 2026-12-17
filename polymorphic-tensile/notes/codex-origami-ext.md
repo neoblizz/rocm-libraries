@@ -709,3 +709,46 @@ P3, stock, reuse, camping, traffic, fixup, stealing, all:
   standalone stealing predicts +2.742%, +.547%, +.239%; observed +.197%,
   +3.847%, −.078% at 1.00, 1.762, 2.121 pp floors. Queue vs DP or
   stealing vs DP does not isolate the stealing edge.
+
+## S6.3: private high-demand check [exploratory registration]
+
+**Outcome-informed after S4, one acquisition at most.** R118 and steering
+1a04eec77ca. Retain the S4 null: **no resolved baseline gap**, not proof
+of complete overlap. The two admitted excesses rest on **one** acquisition
+of S3's six strided geometries. `O/src/origami/gemm_extensions.cpp:trace_panels`
+prices them regardless of in-flight demand when enabled. Demand dependence
+is a hypothesis, not isolated by contrasting two different readers.
+
+`graph/edits/codex-origami-ext-replication.json:predicted_delta` cuts
+StaggerU → start spread. At 2/4/8/16/32/64 KiB pitch the prior predicts
+**+13.92, +28.78, +27.59, +12.94, +13.42, +12.94%** isolated service,
+respectively, from `(1 + excess × C_aligned)/(1 + excess × C_spread)`.
+Still pitch/size confounded, start concentration alone insufficient,
+service level inferred by size. Padded control and compute-dominant gap
+both predict zero. No prediction for a GEMM or new fit to any panel.
+
+* `tools/origami_ext/replication.cpp:private_reader,experiment,main`
+  retains `strided.cpp:strided`'s **private traversal**: all six geometries,
+  both pads, masks 31/0, 32–64 groups of 256 threads. Per lane per K step:
+  4, 4, 8, 4, 8, 4 vectors respectively, **not** simultaneously outstanding
+  loads. Four FP32 FMAs × 0/32/256 rounds per 16 B = 0/16/128 FLOP/B.
+  One image for all arms including no-load arithmetic. CPU disassembly:
+  `global_load_b128` at 0x19e0, optional FMAs at 0x1a24–30, then branch
+  to the load wait at 0x191c before summing. The new image, register use,
+  extra branches and S4 mirror order need not reproduce S3 timing.
+* `graph/origami/replication-plan.json:cases,eligibility,signal,admission`:
+  seven rotated mirrored blocks, two warm and four timed launches per slot.
+  `tools/origami_ext/replication.py:level` runs the **unchanged** S4
+  `exposure.py:level,contrast` with each size's three pitches. Require the
+  fresh zero-math control for every pitch; both positive intensities enter
+  if eligible across all three. No ignoring a failed pitch or intensity.
+  All six zero-math signals would replicate only the **qualitative private
+  gap**, not the coefficient: S3 used another gate and required ≥2/3
+  matching shared checks per size. No shared check in this experiment.
+* A failed control or null is **not identified**. At most a prospective
+  candidate on passing support, never a revision to 371a329f7b6. Stop
+  after this acquisition. No rerun for a null, no refit, no extrapolation
+  or rescoring E, F, M4 or STRUCT. Source and image pins, the lock and
+  slot guard: `tools/origami_ext/replication.sh:build,run`, `replication.py:design,check_registration`.
+  `tools/origami_ext/test_replication.py:Admission` passes three CPU tests
+  covering all-pitch eligibility, the positive case and control failures.
