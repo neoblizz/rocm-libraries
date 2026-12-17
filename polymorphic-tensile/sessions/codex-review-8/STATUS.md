@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done:
 - R1: base 6cec8bbf141, underfill efda23c4f1d, chanphase 809841a8e6b; steering and detaxis not yet published. No ORCHESTRATOR.md. Harness database unset.
@@ -28,14 +28,17 @@ Done:
 
 - R24: f3a8be55a00, 5b939ecba57, fa6fd7232fd, 6a0f98dc10a. #45 steering DONE verified; #46 joint ledger, graph, history and viewer checks pass. No ORCHESTRATOR.md.
 
-Next: Check final ancestry, finalize-history and close.
+- Findings #1–46: notes/codex-review-8.md; graph/edits/codex-review-8-admission.json. All four verdicts verified and pushed in 5e321baed71. Base 0bb758a0cce is an ancestor. No peer edits or device measurements.
+- orchestration/finalize-history.sh codex-review-8: pt/codex-review-8 tip=5e321baed71 contains_old_base=no host_hits_in_history=0
+
+Next: None. A rate correction would require fresh, scope-matched evidence.
 
 Blockers: None.
 
-Last-updated: 2026-12-17T08:46:14-08:00
+Last-updated: 2026-12-17T08:47:05-08:00
 
 Summary:
-R24 #45–46: 4/4 DONE verified. T21 f3a8be55a00; T20 +.04 busy shift refers to 9 CUs, not the max .04728 at 20.
-F7 loss vs zero +.14267 [−.02587,.24747]; 25/36 busy pairs, no full attribution. Local probe pass only.
-No USO1 price. 0/136 protected breaks incl. NN; 0/120 pattern scope. E1g 0/64, no time recovery shown.
-182 joint tests + 12 ledger tests pass. Combined graph checks and viewer pass. Finalizing reviewer history next.
+DONE: 4/4 verified. Steering f3a8be55a00, underfill 5b939ecba57, chanphase fa6fd7232fd, detaxis 6a0f98dc10a.
+MI300X ext+cost − zero +.14267 [−.02587,.24747]; gain not established. 25/36 busy pairs. Local probe pass only.
+USO1 time unpriced. 0/136 protected breaks incl. NN, 0/120 pattern scope. E1g 0/64; no time recovery shown.
+182 joint and 12 ledger tests pass. Combined graph and viewer pass. Final history clean, zero host hits.
