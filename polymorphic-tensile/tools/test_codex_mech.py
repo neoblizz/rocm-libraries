@@ -467,6 +467,11 @@ class PeerFill(unittest.TestCase):
         self.assertEqual(frame['keys'], report['directly_paired']['all']['keys'])
         self.assertEqual(report['panels']['under']['against']['off']['ours']['verdict'], 'win')
         self.assertEqual(frame['against']['fill_wgp']['ours']['verdict'], 'unresolved')
+        robustness = report['post_hoc_dependence']
+        self.assertLess(frame['against']['zero']['ours']['delta'], 0)
+        self.assertGreater(robustness['all']['paired_vs_zero']['delta'], 0)
+        self.assertEqual(set(robustness['under']['gap_omit_kernel']), {'10591', '10638'})
+        self.assertLess(max(robustness['under']['gap_omit_problem'].values()), 0.)
         for edit in evidence['edits']:
             self.assertEqual(edit['n'], frame['problems'])
             self.assertTrue(set(edit['edge_ids'] + edit['base_edge_ids']) <= routes)

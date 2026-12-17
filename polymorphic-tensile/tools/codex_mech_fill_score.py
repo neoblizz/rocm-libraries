@@ -239,6 +239,28 @@ def peer_claims(peer, results):
                                        for key, flags in quarter.items()}, C3=pooled(middle))
 
 
+def dependence(rows, panel):
+    """Post hoc: first collapse the three actions to a problem, then give each kernel one vote."""
+    binding = {}
+    for row in rows:
+        require(binding.setdefault(row['shape'], row['kernel']) == row['kernel'], 'mixed pins in one problem')
+    votes = [dict(key=key, kernel=binding[key], problem=binding[key], losses=errors)
+             for key, errors in panel['problem_errors'].items()]
+    weighted = summarize(votes, ['ours', 'fill_wgp', 'zero'], ['zero'])
+
+    def omit(field):
+        result = {}
+        for left_out in sorted({vote[field] for vote in votes}):
+            retained = [vote['losses'] for vote in votes if vote[field] != left_out]
+            if retained:
+                result[left_out] = (median(losses['ours'] for losses in retained)
+                                    - median(losses['zero'] for losses in retained))
+        return result
+
+    return dict(equal_kernel=weighted['scores'], paired_vs_zero=weighted['against']['zero']['ours'],
+                gap_omit_kernel=omit('kernel'), gap_omit_problem=omit('key'))
+
+
 def run(raw):
     pinned('tools/codex_mech_peer_split.py', COMPARE)
     ours, peer = frozen()
@@ -277,6 +299,7 @@ def run(raw):
                    paired='sensitivity: median ratio of matched print-precision repeat times vs clamp',
                    panels=panels(results, False), directly_paired=panels(results, True),
                    peer_vs_base=peer_claims(peer, results))
+    summary['post_hoc_dependence'] = {name: dependence(results, summary['panels'][name]) for name in ('all', 'under')}
     return evidence, summary
 
 
