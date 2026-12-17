@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_struct_score4.py STRUCT_REV [--detail] [--controls] — held-out CPU reduction, no fitting."""
+"""Usage: codex_review_struct_score4.py STRUCT_REV [--detail] [--controls] [--exact] — held-out CPU reduction."""
 
 import argparse
 from collections import Counter
 from contextlib import redirect_stdout
 from dataclasses import dataclass
+from functools import cache
 from io import StringIO
+from itertools import combinations_with_replacement, groupby
 import math
 from statistics import median
 
@@ -94,6 +96,57 @@ def point(samples, model, comparator, scope='pooled'):
 def deletions(samples, model='struct', comparator='zero', scope='pooled'):
     return {str(pin): point([sample for sample in samples if sample.pin != pin], model, comparator, scope)
             for pin in sorted({sample.pin for sample in samples})}
+
+
+@cache
+def enumerated(count):
+    require(1 <= count <= 10, 'only small-sample enumeration')
+    draws = []
+    for positions in combinations_with_replacement(range(count), count):
+        weight = math.factorial(count) // math.prod(math.factorial(len(list(group))) for _, group in groupby(positions))
+        draws.append((positions, weight))
+    require(sum(weight for _, weight in draws) == count**count, 'unaccounted draws')
+    return draws
+
+
+def exact_gap(samples, comparator, unit):
+    groups = {}
+    for sample in samples:
+        contrast = sample.contrast(comparator=comparator, unit=unit)
+        groups.setdefault(contrast.problem, []).append(contrast.losses())
+    voting = [tuple(map(median, zip(*values))) for values in groups.values()]
+    count = len(voting)
+    mass = Counter()
+    for positions, weight in enumerated(count):
+        model, reference = zip(*(voting[index] for index in positions))
+        mass[median(model) - median(reference)] += weight
+    def quantile(numerator):
+        weighted = 0
+        for value, weight in sorted(mass.items()):
+            weighted += weight
+            if 40 * weighted >= numerator * count**count:
+                return value
+        raise ValueError('incomplete quantile')
+    return quantile(1), quantile(39)
+
+
+def exact_intervals(samples):
+    directions = Counter()
+    for panel in PANELS:
+        cohort = [sample for sample in samples if sample.member(panel)]
+        for unit in ('problem', 'pin'):
+            count = len(cohort) if unit == 'problem' else len({sample.pin for sample in cohort})
+            if count > 10:
+                continue
+            for comparator in ('zero', 'p3', 'no_cold'):
+                interval = exact_gap(cohort, comparator, unit)
+                random = scores(cohort, comparator=comparator, unit=unit)['interval']
+                def sign(values):
+                    return 'win' if values[1] < 0 else 'loss' if values[0] > 0 else 'unresolved'
+                directions[sign(interval), sign(random)] += 1
+                print('exact', panel, unit, count, comparator, *(round(value, 7) for value in interval),
+                      sign(interval), 'draws', sign(random))
+    print('exact vs 10000-draw classification', dict(directions))
 
 
 def cases(samples, detail):
@@ -185,6 +238,9 @@ if __name__ == '__main__':
     parser.add_argument('revision')
     parser.add_argument('--detail', action='store_true', help='show acquisition checks, order diagnostics and deletions')
     parser.add_argument('--controls', action='store_true', help='score all cuts, comparator and slot controls')
+    parser.add_argument('--exact', action='store_true', help='small-frame exact discrete bootstrap vs draws')
     options = parser.parse_args()
     frame, _ = readout(published('codex-struct', options.revision), options.detail)
     audit(frame, options.detail, options.controls)
+    if options.exact:
+        exact_intervals(frame)

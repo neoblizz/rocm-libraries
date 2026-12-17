@@ -19,17 +19,19 @@ Phase: RESEARCH
 
 - **STRUCT R60 decision** `tools/codex_review_struct_score4.py cc8990e3b50 --detail --controls`: pooled .178818 vs .234186 zero CI [−.365878,+.054981]. Cap 0/6 signs; full unresolved. Under .114363 vs .577465 wins vs zero, but **1/3 K order, .189860 vs .068016 cut**. Grid 8 worse vs repaired P3 gap +.149027 CI [+.040914,+.312749]. §4.2 whole contrast fails; no post hoc no-cold promotion. F6 first/last 3 reverse; U3 within null. No exclusion.
 
+- **R61** `tools/codex_review_struct_score4.py cc8990e3b50 --exact`: all 33 small-cohort bootstrap signs match exact multiplicity weighting. Grid 8 three-pin structural loss vs P3 [+.136201,+.195481], vs cut [+.089852,+.165177]. Integrating shared base `cbc30b578f0` without rewriting evidence.
+
 ## Next
-- Reconcile STRUCT score and publication, exact small-panel CIs, final history.
+- Reconcile STRUCT score and publication; final history and steering checks.
 
 ## Blockers
 - None. STRUCT still active.
 
 ## Last-updated
-2026-12-16T18:27:03-08:00
+2026-12-16T18:28:16-08:00
 
 Summary:
-R60 STRUCT: reject combined; cold loses cut, order 1/3.
-Under beats zero; grid 8 loses vs P3. No control promotion.
+R61: exact small-panel verdicts match all 33 draw tests.
+R60 under beats zero, not P3; K order 1/3. No promotion.
 R46 steering acknowledged. MAG final negative; MECH merged.
 Guarded same-kernel checks only. No magnitude guarantee.

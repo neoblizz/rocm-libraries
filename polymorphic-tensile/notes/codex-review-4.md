@@ -2288,3 +2288,27 @@ the small-sample bootstrap signs by exact multinomial multiplicities
 for cohorts of at most ten problems or pins (no random draws), without
 changing the registered tests. Check any proposed graph or handoff
 annotation remains a rejection, not automatic acceptance.
+
+## R61 — exact small-cohort sign check
+
+[R] Protocol `7e2087b2d10`. `tools/codex_review_struct_score4.py
+cc8990e3b50 --exact` (`enumerated,exact_gap,exact_intervals`). For
+each preregistered panel with n≤10 problems or pins, first compute one
+median loss per voting unit per method. Enumerate sorted multisets of n
+indices with weights `n! / ∏ multiplicity!`; verify total `n^n`. Invert
+this discrete CDF at .025 and .975. This checks Monte Carlo sensitivity,
+not an alternative confidence procedure and not additional evidence.
+
+[R/D] Against zero, P3 and no-cold, 33/33 classifications agree with
+10,000 draws: five resolved gains, seven losses and 21 unresolved.
+Correlated panels are not independent votes. Under vs zero exactly
+[−.559120,−.146922] by problem and [−.537451,−.159018] by pin. On
+grid 8 the cold term **loses** even by the three equal pins vs P3
+[+.136201,+.195481] and vs the no-cold cut [+.089852,+.165177].
+Problem-weighted grid-8 vs no-cold touches zero. Conditioning on only
+three kernels is not general inference about the architecture.
+
+[V] Integrate `cbc30b578f0`, the shared base containing the MECH merge
+and STRUCT spec. No history rewrite: R0/46/53/55/57/58/60 protocol
+pins must remain reachable. Recheck against the then-current shared
+branch and targets before finalization.
