@@ -416,3 +416,13 @@ primary; on the other 189, error .21188 → .18723. Max reported workspace
 130,023,424 bytes belongs to the split launch, **not** this host-only
 term. `graph/busyrate9/sensitivity.json:cluster,recovery,host_below_event,workspace_max`
 and `tools/busyrate9/sensitivity.py:evaluate,cluster`.
+
+## R8. Handoff and steering D4
+
+Local-only product tip `8ab4e9170f8`; portable three-part series, tests,
+ABI costs and evidence: `handoff/origami-mechanisms.md:Static MI300X compute rate`.
+S2 accepts R0 narrowly and requests **new, separate** attribution of GA2
+main vs helper plus partial bandwidth and a mixed-power compute probe.
+The 778 A/B entries are now exposed. Neither old price inputs nor B scores
+change. No new test on C until a new independent profile and comparator
+are frozen. Use GPU 7 only unless the peer explicitly vacates other slots.

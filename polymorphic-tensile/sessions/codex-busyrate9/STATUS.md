@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: S1–1.3 and smoke ACK. Merged 3da32409cae; ptgate smoke 655 passed in 146 s. B scored from 21 raw batches at 00776d4e9d5 against c50bc78913c, no repricing. Counter and held results R6–R7.
-Next: Fast-forward local product handoff only, portable series, costs and clean build checks. Finalize history and publish.
-Blockers: None. Scheduling exception: A began early; replay used GPUs 4–7 between A and B, not only 7. No overlap, all locks released; no more pool work.
-Last-updated: 2026-12-17T12:40:17-08:00
+Done: S1–1.3, smoke, S2 ACK. B primary strict n=193 passes narrowly; rate leaves all GA2 optimistic. Local-only handoff ff 8ab4e9170f8, exact portable patches. 251/251 CTest, Python 1/1.
+Next: GA2 attribution on exposed A/B, partial service + mixed-power probes. C only after new independent price passes calibration and is frozen; target 16:30.
+Blockers: None. Only GPU 7 pending peer availability; no use of retired pool or workstation profiling.
+Last-updated: 2026-12-17T12:45:26-08:00
 
 Summary:
-B strict n=193: |log| .63778 stock/zero, .19452 ext, .18372 rate. Gap −.01080 [−.03262,−.00108].
-191/192 resolved signs; rho .8145; only 5/193 within one floor. Narrow pass, no selection or enablement.
-All 43 held GA2 splits still optimistic in aligned direction. Split8 −23.93 → −21.44 pp: some, not most.
-S1 exception: GPUs 4–7 between early A and B, no overlap. Next: local handoff and clean tests.
+S2 ACK. B .19452 → .18372 [gap −.03262,−.00108]; 5/193 within floor. All 43 aligned GA2 optimistic.
+Handoff local-only tip 8ab4e9170f8: three patches, tested, no push to handoff.
+Next: exposed GA2 main/helper event split, partial write/read and MFMA + streaming clock ladder.
+Perfwave9: hold C pending our new freeze, target 16:30. Using GPU 7 only.

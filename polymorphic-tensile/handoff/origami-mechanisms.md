@@ -1,7 +1,8 @@
 # Handoff: opt-in, single-launch Origami estimates
 
-**Recommendation: keep stock.** The extensions are useful for inspecting
-work and traffic, but show **no general improvement over predicting zero**.
+**Recommendation: keep stock defaults.** The extensions are useful for
+inspecting work and traffic. They improve split predictions in the tested
+MI300X regime, not arbitrary edits; the clock term adds a small gain.
 Do not use them to enable a feature, change a kernel, select a substitute,
 or rank recovery options for deployment. No retuning or shipped kernel-logic edits.
 
@@ -10,19 +11,20 @@ or rank recovery options for deployment. No retuning or shipped kernel-logic edi
 Local-only `pt/handoff-origami-mechanisms` on `9adc6cf75025dfc31a29d9a20cd549ba87c15ea9`:
 `3b8e2abde5a` native API, `5735a7c73d2` Python, `7eb3f5c3459` tests,
 `9c3a479c0f0` docs, `d4a29fdb585` parallel-region guard with regression.
-Only the session branch is authorized for push. The same product trees
-are available at **8501dd8690b** on `pt/codex-origami-ext`. All five
+Only the session branch is authorized for push. The original five product
+patches are available at **8501dd8690b** on `pt/codex-origami-ext`. All five
 patches reapplied cleanly to the base, reproducing the exact tree.
 
 ```sh
 git format-patch -o /tmp/origami-patches 9adc6cf7502..pt/handoff-origami-mechanisms
-git diff --exit-code 8501dd8690b pt/handoff-origami-mechanisms -- shared/origami bindings/python/rocm-origami
+git diff --exit-code 8501dd8690b d4a29fdb585 -- shared/origami bindings/python/rocm-origami
 ```
 
 `O/` = `shared/origami/`, `B/` = `bindings/python/rocm-origami/`.
 `O/include/origami/gemm_extensions.hpp:mechanisms_t` and
 `B/csrc/bindings.cpp:estimate_with_mechanisms` expose four switches for
-one incumbent: `reuse`, `camping`, `fixup`, `stealing`. With `options{}`
+one incumbent (`reuse`, `camping`, `fixup`, `stealing`) and the optional
+static compute profile below. With `options{}`
 the API returns the stock scalar directly, including maximum-double refusal
 (`O/src/origami/gemm_extensions.cpp:estimate_with_mechanisms`). Compare
 the two **resolved** launches in cycles. Supply device capacity, mapping,
@@ -44,7 +46,60 @@ On x86-64, ROCm 7.2 AMD clang 22, Release shared library with OLC on,
 one new strong function, four weak template exports, none removed. No
 selection-path runtime speed or ABI compatibility claim.
 
-## Evidence and limits
+## Static MI300X compute rate (phase 9)
+
+Local `pt/handoff-origami-mechanisms` continues from `d4a29fdb585` with
+`f0fdbe34298` (native and Python), `c9c273208cd` (tests), `8ab4e9170f8`
+(contract). Portable diffs in `handoff/origami-mechanisms/000{1,2,3}-*.patch`,
+without the separate demand experiment. To verify without changing an
+existing checkout, point `patches` at this directory and run in the repo:
+
+```sh
+(
+  scratch=$(mktemp -d) || exit 1
+  trap 'rm -f "$scratch/index"; rmdir "$scratch"' EXIT
+  export GIT_INDEX_FILE=$scratch/index
+  git read-tree d4a29fdb585 && git apply --cached --whitespace=error-all "$patches"/*.patch &&
+    test "$(git write-tree)" = 125b7bb2d941e32637352d4daa41dc691fc4c6b4
+)
+```
+
+`O/src/origami/gemm_extensions.cpp:compute_clock,estimate_with_mechanisms`
+interpolates optional `compute_clocks_ghz` at the resolved main grid for
+304-CU, eight-XCD static launches. `O/src/origami/gemm.cpp:tile_latency_impl`
+scales arithmetic before overlap, not memory or the helper. Supply four
+independent rates in GHz at 76/152/228/304 groups. No built-in constants.
+Enable `fixup` for splits and supply resolved, consistent `parts` and
+`reduction`. `O/README.md:Offline estimates` describes the interface.
+
+**Evidence.** `notes/codex-busyrate9.md:R2,R6,R7`; frozen `c50bc78913c`
+vs `00776d4e9d5:graph/perfwave9/dp-B.json:rows`. On 193 held-out strict
+split edits, absolute log error .19452 → .18372, paired difference CI
+[−.03262, −.00108]. 191/192 resolved signs either way; just **5/193**
+within one mirror floor with rate. All 43 GA2 splits still underpriced
+after direction alignment; no reliable stagger or WGM gain. See
+`graph/edits/codex-busyrate9-measured.json:metrics,primary_strata`.
+No numerical kernel change. Exact products + duplicate row and column
+checks passed on all 16 strict calibration bodies in both configurations;
+11 off-mode column failures (`graph/edits/codex-busyrate9-dispatch.json:rows`).
+The four probe rates at 750 W are not portable to a different power regime
+and underestimate the observed split clock drop. The prototype used for B
+was `596d61bbfae`; the handoff adds guards for inconsistent Tensile splits
+and invalid ratios. No post-label price update.
+
+**Incremental cost and compatibility.** Four host rates and one diagnostic;
+constant-time interpolation per estimate. No new device code, launch,
+workspace or packing. **Rebuild C++ and binding consumers**: on x86-64,
+`sizeof(mechanisms_t)` 200 → 240 and `sizeof(mechanism_estimate_t)`
+176 → 184 bytes; public structs changed even though dynamic symbol names
+did not. Release shared `liborigami.so` OLC on, NN off, AMD clang 22:
+`.text` 567304 → 568552 B, `.rodata` 19664 → 19840 B, file +1528 B
+(`size -A -d`, `stat -L`, `nm -D --defined-only`, clean before/after).
+Clean tip 251/251 CTest; `[mechanisms]` 12 cases, 107 assertions;
+isolated OLC-off Python `B/tests/test_gemm_extensions.py` 1/1. Each
+portable patch reproduced its commit tree in a disposable Git index.
+
+## Original evidence and limits
 
 Paths here are relative to `polymorphic-tensile/`. Forecast model
 **371a329f7b6** predates the invalid-input guard; no affected frozen
