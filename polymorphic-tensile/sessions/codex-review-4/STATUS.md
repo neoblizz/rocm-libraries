@@ -22,17 +22,19 @@ Phase: RESEARCH
 
 - **R30 MAG high** `tools/codex_review_d0build4.py 3bf087d08f2 --diagnose --browser`: direct renders stale 81/210; rebuild 83/216 then exits **2**, stale retro-option-b.json. `graph_viz/replay.py:129` historical `touched` now sees perf:SummationSplit->GRID_FILL. Validate old references against frozen topology, keep pins, commit rebuilt overlay and rerun. `tools/codex_review_eguard4.py 3bf087d08f2 --diagnose`: 20/20 consumed-data faults refused. Bind core digest at repeat-freeze, check receipt (R30).
 
+- **R31 MAG** `tools/codex_review_schema4.py 3bf087d08f2`: exact migration of all 4,023 edges and support ratings; P3 bytes + one schema line, no score change. This does not fix R30.
+
 ## Next
-- Check D0 schema/receipts and browser, MAG ledger guard, M4 test-only freeze vs E and final publication history.
+- Check D0 live receipts, transitions and browser, MAG ledger guard, M4 test-only freeze vs E and final publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:21:08-08:00
+2026-12-16T17:22:57-08:00
 
 Summary:
 MAG R30 rebuild.sh fails (stale retro-option-b); see Done.
 Overlay missing GRID_FILL: rebuild 81/210 -> 83/216. Keep old pins.
 R25 m2_cells() in cmd_score; R27 conditional; R28 fill moves 0 E.
-MECH done. E fails primary rank and magnitude. No steering.
+R31 schema and P3 clean. E fails primary criteria. No steering.

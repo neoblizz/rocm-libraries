@@ -1,0 +1,24 @@
+{
+  "id": "codex-review-4.metadata-integrity",
+  "role": "review audit; no kernel, coefficient or dispatch changes",
+  "edit_ops": [
+    {"op": "add_node", "node": "ReceiptCoverage"},
+    {"op": "rewire_edge", "from": "StructuredPrice", "via": "ReceiptCoverage", "to": "Viewer"}
+  ],
+  "nodes": ["StructuredPrice", "ReceiptCoverage", "Viewer", "KRing", "SCALAR_LOOP_OVERHEAD", "WorkQueueStealing", "QUEUE_ATOMIC", "SummationSplit", "GRID_FILL", "TIME"],
+  "edges": [
+    {"source": "StructuredPrice", "target": "ReceiptCoverage", "kind": "constraint", "rule": "live edge IDs and sum of signed log contributions must agree with the active graph and total"},
+    {"source": "ReceiptCoverage", "target": "Viewer", "kind": "constraint", "rule": "incomplete price is not an end-to-end prediction; report missing nodes on both forward and reverse edits"}
+  ],
+  "regime": "D0; unchanged graph topology, sensitivity to base metadata only, same input contrasts",
+  "predicted_delta": {
+    "path": "base edge metadata -> ReceiptCoverage -> Viewer; does not reach TIME",
+    "kernel_latency_change_pct": 0,
+    "forecast_change_pp": 0,
+    "unresolved_live_ids_allowed": 0,
+    "unpriced_reverse_kring": true,
+    "queue_provenance_for_toggle": true
+  },
+  "measured_delta": {"latency_pct": null, "kind": "CPU schema verification only", "unique_base_edge_ids": 4023, "base_metadata_mismatches": 0},
+  "evidence": ["417ebf5fd88:notes/codex-review-4.md:R0", "3a01f1bedde:graph/param-graph.json:edges", "tools/codex_review_schema4.py:migration,p3,overlay", "notes/codex-review-4.md:R30,R31"]
+}

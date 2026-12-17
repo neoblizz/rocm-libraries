@@ -1168,3 +1168,29 @@ numeric identity; the freeze is not a self-verifying provenance chain.
 [D] Next audit schema migration and viewer receipts, stable ID/rating
 construction, P3 byte equivalence, structured mechanism paths and D0
 zero-price-drift controls. Recheck tips, M2 scoring, M4 and history.
+
+## R31 — schema migration positive controls
+
+[R] `tools/codex_review_schema4.py 3bf087d08f2` reconstructs the exact
+bytes of `graph/param-graph.json` from the 456 nodes and 4,023 edges
+at shared `9b1cc2fa33a` (identical to `c477dc8dae1`), using the rule
+in `graph/schema-v2.md:29` independently of the builder. All IDs unique,
+endpoints and evidence unchanged, all confidences and bases match:
+658 high, 829 medium, 2,428 low, 108 unrated. These are support ratings,
+not performance priors. All 208 historical overlay edge objects still
+identical; two new MALL edges in the checked-in artifact (R30).
+
+[R] `graph/edits/graph-core-p3-frozen.json` at `3a01f1bedde` equals
+the `880050e8a71` bytes plus a single schema line. Checked all merge
+blobs too. `graph/eval/p3_heldout.json:trusted_snapshot.rule` is the
+only changed value in that score; no forecast, trial or metric change.
+
+[D] Next test `graph/edits/codex-review-4-metadata.json` on historical
+contrasts and following synthetic edits in memory. Same core, coefficients
+and topology, switch only base IDs and confidence; expect 0 pp movement.
+Requiring an unpriced KRing overhead in one direction means its inverse
+must abstain too, including as part of a composite. For stealing added or
+removed on Stream-K, require queue provenance whenever the queue toggles.
+Match exactly the fired closures, sum log terms and verify all IDs in
+the active overlay. Check direct and rebuilt instances separately, using
+the M2 split as a witness even if no frozen viewer case activates fill.
