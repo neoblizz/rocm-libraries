@@ -36,6 +36,24 @@ def test_opt_in_estimate():
     assert split.grid == 8
     assert split.partial_writes == split.partial_reads == 8
     assert split.l2_read_bytes >= split.l2_miss_bytes >= split.dram_read_bytes > 0
+    assert options.compute_clocks_ghz is None
+    options.compute_clocks_ghz = [2.0, 1.9, 1.8, 1.7]
+    with pytest.raises(ValueError, match="MI300X"):
+        origami.estimate_with_mechanisms(*args, options)
+    hardware = origami.get_hardware_for_arch(
+        origami.architecture_t.gfx942, 304, 65536, 512 << 10, 4 << 20, 2100000
+    )
+    args = problem, hardware, config
+    stock = origami.compute_total_latency(*args)
+    slower = origami.estimate_with_mechanisms(*args, options)
+    assert slower.compute_clock_ghz == 2.0
+    assert slower.stock_cycles == stock
+    assert slower.partial_bytes == split.partial_bytes
+    options.compute_clocks_ghz = [2.0, 1.9, 1.8, 0.0]
+    with pytest.raises(ValueError, match="compute clocks"):
+        origami.estimate_with_mechanisms(*args, options)
+    options.compute_clocks_ghz = None
+    assert origami.estimate_with_mechanisms(*args, options).compute_clock_ghz == 0
 
 
 def test_demand_curve():

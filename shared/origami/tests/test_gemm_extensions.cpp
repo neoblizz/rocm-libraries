@@ -33,6 +33,55 @@ TEST_CASE("GEMM: opt-in model keeps stock prices and refusals", "[gemm][mechanis
   REQUIRE(refused.grid == 0);
 }
 
+TEST_CASE("GEMM: static compute clocks follow physical grid fill", "[gemm][mechanisms]") {
+  const auto hardware = make_hardware(942);
+  const auto config   = dense();
+  mechanisms_t options;
+  const auto price = [&](size_t tiles) {
+    return estimate_with_mechanisms(make_problem(tiles * 64, 64, 8192), hardware, config, options);
+  };
+  const auto stock = price(114);
+  REQUIRE(stock.compute_clock_ghz == 0);
+  options.compute_clocks_ghz = std::array{1., 1., 1., 1.};
+  REQUIRE(price(114).cycles == stock.cycles);
+  options.compute_clocks_ghz = std::array{1., .75, .5, .25};
+  REQUIRE(price(1).compute_clock_ghz == 1);
+  REQUIRE(price(76).compute_clock_ghz == 1);
+  const auto between = price(114);
+  REQUIRE(between.compute_clock_ghz == .875);
+  REQUIRE(between.stock_cycles == stock.cycles);
+  REQUIRE(between.cycles > stock.cycles);
+  REQUIRE(price(228).compute_clock_ghz == .5);
+  REQUIRE(price(608).compute_clock_ghz == .25);
+  options.parts = 2;
+  REQUIRE_THROWS_AS(price(114), std::invalid_argument);
+  options.fixup     = true;
+  options.reduction = reduction_t::parallel;
+  const auto split  = price(114);
+  REQUIRE(split.grid == 228);
+  REQUIRE(split.compute_clock_ghz == .5);
+  REQUIRE(split.partial_reads == 228);
+  options.compute_clocks_ghz.reset();
+  REQUIRE(price(114).partial_bytes == split.partial_bytes);
+}
+
+TEST_CASE("GEMM: do not extrapolate an invalid clock profile", "[gemm][mechanisms]") {
+  const auto problem  = make_problem(128, 128, 256);
+  const auto hardware = make_hardware(942);
+  mechanisms_t options;
+  options.compute_clocks_ghz = std::array{1., 1., 1., 1.};
+  REQUIRE_THROWS_AS(estimate_with_mechanisms(problem, make_hardware(950), dense(), options),
+                    std::invalid_argument);
+  REQUIRE_THROWS_AS(estimate_with_mechanisms(problem, hardware, dense(3), options),
+                    std::invalid_argument);
+  for (double invalid : {0., -1., std::numeric_limits<double>::infinity(),
+                         std::numeric_limits<double>::quiet_NaN()}) {
+    options.compute_clocks_ghz->back() = invalid;
+    REQUIRE_THROWS_AS(estimate_with_mechanisms(problem, hardware, dense(), options),
+                      std::invalid_argument);
+  }
+}
+
 TEST_CASE("GEMM: local L2 misses feed shared MALL", "[gemm][mechanisms]") {
   const auto problem  = make_problem(128, 128, 128);
   const auto hardware = make_hardware(950);
