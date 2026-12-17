@@ -1,0 +1,131 @@
+{
+  "design": {
+    "gate": "bit-exact 16 MFMA/iteration product before and after; 4 waves/group",
+    "loops": [
+      16,
+      64,
+      256,
+      1024
+    ],
+    "path": "physical groups -> active CUs at one resident WG/CU -> effective clock",
+    "prediction": [
+      {
+        "clock_ghz_null": 2.1,
+        "delta_pct": 0.0,
+        "duty": 0.25,
+        "groups": 76
+      },
+      {
+        "clock_ghz_null": 2.1,
+        "delta_pct": 0.0,
+        "duty": 0.5,
+        "groups": 152
+      },
+      {
+        "clock_ghz_null": 2.1,
+        "delta_pct": 0.0,
+        "duty": 0.75,
+        "groups": 228
+      },
+      {
+        "clock_ghz_null": 2.1,
+        "delta_pct": 0.0,
+        "duty": 1.0,
+        "groups": 304
+      }
+    ],
+    "program": "meter",
+    "reference": "76 groups at fixed loop count; smoke sets no prices",
+    "repeats": 7,
+    "warm": 32
+  },
+  "files": {
+    "/opt/rocm/lib/libamdhip64.so": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "/opt/rocm/lib/librocprofiler-sdk.so": "e9d1a11bd42a9658fd14deadfba5f961b1c4462b6112d1d9967e47c2dc5ab25d",
+    "/opt/rocm/share/rocprofiler-sdk/counter_defs.yaml": "a4f129653c1f1ea35458a09c81eb8f6e2be3be62661ec5bbd4b5aadceb11a2e5",
+    "clock.cpp": "0080cdcba68d556a620e0d9abe65089dd74724df7839ad701e578739a834c292",
+    "counters.hpp": "848ff2bd1285ab4c8117a84b69d9519f37f9f70d48f7afa52e03993ee22a739e",
+    "meter": "77c22e69f26f5b58d33bc430139d158d2e9e9e1f63219b8509bdf32d715ca3d3"
+  },
+  "mode": "clock",
+  "schema": "busyrate9/instrument/1",
+  "shards": {
+    "0": [
+      {
+        "argv": [
+          "clock"
+        ],
+        "id": "clock"
+      }
+    ],
+    "1": [
+      {
+        "argv": [
+          "clock"
+        ],
+        "id": "clock"
+      }
+    ],
+    "2": [
+      {
+        "argv": [
+          "clock"
+        ],
+        "id": "clock"
+      }
+    ],
+    "3": [
+      {
+        "argv": [
+          "clock"
+        ],
+        "id": "clock"
+      }
+    ],
+    "4": [
+      {
+        "argv": [
+          "clock"
+        ],
+        "id": "clock"
+      }
+    ],
+    "5": [
+      {
+        "argv": [
+          "clock"
+        ],
+        "id": "clock"
+      }
+    ],
+    "6": [
+      {
+        "argv": [
+          "clock"
+        ],
+        "id": "clock"
+      }
+    ],
+    "7": [
+      {
+        "argv": [
+          "clock"
+        ],
+        "id": "clock"
+      }
+    ]
+  },
+  "staged": {
+    "orchestration/bin/ptq": "07abfde79ea19ff5527d3d33753dd3dec86b65bdcdb905553ba5399632346b39",
+    "orchestration/ptpool.sh": "06acfac5fc6b7120604a4ca1b7904b3c35b30caddc4a505e79b9ea6a152225b0",
+    "tools/busyrate9/acquire.py": "974b34feaacdfce22ce1ccc9a7931de3378a8a889a25a79d4c56c93130a7abb7",
+    "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/split8/protocol.py": "f96d18391967ddaf7c5880f63af20168ebb0efdf6dd12702742b82c25af21d21",
+    "tools/split8/trace.py": "a10e868a9d0e35343165694cc7db07355321bbc67a4cac2a0227a3840da86e81",
+    "tools/split8/worker.py": "ecfd57333e53ac996d8e2d8928f4f4090f1ba20f32030659d181f0e979647951",
+    "tools/splitcost/trace.py": "dcef92de2a1871853745757d3093fef3e333aa38ff901675af091ae5ce4c3c43",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/splitx/trace.py": "f8771c1efe9cb958bab7e590f8c7e9d9c326eb7bea61a7cf905c7881b1bd6934"
+  }
+}

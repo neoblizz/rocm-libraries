@@ -65,3 +65,45 @@ noise. Report direction including abstentions, tied-rank Spearman
 direction and two for size. Check the larger of mirror floor and block
 SD as a sensitivity. Other edits and strata are descriptive. No benefit
 on a different problem or architecture follows from this test.
+
+## R1. Instrument smoke and pre-calibration amendment
+
+**Measured**, not a price. `d17956319a0:graph/busyrate9/smoke.json`,
+`orchestration/ledger/busyrate9-smoke.jsonl:2` (metadata) and `:3`
+(eight captures). GPU 0, 750 W, 304 CUs, idle before and after. The
+instrument passes the checksum and wave gates, but **the naive clock and
+duty formulas fail**. In the 16-iteration, 76-group case mean G / C is
+7.84 cycles/ns, versus 2.08 from the chip. G and B are identical on every
+die. With 304 groups, 1,024 iterations, multiplying Q by four gives an
+impossible duty of 362%. The sum of Q divided by the sum of the measured
+per-group cycle stamps is 1.002 at this duration. The SDK's description
+says quad-cycles but its derived `SIMD_UTILIZATION` expression uses Q
+directly (`counter_defs.yaml:3315,10448`). Use **one** on this instrument.
+
+**Frozen before full ladder.** On each GPU and die estimate the counting
+window surplus H as median(G − C × f) over the 16- and 64-iteration
+controls only. Here f is sum(device cycle differences) × wall rate /
+sum(device wall-tick differences) on that die. Check the prediction
+`f_hat = mean(G − H) / C` against the independent pooled device stamps
+at **256 and 1,024 iterations**. Duty is sum(Q) / (304 × mean(G − H)).
+For transfer require positive corrected counts, expected waves, B ≤ G,
+and on each GPU at each longer duration and fill a median absolute relative
+clock error ≤5% and median absolute duty error ≤.05. Use only supported
+duration classes (longest passing suffix); no GEMM-specific correction.
+For GEMM, require at least as many corrected cycles as the smallest
+validated duration's nominal matrix work (256 cycles per iteration;
+`tools/busyrate9/clock.cpp:matrix`, 4 waves × 16 instructions × 4 issue
+cycles). Refuse a rate outside 0.5–1.1× reference or duty outside [0,1.05].
+Record C/E: the HIP launch event encloses profiler work too. Treat a
+departure over 10% as an event-scope failure. Even where C/E agrees, no
+claim that instrumented time is unprofiled performance. This distinguishes
+the clock *within C* from allocating the A/B residual to clocks.
+
+The only four price inputs are medians of the independent 1,024-iteration
+clock stamps by fill, pooled over all complete GPUs and repeats. No
+counter-window adjustment enters them. If the clock validation fails, mark
+GEMM attribution unsupported; still test the independent microbenchmark
+prediction as such. No frequency selection by SKU, GPU or GEMM outcome.
+Use natural → prescribed parts for the perfwave9 panel, USO1 at each end
+for the primary, and report shipped stagger separately. Plan
+`4626e62d637:graph/perfwave9/plan.json` (778 registrations, no labels).
