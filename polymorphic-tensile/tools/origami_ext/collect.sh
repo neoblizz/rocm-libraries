@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Usage: bash gpu-lock.sh -w 5 bash collect.sh gfx942|gfx950 BUILD_DIR NEW_OUTPUT
+# Usage: bash gpu-lock.sh -w 5 bash collect.sh gfx942|gfx950 BUILD_DIR NEW_OUTPUT FIRST_OUTPUT
 set -euo pipefail
 arch=$1
 build=$(realpath "$2")
 out=$3
+first=$(realpath "$4")
 export PATH=/opt/rocm/bin:/usr/bin:/bin
 export LD_LIBRARY_PATH="$build/library:$build/tensilelite:/opt/rocm/lib/llvm/lib:/opt/rocm/llvm/lib:/opt/rocm/lib"
 export OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8
@@ -59,8 +60,9 @@ guard before
 head -1 /opt/rocm/.info/version > "$out.runtime"
 rocm-smi --showdriverversion --json > "$out.driver"
 sleep 1
-python3 -B acquire.py "$arch" "$out" --bench "$bench"
+python3 -B acquire.py "$arch" "$out" --prefix "$first" --bench "$bench"
 sleep 1
 guard after
-python3 -B acquire.py "$arch" "$out" --offline > "$out.replay"
+python3 -B acquire.py "$arch" "$out" --prefix "$first" --extract > "$out.extract"
+python3 -B acquire.py "$arch" "$out" --prefix "$first" --offline > "$out.replay"
 echo complete

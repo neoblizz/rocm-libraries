@@ -347,3 +347,47 @@ in its name. No counter value from this frame is admitted. New acquisition
 only: pass `--uniform_summation_order 0` on gfx950 explicitly to realize
 the *already frozen* endpoints of 438cafb30d9; still require every predicted
 grid, helper and SK path. No tolerance, constant or forecast changed.
+
+### R99–100: counter identity and interrupted calls, before continuation
+
+**[Observed collection error]** Each collector (MI300X `afa480b82b3`, MI355X
+`60862ab666d`) stopped with `ValueError: invalid count` at the first core
+dispatch. rocprofv3 represents an exact zero as `0.00000000e+00`. The new
+parser accepts that literal, not arbitrary exponents. Both original raw
+prefixes (all strict verifications, one core call per device) replay in
+place. No end receipt was produced for either prefix. Do not remeasure those
+slots. Complete **only the still absent** 35 and 43 registered calls, in
+the original order, under fresh idle/lock checks; on Slurm this may be
+another card of the same model. No new experiment, forecast or outcome
+selected retry. Score only a complete replay. `tools/origami_ext/acquire.py:trials,acquire`
+checks the full old manifest before continuation, writes raw receipts,
+then checks every packet and CSV in the offline pass. The two first raw
+digests, source digests and input pins are in `graph/origami/counter-identity.json:devices`.
+The code object and lazy-library hashes are a **post-prefix** snapshot,
+not a retroactive attestation. All were read before continuation. Before
+the prefix we had the client and host library hashes and full symbol pins.
+The profile CSV establishes which symbol ran, not a device code digest.
+
+**[Verified]** `tools/origami_ext/identity.py:header,archive` checks full
+main names in unpacked objects and full helper names in the scoped helper
+image. `T/src/ContractionSolution.cpp:1815,2089,2144,2229,2495` gives SK
+GSU0, GSUC/RR from the solution, no adaptive NT bits in these pins, and
+304/256 as the high XCC group. Require the exact printed fields, offsets,
+bytes and decimals, including count, grid and M/N/batch/K. Helper names:
+`Cijk_DD_PostGSU4_VW2` for FP64 parallel SK (256 / 64 = 4 parts) and
+`Cijk_II_HAI_ScaleAlphaVec_PostGSU2_VW4` for integer GSU2. See
+`T/src/ContractionSolution.cpp:634,4488,4830,4961` and existing independent
+symbol listings `data/feature_enable_p3_devtime_gfx950.csv:83,146`.
+Corresponding full SHA-256s are in `counter-identity.json:devices.gfx950.cases.*.post`.
+`tools/origami_ext/test_counters.py:Admission` covers the 11 R99 mutations
+and more. To replay the reviewer script at 30deb43e352 use the three frozen
+JSONs as well as the scripts, the actual **DD** helper, and the profiler's
+`Agent 2` not `2` as positive controls. `acquire.py:process,counters` enforces
+positive elapsed UTC, strict unique JSON, integer rc and ASCII numeric IDs.
+
+**[R100 metadata clarification]** Frozen `effective_su` is the resolved
+count **before** partial suppression. All SK edits of 942:12, 950:11 and
+950:30 use four parts here and no stagger in the trace, not 4/32/4 active
+starts (`O/src/origami/gemm_extensions.cpp:193,222`,
+`T/tensilelite/Components/StreamK.py:1357`). All four queue pairs have zero
+**model** steals. Tickets are not a measured steal count.
