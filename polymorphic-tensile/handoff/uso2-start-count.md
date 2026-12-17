@@ -27,6 +27,18 @@ byte**, with finite outputs, correct index, UID, kernel, grid and words.
 Full D hashes matched historical E1, not necessarily OFF or plain COL.
 No promise about rows. See `graph/edits/codex-handoff-qualification.json`.
 
+**MI300X bitwise check.** On `5ecc792883c` (Release, gfx942, HIP
+70226015), the mode-2 API preserved replicated columns bitwise on
+**16/16** fresh FP16 incumbents. **Rows differed on all 16.** Shipped
+stagger (OFF) preserved rows but failed columns on 15/16; strict USO1
+preserved both on 16/16. Same kernel, actual argument packets and
+build throughout; no manually flipped driver. Eight TT and eight NT
+single GEMMs, GSU1, natural strides, zero-valued bias. Four exact caps
+(8 starts), four rounded (7 → 8), eight re-aimed without lowering SU.
+This qualifies these inputs only, not the cap in isolation. See
+`graph/edits/codex-detaxis-column.json:arms,measured_delta.column` and
+`6eb689764c5:graph/detaxis/column-raw.json:attempts[0:16]`.
+
 **Historical time, not a new benchmark.** Same gfx1201. A = shipped
 StaggerU-on, COL = plain column re-aim, E1 = lowered single-problem
 word. Positive latency change is slower. `db6dd744142:data/uso_col_parity_inproc_{summary,intervals}_gfx1201.csv`,
@@ -64,7 +76,7 @@ seven cells or the graph sign across kernels (`notes/codex-review-4.md:R67–68`
 the eligible host path. No extra packing, workspace, launches or device
 code. The new defaulted `singleProblem` argument changes the C++ ABI
 (`tensilelite/include/Tensile/ContractionSolution.hpp:calculateAutoStaggerU`);
-rebuild callers. No grouped performance or cross-architecture coverage.
+rebuild callers. No grouped GPU performance or portability guarantee.
 [Run the client tests](../notes/handoff-verification.md) including
 `UsoColumnOnlyKeepsTheShippedStartCount` and
 `UsoGroupedColumnStaggerIgnoresMemberOrder`. Graph pattern:
