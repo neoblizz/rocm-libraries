@@ -196,6 +196,21 @@ def verdict(primary):
                 passed=success and second['ci95'][1] < 0))
 
 
+def endpoint_diagnostic(rows, frozen):
+    result = {}
+    for stratum in ('long4', 'bridge2', 'near2'):
+        sample = [row for row in rows if row['arch'] == PRIMARY and not row['exact'] and
+                  row['stratum'] == stratum and 'observed' in row]
+        result[stratum] = {}
+        for arm, side, method in ((0, 'before', 'ext'), (1, 'after', COST)):
+            ratios = np.array([frozen['forecasts'][row['id']][side]['cycles'][method] /
+                               (2100 * row['median_us'][arm]) for row in sample])
+            result[stratum][side] = dict(n=len(ratios), ratio_p10_median_p90=np.percentile(ratios, [10, 50, 90]).tolist(),
+                                         median_abs_relative_error=float(np.median(abs(ratios - 1))),
+                                         within_four_percent=int((abs(ratios - 1) <= .04).sum()))
+    return result
+
+
 def check_edit(publication, report, rows, decisions):
     location = 'graph/edits/codex-splitcost-test'
     frozen = parse(blob(FREEZE, location + '-freeze.json'))
@@ -249,7 +264,7 @@ def replay(at, scores=None):
             compare(summaries, report['arches'][arch]['groups'], 'scores/' + arch)
         audit['score_sha256'] = sha(encode(report))
         audit['edit_sha256'] = check_edit(publication, report, rows, decisions)
-    return dict(audit=audit, hypotheses=decisions, groups=groups)
+    return dict(audit=audit, hypotheses=decisions, groups=groups, descriptive_endpoints=endpoint_diagnostic(rows, frozen))
 
 
 if __name__ == '__main__':

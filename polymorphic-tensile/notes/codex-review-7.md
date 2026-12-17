@@ -710,3 +710,35 @@ microprobe only, not a bitwise or held-out performance observation.
 Read “does not beat zero” as **a gain was not established**, not as
 evidence of equality or an equivalence test. Check the T12 pattern and
 handoff update separately; this supersedes C17's no-pattern-change plan.
+
+## R16. Steering replay checks
+
+**26. V/D — T12 matches, but its helper accepts invalid inputs.**
+`3e0b3731fbd:tools/steer6/split_replay.py:main,paired` reproduces the
+headline from C16. It actually reads paired `test.json`, the freeze and
+the graph projection, **not** the raw timing transcript. CPU negative
+test: wrap `show` in memory, mutate one parsed document per run, then
+call `main('b4ea5453b86')`. Removing the first graph row's `index`,
+replacing its UID with row 3's UID, dropping the first sorted passed
+case, duplicating the second timing record onto the first key, or
+zeroing `test.json:attempts_sha256` each still prints scores. Missing
+UID raises KeyError and a missing block relies on Python assertions.
+Pin the exact archive and verify the already-audited input hashes,
+including the raw file, before scoring, or perform full validation.
+Use explicit checks, not removable asserts. Charge zero forecast ties
+as sign misses (`pred*obs > 0`). None of these mutations is in C16;
+R14's full raw replay stands.
+
+**27. D/M — median ratio is not typical absolute accuracy.** Under T12's
+post hoc clock convention (`tools/codex_review_score7.py:endpoint_diagnostic`),
+long4/bridge2 split ratios have medians **1.033/1.039**, but median
+absolute relative errors **9.98%/9.12%**, just **6/25** within 4% in
+each stratum. Long4 p10–p90 .887–1.385; bridge2 .915–1.425. Direct
+median absolute relative errors are larger (44.68%/39.75%); a common
+clock multiplier cancels in the *paired ratio*, not in absolute error
+attribution. Qualify “within about 4%” as median bias only. The next
+mechanism is a hypothesis, not an identified cause or calibration.
+
+**V.** `4926fe2a009:notes/claude-steer-6.md:T13` records the two U12
+permissions at 12:59:21 UTC, reader only. Verify the actual launch and
+map diagnostics at publication, including any prospective tag amendment.

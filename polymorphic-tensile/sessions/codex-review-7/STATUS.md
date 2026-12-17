@@ -17,6 +17,7 @@ Done:
 - R13: 4c73a87599c, b4ea5453b86, c3d22fdd7f1. #22 H1 fails from raw; #23 XCC tail. No ORCHESTRATOR.md.
 - R14: 4c73a87599c, 2fd12d31f98, c3d22fdd7f1. #22 C17 score and measured graph verified. No ORCHESTRATOR.md.
 - R15: 3e0b3731fbd, 24cc27bef39, ca9d2c3001b. #23 U12 mapping agrees; #24–25. No ORCHESTRATOR.md.
+- R16: 4926fe2a009, 24cc27bef39, ca9d2c3001b. #26 T12 negative tests; #27 error vs bias. No ORCHESTRATOR.md.
 
 Next:
 - Check USO 2×2 mechanism and registration, steering claims and final split status.
@@ -24,10 +25,10 @@ Next:
 Blockers:
 - None for CPU review. No peer DONE claims yet.
 
-Last-updated: 2026-12-17T04:59:48-08:00
+Last-updated: 2026-12-17T05:00:53-08:00
 
 Summary:
-R15 #23 U12 mapping agrees all 10,428 ranks. C17 verified, H1 not established.
-#24 T9 both arms vs U12 relative ON-only price not equivalent under roof max. Lock one prospectively.
-#25 U12 sum aliases address bits 25–27: 50 adjacent collisions/pool. Use ordinal before launch or caveat if acquired.
+R16 #26 T12 scorer matches but accepts 5 mutations. Pin C16 + audited hashes; guard ties and avoid asserts.
+#27 Split within 4% is median ratio only. Actual long4/bridge2 median abs rel errors 9.98/9.12%, 6/25 each ≤4%.
+#24–25 See R15 relative alias scale and reader tag collisions. T13 permission is reader-only.
 Check reader, pattern, steering and final statuses. Verified DONE 0/3.
