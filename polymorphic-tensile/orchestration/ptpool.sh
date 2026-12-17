@@ -44,6 +44,8 @@ if sys.argv[1] == 'meta':
                           time=datetime.datetime.now().astimezone().isoformat())))
 else:
     use = readings('--showuse', r'GPU use \(%\):\s*(\d+)')
+    if use.keys() != set('01234567'):
+        sys.exit('expected usage readings for all eight pool devices')
     pids = smi('--showpidgpus')
     busy = set()
     if 'No KFD PIDs currently running' not in pids:
@@ -82,6 +84,8 @@ case "$command" in
     rocm-smi --showpids | tail -6
     probe meta
     echo "idle: ${idle//$'\n'/ }"
+    count=$(grep -c '^[0-7]$' <<<"$idle" || true)
+    printf 'idle snapshot: %d.%d%% (%d/8 available)\n' "$((count*100/8))" "$((count*1000/8%10))" "$count"
     for file in "$LOCKDIR"/gpu*.lock; do
       [[ -e $file ]] || continue
       flock -n "$file" true || echo "locked: ${file##*/}"

@@ -125,6 +125,16 @@ def locked(args):
     return result.returncode if result.returncode >= 0 else 128 - result.returncode
 
 
+def latest(rows, fields, unit, maximum=float('inf')):
+    for row in reversed(rows):
+        for key, scale in fields.items():
+            value = row.get(key)
+            if type(value) in (int, float) and 0 <= value * scale <= maximum:
+                label = row.get('suite') or row.get('kind', 'unknown')
+                return f'{value * scale:.2f}{unit} ({label})'
+    return 'n/a'
+
+
 def main(args):
     if not args:
         print(__doc__, file=sys.stderr)
@@ -137,6 +147,9 @@ def main(args):
     elif action == 'scoreboard':
         rows = list(map(json.loads, LEDGER.read_text().splitlines())) if LEDGER.exists() else []
         print(f'ledger records: {len(rows)}')
+        idle = latest(rows, {'idle_pct': 1, 'gpu_idle_fraction': 100, 'idle_fraction': 100}, '%', 100)
+        duration = latest(rows, {'elapsed_s': 1, 'seconds': 1}, 's')
+        print(f'last recorded GPU idle: {idle}; suite time: {duration}')
         for row in rows[-12:]:
             print(row.get('time', '')[:16], row.get('kind', ''), str(row.get('summary', ''))[:120])
     elif action == 'freeze' and len(rest) == 1:
