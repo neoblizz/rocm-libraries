@@ -3949,6 +3949,13 @@ struct TensileDataGemm
     // Only set while a tuning file is in play.
     TensileLite::ProblemOverride tuningKey;
 
+    // The uniform summation order mode the problem and the tuning key had when this object was
+    // last created or set: the matmul descriptor's mode, else the handle's. An explicit C++
+    // GemmPreference overwrites both; a default (-1) one puts these back, so an earlier override
+    // on the same instance does not outlive it (applyUniformSummationOrder).
+    int32_t setProblemUniformSummationOrder          = -1;
+    int32_t setProblemTuningKeyUniformSummationOrder = 0;
+
     // Recent launch-time re-selections of an adaptive heuristic algo.
     AdaptiveReselectionMemo adaptiveReselections;
 
@@ -3980,6 +3987,9 @@ struct TensileDataGroupedGemm
     bool                                       useUserArgs = false;
     // Combined over every group's scale types by groupedGemmCreate.
     rocblaslt_mx_scale_need mxScaleNeed = rocblaslt_mx_scale_need::Any;
+    // Per problem, as TensileDataGemm::setProblemUniformSummationOrder: each group's own mode
+    // when it was last created or set. Empty while a set is incomplete.
+    std::vector<int32_t> setProblemUniformSummationOrders;
 };
 
 inline bool isCustomKernelForPointerArray(TensileLite::ContractionProblemGemm const& problem,
@@ -3991,6 +4001,22 @@ namespace
     {
         updateTensileProblem(prob, data.problem);
         data.mxScaleNeed = rocblaslt_mx_scale_need_for(prob.scaleAType, prob.scaleBType);
+    }
+
+    // Records the uniform summation order modes a create or set just resolved, for a later
+    // default (-1) C++ preference to restore (applyUniformSummationOrder).
+    void recordSetProblemUniformSummationOrder(TensileDataGemm& data)
+    {
+        data.setProblemUniformSummationOrder = data.problem.getParams().uniformSummationOrder();
+        data.setProblemTuningKeyUniformSummationOrder = data.tuningKey.uniformSummationOrder;
+    }
+
+    void recordSetProblemUniformSummationOrder(TensileDataGroupedGemm& data)
+    {
+        data.setProblemUniformSummationOrders.clear();
+        for(const auto& gemm : data.problem.gemms)
+            data.setProblemUniformSummationOrders.push_back(
+                gemm.getParams().uniformSummationOrder());
     }
 
     // Puts back everything updateTensileData writes, on every exit.
@@ -4325,6 +4351,33 @@ extern "C" HIPBLASLT_EXPORT bool hipblaslt_gemm_argument_for_test(std::shared_pt
     return false;
 }
 
+extern "C" HIPBLASLT_EXPORT bool
+    hipblaslt_gemm_uniform_summation_order_for_test(std::shared_ptr<void> gemmData,
+                                                    bool                  grouped,
+                                                    size_t                index,
+                                                    int32_t*              problemMode,
+                                                    int32_t*              keyMode)
+{
+    // A grouped GEMM has no tuning key.
+    if(!gemmData || !problemMode || (grouped && keyMode))
+        return false;
+    if(grouped)
+    {
+        const auto data = std::static_pointer_cast<TensileDataGroupedGemm>(gemmData);
+        if(index >= data->problem.gemms.size())
+            return false;
+        *problemMode = data->problem.gemms[index].getParams().uniformSummationOrder();
+        return true;
+    }
+    if(index != 0)
+        return false;
+    const auto data = std::static_pointer_cast<TensileDataGemm>(gemmData);
+    *problemMode    = data->problem.getParams().uniformSummationOrder();
+    if(keyMode)
+        *keyMode = data->tuningKey.uniformSummationOrder;
+    return true;
+}
+
 // The concrete GEMM data types only exist here. A negative mode inherits the
 // setting resolved when the problem was created from its descriptor or defaults.
 void applyStreamKTileSchedulingMode(std::shared_ptr<void>  gemmData,
@@ -4356,26 +4409,31 @@ void applyStreamKTileSchedulingMode(std::shared_ptr<void>  gemmData,
     }
 }
 
-// Likewise for the uniform-summation-order mode (0, 1 or 2), applied before solution
-// ranking and before each isAlgoSupported query so the selection-time filter
-// and the launch gate see the same value. It overwrites every problem's mode, so
-// callers apply it only for an explicit override (a C++ GemmPreference value other
-// than -1, or the grouped C path's effective mode), never for -1.
+// Likewise for the uniform-summation-order mode, applied before solution ranking and
+// before each isAlgoSupported query so the selection-time filter and the launch gate see
+// the same value. 0, 1 or 2 (a C++ GemmPreference other than -1, or the grouped C path's
+// effective mode) overwrites every problem's mode and the tuning key's. -1 (a default C++
+// GemmPreference) puts back the modes the problems and the key had when they were last
+// created or set, from the descriptor or else the handle, one per grouped problem. Not
+// writing anything for -1 would keep an earlier explicit preference on the same instance.
 void applyUniformSummationOrder(std::shared_ptr<void>  gemmData,
                                 rocblaslt::RocGemmType gemmType,
                                 int32_t                value)
 {
     if(!gemmData)
         return;
+    const bool restore = value == -1;
     if(gemmType == rocblaslt::RocGemmType::ROCBLASLT_GEMM)
     {
         auto data = std::static_pointer_cast<TensileDataGemm>(gemmData);
         if(data)
         {
-            data->problem.setParams().setUniformSummationOrder(value);
+            data->problem.setParams().setUniformSummationOrder(
+                restore ? data->setProblemUniformSummationOrder : value);
 
             // Kept in step for the same reason as the stream-K mode above.
-            data->tuningKey.uniformSummationOrder = value;
+            data->tuningKey.uniformSummationOrder
+                = restore ? data->setProblemTuningKeyUniformSummationOrder : value;
         }
     }
     else if(gemmType == rocblaslt::RocGemmType::ROCBLASLT_GROUPED_GEMM)
@@ -4383,10 +4441,13 @@ void applyUniformSummationOrder(std::shared_ptr<void>  gemmData,
         auto data = std::static_pointer_cast<TensileDataGroupedGemm>(gemmData);
         if(data)
         {
-            for(auto& g : data->problem.gemms)
-            {
-                g.setParams().setUniformSummationOrder(value);
-            }
+            auto&       gemms    = data->problem.gemms;
+            const auto& recorded = data->setProblemUniformSummationOrders;
+            // A set that failed part way records nothing; its problems keep what they hold.
+            if(restore && recorded.size() != gemms.size())
+                return;
+            for(size_t i = 0; i < gemms.size(); i++)
+                gemms[i].setParams().setUniformSummationOrder(restore ? recorded[i] : value);
         }
     }
 }
@@ -4419,6 +4480,7 @@ void initTensileGemmData(rocblaslt_handle       handle,
                                             beta,
                                             false,
                                             maxWorkspaceBytes);
+        recordSetProblemUniformSummationOrder(data);
         gemmData     = std::static_pointer_cast<void>(std::make_shared<TensileDataGemm>(data));
         return;
     }
@@ -4446,6 +4508,7 @@ void initTensileGemmData(rocblaslt_handle       handle,
         data.hipHostMemory
             = std::shared_ptr<void>(tmp, [](auto p) { static_cast<void>(hipFree(p)); });
         data.hipHostMemorySize = INTERNAL_HIPHOSTMEM_SIZE;
+        recordSetProblemUniformSummationOrder(data);
 
         gemmData = std::static_pointer_cast<void>(std::make_shared<TensileDataGroupedGemm>(data));
         return;
@@ -7497,6 +7560,7 @@ rocblaslt_status gemmCreate(RocblasltContractionProblem const& problem,
 #endif
             if(cacheTuningKey)
                 data->tuningKey = RocblasltContractionProblem2ProblemOverride(problem);
+            recordSetProblemUniformSummationOrder(*data);
         }
         else
         {
@@ -7510,6 +7574,7 @@ rocblaslt_status gemmCreate(RocblasltContractionProblem const& problem,
 #endif
             if(cacheTuningKey)
                 data.tuningKey = RocblasltContractionProblem2ProblemOverride(problem);
+            recordSetProblemUniformSummationOrder(data);
 
             gemmData = std::static_pointer_cast<void>(std::make_shared<TensileDataGemm>(data));
         }
@@ -7548,6 +7613,9 @@ rocblaslt_status groupedGemmCreate(std::vector<RocblasltContractionProblem>& pro
             groupedInputs.grouped.clear();
             if(tensile_probs.gemms.size() != probs.size())
                 tensile_probs.gemms.clear();
+            // Recorded again once every group is set; until then a default preference restores
+            // nothing (applyUniformSummationOrder).
+            data->setProblemUniformSummationOrders.clear();
 
             for(int i = 0; i < probs.size(); i++)
             {
@@ -7572,6 +7640,7 @@ rocblaslt_status groupedGemmCreate(std::vector<RocblasltContractionProblem>& pro
             }
             data->enableEpilogue = enableEpilogue;
             data->mxScaleNeed    = groupedMxScaleNeed(probs);
+            recordSetProblemUniformSummationOrder(*data);
         }
         else
         {
@@ -7599,6 +7668,7 @@ rocblaslt_status groupedGemmCreate(std::vector<RocblasltContractionProblem>& pro
             }
             data.enableEpilogue = enableEpilogue;
             data.mxScaleNeed    = groupedMxScaleNeed(probs);
+            recordSetProblemUniformSummationOrder(data);
 
             gemmData
                 = std::static_pointer_cast<void>(std::make_shared<TensileDataGroupedGemm>(data));

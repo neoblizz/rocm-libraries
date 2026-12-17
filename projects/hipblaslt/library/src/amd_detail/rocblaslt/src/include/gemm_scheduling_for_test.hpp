@@ -18,3 +18,12 @@ extern "C" HIPBLASLT_EXPORT bool hipblaslt_gemm_scheduling_for_test(
 extern "C" HIPBLASLT_EXPORT bool hipblaslt_gemm_argument_for_test(std::shared_ptr<void> gemmData,
                                                                   const char*           name,
                                                                   uint32_t*             value);
+
+// Reads the uniform summation order mode on one GEMM's contraction problem and, for a single
+// GEMM, on its tuning key. keyMode must be null for a grouped GEMM, which has no tuning key.
+extern "C" HIPBLASLT_EXPORT bool
+    hipblaslt_gemm_uniform_summation_order_for_test(std::shared_ptr<void> gemmData,
+                                                    bool                  grouped,
+                                                    size_t                index,
+                                                    int32_t*              problemMode,
+                                                    int32_t*              keyMode);
