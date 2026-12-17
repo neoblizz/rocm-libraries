@@ -1612,43 +1612,85 @@ GRAPH_PATH = ("add_node(StreamK) -> host grid rule (feature_enable.sk_grid: grid
               "eta_dram*DRAM, DRAM_FIRST_TOUCH) -> TIME")
 
 
+PROXY_SOURCES = {
+    "linear_fixup": "projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:1475 "
+                    "(StreamKFixupTreeReduction == 1 branch) and 1708-1806 (else: linear "
+                    "reduction; the owner loops over its peers' partials, fixupStep per peer)",
+    "per_tile_rule": "projects/hipblaslt/tensilelite/src/StreamK.cpp:443-468 usePerTileSplit",
+    "parallel_split": "projects/hipblaslt/tensilelite/src/StreamK.cpp:27 "
+                      "computeParallelReductionSplit",
+    "global_mapping": "shared/origami/include/origami/streamk.hpp static_split (global first-E "
+                      "mapping)",
+    "proxy_geometry": "tools/graph_core.py streamk_structure (L = ceil(T*I/G), segs, n_inside, "
+                      "fix_bytes = n_inside*2*MT0*MT1*ws_bpe)",
+    "reviewer": "codex-review-4 R14 (counts), R10 (two-arm floor), R2 (validation skips), R17 "
+                "(design-A/B counterfactual)"}
+
+
 def cmd_record(a):
-    if CONST2_SHA is None or not os.path.exists(EPRED):
-        raise Refused("the record follows the E freeze")
+    if CONST2_SHA is None or CONST_PP_SHA is None or not os.path.exists(EPRED_PP):
+        raise Refused("the record follows the pass/pass E freeze")
     pinned(CONST2, CONST2_SHA, os.path.relpath(CONST2, PT))
-    cst = json.load(open(CONST2))
-    dg = sha256(EPRED)
-    if open(EPRED + ".sha256").read() != f"{dg}  {os.path.basename(EPRED)}\n":
-        raise Refused("E predictions do not match their sidecar")
+    pinned(CONST_PP, CONST_PP_SHA, os.path.relpath(CONST_PP, PT))
+    cst, cpp = json.load(open(CONST2)), json.load(open(CONST_PP))
+    dg = {}
+    for path in (EPRED, EPRED_PP):
+        dg[path] = sha256(path)
+        if open(path + ".sha256").read() != f"{dg[path]}  {os.path.basename(path)}\n":
+            raise Refused(f"{path} does not match its sidecar")
     rows, fz = new_rows()
     old = sys.stdout
     sys.stdout = open(os.devnull, "w")
     try:
         test = cmd_test(a)
+        cmp = cmd_compare_replay(a)
     finally:
         sys.stdout.close()
         sys.stdout = old
-    sel = cst["selected"]
-    e = table(EPRED, EPRED_COLS)
+    sel = cpp["selected"]
+    e_pp, e_rp = table(EPRED_PP, EPRED_PP_COLS), table(EPRED, EPRED_COLS)
     ops = OPS["a"] + (OPS["a_B"] if sel == "B" else []) + OPS["b"]
     cells = []
     for x, t in zip(rows, test["rows"]):
         cells.append({"cell": x.cid, "kernel": x.kernel, "problem": list(x.prob),
-                      "stratum": x.stratum,
+                      "stratum": x.stratum, "admissible_passpass": passpass(x),
+                      "validation": {"incumbent": x.inc_valid, "streamk": x.sk3_valid},
                       "regime": {"tiles": x.sk["tiles"], "iters": x.sk["iters"],
                                  "grid": x.sk["grid_used"], "split_f": round(
                                      x.sk["grid_used"] / x.sk["tiles"], 4),
-                                 "depth": split_depth(x.cell, x.sk), "segs": x.sk["segs"],
+                                 "proxy_depth": split_depth(x.cell, x.sk),
+                                 "proxy_segs": x.sk["segs"],
+                                 "proxy_interior_cuts": x.sk["n_inside"],
                                  "slots": slots_of(x.cell), "reduction": x.sk["reduction"],
                                  "host_stratum": x.sk["stratum"].split(":")[0]},
                       "base_us": x.base_us,
                       "predicted_frozen_pct": {k_: t[k_] for k_ in t
                                                if k_.endswith(("_anchored", "_structure"))},
-                      "measured_pct": x.meas, "noise_pct": round(100 * x.noise, 4)})
-    rec = {"schema": "polymorphic-tensile/graph-mag2-sk-edit/1", "session": "graph-mag-2",
+                      "measured_pct": x.meas, "noise_pct": round(100 * x.noise, 4),
+                      "twoarm_floor_pct": round(twoarm_floor(x), 4)})
+
+    def ident(c, path, digest, commit, role):
+        return {"role": role, "path": os.path.relpath(path, PT), "sha256": digest,
+                "commit": commit, "selected": c["selected"], "constants": c["constants"],
+                "variants": {v: {kk: d[kk] for kk in ("constants", "at_bound", "pooled_lopo",
+                                                      "pooled_zero")}
+                             for v, d in c["variants"].items()},
+                "gate": c["gate"]}
+
+    def counts(e):
+        return dict(collections.Counter(
+            f"{r['arch']}|{r['stratum'] or 'refused'}|"
+            f"{'priced' if r['gate_priced'] == '1' else 'abstain'}" for r in e))
+    r14d = None
+    if os.path.exists(R14D):
+        f = json.load(open(R14D))
+        r14d = {"path": os.path.relpath(R14D, PT), "sha256": sha256(R14D), "label": "[D]",
+                "declared_in": a.r14d_commit, "max_abs_pp": f["max_abs_pp"],
+                "note": "forecast only: no refit, no score, no price of this record changed"}
+    rec = {"schema": "polymorphic-tensile/graph-mag2-sk-edit/2", "session": "graph-mag-2",
            "name": "graph-mag2-sk-split-chain-saturation",
            "edit": {"ops": ops, "graph_path": GRAPH_PATH, "variant_used_for_E": sel},
-           "nodes": NODES,
+           "nodes": NODES, "proxies": PROXIES, "proxy_sources": PROXY_SOURCES,
            "touched": {"nodes": ["SPLIT_CHAIN", "DEVICE_SATURATION", "PARTIAL_TILE_FIXUP",
                                  "TAIL_WAVE_FILL", "BW_SATURATION"]
                        + (["DRAM_FIRST_TOUCH"] if sel == "B" else []),
@@ -1657,27 +1699,44 @@ def cmd_record(a):
                      "grid from the host rule) on five incumbents of the scoped feature-enable "
                      "p3 build; strata S (S1 k-split, tiles < CU) and P (S2 partial-tile "
                      "streaming) measured new; W and C from phase 2",
+           "admissibility": {"rule": cpp["admissibility"], "why": cpp["why"],
+                             "rows": cpp["rows"]},
            "frozen_before_measurement": {
                "commit": a.frozen_commit,
                "files": {os.path.relpath(FROZEN2, PT): FROZEN2_SHA,
                          os.path.relpath(IDPRED, PT): IDPRED_SHA},
-               "design_constants": fz["design_constants"]},
+               "design_constants": fz["design_constants"],
+               "note": "the design constants were identified on all 30 phase-2 cells, nine of "
+                       "them skipped(size) on both arms; they are frozen predictions and are "
+                       "not refitted"},
            "measured": {"cells": {"path": os.path.relpath(CELLS2, PT), "sha256": CELLS2_SHA},
                         "raw_manifest": {"path": os.path.relpath(RAW_MANIFEST2, PT),
                                          "sha256": RAW_MANIFEST2_SHA}},
-           "frozen_test_vs_zero": {k_: v for k_, v in test.items() if k_ != "rows"},
-           "identified": {"path": os.path.relpath(CONST2, PT), "sha256": CONST2_SHA,
-                          "selected": sel, "constants": cst["constants"],
-                          "variants": {v: {kk: d[kk] for kk in ("constants", "at_bound",
-                                                                "pooled_lopo", "pooled_zero")}
-                                       for v, d in cst["variants"].items()},
-                          "gate": cst["gate"]},
-           "e_predictions": {"path": os.path.relpath(EPRED, PT), "sha256": dg,
-                             "rows": len(e), "commit": a.e_commit,
-                             "priced": dict(collections.Counter(
-                                 f"{r['arch']}|{r['stratum'] or 'refused'}|"
-                                 f"{'priced' if r['gate_priced'] == '1' else 'abstain'}"
-                                 for r in e))},
+           "frozen_test_vs_zero": {"primary_passpass": cpp["frozen_test_passpass"]["summary"],
+                                   "replay_all_retained": {k_: v for k_, v in test.items()
+                                                           if k_ != "rows"}},
+           "identified": {"primary": ident(cpp, CONST_PP, CONST_PP_SHA, a.pp_commit,
+                                           "primary (pass/pass, reviewer R14)"),
+                          "replay": ident(cst, CONST2, CONST2_SHA, a.replay_commit,
+                                          "protocol replay (all retained rows)"),
+                          "sensitivity_twoarm": cpp["sensitivity_twoarm"] | {
+                              "variants": {v: {kk: d[kk] for kk in ("constants", "pooled_lopo",
+                                                                    "pooled_zero")}
+                                           for v, d in cpp["sensitivity_twoarm"][
+                                               "variants"].items()}},
+                          "provenance": "the pass/pass constants' inputs.this_tool digest is "
+                                        "the tool of the primary freeze commit with "
+                                        "CONST_PP_SHA reset to None; model_commit is the HEAD "
+                                        "at fit time (the fit code was not yet committed)"},
+           "e_predictions": {
+               "primary": {"path": os.path.relpath(EPRED_PP, PT), "sha256": dg[EPRED_PP],
+                           "rows": len(e_pp), "commit": a.pp_commit, "priced": counts(e_pp),
+                           "sensitivity_columns": "sens_*: the two-arm floor sensitivity fit "
+                                                  "and its own gate"},
+               "replay": {"path": os.path.relpath(EPRED, PT), "sha256": dg[EPRED],
+                          "rows": len(e_rp), "commit": a.e_commit, "priced": counts(e_rp)},
+               "primary_vs_replay": cmp},
+           "r14_forecast": r14d,
            "cells": cells,
            "evidence": "notes/graph-mag2-sk.md"}
     with open(EDIT_REC, "w") as fh:
@@ -1742,7 +1801,10 @@ def main():
     p.add_argument("--raw", default=RAW2)
     p = sub.add_parser("record")
     p.add_argument("--frozen-commit", required=True)
-    p.add_argument("--e-commit", required=True)
+    p.add_argument("--e-commit", required=True, help="the protocol-replay E freeze commit")
+    p.add_argument("--replay-commit", required=True, help="the replay constants commit")
+    p.add_argument("--pp-commit", required=True, help="the pass/pass E freeze commit")
+    p.add_argument("--r14d-commit", required=True, help="the R14 [D] declaration commit")
     p = sub.add_parser("cells")
     p.add_argument("--prov", required=True)
     p.add_argument("--raw", default=RAW2)
