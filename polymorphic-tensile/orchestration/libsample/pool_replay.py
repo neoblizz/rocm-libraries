@@ -6,9 +6,11 @@ Run the frozen eight-shard replay under ptpool, then emit a ptq ledger-add paylo
 import argparse
 import hashlib
 import json
+import os
 from collections import Counter
 from pathlib import Path
 import re
+import signal
 import statistics
 import subprocess
 import time
@@ -50,31 +52,35 @@ def measure(pool, worker, dest):
     def command(option):
         return subprocess.check_output(['bash', pool, option], text=True)
 
-    if sorted(map(int, command('gpus').split())) != list(GPUS):
+    if sorted(map(int, command('gpus').split())) != list(GPUS) or 'locked:' in command('status'):
         raise RuntimeError('pool not idle')
     meta = json.loads(command('meta').replace('\t', ' '))
     if meta['power_cap_w'] != [750] * 8 or not meta['sku'] or not meta['clocks']:
         raise RuntimeError('expected eight 750 W GPUs with SKU and clocks')
     meta['rocm'] = Path('/opt/rocm/.info/version').read_text().strip()
     meta['worker_sha256'] = hashlib.sha256(worker.read_bytes()).hexdigest()
+    if worker.name == 'libsample_worker2.py' and meta['worker_sha256'] != json.loads(
+            (pool.parent / 'freeze.json').read_text())['worker_sha256']:
+        raise ValueError('baseline worker changed since wave 1')
     (dest / 'meta.json').write_text(json.dumps(meta))
     locked = '''
         set -eu
         test "$HIP_VISIBLE_DEVICES" = "$PT_GPU"
         touch ready"$PT_GPU"
-        until test -e start; do test ! -e release || exit 1; sleep .05; done
+        until test -e start; do kill -0 "$2" && test ! -e release || exit 1; sleep .05; done
         python3 "$1" "in$PT_GPU.json" "out$PT_GPU.jsonl" >"log$PT_GPU" 2>&1
         touch done"$PT_GPU"
-        until test -e release; do sleep .1; done
+        until test -e release; do kill -0 "$2" || exit 1; sleep .1; done
     '''
     processes = []
     try:
         for gpu in GPUS:
             processes.append(subprocess.Popen(['bash', pool, 'run', str(gpu), 'bash', '-c',
-                                               locked, 'worker', worker], cwd=dest))
+                                               locked, 'worker', worker, str(os.getpid())],
+                                              cwd=dest, start_new_session=True))
         deadline = time.monotonic() + 15
         while not all((dest / f'ready{gpu}').exists() for gpu in GPUS):
-            if time.monotonic() > deadline:
+            if time.monotonic() > deadline or any(proc.poll() is not None for proc in processes):
                 raise RuntimeError('could not acquire all eight locks')
             time.sleep(.05)
         samples = []
@@ -84,7 +90,8 @@ def measure(pool, worker, dest):
             while not all((dest / f'done{gpu}').exists() for gpu in GPUS):
                 if any(proc.poll() is not None for proc in processes):
                     raise RuntimeError('worker failed; see run directory')
-                raw = subprocess.check_output(['/opt/rocm/bin/rocm-smi', '--showuse'], text=True)
+                raw = subprocess.check_output(['/opt/rocm/bin/rocm-smi', '--showuse'], text=True,
+                                              stderr=subprocess.DEVNULL, timeout=10)
                 values = list(map(int, re.findall(r'GPU use \(%\): (\d+)', raw)))
                 if len(values) != len(GPUS):
                     raise RuntimeError('missing utilization sample')
@@ -95,6 +102,8 @@ def measure(pool, worker, dest):
     finally:
         (dest / 'release').touch()
         for proc in processes:
+            if not (dest / 'start').exists() and proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGTERM)
             proc.wait()
     return dict(meta=meta, seconds=elapsed, samples=len(samples), mean_gpu_pct=statistics.mean(samples),
                 idle_pct=100 * samples.count(0) / len(samples))
@@ -108,6 +117,8 @@ def compare(expected, dest):
         raise ValueError('missing, reordered or extra replay rows')
     mismatches = []
     checks = Counter()
+    by_axis = Counter()
+    flips = Counter()
     matches = 0
     for old, new in zip(expected, actual):
         keys = (old.keys() | new.keys()) - {'t0', 'dt'}
@@ -116,10 +127,19 @@ def compare(expected, dest):
             mismatches.append([old['id'], changes])
         checks.update(new.get('observed', {}).values())
         for key, value in old.get('observed', {}).items():
-            matches += new.get('observed', {}).get(key) == value
+            axis = key.rsplit('_', 1)[1]
+            group = 'protected' if axis in old['prediction']['axis_su_on'] else 'unprotected'
+            if key.startswith('uso1_'):
+                group = 'uso1'
+            by_axis[group] += 1
+            verdict = new.get('observed', {}).get(key)
+            if verdict == value:
+                matches += 1
+            else:
+                flips[f'{group}:{value}->{verdict}'] += 1
     (dest / 'differences.json').write_text(json.dumps(mismatches))
     return dict(rows=len(actual), status=Counter(row['status'] for row in actual), checks=checks,
-                checks_matched=matches, rows_changed=len(mismatches))
+                checks_matched=matches, rows_changed=len(mismatches), reference_checks=by_axis, flips=flips)
 
 
 def main():

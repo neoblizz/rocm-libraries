@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: Frozen replay, batched client, first pair measured and ledgered. Worker is orchestration/libsample/libsample_batch.py. Unchanged worker also flips unprotected checks: norm_dist reseeds.
+Done: Both batch repetitions, first baseline and separate exact holdout ledgered. Four offline tests, lint, and offline replay audit passed. First history check clean at ae7fba43743.
 
-Next: Independent exact subset, repeat throughput, tests and notes.
+Next: Finish second baseline, report paired results, finalize history.
 
 Blockers: None. No steering file present.
 
-Last-updated: 2026-12-17T10:04:41-08:00
+Last-updated: 2026-12-17T10:07:18-08:00
 
 Summary:
-Matched 256-row panel: 4582 -> 32364 rows/h, 7.06x.
-Mean GPU use fell 5.81% -> 1.71%, not a utilization win.
-Baseline 965/988 vs batch 963/988 wave-1 checks; all status and identities match.
-Independent 171-row exact replay frozen; no GEMM timing or tuning.
+Held-out replay exact: 171 rows, 684/684 (678 pass, 4 FAIL, 2 skip).
+First comparison: 4582 -> 32364 rows/h, GPU 5.81% -> 1.71%.
+Repeat batch: 32224 rows/h, GPU 2.06%.
+Broad panel flips only on unprotected checks, including with wave-1 worker.
