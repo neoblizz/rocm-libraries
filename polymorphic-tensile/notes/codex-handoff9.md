@@ -9,10 +9,10 @@ two reviews. No product ref was rewritten or moved.
 
 | Branch | Old tip | Verified tip | Build and tests | Bitwise replay |
 |---|---|---|---|---|
-| [pt/handoff-uso2-start-count](../handoff/uso2-start-count.md) | `5ecc792883c` | `5ecc792883c` | Host built; client building | gfx1201 and gfx942 pending |
-| [pt/handoff-col-band-cap](../handoff/col-band-cap.md) | `9640a3857e1` | `9640a3857e1` | Range verified; build queued | gfx1201 pending |
+| [pt/handoff-uso2-start-count](../handoff/uso2-start-count.md) | `5ecc792883c` | `5ecc792883c` | Both hosts, local client and MI300X probe built | gfx1201 pending; gfx942 running |
+| [pt/handoff-col-band-cap](../handoff/col-band-cap.md) | `9640a3857e1` | `9640a3857e1` | Host built; 31/31 CPU | gfx1201 pending |
 | [pt/handoff-col-transpose](../handoff/col-transpose.md) | `f64e8be3839` | `f64e8be3839` | Range verified; build queued | gfx1201 pending |
-| [pt/handoff-cell38-dtv-swizzle](../handoff/feature-enable-p3-cell38-dtv-swizzle.md) | `ee0657f88a4` | `ee0657f88a4` | 3,490 logic files checked; scoped build running | gfx942 pending |
+| [pt/handoff-cell38-dtv-swizzle](../handoff/feature-enable-p3-cell38-dtv-swizzle.md) | `ee0657f88a4` | `ee0657f88a4` | Scoped gfx942 built; 53/53, 5 parent failures; assembly passed | gfx942 pending |
 
 **Verified structure.** From `polymorphic-tensile/`, `python3 -B tools/handoff_series.py
 --against 17645748406` checks all six implementation/test pairs, paths, parent
@@ -70,3 +70,18 @@ arithmetic or speedup. Even the separate [split8 S6](codex-split8.md)
 USO1 split experiment got the direction right on 43/43 completed bodies
 (43/57 planned) but the magnitude within one mirror floor on 0/43. No
 transfer of those prices to these branches.
+
+## Exact-tip CPU checks
+
+**Swizzle.** `bench/remote/fe2_build.sh` built the four-solution gfx942
+GridBased library from `tools/feature_enable_p2.py:cmd_mklogic` on frozen
+cell 38. Both test files in the [swizzle note](../handoff/feature-enable-p3-cell38-dtv-swizzle.md)
+passed (53). Replacing just `Components/{GSU,StreamK}.py` with `9adc6cf7502`
+failed exactly the four MI16/32 A/B steps and the classic partial start.
+All four pre-fix A/A assemblies matched after local-label normalization
+(`tools/codex_review_sk4.py:normalize`). Against the tip, unchanged
+incumbent; on *each* static, queue and stealing edit only two immediates
+changed: A start 256 → 4,096 elements and step 512 → 8,192 bytes.
+`tools/codex_review_cell38.py:check,check_k_coverage` confirmed 255/256 →
+0/256 wrong A origins on the static split and full K coverage at all four
+depths. This is address coverage, not a numeric GPU result.
