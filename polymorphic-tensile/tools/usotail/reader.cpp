@@ -174,7 +174,7 @@ int main(int argc, char** argv)
         for(unsigned offset : offsets)
         {
             unsigned* source = reinterpret_cast<unsigned*>(aligned + offset);
-            const unsigned sample = 1 + offset / 4 + attempt * 17;
+            const unsigned sample = ordinal + 1;
             require(hipMemcpy(source, &sample, sizeof(unsigned), hipMemcpyHostToDevice) == hipSuccess, "initialize");
             checked(rocprofiler_start_context(context));
             usotail_map<<<groups, 64>>>(source, device);

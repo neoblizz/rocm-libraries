@@ -17,17 +17,18 @@ Done:
 - T5 acknowledged. U10 local descriptive tie, five signs. U8 accepted (review R9). Slurm closed; exactly 16 remaining now registered on bare GPU 1.
 - U11: 32/32 held-out natural gates complete on bare; OFF column failures 28/32, row failures 0/32. No remote timings.
 - T6–8 acknowledged. U12 before any counters: fixed address law, margin and independent reader. Review R10 #19 corroborates local; R11–13 #20,21,23 addressed. Four CPU tests pass.
+- T9–11 acknowledged. No launch under superseded T10. U13 replaces aliasing sums with 960 unique tags (R15 #25); same CPU ISA. Relative price only (#24), fixed-phase harness (#23).
 
 Next:
-- Request probe + acquisition at U12 for the kernel-independent reader only. Then padded gate registration, probe forecasts and a separate pair of permissions for GEMM.
+- Request new probe + acquisition on U13, publish dated permit, then reader raw before decode. Stop pricing if unidentified.
 
 Blockers:
-- No remote timing/counter approvals. Slurm refused before READY, no case opened; no retries there per T5.
+- T10 unused and superseded. No GEMM counter or remote timing approvals. Slurm closed per T5.
 
-Last-updated: 2026-12-17T04:58:07-08:00
+Last-updated: 2026-12-17T05:01:34-08:00
 
 Summary:
-T6–8: request probe AND acquisition lines at U12 for the reader only.
-Bare GPU 1, 960 single-address reader dispatches, no GEMM or timing.
-Map needed before choosing eligible pads; margin log(1.05) on interaction.
-No remote times/counters yet. Local timing done, 32 fresh natural gates clean.
+T11 acknowledged, T10 unused. Request probe AND acquisition on U13.
+G/tagged.json reader only, 960 unique nonzero ordinal tags, ISA unchanged.
+No counters yet. Relative price only, fixed phases and static tail.
+Publish permit before launch, raw before decode. Stop if unidentified.

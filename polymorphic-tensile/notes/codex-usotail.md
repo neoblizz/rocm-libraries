@@ -512,3 +512,43 @@ two qualifying probe bodies: interaction **not identifiable**, not null.
 No such filter on the 32 natural held-out keys. No calibration or
 architecture attribution from local data (R10 #19). CPU tests:
 `PYTHONPATH=tools:tools/demand python3 -B -m unittest usotail.test_channel`.
+
+## U13. Reader tags corrected before dispatch; new permission requested
+
+**T9–11.** `G/reader-permit.json:approval` records the two **unused** lines for
+`ca9d2c3001b54575bb6f8807465a4ac5882d2648` at 12:59:21 UTC, separate
+hashes, check at 13:00:03.739796 UTC and inputs. **No launch. T11
+supersedes these lines.** Review R15 #25 correctly found that U12's
+uint32 tag aliases offsets differing in bits 25–27. Request `probe`
+and `acquisition` again for **`G/tagged.json` only**. Same experiment;
+`T/reader.cpp:main` now writes a unique 1-based dispatch tag. Each of
+304 returned sums must equal 512 × ordinal (512 to 491520 without
+wrap). `T/reader.py:outputs` independently checks the sequence;
+`T/test_channel.py:test_tagged` passes. CPU ISA comparison: unrolled
+scalar, vector and global instructions have the same SHA256 in both
+builds (`a55156f993860fa71ac7ec0a97a9693e73be33459f86f8394ba238716ba5e7e8`);
+device-only assembly differs in the generated HIP compilation ID.
+
+`T/ticket.py:controller` uses the unchanged approved worker and exact
+bound request; validates the permit, host frame, clocks and receipt hash
+without reading the counter payload. Publish that envelope, then decode
+from Git, not from mutable scratch. If the map fails stop the price path.
+T9's static tail and partial tile clipping were registered in U12.
+
+**CPU only, no GEMM authorization.** `T/pair.patch` replaces U11's
+provisional `dual.patch` for future runs. It binds fixed phases,
+the U12 pitch rule and the same logical inputs. Source SHA256
+`5ea596d16d541fa08a4841f799922b7d04ce593855586261198fe0f084706202`.
+`T/price.py:roof` exports memory-roof slack (max of MALL and DRAM minus
+L2 cycles, negative if L2 wins), loop and prologue diagnostics. A 2×
+synthetic service multiplier preserves the U3 ext responses on all eight
+probe inputs. This is a code check, not a predicted multiplier.
+
+**R15 #24, T11.** The sole law is the U12 **relative** one. Assume
+OFF's concentration is already in ext's bandwidth; keep OFF at ext
+and predict the incremental service change in ON only. Not equivalent
+to scaling both absolute loads when roofs switch. For a slowdown
+multiplier with nonbinding L2 after the change, the increment is zero,
+not necessarily the ext edit delta. Check `T/price.py:roof` on each
+side of the change; the reverse transition could release a previously
+binding roof. No fitted variant or model choice.

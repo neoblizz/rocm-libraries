@@ -31,6 +31,8 @@ NB_MODULE(_usotail_service, module) {
     return nanobind::make_tuple(estimate.stock_cycles + (adjusted.L_tile_total * estimate.rounds - baseline),
                                 neutral.memory.L_mem_l2, adjusted.memory.L_mem_l2,
                                 neutral.memory.L_mem, adjusted.memory.L_mem,
-                                neutral.L_tile_total, adjusted.L_tile_total);
+                                neutral.L_tile_total, adjusted.L_tile_total,
+                                adjusted.memory.L_mem_mall, adjusted.memory.L_mem_dram,
+                                adjusted.L_main, adjusted.num_main_iters, adjusted.L_prologue);
   });
 }

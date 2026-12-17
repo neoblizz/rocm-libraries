@@ -1,7 +1,7 @@
 {
   "edges": ["clamp:USO1->StaggerU", "perf:StaggerU->K_START_SPREAD", "perf:StaggerU->POW2_K_ALIAS", "POW2_K_ALIAS -> L2_SERVICE -> TIME"],
   "edit_ops": ["add_node(USO,mode=1)", "measure address-to-TCC map separately before pricing"],
-  "evidence": {"path": "graph/origami/usotail/reader.json", "sha256": "95f041d4cb8941c88b2c4efbfdcde5dbb5da4bf616021414cf7f72b63348ddf1"},
+  "evidence": {"path": "graph/origami/usotail/tagged.json", "sha256": "0ba1e69d42fdde1cbff431ba2455cdd9d9715c8d1f548cd642f7e318d3f13f43"},
   "measured_delta": null,
   "nodes": ["USO", "StaggerU", "K_START_SPREAD", "POW2_K_ALIAS", "L2_SERVICE", "TIME"],
   "predicted_delta": {

@@ -6,6 +6,10 @@ from usotail import address, channel, reader
 
 
 class ChannelTests(unittest.TestCase):
+    def test_tagged(self):
+        totals = [int(line.split()[-1]) for line in reader.outputs().splitlines() if line.startswith('CHECK ')]
+        self.assertEqual(totals, list(range(512, 961 * 512, 512)))
+
     def test_reader(self):
         columns = [(1 << bit) >> 7 & 15 for bit in reader.BITS]
         records = []

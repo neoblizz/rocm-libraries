@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools:tools/demand python3 -B -m usotail.reader channel-map PIN stage|run bare 1 HOST|publish|check RAW_SHA."""
+"""Usage: PYTHONPATH=tools:tools/demand python3 -B -m usotail.reader tagged-map register|PIN stage (use ticket for acquisition)."""
 
 from contextlib import ExitStack
 from itertools import combinations
@@ -16,8 +16,8 @@ from usotail.pack import pack, unpack
 
 
 ROOT = worker.ROOT
-STEP, KEY = 'channel-map', 'reader'
-PLAN = 'graph/origami/usotail/reader.json'
+STEP, KEY = 'tagged-map', 'reader'
+PLAN = 'graph/origami/usotail/tagged.json'
 SOURCE = 'tools/usotail/reader.cpp'
 FILES = (*worker.COMMON, SOURCE, 'tools/usotail/reader.py', 'tools/usotail/service.py', 'tools/usotail/pack.py',
          PLAN, 'graph/origami/usotail/ledger6.json')
@@ -38,10 +38,11 @@ def offsets():
 
 
 def design():
-    return dict(schema='usotail/channel-map/1', key=dict(id=KEY, lane='bare', kernel='usotail_map', arch='gfx942'),
+    return dict(schema='usotail/channel-map/2', key=dict(id=KEY, lane='bare', kernel='usotail_map', arch='gfx942'),
                 allocation=service.DEVICE, runtime=service.RUNTIME, sdk=SDK, definitions=DEFS,
-                compiled='3fd704ad6b1ac2015567995fa77c92601ccb61c946c78bda83038036cd420cda',
-                binary='13843eb51195282792bef240699b0854ecd5ebf3fc1f32195f0fbc58deb1cc06',
+                compiled='25c73ba4da41560e3841e9e4dec56c925fbbc5ed0a4267b93f8c1c2c6261fbe9',
+                binary='3e743be96c352a74a09ad46e1af0e3479786e382555336374b1d9f6cad753f54',
+                validation='each group returns 512 times the one-based dispatch ordinal',
                 objects='private reader only; no library or GEMM', regions=2, alignment=2**28,
                 grid=[304, 64], repeat=512, offsets=offsets(), metrics=['TCC_READ', 'TCC_REQ'],
                 rule='One region: infer XOR columns from zero and one-hot; all other points and second region confirm.',
@@ -91,8 +92,8 @@ def outputs():
     lines = ['READER gfx942 304 64 70226015']
     for pool in range(2):
         lines.append(f'ORIGIN {pool} 0')
-        for offset in offsets():
-            value = (1 + offset // 4 + 17 * pool) * 512 % 2**32
+        for ordinal, offset in enumerate(offsets(), start=pool * 480 + 1):
+            value = ordinal * 512
             lines.append(f'CHECK {pool} {offset} {value}')
     return service.SINGLE + '\n'.join(lines) + '\nEND\n'
 
@@ -165,29 +166,18 @@ def controller(pin, action, *args):
     check(encode(plan) == encode(design()), 'reader plan')
     if action == 'stage':
         reserved = plan | dict(arch='gfx942', release=dict(images={}))
-        acquire.stage(STEP, reserved, sources, DATA / 'map-frame/out', ROOT / SOURCE)
-        return
-    if action == 'run':
-        lane, count, host = args
-        check(lane == 'bare' and count == '1' and not (DATA / 'capture' / STEP / KEY).exists(), 'no repeats')
-        acquire.session(STEP, lane, host, [KEY], {'probe': pin, 'acquisition': pin},
-                        lambda key, approval: bound(pin, plan, approval, sources), validate, previous, 'usotail.reader')
+        acquire.stage(STEP, reserved, sources, DATA / 'tagged-frame/out', ROOT / SOURCE)
         return
     path = RESULTS / 'reader-raw.json'
-    if action == 'publish' and not args:
-        raw = acquire.capture(STEP, pin, {KEY: None})
-    else:
-        check(action == 'check' and len(args) == 1, 'unknown action')
-        git('merge-base', '--is-ancestor', pin, args[0])
-        verified(path, args[0])
-        raw = read(path)
+    check(action == 'check' and len(args) == 1, 'unknown action')
+    git('merge-base', '--is-ancestor', pin, args[0])
+    verified(path, args[0])
+    raw = read(path)
     check(set(raw) == {'registration', 'attempts'} and raw['registration'] == pin, 'reader registration')
     item, = raw['attempts']
     expected = bound(pin, plan, item['begin']['pins']['approval'], sources)
     right, result = validate(item, expected, previous)
-    check(result['refusal'] is None and (not args or right < acquire.revision(args[0]) + 1), 'no reader results')
-    if not args:
-        write(path, raw)
+    check(result['refusal'] is None and right < acquire.revision(args[0]) + 1, 'no reader results')
     print(len(result['counts']), 'reader dispatches')
     return result['counts']
 

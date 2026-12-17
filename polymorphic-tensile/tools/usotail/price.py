@@ -34,6 +34,17 @@ def bridge():
         return module.price
 
 
+def roof(estimate):
+    base, adjusted, total, memory, before, after, mall, dram, loop, iterations, prologue = estimate['l2_terms']
+    other = max(mall, dram)
+    require(iterations > 0 and max(base, other) == total and max(adjusted, other) == memory
+            and math.isclose(base * estimate['scale'], adjusted, rel_tol=1e-12), 'L2-only price')
+    require(memory != total or before == after, 'tile change with invariant memory roof')
+    return dict(l2_cycles=adjusted, mall_cycles=mall, dram_cycles=dram, binding=adjusted >= other,
+                slack_cycles=other - adjusted, main_cycles_per_iteration=loop / iterations,
+                prologue_cycles=prologue, service_delta_cycles=memory - total, tile_delta_cycles=after - before)
+
+
 def predict(row, kernel, graph, placement, adjust):
     require(row['arch'] == 'gfx942' and row['cell']['DU'] in (64, 128), 'outside scope')
     recipe = kernel['recipe']
@@ -50,6 +61,7 @@ def predict(row, kernel, graph, placement, adjust):
     for estimate in (off, on):
         if estimate['refusal'] is None:
             estimate['cycles']['alias'] = estimate['cycles'].pop('balance')
+            estimate['roof'] = roof(estimate)
     result = dict(off=off, on=on, refusal=off['refusal'] or on['refusal'],
                   delta_pct=None, delta_cycles=None)
     if result['refusal'] is None:
