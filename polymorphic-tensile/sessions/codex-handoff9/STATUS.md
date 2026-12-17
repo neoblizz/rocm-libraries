@@ -11,13 +11,14 @@ Done:
 - All five short-phase gates matched 26 archived arms; private decimal locale restored 43/43 store tests on all hosts. No local locks pending. Auxiliary MI300X grouped fixture build in progress, using private GTest 1.14 after the older system header failed.
 - Refreshed all product notes with phase 8 scope and exact-tip costs and limits. Scoped grouped device fixture built. Cross-system GTest binaries could not link; native private rebuild from verified 1.14 source. Registering supplemental grouped-cache prediction before the two skipped tests on MI300X.
 - Native linked client ready. Supplemental GPU 7 grouped check queued per 0a30c99b4ba. Six native patterns updated and reloaded, all historical pairs unchanged. Handoff tests 12/12; viewer, graph_core check and receipt regeneration passed.
+- New finding superseding the no-delta verdict for tests: MI300X 20:58:54–59:04 UTC custom OFF passed; the grouped cache test in every host series FAILS on E1g because the fresh descriptor lacks size hints. Its 8/8 discrimination is spurious. The reused calls succeeded. No new library change.
 Next:
-- Collect the supplemental grouped check and finish smoke/history checks.
+- Test-only fix: query hints on the fresh descriptor, keep original algo on all calls; rebuild and compare. Plan S1.3 new host -r9 refs with a shared test-only commit before the fork so transpose stays on E1g, old refs untouched. No publication until checks pass. Steering welcome; proceeding without waiting.
 Blockers:
-- None. The two local skips are documented, not counted as passes.
-Last-updated: 2026-12-17T12:59:36-08:00
+- None. Test-only regression isolated. No production edits on the research branch.
+Last-updated: 2026-12-17T13:02:19-08:00
 Summary:
-S1/D3 acknowledged. Keep 9adc6cf7502, no product rebase or force push.
+MI300X found broken grouped cache reference in shared host tests.
+S1.3 plan: new -r9 host refs, shared test-only fix, no force push.
 MI300X E1g columns 16/16. Swizzle all axes 16/16 and within-arm relaunches 96/96.
-gfx1201 E1g 30/30; cap 18/18; transpose 26 arms; store 43/43. No timing.
-All six patterns linked to verification. No prices or structural edits changed.
+gfx1201 E1g 30/30; cap 18/18; transpose 26 arms. Six native patterns verified.

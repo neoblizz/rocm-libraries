@@ -17,7 +17,8 @@
     "gfx1201": "Replay the E1g 10 inputs x3, cap's 3 eligible and 3 control cells, and the short-phase experiment's target and four controls. Check resolved index, UID, grid and both argument words. Expect the prior patched words and column answers, including 02020001 on the cap and 01200001/08010001 on the short-phase target.",
     "gfx942": "Replay the 16 detaxis E1g cases: columns preserved, USO1 both axes. Separately cell 38: DirectToVgprA with MI16 and DepthU256 -> start 4096 elements and step 8192 bytes -> zero wrong A windows of 256, unchanged incumbent. Predict strict validation for all fixed arms at K=256/512/1024/65536. Norms alone are not bits. No forecast of equality of different floating point reduction orders.",
     "gfx942_duplicates": "Supplement after strict checks, before either duplicate-axis run. On those same four scoped arms x four K, StaggerU=0 removes the tile-dependent K start. No partial tiles at the three short K; at K=65536 the observed two-way split is regular, with tree reduction on the edits. Hypothesis: replicated rows and columns separately give zero bad lines per launch, including the split, if each tile reduces its two halves in the same order. Not a generalization to uneven splits or a comparison of different arms. No edit to timing inputs.",
-    "gfx942_grouped": "Supplement before retrying the two gfx1201 skips on the E1g gfx942 host. Resolved USO -> grouped cache key -> rebuild shared launch word (strict wins; no single-member cap). For 2->1, 0->2, 1->2 and 1->0 via descriptor and handle on the same algorithm, expect post-change D equal to fresh D at the second mode on 8/8 transitions, with both axes for mode 1 and columns for mode 2. No assertion that first and second differ, or about unequal member modes. The separate mixed custom fixture is an OFF-only unit check, not a USO promise. No change to timing inputs."
+    "gfx942_grouped": "Supplement before retrying the two gfx1201 skips on the E1g gfx942 host. Resolved USO -> grouped cache key -> rebuild shared launch word (strict wins; no single-member cap). For 2->1, 0->2, 1->2 and 1->0 via descriptor and handle on the same algorithm, expect post-change D equal to fresh D at the second mode on 8/8 transitions, with both axes for mode 1 and columns for mode 2. No assertion that first and second differ, or about unequal member modes. The separate mixed custom fixture is an OFF-only unit check, not a USO promise. No change to timing inputs.",
+    "gfx942_grouped_repair": "Test-only graph repair after the failed 0a30c99b4ba check. Remove the invalid fresh reference -> add its own grouped size-hint initialization. The grouped heuristic on the reference sets the hints and clears its cache; discard its returned algorithm. Keep the original result.algo on all three launches. No new query on the descriptor under test. Expect 24 successful packets rather than 16 and 8/8 post-change outputs matching valid fresh launches under the second mode. The original 16 packets had no stagger bits; expect zero discriminating transitions if unchanged. No device change or production latency delta: identical Origami inputs. Test-only cost: one extra grouped query per transition."
   },
   "measured_delta": {
     "protocol_commit": "93f7392273a",
@@ -33,7 +34,20 @@
       "e1g": {"window": ["20:34:21", "20:35:26"], "before": [131, 900], "after": [132, 900], "idle_devices_outside_lock": [8, 8]},
       "strict": {"window": ["20:37:45", "20:38:20"], "before": [131, 900], "after": [131, 900], "idle_devices_outside_lock": [8, 8]},
       "row": {"window": ["20:40:24", "20:40:57"], "before": [131, 900], "after": [132, 900], "idle_devices_outside_lock": [8, 8]},
-      "column": {"window": ["20:41:01", "20:41:32"], "before": [131, 900], "after": [131, 900], "idle_devices_outside_lock": [8, 8]}
+      "column": {"window": ["20:41:01", "20:41:32"], "before": [131, 900], "after": [131, 900], "idle_devices_outside_lock": [8, 8]},
+      "grouped_before": {"window": ["20:58:54", "20:59:04"], "before": [131, 900], "after": [134, 900], "idle_devices_outside_lock": [0, 8]}
+    },
+    "grouped_gfx942": {
+      "protocol_commit": "0a30c99b4ba",
+      "tip": "5ecc792883c",
+      "host_sha256": "93e0c75573bf3ab197903346595dd944d0222ff147f2b2cb285357ef1f3fb7c8",
+      "frontend_sha256": "8609d94fa94d2c1282c28d01f817e4603568d0d02ac131fded76e98a663ad396",
+      "client_sha256": "5ebf0de02d3b2fc6aa50d473516d9f74b135d0b7a547b117f61f050d7f82a387",
+      "device_sha256sum_manifest_sha256": "3bab3c14d10b14f35573db691ffe80249fdcd6cc0de9267db6db9a4cc635a896",
+      "custom_off": "pass",
+      "status": "FAIL: no hints on the fresh descriptor; eight status 3 errors. The reported 8/8 discriminating count compares against unwritten D and is invalid. Not a stale-cache finding.",
+      "successful_grouped_packets": 16,
+      "valid_fresh_comparisons": 0
     },
     "e1g_gfx942": {
       "tip": "5ecc792883c",
@@ -120,6 +134,8 @@
   },
   "evidence": [
     "notes/codex-handoff9.md:MI300X replays",
+    "projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp:smoke_UsoModeChangeRebuildsCachedLaunch",
+    "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_grouped_matmul.cpp:782-784,893-898,927-936",
     "data/codex_handoff9_cell38_gfx942.csv:2-17",
     "tools/handoff_cell38.py:solutions,packet,check,receipts",
     "data/codex_handoff_columns_gfx1201.csv:2-31",
