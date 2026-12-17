@@ -647,3 +647,50 @@ after permit `9c6717b57ec`: 40/40 bare passes, no retry. Replay
 `test-gate.json:passed,refused` together cover all 151 C2 cases once:
 84/84 MI300X plus 65/67 local passes. Same device reports and HIP
 versions as C5. Two C12 refusals final. 41/41 CPU checks pass.
+
+## C14. Test freeze [no test label]
+
+**Request `APPROVED freeze <C14 full SHA>` then `issued <UTC>` for
+both manifests**, local gfx1201 (65) first and bare MI300X (77) in
+parallel. Each `graph/splitcost/test-<arch>-request.json` binds
+`test-freeze.json` SHA-256
+`46235eeeb8f917a582b78918ec0b6572104c0cc25e252bb0cf2130dcb9c95248`.
+Separate permits after approval, re-admit and publish both before any
+launch. Same lane and runtime as probes (C5/C10). C8 detached and
+locked protocol, `splitcost.collect test`, short batches, one process
+and two clock brackets per case, no counters or scheduler retry. No
+timing outside the common priced set; no rerun after launch.
+
+**Predictions.** Reproduced twice via `tools/splitcost/forecast.py:document`
+and `model.py:price` using C11 exactly. From `polymorphic-tensile/`:
+
+```sh
+export PYTHONPATH=tools:$HOME/pt-data/codex-splitcost/ext/py
+python3 -B -m splitcost.forecast test a9e111b0129bdfe3e5bc3f5d50e3c4a1796031da \
+  --constants b04e7717bee83b9e641a08ae41ea64ae15e22614 --request gfx1201 --request gfx942
+```
+
+`graph/edits/codex-splitcost-test-freeze.json:rows` has all 151
+assigned edits, including C13 interference refusals and **7 stock
+refusals** (C10, not ties). Stock reports `dp_gsu_unmodeled` and has
+the same median as zero on the priced strata. Δ = latency %, negative
+faster. Medians among priced problems, not observed effects:
+
+| arch | stratum | priced | extrapolated | stock / zero | ext | ext+cost | cost predicts faster | ext+round |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| gfx942 | long4 | 25 | 4 | 0 | −44.29 | −39.87 | 25 | −40.41 |
+| gfx942 | near2 | 25 | 0 | 0 | +24.43 | +42.45 | 1 | +42.57 |
+| gfx942 | bridge2 | 25 | 3 | 0 | −45.10 | −41.59 | 25 | −42.49 |
+| gfx942 | exact | 2 | 0 | 0 | +69.70 | +120.19 | 0 | +145.10 |
+| gfx1201 | long4 | 19 | 2 | 0 | −62.18 | −51.42 | 19 | −51.42 |
+| gfx1201 | near2 | 20 | 1 | 0 | −5.19 | +6.98 | 7 | +6.98 |
+| gfx1201 | bridge2 | 19 | 6 | 0 | −44.69 | −39.20 | 17 | −39.20 |
+| gfx1201 | exact | 7 | 0 | 0 | +6.04 | +9.13 | 1 | +9.13 |
+
+The split service reduces the forecast underfill win, but **every**
+primary long4 prediction still says faster. Test as registered, even
+if the sign is wrong. C2/C4: H1 = cost−zero on gfx942 transfer UIDs,
+H2 = cost−ext only if H1 passes. Use the paired difference of median
+absolute log errors, 95% upper endpoint strictly negative. No other
+contrast can rescue either claim. `ext+round` descriptive only. R9/T7
+conditions and the untrimmed host/event distribution are in C13.
