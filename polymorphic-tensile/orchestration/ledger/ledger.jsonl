@@ -35,3 +35,4 @@
 {"kind": "review10_cpu", "summary": "R2: 778 auto/explicit regimes agree, 2 trigger bugs verified corrected; smoke clock 7.84 vs 2.08 GHz; raw quad duty 3.62", "time": "2026-12-17T12:19:09-08:00"}
 {"kind": "review10_cpu", "ref": "daafdb1f540", "summary": "264 distinct RDNA registrations matched serialized exact picks, OFF/USO1 words and start counts. No overlap with 1242 prior text groups.", "time": "2026-12-17T12:21:31-08:00"}
 {"kind": "review10_cpu", "ref": "ca39d019f5b", "summary": "6288 packet hashes and forecast ratios verified, A 585 B 193. 301c0b838cf clock inputs reproduced independently; 43/43 calibration predictions optimistic.", "time": "2026-12-17T12:27:11-08:00"}
+{"kind": "review10_cpu", "ref": "079c535fa8f", "summary": "Independent A1+B1 slots: GSU shipped 761/774 sign hits; WGM 0/553 rescues. B strict rate .183721 vs ext .194522. B embargo passed.", "time": "2026-12-17T12:35:45-08:00"}

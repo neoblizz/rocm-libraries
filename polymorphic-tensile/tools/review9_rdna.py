@@ -2,7 +2,7 @@
 """Usage: python3 -B tools/review9_rdna.py daafdb1f540 [LIBRARY] (CPU only)."""
 
 from collections import Counter
-from math import prod
+from math import isclose, log, prod
 from pathlib import Path
 import json
 import sys
@@ -10,6 +10,40 @@ from tempfile import TemporaryDirectory
 
 from review9_clock import blob
 from review9_panel import ROOT, digest, encoded, read, require, resolve, unbundle
+
+
+def screened(commit, aliases, rows):
+    archive = blob(commit, 'graph/gfx1201-9/archive.json')
+    screen = json.loads(blob(commit, 'graph/gfx1201-9/screen.json'))
+    require(digest(archive) == screen['archive'], 'archive hash')
+    prior = set()
+    for source in json.loads(archive).values():
+        prior.update(source['indices'])
+    close(aliases, prior)
+    kept = {row['id']: row['uid'] for row in rows if row['uid'] not in prior}
+    require(sorted(kept) == sorted(screen['cleared']), 'archive exclusion mismatch')
+    predictions = blob(commit, 'graph/gfx1201-9/predictions.jsonl')
+    forecast = list(map(json.loads, predictions.splitlines()))
+    require(len(forecast) == len(kept) and {row['id']: row['uid'] for row in forecast} == kept, 'forecast frame')
+    count = 0
+    for row in forecast:
+        for pair, values in row['contrasts'].items():
+            after, before = (row['ends'][key]['cycles'] for key in pair.split('/'))
+            require(values['log_ratio']['zero'] == 0, pair)
+            for method, base in before.items():
+                require(isclose(values['delta_cycles'][method], after[method] - base, abs_tol=1e-10)
+                        and isclose(values['log_ratio'][method], log(after[method] / base), abs_tol=1e-12), pair)
+            count += 1
+    print('retained', len(forecast), digest(predictions), 'contrasts', count)
+
+
+def close(aliases, blocked):
+    count = 0
+    while count != len(blocked):
+        count = len(blocked)
+        for group in aliases:
+            if not group.isdisjoint(blocked):
+                blocked.update(group)
 
 
 def main(commit, directory=Path.home() / 'pt-build/gfx1201/release/Tensile/library/gfx1201'):
@@ -69,16 +103,13 @@ def main(commit, directory=Path.home() / 'pt-build/gfx1201/release/Tensile/libra
             require(row['words'] == [low + 65536 * upper, low] and row['threads'] == prod(size['workGroup']), uid)
             require(resolve(row, size)['starts'] == row['starts'], uid)
     require(not previous and not pending, 'missing registrations')
-    count = 0
-    while count != len(blocked):
-        count = len(blocked)
-        for group in aliases:
-            if not group.isdisjoint(blocked):
-                blocked.update(group)
+    close(aliases, blocked)
     hits = [row['id'] for row in rows if row['uid'] in blocked]
     print(digest(registered), len(rows), 'prior text groups', len(prior_codes), 'overlap', hits)
     print(Counter(row['cohort'] for row in rows), Counter(row['layout'] for row in rows))
     require(not hits, 'exposure')
+    if commit != 'daafdb1f540':
+        screened(commit, aliases, rows)
 
 
 if __name__ == '__main__':

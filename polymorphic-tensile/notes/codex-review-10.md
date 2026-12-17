@@ -120,3 +120,56 @@ arms per historical split8 case. 43 admitted, 14 refused. USO1 forced-unsplit �
 **calibration only**: stock and zero tied (median absolute log error .617007);
 extension → rate .339550 → .305294, Spearman .962057 → .966738. Both hit 43/43
 resolved directions and overstate the benefit by more than one floor 43/43.
+
+## R5 — independent first results, 12:35 PST
+
+**RDNA correction.** R3 checked the registration exclusion set only. The extra seven
+archive index lists at `244e2b88f00:graph/gfx1201-9/archive.json` remove **40** more
+bodies. `python3 -B tools/review9_rdna.py 244e2b88f00` reproduced the retained UID set
+by independent alias propagation and the 1,300 forecast contrasts (224 bodies, 206
+active). The forecast SHA-256 is `b678b7052bf478b994973ec0ffd488b9fadf2ac0ade367040d64f8a790226b7a`;
+committed 12:28:56, observed 12:29:20. This verifies archive receipts, not completeness
+of the untracked logs. Only the **224** are the prospective frame.
+
+**MI300X chronology passes under S1.** Run `python3 -B tools/review9_gate.py 079c535fa8f`
+and `python3 -B tools/review9_dp.py A1 B1` on the local copies of pool transcripts.
+Gate, registry and six staged pins matched. `079c535fa8f:graph/perfwave9/freeze.json`
+SHA-256 `707c7449a085c7f1a64c1ccb5aa792e39f5f0b0a43a62d0a9120f73328ff5dc4`, committed
+12:30:55. First timed **batch** starts are conservative lower bounds on first timed slots:
+
+| Lane | Pool PST | Corrected PST | Predecessor |
+|---|---|---|---|
+| A, 585 | 12:30:21.550 | 12:31:13.050 | +18.05 s after DP seal; raw clocks alone invert order |
+| B, 193 | 12:32:35.540 | 12:33:27.040 | +77.04 s after release decision `40f857223da` |
+
+The forecast itself (`ca39d019f5b`) was on origin by 12:24. The A seal was first
+observed at 12:31:29; do not infer a pre-A **push** from that observation. For B, the
+extra publication requirement passes even on raw clocks: independently observed
+`4d4ab3faa9b` containing `c50bc78913c` on origin at **12:31:29**. Matched
+`40f857223da:graph/perfwave9/release-b.json` to `graph/busyrate9/held.json` SHA-256
+`e65a8f1db9f254681e654c6b2395a00db9c7aa8539fc9acfdc9e7ff1c60206f7` (12:30:47),
+all and only B's 193 UIDs/bodies, each arm's clock by grid and all primary ratios.
+Reported `1f8aeab90af:tools/perfwave9/worker.py:check` checks the release decision,
+not its proof; the independent receipt closes this instance, not that guard gap.
+
+**Gates and scores.** `tools/review9_gate.py:check_case` verified 54 untimed batches,
+5,668 arms, 22,672 two-poison gates, 1,510 at-risk axis mismatches. Rechecked the same
+counts across timed A+B, picked and bound index/UID/symbol, main/helper packet digests,
+call counts, ordered pair list and eight alternating four-slot blocks. No substitution
+found. `tools/review9_dp.py:blocks_from,logical`, `tools/review9_score.py:paired,score`:
+median paired block ratios, max of the arms' median relative mirror gaps, strict
+one-floor resolution, ties count as misses; midrank correlation and median absolute
+natural-log error over **all** measured pairs. Stock ties zero throughout (undefined rho).
+
+| Edit | Resolved / measured | Extension hits / resolved | Directional calls among resolved | rho | Extension / zero error |
+|---|---:|---:|---:|---:|---:|
+| GSU, shipped | 774/778 | 761/774 | 774 | .787297 | .197335 / .618214 |
+| GSU, strict | 774/778 | 762/774 | 774 | .789932 | .192257 / .619865 |
+| SU0 and USO1, shared observations | 111/410 | 3/111 | 6 | −.005447 | .006783 / .006704 |
+| USO2 | 101/410 | 3/101 | 8 | −.034189 | .005268 / .005243 |
+
+WGM proposals: shipped/strict hits 3/558 and 2/558, **0/553 actual losses rescued**
+in either comparison. On B strict, rate vs extension: 191/192 hits each (193 total),
+rho .814550 vs .797300; error .183721 vs .194522 (zero .637777). Shipped B .197430 vs
+.211885 (zero .638161). Improvement of the median alone does not establish significance
+or a calibrated price. Preliminary raw replay, not evidence of a production win.
