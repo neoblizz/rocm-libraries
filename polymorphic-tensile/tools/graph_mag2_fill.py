@@ -31,6 +31,7 @@ basis the phase-2 split constants were identified on; M1 found no tier magnitude
 No E row and no M2 measurement enters any arm.
 """
 import argparse
+import contextlib
 import csv
 import hashlib
 import json
@@ -107,7 +108,7 @@ def committed(path):
 
 
 def point_phase2_readers(freeze_ts=None, prov=None, pins=None):
-    """Aim the imported phase-2 split readers at this experiment."""
+    """Aim the imported phase-2 split readers at this experiment (see `aimed` to restore)."""
     gs.RAW, gs.SET, gs.PROBE_CSV, gs.PROBLEMS, gs.cid = RAW, SET, PROBE_CSV, PROBLEMS, cid
     gs.MANIFEST = MANIFEST
     if freeze_ts:
@@ -117,6 +118,35 @@ def point_phase2_readers(freeze_ts=None, prov=None, pins=None):
     if pins:
         gs.PIN_UID = {int(i): u for i, (u, _) in pins.items()}
         gs.SOLNAME_SHA = {int(i): h for i, (_, h) in pins.items()}
+
+
+GS_STATE = ("RAW", "SET", "PROBE_CSV", "PROBLEMS", "cid", "MANIFEST", "MANIFEST_SHA",
+            "FREEZE_TS", "PROV_PIN", "PIN_UID", "SOLNAME_SHA", "set_rows", "load_probe")
+
+
+@contextlib.contextmanager
+def aimed(manifest_sha):
+    """The phase-2 split readers aimed at the ADMITTED M2 problems, this experiment's freeze
+    time, PROV, pins and raw manifest; every reader global is restored on exit, so phase-2
+    split reads before or after are unaffected."""
+    saved = {n: getattr(gs, n) for n in GS_STATE}
+    try:
+        fz = frozen()
+        keep = load_probe()
+        provs = {r["prov"] for r in keep.values()}
+        if len(provs) != 1:
+            raise Refused("probe table holds more than one PROV")
+        point_phase2_readers(freeze_ts=fz["freeze_ts"], prov=provs.pop(),
+                             pins=pins_from_probe())
+        gs.MANIFEST_SHA = manifest_sha
+        cells = gs.set_rows()                           # checks the full predeclared list
+        gs.PROBLEMS = [p for p in PROBLEMS if cid(p) in keep]
+        gs.load_probe = lambda path=None: keep          # admitted problems only
+        gs.set_rows = lambda: {c: r for c, r in cells.items() if c in keep}
+        yield
+    finally:
+        for n, v in saved.items():
+            setattr(gs, n, v)
 
 
 def cmd_design(a):
@@ -408,28 +438,66 @@ def pins_from_probe():
 
 
 def cmd_manifest(a):
-    fz = frozen()
-    point_phase2_readers(freeze_ts=fz["freeze_ts"])
-    return gs.cmd_manifest(a)
+    with aimed(None):
+        return gs.cmd_manifest(a)
+
+
+# The M2 ledger exactly as committed (set when the cells are committed; the reader below refuses
+# until then). `cells` re-reduces the manifest-pinned raw files; load_cells checks that the
+# committed file is byte for byte what the reader regenerates.
+MANIFEST_SHA = None
+CELLS_SHA = None
+
+
+def m2_cells():
+    """(retained-or-not cell rows, set rows, probe rows) of the M2 ledger, fail closed."""
+    if MANIFEST_SHA is None or CELLS_SHA is None:
+        raise Refused("the M2 ledger is not pinned yet")
+    for path, want in ((MANIFEST, MANIFEST_SHA), (CELLS_CSV, CELLS_SHA)):
+        if not os.path.isfile(path) or sha256(path) != want:
+            raise Refused(f"{os.path.relpath(path, PT)}: missing or not the pinned file")
+        if not committed(path):
+            raise Refused(f"{os.path.relpath(path, PT)}: not committed")
+    with aimed(MANIFEST_SHA):
+        rows, opts = gs.load_cells(CELLS_CSV, RAW)
+        if opts != gs.PRIMARY_OPTS:
+            raise Refused("M2 cells are not the primary panel")
+        cells, probe = gs.set_rows(), gs.load_probe()
+    return rows, cells, probe
+
+
+def m2_split_rows():
+    """Retained M2 cells (every arm) as fit rows, probe window (as the M2 freeze)."""
+    rows, cells, probe = m2_cells()
+    out = []
+    for r in rows:
+        if r["retained"] != "1":
+            continue
+        sr, pr = cells[r["cell_id"]], probe[r["cell_id"]]
+        base, _, _ = gc.apply_edit(graph_cell(sr, pr), [])
+        ed, _, _ = gc.apply_edit(base, gc.parse_edit(gs.EDITS[r["arm"]]))
+        out.append({"cid": r["cell_id"], "arm": r["arm"], "prob": r["cell_id"], "cb": base,
+                    "ce": ed, "y": math.log1p(float(r["delta_pct"]) / 100),
+                    "s": math.sqrt((float(r["floor_pct"]) / 100) ** 2 + gs.TAU ** 2),
+                    "meas": float(r["delta_pct"])})
+    return out
 
 
 def cmd_cells(a):
-    fz = frozen()
     if not committed(MANIFEST):
         raise Refused("the raw manifest is not committed")
-    provs = {r["prov"] for r in load_probe().values()}
-    if len(provs) != 1:
-        raise Refused("probe table holds more than one PROV")
-    point_phase2_readers(freeze_ts=fz["freeze_ts"], prov=provs.pop(), pins=pins_from_probe())
-    gs.MANIFEST_SHA = sha256(MANIFEST)
-    keep = load_probe()
-    gs.load_probe = lambda path=None: keep          # admitted problems only
-    cells = gs.set_rows()
-    gs.set_rows = lambda: {c: r for c, r in cells.items() if c in keep}
-    rows = gs.cells_table(a.raw)
-    with open(a.out, "w") as fh:
-        fh.write(gs.cells_text(rows))
-    print(f"wrote {a.out}")
+    with aimed(sha256(MANIFEST)):
+        o = gs.PRIMARY_OPTS
+        rows = gs.cells_table(a.raw, o["stat"], o["s2"], o["reduction"])
+        with open(a.out, "w") as fh:
+            fh.write(gs.cells_text(rows))
+        side = {"options": dict(o),
+                "manifest": {"path": os.path.relpath(MANIFEST, PT), "sha256": sha256(MANIFEST)},
+                "cells": {"path": os.path.relpath(a.out, PT), "sha256": sha256(a.out)}}
+        with open(a.out + ".json", "w") as fh:
+            json.dump(side, fh, indent=1)
+            fh.write("\n")
+    print(f"wrote {a.out} (+ .json)")
     for r in rows:
         print(f"  {r['cell_id']:22s} {r['arm']:4s} {'kept' if r['retained'] else 'DROP'} "
               f"{r.get('delta_pct', '')!s:>9s}% floor {r.get('floor_pct', '')!s:>7s} {r['why']}")
