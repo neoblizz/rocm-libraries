@@ -1,0 +1,2592 @@
+{
+  "schema": "polymorphic-tensile/graph-v2-edit-record/1",
+  "id": "codex-mech-cross-fill",
+  "session": "codex-mech",
+  "model_commit": "76fd1895a6eb58269d5808aa473aef0280cfafc1",
+  "base": "9b1cc2fa33aaa933d486601d5818a1750bf3ccbc",
+  "status": "retrodiction",
+  "forecast_commit": "5e8aad9d9e8df654a7646f8d49be4b1f5461ddff",
+  "forecast_sha256": "37dbe91af424e26b183434e0f600b73b07bf66ec8dd6e2c486fd7a21493535ac",
+  "peer_forecast": "ad8d825786cf8e5425d46f486f18c4b6ec183098",
+  "peer_sha256": "beef742a68a906876a943d937944d04b8e2e150f1e2518018bc79cd2594f97bb",
+  "peer_timing": "767e3ab34dcf742b8fde41901f8d8c0d00199645",
+  "input_sha256": {
+    "data/graph_mag2_m2_cells_gfx1201.csv": "1fd251c0af04e2096e7f2320c76f39c1308abd98097ba5e1d697c98b42bbe8a6",
+    "data/graph_mag2_m2_raw_manifest.txt": "0eb32833e30411f496800b48dcf2c4b4543abe720bf9f8ccd609ceec94619d3f"
+  },
+  "overlay": "graph/edits/codex-mech-frozen.json:overlay",
+  "constants": {
+    "rdna_private": 0.544410651551892,
+    "cdna_private": 0.9790923969556746,
+    "setup_us": 0.23999999999999488,
+    "peer_us": 0.1263920858125,
+    "dispatch_us": 4.882718669
+  },
+  "fold": "external M2 on matched pins, not E",
+  "units": "latency % vs USO1 unless explicitly vs base; noise is max reported leg floor, not a confidence interval",
+  "edits": [
+    {
+      "edit_id": "s2",
+      "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "base_edit": "add_node(USO,mode=1)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift",
+        "sub:SummationSplit~StaggerU",
+        "gd:3:GlobalSplitU->K_START_SPREAD",
+        "perf:SummationSplit->REDUCTION_TRAFFIC",
+        "perf:REDUCTION_TRAFFIC->TIME",
+        "perf:SummationSplit->IDLE_SERVICE",
+        "perf:IDLE_SERVICE->TIME",
+        "perf:GlobalSplitU->STRIDE_REPLAY",
+        "perf:STRIDE_REPLAY->TIME",
+        "req:SummationSplit->WORKSPACE",
+        "der:SummationSplit->K_START_SPREAD",
+        "gd:4:GlobalSplitUCoalesced->K_START_SPREAD",
+        "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+        "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+        "perf:CHANNEL_CAMPING->TIME",
+        "der:occupancy->IDLE_SERVICE",
+        "der:tiles0->IDLE_SERVICE",
+        "der:tiles1->IDLE_SERVICE",
+        "der:WorkGroupMapping->STRIDE_REPLAY",
+        "der:DepthU->STRIDE_REPLAY"
+      ],
+      "node_ids": [
+        "CHANNEL_CAMPING",
+        "CHANNEL_DIVERSITY",
+        "DepthU",
+        "GlobalSplitU",
+        "GlobalSplitUCoalesced",
+        "IDLE_SERVICE",
+        "K_START_SPREAD",
+        "REDUCTION_TRAFFIC",
+        "STRIDE_REPLAY",
+        "StaggerU",
+        "StaggerUMapping",
+        "SummationSplit",
+        "TIME",
+        "USO",
+        "WORKSPACE",
+        "WorkGroupMapping",
+        "occupancy",
+        "strideShift",
+        "tiles0",
+        "tiles1"
+      ],
+      "base_node_ids": [
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "base_edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift"
+      ],
+      "n": 8,
+      "predictions": [
+        {
+          "key": "m2/m2-f16-2048x128x11008/s2/clamp",
+          "pin": "10591",
+          "grid": 8,
+          "waves": 16,
+          "slots": 32,
+          "stratum": "under",
+          "predictions": {
+            "fill_wgp": -45.90666893193563,
+            "fill_cu": -45.89792578859676,
+            "nofill": 8.052633722899982,
+            "ours": -38.843916551069704,
+            "off": 6.597088004123175,
+            "wgp_cut": 8.186642601952707,
+            "zero": 0.0
+          },
+          "ours_fill_pp": -45.441004555192876,
+          "peer_fill_pp": -54.09331153388833,
+          "gap_pp": 7.062752380865923,
+          "peer_log_fill": -0.693147,
+          "cell": "m2-f16-2048x128x11008",
+          "arm": "s2",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10591",
+          "tile": {
+            "rows": 2048,
+            "cols": 128,
+            "depth": 11008,
+            "height": 256,
+            "width": 256,
+            "step": 32,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10591,
+            "uid": "0uR2wNK2CFNb",
+            "symbol": "8816141bc4c4cdf562f22ca7b5be1d5d30094c0b1b8d8c14d0ce258a2f42bf7f",
+            "solname_sha": "8955c6c3a26908de6df0edddf33f1c3fbc3f0144a406924815cb0d380f34c9e3"
+          },
+          "mid": "m2/m2-f16-2048x128x11008/s2/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 1,
+            "g": 2,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 2097152,
+            "stratum": "under"
+          },
+          "shape": "gfx1201|2048|128|11008|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": -38.843916551069704,
+          "pred_structure_pct": -38.843916551069704,
+          "terms_pp": {
+            "CHANNEL_CAMPING": 0.0,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 2.5053197430857628,
+            "IDLE_SERVICE": -41.34923629415546
+          },
+          "meas_pct": -47.29314679037841,
+          "paired_pct": -47.13027384008271,
+          "paired_repeats_pct": [
+            -46.74194616600308,
+            -47.51860151416233,
+            -47.600504282764156,
+            -46.49990511471298
+          ],
+          "noise_pct": 0.6862,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": [
+              0.884094013984576,
+              0.9735020886854926
+            ],
+            "endpoints_pct": [
+              6.597088004123175,
+              -48.3507279989692
+            ],
+            "edge_active": true
+          },
+          "fc_wgp": 0.25,
+          "meas_vs_base_pct": -46.6818,
+          "floor_vs_base_pct": 0.4654,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:4",
+            "data/graph_mag2_m2_probe_gfx1201.csv:4",
+            "data/graph_mag2_m2_cells_gfx1201.csv:6",
+            "data/graph_mag2_m2_cells_gfx1201.csv:7"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-1024x256x12288/s2/clamp",
+          "pin": "10604",
+          "grid": 64,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "full",
+          "predictions": {
+            "fill_wgp": 9.49946163024183,
+            "fill_cu": 9.401197023930779,
+            "nofill": 9.319326019264906,
+            "ours": 11.428571428571432,
+            "off": 11.428571428571432,
+            "wgp_cut": 9.49946163024183,
+            "zero": 0.0
+          },
+          "ours_fill_pp": 0.0,
+          "peer_fill_pp": 0.0,
+          "gap_pp": 1.929109798329602,
+          "peer_log_fill": 0.0,
+          "cell": "m2-f16-1024x256x12288",
+          "arm": "s2",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10604",
+          "tile": {
+            "rows": 1024,
+            "cols": 256,
+            "depth": 12288,
+            "height": 32,
+            "width": 128,
+            "step": 64,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10604,
+            "uid": "0uR2wNK1rgRL",
+            "symbol": "c1d6923006eb582e6e9374d904b0a6f03519aeb319bad950b807f1c68ad23b02",
+            "solname_sha": "c98a9d35c0860af9beb65f4115fadec63fd2a82ba72c8c428e4eddb6ce4b7752"
+          },
+          "mid": "m2/m2-f16-1024x256x12288/s2/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 4,
+            "g": 2,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 2097152,
+            "stratum": "full"
+          },
+          "shape": "gfx1201|1024|256|12288|1",
+          "N": 256,
+          "dtype": "f16",
+          "pred_anchored_pct": 11.428571428571432,
+          "pred_structure_pct": 11.428571428571432,
+          "terms_pp": {
+            "CHANNEL_CAMPING": 0.0,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 11.428571428571429,
+            "IDLE_SERVICE": 0.0
+          },
+          "meas_pct": -0.6916719719642294,
+          "paired_pct": -0.3044313933651399,
+          "paired_repeats_pct": [
+            -2.8982522029117663,
+            0.3246803206795379,
+            -0.6433654780689468,
+            0.03450269133866701
+          ],
+          "noise_pct": 2.3798,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": null,
+            "endpoints_pct": [
+              11.428571428571432,
+              11.428571428571432
+            ],
+            "edge_active": false
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": 0.1451,
+          "floor_vs_base_pct": 2.3798,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:6",
+            "data/graph_mag2_m2_probe_gfx1201.csv:6",
+            "data/graph_mag2_m2_cells_gfx1201.csv:10",
+            "data/graph_mag2_m2_cells_gfx1201.csv:11"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-2048x128x24576/s2/clamp",
+          "pin": "10591",
+          "grid": 8,
+          "waves": 16,
+          "slots": 32,
+          "stratum": "under",
+          "predictions": {
+            "fill_wgp": -46.36749907093651,
+            "fill_cu": -46.29665225931764,
+            "nofill": 7.179967377514651,
+            "ours": -40.339903521829434,
+            "off": 2.657807308970095,
+            "wgp_cut": 7.264982490365844,
+            "zero": 0.0
+          },
+          "ours_fill_pp": -42.99771083079953,
+          "peer_fill_pp": -53.632481561302356,
+          "gap_pp": 6.027595549107076,
+          "peer_log_fill": -0.693147,
+          "cell": "m2-f16-2048x128x24576",
+          "arm": "s2",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10591",
+          "tile": {
+            "rows": 2048,
+            "cols": 128,
+            "depth": 24576,
+            "height": 256,
+            "width": 256,
+            "step": 32,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10591,
+            "uid": "0uR2wNK2CFNb",
+            "symbol": "8816141bc4c4cdf562f22ca7b5be1d5d30094c0b1b8d8c14d0ce258a2f42bf7f",
+            "solname_sha": "8955c6c3a26908de6df0edddf33f1c3fbc3f0144a406924815cb0d380f34c9e3"
+          },
+          "mid": "m2/m2-f16-2048x128x24576/s2/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 1,
+            "g": 2,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 2097152,
+            "stratum": "under"
+          },
+          "shape": "gfx1201|2048|128|24576|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": -40.339903521829434,
+          "pred_structure_pct": -40.339903521829434,
+          "terms_pp": {
+            "CHANNEL_CAMPING": 0.0,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 1.0093327723260281,
+            "IDLE_SERVICE": -41.34923629415546
+          },
+          "meas_pct": -28.87941122426282,
+          "paired_pct": -28.871993458077164,
+          "paired_repeats_pct": [
+            -29.065984874863936,
+            -28.678002041290394,
+            -29.183434375659,
+            -26.595799217845993
+          ],
+          "noise_pct": 1.0386,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": [
+              0.26184113812573556,
+              0.29548308766732967
+            ],
+            "endpoints_pct": [
+              2.657807308970095,
+              -49.33554817275747
+            ],
+            "edge_active": true
+          },
+          "fc_wgp": 0.25,
+          "meas_vs_base_pct": -26.4606,
+          "floor_vs_base_pct": 1.0386,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:8",
+            "data/graph_mag2_m2_probe_gfx1201.csv:8",
+            "data/graph_mag2_m2_cells_gfx1201.csv:14",
+            "data/graph_mag2_m2_cells_gfx1201.csv:15"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-3584x128x8192/s2/clamp",
+          "pin": "10613",
+          "grid": 112,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "full",
+          "predictions": {
+            "fill_wgp": 9.188315537323657,
+            "fill_cu": 9.121801084683305,
+            "nofill": 9.020717215840758,
+            "ours": 8.395802098950522,
+            "off": 8.395802098950522,
+            "wgp_cut": 9.188315537323657,
+            "zero": 0.0
+          },
+          "ours_fill_pp": 0.0,
+          "peer_fill_pp": 0.0,
+          "gap_pp": -0.7925134383731347,
+          "peer_log_fill": 0.0,
+          "cell": "m2-f16-3584x128x8192",
+          "arm": "s2",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10613",
+          "tile": {
+            "rows": 3584,
+            "cols": 128,
+            "depth": 8192,
+            "height": 64,
+            "width": 64,
+            "step": 64,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10613,
+            "uid": "0uR2wNK0RXKj",
+            "symbol": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+            "solname_sha": "44585691e6a00f6fc1451eabe8a5f3324a272da3bdbb88bc2f16736ce719f17c"
+          },
+          "mid": "m2/m2-f16-3584x128x8192/s2/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 2,
+            "g": 2,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 3670016,
+            "stratum": "full"
+          },
+          "shape": "gfx1201|3584|128|8192|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": 8.395802098950522,
+          "pred_structure_pct": 8.395802098950522,
+          "terms_pp": {
+            "CHANNEL_CAMPING": 0.0,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 8.395802098950526,
+            "IDLE_SERVICE": 0.0
+          },
+          "meas_pct": -10.768035774557795,
+          "paired_pct": -11.94464620418954,
+          "paired_repeats_pct": [
+            -11.129344480871328,
+            -13.655284671926193,
+            -12.759947927507753,
+            -7.700456726105243
+          ],
+          "noise_pct": 1.8207,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": null,
+            "endpoints_pct": [
+              8.395802098950522,
+              8.395802098950522
+            ],
+            "edge_active": false
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": 21.0826,
+          "floor_vs_base_pct": 1.677,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:9",
+            "data/graph_mag2_m2_probe_gfx1201.csv:9",
+            "data/graph_mag2_m2_cells_gfx1201.csv:18",
+            "data/graph_mag2_m2_cells_gfx1201.csv:19"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-768x128x16384/s2/clamp",
+          "pin": "10515",
+          "grid": 96,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "full",
+          "predictions": {
+            "fill_wgp": 3.976134850416314,
+            "fill_cu": 4.0771684066363685,
+            "nofill": 3.8796506475720194,
+            "ours": 34.27037142508442,
+            "off": 34.27037142508442,
+            "wgp_cut": 3.976134850416314,
+            "zero": 0.0
+          },
+          "ours_fill_pp": 0.0,
+          "peer_fill_pp": 0.0,
+          "gap_pp": 30.294236574668105,
+          "peer_log_fill": 0.0,
+          "cell": "m2-f16-768x128x16384",
+          "arm": "s2",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10515",
+          "tile": {
+            "rows": 768,
+            "cols": 128,
+            "depth": 16384,
+            "height": 32,
+            "width": 32,
+            "step": 256,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10515,
+            "uid": "0uR2wNK6g2Vx",
+            "symbol": "9fd475e98a96c49f8f7fdc74bc82e01b032fde06557394991dc0458cc07f0bca",
+            "solname_sha": "c1537fea56ed8b880474896724bb8fdf047dd744f059360408a5c19061154cd1"
+          },
+          "mid": "m2/m2-f16-768x128x16384/s2/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 2,
+            "g": 2,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 786432,
+            "stratum": "full"
+          },
+          "shape": "gfx1201|768|128|16384|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": 34.27037142508442,
+          "pred_structure_pct": 34.27037142508442,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -7.029819779504496,
+            "STRIDE_REPLAY": 36.7112810707457,
+            "REDUCTION_TRAFFIC": 4.588910133843212,
+            "IDLE_SERVICE": 0.0
+          },
+          "meas_pct": 35.851479210028764,
+          "paired_pct": 35.69159550618151,
+          "paired_repeats_pct": [
+            34.63032875987897,
+            35.4140671297063,
+            35.96912388265672,
+            36.59747270393348
+          ],
+          "noise_pct": 1.0731,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": null,
+            "endpoints_pct": [
+              34.27037142508442,
+              34.27037142508442
+            ],
+            "edge_active": false
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": 36.8057,
+          "floor_vs_base_pct": 1.0731,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:10",
+            "data/graph_mag2_m2_probe_gfx1201.csv:10",
+            "data/graph_mag2_m2_cells_gfx1201.csv:22",
+            "data/graph_mag2_m2_cells_gfx1201.csv:23"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-2560x128x10240/s2/clamp",
+          "pin": "10638",
+          "grid": 40,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "under",
+          "predictions": {
+            "fill_wgp": -8.510876797130377,
+            "fill_cu": -19.514594000404983,
+            "nofill": 8.354667476640921,
+            "ours": -19.434657825367996,
+            "off": 6.88172043010753,
+            "wgp_cut": 8.496519390512109,
+            "zero": 0.0
+          },
+          "ours_fill_pp": -26.316378255475527,
+          "peer_fill_pp": -17.007396187642485,
+          "gap_pp": -10.923781028237618,
+          "peer_log_fill": -0.170498,
+          "cell": "m2-f16-2560x128x10240",
+          "arm": "s2",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10638",
+          "tile": {
+            "rows": 2560,
+            "cols": 128,
+            "depth": 10240,
+            "height": 64,
+            "width": 128,
+            "step": 64,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10638,
+            "uid": "0uR2wNJzr1En",
+            "symbol": "21815a2797ba71051030ffe41208f56f253416156f3e1264c55e2b123cdeac51",
+            "solname_sha": "5b69512a4c891610b0c11fbed201588c2d2b6e0653d294a62f64ff5761c1cb19"
+          },
+          "mid": "m2/m2-f16-2560x128x10240/s2/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 2,
+            "g": 2,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 2621440,
+            "stratum": "under"
+          },
+          "shape": "gfx1201|2560|128|10240|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": -19.434657825367996,
+          "pred_structure_pct": -19.434657825367996,
+          "terms_pp": {
+            "CHANNEL_CAMPING": 0.0,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 5.187305733577916,
+            "IDLE_SERVICE": -24.621963558945918
+          },
+          "meas_pct": -11.316162295581135,
+          "paired_pct": -11.825960261724155,
+          "paired_repeats_pct": [
+            -10.729056700837559,
+            -11.753110253110243,
+            -11.898810270338068,
+            -13.933761337001926
+          ],
+          "noise_pct": 1.2893,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": [
+              0.31321538770895885,
+              0.3716323551707005
+            ],
+            "endpoints_pct": [
+              6.88172043010753,
+              -33.1989247311828
+            ],
+            "edge_active": true
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": -9.4209,
+          "floor_vs_base_pct": 1.1115,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:13",
+            "data/graph_mag2_m2_probe_gfx1201.csv:13",
+            "data/graph_mag2_m2_cells_gfx1201.csv:30",
+            "data/graph_mag2_m2_cells_gfx1201.csv:31"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-2048x64x16384/s2/clamp",
+          "pin": "10591",
+          "grid": 8,
+          "waves": 16,
+          "slots": 32,
+          "stratum": "under",
+          "predictions": {
+            "fill_wgp": -46.50969497546369,
+            "fill_cu": -46.42736716539219,
+            "nofill": 6.9046757816981765,
+            "ours": -40.57618498507115,
+            "off": 2.035623409669207,
+            "wgp_cut": 6.980590732661263,
+            "zero": 0.0
+          },
+          "ours_fill_pp": -42.61180839474036,
+          "peer_fill_pp": -53.49028570812495,
+          "gap_pp": 5.933509990392537,
+          "peer_log_fill": -0.693147,
+          "cell": "m2-f16-2048x64x16384",
+          "arm": "s2",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10591",
+          "tile": {
+            "rows": 2048,
+            "cols": 64,
+            "depth": 16384,
+            "height": 256,
+            "width": 256,
+            "step": 32,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10591,
+            "uid": "0uR2wNK2CFNb",
+            "symbol": "8816141bc4c4cdf562f22ca7b5be1d5d30094c0b1b8d8c14d0ce258a2f42bf7f",
+            "solname_sha": "8955c6c3a26908de6df0edddf33f1c3fbc3f0144a406924815cb0d380f34c9e3"
+          },
+          "mid": "m2/m2-f16-2048x64x16384/s2/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 1,
+            "g": 2,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 1048576,
+            "stratum": "under"
+          },
+          "shape": "gfx1201|2048|64|16384|1",
+          "N": 64,
+          "dtype": "f16",
+          "pred_anchored_pct": -40.57618498507115,
+          "pred_structure_pct": -40.57618498507115,
+          "terms_pp": {
+            "CHANNEL_CAMPING": 0.0,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 0.7730513090843117,
+            "IDLE_SERVICE": -41.34923629415546
+          },
+          "meas_pct": -45.039867960558254,
+          "paired_pct": -45.03630844853953,
+          "paired_repeats_pct": [
+            -45.17487385168854,
+            -44.89774304539051,
+            -42.633011434174165,
+            -45.55977209684878
+          ],
+          "noise_pct": 0.4791,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": [
+              0.7026237957224771,
+              0.7495629040791966
+            ],
+            "endpoints_pct": [
+              2.035623409669207,
+              -49.49109414758269
+            ],
+            "edge_active": true
+          },
+          "fc_wgp": 0.25,
+          "meas_vs_base_pct": -44.4236,
+          "floor_vs_base_pct": 0.4791,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:15",
+            "data/graph_mag2_m2_probe_gfx1201.csv:15",
+            "data/graph_mag2_m2_cells_gfx1201.csv:38",
+            "data/graph_mag2_m2_cells_gfx1201.csv:39"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-1024x192x14336/s2/clamp",
+          "pin": "10603",
+          "grid": 64,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "full",
+          "predictions": {
+            "fill_wgp": 4.722170651050182,
+            "fill_cu": 4.732537241977908,
+            "nofill": 4.589949495853834,
+            "ours": -0.2795248078267032,
+            "off": -0.2795248078267032,
+            "wgp_cut": 4.722170651050182,
+            "zero": 0.0
+          },
+          "ours_fill_pp": 0.0,
+          "peer_fill_pp": 0.0,
+          "gap_pp": -5.001695458876885,
+          "peer_log_fill": 0.0,
+          "cell": "m2-f16-1024x192x14336",
+          "arm": "s2",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10603",
+          "tile": {
+            "rows": 1024,
+            "cols": 192,
+            "depth": 14336,
+            "height": 32,
+            "width": 96,
+            "step": 128,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10603,
+            "uid": "0uR2wNK2Kb5o",
+            "symbol": "0c6f23caed7b7382c8d95c7addb25b4ab271362e86a42882ac8493f3979dcd32",
+            "solname_sha": "e67a27f28bf2d9e07ee4c13a53dcd5d903d66615def5126c68413cf43dd9f132"
+          },
+          "mid": "m2/m2-f16-1024x192x14336/s2/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 2,
+            "g": 2,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 1572864,
+            "stratum": "full"
+          },
+          "shape": "gfx1201|1024|192|14336|1",
+          "N": 192,
+          "dtype": "f16",
+          "pred_anchored_pct": -0.2795248078267032,
+          "pred_structure_pct": -0.2795248078267032,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -7.826694619147449,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 7.547169811320755,
+            "IDLE_SERVICE": 0.0
+          },
+          "meas_pct": -12.534202346554592,
+          "paired_pct": -12.186528927968693,
+          "paired_repeats_pct": [
+            -14.72182065234251,
+            -12.158534577849911,
+            -12.214523278087475,
+            -11.569937337495496
+          ],
+          "noise_pct": 2.2307,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": null,
+            "endpoints_pct": [
+              -0.2795248078267032,
+              -0.2795248078267032
+            ],
+            "edge_active": false
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": -4.1011,
+          "floor_vs_base_pct": 2.2307,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:16",
+            "data/graph_mag2_m2_probe_gfx1201.csv:16",
+            "data/graph_mag2_m2_cells_gfx1201.csv:42",
+            "data/graph_mag2_m2_cells_gfx1201.csv:43"
+          ]
+        }
+      ]
+    },
+    {
+      "edit_id": "s4",
+      "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "base_edit": "add_node(USO,mode=1)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift",
+        "sub:SummationSplit~StaggerU",
+        "gd:3:GlobalSplitU->K_START_SPREAD",
+        "perf:SummationSplit->REDUCTION_TRAFFIC",
+        "perf:REDUCTION_TRAFFIC->TIME",
+        "perf:SummationSplit->IDLE_SERVICE",
+        "perf:IDLE_SERVICE->TIME",
+        "perf:GlobalSplitU->STRIDE_REPLAY",
+        "perf:STRIDE_REPLAY->TIME",
+        "req:SummationSplit->WORKSPACE",
+        "der:SummationSplit->K_START_SPREAD",
+        "gd:4:GlobalSplitUCoalesced->K_START_SPREAD",
+        "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+        "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+        "perf:CHANNEL_CAMPING->TIME",
+        "der:occupancy->IDLE_SERVICE",
+        "der:tiles0->IDLE_SERVICE",
+        "der:tiles1->IDLE_SERVICE",
+        "der:WorkGroupMapping->STRIDE_REPLAY",
+        "der:DepthU->STRIDE_REPLAY"
+      ],
+      "node_ids": [
+        "CHANNEL_CAMPING",
+        "CHANNEL_DIVERSITY",
+        "DepthU",
+        "GlobalSplitU",
+        "GlobalSplitUCoalesced",
+        "IDLE_SERVICE",
+        "K_START_SPREAD",
+        "REDUCTION_TRAFFIC",
+        "STRIDE_REPLAY",
+        "StaggerU",
+        "StaggerUMapping",
+        "SummationSplit",
+        "TIME",
+        "USO",
+        "WORKSPACE",
+        "WorkGroupMapping",
+        "occupancy",
+        "strideShift",
+        "tiles0",
+        "tiles1"
+      ],
+      "base_node_ids": [
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "base_edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift"
+      ],
+      "n": 8,
+      "predictions": [
+        {
+          "key": "m2/m2-f16-2048x128x11008/s4/clamp",
+          "pin": "10591",
+          "grid": 8,
+          "waves": 16,
+          "slots": 32,
+          "stratum": "under",
+          "predictions": {
+            "fill_wgp": -69.35399099654944,
+            "fill_cu": -68.66825036785782,
+            "nofill": 22.248815949877944,
+            "ours": -57.01321495506166,
+            "off": 13.19417600824635,
+            "wgp_cut": 22.583991746276546,
+            "zero": 0.0
+          },
+          "ours_fill_pp": -70.20739096330801,
+          "peer_fill_pp": -91.937982742826,
+          "gap_pp": 12.340776041487779,
+          "peer_log_fill": -1.386294,
+          "cell": "m2-f16-2048x128x11008",
+          "arm": "s4",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10591",
+          "tile": {
+            "rows": 2048,
+            "cols": 128,
+            "depth": 11008,
+            "height": 256,
+            "width": 256,
+            "step": 32,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10591,
+            "uid": "0uR2wNK2CFNb",
+            "symbol": "8816141bc4c4cdf562f22ca7b5be1d5d30094c0b1b8d8c14d0ce258a2f42bf7f",
+            "solname_sha": "8955c6c3a26908de6df0edddf33f1c3fbc3f0144a406924815cb0d380f34c9e3"
+          },
+          "mid": "m2/m2-f16-2048x128x11008/s4/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 1,
+            "g": 4,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 4194304,
+            "stratum": "under"
+          },
+          "shape": "gfx1201|2048|128|11008|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": -57.01321495506166,
+          "pred_structure_pct": -57.01321495506166,
+          "terms_pp": {
+            "CHANNEL_CAMPING": 0.0,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 5.0106394861715255,
+            "IDLE_SERVICE": -62.02385444123319
+          },
+          "meas_pct": -69.06471833206636,
+          "paired_pct": -69.18249331906341,
+          "paired_repeats_pct": [
+            -68.68619748548686,
+            -69.44450697849592,
+            -68.9204796596309,
+            -70.37006529184909
+          ],
+          "noise_pct": 0.6862,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": [
+              0.8598869084939503,
+              0.9140232779170167
+            ],
+            "endpoints_pct": [
+              13.19417600824635,
+              -71.70145599793841
+            ],
+            "edge_active": true
+          },
+          "fc_wgp": 0.25,
+          "meas_vs_base_pct": -68.7059,
+          "floor_vs_base_pct": 0.4779,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:4",
+            "data/graph_mag2_m2_probe_gfx1201.csv:4",
+            "data/graph_mag2_m2_cells_gfx1201.csv:6",
+            "data/graph_mag2_m2_cells_gfx1201.csv:8"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-1024x256x12288/s4/clamp",
+          "pin": "10604",
+          "grid": 64,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "full",
+          "predictions": {
+            "fill_wgp": 23.25476044970851,
+            "fill_cu": 23.25718553870927,
+            "nofill": 22.822803596892008,
+            "ours": 16.3779527559055,
+            "off": 16.3779527559055,
+            "wgp_cut": 23.25476044970851,
+            "zero": 0.0
+          },
+          "ours_fill_pp": 0.0,
+          "peer_fill_pp": 0.0,
+          "gap_pp": -6.876807693803009,
+          "peer_log_fill": 0.0,
+          "cell": "m2-f16-1024x256x12288",
+          "arm": "s4",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10604",
+          "tile": {
+            "rows": 1024,
+            "cols": 256,
+            "depth": 12288,
+            "height": 32,
+            "width": 128,
+            "step": 64,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10604,
+            "uid": "0uR2wNK1rgRL",
+            "symbol": "c1d6923006eb582e6e9374d904b0a6f03519aeb319bad950b807f1c68ad23b02",
+            "solname_sha": "c98a9d35c0860af9beb65f4115fadec63fd2a82ba72c8c428e4eddb6ce4b7752"
+          },
+          "mid": "m2/m2-f16-1024x256x12288/s4/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 4,
+            "g": 4,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 4194304,
+            "stratum": "full"
+          },
+          "shape": "gfx1201|1024|256|12288|1",
+          "N": 256,
+          "dtype": "f16",
+          "pred_anchored_pct": 16.3779527559055,
+          "pred_structure_pct": 16.3779527559055,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -6.479190101237346,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 22.857142857142858,
+            "IDLE_SERVICE": 0.0
+          },
+          "meas_pct": 7.2983044863976145,
+          "paired_pct": 7.235351595733541,
+          "paired_repeats_pct": [
+            6.00564359901381,
+            7.064874513364217,
+            7.405828678102866,
+            13.650835338480416
+          ],
+          "noise_pct": 2.3798,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": null,
+            "endpoints_pct": [
+              16.3779527559055,
+              16.3779527559055
+            ],
+            "edge_active": false
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": 8.2024,
+          "floor_vs_base_pct": 2.3798,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:6",
+            "data/graph_mag2_m2_probe_gfx1201.csv:6",
+            "data/graph_mag2_m2_cells_gfx1201.csv:10",
+            "data/graph_mag2_m2_cells_gfx1201.csv:12"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-2048x128x24576/s4/clamp",
+          "pin": "10591",
+          "grid": 8,
+          "waves": 16,
+          "slots": 32,
+          "stratum": "under",
+          "predictions": {
+            "fill_wgp": -69.91976186684096,
+            "fill_cu": -69.19161408075804,
+            "nofill": 20.095322828966278,
+            "ours": -60.00518889658113,
+            "off": 5.31561461794019,
+            "wgp_cut": 20.32090908235479,
+            "zero": 0.0
+          },
+          "ours_fill_pp": -65.32080351452132,
+          "peer_fill_pp": -90.24067094919575,
+          "gap_pp": 9.914572970259826,
+          "peer_log_fill": -1.386294,
+          "cell": "m2-f16-2048x128x24576",
+          "arm": "s4",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10591",
+          "tile": {
+            "rows": 2048,
+            "cols": 128,
+            "depth": 24576,
+            "height": 256,
+            "width": 256,
+            "step": 32,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10591,
+            "uid": "0uR2wNK2CFNb",
+            "symbol": "8816141bc4c4cdf562f22ca7b5be1d5d30094c0b1b8d8c14d0ce258a2f42bf7f",
+            "solname_sha": "8955c6c3a26908de6df0edddf33f1c3fbc3f0144a406924815cb0d380f34c9e3"
+          },
+          "mid": "m2/m2-f16-2048x128x24576/s4/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 1,
+            "g": 4,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 4194304,
+            "stratum": "under"
+          },
+          "shape": "gfx1201|2048|128|24576|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": -60.00518889658113,
+          "pred_structure_pct": -60.00518889658113,
+          "terms_pp": {
+            "CHANNEL_CAMPING": 0.0,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 2.0186655446520563,
+            "IDLE_SERVICE": -62.02385444123319
+          },
+          "meas_pct": -57.02604423554898,
+          "paired_pct": -56.99488173930416,
+          "paired_repeats_pct": [
+            -57.51934107788447,
+            -57.15359664154287,
+            -56.83616683706545,
+            -55.7916501887032
+          ],
+          "noise_pct": 0.9591,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": [
+              0.46572797168639496,
+              0.5022093392265335
+            ],
+            "endpoints_pct": [
+              5.31561461794019,
+              -73.67109634551495
+            ],
+            "edge_active": true
+          },
+          "fc_wgp": 0.25,
+          "meas_vs_base_pct": -55.5645,
+          "floor_vs_base_pct": 0.9491,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:8",
+            "data/graph_mag2_m2_probe_gfx1201.csv:8",
+            "data/graph_mag2_m2_cells_gfx1201.csv:14",
+            "data/graph_mag2_m2_cells_gfx1201.csv:16"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-3584x128x8192/s4/clamp",
+          "pin": "10613",
+          "grid": 112,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "full",
+          "predictions": {
+            "fill_wgp": 24.767176791795286,
+            "fill_cu": 24.8374920703008,
+            "nofill": 24.355963631526222,
+            "ours": 2.033064185396083,
+            "off": 2.033064185396083,
+            "wgp_cut": 24.767176791795286,
+            "zero": 0.0
+          },
+          "ours_fill_pp": 0.0,
+          "peer_fill_pp": 0.0,
+          "gap_pp": -22.734112606399204,
+          "peer_log_fill": 0.0,
+          "cell": "m2-f16-3584x128x8192",
+          "arm": "s4",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10613",
+          "tile": {
+            "rows": 3584,
+            "cols": 128,
+            "depth": 8192,
+            "height": 64,
+            "width": 64,
+            "step": 64,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10613,
+            "uid": "0uR2wNK0RXKj",
+            "symbol": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+            "solname_sha": "44585691e6a00f6fc1451eabe8a5f3324a272da3bdbb88bc2f16736ce719f17c"
+          },
+          "mid": "m2/m2-f16-3584x128x8192/s4/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 2,
+            "g": 4,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 7340032,
+            "stratum": "full"
+          },
+          "shape": "gfx1201|3584|128|8192|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": 2.033064185396083,
+          "pred_structure_pct": 2.033064185396083,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -14.75854001250496,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 16.79160419790105,
+            "IDLE_SERVICE": 0.0
+          },
+          "meas_pct": -19.13958002626494,
+          "paired_pct": -20.175909793897006,
+          "paired_repeats_pct": [
+            -19.9825141346469,
+            -23.310163099012506,
+            -20.369305453147113,
+            -17.15677486892455
+          ],
+          "noise_pct": 1.8207,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": null,
+            "endpoints_pct": [
+              2.033064185396083,
+              2.033064185396083
+            ],
+            "edge_active": false
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": 9.7229,
+          "floor_vs_base_pct": 1.677,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:9",
+            "data/graph_mag2_m2_probe_gfx1201.csv:9",
+            "data/graph_mag2_m2_cells_gfx1201.csv:18",
+            "data/graph_mag2_m2_cells_gfx1201.csv:20"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-768x128x16384/s4/clamp",
+          "pin": "10515",
+          "grid": 96,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "full",
+          "predictions": {
+            "fill_wgp": 15.609589657803326,
+            "fill_cu": 16.02547637890427,
+            "nofill": 15.362597680777558,
+            "ours": 53.811009358961456,
+            "off": 53.811009358961456,
+            "wgp_cut": 15.609589657803326,
+            "zero": 0.0
+          },
+          "ours_fill_pp": 0.0,
+          "peer_fill_pp": 0.0,
+          "gap_pp": 38.20141970115813,
+          "peer_log_fill": 0.0,
+          "cell": "m2-f16-768x128x16384",
+          "arm": "s4",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10515",
+          "tile": {
+            "rows": 768,
+            "cols": 128,
+            "depth": 16384,
+            "height": 32,
+            "width": 32,
+            "step": 256,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10515,
+            "uid": "0uR2wNK6g2Vx",
+            "symbol": "9fd475e98a96c49f8f7fdc74bc82e01b032fde06557394991dc0458cc07f0bca",
+            "solname_sha": "c1537fea56ed8b880474896724bb8fdf047dd744f059360408a5c19061154cd1"
+          },
+          "mid": "m2/m2-f16-768x128x16384/s4/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 2,
+            "g": 4,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 1572864,
+            "stratum": "full"
+          },
+          "shape": "gfx1201|768|128|16384|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": 53.811009358961456,
+          "pred_structure_pct": 53.811009358961456,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -10.433732514843514,
+            "STRIDE_REPLAY": 55.06692160611855,
+            "REDUCTION_TRAFFIC": 9.177820267686425,
+            "IDLE_SERVICE": 0.0
+          },
+          "meas_pct": 19.04224725527892,
+          "paired_pct": 18.877840997858375,
+          "paired_repeats_pct": [
+            17.849937812772374,
+            18.556675733606177,
+            19.26877099127664,
+            19.199006262110572
+          ],
+          "noise_pct": 1.0731,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": null,
+            "endpoints_pct": [
+              53.811009358961456,
+              53.811009358961456
+            ],
+            "edge_active": false
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": 19.8784,
+          "floor_vs_base_pct": 1.0731,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:10",
+            "data/graph_mag2_m2_probe_gfx1201.csv:10",
+            "data/graph_mag2_m2_cells_gfx1201.csv:22",
+            "data/graph_mag2_m2_cells_gfx1201.csv:24"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-2560x128x10240/s4/clamp",
+          "pin": "10638",
+          "grid": 40,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "under",
+          "predictions": {
+            "fill_wgp": 3.9074929850444056,
+            "fill_cu": -8.434218519482771,
+            "nofill": 22.8700208279094,
+            "ours": -24.44252845495423,
+            "off": 0.23804693311693104,
+            "wgp_cut": 23.223405502237522,
+            "zero": 0.0
+          },
+          "ours_fill_pp": -24.68057538807116,
+          "peer_fill_pp": -19.315912517193116,
+          "gap_pp": -28.350021439998635,
+          "peer_log_fill": -0.170498,
+          "cell": "m2-f16-2560x128x10240",
+          "arm": "s4",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10638",
+          "tile": {
+            "rows": 2560,
+            "cols": 128,
+            "depth": 10240,
+            "height": 64,
+            "width": 128,
+            "step": 64,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10638,
+            "uid": "0uR2wNJzr1En",
+            "symbol": "21815a2797ba71051030ffe41208f56f253416156f3e1264c55e2b123cdeac51",
+            "solname_sha": "5b69512a4c891610b0c11fbed201588c2d2b6e0653d294a62f64ff5761c1cb19"
+          },
+          "mid": "m2/m2-f16-2560x128x10240/s4/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 2,
+            "g": 4,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 5242880,
+            "stratum": "under"
+          },
+          "shape": "gfx1201|2560|128|10240|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": -24.44252845495423,
+          "pred_structure_pct": -24.44252845495423,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -10.195176363164142,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 10.374611467155832,
+            "IDLE_SERVICE": -24.621963558945918
+          },
+          "meas_pct": -14.952059535663336,
+          "paired_pct": -14.745975838256648,
+          "paired_repeats_pct": [
+            -14.344706367791826,
+            -14.88803088803088,
+            -14.603920788482416,
+            -19.486497503311927
+          ],
+          "noise_pct": 1.2893,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": [
+              0.26834319300337656,
+              0.32791455658430413
+            ],
+            "endpoints_pct": [
+              0.23804693311693104,
+              -37.35122066680192
+            ],
+            "edge_active": true
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": -13.1345,
+          "floor_vs_base_pct": 0.692,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:13",
+            "data/graph_mag2_m2_probe_gfx1201.csv:13",
+            "data/graph_mag2_m2_cells_gfx1201.csv:30",
+            "data/graph_mag2_m2_cells_gfx1201.csv:32"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-2048x64x16384/s4/clamp",
+          "pin": "10591",
+          "grid": 8,
+          "waves": 16,
+          "slots": 32,
+          "stratum": "under",
+          "predictions": {
+            "fill_wgp": -70.07559269454543,
+            "fill_cu": -64.02046984656373,
+            "nofill": 19.492948272736268,
+            "ours": -60.477751823064565,
+            "off": 4.071246819338414,
+            "wgp_cut": 19.697585996631307,
+            "zero": 0.0
+          },
+          "ours_fill_pp": -64.54899864240298,
+          "peer_fill_pp": -89.77317869117674,
+          "gap_pp": 9.59784087148087,
+          "peer_log_fill": -1.386294,
+          "cell": "m2-f16-2048x64x16384",
+          "arm": "s4",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10591",
+          "tile": {
+            "rows": 2048,
+            "cols": 64,
+            "depth": 16384,
+            "height": 256,
+            "width": 256,
+            "step": 32,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10591,
+            "uid": "0uR2wNK2CFNb",
+            "symbol": "8816141bc4c4cdf562f22ca7b5be1d5d30094c0b1b8d8c14d0ce258a2f42bf7f",
+            "solname_sha": "8955c6c3a26908de6df0edddf33f1c3fbc3f0144a406924815cb0d380f34c9e3"
+          },
+          "mid": "m2/m2-f16-2048x64x16384/s4/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 1,
+            "g": 4,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 2097152,
+            "stratum": "under"
+          },
+          "shape": "gfx1201|2048|64|16384|1",
+          "N": 64,
+          "dtype": "f16",
+          "pred_anchored_pct": -60.477751823064565,
+          "pred_structure_pct": -60.477751823064565,
+          "terms_pp": {
+            "CHANNEL_CAMPING": 0.0,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 1.5461026181686235,
+            "IDLE_SERVICE": -62.0238544412332
+          },
+          "meas_pct": -66.76041546143097,
+          "paired_pct": -66.7947379196865,
+          "paired_repeats_pct": [
+            -67.06549407830335,
+            -67.44972395099657,
+            -66.52398176106966,
+            -66.27693497819386
+          ],
+          "noise_pct": 0.4301,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": [
+              0.6969826937357011,
+              0.7239955486753428
+            ],
+            "endpoints_pct": [
+              4.071246819338414,
+              -73.9821882951654
+            ],
+            "edge_active": true
+          },
+          "fc_wgp": 0.25,
+          "meas_vs_base_pct": -66.3877,
+          "floor_vs_base_pct": 0.4301,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:15",
+            "data/graph_mag2_m2_probe_gfx1201.csv:15",
+            "data/graph_mag2_m2_cells_gfx1201.csv:38",
+            "data/graph_mag2_m2_cells_gfx1201.csv:40"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-1024x192x14336/s4/clamp",
+          "pin": "10603",
+          "grid": 64,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "full",
+          "predictions": {
+            "fill_wgp": 18.740628837405676,
+            "fill_cu": 18.967185970044323,
+            "nofill": 18.410217312018364,
+            "ours": 38.66686475511316,
+            "off": 38.66686475511316,
+            "wgp_cut": 18.740628837405676,
+            "zero": 0.0
+          },
+          "ours_fill_pp": 0.0,
+          "peer_fill_pp": 0.0,
+          "gap_pp": 19.926235917707483,
+          "peer_log_fill": 0.0,
+          "cell": "m2-f16-1024x192x14336",
+          "arm": "s4",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10603",
+          "tile": {
+            "rows": 1024,
+            "cols": 192,
+            "depth": 14336,
+            "height": 32,
+            "width": 96,
+            "step": 128,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10603,
+            "uid": "0uR2wNK2Kb5o",
+            "symbol": "0c6f23caed7b7382c8d95c7addb25b4ab271362e86a42882ac8493f3979dcd32",
+            "solname_sha": "e67a27f28bf2d9e07ee4c13a53dcd5d903d66615def5126c68413cf43dd9f132"
+          },
+          "mid": "m2/m2-f16-1024x192x14336/s4/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 2,
+            "g": 4,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 3145728,
+            "stratum": "full"
+          },
+          "shape": "gfx1201|1024|192|14336|1",
+          "N": 192,
+          "dtype": "f16",
+          "pred_anchored_pct": 38.66686475511316,
+          "pred_structure_pct": 38.66686475511316,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -11.647600653691873,
+            "STRIDE_REPLAY": 35.22012578616352,
+            "REDUCTION_TRAFFIC": 15.09433962264151,
+            "IDLE_SERVICE": 0.0
+          },
+          "meas_pct": -6.502094095671717,
+          "paired_pct": -6.626989820981649,
+          "paired_repeats_pct": [
+            -8.716844632785891,
+            -5.744201811816341,
+            -7.430022674818293,
+            -5.823956967145005
+          ],
+          "noise_pct": 2.2307,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": null,
+            "endpoints_pct": [
+              38.66686475511316,
+              38.66686475511316
+            ],
+            "edge_active": false
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": 2.5126,
+          "floor_vs_base_pct": 2.2307,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:16",
+            "data/graph_mag2_m2_probe_gfx1201.csv:16",
+            "data/graph_mag2_m2_cells_gfx1201.csv:42",
+            "data/graph_mag2_m2_cells_gfx1201.csv:44"
+          ]
+        }
+      ]
+    },
+    {
+      "edit_id": "s8",
+      "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      "base_edit": "add_node(USO,mode=1)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift",
+        "sub:SummationSplit~StaggerU",
+        "gd:3:GlobalSplitU->K_START_SPREAD",
+        "perf:SummationSplit->REDUCTION_TRAFFIC",
+        "perf:REDUCTION_TRAFFIC->TIME",
+        "perf:SummationSplit->IDLE_SERVICE",
+        "perf:IDLE_SERVICE->TIME",
+        "perf:GlobalSplitU->STRIDE_REPLAY",
+        "perf:STRIDE_REPLAY->TIME",
+        "req:SummationSplit->WORKSPACE",
+        "der:SummationSplit->K_START_SPREAD",
+        "gd:4:GlobalSplitUCoalesced->K_START_SPREAD",
+        "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+        "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+        "perf:CHANNEL_CAMPING->TIME",
+        "der:occupancy->IDLE_SERVICE",
+        "der:tiles0->IDLE_SERVICE",
+        "der:tiles1->IDLE_SERVICE",
+        "der:WorkGroupMapping->STRIDE_REPLAY",
+        "der:DepthU->STRIDE_REPLAY"
+      ],
+      "node_ids": [
+        "CHANNEL_CAMPING",
+        "CHANNEL_DIVERSITY",
+        "DepthU",
+        "GlobalSplitU",
+        "GlobalSplitUCoalesced",
+        "IDLE_SERVICE",
+        "K_START_SPREAD",
+        "REDUCTION_TRAFFIC",
+        "STRIDE_REPLAY",
+        "StaggerU",
+        "StaggerUMapping",
+        "SummationSplit",
+        "TIME",
+        "USO",
+        "WORKSPACE",
+        "WorkGroupMapping",
+        "occupancy",
+        "strideShift",
+        "tiles0",
+        "tiles1"
+      ],
+      "base_node_ids": [
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "base_edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift"
+      ],
+      "n": 8,
+      "predictions": [
+        {
+          "key": "m2/m2-f16-2048x128x11008/s8/clamp",
+          "pin": "10591",
+          "grid": 8,
+          "waves": 16,
+          "slots": 32,
+          "stratum": "under",
+          "predictions": {
+            "fill_wgp": -61.75560331166425,
+            "fill_cu": -60.81959020489755,
+            "nofill": 52.17023694911987,
+            "ours": -56.598147100800446,
+            "off": 14.287145945437384,
+            "wgp_cut": 52.97753151010356,
+            "zero": 0.0
+          },
+          "ours_fill_pp": -70.88529304623783,
+          "peer_fill_pp": -114.7331348217678,
+          "gap_pp": 5.157456210863806,
+          "peer_log_fill": -1.386294,
+          "cell": "m2-f16-2048x128x11008",
+          "arm": "s8",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10591",
+          "tile": {
+            "rows": 2048,
+            "cols": 128,
+            "depth": 11008,
+            "height": 256,
+            "width": 256,
+            "step": 32,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10591,
+            "uid": "0uR2wNK2CFNb",
+            "symbol": "8816141bc4c4cdf562f22ca7b5be1d5d30094c0b1b8d8c14d0ce258a2f42bf7f",
+            "solname_sha": "8955c6c3a26908de6df0edddf33f1c3fbc3f0144a406924815cb0d380f34c9e3"
+          },
+          "mid": "m2/m2-f16-2048x128x11008/s8/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 1,
+            "g": 8,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 8388608,
+            "stratum": "under"
+          },
+          "shape": "gfx1201|2048|128|11008|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": -56.598147100800446,
+          "pred_structure_pct": -56.598147100800446,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -4.595571631910293,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 10.021278972343051,
+            "IDLE_SERVICE": -62.02385444123319
+          },
+          "meas_pct": -67.778042485214,
+          "paired_pct": -67.77853899762005,
+          "paired_repeats_pct": [
+            -67.45229377523812,
+            -68.10478422000196,
+            -67.36162629636162,
+            -69.23666925079908
+          ],
+          "noise_pct": 0.6862,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": [
+              0.8243041095417035,
+              0.87468316340958
+            ],
+            "endpoints_pct": [
+              14.287145945437384,
+              -71.42821351364066
+            ],
+            "edge_active": true
+          },
+          "fc_wgp": 0.25,
+          "meas_vs_base_pct": -67.4043,
+          "floor_vs_base_pct": 0.5992,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:4",
+            "data/graph_mag2_m2_probe_gfx1201.csv:4",
+            "data/graph_mag2_m2_cells_gfx1201.csv:6",
+            "data/graph_mag2_m2_cells_gfx1201.csv:9"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-1024x256x12288/s8/clamp",
+          "pin": "10604",
+          "grid": 64,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "full",
+          "predictions": {
+            "fill_wgp": 56.99890385977165,
+            "fill_cu": 57.071074508434464,
+            "nofill": 55.95407851468149,
+            "ours": 70.31932773109244,
+            "off": 70.31932773109244,
+            "wgp_cut": 56.99890385977165,
+            "zero": 0.0
+          },
+          "ours_fill_pp": 0.0,
+          "peer_fill_pp": 0.0,
+          "gap_pp": 13.320423871320791,
+          "peer_log_fill": 0.0,
+          "cell": "m2-f16-1024x256x12288",
+          "arm": "s8",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10604",
+          "tile": {
+            "rows": 1024,
+            "cols": 256,
+            "depth": 12288,
+            "height": 32,
+            "width": 128,
+            "step": 64,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10604,
+            "uid": "0uR2wNK1rgRL",
+            "symbol": "c1d6923006eb582e6e9374d904b0a6f03519aeb319bad950b807f1c68ad23b02",
+            "solname_sha": "c98a9d35c0860af9beb65f4115fadec63fd2a82ba72c8c428e4eddb6ce4b7752"
+          },
+          "mid": "m2/m2-f16-1024x256x12288/s8/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 4,
+            "g": 8,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 8388608,
+            "stratum": "full"
+          },
+          "shape": "gfx1201|1024|256|12288|1",
+          "N": 256,
+          "dtype": "f16",
+          "pred_anchored_pct": 70.31932773109244,
+          "pred_structure_pct": 70.31932773109244,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -9.680672268907564,
+            "STRIDE_REPLAY": 34.285714285714285,
+            "REDUCTION_TRAFFIC": 45.714285714285715,
+            "IDLE_SERVICE": 0.0
+          },
+          "meas_pct": 3.9608260794545163,
+          "paired_pct": 3.84401292549551,
+          "paired_repeats_pct": [
+            2.1638008489408556,
+            4.535778950661951,
+            3.15224690032907,
+            10.072597267335336
+          ],
+          "noise_pct": 2.3798,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": null,
+            "endpoints_pct": [
+              70.31932773109244,
+              70.31932773109244
+            ],
+            "edge_active": false
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": 4.8368,
+          "floor_vs_base_pct": 2.3798,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:6",
+            "data/graph_mag2_m2_probe_gfx1201.csv:6",
+            "data/graph_mag2_m2_cells_gfx1201.csv:10",
+            "data/graph_mag2_m2_cells_gfx1201.csv:13"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-2048x128x24576/s8/clamp",
+          "pin": "10591",
+          "grid": 8,
+          "waves": 16,
+          "slots": 32,
+          "stratum": "under",
+          "predictions": {
+            "fill_wgp": -63.28963531283353,
+            "fill_cu": -62.249358808894854,
+            "nofill": 46.30287652700508,
+            "ours": -64.13864691658297,
+            "off": -5.568739123556399,
+            "wgp_cut": 46.84140572130387,
+            "zero": 0.0
+          },
+          "ours_fill_pp": -58.56990779302657,
+          "peer_fill_pp": -110.13104103413741,
+          "gap_pp": -0.8490116037494388,
+          "peer_log_fill": -1.386294,
+          "cell": "m2-f16-2048x128x24576",
+          "arm": "s8",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10591",
+          "tile": {
+            "rows": 2048,
+            "cols": 128,
+            "depth": 24576,
+            "height": 256,
+            "width": 256,
+            "step": 32,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10591,
+            "uid": "0uR2wNK2CFNb",
+            "symbol": "8816141bc4c4cdf562f22ca7b5be1d5d30094c0b1b8d8c14d0ce258a2f42bf7f",
+            "solname_sha": "8955c6c3a26908de6df0edddf33f1c3fbc3f0144a406924815cb0d380f34c9e3"
+          },
+          "mid": "m2/m2-f16-2048x128x24576/s8/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 1,
+            "g": 8,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 8388608,
+            "stratum": "under"
+          },
+          "shape": "gfx1201|2048|128|24576|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": -64.13864691658297,
+          "pred_structure_pct": -64.13864691658297,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -6.152123564653886,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 4.0373310893041126,
+            "IDLE_SERVICE": -62.02385444123319
+          },
+          "meas_pct": -56.19694200249514,
+          "paired_pct": -56.34679611981865,
+          "paired_repeats_pct": [
+            -56.17672612880868,
+            -56.5430506758651,
+            -56.51686611082862,
+            -55.76723839096959
+          ],
+          "noise_pct": 0.9591,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": [
+              0.3698742055116244,
+              0.40135805443825623
+            ],
+            "endpoints_pct": [
+              -5.568739123556399,
+              -76.3921847808891
+            ],
+            "edge_active": true
+          },
+          "fc_wgp": 0.25,
+          "meas_vs_base_pct": -54.7072,
+          "floor_vs_base_pct": 0.5792,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:8",
+            "data/graph_mag2_m2_probe_gfx1201.csv:8",
+            "data/graph_mag2_m2_cells_gfx1201.csv:14",
+            "data/graph_mag2_m2_cells_gfx1201.csv:17"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-3584x128x8192/s8/clamp",
+          "pin": "10613",
+          "grid": 112,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "full",
+          "predictions": {
+            "fill_wgp": 58.079062607746614,
+            "fill_cu": 58.30448777989235,
+            "nofill": 57.08505614815257,
+            "ours": 45.07813207490214,
+            "off": 45.07813207490214,
+            "wgp_cut": 58.079062607746614,
+            "zero": 0.0
+          },
+          "ours_fill_pp": 0.0,
+          "peer_fill_pp": 0.0,
+          "gap_pp": -13.000930532844471,
+          "peer_log_fill": 0.0,
+          "cell": "m2-f16-3584x128x8192",
+          "arm": "s8",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10613",
+          "tile": {
+            "rows": 3584,
+            "cols": 128,
+            "depth": 8192,
+            "height": 64,
+            "width": 64,
+            "step": 64,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10613,
+            "uid": "0uR2wNK0RXKj",
+            "symbol": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+            "solname_sha": "44585691e6a00f6fc1451eabe8a5f3324a272da3bdbb88bc2f16736ce719f17c"
+          },
+          "mid": "m2/m2-f16-3584x128x8192/s8/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 2,
+            "g": 8,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 14680064,
+            "stratum": "full"
+          },
+          "shape": "gfx1201|3584|128|8192|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": 45.07813207490214,
+          "pred_structure_pct": 45.07813207490214,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -22.088284716702056,
+            "STRIDE_REPLAY": 33.5832083958021,
+            "REDUCTION_TRAFFIC": 33.5832083958021,
+            "IDLE_SERVICE": 0.0
+          },
+          "meas_pct": 33.3146884686302,
+          "paired_pct": 31.5529992475805,
+          "paired_repeats_pct": [
+            32.13224994602908,
+            28.912058355551306,
+            30.97374854913193,
+            36.992158711399405
+          ],
+          "noise_pct": 1.8207,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": null,
+            "endpoints_pct": [
+              45.07813207490214,
+              45.07813207490214
+            ],
+            "edge_active": false
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": 80.9003,
+          "floor_vs_base_pct": 1.677,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:9",
+            "data/graph_mag2_m2_probe_gfx1201.csv:9",
+            "data/graph_mag2_m2_cells_gfx1201.csv:18",
+            "data/graph_mag2_m2_cells_gfx1201.csv:21"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-768x128x16384/s8/clamp",
+          "pin": "10515",
+          "grid": 96,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "full",
+          "predictions": {
+            "fill_wgp": 41.94020443656731,
+            "fill_cu": 42.936986716835925,
+            "nofill": 41.349262388694854,
+            "ours": 70.49142582563344,
+            "off": 70.49142582563344,
+            "wgp_cut": 41.94020443656731,
+            "zero": 0.0
+          },
+          "ours_fill_pp": 0.0,
+          "peer_fill_pp": 0.0,
+          "gap_pp": 28.55122138906613,
+          "peer_log_fill": 0.0,
+          "cell": "m2-f16-768x128x16384",
+          "arm": "s8",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10515",
+          "tile": {
+            "rows": 768,
+            "cols": 128,
+            "depth": 16384,
+            "height": 32,
+            "width": 32,
+            "step": 256,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10515,
+            "uid": "0uR2wNK6g2Vx",
+            "symbol": "9fd475e98a96c49f8f7fdc74bc82e01b032fde06557394991dc0458cc07f0bca",
+            "solname_sha": "c1537fea56ed8b880474896724bb8fdf047dd744f059360408a5c19061154cd1"
+          },
+          "mid": "m2/m2-f16-768x128x16384/s8/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 2,
+            "g": 8,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 3145728,
+            "stratum": "full"
+          },
+          "shape": "gfx1201|768|128|16384|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": 70.49142582563344,
+          "pred_structure_pct": 70.49142582563344,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -12.108956583544394,
+            "STRIDE_REPLAY": 64.24474187380497,
+            "REDUCTION_TRAFFIC": 18.35564053537285,
+            "IDLE_SERVICE": 0.0
+          },
+          "meas_pct": 13.624600803953035,
+          "paired_pct": 13.7415776402929,
+          "paired_repeats_pct": [
+            13.730033982626754,
+            14.918366871194255,
+            13.753121297959048,
+            13.49636133793435
+          ],
+          "noise_pct": 1.0731,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": null,
+            "endpoints_pct": [
+              70.49142582563344,
+              70.49142582563344
+            ],
+            "edge_active": false
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": 14.4227,
+          "floor_vs_base_pct": 1.0731,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:10",
+            "data/graph_mag2_m2_probe_gfx1201.csv:10",
+            "data/graph_mag2_m2_cells_gfx1201.csv:22",
+            "data/graph_mag2_m2_cells_gfx1201.csv:25"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-2560x128x10240/s8/clamp",
+          "pin": "10638",
+          "grid": 40,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "under",
+          "predictions": {
+            "fill_wgp": 30.160331510891265,
+            "fill_cu": 14.90289348838555,
+            "nofill": 53.5046754317452,
+            "ours": -19.11756546861323,
+            "off": 7.302389860788083,
+            "wgp_cut": 54.35652280034042,
+            "zero": 0.0
+          },
+          "ours_fill_pp": -26.41995532940131,
+          "peer_fill_pp": -24.196191289449157,
+          "gap_pp": -49.27789697950449,
+          "peer_log_fill": -0.170498,
+          "cell": "m2-f16-2560x128x10240",
+          "arm": "s8",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10638",
+          "tile": {
+            "rows": 2560,
+            "cols": 128,
+            "depth": 10240,
+            "height": 64,
+            "width": 128,
+            "step": 64,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10638,
+            "uid": "0uR2wNJzr1En",
+            "symbol": "21815a2797ba71051030ffe41208f56f253416156f3e1264c55e2b123cdeac51",
+            "solname_sha": "5b69512a4c891610b0c11fbed201588c2d2b6e0653d294a62f64ff5761c1cb19"
+          },
+          "mid": "m2/m2-f16-2560x128x10240/s8/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 2,
+            "g": 8,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 10485760,
+            "stratum": "under"
+          },
+          "shape": "gfx1201|2560|128|10240|1",
+          "N": 128,
+          "dtype": "f16",
+          "pred_anchored_pct": -19.11756546861323,
+          "pred_structure_pct": -19.11756546861323,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -15.244824843978986,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 20.749222934311664,
+            "IDLE_SERVICE": -24.621963558945918
+          },
+          "meas_pct": 5.936334593404355,
+          "paired_pct": 5.932980623537654,
+          "paired_repeats_pct": [
+            5.084480550449877,
+            13.770055770055766,
+            6.78148069662543,
+            -1.320798940181389
+          ],
+          "noise_pct": 1.6833,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": [
+              0.0,
+              0.048749264698089226
+            ],
+            "endpoints_pct": [
+              7.302389860788083,
+              -32.93600633700745
+            ],
+            "edge_active": true
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": 8.2003,
+          "floor_vs_base_pct": 1.6833,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:13",
+            "data/graph_mag2_m2_probe_gfx1201.csv:13",
+            "data/graph_mag2_m2_cells_gfx1201.csv:30",
+            "data/graph_mag2_m2_cells_gfx1201.csv:33"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-2048x64x16384/s8/clamp",
+          "pin": "10591",
+          "grid": 8,
+          "waves": 16,
+          "slots": 32,
+          "stratum": "under",
+          "predictions": {
+            "fill_wgp": -63.64999470124201,
+            "fill_cu": -56.10079726601604,
+            "nofill": 44.91314853951341,
+            "ours": -65.21422492316844,
+            "off": -8.400985500222136,
+            "wgp_cut": 45.39996868820169,
+            "zero": 0.0
+          },
+          "ours_fill_pp": -56.81323942294631,
+          "peer_fill_pp": -109.04996338944369,
+          "gap_pp": -1.5642302219264366,
+          "peer_log_fill": -1.386294,
+          "cell": "m2-f16-2048x64x16384",
+          "arm": "s8",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10591",
+          "tile": {
+            "rows": 2048,
+            "cols": 64,
+            "depth": 16384,
+            "height": 256,
+            "width": 256,
+            "step": 32,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10591,
+            "uid": "0uR2wNK2CFNb",
+            "symbol": "8816141bc4c4cdf562f22ca7b5be1d5d30094c0b1b8d8c14d0ce258a2f42bf7f",
+            "solname_sha": "8955c6c3a26908de6df0edddf33f1c3fbc3f0144a406924815cb0d380f34c9e3"
+          },
+          "mid": "m2/m2-f16-2048x64x16384/s8/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 1,
+            "g": 8,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 4194304,
+            "stratum": "under"
+          },
+          "shape": "gfx1201|2048|64|16384|1",
+          "N": 64,
+          "dtype": "f16",
+          "pred_anchored_pct": -65.21422492316844,
+          "pred_structure_pct": -65.21422492316844,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -6.2825757182725015,
+            "STRIDE_REPLAY": 0.0,
+            "REDUCTION_TRAFFIC": 3.092205236337247,
+            "IDLE_SERVICE": -62.0238544412332
+          },
+          "meas_pct": -65.25578686191733,
+          "paired_pct": -65.25444949460811,
+          "paired_repeats_pct": [
+            -65.90219104593373,
+            -65.75369299493366,
+            -64.26930429568266,
+            -64.75520599428255
+          ],
+          "noise_pct": 0.5809,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": [
+              0.5310093996653844,
+              0.5604033107049584
+            ],
+            "endpoints_pct": [
+              -8.400985500222136,
+              -77.10024637505553
+            ],
+            "edge_active": true
+          },
+          "fc_wgp": 0.25,
+          "meas_vs_base_pct": -64.8662,
+          "floor_vs_base_pct": 0.5809,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:15",
+            "data/graph_mag2_m2_probe_gfx1201.csv:15",
+            "data/graph_mag2_m2_cells_gfx1201.csv:38",
+            "data/graph_mag2_m2_cells_gfx1201.csv:41"
+          ]
+        },
+        {
+          "key": "m2/m2-f16-1024x192x14336/s8/clamp",
+          "pin": "10603",
+          "grid": 64,
+          "waves": 4,
+          "slots": 64,
+          "stratum": "full",
+          "predictions": {
+            "fill_wgp": 48.36702632454403,
+            "fill_cu": 48.94039304458293,
+            "nofill": 47.571343349973276,
+            "ours": 69.48329017141448,
+            "off": 69.48329017141448,
+            "wgp_cut": 48.36702632454403,
+            "zero": 0.0
+          },
+          "ours_fill_pp": 0.0,
+          "peer_fill_pp": 0.0,
+          "gap_pp": 21.116263846870453,
+          "peer_log_fill": 0.0,
+          "cell": "m2-f16-1024x192x14336",
+          "arm": "s8",
+          "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+          "base_edit": "add_node(USO,mode=1)",
+          "kernel": "10603",
+          "tile": {
+            "rows": 1024,
+            "cols": 192,
+            "depth": 14336,
+            "height": 32,
+            "width": 96,
+            "step": 128,
+            "left": 2,
+            "right": 2
+          },
+          "identity": {
+            "index": 10603,
+            "uid": "0uR2wNK2Kb5o",
+            "symbol": "0c6f23caed7b7382c8d95c7addb25b4ab271362e86a42882ac8493f3979dcd32",
+            "solname_sha": "e67a27f28bf2d9e07ee4c13a53dcd5d903d66615def5126c68413cf43dd9f132"
+          },
+          "mid": "m2/m2-f16-1024x192x14336/s8/clamp",
+          "regime": {
+            "dtype": "f16",
+            "layout": "TN",
+            "occupancy": 2,
+            "g": 8,
+            "GSUC": false,
+            "GA": 2,
+            "WGM": 8,
+            "starts": 1,
+            "shift": 0,
+            "mapping": 0,
+            "USO": 1,
+            "workspace_bytes": 6291456,
+            "stratum": "full"
+          },
+          "shape": "gfx1201|1024|192|14336|1",
+          "N": 192,
+          "dtype": "f16",
+          "pred_anchored_pct": 69.48329017141448,
+          "pred_structure_pct": 69.48329017141448,
+          "terms_pp": {
+            "CHANNEL_CAMPING": -13.535577753113824,
+            "STRIDE_REPLAY": 52.83018867924528,
+            "REDUCTION_TRAFFIC": 30.18867924528302,
+            "IDLE_SERVICE": 0.0
+          },
+          "meas_pct": -8.139246417418207,
+          "paired_pct": -8.606279354035912,
+          "paired_repeats_pct": [
+            -10.698442046744795,
+            -7.056077128573124,
+            -9.40428909823603,
+            -7.8082696098357935
+          ],
+          "noise_pct": 2.2307,
+          "noise_is_floor": true,
+          "consistency": {
+            "exposure_interval": null,
+            "endpoints_pct": [
+              69.48329017141448,
+              69.48329017141448
+            ],
+            "edge_active": false
+          },
+          "fc_wgp": 1.0,
+          "meas_vs_base_pct": 0.7176,
+          "floor_vs_base_pct": 2.2307,
+          "evidence": [
+            "data/graph_mag2_m2_set_gfx1201.csv:16",
+            "data/graph_mag2_m2_probe_gfx1201.csv:16",
+            "data/graph_mag2_m2_cells_gfx1201.csv:42",
+            "data/graph_mag2_m2_cells_gfx1201.csv:45"
+          ]
+        }
+      ]
+    }
+  ],
+  "rejected": {
+    "m2-f16-1536x128x14336": "median |null| 3.33% > 3.0%",
+    "m2-f16-1280x128x12288": "median |null| 3.20% > 3.0%",
+    "m2-f16-1536x256x8192": "median |null| 3.30% > 3.0%"
+  },
+  "order_witness": {
+    "status": "post hoc model check; margins not CIs",
+    "mids": [
+      "m2/m2-f16-2048x128x11008/s2/clamp",
+      "m2/m2-f16-2048x128x24576/s2/clamp"
+    ],
+    "formula": "short K minus long K = 100*post*(1/B_short - 1/B_long)/(1+3*u_R)",
+    "B_bytes": [
+      63578112.0,
+      157810688.0
+    ],
+    "post_bytes": 4194304,
+    "predicted_pp_range": [
+      0.9848201737882702,
+      3.939280695153081
+    ],
+    "fixed_pp": 1.4959869707597306,
+    "observed_pp": -18.413735566115587,
+    "plus_two_floors_pp": -16.68893556611559,
+    "paired_pp": -18.258280382005545,
+    "implication": "A shared exposure cannot reverse the order. No general latency or enablement rule."
+  },
+  "decision": "comparison only; no retuning or enablement"
+}

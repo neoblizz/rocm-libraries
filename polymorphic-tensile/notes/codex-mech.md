@@ -547,6 +547,8 @@ evaluator. `tools/test_codex_mech.py:Diagnostics` checks changed and
 absent bindings and edge definitions. Prediction change on the 43
 accepted rows: zero; the same 3 prices change on the cut and 17 abstain
 under the guard. `graph/codex-mech/bridge.json` unchanged.
+Replayed `073ced9bdc9e:tools/codex_review_bridge4.py ad8d825786c e69ecd72dce`
+without diagnostic mode: 0/7 faults still priced. R23 confirmed.
 
 **M3 extension freeze.** Peer design `3ad736bf4c1`, probe table
 only. Before consulting peer prices or timing outcomes, apply the
@@ -766,3 +768,82 @@ arms makes the total fill credit `L − d₀ uI/(B+uI)`, not just L. Example:
 (`tools/codex_mech_cross_split.py:idle_cut` and
 `graph/codex-mech/peer-split-design.json:historical_under`). The
 other services do not change, their denominator does.
+
+### M2 external recovery: collect the fill credit, not an enable [M, D]
+
+**Timing disclosure (R23).** External replay of a **prior rule**, not
+a pre-acquisition price file. December 16, 2026, UTC−08: our original
+identified forecasts `a1f964b879e` 16:28:09; their M2 freeze `ad8d825786c`
+16:54:52; first timing header 16:55:03; our M2 projection `5e8aad9d9e8`
+16:56:09, after the start of six of 44 repeats. The projection used
+probes and the prior model only, before consulting prices or outcomes.
+
+`tools/codex_mech_fill_score.py:audit,ledger` replays the 60-file manifest
+at `767e3ab34dc:data/graph_mag2_m2_raw_manifest.txt`, including the
+headers, through the `9b1cc2fa33a:tools/graph_mag_split.py:parse_probe,cells_table`
+reader bound to the M2 identities. All 16 probes, including validation
+of five arms, and the entire 11 × 4 × 12 timing schedule reproduce the
+committed ledger. Pin both the manifest and data, not a score file.
+Three problems fail the original median null ≤3% rule (3.33, 3.20,
+3.30%; `data/graph_mag2_m2_cells_gfx1201.csv:2,26,34` at that commit).
+No incomplete-repeat exception. This leaves eight problems, six pins,
+384 slot calls, 24 contrasts. `tools/test_codex_mech.py:PeerFill`
+checks slots' aggregate identities, ledger mutations and v2 edit
+closure on every admitted recovery. `python3 tools/codex_mech_fill_score.py
+--check --raw` for full replay, omit `--raw` for the pinned data check.
+
+**Per problem, vs clamp**, same paired protocol, fixed models.
+`graph/codex-mech/peer-split-score.json:panels,directly_paired` and
+`graph/edits/codex-mech-cross-fill.json:edits` contain prices, terms,
+intervals and source lines. WGP is their primary. Off is our idle cut.
+
+| panel | problems/pins | ours | off | WGP | CU | nofill | zero | ours−zero [95%] | ours−WGP [95%] |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| all | 8/6 | .18513 | .32519 | .20106 | .16994 | .30206 | .19338 | −.00825 [−.82457,+.14745] | −.01593 [−.08196,+.15576] |
+| under | 4/2 | .14702 | .86879 | .12273 | .08023 | 1.15360 | .94131 | −.79429 [−.97907,−.00177] | +.02428 [−.10651,+.27189] |
+| full | 4/4 | .22540 | .22540 | .21217 | .21536 | .20932 | .12960 | +.09580 [−.01790,+.30924] | +.01323 [−.02349,+.15513] |
+
+**Where the graph helps.** Underfilled only: retaining
+`SummationSplit → IDLE_SERVICE → TIME` beats cutting it by .72177
+[.04601,.96821]; their fixed-coefficient `GRID_FILL` beats its cut by
+1.03266 [.17050,1.35093]. Neither helps full grids. Keep the v2 idle
+edge as a hypothesis with saturation and denominator closure, not as
+an additional credit on top of their fill model. No resolved comparison
+between us. Three of four underfilled problems use **one** pin, 10591.
+Only 10638 bridges the 32–63 group range. Its tiny .00177 error advantage
+over zero is not evidence for a threshold. The historical primary still
+misses. No cumulative pooled claim across protocols.
+
+Sensitivity: pair g and USO1 **within** each repeat, then take the
+median. Printed repeat times reproduce raw ratios within .001 pp;
+this choice shifts the observed contrast by up to 1.762 pp. All:
+.19182 vs .19914 zero, gap [−.82439,+.14629]; under: .14828 vs .94301,
+gap [−.97910,−.00512]. Direction of the result survives. On the
+disagreement 10638 g8 the actual was **+5.94%**, not −19.12% or
++30.16% (`data/graph_mag2_m2_cells_gfx1201.csv:30,33`). At 10603 g8
+both credits are zero and both prices miss: +69.48/+48.37 vs **−8.14%**
+(`:42,45`), another background failure. Excluded 10445 is not scored.
+
+**Different question, R22.** Their C1–C3 use pooled split arms against
+shipped, not the matched recovery endpoint. From the same pinned trials
+(`graph/codex-mech/peer-split-score.json:peer_vs_base`): C1 holds at the
+point (.16349 WGP vs .43444 nofill, .18631 zero); C2 holds on three
+quarter-filled problems (all nine split arms faster than shipped by
+more than their own floors); C3 fails on the one retained 32–63 case
+(.28008 WGP vs .15363 CU). No arm chosen based on measured times.
+
+### Why a single fill coefficient fails even on one kernel [D, post hoc]
+
+10591 g2, M=2048, N=128, K=11008 vs 24576. Eight groups, 32 slots,
+same start class for both parts. Within each problem the main service B
+is unchanged by the split; the common FP32 post costs 4,194,304 logical
+bytes. Thus the time ratio is `(1+u_R+post/B)/(1+3u_R)`. The difference
+of percent deltas, shorter K minus longer K, must be **positive for any
+shared u_R in [0,1]**: +.98482 to +3.93928 pp. Observed **−18.41374 pp**,
+or −18.25828 with direct pairing. Even adding both descriptive leg-max
+floors leaves −16.68894 pp, not a statistical bound. This is an ordering
+contradiction within the frozen structure, not a claim to know whether
+service changes, placement or another effect caused it.
+See `tools/codex_mech_fill_score.py:order_witness`,
+`graph/edits/codex-mech-cross-fill.json:order_witness`, and
+`767e3ab34dc:data/graph_mag2_m2_cells_gfx1201.csv:6-7,14-15`.
