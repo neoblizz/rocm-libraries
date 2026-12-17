@@ -409,3 +409,118 @@ byte gates. All 32 split arms also passed the replicated-row check.
 All 616 slot calls and every repeated gate accepted by `device.py:read`;
 zero exclusions by the two median nulls. No bitwise assertion across
 arms, across shapes, or for any untested operand distribution.
+
+## 5. Held-out verdict [M, D]: reject all proposed magnitude replacements
+
+Run `python3 tools/codex_struct/score.py` (offline, no release binary
+required). `graph/edits/codex-struct-heldout.json:edits` gives the
+registered operation, path, prices, measured delta, seven ratios,
+dispersion, admission and raw line range **per problem**. Join by name
+to `219c57353ff:graph/edits/codex-struct-frozen.json:predictions` for
+both arms. `graph/codex-struct/scores.json:primary` gives all panels,
+cuts, controls and decisions. No prices changed after ID. Primary =
+all-valid, not a post hoc subset.
+
+**Evidence boundary (R58–59).** `tools/codex_struct/score.py:chronology,
+verify_start,locked_forecast,held_out` checks the ancestry chain,
+both Git dates bracketing the gate and timing starts, exact run tags,
+and the ten raw blobs against the two result commits (`4973b4d0177`,
+`cc8990e3b50`) before replaying the build, gates, ID and frozen prices.
+Reject zero, all-55 and all-FF f16 buffers by hash (prefills:
+`tools/codex_graph2_device/incumbent.cpp:268`). Bare `device.py:read`
+does not establish publication order or authenticate an opaque digest;
+even a correctly formatted replacement must fail archive equality. The
+in-process byte checks in §4 matter. Timestamps are recorded starts,
+not an independent attestation of device use. On IU, even η=1 gives
+−48.4364% with retained π but −50% with free passes. The point −49.875%
+rules out the former, **not** every cheaper pass (`model.py:contrast`,
+`graph/edits/codex-struct-identification.json:edits.IU.arms`).
+
+### 5.1 Registered comparisons
+
+`tools/codex_struct/stats.py:score_panel,paired,rank_statistics,decide`.
+Lower median absolute log error is better. Gap = structural minus zero,
+paired 95% problem bootstrap per §1. ρ uses signed latency deltas;
+zero's ρ is undefined. Intervals on ρ, with counts of nonconstant
+resamples, are in `scores.json:primary.panels.*.problems.*.rank`.
+The p3 column is **repaired, unanchored and ungated** (§2).
+
+| panel | problems/pins | structural | zero | gap [95%] | ρ | p3 |
+|---|---:|---:|---:|---:|---:|---:|
+| pooled | 22/11 | .17882 | .23419 | −.05537 [−.36588,+.05498] | .78769 | .11018 |
+| cap | 6/2 | .22889 | .13412 | +.09477 [+.03190,+.13816] | .54286 | .12681 |
+| split | 16/9 | .14978 | .39709 | −.24731 [−.50792,−.03820] | .86176 | .10041 |
+| under | 10/6 | .11436 | .57747 | −.46310 [−.55912,−.14692] | .72121 | .07062 |
+| full | 6/6 | .17882 | .21229 | −.03347 [−.15334,+.14011] | .48571 | .17454 |
+| grid 8 | 6/3 | .18986 | .62962 | −.43976 [−.57398,−.19327] | .08571 | .04083 |
+| grid 40 | 4/4 | .08139 | .20117 | −.11979 [−.22153,+.08211] | .80000 | .12688 |
+
+**Combined fails twice:** pooled interval includes zero and cap is
+worse. The repaired p3 control itself beats zero here (−.12400
+[−.45528,−.02181], ρ=.83964), not necessarily on another panel.
+Structural minus p3 is +.06864 [−.02320,+.15389] pooled and +.14903
+[+.04091,+.31275] on grid 8. Good rank need not mean good magnitude
+or sign: all six C prices predict faster, all six measurements are
+**slower** (+1.915 to +27.133% vs uncapped column mode).
+
+**Full is unresolved.** In `...heldout.json:edits.F1–F6`, F2 g8 is
++204.78% vs +25.14% predicted; F4/F5 g2 improve −2.39/−23.59% despite
+positive forecasts. F6 +3.08% has SD 5.61 pp. No per-g constant or
+guard learned from these cases. No extrapolation from split overall
+to full-grid pass cost.
+
+**Under beats zero but fails both additional K requirements.**
+`stats.py:ordering` → `scores.json:primary.k_order`. Short minus long,
+pp, within pin; a point contrast, not a confidence interval:
+
+| pair | observed | model | no cold | p3 |
+|---|---:|---:|---:|---:|
+| K1 | +5.877 | −20.141 | +.632 | −1.400 |
+| K2 | +.772 | −10.627 | +.386 | −1.406 |
+| K3 | −2.485 | −22.757 | +1.220 | +3.160 |
+
+Only 1/3 directions, .18986 vs .06802 error without the cold edge
+(gap +.12184 [0,+.33035]). K2s SD 13.596 pp and U3 −1.734% inside
+its larger 3.541% null are cautions, not exclusions. The old 10591
+reversal is **not** a portable K rule. Do not promote the no-cold cut
+or a new grid-only guard on the strength of this test.
+
+### 5.2 Dependence, scoped replacements and mechanism cuts [D]
+
+Median error within pin, then median and paired resampling over sorted
+pins. Last column instead omits each pin from the **problem** analysis,
+one at a time (`scores.json:primary.panels.*.{equal_pin,gap_omitting_each_pin}`).
+Only two cap pins; 10431/10495/10501 cross under and full. Intervals
+are conditional on the fixed identification outcome, test frame and
+measured block summaries, not device-to-device uncertainty.
+
+| panel | equal-pin model / zero | equal-pin gap [95%] | omitted-pin gap range |
+|---|---:|---:|---:|
+| pooled | .18792 / .26964 | −.08172 [−.43187,+.03190] | −.09869 to −.02236 |
+| cap | .22889 / .14386 | +.08503 [+.03190,+.13816] | +.03190 to +.13816 |
+| split | .18721 / .27742 | −.09021 [−.50792,−.04039] | −.39540 to −.09922 |
+| under | .18096 / .55100 | −.37004 [−.53745,−.15902] | −.50000 to −.42557 |
+| full | .17882 / .21229 | −.03347 [−.15334,+.14011] | −.08191 to +.01496 |
+| grid 8 | .26231 / .64440 | −.38209 [−.48757,−.31515] | −.48757 to −.34858 |
+| grid 40 | .08139 / .20117 | −.11979 [−.22153,+.08211] | −.16514 to −.07444 |
+
+Whole-contrast replacements per §4.2, leaving all other problems at
+the stated comparator. Pooled gaps vs that comparator, not differences
+between individual mechanism contributions (`...panels.pooled.problems`):
+
+| scope | on zero [95%] | on p3 [95%] |
+|---|---:|---:|
+| cap | +.02845 [0,+.09975] | +.01919 [0,+.08529] |
+| under | −.09272 [−.39852,−.00891] | +.01054 [−.04175,+.11040] |
+| full | −.02643 [−.06738,+.08558] | +.00541 [−.02979,+.05973] |
+
+`...panels.under.problems.*.model_minus_control` shows structure worth
+investigating even though the whole proposal fails: −.49766
+[−.60230,−.21653] vs no idle, −.16902 [−.26236,−.03364] vs WGP-only,
+but +.03298 [0,+.06915] vs CU-only. At 40 groups WGP-only equals no
+idle and the gap is −.20199 [−.26236,−.06316]; at eight groups the K3
+pin alone separates CU-only from the occupancy cap. This challenges
+hard saturation at 32 in **this model**; it does not identify a device
+limit. No ablation, combined split score or after-the-fact subset is an
+accepted edit. Independent replay `7e2087b2d10:notes/codex-review-4.md:R60`
+agrees on the primary table and decision.

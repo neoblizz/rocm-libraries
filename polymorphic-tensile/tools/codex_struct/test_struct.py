@@ -2,14 +2,19 @@
 """Usage: python3 tools/codex_struct/test_struct.py — offline regression tests."""
 
 from dataclasses import replace
+from math import isfinite
 from unittest.mock import patch
 import unittest
+
+import numpy as np
 
 import device
 import freeze
 import identify
 import model
 import panel
+import score
+import stats
 import topology
 
 
@@ -28,6 +33,7 @@ class Registration(unittest.TestCase):
         self.assertEqual(build['probe'], panel.digest(device.specialize()))
         self.assertEqual(build['plan'], panel.digest(device.plan()))
         self.assertEqual(build['objects'], device.LIBRARIES | device.OBJECTS)
+
     def test_exposure(self):
         record = panel.document(topology.binding())
         self.assertEqual(panel.encode(record), panel.PANEL.read_bytes())
@@ -145,6 +151,27 @@ class Projection(unittest.TestCase):
 
 
 class Admission(unittest.TestCase):
+    def test_run_identity_chronology_and_prefill(self):
+        case = panel.CASES[0]
+        raw = (device.RAW / 'id-gate.txt').read_bytes()
+        run, stamp = raw.splitlines()[0].split()[-2:]
+        observed = next(line.split()[-1] for line in raw.splitlines() if line.startswith(b'GATE IC 0 cols '))
+        start = max(score.revision_dates(freeze.ID_RUN))
+        end = min(score.revision_dates(freeze.ID_REV))
+        for field, damaged in [(run, b'f' * 40), (stamp, start.isoformat().encode()),
+                               (stamp, end.isoformat().encode()), (stamp, b'2000-01-01T00:00:00+00:00'),
+                               *[(observed, panel.digest(bytes([byte]) * (2 * case.rows * case.cols)).encode())
+                                 for byte in (0, 0x55, 0xff)]]:
+            with self.subTest(damaged=damaged), self.assertRaises(ValueError):
+                score.verify_start(raw.replace(field, damaged), 'id', 'gate', freeze.ID_RUN, start, end)
+
+    def test_opaque_digest_needs_archive(self):
+        raw = (device.RAW / 'id-gate.txt').read_bytes()
+        observed = next(line.split()[-1] for line in raw.splitlines() if line.startswith(b'GATE IC 0 cols '))
+        with patch.object(panel.Path, 'read_bytes', return_value=raw.replace(observed, b'a' * 64)):
+            with self.assertRaisesRegex(ValueError, 'changed id-gate.txt'):
+                score.chronology()
+
     def test_freeze(self):
         observations, prospective = freeze.assemble()
         self.assertEqual(panel.encode(observations), freeze.ID_RECORD.read_bytes())
@@ -181,6 +208,55 @@ class Admission(unittest.TestCase):
                         b''.join(line for line in lines if not line.startswith(b'SLOT IU 6 '))):
             with self.assertRaises(ValueError):
                 device.read(damaged, 'id', build, gate)
+
+
+class Evaluation(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.record, cls.scores = score.score()
+
+    def test_replay(self):
+        self.assertEqual(panel.encode(self.record), score.HELD.read_bytes())
+        self.assertEqual(panel.encode(self.scores), score.SCORE.read_bytes())
+        self.assertEqual(set(self.record['edits']), set(self.scores['primary']['panels']['pooled']['cases']))
+        self.assertEqual(self.scores['all_valid']['identical_to'], 'primary')
+
+    def test_bootstrap(self):
+        for name, group in self.scores['primary']['panels'].items():
+            rows = [self.record['edits'][key] for key in group['cases']]
+            for level in ('problems', 'equal_pin'):
+                keys = [tuple(row['problem']) if level == 'problems' else row['index'] for row in rows]
+                unique = list(dict.fromkeys(keys)) if level == 'problems' else sorted(set(keys))
+                draws = np.random.default_rng(20261216).choice(len(unique), size=(10000, len(unique)))
+                baseline, replacement = [], []
+                for key in unique:
+                    selected = [row for row, index in zip(rows, keys, strict=True) if index == key]
+                    actual = np.log1p(np.array([row['measured_delta'] for row in selected]) / 100)
+                    predicted = np.log1p(np.array([row['prices']['model'] for row in selected]) / 100)
+                    baseline.append(np.median(abs(actual)))
+                    replacement.append(np.median(abs(predicted - actual)))
+                gaps = np.median(np.take(replacement, draws), axis=1) - np.median(np.take(baseline, draws), axis=1)
+                np.testing.assert_allclose(np.quantile(gaps, [.025, .975]), group[level]['model']['gap_ci'],
+                                           rtol=0., atol=1e-12, err_msg=name)
+
+    def test_tied_ranks(self):
+        tied = np.array([3., 3., 1., 2.])
+        ordered = np.arange(4.)
+        expected = np.corrcoef([3.5, 3.5, 1., 2.], ordered)[0, 1]
+        self.assertAlmostEqual(float(stats.rank_correlation(tied, ordered)), expected)
+        self.assertFalse(isfinite(stats.rank_correlation(ordered, np.ones(4))))
+
+    def test_mixed_verdict(self):
+        results = self.scores['primary']
+        self.assertTrue(all(not result['passes'] for result in results['decision'].values()))
+        self.assertLess(results['panels']['under']['problems']['model']['gap_ci'][1], 0.)
+        self.assertGreater(results['panels']['cap']['problems']['model']['gap_ci'][0], 0.)
+        self.assertEqual(results['k_order']['hits'], 1)
+        self.assertEqual(results['k_order']['complete'], 3)
+        incomplete = dict(self.record['edits'])
+        del incomplete['K2l']
+        self.assertEqual(stats.ordering(incomplete)['complete'], 2)
+        self.assertIsNone(stats.ordering(incomplete)['pairs']['K2'])
 
 
 if __name__ == '__main__':
