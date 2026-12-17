@@ -589,3 +589,37 @@ block contrasts); inspect order strata. One run is not nine sessions.
 Require a frozen, dimensionally consistent transfer from these two
 probe sizes to predicted GEMM services before any scored use. Do not
 infer an RDNA address map on CDNA or set missing counters to zero.
+
+## R85 — extension: enforce phase slot syntax and binding [IMPORTANT, open]
+
+**R.** `tools/codex_review_calibration5.py 76e4cc12c0f --witness`
+after `c7ca578f89c`. Plan `c637941e54d`, corrected host `4f0a24a7ebe`,
+submission `76e4cc12c0f`: source and slots hashes match; masks, sizes,
+order and summaries agree. Binary and disassembly hashes are reported,
+not independently rebuilt. `graph/origami/phase.txt:1–79` → R84:
+
+| MiB | aligned vs spread % | SD / null pp | ranks 2–8 % | even / odd medians % |
+|---|---:|---:|---:|---:|
+| 32 | −10.585 | 20.300 / 10.530 | −36.522 to +7.809 | +5.585 / −34.104 |
+| 256 | +1.954 | 3.487 / 3.694 | −2.339 to +6.029 | +5.864 / −.317 |
+
+Neither passes. The order strata even disagree on direction. Keep
+`graph/origami/constants-ext.json:address_phase` increments **excluded**,
+not measured zeros. `ticket` independently recovers .458401133078125 µs
+per 38-worker round as `median((mean(pop128)-mean(pop64))/64)` across
+nine blocks from `e10dc962140:graph/codex-2/service.txt:1–103`. This is
+a separate probe (`tools/codex_graph2_device/service.cpp:tickets`),
+not the joint GEMM fit. The conversion at the reference clock is 25.333
+cycles per ticket **if serialized**, not an observed queue latency on
+both architectures. No evidence of calibration on E in these constants.
+
+**R/D.** `76e4cc12c0f:tools/origami_ext/phase.py:reduce_slots`
+accepts `3_4.450750798` and `34.45` in place of the first `34.450750798`;
+neither can come from `phase.cpp:71`. Six other corruptions do fail.
+It does not compare slots to the record digest. Doubling all 18
+aligned 256 MiB slots, still formatted to nine decimals, returns
+`admitted=1.0390758259` in the synthetic control. This is **not** a
+change to the actual estimates. Enforce the producer grammar, bind the
+published replay to `slots_sha256` and the source pin, test valid-shaped
+tampering, and segregate any unbound exploratory parser. Verify no
+extension consumes unverified constants.

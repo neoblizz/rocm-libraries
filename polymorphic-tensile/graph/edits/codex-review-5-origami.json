@@ -50,6 +50,16 @@
   },
   "measured_delta": {
     "scope": "CPU output of the analytical model only; no new performance measurement",
+    "calibration_check": {
+      "source": "76e4cc12c0f:polymorphic-tensile/graph/origami/phase.txt:1-79",
+      "review_freeze": "c7ca578f89c", "probe_freeze": "c637941e54d",
+      "path": "interval checks -> phase admission -> no positive coefficient",
+      "sizes_mib": [32, 256], "delta_pct": [-10.58476, 1.95379],
+      "sd_pp": [20.30023, 3.48674], "null_pp": [10.53009, 3.69373],
+      "calibration_admitted": [false, false], "initial_malformed_accepted": ["underscore", "truncated"],
+      "independent_ticket_round_us": 0.458401133078125,
+      "evidence": "tools/codex_review_calibration5.py:pins,contrast,ticket,challenge; notes/codex-review-5.md:R85"
+    },
     "stock_probe": {
       "freeze": "861d3c52fc8", "path": "BackendInputs -> context_t -> AnalyticalTime",
       "inputs": ["base", "GSU4", "WGM1", "USO"],
