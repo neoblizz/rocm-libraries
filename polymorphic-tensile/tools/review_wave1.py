@@ -25,7 +25,7 @@ def replay(row):
         require('observed' not in row and 'prediction' not in row, key)
         return 'no_incumbent'
     su, mapping = row['su'], row['sum']
-    require(type(su) is int and su >= 0 and mapping in (0, 1, 4), key)
+    require(isinstance(su, int) and not isinstance(su, bool) and su >= 0 and mapping in (0, 1, 4), key)
     protected = AXES if su == 0 else ['cols' if mapping == 0 else 'rows']
     require(row['prediction'] == dict(axis_su_on=protected, uso1=AXES), key)
     observed = row['observed']

@@ -1,51 +1,134 @@
 #!/usr/bin/env bash
-# ptpool: GPU pool helpers. One exclusive flock per GPU, each command pinned with HIP_VISIBLE_DEVICES.
-# Host-agnostic: tracked files never name hosts; the pool host comes from PT_POOL_HOST (see untracked ~/pt-local/compute.md).
-# Usage (on the GPU host):
-#   ptpool.sh status                  GPU use, KFD processes, power caps, clocks, idle/locked GPUs
-#   ptpool.sh gpus                    idle GPU ids (0% use and no KFD process)
-#   ptpool.sh run GPUS CMD...         run CMD on one free GPU from GPUS (comma list or "auto"), waiting if all busy
-#   ptpool.sh nogpu CMD...            compile-only work with no GPU visible
-#   ptpool.sh meta                    one-line JSON: power caps, sclk/mclk, SKU (record in run metadata)
-# From the orchestrator host:
-#   ptpool.sh launch NAME GPU SCRIPT...   detached (setsid) worker on GPU of PT_POOL_HOST; log ~/pt-pool/NAME.log
-set -uo pipefail
-LOCKDIR="${PT_POOL_LOCKDIR:-$HOME/pt-locks/pool}"; mkdir -p "$LOCKDIR" "$HOME/pt-pool"
-export PATH="/opt/rocm/bin:$PATH"
-SMI=$(command -v rocm-smi || echo /opt/rocm/bin/rocm-smi)
+# Usage: ptpool.sh run GPUS CMD... | launch NAME GPUS CMD... | nogpu CMD... | status | gpus | meta
+# GPUS is auto or a comma list of physical indices on the eight-device pool.
+set -euo pipefail
+LOCKDIR="$HOME/pt-locks/pool"
+export PATH="$PATH:/opt/rocm/bin"
+
+probe() {
+  python3 - "$1" <<'PY'
+import datetime
+import json
+import re
+import subprocess
+import sys
+
+
+def smi(option):
+    return subprocess.check_output(['rocm-smi', option], text=True, timeout=15)
+
+
+def readings(option, pattern):
+    pairs = re.findall(r'GPU\[(\d+)\]\s*:\s*' + pattern, smi(option))
+    if not pairs or len(dict(pairs)) != len(pairs):
+        sys.exit('missing or duplicate device reading: ' + option)
+    return dict(pairs)
+
+
+if sys.argv[1] == 'meta':
+    caps = readings('--showmaxpower', r'Max Graphics Package Power \(W\):\s*([0-9.]+)')
+    skus = readings('--showproductname', r'Card SKU:\s*([^\s]+)')
+    clocks = smi('-c')
+    devices = sorted(caps, key=int)
+    if devices != [str(index) for index in range(len(caps))] or skus.keys() != caps.keys():
+        sys.exit('inconsistent device metadata')
+    levels = []
+    for gpu in devices:
+        for clock in ('sclk', 'mclk'):
+            match = re.search(rf'GPU\[{gpu}\]\s*:\s*{clock} clock level: [^\n]*?\([0-9.]+MHz\)', clocks, re.I)
+            if not match:
+                sys.exit('missing clock: ' + clock)
+            levels.append(' '.join(match.group().split()))
+    print(json.dumps(dict(power_cap_w=[float(caps[gpu]) for gpu in devices], sku=skus['0'],
+                          skus=[skus[gpu] for gpu in devices], clocks=';'.join(levels),
+                          time=datetime.datetime.now().astimezone().isoformat())))
+else:
+    use = readings('--showuse', r'GPU use \(%\):\s*(\d+)')
+    pids = smi('--showpidgpus')
+    busy = set()
+    if 'No KFD PIDs currently running' not in pids:
+        groups = re.findall(r'PID \d+ is using (\d+) DRM device\(s\):\s*([0-9 \t]+)', pids)
+        if not groups or len(groups) != pids.count('DRM device(s)') or 'Unable' in pids:
+            sys.exit('unknown KFD ownership')
+        for count, indices in groups:
+            if len(indices.split()) != int(count):
+                sys.exit('incomplete KFD ownership')
+            busy.update(indices.split())
+    for gpu, load in use.items():
+        if load == '0' and gpu not in busy and gpu in list('01234567'):
+            print(gpu)
+PY
+}
+
 idle_gpus() {
-  local busy; busy=$("$SMI" --showpids 2>/dev/null | grep -oE 'GPU[: ]+[0-9]+' | grep -oE '[0-9]+$' | sort -u | tr '\n' ' ')
-  "$SMI" --showuse 2>/dev/null | grep 'GPU use' | sed -E 's/.*GPU\[([0-9]+)\].*: ([0-9]+).*/\1 \2/' | while read -r g u; do
-    [ "$u" = 0 ] || continue; case " $busy " in *" $g "*) continue;; esac; echo "$g"
+  local available gpu
+  available=$(probe idle) || return 1
+  for gpu in $available; do
+    if flock -n "$LOCKDIR/gpu$gpu.lock" true; then echo "$gpu"; fi
   done
 }
-cmd="${1:-}"; shift || true
-case "$cmd" in
-  status)
-    "$SMI" --showuse 2>/dev/null | grep 'GPU use'
-    "$SMI" --showpids 2>/dev/null | tail -6
-    "$SMI" --showmaxpower 2>/dev/null | grep 'Max Graphics'
-    echo "idle: $(idle_gpus | tr '\n' ' ')"
-    for f in "$LOCKDIR"/gpu*.lock; do [ -e "$f" ] || continue; flock -n "$f" true || echo "locked: $(basename "$f")"; done ;;
-  gpus) idle_gpus ;;
-  meta)
-    caps=$("$SMI" --showmaxpower 2>/dev/null | grep 'Max Graphics' | grep -oE '[0-9]+\.[0-9]+' | tr '\n' ',' | sed 's/,$//')
-    sku=$("$SMI" --showproductname 2>/dev/null | grep -m1 'Card SKU' | sed -E 's/.*Card SKU:\s*//')
-    clk=$("$SMI" -c 2>/dev/null | grep -E 'sclk clock level|mclk clock level' | sed -E 's/^ *//' | tr '\n' ';' | tr '"' "'")
-    printf '{"power_cap_w":[%s],"sku":"%s","clocks":"%s","time":"%s"}\n' "$caps" "$sku" "$clk" "$(date -Is)" ;;
-  nogpu) HIP_VISIBLE_DEVICES=-1 "$@"; exit $? ;;
+
+valid() { [[ $1 == auto || $1 =~ ^[0-7](,[0-7])*$ ]]; }
+command=${1:-}; shift || true
+case "$command" in
+  status|gpus)
+    mkdir -p "$LOCKDIR"
+    idle=$(idle_gpus)
+    if [[ $command == gpus ]]; then
+      if [[ -n $idle ]]; then echo "$idle"; fi
+      exit 0
+    fi
+    rocm-smi --showuse | grep 'GPU use'
+    rocm-smi --showpids | tail -6
+    probe meta
+    echo "idle: ${idle//$'\n'/ }"
+    for file in "$LOCKDIR"/gpu*.lock; do
+      [[ -e $file ]] || continue
+      flock -n "$file" true || echo "locked: ${file##*/}"
+    done ;;
+  meta) probe meta ;;
+  nogpu)
+    (( $# )) || exit 2
+    unset PT_GPU ROCR_VISIBLE_DEVICES CUDA_VISIBLE_DEVICES GPU_DEVICE_ORDINAL
+    export HIP_VISIBLE_DEVICES=-1
+    exec "$@" ;;
   run)
-    gpus="$1"; shift
-    [ "$gpus" = auto ] && gpus=$(idle_gpus | tr '\n' ',')
-    for g in $(echo "$gpus" | tr ',' ' '); do
-      exec 9>"$LOCKDIR/gpu$g.lock"
-      if flock -n 9; then PT_GPU=$g HIP_VISIBLE_DEVICES=$g "$@"; exit $?; fi
-    done
-    g=$(echo "$gpus" | tr ',' ' ' | awk '{print $1}')
-    exec 9>"$LOCKDIR/gpu$g.lock"; flock 9
-    PT_GPU=$g HIP_VISIBLE_DEVICES=$g "$@"; exit $? ;;
+    (( $# >= 2 )) && valid "$1" || exit 2
+    mkdir -p "$LOCKDIR"
+    selection=$1; shift
+    unset ROCR_VISIBLE_DEVICES CUDA_VISIBLE_DEVICES GPU_DEVICE_ORDINAL
+    while true; do
+      if [[ $selection == auto ]]; then candidates=$(probe idle); else candidates=${selection//,/ }; fi
+      for gpu in $candidates; do
+        exec 9>"$LOCKDIR/gpu$gpu.lock"
+        if flock -n -E 75 9; then
+          export PT_GPU=$gpu HIP_VISIBLE_DEVICES=$gpu
+          "$@"; exit $?
+        else
+          result=$?; [[ $result == 75 ]] || exit "$result"
+        fi
+      done
+      sleep 1
+    done ;;
   launch)
-    : "${PT_POOL_HOST:?set PT_POOL_HOST}"; name="$1"; g="$2"; shift 2
-    ssh -o BatchMode=yes "$PT_POOL_HOST" "mkdir -p ~/pt-pool; setsid -f bash -c 'echo start \$(date -Is) > ~/pt-pool/$name.log; bash ~/pt-pool/ptpool.sh run $g $(printf '%q ' "$@") >> ~/pt-pool/$name.log 2>&1; echo exit \\\$? \$(date -Is) >> ~/pt-pool/$name.log' < /dev/null > /dev/null 2>&1; echo launched $name on gpu $g" ;;
-  *) sed -n 2,12p "$0"; exit 2 ;;
+    : "${PT_POOL_HOST:?set PT_POOL_HOST}"
+    (( $# >= 3 )) && [[ $1 =~ ^[a-zA-Z0-9_-]+$ ]] && valid "$2" || exit 2
+    {
+      printf 'set -- '; printf '%q ' "$@"; printf '\n'
+      cat <<'REMOTE'
+set -eu
+name=$1; shift
+cd "$HOME/pt-pool"
+test -r ptpool.sh
+setsid -f bash -c '
+  echo start "$(date -Is)"
+  bash "$HOME/pt-pool/ptpool.sh" run "$@"
+  result=$?
+  echo exit "$result" "$(date -Is)"
+  exit "$result"
+' worker "$@" </dev/null >"$name.log" 2>&1
+echo "launched $name on gpu $1"
+REMOTE
+    } | ssh -o BatchMode=yes -- "$PT_POOL_HOST" bash -s ;;
+  *) sed -n '2,3p' "$0"; exit 2 ;;
 esac

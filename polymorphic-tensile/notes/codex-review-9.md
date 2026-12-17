@@ -111,3 +111,54 @@ f16 TT small/midK 30 25 0 5 25 4 25 0
 f16 TT small/shortK 20 17 0 3 17 0 17 0
 total 1568 1458 58 52 1458 824 1458 13
 ```
+
+## Guard review and commands
+
+At `cc9208a86bb`, `orchestration/bin/ptq:main` only maintained local hashes keyed by
+absolute paths (including home-directory identity); no timed execution or Git verification.
+Use the new guard from the **execution checkout**, not a loose copied script:
+
+```sh
+q=polymorphic-tensile/orchestration/bin/ptq
+"$q" freeze "$prediction"
+git add -- "$prediction" polymorphic-tensile/orchestration/ledger/frozen.json
+git commit -m 'Freeze predictions before timing'
+"$q" check-frozen "$prediction"
+"$q" timed "$prediction" pool 2 -- "$worker" "$prediction"
+# Or on the workstation with usable telemetry:
+"$q" timed "$prediction" local -- "$worker" "$prediction"
+```
+
+* `bin/ptq:prediction,timed,locked` requires an in-repo file and registry identical to
+  their committed bytes, before waiting and again after pinning and telemetry. It compares
+  the commit and digest across the wait, checks inherited flock identity, records start
+  metadata and exit, and returns worker status. Pool: matching SKUs and eight 750 W caps;
+  local: one idle device and readable telemetry, not an invented WSL reading. Legacy
+  absolute-key registries are not portable: regenerate from the original files in a clean
+  registry before new timings. This is a cooperative command boundary, **not** a sandbox:
+  it cannot prove an arbitrary worker actually uses those predictions, bind transitive
+  inputs, stop writes mid-run, or prevent timing outside ptq. Workers must validate
+  manifests, identity and gates. `ledger-add` records data; it does not launch commands.
+* Base `ptpool.sh:run` accepted empty and aliased IDs, fell through from empty auto to
+  an empty pin, and could continue after flock errors. `idle_gpus` read device counts
+  rather than IDs (ROCm SMI `rocm_smi.py:showPids,showGpusByPid,printListLog`). New
+  `ptpool.sh:probe,idle_gpus,run` validates selectors, checks KFD and lock availability
+  for auto, waits when occupied, and clears conflicting masks. An explicit GPU requests
+  that lock, **not** a check for noncooperating users. `bin/ptpool` delegates to the one
+  canonical script. `launch` now sends quoted positional arguments via Bash, validates
+  the log stem and records the actual detached exit instead of literal `$?`. SSH success
+  means submitted, not finished. No host address is embedded. Deploy the updated
+  standalone `ptpool.sh` before using these semantics on the pool.
+* Base `ptpool.sh:meta` interpolated tabbed clock text into invalid JSON (see historical
+  `orchestration/ledger/meta_before.json`); `probe` now encodes JSON and checks each
+  device. Snapshots are not per-dispatch clock measurements. No historical artifact edited.
+* CPU only: `python3 -B -m pytest -q orchestration/tests` from this directory. Six cases
+  in `orchestration/tests/test_pool_tools.py` use disposable Git repos, real flocks,
+  simulated SMI/SSH and actual detached processes. No live remote deployment tested.
+  Base `bin/ptgate:smoke` took 3.94 s and returned zero on a `chanphase` collection error.
+  It now isolates suite imports, propagates status and bounds the whole invocation (230 s
+  plus 5 s kill grace). Measured with `time.monotonic()` around `orchestration/bin/ptgate smoke`:
+  **12.07 s, 7 lines, exit 1**. Six guard tests pass, then `tools/test_codex_graph2.py:Graph.test_catalog_recovery`
+  rejects changed publication `graph/patterns/graph-core-uso1-split.json` (also reproduced
+  independently before guard edits). This meets the output and fail-fast wall budget,
+  not a green result or an all-pass runtime estimate. No test or evidence pin relaxed.
