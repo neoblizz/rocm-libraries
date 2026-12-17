@@ -358,6 +358,16 @@ including valid observed overrides, after forced closure (S1.4).
 
 ## 7. F preregistration — fresh local, CPU only to this point [P, V]
 
+**S3 decision (b), before any F forecast or launch:** F alone **cannot
+establish the magnitude success criterion**, even with an encouraging
+interval. It can expose sign failures and challenge the mechanism on new
+hardware dispatches. Its planning MDE (.017 overall, .020 active) is too
+large for gains on the scale of the earlier gaps (§4). Do not grow F or
+pool it with exposed E. No F2 in this run: the verified exact, no-chooser
+frame has only nine distinct cases; broadening to implicit library fallbacks
+would change the estimand. Any larger confirmatory study needs a separate
+prospective rule. The nine problems are not nine independent kernels.
+
 S1/R90: fix the frame before forecasts, probes or timings. The mechanism
 choice is informed by exposed E/STRUCT/M4. F labels have not been collected.
 The **public rule** is structural, taking exact decisions (not recorded
