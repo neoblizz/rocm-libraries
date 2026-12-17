@@ -386,3 +386,34 @@ fixtures (seed 42), no discrepancy. Dropping each line from the
 `tools/splitcost/test_protocol.py:slots` component and test fixtures
 failed 37/37 and 33/33. Empty fit returns null. No probe timings at
 `9bde59ab650`; steering `139fc32bd9d` and USO `1e8bef89d97` unchanged.
+
+## R8. T4 decisions and attribution before held-out timing
+
+**8,10,12. V.** `120f30537d7:notes/claude-steer-6.md:T4` corrects the
+time unit, requires a spread contrast and freeze checks, and corroborates
+the three outstanding receipt decisions at 12:26:32, 12:29:11 and
+12:30:48 UTC. These are issue times, not the later steering commit time.
+The split allocation contingency is prospective only. If used, keep
+the cancellation proof, untouched remainder and lane amendment before
+launch; no retries of interference refusals. `c9a6d5478c4:tools/usotail/hot.py:
+price,setup,matched` validates the earlier 6 predictions and rechecks the
+full gate. Hot and gate tests pass 5/5. No U7 acquisition receipt here.
+
+**14. D — distinguish H1 from added value.** T4.6 conditions delivery
+on H1. Packaging an optional implementation is distinct from endorsing
+the new price. Even a charge reproducing ext exactly could beat zero
+if ext already predicts well (cf. the exposed P result in R3). Only a
+negative H2 upper bound **after H1** supports incremental improvement
+on the registered estimand (`ca23f0d1bdb:notes/codex-splitcost.md:C4`).
+Report both, even if H2 is inconclusive; neither alone certifies absolute
+parity, a usable compensating change or long4 wins. No new test proposed.
+
+**15. D — OFF axis is not identified by layout.** T4.5 says the OFF
+direction depends on layout. In `619fe78f46d:graph/origami/usotail/
+{probe,panel,local}.json:rows[].placement.driver`, all 8+32 TT cases
+are **N-driven** on gfx942, all six TN are **M-driven** on gfx1201.
+The DU128 counts are 4/8, 8/32 and 5/6. Layout, architecture and driver
+are inseparable here. R6 supports named per-cohort observations, not
+a causal layout effect. Include the driver and architecture in the
+graph's scope. Keep U7 descriptive, not independent evidence for a
+later priced mechanism on the same keys.
