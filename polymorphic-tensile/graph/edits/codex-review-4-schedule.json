@@ -59,5 +59,12 @@
     "measured_delta": {"kind": "CPU equivalence only", "matches": 14, "trials": 14, "kernel_latency_change_pct": null},
     "evidence": ["tools/codex_review_fanin4.py:fragments,challenges", "notes/codex-review-4.md:R19"]
   },
+  "bridge_control": {
+    "regime": "b279c6bc647:graph/codex-mech/bridge.json:canonical_closures, 43 admitted archival contrasts",
+    "edit_ops": ["cut IDLE_SERVICE -> TIME", "replace unit partial transfer by unpriced PARTIAL_PANEL_SERVICE"],
+    "predicted_delta": {"protocol": "f97649051fb", "path": "IDLE_SERVICE -> TIME: remove idle contribution from each arm before division; PARTIAL_TILE_FIXUP -> PARTIAL_PANEL_SERVICE -> EXPOSED_SPAN -> TIME: abstain on transfers"},
+    "measured_delta": {"kind": "CPU replay only", "changed_idle_prices": 3, "unpriced_on_guard": 17, "kernel_latency_change_pct": null},
+    "evidence": ["tools/codex_review_bridge4.py:audit,faults", "notes/codex-review-4.md:R22"]
+  },
   "evidence": ["9b1cc2fa33a:projects/hipblaslt/tensilelite/src/StreamK.cpp:usePerTileSplit", "9b1cc2fa33a:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1093", "9b1cc2fa33a:projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:skAssignItersPerTile"]
 }

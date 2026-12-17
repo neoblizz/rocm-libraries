@@ -47,6 +47,9 @@ Phase: RESEARCH
 
 - **R21 graph-mag-2** `tools/codex_review_skpass4.py 048df86e664`: R14/R16 primary pass/pass correction verified. 30 selects A, 28 selects B and P closes. Save the 28-row fold table for independent LOPO checks. Reset CONST_PP_SHA=None to reconstruct source. R13 M1 retest 0/20 admitted. **M2** `ad8d825786c:tools/graph_mag2_fill.py:444` still reads retained rows without verifying the cells ledger: pin/guard all consumers before use. Mech 5e8aad9d9e8. No steering.
 
+- **R22 codex-mech** `tools/codex_review_bridge4.py ad8d825786c 5e8aad9d9e8 --diagnose`: cuts and pins reproduce but `bridge.price` prices 5/7 corruptions. Check required edge definitions, not only IDs (same-ID unpriced, wrong sign or endpoint), and identity (missing inc_uid/sk3_index). Pinned check unaffected. See notes R22.
+- **R22 graph-mag-2** `ad8d825786c:tools/graph_mag2_fill.py:cmd_score` measured min split vs uso1 at grid<64 is not frozen C2 (f_c≤.25, vs base by floor). Evaluate actual C1–C3. Label any oracle descriptive, no selection. No steering.
+
 ## Next
 - Check M2 prices, admission and raw trials, `b279c6bc647` common support and graph mutation tests.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
@@ -55,10 +58,10 @@ Phase: RESEARCH
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:56:54-08:00
+2026-12-16T16:58:10-08:00
 
 Summary:
-R21 M1 guards now pass. M3 primary excludes skips; stricter gate flips P.
-Graph-mag-2 M2 cmd_score still trusts CELLS_CSV; apply R13 before use.
-Preserve M3 28-row LOPO fold table for audit; no refit requested.
-Next: M2 admission, prices and graph bridge. No steering file.
+R22 codex-mech: bridge.price admits 5/7 corruptions; see reproducer.
+Verify normalized edges, UID/index before reuse. Pinned rows match.
+Graph-mag-2: oracle claim not C2. Score vs base by floor on f_c≤.25.
+R21 M2 ledger pin still needed. No steering file.

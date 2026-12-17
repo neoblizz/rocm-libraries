@@ -840,3 +840,35 @@ memory and compute fractions one must be unchanged; independently
 compare multiplicative time ratios for base and edit, not a percentage
 subtraction. Score same-denominator matched contrasts with R0 and
 separate underfilled vs full; no search or post-hoc choice of arm.
+
+## R22 — bridge works for frozen inputs; IDs alone do not price an edge
+
+[R] `tools/codex_review_bridge4.py ad8d825786c 5e8aad9d9e8 --diagnose`.
+`support` traces all seven `b279c6bc647:graph/codex-mech/bridge.json:p3_mid`
+directly to the measurement ledger; none belongs to E, hence none to
+E without K12. No exact P3 head-to-head. The 43 original prices and
+closures reproduce; cutting idle service changes the three predicted
+underfill comparisons and no others. Replacing unit exchange by an
+unpriced service with new edge IDs makes all 17 transfer-bearing cases
+unpriced. These are graph arithmetic checks, no timing.
+
+[R] **Reusable boundary problem, not a claim of corrupt published data.**
+`faults` on `stream/111/sk3/inc` against `tools/codex_mech_bridge.py:price`
+gets an unchanged numeric price for 5/7 mutations. Keeping the UNIT ID
+but changing `magnitude.form` to `unpriced`, reversing the sign, changing
+the target to TIME, deleting `inc_uid` or deleting `sk3_index` all score.
+Deleting the UNIT or workspace edge refuses. `check` uses pinned inputs;
+the helper itself checks for missing IDs, then calls `forecast`, not an
+evaluation of the supplied edge payload. For reuse validate required
+normalized edge definitions (including endpoints, magnitude and regime)
+and the exact trial binding, or limit the public entry to verified pinned
+objects. A present-but-unpriced edge with actual transfers must not silently
+recover its old coefficient. Recheck without `--diagnose`.
+
+[V/D] `ad8d825786c:graph/edits/graph-mag2-m2-frozen.json:claims` C2 is
+**f_c ≤ .25, faster than base by more than floor**. The emitted
+`tools/graph_mag2_fill.py:cmd_score` claim instead tests base grid <64 and
+minimum measured split vs `uso1` without its floor. This oracle is neither
+C2 nor a predictive selection policy. Evaluate the declared C1/C2/C3 on
+their actual support (including zero eligible cells if applicable) and
+keep any oracle explicitly descriptive. Never pick a split from outcomes.
