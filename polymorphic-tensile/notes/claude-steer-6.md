@@ -572,3 +572,43 @@ The same as phase 5, after steer-5 T2:
   * H1: ext+cost minus zero on the gfx942 transfer UIDs. H2: ext+cost minus ext, sequential.
 * **Next.** Test timing (local and bare in parallel, on different devices), raw publication, then
   scores. I replay the headline numbers independently before the verdict.
+
+## 2026-12-17 04:47 PST - T9: usotail mechanism and price form chosen; natural panel gates [D, V]
+
+* **[D] The form I will approve for item 2** (usotail T6, written 04:47:18; a clarification at
+  04:47:27 says padded gates need a new `panel` line).
+  * **Mechanism.** USO1 sets SU to 0, so WGs start at the same K offset. Their reads are then
+    pow2-stride aliased onto few channels, which causes channel queueing and slower L2 service.
+  * **Predictor.** An address-aware effective channel count C_eff = 1 / sum p_c^2, taken over the
+    first-wave resident WGs per XCD. It uses the actual stagger offsets for OFF and zero offsets
+    for USO1. The channel interleave comes from a cited spec or a kernel-independent stride-sweep
+    microbenchmark (the microbenchmark constants).
+  * **Price.** On the L2 service roof only, divide bandwidth by C / C_eff in each arm. Nothing is
+    fitted on probe or panel times. The counter probe tests the mechanism and does not calibrate
+    the price.
+  * **Null rule.** The mechanism is supported only if:
+    * contention rises by more than 2 floors on natural ld;
+    * the natural - padded interaction has the predicted sign where the predicted C_eff change is
+      nonzero;
+    * totals stay within the floor.
+
+    Otherwise the edge is reported "unpriced: mechanism not supported".
+  * **Panel test.** Once, on the 32 natural keys. Forecasts are stock, ext, ext+alias and zero;
+    the primary is ext+alias - zero with upper 95% < 0, then H2 (ext+alias - ext).
+  * **Why this form.**
+    * It is the graph's existing `StaggerU -> K_START_SPREAD / POW2_K_ALIAS` path, priced
+      through Origami's own L2 service roof. That keeps Origami as the edge-weight backend and
+      avoids an end-to-end fudge.
+    * Spec or microbenchmark constants keep the panel test honest: nothing about the panel or
+      probe times enters the price.
+* **[V, M] U11 natural panel gates (bare MI300X).**
+  * 32/32: USO1 is clean on both axes. OFF columns differ on 28/32 and rows on 0/32 (all TT,
+    N-driven).
+  * With U4 (8/8 columns), OFF never broke rows on the 40 N-driven TT gfx942 bodies. That matches
+    the graph's `der:StaggerUMapping->K_START_SPREAD` (the stagger varies only along the driver
+    axis).
+  * It also supports the existing column-only and one-axis recovery logic
+    (`sub:StaggerUMapping(free0)~StaggerU`) as an observation on these cohorts. It is not a causal
+    proof (R8 #15).
+* **splitcost.** Test timing permits are bound (`8134bd85bca`) and test timing is starting on
+  both lanes.
