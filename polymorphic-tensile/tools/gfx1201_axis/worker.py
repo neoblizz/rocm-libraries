@@ -19,6 +19,8 @@ from graph_origami.panel import DEFAULT_RELEASE, uid_string
 
 
 FREEZE = OUT / 'freeze.json'
+AMENDMENT = OUT / 'termination.json'
+WARNING = b'Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.\n'
 PTQ = ROOT / 'orchestration/bin/ptq'
 LOCK = ROOT / 'orchestration/gpu-lock.sh'
 LEDGER = ROOT / 'orchestration/ledger/libsample_gfx1201.jsonl'
@@ -73,10 +75,17 @@ def freeze():
 
 def check_frozen():
     subprocess.run([PTQ, 'check-frozen', FREEZE], check=True)
+    subprocess.run([PTQ, 'check-frozen', AMENDMENT], check=True)
     spec = json.loads(FREEZE.read_bytes())
+    amendment = json.loads(AMENDMENT.read_bytes())
+    prefix = b''.join(LEDGER.read_bytes().splitlines(keepends=True)[:3])
+    require(amendment['freeze_sha256'] == sha(FREEZE.read_bytes())
+            and amendment['invalid_prefix_sha256'] == sha(prefix)
+            and amendment['warning_sha256'] == sha(WARNING), 'inconsistent amendment')
+    spec['worker_sha256'] = spec['sources']['tools/gfx1201_axis/worker.py'] = amendment['worker_sha256']
     for key, value in signatures().items():
         require(spec[key] == value, 'changed since freeze: ' + key)
-    for path in (FREEZE, SAMPLE, INVENTORY):
+    for path in (FREEZE, SAMPLE, INVENTORY, AMENDMENT):
         committed = subprocess.check_output(['git', 'show', 'HEAD:polymorphic-tensile/' + str(path.relative_to(ROOT))], cwd=ROOT)
         require(path.read_bytes() == committed, 'freeze is not committed')
 
@@ -124,6 +133,11 @@ def decode(case, stdout):
                 packet_bytes=binding[0][1], **classify(case, differences))
 
 
+def termination(stderr):
+    require(stderr in (b'', WARNING), 'diagnostic on stderr')
+    return 'two_signals' if stderr else 'empty'
+
+
 def gate(case):
     args = [case[key] for key in ('dest', 'M', 'N', 'K', 'layout', 'dtype', 'solution_index')]
     args.extend([uid_number(case['uid']), case['symbol'], case['grid'], case['threads'], *case['words']])
@@ -143,8 +157,8 @@ def gate(case):
     result = dict(status='invalid', rc=code)
     if code == 0:
         try:
-            require(not proc.stderr, 'diagnostic on stderr')
-            result = decode(case, text)
+            diagnostic = termination(proc.stderr)
+            result = dict(decode(case, text), stderr=diagnostic)
         except ValueError as error:
             result['reason'] = str(error)
     else:
@@ -195,6 +209,7 @@ def ledger_add(records):
     entry = dict(kind='libsample_gfx1201_axis', summary=summary, status=Counter(row['status'] for row in records),
                  kernels_per_hour=round(3600 * len(valid) / elapsed, 1), wall_s=round(elapsed, 3),
                  freeze_sha256=sha(FREEZE.read_bytes()), ledger_sha256=sha(LEDGER.read_bytes()),
+                 amendment_sha256=sha(AMENDMENT.read_bytes()),
                  sku='Radeon RX 9070 XT', power_cap_w=None, clocks_khz=sorted({row['clock_khz'] for row in valid}),
                  idle_fraction=None, telemetry='HIP nominal only; WSL SMI unavailable; untimed', **metrics)
     subprocess.run([PTQ, 'ledger-add', line(entry)], check=True)

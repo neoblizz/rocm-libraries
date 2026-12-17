@@ -4,11 +4,18 @@ import unittest
 
 from detaxis.packet import uid_number
 from gfx1201_axis.frame import SAMPLE, forecast
-from gfx1201_axis.worker import classify, decode, load
+from gfx1201_axis.worker import WARNING, classify, decode, load, termination
 from graph_origami.evidence import sha
 
 
 class TestLocalAxis(unittest.TestCase):
+    def test_exact_termination_diagnostic_only(self):
+        self.assertEqual(termination(b''), 'empty')
+        self.assertEqual(termination(WARNING), 'two_signals')
+        for invalid in [WARNING * 2, WARNING.replace(b'2', b'103'), WARNING + b'ERROR', b'\n']:
+            with self.assertRaises(ValueError):
+                termination(invalid)
+
     def test_clamp_and_driver_boundary(self):
         base = dict(M=128, N=65, K=256, dtype='bf16', dest='f32', layout='TN',
                     mt=[64, 64, 32], su=32, shift=2, sum=0, pgr=2)

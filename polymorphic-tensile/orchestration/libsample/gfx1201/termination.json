@@ -1,0 +1,9 @@
+{
+  "applies_to": "g0003 through g1299 only. g0000..g0002 stay invalid, no relaunch.",
+  "change": "Allow precisely tools/splitx/protocol.py:WARNING or empty stderr for rc=0 only, as in tools/usotail/acquire.py:123. All packet, identity and bitwise requirements unchanged.",
+  "freeze_sha256": "f778f753bd042b6fe81b9bce795d52ded1adba86d0682a62d8d19239ea596035",
+  "frozen_at": "2026-12-17T10:14:37-08:00",
+  "invalid_prefix_sha256": "970e74a38c7ba4f875f1f4b7c9583d5e1de6f56deb0e0715aee18e227ef36484",
+  "warning_sha256": "9d0fb13c4a7f5378224b5f82019a45ee7894bd2b2e836c98ac33d2093c94342d",
+  "worker_sha256": "2ed3a8a3e8c3c836dfb6d2f23e7e8e5117ebc78343e547059fbd7b09bef1b32e"
+}
