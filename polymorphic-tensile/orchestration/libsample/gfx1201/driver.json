@@ -1,0 +1,10 @@
+{
+  "source": "S1 steering, 2026-12-17 10:17 PST",
+  "freeze_sha256": "f778f753bd042b6fe81b9bce795d52ded1adba86d0682a62d8d19239ea596035",
+  "scope": "Previously unlaunched g0003 through g1299, original nondegenerate, static single-split panel; 391 active f32 candidates before identity/gate refusals.",
+  "prediction": "Among valid f32 destinations with starts>=2, at least 95 percent break the driver axis on OFF.",
+  "numerator": "count with nonzero OFF differences on rows if SUM=0 or columns if SUM=1",
+  "denominator": "valid f32 destinations with starts>=2; no retries or replacements",
+  "test": "denominator > 0 and 100*numerator >= 95*denominator",
+  "report": "Separate exact-set scores by starts=1 vs starts>=2 and f32 vs 16-bit output. No change to the original safety rule or gates."
+}
