@@ -33,6 +33,8 @@
    "channels": 16,
    "granule": 256,
    "cu_fill_bytes_per_clk": 64,
+   "fill_slots": 32,
+   "fill_slot_simds": 4,
    "mall_tier_camping": true,
    "provenance": "AMD RX 9070 XT spec sheet (peak dense matrix TFLOPs, 640 GB/s, 64 MB Infinity Cache, 256-bit GDDR6); granule = hypothesis"
   },
@@ -186,6 +188,20 @@
    "provenance": "prior 1 = no tier (the phase-2 form; every phase-2 price is unchanged at the prior).  No public gfx1201 MALL bandwidth figure, so m is identified on graph-mag-2 identification cells only (notes/graph-mag-2.md section 3)",
    "prior_kind": "untrained"
   },
+  "fill_bw_frac": {
+   "value": 0.0,
+   "unit": "x (DRAM bandwidth / CUs) per active workgroup",
+   "meaning": "GRID_FILL (graph-mag-2 M2): an under-filled grid of W active workgroups (W = min(tiles x batch x GSU, resident window)) reaches compute fill f_c = min(1, W/CUs) and memory fill f_m = min(1, W*fill_bw_frac/CUs); time = smax(r/f_m, 1/f_c) over smax(r, 1).  0 disables the term (the phase-2 form)",
+   "provenance": "prior 0 = term off; identified on gfx1201 split identification cells only (notes/graph-mag-2.md section 4)",
+   "prior_kind": "untrained"
+  },
+  "fill_wgp": {
+   "value": 0.0,
+   "unit": "switch (0 or 1)",
+   "meaning": "GRID_FILL compute-fill basis: 0 = CUs (f_c = min(1, W/CUs)); 1 = the arch's fill slots (WGPs in WGP mode: f_c = min(1, W*cover/slots), cover = min(1, waves per workgroup / SIMDs per slot))",
+   "provenance": "structural choice, frozen per arm before the M2 timing (notes/graph-mag-2.md section 4)",
+   "prior_kind": "untrained"
+  },
   "pow2_alias": {
    "value": 0.0,
    "unit": "fraction",
@@ -206,13 +222,13 @@
   "node:contract": 2,
   "node:correctness": 3,
   "node:gate_clause": 5,
-  "node:mechanism": 27,
+  "node:mechanism": 28,
   "node:regime": 14,
-  "node:external": 13,
+  "node:external": 14,
   "edge:clamp": 5,
   "edge:gate": 5,
-  "edge:derivation": 29,
-  "edge:perf": 50,
+  "edge:derivation": 33,
+  "edge:perf": 52,
   "edge:breaks": 5,
   "edge:requires": 5,
   "edge:substitution": 8,
@@ -572,6 +588,17 @@
    "label": "MALL_RESIDENCY"
   },
   {
+   "id": "GRID_FILL",
+   "kind": "mechanism",
+   "symbol": "f",
+   "expr": "W = min(tiles0*tiles1*batch*GSU, resident window); f_c = min(1, W/CUs) (fill_wgp 0) or min(1, W*cover/fill_slots) (fill_wgp 1, WGP mode), f_m = min(1, W*fill_bw_frac/CUs); dlnT = ln(smax(r/f_m, 1/f_c)/smax(r, 1)), r = the camping roofline's r (tier-aware)",
+   "at": [
+    "notes/graph-mag-2.md section 4 (M2)"
+   ],
+   "in_v1": false,
+   "label": "GRID_FILL"
+  },
+  {
    "id": "CHANNEL_CAMPING",
    "kind": "mechanism",
    "expr": "dlnT = ln(smax(r*(1 + kappa_camp*sigma*h(D_g)), 1)/smax(r, 1)), r = rho/rho0, h(D)=(C/D-1)/(C-1), smax = 4-norm",
@@ -905,7 +932,18 @@
    "in_v1": false,
    "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
    "referenced_by": [
-    "der:archCaps.CUCount->CONCURRENCY_WINDOW"
+    "der:archCaps.CUCount->CONCURRENCY_WINDOW",
+    "der:archCaps.CUCount->GRID_FILL"
+   ]
+  },
+  {
+   "id": "archCaps.FillSlots",
+   "kind": "external",
+   "label": "archCaps.FillSlots",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "der:archCaps.FillSlots->GRID_FILL"
    ]
   },
   {
@@ -1334,6 +1372,79 @@
    "source": "rho",
    "target": "MEMORY_BOUNDNESS",
    "type": "derivation"
+  },
+  {
+   "id": "der:archCaps.CUCount->GRID_FILL",
+   "source": "archCaps.CUCount",
+   "target": "GRID_FILL",
+   "type": "derivation"
+  },
+  {
+   "id": "der:CONCURRENCY_WINDOW->GRID_FILL",
+   "source": "CONCURRENCY_WINDOW",
+   "target": "GRID_FILL",
+   "type": "derivation",
+   "note": "active workgroups = min(grid, resident window)"
+  },
+  {
+   "id": "der:archCaps.FillSlots->GRID_FILL",
+   "source": "archCaps.FillSlots",
+   "target": "GRID_FILL",
+   "type": "derivation",
+   "note": "fill_wgp form: compute slots = WGPs in WGP mode (gfx1201: 32 x 4 SIMD32)"
+  },
+  {
+   "id": "der:WorkGroup->GRID_FILL",
+   "source": "WorkGroup",
+   "target": "GRID_FILL",
+   "type": "derivation",
+   "note": "fill_wgp form: a workgroup covers min(1, waves/SIMDs per slot) of its slot"
+  },
+  {
+   "id": "perf:SummationSplit->GRID_FILL",
+   "source": "SummationSplit",
+   "target": "GRID_FILL",
+   "type": "perf",
+   "sign": "-",
+   "magnitude": {
+    "form": "W -> g*W: f_c, f_m rise toward 1 on an under-filled grid",
+    "params": [
+     "fill_bw_frac"
+    ]
+   },
+   "regime": {
+    "under_filled": "tiles0*tiles1*batch < CUs (f < 1)"
+   },
+   "provenance": [
+    {
+     "type": "measurement",
+     "at": "data/graph_mag_split_cells_gfx1201.csv (1792x128x12800: s2-s8 faster than base); notes/graph-mag-2.md 4"
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "perf:GRID_FILL->TIME",
+   "source": "GRID_FILL",
+   "target": "TIME",
+   "type": "perf",
+   "sign": "+",
+   "magnitude": {
+    "form": "ln(smax(r/f_m, 1/f_c)/smax(r, 1))",
+    "params": [
+     "fill_bw_frac"
+    ]
+   },
+   "regime": {
+    "under_filled": true
+   },
+   "confidence": "low",
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
+    }
+   ]
   },
   {
    "id": "der:mall_bytes->MALL_RESIDENCY",

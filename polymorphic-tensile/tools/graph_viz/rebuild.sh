@@ -8,9 +8,13 @@
 #      counts), which is the binding the viewer checks.
 #   2. Pins. Check overlay_of against param-graph.json, refresh any line for
 #      graph-v2.json or param-graph.json in tools/graph_viz/evidence.sha256 (today it has
-#      none: both are live inputs, bound by overlay_of), print both digests, and verify the
-#      P3 frozen record (tools/graph_viz/p3_record.py --check). The historical pins in
-#      evidence.sha256 are never rewritten here: a mismatch there is a finding.
+#      none: both are live inputs, bound by overlay_of), print both digests, verify the
+#      P3 frozen record (tools/graph_viz/p3_record.py --check), and verify the graph
+#      additions ledger against git (tools/graph_viz/additions.py --check): the rebuilt
+#      overlay minus graph/graph-additions.json is exactly the overlay the retrodiction
+#      records were written against, and each listed id is what its commit added. The
+#      historical pins in evidence.sha256 are never rewritten here: a mismatch there is a
+#      finding.
 #   3. Regenerate the viewer: tools/graph_viz/generate.py -o OUT (default
 #      $HOME/pt-data/graph-viz/graph.html, outside the repository).
 #   4. Run the viewer tests, then tools/graph_viz/check_browser.py OUT when Playwright and
@@ -25,7 +29,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     -o) out="$2"; shift 2 ;;
     --no-browser) browser=0; shift ;;
-    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "usage: $0 [-o OUT.html] [--no-browser]" >&2; exit 2 ;;
   esac
 done
@@ -66,6 +70,7 @@ print("overlay_of binds the param graph; evidence.sha256 lines refreshed:",
       ", ".join(refreshed) or "none (live inputs are not pinned there)")
 EOF
 python3 -B tools/graph_viz/p3_record.py --check
+python3 -B tools/graph_viz/additions.py --check
 
 echo "== 3/4 viewer"
 mkdir -p "$(dirname "$out")"

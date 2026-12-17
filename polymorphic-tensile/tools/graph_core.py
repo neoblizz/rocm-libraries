@@ -2162,22 +2162,64 @@ UNPRICED_NODES = {   # feature -> (mechanism node, edge ids, reason): present in
 PREDICT_SCHEMA = "polymorphic-tensile/graph-core-predict/1"
 
 
-def _structured(res, base_cell, edited, terms, closure):
+def _stealing_toggles(base_cell, edited):
+    """The edit switches work-queue stealing on or off: the WQS flag, or the active stealing of a
+    Stream-K cell (removing Stream-K also ends its stealing)."""
+    return (bool(base_cell.get("WQS")) != bool(edited.get("WQS"))
+            or _sk_key(base_cell)[4] != _sk_key(edited)[4])
+
+
+def _live_edge_ids(graph):
+    """Edge ids of the supplied graph (a Graph, a graph-v2 dict or an edge list); None for the
+    compiled graph, where every id is live."""
+    if graph is None:
+        return None
+    src = (graph.v2["edges"] if isinstance(graph, Graph)
+           else graph.get("edges", []) if isinstance(graph, dict) else graph)
+    return {e["id"] for e in src}
+
+
+def _structured(res, base_cell, edited, terms, closure, graph=None):
     """Machine-readable companion of predict()'s path text (schema PREDICT_SCHEMA): every priced
     term with its dlog and edge ids, every unpriced node the edit reaches, `partial` = the total
-    omits at least one reached mechanism, `unpriced` = no term is priced at all."""
+    omits at least one reached mechanism, `unpriced` = no term is priced at all.
+
+    Never changes a price.  A priced edit that switches stealing on or off names the QUEUE edges
+    as a zero-dlog term (the queue's price, if any, is inside the STREAMK term), on every return
+    path.  An unpriced feature is reached in either direction (switched on or off, alone or in a
+    composite edit); its path text is written here, so the text and the record agree.  Only
+    edges of the supplied graph are linked: an id that the graph lacks (a cut, e.g. a removed
+    `perf:<M>->TIME`) is listed in `cut_edge_ids` instead, next to the result's `cut_terms`; an
+    unpriced node none of whose edges is in the graph is not reached."""
     resident = bool(regime(base_cell).get("mall_resident") or regime(edited).get("mall_resident"))
+    live = _live_edge_ids(graph)
+    cut_ids = {f"perf:{m}->TIME" for m in res.get("cut_terms") or ()}
+
+    def linked(ids):
+        cut_ids.update(i for i in ids if live is not None and i not in live)
+        return [i for i in ids if live is None or i in live]
+    if (res.get("dlog") is not None and _stealing_toggles(base_cell, edited)
+            and all(m != "QUEUE" for m, _ in terms)):
+        terms = [*terms, ("QUEUE", 0.0)]
     priced = []
     for m, d in terms:
         ids = list(MECH_EDGES.get(m, [f"perf:{m}->TIME"]))
         if resident and _MB[0] in ids:
             ids += _MALL
-        priced.append({"mechanism": m, "dlog": d, "edge_ids": ids})
+        priced.append({"mechanism": m, "dlog": d, "edge_ids": linked(ids)})
     unpriced = []
     for feat, (node, ids, why) in UNPRICED_NODES.items():
         flag = feat.lower()
-        if edited.get(flag) and not base_cell.get(flag):
-            unpriced.append({"feature": feat, "node": node, "edge_ids": list(ids), "reason": why})
+        if bool(edited.get(flag)) == bool(base_cell.get(flag)):
+            continue
+        ids = linked(ids)
+        if not ids:
+            continue                             # the supplied graph cut every edge it travels
+        unpriced.append({"feature": feat, "node": node, "edge_ids": ids, "reason": why})
+        op = "add_node" if edited.get(flag) else "remove_node"
+        text = f"{op}({feat}) -> {node} -> TIME (unpriced: 0)"
+        if all(path != text for path, _ in res["paths"]):
+            res["paths"].append((text, 0.0))
     clo = [t[0] for t in closure or [] if isinstance(t, tuple) and isinstance(t[0], str)
            and t[0].split(":")[0] in ("clamp", "gate")]
     ids = sorted({i for p in priced for i in p["edge_ids"]} | {i for u in unpriced
@@ -2185,6 +2227,8 @@ def _structured(res, base_cell, edited, terms, closure):
     res["structured"] = {"schema": PREDICT_SCHEMA, "priced_terms": priced,
                          "unpriced_nodes": unpriced, "closure_edge_ids": clo,
                          "mechanism_edge_ids": ids,
+                         "cut_terms": list(res.get("cut_terms") or []),
+                         "cut_edge_ids": sorted(cut_ids),
                          "partial": bool(unpriced) or res.get("dlog") is None,
                          "unpriced": res.get("dlog") is None or (not priced and bool(unpriced))}
     return res
@@ -2217,7 +2261,7 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
             return _structured({"delta_pct": None, "dlog": None,
                                 "error": "streamk model undefined", "paths": [],
                                 "closure": trace, "refusals": refusals, "edited": edited},
-                               base_cell, edited, [], trace)
+                               base_cell, edited, [], trace, graph)
         cut += sk_cut + sk.get("cut_terms", [])
         d = sk["delta"]
         paths.append(("add_node(StreamK) -> [clamp GSU:=1] -> TAIL_WAVE_FILL (path "
@@ -2229,11 +2273,13 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
         terms = [("STREAMK", dlog)] + ([("QUEUE", 0.0)] if edited.get("WQS") else [])
         return _structured({"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
                             "closure": trace, "refusals": refusals, "edited": edited,
-                            "streamk": sk, "cut_terms": cut}, base_cell, edited, terms, trace)
+                            "streamk": sk, "cut_terms": cut}, base_cell, edited, terms, trace,
+                           graph)
     if base_sk and _sk_key(base_cell) != _sk_key(edited):
         r = _sk_transition(base_cell, edited, k, base_us, off, sk_cut, trace, refusals)
         return _structured(r, base_cell, edited,
-                           [("STREAMK", r["dlog"])] if r.get("dlog") is not None else [], trace)
+                           [("STREAMK", r["dlog"])] if r.get("dlog") is not None else [], trace,
+                           graph)
     cb, sb = log_cost(base_cell, k, base_us)
     ce, se = log_cost(edited, k, base_us)
     dlog = 0.0
@@ -2248,13 +2294,12 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
             paths.append((_path_text(m, sb, se, ops), dm))
             terms.append((m, dm))
             dlog += dm
-    if edited.get("kring") and not base_cell.get("kring"):
-        paths.append(("add_node(KRing) -> SCALAR_LOOP_OVERHEAD -> TIME (unpriced: 0)", 0.0))
+    # An unpriced feature (KRing) adds its "(unpriced: 0)" path in _structured, either direction.
     return _structured({"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
                         "closure": trace, "refusals": refusals, "edited": edited,
                         "state_base": _brief(sb), "state_edit": _brief(se),
                         "correctness": correctness(edited), "cut_terms": cut},
-                       base_cell, edited, terms, trace)
+                       base_cell, edited, terms, trace, graph)
 
 
 def _brief(st):

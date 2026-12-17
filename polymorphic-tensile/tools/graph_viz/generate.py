@@ -14,6 +14,7 @@ from replay import core, evidence, export_cases, require
 HERE = Path(__file__).resolve().parent
 GRAPH_DIR = HERE.parents[1] / "graph"
 EVIDENCE = HERE / "evidence.sha256"
+PIN = re.compile(r"([0-9a-f]{64})  (graph/[A-Za-z0-9_.\-/]+)")
 V2 = "polymorphic-tensile/graph-v2/3"
 # param-graph.json: schema 1 derives edge ids here; schema 2 stores them with a rating
 # (graph/schema-v2.md, tools/param_graph_migrate.py).
@@ -44,12 +45,17 @@ class Inputs:
         self.raw = {}
 
     def verify_evidence(self):
-        """Historical observations and forecasts are immutable; v2 topology is live."""
-        manifest = EVIDENCE.read_text(encoding="utf-8")
-        pins = {
-            name: digest
-            for digest, name in (line.split("  ") for line in manifest.splitlines())
-        }
+        """Historical observations and forecasts are immutable; v2 topology is live.
+
+        Exactly one well-formed line per file: a malformed line, or a second line for the same
+        file (even with the same digest), is refused, never resolved to one of them."""
+        pins = {}
+        for line in EVIDENCE.read_text(encoding="utf-8").splitlines():
+            match = PIN.fullmatch(line)
+            require(match, f"malformed evidence pin: {line!r}")
+            digest, name = match.groups()
+            require(name not in pins, f"duplicate evidence pin: {name}")
+            pins[name] = digest
         actual = {
             "graph/" + name: digest
             for name, digest in self.hashes.items()
