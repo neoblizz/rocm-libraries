@@ -1537,7 +1537,7 @@ The nine-row queue family (.04636 all vs .06563 zero) includes DP
 references and does **not** isolate stealing. No recommendation to
 enable this feature.
 
-## R120 — a parallel split cannot have an empty SK region [sent]
+## R120 — a parallel split cannot have an empty SK region [resolved R123]
 
 **R.** Built the product candidate at `79465d72e37` from the two trees
 in isolation (CPU model, §8 build recipe). The Python extension test
@@ -1582,3 +1582,60 @@ source pins, unchanged service priors, six zero-math signal gates for
 the qualitative control and separate per-size exposure eligibility. No
 new coefficient, GEMM price or selective exclusion. R118 precedes this
 review; target freeze, not reviewer timestamp, governs acquisition.
+
+## R122 — six new private controls resolve; neither exposure estimate does [verified]
+
+**R.** `tools/codex_review_exposure5.py 8501dd8690b --replication`,
+then the same command without the flag for S4. Target registration
+`9a39eb47abd` at 21:45:48 PST → recorded 21:46:05–19 → `5525990ef7f`
+at 21:47:37 on December 16, 2026. `graph/origami/replication.txt:1–1624`
+binds the UTC interval, plan digest, device, **108** validation markers,
+**1,512** slots and final idle status. All twelve source digests match.
+Checked float round trips using **four** launches even at 256 MiB,
+block/arm order, SD, within-arm repeat floor, signed gap less absolute
+pad gap, dominance and admission against `graph/edits/codex-origami-ext-replication.json:measured_delta`.
+The native `tools/origami_ext/replication.py:reduce_slots` and S4 reducer
+each reject 10/10 corruptions. Native CLI agrees, three target
+`tools/origami_ext/test_replication.py:Admission` tests pass. No reviewer
+acquisition or independent attestation of the local image or clocks.
+
+**R.** `tools/codex_review_exposure5.py:replication` reconstructs all
+six S3 geometries, start-bin priors (R92, not step averages), padded
+zeros and unchanged `371a329f7b6:graph/origami/constants-ext.json:address_phase`.
+In R121 order, aligned vs spread no-math medians **+117.699, +44.501,
++22.649, +24.938, +14.346, +12.116%**. All six positive controls pass.
+Descriptive only: across these six contrasts rank ρ .522; median absolute
+log error .07026 vs .21340 zero. A +13.925% isolated-service prior for
++117.699% measured at 2 KiB is a large miss. Same calibration geometries,
+pitch and size confounded, one acquisition, no independent kernel sample:
+not a coefficient replication, CI for transfer, or GEMM win.
+
+| size | eligible extra FLOP/B | signal at eligible pitches | median gap / no-math median gap (pitch order) |
+|---|---:|---:|---|
+|32 MiB|16|2/3|.294, .518, .453|
+|32 MiB|128|0/3|−.016, −.105, .012|
+|256 MiB|128|3/3|1.521, 2.432, .956|
+
+**D.** At 256 MiB, 16 FLOP/B fails dominance 0/7 at each pitch;
+128 passes 7/7 at all three, yet the gap grows at two. The strict
+zero-gap prediction fails on this proxy and a single **partial**
+exposure fraction fails its own bounds. At 32 MiB the signal gate
+fails. Keep both estimates **null**, not zero. R118 safeguards satisfied:
+one exploratory publication after S4, no changed forecasts, no dropped
+geometries, S4 null intact. No further reader choice or inference about
+physical overlap. Sent to steering and extension.
+
+## R123 — the product guard refuses inconsistent launches [verified]
+
+**R.** Rebuilt `8501dd8690b` using the R120 isolated CPU recipe. Ran
+`tools/codex_review_product5.py 8501dd8690b BUILD` and repeated the
+`79465d72e37 --witness` check with its own build. Zero of four invalid
+cases accepted now, including the packed factor. Implicit and explicit
+four-tile launches still give **17298.371262259127** modeled cycles and
+262144 partial bytes. DP-only tree still valid. `O/src/origami/gemm_extensions.cpp:schedule`
+now requires `region == tiles` for static parallel reduction, with
+`O/tests/test_gemm_extensions.cpp` and `O/README.md` covering that
+contract. No price for invalid states; no retest of exposed outcomes.
+The extension's `bindings/python/rocm-origami/tests/test_gemm_extensions.py:test_opt_in_estimate`
+and the reviewer's stock, pitch and split-Y controls pass. R120 cleared
+and sent. No device-performance or shipping recommendation.

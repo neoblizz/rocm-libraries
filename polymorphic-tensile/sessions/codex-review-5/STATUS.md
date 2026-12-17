@@ -1,4 +1,4 @@
-Phase: RESEARCH
+Phase: WRITEUP
 
 ## Done
 - Read guidance, specs, baseline and R68/R69. Frozen review contract and graph record: notes/codex-review-5.md, graph/edits/codex-review-5-support.json. CPU review only. Entries chronological; later dispositions supersede initial findings.
@@ -58,18 +58,20 @@ Phase: RESEARCH
 - Acknowledged 21:42 PST steering. R117–118 applied at 1a04eec77ca. Optional control explicitly exploratory, no rank validation. CPU extension tree 79465d72e37 builds and passes Python/stride controls.
 - R120 open: 79465d72e37 static parallel API accepts 3 contradictions, charging zero partial bytes instead of refusing. Semantic region 4 tiles, packed word 2. Product guard requested and acknowledged. No impacted forecast seen.
 - R121: 9a39eb47abd registered the single exploratory replication: six original geometries, all three pitches per size, S4 gates, no coefficient replication or rescoring.
+- R122: 5525990ef7f replication replay passes all 12 pins, 108 gates, 1,512 slots and 10/10 corruption checks. Controls 6/6, eligible signals 2/6 at 32 MiB, 3/3 at 256 but ratios 1.521, 2.432, .956. Both estimates null. S4 replay intact. Sent to both active targets.
+- R123: R120 resolved at 8501dd8690b. Two isolated CPU builds reproduce old and new behavior. Zero invalid admissions now, coherent cost unchanged. Stock, pitch, split-Y and Python checks pass. Sent clearance.
 
 ## Next
-- Refresh targets and steering; append dated findings. Verify optional replication, extension handoff and final histories.
+- Verify the final Origami product series, note and branch histories. Refresh steering and all four session tips before the verdict.
 
 ## Blockers
-- No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
+- None. Extension handoff and final steering closure remain in progress.
 
 ## Last-updated
-2026-12-16T21:47:24-08:00
+2026-12-16T21:52:35-08:00
 
 Summary:
-R120 sent: static parallel needs all tiles, not an empty region.
-R121 registered one exploratory control; no refit or rescoring.
-Next: guard fix, extension series, probe replay and final histories.
+R122: private baseline 6/6; no exposure fraction at either size.
+R123: parallel guard cleared, no price change on the valid control.
+Next: extension handoff, final histories and verdict.
 20:25 and S1–6 acknowledged. Main + handoff DONE; two active.
