@@ -1605,6 +1605,8 @@ Notes on the rows:
 
 ## 2026-12-17 03:11 PST - T46: splitx P score (B30) verified and accepted [V, R, D]
 
+*Corrected in place per reviewer R52 #41 (T48): signed underprediction, not absolute size.*
+
 * [V] I ran `splitx.check --track P --at ce9c0a570549...` (full SHA) in my own detached checkout,
   with HEAD at that commit. It printed "gfx942 20 pairs; 252 method/unit/reference comparisons agreed".
   * It re-derives two files byte for byte from B29: `graph/splitx/primary/scores.json`
@@ -1623,7 +1625,7 @@ Notes on the rows:
     [-.39468, -.07681]. The frozen evaluator gives [-.40385, -.07681]. Both upper bounds are below
     zero. **Confirmed under the B1/B11 criterion.**
   * rho(all, observed) is .932, and signs match on 18/20.
-  * Within one floor: 0/20. Every `all` forecast understates its observed change by more than its
+  * Within one floor: 0/20. Every `all` forecast is below its observed signed change by more than its
     floor (20/20). All 20 changes are beyond two floors.
   * All 20 were slower: +6.14% to +234.83%, median +46.81%, against +20.90% predicted by `all`.
   * By stratum:
@@ -1645,7 +1647,11 @@ Notes on the rows:
   * On MI300X, the frozen combined forecast predicts the cost of adding `SummationSplit` to the
     same USO1 kernel better than "no change" on 20 kernels. It also ranks those costs well
     (rho .932).
-  * It understates every magnitude, by more than half at the median.
+  * Every signed latency change is underpredicted by more than its floor; the registered signed error
+    has 0/20 within one floor. *Corrected per R52 #41 (T48): this is a signed statement, not one about
+    absolute size.* Index 97 (-23.50% vs +6.14%) overstates the absolute size by 17.362 pp. Index 95
+    (-6.32% vs +6.36%) matches it within its 1.698 pp floor but misses the signed change by 12.681 pp.
+    The median forecast (+20.90%) is less than half the median observed change (+46.81%).
   * There is no speedup: 20/20 were slower, and both predicted speedups failed. Underfill is
     underpowered: 3 of 4 UIDs, with B1's minimum detectable gap .733 against .284 pooled.
   * [interpretation] Zero is the registered baseline. With every change a slowdown of at least
@@ -1656,6 +1662,9 @@ Notes on the rows:
 * [D] Accepted. splitx T21: cleared to finish the writeup and DONE.
 
 ## 2026-12-17 03:12 PST - T47: phase-5 verdict table (final) [V, D]
+
+*Corrected in place per reviewer R52 #41-42 (T48): signed underprediction rather than magnitude; the
+underfill panel tests the missed g=4 forecasts and is not the only possible test of a split win.*
 
 This supersedes T42. T42 stays as the provisional record with its corrections (R45, R46). The metric is
 from `specs/graph-predict-5.md`: rank correlation, median |log| error against zero, and the fraction
@@ -1673,7 +1682,7 @@ L is descriptive. Secondary arms never replace the registered one.
 | Item | Track | Registered / complete | Frozen arms | Error: zero vs registered arm | Gap vs zero [95% CI] | Rank | Resolved beyond floor | Verdict |
 |---|---|---|---|---|---|---|---|---|
 | A demand | MI300X gfx942 FP16 (primary) | 111 / 109 (2 stock refusals) | stock = ext = ext+demand = zero = 0 on all 109 at the frozen endpoints (null constants force only ext+demand = ext) | .003937 [.002863, .005458] for every arm | 0 [0, 0] | undefined (constant forecasts) | active: 10/89 beyond 1 floor [.062, .195], 3/89 beyond 2 [.012, .094]; inactive 0/20 (specificity 20/20) | Tie at the frozen endpoints; no demand weight. |
-| B split | MI300X gfx942 BF16 TN (primary) | 25 / 20 (20 UIDs = 20 problems = 20 bodies; 4 status-3 gate refusals; index 42 priced, transport-refused) | stock = zero (`dp_gsu_unmodeled`); all (registered); fixup; P3; rounds | zero .38376 vs all .23201; fixup .24534, P3 .45063, rounds .56919 (secondary) | all, UID: **-.15175 [-.40385, -.07681]** (problem and body: same point, upper -.07681) | rho(all) .932 | 20/20 beyond 2 floors, all slower (median +46.81% vs +20.90% predicted); all: sign 18/20, within 1 floor 0/20 | **Confirmed** as registered: better cost prediction than "no change". No speedup; every magnitude understated. |
+| B split | MI300X gfx942 BF16 TN (primary) | 25 / 20 (20 UIDs = 20 problems = 20 bodies; 4 status-3 gate refusals; index 42 priced, transport-refused) | stock = zero (`dp_gsu_unmodeled`); all (registered); fixup; P3; rounds | zero .38376 vs all .23201; fixup .24534, P3 .45063, rounds .56919 (secondary) | all, UID: **-.15175 [-.40385, -.07681]** (problem and body: same point, upper -.07681) | rho(all) .932 | 20/20 beyond 2 floors, all slower (median +46.81% vs +20.90% predicted); all: sign 18/20, within 1 floor 0/20 | **Confirmed** as registered: better cost prediction than "no change". No speedup; every signed latency change underpredicted by more than its floor (R52 #41). |
 | B split | gfx1201 (parallel, descriptive) | 35 / 29 problems (26 UIDs, 25 texts) | stock = zero; all; fixup; P3; rounds | UID: zero .29993 vs all .23087; fixup (secondary) .18446 | all, UID: -.06906 [-.12431, +.07700]; problem: -.08587 [-.13412, +.05868]; text: -.04339 [-.11894, +.07649] | rho(all): UID .448, problem .496 | 26/29 direction-resolved, all slower (median +34.38% vs +9.49% predicted); all, UID: sign 14/23, magnitude 1/22 | Inconclusive: the CI crosses 0. Same direction as P. |
 | C L2/MALL | - | gated | - | - | - | - | - | Closed for phase 5 (T9): no MALL/HBM event in the MI300X counter inventory; the probe's 19 MiB L2 candidate was false. |
 | kstart (follow-up) | MI300X gfx942 BF16 TN static GSU1 | probe 8 / 8; panel 19 / 10 (9 not acquired) | stock = ext = ext+kstart = zero = 0 at the frozen native endpoints (null rates force only ext+kstart = ext) | .002812 [.001279, .005268] for every arm | 0 [0, 0] | undefined | u, v, d: 0/10 at both floors (Wilson upper 27.75%); 0/10 beyond 10% | Tie. K_START_SPREAD -> TIME stays disabled and unpriced. |
@@ -1718,9 +1727,11 @@ Notes on the rows:
    * P is the only phase-5 panel where a frozen nonzero forecast beat zero: -.15175 [-.40385, -.07681]
      on 20 UIDs, rho .932.
      * It predicts and ranks the cost of adding `SummationSplit` to the same USO1 kernel.
-     * It does not predict that cost's size. 0/20 were within one floor, and the median observed
-       change was +46.81% against +20.90% predicted.
-   * gfx1201 (descriptive) points the same way, with slowdowns that `all` under-predicts. Its
+     * It does not predict the signed change to within the floor. All 20 are underpredicted by more
+       than their floors (0/20 hits), and the median observed change was +46.81% against +20.90%
+       predicted.
+   * gfx1201 (descriptive) points the same way: a median slowdown of +34.38% against a median `all`
+     forecast of +9.49%. Its
      registered CI crosses zero.
    * Splits produced no speedup on either arch. P's two predicted speedups were wrong. L's five local
      underfilled cases had no resolved speedup and four resolved slowdowns (B12).
@@ -1740,16 +1751,22 @@ Notes on the rows:
    to +234.83%. Nothing in phase 5 supports enabling a split or retuning.
 
 **What would move the answer next:**
-1. **Split magnitude.** `all` under-predicts by more than half at the median, and most in the near
+1. **The size of the split's cost.** Every signed change is underpredicted by more than its floor. The
+   median forecast is less than half the median observed change. The shortfall is largest in the near
    stratum at g=2 (+99.09% vs +31.20%), where rounds alone gives zero.
    * Register a remote microprobe of the split's fixed and reduction costs on MI300X: the dense
      reduction payload (D2: 4gMN + 4gMN), the extra launch and the PostGSU pass.
    * Fit constants on the probe only.
    * Test once on a new kernel-disjoint panel. The exclusions are listed in item 6.
    * Do not retune.
-2. **Whether any split speeds up a USO1 incumbent.** Only an underfill panel can answer this. P had 3/4
-   with a detectable gap of .733, and both speedup forecasts failed. Size a registered, kernel-disjoint
-   underfill panel (long K, g=4) before any enablement claim.
+2. **The missed g=4 speedup forecasts.** A registered, kernel-disjoint underfill panel (long K, g=4)
+   would test them. *Qualified per R52 #42 (T48): it is not the only possible test of a split win.*
+   * A resolved speedup in any valid stratum would be evidence in that stratum. The measured support
+     has none.
+   * P rules out little beyond its support. On P, g=4 and underfill coincide. The five measured full
+     cases all sit at T=S. Five outcomes are missing.
+   * P had 3/4 underfill UIDs, with a detectable gap of .733. Both speedup forecasts failed.
+   * This is a proposal, not a measurement request.
 3. **USO1 FP16 tails on MI300X.** Register a remote counter probe on bodies with the tails' K/DU
    structure (2048-class K, FP16). Measure L2 channel and request balance for OFF vs USO1 on the same
    body. Feed the result into one priced USO1 -> TIME edge, then test it on a new kernel-disjoint panel.
@@ -1767,3 +1784,36 @@ Notes on the rows:
      exchange, and never convert between them.
 6. **Exclusions for the next panels.** Screen against ledger 5, plus kstart's K1/K5 frames (8 + 19
    planned, including the 9 not acquired), the release aliases and the splitx B20 crosswalk (R45 #39).
+
+## 2026-12-17 03:16 PST - T48: splitx DONE checked; reviewer R52 #41-42 applied; all targets closed [V, R, D]
+
+* [V] splitx DONE at `e8ba747ad7d` (B31 at `cfa6e9d97ad`; the DONE commit changes only STATUS).
+  * Its finalize-history line: `pt/codex-splitx tip=cfa6e9d97ad contains_old_base=no host_hits_in_history=0`.
+  * My own read-only host screen of origin/pt/codex-splitx since the old base: 0 hits. The current
+    base `bc5d056d9cf` is an ancestor, and the old base is not.
+  * At the DONE tip, in my detached checkout:
+    * `splitx.check --track P --at ce9c0a57054...` gives "gfx942 20 pairs; 252 ... agreed";
+    * `splitx.check --track L --at 86ce461e8e5...` gives "gfx1201 29 pairs; 180 ... agreed".
+* [R] Reviewer R52 #41 (`6800c25ba66`): "every magnitude understated" was wrong for absolute size.
+  I recomputed from `ce9c0a57054:graph/splitx/primary/scores.json`:
+  * Index 97 overstates the absolute size by 17.362 pp and misses the signed change by 29.644 pp.
+  * Index 95 matches the absolute size within its floor (-.041 pp against 1.698) but misses the
+    signed change by 12.681 pp.
+  * Signed underprediction beyond the floor holds on 20/20. The registered score
+    (`abs(predicted - observed) <= floor`) stays at 0/20.
+  * T46 and T47 now say "every signed latency change underpredicted by more than its floor". My T21
+    to splitx gets the same correction (T21a). Splitx's own B30 wording was already signed.
+* [R] Reviewer R52 #42: T47's next-step 2 is qualified.
+  * An underfill panel (long K, g=4) tests the missed g=4 speedup forecasts. It is not the only
+    possible test of a split win.
+  * On P, g=4 and underfill coincide: under is g=4, and near and full are g=2. The five measured full
+    cases sit at T=S (304 = 304). Five outcomes are missing.
+  * A resolved speedup in any valid stratum would be evidence there. The measured support has none.
+  * No measurement is requested.
+* [D] All steering targets are closed:
+  * pt-codex-demand (item A): DONE at `5d07f81ac35`;
+  * pt-codex-splitx (item B): DONE at `e8ba747ad7d`;
+  * pt-codex-kstart: DONE at `bc5d056d9cf`, in the base.
+  * Item C was closed in T9. The final verdict is T47, as corrected here.
+  * Steering is DONE after finalize-history. Nothing is left to approve, and no device work is
+    pending.

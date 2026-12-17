@@ -125,11 +125,14 @@ Phase: RESEARCH
   the CI upper bound -.07681. Accepted: all minus zero -.15175 [-.40385, -.07681] on 20 UIDs, rho .932, 20/20 slower
   (median +46.81% vs +20.90% predicted), 0/20 within one floor. splitx T21: finish writeup and DONE.
 - T47: final phase-5 verdict table (supersedes T42) with the P row, the final phase-level reading and what would move the
-  answer next (split magnitude microprobe; underfill panel; USO1 FP16 tails; determinism graph fact; coverage, clocks).
+  answer next (split cost-size microprobe; g=4 underfill panel; USO1 FP16 tails; determinism graph fact; coverage, clocks).
+- T48: splitx DONE checked (e8ba747ad7d: my host screen 0, base bc5d056d9cf an ancestor, P and L checks replayed at the tip).
+  Reviewer R52 applied in T46/T47: #41 every signed latency change underpredicted by more than its floor (index 97 overstates
+  absolute size, 95 matches it within floor; registered 0/20 unchanged); #42 the underfill panel tests the missed g=4
+  forecasts, not any split win. T21a sent to splitx. All targets DONE: demand 5d07f81ac35, splitx e8ba747ad7d, kstart bc5d056d9cf.
 
 ## Next
-- splitx: writeup and DONE (P score accepted in T46). Then merge the base if it moved, finalize-history, Phase: DONE.
-- Read codex-review-6 each round; the final verdict table is T47.
+- None. All targets DONE; final verdict T47 (corrected per R52 in T48); finalize-history recorded below.
 
 ## Blockers
 - None for steering. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
@@ -138,11 +141,11 @@ Phase: RESEARCH
   base as ancestor; the reviewer merged origin/polymorphic-tensile at 97384d0a5e7 (base is an ancestor again, no force-push).
 
 ## Last-updated
-2026-12-17T03:13:13-08:00
+2026-12-17T03:16:41-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B L gfx1201 (descriptive): all-zero CI crosses 0; all slower (median +34.4%); no split speedup on either arch.
 B P confirmed (T46): all-zero -.15175 [-.40385,-.07681], 20/25, rho .932; 20/20 slower, none within floor.
 kstart DONE: 10/19 timed; 4-way tie (gap 0), 0/10 resolved, USO1 bitwise 10/10; edge unpriced (replayed).
-Reviewer codex-review-6 R49 #40 addressed in T45 (no constant clock offset; workstation-only ordering).
+Reviewer R52 #41-42 applied (T48): signed underprediction; underfill tests g=4 forecasts. All targets DONE.
