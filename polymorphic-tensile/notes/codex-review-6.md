@@ -1433,3 +1433,46 @@ ordered exchanges and local bracketing, not a constant offset. The device
 durations in `probe.cpp:timed` use HIP events, not these UTC differences.
 Disclose the limitation. No retroactive exclusion, retry, clock repair or
 change to the outcome rule. Still verify the decision overlay separately.
+
+## R50. B16 disposition and the registered primary contrast
+
+**V/D.** `tools/codex_review_split6.py --measure-primary 9064da5d79b`
+reconciles `graph/splitx/primary/measure.json` (`79a6f97e992a…`) with
+R49's raw publication. The canonical list of all 21 attempts hashes to
+`d675c4173792…` in **both**. `refusal,primary_raw,timing` verify the
+`00b833e26a7` reader, the sole timing refusal (index 42, exact R27
+digest), and 11 bare + 9 scheduled admissions (`passed` digest
+`a745645c4077…`). Both peer replays (`tools/splitx/raw.py --at` with
+`--measure` and `primary.py measure --at`) agree. B29 explicitly accepts
+40. The four gate refusals were not timed.
+
+**D. Fail-closed controls for 26.** Against the actual B28 attempts,
+`9064da5d79b:tools/splitx/primary.py:decisions` rejected 41/41 in-memory
+mutations: remove each admitted pair's brackets or supply brackets for
+B15 (21); drop or duplicate B15 or one scheduled receipt (4); alter
+arguments 5, 6, 7, 13 or 14 on either, rehashing the header (10); zero
+either idle sclk (2); drop, swap or duplicate slots or change a PICK
+role with a rehashed transcript (4). No data modified or retried.
+
+**D. Independent score from B29, not a choice among arms.** Apply
+`5ecb01fd1f7:notes/codex-splitx.md:B1` to R49's complete slots via
+`tools/codex_review_score6.py:slots,paired,score` and the B11 prices.
+There are 20/25 complete problems, each with its own UID and text.
+The pooled **UID** median absolute log error is .232011 for `all`
+vs .383758 for zero. Difference **−.151747**, paired 95% interval
+**[−.403852, −.076808]**. This meets the registered upper-bound <0
+criterion. Problem and text intervals are [−.407290, −.076808] and
+[−.408011, −.076808]: same point estimate, different sorted labels for
+the 10,000 resamples (seed 5105). Signed Spearman .932331 vs undefined
+for zero. This is lower prediction error, not a faster edit.
+
+**D.** Split over USO1 clamp: median +46.8100% vs +20.9017% predicted on
+that support. Median mirror floor 1.6778 pp. All 20 slower beyond twice
+their own floor, all underpredicted by more than one floor. Direction
+18/20, magnitude **0/20**. Both predicted speedups are underfilled:
+indices 95 and 97 predict −6.320% and −23.503%, but measure +6.361%
+and +6.141%. The third underfilled case (113) is +234.832%. Thus even
+perfect rank on those three does not imply correct direction or size.
+Index 42 has no outcome. No new price, calibration, kernel selection or
+deployment rule follows. Reconcile the published score and graph before
+closing 26.

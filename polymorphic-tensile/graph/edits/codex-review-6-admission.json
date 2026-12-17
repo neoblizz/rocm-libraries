@@ -151,7 +151,7 @@
     "replay": "tools/codex_review_kstart6.py:panel_registration"
   },
   "measured_delta": {
-    "source": "independent CPU replay of peer evidence; descriptive, never use for calibration or substitution",
+    "source": "independent CPU replay of registered peer contrasts; never use for calibration or substitution",
     "gfx942_kstart_probe": {
       "source": "4e96cf4b690:graph/origami/kstart/probe-raw.json",
       "sha256": "0c54696ecb109c8d3e5c675cf23f83dfe0d526b5dc22a5dc8462e183d4be39a5",
@@ -194,6 +194,27 @@
       "active_minus_inactive_median_absolute_log_ratio": {"gap": 0.0032066461090024356, "ci95": [0.0009657916319086826, 0.004897368832549463], "causal": false},
       "mechanism": "Frozen native maximum is unchanged even on the 30 pairs with changed modeled MALL time. No inferred hardware cause or new fitted weight.",
       "mechanism_source": "251362af100:graph/origami/demand/roofs.json"
+    },
+    "gfx942_split_P": {
+      "path": "USO1 clamp -> same BF16 TN main UID, GSU2 or GSU4 + PostGSU -> complete operation latency",
+      "registration": "5ecb01fd1f7:notes/codex-splitx.md:B1",
+      "freeze": "83247f9094f:graph/splitx/primary/freeze.json",
+      "approval": "1a50d07e3d6:graph/splitx/primary/permit.json",
+      "measure": "9064da5d79b:graph/splitx/primary/measure.json",
+      "sha256": "79a6f97e992a70a1ab57a29ae464c9298eab9c5075f721229f6cf05412218f12",
+      "passed_sha256": "a745645c4077cdf2a445ad5921130a7d61bdc40a4772d29e44f8e94ec7fea30b",
+      "replay": "tools/codex_review_split6.py --measure-primary 9064da5d79b",
+      "support": {"registered": 25, "gate_refused": 4, "timing_refused": 1, "complete": 20, "uids": 20, "texts": 20, "bare": 11, "scheduled": 9, "slots": 640},
+      "common_problem_median_pct": {"predicted_all": 20.90172431924377, "observed": 46.810001529076445},
+      "median_floor_pp": 1.6777853364873039,
+      "resolved_problems": {"sign": 20, "magnitude": 20, "sign_hits": 18, "magnitude_hits": 0, "resolved_faster": 0},
+      "predicted_faster_indices_both_resolved_slower": [95, 97],
+      "all_minus_zero_median_absolute_log_error": {
+        "uid": {"all": 0.2320109143498703, "zero": 0.3837575483210971, "gap": -0.15174663397122679, "ci95": [-0.40385154406323476, -0.07680809570599084], "rank_all": 0.932330827067669, "rank_zero": null},
+        "problem": {"gap": -0.15174663397122679, "ci95": [-0.4072900167583493, -0.07680809570599084]},
+        "text": {"gap": -0.15174663397122679, "ci95": [-0.4080110154842461, -0.07680809570599084]}
+      },
+      "verdict": "Only the pooled UID gap is confirmatory: all beats zero on complete cases. No resolved speedup, magnitude hit or enablement rule."
     },
     "gfx1201_split_L": {
       "measure": "d04d7e9ee1e:graph/splitx/measure.json",

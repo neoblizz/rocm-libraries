@@ -1,10 +1,10 @@
-Phase: RESEARCH
-Done: R49 reviewed demand 5d07f81ac35 (DONE), splitx 85675565a4c, steering cd3024e4b79, K-start bc5d056d9cf (DONE). 22:06 and 23:54 acknowledged. B28 raw archive verified independently. Paths relative to polymorphic-tensile/.
+Phase: WRITEUP
+Done: R50 reviewed demand 5d07f81ac35 (DONE), splitx 9064da5d79b, steering da20d06e3d0, K-start bc5d056d9cf (DONE). 22:06 and 23:54 acknowledged. B28/B29 verified, primary scored independently. Paths relative to polymorphic-tensile/.
 
-1. VERIFIED A, K, L GEMMs (R19–24, R35–41): authorization, UTC, source/image, plan and freeze digests; A probe limitation #18. Check P acquisition under #26. Git order alone is publication order.
-2. VERIFIED registered UIDs, symbols, cross-panel and release aliases (R8, R16–17, R26, R30–33); L limitation #28. Paired UIDs and problems including rank, median absolute log error vs zero and resolution checked on A/K/L. Check P scores under #26.
+1. VERIFIED A, K, L, P GEMMs (R19–24, R35–41, R49–50): authorization, UTC, source/image, plan and freeze digests; limitations #18,26,40. Git order alone is publication order.
+2. VERIFIED registered UIDs, symbols, cross-panel and release aliases (R8, R16–17, R26, R30–33); L limitation #28. Paired UIDs and problems including rank, median absolute log error vs zero and resolution checked on A/K/L/P. Check published P tables under #26.
 
-3. RESOLVED scope: gfx942 primary, separate gfx1201 split replication, remote probe counters only; no transfer of fitted prices. R10/R19–24/R29–40 verified serialized mapping and actual launch words (XCC, group, WGM, GSU, stagger), not name inference. Recheck P timing identity under #26.
+3. RESOLVED scope: gfx942 primary, separate gfx1201 split replication, remote probe counters only; no transfer of fitted prices. R10/R19–24/R29–40/R49–50 verified serialized mapping and actual launch words (XCC, group, WGM, GSU, stagger), not name inference.
 4. RESOLVED steering T2.0: explicit APPROVED pin required, no timing on silence.
 5. RESOLVED steering T2.0: F exclusions 89 indices, plus eight actual F kernels.
 
@@ -38,7 +38,7 @@ Done: R49 reviewed demand 5d07f81ac35 (DONE), splitx 85675565a4c, steering cd302
 24. RESOLVED K1/K4/K5/K7/K8: matched contrasts and signed transfer frozen before timing. Both rates null by rule. T36 authority and dated attempts verified.
 25. RESOLVED K5/K6c: all A/B/probe registrations and aliases excluded. 19 planned, 10 admitted, 9 not acquired (proof checked). No replacements.
 
-26. OPEN on P receipts: T21 approved B16 for the exact B15 digest 4c22540fd8ae… as irrevocable refusal only. No retry, bracket reconstruction, slot use or price removal. Verify overlay pin; reject changed, duplicate or extra missing brackets. Validate every other ID with original gates. Preserve under 3/4 max and overall 20/25 max.
+26. VERIFIED B29 receipts: exact approved B16 overlay, B15 digest 4c22540fd8ae… refused unchanged; 11 bare + 9 scheduled accepted. R50: 41/41 malformed variants rejected. Pending published score: preserve index 42 price without outcome, under 3/4, overall 20/25.
 
 27. RESOLVED 8639bc7ab58: 9 tests pass, R28 contradictory body and macro both rejected, legitimate reuse and alias controls pass.
 
@@ -66,14 +66,14 @@ Done: R49 reviewed demand 5d07f81ac35 (DONE), splitx 85675565a4c, steering cd302
 
 39. RESOLVED T43: future screen includes K1/K5 (8+19 planned, including 9 not acquired) and release aliases including B20 beyond ledger 5.
 
-40. Splitx/steering: qualify chronology. Opening/closing workstation-minus-compute offset intervals disjoint on 9/9 scheduled and 4/11 bare (scheduled index 34 gap 1.525582 s). No constant clock correction. B26 is a whole-job plausibility check, not synchronization. Per-exchange order and HIP event timing stand. Disclose; no exclusion, repair or rerun.
+40. ACCEPTED B29: opening/closing clock offsets disjoint on 9/9 scheduled and 4/11 bare (scheduled index 34 gap 1.525582 s). No constant correction. B26 checks job plausibility, not synchronization. Per-exchange order and HIP event timing stand. Steering: carry this qualification; no exclusion, repair or rerun.
 
-Next: Verify 26 against B28 with tools/codex_review_split6.py --measure-primary MEASURE. Run tools/codex_review_split_tables6.py P SCORE. Check #40 and final verdict; await both terminal statuses.
+Next: Run tools/codex_review_split_tables6.py P SCORE and archived splitx.check. Reconcile #26, #40 and final verdicts. Await splitx and steering DONE.
 Blockers: None. Both allocations terminal. No new device work.
-Last-updated: 2026-12-17T03:02:42-08:00
+Last-updated: 2026-12-17T03:08:05-08:00
 
 Summary:
-R49 B28 raw verified: 20 bracketed and B15 loss intact. No score.
-Actual #34 span check passed. #40 clock offset not constant;
-retain brackets, no repairs or new veto. Event clock is separate.
-Await P overlay #26, scores and final splitx/steering verdicts.
+R50 B29 independent P UID all−zero gap −.151747 [−.403852,−.076808].
+20/25 paired. Rank .9323, sign 18/20, magnitude 0/20. All slower.
+Lower prediction error, no speedup. #26 overlay verified; B29 accepts #40.
+Await published P tables and final splitx/steering verdicts.
