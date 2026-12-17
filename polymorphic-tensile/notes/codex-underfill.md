@@ -345,3 +345,20 @@ python3 -B -m pytest -q tools/underfill/test_cap.py
 python3 -B -m underfill.registration
 python3 -B -m underfill.audit decode panel-gate gfx1201
 ```
+
+## F3a. Scorer replay [synthetic, before acquisition]
+
+F3 pin `fb82822d48b6891a309772a83accf9f5cc748b2d` remains the requested
+acquisition pin. `python3 -B -m pytest -q tools/underfill` with the F3
+environment: 20 tests. No change to F3 inputs or predictions. The new
+tests reject duplicate keys, misplaced approvals, wrong indices and
+UIDs, reordered or partial repeats, contradictory gate counts and
+incomplete or impossible counter records. `T/test_score.py` exercises
+the complete F3 synthetic primary frame, the censoring of implausible
+cycle comparisons, block pairing and an independent bootstrap contrast.
+`T/observations.py:evidence` uses published raw and summary commits, not
+private files; `T/arms.py:arm` and `T/statistics.py:endpoint_summary`
+keep invalid rates as diagnostics but omit their busy attribution.
+`T/statistics.py:accuracy` subtracts comparator losses after aggregation;
+one floor for direction, two floors for resolved size, retaining all
+cases for the descriptive median loss.
