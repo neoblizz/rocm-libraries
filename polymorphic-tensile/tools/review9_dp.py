@@ -107,7 +107,8 @@ def logical(results, prices, jobs, methods):
         print(name, len(panel), dict(repairs[name]))
         for method in methods:
             stats = score(panel, method)
-            print(method, *(stats[field] for field in ('resolved', 'hits', 'calls', 'rho', 'log_error')))
+            print(method, *(stats[field] for field in ('resolved', 'hits', 'calls', 'rho', 'log_error')),
+                  'faster/hits/calls/harm', *(stats[field] for field in ('faster', 'gain_hits', 'gain_calls', 'harmful_calls')))
     return panels
 
 

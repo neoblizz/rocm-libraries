@@ -46,3 +46,4 @@
 {"kind": "review10_cpu", "summary": "SK 771: Q/A 612/675, W/A 669/718, W/Q 413/420 sign hits. 224 RDNA receipts confirmed: 47/206 active resolved, 22/45 strict recovery.", "time": "2026-12-17T12:48:40.884985-08:00"}
 {"kind": "review10_cpu", "summary": "R9 C frame 512 disjoint incl DP and SK; 5078 SK contrasts match; rate patches recreate claimed tree.", "time": "2026-12-17T12:52:59.879895-08:00"}
 {"kind": "review10_cpu", "summary": "R10 378 repeat contrasts matched, 107 beyond sum. Probe-only mixed drop 40.79%. Product receipts and four tips checked.", "time": "2026-12-17T12:56:23.098296-08:00"}
+{"kind": "review10_cpu", "summary": "R11 Q/A 39 losses on 46 gain calls. GA2 service seal uses 108 A and 43 B, no C. Proxy arithmetic matches.", "time": "2026-12-17T12:58:55.948016-08:00"}

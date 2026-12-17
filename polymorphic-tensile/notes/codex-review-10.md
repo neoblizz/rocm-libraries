@@ -305,3 +305,33 @@ argument buffers per call and checked all 48 normalized launches against
 axis passes. On gfx1201: 30 E1g outputs, six actual cap column checks and 234
 transpose output digests agree. **Requalification only**, not new held-out
 accuracy or evidence of latency parity. I checked existing runs, did not rerun GPUs.
+
+## R11 — speedup calls and exposed-only GA2 preflight
+
+**Correction to the interpretation, not the arithmetic.** Rerun R5 and R8 using
+`tools/review9_score.py:score`. Count a gain call whenever the frozen extension's
+primary delta is negative. Among those calls a win is below minus one floor and
+a loss is above one floor. No new threshold, price or recovery rule.
+
+| Contrast | Actual resolved wins | Gain calls | Wins / losses / ties on those calls |
+|---|---:|---:|---:|
+| GSU shipped | 13 | 12 | 5 / 5 / 2 |
+| GSU strict | 13 | 12 | 6 / 5 / 1 |
+| SU0 / USO1 (same pairs) | 74 | 0 | 0 / 0 / 0 |
+| USO2 | 51 | 2 | 1 / 1 / 0 |
+| Q/A | 31 | 46 | 7 / 39 / 0 |
+| W/A | 21 | 40 | 6 / 34 / 0 |
+| W/Q | 7 | 0 | 0 / 0 / 0 |
+
+Shipped GSU ties an always-slower vote, strict beats it by **one**. A claimed
+queue speedup is far more often a loss than a win. Notified steering and perfwave9.
+These are conditional diagnostics, not a substitute for the registered metrics.
+
+**D4 service frame.** `python3 -B tools/review9_service.py` checked
+`ecb7af962e1:graph/busyrate9/service.json` SHA-256
+`249e3292355600545215c412a18087e7aff8e6ddda76c96e255179da697d2cb2`.
+Exactly **151** GA2 bodies from exposed A (61 unsplit, 47 split) and B (22, 21).
+No C ID, symbol, UID or body. AG and ST arm hashes equal the serialized DP packets;
+main + post reproduces each original extension price. Stream proxies recomputed
+from `7b0205ff430` byte medians alone. Per-body scaling from measured unsplit
+time is for attribution only, **not** a portable predictor.

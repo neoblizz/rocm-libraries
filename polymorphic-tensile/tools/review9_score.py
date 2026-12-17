@@ -37,7 +37,11 @@ def score(rows, method):
     defined = len(set(actual)) > 1 and len(set(estimates)) > 1
     errors = [abs(log1p(pred / 100) - log1p(obs / 100)) for pred, obs in zip(estimates, actual)]
     strong = [row for row in rows if abs(row['observed']) > row['floor']]
+    faster = [row for row in strong if row['observed'] < 0]
+    gain_calls = [row for row in rows if row['prices'][method] < 0]
     return dict(n=len(rows), resolved=len(strong), hits=sum(row['observed'] * row['prices'][method] > 0 for row in strong),
+                faster=len(faster), gain_hits=sum(row['prices'][method] < 0 for row in faster),
+                gain_calls=len(gain_calls), harmful_calls=sum(row['observed'] > row['floor'] for row in gain_calls),
                 calls=sum(row['prices'][method] != 0 for row in strong),
                 rho=round(correlation(ranks(estimates), ranks(actual)), 6) if defined else None,
                 log_error=round(median(errors), 7),
