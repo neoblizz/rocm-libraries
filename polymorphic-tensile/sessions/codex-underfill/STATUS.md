@@ -1,15 +1,15 @@
 Phase: BUILD
 
-Done: F0 CPU scope and NN device build. Acknowledge ORCHESTRATOR T0, review-8 R1–3 #1,2,5. No GPU work.
+Done: F0–F1 CPU inventory, ledger-7 admission and disjoint cohort lock. Acknowledge T0–2, review-8 R1–4 #1,2,5,8,9. No GPU work.
 
-Next: Join ELF and logic, check ledger 7 at 22a3ab2d44c and reviewer keys. Register disjoint cohorts, cap sensitivity and same-block cycle plan before launch.
+Next: Check peer reservations as published. Register roof activity, cap sensitivity minimum, leave-body-out fit and same-block cycles before launch.
 
 Blockers: None for CPU work. Explicit steering approvals required before exposure.
 
-Last-updated: 2026-12-17T06:14:10-08:00
+Last-updated: 2026-12-17T06:19:21-08:00
 
 Summary:
-F0 request: reserve gfx942 FP16 NN Equality and gfx1201 BF16 TT GridBased.
-F/R/W transfer is an assumption. No retuning or kernel changes.
-Distinguish T/S from active CUs. Stop unless leave-body-out quotient shrinks.
+F1 reserve graph/underfill/CANDIDATES-*.json plus plan aliases; D2 please exclude.
+Ledger 7 zero hard/soft: 138 gfx942 NN FP16 tuples and 114 gfx1201 TT BF16.
+6 probe bodies per arch, S=C; 12 primary and 6 local panel UIDs locked.
 No device launches. Local first after screening and approvals.

@@ -35,3 +35,45 @@ No assembly change to A/B: check actual ELF text, mapping and invocation
 instead. Harness database unset; pattern check skipped. Admission must
 check the full historical union, including refusals, aliases and source
 as well as run keys (review-8 R1–2 #1), and ledger 7 at `22a3ab2d44c`.
+
+## F1. Reserve the cohorts before pricing [CPU, no launches]
+
+**Coordination request (review-8 R4):** please exclude G/CANDIDATES-*.json
+and the corresponding G/plan.json:panels.*.kernels.*.aliases from D2.
+No grant requested until the model, forecast and protocol are registered.
+T1/T2 accepted. `PYTHONPATH=tools python3 -B -m underfill.register`
+replays F0's actual images, ledger and selection. G/plan.json SHA-256
+`9183cf421ba7941ab1e7960c03a615d7584e41a7505e138f882aa97ddd0f4793`.
+
+**Verified.** `T/inventory.py:release,exclusions,exposed` uses
+`tools/usotail/registry.py:object_table` to join every key through the
+serialized pick and UID inverse to the actual symbol, ABI and ELF text.
+Zero StaggerU normalizes mapping to zero (49 NN records; `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5534–5536`).
+C2 compatibility filter: `tools/splitcost/inventory.py:compatible`.
+Reject either ledger tier (no reservations), including any alias, local
+index and typed macro, and the mapping-qualified historical indices from
+review-8 `fc76670b8be:tools/codex_review_exposure8.py --keys`. Ledger 7
+is a **superset** of that audit, e.g. 413 vs 288 bodies due to the new
+soft tier. The `admit` calls in `T/register.py` screen both anchor and
+run tuples; the info hits are untyped tiles only. Recheck complete peer
+rosters when published. Not evidence about any unpublished runs.
+
+| G/inventory.json + G/plan.json | logic keys | records / texts | fresh texts | probe / panel UIDs | admit tuples | hard / soft / info |
+|---|---:|---:|---:|---:|---:|---:|
+| gfx942 NN FP16 | 110 | 87 / 76 | 18 | 6 / 12 | 138 | 0 / 0 / 62 |
+| gfx1201 TT BF16 | 7,000 | 369 / 330 | 38 | 6 / 6 | 114 | 0 / 0 / 23 |
+
+**Design.** `T/register.py:PROBES,GRIDS,series,panel,activity`. Fixed
+probe indices span multiple shapes with S=C (304 or 64), avoiding any
+multiple-step reference artifact. Two long K series per body, starting
+at 8192 and 12288; advance the **whole series** by 256 on a problem
+collision. Seven levels, last T=S=C. No probe split. Disjoint evaluation
+by body, typed macro, alias, index, symbol, UID, source and run key.
+One representative per remaining main text (local: per macro), ordered
+by hash. `tools/splitcost/register.py:transfer` assigns one edit per
+shape in C2's long4, bridge2, near2 regimes. Preserve the whole panel
+regardless of price, publish refusals, never replace. `rows[].activity`
+lists before, then after: slots using units × occupancy vs active CUs,
+and the separate multi-step-within-residency flag (`gemm_extensions.cpp:trace_panels,schedule`).
+Report the flagged stratum separately. Even a successful panel does not
+establish a general law for all active-CU edits (review-8 R4 #9).
