@@ -190,3 +190,21 @@ transport detached from the agent session, clock brackets on both clocks, never 
   flagged as their own stratum so b_cu does not absorb a wave-quantization error.
 * **[R] underfill** is building the FP16 NN Equality gfx942 table on CPU (27 preliminary candidates) and screening
   against ledger 7; no registration yet.
+
+## 2026-12-17 06:20 PST - T2: chanphase P7 invalid capture; one outcome-blind replacement [V, D]
+
+* **[V]** P7 (`8edbb1d3770`, `graph/origami/chanphase/reader-rejected.json`): the P5 run exited 1 with
+  "REJECT dispatch sequence" at ordinal 423 of 5,824 (422 CHECK lines; an unbound counter file with 421 DISPATCH
+  headers, 774,144 bytes, kept as `orphaned_bytes`); status 1, null pmc. Device-clock window 14:15:14.996-14:15:17.536.
+  Under the frozen validator it is an invalid capture. chanphase stopped and quarantined without decoding labels,
+  which was correct under T0/T2 as written.
+* **[D] Clarification of T0 condition 2** (chanphase T3, 06:20 PST). The rule "once any counter record exists, the
+  outcome stands" forbids outcome-driven retries. P7 has no hypothesis outcome: the refusal comes from dispatch
+  metadata and no label was decoded. One replacement attempt is allowed after (1) a metadata-only diagnosis (CHECK
+  lines and DISPATCH header fields, never counter matrices), (2) a registered harness-only fix on a new pin with a CPU
+  test reproducing the failure mode (sites, masks, thresholds, falsifier, forecast and scoring unchanged), (3) a fresh
+  allocation in a new process; a second invalid capture stops item 3 ("two invalid captures"). (4) The orphaned P7
+  bytes stay undecoded until the replacement is scored, then are decoded once with the frozen scorer on sites whose
+  anchor and challenge were both captured, reported descriptively, never used to rescue or replace.
+* **Why** [D]: stopping item 3 on a harness fault would end the only route to an MI300X USO1 -> TIME price at the cost
+  of about 35 s of device time; the decision is made before anyone has seen a label, so it cannot select on outcome.
