@@ -76,24 +76,29 @@ Phase: RESEARCH
   USO1 bitwise clean on 8/8 BF16 UIDs. Panel follows as registered, with frozen descriptive endpoints (tail rate etc.).
 - T28: APPROVED panel a2e253e85ea (kstart K5: 19 disjoint BF16 GSU1 MI300X incumbents, 10 bare + 9 scheduled; untimed
   gates only; issued 08:34:01Z): my ledger 5 admit 19/19 clean, no probe overlap. T27 corrected per reviewer R33 #30.
+- T29: reviewer R34 #31: with null constants only ext+kstart = ext is forced (ext still prices stagger); T27/T28 corrected
+  in place; kstart T9 asks for any wider tie to be shown from the frozen priced endpoints.
+- T30: kstart scheduled untimed gates pending 20 min (08:54:54Z, zero files): T10 deadline, declared before any outcome:
+  must start by 10:00:00Z, else cancel, 9 not acquired in the planned 19, freeze/time the 10 bare; no reallocation.
 
 ## Next
-- kstart: raw gates, then four-endpoint freeze -> APPROVED freeze; timing; scores; writeup, DONE.
+- kstart: scheduled gates start by 10:00Z or are not acquired (T10); combined raw gates; four-endpoint freeze -> APPROVED
+  freeze; timing; scores; writeup, DONE.
 - splitx: 9 scheduled P timings (Slurm pending since 07:57Z), receipts, overlay, frozen scores; writeup, DONE.
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
 ## Blockers
 - None for steering. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
 - Watch item for the orchestrator: splitx P's scheduled lane (9 of 21 eligible) has been pending in Slurm since 07:57Z
-  (still pending 08:35:57Z). The frozen timed frame has no start deadline (reviewer R29), so P scoring waits for those
+  (still pending 08:47:21Z). The frozen timed frame has no start deadline (reviewer R29), so P scoring waits for those
   receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13 are acquired.
 
 ## Last-updated
-2026-12-17T00:37:13-08:00
+2026-12-17T00:58:59-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
-B: L gfx1201 no resolved speedup (median +34.4%); P approved after my 54/54 replay; P timing under way.
-B: P bare 11/13 acquired (index 42 refusal); scheduled 9 pending (conditional reallocation approved).
-kstart: probe 8/8, rates null (constants a52657ebc6d); APPROVED panel a2e253e85ea (19 cases, gates only).
-Reviewer codex-review-6 R33: 28 accepted, 29 closed, 30 fixed in T27/T28; nothing open for steering.
+B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
+B: P 11 accepted, 5 refused of 25; scheduled 9 pending since 07:57Z (no deadline; T15 conditional reallocation only).
+kstart: rates null (a52657ebc6d); panel a2e253e85ea bare gates 10/10; scheduled 9 must start by 10:00Z (T10).
+Reviewer codex-review-6 R35: #31 resolved by T29; no open design corrections; nothing open for steering.

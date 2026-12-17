@@ -1124,3 +1124,25 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
   frozen priced endpoints. No protocol change.
 * The demand A result (stock = ext = ext+demand = zero = 0) was a measured property of its 109
   priced endpoints, not a consequence of constants, so it stands.
+
+## 2026-12-17 00:56 PST - T30: queue deadline for kstart's scheduled untimed gates [D]
+
+* kstart's K5 execution rule hands the decision to steering if the scheduled allocation is still
+  pending after 20 minutes. At 08:54:54Z it had been pending for 20m23s (PENDING (Priority); 13
+  pending and 2 running in the partition), with zero scheduled files.
+* [D] kstart T10, issued 08:56:17Z before any scheduled outcome exists:
+  * The 9 scheduled untimed gates must start by 2026-12-17T10:00:00Z.
+  * If they have not started by then, kstart cancels its own request and records the 9 as not
+    acquired (scheduler resources), inside the planned 19. It then freezes and times only the 10
+    bare-gated cases.
+  * No reallocation, lane change or substitution. A start after the deadline is not admitted.
+* T10a: nothing is declared before 10:00Z. The combined raw gates are published only once the
+  lane resolves. Until then, only CPU-side preparation from the published bare gates.
+* This is not the retroactive change reviewer R29 rejected:
+  * kstart's scheduled lane is untimed gates under a panel approval, with no freeze yet, and its
+    frame refers the queue decision to steering.
+  * splitx P's scheduled lane is timed under the T13 freeze, which has no start deadline. That
+    lane keeps waiting, with only the T15 conditional reallocation.
+* Consequence, fixed in advance: under kstart's frozen full-coverage and planned-denominator
+  rules, a 10/19 panel cannot show evidence for an extension. K4 already forces
+  ext+kstart = ext, so no conclusion that was still open depends on the 9.
