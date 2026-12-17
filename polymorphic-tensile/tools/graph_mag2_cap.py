@@ -426,12 +426,11 @@ def parse_ab(ab_path, ker_path, cells, kern, col="mean_us"):
         for rep in range(1, REPEATS + 1):
             keys = [(name, str(rep), str(i)) for i in range(len(SLOTS))]
             present = [x for x in keys if x in t]
-            if not present:
-                dropped[name].append(f"{rep}: absent")
-                continue
+            # R38: the archived evidence must hold every repeat complete; the frozen rule's
+            # ">= 3 complete repeats" fallback is refused rather than exercised.
             if len(present) != len(SLOTS) or any(t[x][col] in ("", "-") for x in keys):
-                dropped[name].append(f"{rep}: partial ({len(present)} slots)")
-                continue
+                raise Refused(f"{name} rep {rep}: {len(present)} of {len(SLOTS)} slots timed "
+                              "(partial or absent repeat)")
             us = [fnum(t[x][col], f"{name} rep {rep} slot {x[2]} {col}") for x in keys]
             for x in keys:
                 if k[x]["kernel"] != kern[name]:
@@ -839,7 +838,21 @@ def cmd_selftest(a):
                              r",OFF,OFF,\1,\2,nan,"),
         "failed status": _sub_first(base, r",(converged|stable|noisy)$", ",failed"),
         "position 00": _sub_first(base, r",1,0,OFF,OFF,", ",1,00,OFF,OFF,"),
+        "failed slot": _sub_first(base, r",4,3,E1,E1,[^,]*,[^,]*,[^,]*,[^,\n]*",
+                                  ",4,3,E1,E1,-,-,-,-"),
     }
+
+    def drop(rows, field_rep, pos=None):
+        """rows minus cell0's repeat 4 (one slot if pos), header kept; field_rep: column of rep."""
+        out = [rows[0]]
+        for x in rows[1:]:
+            f = x.split(",")
+            if f[0] == cell0 and f[field_rep] == "4" and (pos is None or f[field_rep + 1] == pos):
+                continue
+            out.append(x)
+        return out
+    pairs = {"partial repeat (both csv)": (drop(base, 8, "7"), drop(kbase, 2, "7")),
+             "absent repeat (both csv)": (drop(base, 8), drop(kbase, 2))}
     kfaults = {
         "other kernel": _sub_first(kbase, r"MT128x256x32", "MT128x128x32"),
         "one foreign uid": _sub_first(kbase, r",0u[0-9A-Za-z]+,Cijk", ",0u3E,Cijk"),
@@ -901,6 +914,20 @@ def cmd_selftest(a):
                 bad.append(what)
             except Refused:
                 pass
+        for what, (al, kl_) in pairs.items():
+            if al == base or kl_ == kbase:
+                bad.append(what + " (fault not injected)")
+                continue
+            with open(ap_, "w") as fh:
+                fh.writelines(al)
+            with open(kp, "w") as fh:
+                fh.writelines(kl_)
+            try:
+                parse_ab(ap_, kp, cells, kern)
+                bad.append(what)
+            except Refused as e:
+                if "partial or absent repeat" not in str(e):
+                    bad.append(what + f" (refused for another reason: {e})")
         gd = os.path.join(tmp, "gate")
         for what, change in gfaults.items():
             shutil.rmtree(gd, ignore_errors=True)
@@ -938,7 +965,7 @@ def cmd_selftest(a):
             bad.append("positive control")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    n = len(faults) + len(kfaults) + len(gfaults) + 1
+    n = len(faults) + len(kfaults) + len(gfaults) + len(pairs) + 1
     if bad:
         print(f"SELFTEST FAILED: admitted {len(bad)} of {n}: " + ", ".join(bad))
         return 1
