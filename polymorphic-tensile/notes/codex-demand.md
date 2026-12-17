@@ -701,3 +701,14 @@ both arms (94 WGM+XCC, 11 XCC only, 2 WGM+group, 2 all three); no grid
 mismatch. The extended launch, in contrast, is the checked packet
 projection including actual XCC group and ordinal grid (`T/forecast.py:capture_launch`).
 No dispatch change follows from any model context.
+
+**Freeze.** Attribution published first (`f7c416488e3`). Native model
+`1563f188173db94dabbe7dbd5f89c1744100b216`, mapping and panel
+`666e90adc6eb3c51b1d9f2e98402123479daa4bd`. A full repeat of the CPU
+forecast reproduces `G/forecast.json` SHA256
+`b140239b3226f2aa6fd9dfa53bedea2e41b3bc108837e08696966bc661bf7373`
+and the published table byte for byte. `graph/edits/codex-demand-freeze.json`
+pins the model, mapping, table, graph path and all per-row predictions.
+The A6b primary cannot win even if all GEMMs have exact parity. The
+proposed timing is only for testing the shared zero prediction against
+actual deltas and assessing inactive specificity; no extra contrast.
