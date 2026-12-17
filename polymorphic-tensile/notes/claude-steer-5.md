@@ -1025,3 +1025,28 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
     never on timing values. Any integration failure stops the run until steering.
   * Raw evidence is published before reduction.
   * Constants need their own approval.
+
+## 2026-12-17 00:23 PST - T26: kstart probe receipts checked; splitx B19 alias disclosure (ledger limitation) [V, R, D]
+
+* [V] kstart raw (`4e96cf4b690:graph/origami/kstart/probe-raw.json`):
+  * 8 attempts, one per K1 case, all complete with rc 0.
+  * The first workstation opening exchange is 08:20:35.97Z, 57 s after the 08:19:39Z acquisition
+    approval. Device starts are also past it on the device clock (bracketed lag 52.1-52.6 s).
+  * The integration case (index 66) ran first, then the other seven, with no repeats.
+* [R] splitx B19 (`7947f1040f6`): an older local selection-check timing exists behind an alias.
+  * It is BF16 TN 16x1216x512 at gfx1201 index 4034, a stagger-conversion edit, recorded in
+    `graph/codex/measurements.csv` and the derived bench CSV with an index but no UID.
+  * In the B1 release, index 4034 shares symbol and body with 4119. That body appears on two
+    measured near cases, and the macro `gfx1201|bf16|64|16|128` covers four measured cases on
+    three UIDs.
+  * Ledger 4 held 4034 only as a soft gfx1201 index key, which cannot reach an alias at another
+    index.
+* [D] Consequences:
+  * The gfx1201 L result is not fully kernel-disjoint from earlier measurements. The frozen
+    scores stand, and splitx adds a separate, explicitly post-hoc sensitivity that excludes the
+    affected macro. The verdict carries this caveat.
+  * The gfx942 primary has no such collision.
+  * Ledger limitation, recorded as a fact: index-only historical keys need a join to the
+    release's UID, symbol and body tables before exclusion. I cannot do that join without the
+    release images.
+  * kstart T5 requires the join, plus exclusion by body and macro, for its panel admission.
