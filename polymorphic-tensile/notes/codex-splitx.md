@@ -865,3 +865,18 @@ python3 -B -m splitx.primary score --measure "$measure_pin" --write
 # Publish score, then independently check every table.
 python3 -B -m splitx.check --track P --at "$score_pin"
 ```
+
+## B17 — transport record for T14 [before bare resumption]
+
+T14 `APPROVED quarantine 00b833e26a79c720229b160390c54b5837e46769`,
+issued 2026-12-17T08:07:07Z. R27–28 #26: immutable refusal only.
+`graph/splitx/primary/transport.json` is a separate receipt keyed by the
+eleven never-attempted IDs in B11 order. The failed connection used
+default SSH connection sharing settings. Use a dedicated connection
+(`ControlMaster=no`, `ControlPath=none`) for the rest of the bare lane.
+This is a transport precaution, **not** a verified diagnosis. Each ID
+uses the same locked child command as `tools/splitx/collect.py:run`,
+under the same `splitx.clock` exchange. The permit and both endpoint
+checks are unchanged. Neither the interrupted receipt nor the original
+collector gets edited. Scheduled step untouched. The 110 combined CPU
+tests and both forecast replays pass; L independent check still agrees.
