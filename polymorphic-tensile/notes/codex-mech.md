@@ -534,3 +534,12 @@ their supported launch facts only; do not re-estimate. No pooling
 across different benchmark protocols. No use of K12 or 10424 for a
 disjoint comparison, including aliases. Misleading comparisons of
 different denominators would be worse than empty coverage.
+
+**M3 extension freeze.** Peer design `3ad736bf4c1`, probe table
+only. Before consulting peer prices or timing outcomes, apply the
+unchanged model to 203–205 and 207–209. Freeze the exact affine
+prediction (slope × incumbent µs + intercept µs) and structural fallback
+in graph/edits/codex-mech-cross-sk.json. Refuse 210 (validation skipped)
+and 201/202/206 (R2 guard: uneven splits with possible per-tile extras).
+The publication order relative to the peer's *device run* is not
+controlled here. This is a cross-projection on peer ID, not our primary.
