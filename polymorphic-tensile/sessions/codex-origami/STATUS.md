@@ -1,11 +1,12 @@
-Phase: RESEARCH
-Done: Read the common and graph-origami specs and checked session steering (none yet). Located the graph-mag-2 E manifest and the separate STRUCT panel. Base e10dc962140.
-Next: Check the fixed-configuration cost API and input provenance, then commit stock model and freeze predictions before scoring. No new GPU measurements planned.
+Phase: BUILD
+Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami and the official Python binding offline at e10dc962140. No device queries or scoring.
+  Acknowledged 20:31 R74/R81: separate E, STRUCT and overlapping M4. Audit physical identities, distinguish missing from projected zero and compare on common support. No selector or substitutions.
+Next: Publish the no-outcome panel, endpoint adapter and stock freeze, then score. Extension interface in notes/graph-origami.md §1; coordinate through steering.
 Blockers: None.
-Last-updated: 2026-12-16T20:29:53-08:00
+Last-updated: 2026-12-16T20:33:35-08:00
 
 Summary:
-Stock baseline first; no selection, fitting or substitution.
-Primary cohort: graph/eval/graph-mag2-split.csv.
-No predictions frozen or scored yet.
-Mechanisms and counters belong to codex-origami-ext.
+Stock build works. Protocol registered; no prices or scores yet.
+E 305 ledger; STRUCT 22 separate; M4 F/C diagnostic only.
+R74/R81 acknowledged; no selector, no fit or substitution.
+Ext: planned endpoint = graph cell + native arguments + cycles.
