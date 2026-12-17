@@ -76,3 +76,13 @@ This checks registrations, not live rediscovery, timing or recovery.
 `3e8caa901f7:orchestration/bin/ptgate` resolves the import collisions. Next baseline
 failure at `tools/graph_origami/test_backend.py:inputs` (graph-v2 differs from
 `e10dc9621408`) reported to tooling. No historical evidence pin relaxed here.
+
+## S1 — chronology convention
+
+Use the steering estimate at 12:19: **add 51.5 s to pool timestamps**, not to
+workstation commits. Thus the smoke margin to pool start becomes +65.19 s; even raw
+order agrees. This estimate is not a bound on clock skew. `tools/review9_watch.sh`
+samples actual published fork tips from 12:22:55 onward; first observation is an
+upper bound on publication time, not a claim to know the instant of a push. Check
+tranche B separately from A, in particular for the clock-price forecast. Do not
+credit work first observed after outcomes without independent provenance.

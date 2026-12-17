@@ -1,8 +1,8 @@
 Phase: RESEARCH
-Done: R1–3 MI300X and RDNA frames, trigger correction and counter smoke. Steering absent at checkpoint.
-Next: Check freezes, independent scores, tooling and handoffs as published.
+Done: R1–3 MI300X and RDNA frames, trigger correction and counter smoke. Acknowledged 12:22 S1: D2 tranche B embargo and D3 product bases.
+Next: Compare per-tranche freeze/start times (+51.5 s pool correction), audit prices, independently score raw pairs; verify handoffs and tests.
 Blockers: None; no performance verdict from a frame alone.
-Last-updated: 2026-12-17T12:21:31-08:00
+Last-updated: 2026-12-17T12:22:43-08:00
 
 Summary:
 4626e62d637: 778 exact keys, 78 local file hashes checked.

@@ -2,7 +2,7 @@
 """Usage: python3 -B tools/review9_clock.py RESULT_COMMIT {smoke,clock} (no GPU)."""
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from hashlib import sha256
 import json
 from statistics import mean, median
@@ -35,12 +35,13 @@ def audit(commit, mode):
     plan = json.loads(manifest)
     registry = json.loads(blob(freeze, 'orchestration/ledger/frozen.json'))['polymorphic-tensile/' + path]
     require(sha(manifest) == registry['sha256'] == pool['sha256'] and manifest == blob(commit, path), path)
-    require(datetime.fromisoformat(registry['time']) <= time < datetime.fromisoformat(pool['started']), 'order')
+    corrected = datetime.fromisoformat(pool['started']) + timedelta(seconds=51.5)
+    require(datetime.fromisoformat(registry['time']) <= time < corrected, 'order')
     for source, digest in plan['staged'].items():
         require(sha(blob(freeze, source)) == digest, source)
     for name in ('clock.cpp', 'counters.hpp'):
         require(sha(blob(freeze, 'tools/busyrate9/' + name)) == plan['files'][name], name)
-    print(mode, freeze[:11], sha(manifest), time.isoformat(), pool['started'])
+    print(mode, freeze[:11], sha(manifest), time.isoformat(), pool['started'], 'margin', (corrected-time).total_seconds())
     require(end['codes'] == [0] * len(plan['shards']), 'pool failure')
     require({row['gpu'] for row in log[1:-1]} == plan['shards'].keys(), 'GPU coverage')
     for gpu in plan['shards']:
