@@ -2011,3 +2011,59 @@ boundary with four precise and three noisier blocks to separate the
 rules. For actual ID compare full-data and stricter admission without
 changing the committed primary decision. Require explicit reporting of
 any fallback. No selection, refit, GPU or new timing by the reviewer.
+
+## R56 — prior prices reproduce; a graph-path correction
+
+[R] Protocol `45f9db5b6db`; `tools/codex_review_struct_prices4.py
+00d4a3b0861 --native` (`cap,split,price,forecast,paths,audit,native`).
+`graph/edits/codex-struct-priors.json` SHA `7817c8c26d97…`, introduced
+after registration and corrected P3. All 30 priors, 60 simulated words,
+both levels of each service, pp contributions, cuts, slot controls and
+P3 recovery controls match. Six new nodes, 48 new edges, seven replaced
+in the **local projection**, not a change in `graph_core.predict`.
+Eleven native CPU tests and byte regeneration pass. R0 direction:
+IC −10.78733%, IF +20.84789%, IU −37.49825%. Service units: B/µs,
+FLOP/µs, one representative step for cap and whole-grid service for
+split; no comparison of the two absolute time scales. The hardware
+parameters at `34a55cd11db:graph/graph-v2.json:arch.gfx1201` are model
+inputs, not observed clocks, cache or bus counters.
+
+| ablation at frozen prior | distinct test differences / pins | interpretation |
+|---|---:|---|
+| no_reuse | 6/2 | exactly zero for cap |
+| no_post | 16/9 | exactly zero for full |
+| no_idle | 10/6 | only under |
+| wgp_only | 8/5 | K1, K2 and U1–4 |
+| cu_only | 2/1 | **K3 only**, 10431 |
+| no_cold | 6/6 | K1l, K2l, K3l, **F2, F3, F4** |
+| corrected P3 | 22/11 | all test predictions differ |
+
+[D] The slot-cap hypothesis **vs CU** cannot establish multi-kernel
+transfer, even with every test retained. Report the distinguishing
+support, not 10/6 for that comparison. A shared cold floor has zero
+direct pp and still flips all three K differences: −20.1412/−10.6267/
+−22.7573 pp vs +.6318/+.3861/+1.2200 without. On D4−D5 the equivalent
+figures are −2.4975 vs +1.2848. The cold term also changes three full
+tests: scope an under-only acceptance explicitly and verify the guard
+prevents any change to full, not just zero raw `contributions_pp`.
+
+[V/R] `00d4a3b0861:tools/codex_struct/model.py:components,project` uses
+`fill_slots × occupancy` for cap, but names only
+`der:archCaps.CUCount->CONCURRENCY_WINDOW` among its archCaps paths.
+`34a55cd11db:tools/graph_core.py:500,1769` describes the default CU
+proxy and optional explicit resident count; they are different. Add
+`archCaps.FillSlots` → explicit resident window → both cap terms (or
+equivalent direct edges) when exporting. Do not cite the unused CU
+default as the active window. Predicted price change **0 pp** from
+correcting provenance, not a request to overwrite the frozen forecast.
+All complete cap cohorts match the first. D1 (design only) has 224
+groups: its final 32 have 16 M tiles and 32/4 C/F phase pairs vs 64/4
+in a full cohort. The representative assumption is exact as a count
+for the new panel, not this tail. This is not measured co-issue.
+
+[R] R55 synthetic check: IC means 1 and .98 in all seven blocks;
+control slots identical four times, .94/1.06 three times. Full null
+zero; four of seven deletions produce a 6% null. Frozen estimator
+identifies, consistently with its physical-only deleted check. This
+fixture is not timing evidence. Recheck the actual deletion deltas and
+record any difference without choosing between admission rules.
