@@ -583,3 +583,125 @@ literal ties and two movers (+.01597%, −.00405%); no change of protocol.
   a whole-attempt isolation failure, not outlier removal. No case growth,
   no retry on an unfavorable signal. Report the sensitivity excluding
   the interrupted case in addition to the fixed frame.
+
+## 10. How close? Switched result [R]
+
+**Not a reliable general weight yet.** There is useful information in
+the fixed-schedule split model, especially on the separate underfilled
+STRUCT cases. That does not rescue the overall test, or recover performance
+on unobserved incumbents. Rerun `tools/origami_eval.py extended-score` on
+CPU. `tools/graph_origami/extended_score.py:archive,verify_price,fresh_rows`
+checks the recipe, graph and endpoint identities, chronological publications
+and traces. Scorer `abf468c96c0`; accepted F receipts `3dc76ff81ff`.
+`native_checks.py:test_frozen_reversed_loco` reran each E study alone in
+reverse order with the Python selector entry points trapped. No other
+study, labels, price masks or clock calibration supplied to the model.
+
+### Same-support estimates, not proof of launch support
+
+Source: `graph/origami/switched-scores.json:panels`, particularly `E.paired`,
+`E.loco.*`, `STRUCT.paired.split`, `M4.paired`, `F.paired`. **All** =
+combined model, equal to the primary traffic method on these local g=1
+contrasts. `ρ` is signed row Spearman for **all**. Errors are median
+absolute log, one vote per problem. Last two columns: correct/resolved,
+within one floor/resolved. Same cases for all columns within a row.
+
+| Frame | rows / problems | zero | P3 | stock | all | ρ | sign | magnitude |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| E paired projections | 203 / 55 | .02260 | .02260 | .03481 | .02528 | .421 | 48/88 | 5/70 |
+| E without gfx950 | 183 / 48 | .01799 | .01813 | .02194 | .02082 | .315 | 36/72 | 3/54 |
+| LOCO local USO | 158 / 32 | .01145 | .01172 | .01145 | .01355 | .324 | 25/56 | 2/42 |
+| ∟ SU removal | 96 / 32 | .01216 | .01276 | .01216 | .01216 | .571 | 18/31 | 0/22 |
+| ∟ column mode | 42 / 12 | .03656 | .03515 | .03656 | .04176 | −.485 | 6/22 | 2/18 |
+| ∟ KRing (work unpriced) | 10 / 5 | .02047 | .02047 | .02047 | .02047 | −.395 | 0/0 | 0/0 |
+| ∟ cap | 10 / 5 | .01342 | .01342 | .01342 | .01198 | .033 | 1/3 | 0/2 |
+| LOCO Stream-K | 45 / 23 | .07506 | .05754 | .14291 | .07439 | .606 | 23/32 | 3/28 |
+| ∟ gfx942 | 25 / 16 | .04357 | .08505 | .18213 | .05645 | .364 | 11/16 | 1/12 |
+| ∟ gfx950 off projection | 20 / 7 | .09282 | .03613 | .09282 | .07894 | .865 | 12/16 | 2/16 |
+| ∟ static | 36 / 23 | .07506 | .05754 | .14291 | .07094 | .671 | 16/25 | 2/23 |
+| ∟ queue | 9 / 3 | .06563 | .04518 | .03186 | .04636 | .533 | 7/7 | 1/5 |
+| STRUCT | 22 / 22 | .23419 | .11018 | .23419 | .11974 | .837 | 18/21 | 2/20 |
+| ∟ split | 16 / 16 | .39709 | .10041 | .39709 | .11974 | .897 | 12/15 | 2/15 |
+| ∟ cap | 6 / 6 | .13412 | .12681 | .13412 | .11603 | .029 | 6/6 | 0/5 |
+| M4 (overlapping) | 3 / 3 | .09076 | .09264 | .09076 | .12353 | −1 | 0/2 | 0/1 |
+| F (new diagnostic) | 9 / 9 | .01315 | .01411 | .01315 | .01315 | .730 | 2/2 | 0/2 |
+
+* Changes vs §4: one further rejection, gfx942 `m46b2966ba5`, DP reference
+  GSU 65 > 8192/128 = 64 iterations (`graph/origami/{panel,switched}.json:rows`;
+  native `estimate_with_mechanisms` rejects invalid part count). This one
+  problem changes even zero's median. Do not subtract unpaired tables.
+  On the **same 203** rows: P3 ρ .277 (50/88, 4/70), stock .202 (14/88,
+  1/70), reuse .153 (19/88, 1/70), camping .315 (40/88, 3/70), traffic
+  .343 (39/88, 3/70), fixup .319 (20/88, 3/70), stealing .202 (19/88,
+  1/70). Their errors in that order: .02260, .03481, .03481, .04317,
+  .03481, .03109, .03156. **No single or combined mechanism wins E.**
+* E paired: 138/203 accepted floors. Sign resolved **88/203 = 43.3%**
+  (63.8% of floored); magnitude **70/203 = 34.5%** (50.7% of floored).
+  Combined correct direction 54.5% [37.6%,70.7%], within-floor 7.1%.
+  Error gap **+.00268 [−.01161,+.01558]**, no-950 [−.00620,+.01173].
+  Row error .02709 vs .02654 zero; equal-UID .07266 vs .07700 (42 UIDs).
+  The full E fallback policy, **not** coverage: .02279 vs .02231,
+  [−.00037,+.00316], 48/97, 5/78 (`E.ledger`).
+* Support (`receipt.support.E.all`, `extended_score.py:support`): **179
+  unsupported** (101 stock missing, one native refusal, 20 off-mode,
+  49 auto-GSU and eight remaining unpriced-coordinate cases), **68 ties**,
+  **58 moving** grid proxies on just **15 problems / 13 UIDs**. Moving
+  error .07439 vs .06563, gap CI [−.17845,+.14362], ρ .097, 20/31 signs,
+  3/22 magnitudes. Local `traffic` movers 41 rows on **five problems / three
+  UIDs**: ρ .00026, 9/17 and 2/11. After the §9 qualifications, stock has
+  just three comparable movers (vs S1's five); no stock inference from
+  projected ties. This support check, and dropping 950, are retrospective.
+
+### Where the graph helps, and where it fails
+
+* **Split:** `STRUCT.paired.split` 16/16 floors, 15/16 resolved both ways.
+  Combined gap CI **[−.55889,−.03267]**, sign interval [60%,100%] vs zero.
+  Underfilled error .09004 vs .57747 zero, full .17423 vs .21229 (latter
+  gap interval straddles zero). Traffic alone .39709, fixup .19508, joint
+  .11974. Changing the worker schedule is necessary in this comparison;
+  traffic changes alone miss the signal. But P3 already gave .10041,
+  14/15 signs. Only two combined estimates are within one floor. Small,
+  exposed, nine UIDs, no independent split replication on E or F. Not an
+  enabling rule.
+* **Queue:** gfx942 `E.proxy.all.static` 16 rows, .04363 vs .04357 zero,
+  4/9 signs; `E.proxy.all.queue` spans just three problems. The only
+  resolved direct S/Q is `mcf75b74273`: +.546% predicted vs +3.847% seen,
+  floor 1.762 pp (`switched-scores.json:rows`). Q/A and S/A are not
+  independent evidence for the incremental benefit of stealing. No
+  demonstrated win; arrival/serialization remains approximate.
+* **Cap:** M4 `cap8192x512x8192`, `cap28672x512x8192` change by −8.68%
+  and −11.31%, while reuse alone predicts +1.36% on each, camping +2.76%
+  and joint +3.33%, +3.34% (`switched-scores.json:rows`). This is a sign
+  failure despite apparently good STRUCT cap signs. Sliding instead
+  predicts −2.70% and −3.21% (M4 error .06335), but worsens local E to
+  .02011 and flips a resolved F sign. [H] Relative arrival phase could
+  matter; outcome-based traversal selection would leak. Keep both frozen.
+
+### F: two resolved observations, **one** kernel [R]
+
+Evidence: `graph/origami/fresh-measure.json:cases`,
+`graph/edits/codex-origami-measured.json:predictions` and
+`switched-scores.json:F.paired,F.uninterrupted,rows`. 9 × 10 × 4 = 360
+accepted slots. No accepted host submission per call exceeded event time
+(maximum ratio .220 rounded up); this doesn't prove absence of stalls.
+9/9 floors, **2/9** resolved for both sign and magnitude, both active
+(2/7). Traffic and zero tie at .01314867 (gap [−.00015968,0]).
+
+| UID 0uR2wL17OJ7R (10773) | predicted % | measured % | mirror floor pp | SD pp | sliding % |
+|---|---:|---:|---:|---:|---:|
+| F-6636724d3ff1 | +.01597 | +5.19022 | 1.39603 | .67756 | −.00106 |
+| F-e9f9a3dd5742 | −.00405 | −10.44003 | 1.24941 | 1.83156 | −.01563 |
+
+The other seven prices are ties; **both predicted moves are themselves
+far below a floor**. On the first case the trace changes DRAM reads from
+602,423,296 to 690,487,296 bytes and C from .021 to .556, yet changes
+7,220,739 cycles by only ~1,153 (`fresh-predictions.json:rows[].before/after`).
+On the second, DRAM bytes stay constant at 268,435,456; C .051→.040.
+These are modeled, not counters. [H] Even if the trace is right, stock's
+overlap/critical path can make its latency contribution nearly invisible.
+On the interrupted-case exclusion 1/1 direction, 0/1 magnitude, gap
+[0,0]. R103–104 **post-hoc** exclusion of 10773 (`rows` joined by UID to
+`fresh.json:kernels`): 7/7 ties and **zero resolved**. The [1,1] sign
+bootstrap from two hits is degenerate, not evidence above chance; even
+two *independent* fair guesses would both hit with probability .25.
+No power claim, no extra cells, no promotion of a sensitivity arm.

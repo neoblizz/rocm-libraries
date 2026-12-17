@@ -1,0 +1,684 @@
+{
+  "costs": "same kernel and launch; no extra memory, code object or packing; descriptor/API time excluded",
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+    "der:SU_eff->K_START_SPREAD",
+    "der:StaggerU->SU_eff",
+    "perf:CHANNEL_CAMPING->TIME",
+    "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+    "perf:SHARED_OPERAND_REUSE->TIME",
+    "perf:StaggerUMapping->SHARED_OPERAND_REUSE"
+  ],
+  "edit": "add_node(USO,mode=1)",
+  "estimand": "100*(edited-reference)/reference cycles; joint price, not a sum over edges",
+  "forecast_commit": "009712c7438c7b9857aa06fa9eafc743b46530cf",
+  "forecast_sha256": "ea7486053b54769f0890477983de2a01a83c02659e0dc276064b18f29bfd635a",
+  "frozen_at": "2026-12-17T05:13:56.500819+00:00",
+  "gate_commit": "5f7f80c5e924229ea0aced1ca62465c500bf5062",
+  "id": "codex-origami-measured",
+  "limits": "S3(b) diagnostic only; active vs inactive by distinct starts. No substitution.",
+  "measurement_commit": "3dc76ff81ff847a5aa8d8464b4a980527de31f58",
+  "model_commit": "dcc13e3a69bdbe0cf4b8bb1ce095c074caa34df3",
+  "nodes": [
+    "CHANNEL_CAMPING",
+    "CHANNEL_DIVERSITY",
+    "K_START_SPREAD",
+    "SHARED_OPERAND_REUSE",
+    "SU_eff",
+    "StaggerU",
+    "StaggerUMapping",
+    "TIME",
+    "USO",
+    "strideShift"
+  ],
+  "predictions": [
+    {
+      "arm": "traffic",
+      "bitwise_differences": {
+        "cols": [
+          401,
+          0
+        ],
+        "rows": [
+          0,
+          0
+        ]
+      },
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 3072,
+        "M": 768,
+        "MT0": 64,
+        "MT1": 16,
+        "N": 77,
+        "arch": "gfx1201",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "N"
+      },
+      "closure": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift"
+      ],
+      "evidence": "graph/origami/fresh-predictions.json:4",
+      "floor_pct": 2.816293103978989,
+      "id": "F-28125eda3a65",
+      "interrupted_attempt": false,
+      "measured_delta": -1.3062600782162148,
+      "measured_evidence": "graph/origami/fresh-measure.json:cases.F-28125eda3a65",
+      "paths": {
+        "concentration": [
+          "clamp:USO1->StaggerU",
+          "der:StaggerU->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME"
+        ],
+        "reuse": [
+          "clamp:USO1->StaggerUMapping",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME"
+        ]
+      },
+      "pred_pct": 0.0,
+      "predicted_delta": {
+        "all": 0.0,
+        "camping": 0.0,
+        "fixup": 0.0,
+        "p3_structure": 0.09652251421676669,
+        "reuse": 0.0,
+        "sliding": 0.0,
+        "stealing": 0.0,
+        "stock": 0.0,
+        "traffic": 0.0,
+        "zero": 0.0
+      },
+      "starts": 5,
+      "stratum": "active",
+      "uid": "0uR2wL17dRoH"
+    },
+    {
+      "arm": "traffic",
+      "bitwise_differences": {
+        "cols": [
+          304,
+          0
+        ],
+        "rows": [
+          0,
+          0
+        ]
+      },
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 768,
+        "M": 2304,
+        "MT0": 192,
+        "MT1": 16,
+        "N": 77,
+        "arch": "gfx1201",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "N"
+      },
+      "closure": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift"
+      ],
+      "evidence": "graph/origami/fresh-predictions.json:5",
+      "floor_pct": 3.381627484866291,
+      "id": "F-454ba0d98c31",
+      "interrupted_attempt": false,
+      "measured_delta": -3.264735026365728,
+      "measured_evidence": "graph/origami/fresh-measure.json:cases.F-454ba0d98c31",
+      "paths": {
+        "concentration": [
+          "clamp:USO1->StaggerU",
+          "der:StaggerU->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME"
+        ],
+        "reuse": [
+          "clamp:USO1->StaggerUMapping",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME"
+        ]
+      },
+      "pred_pct": 0.0,
+      "predicted_delta": {
+        "all": 0.0,
+        "camping": 0.0,
+        "fixup": 0.0,
+        "p3_structure": 0.005590949986289395,
+        "reuse": 0.0,
+        "sliding": 0.0,
+        "stealing": 0.0,
+        "stock": 0.0,
+        "traffic": 0.0,
+        "zero": 0.0
+      },
+      "starts": 4,
+      "stratum": "active",
+      "uid": "0uR2wL16rWiE"
+    },
+    {
+      "arm": "traffic",
+      "bitwise_differences": {
+        "cols": [
+          0,
+          0
+        ],
+        "rows": [
+          0,
+          0
+        ]
+      },
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 768,
+        "M": 3072,
+        "MT0": 64,
+        "MT1": 96,
+        "N": 77,
+        "arch": "gfx1201",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "N"
+      },
+      "closure": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift"
+      ],
+      "evidence": "graph/origami/fresh-predictions.json:6",
+      "floor_pct": 4.1994472336823305,
+      "id": "F-4d635ba9ee7b",
+      "interrupted_attempt": false,
+      "measured_delta": 2.3364555166801804,
+      "measured_evidence": "graph/origami/fresh-measure.json:cases.F-4d635ba9ee7b",
+      "paths": {
+        "concentration": [
+          "clamp:USO1->StaggerU",
+          "der:StaggerU->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME"
+        ],
+        "reuse": [
+          "clamp:USO1->StaggerUMapping",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME"
+        ]
+      },
+      "pred_pct": 0.0,
+      "predicted_delta": {
+        "all": 0.0,
+        "camping": 0.0,
+        "fixup": 0.0,
+        "p3_structure": 0.0,
+        "reuse": 0.0,
+        "sliding": 0.0,
+        "stealing": 0.0,
+        "stock": 0.0,
+        "traffic": 0.0,
+        "zero": 0.0
+      },
+      "starts": 1,
+      "stratum": "inactive",
+      "uid": "0uR2wL17eMU1"
+    },
+    {
+      "arm": "traffic",
+      "bitwise_differences": {
+        "cols": [
+          263136,
+          0
+        ],
+        "rows": [
+          0,
+          0
+        ]
+      },
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 16384,
+        "M": 512,
+        "MT0": 128,
+        "MT1": 96,
+        "N": 16384,
+        "arch": "gfx1201",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "N"
+      },
+      "closure": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift"
+      ],
+      "evidence": "graph/origami/fresh-predictions.json:7",
+      "floor_pct": 1.396027268483333,
+      "id": "F-6636724d3ff1",
+      "interrupted_attempt": true,
+      "measured_delta": 5.190224862280779,
+      "measured_evidence": "graph/origami/fresh-measure.json:cases.F-6636724d3ff1",
+      "paths": {
+        "concentration": [
+          "clamp:USO1->StaggerU",
+          "der:StaggerU->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME"
+        ],
+        "reuse": [
+          "clamp:USO1->StaggerUMapping",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME"
+        ]
+      },
+      "pred_pct": 0.015969179950210296,
+      "predicted_delta": {
+        "all": 0.015969179950210296,
+        "camping": 0.0,
+        "fixup": 0.0,
+        "p3_structure": 0.2699609213801857,
+        "reuse": 0.00983279480766721,
+        "sliding": -0.0010626566811301355,
+        "stealing": 0.0,
+        "stock": 0.0,
+        "traffic": 0.015969179950210296,
+        "zero": 0.0
+      },
+      "starts": 32,
+      "stratum": "active",
+      "uid": "0uR2wL17OJ7R"
+    },
+    {
+      "arm": "traffic",
+      "bitwise_differences": {
+        "cols": [
+          206,
+          0
+        ],
+        "rows": [
+          0,
+          0
+        ]
+      },
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 1280,
+        "M": 1280,
+        "MT0": 128,
+        "MT1": 32,
+        "N": 77,
+        "arch": "gfx1201",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "T",
+        "transB": "N"
+      },
+      "closure": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift"
+      ],
+      "evidence": "graph/origami/fresh-predictions.json:8",
+      "floor_pct": 2.4951490460165626,
+      "id": "F-6c1635510709",
+      "interrupted_attempt": false,
+      "measured_delta": 0.706770690796521,
+      "measured_evidence": "graph/origami/fresh-measure.json:cases.F-6c1635510709",
+      "paths": {
+        "concentration": [
+          "clamp:USO1->StaggerU",
+          "der:StaggerU->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME"
+        ],
+        "reuse": [
+          "clamp:USO1->StaggerUMapping",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME"
+        ]
+      },
+      "pred_pct": 0.0,
+      "predicted_delta": {
+        "all": 0.0,
+        "camping": 0.0,
+        "fixup": 0.0,
+        "p3_structure": 0.16554672372304235,
+        "reuse": 0.0,
+        "sliding": 0.0,
+        "stealing": 0.0,
+        "stock": 0.0,
+        "traffic": 0.0,
+        "zero": 0.0
+      },
+      "starts": 3,
+      "stratum": "active",
+      "uid": "0uR2wL1J5rTJ"
+    },
+    {
+      "arm": "traffic",
+      "bitwise_differences": {
+        "cols": [
+          315,
+          0
+        ],
+        "rows": [
+          0,
+          0
+        ]
+      },
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 5120,
+        "M": 1280,
+        "MT0": 64,
+        "MT1": 32,
+        "N": 77,
+        "arch": "gfx1201",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "N"
+      },
+      "closure": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift"
+      ],
+      "evidence": "graph/origami/fresh-predictions.json:9",
+      "floor_pct": 1.6911776398723952,
+      "id": "F-9401ba7dab6b",
+      "interrupted_attempt": false,
+      "measured_delta": 1.1039687056672243,
+      "measured_evidence": "graph/origami/fresh-measure.json:cases.F-9401ba7dab6b",
+      "paths": {
+        "concentration": [
+          "clamp:USO1->StaggerU",
+          "der:StaggerU->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME"
+        ],
+        "reuse": [
+          "clamp:USO1->StaggerUMapping",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME"
+        ]
+      },
+      "pred_pct": 0.0,
+      "predicted_delta": {
+        "all": 0.0,
+        "camping": 0.0,
+        "fixup": 0.0,
+        "p3_structure": 0.040762161234754776,
+        "reuse": 0.0,
+        "sliding": 0.0,
+        "stealing": 0.0,
+        "stock": 0.0,
+        "traffic": 0.0,
+        "zero": 0.0
+      },
+      "starts": 3,
+      "stratum": "active",
+      "uid": "0uR2wL17LVjl"
+    },
+    {
+      "arm": "traffic",
+      "bitwise_differences": {
+        "cols": [
+          8160,
+          0
+        ],
+        "rows": [
+          0,
+          0
+        ]
+      },
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 512,
+        "M": 512,
+        "MT0": 128,
+        "MT1": 96,
+        "N": 16384,
+        "arch": "gfx1201",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "N"
+      },
+      "closure": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift"
+      ],
+      "evidence": "graph/origami/fresh-predictions.json:10",
+      "floor_pct": 2.1861304861121194,
+      "id": "F-9dbcf6d758dc",
+      "interrupted_attempt": false,
+      "measured_delta": 0.23675048733622361,
+      "measured_evidence": "graph/origami/fresh-measure.json:cases.F-9dbcf6d758dc",
+      "paths": {
+        "concentration": [
+          "clamp:USO1->StaggerU",
+          "der:StaggerU->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME"
+        ],
+        "reuse": [
+          "clamp:USO1->StaggerUMapping",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME"
+        ]
+      },
+      "pred_pct": 0.0,
+      "predicted_delta": {
+        "all": 0.0,
+        "camping": 0.0,
+        "fixup": 0.0,
+        "p3_structure": 0.003230096310002928,
+        "reuse": 0.0,
+        "sliding": 0.0,
+        "stealing": 0.0,
+        "stock": 0.0,
+        "traffic": 0.0,
+        "zero": 0.0
+      },
+      "starts": 4,
+      "stratum": "active",
+      "uid": "0uR2wL16uMho"
+    },
+    {
+      "arm": "traffic",
+      "bitwise_differences": {
+        "cols": [
+          0,
+          0
+        ],
+        "rows": [
+          0,
+          0
+        ]
+      },
+      "cell": {
+        "DU": 64,
+        "GSU": 1,
+        "K": 1280,
+        "M": 3840,
+        "MT0": 64,
+        "MT1": 96,
+        "N": 77,
+        "arch": "gfx1201",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "N"
+      },
+      "closure": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift"
+      ],
+      "evidence": "graph/origami/fresh-predictions.json:11",
+      "floor_pct": 3.516315892418967,
+      "id": "F-9eef6699108b",
+      "interrupted_attempt": false,
+      "measured_delta": -0.4791898532342742,
+      "measured_evidence": "graph/origami/fresh-measure.json:cases.F-9eef6699108b",
+      "paths": {
+        "concentration": [
+          "clamp:USO1->StaggerU",
+          "der:StaggerU->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME"
+        ],
+        "reuse": [
+          "clamp:USO1->StaggerUMapping",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME"
+        ]
+      },
+      "pred_pct": 0.0,
+      "predicted_delta": {
+        "all": 0.0,
+        "camping": 0.0,
+        "fixup": 0.0,
+        "p3_structure": 0.0,
+        "reuse": 0.0,
+        "sliding": 0.0,
+        "stealing": 0.0,
+        "stock": 0.0,
+        "traffic": 0.0,
+        "zero": 0.0
+      },
+      "starts": 1,
+      "stratum": "inactive",
+      "uid": "0uR2wL17EFuf"
+    },
+    {
+      "arm": "traffic",
+      "bitwise_differences": {
+        "cols": [
+          78944,
+          0
+        ],
+        "rows": [
+          0,
+          0
+        ]
+      },
+      "cell": {
+        "DU": 32,
+        "GSU": 1,
+        "K": 512,
+        "M": 262144,
+        "MT0": 128,
+        "MT1": 96,
+        "N": 256,
+        "arch": "gfx1201",
+        "batch": 1,
+        "dtype": "f16",
+        "dtypeB": "f16",
+        "layoutA": "natural",
+        "transA": "N",
+        "transB": "N"
+      },
+      "closure": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift"
+      ],
+      "evidence": "graph/origami/fresh-predictions.json:12",
+      "floor_pct": 1.2494099812696873,
+      "id": "F-e9f9a3dd5742",
+      "interrupted_attempt": false,
+      "measured_delta": -10.44003344914004,
+      "measured_evidence": "graph/origami/fresh-measure.json:cases.F-e9f9a3dd5742",
+      "paths": {
+        "concentration": [
+          "clamp:USO1->StaggerU",
+          "der:StaggerU->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME"
+        ],
+        "reuse": [
+          "clamp:USO1->StaggerUMapping",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME"
+        ]
+      },
+      "pred_pct": -0.0040457477920460925,
+      "predicted_delta": {
+        "all": -0.0040457477920460925,
+        "camping": -0.10287301078638614,
+        "fixup": 0.0,
+        "p3_structure": 0.002031079141585913,
+        "reuse": 0.0,
+        "sliding": -0.015632611362372928,
+        "stealing": 0.0,
+        "stock": 0.0,
+        "traffic": -0.0040457477920460925,
+        "zero": 0.0
+      },
+      "starts": 3,
+      "stratum": "active",
+      "uid": "0uR2wL17OJ7R"
+    }
+  ],
+  "regime": "F; gfx1201, f16 NN/TN, GSU=1",
+  "registration": "36de97491cc444a858c6fcd90376560d4ff2643d",
+  "schema": "polymorphic-tensile/graph-v2-edit-record/1",
+  "score_sha256": "f8f52eda6bba545e76cd80d263b6e0276a4dd5017f98e26023c3b6aea09f2647",
+  "source_sha256": "34a024c107905dae60e1441a3736db9b54aa8c2507e2b77287b0eb7a4112fd03",
+  "status": "diagnostic; not a deployment rule"
+}
