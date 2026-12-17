@@ -85,3 +85,73 @@ python3 -B -m perfwave9.inventory
 python3 -B -m perfwave9.inventory --f32
 python3 -B -m perfwave9.panel       # reproduce, --write on initial draw only
 ```
+
+## P2. Physical endpoints and costs [prospective, no GPU labels]
+
+**S1 steering (12:21 PST).** Split by `int(sha256('pw9-B:'+uid)[:8],16)%4 == 0`
+using the base-62 UID including `0u`. B: 193 reserved for a second predictor;
+A: 585. The never-seen typed-macro cut is 218 in A and 68 in B. See
+`tools/perfwave9/schedule.py:tranche,tranches` and `graph/perfwave9/tranches.json`.
+No timing B before independent publication or 16:00 PST. A starts as soon
+as its gate and freeze are complete. SK has a separate prospective freeze.
+
+**Fixed edits.** `tools/perfwave9/protocol.py:endpoint,validate` checks the
+serialized controls and all normalized packet bytes, including the zero bias,
+pointer routing and the synchronizer on GA3. `tools/perfwave9/pack.patch`
+extends split8's CPU packer. `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:calculateAutoGSU,calculateAutoStaggerU,kernelArgs,generateSingleCall,generateOutputConversionCall`
+are the source of truth (host `5ecc792883c` both sides). A is the actual
+automatic launch with USO off. S = strict USO1 (rows **and** columns), C =
+column-only USO2 including the guarded start cap; no row-only API is
+assumed. X = remove SU plus clear both dependent fields, implemented by
+the same packed launch as S. G = change GSU on A, T = the same on S.
+R/D/H/U are the respective WGM edits on S/C/G/T. No assembly is changed
+for these runtime edits; CPU control diff, not a recompile, is tier 1.
+5,668 main and 620 PostGSU CPU packets matched before live discovery.
+`schedule.py:comparisons` deduplicates physical comparisons; identical
+packets are gated but not timed. A=S=C on 368/778; 410 assignments differ.
+
+**Prices.** `tools/perfwave9/forecast.py:graph_input,endpoint,native,contrast`
+uses graph closure on each original recipe, stock `compute_total_latency`
+in the isolated stock build plus its disabled-switch cross-check, and
+`estimate_with_mechanisms` with all fixed switches and a warm launch.
+`graph/perfwave9/prices.json` records the revisions, graph hash, cycles and
+per-case signed deltas for stock, extension and zero. For the four bodies
+with different short/long split clamps, feed the longer split's effective
+stagger as a single-value proxy (11 logical endpoints). GA3 inline reduction
+uses the existing tree proxy. Stock ignores the DP split and may project a
+different traversal (`tools/graph_origami/backend.py:launch`); stock ties on
+every edit. This is not a claim that real launches tie. The extension predicts
+only nine slowdowns for SU0/USO1 (maximum +0.71%) and nine slowdowns/two
+speedups for USO2. It predicts **766 slowdowns and 12 speedups** in each GSU
+comparison. These are not observations.
+
+**Recovery rule [hypothesis].** `protocol.py:recovery` uses the graph edge
+`perf:WorkGroupMapping->SHARED_OPERAND_REUSE` (`tools/graph_core.py`). For
+a window of L resident output tiles per domain and a band of b columns, a
+rectangular footprint estimate is proportional to `MT0*L/b + MT1*b`.
+Use its stationary point, rounded and clipped, with L capped at total tiles
+and divided by the new split. No search. If a band cannot change traversal,
+record that. `schedule.py:repair` proposes this one candidate only for a
+predicted loss above **1.83 pp**, the historical split8 median mirror floor
+(`notes/codex-split8.md:S6`), never a label on this panel. Below it: no
+recovery needed. 558 proposals per GSU comparison, none for SU/USO.
+The extension projects **zero incremental benefit on every WGM change**;
+the mechanism proposes the check but the price does not predict a rescue.
+Report both proposal hits and rescues of actual losses. Hit = repaired cost
+versus original no worse than its own one-mirror floor, including faster;
+also report two-sided parity and unconditional diagnostic WGM comparisons.
+
+**Gate and timing rule.** `tools/perfwave9/probe.patch` generalizes the
+split8 worker. Re-attest top-1 index, UID and symbol, every main/helper
+grid, normalized arguments before the first launch, and identical raw bytes
+thereafter. For every arm, compare every element of an exact product, repeated
+rows and columns on protected axes, and full bitwise replays with two poison
+patterns, including the general timing inputs; require finite nonzero output.
+At-risk axes are observations, not mandatory passes. Timed: eight alternating
+ABBA/BAAB blocks, four warm and 48 hot calls per slot. Use `tools/splitx/score.py:paired`:
+median of block ratios, sample SD, larger median relative same-arm mirror
+gap as floor. Count resolved sign above one floor and size above two, plus
+max(SD, floor) sensitivity. Primary sign includes tied predictions as misses;
+also show accuracy conditional on a directional forecast. Ranks use midranks,
+constant rank is undefined. Include all admitted pairs for median absolute
+log error, without filtering large errors. No pooling of correlated aliases.

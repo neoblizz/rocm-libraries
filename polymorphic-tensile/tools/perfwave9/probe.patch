@@ -1,0 +1,447 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -1 +1 @@
+-// Usage: ptq timed via split8.worker (gfx942, NT/TT, FP16/BF16).
++// Usage: ptq timed via perfwave9.worker, or ptpool.sh run for gate-only.
+@@ -16,0 +17,3 @@
++#include <iostream>
++#include <map>
++#include <sstream>
+@@ -76 +79,14 @@
+-static uint16_t encode16(float value, bool bf16)
++enum Format { HALF, BFLOAT, FLOAT };
++
++static Format format(const std::string& token)
++{
++    require(token == "f16" || token == "bf16" || token == "f32", "type");
++    return token == "f16" ? HALF : token == "bf16" ? BFLOAT : FLOAT;
++}
++
++static hipDataType typeOf(Format type)
++{
++    return type == HALF ? HIP_R_16F : type == BFLOAT ? HIP_R_16BF : HIP_R_32F;
++}
++
++__device__ static unsigned encode(float value, Format type)
+@@ -78 +94 @@
+-    if(!bf16)
++    if(type == HALF)
+@@ -81,3 +97 @@
+-        uint16_t bits;
+-        std::memcpy(&bits, &half, 2);
+-        return bits;
++        return __builtin_bit_cast(uint16_t, half);
+@@ -85,2 +99,3 @@
+-    uint32_t bits;
+-    std::memcpy(&bits, &value, 4);
++    unsigned bits = __builtin_bit_cast(unsigned, value);
++    if(type == FLOAT)
++        return bits;
+@@ -90 +105 @@
+-static uint16_t sample(unsigned value, bool bf16)
++__device__ static unsigned sample(unsigned value, Format type)
+@@ -97 +112,27 @@
+-    return encode16((int(value >> 16) - 32768) * 0x1p-15f * float(1U << (value % 10)) * 0x1p-4f, bf16);
++    return encode((int(value >> 16) - 32768) * 0x1p-15f * float(1U << (value % 10)) * 0x1p-4f, type);
++}
++
++enum Pattern { EXACT, ROWS, COLS, GENERAL };
++
++__global__ void generate(void* target, Format type, bool first, bool contiguous, unsigned extent,
++                         unsigned depth, unsigned exactCount, Pattern pattern)
++{
++    const unsigned pos = blockIdx.x * blockDim.x + threadIdx.x;
++    if(pos >= extent * depth)
++        return;
++    const bool repeated = pattern == (first ? ROWS : COLS);
++    const unsigned tile = contiguous ? pos / depth : pos % extent;
++    const unsigned inner = contiguous ? pos % depth : pos / extent;
++    unsigned value;
++    if(pattern == EXACT)
++    {
++        const bool vary = (inner % 101) < 33;
++        const float sign = !first && inner < (depth - exactCount) / 2 ? -1.f : 1.f;
++        value = encode(sign * (1 + tile % (first ? 7 : 5)) * (1 + (vary == first)) / 32.f, type);
++    }
++    else
++        value = sample((repeated ? inner : depth * tile + inner) ^ (first ? 13579U : 24680U), type);
++    if(type == FLOAT)
++        static_cast<unsigned*>(target)[pos] = value;
++    else
++        static_cast<uint16_t*>(target)[pos] = value;
+@@ -99,0 +141,45 @@
++__device__ static unsigned bitsAt(const void* data, Format type, unsigned pos)
++{
++    return type == FLOAT ? static_cast<const unsigned*>(data)[pos] : static_cast<const uint16_t*>(data)[pos];
++}
++
++__global__ void compare(const void* data, const void* previous, unsigned* status, Format type,
++                        unsigned rows, unsigned cols, unsigned exactCount, Pattern pattern)
++{
++    const unsigned pos = blockIdx.x * blockDim.x + threadIdx.x;
++    if(pos >= rows * cols)
++        return;
++    const unsigned row = pos % rows, col = pos / rows;
++    const auto value = bitsAt(data, type, pos);
++    const unsigned exponent = type == FLOAT ? 0x7f800000u : type == BFLOAT ? 0x7f80u : 0x7c00u;
++    const auto expected = pattern == EXACT ? encode((1 + row % 7) * (1 + col % 5) * exactCount / 512.f, type)
++                         : pattern == GENERAL ? value : bitsAt(data, type, pattern == ROWS ? col * rows : row);
++    if((value & exponent) == exponent)
++        atomicOr(status, 1u);
++    if(value != expected)
++        atomicOr(status, 2u);
++    if(previous && value != bitsAt(previous, type, pos))
++        atomicOr(status, 4u);
++    if((pos & 255) == 0)
++    {
++        if(value & (type == FLOAT ? 0x7fffffffu : 0x7fffu))
++            atomicOr(status, 8u);
++        atomicXor(status + 1, (value ^ pos) * (pos + 1));
++    }
++}
++
++struct Launch
++{
++    unsigned groups{}, width{};
++    std::string symbol, packet;
++};
++
++struct Config
++{
++    char arm{};
++    int mode{}, parts{}, mapping{}, mask{}, index{};
++    uint64_t uid{};
++    size_t space{};
++    Launch main, helper;
++};
++
+@@ -102,7 +188,4 @@
+-    std::string arch, symbol, helper;
+-    unsigned rows, cols, depth, parts, tiles, threads, packed, mapping;
+-    int index;
+-    uint64_t uid;
+-    bool measure, transA, bf16;
+-    std::array<std::string, 3> captured;
+-    Buffer left, right, output, workspace, bias;
++    unsigned rows, cols, depth;
++    bool transA, transB;
++    Format inputType, outputType;
++    Buffer left, right, output, workspace, bias, previous, status;
+@@ -111,15 +194,9 @@
+-    explicit Problem(char** args)
+-        : arch(args[2]), symbol(args[8]), helper(args[9]), rows(std::stoul(args[3])), cols(std::stoul(args[4])),
+-          depth(std::stoul(args[5])), parts(std::stoul(args[10])), tiles(std::stoul(args[11])),
+-          threads(std::stoul(args[12])), packed(std::stoul(args[13])), mapping(std::stoul(args[14])),
+-          index(std::stoi(args[6])), uid(std::stoull(args[7])), measure(std::string(args[1]) == "measure"),
+-          transA(std::string(args[19]) == "TT"), bf16(std::string(args[20]) == "bf16"),
+-          captured{args[15], args[16], args[17]}, left(2ULL * rows * depth), right(2ULL * cols * depth),
+-          output(2ULL * rows * cols), workspace(std::stoull(args[18])), bias(packed == 172 ? rows * 2 : 0)
+-    {
+-        require((measure || std::string(args[1]) == "gate") && (parts == 2 || parts == 4)
+-                    && workspace.bytes >= 4ULL * parts * rows * cols && workspace.bytes <= (256ULL << 20)
+-                    && (transA || std::string(args[19]) == "NT") && (bf16 || std::string(args[20]) == "f16")
+-                    && (packed == 136 || packed == 172) && rows && cols && depth && tiles, "plan");
+-        if(bias.ptr)
+-            check(hipMemset(bias.ptr, 0, bias.bytes));
++    Problem(unsigned height, unsigned width, unsigned inner, const std::string& layout, Format inType,
++            Format outType, size_t bytes)
++        : rows(height), cols(width), depth(inner), transA(layout.at(0) == 'T'), transB(layout.at(1) == 'T'),
++          inputType(inType), outputType(outType), left((inType == FLOAT ? 4ULL : 2ULL) * rows * depth),
++          right((inType == FLOAT ? 4ULL : 2ULL) * cols * depth), output((outType == FLOAT ? 4ULL : 2ULL) * rows * cols),
++          workspace(bytes), bias((outType == FLOAT ? 4ULL : 2ULL) * rows), previous(output.bytes), status(16)
++    {
++        require(rows && cols && depth && !(depth % 2) && bytes <= (256ULL << 20), "plan");
++        check(hipMemset(bias.ptr, 0, bias.bytes));
+@@ -131 +208 @@
+-    void fill(const std::string& pattern) const
++    void fill(Pattern pattern) const
+@@ -136,3 +213 @@
+-            const bool repeated = pattern == (first ? "rows" : "cols");
+-            std::vector<uint16_t> data(target.bytes / 2);
+-            const bool contiguous = first && transA;
++            const bool contiguous = first ? transA : !transB;
+@@ -140,14 +215,3 @@
+-            for(unsigned pos = 0; pos < data.size(); ++pos)
+-            {
+-                const unsigned tile = contiguous ? pos / depth : pos % extent;
+-                const unsigned inner = contiguous ? pos % depth : pos / extent;
+-                if(pattern == "exact")
+-                {
+-                    const bool vary = (inner % 101) < 33;
+-                    const float sign = !first && inner < (depth - exactCount()) / 2 ? -1.f : 1.f;
+-                    data[pos] = encode16(sign * (1 + tile % (first ? 7 : 5)) * (1 + (vary == first)) / 32.f, bf16);
+-                }
+-                else
+-                    data[pos] = sample((repeated ? inner : depth * tile + inner) ^ (first ? 13579U : 24680U), bf16);
+-            }
+-            check(hipMemcpy(target.ptr, data.data(), target.bytes, hipMemcpyHostToDevice));
++            hipLaunchKernelGGL(generate, dim3((extent * depth + 255) / 256), dim3(256), 0, stream,
++                               target.ptr, inputType, first, contiguous, extent, depth, exactCount(), pattern);
++            check(hipGetLastError());
+@@ -167 +231 @@
+-              bool edit, bool post, unsigned groups, unsigned width)
++              const Config& config, bool post, const Launch& expected)
+@@ -180,4 +244,2 @@
+-        const bool biased = problem.bias.ptr != nullptr;
+-        std::printf("KERNEL %d %d %s %zu %u %u\n", edit, post, symbol.c_str(), bytes, groups, width);
+-        require(post ? name == problem.helper : symbol == problem.symbol, "wrong function");
+-        require(bytes == (post ? (biased ? 128 : 96) : problem.packed) && bytes % 4 == 0, "packet length");
++        require(symbol == expected.symbol, "wrong function");
++        require(post ? bytes == 128 : (bytes == 172 || bytes == 192), "packet length");
+@@ -194,2 +256 @@
+-        if(biased)
+-            address(post ? 24 : 112, problem.bias, 5);
++        address(post ? 24 : 112, problem.bias, 5);
+@@ -201,5 +261,0 @@
+-            const unsigned scalar = biased ? 10 : 6;
+-            const unsigned shape = biased ? 22 : 14;
+-            require(raw[scalar] == 0x3f800000 && !raw[scalar + 1] && raw[shape] == problem.rows
+-                        && raw[shape + 1] == problem.cols && raw[shape + 2] == 1
+-                        && raw[shape + 3] == problem.parts, "post path");
+@@ -211,7 +267,9 @@
+-            address(72, edit ? problem.workspace : problem.output, edit ? 4 : 3);
+-            address(80, edit ? problem.workspace : problem.output, edit ? 4 : 3);
+-            require(raw[0] == 1 && raw[1] == (0xc000U | (edit ? problem.parts : 1)) && raw[2] == problem.mapping
+-                        && raw[3] == groups && raw[4] == problem.rows && raw[5] == problem.cols
+-                        && raw[6] == 1 && raw[7] == problem.depth && raw[12] == (problem.transA ? problem.depth : problem.rows)
+-                        && raw[14] == problem.cols && raw[16] == 0x3f800000 && !raw[17]
+-                        && raw[22] == problem.rows && raw[24] == problem.rows, "main packet");
++            address(72, config.space ? problem.workspace : problem.output, config.space ? 4 : 3);
++            address(80, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
++            if(bytes == 192)
++            {
++                address(140, problem.output, 3);
++                require(raw[37] || raw[38], "missing synchronizer");
++                packet[37] = 6;
++                packet[38] = 0;
++            }
+@@ -220,5 +278,7 @@
+-        std::printf("PACK %d %d %s", edit, post, hash.c_str());
+-        for(auto word : packet)
+-            std::printf(" %u", word);
+-        std::puts("");
+-        require(problem.captured[edit + post] == hash, "CPU packet mismatch");
++        std::printf("PACK %c %d %s %s %u %u\n", config.arm, post, symbol.c_str(), hash.c_str(), expected.groups,
++                    expected.width);
++        if(hash != expected.packet)
++        {
++            std::printf("CONTROL %u %u %u %zu\n", raw[1], raw[2], raw[3], bytes);
++            require(false, "CPU packet mismatch");
++        }
+@@ -231 +291 @@
+-    bool edit;
++    const Config& config;
+@@ -251,5 +311,3 @@
+-    const bool post = state.edit && state.main.count > state.post.count;
+-    const unsigned width = post ? 256 : problem.threads;
+-    const unsigned groups = post ? (problem.rows * problem.cols + 1023) / 1024
+-                                 : problem.tiles * (state.edit ? problem.parts : 1);
+-    require(stream == problem.stream && globalX == groups * width && localX == width
++    const bool post = state.config.helper.groups && state.main.count > state.post.count;
++    const auto& expected = post ? state.config.helper : state.config.main;
++    require(stream == problem.stream && globalX == expected.groups * expected.width && localX == expected.width
+@@ -258 +316 @@
+-    packet.bind(function, extra[1], *static_cast<size_t*>(extra[3]), problem, state.edit, post, groups, width);
++    packet.bind(function, extra[1], *static_cast<size_t*>(extra[3]), problem, state.config, post, expected);
+@@ -272 +330,3 @@
+-    Arm(const Problem& problem, bool edit) : binding{problem, edit, {}, {}}
++    bool passed = true;
++
++    Arm(const Problem& problem, const Config& config) : binding{problem, config, {}, {}}
+@@ -275 +335,2 @@
+-        const auto type = problem.bf16 ? HIP_R_16BF : HIP_R_16F;
++        const auto type = typeOf(problem.inputType);
++        const auto dest = typeOf(problem.outputType);
+@@ -276,0 +338 @@
++        const auto ldb = problem.transB ? problem.cols : problem.depth;
+@@ -278,2 +340,2 @@
+-        check(hipblasLtMatrixLayoutCreate(&right, type, problem.cols, problem.depth, problem.cols));
+-        check(hipblasLtMatrixLayoutCreate(&output, type, problem.rows, problem.cols, problem.rows));
++        check(hipblasLtMatrixLayoutCreate(&right, type, ldb, problem.transB ? problem.depth : problem.cols, ldb));
++        check(hipblasLtMatrixLayoutCreate(&output, dest, problem.rows, problem.cols, problem.rows));
+@@ -287,2 +349,4 @@
+-        check(hipblasLtMatmulDescCreate(&desc, HIPBLAS_COMPUTE_32F, HIP_R_32F));
+-        hipblasOperation_t opA = problem.transA ? HIPBLAS_OP_T : HIPBLAS_OP_N, opB = HIPBLAS_OP_T;
++        const auto compute = problem.inputType == FLOAT ? HIPBLAS_COMPUTE_32F_FAST_TF32 : HIPBLAS_COMPUTE_32F;
++        check(hipblasLtMatmulDescCreate(&desc, compute, HIP_R_32F));
++        hipblasOperation_t opA = problem.transA ? HIPBLAS_OP_T : HIPBLAS_OP_N;
++        hipblasOperation_t opB = problem.transB ? HIPBLAS_OP_T : HIPBLAS_OP_N;
+@@ -295 +359 @@
+-            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_DATA_TYPE, &type, sizeof(type)));
++            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_DATA_TYPE, &dest, sizeof(dest)));
+@@ -311,2 +375,2 @@
+-            std::printf("%s %d %d %llu %s\n", tag, edit, index, static_cast<unsigned long long>(uid), hash.c_str());
+-            require(index == problem.index && uid == problem.uid && hash == problem.symbol, "incumbent mismatch");
++            std::printf("%s %c %d %llu %s\n", tag, config.arm, index, static_cast<unsigned long long>(uid), hash.c_str());
++            require(index == config.index && uid == config.uid && hash == config.main.symbol, "incumbent mismatch");
+@@ -314 +378,14 @@
+-        for(int mode : {0, 1})
++        int mode = config.mode;
++        check(hipblasLtSetUniformSummationOrder(handle, mode));
++        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT,
++                                             &mode, sizeof(mode)));
++        if(config.arm == 'Q' || config.arm == 'W')
++        {
++            std::vector<int> indices{config.index};
++            std::vector<hipblasLtMatmulHeuristicResult_t> replies;
++            check(hipblaslt_ext::getAlgosFromIndex(handle, indices, replies));
++            require(replies.size() == 1, "derived variant");
++            result = replies.front();
++            identity("EDIT");
++        }
++        else
+@@ -316,3 +392,0 @@
+-            check(hipblasLtSetUniformSummationOrder(handle, mode));
+-            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT,
+-                                                 &mode, sizeof(mode)));
+@@ -323 +397 @@
+-            identity(mode ? "PICK" : "OFF");
++            identity("PICK");
+@@ -329 +403,2 @@
+-        tuning.setSplitK(edit ? problem.parts : 1);
++        tuning.setSplitK(config.parts);
++        tuning.setWgm(config.mapping);
+@@ -333,2 +408,2 @@
+-        std::printf("SPACE %d %zu\n", edit, bytes);
+-        require(bytes == (edit ? problem.workspace.bytes : 0), "workspace");
++        std::printf("SPACE %c %zu\n", config.arm, bytes);
++        require(bytes == config.space && bytes <= problem.workspace.bytes, "workspace");
+@@ -336 +411 @@
+-        check(instance->initialize(algo, tuning, edit ? problem.workspace.ptr : nullptr, true, problem.stream));
++        check(instance->initialize(algo, tuning, bytes ? problem.workspace.ptr : nullptr, true, problem.stream));
+@@ -345 +420 @@
+-        require(binding.main.count == count + 1 && binding.post.count == (binding.edit ? count + 1 : 0),
++        require(binding.main.count == count + 1 && binding.post.count == (binding.config.helper.groups ? count + 1 : 0),
+@@ -349 +424 @@
+-    void gate(const std::string& pattern)
++    void gate(Pattern pattern)
+@@ -352,2 +427,3 @@
+-        std::string previous;
+-        std::vector<uint16_t> data(problem.output.bytes / 2);
++        const auto& config = binding.config;
++        auto status = static_cast<unsigned*>(problem.status.ptr);
++        check(hipMemsetAsync(status, 0, problem.status.bytes, problem.stream));
+@@ -357 +433,2 @@
+-                check(hipMemsetAsync(buffer->ptr, trial ? 0xff : 0x55, buffer->bytes, problem.stream));
++                if(buffer->bytes)
++                    check(hipMemsetAsync(buffer->ptr, trial ? 0xff : 0x55, buffer->bytes, problem.stream));
+@@ -359,21 +436,7 @@
+-            check(hipStreamSynchronize(problem.stream));
+-            check(hipMemcpy(data.data(), problem.output.ptr, problem.output.bytes, hipMemcpyDeviceToHost));
+-            unsigned differences = 0, nonzero = 0;
+-            for(unsigned col = 0; col < problem.cols; ++col)
+-                for(unsigned row = 0; row < problem.rows; ++row)
+-                {
+-                    const unsigned pos = col * problem.rows + row;
+-                    const auto value = data[pos];
+-                    const auto exponent = problem.bf16 ? 0x7f80 : 0x7c00;
+-                    require((value & exponent) != exponent, "nonfinite");
+-                    nonzero += (value & 0x7fff) != 0;
+-                    const auto expected = pattern == "exact"
+-                        ? encode16((1 + row % 7) * (1 + col % 5) * problem.exactCount() / 512.f, problem.bf16)
+-                        : data[pattern == "rows" ? col * problem.rows : row];
+-                    differences += expected != value;
+-                }
+-            const auto checksum = digest(data.data(), problem.output.bytes);
+-            std::printf("GATE %s %d %u %u %u %s\n", pattern.c_str(), binding.edit, trial,
+-                        nonzero, differences, checksum.c_str());
+-            require(!differences && nonzero && (!trial || previous == checksum), "product or axis validation");
+-            previous = checksum;
++            hipLaunchKernelGGL(compare, dim3((problem.rows * problem.cols + 255) / 256), dim3(256), 0, problem.stream,
++                               problem.output.ptr, trial ? problem.previous.ptr : nullptr, status + trial * 2,
++                               problem.outputType, problem.rows, problem.cols, problem.exactCount(), pattern);
++            check(hipGetLastError());
++            if(!trial)
++                check(hipMemcpyAsync(problem.previous.ptr, problem.output.ptr, problem.output.bytes,
++                                     hipMemcpyDeviceToDevice, problem.stream));
+@@ -380,0 +444,10 @@
++        unsigned result[4];
++        check(hipMemcpyAsync(result, status, sizeof(result), hipMemcpyDeviceToHost, problem.stream));
++        check(hipStreamSynchronize(problem.stream));
++        const bool protect = pattern == EXACT || pattern == GENERAL || (pattern == ROWS && (config.mask & 1))
++                             || (pattern == COLS && (config.mask & 2));
++        const bool good = (result[0] == 8 || (!protect && result[0] == 10))
++                          && result[0] == result[2] && result[1] == result[3];
++        passed = passed && good;
++        std::printf("GATE %c %d %u %u %u %u %d\n", config.arm, int(pattern), result[0], result[1], result[2],
++                    result[3], good);
+@@ -396 +469 @@
+-    problem.fill("general");
++    require(base.passed && change.passed, "ungated timing");
+@@ -430,2 +503,4 @@
+-    require(argc == 21 && std::getenv("PT_GPU") && std::getenv("PT_SPLIT8_BUS"), "locked driver required");
+-    const std::string arch = argv[2];
++    require(argc == 2 && std::getenv("PT_GPU") && std::getenv("PT_PERFWAVE_BUS"), "locked driver required");
++    const bool measure = std::string(argv[1]) == "measure";
++    require((measure && std::getenv("PT_PERFWAVE_FROZEN")) || std::string(argv[1]) == "gate", "mode");
++    const std::string arch = "gfx942";
+@@ -440 +515 @@
+-    require(devices == 1 && !strcasecmp(bus, std::getenv("PT_SPLIT8_BUS")) && arch == "gfx942"
++    require(devices == 1 && !strcasecmp(bus, std::getenv("PT_PERFWAVE_BUS"))
+@@ -445,12 +520,54 @@
+-    Problem problem(argv);
+-    Arm base(problem, false), change(problem, true);
+-    for(const auto* pattern : {"exact", "rows", "cols"})
+-    {
+-        problem.fill(pattern);
+-        base.gate(pattern);
+-        change.gate(pattern);
+-    }
+-    if(problem.measure)
+-        timed(problem, base, change);
+-    std::printf("END %u %u %u %u\n", base.binding.main.count, base.binding.post.count,
+-                change.binding.main.count, change.binding.post.count);
++    std::string line;
++    while(std::getline(std::cin, line))
++    {
++        std::istringstream input(line);
++        std::string id, layout, dtype, dest, extra;
++        unsigned rows{}, cols{}, depth{}, count{};
++        input >> id >> rows >> cols >> depth >> layout >> dtype >> dest >> count;
++        std::printf("CASE %s\n", id.c_str());
++        require(input && count >= 2 && count < 12, "case header");
++        std::vector<Config> configs(count);
++        size_t space = 0;
++        for(auto& config : configs)
++        {
++            input >> config.arm >> config.mode >> config.parts >> config.mapping >> config.mask
++                  >> config.index >> config.uid >> config.space;
++            for(auto* launch : {&config.main, &config.helper})
++            {
++                input >> launch->groups;
++                if(launch->groups)
++                    input >> launch->width >> launch->symbol >> launch->packet;
++            }
++            require(input && config.main.groups && config.uid && config.index >= 0, "arm header");
++            space = std::max(space, config.space);
++        }
++        Problem problem(rows, cols, depth, layout, format(dtype), format(dest), space);
++        std::map<char, std::unique_ptr<Arm>> arms;
++        for(auto& config : configs)
++        {
++            std::printf("ARM %c\n", config.arm);
++            require(arms.emplace(config.arm, std::make_unique<Arm>(problem, config)).second, "duplicate arm");
++        }
++        for(auto pattern : {EXACT, ROWS, COLS, GENERAL})
++        {
++            problem.fill(pattern);
++            for(auto& entry : arms)
++                entry.second->gate(pattern);
++        }
++        while(input >> extra)
++        {
++            require(extra.size() == 2 && extra[0] != extra[1], "pair");
++            auto& base = *arms.at(extra[0]);
++            auto& change = *arms.at(extra[1]);
++            if(measure && base.passed && change.passed)
++            {
++                std::printf("PAIR %s\n", extra.c_str());
++                timed(problem, base, change);
++            }
++        }
++        for(const auto& entry : arms)
++            std::printf("CALLS %c %u %u\n", entry.first, entry.second->binding.main.count,
++                        entry.second->binding.post.count);
++        std::printf("END %s\n", id.c_str());
++    }
++    require(std::cin.eof(), "input");
