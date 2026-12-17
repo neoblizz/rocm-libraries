@@ -167,3 +167,16 @@ become a small guess. Report the noise-resolved subsets as the spec requires.
 3. Stealing last: six E rows, and the queue constant already comes from a disjoint probe.
 
 KRing (10 E rows) is a codegen change that Origami does not model. It stays an unsupported tie.
+
+### S1.4 Adapter pointer: post-clamp StaggerU (2026-12-16 20:58 PST) [V]
+
+Pass the extension the start count the device actually runs, not the nominal SU or USO flag.
+After the closure, that count is `tools/graph_core.py:291` (`effective_su`), the device clamp at
+`KernelWriterAssembly.py:8508-8521`. Zero disables stagger.
+* Host-observed overrides `SU_eff_override` take precedence at their own geometry
+  (`tools/graph_core.py:1738-1740`).
+* The distinct starts along the driver are `min(SU_eff, tiles_along(mapping))`
+  (`tools/graph_core.py:304`, `:1745`).
+* The start offset is `(j << shift)` iterations of the split's own loop
+  (`tools/graph_core.py:1462`, `stagger_j`; GSUC=0 advance at `:1750-1753`).
+* `tools/graph_reuse/spread_reuse.py:schedule` already consumes these from `mechanism_state`.
