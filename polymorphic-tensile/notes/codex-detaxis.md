@@ -474,3 +474,30 @@ and D9 gate identities. Use `tools/detaxis/detach.sh time DRIVER stage
 HOST` for CPU preflight only; `run HOST N` needs both grants. DRIVER
 is this transport commit, not the forecast. No hardware change or
 timed observation here. Pattern check skipped (no harness database).
+
+## D12. Timing acquisition, before score
+
+**Permission.** T6 issued `freeze` and `acquisition` at 15:10:10 UTC
+on December 17, 2026, both on D10 (`aabf60fd0e1:notes/claude-steer-7.md:T8`).
+`tools/detaxis/detach.sh time d0792b6b29d788eb2021e102ae31a662185b14c4
+stage HOST` staged 16 cases (CPU only). D5 plan `51800b9e…`, D9 build,
+same three arms. The grants permit D8 descriptive costs, not a new model
+comparison. `tools/usotail/service.py:resource,available,attempt` requires
+the shared lock and checks SMI and KFD before and after each process.
+
+**CPU checks.** Replayed `detaxis.cpu axis --scratch` and `column
+--scratch` against the three builds. Re-ran `7f277940cdb:tools/steer7/exposure_ledger.py`
+`admit` on both exports with the pinned revision 2 digest and D5 build:
+34 and 16 candidates, zero violations, soft hits or warnings. `disjoint`
+with both `ba0e51b3f13:graph/underfill/CANDIDATES-*.json` files: zero
+shared keys and zero index-only collisions across four files. No new GEMM
+frame from chanphase (`fa6fd7232fd:notes/codex-chanphase.md:P13`).
+
+**Archive.** Same detached driver, `run HOST N` for N = 6, 6, 4 in D5
+order on bare MI300X GPU 2. No retries, replacements or clock changes.
+Workstation brackets 15:11:05.344–15:13:05.402 UTC; device brackets
+15:10:12.923–15:12:14.113 UTC. The workstation alone orders approvals.
+`detaxis.acquire time DRIVER publish` verified the 16 envelopes, not the
+timings. `graph/detaxis/time-raw.json:attempts` SHA256
+`aa01bf407e69811f5d50c1dc70ba638b3caa91b34d356731ccce4c58bd5a4be0`.
+No scoring before publication.
