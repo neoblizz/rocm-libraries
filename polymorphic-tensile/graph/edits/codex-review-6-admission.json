@@ -134,6 +134,20 @@
       "N": {"median": -0.012977908644087141, "ci95": [-0.036722147544750866, -0.0015720607014817203], "resolved_concordant": 0, "resolved_sham": 0, "rate": null},
       "decision": "Both fail the 6/8 concordance gate. Keep ext unchanged; neither a fitted price nor a physical zero."
     },
+    "gfx942_kstart_holdout": {
+      "approval": "f3041401fc9:notes/claude-steer-5.md:T36",
+      "measure": "a9b501e6d45:graph/origami/kstart/measure-raw.json",
+      "sha256": "559b388837746cf8c67941fe64f771fb615b4e9afca5a4d4e4ad77266b8867b6",
+      "replay": "tools/codex_review_kpanel6.py --measure",
+      "support": {"planned": 19, "complete": 10, "not_acquired": 9, "slots": 960, "enqueue_ge_event": 4},
+      "active_log": {"median": -0.00018236186014235136, "ci95": [-0.004369233290896775, 0.0025154251634919196], "median_floor": 0.033052821160109463},
+      "active_minus_sham_median_absolute_log": {"gap": -0.000526539680504627, "ci95": [-0.0036651511770521526, 0.0021354621866633908]},
+      "all_models": {"median_absolute_log_error": 0.0028122737619189807, "gap_vs_zero": 0, "gap_ci95": [0, 0], "rank": null, "conditional_sign_accuracy": null, "conditional_magnitude_accuracy": null},
+      "resolved": {"one_floor": 0, "two_floors": 0, "resolved_shams": 0, "absolute_tail_gt_10pct": 0, "tail_ci95_complete": [0, 0.27753279986288915]},
+      "model_only": "L2 term sets memory maximum at 20/20 tested endpoints; MALL change on two pairs does not change this maximum.",
+      "attribution": "16cff659f39:graph/origami/kstart/attribution.json",
+      "verdict": "No identified incremental term, no full coverage, no parity claim or deployable edge."
+    },
     "gfx942_demand": {
       "measure": "3e821ca664a:graph/origami/demand/measure.json",
       "approval": "36d7ab48e31:notes/claude-steer-5.md:T16",

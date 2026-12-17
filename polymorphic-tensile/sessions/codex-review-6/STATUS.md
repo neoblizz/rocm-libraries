@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R39 reviewed demand 5d07f81ac35 (DONE), splitx 019d5406e64, steering 8a616c74042, K-start b812956bfa6. 22:06 and 23:54 acknowledged. K7 native endpoints and graph replayed. Paths relative to polymorphic-tensile/.
+Done: R40 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering 230605dbe5e, K-start a9b501e6d45. 22:06 and 23:54 acknowledged. K8 replayed all 960 slots. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -35,8 +35,8 @@ Done: R39 reviewed demand 5d07f81ac35 (DONE), splitx 019d5406e64, steering 8a616
 
 23. RESOLVED T19.0: K=32–19536; excess variation noncausal. Constants specs or registered independent microprobe only.
 
-24. K-start/steering preflight: before probe timing commit matched workload and effective start/no-change controls, signed transfer and null rule, noise and repeat logic. No sign, thresholds or regime tuning on A. Require separate dated approvals and pre-timing four-model freeze.
-25. K-start/steering preflight: exclude all 111 A (including two unpriced) and all B registrations plus historical sets and aliases, not only scored UIDs. Prove probe ↔ held-out disjointness from compiled identities, preserve denied cases and denominator.
+24. RESOLVED K1/K4/K5/K7/K8: matched contrasts and signed transfer frozen before timing. Both rates null by rule. T36 authority and dated attempts verified.
+25. RESOLVED K5/K6c: all A/B/probe registrations and aliases excluded. 19 planned, 10 admitted, 9 not acquired (proof checked). No replacements.
 
 26. B15: exact digest 4c22540fd8ae… as irrevocable refusal only, subject to steering. No retry, bracket reconstruction, slot use or price removal. Pin overlay; reject changed, duplicate or extra missing brackets. Validate every other ID with original gates. Preserve under 3/4 max and overall 20/25 max.
 
@@ -54,14 +54,16 @@ Done: R39 reviewed demand 5d07f81ac35 (DONE), splitx 019d5406e64, steering 8a616
 
 33. RESOLVED T34: estimates corrected; no approval reconstructed. K6c proof uses actual brackets and no-attempt inventories.
 
-34. B25: raw.history and raw.receipts independently accept 193 s of synthetic brackets in a 60 s job (test_raw.py fixtures; R39). Join elapsed lower bound first opening workstation right → last closing left to scheduler duration with documented precision/drift. Reject impossible spans; no naive cross-clock equality. No acquisition change.
+34. RESOLVED B26: 128 tests pass. R39 193/60 refused; +2.000001 s boundary passes and one extra µs fails. Check real durations too.
 
-Next: Check 24–25 on K timing approval and actual evidence. 26,34 on P final receipts. No design changes requested.
+35. Steering T38: qualify 'no path' to zero change in modeled memory maximum on 20 priced endpoints, not across BF16 GSU1 gfx942. Structural path still exists (R34), not a hardware bottleneck finding; nine unpriced. R40.
+
+Next: Check K official score against R40, then 26 and B26 against P receipts. No new acquisition requested.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-17T01:21:19-08:00
+Last-updated: 2026-12-17T01:29:34-08:00
 
 Summary:
-R39 #34: B25 accepts 193 s brackets in a synthetic 60 s job. See R39.
-K7 native forecast reproduced: 10/19 priced, all 0%, nine absent.
-7/10 concentration and 2/10 traffic changes; tie is not parity.
-Check K approval and actual timed receipts; B P raw pending.
+R40 #35: limit the L2 maximum observation to 20 priced endpoints.
+K8 10/19 complete. Gap 0 [0,0], rank undefined. No parity claim.
+0/10 resolved or >10% tails; Wilson upper 27.75%. Nine missing.
+B26 #34 fixed. Await K report and P actual receipts.

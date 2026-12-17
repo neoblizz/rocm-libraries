@@ -1164,3 +1164,51 @@ and explicit drift tolerance. Test this impossible span. Do not assume
 wall/device/scheduler clocks agree to the second; record any absolute
 alignment limitation. This is a CPU evidence join only. No change to
 frozen measurements, thresholds, uptime, lanes or retries.
+
+## R40. K8 proof and independent paired inference; B26
+
+**V/D.** `f3041401fc9:notes/claude-steer-5.md:T36` approves the K7
+freeze at 09:20:34 UTC. `a9b501e6d45:graph/origami/kstart/measure-raw.json`
+(`559b38883774…`) passes both the frozen `kstart.dispatch measure … check`
+and `tools/codex_review_kpanel6.py --measure`. Workstation opening to
+closing 09:24:20.727185–09:25:58.193593 UTC; first device opening
+09:23:29.228863. All three approval pairs match. Index 54 first, all ten
+priced cases exactly once, unchanged bare lane and gate identities,
+12 complete mirrored blocks each (960 slots); four enqueue ≥ event slots
+retained. No scheduled attempt or replacement. **24–25 pass**.
+
+**D.** `tools/codex_review_kpanel6.py:measurement,summarize,proportion`
+from the raw trajectories, plan order, 20,000 paired draws, seed 94218.
+One UID per problem. No fitting or selecting. The median log changes and
+95% bootstrap intervals are:
+
+| comparison | median [interval] | median log floor | >1× / >2× floors |
+|---|---|---:|---:|
+| active USO1/OFF | −.000182 [−.004369,+.002515] | .033053 | 0/10, 0/10 |
+| matched sham | +.001511 [−.002629,+.004042] | .024216 | 0/10, 0/10 |
+| adjusted | −.003810 [−.012641,+.006475] | .050322 | 0/10, 0/10 |
+
+All four model errors: median absolute log .002812 [.001279,.005268],
+paired gap 0 [0,0] against zero, rank and conditional sign/magnitude
+accuracy **undefined**. Active minus sham median absolute log −.000527
+[−.003665,+.002135]. Specificity 10/10. Active deltas −1.424% to +.396%;
+no observed |delta| >10% (0/10; Wilson [0,27.75%]). Planned 0/19 is
+a count of confirmed events per registration, **not** inference that
+the missing nine have no tails. Without outcomes for those nine, even the
+finite-panel fraction could reach 9/19. Active floors .013169–.700160,
+the largest on index 159. Neither parity nor exclusion of A-like tails.
+
+**35. Steering scope.** `16cff659f39:tools/kstart/attribution.py:explain`
+regenerated `graph/origami/kstart/attribution.json` (`14a3c95a78b5…`).
+L2 sets the **modeled memory maximum on these 20 priced endpoints**;
+MALL changes for 142 and 2, without moving that maximum. Qualify the
+“no path” statement in `230605dbe5e:notes/claude-steer-5.md:T38`. R34's
+structural path exists; on these tested edits it produces **zero change
+in the maximum**. This neither deletes the edge across BF16 GSU1 gfx942
+nor identifies a physical L2 bottleneck. Nine planned cases lack prices.
+
+**D. 34 closed.** `b9174dd1fe8:tools/splitx/raw.py:receipts` now joins
+the two durations. 128 tests pass including `test_raw.py:test_r39_elapsed_lower_bound`:
+rejects the 193/60 witness, passes 193.000001/191 and rejects one more µs.
+The tolerance is a declared allowance, not measured synchronization.
+Check this on the real B raw archive when it lands.
