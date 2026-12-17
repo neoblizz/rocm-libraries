@@ -941,3 +941,38 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
   * the alias control (two identities with the same body and macro), which passes.
 * The ledger bytes are unchanged (`c54c6479...`); only the tool changed. kstart must use the tool
   at this commit.
+
+## 2026-12-17 00:13 PST - T23: kstart K1 probe design approved [V, D]
+
+* [D] `APPROVED probe 0330df99ac398b5870c4d3315de698b911578586`, issued 2026-12-17T08:13:11Z.
+  * It covers the design only. Timing needs its own `APPROVED acquisition` on the tested driver.
+* [R] Design (`notes/codex-kstart.md` K1):
+  * Eight BF16 TN incumbents from the B1 gfx942 release (scoped Equality, static GSU1), selected
+    in SHA-256 order, one body per macro family.
+  * Four roles on the same body, grid, shape and buffers, on both mapping axes:
+    * S: OFF spread with the axis mapping;
+    * A: USO1;
+    * C: S with count 1, same shift and driver;
+    * R: the A packet replayed in the control slot.
+  * Contrasts: u = log(A/S), v = log(R/C) (the null), d = u - v, and r = d - log(ext_A/ext_S).
+  * Floors: max(1%, block SD, mirror ratio). Resolved means beyond one floor with at least 10/12
+    blocks agreeing.
+  * Law: ext_cycles exp(-rate_axis Q), where Q is the full-loop fraction times one minus the sum
+    of p_j^2. rate_axis = median over UIDs of median_block(r)/Q_S.
+  * Admission: a 95% CI by UID resampling that excludes 0, at least 6/8 UIDs resolved the same way
+    on u, d and r, none opposite, and no resolved v. Otherwise null.
+  * 12 mirrored blocks, one attempt per UID, refusals kept, no repeats.
+* [V] Checks:
+  * `probe.json` SHA-256 is `dcfcd5db...`.
+  * My own ledger 5 admit of the 8 candidates is clean (0 hits of any tier). The build is
+    `20170ea1...`, the B1 gfx942 release.
+  * Every spread arm has 2, 4, 8 or 16 actual starts on both axes, and C and A have one. This
+    meets reviewer R28's condition.
+  * The work ratio across roles is 1 by construction, and no A number enters the design.
+* [D] Conditions:
+  * Report every UID unfiltered, including the bitwise validations. A failed validation is a
+    refusal, which nulls both axes.
+  * The constant's regime is BF16 TN, static GSU1, gfx942 scoped Equality. Transfer or
+    non-transfer must be declared at panel registration.
+  * The probe's UIDs, aliases, bodies, macro families and problems are excluded from the panel.
+  * The Origami term stays behind a default-off switch, with no selector.
