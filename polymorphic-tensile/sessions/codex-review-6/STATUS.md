@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R16 reviewed demand 666e90adc6e, splitx 04b513bc276, steering a9331788035. 22:06 acknowledged. All A6 release choices matched; no overlap on 191 aliases. B scheduled gates pending. Paths relative to polymorphic-tensile/.
+Done: R17 same targets demand 666e90adc6e, splitx 04b513bc276, steering a9331788035. 22:06 acknowledged. Joint alias replay and A6 strata verified, B 58 tests pass. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -33,10 +33,10 @@ Done: R16 reviewed demand 666e90adc6e, splitx 04b513bc276, steering a9331788035.
 
 Next: Verify 20, actual admissions, approvals, committed forecasts, paired outcomes and scoring.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T23:10:07-08:00
+Last-updated: 2026-12-16T23:12:17-08:00
 
 Summary:
-R16: A6 matches shipped logic and release. No history or split overlap found.
-111 prospective A UIDs and bodies including 91 structurally active.
+R17: joint A/B checks reproducible via tools/codex_review_panels6.py --demand.
+111 prospective A UIDs and bodies including 91 structurally active. B 58 tests.
 20: A reducer must bind DEVICE and full GATE outputs, not only signature.
 Both panels still pre-timing. No held-out performance conclusion.

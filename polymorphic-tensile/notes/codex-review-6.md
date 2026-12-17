@@ -439,3 +439,16 @@ does not compare them to the original gate at this pin. Identical output
 bytes cannot have different counts. Require exact agreement of the entire
 parsed validation summary and device fields per timed case against the
 pinned gate at reduction. No need to change any acquisition or price.
+
+## R17. Joint panel replay
+
+**D.** `tools/codex_review_panels6.py GFX942_DIR GFX1201_DIR --demand A6_DIR`
+now replays R16 directly. `demand` reconstructs the aliases from the full
+code object, joins the original source, checks disjointness and recovers
+53 low, 38 high, 20 inactive from `graph_core.py:effective_su,tiles_along`
+and registered byte traces. This stage checks the binning of those traces,
+not their agreement with hardware. `04b513bc276:tools/splitx` passed 58
+CPU tests, including `test_timing.py`, on an archive with detached HEAD.
+`tools/splitx/forecast.py:endpoint` sets warm fixed-buffer pricing and
+checks the unmodified stock control. No native prices for the new panel
+are inferred by this checker before the approved gate.

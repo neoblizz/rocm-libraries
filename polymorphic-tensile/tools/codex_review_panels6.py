@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_panels6.py GFX942_DIR GFX1201_DIR. Check B1 independently, CPU only."""
+"""Usage: tools/codex_review_panels6.py GFX942_DIR GFX1201_DIR [--demand A6_DIR]. CPU only."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -9,12 +9,14 @@ from tempfile import TemporaryDirectory
 
 from codex_review_history6 import BASE, LOCAL, REMOTE, blob, history, key
 from codex_review_library import encoded, read, unbundle
+from graph_core import effective_su, tiles_along
 from graph_origami.evidence import ROOT, encode, git, parse, require, sha, unique, verified
 from graph_origami.fresh import equality
 from graph_origami.panel import local_kernel
 
 
 SPLIT = '5ecb01fd1f70909cb81dbd74ced6631c74df19a6'
+DEMAND = '666e90adc6eb3c51b1d9f2e98402123479daa4bd'
 WORKERS = {REMOTE: 304, LOCAL: 32}
 
 
@@ -134,20 +136,86 @@ def inspect(arch, folder, panel, rows, prior):
                 splits=dict(Counter(row['parts'] for row in rows)))
 
 
-def split(remote, local):
+def demand(folder, prior, split_plan):
+    git('merge-base', '--is-ancestor', DEMAND, 'origin/pt/codex-demand')
+    directory = 'graph/origami/demand/'
+    panel = parse(blob(DEMAND, directory + 'panel.json'))
+    device = panel['device']
+    solutions, shapes, states, inverse, texts = table(
+        REMOTE, folder, device | dict(matcher='EqualityMatching', available=411))
+    require(len(solutions) == len(inverse) == 338 and len(panel['rows']) == len(panel['kernels']) == 111,
+            'demand frame')
+    aliases = defaultdict(list)
+    for index, record in sorted(solutions.items()):
+        require(inverse[record['solutionUid']] == index, 'demand UID')
+        aliases[texts[record['kernelName']]].append(dict(index=index, uid=encoded(record['solutionUid']),
+                                                       symbol=sha(record['kernelName'].encode())))
+    split_texts = {kernel['abi']['text_sha256'] for spec in split_plan['panels'].values()
+                   for kernel in spec['kernels'].values()}
+    excluded = {name: getattr(prior, name + 's') | {row[name] for row in split_plan['rows']}
+                for name in ('uid', 'symbol', 'macro', 'problem')}
+    for name in ('uid', 'index', 'id', 'symbol', 'text', 'problem'):
+        require(len({row[name] for row in panel['rows']}) == len(panel['rows']), 'duplicate A6 ' + name)
+    counts, xcc, covered = Counter(), Counter(), 0
+    candidates = parse(blob(DEMAND, directory + 'candidates.json'))
+    for row, entry in zip(panel['rows'], candidates, strict=True):
+        cell = row['cell']
+        rows, cols, depth = cell['M'], cell['N'], cell['K']
+        index = shapes[rows, cols, 1, depth]
+        record = solutions[index]
+        uid, size = encoded(record['solutionUid']), record['sizeMapping']
+        spec = panel['kernels'][uid]
+        verify_mapping(REMOTE, record, states[record['libraryLogicIndex']], spec | dict(internal_args=spec['internal']),
+                       texts)
+        text = texts[record['kernelName']]
+        require(text == row['text'] and text not in split_texts and encode(aliases[text]) == encode(spec['aliases']),
+                'wrong or shared body')
+        for alias in aliases[text]:
+            require(alias['uid'] not in excluded['uid'] and alias['symbol'] not in excluded['symbol'], 'shared alias')
+            covered += 1
+        height, width, _ = size['macroTile']
+        problem = key(REMOTE, rows, cols, depth, 1)
+        macro = key(REMOTE, 'f16', height, width, size['depthU'])
+        tag = 'd-' + sha((uid + ':' + problem).encode())[:16]
+        expected = dict(id=tag, index=index, uid=uid, symbol=sha(record['kernelName'].encode()),
+                        macro=macro, problem=problem, arch=REMOTE)
+        require(problem not in excluded['problem'] and macro not in excluded['macro']
+                and encode({name: row[name] for name in expected}) == encode(expected)
+                and encode(entry) == encode(expected | dict(declared_soft=[], build=device['host']['library/libhipblaslt.so'])),
+                'exposure or identity mismatch')
+        tiles = ((rows + height - 1) // height, (cols + width - 1) // width)
+        starts = effective_su(size['staggerU'], size['staggerStrideShift'], depth, size['depthU'],
+                              1, size['PrefetchGlobalRead'])
+        active = min(tiles_along(size['staggerUMapping'], *tiles, 1), max(1, starts))
+        band = 'inactive' if active == 1 else 'high' if row['demand_bytes']['off'] >= 608 << 10 else 'low'
+        require(active == row['starts'] and row['stratum'] == band and row['base'] == ''
+                and row['edit'] == 'add_node(USO,mode=1)' and cell['GSU'] == size['globalSplitU'] == 1,
+                'wrong A6 edit or stratum')
+        counts[band] += 1
+        xcc[size['workGroupMappingXCC']] += 1
+    require(dict(counts) | dict(active=counts['low'] + counts['high'], pooled=sum(counts.values()))
+            == panel['counts'], 'stratum counts')
+    return dict(exact=len(shapes), uids=len(panel['rows']), aliases=covered, xcc=dict(xcc), strata=dict(counts))
+
+
+def split(remote, local, demand_dir=None):
     git('merge-base', '--is-ancestor', SPLIT, 'origin/pt/codex-splitx')
     plan = parse(blob(SPLIT, 'graph/splitx/plan.json'))
     require(plan['revision'] == BASE and len(plan['rows']) == 60 and plan['panels'].keys() == WORKERS.keys(),
             'registered frame')
     prior = history(local)
-    return {arch: inspect(arch, folder, plan['panels'][arch],
-                          [row for row in plan['rows'] if row['arch'] == arch], prior[arch])
-            for arch, folder in ((REMOTE, remote), (LOCAL, local))}
+    results = {arch: inspect(arch, folder, plan['panels'][arch],
+                             [row for row in plan['rows'] if row['arch'] == arch], prior[arch])
+               for arch, folder in ((REMOTE, remote), (LOCAL, local))}
+    if demand_dir:
+        results['demand'] = demand(demand_dir, prior[REMOTE], plan)
+    return results
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('gfx942', type=Path)
     parser.add_argument('gfx1201', type=Path)
+    parser.add_argument('--demand', type=Path)
     args = parser.parse_args()
-    print(encode(split(args.gfx942, args.gfx1201)).decode(), end='')
+    print(encode(split(args.gfx942, args.gfx1201, args.demand)).decode(), end='')
