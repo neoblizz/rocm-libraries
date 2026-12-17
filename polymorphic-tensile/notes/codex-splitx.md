@@ -601,3 +601,21 @@ the paired CIs across six arms, two references and all three units in
 every nonempty panel against `f4ee2de9746:tools/codex_review_score6.py`.
 No change to the frozen methods. `tools/splitx/test_check.py` tests
 the independent comparisons, including a corrupted CI and null rank.
+
+### B9 final L receipts — before scoring
+
+`graph/splitx/measure.json:attempts,refused,passed` (SHA-256
+`270714dab7e3a55fb36866a5845d2fc70237587e0efbdf53e1ac1a96cf835cfe`):
+2026-12-17T07:30:16.884890Z through 07:39:12.869375Z, one empty
+prelaunch busy + 33 dispatched, **no launched case repeated**. In
+addition to the first two idle refusals, `gfx1201-08a2976ba9ee` and
+`gfx1201-58876753e85d` also lack final idle samples and stay unscored.
+All 33 returned 0 with the 71-byte warning. Complete support **29/35
+problems, 26/31 UIDs, 25/28 texts**, 5 under, 12 near and 12 full.
+Local RX 9070 XT, ROCm 7.2, HIP runtime and driver 70226015, reported
+2520000 kHz (property, not a fixed or observed effective clock).
+Each accepted problem: 8 blocks, 32 slots, 48 hot calls per slot;
+bind pick, launch counts, packet digests, exact gate and axis checks.
+`splitx.audit measure --track L --permit bf8dca063d4e1089ab12f592f7f3769ba78dc688`
+reproduced the file. Raw receipts include refusals, **not** additional
+measurements for the analysis. 106 CPU tests passed (B6 combined suite).
