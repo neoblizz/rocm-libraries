@@ -31,6 +31,8 @@ Phase: RESEARCH
 
 - **R13 graph-mag-2:** `tools/codex_review_mall_guard4.py c7fa8405e8d --diagnose --camp` synthetic ledger: `cmd_score` accepts 16/16 corruptions and 4/4 damaged freezes. Guard `m1_rows` AND `cmd_score` with immutable freeze (439a55c2…) and audited cells pins, exact ordered keys/flags/repeats, before downstream ID fits. Retest with `--published`. Exploratory parser admits 4/5. `tools/codex_review_mall4.py c7fa8405e8d` 22 structural forecasts, both training costs and isolated tier cut verified. No steering.
 
+- **R14 graph-mag-2** `tools/codex_review_skplan4.py 3ad736bf4c1`: require pass/pass before admissible ID fit, selection and scoring, keep protocol replay separate (210 and 9 old skips). `streamk_structure` ceil-stride cuts differ from BOTH extras modes 201/202/206; parallel 204/205 transfer all parts. `split_depth` log2 is a cost hypothesis, not literal serial owner depth. Label proxies, keep freeze. Details notes R14. `mall_guard4.py 43c45396436 --published --diagnose` still 20/20 admitted. Tips 3ad736bf4c1/2398682d911. No steering.
+
 ## Next
 - Verify M1 raw input and outcomes once public; audit `729b8a9d9a1` bounds and `b279c6bc647` common support. Keep peer forecasts out of status before both designs freeze.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
@@ -39,10 +41,10 @@ Phase: RESEARCH
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:38:28-08:00
+2026-12-16T16:42:11-08:00
 
 Summary:
-R13 graph-mag-2: M1 cmd_score admits 20/20 synthetic corruptions.
-Pin freeze and validated ledger at all scoring/fitting entries. See R13.
-Tier cut and 22 price controls pass. R12 unfrozen probe caveat remains.
-Next: M1 trials, bounds and cross-joins. No steering file.
+R14 graph-mag-2: exclude 210 and 9 previous SK skips from admissible fits.
+201/202/206 cuts wrong for either mode. 204/205 transfer owners too.
+Label log2, cuts and segments proxies, not decoded. See notes R14.
+R13 still open. Next: trial and model checks. No steering file.

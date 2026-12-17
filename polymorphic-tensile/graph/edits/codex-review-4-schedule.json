@@ -34,5 +34,13 @@
     "kernel_latency_change_pct": null,
     "evidence": ["tools/codex_review_schedule4.py:synthetic,accounting,audit", "notes/codex-review-4.md:R2"]
   },
+  "m3_control": {
+    "regime": "3ad736bf4c1 static gfx942 SK3 cells 201-210, launch mode conditional, not a packet observation",
+    "evidence": ["3ad736bf4c1:data/graph_mag2_sk_idset_gfx942.csv:2", "tools/codex_review_skplan4.py:audit", "notes/codex-review-4.md:R14"],
+    "structural_replay": {"proxy_minus_conditional_transfers": [15,16,0,-16,-13,13,0,0,0,0], "proxy_minus_peak_segments": [1,1,0,0,0,1,1,1,1,1], "skipped_validation": [210]},
+    "edit_ops": ["use realized peak segments instead of segment proxy", "count all stored parts for conversion and only nonowners for serial fixup"],
+    "predicted_delta": {"path": "PackedIterationMode -> InteriorCuts -> PartialTraffic -> traffic floor; PackedIterationMode -> peak segments -> tile overhead", "unit": "percentage points of predicted relative time", "formula": "100 * (change of max(work envelope, traffic floor, compulsory floor) + tile_us * (peak - proxy)) / t_base at fixed coefficients, fixed fix and split terms"},
+    "measured_delta": null
+  },
   "evidence": ["9b1cc2fa33a:projects/hipblaslt/tensilelite/src/StreamK.cpp:usePerTileSplit", "9b1cc2fa33a:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1093", "9b1cc2fa33a:projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:skAssignItersPerTile"]
 }

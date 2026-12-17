@@ -564,3 +564,39 @@ guard on `m1_rows` too so downstream fits cannot bypass it. Replay with
 of a particular corrupted run. The independent exploratory replay parser
 `tools/graph_mag2_camp.py:parse` accepts 4/5 separate grammar faults
 (duplicate, after DONE, short and nonfinite; endpoint missing refused).
+
+## R14 — frozen SK geometry is a proxy; require actual validation
+
+[R] R13 repeated on the actual ledger: `tools/codex_review_mall_guard4.py
+43c45396436 --published --diagnose` still admits all 20 damaged copies.
+This tests the reader, not evidence of actual damage.
+
+[R] `tools/codex_review_skplan4.py 3ad736bf4c1` checks the M3 freeze,
+input digests, design, archive identities and compiled SK dispatch fields
+(`stage,compiled`); no E collisions. `accounting_pair,audit` apply R2 to
+`data/graph_mag2_sk_idset_gfx942.csv:2` onward. `tools/graph_core.py:streamk_structure`
+counts interior cuts at multiples of **ceil**(TI/G), not the actual
+first-extra prefix. For 201/202/206: proxy 35/160/213, global 37/183/235,
+per-tile 20/144/200. Under the applicable per-tile rule (R2, conditional on
+the launch and capability; not a captured packet), peak segments are 1 not
+2; 207–210 peak at 2 not 3 under either scheme. Parallel(DP) 204/205 have
+176/91 internal cuts but **192/104** transfers including owners. Thus 5/10
+transfer and 7/10 segment differences. No change to frozen prices.
+
+[V] Do not interpret `tools/graph_mag2_sk.py:split_depth` as a decoded
+binary tree. The archived generated `_SKFTR0_` owner path consumes f−1
+peer partials serially (`projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:1475,1708-1806`);
+parallel(DP) converts separately. `ceil(log2 f)` can be a hypothesis for
+exposed cost, **not** the exact instruction dependency depth. `cmd_probe`
+accepts `skipped(size)`; `phase2_rows,new_rows` lack a pass/pass gate. Cell
+210 skipped both arms, as did nine of 30 old cells (R2). Preserve the
+protocol replay as diagnostic. Require pass/pass for admissible fit,
+model choice, transfer and scores; disclose both-arm floor sensitivity.
+
+[D] Predeclare a frozen-parameter **forecast-only** check: in `delta2`
+replace just `segs` with peak and independently `traffic_sk` with traffic
+adjusted by 8 MT0 MT1 bytes per transfer discrepancy. Change in pp =
+100 × (tile price × segment difference + change of the max envelope of
+work and floors) / t_base. No decrease from added bytes, no effect from a
+nonbinding floor. Hold `fix`, split-depth proxy, regime and all coefficients
+fixed. No refitting or claims that launch bits were measured.
