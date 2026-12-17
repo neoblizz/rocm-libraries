@@ -1258,3 +1258,69 @@ Pool controller commands from committed `perfwave9.stage` snapshots:
 `python3 -B tools/perfwave9/worker.py inline gate 0,1,2,3,4,5,6,7 RUN_DIR`
 at `6126bfe0f44` and `af93c27d95e`; replace `gate` with `I` at
 `380f41c9e88`. Audit the recorded run rather than relaunching.
+
+## P22. Measured GSU edges for the graph [CPU replay]
+
+**Keep the two reduction paths separate.** On D, F2 improves the
+GA2 PostGSU cost estimate, not the decision to change GSU. On C, F2
+misses the full-panel primary; on its GA3 inline subset, adding the
+service and clock terms makes the typical error *larger* on both edits.
+These are the frozen predictions from P14 and P17.3, not new prices.
+
+| Strict GSU, median absolute log error | Bodies | F0 | F1 | F2 | Zero |
+|---|---:|---:|---:|---:|---:|
+| D GA2 primary | 186 | .29953 | .29337 | .18011 | .76895 |
+| C full primary | 512 | .21988 | .28303 | .19322 | .59917 |
+| C GA3 only | 256 | .17338 | .33745 | .31134 | .48061 |
+| C GA3, 1 → 2 | 128 | .17000 | .23955 | .23779 | .36839 |
+| C GA3, >1 → 1 | 128 | .18614 | .40423 | .36260 | .60150 |
+| C GA3, on new typed macros | 72 | .25407 | .26610 | .24964 | .47125 |
+
+The last three cuts overlap. The new-macro subset does **not** show
+the pooled GA3 penalty. F2 called seven GA3 gains, all losses, and
+missed the three actual gains. WGM rescued 0/142 GA3 losses despite
+one hit among 143 proposals. No new-macro observations on D; no
+automatic enablement or cross-architecture conclusion.
+
+`graph/edits/codex-perfwave9-ga2-magnitude.json` and `-ga3-negative.json`
+link to the strict forecasts, first-pass labels and paired intervals
+(`measured_delta.full_panel_primary`; P15.1 and P18). Only `by_regime`
+restricts C to GA3. `-ga3-exposed.json` records P21's 116/412 common
+support curves separately. The 8 vs 1 **measured medians** have opposite
+signs; the median F0 **cost error** points upward in both groups. That
+diagnostic cannot identify a reducer duration or justify an additive
+correction. None of these files modifies `graph/graph-v2.json`.
+
+`tools/perfwave9/nested.py:extract,observations,primary` checks the
+published peer objects, saves only their strict contrast and metadata,
+then joins on case in plan order. Each projection has a pinned digest.
+`patterns.py:records,inline_diagnostic` validates node and edge IDs and
+replays all six measured records from this branch alone. The extra
+`nested` check below needs the peer Git objects, not a checkout, private
+timings or a GPU. Both projections and the unchanged C → D model pins
+reproduced. All 55 focused tests and Ruff passed.
+
+```sh
+# P12 CPU environment
+python3 -B -m perfwave9.nested
+python3 -B -m perfwave9.patterns
+```
+
+## P23. S6.1: can the profiler distinguish inline regions? [contract]
+
+**Feasibility only.** Reuse P20's admitted USO1 g=1/2/4/8 launches
+and gate binary at `380f41c9e88`. Within each natural regime, restrict
+to common support with natural g in {1,2,4,8}; choose largest M×N×K
+(tie: ascending case ID) to give the sampler work, not by any timing.
+This gives two exposed C bodies: `pw9-01c88876abdc5dc9` (natural 1)
+and `pw9-023028ad28d67534` (natural 2). Source: `inline.py:population`,
+`graph/perfwave9/inline-run.json:jobs` and `c-plan.json:rows`.
+
+One idle, locked MI300X. Use `gate` only, with the original binding,
+four bitwise patterns and poison replays; no `measure`, event slots,
+kernel trace, durations, prices or fits. Check PC sampling (stochastic
+cycles, host-trap time on refusal), then one-CU ATT collection. An
+accepted CLI option is not evidence of a sample. Require a link to the
+actual incumbent code object before claiming a region. Stop on a
+permission or missing decoder failure, no installation or system
+changes, stop before 16:00 PST. No E inputs.

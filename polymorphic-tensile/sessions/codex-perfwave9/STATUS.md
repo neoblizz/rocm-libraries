@@ -38,17 +38,19 @@ Done
 - af93c27d95e: P20.2 all 883 exposed GA3 bodies re-gated; 13,816 passed, zero slots, no locks held. Freeze 668b9dde…
 - P21/R26 ACK. Freeze 380f41c9e88 before 3,411 exposed GA3 pairs. 93.67 s, 13.24% idle. Finished 14:25:31, locks free.
 - 52 focused tests and Ruff pass, slots independently reduced. P21 curves published in both orientations. No fitting.
+- S6 ACK: P22 measured GA2 magnitude, C GA3 negative and separate exposed diagnostic. Both peer projections reproduced.
+- Six graph records replay, 55 focused tests and Ruff pass. S6.1 ACK: P23 scoped to two already exposed C bodies only.
 
 Next
-- Publish GA2/GA3 measured graph records, run smoke and check history and ancestry. No more device work.
+- Bounded S6.1 profiler feasibility (gate only, no timing). Run smoke and check history and ancestry.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-17T14:27:44-08:00
+Last-updated: 2026-12-17T14:37:51-08:00
 
 Summary:
 C failed. D strict F2−F0 −.11942 [−.19160,−.02926], 186 fresh GA2, 0 new macros. Magnitude only.
 All 186 GSU edits lose; WGM rescues 0/77. Both F2 gain calls lose. No enablement, no pooled endpoints.
 E registered SHA c70dd922…, 506 GA3 (63 new), g1/2/4/8=128/128/128/122. Embargoed, no prices or timings.
-S5.1/R25–26: exposed 8 vs 1 cost +186% / −21% on common 116 / 412, F0 +584% / +5%. No fit. Locks free.
+S6–6.1: P22 records ready. Exposed 8 vs 1 cost +186% / −21% on common 116 / 412, F0 +584% / +5%. No fit.

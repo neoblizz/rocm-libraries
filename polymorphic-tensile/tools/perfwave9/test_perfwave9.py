@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from graph_origami.evidence import ROOT, encode, git, parse, sha, verified
-from perfwave9 import inline, inline_score, worker
+from perfwave9 import inline, inline_score, nested, patterns, worker
 from perfwave9.cohort_c import COMMITMENT, check_transfer, commitment
 from perfwave9.freeze import check_c_amendment, contract
 from perfwave9.inventory import OUT
@@ -31,6 +31,48 @@ from steer8.regime import structural
 @pytest.mark.parametrize('lane', ['dp', 'sk', 'c', 'd', 'inline'])
 def test_freeze_reproduces(lane):
     assert encode(contract(lane, historical=True)) == worker.filenames(lane)[2].read_bytes()
+
+
+def test_measured_patterns_keep_primary_and_diagnostic_support_separate():
+    records = patterns.records()
+    for name, record in records.items():
+        assert (patterns.EDITS / f'codex-perfwave9-{name}.json').read_bytes() == encode(record)
+        prediction = record['predicted_delta']
+        assert sha((ROOT / prediction['file']).read_bytes()) == prediction['sha256']
+    negative = records['ga3-negative']['measured_delta']
+    assert negative['full_panel_primary']['n'] == 512
+    assert negative['full_panel_primary']['interval95'] == pytest.approx([-.07078024, .00616582])
+    assert not negative['full_panel_primary']['passed']
+    cut = negative['by_regime']
+    assert [cut[key]['n'] for key in ('all', 'new', 'add', 'remove')] == [256, 72, 128, 128]
+    for key in ('add', 'remove'):
+        methods = cut[key]['methods']
+        assert methods['F0']['error'] < min(methods['F1']['error'], methods['F2']['error'])
+    assert cut['all']['F2_gains']['losses'] == 7 and cut['all']['F2_gains']['missed_wins'] == 3
+    positive = records['ga2-magnitude']['measured_delta']
+    assert positive['full_panel_primary']['n'] == 186
+    assert positive['full_panel_primary']['interval95'] == pytest.approx([-.19159846, -.02925809])
+    assert positive['full_panel_primary']['passed']
+    assert positive['by_regime']['new'] == {'n': 0}
+    matched = positive['by_regime']['all']
+    assert matched['always_slower_hits'] == matched['resolved'] == 186
+    assert matched['WGM']['losses'] == 77 and matched['WGM']['rescues'] == 0
+    assert matched['F2_gains']['losses'] == 2 and matched['F2_gains']['wins'] == 0
+    exposed = records['ga3-exposed']['measured_delta']
+    assert exposed['physical_pairs'] == 3411 and 'full_panel_primary' not in exposed
+    for band, count in [('one', 116), ('split', 412)]:
+        curve = exposed['common248'][band]
+        assert set(curve) == {'2', '4', '8'} and all(value['n'] == count for value in curve.values())
+        assert curve['8']['F0_pct'] > curve['8']['observed_pct']
+
+
+@pytest.mark.parametrize('group', ('C', 'D'))
+def test_projected_peer_price_tampering_rejected(group):
+    original = parse((patterns.EDITS / f'codex-perfwave9-{group.lower()}.json').read_bytes())
+    projected = parse(nested.projection(group).read_bytes())
+    next(iter(projected['rows'].values()))[4] += 1
+    with pytest.raises(ValueError, match='wrong projection'):
+        nested.observations(group, original, projected)
 
 
 def test_inline_jobs_are_strict_exposed_ga3_only():

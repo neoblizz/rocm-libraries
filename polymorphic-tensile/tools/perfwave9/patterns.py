@@ -8,6 +8,7 @@ from statistics import median
 import numpy as np
 
 from graph_origami.evidence import GRAPH, ROOT, encode, parse, require, sha, verified
+from perfwave9 import inline, inline_score, nested
 from perfwave9.panel import save
 from perfwave9.protocol import plan
 from perfwave9.repeat import SOURCE
@@ -94,6 +95,40 @@ def queue_negative():
     return record
 
 
+def inline_diagnostic():
+    revision = 'd1497e1ee7d'
+    summary = parse(verified(inline_score.SUMMARY, revision))
+    require(summary['artifacts'][inline_score.PAIRS.name] == sha(verified(inline_score.PAIRS, revision))
+            and summary['forecast'] == sha(verified(inline.PRICES, revision))
+            and summary['freeze'] == sha(verified(inline_score.FREEZE, revision)), 'wrong inline evidence')
+    curves = {}
+    for cell in summary['curves']:
+        if cell['view'] != 'from_one' or cell['stratum'] != 'common248':
+            continue
+        values = {key: cell[key] for key in ('n', 'observed_pct', 'floor_pp', 'resolved', 'median_r_F0')}
+        values.update(F0_pct=cell['F0']['predicted_pct'], ext_pct=cell['ext']['predicted_pct'])
+        curves.setdefault(cell['natural'], {})[str(cell['target'])] = values
+    def relative(path):
+        return str(path.relative_to(ROOT))
+    return dict(schema='perfwave9/edit/1', architecture='gfx942', panel=relative(inline.PLAN),
+                regime='Exposed A/B/C GA3 only. One part as reference, not necessarily the natural launch. '
+                       'Same bodies at 2/4/8 within each natural regime. Not held out.',
+                nodes=nested.NODES, edges=nested.EDGES,
+                ops={'gsu_strict': 'USO1; set(GlobalSplitU=g) on the same incumbent, admitted g in 1/2/4/8'},
+                recovery=dict(operation='none', decision='Diagnostic only. No selection, fit or enablement.'),
+                predicted_delta=dict(file=relative(inline.PRICES), sha256=summary['forecast'], path='graph_paths',
+                                     key='rows[case].delta_pct[pair]; reverse S1 via cycles for from_one',
+                                     units='% elapsed time: (after-before)/before'),
+                measured_delta=dict(files=[relative(inline_score.PAIRS)], source_commit=revision,
+                                    key='case, pair, labels; reverse for S1 in from_one. Never sum the two views.',
+                                    units='percent latency cost, floor in pp, r_F0 = ln(measured ratio)-ln(F0 ratio)',
+                                    summary=relative(inline_score.SUMMARY), physical_pairs=summary['physical_pairs'],
+                                    common248=curves, verdict='F0 overstates median 8 vs 1 cost in both regimes; '
+                                    'the sign of that median is wrong on natural splits. Not an isolated reducer cost.'),
+                evidence=[relative(path) for path in (inline.RUN, inline_score.FREEZE, inline_score.TRACE)]
+                + ['tools/perfwave9/inline_score.py:curves', 'notes/codex-perfwave9.md#P21'])
+
+
 def records():
     source, rows = support()
     groups = cuts(rows)
@@ -129,7 +164,9 @@ def records():
     require(sha(underlying)[:16] == graph['overlay_of']['sha256_16'], 'parameter graph drift')
     nodes = set(parse(underlying)['nodes']) | {entry['id'] for entry in graph['nodes']}
     edges = {entry['id'] for entry in graph['edges']}
-    patterns = {'wgm-negative': negative, 'su-uso-weight': effect, 'sk-negative': queue_negative()}
+    patterns = {'wgm-negative': negative, 'su-uso-weight': effect, 'sk-negative': queue_negative(),
+                'ga2-magnitude': nested.pattern('D'), 'ga3-negative': nested.pattern('C'),
+                'ga3-exposed': inline_diagnostic()}
     for result in patterns.values():
         require(source.keys() == result.keys() and result['schema'] == 'perfwave9/edit/1', 'record schema')
         require(set(result['nodes']) <= nodes and set(result['edges']) <= edges, 'unknown graph reference')

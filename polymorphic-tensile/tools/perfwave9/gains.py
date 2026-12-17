@@ -13,11 +13,11 @@ PATH = OUT / 'gain-diagnostics.json'
 SOURCES = {'dp': '00776d4e9d5', 'sk': 'c278defccdd'}
 
 
-def diagnostic(rows):
+def diagnostic(rows, index=1):
     resolved, calls = Counter(), Counter()
     for item in rows:
         cost = item['observed']
-        price = item['prices'][1]
+        price = item['prices'][index]
         label = 'win' if cost < -item['floor'] else 'loss' if cost > item['floor'] else 'tie'
         resolved[label] += 1
         if price < 0:

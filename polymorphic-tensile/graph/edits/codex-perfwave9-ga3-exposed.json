@@ -1,0 +1,114 @@
+{
+  "architecture": "gfx942",
+  "edges": [
+    "req:SummationSplit->WORKSPACE",
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": [
+    "graph/perfwave9/inline-run.json",
+    "graph/perfwave9/inline-freeze.json",
+    "graph/perfwave9/inline-I.json",
+    "tools/perfwave9/inline_score.py:curves",
+    "notes/codex-perfwave9.md#P21"
+  ],
+  "measured_delta": {
+    "common248": {
+      "one": {
+        "2": {
+          "F0_pct": 40.451055196754595,
+          "ext_pct": 39.574368886613065,
+          "floor_pp": 1.8109165947659482,
+          "median_r_F0": -0.036904314184216164,
+          "n": 116,
+          "observed_pct": 36.78125079209558,
+          "resolved": 113
+        },
+        "4": {
+          "F0_pct": 158.0529282052143,
+          "ext_pct": 157.54491213070955,
+          "floor_pp": 1.9161897204223841,
+          "median_r_F0": -0.22951216918830802,
+          "n": 116,
+          "observed_pct": 99.00036927790836,
+          "resolved": 116
+        },
+        "8": {
+          "F0_pct": 584.053294498019,
+          "ext_pct": 584.8432073534352,
+          "floor_pp": 1.7047308322989139,
+          "median_r_F0": -0.8458956347714444,
+          "n": 116,
+          "observed_pct": 185.84491173310244,
+          "resolved": 116
+        }
+      },
+      "split": {
+        "2": {
+          "F0_pct": -39.421528708504056,
+          "ext_pct": -39.82396382291219,
+          "floor_pp": 0.48419944154150085,
+          "median_r_F0": 0.11824486063568895,
+          "n": 412,
+          "observed_pct": -31.06232235945555,
+          "resolved": 411
+        },
+        "4": {
+          "F0_pct": -35.85612156760144,
+          "ext_pct": -38.178732057374546,
+          "floor_pp": 1.1043031960544207,
+          "median_r_F0": 0.06646749059488384,
+          "n": 412,
+          "observed_pct": -31.100029136850072,
+          "resolved": 402
+        },
+        "8": {
+          "F0_pct": 4.981140367324485,
+          "ext_pct": 3.4531918271521276,
+          "floor_pp": 0.9667947720379448,
+          "median_r_F0": -0.27475758656444094,
+          "n": 412,
+          "observed_pct": -20.86554681863103,
+          "resolved": 403
+        }
+      }
+    },
+    "files": [
+      "graph/perfwave9/inline-I-pairs.jsonl"
+    ],
+    "key": "case, pair, labels; reverse for S1 in from_one. Never sum the two views.",
+    "physical_pairs": 3411,
+    "source_commit": "d1497e1ee7d",
+    "summary": "graph/perfwave9/inline-I-score.json",
+    "units": "percent latency cost, floor in pp, r_F0 = ln(measured ratio)-ln(F0 ratio)",
+    "verdict": "F0 overstates median 8 vs 1 cost in both regimes; the sign of that median is wrong on natural splits. Not an isolated reducer cost."
+  },
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "SummationSplit",
+    "WORKSPACE",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": {
+    "gsu_strict": "USO1; set(GlobalSplitU=g) on the same incumbent, admitted g in 1/2/4/8"
+  },
+  "panel": "graph/perfwave9/inline-plan.json",
+  "predicted_delta": {
+    "file": "graph/perfwave9/inline-prices.json",
+    "key": "rows[case].delta_pct[pair]; reverse S1 via cycles for from_one",
+    "path": "graph_paths",
+    "sha256": "3a3c4c23da0bd45332b099ed65fb16ff522cf900b9e63413441ee2e72ae58500",
+    "units": "% elapsed time: (after-before)/before"
+  },
+  "recovery": {
+    "decision": "Diagnostic only. No selection, fit or enablement.",
+    "operation": "none"
+  },
+  "regime": "Exposed A/B/C GA3 only. One part as reference, not necessarily the natural launch. Same bodies at 2/4/8 within each natural regime. Not held out.",
+  "schema": "perfwave9/edit/1"
+}
