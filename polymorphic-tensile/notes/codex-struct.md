@@ -336,3 +336,31 @@ price. D1 ends with a 32-group half-cohort (32/4 phase pairs, not
 average. K3 alone separates CU-only from the metadata cap among new
 tests. The cold term also moves F2–4; an under-only proposal must
 explicitly gate out full grids.
+
+### 4.1 Identification [M, D, December 16, 2026, local time]
+
+One locked `gate id` then one locked `measure id` at `0fe321ab1b3`,
+18:18 PST (the receipts start 02:18 UTC December 17). Local gfx1201,
+ROCm 7.2 runtime/driver 70226015, reported clock field 2,520,000 kHz,
+not a measured frequency, clocks not locked. Both commands exit 0,
+management driver unavailable as above, two signal-pool warnings on
+cleanup (two leaked signals reported on each exit). Source:
+`graph/codex-struct/raw/id-gate.txt:1-46` and `id-measure.txt:1-130`,
+same directory. Packed words and per-launch checks per §4. All six
+arms passed the applicable reference and byte-uniformity gates. All
+84 slot calls retained. SD is over seven block ratios, not slot noise.
+
+| contrast | reference / edit µs (medians) | observed % | SD pp | nulls % | implied service |
+|---|---:|---:|---:|---:|---:|
+| IC | 1348.44 / 1485.89 | +10.346 | 3.496 | .182 / .738 | λ=−.04050 |
+| IF | 156.09 / 56.60 | −63.181 | 10.836 | .979 / 1.420 | π=−1.59501 |
+| IU | 170.50 / 86.55 | −49.875 | 2.849 | 1.558 / 1.151 | η=1.11424 at prior π |
+
+**No coefficient identified.** The 10580 cap **hurts**, while 10450
+g2 on a nominally full grid **helps**. Neither sign is representable
+by the proposed nonnegative costs. IU has the expected sign but needs
+more than ideal private exposure with the retained prior pass price.
+Do not call these estimates physical constants or switch to a better
+control. All test prices therefore stay at the pre-ID priors. Large
+IF dispersion warrants human review, not another ID run. ID results
+do not count as held-out gains or failures.

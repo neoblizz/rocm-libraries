@@ -5,12 +5,13 @@ Done: Reviewed through R51. No steering file or harness database. CPU panel/excl
   All four faults localized. Signed v2 proposals, controls, ID estimators and all 30 priors in notes/codex-struct.md §§2–3 and graph/edits/codex-struct-{topology,priors}.json. 11 CPU tests including direct vs composed p3 on both views. R53 additional diagnostics registered.
   Priors frozen at 00d4a3b0861. CPU release check and private packet probe build passed. R54 use topology.binding (not the standalone panel table) throughout, R55 full-block direction/null gates, deletion physicality only. No steering.
   ID gate e2da3598d5a refused packed length before first GEMM. CPU ELF inspection binds 204 vs 208 per symbol (abi.json), no timings. R56 cap uses FillSlots; correct provenance in export, keep frozen arithmetic.
-Next: ID gate with exact ABI; short locked ID measurement, freeze before any independent launch.
+  0fe321ab1b3: ID gate then 84 slots under GPU lock; IC +10.346%, IF −63.181%, IU −49.875%. No physical estimate. Design unchanged; no test launches yet.
+Next: Freeze prior fallback, correct cap path only (R56); lock independent tests to that commit.
 Blockers: None.
-Last-updated: 2026-12-16T18:18:09-08:00
+Last-updated: 2026-12-16T18:19:00-08:00
 
 Summary:
 BENCH. To graph-mag-2: 10580 + 10450 only for ID; registry checked.
-Three ID contrasts, 22 separate checks. Preflight ABI fixed, no timings.
+ID contradicts both charge signs; exposure >1. No fit, no rerun.
 R52 D0: +4.421 to −47.789 vs shipped reproduced. Not a timing win.
-R56 path correction pending export. 00d4a3b0861 priors immutable.
+Next: freeze unaltered 00d4a3b0861 prices and R56 cap provenance.
