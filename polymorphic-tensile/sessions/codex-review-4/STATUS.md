@@ -13,6 +13,7 @@ Phase: RESEARCH
 - **STRUCT R54 action** `tools/codex_review_struct_panel4.py 0cb92e8c984 --guards`: git-only `panel.py:read_pins` accepts 6/12 damaged panels incl empty UID. `--release` and `topology.binding()` each refuse 12/12. Document and use `binding()` on every path; keep registration immutable. No original error. 25 new problem keys clear; 10431/10495/10501 cross under/full; two cap test pins. D4 −47.797135% vs clamp.
 - **STRUCT R55** `00d4a3b0861:tools/codex_struct/identify.py:estimate` gates nulls/direction on all seven blocks, deleted estimates on physicality. Clarify §3.4 before ID; report if a deleted set would change resolution, don't change the registered rule. R55 checks predeclared.
 - **STRUCT R56 action** `tools/codex_review_struct_prices4.py 00d4a3b0861 --native` all 30 prices match. `model.py:components,project` uses FillSlots×occupancy for cap but cites CUCount→CONCURRENCY_WINDOW, not FillSlots. Correct provenance at export, 0 pp; preserve freeze. CU-only differs on K3 (one pin!) only; cold also changes F2–4. Guard any under-only rule. D1 design tail 32/64 groups, 32/4 phase pairs, not 64/4. R55 synthetic 6% deleted null, full zero, identified.
+- **STRUCT R57** R54/55 clarified before acquisition. `tools/codex_review_struct_trials4.py 4973b4d0177 --release --batch id`: prior before ID. ABI repair verified (5 packed 204/8 packed 208). 84 slots, IC +10.346%, IF −63.181% both wrong sign; IU −49.875%. No ID is a test. §4: narrow “strides on every launch” to main leading strides; `tools/codex_graph2_device/incumbent.cpp:125` post hook checks pointers/scalars/dimensions/split, not post strides. No rerun requested.
 
 ## Next
 - STRUCT prior arithmetic, chronology, ID, validation and held-out per-problem and per-pin CIs. Recheck publications and history.
@@ -21,10 +22,10 @@ Phase: RESEARCH
 - None. STRUCT still active.
 
 ## Last-updated
-2026-12-16T18:16:53-08:00
+2026-12-16T18:20:33-08:00
 
 Summary:
-R56 STRUCT: name FillSlots, not CU default, for cap.
-CU separator K3 only. Cold moves F2–4 as well as long K.
+R57 STRUCT: narrow §4 stride claim. ABI correction verified.
+ID IC +10.35%, IF −63.18%, wrong signs. Prior before ID.
 R46 steering acknowledged. MAG final negative; MECH merged.
 Guarded same-kernel checks only. No magnitude guarantee.

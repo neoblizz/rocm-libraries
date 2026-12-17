@@ -20,9 +20,15 @@
     "prior_controls": "R55: hot and cold common services have zero direct contribution, not necessarily zero effect on normalized ratios. Removing B_PHASE_LOSS yields zero cap price; removing PARTIAL_PASS yields zero full-grid price."},
   "measured_delta": {
     "latency_pct": null,
-    "kind": "CPU reservation screen, not a launch certificate",
+    "kind": "CPU replay of published evidence; no independent GPU acquisition or private execution certificate",
     "protocol": "b989ecaabc7", "exposure_protocol": "89998c359a0", "MAG_snapshot": "65a93e8692b",
     "reservation": "056a9856db3", "known_external_hits": 0, "internal_aliases": 0,
+    "ID_replay": {"forecast_commit": "00d4a3b0861", "acquisition_commit": "0fe321ab1b3", "evidence_commit": "4973b4d0177",
+      "gates_per_process_including_prefills": 32, "timed_slots": 84, "retained": 3,
+      "columns": ["case","prior_pct","observed_pct","sd_pp","reference_null_pct","edit_null_pct"],
+      "rows": [["IC",-10.78733,10.345935,3.496134,0.182342,0.738323], ["IF",20.84789,-63.181281,10.836230,0.978622,1.420100], ["IU",-37.49825,-49.875131,2.849258,1.557959,1.150942]],
+      "wrong_sign": ["IC","IF"], "test_eligible": false, "word_scope": "cap forced column-only F/C; split/clamp USO1; no cross-arm claim",
+      "evidence": ["4973b4d0177:graph/codex-struct/raw/id-gate.txt:1", "4973b4d0177:graph/codex-struct/raw/id-measure.txt:1", "tools/codex_review_struct_trials4.py:trials,abi", "notes/codex-review-4.md:R57"]},
     "prior_replay": {"protocol": "45f9db5b6db", "source": "00d4a3b0861:tools/codex_struct/model.py:project",
       "matched_problems": 30, "simulated_words": 60, "changed_test_cases_vs_cut_and_distinct_pins": {
         "no_reuse": [6,2], "no_post": [16,9], "no_idle": [10,6], "wgp_only": [8,5], "cu_only": [2,1], "no_cold": [6,6]},

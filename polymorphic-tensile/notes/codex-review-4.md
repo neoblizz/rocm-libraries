@@ -2067,3 +2067,70 @@ zero; four of seven deletions produce a 6% null. Frozen estimator
 identifies, consistently with its physical-only deleted check. This
 fixture is not timing evidence. Recheck the actual deletion deltas and
 record any difference without choosing between admission rules.
+
+## R57 — source, ABI, chronology and ID timings
+
+[V] `e2da3598d5a:notes/codex-struct.md:1,3.4` resolves R54–55:
+`tools/codex_struct/device.py:plan,read` use `topology.binding`, not
+the table as an identity authority; nulls/direction on the full seven,
+physicality after each deletion. `0fe321ab1b3:notes/codex-struct.md:4`
+acknowledges R56 and records one refused preflight at `e2da3598d5a`.
+There is no failed-run trace there. The reported length problem is
+credible: the original code checks the main packet **before** forwarding
+(`tools/codex_graph2_device/incumbent.cpp:112,148`; first patch
+`e2da3598d5a:tools/codex_struct/probe.patch:hipExtModuleLaunchKernel`),
+and IC has length 204 not 208. Do not infer no other private attempts.
+
+[R] `tools/codex_review_struct_trials4.py e2da3598d5a --release` and
+`tools/codex_review_struct_trials4.py 4973b4d0177 --release --batch id`
+(`sealed,kernels,abi,trace,validation,metrics`). Reconstructed both
+25-problem plans and templated source digests; eight matching local
+release files. Independent raw metadata descriptors in the pinned
+image: 13 distinct symbol extent hashes, five packets ending at 204
+(10536, 10580, 10582, 10642, 10650), eight at 208, all segment sizes
+208. `0fe321ab1b3:graph/codex-struct/abi.json:sizes` agrees. Repaired
+plan `158eb02d231c…`, source `d8542c00b1b4…`; binary hash bound
+across receipts, **not** an independent rebuild of the executable.
+No change to panel, graph priors, words, timing or validation tests.
+
+[V/R] December 16 PST (UTC receipts are on December 17). Panel
+18:06:16 → topology 18:08:35 → priors + estimator `00d4a3b0861`
+18:12:09 → build 18:15:37 → corrected ABI `0fe321ab1b3` 18:18:09 →
+ID gate 18:18:14 → ID measure 18:18:27 → `4973b4d0177` 18:19:00
+(`graph/codex-struct/raw/id-gate.txt:1`, `id-measure.txt:1` in same
+directory, and Git author/committer timestamps). The immutable receipts
+name the ABI commit. `tools/codex_struct/device.py:run` uses the lock,
+management query with device fallback, busy and exclusive-open checks;
+the two idle records agree per run. Logs establish the reported
+sequence, not lock ownership or observed clocks. No reviewer launches.
+
+[R] All 84 timed slots admissible: four warm then 48 hot, seven
+alternating mirrored blocks per contrast; convert binary32 event ms
+to µs/call, median of within-block ratios of means, sample SD pp.
+Both processes repeat 32 full output gates including prefills. Exact
+reference SHA reproduced from a period-101/103 dot product and FP16
+matrix, all axis error fields 0. `tools/codex_graph2_device/incumbent.cpp:265`
+plus `0fe321ab1b3:tools/codex_struct/probe.patch:Arm::gate` compare
+bytes on the replicated axes. All three **cross-arm** column digests
+differ; this is not the within-output test. Cap is forced packet F/C,
+columns only, not a test of host dispatch. No cross-arm or universal
+USO or parity claim. `hipExtModuleLaunchKernel` checks main leading
+strides, not every post stride: the post branch in the parent at line
+125 checks pointers, scalars, dimensions and split, not those strides.
+Narrow §4's “strides on every launch” accordingly.
+
+| ID | predicted % | measured % | SD pp | arm nulls % |
+|---|---:|---:|---:|---:|
+| IC | −10.78733 | +10.34594 | 3.49613 | .18234/.73832 |
+| IF | +20.84789 | −63.18128 | 10.83623 | .97862/1.42010 |
+| IU | −37.49825 | −49.87513 | 2.84926 | 1.55796/1.15094 |
+
+[D] IC and IF contradict the required cost signs, even if constants
+change. These are ID **not** held-out errors. Next solve the registered
+equations and deletion checks independently; bound IU by full idle
+exposure at the retained π, and with free partial passes. Report block
+order and drift, not just arm nulls. Check the frozen test forecast is
+unchanged where ID falls back, with only the R56 path correction.
+Exercise gate and archived parser controls including swapped ABI,
+failed validation, timestamp/order, event precision and missing slots;
+distinguish syntax checks from immutable input binding.
