@@ -6,8 +6,7 @@ from collections import Counter, defaultdict
 
 from chanphase import phase, run
 from chanphase.exposure import phase_six
-from chanphase.readout import REGISTRATION
-from graph_origami.evidence import ROOT, encode, publish, require, sha, verified
+from graph_origami.evidence import ROOT, encode, publish, require, sha
 
 
 def rank(values):
@@ -23,9 +22,8 @@ def rank(values):
 
 
 def document():
-    design = run.plan()
-    require(verified(run.PLAN, REGISTRATION) == encode(design) and not design['incumbent_keys'],
-            'only the kernel-independent reader')
+    design = run.original()
+    require(not design['incumbent_keys'], 'only the kernel-independent reader')
     _, exclusions = phase_six()
     challenges = defaultdict(set)
     for _, role, page, within in phase.sites():
@@ -35,7 +33,7 @@ def document():
     ranks = Counter(rank(values) for values in challenges.values())
     same = [key for key, offsets in challenges.items() if all((offset >> 8 ^ offset >> 17) & 1 == 0
                                                              for offset in offsets)]
-    return dict(registration=REGISTRATION, plan_sha256=sha(encode(design)),
+    return dict(registration=run.FIRST, plan_sha256=sha(encode(design)),
                 incumbent_keys=design['incumbent_keys'], exposure=exclusions,
                 challenges=sum(map(len, challenges.values())),
                 rank_all_pages=rank(set.union(*challenges.values())),

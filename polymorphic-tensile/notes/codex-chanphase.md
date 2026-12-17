@@ -135,3 +135,27 @@ T0 confirms there is no ledger dependence for this no-GEMM step.
 Additional checks: `python3 -B -m pytest -q -p no:cacheprovider
 tools/chanphase tools/usotail` (26 passed) and
 `python3 -B tools/graph_core.py check` (passed).
+
+## P5. Pre-READY refusal; request fresh `probe` and `acquisition` on this commit
+
+**No measurement.** The one detached T0 transport, after P4 ticket
+`543a8302097`, ended at the dynamic linkage check in
+`6dc7bf9ac42:tools/chanphase/run.py:execute`. No READY, clock handshake,
+request, reader launch or counter record. `G/reader-prelaunch.json`
+records the workstation window 14:07:51–55 UTC, zero dispatches,
+the subsequent detached CPU-only diagnostic on **both** clocks and
+the exact `ldd -r ./frame` error: `undefined symbol: __isoc23_fscanf,
+version GLIBC_2.38`. The node has glibc 2.35. There is no remote receipt
+directory or local request. This is not a failed map. No retry under T0.
+
+**Remedy.** On the same node, CPU only, devices hidden, compiled the
+*identical* `T/build.py:source` bytes with `hipcc --offload-arch=gfx942
+-std=c++17 -O3 frame.cpp -lrocprofiler-sdk -o frame`, also generating
+`--cuda-device-only -S` assembly. `ldd -r` clean. The complete assembly
+and device function both compare byte for byte to P1. `G/reader-abi.json`
+differs from `G/reader.json` **only in binary SHA256**. `T/run.py:original`
+checks the prior ticket and refusal, unchanged plan fields and unchanged
+sources including `T/phase.py`. Staging goes to an independent directory.
+`graph/edits/codex-chanphase-reader-abi.json` repeats the P1 forecast;
+the first thresholds and decoder stand. Request both grants on this
+new pin for one reader transport only. No GEMM, timing or automatic retry.
