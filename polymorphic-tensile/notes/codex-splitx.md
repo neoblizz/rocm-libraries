@@ -1104,3 +1104,35 @@ original job number. Check the private `scheduled-B24-T15/` log and
 exit status. Retain the final accounting with the receipts. A second
 pre-begin failure requires steering. T16 and R36 #32: no cutoff on P
 timing. The other study's untimed cutoff is unrelated.
+
+## B25 — archive attempts before the refusal overlay [CPU]
+
+T17/17a accepted B24. The transport check was at 09:10:07 UTC, not
+09:10:23 (review-6 R37 #33). That check is not an acquisition timestamp.
+The clock client stays in the session's own dedicated window; the second
+request was pending at 09:12:57 scheduler UTC with zero files.
+
+`tools/splitx/raw.py:history,receipts,archive` adds a separate publication
+step for normal completion. It checks final accounting against both B24
+requests, the B18 digest over all twelve bare attempts, the complete
+ordered nine scheduled identities and both clock exchanges. It neither
+applies the refusal nor reduces timings. A different history, diagnostic,
+partial collection or additional unbracketed attempt stops this path:
+preserve the actual files for review, never rerun. No changes to the B16
+reader, B11 drivers or experiment. The B6 suite passed 127 tests including
+`test_raw.py`'s synthetic mutations. Both forecast archives replayed exactly.
+
+On completion, record B22's final snapshot, fetch the full scheduled
+directory into `~/pt-data/codex-splitx/runs/measure/`, then from
+`polymorphic-tensile/`:
+
+```sh
+export PYTHONPATH=tools
+python3 -B -m splitx.raw --write "$final_snapshot"
+# Commit and push graph/splitx/primary/raw.json before making decisions.
+python3 -B -m splitx.raw --at "$raw_pin"
+python3 -B -m splitx.primary measure --write
+# Commit and push measure.json; check the raw list byte for byte.
+python3 -B -m splitx.raw --at "$raw_pin" --measure "$measure_pin"
+# Continue B16 from splitx.primary measure --at. No prices recomputed.
+```
