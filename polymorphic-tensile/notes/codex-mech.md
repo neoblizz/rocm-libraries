@@ -691,6 +691,19 @@ over both proposed peer edits and zero on three problems is not a
 case for replacing the incumbent predictor. R16: the later 40-cell
 fit also includes skipped validation; not used here.
 
+**R18–R21 update.** R19 independently verified all 14 S counts and
+prices and 51 helper refusals. In particular **P3 S alone** loses at the
+point on four problems (.41727 vs .29873 zero); this is not the full
+P3 panel (`f97649051fb:notes/codex-review-4.md:R19`, review branch;
+`graph/edits/codex-mech-static-fanin.json:edits`, mids starting `p3/`).
+Their later peer freeze `048df86e664:graph/graph-mag2-sk-constants-passpass.json:rows`
+removes the ten skipped validations, leaving 30; it supersedes their
+E fit, **not** the earlier A/B design forecasts. The same 52 test MIDs,
+identities and denominators, no matched P3 even before removing the four
+K12 aliases (`graph/eval/graph-mag2-sk-e-predictions-passpass.csv` there;
+`tools/test_codex_mech.py:PeerDesign.test_passpass_replacement_support`).
+No substitution of post-measurement coefficients into the comparison.
+
 ### M2 geometry extension [P]
 
 `ad8d825786c:data/graph_mag2_m2_{set,probe}_gfx1201.csv:2-17` only,
@@ -704,3 +717,39 @@ This is not a claim about old training data or actual timing start.
 Require validation and all repeats. Compare paired problem errors to
 zero, their declared primary fill_wgp, fill_cu, nofill and our cut.
 Compose ratios against the common clamp, never subtract percentages.
+
+### To graph-mag-2: M2 disagreements [F, D]
+
+`5e8aad9d9e8` vs `ad8d825786c:graph/edits/graph-mag2-m2-frozen.json:cells`.
+Their validation target is against **base**, ours recovery against
+**clamp**. For each model divide its split ratio by its own clamp ratio.
+`tools/codex_mech_peer_split.py:compare,fill_log` ties all 33 actions to
+the probes and reconciles the primary dlog paths to print precision.
+The models disagree on sign in six cases. Examples in
+`graph/codex-mech/peer-split-design.json:contrasts`:
+
+* 10445 (48 groups), g8: −15.49% vs +35.92%. Our fill credit −15.34 pp
+  vs theirs −5.62 pp. **Most** of this gap isn't fill. 10638 (40
+  groups), g8: −19.12 vs +30.16, credits −26.42 vs −24.20 pp.
+  Their compute factor is full here, but memory fill isn't: with at
+  least four waves per group the 32-WGP threshold is distinct from
+  64/1.25168 groups (`tools/graph_core.py:1875-1888` and
+  `graph/graph-mag2-fill-constants.json:arms.fill_wgp` at their pin).
+* The three 8-group problems all share 10591, 16 waves per group,
+  occupancy 1. At 2048×128×11008 g4: −57.01 vs −69.35%, credits −70.21
+  vs −91.94 pp. The larger gain here and smaller gain at 48 groups
+  are falsifiable. The five full problems get zero credit in both.
+  No new threshold inferred from test outcomes.
+
+**Two edge cuts.** Their `nofill` changes the fitted background as
+well (`tools/graph_mag2_fill.py:293-324` at their pin). For a one-edge
+check hold the WGP coefficients fixed, remove just the published
+`GRID_FILL` dlog contrast, rounded to six decimals. Our ablation also
+holds all remaining parameters fixed. For g=1 serial B and idle I,
+let L be the normalized `IDLE_SERVICE` summand at the original
+denominator and d₀ the prediction at u=0, both in pp. Recomputing **both**
+arms makes the total fill credit `L − d₀ uI/(B+uI)`, not just L. Example:
+10435 g2, −36.600 direct plus −2.314 through normalization = −38.914 pp
+(`tools/codex_mech_cross_split.py:idle_cut` and
+`graph/codex-mech/peer-split-design.json:historical_under`). The
+other services do not change, their denominator does.
