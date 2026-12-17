@@ -9,10 +9,12 @@ import unittest
 import numpy as np
 
 import device
+import diagnostics
 import freeze
 import identify
 import model
 import panel
+import recovery
 import score
 import stats
 import topology
@@ -257,6 +259,71 @@ class Evaluation(unittest.TestCase):
         del incomplete['K2l']
         self.assertEqual(stats.ordering(incomplete)['complete'], 2)
         self.assertIsNone(stats.ordering(incomplete)['pairs']['K2'])
+
+
+class Limits(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.bounds = diagnostics.document()
+        cls.proposals = recovery.document()
+        cls.forecasts = panel.load(device.FROZEN.read_bytes())['predictions']
+
+    def test_receipts(self):
+        self.assertEqual(panel.encode(self.bounds), diagnostics.BOUNDS.read_bytes())
+        self.assertEqual(panel.encode(self.proposals), recovery.RECOVERY.read_bytes())
+
+    def test_best_possible_bound(self):
+        extreme = model.Services(reuse=0., idle=1., post=0.)
+        for key, record in self.bounds['edits'].items():
+            trial = self.forecasts[key]
+            best = model.contrast(trial['arms'], extreme)['delta_pct']
+            value = 'upper_pct' if trial['family'] == 'cap' else 'lower_pct'
+            self.assertAlmostEqual(best, record['envelope'][value])
+            measured = record['measured_delta']
+            self.assertEqual(record['beats_zero'], stats.loss(record['prediction_pct'], measured)
+                             < stats.loss(0., measured))
+        self.assertEqual(self.bounds['panels']['pooled']['outside_with_null'],
+                         'C1 C2 C3 C4 C5 C6 K1l K2l K3l U2 F4 F5'.split())
+        for key in ('K1l', 'K2l', 'K3l'):
+            limit = self.bounds['edits'][key]['envelope']
+            self.assertLess(0., limit['max_compatible_excess_over_hot_with_null'])
+            self.assertLess(limit['max_compatible_excess_over_hot_with_null'], limit['excess_over_hot'])
+
+    def test_noncommon_term(self):
+        trial = panel.load(device.FROZEN.read_bytes())['predictions']['K1l']
+        trial['arms'][0]['units_us'][model.ESCAPE] = 0.
+        with self.assertRaisesRegex(ValueError, 'common-floor'):
+            diagnostics.envelope(trial, -25., 1.)
+
+    def test_pattern_amendments(self):
+        updates = self.proposals['pattern_updates']
+        self.assertEqual(updates[recovery.CAP]['measured_recovery'], updates[recovery.START]['measured_recovery'])
+        self.assertEqual({key for item in updates.values() for key in item['measured_recovery']}, set(self.forecasts))
+        for name, item in updates.items():
+            source = panel.blob(panel.MAG, item['source'])
+            self.assertEqual(item['sha256'], panel.digest(source))
+            pattern = panel.load(source)
+            self.assertEqual(pattern['id'], name)
+            for operation in item['patch']:
+                self.assertIn(operation['path'], ('/expected_recovery/sign', '/limits', '/limits/0', '/limits/-'))
+                if operation['op'] == 'test':
+                    old = pattern['limits'][0] if operation['path'] == '/limits/0' else pattern['expected_recovery']['sign']
+                    self.assertEqual(old, operation['value'])
+
+    def test_cohort_vs_launch(self):
+        for case in panel.CASES:
+            if case.role != 'test':
+                continue
+            row = self.proposals['edits'][case.name]
+            first, last = row['launch_groups']
+            self.assertEqual(last, case.parts * first)
+            if case.cap:
+                self.assertFalse(row['band_handoff_eligible'])
+                self.assertEqual(first, 2 * row['cohort_groups'])
+                self.assertEqual(row['E1_SU'], 2)
+            else:
+                self.assertIsNone(row['cohort_groups'])
+                self.assertEqual(row['workspace_bytes'], 4 * case.parts * case.rows * case.cols)
 
 
 if __name__ == '__main__':

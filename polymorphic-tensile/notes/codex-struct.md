@@ -524,3 +524,109 @@ hard saturation at 32 in **this model**; it does not identify a device
 limit. No ablation, combined split score or after-the-fact subset is an
 accepted edit. Independent replay `7e2087b2d10:notes/codex-review-4.md:R60`
 agrees on the primary table and decision.
+
+## 6. Which failures are structural? [D, post hoc, not new tests]
+
+`python3 tools/codex_struct/diagnostics.py` verifies the score at
+`e0cc1a380f9` and reproduces `graph/edits/codex-struct-limits.json`.
+No change to §1 decisions, coefficients, supports or forecasts. Compare
+each median with the **best possible boundary**, not a fitted price.
+For a descriptive sensitivity only, move the observation toward that
+boundary by the larger median arm null, in pp. This is **not** a
+confidence interval or a way to exclude a case.
+
+* Cap: in `diagnostics.py:envelope`, C is common and D₁≤D₀. For every
+  nonnegative λ, `(C+λD₁)/(C+λD₀) ≤ 1`. Even the most favorable
+  boundary for a slowdown (λ=0) misses all six observations after the
+  allowance. Reuse **alone** has the wrong monotonicity on these pins.
+* Split: write A=H+E, common to the two arms. `P₀=0`, `P₁≥0`,
+  `I₀≥I₁≥0`. For any π≥0, first drop πP₁; the ratio then decreases
+  as η rises from 0 to 1. Hence the lower bound
+  `(A+I₁)/(A+I₀)`. It is 1 on full grids: no choice of the split
+  constants can explain F4 and F5. Underfill can help, but even with
+  free passes and ideal exposure the gain is bounded. For adjusted
+  observed ratio y<1, the largest compatible common excess E/H is
+  `[y(H+I₀)−(H+I₁)]/[H(1−y)]`. A negative bound excludes *any*
+  nonnegative common excess at the assumed slot counts.
+
+| case | lower bound % | measured % | null pp | proposed E/H | maximum E/H with allowance |
+|---|---:|---:|---:|---:|---:|
+| K1l | −33.175 | −52.200 | 3.576 | 4.057 | .226 |
+| K2l | −42.107 | −47.887 | .250 | 1.500 | .397 |
+| K3l | −24.820 | −42.612 | 1.639 | 4.058 | .881 |
+| U2 | −37.500 | −40.817 | 1.057 | 0 | −.091 |
+
+Thus **12/22** cases miss even with that allowance (six C, F4/F5 and
+these four). K1l's point even exceeds a 50% gain, but not by more
+than its larger null. The three long K cases contradict the amount of
+**common** cold service in §3.3 conditional on the other equations;
+they do not prove residency or that memory traffic is free. U2 has no
+cold charge to remove. **H:** distinguish split-sensitive service or
+overlap from compulsory traffic, and competing phase-spread benefit
+from co-issue reuse, before trying another constant. These data do not
+identify those effects.
+
+**Robustness, not selection.** For forecast and observed ratios p,y,
+`(ln p)(2 ln y − ln p)>0` iff the case beats zero in absolute log
+error. `diagnostics.py:diagnose` → `...limits.json:panels,edits`:
+0/6 cap, 9/10 under, 3/6 full beat zero; correct signs 0/6, 10/10,
+4/6 respectively. No ABBA vs BAAB median sign flips; first vs last
+three do flip on F6 (−2.10/+3.42%). K2s changes −65.39 to −47.03%.
+Only U3 lies inside its larger null. **Not** a general negative for
+graphs: repaired p3 (R64, `a5ba12bd797:notes/codex-review-4.md:R64`)
+wins 19/22 and gets 21 signs, but ranks the six grid-8 cases at
+−.943 and gets 0/3 K directions. See §5.1 for its actual scope.
+
+## 7. Recovery patterns and product handoffs [F, M, D]
+
+`python3 tools/codex_struct/recovery.py` →
+`graph/edits/codex-struct-recovery.json:pattern_updates,edits`.
+Evidence amendments keyed by native pattern ID, with `source_commit`,
+source SHA, JSON patch of the sign/limits and keys into measured
+recoveries. Graph-core can apply these qualifications to the three
+source patterns when regenerating its catalogue. They do **not**
+change its guards, menus, evidence pins or default prices. No accepted
+product fix, new patch series, handoff branch edit or dispatch change.
+
+**Export convention (R63).** `...heldout.json:edits.*.groups` is the
+first resident **cohort** for cap (C1/3/5: 64 of 128 launched groups;
+C2/4/6: 32 of 64), but the reference **grid** for split. `stats.py:
+in_panel` uses it for grid strata only in underfilled split. In the
+new record `recovery.py:counts` checks both `launch_groups` against
+the raw BIND rows, with separate `cohort_groups` (null for split).
+No change to any price, arm or panel.
+
+* **Remove the N-tile driver ⇒ cap StaggerU at two**
+  (`graph/patterns/graph-core-col-band-cap.json:handoff_guard,limits`).
+  Keep the exact 10555 UID, three (M,K) pins at N512 and all other
+  conditions. **Update** `6a55be3ebd7:handoff/col-band-cap.md:Evidence`
+  by appending paired MAG host F/C +1.97% (unresolved), −8.68%,
+  −11.31% in that note's order, separate from its forced F/A panel.
+  The original no-pair warning also in `graph/patterns/col-band-cap.json:status`
+  applies to the original panels only. Source:
+  `34a55cd11db:graph/edits/graph-mag2-m4-cap.json:edits.F/C`,
+  `notes/graph-mag-2.md` §6.2. One-sided F/A floor, **not** equivalence.
+  The new six forced F/C harms are outside the guard. No extension to
+  “two N tiles”. No packing, workspace, extra device instructions or
+  helper; host +672 B `.text` for that patch, API cost unmeasured
+  (`handoff/col-band-cap.md:Costs and tests`).
+* **Remove excess column-mode starts ⇒ keep shipped count**
+  (`graph/patterns/graph-core-uso2-keep-start-count.json:expected_recovery`).
+  `34a55cd11db:tools/graph_core.py:e1_start_count` returns 2 on C1–6.
+  This is **one** forced word change, not independent recoveries to
+  stack. **Add a limitation** to `423a131c1c6:handoff/uso2-start-count.md`:
+  matching the count can lose +1.915 to +27.133% vs COL on these two
+  other f16 pins. No test of E1/OFF, the patched host, grouped launches
+  or automatic selection; do not rewrite its measured E1/OFF table.
+  No packing, new device code, scratch or launches; its own host grid
+  calculation, clamp loop and ABI caveat remain (`:Costs`).
+* **Remove StaggerU under USO1 ⇒ add deterministic split**
+  (`graph/patterns/graph-core-uso1-split.json:compensation,costs,handoff`).
+  The ten underfilled g2 gains vs clamp justify *checks*, not parity
+  vs shipped, a hard occupancy threshold or full-grid enablement. No
+  packing; each g2/g8 edit requires 4gMN bytes of FP32 scratch, one
+  existing conversion helper and 8gMN logical partial bytes, not a
+  DRAM measurement. No separate split handoff note to correct.
+
+Bitwise scope in §4 applies to **each** new measurement; never infer
+cross-arm equality or another mode from a recovery percentage.
