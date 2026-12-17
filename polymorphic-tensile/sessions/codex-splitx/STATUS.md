@@ -1,8 +1,8 @@
 Phase: WRITEUP
-Done: T19 and R49 #26,34,40 acknowledged. B28–29 byte-identical attempts, independent receipt replay passed. B30 primary gap confirmed. No speedup.
-Next: Replay P score with splitx.check and R43 tables, verify steering and reviewer, finalize history.
+Done: T20–21 accepted B29 and B30. R51 #26,34,40 closed. B31 verified score and graph: 252 P and 180 L comparisons, 128 CPU tests passed.
+Next: Recheck published history on the current base, record output and close.
 Blockers: None. No further device runs.
-Last-updated: 2026-12-17T03:08:46-08:00
+Last-updated: 2026-12-17T03:13:53-08:00
 
 Summary:
 P 20/25: all .23201 vs zero .38376, paired UID gap −.15175 [−.40385,−.07681].

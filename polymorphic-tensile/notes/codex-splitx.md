@@ -1373,3 +1373,27 @@ The experiment does not isolate a physical bottleneck, validate the
 size of any one edge, or license replacing the unsplit incumbent. These
 are scoped BF16 TN Equality picks, not the full library's global ranking
 (B2). No product fix, alternative kernel, re-fit or follow-up sweep.
+
+## B31 — final replay [CPU only]
+
+From `polymorphic-tensile/` with the published commits available:
+
+```sh
+export PYTHONPATH=tools
+python3 -B -m splitx.raw --at "$(git rev-parse 85675565a4c)" --measure "$(git rev-parse 9064da5d79b)"
+python3 -B -m splitx.check --track P --at "$(git rev-parse ce9c0a57054)"
+python3 -B -m splitx.check --track L --at "$(git rev-parse 86ce461e8e5)"
+python3 -B -m splitx.sensitivity
+```
+
+`tools/splitx/check.py:check,table` matched the paired reductions and
+252 primary and 180 parallel method × unit × reference comparisons.
+These are checks on **20 and 29 pairs**, not additional observations.
+B30 score SHA-256 `e3fe988afcdbe56b431501d5347f717ce3d0e5831e45511890c0e2aed6f114f9`;
+measured graph `c2ff3a8f80b3449e2c98a356dcf0ac1a4a9bfb641734eb4164e6146f397bd52b`.
+`0ac440909a5:tools/codex_review_split_tables6.py P ce9c0a57054`
+independently reconciled the graph and all seven populations. B6 suite:
+128 passed. Review-6 R51 (`e43b9e82c86:notes/codex-review-6.md`) closed
+the B15 disposition and clock questions. Approval ordering uses the
+workstation timestamps only, not conversions of compute times. Steering
+T20 verified B29 and T21 accepted B30. No new device runs.
