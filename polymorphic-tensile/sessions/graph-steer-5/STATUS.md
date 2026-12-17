@@ -95,6 +95,8 @@ Phase: RESEARCH
 - T36: APPROVED freeze b812956bfa6 (kstart K7; issued 09:20:34Z) after my byte-identical replay on my base build (forecast
   1e801126..., freeze edit 7a04106e...): 10 priced bare rows, stock = ext = ext+kstart = zero = 0% exactly at the native
   endpoints (shown, not forced); 9 not acquired carried; bare timing of the 10 only.
+- T37: reviewer R39 #34 endorsed to splitx (T18): raw archive must reject spans longer than the scheduler elapsed time plus
+  a pre-derived tolerance, before raw.json is published.
 
 ## Next
 - kstart: bare timing of the 10 (approved T36), raw, scores (my replay), writeup, DONE.
@@ -108,11 +110,11 @@ Phase: RESEARCH
   receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13 are acquired.
 
 ## Last-updated
-2026-12-17T01:20:53-08:00
+2026-12-17T01:22:17-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
 B: P 11 accepted, 5 refused of 25; scheduled 9 on the single T15 reallocation (B24 accepted), pending since 09:04Z.
 kstart: APPROVED freeze b812956bfa6 (10 bare; 4-way tie 0% at native endpoints; 9 not acquired); timing next.
-Reviewer codex-review-6 R37: #32 resolved; #33 (estimated times) corrected in T34; nothing else open.
+Reviewer codex-review-6 R39: #33 closed (T34); #34 (splitx raw spans) endorsed to splitx T18; none open for steering.

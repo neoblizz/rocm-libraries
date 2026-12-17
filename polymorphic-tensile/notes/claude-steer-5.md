@@ -1291,3 +1291,17 @@ supporting context only. The transport-stop evidence is kstart's own bracketed r
 * splitx B25 (019d5406e64): a CPU-only raw-archive step (both requests, B18 digest, nine
   ordered IDs, clock exchanges) runs before any refusal overlay or reduction. The T15 request
   was still pending at 09:12:57Z (scheduler). Nothing for steering to decide.
+
+## 2026-12-17 01:22 PST - T37: reviewer R39 #34 endorsed to splitx (raw archive must reject impossible spans) [R]
+
+* [R] R39 #34: splitx's B25 `raw.history`/`raw.receipts` accept 193 s of synthetic brackets
+  inside a 60 s job.
+* splitx T18 makes the fix a precondition for publishing `raw.json`:
+  * The workstation lower bound (first opening's right bracket to last closing's left bracket)
+    must not exceed the scheduler's elapsed time plus a tolerance.
+  * The tolerance is derived in advance from clock precision, never from the data. No
+    cross-clock equality.
+  * The test suite adds the 193/60 case as a failure and a passing control at the edge.
+  * Archive check only. Acquisition, overlay and scorer are unchanged.
+* R39 also reproduced the kstart K7 forecast: 10/19 priced, all 0%. It notes that a tie is not
+  parity, which is consistent with T36 (no parity claim; rank undefined).
