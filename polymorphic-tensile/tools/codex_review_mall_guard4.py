@@ -4,6 +4,7 @@
 import argparse
 from contextlib import redirect_stdout
 import csv
+from inspect import signature
 from io import StringIO
 import json
 from types import SimpleNamespace
@@ -104,16 +105,18 @@ def camp(snapshot, diagnose):
         tag = 'id-f16-8960x16x1536'
         result = (f'RES {tag} on_us=100.000 off_us=125.000 on_gbs=10.0 off_gbs=8.0 bytes=1000000 '
                   'on_min=99.000 on_max=101.000 off_min=124.000 off_max=126.000\n')
-        file.write_text(result + 'DONE\n')
-        require(driver.parse(file)[tag]['on_us'] == 100., 'missing positive replay control')
+        expected = ([tag],) if 'expected' in signature(driver.parse).parameters else ()
+        header = 'DEVICE gfx1201 test\n' if expected else ''
+        file.write_text(header + result + 'DONE\n')
+        require(driver.parse(file, *expected)[tag]['on_us'] == 100., 'missing positive replay control')
         accepted = []
         for key, raw in [('duplicate', result * 2 + 'DONE\n'), ('after-end', 'DONE\n' + result),
                          ('partial', f'RES {tag} on_us=100 off_us=125\nDONE\n'),
                          ('nonfinite', result.replace('100.000', 'nan') + 'DONE\n'),
                          ('missing-done', result)]:
-            file.write_text(raw)
+            file.write_text(header + raw)
             try:
-                driver.parse(file)
+                driver.parse(file, *expected)
             except (SystemExit, ValueError):
                 continue
             accepted.append(key)

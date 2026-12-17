@@ -60,7 +60,8 @@
     "m1_synthetic": {
       "protocol": "02cf61060d9", "source": "c7fa8405e8d",
       "accepted_ledger_of_16": 16, "accepted_freeze_of_4": 4, "accepted_exploratory_of_5": 4,
-      "evidence": "tools/codex_review_mall_guard4.py:check,camp; notes/codex-review-4.md:R13"
+      "recheck_at": "28dde2b14a0", "rejected_after_repair_of_25": 25,
+      "evidence": "tools/codex_review_mall_guard4.py:check,camp; notes/codex-review-4.md:R13,R39"
     },
     "transfer_backtest": {
       "protocols": ["417ebf5fd88", "e3f2a5fa094"],

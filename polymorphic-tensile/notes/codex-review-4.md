@@ -1298,6 +1298,19 @@ before and after: all nine gate files pass, all 96 timing slots complete.
 table and raw manifest independently of these parser controls. Continue
 R32 viewer diagnostics and publication scans.
 
+## R35 — the committed viewer is internally consistent, not current
+
+[R] `tools/codex_review_d0build4.py b2da5746e1c --direct-only --menus --browser`
+replays the **checked-in** graph with the existing
+`tools/codex_review_viz3.py:parse,receipts,replay_menu`. Offline browser
+passes with GPU disabled. One bound script, no browser request outside
+the local document. HTML digest `e02634d201ed1515…`. The viewer agrees
+with Python on 60 edits, 1,006 numeric, 20 partial, one illustrative
+refusal, 2,092 menus, 13,046 ranked, 1,772 excluded, 3,975 pattern
+matches and 16,110 finite recovery ratios. This positive control **does
+not** close R30 (fresh build) or R32 (source coverage); a faithful
+rendering of stale input can pass. Require both commands after repair.
+
 ## R36 — M4 evidence is complete despite the intake defects
 
 [R] `tools/codex_review_cap_trials4.py 78550a77c99 --raw`: all 24
@@ -1405,15 +1418,30 @@ records and chronological support. Check local script syntax, executable
 bits, scope, history and machine-readable evidence links. No new fit,
 timing or kernel work.
 
-## R35 — the committed viewer is internally consistent, not current
+## R39 — M1 replay guard verified; attribution control
 
-[R] `tools/codex_review_d0build4.py b2da5746e1c --direct-only --menus --browser`
-replays the **checked-in** graph with the existing
-`tools/codex_review_viz3.py:parse,receipts,replay_menu`. Offline browser
-passes with GPU disabled. One bound script, no browser request outside
-the local document. HTML digest `e02634d201ed1515…`. The viewer agrees
-with Python on 60 edits, 1,006 numeric, 20 partial, one illustrative
-refusal, 2,092 menus, 13,046 ranked, 1,772 excluded, 3,975 pattern
-matches and 16,110 finite recovery ratios. This positive control **does
-not** close R30 (fresh build) or R32 (source coverage); a faithful
-rendering of stale input can pass. Require both commands after repair.
+[R] `tools/codex_review_mall_guard4.py 28dde2b14a0 --published --camp`
+accepts clean controls and rejects all five R12 exploratory parser
+faults, 16 R13 cell faults and four R13 forecast faults. Repeating
+`c7fa8405e8d --camp --diagnose` still reproduces 4/5, 16/16 and 4/4 bad
+admissions. The device header and expected config list were added to
+the new parser control (`tools/graph_mag2_camp.py:parse`); there is no
+retroactive forecast for `805781784a8`. Keep it exploratory.
+
+[R] `tools/codex_review_pub4.py --history --strict` at MAG `8895e395e70`,
+MECH `ac875819498` and reviewer `e7cb760f4b5`: 127/107/163 new blobs,
+no scanner hits, 185/185 shared data files verified. R4 inherited-blob
+caveat stands. `ruff check --select F` clean on all 38 new helpers.
+
+[D] Next check “the priced-subset gain is Stream-K”
+(`8895e395e70:sessions/graph-mag-2/STATUS.md:Summary`). Secondary
+diagnostic only, frozen 102 priced E rows and R29 support, both modes:
+replay R0 per family, omit one family at a time, and replace one
+family's forecasts with zero **without dropping its problems**. Also
+show per-architecture support, zero forecasts and measured floors.
+Cutting a family's gated path predicts ratio one exactly on that family,
+0 pp change elsewhere; the aggregate median need not be additive. Check
+for overlapping problem labels. No new dispatch rule or changed floor.
+Recheck open R30/R32/R38 on any revisions, with stale or missing
+topology evidence refused, original numeric prices preserved and
+incomplete repeats ineligible for claims.

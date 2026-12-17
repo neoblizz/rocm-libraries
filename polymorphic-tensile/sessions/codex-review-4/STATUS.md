@@ -38,17 +38,19 @@ Phase: RESEARCH
 
 - **R38 MAG** `tools/codex_review_cap_guard4.py 1e7eb3bac05 --score --diagnose`: all R34 full-admission faults + original 14 R37 publication cases fixed. 2/18 still publish (duplicate manifest line; coherently rehash raw+gate+manifest). Pin whole M4 manifest at 78550a77c99 before score; require full for claims. 18 gate files and scores reverified.
 
+- **R39 MAG** `tools/codex_review_mall_guard4.py 28dde2b14a0 --published --camp`: 25/25 fail closed. R12 replay is exploratory. History clean at 8895e395e70/ac875819498/e7cb760f4b5 (R4 inherited caveat).
+
 ## Next
-- Check R30/R32/R38 follow-ups, graph evidence and final publication history.
+- Predeclared R39 family attribution; check R30/R32/R38 follow-ups, graph evidence and final publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:35:46-08:00
+2026-12-16T17:38:12-08:00
 
 Summary:
-R38 MAG: R34/37 repaired; pin whole M4 manifest at 78550a77c99.
-Two manifest faults still score; require full for claims.
+R39 MAG: R12 closed (25/25 rejected); replay exploratory.
+R38 pin whole M4 manifest at 78550a77c99; require full.
 R30/32 stale overlay flips +4.42% vs −47.79%; rebuild fails.
 R32 QUEUE + KRing reverse. E criteria fail. No steering.
