@@ -77,3 +77,122 @@ lists before, then after: slots using units × occupancy vs active CUs,
 and the separate multi-step-within-residency flag (`gemm_extensions.cpp:trace_panels,schedule`).
 Report the flagged stratum separately. Even a successful panel does not
 establish a general law for all active-CU edits (review-8 R4 #9).
+
+## F2. Register the L2 hypothesis, forecasts and stop rule [CPU only]
+
+**Request `APPROVED probe <F2 full SHA>` and `APPROVED panel <F2 full SHA>`,
+each followed by `issued <UTC>`, for untimed gates only**, local first,
+then bare GPU 0. Bind the launcher separately before dispatch; no timing
+or counters until a further `acquisition` grant. No panel timing unless
+that arch passes the stop, with `constants` and `freeze` grants in order.
+
+**Verified model.** Paths in this paragraph at `371a329f7b6`, relative
+to `shared/origami/`. `src/origami/gemm_extensions.cpp:schedule,trace_panels,estimate_with_mechanisms`
+sets active A=min(grid,C), rounds=ceil(grid/C) here and prices the
+memory model with `detail::price_tile`. In `src/origami/gemm.cpp:2087–2136`
+active scales both the L2 load and the L2 denominator P·A/C, P =
+`mem1_perf_ratio`. MALL and DRAM instead share an occupancy factor
+`min(1,.015 A)` on gfx942 and `min(1,.17 A)` on gfx1201
+(`compute_mem_bw_from_occupancy`; `include/origami/hardware.hpp:355,361`).
+The diagnostic records memory-roof cycles **per K iteration** and slack
+from the largest memory term, not a claim that the entire tile is
+memory bound. `G/roofs.json:rows,support`, before any device exposure:
+
+| arch | probe memory roof L2 / MALL / DRAM | sensitive / underfull | shapes¹ / bodies | panel arms L2 / MALL / DRAM | panel pairs with C < grid ≤ S |
+|---|---:|---:|---:|---:|---:|
+| gfx942 | 82 / 2 / 0 | 72 / 72 | 3 / 6 | 67 / 5 / 0 | 17 / 36 |
+| gfx1201 | 84 / 0 / 0 | 72 / 72 | 4 / 6 | 36 / 0 / 0 | 10 / 18 |
+
+¹ Distinct MT0 × MT1. No probe hits the separate rounds/occupancy
+discrepancy. Panel counts flag **either** arm; retain them in the test
+and report that stratum separately. No pricing refusal. Maximal service
+changes every underfilled probe price by >1e−10 relative and no reference.
+**Choose L2 only**, because it binds on every underfilled probe; no
+change to MALL or DRAM, store service, split charge, traffic or schedule.
+
+**Hypothesis, not an identity.** On `perf:GRID_FILL->TIME`, increase
+available per-CU service while retaining the active-byte numerator:
+`bw(A) = min(P,A b_cu)`. One b_cu in bytes/engine cycle/CU per arch,
+domain [P/C,P]. Lower endpoints 26.6291 (gfx942), 30.1978 (gfx1201).
+`T/roof.cpp:Roof::price` changes the effective denominator in a copy
+only for the native tile call; add rounds × tile difference. No knob
+search, no NN. `T/model.py:cost` transfers the arithmetic of
+`tools/splitcost/service.hpp:estimate_with_split_cost` explicitly **outside**
+that function's calibrated type/layout guards (F0 assumption); use its
+own native post, once. `T/model.py:endpoint,diagnostic` checks isolated
+stock `e10dc962140`, disabled ext and the pinned ext stock, grid/partial
+traffic, and byte-identical cycles and diagnostic objects with cap absent
+or set to stock share vs the independent unwrapped path, all **276**
+endpoints. No enabled panel forecasts. Reproduce twice from this tree
+with separate `tools/graph_origami/build.sh` stock and ext builds:
+
+```sh
+root=$HOME/pt-data/codex-underfill
+PYTHONPATH=tools:$root/ext/py python3 -B -m underfill.model
+PYTHONPATH=tools python3 -B -m underfill.design
+```
+
+`graph/edits/codex-underfill-probe-freeze.json` freezes the control
+predictions (level relative to reference), plus the peak-service bound,
+not a fitted value. No fitting or panel test on these outcomes yet.
+
+### Measurement and analysis lock
+
+* Authenticate the F1 source pick and supported transferred algorithm;
+  verify every dispatch, including GSU, grid, pointers, strides and helper,
+  on **both** gates and timing. USO1 on all. Before timing: exact product
+  and repeated-row and repeated-column bitwise checks with two poisons
+  per arm. No claim of bitwise equality *across* reduction orders. Lock,
+  pre/post idle, attested device, detached remote transport, independent
+  workstation and compute brackets per attempt. Only prelaunch busy
+  can defer. Publish any refusal, no retime, no replacement. Unexpected
+  failure stops for review. No clock or power changes. No trimming.
+* Probe: **one body and K per batch**, all seven levels, seven blocks,
+  cyclic order shifted by block then its mirror. Fixed buffers; 4 warm,
+  24 hot HIP-event-dispatched GEMMs per slot. Average mirror slots per
+  level within block. `obs_l/obs_ref` = median of the seven **within-block**
+  ratios. Per non-reference point `q = (pred_l/pred_ref)/(obs_l/obs_ref)`.
+  The common clock scale cancels, not within-block clock drift. Only
+  complete series with six sensitive levels; require ≥4 distinct bodies
+  across ≥2 distinct MT0 × MT1 per arch or **not identifiable**. Omit an
+  entire incomplete series, not just the missing point.
+* Solve for service by inverting the monotone level price at q=1, clipped
+  to reachable prices. Use 60 bisections, smallest matching b on a flat
+  ceiling (relative tolerance 1e−12); report both clipped tails, especially
+  requests **below** fair share as lower boundaries. One arch estimate =
+  median inverse over all training points. Leave **all** data for one
+  body out, including both K series, then predict that body. Pool held-out
+  points exactly once. **Stop** on that arch unless capped median |log q|
+  is strictly smaller than uncapped. Also stop on a final stock boundary.
+  Only after passing, freeze the same estimator using all probe bodies.
+  No refit, price lookup, rescue by strata, or use of cycle labels to fit.
+* Item 2: MI300X only, additional same-stream counter dispatch directly
+  after the first timed slot of each level/arm **in each block**, outside
+  the event window. `graph/origami/demand/counters.txt:89`,
+  `tools/usotail/reader.cpp:initialize,main` and ROCprofiler-SDK
+  `dispatch_counting_service.h:rocprofiler_dispatch_counting_service_data_t`:
+  collect GRBM_GUI_ACTIVE on eight XCDs with start/end ns, per dispatch.
+  Take the maximum over XCDs (as `tools/origami_ext/acquire.py:definitions`),
+  then sum split main and actual post, not host gaps. Check dispatch
+  cycles/ns and arm cycles/(1000 × paired event µs). Plausibility gate:
+  each **median over blocks**, separately for each dispatch position and
+  each arm, in [0.5,1.10] × reported engine GHz. Report raw range too.
+  Require positive durations and complete counters. Mismatch invalidates
+  cycle attribution on the affected case; do not infer a clock from a
+  reference profile. Give median predicted/observed busy cycles and
+  absolute error with UID-cluster CIs. Busy service excludes dispatch gaps
+  that the event and C11 can include. If not validated, say **not
+  identified**. If stopped before panel, only probe bases, **no split arm
+  identification**. Local is descriptive, event quotients only, no counters.
+* Panel only if eligible: C2 long4/bridge2/near2, one fixed assignment
+  per problem, eight ABBA/BAAB blocks with 4 warm and 48 hot per slot.
+  `tools/splitx/score.py:paired` for change, SD, mirror floor; C17 units
+  (signed log bias, absolute log loss, signed-change and absolute-size
+  errors separately). Compare stock, ext+cost, ext+cost+cap and zero on
+  all complete, commonly priced transfers. Primary gfx942: median absolute
+  log latency-ratio error within UID, then median across UIDs, **subtract
+  after aggregation**. Paired 95% percentile intervals, 10,000 draws over
+  sorted UIDs with replacement, NumPy default RNG seed 7107, preserving
+  all rows for each draw. H1 cap−zero upper endpoint <0; only then H2
+  cap−uncapped upper endpoint <0. Both needed to endorse the cap, only
+  in this regime. Other cuts descriptive. No automatic product action.
