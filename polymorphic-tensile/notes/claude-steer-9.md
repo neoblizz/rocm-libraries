@@ -606,3 +606,109 @@ busyrate9's mid-run commit `a68ecd3375d` leaves the D forecast byte-identical (e
     component is validated on its own.
 * **GA3.** The C GA3 path stays a measured negative.
 * **Summary of the two tests.** C failed its primary; D passed its own. The results are never pooled.
+
+## 2026-12-17 13:56 PST - S9: phase-10 proposal [D; H marked]
+
+Carried over unchanged:
+- incumbent kernels only: no retuning, no substitution, no selection;
+- Origami is only the performance backend: delta = Origami(after) - Origami(before) on the same kernel;
+- structural edges fixed;
+- freeze before timing;
+- held-out panels disjoint on UID, symbol, body and problem;
+- launch identity from the serialized launch.
+
+### S9.1 What phase 9 settled (all held-out unless marked)
+
+| question | answer | evidence |
+|---|---|---|
+| Does the graph size DP GSU edits on fresh MI300X incumbents? | yes, about 2.3-3x better than zero: A/B .197 vs .618; C .232 vs .598; D .327 vs .769; robust to typed-macro clustering (-.421 [-.464, -.381]) | perfwave9 P4, P13, P15, P18 |
+| Can it pick the incumbents an edit helps? | no: always-slower ties or beats it on every panel. Predicted gains: A/B GSU 5 wins of 12, C 1 of 8, D 0 of 3; SK Q/A 7 of 46 | P9, P15, P18, review-10 R11 |
+| Split-K reduction service (D4) | C primary failed (F2-F0 -.027 [-.071, +.006]); the confirmatory GA2 panel D passed (-.119 [-.192, -.029]) | busyrate9 R18-R23, S8, S8.6 |
+| GA3 inline reduction priced from structure | measured negative: C's GA3 cells error .17/.19 to .24/.40 | S8.3 |
+| Busy-rate clock alone | small: B -.011 [-.033, -.001] | busyrate9 R7 |
+| Clock under the power cap (calibration) | full-fill mixed MFMA + stream 1.22 GHz vs 1.86 MFMA-only; falls with memory pressure (1.29 to 1.08 GHz); neighbour load < 1% | R10, R15 |
+| SU0/USO on MI300X | cheap: median .67%, p90 1.9% (410 packets); small resolved effects replicate 7/16 | P4, P8 |
+| SK and stealing on incumbents; WGM repair | measured negatives: SK +7.5% median; WGM rescued 0/553, 0/263, 0/77 | P6, P4, P15, P18 |
+| Is the mirror floor a between-run bound? | no: outside the summed floors 25% on the same GPU, 28% across GPUs, 15% (C) and 7% (D) within a session | P8, P10, C/D repeats |
+| gfx1201 strict USO1 | model ties zero by identity; the max(L2, lower) composition hides the change on 113/206 | gfx1201-9 |
+
+### S9.2 Next mechanism
+
+1. **GA3 inline reduction, attribution first.** C showed what happens when this step is skipped. busyrate9 starts
+   the calibration now (S5):
+   * a synthetic probe of the partial write, atomic election, elected-WG read of g partials, add and D write, at
+     g = 2/4/8 and panel sizes, with stamps for each stage;
+   * plausibility checked only against exposed GA3 rows.
+   * **Graph edit:** replace the price of the `GlobalAccumulation=3 -> reduction -> TIME` component with the
+     probe-based cost; the structural edge is unchanged.
+   * **Prediction:** Origami(after) - Origami(before) per incumbent, frozen before timing.
+   * **Held-out:** perfwave9's panel E (fresh GA3, cells: forced split and natural g = 2, 4, 8 removed; registered
+     now, embargoed).
+   * **Primary:** the new GA3 price vs F0's tree proxy, difference of median absolute log error, 10,000 paired body
+     draws, pass if the upper bound < 0.
+2. **Decompose F2 for GA2.** Add the missing arm: the pressure clock on native reduction, as R21 notes. Then the
+   clock and service effects can each be tested on fresh GA2 kernels. The GA2 pool is exhausted under C's caps
+   (P17), so the next GA2 panel needs new strata: batch > 1, dimensions above 65,536, or another MI300X library
+   release.
+3. **SK partial fixup, the third accumulation path.** Exploratory r = +.089 on GA3 g>1 to SK split (S6.2). Attribute
+   it the same way before pricing it.
+
+### S9.3 Measurement protocol
+
+* Every floor gets a between-run term, estimated from a replicated hash subset in the same session. C and D already
+  did this with 52 and 20 kernels.
+* An effect below 3% counts as resolved only if it is resolved in two runs.
+* Primaries stay one-pass, and replicas are never pooled.
+* Report predicted-gain precision next to sign accuracy in every score.
+
+### S9.4 Enablement gate (new)
+
+A feature is enabled on an incumbent only if both hold:
+* its predicted gain exceeds two between-run floors;
+* the pattern's predicted-gain precision on a held-out panel is at least .8 over at least 20 calls.
+Otherwise the graph publishes the rank and the measured cost, and leaves the edit off.
+* No phase-9 edit passes this gate.
+* The one cost-only enablement the evidence supports is strict-USO determinism on MI300X, whose cost is measured and
+  small. On gfx1201 the same edit costs 1.31% median and 8.55% p90, with 45 resolved losses, so it stays off there
+  unless cost is accepted explicitly.
+
+### S9.5 Next coverage wave
+
+* **MI300X.** Spend fresh kernels only on frozen tests. perfwave9's D exclusion history already holds 11,677 UIDs and
+  6,342 problems. Of the 20,505 scoped release records, 9,323 are exposed. GA2 is exhausted under C's caps; GA3 still
+  has thousands of candidate bodies. Uncovered strata, in order:
+  - GA3 at g = 4/8 (panel E);
+  - batch > 1;
+  - non-static kernels (75);
+  - incumbents that already use Stream-K;
+  - dimensions above 65,536.
+* **gfx950.** Use an allowed MI355X pool from the untracked compute inventory, never the retired cluster. Transfer
+  test of the GSU edge and of GA2 F2, with every constant re-probed on gfx950 (helper service, write floor, pressure
+  clock under its own power cap; cap, clocks and SKU recorded) and no GEMM labels. Use a fresh gfx950 incumbent
+  panel. Its counter work uses rocprofv3 on that pool only.
+* **gfx1201.** One graph edit: change the composition so that lower-level service is not hidden by max(L2, lower).
+  Constants stay unchanged. Freeze on fresh bodies disjoint from the 1,300 axis and 264 gfx1201-9 registrations;
+  the 96,096-entry library leaves plenty.
+
+### S9.6 gfx1260 path
+
+* **Facts [V].**
+  - No gfx1260 in `shared/origami/include/origami/hardware.hpp` (gfx1250 is present, WGP-based, with 6/8-XCD rows).
+  - No gfx1260 logic directory (gfx1250 and gfx1250-strict exist).
+  - TensileLite uses ISA (12,6,0) only in TDM unit tests with gfx1250 capabilities
+    (`projects/hipblaslt/tensilelite/tensilelite/Tests/unit/test_TDMFuse.py:992`, `test_TDMStoreInst.py:2858,2904`).
+  - No gfx1250 or gfx1260 hardware is available (notes/compute.md).
+* **Steps.**
+  1. **CPU structural closure** (graph-core section 11 step 2). Run the feature-enable checks against code generated
+     for ISA (12,6,0) with gfx1250 capabilities. Fail closed where stagger clamps, split strides, WGM order, USO
+     obstacles or the GSU accumulation paths (GA2 helper, GA3 synchronizer) differ.
+  2. **Arch row from public constants only,** for graph-v2.json and an Origami hardware entry.
+  3. **Carry only mechanisms that passed a held-out test:**
+     - the GSU sizing edge (A/B, C, D);
+     - GA2 F2, with constants re-probed per arch;
+     - GA3 only after panel E passes.
+     The gfx1201 terms have not passed (zero ties) and do not transfer yet.
+  4. **Both halves are needed.** gfx1260 is WGP-based with XCDs, so it needs the WGP residency and composition fixes
+     tested on gfx1201, and the reduction and power terms tested on MI300X and gfx950.
+  5. **Until hardware exists,** freeze rank-only predictions (no magnitudes) for gfx1250-family incumbents, to be
+     scored when gfx1260 hardware arrives. No enablement until the S9.4 gate passes there.
