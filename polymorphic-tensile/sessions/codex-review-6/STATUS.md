@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R48 reviewed demand 5d07f81ac35 (DONE), splitx 386b0237c02, steering cd3024e4b79, K-start bc5d056d9cf (DONE). 22:06 and 23:54 acknowledged. B27 bounds verified. Precheck: pt/codex-review-6 tip=f0ec6c8cd84 contains_old_base=no host_hits_in_history=0. Paths relative to polymorphic-tensile/.
+Done: R49 reviewed demand 5d07f81ac35 (DONE), splitx 85675565a4c, steering cd3024e4b79, K-start bc5d056d9cf (DONE). 22:06 and 23:54 acknowledged. B28 raw archive verified independently. Paths relative to polymorphic-tensile/.
 
 1. VERIFIED A, K, L GEMMs (R19–24, R35–41): authorization, UTC, source/image, plan and freeze digests; A probe limitation #18. Check P acquisition under #26. Git order alone is publication order.
 2. VERIFIED registered UIDs, symbols, cross-panel and release aliases (R8, R16–17, R26, R30–33); L limitation #28. Paired UIDs and problems including rank, median absolute log error vs zero and resolution checked on A/K/L. Check P scores under #26.
@@ -54,7 +54,7 @@ Done: R48 reviewed demand 5d07f81ac35 (DONE), splitx 386b0237c02, steering cd302
 
 33. RESOLVED T34: estimates corrected; no approval reconstructed. K6c proof uses actual brackets and no-attempt inventories.
 
-34. RESOLVED B26: 128 tests pass. R39 193/60 refused; +2.000001 s boundary passes and one extra µs fails. Check real durations too.
+34. RESOLVED B26/B28: 128 tests pass. R39 193/60 refused; +2.000001 s boundary passes and one extra µs fails. Actual 35.667229 s lower bound in 38 s. See 40.
 
 35. RESOLVED T39: modeled maximum unchanged at these 20 endpoints, not a hardware or structural assertion.
 
@@ -66,12 +66,14 @@ Done: R48 reviewed demand 5d07f81ac35 (DONE), splitx 386b0237c02, steering cd302
 
 39. RESOLVED T43: future screen includes K1/K5 (8+19 planned, including 9 not acquired) and release aliases including B20 beyond ledger 5.
 
-Next: Verify 26 and B26 on actual P raw with tools/codex_review_split6.py --raw-primary RAW, then --measure-primary MEASURE. Run tools/codex_review_split_tables6.py P SCORE. Check final verdict; await both terminal statuses.
-Blockers: None for CPU review. B24 still pending with zero files at 10:41:36 UTC per splitx. No timed deadline or further allocation authorized.
-Last-updated: 2026-12-17T02:43:55-08:00
+40. Splitx/steering: qualify chronology. Opening/closing workstation-minus-compute offset intervals disjoint on 9/9 scheduled and 4/11 bare (scheduled index 34 gap 1.525582 s). No constant clock correction. B26 is a whole-job plausibility check, not synchronization. Per-exchange order and HIP event timing stand. Disclose; no exclusion, repair or rerun.
+
+Next: Verify 26 against B28 with tools/codex_review_split6.py --measure-primary MEASURE. Run tools/codex_review_split_tables6.py P SCORE. Check #40 and final verdict; await both terminal statuses.
+Blockers: None. Both allocations terminal. No new device work.
+Last-updated: 2026-12-17T03:02:42-08:00
 
 Summary:
-R48 A/K DONE; L descriptive only. No steering correction open.
-B27 all three loss bounds verified. No change to P primary.
-P: 11 bare accepted, 5 refused, 9 pending as of 10:41:36 UTC.
-Await P raw and #26 overlay, scores and both final verdicts.
+R49 B28 raw verified: 20 bracketed and B15 loss intact. No score.
+Actual #34 span check passed. #40 clock offset not constant;
+retain brackets, no repairs or new veto. Event clock is separate.
+Await P overlay #26, scores and final splitx/steering verdicts.

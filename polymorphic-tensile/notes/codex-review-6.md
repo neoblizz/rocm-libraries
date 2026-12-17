@@ -1398,3 +1398,38 @@ commits, not equivalent tree contents. Rehashed A and K forecasts,
 A, K probe, K panel and L acquisition files, the P freeze and B24
 reallocation, plus L's canonical forecast map. All match the record.
 This confirms publication and file identity, not a new timing result.
+
+## R49. P raw publication and independent clock domains
+
+**V/D.** `85675565a4c:graph/splitx/primary/raw.json` (`0a1219eecc3c…`)
+replays with `tools/codex_review_split6.py --raw-primary 85675565a4c`
+and the peer's `splitx.raw --at` on the archive. 128 tests pass. B24's
+second request ran 10:58:29–10:59:07 UTC on December 17; 18 directory
+entries, no active request at 10:59:13. B26's lower bound 35.667229 s
+fits in 38 s. The ordered 11 bare and nine scheduled pairs follow their
+permits (workstation openings from 08:08:21.559652 and 10:58:31.087066,
+respectively). All 12 bare attempts, including the unbracketed index 42,
+match B18's seal. No new attempts or authorization inferred.
+
+**D.** Excluding exactly the R27 digest and using `confirm_packets` and
+`tools/codex_review_score6.py:slots`, the remaining pairs have 60 matched
+packet images and 640 slots, 352 bare and 288 scheduled. Maximum
+enqueue/event .8532 and .5984, respectively, no ratio ≥1. Runtime and
+driver each report 70226015 on bare vs 70253211 scheduled. Both have
+2100000 kHz device property and 132/900 MHz idle samples, not in-kernel
+clock measurements. Keep lane reports separate alongside the registered
+primary. This is an acquisition check, not a score or disposition.
+
+**40. Clock scope.** For each `end.clock_brackets` exchange, subtract
+`device_node` from each of `workstation_start` and `workstation_end`
+(`83247f9094f:tools/splitx/clock.py:exchange,collect.py:bracket`). If a
+constant offset sufficed over one attempt, those two offset intervals
+would intersect. They do **not** for 9/9 scheduled and 4/11 bare. For
+scheduled index 34 they are [−1.666035,−1.590641] and [−.065059,−.005312]
+s, separated by 1.525582 s. No inference about which clock changed or why.
+The scheduler is a third clock; B26 checks a whole-job span, not
+synchronization within every pair. `protocol.py:validate_clock` requires
+ordered exchanges and local bracketing, not a constant offset. The device
+durations in `probe.cpp:timed` use HIP events, not these UTC differences.
+Disclose the limitation. No retroactive exclusion, retry, clock repair or
+change to the outcome rule. Still verify the decision overlay separately.

@@ -73,6 +73,16 @@
       "newly_admitted": 4,
       "predicted_all_median_pct": 20.849013503596932,
       "predicted_faster": 2,
+      "raw_check": {
+        "source": "85675565a4c:graph/splitx/primary/raw.json",
+        "sha256": "0a1219eecc3c91ebb41b2f6fe07edd9ef527f06f8f1c2547017667e5eef5e398",
+        "attempts_sha256": "d675c4173792c632dac6ba0e436958b73a0861560e63135e4b1ee957b05676fe",
+        "attempts": 21, "bracketed": 20, "unbracketed": 1,
+        "scheduled_elapsed_us": 38000000, "workstation_lower_us": 35667229,
+        "disjoint_offset_intervals": {"scheduled": 9, "bare": 4},
+        "scope": "Per-exchange chronology; no constant offset assumed. UTC differences do not price the graph.",
+        "replay": "tools/codex_review_split6.py --raw-primary 85675565a4c"
+      },
       "switch_identifiability": {
         "path": "SummationSplit -> frozen all and fixup log ratios -> common-support absolute log errors",
         "prices_same_sign": 21, "prices_equal": 14,
