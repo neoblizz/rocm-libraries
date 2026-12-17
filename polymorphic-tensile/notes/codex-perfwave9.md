@@ -1324,3 +1324,61 @@ accepted CLI option is not evidence of a sample. Require a link to the
 actual incumbent code object before claiming a region. Stop on a
 permission or missing decoder failure, no installation or system
 changes, stop before 16:00 PST. No E inputs.
+
+### P23.1. Yes for code location, no for a complete event split [observed]
+
+**Stochastic PC sampling ran on both bodies.** The sampled addresses
+include the MFMA loop, a synchronizer wait, workspace loads, reduction
+adds and D stores on **both**. They do **not** include the partial
+store instruction or the atomic decrement on either. A sample inside a
+region, especially at a wait, does not tell us the cost of that region.
+There is no per-g attribution here. **ATT did not start.**
+
+| Distinct sampled instruction addresses, pooled over the gates of one body | Natural 1 | Natural 2 |
+|---|---:|---:|
+| Entire incumbent | 161 | 710 |
+| Main loop | 21 | 8 |
+| Synchronizer wait loop | 1 | 1 |
+| Partial write region | 5 (nop and waits only) | 0 |
+| Election preamble through branch | 2 (waits only) | 0 |
+| Reducer body including reads and adds | 38 | 191 |
+| Beta-zero MBSK D epilogue | 25 | 353 |
+
+The regions are conservative subsets. Zeros mean no sample, **not** no
+execution. `graph/perfwave9/pc-feasibility.json:cases` gives half-open
+ELF ranges, witness offsets, body and raw digests. `tools/perfwave9/regions.py:disassemble,sites,regions`
+unbundles the hash-checked release, verifies symbol and body digests,
+matches the descriptor and loaded entry to the ELF, drops other code
+objects and checks every remaining PC and decoded instruction. For
+relative branches, compare the encoded low 16 bits, not the disassembler's
+choice among aliased labels. One body per process, no dispatch trace.
+`projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:GSUOn.gsuThreshold,lastGsuWgBusyWaiting,GSUSynccodegenOptPreamble,GSUSynccodegenOpt`
+and `KernelWriterAssembly.py:23149–23160` explain the two sync paths
+and the reduction labels. For these binaries `label_partial_write`
+ends at the pre-atomic fence; `label_reduction_body` through just before
+`label_Reduction_End` covers the reads/adds. The B0 MBSK path starts
+after reduction. Do not treat the sync loop and election as the same
+mechanism or these counts as latency weights.
+
+**Procedure, December 17, 2026.** `orchestration/ptpool.sh run auto`,
+idle device 0 only, checked again under lock (`worker.py:empty,check,buses`).
+MI300X gfx942 M3000100, 750 W, ROCm 7.2.0, clocks in the receipt.
+`ptq check-frozen` verified the P20.2 snapshot. After `rocprofv3 -L`,
+feed each exact `inline-run.json:jobs[case].command` to `probe gate`,
+first unprofiled, then prefixed with
+`rocprofv3 --pc-sampling-beta-enabled --pc-sampling-method stochastic --pc-sampling-unit cycles --pc-sampling-interval 8192 -d DIR -o pc -f json --`.
+The 16 and 20 gates matched unprofiled stdout byte-for-byte, including
+the natural-two alias. `trace.py:validate` confirmed no timed slots.
+No host-trap fallback needed. One attempt at the advertised 256-cycle
+minimum to see the missing store sites on the first body passed all 16
+gates but emitted no results file despite exit 0. Rejected, no second
+body at that setting. Reason unknown.
+
+`rocprofv3 --att --att-gpu-index 0 --att-target-cu 0 --att-shader-engine-mask 1 --kernel-include-regex FILTER --kernel-iteration-range 1 3 5 7 -d DIR -o att --`
+on the first case (exact verified symbol with optional `.kd`) exited 1
+before any gate: `rocprof-trace-decoder library path not found`
+(`rocprofv3:check_att_capability` in the installed CLI). Stopped there,
+no second ATT attempt or environment change. All eight locks free by
+14:45 PST. Raw profiler output stays private. P12 CPU environment:
+`python3 -B -m perfwave9.regions` replays the archive under
+`~/pt-data/codex-perfwave9/s61`; 57 focused tests and Ruff passed.

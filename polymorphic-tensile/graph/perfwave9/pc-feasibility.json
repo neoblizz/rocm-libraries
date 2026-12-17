@@ -1,0 +1,170 @@
+{
+  "arch": "gfx942",
+  "att": "One CU: decoder unavailable before first gate. Stopped; no trace.",
+  "cases": {
+    "one": {
+      "body": "997085c6b0c8bba920424d9e02e339c11711aba9f310ed3d3da7760f53e3fe7e",
+      "case": "pw9-01c88876abdc5dc9",
+      "distinct_pcs": 161,
+      "gate_sha256": "9a54c2fa4355c69117ed3f3878b30d3ec68a0490ecd13fa900aedac516006e81",
+      "natural": 1,
+      "pc_sha256": "4e5dbfbd28d4ef5791385c5058ba6698cf3514b00f14f5e4117186053eb4d011",
+      "regions": {
+        "D_epilogue": {
+          "distinct_pcs": 25,
+          "start": "0xc2bd08",
+          "stop_exclusive": "0xc2e074",
+          "witnesses": {
+            "buffer_store_": "0xc2c0fc"
+          }
+        },
+        "election": {
+          "distinct_pcs": 2,
+          "start": "0xc2b3c0",
+          "stop_exclusive": "0xc2b3f8",
+          "witnesses": {
+            "s_atomic_dec": null,
+            "s_waitcnt": "0xc2b3c0"
+          }
+        },
+        "main_loop": {
+          "distinct_pcs": 21,
+          "start": "0xc27500",
+          "stop_exclusive": "0xc27f30",
+          "witnesses": {
+            "v_mfma_": "0xc275fc"
+          }
+        },
+        "partial_write": {
+          "distinct_pcs": 5,
+          "start": "0xc2b184",
+          "stop_exclusive": "0xc2b3c0",
+          "witnesses": {
+            "buffer_store_": null,
+            "s_waitcnt": "0xc2b1e0"
+          }
+        },
+        "read_add": {
+          "distinct_pcs": 38,
+          "start": "0xc2b3f8",
+          "stop_exclusive": "0xc2bd00",
+          "witnesses": {
+            "buffer_load_": "0xc2b5dc",
+            "v_add_f32": null,
+            "v_pk_add_f32": "0xc2b5f8"
+          }
+        },
+        "sync_wait": {
+          "distinct_pcs": 1,
+          "start": "0xc2b160",
+          "stop_exclusive": "0xc2b184",
+          "witnesses": {
+            "s_waitcnt": "0xc2b168"
+          }
+        }
+      },
+      "symbol": "e7b0936eab1065b7e3f2a00605a65f5d8983927190fe046823b1435fc4852e11"
+    },
+    "split": {
+      "body": "b7703be38564464de6b4ef79386a481e7b1bb4fe01cacdc910ae9104295df3ea",
+      "case": "pw9-023028ad28d67534",
+      "distinct_pcs": 710,
+      "gate_sha256": "c0fe6b7c76712acd75861261e206d0930253964c545f6562547581735df448d3",
+      "natural": 2,
+      "pc_sha256": "1d71038782358a71a6cf74b5d67932d280cb9bea0b66112c3ed821d1f57dbddd",
+      "regions": {
+        "D_epilogue": {
+          "distinct_pcs": 353,
+          "start": "0x114b34c",
+          "stop_exclusive": "0x11503fc",
+          "witnesses": {
+            "buffer_store_": "0x114b48c"
+          }
+        },
+        "election": {
+          "distinct_pcs": 0,
+          "start": "0x1146644",
+          "stop_exclusive": "0x114667c",
+          "witnesses": {
+            "s_atomic_dec": null,
+            "s_waitcnt": null
+          }
+        },
+        "main_loop": {
+          "distinct_pcs": 8,
+          "start": "0x113f170",
+          "stop_exclusive": "0x113f7dc",
+          "witnesses": {
+            "v_mfma_": "0x113f36c"
+          }
+        },
+        "partial_write": {
+          "distinct_pcs": 0,
+          "start": "0x1145ab8",
+          "stop_exclusive": "0x1146644",
+          "witnesses": {
+            "buffer_store_": null,
+            "s_waitcnt": null
+          }
+        },
+        "read_add": {
+          "distinct_pcs": 191,
+          "start": "0x114667c",
+          "stop_exclusive": "0x114b344",
+          "witnesses": {
+            "buffer_load_": "0x1147294",
+            "v_add_f32": "0x1148c74",
+            "v_pk_add_f32": null
+          }
+        },
+        "sync_wait": {
+          "distinct_pcs": 1,
+          "start": "0x1145a94",
+          "stop_exclusive": "0x1145ab8",
+          "witnesses": {
+            "s_waitcnt": "0x1145a9c"
+          }
+        }
+      },
+      "symbol": "495cfab7a51b2489877ab9d6d33d53c8b12fa83e4a9ca7929a416d08d947b188"
+    }
+  },
+  "clocks": {
+    "att-after": [
+      "GPU[0] : sclk clock level: S: (132Mhz)",
+      "GPU[0] : mclk clock level: 0: (900Mhz)"
+    ],
+    "att-meta": [
+      "GPU[0] : sclk clock level: S: (132Mhz)",
+      "GPU[0] : mclk clock level: 0: (900Mhz)"
+    ],
+    "dense-meta": [
+      "GPU[0] : sclk clock level: S: (132Mhz)",
+      "GPU[0] : mclk clock level: 0: (900Mhz)"
+    ],
+    "pc-after": [
+      "GPU[0] : sclk clock level: S: (133Mhz)",
+      "GPU[0] : mclk clock level: 0: (900Mhz)"
+    ],
+    "pc-meta": [
+      "GPU[0] : sclk clock level: S: (132Mhz)",
+      "GPU[0] : mclk clock level: 0: (900Mhz)"
+    ]
+  },
+  "dense": "256 cycles: first case passed gates, no PC output, stopped.",
+  "freeze": "668b9dde75aa23cc461b9f5b353f3c80d548419be49aa8401ac0a30d22c07122",
+  "gpu": 0,
+  "method": "rocprofv3 stochastic, 8192 cycles; unique instruction addresses, not event durations",
+  "parts": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "power_cap_w": 750,
+  "rocm": "7.2.0",
+  "schema": "perfwave9/pc-feasibility/1",
+  "sku": "M3000100",
+  "stage": "380f41c9e88",
+  "unit": "Code object offsets across all untimed gates of one case, not per arm. Null = not sampled."
+}

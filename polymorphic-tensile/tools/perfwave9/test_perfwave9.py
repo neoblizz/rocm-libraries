@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from graph_origami.evidence import ROOT, encode, git, parse, sha, verified
-from perfwave9 import inline, inline_score, nested, patterns, worker
+from perfwave9 import inline, inline_score, nested, patterns, regions, worker
 from perfwave9.cohort_c import COMMITMENT, check_transfer, commitment
 from perfwave9.freeze import check_c_amendment, contract
 from perfwave9.inventory import OUT
@@ -73,6 +73,49 @@ def test_projected_peer_price_tampering_rejected(group):
     next(iter(projected['rows'].values()))[4] += 1
     with pytest.raises(ValueError, match='wrong projection'):
         nested.observations(group, original, projected)
+
+
+def test_pc_selection_and_scope():
+    jobs = parse(verified(inline.RUN, regions.PIN))['jobs']
+    selected = regions.selection(inline.population(), jobs)
+    receipt = parse(regions.RECEIPT.read_bytes())
+    assert receipt['freeze'] == sha(verified(inline_score.FREEZE, regions.PIN))
+    for band, row in selected.items():
+        item = receipt['cases'][band]
+        assert row['origin'] == 'C' and row['ga'] == 3
+        assert (item['case'], item['body'], item['symbol']) == (row['id'], row['body'], row['symbol'])
+        _, arms, _ = decode(jobs[row['id']]['command'])
+        assert {row['natural'] if arm == 'S' else int(arm) for arm in arms} == set(receipt['parts'])
+        hits = item['regions']
+        assert hits['partial_write']['witnesses']['buffer_store_'] is None
+        assert hits['election']['witnesses']['s_atomic_dec'] is None
+        assert all(hits[name]['distinct_pcs'] > 0 for name in ('main_loop', 'sync_wait', 'read_add', 'D_epilogue'))
+        for cut in hits.values():
+            for pc in cut['witnesses'].values():
+                if pc:
+                    assert int(cut['start'], 16) <= int(pc, 16) < int(cut['stop_exclusive'], 16)
+
+
+def test_pc_aliases_and_instruction_identity():
+    branch = regions.canonical('s_cbranch_scc0 label_loop', 'BF84FFE7')
+    assert branch == 's_cbranch_scc0 65511'
+    symbol = dict(kernel_name='test.kd', code_object_id=2, kernel_object=200, kernel_code_entry_byte_offset=16,
+                  kernel_address={'handle': 216})
+    point = dict(code_object_id=2, code_object_offset=16)
+    packet = dict(record={'pc': point}, inst_index=0)
+    helper = dict(record={'pc': dict(point, code_object_id=1)}, inst_index=1)
+    data = dict(kernel_symbols=[symbol], code_objects=[dict(code_object_id=2, load_delta=200, agent_id=3)],
+                agents=[dict(name='gfx942', id=3)], strings=dict(pc_sample_instructions=[branch, 's_nop 0']),
+                buffer_records=dict(pc_sample_stochastic=[packet, packet, helper]))
+    assert regions.sites(data, 'test', {16: branch}) == {16}
+    with pytest.raises(ValueError, match='instruction mismatch'):
+        regions.sites(data, 'test', {16: 's_cbranch_scc0 65512'})
+    point['code_object_offset'] += 1
+    with pytest.raises(ValueError, match='outside incumbent'):
+        regions.sites(data, 'test', {16: branch})
+    symbol['kernel_code_entry_byte_offset'] += 1
+    with pytest.raises(ValueError, match='wrong loaded entry'):
+        regions.sites(data, 'test', {16: branch})
 
 
 def test_inline_jobs_are_strict_exposed_ga3_only():
