@@ -711,3 +711,32 @@ for `all`. Stock equals zero exactly, both have undefined rank.
   replacement endpoint. No choice of switch, g or new kernel from these
   results. The STRUCT underfilled benefit did not recur on this small
   BF16 sample. This is not evidence against all splits or a primary test.
+
+### B13 — byte comparison for T12 and reviewer item 21 [verified on CPU]
+
+The requested freeze P is **`83247f9094f731d62d6a3e2ec4dc44195244d88a`**.
+`tools/splitx/test_check.py:test_published_primary_freeze_preserves_every_existing_forecast`
+compares the Git-bound canonical files. Hash the complete `forecasts`
+subdictionary on the indicated L keys, including before/after, mechanisms,
+cycles, input and packet hashes, diagnostics, ratios and all six deltas,
+using `tools/graph_origami/evidence.py:encode,sha` on each side:
+
+| L keys | SHA-256 at both L `af105a91dcc` and P `83247f9094f` |
+|---|---|
+| 17 gfx942 | `205aadabfce09a26b6d58224d7bfbec00676e47f35b5d95108994b6032818ed0` |
+| 33 gfx1201 | `63423d640b45d51812ced164ebd344a2469a12a6f2abf64b3cc8699b84a6c748` |
+| all 50 | `f9a59fe88c807df80a6e3387123cdc6861486458fb08470e4780ab0370315386` |
+
+Only `gfx942-{3395b1da98c5,3ac3b99b3b16,95490de39e99,f999c1c56044}`
+are new. All four are on their original scheduled lane. No change to
+`model_pin`, `drivers`, `inference`, `primary`, `refused` or any control.
+No change to probe or launch verification (`tools/splitx/protocol.py:command`,
+`tools/splitx/trace.py:packet,verify`, B2). T12: the question is still
+`gfx942.overall.uid.all-minus-zero` with one-to-one UID, text and problem
+support, 21 eligible of 25. No approval presumed by this comparison.
+
+Official L score `86ce461e8e5` is B12. B9 `splitx.check --track L --at`
+with that full SHA independently reproduced 29 reductions and **180/180**
+arm × unit × reference × panel comparisons. Registration, staged device
+manifest and workspace support replayed byte-identically. Both remote
+staging directories match B11 by SHA-256, without a primary permit.
