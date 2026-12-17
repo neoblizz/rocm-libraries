@@ -1,11 +1,11 @@
-Phase: BENCH
-Done: S0–S4. Review-9 S0, PRE-DECODE and steer-8 S1, S2 addressed. 177 registered, 531/531 CPU packets verified. Drop all 120 wave-2 matches by UID, symbol, body, typed macro or problem. Freeze b4b95464 covers the remaining 57 and all driver hashes.
-Next: Stage published bytes, run ptq timed after wave 2 leaves pool idle, verify raw ledger and score. Cross-check wave-2 actual picks when available.
-Blockers: None. Per-dispatch clock not known on CPU; no busy-rate price.
-Last-updated: 2026-12-17T10:36:11-08:00
+Phase: WRITEUP
+Done: S0–S5. Review-9 S0/PRE-DECODE and steer-8 S1–S3 acknowledged. Zero overlap with actual wave two. 57 frozen before ABBA, 43 gated and timed. Complete ptq ledger 272e2039. Pool released.
+Next: Replay raw, score ext vs zero as primary with body bootstrap; sign matches auto on 57/57, no incremental claim. Report postflight sensitivity, graph edit, tests and history check.
+Blockers: No task blocker. Driver exit 1: 0,6 refused pre-launch (load or bus guard); 14 never started, no retries. No rate price from CPU.
+Last-updated: 2026-12-17T10:41:43-08:00
 
 Summary:
-Steer-8 S2: drop all 44 common bodies (not only 25 UIDs) plus macro/shape overlaps.
-BF16 35, FP16 22, NT/TT, 33 typed macros. No GPU labels yet.
-Freeze b4b95464: ext predicts 27 faster / 30 slower, all signs match auto-GSU.
-First results due 11:30 PST. No timing alongside wave two.
+S3: before/after full pool 8/8 idle, 750 W; shard post-use GPU 3/4/7 at 3/5/1%.
+Freeze a281a3b5082; 43/57 complete and 14 not launched, zero replacements.
+Graph vs zero verdict pending. 43 gate passes, 1,376 slots, full raw ledger.
+Pool free. Preflight failures retained; no more GPU work planned.

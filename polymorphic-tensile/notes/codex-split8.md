@@ -257,3 +257,55 @@ links, GPU identity and images under lock, and ledgers each result. The
 probe only opens events after its own gates pass. `tools/split8/trace.py:verify`
 recomputes exact output hashes, checks byte layouts, count and order. No
 measurement data has been used to prepare this freeze.
+
+## S5. Raw pool capture, before scoring
+
+**Verified exposure.** `tools/split8/peer.py:audit` cross-checked all
+1,445 actual picks in `7f5a3304f92:orchestration/ledger/libsample_mi300x_wave2.jsonl`
+against the S3 images. The observed `kernel` is the serialized solution
+`name`, not its ELF `kernelName` (`5ec8ac6967c:tools/steer8/wave2_worker.py:parse`).
+Check the name, UID and release-scoped index, then resolve symbol and
+text. Three picks differed from the peer freeze, none causing overlap:
+0 actual UID, symbol, body, typed macro or problem matches against S4
+(`graph/split8/peer.json`). No wave-2 outcomes inform the prices.
+
+**Measured.** Steer-8 S3 acknowledged. Wave two had ended, all eight GPUs
+were idle, unowned and unlocked (`ptpool.sh status`). Ran S4 command
+once, detached, at published `a281a3b5082` (18:36:11 UTC workstation).
+The pool clock lagged the workstation: 18:38:25 UTC bracketed by
+18:39:14–18:39:18 UTC on the workstation at launch. Do not mix clocks.
+Even unadjusted, all eight `ptq` under-lock timestamps are later than
+the commit. Full raw `ptq` ledger: `orchestration/ledger/split8-gfx942.jsonl`
+SHA-256 `272e2039a8ca3f2b3129c32ce6d74b028b4ce009a7019e5df661212731831df3`;
+same digest at source and after transfer. Includes all 8 starts and exits,
+per-shard metadata, utilization samples and all 43 raw case transcripts.
+`graph/split8/pool.json` has the two additional boundary snapshots,
+failure messages and driver digest (`tools/split8/archive.py:archive`).
+
+| Stage | GPU status |
+|---|---|
+| Before release to workers | 0–7 free; all 0%, no KFD owners |
+| Under lock | 0 and 6 refused before the probe; 1,2,3,4,5,7 admitted |
+| Per-shard postflight | 1,2,5 at 0%; **3 at 3%, 4 at 5%, 7 at 1%**; no KFD owners on those six; no shard postflight on 0,6 |
+| Pool postflight | 0–7 all 0%, no KFD owners or held locks |
+
+The driver exited **1**, not success. `tools/split8/worker.py:locked`
+reports a combined **load or bus mapping** admission guard; its two
+causes are not separately recoverable. `split8-pool-end.samples` shows
+1% on all eight at 18:38:32.260793 UTC, near the two refusals, but this
+is not the guard reading. No claim of external interference or that
+the reading belongs to our kernels. SMI also warned of a low-power state.
+No probe run on 0 (6 cases) or 6 (8 cases). Never retry or replace
+these 14. The 43 observed pairs are the complete supported subset, **not
+a 57-pair result**. Per-shard postflight records load, not an exclusion
+in S4; additionally report a strict zero-post-load sensitivity.
+
+AMD MI300X gfx942, 304 CUs per device, ROCm 7.2.0, HIP runtime and driver
+70226015, all power caps 750 W, SKU M3000100. Clocks sampled, not pinned.
+Both arms use D3 `5ecc792883c`, configuration only; pattern check skipped
+(no database). The same-machine locked interval was 18:38:29.777502 to
+18:39:25.035354 UTC on the pool clock. 43 gate passes, no failed product,
+axis or replay among probes, 8 alternating ABBA/BAAB blocks each, 32 slots
+per case; events include PostGSU. No counter replay. The trace verifier
+requires an empty probe stderr, exact warm/hot counts, and a stable
+normalized packet digest; no selection using timing.

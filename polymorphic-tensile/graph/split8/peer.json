@@ -1,0 +1,20 @@
+{
+  "changed": [
+    "w2-00730",
+    "w2-00747",
+    "w2-01080"
+  ],
+  "eligible": 57,
+  "freeze_sha256": "b4b95464b2388591006064433b0421655f2df3489b111c9814b996ad28ead9fb",
+  "overlaps": {
+    "body": 0,
+    "macro": 0,
+    "problem": 0,
+    "symbol": 0,
+    "uid": 0
+  },
+  "path": "orchestration/ledger/libsample_mi300x_wave2.jsonl",
+  "peer": "7f5a3304f926f733716f774b8695081cf0bf5957",
+  "rows": 1445,
+  "sha256": "6bdeed3a57d5e9ce764ea0aba929411779ad0dbb597c8d27ab87911995355f14"
+}
