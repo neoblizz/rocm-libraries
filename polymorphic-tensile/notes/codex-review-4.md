@@ -1130,3 +1130,41 @@ metadata (provenance risk even if numeric inputs stay fixed). Good
 control: exact regeneration under a new output path. Test overwritten
 digest sidecars, damaged split, label/base/floor, immutable SK/legacy
 prices, constants and graph version; no changes to published pins.
+
+## R30 — D0 direct viewer renders a stale graph; rebuild fails
+
+[R] In an isolated checkout at `3bf087d08f2` run
+`tools/codex_review_d0build4.py 3bf087d08f2 --diagnose --browser`.
+Direct `tools/graph_viz/generate.py` succeeds, but
+`tools/graph_viz/rebuild.sh` exits **2** in step 3 before tests:
+`stale graph references: edits/graph-core-retro-option-b.json`. The
+tracked `graph/graph-v2.json` 3590d876688957f1, 81 nodes/210 edges
+becomes 5f9f15ab4e2d55ee, **83/216**, adding `GRID_FILL`,
+`archCaps.FillSlots`, four derivations and two performance edges.
+Architecture, priors and counts also differ. The P3 metadata-only
+verifier (`tools/graph_viz/p3_record.py:check`) passes step 2.
+
+[V/D] `tools/graph_core_records.py:touched` lists edges sourced at
+the action's nodes. `tools/graph_core.py:667` adds
+`perf:SummationSplit->GRID_FILL` after the retro option-B actions were
+recorded. `tools/graph_viz/replay.py:129` checks those historical lists
+against **today's** overlay. Commit the rebuilt graph. Keep the historical
+receipts immutable, verify against their own topology, and separately
+validate today's additional edges. Do not weaken unrelated drift checks
+or regenerate historical evidence pins. Rerun the full script in a clean
+copy and require no tracked drift, including after viewer tests.
+
+[R] `tools/codex_review_eguard4.py 3bf087d08f2 --diagnose`:
+positive controls pass twice including exact regenerated E CSV.
+All **20** damaged consumed data cases rejected by score or repeat
+freeze. Three other mutations pass: changing just the sidecar filename
+or emptying the JSON receipt still scores identically; changing the
+generator (zeroing the CHANNEL_CAMPING term) writes a **different**
+alternate forecast despite the recorded graph digest. This does not
+bypass the original frozen CSV pin. Check graph digest against the
+form record before repeat-freeze and check provenance separately from
+numeric identity; the freeze is not a self-verifying provenance chain.
+
+[D] Next audit schema migration and viewer receipts, stable ID/rating
+construction, P3 byte equivalence, structured mechanism paths and D0
+zero-price-drift controls. Recheck tips, M2 scoring, M4 and history.

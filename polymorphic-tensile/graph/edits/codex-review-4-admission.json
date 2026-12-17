@@ -31,6 +31,11 @@
       "input": "8bf40fa2e9a:graph/eval/graph-mag2-p3-e-predictions.json:inputs",
       "path": "FrozenPrice -> IndependentSupport -> ProblemScore",
       "forecast_comparisons": 1220, "disagreements": 0,
+      "provenance_guard": {
+        "protocol": "5ca0d60102e", "target": "3bf087d08f2", "malformed_consumed_inputs_rejected": 20,
+        "accepted_non_numeric_metadata_changes": 2, "generator_change_allows_new_alternate_csv": true,
+        "original_csv_pin_bypassed": false, "evidence": "tools/codex_review_eguard4.py:check"
+      },
       "rows": 305, "priced": 102, "abstained": 203, "priced_structure_zeros": 44,
       "ID_split_LOPO_upstream_shared_problems": 13,
       "score_source": "5fa30ac79d8:graph/eval/graph-mag2-e-score.json:E",

@@ -20,17 +20,19 @@ Phase: RESEARCH
 
 - **R29 MAG** `tools/codex_review_escore4.py 3bf087d08f2 --reliability`: secondary R10 40/20 anchored gain survives removing K12 or zeros, not structure-only. Each individual arch CI reaches zero (5/5/10 problems). No gate promotion.
 
+- **R30 MAG high** `tools/codex_review_d0build4.py 3bf087d08f2 --diagnose --browser`: direct renders stale 81/210; rebuild 83/216 then exits **2**, stale retro-option-b.json. `graph_viz/replay.py:129` historical `touched` now sees perf:SummationSplit->GRID_FILL. Validate old references against frozen topology, keep pins, commit rebuilt overlay and rerun. `tools/codex_review_eguard4.py 3bf087d08f2 --diagnose`: 20/20 consumed-data faults refused. Bind core digest at repeat-freeze, check receipt (R30).
+
 ## Next
-- Check MAG ledger and E guards, M4 test-only freeze vs E, D0 viewer/schema and final publication history.
+- Check D0 schema/receipts and browser, MAG ledger guard, M4 test-only freeze vs E and final publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:18:06-08:00
+2026-12-16T17:21:08-08:00
 
 Summary:
-R29 R10 anchored gain only; no single arch resolves. E fails.
-R28 MAG: GRID_FILL moves NO E rows; correct notes:236. --cut.
-R25 call m2_cells() in cmd_score; R27 label fill LOPO conditional.
-MECH done. Next: guards, M4, viewer. No steering.
+MAG R30 rebuild.sh fails (stale retro-option-b); see Done.
+Overlay missing GRID_FILL: rebuild 81/210 -> 83/216. Keep old pins.
+R25 m2_cells() in cmd_score; R27 conditional; R28 fill moves 0 E.
+MECH done. E fails primary rank and magnitude. No steering.
