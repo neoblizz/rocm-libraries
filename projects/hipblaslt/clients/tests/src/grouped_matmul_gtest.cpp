@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <iostream>
 #include <limits>
 #include <numeric>
 #include <optional>
@@ -2325,5 +2326,347 @@ namespace
         hipblasLtMatmulDescDestroy(desc);
         for(auto l : {layK64, layOut})
             hipblasLtMatrixLayoutDestroy(l);
+    }
+    // Uniform summation order and the cached grouped launch.
+    //
+    // Every row of op(A) is one vector and every column of op(B) is one vector (per group), so a
+    // launch that keeps the order uniform on an axis writes that axis of D bitwise constant. The
+    // packed stagger depends on the effective mode (0 off, 1 rows and columns, 2 columns only), so
+    // when the mode changes between two calls with the same algo, workspace and stream (and no new
+    // heuristic) the second call must launch with the new mode's arguments, not the cached ones.
+    // Each second call is checked against a fresh descriptor launched with the same algo directly
+    // under the new mode: equal bytes, and the axes the new mode promises. The test discriminates
+    // (a stale launch would fail it) whenever the first call's bytes differ from that reference;
+    // the number of discriminating transitions is printed.
+    struct UsoAxes
+    {
+        bool rows = true, cols = true;
+    };
+
+    UsoAxes usoAxes(const std::vector<uint16_t>& out,
+                    const std::vector<size_t>&   offset,
+                    int64_t                      m,
+                    int64_t                      n)
+    {
+        UsoAxes a;
+        for(size_t g = 0; g < offset.size(); g++)
+            for(int64_t j = 0; j < n; j++)
+                for(int64_t i = 0; i < m; i++)
+                {
+                    const uint16_t v = out[offset[g] + size_t(j * m + i)];
+                    a.rows           = a.rows && v == out[offset[g] + size_t(j * m)];
+                    a.cols           = a.cols && v == out[offset[g] + size_t(i)];
+                }
+        return a;
+    }
+
+    bool usoPromiseHolds(int mode, const UsoAxes& a)
+    {
+        return mode == 0 || (mode == 1 && a.rows && a.cols) || (mode == 2 && a.cols);
+    }
+
+    // The K vectors of op(A) rows and op(B) columns, built so the f16 result depends on the
+    // summation order: one +H at the first K element and one -H at the middle (H = 128 * 128),
+    // with small terms elsewhere. A small term added while H is in the partial sum loses its low
+    // bits; a K-start offset changes which terms that is, so differently staggered tiles disagree.
+    std::pair<std::vector<uint16_t>, std::vector<uint16_t>> usoVectors(std::mt19937& rng, int64_t k)
+    {
+        std::uniform_real_distribution<float> dist(-1.f, 1.f);
+        std::vector<uint16_t>                 a(static_cast<size_t>(k)), b(static_cast<size_t>(k));
+        for(int64_t p = 0; p < k; p++)
+        {
+            a[size_t(p)] = fromFloat(HIP_R_16F, dist(rng));
+            b[size_t(p)] = fromFloat(HIP_R_16F, dist(rng));
+        }
+        a[0]             = fromFloat(HIP_R_16F, 128.f);
+        b[0]             = fromFloat(HIP_R_16F, 128.f);
+        a[size_t(k / 2)] = fromFloat(HIP_R_16F, -128.f);
+        b[size_t(k / 2)] = fromFloat(HIP_R_16F, 128.f);
+        return {a, b};
+    }
+
+    TEST_F(GroupedMatmul, smoke_UsoModeChangeRebuildsCachedLaunch)
+    {
+        const int     groups = 2;
+        const int64_t m = 512, n = 512, k = 4096;
+        const auto    type = HIP_R_16F;
+        std::mt19937  rng(2026);
+
+        // A is k x m (op T): A(p, i) = a_g[p]. B is k x n (op N): B(p, j) = b_g[p].
+        GroupedMatrix              A, B, D;
+        const std::vector<int64_t> ks(groups, k), ms(groups, m), ns(groups, n);
+        A.init(ks, ms, true, type, rng);
+        B.init(ks, ns, true, type, rng);
+        D.init(ms, ns, true, type, rng);
+        for(int g = 0; g < groups; g++)
+        {
+            const auto [a, b] = usoVectors(rng, k);
+            for(int64_t p = 0; p < k; p++)
+            {
+                for(int64_t i = 0; i < m; i++)
+                    A.hostData[A.offset[g] + size_t(i * k + p)] = a[size_t(p)];
+                for(int64_t j = 0; j < n; j++)
+                    B.hostData[B.offset[g] + size_t(j * k + p)] = b[size_t(p)];
+            }
+        }
+        for(auto* x : {&A, &B})
+            ASSERT_EQ(hipMemcpy(x->deviceData,
+                                x->hostData.data(),
+                                x->hostData.size() * sizeof(uint16_t),
+                                hipMemcpyHostToDevice),
+                      hipSuccess);
+
+        const int32_t               w      = HIPBLASLT_INTEGER_WIDTH_64;
+        auto                        layA   = makeLayout(type, groups, &A.rows, &A.cols, &A.ld, w);
+        auto                        layB   = makeLayout(type, groups, &B.rows, &B.cols, &B.ld, w);
+        auto                        layD   = makeLayout(type, groups, &D.rows, &D.cols, &D.ld, w);
+        hipblasLtMatmulPreference_t pref   = nullptr;
+        hipStream_t                 stream = nullptr;
+        std::vector<hipblasLtMatmulDesc_t> descs;
+        ScopeExit                          cleanup{[&] {
+            if(stream)
+                static_cast<void>(hipStreamDestroy(stream));
+            if(pref)
+                hipblasLtMatmulPreferenceDestroy(pref);
+            for(auto d : descs)
+                hipblasLtMatmulDescDestroy(d);
+            for(auto l : {layA, layB, layD})
+                hipblasLtMatrixLayoutDestroy(l);
+        }};
+        ASSERT_EQ(hipStreamCreate(&stream), hipSuccess);
+        ASSERT_EQ(hipblasLtMatmulPreferenceCreate(&pref), HIPBLAS_STATUS_SUCCESS);
+        uint64_t wsLimit = kWorkspace;
+        ASSERT_EQ(hipblasLtMatmulPreferenceSetAttribute(
+                      pref, HIPBLASLT_MATMUL_PREF_MAX_WORKSPACE_BYTES, &wsLimit, sizeof(wsLimit)),
+                  HIPBLAS_STATUS_SUCCESS);
+        for(auto [attr, v] : {std::pair{HIPBLASLT_MATMUL_PREF_GROUPED_DESC_D_MAX_ROWS_EXT, m},
+                              std::pair{HIPBLASLT_MATMUL_PREF_GROUPED_DESC_D_MAX_COLS_EXT, n},
+                              std::pair{HIPBLASLT_MATMUL_PREF_GROUPED_AVERAGE_REDUCTION_DIM, k}})
+            ASSERT_EQ(hipblasLtMatmulPreferenceSetAttribute(pref, attr, &v, sizeof(v)),
+                      HIPBLAS_STATUS_SUCCESS);
+
+        auto newDesc = [&](int32_t mode) {
+            hipblasLtMatmulDesc_t desc = nullptr;
+            EXPECT_EQ(hipblasLtMatmulDescCreate(&desc, HIPBLAS_COMPUTE_32F, HIP_R_32F),
+                      HIPBLAS_STATUS_SUCCESS);
+            descs.push_back(desc);
+            hipblasOperation_t opA = HIPBLAS_OP_T, opB = HIPBLAS_OP_N;
+            EXPECT_EQ(hipblasLtMatmulDescSetAttribute(
+                          desc, HIPBLASLT_MATMUL_DESC_TRANSA, &opA, sizeof(opA)),
+                      HIPBLAS_STATUS_SUCCESS);
+            EXPECT_EQ(hipblasLtMatmulDescSetAttribute(
+                          desc, HIPBLASLT_MATMUL_DESC_TRANSB, &opB, sizeof(opB)),
+                      HIPBLAS_STATUS_SUCCESS);
+            EXPECT_EQ(
+                hipblasLtMatmulDescSetAttribute(
+                    desc, HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT, &mode, sizeof(mode)),
+                HIPBLAS_STATUS_SUCCESS);
+            return desc;
+        };
+        void*       ws    = allocWorkspace();
+        const float alpha = 1.f, beta = 0.f;
+        auto        launch = [&](hipblasLtMatmulDesc_t desc, const hipblasLtMatmulAlgo_t& algo) {
+            std::vector<uint16_t> out(D.hostData.size());
+            D.resetToUnwritten();
+            EXPECT_EQ(hipblasLtMatmul(handle,
+                                      desc,
+                                      &alpha,
+                                      A.ptrArray,
+                                      layA,
+                                      B.ptrArray,
+                                      layB,
+                                      &beta,
+                                      D.ptrArray,
+                                      layD,
+                                      D.ptrArray,
+                                      layD,
+                                      &algo,
+                                      ws,
+                                      kWorkspace,
+                                      stream),
+                      HIPBLAS_STATUS_SUCCESS);
+            EXPECT_EQ(hipStreamSynchronize(stream), hipSuccess);
+            EXPECT_EQ(
+                hipMemcpy(
+                    out.data(), D.deviceData, out.size() * sizeof(uint16_t), hipMemcpyDeviceToHost),
+                hipSuccess);
+            return out;
+        };
+
+        // Two routes to the mode: the descriptor (handle 0), and the handle (descriptor -1).
+        int discriminating = 0, transitions = 0;
+        for(bool viaHandle : {false, true})
+            for(auto [first, second] :
+                {std::pair{2, 1}, std::pair{0, 2}, std::pair{1, 2}, std::pair{1, 0}})
+            {
+                SCOPED_TRACE(testing::Message() << (viaHandle ? "handle" : "descriptor") << " "
+                                                << first << " -> " << second);
+                auto setMode = [&](hipblasLtMatmulDesc_t desc, int32_t mode) {
+                    const int32_t onDesc = viaHandle ? -1 : mode;
+                    ASSERT_EQ(hipblasLtSetUniformSummationOrder(handle, viaHandle ? mode : 0),
+                              HIPBLAS_STATUS_SUCCESS);
+                    ASSERT_EQ(hipblasLtMatmulDescSetAttribute(
+                                  desc,
+                                  HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT,
+                                  &onDesc,
+                                  sizeof(onDesc)),
+                              HIPBLAS_STATUS_SUCCESS);
+                };
+                auto desc = newDesc(-1);
+                setMode(desc, first);
+                hipblasLtMatmulHeuristicResult_t result{};
+                int                              count = 0;
+                ASSERT_EQ(hipblasLtMatmulAlgoGetHeuristic(
+                              handle, desc, layA, layB, layD, layD, pref, 1, &result, &count),
+                          HIPBLAS_STATUS_SUCCESS);
+                if(count == 0)
+                    GTEST_SKIP() << "No grouped solution in the loaded library";
+                ASSERT_LE(result.workspaceSize, kWorkspace);
+
+                const auto before = launch(desc, result.algo);
+                EXPECT_TRUE(usoPromiseHolds(first, usoAxes(before, D.offset, m, n)));
+
+                // Same descriptor, algo, workspace and stream: only the mode changes.
+                setMode(desc, second);
+                const auto after = launch(desc, result.algo);
+                const auto axes  = usoAxes(after, D.offset, m, n);
+                EXPECT_TRUE(usoPromiseHolds(second, axes))
+                    << "rows uniform " << axes.rows << ", columns uniform " << axes.cols;
+
+                // A fresh descriptor (no cached launch) under the second mode, same algo.
+                auto fresh = newDesc(-1);
+                setMode(fresh, second);
+                const auto reference = launch(fresh, result.algo);
+                EXPECT_TRUE(after == reference)
+                    << "the call after the mode change did not match a fresh launch";
+                ++transitions;
+                discriminating += before != reference;
+            }
+        ASSERT_EQ(hipblasLtSetUniformSummationOrder(handle, 0), HIPBLAS_STATUS_SUCCESS);
+        std::cout << "[ USO cache ] " << discriminating << "/" << transitions
+                  << " transitions discriminate (first-mode bytes differ from the second mode's)"
+                  << std::endl;
+        RecordProperty("uso_cache_discriminating", discriminating);
+    }
+
+    // C++ API precedence: a GemmPreference value other than -1, then the matmul descriptor, then
+    // the handle. With the default preference (-1), the heuristic must keep the mode the problem
+    // was set up with from its descriptor, not overwrite it with the handle's.
+    TEST_F(GroupedMatmul, smoke_UsoExtDescriptorModeOutranksHandle)
+    {
+        const int64_t m = 512, n = 512, k = 4096;
+        const auto    type = HIP_R_16F;
+        std::mt19937  rng(2027);
+        const auto [va, vb] = usoVectors(rng, k);
+        std::vector<uint16_t> a(size_t(k * m)), b(size_t(k * n));
+        for(int64_t p = 0; p < k; p++)
+        {
+            for(int64_t i = 0; i < m; i++)
+                a[size_t(i * k + p)] = va[size_t(p)];
+            for(int64_t j = 0; j < n; j++)
+                b[size_t(j * k + p)] = vb[size_t(p)];
+        }
+        void* dA = keep(upload(a));
+        void* dB = keep(upload(b));
+        void* dD = keep(upload(std::vector<uint16_t>(size_t(m * n), kUnwritten)));
+        void* ws = allocWorkspace();
+
+        hipblasLtMatrixLayout_t layA = nullptr, layB = nullptr, layD = nullptr;
+        ASSERT_EQ(hipblasLtMatrixLayoutCreate(&layA, type, k, m, k), HIPBLAS_STATUS_SUCCESS);
+        ASSERT_EQ(hipblasLtMatrixLayoutCreate(&layB, type, k, n, k), HIPBLAS_STATUS_SUCCESS);
+        ASSERT_EQ(hipblasLtMatrixLayoutCreate(&layD, type, m, n, m), HIPBLAS_STATUS_SUCCESS);
+        std::vector<hipblasLtMatmulDesc_t> descs;
+        hipStream_t                        stream = nullptr;
+        ScopeExit                          cleanup{[&] {
+            if(stream)
+                static_cast<void>(hipStreamDestroy(stream));
+            for(auto d : descs)
+                hipblasLtMatmulDescDestroy(d);
+            for(auto l : {layA, layB, layD})
+                hipblasLtMatrixLayoutDestroy(l);
+        }};
+        ASSERT_EQ(hipStreamCreate(&stream), hipSuccess);
+        const float alpha = 1.f, beta = 0.f;
+
+        // Runs one GEMM with the handle at handleMode, the descriptor at descMode and the
+        // preference at prefMode. With algo null, the heuristic picks it (and returns it).
+        auto run = [&](int32_t                handleMode,
+                       int32_t                descMode,
+                       int32_t                prefMode,
+                       hipblasLtMatmulAlgo_t* algo,
+                       bool                   pick) {
+            std::vector<uint16_t> out(size_t(m * n));
+            EXPECT_EQ(hipblasLtSetUniformSummationOrder(handle, handleMode),
+                      HIPBLAS_STATUS_SUCCESS);
+            hipblasLtMatmulDesc_t desc = nullptr;
+            EXPECT_EQ(hipblasLtMatmulDescCreate(&desc, HIPBLAS_COMPUTE_32F, HIP_R_32F),
+                      HIPBLAS_STATUS_SUCCESS);
+            descs.push_back(desc);
+            hipblasOperation_t opA = HIPBLAS_OP_T, opB = HIPBLAS_OP_N;
+            EXPECT_EQ(hipblasLtMatmulDescSetAttribute(
+                          desc, HIPBLASLT_MATMUL_DESC_TRANSA, &opA, sizeof(opA)),
+                      HIPBLAS_STATUS_SUCCESS);
+            EXPECT_EQ(hipblasLtMatmulDescSetAttribute(
+                          desc, HIPBLASLT_MATMUL_DESC_TRANSB, &opB, sizeof(opB)),
+                      HIPBLAS_STATUS_SUCCESS);
+            EXPECT_EQ(
+                hipblasLtMatmulDescSetAttribute(desc,
+                                                HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT,
+                                                &descMode,
+                                                sizeof(descMode)),
+                HIPBLAS_STATUS_SUCCESS);
+            hipblaslt_ext::Gemm gemm(
+                handle, desc, &alpha, dA, layA, dB, layB, &beta, dD, layD, dD, layD);
+            hipblaslt_ext::GemmPreference pref;
+            pref.setMaxWorkspaceBytes(kWorkspace);
+            if(prefMode != -1)
+                pref.setUniformSummationOrder(prefMode);
+            // The heuristic call is also what hands the preference to the instance, so it runs
+            // every time; only a pick takes its algo.
+            std::vector<hipblasLtMatmulHeuristicResult_t> results;
+            EXPECT_EQ(gemm.algoGetHeuristic(1, pref, results), HIPBLAS_STATUS_SUCCESS);
+            if(pick)
+            {
+                if(results.empty())
+                    return std::vector<uint16_t>{};
+                *algo = results[0].algo;
+            }
+            size_t wsBytes = 0;
+            EXPECT_EQ(gemm.isAlgoSupported(*algo, wsBytes), HIPBLAS_STATUS_SUCCESS);
+            EXPECT_LE(wsBytes, kWorkspace);
+            EXPECT_EQ(hipMemsetD16(dD, kUnwritten, size_t(m * n)), hipSuccess);
+            EXPECT_EQ(gemm.initialize(*algo, ws), HIPBLAS_STATUS_SUCCESS);
+            EXPECT_EQ(gemm.run(stream), HIPBLAS_STATUS_SUCCESS);
+            EXPECT_EQ(hipStreamSynchronize(stream), hipSuccess);
+            EXPECT_EQ(
+                hipMemcpy(out.data(), dD, out.size() * sizeof(uint16_t), hipMemcpyDeviceToHost),
+                hipSuccess);
+            return out;
+        };
+
+        const std::vector<size_t> origin{0};
+        int                       discriminating = 0, cases = 0;
+        for(int32_t handleMode : {0, 2})
+        {
+            SCOPED_TRACE(testing::Message() << "handle " << handleMode << ", descriptor 1");
+            hipblasLtMatmulAlgo_t algo{};
+            const auto            viaDesc = run(handleMode, 1, -1, &algo, true);
+            if(viaDesc.empty())
+                GTEST_SKIP() << "No solution in the loaded library";
+            const auto axes = usoAxes(viaDesc, origin, m, n);
+            EXPECT_TRUE(usoPromiseHolds(1, axes))
+                << "rows uniform " << axes.rows << ", columns uniform " << axes.cols;
+            // The same algo with the mode set on the preference, and with the handle's mode.
+            const auto viaPref  = run(handleMode, -1, 1, &algo, false);
+            const auto asHandle = run(handleMode, -1, -1, &algo, false);
+            EXPECT_TRUE(viaDesc == viaPref) << "descriptor 1 launched unlike preference 1";
+            ++cases;
+            discriminating += asHandle != viaPref;
+        }
+        ASSERT_EQ(hipblasLtSetUniformSummationOrder(handle, 0), HIPBLAS_STATUS_SUCCESS);
+        std::cout << "[ USO ext ] " << discriminating << "/" << cases
+                  << " cases discriminate (the handle's mode launches different bytes)"
+                  << std::endl;
+        RecordProperty("uso_ext_discriminating", discriminating);
     }
 } // namespace

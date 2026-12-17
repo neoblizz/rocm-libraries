@@ -3883,6 +3883,86 @@ namespace
         }
     }
 
+    // Column-only mode (2) keeps the stagger and the stride shift and only pins
+    // the driver to mapping 0 (the M tile index): the K-start offset then depends
+    // on the row tile alone, so every column of D is summed in one order. Every
+    // other mapping is re-aimed at 0, never left in place, and the solution stays
+    // admitted. A handwritten kernel's compiled-in stagger is still refused.
+    TEST(RowUniformityStreamKRejection_pre_checkin, UsoColumnOnlyKeepsStaggerOnMappingZero)
+    {
+        const auto hardware = probeHardware();
+        auto       problem  = probeProblem();
+        problem.setParams().setUniformSummationOrder(2);
+        ASSERT_TRUE(problem.getParams().uniformSummationOrderColumnsOnly());
+
+        for(size_t shipped : {size_t{0}, size_t{1}, size_t{2}, size_t{3}})
+        {
+            auto solution = probeSolution();
+            solution->sizeMapping.tileProcessingStrategy = TensileLite::TileProcessingStrategy::None;
+            solution->internalArgsSupport.staggerU = true;
+            solution->sizeMapping.staggerUMapping  = shipped;
+            solution->sizeMapping.staggerU         = 16;
+            solution->sizeMapping.staggerStrideShift = 2;
+
+            const int32_t autoWGM
+                = std::get<0>(solution->calculateAutoWGM(problem, &hardware, /*skgrid=*/0));
+            const auto [mapping, stagger, shift]
+                = solution->calculateAutoStaggerU(problem, &hardware, 0, autoWGM);
+            EXPECT_EQ(mapping, 0u) << "shipped mapping " << shipped;
+            EXPECT_EQ(stagger, 16u) << "shipped mapping " << shipped;
+            EXPECT_EQ(shift, 2u) << "shipped mapping " << shipped;
+            EXPECT_TRUE(solution->uniformSummationOrderSupported(problem, hardware))
+                << "a mapping-0 stagger keeps columns uniform; shipped mapping " << shipped;
+        }
+
+        // The two-sided mode on the same problem still zeroes everything.
+        auto both = problem;
+        both.setParams().setUniformSummationOrder(1);
+        EXPECT_FALSE(both.getParams().uniformSummationOrderColumnsOnly());
+        auto solution = probeSolution();
+        solution->sizeMapping.tileProcessingStrategy = TensileLite::TileProcessingStrategy::None;
+        solution->internalArgsSupport.staggerU = true;
+        solution->sizeMapping.staggerUMapping  = 0;
+        solution->sizeMapping.staggerU         = 16;
+        const int32_t autoWGM
+            = std::get<0>(solution->calculateAutoWGM(both, &hardware, /*skgrid=*/0));
+        EXPECT_EQ(std::get<1>(solution->calculateAutoStaggerU(both, &hardware, 0, autoWGM)), 0u);
+    }
+
+    // A grouped GEMM packs ONE stagger triple for every member, so mixed
+    // per-member modes must resolve to the strictest: two-sided dominates
+    // column-only, which dominates off -- in either order.
+    TEST(RowUniformityStreamKRejection_pre_checkin, UsoGroupedMixedModesTwoSidedDominates)
+    {
+        const auto hardware = probeHardware();
+        auto       solution = probeSolution();
+        solution->sizeMapping.tileProcessingStrategy = TensileLite::TileProcessingStrategy::None;
+        solution->internalArgsSupport.staggerU   = true;
+        solution->sizeMapping.staggerUMapping    = 1;
+        solution->sizeMapping.staggerU           = 16;
+        solution->sizeMapping.staggerStrideShift = 2;
+
+        auto member = [&](int mode) {
+            auto p = probeProblem();
+            p.setParams().setUniformSummationOrder(mode);
+            return p;
+        };
+        const int32_t autoWGM
+            = std::get<0>(solution->calculateAutoWGM(member(0), &hardware, /*skgrid=*/0));
+        using T = std::tuple<size_t, size_t, size_t>;
+        auto grouped = [&](std::vector<int> modes) {
+            std::vector<TensileLite::ContractionProblemGemm> problems;
+            for(int m : modes)
+                problems.push_back(member(m));
+            return solution->calculateGroupedAutoStaggerU(problems, &hardware, autoWGM);
+        };
+        EXPECT_EQ(grouped({2, 1}), T(0, 0, 0)) << "column-only first, two-sided later";
+        EXPECT_EQ(grouped({1, 2}), T(0, 0, 0)) << "two-sided first, column-only later";
+        EXPECT_EQ(grouped({0, 2}), T(0, 16, 2)) << "off + column-only keeps the stagger on mapping 0";
+        EXPECT_EQ(grouped({2, 0}), T(0, 16, 2));
+        EXPECT_EQ(grouped({0, 0}), T(1, 16, 2)) << "all off keeps the shipped mapping";
+    }
+
     TEST(RowUniformityStreamKRejection_pre_checkin, StreamKWithoutPerTileDisablesStagger)
     {
         const auto hardware                             = probeHardware();
