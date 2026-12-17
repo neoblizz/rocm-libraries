@@ -1,0 +1,992 @@
+{
+  "status": "post hoc consistency bounds; not forecasts or calibrated constants",
+  "score_commit": "289cdc640bdc0c22f701f64c81c89bf057c5ca99",
+  "tolerance": "symmetric original source floor in pp; also both arm nulls for SK; not a CI",
+  "endpoints": "private fraction 0 then 1; all other services fixed",
+  "relaxed": "drop all SK charges except common dispatch, allow any private fraction in [0,1]",
+  "cases": {
+    "split/sp-f16-1792x128x12800/s2/clamp": {
+      "kernel": "10435",
+      "observed_pct": -26.024449172811416,
+      "margin_pp": 3.7366,
+      "exposure_interval": [
+        0.3259244897511178,
+        0.4654220229825608
+      ],
+      "endpoints_pct": [
+        5.621034966789784,
+        -47.540797202029474
+      ],
+      "edge_active": true,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:2",
+        "data/graph_mag_split_probe_gfx1201.csv:2",
+        "data/graph_mag_split_cells_gfx1201.csv:2",
+        "data/graph_mag_split_cells_gfx1201.csv:3"
+      ]
+    },
+    "split/sp-f16-3072x128x15360/s2/clamp": {
+      "kernel": "10472",
+      "observed_pct": 0.996279968250629,
+      "margin_pp": 1.4895,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        4.3010752688172005,
+        4.3010752688172005
+      ],
+      "edge_active": false,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:3",
+        "data/graph_mag_split_probe_gfx1201.csv:3",
+        "data/graph_mag_split_cells_gfx1201.csv:6",
+        "data/graph_mag_split_cells_gfx1201.csv:7"
+      ]
+    },
+    "split/sp-f16-4608x128x9216/s2/clamp": {
+      "kernel": "10434",
+      "observed_pct": 4.725659620133788,
+      "margin_pp": 1.1507,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        -9.065511504535895,
+        -9.065511504535895
+      ],
+      "edge_active": false,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:4",
+        "data/graph_mag_split_probe_gfx1201.csv:4",
+        "data/graph_mag_split_cells_gfx1201.csv:10",
+        "data/graph_mag_split_cells_gfx1201.csv:11"
+      ]
+    },
+    "split/sp-f16-4608x128x18432/s2/clamp": {
+      "kernel": "10434",
+      "observed_pct": 3.998233371946593,
+      "margin_pp": 1.9047,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        -12.726441420846013,
+        -12.726441420846013
+      ],
+      "edge_active": false,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:5",
+        "data/graph_mag_split_probe_gfx1201.csv:5",
+        "data/graph_mag_split_cells_gfx1201.csv:14",
+        "data/graph_mag_split_cells_gfx1201.csv:15"
+      ]
+    },
+    "split/sp-f16-6144x64x10752/s2/clamp": {
+      "kernel": "10514",
+      "observed_pct": 74.37928915487905,
+      "margin_pp": 4.0223,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        19.60559026476094,
+        19.60559026476094
+      ],
+      "edge_active": false,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:8",
+        "data/graph_mag_split_probe_gfx1201.csv:8",
+        "data/graph_mag_split_cells_gfx1201.csv:26",
+        "data/graph_mag_split_cells_gfx1201.csv:27"
+      ]
+    },
+    "split/sp-f16-1792x128x12800/s4/clamp": {
+      "kernel": "10435",
+      "observed_pct": -31.799370376229692,
+      "margin_pp": 4.8569,
+      "exposure_interval": [
+        0.2775282403031228,
+        0.4393600689516754
+      ],
+      "endpoints_pct": [
+        -0.8739348424576687,
+        -56.63234649357523
+      ],
+      "edge_active": true,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:2",
+        "data/graph_mag_split_probe_gfx1201.csv:2",
+        "data/graph_mag_split_cells_gfx1201.csv:2",
+        "data/graph_mag_split_cells_gfx1201.csv:4"
+      ]
+    },
+    "split/sp-f16-3072x128x15360/s4/clamp": {
+      "kernel": "10472",
+      "observed_pct": 12.870257915825915,
+      "margin_pp": 1.4895,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        -7.568994076195279,
+        -7.568994076195279
+      ],
+      "edge_active": false,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:3",
+        "data/graph_mag_split_probe_gfx1201.csv:3",
+        "data/graph_mag_split_cells_gfx1201.csv:6",
+        "data/graph_mag_split_cells_gfx1201.csv:8"
+      ]
+    },
+    "split/sp-f16-4608x128x9216/s4/clamp": {
+      "kernel": "10434",
+      "observed_pct": 6.930100255756432,
+      "margin_pp": 0.8246,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        -9.952213082647866,
+        -9.952213082647866
+      ],
+      "edge_active": false,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:4",
+        "data/graph_mag_split_probe_gfx1201.csv:4",
+        "data/graph_mag_split_cells_gfx1201.csv:10",
+        "data/graph_mag_split_cells_gfx1201.csv:12"
+      ]
+    },
+    "split/sp-f16-4608x128x18432/s4/clamp": {
+      "kernel": "10434",
+      "observed_pct": 4.416950872320193,
+      "margin_pp": 2.0108,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        -17.237064725555772,
+        -17.237064725555772
+      ],
+      "edge_active": false,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:5",
+        "data/graph_mag_split_probe_gfx1201.csv:5",
+        "data/graph_mag_split_cells_gfx1201.csv:14",
+        "data/graph_mag_split_cells_gfx1201.csv:16"
+      ]
+    },
+    "split/sp-f16-6144x64x10752/s4/clamp": {
+      "kernel": "10514",
+      "observed_pct": 75.69141749173657,
+      "margin_pp": 6.4601,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        30.994684064660703,
+        30.994684064660703
+      ],
+      "edge_active": false,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:8",
+        "data/graph_mag_split_probe_gfx1201.csv:8",
+        "data/graph_mag_split_cells_gfx1201.csv:26",
+        "data/graph_mag_split_cells_gfx1201.csv:28"
+      ]
+    },
+    "split/sp-f16-1792x128x12800/s8/clamp": {
+      "kernel": "10435",
+      "observed_pct": -29.24006114633464,
+      "margin_pp": 5.4336,
+      "exposure_interval": [
+        0.2878439482250189,
+        0.4651127899208343
+      ],
+      "endpoints_pct": [
+        4.391630493076626,
+        -54.328661659278985
+      ],
+      "edge_active": true,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:2",
+        "data/graph_mag_split_probe_gfx1201.csv:2",
+        "data/graph_mag_split_cells_gfx1201.csv:2",
+        "data/graph_mag_split_cells_gfx1201.csv:5"
+      ]
+    },
+    "split/sp-f16-3072x128x15360/s8/clamp": {
+      "kernel": "10472",
+      "observed_pct": 87.17363654620394,
+      "margin_pp": 1.6703,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        25.237274116443054,
+        25.237274116443054
+      ],
+      "edge_active": false,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:3",
+        "data/graph_mag_split_probe_gfx1201.csv:3",
+        "data/graph_mag_split_cells_gfx1201.csv:6",
+        "data/graph_mag_split_cells_gfx1201.csv:9"
+      ]
+    },
+    "split/sp-f16-4608x128x9216/s8/clamp": {
+      "kernel": "10434",
+      "observed_pct": 53.896507595220015,
+      "margin_pp": 0.4576,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        32.85822747160714,
+        32.85822747160714
+      ],
+      "edge_active": false,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:4",
+        "data/graph_mag_split_probe_gfx1201.csv:4",
+        "data/graph_mag_split_cells_gfx1201.csv:10",
+        "data/graph_mag_split_cells_gfx1201.csv:13"
+      ]
+    },
+    "split/sp-f16-4608x128x18432/s8/clamp": {
+      "kernel": "10434",
+      "observed_pct": 45.9585051813792,
+      "margin_pp": 2.744,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        18.527269224872335,
+        18.527269224872335
+      ],
+      "edge_active": false,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:5",
+        "data/graph_mag_split_probe_gfx1201.csv:5",
+        "data/graph_mag_split_cells_gfx1201.csv:14",
+        "data/graph_mag_split_cells_gfx1201.csv:17"
+      ]
+    },
+    "split/sp-f16-6144x64x10752/s8/clamp": {
+      "kernel": "10514",
+      "observed_pct": 89.7773074603623,
+      "margin_pp": 8.9462,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        41.403755221932734,
+        41.403755221932734
+      ],
+      "edge_active": false,
+      "evidence": [
+        "data/graph_mag_split_set_gfx1201.csv:8",
+        "data/graph_mag_split_probe_gfx1201.csv:8",
+        "data/graph_mag_split_cells_gfx1201.csv:26",
+        "data/graph_mag_split_cells_gfx1201.csv:29"
+      ]
+    },
+    "stream/101/sk3/inc": {
+      "kernel": "K8",
+      "observed_pct": -0.4596,
+      "margin_pp": 1.0,
+      "exposure_interval": [
+        0.0,
+        1.0
+      ],
+      "endpoints_pct": [
+        0.40070323417598086,
+        0.40070323417598086
+      ],
+      "paths": [
+        [
+          34,
+          0
+        ]
+      ],
+      "min_pct_without_sk_charges": 0.0,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:2",
+        "data/graph_mag_sk_cells_gfx942.csv:2"
+      ]
+    },
+    "stream/102/sk3/inc": {
+      "kernel": "K8",
+      "observed_pct": -1.8223,
+      "margin_pp": 2.1375,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        0.3314935441632194,
+        0.3314935441632194
+      ],
+      "paths": [
+        [
+          34,
+          0
+        ]
+      ],
+      "min_pct_without_sk_charges": 0.0,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:3",
+        "data/graph_mag_sk_cells_gfx942.csv:3"
+      ]
+    },
+    "stream/103/sk3/inc": {
+      "kernel": "K8",
+      "observed_pct": -2.5803,
+      "margin_pp": 2.8329,
+      "exposure_interval": [
+        0.0,
+        1.0
+      ],
+      "endpoints_pct": [
+        0.24607560673015616,
+        0.24607560673015616
+      ],
+      "paths": [
+        [
+          32,
+          0
+        ]
+      ],
+      "min_pct_without_sk_charges": 0.0,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:4",
+        "data/graph_mag_sk_cells_gfx942.csv:4"
+      ]
+    },
+    "stream/104/sk3/inc": {
+      "kernel": "K8",
+      "observed_pct": -2.9487,
+      "margin_pp": 1.0,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        0.12550397690724857,
+        0.12550397690724857
+      ],
+      "paths": [
+        [
+          64,
+          0
+        ]
+      ],
+      "min_pct_without_sk_charges": 0.0,
+      "unreachable_with_nonnegative_sk_cost": true,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:5",
+        "data/graph_mag_sk_cells_gfx942.csv:5"
+      ]
+    },
+    "stream/106/sk3/inc": {
+      "kernel": "K26",
+      "observed_pct": 0.3468,
+      "margin_pp": 1.3479,
+      "exposure_interval": [
+        0.0,
+        1.0
+      ],
+      "endpoints_pct": [
+        0.3588785046728882,
+        0.3588785046728882
+      ],
+      "paths": [
+        [
+          19,
+          0
+        ]
+      ],
+      "min_pct_without_sk_charges": 0.0,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:7",
+        "data/graph_mag_sk_cells_gfx942.csv:7"
+      ]
+    },
+    "stream/107/sk3/inc": {
+      "kernel": "K26",
+      "observed_pct": -0.7295,
+      "margin_pp": 1.025,
+      "exposure_interval": [
+        0.0,
+        1.0
+      ],
+      "endpoints_pct": [
+        0.28354114536444097,
+        0.28354114536444097
+      ],
+      "paths": [
+        [
+          20,
+          0
+        ]
+      ],
+      "min_pct_without_sk_charges": 0.0,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:8",
+        "data/graph_mag_sk_cells_gfx942.csv:8"
+      ]
+    },
+    "stream/111/sk3/inc": {
+      "kernel": "K8",
+      "observed_pct": 2.5679,
+      "margin_pp": 1.3416,
+      "exposure_interval": [
+        0.5828457091279753,
+        0.6974169948764471
+      ],
+      "endpoints_pct": [
+        24.117461211880453,
+        -4.654260887182426
+      ],
+      "paths": [
+        [
+          8,
+          2
+        ],
+        [
+          24,
+          1
+        ]
+      ],
+      "min_pct_without_sk_charges": -5.284602018195228,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:12",
+        "data/graph_mag_sk_cells_gfx942.csv:12"
+      ]
+    },
+    "stream/112/sk3/inc": {
+      "kernel": "K8",
+      "observed_pct": 7.8977,
+      "margin_pp": 1.677,
+      "exposure_interval": [
+        0.6442932061057381,
+        1.0
+      ],
+      "endpoints_pct": [
+        15.709867368856134,
+        6.922914468952879
+      ],
+      "paths": [
+        [
+          39,
+          2
+        ],
+        [
+          40,
+          1
+        ]
+      ],
+      "min_pct_without_sk_charges": 6.532447768241312,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:13",
+        "data/graph_mag_sk_cells_gfx942.csv:13"
+      ]
+    },
+    "stream/113/sk3/inc": {
+      "kernel": "K8",
+      "observed_pct": 3.8827,
+      "margin_pp": 3.8214,
+      "exposure_interval": [
+        0.05273321874595131,
+        0.37274284920419265
+      ],
+      "endpoints_pct": [
+        9.180195200479613,
+        -10.438191743283342
+      ],
+      "paths": [
+        [
+          73,
+          2
+        ]
+      ],
+      "min_pct_without_sk_charges": -10.719814093552937,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:14",
+        "data/graph_mag_sk_cells_gfx942.csv:14"
+      ]
+    },
+    "stream/116/sk3/inc": {
+      "kernel": "K26",
+      "observed_pct": 23.5369,
+      "margin_pp": 1.1679,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        62.663619920580274,
+        75.47862779447354
+      ],
+      "paths": [
+        [
+          13,
+          2
+        ]
+      ],
+      "min_pct_without_sk_charges": 62.076368416657445,
+      "unreachable_with_nonnegative_sk_cost": true,
+      "necessary_partial_ratio_cap": 0.45552351611386555,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:17",
+        "data/graph_mag_sk_cells_gfx942.csv:17"
+      ]
+    },
+    "stream/117/sk3/inc": {
+      "kernel": "K26",
+      "observed_pct": 5.4665,
+      "margin_pp": 1.0,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        43.0339451286799,
+        43.473546931707304
+      ],
+      "paths": [
+        [
+          19,
+          2
+        ]
+      ],
+      "min_pct_without_sk_charges": 42.57196408265293,
+      "unreachable_with_nonnegative_sk_cost": true,
+      "necessary_partial_ratio_cap": 0.41586100670727033,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:18",
+        "data/graph_mag_sk_cells_gfx942.csv:18"
+      ]
+    },
+    "stream/121/sk3/inc": {
+      "kernel": "K14",
+      "observed_pct": 5.5487,
+      "margin_pp": 6.6928,
+      "exposure_interval": [
+        0.0,
+        1.0
+      ],
+      "endpoints_pct": [
+        1.693420356323827,
+        1.693420356323827
+      ],
+      "paths": [
+        [
+          8,
+          0
+        ]
+      ],
+      "min_pct_without_sk_charges": 0.0,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:22",
+        "data/graph_mag_sk_cells_gfx942.csv:22"
+      ]
+    },
+    "stream/122/sk3/inc": {
+      "kernel": "K11",
+      "observed_pct": 4.2167,
+      "margin_pp": 1.0221,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        1.5924095146468087,
+        1.5924095146468087
+      ],
+      "paths": [
+        [
+          5,
+          0
+        ]
+      ],
+      "min_pct_without_sk_charges": 0.0,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:23",
+        "data/graph_mag_sk_cells_gfx942.csv:23"
+      ]
+    },
+    "stream/123/sk3/inc": {
+      "kernel": "K19",
+      "observed_pct": 1.487,
+      "margin_pp": 1.3524,
+      "exposure_interval": [
+        0.0,
+        1.0
+      ],
+      "endpoints_pct": [
+        0.845874599090668,
+        0.845874599090668
+      ],
+      "paths": [
+        [
+          6,
+          0
+        ]
+      ],
+      "min_pct_without_sk_charges": 0.0,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:24",
+        "data/graph_mag_sk_cells_gfx942.csv:24"
+      ]
+    },
+    "stream/124/sk3/inc": {
+      "kernel": "K19",
+      "observed_pct": 2.0927,
+      "margin_pp": 1.8456,
+      "exposure_interval": [
+        0.0,
+        0.010579872861911161
+      ],
+      "endpoints_pct": [
+        1.216562936953136,
+        -45.084547877788715
+      ],
+      "paths": [
+        [
+          15,
+          2
+        ]
+      ],
+      "min_pct_without_sk_charges": -45.63966637453126,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:25",
+        "data/graph_mag_sk_cells_gfx942.csv:25"
+      ]
+    },
+    "stream/125/sk3/inc": {
+      "kernel": "K19",
+      "observed_pct": -11.0807,
+      "margin_pp": 1.5771,
+      "exposure_interval": [
+        0.04552324733113948,
+        0.060525025942222
+      ],
+      "endpoints_pct": [
+        1.805838198246068,
+        -68.78427788887281
+      ],
+      "paths": [
+        [
+          15,
+          4
+        ]
+      ],
+      "min_pct_without_sk_charges": -69.58646514749158,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:26",
+        "data/graph_mag_sk_cells_gfx942.csv:26"
+      ]
+    },
+    "stream/126/sk3/inc": {
+      "kernel": "K19",
+      "observed_pct": -34.9304,
+      "margin_pp": 3.5786,
+      "exposure_interval": [
+        0.09126915959207767,
+        0.1238305306240495
+      ],
+      "endpoints_pct": [
+        6.099379882429123,
+        -77.96261892412626
+      ],
+      "paths": [
+        [
+          15,
+          9
+        ]
+      ],
+      "min_pct_without_sk_charges": -82.68628249468541,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:27",
+        "data/graph_mag_sk_cells_gfx942.csv:27"
+      ]
+    },
+    "stream/127/sk3/inc": {
+      "kernel": "K19",
+      "observed_pct": -65.749,
+      "margin_pp": 2.6779,
+      "exposure_interval": [
+        0.14256921446665996,
+        0.18575293804343662
+      ],
+      "endpoints_pct": [
+        3.877941201696511,
+        -88.23614404677184
+      ],
+      "paths": [
+        [
+          15,
+          17
+        ]
+      ],
+      "min_pct_without_sk_charges": -90.69535394991983,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:28",
+        "data/graph_mag_sk_cells_gfx942.csv:28"
+      ]
+    },
+    "stream/128/sk3/inc": {
+      "kernel": "K11",
+      "observed_pct": -33.5644,
+      "margin_pp": 1.4549,
+      "exposure_interval": [
+        0.5126727123790865,
+        0.5847840957852185
+      ],
+      "endpoints_pct": [
+        0.675079569835213,
+        -47.69139060172374
+      ],
+      "paths": [
+        [
+          45,
+          2
+        ]
+      ],
+      "min_pct_without_sk_charges": -47.93654599225621,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:29",
+        "data/graph_mag_sk_cells_gfx942.csv:29"
+      ]
+    },
+    "stream/129/sk3/inc": {
+      "kernel": "K11",
+      "observed_pct": -45.0875,
+      "margin_pp": 1.7674,
+      "exposure_interval": [
+        0.3071641098612829,
+        0.3550124561612619
+      ],
+      "endpoints_pct": [
+        3.5392541471945593,
+        -69.74395723104065
+      ],
+      "paths": [
+        [
+          45,
+          5
+        ]
+      ],
+      "min_pct_without_sk_charges": -72.41208850895458,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:30",
+        "data/graph_mag_sk_cells_gfx942.csv:30"
+      ]
+    },
+    "stream/130/sk3/inc": {
+      "kernel": "K11",
+      "observed_pct": -87.999,
+      "margin_pp": 5.8628,
+      "exposure_interval": [
+        0.3674551608414011,
+        1.0
+      ],
+      "endpoints_pct": [
+        2.230533338299745,
+        -91.21311390964783
+      ],
+      "paths": [
+        [
+          32,
+          17
+        ]
+      ],
+      "min_pct_without_sk_charges": -92.20547055563524,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/graph_mag_sk_idset_gfx942.csv:31",
+        "data/graph_mag_sk_cells_gfx942.csv:31"
+      ]
+    },
+    "p3/8/sk3/inc": {
+      "kernel": "K8",
+      "observed_pct": -0.31,
+      "margin_pp": 6.12,
+      "exposure_interval": [
+        0.0,
+        1.0
+      ],
+      "endpoints_pct": [
+        0.21713561928886627,
+        0.21713561928886627
+      ],
+      "paths": [
+        [
+          64,
+          0
+        ]
+      ],
+      "min_pct_without_sk_charges": 0.0,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/feature_enable_p3_frozen_gfx942.csv:4",
+        "data/feature_enable_p3_measured_gfx942.csv:8"
+      ]
+    },
+    "p3/11/sk3/inc": {
+      "kernel": "K11",
+      "observed_pct": -86.02,
+      "margin_pp": 6.959999999999999,
+      "exposure_interval": [
+        0.42012959350218426,
+        1.0
+      ],
+      "endpoints_pct": [
+        7.999432005712492,
+        -82.22213133728043
+      ],
+      "paths": [
+        [
+          9,
+          13
+        ]
+      ],
+      "min_pct_without_sk_charges": -85.57495922232374,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/feature_enable_p3_frozen_gfx942.csv:5",
+        "data/feature_enable_p3_measured_gfx942.csv:11"
+      ]
+    },
+    "p3/14/sk3/inc": {
+      "kernel": "K14",
+      "observed_pct": 29.32,
+      "margin_pp": 2.17,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        3.3625966630654203,
+        -28.6796296370449
+      ],
+      "paths": [
+        [
+          8,
+          2
+        ]
+      ],
+      "min_pct_without_sk_charges": -31.37467991885803,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/feature_enable_p3_frozen_gfx942.csv:7",
+        "data/feature_enable_p3_measured_gfx942.csv:17"
+      ]
+    },
+    "p3/15/sk3/inc": {
+      "kernel": "K15",
+      "observed_pct": -26.19,
+      "margin_pp": 3.05,
+      "exposure_interval": [
+        0.36366189054592546,
+        1.0
+      ],
+      "endpoints_pct": [
+        11.600910508901396,
+        -23.539933468578834
+      ],
+      "paths": [
+        [
+          10,
+          2
+        ]
+      ],
+      "min_pct_without_sk_charges": -25.76995225015215,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/feature_enable_p3_frozen_gfx942.csv:8",
+        "data/feature_enable_p3_measured_gfx942.csv:20"
+      ]
+    },
+    "p3/19/sk3/inc": {
+      "kernel": "K19",
+      "observed_pct": 34.150000000000006,
+      "margin_pp": 5.01,
+      "exposure_interval": null,
+      "endpoints_pct": [
+        1.2577040237851334,
+        -44.43996214151578
+      ],
+      "paths": [
+        [
+          16,
+          2
+        ]
+      ],
+      "min_pct_without_sk_charges": -45.085643850587054,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/feature_enable_p3_frozen_gfx942.csv:9",
+        "data/feature_enable_p3_measured_gfx942.csv:23"
+      ]
+    },
+    "p3/22/sk3/inc": {
+      "kernel": "K22",
+      "observed_pct": -0.69,
+      "margin_pp": 2.56,
+      "exposure_interval": [
+        0.0,
+        1.0
+      ],
+      "endpoints_pct": [
+        0.04926826364268777,
+        0.04926826364268777
+      ],
+      "paths": [
+        [
+          256,
+          0
+        ]
+      ],
+      "min_pct_without_sk_charges": 0.0,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/feature_enable_p3_frozen_gfx942.csv:11",
+        "data/feature_enable_p3_measured_gfx942.csv:27"
+      ]
+    },
+    "p3/26/sk3/inc": {
+      "kernel": "K26",
+      "observed_pct": 7.68,
+      "margin_pp": 10.059999999999999,
+      "exposure_interval": [
+        0.0,
+        1.0
+      ],
+      "endpoints_pct": [
+        17.29178687535169,
+        -1.3538744857154006
+      ],
+      "paths": [
+        [
+          47,
+          2
+        ],
+        [
+          48,
+          1
+        ]
+      ],
+      "min_pct_without_sk_charges": -1.5265453745902824,
+      "unreachable_with_nonnegative_sk_cost": false,
+      "necessary_partial_ratio_cap": null,
+      "evidence": [
+        "data/feature_enable_p3_frozen_gfx942.csv:12",
+        "data/feature_enable_p3_measured_gfx942.csv:30"
+      ]
+    }
+  }
+}

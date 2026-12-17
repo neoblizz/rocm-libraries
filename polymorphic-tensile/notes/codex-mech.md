@@ -418,3 +418,84 @@ selected post hoc.
 
 Reproduce with `python3 tools/codex_mech_score.py --check` (portable:
 no private raw directory needed) and `python3 tools/test_codex_mech.py`.
+
+### Challenge the result, not the protocol [D, post hoc]
+
+R10 and R11: `tools/codex_mech_direct.py:reconstruct` takes each
+repeat's geometric mean of the two mirrored means **within** arm, then
+the median of the four split/USO1 ratios. This changes a label by up to
+7.583 pp (10514 g8, +89.777 to +97.360%,
+`graph/codex-mech/direct.json:contrasts`). `tools/codex_mech_sensitivity.py:diagnose`
+also drops any Stream-K row with **either** reported maximum arm null
+above 5%. Source `graph/codex-mech/sensitivity.json:nulls,panels`.
+This excludes 121 and 130 (edit nulls 6.6928%, 5.8628%,
+`data/graph_mag_sk_cells_gfx942.csv:22,31`) and P3 cells 8, 11, 19, 26.
+The source floor can be small while the edited arm is noisy. These
+diagnostics retain every frozen price and are not replacement endpoints.
+
+| panel | problems | graph / zero | gap [95%] | gap range omitting one test kernel |
+|---|---:|---:|---:|---:|
+| split | 5 | .19978 / .12107 | +.07871 [−.26933,+.16496] | −.14610 to +.10994 |
+| directly paired | 5 | .19809 / .11939 | +.07871 [−.26937,+.16735] | −.12822 to +.11195 |
+| S+P | 12 | .32885 / .16441 | +.16445 [−.15582,+.61168] | +.11981 to +.27397 |
+| S+P both ≤5% | 11 | .34999 / .11744 | +.23254 [−.10122,+.62895] | +.15334 to +.46582 |
+| W+C both ≤5% | 8 | .01593 / .01658 | −.00065 [−.00729,+.00365] | −.00461 to +.00331 |
+| P3 original | 7 | .08470 / .25712 | −.17242 [−.26834,+.33424] | −.13620 to −.00162 |
+| P3 both ≤5% | 3 | .03534 / .25712 | −.22178 [−.26834,+.33424] | −.13392 to +.16737 |
+
+S+P still loses at the point estimate after **any** one test kernel is
+removed. Both selectors are sensitive to which problems, not just which
+arms, are sampled. Intervals here use the declared seed throughout (the
+reviewer's independent 4104 replay need not have identical endpoints).
+
+### Can a better exposure constant fix this? [D, post hoc]
+
+No, within this model and stated margins. `tools/codex_mech_bounds.py:ratio_interval`
+intersects `0 ≤ u ≤ 1` with the two linear inequalities for
+`lo ≤ (a+b u)/(c+d u) ≤ hi`, using positive service. Margins are
+symmetric in pp, **not confidence intervals**: use the original floor,
+also both arm nulls on Stream-K. The following are consistency checks,
+not calibration. Exact witnesses: `graph/codex-mech/bounds.json:cases`.
+
+* Only u_R in [.32592,.43936] can simultaneously reach all three 10435
+  observations within those margins, below the .54441 ID estimate. On
+  full grids both idle coefficients vanish and 12/12 are outside the
+  margins. Changing exposure cannot repair their background terms.
+* K19 **parallel(DP)** 126 and 127 have no serial handoff price. They
+  require u_C in [.09127,.12383] and [.14257,.18575] respectively,
+  disjoint, even though the **same** kernel is involved. K8 partials
+  111 and 113 require [.58285,.69742] and [.05273,.37274]. Giving
+  each kernel its own constant would not suffice with other terms fixed.
+* Stronger: drop **all** incremental SK charges except transfer work;
+  keep only common dispatch d and permit any u_C. The fractional-linear
+  `Q_SK/Q_DP` is a weighted mean of `B_SK/B_DP` and `L_SK/L_DP` with
+  nonnegative denominator weights. Its minimum is at an endpoint. At
+  K26 116 and 117 the model therefore cannot cost less than **+62.076%
+  and +42.572%**, vs +23.537±1.168% and +5.467±1.000%. Raising a
+  nonnegative launch or handoff penalty only makes this worse. W 104
+  is the separate zero-cut counterexample: −2.949±1% cannot come from
+  any nonnegative SK surcharge on otherwise unchanged service.
+
+**Graph proposal, not an enable.** Split the
+`PARTIAL_TILE_FIXUP → EXPOSED_SPAN` edge at `PARTIAL_PANEL_SERVICE`.
+Let κ be effective service per partial byte divided by service per panel
+byte. The frozen model assumes κ=1. A variable κ scales transfer events
+in `B_SK` and each line `iterations + events × κ × partial/panel` in the
+span envelope. `tools/codex_mech_bounds.py:path_lines` reconstructs these
+lines independently from tile fragments. Readiness of a peer at position
+j contributes its first fragment, its publish and the remaining reads;
+the maximum over owner and peer paths reproduces the frozen span at 1.
+For **some** exposure to fit at least one endpoint must not exceed the
+observed upper ratio after removing common dispatch. Solve each endpoint's
+linear inequalities, take the larger cap. 116/117 imply κ ≤ .45552/.41586
+respectively (`graph/edits/codex-mech-guard.json:predictions`). These are
+necessary upper bounds, **not** candidate values. They could also be a
+symptom of overpricing the raw span. Leave this edge unpriced until
+independent evidence identifies the exchange or invalidates the work/span
+model. Do not feed back labels or extrapolate a winner.
+
+Checks: `python3 tools/codex_mech_sensitivity.py --check`,
+`python3 tools/codex_mech_bounds.py --check`. For the raw direct ratios,
+`python3 tools/codex_mech_direct.py --check` additionally needs the
+archived slots. R11 independently reproduced the original 43 contrasts
+and 80 intervals (`notes/codex-review-4.md:R11` on the review branch).
