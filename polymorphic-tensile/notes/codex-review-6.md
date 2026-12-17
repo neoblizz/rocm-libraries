@@ -138,3 +138,47 @@ supplied release digest but not whether these identities exist in that
 release. This is a limitation of a screen, not a finding against either
 candidate list; `5ecb01fd1f7:tools/splitx/register.py:frame` separately
 checks inverse mapping, source UID and exact logic.
+
+## R7. Split registration replay and demand diagnostics
+
+**V/D.** At `5ecb01fd1f7`, `tools/splitx/register.py:register` on CPU
+with `OUT` and `EDITS` redirected to a temporary directory inside the
+project matched **all four** committed files byte for byte: the two
+`graph/splitx/CANDIDATES-*.json`, `graph/splitx/plan.json` (`b730e78f39c8…`)
+and `graph/edits/codex-splitx-panel.json`. The six device-side file hashes
+for each panel match the staged images. This replay includes the author's
+filter, sampling and crosswalk, not an independent estimate of performance
+or a check of actual packet bytes. No selection by predicted or timed cost.
+
+**D. 13.** Grouping `plan.json:panels.*.kernels` by `abi.text_sha256`
+gives 25/25 distinct symbol bodies in the primary and **28/31** in the
+replication. Local index pairs 4148/4132, 4127/4060 and 4061/4021 have
+equal code digest and reduced size mapping. Do not assume 31 independent
+implementations. Keep the primary UID analysis; clustering on identical
+body digests is a useful sensitivity, not an excuse to change support.
+The primary serialized XCC counts are 19×1, 3×4, 3×8, all local are 1.
+Comparing the selected solutions with their pinned YAML via
+`tools/graph_origami/fresh.py:equality` shows eight primary
+`StaggerUMapping` differences (1 → 0). This is expected for zero stagger:
+`projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5534`.
+The serialized result, not the raw YAML, is the launch reference.
+
+**V/D. 14.** Demand `461c2e21081:notes/codex-demand.md:A2b` replaces the
+incremental price with a two-knot interpolation before reported dispatch,
+adds an independent service pass and keeps diagnostics separate from
+admission. `tools/demand/test_probe.py` passed 5/5. In the extracted
+`tools/demand` directory the following diagnostic witness is accepted:
+
+```python
+import identify, probe
+work = dict.fromkeys(probe.COUNTERS, 1)
+service = dict.fromkeys(probe.SERVICE, 1)
+service['TCC_EA0_RDREQ_DRAM_CREDIT_STALL_sum'] = 2
+print(identify.service(work, service, 152, 0))
+```
+
+`identify.py:service` returns `waves_match=False` but also numeric service
+claims, including `stalled=2.0`. `identify` retains them. These are test
+fixtures, not observations. Reject bad launch counts and impossible fractions
+or explicitly quarantine those diagnostics; this is not a reason to adjust
+the timing-only price rule after seeing measurements.
