@@ -12,8 +12,14 @@ DATA = Path.home() / 'pt-data/codex-splitcost'
 OUT = ROOT / 'graph/splitcost'
 PLAN = 'eaabfc7b3b0391545655e51c6650c40085b0b80efafeebaa72ca4f9b9253e37a'
 DESIGN = 'd6719b7c22e9f6301c204bff254338840666afd1'
-STAGES = ('probe-gate', 'test-gate', 'probe', 'test')
-TERMINAL = {'probe-gate': 'probe', 'test-gate': 'panel', 'probe': 'acquisition', 'test': 'freeze'}
+ORIGINAL = ('probe-gate', 'test-gate')
+ORIGINAL_DRIVER = 'ca23f0d1bdbd136e910230214b37ca37dcdf5692'
+ORIGINAL_SOURCES = 'b539c9bbf4177e8782a25506c6015ce8ee944e8c1dc042fc8e4401b869e06c15'
+SUPPLEMENT = 'f15c794dc0a9bd2e99f49aeb1aaf4ae40eacfd1e'
+EXTRA = '0e1343c5e7be3e61fd487e9f4416cb24752939a2f3c12a6ed3cdc367b774aff8'
+STAGES = (*ORIGINAL, 's1-gate', 'probe', 'test')
+TERMINAL = {'probe-gate': 'probe', 'test-gate': 'panel', 's1-gate': 'supplement',
+            'probe': 'acquisition', 'test': 'freeze'}
 SOURCES = ('tools/graph_origami/evidence.py', 'tools/splitx/protocol.py', 'tools/splitx/collect.py',
            'tools/splitx/clock.py', 'tools/splitx/trace.py', 'tools/splitx/probe.cpp', 'tools/splitcost/build.sh',
            'tools/splitcost/probe.patch', 'tools/splitcost/trace.py', 'tools/splitcost/protocol.py',
@@ -26,22 +32,54 @@ def plan():
     return canonical(raw)
 
 
+def stage_frame(stage):
+    frame = plan()
+    if stage in ('s1-gate', 'probe'):
+        raw = (OUT / 'supplement.json').read_bytes()
+        require(sha(raw) == EXTRA, 'wrong S1 registration')
+        rows = canonical(raw)['rows']
+        frame['rows'] = rows if stage == 's1-gate' else frame['rows'] + rows
+    return frame
+
+
+def gates(role):
+    first = read(OUT / (role + '-gate.json'))
+    if role == 'test':
+        return first
+    extra = read(OUT / 's1-gate.json')
+    require(first['plan_sha256'] == extra['plan_sha256'] == PLAN and role == first['role'] == extra['role']
+            and first['stage'] == 'probe-gate' and extra['stage'] == 's1-gate', 'wrong probe receipts')
+    result = dict(role=role, plan_sha256=PLAN, supplement_sha256=EXTRA,
+                  archives={item['stage']: sha(encode(item)) for item in (first, extra)})
+    for key in ('passed', 'refused'):
+        require(first[key].keys().isdisjoint(extra[key]), 'duplicate admission')
+        result[key] = first[key] | extra[key]
+    expected = {row['id'] for row in stage_frame('probe')['rows'] if row['role'] == 'probe'}
+    require(result['passed'].keys().isdisjoint(result['refused']) and
+            result['passed'].keys() | result['refused'].keys() == expected, 'incomplete union')
+    return result
+
+
 def sources():
     return {name: sha((ROOT / name).read_bytes()) for name in SOURCES}
 
 
-def inputs(stage):
+def inputs(stage, arch):
     require(stage in STAGES, 'wrong acquisition step')
     files = [OUT / 'runtime.json', OUT / 'screen.json']
+    if stage not in ORIGINAL:
+        files.append(OUT / 'supplement.json')
     if not stage.endswith('-gate'):
-        files.extend([OUT / f'{stage}-gate.json', OUT / f'{stage}-freeze.json'])
+        files.extend([OUT / f'{stage}-gate.json', OUT / f'{stage}-freeze.json', OUT / f'{stage}-{arch}-request.json'])
+        if stage == 'probe':
+            files.append(OUT / 's1-gate.json')
     return {path.name: sha(path.read_bytes()) for path in files}
 
 
 def approval(steering, name, pin):
     require(re.fullmatch(r'[a-z0-9-]+', name) and re.fullmatch('[a-f0-9]{40}', pin), 'approval key')
     key = f'APPROVED {name} {pin}'
-    matches = list(re.finditer(rf'^{key}(?:[ \t][^\n]*)?\nissued (\S+)[^\n]*$', steering, re.M))
+    matches = list(re.finditer(rf'^{key}\nissued (\S+)$', steering, re.M))
     require(len(matches) == 1, 'need one dated approval: ' + key)
     issued = matches[0][1]
     approval_time(issued)
@@ -55,10 +93,15 @@ def permit_path(stage, arch):
 
 
 def validate_permit(permit, stage, arch):
+    if stage in ORIGINAL:
+        require(permit['code_pin'] == ORIGINAL_DRIVER and sha(encode(permit['sources'])) == ORIGINAL_SOURCES,
+                'original C2 collector drift')
+    else:
+        require(permit['sources'] == sources(), 'acquisition source drift')
     require(set(permit) == {'schema', 'stage', 'arch', 'design', 'plan_sha256', 'sources', 'inputs', 'code_pin',
                             'approvals', 'created_utc'} and permit['stage'] == stage and permit['design'] == DESIGN
             and permit['schema'] == 'splitcost/permit/1' and permit['plan_sha256'] == PLAN and permit['arch'] == arch
-            and permit['inputs'] == inputs(stage) and permit['sources'] == sources()
+            and permit['inputs'] == inputs(stage, arch)
             and re.fullmatch('[a-f0-9]{40}', permit['code_pin']), 'permit or artifacts changed')
     created = timestamp(permit['created_utc'])
     require(permit['approvals'] and len({item['step'] for item in permit['approvals']}) == len(permit['approvals']),
@@ -67,15 +110,21 @@ def validate_permit(permit, stage, arch):
         key = f"APPROVED {item['step']} {item['pin']}"
         require(set(item) == {'step', 'pin', 'issued_utc', 'approval_sha256', 'lines_sha256'}
                 and re.fullmatch('APPROVED [a-z0-9-]+ [a-f0-9]{40}', key)
-                and re.fullmatch('[a-f0-9]{64}', item['lines_sha256'])
+                and sha(f"{key}\nissued {item['issued_utc']}".encode()) == item['lines_sha256']
                 and sha(key.encode()) == item['approval_sha256'] and approval_time(item['issued_utc']) < created,
                 'invalid approval')
     steps = {item['step']: item['pin'] for item in permit['approvals']}
-    if stage.endswith('-gate'):
+    if stage in ORIGINAL:
         require(steps.get(TERMINAL[stage]) == DESIGN, 'gate not approved for this design')
+    elif stage == 's1-gate':
+        require(steps.get('supplement') == SUPPLEMENT, 'S1 gate not approved')
     else:
+        request = read(OUT / f'{stage}-{arch}-request.json')
+        require(request == dict(stage=stage, arch=arch, plan_sha256=PLAN, supplement_sha256=EXTRA,
+                                freeze_sha256=permit['inputs'][f'{stage}-freeze.json']), 'not requested in this scope')
         require(steps.get(TERMINAL[stage]) == permit['code_pin'], 'timing approval must bind the freeze')
         require(steps.get(TERMINAL[stage + '-gate']) == DESIGN, 'missing design approval')
+        require(steps.get('supplement') == SUPPLEMENT, 'S1 design approval missing')
         if stage == 'test':
             require('constants' in steps and steps['constants'] == read(OUT / 'test-freeze.json')['constants_pin'],
                     'missing constants approval')
@@ -83,10 +132,10 @@ def validate_permit(permit, stage, arch):
 
 def selection(frame, stage, lane):
     require(lane in ARCH and stage in STAGES, 'invalid step')
-    role = stage.split('-')[0]
+    role = 'probe' if stage == 's1-gate' else stage.split('-')[0]
     gate = freeze = None
     if stage == role:
-        gate = read(OUT / (role + '-gate.json'))
+        gate = gates(role)
         freeze = read(OUT / (role + '-freeze.json'))
         require(freeze['role'] == gate['role'] == role and freeze['gate_sha256'] == sha(encode(gate))
                 and freeze['plan_sha256'] == gate['plan_sha256'] == PLAN, 'gate/forecast identity')
@@ -145,7 +194,7 @@ def idle_sample(lane, sample):
                 'bad local preflight')
     else:
         require(set(sample) == {'check', 'sclk', 'mclk', 'model'} and sample['check'] == 'smi+kfd'
-                and sample['model'] in ('0x74a9', '0x74a1') and all(re.fullmatch('[0-9]+Mhz', sample[key])
+                and sample['model'] in ('0x74a9', '0x74a1') and all(re.fullmatch('[1-9][0-9]*Mhz', sample[key])
                 for key in ('sclk', 'mclk')), 'bad MI300X preflight')
 
 
@@ -175,6 +224,7 @@ def validate_pair(entry, expected, ordinal, previous=None, until=float('inf')):
         require(end['after'] is None, 'interference with completed postflight')
         return last
     idle_sample(head['lane'], end['after'])
+    require(end['before'].get('model') == end['after'].get('model'), 'model changed within attempt')
     warning = head['lane'] == 'local' and error == WARNING
     expected = 'rejected' if end['rc'] or (error and not warning) else 'warning' if warning else 'complete'
     require(end['state'] == expected, 'inconsistent error/exit')

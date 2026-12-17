@@ -5,11 +5,12 @@ import argparse
 from collections import Counter
 import math
 
-from graph_origami.evidence import encode, publish, require, sha, verified
+from graph_origami.evidence import encode, git, publish, require, sha, verified
 from splitcost.collect import receipts
 from splitcost.prepare import published
-from splitcost.protocol import (ARCH, DATA, OUT, PLAN, STAGES, bound, permit_path, plan, read, selection,
-                                timestamp, validate_pair, validate_permit)
+from splitcost.protocol import (ARCH, DATA, ORIGINAL, OUT, PLAN, STAGES, approval_time, bound, gates, permit_path,
+                                read, selection, stage_frame, timestamp, validate_pair, validate_permit)
+from splitcost.screen import blob
 from splitcost.trace import verify
 
 
@@ -31,8 +32,8 @@ def archive(frame, stage, permits):
 
 
 def replay(frame, stage, permits, attempts, after, until):
-    role = stage.split('-')[0]
-    prior = read(OUT / (stage + '-gate.json')) if stage == role else None
+    role = 'probe' if stage == 's1-gate' else stage.split('-')[0]
+    prior = gates(role) if stage == role else None
     passed, refused = {}, {}
     position = 0
     for lane in ARCH:
@@ -79,8 +80,12 @@ def authorization(stage, arch, permit_pin):
     after = published(permit_pin, permit['code_pin'])
     require(timestamp(permit['created_utc']) < after + 1, 'late permit')
     verified(permit_file, permit_pin)
+    for item in permit['approvals']:
+        require(published(item['pin']) <= approval_time(item['issued_utc']) and
+                git('merge-base', item['pin'], permit['code_pin']) == item['pin'], 'unpublished decision')
     for name, digest in permit['sources'].items():
-        require(sha(verified(name, permit['code_pin'])) == digest, 'source drift')
+        source = blob(permit['code_pin'], name) if stage in ORIGINAL else verified(name, permit['code_pin'])
+        require(sha(source) == digest, 'source drift')
     for name, digest in permit['inputs'].items():
         require(sha(verified(OUT / name, permit['code_pin'])) == digest, 'input drift')
     return permit, after
@@ -88,7 +93,7 @@ def authorization(stage, arch, permit_pin):
 
 def audit(stage, permit_pin, write=False, at=None):
     require(not (write and at), 'choose replay or new archive')
-    frame = plan()
+    frame = stage_frame(stage)
     pins = permit_pin.split(',')
     require(1 <= len(pins) <= 2, 'one common permit commit or one per arch (local first)')
     permits, after = {}, {}

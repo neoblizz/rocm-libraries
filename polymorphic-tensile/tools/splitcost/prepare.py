@@ -11,10 +11,11 @@ from tempfile import TemporaryDirectory
 from graph_origami.evidence import ROOT, encode, git, parse, publish, require, sha, verified
 from splitcost.collect import verify_files
 from splitcost.inventory import BASE, HOST, LEDGER, LEDGER_HASH, LOCAL, PRIMARY
-from splitcost.protocol import (DATA, DESIGN, OUT, PLAN, SOURCES, STAGES, approval, inputs, permit_path, plan,
-                                read, validate_permit)
+from splitcost.protocol import (DATA, DESIGN, ORIGINAL, OUT, PLAN, SOURCES, STAGES, SUPPLEMENT, approval,
+                                inputs, permit_path, plan, read, validate_permit)
 from splitcost.register import candidates
 from splitcost.screen import screen
+from splitcost.supplement import amendment
 from splitx.protocol import approval_time, timestamp, utc
 
 
@@ -64,7 +65,11 @@ def runtime(write):
 
 
 def permit(stage, arch, steps, write):
-    screen()
+    if stage in ORIGINAL:
+        screen()
+    else:
+        amendment()
+        verified(OUT / 'supplement.json', SUPPLEMENT)
     path = permit_path(stage, arch)
     steering = (ROOT / 'sessions/codex-splitcost/ORCHESTRATOR.md').read_text()
     approvals = [approval(steering, *item.split('=', 1)) for item in steps]
@@ -75,13 +80,13 @@ def permit(stage, arch, steps, write):
         require(published(decision['pin']) <= approval_time(decision['issued_utc']) and
                 git('merge-base', decision['pin'], pin) == decision['pin'], 'approval precedes registration')
     for source in ('tools/splitcost/prepare.py', 'tools/splitcost/audit.py', OUT / 'plan.json',
-                   *[OUT / name for name in inputs(stage)]):
+                   *[OUT / name for name in inputs(stage, arch)]):
         verified(source, pin)
     created = utc() if write else read(path)['created_utc']
     require(timestamp(created) <= timestamp(utc()), 'future permit')
     item = dict(schema='splitcost/permit/1', design=DESIGN, stage=stage, arch=arch, plan_sha256=PLAN, code_pin=pin,
                 approvals=approvals, created_utc=created, sources={name: sha(verified(name, pin)) for name in SOURCES},
-                inputs=inputs(stage))
+                inputs=inputs(stage, arch))
     validate_permit(item, stage, arch)
     publish(path, encode(item), write)
 

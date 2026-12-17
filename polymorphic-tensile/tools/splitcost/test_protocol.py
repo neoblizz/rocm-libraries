@@ -7,7 +7,7 @@ import struct
 import pytest
 
 from graph_origami.evidence import encode, sha
-from splitcost.protocol import approval, plan, validate_pair
+from splitcost.protocol import OUT, approval, plan, read, stage_frame, validate_pair, validate_permit
 from splitcost.trace import ORDER, Transcript, arguments, packet, partial_digest, timed, verify
 from splitx.protocol import uid_number
 from splitx.trace import exact_digest
@@ -123,7 +123,8 @@ def test_approval():
     pin = '0' * 40
     raw = f'APPROVED probe {pin}\nissued 2026-12-17T12:12:13Z\n'
     assert approval(raw, 'probe', pin)['step'] == 'probe'
-    for text in ('', raw * 2, raw.replace('probe', 'gate'), raw.replace('Z', ''), raw.replace(pin, '0' * 11)):
+    for text in ('', raw * 2, raw.replace('probe', 'gate'), raw.replace('Z', ''), raw.replace(pin, '0' * 11),
+                 raw.replace(pin, pin + ' local only'), raw.replace('Z', 'Z local only')):
         with pytest.raises(ValueError):
             approval(text, 'probe', pin)
 
@@ -148,3 +149,29 @@ def test_independent_clock_domains():
             validate_pair(broken, expected, 0)
     with pytest.raises(ValueError):
         validate_pair(item | dict(end=end | dict(launched_utc=stamp(9, 10))), expected, 0)
+
+
+def test_union(frame):
+    extra = stage_frame('s1-gate')['rows']
+    assert len(extra) == 12 and stage_frame('probe')['rows'] == frame['rows'] + extra
+    assert all(row['role'] == 'probe' and row['level'] in (-1, 3) for row in extra)
+    assert {row['id'] for row in extra}.isdisjoint(row['id'] for row in frame['rows'])
+
+
+def test_recorded_approval():
+    permit = read(OUT / 'probe-gate-gfx942-permit.json')
+    validate_permit(permit, 'probe-gate', 'gfx942')
+    permit['approvals'][0]['lines_sha256'] = '0' * 64
+    with pytest.raises(ValueError, match='invalid approval'):
+        validate_permit(permit, 'probe-gate', 'gfx942')
+
+
+@pytest.mark.parametrize(('sample', 'field', 'value'), [('before', 'mclk', '0Mhz'), ('after', 'sclk', '0Mhz'),
+                                                       ('after', 'model', '0x74a1')])
+def test_model_and_clock(sample, field, value):
+    item = next(record for record in read(OUT / 'probe-gate-raw.json') if record['begin']['lane'] == 'bare')
+    expected = {key: value for key, value in item['begin'].items() if key not in ('attempt', 'started_utc')}
+    validate_pair(item, expected, 0)
+    item['end'][sample][field] = value
+    with pytest.raises(ValueError):
+        validate_pair(item, expected, 0)

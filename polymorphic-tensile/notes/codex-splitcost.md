@@ -321,3 +321,24 @@ pre/post clocks all positive, model stable. C2 test gates in progress.
 R4 #8: exposed P units are ps not ns; neither enters the fit. R4 #9:
 require the stricter approval and clock checks on replay and future
 ingress. Preserve the already-issued C2 driver and all its receipts.
+
+## C6. T2 and R4 #9 [before S1 or timing]
+
+T1's corrected issue time is 04:20:30 PST. T2 granted **untimed**
+`supplement` on `f15c794dc0a`, issued 12:23:27 UTC. Eight additional
+MI300X and four gfx1201 gates. `tools/splitcost/protocol.py:stage_frame,gates`
+combines C2 with S1 only for probe timing, checking disjoint complete
+admissions. The existing test population is unchanged. Re-run S1's
+full exclusion check on permit creation. For each timed arch bind a
+pre-approval request manifest naming the exact forecast SHA-256; after
+approval issue a separate dated permit and push before launching.
+
+`tools/splitcost/protocol.py:approval,validate_permit,validate_pair`
+now requires exact T0 lines, rederives both digests, positive sampled
+clocks and model continuity. `audit.py:authorization` checks publication
+order; replay old gate launches against their original pinned source
+blobs with the stricter reader. C2's 24/24 probe receipts replay
+unchanged, SHA-256 `14b726a92c49cd657a6a9716f6ef4125cb2446fb3538eac5609264b85bc9e74b`.
+`tools/splitcost/test_protocol.py` now passes 23 checks including the
+R4 #9 attempts. No clock locks implied. Busy preflight attempts carry no
+launch and are separately archived; never repeat a launch.

@@ -11,8 +11,8 @@ import sys
 import time
 
 from graph_origami.evidence import ROOT, encode, require, sha
-from splitcost.protocol import (ARCH, DATA, OUT, STAGES, WARNING, bound, permit_path, plan, read, selection,
-                                validate_pair, validate_permit)
+from splitcost.protocol import (ARCH, DATA, OUT, STAGES, WARNING, bound, gates, idle_sample, permit_path, read,
+                                selection, stage_frame, validate_pair, validate_permit)
 from splitcost.trace import verify
 from splitx.collect import bracket, device, idle, interrupted, lock_guard, save
 from splitx.protocol import timestamp, utc
@@ -80,9 +80,10 @@ def acquire(folder, frame, row, expected, previous):
     try:
         with ExitStack() as stack:
             lock_guard(stack, lane, gpu)
-            idle(lane, gpu)
+            idle_sample(lane, idle(lane, gpu))
             time.sleep(1)
             before = idle(lane, gpu)
+            idle_sample(lane, before)
             state, launched = 'interrupted', utc()
             result = subprocess.run([binary, *expected['args']], env=env | dict(PT_SPLITCOST_LOCKED='1'),
                                     capture_output=True, timeout=120)
@@ -112,17 +113,19 @@ def acquire(folder, frame, row, expected, previous):
     record = receipts(folder, expected)[-1]
     gate = None
     if not head['stage'].endswith('-gate'):
-        gate = read(OUT / (head['stage'] + '-gate.json'))['passed'][row['id']]
+        gate = gates(head['stage'])['passed'][row['id']]
     verify(frame, row, record['end'], gate)
     return 0
 
 
 def run(options):
     stage, lane = options.stage, options.lane
-    frame = plan()
+    frame = stage_frame(stage)
     permit = read(permit_path(stage, ARCH[lane]))
     require(sha(encode(permit)) == options.permit_sha, 'wrong permit file')
     validate_permit(permit, stage, ARCH[lane])
+    require(permit['sources'] == {name: sha((ROOT / name).read_bytes()) for name in permit['sources']},
+            'use the original pinned launcher')
     folder = DATA / 'runs' / stage / lane
     folder.mkdir(parents=True, exist_ok=True)
     rows = list(selection(frame, stage, lane))
