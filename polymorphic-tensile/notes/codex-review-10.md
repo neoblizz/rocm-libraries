@@ -603,3 +603,17 @@ R2 is structural; its zero-delta identity is not a measured speedup.
 and limits support to the combined GA2 estimate. Sent a citation correction:
 R19, not the pre-timing R18, contains the D bootstrap. Smoke after D:
 `orchestration/bin/ptgate smoke` exit 0 in 120 s, 27 suites, 650 passed.
+
+## R21 — S5, review scope extended
+
+Reran R20 with `27118cb7352` appended to the D replay command. All 1,428
+`graph/busyrate9/d-pairs.jsonl` rows agree with the first-pass slots and
+frozen method prices (`tools/review9_c.py:peer_pairs`). Steering corrected
+the citation at `030c1a7a150:notes/claude-steer-9.md:S8.6`.
+
+`tools/review9_history.sh` counts possible host or credential indicators in
+added patch lines, including intermediate changes; no matched text printed.
+Initial pass: zero flags for seven session branches and eight product series
+(phase base `17645748406`, product base `9adc6cf7502`). A pattern scan is not
+a proof of absence. Remaining S5 checks: E is a CPU-only holdout for phase 10;
+GA3 probes are calibration only, never prices on E. No reviewer GPU work.

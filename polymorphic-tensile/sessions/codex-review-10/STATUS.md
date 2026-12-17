@@ -1,8 +1,8 @@
-Phase: WRITEUP
-Done: R1–20. S1–S4 (D5) and smoke acknowledged. D receipts and score match. Neither producer nor steering pooled C and D. Smoke 650 passed in 120s.
-Next: Final history check and close.
+Phase: RESEARCH
+Done: R1–21. S1–S5 and smoke acknowledged. D peer receipts 1428/1428. First history scan clean. Smoke 650 passed in 120s.
+Next: S5 E frame embargo, GA3 calibration only, final target DONE and redacted history scans. Finish by 18:30 PST.
 Blockers: None.
-Last-updated: 2026-12-17T13:53:26-08:00
+Last-updated: 2026-12-17T13:55:13-08:00
 
 Summary:
 C strict F2 minus F0 −.02665 [−.07078,+.00617]. Primary NOT met.

@@ -30,14 +30,14 @@ def problem(row):
     return 'gfx942|{}|{}|{}|1'.format(row['M'], row['N'], row['K'])
 
 
-def prior(plan, data, include_c=False):
+def prior(plan, data, lane):
     blocked = set()
-    if include_c:
+    for previous in {'d': ['c'], 'e': ['c', 'd']}.get(lane, []):
         frame = json.loads(subprocess.check_output(['git', 'show',
-                           'c278defccdd:polymorphic-tensile/graph/perfwave9/c-plan.json']))
+                           f'ad88035f208:polymorphic-tensile/graph/perfwave9/{previous}-plan.json']))
         for row in frame['rows']:
             blocked.update((row['uid'], row['body'], row['symbol'], row['problem']))
-    if 'including_queue' in plan['history'] or include_c:
+    if 'including_queue' in plan['history'] or lane in ('c', 'd', 'e'):
         def registered(name):
             return json.loads(subprocess.check_output(['git', 'show',
                               f'0169a6b6bc8:polymorphic-tensile/graph/perfwave9/{name}.json']))
@@ -48,7 +48,7 @@ def prior(plan, data, include_c=False):
                 blocked.update((arm['uid'], arm['body'], arm['symbol']))
     for name, expected in plan['history']['sha256'].items():
         if name.startswith('graph/perfwave9/'):
-            raw = subprocess.check_output(['git', 'show', 'c278defccdd:polymorphic-tensile/' + name])
+            raw = subprocess.check_output(['git', 'show', 'ad88035f208:polymorphic-tensile/' + name])
             require(digest(raw) == expected, name)
             continue
         path = (data / 'codex-perfwave9' if name.startswith('smoke') else ROOT) / name
@@ -125,7 +125,7 @@ def main(path, data=Path.home() / 'pt-data'):
     rows = plan['rows']
     for field in ('id', 'uid', 'symbol', 'body', 'problem'):
         require(len({row[field] for row in rows}) == len(rows), field)
-    blocked = prior(plan, data, path.name == 'd-plan.json')
+    blocked = prior(plan, data, path.name.split('-')[0])
     targets, links = defaultdict(list), defaultdict(set)
     for row in rows:
         require(row['problem'] == problem(row['cell']), row['id'])
