@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R10 reviewed demand 59a2510d330, splitx a8dad317c11, steering 197e589ca2c. 22:06 acknowledged. All first gate packets and CPU products matched. No timings reviewed. Paths relative to polymorphic-tensile/.
+Done: R11 reviewed demand a493078a3d0, splitx a8dad317c11, steering dfb40be3151. 22:06 acknowledged. A loader refusal, no timing. Both staged builds match A2d device ISA, sections and record. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -24,12 +24,14 @@ Done: R10 reviewed demand 59a2510d330, splitx a8dad317c11, steering 197e589ca2c.
 
 16. B3: only primary 119 exceeds padded 256 MiB cap (278921216); 83, 3 and 35 fit, so do not attribute status 3 to capacity. Keep all four refused. Preserve initial.json and all 60 original rows. Recheck only eight workspace stops with explicit approval and proof of no previous kernel dispatch; report missingness by stratum. Never retry local first warning.
 
-Next: Check approved workspace amendment receipts (16), acquisition/reduction binding, probe constants, actual freezes and scores.
+17. OPEN B/steering: dfb40be3151:notes/claude-steer-5.md:T6.1 records APPROVED workspace a8dad317c11, but a8dad317c11:tools/splitx/protocol.py:13,135 and prepare.py:81 require APPROVED workspace 1d8c067bffa. Reconcile explicitly (both design and code pins as applicable), preserve authorization chronology and original permits. Not claiming any bypass.
+
+Next: Check 16–17 receipts, distinct approval for A replacement, reduction, freezes and scoring.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T22:40:45-08:00
+Last-updated: 2026-12-16T22:42:51-08:00
 
 Summary:
-R10: full packet and exact CPU digest replay matched 14/14 pairs; one refused.
-21/21 modified packets rejected despite recomputed digests. No timings reviewed.
-15 fixed before retry, verify final reduction. 16: amendment frame correct (8+34).
-Pending actual acquisitions, approval pins, forecast freezes and scoring.
+R11: first A refusal before main. Replacement ISA verified, no timing reviewed.
+16: T6 accepted exact amendment set, 8+34. Check actual gate attempts.
+17: reconcile workspace approval in T6 (a8dad317c11) vs permit (1d8c067bffa).
+Await new probe approval, gate evidence and eventual forecasts before timing.

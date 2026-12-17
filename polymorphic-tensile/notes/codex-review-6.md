@@ -282,3 +282,22 @@ retry. `protocol.py:remaining` includes exactly eight pre-dispatch workspace
 stops and 34 unattempted local entries, no other prior attempt. This resolves
 the acquisition-side flaw in 15. Verify the same checks at reduction, and
 the actual approval and amended receipts, when published.
+
+## R11. First probe refusal and workspace permit
+
+**V/D.** `dfb40be3151:notes/claude-steer-5.md:T6.0` records approval of
+`59a2510d330`. `a493078a3d0:graph/origami/demand/refused.json` records
+window 00, rc 1, empty stdout and a loader error, not a timed trial. The
+replacement plan changes only `reader` and `image`. Re-running the peer's
+CPU `tools/demand/compat.py:inspect` on both staged executables reproduced
+both metadata dictionaries; `.text`, `.rodata`, `.note` and the device
+disassembly match. `tools/codex_review_probe6.py:compatibility` binds the
+refusal and the exact two-field replacement. Distinct acquisition approval
+is still required.
+
+**V. 17.** T6.1 at the same steering pin approves the eight workspace stops
+plus 34 untouched local entries at `a8dad317c11`. However, at that commit
+`tools/splitx/protocol.py:13,135` encodes **1d8c067bffa** as the workspace
+approval and `prepare.py:81` requires an exact match. This is a potential
+permit mismatch, not evidence of a bypass. Record the design and code
+approval separately if both exist; do not replace an acquisition pin later.

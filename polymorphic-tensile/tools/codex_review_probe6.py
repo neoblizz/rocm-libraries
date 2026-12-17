@@ -12,8 +12,9 @@ import numpy as np
 from codex_review_history6 import ROOT, blob, encode, git, parse, require, sha
 
 
-REGISTER = '59a2510d33042dc1050509354b05b1d2b773279f'
-PLAN = '1d09c78785678bbf3cac7bf6cedbb56755a693980862e66c66ce3703ce72ecd5'
+ORIGINAL = '59a2510d33042dc1050509354b05b1d2b773279f'
+REGISTER = 'a493078a3d0904b51a1d0ef449d35902101f4957'
+PLAN = 'ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368'
 FOLDER = 'graph/origami/demand/'
 PITCHES = (4096, 8192, 16384)
 SIZES = (19, 152, 1216)
@@ -109,7 +110,26 @@ def compare(expected, actual):
         require(expected is actual, 'admission drift')
 
 
+def compatibility():
+    git('merge-base', '--is-ancestor', ORIGINAL, REGISTER)
+    old = parse(blob(ORIGINAL, FOLDER + 'probe-plan.json'))
+    new = parse(blob(REGISTER, FOLDER + 'probe-plan.json'))
+    refusal = parse(blob(REGISTER, FOLDER + 'refused.json'))
+    receipt = refusal['receipt']
+    require(receipt['pins']['registration'] == ORIGINAL and receipt['pins']['index'] == 0
+            and receipt['pins']['plan_sha256'] == sha(encode(old)) and receipt['rc'] == 1
+            and receipt['outcome'] == 'failed' and receipt['stdout_sha256'] == sha(b'')
+            and refusal['classification'] == 'loader_refusal_before_main', 'original attempt')
+    first, second = refusal['original'], refusal['replacement']
+    require(first['requires_c23'] and not second['requires_c23'] and first['sections'] == second['sections']
+            and first['isa'] == second['isa'] == old['isa'] and first['image'] == old['image']
+            and first['reader'] == old['reader'] and sha(encode(new)) == PLAN
+            and encode(new) == encode(old | dict(image=second['image'], reader=second['reader'])),
+            'unregistered change beyond loader fix')
+
+
 def verify(data, constants):
+    compatibility()
     data, constants = (git('rev-parse', '--verify', revision + '^{commit}') for revision in (data, constants))
     for earlier, later in ((REGISTER, data), (data, constants), (constants, 'origin/pt/codex-demand')):
         git('merge-base', '--is-ancestor', earlier, later)
