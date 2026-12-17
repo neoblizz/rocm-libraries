@@ -610,3 +610,24 @@ insufficient. `T/test_panel.py:Panel.test_timed_summary_must_match` rejects
 all three same-signature witnesses (version tuple, OFF row difference count,
 ON column nonzero count), packet changes, refusals and missing timing. No
 change to the panel, acquisition hashes or retry policy.
+
+**Implementation fixed before pricing.** `T/forecast.py:capture_launch,endpoint`
+must join both packet control words to the serialized solution and graph
+closure. `T/attribution.py:decompose,projection` decomposes differences
+of **percentage deltas**, not differences of endpoint costs. The order is
+stock → reuse → reuse with concentration → all phase-four mechanisms → all
+with demand. On gfx942 the concentration price is disabled, static GSU1
+has no fixup or queue price, and no demand coefficients were admitted.
+Thus only the change from stock to ordered reuse is expected to contribute
+(`tools/graph_origami/extensions.py:SWITCHES,resolved_launch`,
+`O/src/origami/gemm_extensions.cpp:trace_panels,estimate_with_mechanisms`).
+The table's SHA256 of the entire forecast binds both absolute endpoint
+costs as well as all delta and mechanism fields before the freeze.
+
+`T/evaluate.py:summarize,panels` uses the registered panel order, 20,000
+paired resamples per breakdown and reports the same estimand by problem
+and by UID. Each key must be unique, so both outputs must be identical.
+The Spearman interval is descriptive, conditional on nonconstant bootstrap
+draws; the number of usable draws is reported. `T/test_evaluate.py:Score`
+checks tie ranks, floor boundaries, no partial pairs, switch accounting,
+and a fixture where a median of differences would give a different answer.

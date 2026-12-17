@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T0–T13 and reviewer R16 acknowledged. T12 authorized panel 666e90adc6e, issued 2026-12-17 07:07:26 UTC. Untimed gates running. T13/R16 item 20: validate.py compares full device tuple, outputs, packets and identity to published gates before reduction. All three witnesses rejected; 16 CPU tests pass. A6b fixes the primary, sign CI and specificity rules before any price.
-Next: Publish complete untimed bitwise evidence, then ext-stock table and frozen forecasts; seek APPROVED freeze FULL_SHA with issued UTC before timing.
-Blockers: None for gating. GEMM timing not authorized.
-Last-updated: 2026-12-16T23:12:04-08:00
+Done: T0–T13 and reviewer R17 acknowledged. T12 untimed gates running. T13/R16 item 20 closed in e7fe9b1a494 via comparison of every timed validation field. Forecaster, attribution, paired scoring and A6b decision code ready; 21 CPU tests pass. No prospective price or GEMM timing.
+Next: Publish gate and per-UID bitwise table, then attribution and four forecasts. Need APPROVED freeze FULL_SHA with issued UTC for timed packets.
+Blockers: None for gating; timing not yet authorized.
+Last-updated: 2026-12-16T23:15:14-08:00
 
 Summary:
-T12 gates in progress, no GEMM timing or prospective price.
-T13 / R16 item 20 fixed at reduction without changing panel hashes.
-Primary: pooled per-UID paired log-error gap vs zero (A6b).
-Null probe: demand identity only; C closed.
+T12 gates underway. T13 correction e7fe9b1a494; 21 CPU tests.
+A6b inference fixed before any price. Demand identity only; C closed.
+One problem per UID; primary paired gap vs zero, no retuning.
+No timed panel call. Approval needed after freeze publication.
