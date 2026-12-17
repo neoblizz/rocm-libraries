@@ -704,3 +704,41 @@ for B. Adding the segment correction gives changes up to +3.287573 pp
 make fewer segments predict *longer* time. This sign is not proof that
 bookkeeping itself accelerates a kernel. Conditional CPU controls only;
 complete arrays in `graph/edits/codex-review-4-schedule.json:m3_control`.
+
+## R18 — six matched M3 projections, three positive S controls
+
+[R] `tools/codex_review_cross4.py bf363edd51e ec2f98f29d4` verifies the
+independent SK schedule, affine parameters and 54 paired differences
+and intervals in `graph/edits/codex-mech-cross-score.json:panels,structure_panels`.
+`receipt` checks separate branch orders plus commit clocks: prior prices
+`a1f964b879e`, M3 design `3ad736bf4c1` (16:38:01), explicit peer projection
+`2398682d911` (16:39:46), publication of M3 timing `cadbe20211f` (16:42:34),
+score `ec2f98f29d4`. The projection predates **publication**; it need not
+predate acquisition. Treat as external ID replay, not another prospective
+measurement. No retuning. Three ambiguous plus one unvalidated exclusion
+agree (R14). All six pass both nulls ≤5%.
+
+[R] Separate R0 paired CI, median absolute log errors. Fixed = peer
+`codex-mech`; A and B = `graph-mag-2` **design**, not refits. Their
+training limitations (R16) persist. Structure uses each model's own
+clock; anchored uses the same observed incumbent.
+
+| mode / rows | fixed | A | B | zero | fixed−zero CI |
+|---|---:|---:|---:|---:|---:|
+| anchored 203–205 | .16905 | .91182 | .51355 | 1.09179 | [−1.24044,−.43535] |
+| anchored 207–209 | .08892 | .10236 | .12451 | .02641 | [−.03397,+.13101] |
+| anchored all six | .13897 | .37866 | .30440 | .35070 | [−1.08159,+.11969] |
+| structure 203–205 | .27124 | 2.02097 | 1.28873 | 1.09179 | [−1.20867,−.45093] |
+| structure 207–209 | .07888 | .08998 | .12653 | .02641 | [−.04401,+.12316] |
+| structure all six | .12725 | .69505 | .50721 | .35070 | [−1.01461,+.11184] |
+
+The favorable S result is three distinct problems on **two** kernels
+(K11 twice and K14 once). No general win, no switch or USO evidence.
+
+[D] For `2f05030be2e` expect zero change in the price, conserved terms
+and counts when replacing interval enumeration by the stated closed form
+on its domain. Challenge uneven extras, wrong reduction/packing, scope,
+missing/non-integer bindings, invalid workspace and anchor; distinguish
+what a standalone arithmetic helper needs from evidence admission. Check
+fixed-parameter S grouping by kernel as a sensitivity (same R0 bootstrap,
+blocks renamed to kernel; not a replacement for per-problem scores).

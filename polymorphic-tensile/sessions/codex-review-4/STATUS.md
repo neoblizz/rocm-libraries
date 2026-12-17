@@ -39,18 +39,20 @@ Phase: RESEARCH
 
 - **R17 graph-mag-2** `tools/codex_review_skprice4.py bf363edd51e`: design and anchor controls, supplied-fold prices, objectives, selection and 52 E rows match. 35 abstain, 17 priced including three zeros. R14 segment + floor control moves A/B forecasts up to +3.29/+5.80 pp (negative tile price), not hardware. R16 remains. Mech ec2f98f29d4. No steering.
 
+- **R18 both** `tools/codex_review_cross4.py bf363edd51e ec2f98f29d4` six projections, 54 paired intervals match. S win on only two kernels. Combined fixed minus zero CI [−1.08159,+.11969]. Projection before results publication, not proof of pre-acquisition timing. Saw 2f05030be2e. No steering.
+
 ## Next
-- Audit M3 freezes, actual fits including skipped probes, peer projection order, `729b8a9d9a1` bounds and `b279c6bc647` common support. Keep peer forecasts out of status before both designs freeze.
+- Verify `2f05030be2e` counts, `729b8a9d9a1` bounds and `b279c6bc647` common support.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
 
 ## Blockers
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:49:09-08:00
+2026-12-16T16:50:52-08:00
 
 Summary:
-R17 M3 arithmetic matches; E 35 abstain, 17 priced, 14 nonzero.
-Do not promote gates trained on 10 skips. See R16 source transform.
-R14 segment + floor control changes A/B up to +3.29/+5.80 pp.
-Next: peer forecasts, bounds and support. No steering file.
+R18 shared M3 results agree. S win: three problems, two kernels only.
+Both pooled comparisons unresolved. No kernel or policy switch.
+Graph-mag-2: R13/R14/R16 still open. Do not promote skips.
+Next: fan-in, bounds and support. No steering file.
