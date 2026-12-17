@@ -190,3 +190,42 @@ the missing identification. Only GPU runs under exclusive admission.
   pair compared, 1 different (3,736 vs 4,165 instruction lines including
   padding; representative diff in JSON). Pattern check skipped: no
   harness database. No change to either compiled kernel or its assembly.
+
+### Correctness and path receipts (before ABBA)
+
+* **[M]** Local gfx1201 workstation, ROCm 7.2, `python3 tools/codex_mech_local.py
+  build` then `gate` (automatic `orchestration/gpu-lock.sh`; on WSL the
+  management driver did not report utilization, so require no dxg users
+  and the shared busy guard). `graph/codex-mech/gate.txt:1` pins the
+  build. Lines 13–26: both runtime words, 16/32 groups, direct/post,
+  exact CPU reference then identical row or column bits **within** each
+  result at both prefills. Different row/column digests across arms:
+  not bitwise equality **between** kernels. No extrapolation beyond R.
+  Process exit 0 with a signal-pool cleanup warning. R6: the offline
+  receipt now refuses a known nonuniform reference in a uniform test and
+  an all-zero digest with positive count (`tools/codex_mech_local.py:read`).
+  Arbitrary hashes are not bitwise evidence; the check runs in
+  `tools/codex_graph2_device/incumbent.cpp:Arm::gate`. Raw SHA-256 locks
+  include the device, binary and all validation lines (`tools/codex_mech_id.py:GATES`).
+* **[M]** MI300X, ROCm 7.2, same prior scoped P3 build read-only, no
+  rebuild of the stack in either experiment. Stage the two sources and
+  pinned `bench/remote/fe2_run.py` together; `python3 codex_mech_remote.py
+  build` then `gate`. `graph/codex-mech/sk-gate.jsonl:1` locks binaries;
+  lines 2–5 pin indices 32/33, UIDs, names, launch packets and two launches
+  per validation. All four `--verify_strict` passed; tolerance, **not**
+  bitwise. Ignore validation-call timings. `tools/codex_mech_trace.cpp:hipExtModuleLaunchKernel`
+  compares the invariant fields of every packet, including in the timed
+  process. No profiling or diagnostic summaries in timed calls. Zero
+  KFD users and idle management readings required on the allocated board;
+  clocks observed, not locked (`tools/codex_mech_remote.py:idle,run`).
+* **[F]** Earlier validation attempts were rejected, not timed samples.
+  Two before GEMM: packed arguments end at the last 8-byte `batchOffsetB`
+  (offsets 196/236), not the rounded ELF size, see
+  `T/src/hip/HipSolutionAdapter.cpp:1400-1404`. Next, a solution-name
+  mismatch: actual P3 `K1` token pinned from the build, not inferred from
+  an archive alias. Then pointer presence: W needs **zero** allocated
+  bytes but `T/src/ContractionSolution.cpp:1149-1152` still supplies
+  pointers. Pin both non-null and validate W=0, S=1,245,184 bytes in
+  both launch summaries (`tools/codex_mech_remote.py:check`). No changed
+  geometry, UID or kernel. These are tests of the pinned binaries, not a
+  claim about building from a fresh checkout.

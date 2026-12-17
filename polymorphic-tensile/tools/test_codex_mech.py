@@ -7,7 +7,25 @@ import unittest
 
 from codex_mech import (LOCAL, PRIOR, SKINNY, WHOLE, Services, Tile, split_ratio, split_terms,
                         stream_ratio, stream_terms)
-from codex_mech_graph import admitted_work, overlay, prior, validate
+from codex_mech_graph import OUT, admitted_work, overlay, prior, validate
+from codex_mech_local import read as local_read, sha
+from codex_mech_id import gates
+
+
+class Admission(unittest.TestCase):
+    def test_gate_receipts(self):
+        local, remote = gates()
+        self.assertEqual(local, (OUT / 'gate.txt').read_bytes())
+        self.assertEqual(remote, (OUT / 'sk-gate.jsonl').read_bytes())
+
+    def test_contradictory_hash(self):
+        raw = (OUT / 'gate.txt').read_bytes()
+        digests = {row.split()[3]: row.split()[-1] for row in raw.splitlines() if row.startswith(b'GATE ')}
+        for original, corrupt in [(digests[b'rows'], digests[b'exact']),
+                                  (digests[b'cols'], sha(bytes(2 * LOCAL.rows * LOCAL.cols)).encode())]:
+            self.assertEqual(raw.count(original), 2)
+            with self.assertRaisesRegex(ValueError, 'digest contradicts'):
+                local_read(raw.replace(original, corrupt))
 
 
 class Structure(unittest.TestCase):
