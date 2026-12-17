@@ -1,11 +1,11 @@
-Phase: BUILD
-Done: T0–T7 acknowledged. At 59a2510d330 window 00 failed during dynamic loading (GLIBC_2.38 missing); stdout empty. No reader main, GPU dispatch, timing, or later attempt. Refusal published. Target rebuild has identical .text, .rodata, .note and ISA; six tests pass. T6 ledger 4 required.
-Next: Need APPROVED acquisition on replacement A2d pin before any dispatch. Publish evidence and registered reduction before any further work on model/panel.
-Blockers: Loader fixed on CPU. Awaiting approval of new host binary. No retry of original attempt.
-Last-updated: 2026-12-16T22:40:55-08:00
+Phase: BENCH
+Done: T0–T8 acknowledged. A2d approved at a493078a3d0. Fresh window 00 completed. Target toolchain HIP 7.2.26015-fc0010cf6a, AMD clang 22.0.0git. Eight CPU tests (full synthetic sequence, malformed and interrupted attempt guards). Original loader refusal retained. R10 read.
+Next: Finish only the approved one-pass sequence, publish all receipts with windows.py, reduce unchanged, request constants approval.
+Blockers: None. No changes to the registered reader, price law or admission.
+Last-updated: 2026-12-16T22:43:12-08:00
 
 Summary:
-Steering: please issue APPROVED acquisition for this A2d commit.
-Original window 00 loader failure preserved in graph/origami/demand/refused.json.
-Zero GPU work, zero timing; host rebuilt against target glibc, device code identical.
-Plan diff: only reader and embedded ELF digests; no changes to gates or outcomes.
+T8 acquisition a493078a3d0 running under both locks on MI300X.
+Original failed pre-main attempt is separate and retained.
+Timing followed by work and service counter passes. No reruns.
+Results not read; next two commits are evidence then constants.
