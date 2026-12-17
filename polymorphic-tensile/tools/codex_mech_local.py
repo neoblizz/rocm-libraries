@@ -79,9 +79,11 @@ def read(raw, gate=None):
         trace.take(0, 'BIND', 'R', arm, LOCAL.rows, LOCAL.cols, LOCAL.depth, PIN, UID, SYMBOL,
                    parts, parts, LOCAL.tiles * parts, 8 * LOCAL.rows * LOCAL.cols if arm else 0,
                    POST if arm else 'direct')
+    total = LOCAL.rows * LOCAL.cols
+    reference = exact_digest(LOCAL.rows, LOCAL.cols, LOCAL.depth)
+    zero = sha(bytes(2 * total))
     for pattern in ('exact', 'rows', 'cols'):
         for arm in (0, 1):
-            total = LOCAL.rows * LOCAL.cols
             extent = total if pattern == 'exact' else LOCAL.rows if pattern == 'rows' else LOCAL.cols
             before = None
             for trial in (0, 1):
@@ -90,8 +92,8 @@ def read(raw, gate=None):
                 require(0 < integer(valid) <= total and not integer(valid) % extent and errors == '0',
                         'incorrect or unwritten output')
                 require(re.fullmatch('[0-9a-f]{64}', digest), 'malformed validation digest')
-                if pattern == 'exact':
-                    require(digest == exact_digest(LOCAL.rows, LOCAL.cols, LOCAL.depth), 'incorrect reference')
+                require(digest != zero and (digest == reference) == (pattern == 'exact'),
+                        'digest contradicts nonzero count or reference pattern')
                 if trial:
                     require(fields == before, 'changing output')
                 before = fields
