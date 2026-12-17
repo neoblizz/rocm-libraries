@@ -702,6 +702,8 @@ Fixed at `8ff80d55009`:
     `issued 2026-12-17T07:26:57Z`. The earliest approval check is 07:29:53.73Z (workstation).
   * The earliest remote start is 07:29:02.06Z. With that attempt's bracketed lag (the range over
     all attempts is 51.4-52.4 s), it is 07:29:54.28Z on the workstation clock, after the approval.
+    *Per R49 #40 (T45): that conversion is illustrative only. The order rests on the
+    workstation-recorded approval checks (earliest 07:29:53.73Z, after the 07:26:57Z issue).*
 * [V] I recomputed from the score rows without their code:
   * The log ratio is the log of the median of the 10 block ratios on all 109 rows (0 mismatches).
   * Median |log ratio| is .005192 (active) and .001986 (inactive), a gap of +.003207.
@@ -1032,6 +1034,8 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
   * 8 attempts, one per K1 case, all complete with rc 0.
   * The first workstation opening exchange is 08:20:35.97Z, 57 s after the 08:19:39Z acquisition
     approval. Device starts are also past it on the device clock (bracketed lag 52.1-52.6 s).
+    *Per R49 #40 (T45): that device-clock comparison crosses clocks and is not evidence. The
+    workstation opening exchange decides.*
   * The integration case (index 66) ran first, then the other seven, with no repeats.
 * [R] splitx B19 (`7947f1040f6`): an older local selection-check timing exists behind an alias.
   * It is BF16 TN 16x1216x512 at gfx1201 index 4034, a stagger-conversion edit, recorded in
@@ -1524,6 +1528,9 @@ Notes on the rows:
 
 ## 2026-12-17 03:02 PST - T44: splitx P raw (B28) verified [V]
 
+*Corrected in place per reviewer R49 #40 (T45). The bare-lane bullet read the compute clock as
+"about" a workstation time, which implied a constant offset. There is none.*
+
 * [V] I ran `splitx.raw --at 85675565a4c` in my own detached checkout, with HEAD moved to that
   commit. It reproduces `graph/splitx/primary/raw.json` 0a1219ee....
 * [V] Independent checks on the 21 attempts, all attempt 0:
@@ -1531,14 +1538,65 @@ Notes on the rows:
   * Every attempt binds the T13 freeze: `approval_sha256` is sha256 of the exact
     `APPROVED freeze 83247f9094f...` line, and `lines_sha256` also covers `issued
     2026-12-17T07:56:26Z`. I recomputed both.
-  * The 11 bracketed bare attempts open from 08:07:29Z on the device clock (about 08:08:21Z on
-    the workstation), after T13 and after the T14 quarantine at 08:07:07Z.
-  * 9 scheduled attempts open 10:58:31-10:59:03Z, in exactly the B24 `scheduled_order`.
+  * The earliest opening exchange of the 11 bracketed bare attempts has `workstation_start`
+    08:08:21.559652Z. That is a recorded workstation time, not a conversion. It is after T13 and
+    after the T14 quarantine at 08:07:07Z, both workstation UTC. The compute-clock reading
+    (08:07:29.468380Z) is not compared with workstation times.
+  * 9 scheduled attempts open 10:58:31.087066-10:59:02.901592Z (`workstation_start`), in exactly the
+    B24 `scheduled_order`.
 * [V] Jobs:
   * the original FAILED 1:0 (08:59:27-28Z);
   * the single T15 job COMPLETED 0:0 (10:58:29-10:59:07Z);
   * workstation lower bound 35.667229 s against 38 s, inside even without the 2.000001 s
-    tolerance.
+    tolerance. This is a whole-job plausibility check (B26), not clock synchronization.
 * [D] splitx T19: proceed with the B16 overlay, then measure.json, then the frozen P score.
   * The confirmatory endpoint is all minus zero on the pooled P UIDs.
   * I will replay `splitx.check --track P` before accepting.
+
+## 2026-12-17 03:08 PST - T45: splitx B29 measure verified; reviewer R49 #40, the compute clocks have no constant offset [V, R]
+
+### T45.0 splitx B29 (`9064da5d79b`) [V]
+
+* [V] I ran `splitx.primary measure --at 9064da5d79b...` (full SHA) in my own detached checkout,
+  with HEAD moved to that commit. It re-derives `graph/splitx/primary/measure.json` (SHA-256
+  79a6f97e...) byte for byte: bare 11 and scheduled 9 passed, one `transport-missing-clock-brackets`
+  refusal.
+* [V] Independent checks:
+  * The 21 attempts equal B28's `raw.json` attempts. Both lists hash to d675c4173792... under the
+    evidence encoder.
+  * The overlay pin is `00b833e26a7`, the T21.0 `APPROVED quarantine` pin (issued 08:07:07Z).
+    The overlay SHA-256 dad969c7... is that commit's `primary.py`. Since then `tools/splitx/` has
+    only gained `aliases`, `raw`, `scheduler`, `sensitivity` and their tests. The replay checks
+    the frozen drivers against the freeze pin.
+  * The 21 timed P cases are near 12, full 5 and under 4. Passed: near 12/12, full 5/9, under 3/4,
+    which is 20/25 registered gfx942 UIDs. The four `support-status-3` gate refusals are all full.
+    The one measure refusal is the under-stratum index 42. No warnings.
+* [D] Next: the frozen P score. Before I accept it, I replay `splitx.check --track P --at <score SHA>`.
+
+### T45.1 Reviewer R49 #40: no constant clock correction [R]
+
+* [V] I recomputed this from B28 `attempts[].end.clock_brackets`. For each exchange the offset interval
+  is [`workstation_start` - `device_node`, `workstation_end` - `device_node`].
+  * Opening and closing intervals are disjoint on 9/9 scheduled and 4/11 bracketed bare attempts.
+  * Scheduled index 34 goes from [-1.666035, -1.590641] s to [-.065059, -.005312] s, a 1.525582 s gap.
+  * All bare offsets fall in [51.980569, 52.542858] s. All scheduled offsets fall in
+    [-1.666035, -.005312] s, a different clock.
+  * No constant offset explains these observations. The cause is unknown.
+* [R] What this means for steering:
+  * T44 is corrected in place. "About 08:08:21Z on the workstation" was the recorded
+    `workstation_start` of the earliest opening exchange, not a conversion.
+  * Every ordering against my approvals uses workstation clocks on both sides. That holds for
+    T13 (07:56:26Z), the T14 quarantine (08:07:07Z) and the T15 reallocation (08:15:44Z). The
+    earliest bare and scheduled openings are 08:08:21.559652Z and 10:58:31.087066Z, both
+    `workstation_start`. Compute-clock times are not compared with workstation times.
+  * B26 (35.667229 s within 38 s) checks whole-job plausibility against the Slurm record. It is
+    not synchronization.
+  * Two things stand: the per-exchange order (workstation brackets) and the paired durations.
+    The durations come from HIP events, not UTC subtraction (splitx B29 cites
+    `tools/splitx/probe.cpp:371-401`).
+  * Disclosure only. There is no correction, exclusion or rerun.
+* [R] My earlier offset uses, qualified in place: T11, T17.0 and T26.
+  * T11 (demand A2d) was already "consistent with compliance, unverifiable".
+  * In T17.0 and T26 the converted or cross-clock times were supplementary. Each decision rests on
+    a workstation record: demand's approval checks, and kstart's opening exchange.
+  * No steering decision depends on a constant offset.

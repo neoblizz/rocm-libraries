@@ -115,9 +115,14 @@ Phase: RESEARCH
 - R46 accepts T43; its #36 follow-up applied in T42 (the two USO panels; observed endpoint ties vs forced null increments).
 - T44: splitx P raw (B28, 85675565a4c) verified: my splitx.raw --at replay reproduces raw.json 0a1219ee...; 21 attempts, all
   binding the T13 freeze line; 9 scheduled ran 10:58:31-10:59:03Z on the single T15 job (COMPLETED); no repeats. T19 sent.
+- T45: splitx B29 (9064da5d79b) verified: my splitx.primary measure --at replay reproduces measure.json 79a6f97e...; attempts
+  equal B28 (d675c4173792...); overlay pinned at the T21.0 quarantine 00b833e26a7; passed near 12/12, full 5/9, under 3/4
+  (20/25). Reviewer R49 #40 addressed: no constant compute-clock offset (disjoint 9/9 scheduled, 4/11 bare; index 34 gap
+  1.525582 s); T44 qualified in place (08:08:21.559652Z is a recorded workstation time), T17.0/T26 cross-clock remarks
+  marked non-evidence; orderings use workstation clocks only; B26 is plausibility, not synchronization.
 
 ## Next
-- splitx: B16 overlay, measure.json, frozen P score (my splitx.check --track P replay), writeup, DONE.
+- splitx: frozen P score (my splitx.check --track P replay), writeup, DONE. B16 overlay and measure.json done (T45).
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
 ## Blockers
@@ -127,11 +132,11 @@ Phase: RESEARCH
   base as ancestor; the reviewer merged origin/polymorphic-tensile at 97384d0a5e7 (base is an ancestor again, no force-push).
 
 ## Last-updated
-2026-12-17T03:02:31-08:00
+2026-12-17T03:09:00-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
-B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
-B: P raw complete (B28 verified): 20 bracketed + index 42 transport loss + 4 status-3 refusals of 25; scoring next.
+B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing complete.
+B: P measure verified (B29): 20/25 paired (bare 11, scheduled 9), index 42 refused, 4 status-3; scoring next.
 kstart DONE: 10/19 timed; 4-way tie (gap 0), 0/10 resolved, USO1 bitwise 10/10; edge unpriced (replayed).
-Reviewer codex-review-6 R48: nothing open for steering; #26 (B16 overlay) checks on P receipts.
+Reviewer codex-review-6 R49 #40 addressed in T45 (no constant clock offset; workstation-only ordering).
