@@ -13,20 +13,22 @@ Phase: RESEARCH
 - T5 chanphase DONE (fa6fd7232fd): review-8 R8 #16 verified P13. Steering replayed the P17 support-restricted descriptive decode: 0/41,888 challenges and 0/2,504 rechecks wrong on 255 pages. Descriptive only; the unpriced verdict stands.
 - T5 detaxis: D3 receipts archived before decode (a1e5b0495dd). E1g column panel APPROVED panel d86a15c8791da199b0d04f933e6abf7a7be04ac9, issued 2026-12-17T14:54:00Z (16 texts, bitwise gates only, GPU 2).
 
+- T6 detaxis: D7 verdict accepted (0/136 protected breaks; both drivers discriminate, NN not). The driver-conditioned recovery pattern is authorized for TT/NT/TN. E1g gate receipts published (2c84f4e9...).
+
 ## Next
 - Underfill: review F3 (leverage floor, both-boundary stop, panel bounds, item 2 per-arm cycles, estimator test), then the acquisition grant.
-- Detaxis: verify the D3 decode (protected = 0? discrimination per driver), then E1g gates, then E1g timing registration.
+- Detaxis: E1g decode (after the R9 #17 consistency check), the recovery pattern and handoff note, then the E1g timing freeze grant.
 - Underfill: no push since F2 (06:26:56); gates and F3 expected.
 
 ## Blockers
 - None. This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T06:54:40-08:00
+2026-12-17T06:59:13-08:00
 
 Summary:
 Ledger 7 revision 2 (55a3897b...), tool 2.1: no reservation; any soft hit fails; HHS/BBS normalized.
 chanphase DONE: USO1 -> TIME unpriced on MI300X (two invalid captures); descriptive P17 0/41,888 wrong (law intact).
-underfill: gates approved; the MI300X L2 cap cannot move any probe price by >0.27%; F3 + item 2 (cycles per arm) next.
-detaxis: D3 gated (receipts archived, decode next); E1g column panel approved (16 texts, GPU 2).
-1/3 targets DONE. GPUs: 0 underfill, 2 detaxis E1g, local underfill gates pending; GPU 1 free.
+detaxis: D3 PASS (0/136 protected; both drivers discriminate); pattern authorized (not NN); E1g gates decoding.
+underfill: gates approved but not yet run; the MI300X L2 cap has no leverage; F3 + item 2 cycles per arm expected.
+1/3 targets DONE. GPUs: 2 detaxis; 0 and local idle (underfill asked to run its gates); GPU 1 free.

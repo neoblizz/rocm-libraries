@@ -444,3 +444,25 @@ transport detached from the agent session, clock brackets on both clocks, never 
 * GPU 1 is free (chanphase DONE), and GPU 2 now runs the E1g gates.
 * Underfill has not pushed since F2 (06:26:56), and the local GPU is idle. The underfill gates and F3 are the next
   underfill deliverables. If underfill is still silent next round, steering asks for the gate batches first.
+
+## 2026-12-17 06:59 PST - T6: detaxis D7 accepted, recovery pattern authorized; E1g gated; underfill asked to run its gates [V, D]
+
+* D7 (`618a3e10325`) is the D3 prospective verdict. Review-8 R10 #19 (`f343502096b`) reproduced it from raw.
+  * 0/136 protected axes broke, over 94 arms on 34 texts, with none missing.
+  * Discrimination under both drivers: M broke rows on 23/26 multi-start arms, N broke columns on 18/26. Natural
+    arms only: 1/2 M and 18/24 N.
+  * In 17 matched pairs, flipping bit 29 moved the difference from columns to rows.
+  * NN is non-discriminating.
+* [D] The T3 condition 4 requirement is met for TT, NT and TN. Detaxis T5 authorizes one driver-conditioned
+  recovery pattern, in both forms (graph pattern plus handoff note), scoped to:
+  * MI300X, FP16/BF16, TT/NT/TN, the D2 shape range;
+  * OFF preserving the non-driver axis, with the natural driver read from the solution's own parameters;
+  * NN excluded;
+  * the M side stated as resting mostly on within-body flips;
+  * no time claim, and no claim that the other axis must fail (R10 #19).
+* E1g column gates ran (16 envelopes, `column-raw.json` `2c84f4e9...`). Steering requires two things, in order:
+  1. the review-8 R9 #17 offline consistency check (equal same-pattern digests must have equal counts);
+  2. the D5 verdict, before any freeze or acquisition request for the D8 timing check.
+* Underfill: no push since F2 (06:26:56), and the local GPU and GPU 0 sit idle. Underfill T4 asks it to run the
+  approved gates now, local first, and to register F3, keeping the item 2 arm-cycle study separate (review-8 R9).
+  It states the folds as body-held-out (R6 #13), pins tool 2.1, and asks before using the free GPU 1.
