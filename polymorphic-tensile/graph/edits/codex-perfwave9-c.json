@@ -19,6 +19,14 @@
     "decision": "diagnostic structural proposal; no substitution or selection"
   },
   "predicted_delta": {"file": "graph/perfwave9/c-prices.json", "sha256": "0a728f118d270fe146f71fe2e4f6a99b301667de8ab00b0471d6e5de23abf028", "key": "rows[case].delta_pct[edit]", "path": "graph_paths", "units": "% elapsed time: (after-before)/before"},
-  "measured_delta": null,
-  "evidence": ["graph/perfwave9/c-jobs.json", "graph/perfwave9/c-commitment.json", "graph/perfwave9/c-gate.json", "graph/perfwave9/c-freeze.json", "notes/codex-perfwave9.md#P11"]
+  "measured_delta": {
+    "files": ["graph/perfwave9/c-C-pairs.jsonl"],
+    "key": "case, pair; labels identify edit, repaired and incremental; primary pass only",
+    "units": "percent latency cost, floor in pp, r = ln(measured ratio)-ln(extension ratio)",
+    "summary": "graph/perfwave9/c-C-score.json",
+    "strata": "graph/perfwave9/c-C-strata.tsv",
+    "gsu_recovery": {"proposed": 264, "hits": 1, "actual_losses": 263, "rescued": 0, "new_macro_rescued": 0, "new_macro_losses": 31},
+    "verdict": "Extension improves GSU magnitude vs zero; 503/512 sign, below always slower 509/512. Only 1/8 predicted gains wins. WGM rescues no losses. No enablement."
+  },
+  "evidence": ["graph/perfwave9/c-jobs.json", "graph/perfwave9/c-commitment.json", "graph/perfwave9/c-gate.json", "graph/perfwave9/c-freeze.json", "graph/perfwave9/release-c.json", "graph/perfwave9/c-launch.json", "graph/perfwave9/c-C.json", "graph/perfwave9/c-noise.json", "notes/codex-perfwave9.md#P15"]
 }

@@ -692,3 +692,42 @@ original `c-freeze.json` and peer receipt. New `c-launch.json` SHA-256
 also frozen before timing: `freeze.py:check_c_amendment` enforces equality
 to `50ee0fae9f2` **except the staged worker digest**. No price, admission,
 gate, command, sample, GPU assignment rule or estimand changed.
+
+## P15. C primary [measured; distinct holdout, not pooled with P4]
+
+**The magnitude result transfers; the sign rule does not.** All 512/512
+incumbents (96/96 new typed macro) passed, 3,474 arm gates at timing,
+3,230 first-pass comparisons. `graph/perfwave9/c-C.json:rows` holds raw
+event/host slots, `:replicates` is separate. `c-C-pairs.jsonl` contains
+**only the first pass**, keyed as in P4. `c-C-score.json:edits` and
+`c-C-strata.tsv` use the unaltered P11 estimand. 152 identical AG and ST
+observations are reused across columns only; 152 A=S=C no-ops excluded
+from SU/USO timing. The GSU comparisons use all 512.
+
+| Edit | Resolved / timed | Hits / resolved | ρ | Median log error ext vs zero |
+|---|---:|---:|---:|---:|
+| GSU | 512/512 | 503/512 | .800 | .23150 vs .59755 |
+| GSU new | 96/96 | 93/96 | .800 | .24511 vs .52566 |
+| GSU strict | 512/512 | 503/512 | .800 | .23573 vs .59917 |
+| GSU strict new | 96/96 | 93/96 | .804 | .25390 vs .52904 |
+| SU0/USO1 | 72/360 | 0/72 | −.103 | .00436 vs .00436 |
+| SU0/USO1 new | 7/41 | 0/7 | — | .00379 vs .00379 |
+| USO2 | 84/360 | 8/84 | .065 | .00511 vs .00512 |
+| USO2 new | 16/41 | 4/16 | .246 | .00814 vs .00814 |
+
+Always voting slower gets **509/512** (new 95/96) on both GSU endpoints.
+For each, 8 predicted gains yield 1 actual win and 7 losses (new 0/2).
+Only 7/512 shipped prices (new 2/96) land within one floor; strict 10/512
+(2/96). WGM: 1/264 proposal hits, **0/263 losses rescued**, new 0/31
+for both, on each GSU endpoint. Still no proposals on SU/USO.
+
+`c-C.json:start,windows,ledger`: committed `58f70794b42` 13:25:08 PST,
+preflight confirmed 512+52 eligible, dispatch 13:25:33.018 ±.096 s
+(offset +51.257 s). All eight GPUs, same 750 W M3000100 pool, zero
+pre/post use. Combined suite including the replica pass: 255.87 s,
+21.31% zero-use samples, mean busy 66.85%. Including lock acquisition
+259.24 s / 22.15%. Coarse ptq idle 18.79% over 257.64 s, 22 inconclusive
+owner samples. `c-noise.json:rates` shows 53/359 outside summed floors
+(10/39 new) on 52 same-device repeats (11 new), 364 extra gated arms;
+no repeats in the primary. Independent slot checks pass, including the
+publication sequence and all primaries ending before the first replica.

@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done
 - 778 A/B registrations, graph/stock/zero prices frozen before labels; no prior UID/symbol/text/problem overlap.
@@ -17,17 +17,18 @@ Done
 - P12–13: full archived replay PASS, smoke 680/680 in 149 s. Macro-cluster audit and its 31st focused test PASS.
 - S3 review-10 ACK: independent verification of peer 1d39f7aea2a, observed 13:22:29, exact 512 IDs / 4,766 terms.
 - First C controller refused before any probe/lock/ptq start. Fixed registration shadowing; 32 focused tests pass.
+- C complete 512/512, 3,230 primary + 359 separate replica pairs. Ledger current. 34 focused tests PASS.
 
 Next
-- Stage amended C worker, verify complete admission on CPU, then all eight via ptq. Publish first and repeat separately.
+- C drift sensitivity and macro intervals, final smoke and history check. All eight free.
 
 Blockers
 - None. Peer confirmed locks released.
 
-Last-updated: 2026-12-17T13:25:08-08:00
+Last-updated: 2026-12-17T13:30:53-08:00
 
 Summary:
-Review-10 S3 ACK: independently bound held-c.json 6e16c1e3… to peer 1d39f7aea2a on origin.
-Observed e36cc1210df 13:22:29, verified 13:23:11. 512/512 IDs, bodies, UIDs and all 4,766 terms match.
-Controller refused before any locks or probes; refreeze f031cc21… changes worker digest ONLY vs 50ee0fae9f2.
-Release 8f992552be3, prices 7280c1d7e95. Next 3,230 primary + 359 replica pairs, 512 kernels / 96 new.
+C READY: graph/perfwave9/c-C.json:rows and c-C-pairs.jsonl are primary. :replicates separate. All 512 (96 new).
+GSU .23150 vs .59755 (new .24511 vs .52566), rho .800 (.800). 503/512 vs slower 509/512. WGM 0/263 (0/31).
+Release 8f992552be3. 58f70794b42 c-launch.json (worker hash only) before 13:25:33 PST start. All eight free.
+359 replicas, 53 outside summed floors (10/39 new). 255.87 s, 21.31% idle. No pooling. 34 tests pass.

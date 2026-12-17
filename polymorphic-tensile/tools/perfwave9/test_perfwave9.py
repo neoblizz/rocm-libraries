@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from graph_origami.evidence import encode, parse, sha
+from graph_origami.evidence import encode, git, parse, sha
 from perfwave9 import worker
 from perfwave9.cohort_c import COMMITMENT, commitment
 from perfwave9.freeze import check_c_amendment, contract
@@ -19,7 +19,7 @@ from perfwave9.protocol import plan, uid_number
 from perfwave9.repeat import sample
 from perfwave9.schedule import repair
 from perfwave9.score import recovery
-from perfwave9.trace import decode, slots, validate_gate
+from perfwave9.trace import decode, slots, stamp, validate_gate
 from perfwave9.uncertainty import weighted_median
 
 
@@ -70,7 +70,7 @@ def test_every_dp_launch_matches_serialized_identity_and_geometry(lane, cohort):
 
 
 @pytest.mark.parametrize('lane,tranche,expected', [('dp', 'A', 3777), ('dp', 'B', 1269), ('sk', 'A', 3841),
-                                                    ('sk', 'B', 1237)])
+                                                    ('sk', 'B', 1237), ('c', 'C', 3230)])
 def test_prices_slots_and_floors_independently(lane, tranche, expected):
     path = OUT / (lane + '-' + tranche)
     rows = parse(path.with_suffix('.json').read_bytes())['rows']
@@ -90,6 +90,28 @@ def test_prices_slots_and_floors_independently(lane, tranche, expected):
         expected_delta = [100 * (end / start - 1) for start, end in zip(before, after)]
         assert row['prices'] == pytest.approx([*expected_delta, 0], abs=1.e-9)
         assert row['r'] == pytest.approx(math.log(ratio * before[1] / after[1]), abs=1.e-12)
+
+
+def test_c_published_chronology_and_replica_barrier():
+    run = parse((OUT / 'c-C.json').read_bytes())
+    release = parse((OUT / 'release-c.json').read_bytes())
+    before, pool, after = run['windows']['clock_bracket_s']
+    assert before < after
+    primary = [batch for batch in run['batches'].values() if not batch['replicate']]
+    repeats = [batch for batch in run['batches'].values() if batch['replicate']]
+    assert max(stamp(batch['finished']) for batch in primary) <= min(stamp(batch['started']) for batch in repeats)
+    first_possible = min(stamp(batch['started']) for batch in primary) + before - pool
+    release_time = stamp(git('log', '-1', '--format=%cI', '8f992552be3'))
+    assert (stamp(release['peer_committed']) <= stamp(release['first_observed']) <= stamp(release['verified_at'])
+            <= release_time <= stamp(run['start']['committed']) < first_possible)
+    assert run['start']['release_sha256'] == worker.digest(OUT / 'release-c.json')
+    assert run['start']['freeze'] == worker.digest(OUT / 'c-launch.json')
+    assert run['replicates'].keys() == set(commitment()['replicate'])
+    assert sum(len(row['pairs']) for row in run['replicates'].values()) == 359
+    for case, replica in run['replicates'].items():
+        original = run['rows'][case]
+        assert replica['gpu'] == original['gpu'] and not replica['failed'] and not original['failed']
+        assert replica['pairs'].keys() == original['pairs'].keys()
 
 
 @pytest.mark.parametrize('defect', ('extra', 'missing', 'body', 'uid', 'empty', 'digest', 'duplicate'))
