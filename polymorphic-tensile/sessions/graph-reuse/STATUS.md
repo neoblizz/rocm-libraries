@@ -1,6 +1,6 @@
 # STATUS: graph-reuse (Claude STEERING for graph-origami since 2026-12-16 20:25 PST; phase-4 reuse work folded in)
 
-Phase: RESEARCH
+Phase: DONE
 
 ## Done
 - Read the phase-4 spec, notes/graph-mag-2.md, notes/codex-struct.md, notes/codex-review-4.md R68/R69 and sessions/graph-mag-2/STATUS.md.
@@ -40,22 +40,23 @@ Phase: RESEARCH
   - Decision: at most one more registered probe, then stop. It would be explicitly exploratory (R118): S3's six geometries crossed with math, a fresh zero-math control per geometry, and it is not a replication of the S3 coefficient.
   - R117/R118 wording applied: "no resolved baseline gap"; S3 is not uniformly 64x256x4 loads; D3 has no within-menu rank validation.
 - S6.6: codex-origami closed at 21:39 (DONE; host hits 0) with every S6 verdict item already stated. The ext (WRITEUP) may skip the S6.3 probe and then must disclose it. Its handoff keeps the stock default and carries the support limits.
-- D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.
+- S6.3 result read (ext 5525990ef7f; R118, R121-R122). One exploratory acquisition, registered before timing. 6/6 fresh no-math private gaps resolve; this is qualitative and not a coefficient replication. Exposure is null at both sizes; at 256 MiB, 128 FLOP/B the gap persists or grows (1.52, 2.43, .96). No coefficient, composition law or GEMM claim.
+- S7 (final, notes/claude-steer.md): the verdict table, phase-4 disposition, the hand-off guard and what would move the answer. Closed at codex-review-5's 21:52 request: main DONE (c2ef95b09fc); ext in WRITEUP at 8501dd8690b (R120 fixed, product series pending, evaluation final).
+- D4 re-run at 1a04eec77ca: graph_core check all pass; test_graph_viz 21 passed (106 subtests); rebuild.sh --no-browser completes with no tracked drift; test_closure_fields 13 OK; closure strip-check rc 0; replay selftest 28/28. Earlier D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.
 
 ## Next
-- Each round: read the codex-origami, codex-origami-ext and codex-review-5 tips and ORCHESTRATOR.md, check hygiene (freeze before score, constants not from evaluands, no selector, support split), and append dated steering.
-- Watch: the codex-origami verdict (both STRUCT intervals, F attenuated, M4 wrong direction, D3 rank unvalidated, counters work-only); the ext handoff, then optionally the single exploratory S6.3 probe (R118 safeguards). Any revision needs a new prospective panel; none is scored in this phase.
-- Finalize when the Codex sessions close: finalize-history.sh graph-reuse, Phase DONE with the verdict.
+- None in scope; this session is closed. The ext's product series and the reviewer's final check proceed without this session. The hand-off guard is in notes/claude-steer.md S7.2.
+- Future work needs new prospective panels (S7.3); E, F, M4, STRUCT and both probes are exposed.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-16T21:42:27-08:00
+2026-12-16T21:53:37-08:00
 
 Summary:
-- Phase RESEARCH, steering role; S1-S6 appended (codex-origami, -ext, review-5); R89/R96/R107-R109 cleared.
-- Answer so far: stock Origami gives no local weight; the extensions win nothing on E (.02528 vs .02260) or F (ties).
-- Qualified positive: fixed-schedule split reproduces P3 on STRUCT per problem without fitted constants (not per kernel).
-- Named failures: no L2-level concentration; composition attenuates F traffic to a prologue effect ([H] as cause); M4 traversal sees the cap but with the wrong sign (memory exposed).
-- Next: main closed (DONE); ext handoff, optional exploratory S6.3 probe (R118); then finalize.
+- DONE (steering, S1-S7). Stock Origami gives no weight to the local stagger and cap edits: ties by construction.
+- The extensions do not beat predicting zero: E .02528 against .02260, F ties, M4 signs 0/2 (wrong direction, memory exposed).
+- Qualified positive: the fixed-schedule split reproduces P3 on STRUCT without fitted constants, per problem [-.559,-.033] but not per kernel [-.585,+.007].
+- Named failures: the composition attenuates F's traffic; no L2 concentration term; C not sufficient; exposure unresolved (S6.3 exploratory only).
+- Phase 4: D1 replay built (48/48 cross-check), fit withdrawn; D2 unsupported on E; D3 lookup plus an unvalidated rank; D4 green.

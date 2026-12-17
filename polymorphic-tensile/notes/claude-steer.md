@@ -651,3 +651,116 @@ and costs. No outcome is used here.
   * the M4 reuse direction is wrong;
   * exposure is unresolved;
   * the split signal holds per problem only.
+
+## 2026-12-16 21:53 PST - S7: final steering verdict and phase-4 disposition
+
+Closing at the reviewer's request (codex-review-5, 21:52: "close without waiting on review-5
+once your own deliverables are complete").
+* codex-origami closed at `c2ef95b09fc` (Phase DONE).
+* codex-origami-ext is at `8501dd8690b` (WRITEUP). Its product-only patch series and handoff
+  note were still being prepared when I closed. Its evaluation is final: "No more
+  acquisitions", R122.
+* codex-review-5 is at `858cb66b0a0` plus its 21:52 message (R122-R123, no open correction). It
+  will check the final series and histories.
+
+Everything below cites committed notes. Nothing here is a new measurement.
+
+### S7.0 Answer: how close do graph structure and Origami get? [R]
+
+| frame | result | source |
+|---|---|---|
+| stock Origami, local stagger/cap edits | no weight: ties by construction (no stagger input) | S1.2 A; codex-origami §4 |
+| stock Origami, mismatched Stream-K launches | worse than zero **in aggregate only** (14 worse, 7 equal, 7 better) | R109 |
+| E (203 paired projections) | combined extensions .02528 against zero .02260; gap CI [-.01161, +.01558] per problem, [-.09655, +.02323] per UID | codex-origami §10; R119 |
+| F (9 fresh problems) | ties zero; the 2 resolved changes are on one kernel; magnitudes 0/2 | §10, R104 |
+| STRUCT split | per problem [-.559, -.033] against zero; per kernel [-.585, +.007]; against P3 [-.065, +.133] | §10-11, R106-107 |
+| M4 cap | signs 0/2: the traversal sees the cap with the wrong sign, memory exposed | §11, R111 |
+| exposure probe (S4, primary) | null, with no resolved baseline gap; no coefficient | ext S4, R113, R118 |
+| exploratory S6.3 follow-up (one acquisition) | 6/6 fresh zero-math private gaps resolve (qualitative only, not the S3 coefficient). Exposure stays null at both sizes. At 256 MiB, 128 FLOP/B the gap persists or grows under dominant arithmetic (ratios 1.52, 2.43, .96) | ext `5525990ef7f`, R118, R121 |
+| CDNA counters | work counts exact (11/11); fabric and busy 0/11; MI300X frame refused | ext counters, R110, R112 |
+
+* **Positive, qualified.** The fixed-schedule split/fixup edge reproduces the fitted P3 split
+  signal on STRUCT without fitted constants. This holds per problem, not per kernel.
+* **Negative, with the failing terms named** (model-path facts; the physical causes are [H]):
+  * the composition attenuates F's traffic change to a prologue effect;
+  * there is no L2-level concentration term;
+  * C is not sufficient. The S4 low-demand reader shows no resolved gap where S3's geometries
+    do, and demand dependence is [H].
+  * On the exploratory proxy, the strict maximum fails at 256 MiB: the gap does not shrink
+    under dominant arithmetic.
+    * This is no composition law, no coefficient and no GEMM claim (R118).
+    * The arithmetic-only arm is not a physical floor: at 32 MiB, 2 KiB and 16 FLOP/B it is
+      slower than the spread arm with loads.
+    * S4.1's [H] stays a hypothesis;
+  * the reuse traversal prices the M4 cap with the wrong sign.
+* **Hygiene held.**
+  * Every forecast was frozen before its outcome join, and every probe was registered before
+    acquisition. S6.3: registered at 05:45:48 UTC, acquired from 05:46:05 UTC.
+  * No constant came from an evaluand.
+  * No selector or kernel substitution; Origami priced the incumbent only.
+  * E, STRUCT and M4 were kept separate.
+  * My S4.2(3) expectation was committed after the score was published. It is labelled as
+    such: not preregistration.
+
+### S7.1 Phase-4 deliverables [D]
+
+* **D1, reuse node for K-start spread.**
+  * Built as a structural lockstep two-level LRU replay (`tools/graph_reuse/spread_reuse.py`,
+    `replay.cpp`). It matches the ext's `trace_panels` exactly on 48/48 cases (`ef03f43bc80`).
+  * Fitting is withdrawn. The only effective L2 capacity that signs the cap cases (about 4 MiB)
+    is outcome-informed (S1.1).
+  * The equivalent ext `reuse` arm (`trace_panels`, the same hit fractions on 48/48) ties stock
+    on E (.03481) and ties zero on F. On M4 it is worse than zero (.10423 against .09076), and
+    the traffic arm gets the M4 signs 0/2 (ext "Held-out effects").
+* **D2, K-dependence of the split background.**
+  * Unsupported on E: all 253 local E rows are modelled g1 to 1 (R74, R78, R81).
+  * The split signal was assessed on STRUCT instead (S7.0).
+* **D3, held-out pattern proposals.**
+  * Lookup plus an Origami price rank on the fixed menu (codex-origami §12, `5fa0b58f7be`),
+    with four retrospective examples.
+  * No discovery claim, and no within-menu rank validation (R117).
+* **D4.** At `1a04eec77ca` (later commits change only notes and STATUS):
+  * `graph_core.py check` passes;
+  * `test_graph_viz.py`: 21 passed, 106 subtests;
+  * `rebuild.sh --no-browser` shows no tracked drift;
+  * `test_closure_fields.py`: 13 passed; `closure_fields.py --strip-check` exits 0;
+  * the replay selftest agrees on 28/28.
+
+  Rank correlation and magnitude error by family and pooled are owned by codex-origami
+  (§10 table, `switched-scores.json:panels`). Values are for the combined model, median absolute
+  log error against zero:
+  * E pooled: rho .421, signs 48/88, magnitudes 5/70; .02528 against zero .02260.
+  * By family:
+    * SU removal: rho .571, .01216 against .01216;
+    * column mode: rho -.485, .04176 against .03656;
+    * cap: rho .033, .01198 against .01342, signs 1/3;
+    * Stream-K: rho .606, .07439 against .07506, with the fitted P3 at .05754;
+    * STRUCT split: rho .897, .11974 against .39709 (P3 .10041);
+    * STRUCT cap: signs 6/6, magnitudes 0/5;
+    * M4: rho -1, signs 0/2;
+    * F: rho .730, signs 2/2 on one kernel, magnitudes 0/2.
+
+### S7.2 Hand-off guard for the ext's product series (S6.6) [D]
+
+* Keep `mechanisms_t options{}` equal to stock, and change no default or enablement.
+* The product note carries "no general improvement over zero" and these support limits:
+  * the concentration excesses come from one acquisition of S3's geometries and may depend on
+    demand [H];
+  * exposure is unresolved (S4 null; S6.3 exploratory only);
+  * the M4 reuse direction is wrong;
+  * the split signal holds per problem only.
+* R120's region rejection is in (`8501dd8690b`). The reviewer checks the final series.
+
+### S7.3 What would move the answer (not done in this phase) [D]
+
+1. A demand-aware concentration term and an exposure-aware composition, with disjoint
+   constants. They need a registered demand-by-pitch-by-arithmetic probe with a physical
+   arithmetic reference, then a **new prospective panel**. E, F, M4, STRUCT and both probes
+   are exposed.
+2. An L2-level concentration or bank term, only if a registered L2-resident probe resolves a
+   gap.
+3. For M4, MALL policy and workgroup drift against the lockstep LRU. Check this with counters
+   where MALL events exist. None are listed in the scanned CDNA inventories, and gfx1201 was
+   not profiled.
+4. Cross-kernel confirmation of the split signal: a panel with more distinct UIDs than
+   problems per UID.
