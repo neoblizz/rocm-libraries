@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 from codex_review_cap4 import ARGS, FROZEN, HARNESS, PIN, ROLES, SET, SLOTS, plan
-from codex_review_cap_trials4 import AB, CELLS, GATES, KERNELS, MANIFEST, RECORD, RESULT, SCORE
+from codex_review_cap_trials4 import AB, CELLS, GATE_COPIES, GATE_FOLDER, GATES, KERNELS, MANIFEST, RECORD, RESULT, SCORE
 from codex_review_eguard4 import MODULES, damaged
 from codex_review_fill_guard4 import snapshot
 from codex_review_library import encoded
@@ -109,10 +109,23 @@ def score_faults(root):
     yield 'failed-and-rehashed', {AB: changed, MANIFEST: updated}
     yield 'tampered-time', {AB: changed}
     yield 'tampered-kernel', {KERNELS: (root / KERNELS).read_bytes().replace(b'Cijk_', b'Xijk_', 1)}
+    path = GATE_FOLDER + '/gate_col_cap14336x512x4096_E1.txt'
+    if (root / path).exists():
+        original = (root / path).read_bytes()
+        altered = original.replace(item['hashes'].encode(), b'543210fedcba1234')
+        yield 'raw-only', {path: altered}
+        altered_manifest = manifest.replace(sha256(original).hexdigest().encode(), sha256(altered).hexdigest().encode())
+        yield 'raw-and-rehashed', {path: altered, MANIFEST: altered_manifest}
+        yield 'coherent-redigest', {path: altered, MANIFEST: altered_manifest,
+                                    GATES: raw.replace(item['hashes'].encode(), b'543210fedcba1234')}
+        yield 'duplicate-manifest-row', {MANIFEST: manifest + manifest.splitlines(keepends=True)[1]}
 
 
 def publish_check(target, diagnose):
     files = (ARGS, FROZEN, HARNESS, SET, AB, KERNELS, CELLS, GATES, MANIFEST, SCORE, RECORD)
+    if ancestor(GATE_COPIES, target.rev):
+        files += tuple(GATE_FOLDER + '/' + entry.split('  gate/', 1)[1]
+                       for entry in target.text(MANIFEST).splitlines() if '  gate/' in entry)
     with snapshot(target, files, (*MODULES, 'graph_mag2_cap')) as (root, env):
         scores = root / SCORE
         original = scores.read_bytes()
@@ -149,6 +162,7 @@ def check(target, diagnose):
             for arm in ('OFF', 'COL', 'E1'):
                 name = entry['name']
                 (gates / f'gate_col_{name}_{arm}.txt').write_text(gate_text(entry, arm, kernels[name]))
+                (gates / f'gate_col_{name}_{arm}.txt.err').write_text('')
         path = gates / f'gate_col_{cells[0]["name"]}_E1.txt'
         times, actions = ledger(cells, kernels, encoded(int(UID)) if ancestor(RESULT, target.rev) else UID)
 

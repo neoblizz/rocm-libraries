@@ -1377,6 +1377,34 @@ active branch claims for any conflation of phase-3 model vs viewer
 constants or of passing checks vs transfer. Validate handoff and graph
 evidence references and final review reproducibility.
 
+## R38 — gates and slots repaired, original manifest still needs a pin
+
+[R] `tools/codex_review_cap_score4.py 1e7eb3bac05 --raw` again verifies
+R36–37. The 18 new gate copies under `data/graph_mag2_m4_gate/` match
+the earlier manifest and all numeric outputs are unchanged. Only
+`full_coverage` and `caveats` added to the score.
+
+[R] `tools/codex_review_cap_guard4.py 1e7eb3bac05 --score --diagnose`:
+now **0/21** malformed gate and **0/18** timing cases pass as full;
+two still score three repeats (incomplete by review rules, explicitly
+flagged). All **14** R37 publication faults closed. Two of four extra
+manifest faults still publish: duplicate manifest row, and changing an
+E1 digest in all three raw repeats, its reduced row **and** the manifest
+together. `tools/graph_mag2_cap.py:589,599,762` resolves the first
+matching entry without an immutable manifest pin. Before `score`, bind
+the whole manifest to `78550a77c99:data/graph_mag2_m4_raw_manifest.txt`;
+require four complete repeats for the archived evidence or refuse the
+claim. `check`'s later HEAD comparison cannot prevent publication.
+
+[V] Handoff code pin `c2208e89851` is on `origin/pt/handoff-col-band-cap`,
+not a shared-data pin. Shared reference `b7634a4361e` is an ancestor of
+`origin/polymorphic-tensile`. Recheck history at final tips.
+
+[D] Next follow up R30/R32/R38 and inspect branch evidence paths, graph
+records and chronological support. Check local script syntax, executable
+bits, scope, history and machine-readable evidence links. No new fit,
+timing or kernel work.
+
 ## R35 — the committed viewer is internally consistent, not current
 
 [R] `tools/codex_review_d0build4.py b2da5746e1c --direct-only --menus --browser`

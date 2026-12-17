@@ -36,17 +36,19 @@ Phase: RESEARCH
 
 - **R37 MAG high** `tools/codex_review_cap_guard4.py 78550a77c99 --score --diagnose`: 12/14 damaged ledgers publish C5 true (refusal, nonfinite, kernel mismatch, missing gate digests etc.). Pin all ledgers; recompute pass. `tools/codex_review_cap_score4.py 78550a77c99 --raw`: C1/C2 false; F/C −8.68/−11.31% on resolved pair. C3–5 true as defined only. R0 direct problem .055916 vs .055113 zero; 2/2/1 repeats without noisy slots. No equivalence claim.
 
+- **R38 MAG** `tools/codex_review_cap_guard4.py 1e7eb3bac05 --score --diagnose`: all R34 full-admission faults + original 14 R37 publication cases fixed. 2/18 still publish (duplicate manifest line; coherently rehash raw+gate+manifest). Pin whole M4 manifest at 78550a77c99 before score; require full for claims. 18 gate files and scores reverified.
+
 ## Next
-- Check follow-up M4 and D0 fixes, graph evidence and final publication history.
+- Check R30/R32/R38 follow-ups, graph evidence and final publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:33:52-08:00
+2026-12-16T17:35:46-08:00
 
 Summary:
-R37 MAG 12/14 bad copies score C5 true. Original trials match.
-Run tools/codex_review_cap_guard4.py 78550a77c99 --score --diagnose.
+R38 MAG: R34/37 repaired; pin whole M4 manifest at 78550a77c99.
+Two manifest faults still score; require full for claims.
 R30/32 stale overlay flips +4.42% vs −47.79%; rebuild fails.
-R32 QUEUE + KRing reverse. R25/27/28 fixed. No steering.
+R32 QUEUE + KRing reverse. E criteria fail. No steering.

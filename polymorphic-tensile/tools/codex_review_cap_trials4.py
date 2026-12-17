@@ -11,6 +11,7 @@ import re
 import subprocess
 
 from codex_review_cap4 import ARGS, FREEZE, LIBRARY, PIN, ROLES, SLOTS, check, commit_time
+from codex_review_cross4 import read
 from codex_review_graphrows import exact
 from codex_review_id4 import timeline
 from codex_review_library import encoded
@@ -22,6 +23,8 @@ from codex_review_tierraw import TIMING, sample
 
 
 RESULT = '78550a77c99'
+GATE_COPIES = '1e7eb3bac05'
+GATE_FOLDER = 'data/graph_mag2_m4_gate'
 AB = 'data/graph_mag2_m4_ab_gfx1201.csv'
 KERNELS = 'data/graph_mag2_m4_ab_kernels_gfx1201.csv'
 MANIFEST = 'data/graph_mag2_m4_raw_manifest.txt'
@@ -39,7 +42,14 @@ def provenance(target, roster, raw):
     paths = (AB, KERNELS, MANIFEST, CELLS, GATES, SCORE, RECORD)
     timeline(source, ((RESULT, paths),), start=FREEZE)
     require(ancestor(source.rev, target.rev), 'result ancestry')
-    require(all(target.text(path) == source.text(path) for path in paths), 'amended reduction')
+    require(all(target.text(path) == source.text(path) for path in paths if path != SCORE), 'amended reduction')
+    if ancestor(GATE_COPIES, target.rev):
+        amended = read(target, SCORE)
+        require(amended.pop('full_coverage') == dict(all_repeats_complete=True, uid=366143595390346780) and
+                set(amended.pop('caveats')) == {'predictions_inside_floor', 'C4', 'C5', 'state'} and
+                amended == read(source, SCORE), 'score amendment exceeds metadata')
+    else:
+        require(target.text(SCORE) == source.text(SCORE), 'score drift')
     expected = set(FILES.values()) | {'uso_col_parity_ab.attempts', 'uso_col_parity_ab.raw.log',
                                        'uso_col_parity_args.raw.log'}
     expected.update(f'gate/gate_col_{name}_{arm}.txt{ext}' for name in roster for arm in GATE_ARMS for ext in ('', '.err'))
@@ -52,6 +62,11 @@ def provenance(target, roster, raw):
         manifest[path] = checksum
     require(set(manifest) == expected and all(digest(target, path) == manifest[name] for path, name in FILES.items()),
             'missing or mismatched raw extracts')
+    if ancestor(GATE_COPIES, target.rev):
+        copies = {GATE_FOLDER + '/' + name[5:]: value for name, value in manifest.items() if name.startswith('gate/')}
+        require(len(copies) == 18 and all(digest(target, path) == value for path, value in copies.items()),
+                'committed gate copies drifted')
+        timeline(target, ((GATE_COPIES, tuple(copies)),), start=RESULT)
     if not raw:
         return
     for name, checksum in manifest.items():
@@ -76,13 +91,14 @@ def gate_files(target, roster, symbol, raw):
         exact(row, uso=uso, ran=1, uniform=uniform, nonuniform=1-uniform, refused=0, algo_lines=3,
               distinct_max=distinct, first_diffs=first, nonfinite_max=0, kernel_ok=1, passes=uniform)
         require(re.fullmatch('[0-9a-f]{16}', row['hashes']), 'output digest')
-        if raw:
-            path = raw / 'gate' / f'gate_col_{name}_{arm}.txt'
+        if raw or ancestor(GATE_COPIES, target.rev):
+            filename = f'gate_col_{name}_{arm}.txt'
+            text = (raw / 'gate' / filename).read_text() if raw else target.text(GATE_FOLDER + '/' + filename)
             header = f'# cell={name} arm={arm} lib={library} uso={uso} si={PIN}'
             pair = [f'NONFINITE {PIN} 0', f'ALGO {PIN} {distinct} of 512 first_diff={first} hash={row["hashes"]} name={symbol}']
             summary = (f'SUMMARY mode=col dtype=f16/f16/f16 layout=TN uso={uso} fill=wide M={shape["N_out"]} '
                        f'K={shape["K"]} N=512 ran=1 uniform={uniform} nonuniform={1-uniform} refused=0 alpha=0.0009765625')
-            require(path.read_text().splitlines() == [header, *pair, *pair, *pair, summary], (name, arm, 'gate raw'))
+            require(text.splitlines() == [header, *pair, *pair, *pair, summary], (name, arm, 'gate raw'))
     require(all(gate[name, 'COL']['hashes'] != gate[name, 'E1']['hashes'] for name in roster), 'C/F hash contrast')
     print('gate files', len(gate), 'C+F 6/6, A 0/3 first diff 256; distinct C/F hashes in all three cells')
     return gate
