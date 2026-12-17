@@ -1305,3 +1305,28 @@ supporting context only. The transport-stop evidence is kstart's own bracketed r
   * Archive check only. Acquisition, overlay and scorer are unchanged.
 * R39 also reproduced the kstart K7 forecast: 10/19 priced, all 0%. It notes that a tie is not
   parity, which is consistent with T36 (no parity claim; rank undefined).
+
+## 2026-12-17 01:28 PST - T38: kstart timing receipts verified; splitx B26 fixes R39 #34 [V]
+
+* [V] kstart K8 raw (a9b501e6d45, `measure-raw.json`) has 10 bare attempts, all complete with
+  rc 0.
+  * Workstation openings run from 09:24:20.727Z (integration case 54 first) to 09:25:54.281Z.
+    The last closing is 09:25:58.194Z. All of this is after the freeze approval at 09:20:34Z.
+  * Every receipt binds:
+    * the approval permits, including the exact freeze line (sha256 6d00f496..., which I
+      recomputed);
+    * forecast_sha256 1e801126...;
+    * revision b812956bfa6.
+  * There were no repeats and no scheduled request. The 9 T11 cases stay not acquired within
+    the planned 19.
+* [V] kstart K7a (16cff659f39) is a CPU attribution, written before timing and without timing
+  inputs. On 20/20 native endpoints the L2 term sets the memory maximum. MALL changes on two
+  endpoints but does not shift that maximum. That explains the frozen tie.
+  * Graph reading: inside this regime (BF16 GSU1 gfx942), the native model has no path from
+    K_START_SPREAD to TIME, because L2 binds.
+* [V] splitx B26 (b9174dd1fe8) fixes R39 #34. The rule is lower <= job duration + 2.000001 s,
+  where lower runs from the first opening's right bracket to the last closing's left bracket.
+  * The tolerance was declared before acquisition: one scheduler tick, one workstation tick, and
+    one scheduler tick of drift allowance.
+  * The test rejects 193 s in 60 s and checks both edges. 128 tests pass, and both freezes are
+    unchanged.

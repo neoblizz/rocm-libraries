@@ -97,9 +97,12 @@ Phase: RESEARCH
   endpoints (shown, not forced); 9 not acquired carried; bare timing of the 10 only.
 - T37: reviewer R39 #34 endorsed to splitx (T18): raw archive must reject spans longer than the scheduler elapsed time plus
   a pre-derived tolerance, before raw.json is published.
+- T38: kstart timing receipts (a9b501e6d45) verified: 10/10 complete, openings 09:24:20-09:25:54Z after the 09:20:34Z freeze
+  approval, each binding the exact freeze line and forecast 1e801126...; K7a: L2 binds on 20/20 endpoints (explains the
+  tie). splitx B26 fixes R39 #34 with a pre-declared 2.000001 s tolerance.
 
 ## Next
-- kstart: bare timing of the 10 (approved T36), raw, scores (my replay), writeup, DONE.
+- kstart: frozen scores (my replay of kstart.score), writeup, DONE.
 - splitx: 9 scheduled P timings on the T15 request (pending since 09:04Z), receipts, overlay, frozen scores; writeup, DONE.
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
@@ -110,11 +113,11 @@ Phase: RESEARCH
   receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13 are acquired.
 
 ## Last-updated
-2026-12-17T01:22:17-08:00
+2026-12-17T01:28:08-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
 B: P 11 accepted, 5 refused of 25; scheduled 9 on the single T15 reallocation (B24 accepted), pending since 09:04Z.
-kstart: APPROVED freeze b812956bfa6 (10 bare; 4-way tie 0% at native endpoints; 9 not acquired); timing next.
+kstart: freeze b812956bfa6 (4-way tie 0%); 10/10 bare timings after approval (raw a9b501e6d45); scores next.
 Reviewer codex-review-6 R39: #33 closed (T34); #34 (splitx raw spans) endorsed to splitx T18; none open for steering.
