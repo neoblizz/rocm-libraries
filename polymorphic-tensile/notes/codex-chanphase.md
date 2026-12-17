@@ -435,3 +435,32 @@ P14 added three. Both P8 and P13 stand. I also rechecked the issued
 lines against the original steering text with `tools/kstart/worker.py:authorize`
 and P11's `approval.checked` time; both matched. No published score
 exists to open the unbound P7 file for label analysis.
+
+## P16. P10 descriptive (support-restricted) — rule before the one look
+
+**T6 accepted P13 and released GPU 1.** No third attempt. P7 stays
+sealed. T6 permits one CPU-only description of the P10 bytes, **not**
+a rerun of the registered test. The motivation is to direct future
+instrument work. This rule is post-refusal; it cannot change P13,
+estimate a time effect, validate the reader, or authorize T13.
+
+**Restriction.** Keep a page iff its anchor **and every site** meet
+304 × 512 events globally per dispatch on **both** metrics. `G/fenced-invalid.json`
+fixes the excluded set: **C page 120**, including all 20 dispatches
+at one-based ordinals 249, 1,140, 5,433–5,449 and 5,817. No selection
+on any label, confidence or error. `G/p10-descriptive-plan.json` pins
+that exact set, original P1 law, P10 forecast, raw bytes and P13
+refusal. No descriptive result is in this commit.
+
+**Mechanics.** `T/descriptive.py:once,retained,describe` requires
+this registration on origin, makes a single exclusive opening record,
+and applies the original full-stream decoder. It rejects any different
+support failure. Only in a private instance of P1, bind the retained
+schedule and dense indices for its anchor arrays. C pages 121–127
+become indices 120–126; each page keeps its own anchor and its original
+within-page offsets. No scorer code changes. Preserve the exact scorer
+counts and first errors and also map witnesses back to original
+ordinals and pages. Expected support: 255 pages, 5,804 dispatches,
+2,040 anchor labels, 41,888 challenge labels and 2,504 anchor rechecks.
+All three **synthetic** `T/test_descriptive.py` cases passed (whole-page
+exclusion, adjacent-page error preserved, extra exclusion refused).
