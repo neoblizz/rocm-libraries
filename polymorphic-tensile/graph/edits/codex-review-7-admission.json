@@ -21,6 +21,20 @@
     "base": "d611b122582978d5cc43b7bc5c80854277527d26",
     "cpu": "tools/codex_review_exposure7.py --keys",
     "sha256": "a080e71f2832de9422debdf31676059114345fc1b06245fbbe4cde08d3258627",
-    "findings": "notes/codex-review-7.md:R1-R2"
+    "findings": "notes/codex-review-7.md:R1-R14",
+    "split": {
+      "freeze": "b34ec47cc06df57bcfaf2dd76e9a6d07fd76a592",
+      "raw": "b4ea5453b86f4b03cc5839043786142e71a8e685",
+      "scored": "2fd12d31f98",
+      "cpu": "tools/codex_review_score7.py b4ea5453b86 --scores 2fd12d31f98",
+      "forecast_sha256": "46235eeeb8f917a582b78918ec0b6572104c0cc25e252bb0cf2130dcb9c95248",
+      "scores_sha256": "e1b4bf351f6554e001d0cb3345dae70843d12ae95319fbf52feba4a373ae1433",
+      "measured_edit": "graph/edits/codex-splitcost-test.json",
+      "measured_sha256": "859472f0de7b3e627b1dc97dd3459c9d9dfa6a973e8c0c9bfeff5276d63503f5",
+      "primary": "gfx942 transfer, 25 UIDs, 75 problems; median absolute log latency-ratio error, cost minus zero",
+      "gap": -0.04523493176714177,
+      "ci95": [-0.13872168497412085, 0.08203870686795434],
+      "verdict": "All 151 assigned decisions reproduced. H1 fails; H2 descriptive only. Do not promote."
+    }
   }
 }

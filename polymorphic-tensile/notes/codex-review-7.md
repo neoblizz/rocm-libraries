@@ -644,3 +644,26 @@ assignment or of released instructions. Bind to the actual release if
 different. Keep the frozen stock/ext controls intact. Also clip or
 justify boundary request footprints (3 probe and 14 panel keys have
 partial M or N tiles). No inferred change to TIME from this audit.
+
+## R14. C17 score and graph receipt
+
+**22. Verified.** `tools/codex_review_score7.py b4ea5453b86 --scores
+2fd12d31f98` passes. All 151 decisions (including ten final refusals),
+all estimates and intervals in both architectures' `scores.json:arches.*.groups`
+and both hypotheses agree with R13's independent raw reconstruction
+(tolerance 1e−11 relative/absolute). `check_edit` binds every measured
+graph row to C14 prices, symbols, gates, attempt receipts and errors.
+Separately, in the C17 archive, `tools/splitcost/score.py:document` at
+the C16 raw pin reproduced **byte-identical** outputs:
+
+| artifact | SHA-256 |
+|---|---|
+| `graph/splitcost/scores.json` | `e1b4bf351f6554e001d0cb3345dae70843d12ae95319fbf52feba4a373ae1433` |
+| `graph/edits/codex-splitcost-test.json` | `859472f0de7b3e627b1dc97dd3459c9d9dfa6a973e8c0c9bfeff5276d63503f5` |
+
+The primary UID signed-change and absolute-size error differences also
+span zero (−7.04 pp [−15.25,+1.91] and −9.26 pp [−17.42,+1.61];
+`tools/splitcost/report.py:tables`). The C17 interpretation and null
+candidate price are correct. This is a negative test of the combined
+price, **not** a rejection of same-body split wins. No promoted fix,
+selection change or new product patch to hand off. Await final status.

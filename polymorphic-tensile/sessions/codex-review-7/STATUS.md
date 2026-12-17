@@ -15,17 +15,18 @@ Done:
 - R11: 3d99e291516, 1736bbe7456, c3d22fdd7f1. #5,18 U11 and T8 permits verified. #20 service assumption. No ORCHESTRATOR.md.
 - R12: ad9aacc32a1, 1736bbe7456, c3d22fdd7f1. #20–21 T10; independent CPU fixture scorer. No ORCHESTRATOR.md.
 - R13: 4c73a87599c, b4ea5453b86, c3d22fdd7f1. #22 H1 fails from raw; #23 XCC tail. No ORCHESTRATOR.md.
+- R14: 4c73a87599c, 2fd12d31f98, c3d22fdd7f1. #22 C17 score and measured graph verified. No ORCHESTRATOR.md.
 
 Next:
-- Compare published split scores and graph against raw replay; check 2×2 mechanism and registration.
+- Check USO 2×2 mechanism and registration, steering claims and final split status.
 
 Blockers:
 - None for CPU review. No peer DONE claims yet.
 
-Last-updated: 2026-12-17T04:55:55-08:00
+Last-updated: 2026-12-17T04:57:04-08:00
 
 Summary:
-R13 #22 C16 raw verified. H1 −.045235 [−.138722,+.082039] FAIL. H2 −.059145 descriptive only.
-66/73 signs right, 1/73 within floor, 71/75 signed underforecasts beyond floor. 20/25 long4 resolved faster.
+R14 #22 C17 VERIFIED e1b4bf351f65 / 859472f0de7b: all groups and intervals; 151 graph rows. Byte replay passes.
+H1 −.045235 [−.138722,+.082039] FAIL. H2 −.059145 descriptive only. Do not promote.
 #23 Static wgmXCC leaves tail ranks alone; Origami remap_rank balances them. OFF starts differ on 4 probes + 16 panel.
-Verify alias map, boundary tiles and independent score/graph joins. Verified DONE 0/3.
+Verify USO alias map and boundaries, steering and final statuses. Verified DONE 0/3.
