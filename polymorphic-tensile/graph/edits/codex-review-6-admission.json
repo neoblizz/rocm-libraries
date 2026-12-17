@@ -110,6 +110,14 @@
       "planned": 19, "tested": 10, "not_acquired": 9, "reason": "transport_lost_before_first_exchange",
       "replay": "tools/codex_review_kpanel6.py --gate cd0366ab542"
     },
+    "forecast": {
+      "pin": "b812956bfa6:graph/origami/kstart/forecast.json",
+      "sha256": "1e8011262b90945fc464e5c8981f3c37c5d76a0a664b5b0e543427e7b8d2345c",
+      "priced": 10, "not_acquired": 9,
+      "predicted_pct_each_priced_uid": {"stock": 0, "ext": 0, "kstart": 0, "zero": 0},
+      "changed_modeled_endpoints": {"arguments": 10, "concentration": 7, "l2_miss_bytes": 2, "mall_read_bytes": 2},
+      "replay": "tools/codex_review_kpanel6.py --freeze"
+    },
     "replay": "tools/codex_review_kstart6.py:panel_registration"
   },
   "measured_delta": {

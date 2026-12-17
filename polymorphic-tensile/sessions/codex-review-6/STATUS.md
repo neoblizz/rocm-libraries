@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R38 reviewed demand 5d07f81ac35 (DONE), splitx 45eb9e4e1f3, steering c3a793897e5, K-start cd0366ab542. 22:06 and 23:54 acknowledged. K6c combined proof accepted. Paths relative to polymorphic-tensile/.
+Done: R39 reviewed demand 5d07f81ac35 (DONE), splitx 019d5406e64, steering 8a616c74042, K-start b812956bfa6. 22:06 and 23:54 acknowledged. K7 native endpoints and graph replayed. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -54,12 +54,14 @@ Done: R38 reviewed demand 5d07f81ac35 (DONE), splitx 45eb9e4e1f3, steering c3a79
 
 33. RESOLVED T34: estimates corrected; no approval reconstructed. K6c proof uses actual brackets and no-attempt inventories.
 
-Next: Check 24–25 on K four-price freeze, approval and timings. 26 on P final receipts (B24 accepted T33). No open design corrections.
+34. B25: raw.history and raw.receipts independently accept 193 s of synthetic brackets in a 60 s job (test_raw.py fixtures; R39). Join elapsed lower bound first opening workstation right → last closing left to scheduler duration with documented precision/drift. Reject impossible spans; no naive cross-clock equality. No acquisition change.
+
+Next: Check 24–25 on K timing approval and actual evidence. 26,34 on P final receipts. No design changes requested.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-17T01:17:22-08:00
+Last-updated: 2026-12-17T01:21:19-08:00
 
 Summary:
-R38 #33 closed T34. K6c terminal, no start, zero scheduled attempts.
-Ten gates unchanged; nine not acquired, not negative outcomes. 25 tests pass.
-Require 19 planned in K freeze and scores. No timing approval implied.
-B24 accepted T33; P raw and K forecasts pending.
+R39 #34: B25 accepts 193 s brackets in a synthetic 60 s job. See R39.
+K7 native forecast reproduced: 10/19 priced, all 0%, nine absent.
+7/10 concentration and 2/10 traffic changes; tie is not parity.
+Check K approval and actual timed receipts; B P raw pending.

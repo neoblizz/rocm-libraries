@@ -1128,3 +1128,39 @@ No additional K timing approval or price follows from this finding.
 `c3a793897e5:notes/claude-steer-5.md:T34` corrects estimated times;
 the T31 header and T32 check times now precede their commits. R38 uses
 the actual K6c brackets, not the steering times. **33 closed**.
+
+## R39. Verified K7 four-way tie; B25 clock-consistency witness
+
+**P/D.** `b812956bfa6:tools/kstart/forecast.py:build` on the archived
+CPU binding with the full K5 and K6c pins regenerated
+`graph/origami/kstart/forecast.json` (`1e8011262b90…`) and
+`graph/edits/codex-kstart-freeze.json` (`7a04106e6051…`). 25 tests
+passed. `tools/codex_review_kpanel6.py --freeze` independently matches
+all 19 registered keys and verifies each tested gate, the 30 endpoint
+packet hashes and costs, K4 constants, graph and scorer source pins.
+Each of the ten priced UIDs has identical positive stock, ext and
+ext+kstart cycles for spread, clamp and control. Thus **all four active
+and sham deltas are zero**. Identical forecasts imply zero paired loss
+gap and undefined signed rank on any nonempty common support. Not
+evidence of actual parity. Native arguments change on 10/10, modeled
+concentration on 7/10, L2 miss and MALL read bytes on 2/10 each. These
+are model observables, not counters. Nine scheduled rows have no prices.
+`8a616c74042:notes/claude-steer-5.md:T35` sets conditions, not permission.
+
+**34. B25 pre-publication check.** All 127 combined CPU tests pass, but
+`019d5406e64:tools/splitx/raw.py:archive` calls `history` and `receipts`
+independently, without a joint plausibility check. In the archive combine
+the valid 10:10–10:11 fixture of `tools/splitx/test_raw.py:test_only_the_complete_second_history`
+with the `preflight_only(item, index + 600)` entries and synthetic B18
+hash of `test_seal_and_scheduled_order`. Both validators succeed. The
+scheduled workstation brackets span **09:40:23–09:43:36 (193 s)** inside
+a supposed **60 s** allocation. No constant cross-clock offset can fix
+that. These are fixtures, not an accusation about any measured data.
+
+Check at least the elapsed-time lower bound from the first scheduled
+opening's workstation right to the last closing's workstation left
+against the terminal job duration allowing scheduler timestamp precision
+and explicit drift tolerance. Test this impossible span. Do not assume
+wall/device/scheduler clocks agree to the second; record any absolute
+alignment limitation. This is a CPU evidence join only. No change to
+frozen measurements, thresholds, uptime, lanes or retries.
