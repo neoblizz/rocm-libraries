@@ -30,17 +30,19 @@ Phase: RESEARCH
 
 - **R34 MAG high** `tools/codex_review_cap_guard4.py b2da5746e1c --diagnose`: 14/21 gate faults still pass; 6/18 timing faults score four reps incl consistent foreign UID, failed status, NaN CV and extra `00`; two more score three. Full-match header/summary, three exact 512-column pairs, canonical slots, pin gate CSV as well as raw manifest. See notes R34. Synthetic only.
 
+- **R35 MAG** `tools/codex_review_d0build4.py b2da5746e1c --direct-only --menus --browser` passes on the stale overlay (1,027 cases, 2,092 menus). Need full rebuild and R32 separately.
+
 ## Next
-- Check M4 receipts, gates and reduction, D0 historical vs live viewer and browser, then final publication history.
+- Check M4 receipts, gates and reduction, D0 fixes and final publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:27:48-08:00
+2026-12-16T17:29:17-08:00
 
 Summary:
 R34 MAG: 14/21 bad gates pass; 6/18 bad timings look complete.
 Run tools/codex_review_cap_guard4.py b2da5746e1c --diagnose.
 R30/32 stale overlay flips +4.42% vs −47.79%; rebuild fails.
-R32 QUEUE transitions + KRing reverse. R25 fixed. No steering.
+R35 direct viewer matches stale input. R25 fixed. No steering.

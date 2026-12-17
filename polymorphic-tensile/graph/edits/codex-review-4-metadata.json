@@ -23,6 +23,7 @@
     "latency_pct": null, "kind": "CPU schema verification only", "unique_base_edge_ids": 4023, "base_metadata_mismatches": 0,
     "protocol": "f09b6e9b385", "snapshot": "3bf087d08f2", "historical_cases": 1026, "price_changes": 0,
     "missing_queue_provenance": 27, "queue_toggles": 54, "unmarked_inverse_kring": 2,
+    "direct_viewer": {"snapshot": "b2da5746e1c", "matched_cases": 1027, "menus": 2092, "recovery_ratios": 16110, "browser_offline": true, "live_rebuild_verified": false, "evidence": "tools/codex_review_d0build4.py:exercise; notes/codex-review-4.md:R35"},
     "overlay_witness": {
       "cell": "m2-f16-2048x128x11008", "edit": "USO=1 and g=2 vs shipped at fixed p3 constants",
       "path": "SummationSplit -> GRID_FILL -> TIME", "archived_pct": 4.421074, "rebuilt_pct": -47.789463,

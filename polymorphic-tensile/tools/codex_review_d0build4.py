@@ -9,11 +9,13 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
+from codex_review_corefolds import load
 from codex_review_fill_guard4 import snapshot
 from codex_review_pub4 import PREFIX, git, published
 from codex_review_queue import require
-from codex_review_viz3 import MODULES, VIEWER, parse
+from codex_review_viz3 import MODULES, VIEWER, equal, parse, receipts
 
 
 BASE = 'graph/param-graph.json'
@@ -56,13 +58,46 @@ def drift(before, after):
     return True
 
 
-def check(target, browser, diagnose):
+def smoke(root, env, document):
+    checker = VIEWER + '/check_browser.py'
+    require('--disable-gpu' in (root / checker).read_text(), 'not CPU-only')
+    OUTPUT.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=OUTPUT) as folder:
+        page = Path(folder) / 'graph.html'
+        page.write_bytes(document)
+        status, log = invoke(root, env, [sys.executable, '-B', checker, str(page)], 'browser')
+        require(not status and b'No browser errors or requests outside the local document' in log, 'browser check')
+    print('browser offline control passed')
+
+
+def exercise(target, root, env, browser, menus):
+    document = (root / 'direct.html').read_bytes()
+    data = parse(document, root)
+    equal(data['base'], json.loads((root / BASE).read_bytes()), 'base')
+    equal(data['graph'], json.loads((root / V2).read_bytes()), 'overlay')
+    for name, digest in data['sha256'].items():
+        require(sha256((root / 'graph' / name).read_bytes()).hexdigest() == digest, 'viewer input binding')
+    require(sha256((root / 'tools/graph_core.py').read_bytes()).hexdigest() == data['evaluator'], 'core mismatch')
+    with load(target) as model:
+        graph = model.Graph(root / V2, root / BASE)
+        constants = model.load_constants(root / 'graph/constants-v2.json')
+        equal(data['constants'], constants, 'price vector')
+        receipts(target, root, data, model, graph, constants, menus)
+    if browser:
+        smoke(root, env, document)
+
+
+def check(target, browser, diagnose, direct_only=False, menus=False):
     with workspace(target) as (root, env):
         first = (root / V2).read_bytes()
         manifest = (root / PINS).read_bytes()
         cli = [sys.executable, '-B', VIEWER + '/generate.py', '-o', 'direct.html']
         direct, _ = invoke(root, env, cli, 'direct')
         require(first == (root / V2).read_bytes(), 'generator overwrote input')
+        if direct_only:
+            require(not direct, 'direct generation failed')
+            exercise(target, root, env, browser, menus)
+            return
         command = ['bash', VIEWER + '/rebuild.sh', '-o', 'rebuilt.html', '--no-browser']
         code, output = invoke(root, env, command, 'rebuild')
         stale = drift(first, (root / V2).read_bytes())
@@ -77,11 +112,7 @@ def check(target, browser, diagnose):
         data = parse(document, root)
         print('fields', sorted(data), 'HTML matches direct', not direct and document == (root / 'direct.html').read_bytes())
         if browser:
-            checker = VIEWER + '/check_browser.py'
-            require('--disable-gpu' in (root / checker).read_text(), 'not CPU-only')
-            status, log = invoke(root, env, [sys.executable, '-B', checker, 'rebuilt.html'], 'browser')
-            require(not status and b'No browser errors or requests outside the local document' in log, 'browser check')
-            print('browser offline control passed')
+            smoke(root, env, document)
         require(diagnose or (not stale and not changed and not direct and
                              document == (root / 'direct.html').read_bytes()), 'stale D0 snapshot')
 
@@ -91,5 +122,8 @@ if __name__ == '__main__':
     parser.add_argument('graph')
     parser.add_argument('--browser', action='store_true')
     parser.add_argument('--diagnose', action='store_true')
+    parser.add_argument('--direct-only', action='store_true', help='replay committed state without rebuilding it')
+    parser.add_argument('--menus', action='store_true', help='also compare direct viewer menus with live graph')
     options = parser.parse_args()
-    check(published('graph-mag-2', options.graph), options.browser, options.diagnose)
+    check(published('graph-mag-2', options.graph), options.browser, options.diagnose,
+          options.direct_only, options.menus)

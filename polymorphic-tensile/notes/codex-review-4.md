@@ -1297,3 +1297,16 @@ before and after: all nine gate files pass, all 96 timing slots complete.
 [D] Check R33 on the first complete pinned result, then mutate its gate
 table and raw manifest independently of these parser controls. Continue
 R32 viewer diagnostics and publication scans.
+
+## R35 — the committed viewer is internally consistent, not current
+
+[R] `tools/codex_review_d0build4.py b2da5746e1c --direct-only --menus --browser`
+replays the **checked-in** graph with the existing
+`tools/codex_review_viz3.py:parse,receipts,replay_menu`. Offline browser
+passes with GPU disabled. One bound script, no browser request outside
+the local document. HTML digest `e02634d201ed1515…`. The viewer agrees
+with Python on 60 edits, 1,006 numeric, 20 partial, one illustrative
+refusal, 2,092 menus, 13,046 ranked, 1,772 excluded, 3,975 pattern
+matches and 16,110 finite recovery ratios. This positive control **does
+not** close R30 (fresh build) or R32 (source coverage); a faithful
+rendering of stale input can pass. Require both commands after repair.
