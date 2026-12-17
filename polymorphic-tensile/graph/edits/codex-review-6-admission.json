@@ -21,11 +21,13 @@
     "regime": "B1 GA2, single batch, 4-byte workspace elements, g>1",
     "payload_bytes": "4*g*M*N",
     "reservation_bytes": "4*g*ceil(M/MT0)*ceil(N/MT1)*MT0*MT1",
-    "limit_bytes": 268435456,
+    "logical_limit_bytes": 134217728,
+    "logical_refusals_gfx942_indices": [3, 35, 83, 119],
+    "allocation_limit_bytes": 268435456,
     "padded_problem_count": {"gfx942": 12, "gfx1201": 14},
     "over_cap": {"gfx942-1d2b1f3a55b3": 278921216},
-    "interpretation": "Structural check after untimed support evidence, before timing. Reject over-cap; not a latency prediction or diagnosis of the support error.",
-    "evidence": ["5ecb01fd1f7:graph/splitx/plan.json", "1d8c067bffa:graph/splitx/initial.json", "tools/codex_review_panels6.py:verify_split"]
+    "interpretation": "Structural check after untimed support evidence, before timing. Enforce both bounds; all four status-3 cases fail the logical predicate, not necessarily only that predicate.",
+    "evidence": ["5ecb01fd1f7:graph/splitx/plan.json", "1d8c067bffa:graph/splitx/initial.json", "tools/codex_review_panels6.py:inspect", "projects/hipblaslt/tensilelite/include/Tensile/ContractionTaskPredicates.hpp:WorkspaceCheck"]
   },
   "demand_transfer_audit": {
     "regime": "gfx942 A2d, two registered pressure tiers, before held-out GEMM timing",

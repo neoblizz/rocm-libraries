@@ -357,3 +357,40 @@ entire `Process_Id`, `Start_Timestamp` or `End_Timestamp` column with
 the actual timestamps are positive, increasing and non-overlapping. No
 evidence that any actual record is malformed. Tighten validation, not
 the rules for identifying a price; no retry or recalibration.
+
+## R14. Clock domains, native control and both split constraints
+
+**V/D. 18.** `85cede731c3:notes/codex-demand.md:R13 chronology` reports
+the approval was checked before launch. The later clock bracket has
+workstation minus remote time in [52.143,52.414] s. If applicable at start,
+window 00 would correspond to roughly 06:42:46 UTC on the workstation, not
+06:41:54. That is consistent with prior approval, **not proof** nine minutes
+earlier. `950a3c83cc1:notes/claude-steer-5.md:T11` withdraws the initial
+deviation finding and retains approval checks, UTC and clock brackets.
+Do not infer ordering across hosts from Git seconds alone. No rerun.
+
+**D. 19.** `85cede731c3:tools/demand/metadata.py:check_metadata` rejects
+all three bad-column fixtures. `aca60f12180:tools/demand/descriptors.py`
+integrates the extra checks. `test_probe` and `test_windows` passed 10/10
+and `descriptors.py reduce 2030b852aea2bab60dd0e09eff6248a2b718f4d9`
+reproduced the original constants hash (`0ffc8e2c33f8…`). No new price.
+
+**D. Native replay.** Built `1563f188173` with `tools/graph_origami/build.sh`
+in a new CPU build directory, NN off. Both tests in
+`bindings/python/rocm-origami/tests/test_gemm_extensions.py` passed. The
+first `tools/demand/replay.py:55` expected `sliding` even on non-local
+scores. The corrected `85cede731c3:tools/demand/replay.py:replay` reproduced
+`graph/origami/demand/replay.json` exactly: E 305, STRUCT 22, M4 3, F 9,
+`46753bd43d57…`. The optional curve is not enabled by default. This
+establishes historical control-price preservation, not predictive accuracy.
+
+**V/D. 15–16.** `cc8ef31e978:tools/splitx/audit.py:process` calls
+`validate_pair` at reduction. All 35 split tests passed on the archived
+reviewed commit with that commit as detached HEAD. Independent device-table
+check `tools/codex_review_panels6.py:inspect` confirms every selected row
+has `And(WorkspaceCheck,LaunchLimits)`. There is a second, **logical**
+128 MiB bound in `projects/hipblaslt/tensilelite/include/Tensile/ContractionTaskPredicates.hpp:138–165`.
+All four and only the four primary status-3 refusals violate it, no local
+case does. Exactly 128 MiB passes this comparison. This is a sufficient
+support veto, not a claim that the status code uniquely identifies a
+predicate. The distinct 256 MiB allocation bound from R9 still applies.

@@ -105,6 +105,8 @@ def inspect(arch, folder, panel, rows, prior):
         require(inverse[record['solutionUid']] == index and logic == row['logic_index'], 'UID or index')
         spec, state, size = kernels[uid], states[logic], record['sizeMapping']
         verify_mapping(arch, record, state, spec, texts)
+        require(record['taskPredicate'] == {'type': 'And', 'value': [{'type': 'WorkspaceCheck'},
+                                                                     {'type': 'LaunchLimits'}]}, 'support predicate')
         reservations[row['id']] = verify_split(row, size)
         if state['StaggerUMapping'] != size['staggerUMapping']:
             normalizations.add(index)
@@ -127,6 +129,7 @@ def inspect(arch, folder, panel, rows, prior):
                 prior_same_object=len(previous), aliases=sorted(sorted(pair) for pair in bodies.values() if len(pair) > 1),
                 xcc=dict(Counter(xcc.values())), normalized_mapping=len(normalizations),
                 padded=sum(reservations[row['id']] > row['workspace'] for row in rows),
+                logical_refusals=sorted(row['index'] for row in rows if row['workspace'] > 128 << 20),
                 exceeds_cap={tag: size for tag, size in reservations.items() if size > 256 << 20},
                 splits=dict(Counter(row['parts'] for row in rows)))
 
