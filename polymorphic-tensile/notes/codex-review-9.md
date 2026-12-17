@@ -210,6 +210,10 @@ Branch snapshots (reviewed read-only, findings sent as dated session steering):
   sample SHA matches `orchestration/libsample/gfx1201/freeze.json`; locked chunks and exact
   warning amendment preserve the first three invalid records. Do not replace the pinned
   launcher mid-run. This checkout's strengthened ptq also needs a committed portable registry.
+  At `0233d078959` independently joined `orchestration/ledger/libsample_gfx1201.jsonl`
+  to `orchestration/libsample/gfx1201/predictions.jsonl` by ordered ID, UID and index.
+  The three invalid prefix lines match the amendment digest. Recomputing from zero
+  mismatch counts gives protected 24/24, exact 21/24, USO1 24/24. Interim only.
 * `pt/codex-poolbatch` `d5573b1dcf9:orchestration/libsample/pool_replay.py:prepare,compare`:
   panel hash and ID order checked, but local comparison results not independently pinned by
   the code. Preserve the distinction between the exact holdout and broad-panel flips in
