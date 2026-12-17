@@ -368,3 +368,27 @@ corrected start by 63.747 s but **reject**. Six aggregate rates exceed 2.2 GHz;
 minimum simultaneous-load margin −1,111.759 µs at four steps, position 25.
 Preserve failed evidence and do not pool it with another profile. R10 smoke
 rerun: exit 0, 99 s, 27 suites and 650 tests passed.
+
+## R13 — retry profiles and C incumbent prices
+
+* `python3 -B tools/review9_clock.py 0d38609f0c2 cohort` verifies `b565d05f840`
+  (13:05:17, +63.407 s to corrected start). Discard whole matched positions
+  8/11 at four steps, 7/31 at 16, 20/29 at 32 on invalid groups or containment
+  failure. The raw count of invalid groups is a device-program receipt, not
+  separately recoverable from the per-die sums. All retained cells meet seven
+  complete slots. Full-fill median GHz at pressure 0/.5/1/4 = **1.85713,
+  1.28900, 1.20197, 1.08334**. No solo vs loaded change resolves. Reproduced
+  all 16 knots of `graph/busyrate9/array-rates.json` without GEMM inputs.
+* R12 command with `7ab0a949e39` appended: `c7f2eebceed` 13:08:13, corrected
+  pool start 13:09:15.472. Exactly the 110 cases failing either precision screen,
+  two more passes on original cards (880 arms, 3,520 gates). Verified every
+  pooled budget and mask in `graph/busyrate9/repeat.jsonl`. Descriptive joint
+  counts **142/151 AG, 144/151 ST**; gap ranges >5 µs on 11/10. These selected
+  repeats cannot replace the original precision results or train a price.
+* `python3 -B tools/review9_forecast.py 7280c1d7e95 ~/pt-data/codex-perfwave9/c-packed.tsv`:
+  `graph/perfwave9/c-commitment.json` SHA-256
+  `28cd7a4d6279b4d22b0b9f910739606e06fc3a7df6bda206986e1bc6898406f7`, committed
+  13:10:56. Price SHA-256 `0a728f118d270fe146f71fe2e4f6a99b301667de8ab00b0471d6e5de23abf028`.
+  All 4,384 serialized launches and arm ratios matched across 512 incumbents,
+  3,230 physical pairs and 264 proposals per GSU mode. Independently reproduced
+  the 52 hash-selected bodies / 359 pairs. This does not release the embargo.

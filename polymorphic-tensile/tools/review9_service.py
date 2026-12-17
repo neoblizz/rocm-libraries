@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review9_service.py [service.jsonl] (offline GA2 attribution audit)."""
+"""Usage: python3 -B tools/review9_service.py [service.jsonl [precision_commit]] (offline GA2 audit)."""
 
 from collections import Counter, defaultdict
 import json
-from math import isclose
+from math import comb, isclose
 from pathlib import Path
 from statistics import mean, median
 import sys
@@ -76,14 +76,16 @@ def panel(freeze='ecb7af962e1'):
 
 
 def estimate(slots):
-    require(len(slots) in (16, 32), 'mirrored slots')
+    require(len(slots) in (16, 32, 48, 96), 'mirrored slots')
     blocks = sorted(map(mean, zip(slots[::2], slots[1::2])))
     mid = median(blocks)
-    trim = 3 if len(blocks) == 16 else 0
+    count = len(blocks)
+    trim = max(index for index in range(count // 2) if
+               40 * sum(comb(count, term) for term in range(index+1)) <= 2 ** count)
     return mid, max(mid - blocks[trim], blocks[-1-trim] - mid) <= 5
 
 
-def components(lines, pair, key, original, job):
+def components(lines, pair, key, original, job, pooled):
     require(next(lines) == 'ATTR ' + key + ' ' + pair, 'pair identity')
     slots = defaultdict(list)
     for line in original:
@@ -103,6 +105,12 @@ def components(lines, pair, key, original, job):
         for label, number in zip(('whole', 'main', 'post', 'direct_main', 'direct_post'), values, strict=True):
             require(float(number) > 0 if split or 'post' not in label else float(number) == 0, label)
             slots[arm, label].append(float(number))
+    for label, samples in slots.items():
+        pooled[key, pair][label].extend(samples)
+    return budget(pair, job, slots)
+
+
+def budget(pair, job, slots):
     unsplit, split = sorted(pair, key=lambda arm: job['cycles'][arm]['post'])
     values = {name: estimate(samples) for name, samples in slots.items()}
     factor = values[unsplit, 'full'][0] / job['cycles'][unsplit]['ext']
@@ -116,17 +124,49 @@ def components(lines, pair, key, original, job):
     for label in ('full', 'main', 'post', 'whole', 'direct_main', 'direct_post'):
         result[label + '_pass'] = all(values[arm, label][1] for arm in pair)
     result['joint'] = all(result[label + '_pass'] for label in ('full', 'main', 'post'))
-    require(isclose(result['gap'], result['main'] + result['post'] + result['other'], abs_tol=1e-10), key)
+    require(isclose(result['gap'], result['main'] + result['post'] + result['other'], abs_tol=1e-10), pair)
     return result
 
 
-def replay(path):
+def replay(path, repeat=None):
     plan, prior, stage = panel()
     raw = Path(path).read_bytes()
     require(raw == blob('4a6ebf42254', 'orchestration/ledger/busyrate9-service.jsonl'), 'ledger drift')
+    pooled = defaultdict(lambda: defaultdict(list))
+    results = capture(raw, plan, prior, stage, pooled, 'ecb7af962e1')
+    check_results(results, prior, '3c46caebc38', 'attribution')
+    selected = {key for group in results.values() for key, item in group.items() if not item['joint']}
+    lock = 'c7f2eebceed'
+    frozen = blob(lock, 'graph/busyrate9/precision.json')
+    retry = json.loads(frozen)
+    require(len(selected) == 110 and retry['files'] == plan['files'] and retry['design']['rows'] ==
+            {key: plan['design']['rows'][key] for key in selected}, 'selection')
+    for gpu, jobs in plan['shards'].items():
+        commands = [line for job in jobs for line in job['commands'] if line.split()[0] in selected]
+        for run in range(2):
+            require(commands == [line for job in retry['shards'][gpu] if job['id'].startswith(str(run) + '-')
+                                 for line in job['commands']], gpu)
+    print('precision follow-up', len(selected), sha(frozen))
+    if not repeat:
+        return
+    raw = blob(repeat, 'orchestration/ledger/busyrate9-precision.jsonl')
+    repeats = capture(raw, retry, prior, stage, pooled, lock)
+    merged = defaultdict(dict)
+    for pair, group in results.items():
+        drift = []
+        for key, item in group.items():
+            merged[pair][key] = budget(pair, plan['design']['rows'][key], pooled[key, pair])
+            if key in selected:
+                points = [item['gap']] + [repeats[pair][index, key]['gap'] for index in ('0', '1')]
+                drift.append(max(points) - min(points))
+        print(pair, 'gap range median, over 5', median(drift), sum(value > 5 for value in drift))
+    check_results(merged, prior, repeat, 'repeat')
+
+
+def capture(raw, plan, prior, stage, pooled, pin):
     logs = list(map(json.loads, raw.splitlines()))
     print('ledger', sha(raw), 'start', logs[0]['started'])
-    require(logs[0]['commit'].startswith('ecb7af962e1') and logs[-1]['codes'] == [0] * 8, 'run')
+    require(logs[0]['commit'].startswith(pin) and logs[-1]['codes'] == [0] * 8, 'run')
     batches = {(gpu, batch['id']): batch['commands'] for gpu, jobs in plan['shards'].items() for batch in jobs}
     results, stats = defaultdict(dict), Counter()
     for item in logs:
@@ -151,12 +191,19 @@ def replay(path):
                         if case == key and arm in 'AGST'}
             stats.update(check_case(prior[key], original, evidence, pairs))
             for pair in pairs:
-                results[pair][key] = components(lines, pair, key, original, plan['design']['rows'][key])
+                identity = (item['id'][0], key) if plan['mode'] == 'precision' else key
+                require(identity not in results[pair], identity)
+                results[pair][identity] = components(lines, pair, key, original, plan['design']['rows'][key], pooled)
             require(next(lines) == 'FINAL ' + key, key)
         require(next(lines, None) is None, 'extra rows')
     require(not batches, 'missing transcript')
+    print(stats)
+    return results
+
+
+def check_results(results, prior, commit, filename):
     unseen = {(pair, key) for pair, group in results.items() for key in group}
-    for line in blob('3c46caebc38', 'graph/busyrate9/attribution.jsonl').splitlines():
+    for line in blob(commit, f'graph/busyrate9/{filename}.jsonl').splitlines():
         row = json.loads(line)
         pair, key = row['pair'], row['case']
         unseen.remove((pair, key))
@@ -167,7 +214,6 @@ def replay(path):
         require(row['precise']['joint'] == stats_row['joint'] and all(row['precise'][label] ==
                 stats_row[label + '_pass'] for label in ('full', 'main', 'post')), key)
     require(not unseen, 'missing attribution')
-    print(stats)
     for pair, group in results.items():
         require(group.keys() == prior.keys(), pair)
         print(pair, {label: (sum if isinstance(value, bool) else median)(row[label] for row in group.values())
@@ -176,4 +222,4 @@ def replay(path):
 
 
 if __name__ == '__main__':
-    replay(sys.argv[1]) if len(sys.argv) > 1 else panel()
+    replay(*sys.argv[1:]) if len(sys.argv) > 1 else panel()

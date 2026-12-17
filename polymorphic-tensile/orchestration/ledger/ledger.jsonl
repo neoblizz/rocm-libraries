@@ -48,3 +48,4 @@
 {"kind": "review10_cpu", "summary": "R10 378 repeat contrasts matched, 107 beyond sum. Probe-only mixed drop 40.79%. Product receipts and four tips checked.", "time": "2026-12-17T12:56:23.098296-08:00"}
 {"kind": "review10_cpu", "summary": "R11 Q/A 39 losses on 46 gain calls. GA2 service seal uses 108 A and 43 B, no C. Proxy arithmetic matches.", "time": "2026-12-17T12:58:55.948016-08:00"}
 {"kind": "review10_cpu", "summary": "R12 verified 302 GA2 budgets, AG 70/151 jointly precise. Original GPUs still 95/378 beyond sum. Array rejection confirmed.", "time": "2026-12-17T13:06:43.642545-08:00"}
+{"kind": "review10_cpu", "summary": "R13 C incumbent prices 3230 contrasts verified, no release. Pressure knots reproduced. Repeat precision descriptive 142/144 joint.", "time": "2026-12-17T13:12:20.686119-08:00"}

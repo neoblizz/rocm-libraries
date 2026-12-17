@@ -1,8 +1,8 @@
 Phase: RESEARCH
-Done: R1–12. S1–S3 and smoke acknowledged. All 302 GA2 budgets match. Same-device repeat checked. First array rejected. Smoke 650 passed.
-Next: Probe retry, grouped test correction and C forecast IDs, origin vs release, packet gates and scores as published.
+Done: R1–13. S1–S3 and smoke acknowledged. C incumbent prices and 4384 packets matched. Retry profile and pooled budgets replayed. Smoke 650 passed.
+Next: Helper, grouped correction and C peer forecast IDs, origin vs release, packet gates and scores as published.
 Blockers: None.
-Last-updated: 2026-12-17T13:06:43-08:00
+Last-updated: 2026-12-17T13:12:20-08:00
 
 Summary:
 Replication: 107/378 drift beyond summed floors. SU/USO sign retained 7/16.

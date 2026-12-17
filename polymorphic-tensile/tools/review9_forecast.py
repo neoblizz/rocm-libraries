@@ -12,6 +12,38 @@ from review9_clock import blob, sha
 from review9_panel import encoded, require
 
 
+def load_c(commit):
+    path = 'graph/perfwave9/c-commitment.json'
+    manifest = blob(commit, path)
+    require(sha(manifest) == json.loads(blob(commit, 'orchestration/ledger/frozen.json'))[
+        'polymorphic-tensile/' + path]['sha256'], 'C seal')
+    registered = json.loads(manifest)
+    raw = [blob(commit, f'graph/perfwave9/c-{name}.json') for name in ('plan', 'prices', 'jobs')]
+    frame, prices, work = map(json.loads, raw)
+    require(list(map(sha, raw)) == [registered[key + '_sha256'] for key in ('plan', 'price', 'jobs')]
+            and raw[0] == blob('c278defccdd', 'graph/perfwave9/c-plan.json')
+            and prices['plan_sha256'] == work['plan_sha256'] == sha(raw[0])
+            and work['price_sha256'] == sha(raw[1]), 'C source')
+    cells = defaultdict(list)
+    for row in frame['rows']:
+        cells[row['ga'], row['natural'] == 1].append(row)
+    require(len(cells) == 4 and all(len(cell) == 128 for cell in cells.values()), 'C balance')
+    selected = {row['id'] for cell in cells.values() for row in sorted(cell, key=lambda item:
+                sha(('pw9-C-replicate:' + item['uid']).encode('ascii')))[:13]}
+    require(len(selected) == 52 and sorted(selected) == registered['replicate'] and
+            {row['id'] for row in frame['rows']} == prices['rows'].keys() == work['jobs'].keys(), 'C IDs')
+    all_pairs, replicas = Counter(), Counter()
+    for key, job in work['jobs'].items():
+        require(job['tranche'] == 'C', key)
+        names = {pair for roles in job['pairs'].values() for pair in roles.values() if pair}
+        all_pairs.update(names)
+        if key in selected:
+            replicas.update(names)
+    require(all_pairs == registered['contrasts'] and replicas == registered['replica_contrasts'], 'C sample')
+    print('C seal', sha(manifest), 'pairs', sum(all_pairs.values()), 'repeated', sum(replicas.values()))
+    return frame, prices, work
+
+
 def load(commit):
     raw = {key: blob(commit, f'graph/perfwave9/{key}.json') for key in ('tranches', 'plan', 'prices', 'jobs')}
     groups, plan, prices, work = map(json.loads, raw.values())
@@ -90,7 +122,7 @@ def check_job(row, job, kernel, raw):
 
 
 def main(commit, path=Path.home() / 'pt-data/codex-perfwave9/packed.tsv'):
-    plan, prices, work = load(commit)
+    plan, prices, work = load_c(commit) if Path(path).name == 'c-packed.tsv' else load(commit)
     raw = packets(path, prices, work)
     print('launches', len(raw))
     counts, decisions = Counter(), defaultdict(Counter)
