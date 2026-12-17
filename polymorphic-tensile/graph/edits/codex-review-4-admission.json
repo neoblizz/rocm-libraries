@@ -1,0 +1,27 @@
+{
+  "id": "codex-review-4.independent-support",
+  "role": "review-only; no kernel edit, selection or recalibration",
+  "edit_ops": [
+    {"op": "add_node", "node": "IndependentSupport"},
+    {"op": "rewire_edge", "from": "FrozenPrice", "via": "IndependentSupport", "to": "ProblemScore"}
+  ],
+  "nodes": ["FrozenPrice", "Incumbent", "Identification", "Trial", "IndependentSupport", "ProblemScore", "AxisBits"],
+  "edges": [
+    {"source": "Incumbent", "target": "IndependentSupport", "kind": "constraint", "rule": "same physical solution and reference; check launch and library bindings"},
+    {"source": "Identification", "target": "IndependentSupport", "kind": "constraint", "rule": "exclude shared kernel keys across ID sets; audit spillover by problem"},
+    {"source": "Trial", "target": "IndependentSupport", "kind": "constraint", "rule": "valid paired trials, measured noise and complete identity before reduction"},
+    {"source": "AxisBits", "target": "IndependentSupport", "kind": "constraint", "rule": "require matching bitwise evidence to extend timing to a USO claim"},
+    {"source": "FrozenPrice", "target": "IndependentSupport", "kind": "derivation", "rule": "price and reference fixed before scoring; tag retrospective labels"},
+    {"source": "IndependentSupport", "target": "ProblemScore", "kind": "derivation", "rule": "paired median absolute log error vs ratio one, resample whole problems"}
+  ],
+  "regime": "phase 3 graph-mag-2 and codex-mech; retrospective and new trials kept separate",
+  "predicted_delta": {
+    "path": "FrozenPrice -> IndependentSupport -> ProblemScore filters evidence only; no path to TIME or dispatch",
+    "kernel_latency_change_pct": 0,
+    "unchanged_case_price_delta_pp": 0,
+    "invalid_rows_allowed": 0,
+    "score_direction": "unknown; changing support can reverse an apparent win"
+  },
+  "measured_delta": null,
+  "evidence": ["9b1cc2fa33a:notes/codex-review-3.md:Verdict and replay guide", "notes/codex-review-4.md:R0"]
+}
