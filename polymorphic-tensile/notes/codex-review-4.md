@@ -431,3 +431,56 @@ published split ratio against same-repeat ratios directly reconstructed
 from slots (median across four repeats). Use the independent paired
 interval, plus leave-one-kernel-out point ranges where multiple reference
 kernels exist. No re-estimation, new primary endpoint or automatic enable.
+
+## R11 — two real misses, one misleading row win
+
+[V/R] `tools/codex_review_mech4.py 289cdc640bd --raw` (R0 and R10
+`e3f2a5fa094`). Requires the earlier raw archive only for the paired
+split sensitivity. Git sequence, after R9: `4113a15d05a` archive receipt
+→ `a1f964b879e` prices → `289cdc640bd` held-out edit and scores. The
+forecast SHA-256 is `313f66d8aa0c3dc4c7bc2edd6ef34d8c1c05ab2514fe9cfca24ec7fd82dca1ee`.
+These **are back-tests**, not blind measurements: the earlier raw
+and aggregate timings were available, and `tools/codex_mech_panel.py:build`
+loads outcomes even at freeze. The mechanism uses incumbent latency only
+for the anchored stream price; the structural control uses no such anchor.
+The ID was not replaced based on transfer outcomes. No sign of a sweep in
+these tracked artifacts. No inference about unlogged activity.
+
+[R] `tools/codex_review_transfer4.py:rebuild` reconstructs 15 same-clamp
+split comparisons, 21 validated stream tests, seven P3 and 24 label-only
+diagnostics from their cited tables and `graph/codex-mech/replay.json`.
+Both ID tiles, physical problems and ID UIDs are outside admitted support.
+All prices, prior/structure/ablation controls, edge IDs and additive sums
+match. `tools/codex_review_mech4.py:publication` matches the 43 admitted
+records only in `graph/edits/codex-mech-heldout.json:edits`, per-problem
+errors and **80** paired intervals over ten panels in
+`graph/codex-mech/scores.json:panels` (seed 20261216). Option B stays
+unbound, outside measured edits, even when its error looks good. P3
+receipts are retrospective, not independent replications of the other
+stream kernels. The score audit binds them to publication; raw P3
+provenance is a separate check.
+
+[R] Independent seed 4104. Natural-log absolute loss, model minus zero,
+paired 95% CI by problem. LOKO here means *remove one evaluation kernel*,
+unchanged prices; not refitting and not a population interval.
+
+| Panel | Rows/problems | Model / zero per problem | Row gap | Problem gap [95%] | LOKO gap range |
+|---|---:|---:|---:|---:|---:|
+| Split / clamp | 15/5 | .19978 / .12107 | −.17055 | +.07871 [−.26933,.16496] | −.14610 to .10994 |
+| Full only | 12/4 | .20398 / .09404 | −.04563 | +.10994 [−.26933,.16496] | −.09531 to .14117 |
+| S+P | 12/12 | .32885 / .16441 | +.16445 | +.16445 [−.15582,.57499] | .11981 to .27397 |
+| S+P, both nulls ≤5% | 11/11 | .34999 / .11744 | +.23254 | +.23254 [−.10122,.82350] | .15334 to .46582 |
+| P3 only | 7/7 | .08470 / .25712 | −.17242 | −.17242 [−.26834,.33424] | −.13620 to −.00162 |
+| Split, direct repeat pairing | 15/5 | .19809 / .11939 | −.14678 | +.07871 [−.26937,.16735] | −.12822 to .11195 |
+
+[D] Even with **three edits per problem**, pooling rows is not the
+declared estimand. The split row point favors the model (CI
+[−.26249,.13277]), the problem point favors zero. Only 1792×128×12800
+is underfilled: its .14175 vs .34588 is one problem. Direct pairing
+uses each repeat's two mirrored slot geometric means, then the median
+of their ratios (`tools/codex_review_tierscore.py:reduce_calls`),
+rather than dividing two separate medians vs on. Absolute labels move
+by up to 7.58272 pp but the problem-gap verdict is unchanged. S+P stays
+worse at the point estimate after dropping **any** one test kernel.
+Positive rank (.914 split, .972 S+P; P3 .000) is not magnitude accuracy.
+No primary claims beat zero with a resolving interval. No enablement.

@@ -26,6 +26,21 @@
   "measured_delta": {
     "kind": "CPU review of published evidence only; no reviewer timing",
     "latency_pct": null,
+    "transfer_backtest": {
+      "protocols": ["417ebf5fd88", "e3f2a5fa094"],
+      "predictions": "a1f964b879e:graph/edits/codex-mech-frozen.json:predictions",
+      "scored": "289cdc640bd:graph/edits/codex-mech-heldout.json:edits",
+      "path": "FrozenPrice -> IndependentSupport -> ProblemScore",
+      "admitted": 43, "unbound_diagnostics": 24, "unchanged_price_delta_pp": 0,
+      "paired_interval_matches": 80, "metric": "median of within-problem median absolute log latency-ratio errors, model minus zero",
+      "independent_bootstrap": {"seed": 4104, "draws": 10000, "unit": "problem"},
+      "split": {"rows": 15, "problems": 5, "row_gap": -0.170551, "gap": 0.078708, "ci95": [-0.269327, 0.164958]},
+      "stream_SP": {"rows": 12, "problems": 12, "gap": 0.164448, "ci95": [-0.155822, 0.574987]},
+      "stream_SP_two_arm_null_le_5pct": {"problems": 11, "gap": 0.232544, "ci95": [-0.101216, 0.823501]},
+      "direct_paired_split": {"largest_label_shift_pp": 7.58272, "gap": 0.078708, "ci95": [-0.269371, 0.167347]},
+      "verdict": "neither primary resolves vs zero; single underfilled problem",
+      "evidence": "tools/codex_review_mech4.py:publication,sensitivity,repeated; notes/codex-review-4.md:R11"
+    },
     "remote_receipts": {
       "protocol": "730edb8b291", "source": "4aa82dc0135", "faults": 51,
       "acquisition_accepted": 8, "matched_publication_hash": 0,
