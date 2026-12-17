@@ -89,3 +89,12 @@ codegen, performance/substitution with sign and magnitude), recovery patterns, r
 highlighting propagation and predicted delta for remove/add/rewire (e.g. removing StaggerU). For now, graph-core and
 codex-graph must keep the graph in a stable, documented, visualization-ready JSON schema. No visualization session launched.
 Recorded in specs/graph-core.md "Future phase: visualization".
+
+## 2026-12-16 20:22-20:23 PST - solve the prediction problem with Origami as edge-weight backend (user)
+Top priority before productizing the graph/viewer: solve prediction (held-out rank ~0.55 but magnitude not beating the zero
+predictor; missing reuse term flips the M4 cap sign). 20:23 change of plan: do not build a new analytical model; use
+Origami as the backend: delta = Origami(after) - Origami(before) on the same incumbent kernel. Extend Origami minimally for
+missing mechanisms (StaggerU/USO/remap/channel camping, traversal-order L2/MALL reuse, split-K/Stream-K fixup, work
+stealing), constants from specs/microbenchmarks. Counter validation on MI300X/MI355X (allowed clusters only). Kernel-disjoint
+held-out, frozen predictions, rank + median |log| vs zero, noise-floor-resolved fraction; first baseline stock Origami.
+Overrides 2026-12-15 22:10 "origami is a reference only". Origami not used for selection/substitution.
