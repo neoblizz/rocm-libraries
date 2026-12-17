@@ -4,7 +4,9 @@ import unittest
 
 from detaxis.axis import compare, predict
 from detaxis import retro
-from graph_origami.evidence import encode
+from detaxis.cpu import check_packets, report
+from detaxis.registry import OUT
+from graph_origami.evidence import encode, parse
 
 
 class AxisTests(unittest.TestCase):
@@ -16,9 +18,9 @@ class AxisTests(unittest.TestCase):
     word = 0x01080001
 
     def test_crossed(self):
-        for trans in ('N', 'T'):
+        for left, right in ('TN', 'TT', 'NN', 'NT'):
             for mapping, axis in enumerate(('cols', 'rows')):
-                prediction = predict(dict(self.cell, transB=trans), dict(self.size, staggerUMapping=mapping),
+                prediction = predict(dict(self.cell, transA=left, transB=right), dict(self.size, staggerUMapping=mapping),
                                      self.word | mapping << 29)
                 self.assertEqual(prediction['preserved'], [axis])
                 self.assertEqual(compare(prediction, dict(rows=0, cols=0))['violations'], [])
@@ -41,3 +43,20 @@ class AxisTests(unittest.TestCase):
 
     def test_reproduce(self):
         self.assertEqual(encode(retro.document()), retro.OUTPUT.read_bytes())
+
+    def test_cpu_ab(self):
+        plan = parse((OUT / 'axis.json').read_bytes())
+        self.assertEqual(encode(report(plan, False)), (OUT / 'cpu-axis.json').read_bytes())
+
+    def test_bad_packets(self):
+        for field in ('index', 'symbol', 'body', 'uid', 'grid', 'problem', 'launch', 'predictions'):
+            plan = parse((OUT / 'axis.json').read_bytes())
+            row = plan['rows'][0]
+            if field == 'launch':
+                row[field][-1] = row[field][-1][:-2] + '01'
+            elif field == 'predictions':
+                row[field]['flip']['preserved'] = ['cols', 'rows']
+            else:
+                row[field] = plan['rows'][1][field]
+            with self.subTest(field=field), self.assertRaises((ValueError, KeyError)):
+                check_packets(plan)

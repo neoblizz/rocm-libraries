@@ -106,3 +106,84 @@ jobs. No device source modification: CPU A/B is the packet comparison.
 As in T0, use one attested bare MI300X, physical ordinal 2, inside the
 shared lock, and two clock brackets per receipt. No local GPU reservation.
 Update the research handoff note only unless a product patch changes.
+
+## D3. Prospective axis registration (CPU only; requesting `panel` on this commit)
+
+**Frame.** `graph/detaxis/axis.json:release,inventory,coverage,kernels,rows`
+is the freeze. `tools/detaxis/registry.py:inventory,expand,candidate`
+joins 729 Equality and 1,306,982 GridBased exact keys to 581 and 4,040
+solutions respectively. These are **scoped** families, not a claim
+about whole-library heuristic picks. Each gate must independently get
+the same OFF pick. The UID and index resolve in the named release's
+inverse map; symbol and main-text hashes use `tools/usotail/registry.py:object_table`.
+The solution's actual mapping, shift and SU feed the host word and the
+graph, not a filename heuristic. Zero SU resets the mapping at
+`projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5534`.
+
+| layout | natural active M | natural active N | single | paired flips to M / N |
+|---|---:|---:|---:|---:|
+| TT | 0/0 | 8/115 | 1/1 | 8 / 0 |
+| NN | 0/0 | 1/1 | 3/160 | 1 / 0 |
+| NT | 0/0 | 8/166 | 2/3 | 8 / 0 |
+| TN | 2/2 | 7/7 | 2/102 | 7 / 2 |
+
+Cells are selected / eligible **texts** before the uniqueness pass, not
+keys or independent draws. TT M has just two keys, both outside the shape
+guard. Among NT M keys, the three surviving structural exclusions all
+clamp to one start. The FP16 NN Equality pool belongs to underfill;
+remaining NN M keys are shape-, split-, control- or exposure-excluded or
+single-start. See `axis.json:inventory` for first refusal per key, D2 for
+the deterministic order. No filling these holes with forced mappings.
+
+**Exclusion.** Steering T1, T2 and `5f05f6ef22d:notes/claude-steer-7.md:T3`;
+review-8 R4 #7–9 and R6 #12–13. Use ledger 7 revision 2 (no waiver), also
+normalize HHS/BBS to f16/bf16. `tools/detaxis/register.py:audit,aliases`
+and `registry.py:ledger` include all 252 F1 candidate tuples (sources and
+runs, both archs) and plan aliases. `graph/detaxis/screen-axis.json`:
+zero hard, soft or warning; untyped tile matches are informational. No
+shared keys. The 34 texts include 61 release entries with aliases. Index
+is release-local: an unlaunched alias at GridBased index 61 is **not**
+the U2 index 61 in a distinct release. No shared UID, body, symbol or
+typed macro. Also conservatively exclude bare U2 run indices as picks.
+No chanphase GEMM candidates at this check; redo joint admission when
+published. No use of U2's earlier reservation.
+
+**Predictions.** `axis.json:rows[].predictions` gives each arm's packed
+word, driver, device-clamped count, distinct starts and protected axes.
+34 OFF, 34 USO1, 26 paired flips; the flips here remain active.
+`tools/detaxis/{axis.py:predict,register.py:predictions,packet.py:launch}`.
+`frame.cpp:main` uses identical inputs on each arm; normal API calls for
+OFF and USO1 and bit 29 only for the flip. For each pattern require exact
+function, grid and bytes (null-normalized pointers), two different output
+poisons, identical replay, finite output and at least one nonzero element.
+The all-ones product must equal K/1024 elementwise. Count every unequal
+bit pattern against row 0 or column 0 in distinct duplicate experiments;
+also retain general-output hashes. No equality across modes is required.
+**Any** nonzero protected count falsifies, even on a flip or USO1. Missing
+is not a pass. No timing. No pattern until successful prospective gates.
+
+**Observed CPU A/B.** From the handoff base `9adc6cf7502` and tip
+`5ecc792883c` (local builds, plus the actual bare target tip build),
+`tools/detaxis/pack.cpp:main` loads each serialized solution and invokes
+`generateSingleCall<false>` on a 304-CU gfx942 descriptor, without GPU
+access. All three OFF/USO1 transcripts: 68 packets each, byte-identical
+including geometry and launch keys. All also equal the independent ABI
+reconstruction. `graph/detaxis/cpu-axis.json:bindings,target` pins each
+transcript and binary; packets are `axis.json:rows[].launch[12:]`. The
+flip is **derived** by XOR (not an API mode); USO1 clears just bytes 6–7.
+The gate will reject any actual packet difference. Host and frame build
+brackets, UTC December 17, 2026 (two clocks; no offset correction):
+workstation 14:11:51–14:15:09 and 14:30:09–14:30:24, target
+14:10:59–14:14:16 and 14:29:21–14:29:32. CPU only; HIP hidden at build.
+
+**Reproduce.** From `polymorphic-tensile/`, `PYTHONPATH=tools:tools/demand`.
+`python3 -B -m detaxis.cpu axis` reconstructs the complete expected
+transcripts and checks their published hashes and native source binding.
+`python3 -B -m unittest detaxis.test_axis` includes rejection tests.
+With the two D2 device builds, `python3 -B -m detaxis.register axis`
+replays selection and admission. For actual CPU packing, build the base
+like `build.sh:host` with the base source and target `tensilelite-host`;
+in each build root run `bash pack.sh src build-gfx942`, then
+`HIP_VISIBLE_DEVICES=-1 LD_LIBRARY_PATH=$PWD/build-gfx942/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib ./pack "$D/device" axis < "$D/axis.in"`.
+Here `D=~/pt-data/codex-detaxis`. Compare `baseline/axis.out`,
+`pack/axis.out` and `cpu/axis.out` with `detaxis.cpu axis --scratch`.
