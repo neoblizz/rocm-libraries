@@ -107,8 +107,11 @@ measured regressions. No automatic recovery or dispatch policy follows.
 **Follow-up, not a change to the patches.** C remains a failed primary.
 On 186 different GA2 kernels with existing typed macros, unchanged F2
 reduced median absolute log error .29953 → .18011 relative to F0
-(paired difference −.11942 [−.19160, −.02926]). That confirms **GA2
-magnitude only**. Removing a natural split showed the clearest gain;
+(paired difference −.11942 [−.19160, −.02926]). **F2 is the validated
+magnitude edge for GA2 incumbents within D's limits: GA2 only, represented
+geometries only, magnitude only. F1 alone is not confirmed** (−.00616
+[−.06972, +.07496]). See `graph/edits/codex-busyrate9-d-decision.json:scope`.
+Removing a natural split showed the clearest gain;
 the addition-only interval includes zero. Only 5/186 strict prices were
 within one mirror floor. Both predicted wins lost, and WGM rescued 0/77
 losses. No GA3 transfer or deployment claim. `notes/codex-busyrate9.md:R23–25`,

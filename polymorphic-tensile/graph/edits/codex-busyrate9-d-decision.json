@@ -1,0 +1,26 @@
+{
+  "schema": "busyrate9/decision/1",
+  "regime": "gfx942 MI300X 750 W, static GA2 MultipleBuffer with PostGSU, USO1, 186 disjoint D incumbents, represented geometries only (112 existing typed macros, zero new)",
+  "status": "F2 is the validated magnitude edge for GA2 incumbents within D's limits. F1 alone is not confirmed.",
+  "scope": {"GA2": true, "GA3": false, "represented_geometries_only": true, "magnitude_only": true, "F1_alone_confirmed": false, "enable": false, "select": false},
+  "nodes": ["GlobalSplitU", "GlobalAccumulation", "PARTIAL_BYTES", "POSTGSU", "GRID_FILL", "L2_MISS_BYTES", "TIME"],
+  "edges": ["perf:GlobalAccumulation->PARTIAL_BYTES", "perf:PARTIAL_BYTES->TIME", "perf:POSTGSU->TIME", "perf:GRID_FILL->TIME", "perf:L2_MISS_BYTES->TIME"],
+  "ops": [
+    {"op": "rewire performance weights", "name": "F1", "path": "GA2 -> write floor on paid epilogue + synthetic PostGSU replacing native post -> TIME"},
+    {"op": "rewire clock input", "name": "F2", "path": "F1 with L2_MISS_BYTES per padded work + GRID_FILL -> interpolated compute clock -> compute before overlap -> TIME"}
+  ],
+  "structural_changes": [],
+  "costs": "Host-only table and interpolation; no added kernel work, workspace, packing or selection. Exact profile hashes in the forecast.",
+  "units": "Natural to forced latency percent, positive slower. Differences below are changes in median absolute log-ratio error, not speedups.",
+  "predicted_delta": "graph/busyrate9/held-d.json:rows[case].delta_pct.gsu_strict.edit",
+  "measured_delta": "graph/busyrate9/d-pairs.jsonl:observed for gsu_strict.edit",
+  "primary": {"contrast": "F2-F0", "n": 186, "gap": -0.11942269, "ci95": [-0.19159846, -0.02925809], "passed": true},
+  "secondary": {"contrast": "F1-F0", "gap": -0.00616312, "ci95": [-0.06972085, 0.07496350], "confirmed": false},
+  "limits": "C pooled primary failed; D is a separate confirmation. Both predicted wins lost, 5/186 within a mirror floor, 0/77 WGM rescues. No transfer to GA3, other geometries, power regimes or chips.",
+  "evidence": {
+    "forecast": "597d43f940008aee9925946be7083aac4ceeb84c",
+    "timing": "ad88035f208903035af03b380f05a79a87e0e65e",
+    "score": "graph/edits/codex-busyrate9-d-measured.json:metrics[gsu_strict.edit]",
+    "score_sha256": "ee0cf8fa3b7bacd51b0a0859c2e624d47c2ad71f1f2958ab2919566b8ceaa2e7"
+  }
+}
