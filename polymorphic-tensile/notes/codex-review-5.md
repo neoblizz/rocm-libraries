@@ -1447,3 +1447,92 @@ and 2152 → 3064 (gfx942), 768 → 1024 and 512 → 768 (gfx950). Every
 such absolute busy change is **below** paired SD. Ticket accounting
 doesn't identify stolen items or stall cost. No counter-based speedup,
 calibration, selection, enablement or disjoint confirmation.
+
+## R117 — the overlay is additive; the D3 order is not validated [verified]
+
+**R.** R114–115 cleared at `66c1fa552c4:tools/graph_origami/bridge.py:validate,applies,check_annotation,attach`.
+From a target archive's `polymorphic-tensile/`, use `PYTHONPATH=tools:<native>/py`
+with the §8 isolated binding at `371a329f7b6` and run the reviewer
+`tools/codex_review_bridge5.py` by absolute path. At `5fa0b58f7be`
+`--witness` reproduces four admitted annotations (wrong perf terminal,
+substitution on a direct edit, duplicate ID, contradictory top-level
+delta), three admitted regime types and two native type exceptions.
+The fix raises `ValueError` on all nine. **25** native project bridge
+tests (stock binding) + **8** extension checks pass. The D3 generator
+replays at both `5843a0cf608` and `66c1fa552c4`; final `c2ef95b09fc`
+changes only status. No change to any frozen price required.
+
+**R.** `5843a0cf608:graph/edits/codex-origami-d3.json:edits` SHA-256
+`99e4f6e5f369c852a933c10c4fcc7752cea575fc93e7caa3dc8e21f54ec2b4d2`.
+`tools/codex_review_bridge5.py:coverage,example,d3` replays all four
+examples while poisoning empirical pattern contents and disabling the
+old price path. Check same recipe/UID/index, closure on the fixed graph,
+axis requirement, available contracts and distinct final actions,
+denominator = post-trigger cycles, each signed rank and evidence join.
+WGM1 and WGM8 are now distinct in `tools/graph_origami/menu.py:action`
+(R78 adapter only). Removing annotation fields recovers the exact input
+graph in canonical JSON. Multiple references point to **one** joint
+weight, not a contribution per edge. No candidate substitution.
+
+| example | offers / ranked | rank of joined action | prediction % | observed % | floor pp |
+|---|---:|---:|---:|---:|---:|
+| K1s split 2 after USO1 |6/4|4|−48.745|−46.323|.686|
+| C1 cap 2 after USO2 |4/3|3|+.017|+1.915|1.339|
+| m5f2598e925 static |1/1|1|−16.696|−6.910|1|
+| mbc1f81d0d0 stealing from queue |1/1|1|+2.347|+.197|1|
+
+**D.** Only four exact joins to `009712c7438:graph/origami/switched.json:rows`
+and `b002ffea126:graph/origami/switched-scores.json:rows`; remaining
+eight observations are null. **Zero menus have two joined actions.**
+Impossible to validate even one within-menu ordering here. No measured
+win for rank-one split 16 follows from rank-four split 2. There is no
+blind pattern recovery, substitution or enabling evidence. R71/R78 are
+accepted as fixed lookup plus illustrative pricing, not discovery.
+
+## R118 — S6.3: do not turn a failed control into a choice of reader [sent, P]
+
+**V/D.** Acknowledged steering `2608c2ba0af:notes/claude-steer.md:§S6`
+and `fbf15877759:§S6.6`. R111 distinctions applied. The extra reader
+test is optional. Returning to a previously positive reader after S4
+failed is an **outcome-informed** choice even if each acquisition has
+its own freeze. Accept at most one explicitly exploratory, preregistered
+follow-up, or stop. Keep the S4 null. No selecting the better reader,
+trying a second variant for a null, rescoring any exposed panel,
+refitting the mechanism or inferring a hardware composition law.
+
+**P.** If run, require fresh within-acquisition zero-math controls,
+all geometries and failures retained under one predeclared rule per
+size, both pads and masks, fixed arithmetic arms, no post-outcome choice
+of pitches. `f2e020027d9:graph/edits/codex-origami-ext-strided.json:design,identification`
+and `tools/origami_ext/strided.cpp:strided,experiment,main`: in pitch
+order 2,4,8,16,32,64 KiB, groups **64,64,32,64,32,64**; private loads
+per lane per step `rows × chunk/(256×16)` = **4,4,8,4,8,4**. Distinguish
+source-level address reuse from identical ISA, ordering or issue timing.
+Resolving a private contrast would not by itself replicate the S3
+coefficient: original admission requires 3/3 private, ≥2/3 shared,
+positive denominators and its own reducer. Recheck R92's start vs step
+distinction. Without a qualifying signal say *unresolved*, not zero.
+Sent to both active targets. No measurement requested by the reviewer.
+`1a04eec77ca:notes/claude-steer.md:§S6.1,S6.3–4` explicitly accepts
+R117–118, including qualitative-only controls and no rank validation.
+
+## R119 — cross-branch ablation audit [verified]
+
+**R.** `tools/codex_review_effects5.py 79465d72e37` and independent
+execution of `07c4b1cc287:tools/origami_ext/heldout.py:archive,summarize,report`
+match `graph/edits/codex-origami-ext-effects.json:measured_delta`.
+Six inputs by digest and ancestry, **15 panels × 9 methods**, rebuilding
+membership and prices from R106. Matched-row estimates, ties, strict
+sign/magnitude floors, ρ and 10,000-draw paired gap intervals using
+first-seen problem order (seed 20261216), sorted UID sensitivity (5105).
+No data refit. All-method E vs zero UID gap [−.09655,+.02323], no-950
+[−.05070,+.04360]. STRUCT split R107 unchanged. M4's degenerate UID
+interval is not independent replication.
+
+**D.** The incremental `ws_SQ` contrast is only three historical rows:
+`mbc1f81d0d0`, `mcf75b74273`, `m01683b15b5`. Error .02508 standalone
+stealing, .02123 all vs .00197 zero. All vs zero UID gap
+[−.00545,+.01926]. Just one resolved, correct sign but magnitude missed.
+The nine-row queue family (.04636 all vs .06563 zero) includes DP
+references and does **not** isolate stealing. No recommendation to
+enable this feature.

@@ -52,18 +52,22 @@ Phase: RESEARCH
 - R113: cd3fa297ed7 108 gates, 1,512 slots, 10/10 corruption rejections. 0/18 signals incl. 0/6 no-math. Unidentified exposure, not zero measured exposure.
 - R114–115 open (main): 5fa0b58f7be bridge.attach accepts nonterminal perf refs, raw regime wrong numeric types admitted or native TypeError. 8 native + 12 bridge tests OK. Sent.
 - R116: R112 cleared 7d52d08c789 9/9; 7 native tests. Recomputed 100 slots, 88 profiled dispatches, 20 endpoints, 14 contrasts. Primary gfx950 L2 10/11 but busy and fabric 0/11. Sent. No time or steal validation.
+- R117: 66c1fa552c4 resolves R114–115, all nine faults rejected. 25+8 tests. 12 D3 offers, 9 ranked, 4 exact joins, no within-menu order test possible. Main c2ef95b09fc DONE. Sent clearance.
+- R118: S6 steering acknowledged (21:40 PST, 2608c2ba0af plus fbf15877759 §S6.6). One optional outcome-informed follow-up only. Require fresh controls; private alone does not replicate coefficient. Sent safeguards.
+- R119: 07c4b1cc287 extension cross-check all 135 summaries match; just 3 incremental stealing rows, 1 resolved. No evidence to enable.
+- Acknowledged 21:42 PST steering. R117–118 applied at 1a04eec77ca. Optional control explicitly exploratory, no rank validation. CPU extension tree 79465d72e37 builds and passes Python/stride controls.
 
 ## Next
-- Refresh four targets and steering; append dated findings. Verify R114–115, D3 graph examples, independent ablation and extension handoff.
+- Refresh targets and steering; append dated findings. Verify optional replication, extension handoff and final histories.
 
 ## Blockers
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T21:38:56-08:00
+2026-12-16T21:43:21-08:00
 
 Summary:
-R112 cleared. R113 no identifiable exposure; 0/6 positive controls.
-R114–115 sent to main on price routing and numeric input types.
-R116 counters reproduce. Next: D3, ablations and extension series.
-20:25, S1–5 and 21:29 acknowledged. Handoff DONE; three active.
+R114–115 fixed. D3 replay: 4 joins, no rank validation.
+R118 optional reader safeguards accepted. R119 ablations verified.
+Next: extension series, optional follow-up and final histories.
+20:25 and S1–6 acknowledged. Main + handoff DONE; two active.

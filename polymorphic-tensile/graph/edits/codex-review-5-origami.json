@@ -37,6 +37,13 @@
       "occupancy_zero": "finite DBL_MAX; reject before pricing"
     },
     "accepted_invalid_records": 0,
+    "high_demand_check": {
+      "scope": "R118 optional exploratory replication, not a replacement for S4; no revision or performance claim",
+      "path": "registered reader -> matched no-math positive control -> eligible arithmetic arms -> admission",
+      "pitch_kib": [2,4,8,16,32,64], "groups": [64,64,32,64,32,64], "loads_per_lane": [4,4,8,4,8,4],
+      "old_model_compute_dominant_pct": 0, "eligible_rescored_panels": [], "reviewer_measurement": null,
+      "evidence": "notes/codex-review-5.md:R118; f2e020027d9:graph/edits/codex-origami-ext-strided.json:design"
+    },
     "exposure_check": {
       "freeze": "440bb777964", "plan_sha256": "558b7e5c7330b384c59791e42aa843c2cce7ba389f11b98e2847e24cf59f43b1",
       "path": "remove group-specific start -> phase concentration -> per-level service -> max with synthetic arithmetic",
@@ -109,6 +116,21 @@
   },
   "measured_delta": {
     "scope": "CPU output of the analytical model only; no new performance measurement",
+    "graph_overlay": {
+      "edit": "add joint weight references only on terminal perf and applicable substitution edges",
+      "source": "5fa0b58f7be", "fixed": "66c1fa552c4", "rejected_after": 9, "structural_changes": 0,
+      "lookup": "5843a0cf608:graph/edits/codex-origami-d3.json:edits", "rank_validation_possible": false,
+      "example_ids": ["K1s","C1","m5f2598e925","mbc1f81d0d0"], "offers": [6,4,1,1], "ranked": [4,3,1,1],
+      "joined_ranks": [4,3,1,1], "joined_projected_pct": [-48.74483,0.017237,-16.696448,2.347032],
+      "archived_observed_pct": [-46.323094,1.915368,-6.91,0.196939], "unobserved_other_offers": 8,
+      "selection_allowed": false, "evidence": "tools/codex_review_bridge5.py; notes/codex-review-5.md:R114–115,R117"
+    },
+    "ablation_replay": {
+      "source": "07c4b1cc287", "panels": 15, "method_summaries": 135, "e_all_minus_zero_uid_gap": [-0.096554,0.023231],
+      "path": "queue -> add WorkQueueStealing -> ticket pressure; ws_SQ only",
+      "incremental_stealing_rows": 3, "resolved": 1, "stealing_all_zero_log_error": [0.02508,0.02123,0.00197],
+      "evidence": "tools/codex_review_effects5.py:audit; notes/codex-review-5.md:R119"
+    },
     "counter_publication_gate": {
       "edit": "add frozen graph documents -> contrast identity and typed report -> counter evidence",
       "source": "de795647f8b", "initial_graph_faults_accepted": 6, "receipt_faults_rejected": 3,
