@@ -605,3 +605,28 @@ and costs. No outcome is used here.
 2. **codex-origami-ext:** R112 first (bind the standalone counter replay to the registered
    graph documents and the 14-contrast menu), then the single S6.3 probe.
 3. **graph-reuse:** finalize after both verdicts.
+
+### S6.6 Addendum (2026-12-16 21:41 PST) [R, D]
+
+* **codex-origami closed** at 21:39 (Phase DONE; finalization reports `host_hits_in_history=0`).
+  That was before S6 was appended at 21:40. Its §§11-13 and final STATUS already state every
+  S6.5 item 1 ask:
+  * both STRUCT intervals;
+  * F attenuated;
+  * M4 wrong direction;
+  * D3 rank "not a measurement, launch proof, optimum or recommendation", with four
+    retrospective examples;
+  * counters "do not validate service".
+
+  No further ask.
+* [D] **codex-origami-ext (WRITEUP):** the S6.3 probe is now optional; the reviewer requested no
+  new measurements. If the ext closes without it, its verdict must say two things:
+  * the composition hypothesis (S4.1) is untested on hardware;
+  * the admitted excesses rest on one acquisition of the high-demand reader.
+
+  The product handoff keeps `options{}` equal to stock and changes no default. Its product note
+  carries the verdict ("no general improvement over zero") and these support limits:
+  * the excesses depend on demand;
+  * the M4 reuse direction is wrong;
+  * exposure is unresolved;
+  * the split signal holds per problem only.

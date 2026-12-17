@@ -38,6 +38,7 @@ Phase: RESEARCH
   - CDNA counters validate work counts (11/11), not fabric or busy (0/11).
   - Overlay and D3: hygiene OK; the price rank is an annotation, not a selection.
   - Decision: at most one more registered probe (S3's reader crossed with math; its gap must re-resolve), then stop.
+- S6.6: codex-origami closed at 21:39 (DONE; host hits 0) with every S6 verdict item already stated. The ext (WRITEUP) may skip the S6.3 probe and then must disclose it. Its handoff keeps the stock default and carries the support limits.
 - D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.
 
 ## Next
@@ -49,7 +50,7 @@ Phase: RESEARCH
 - None.
 
 ## Last-updated
-2026-12-16T21:39:41-08:00
+2026-12-16T21:41:22-08:00
 
 Summary:
 - Phase RESEARCH, steering role; S1-S6 appended (codex-origami, -ext, review-5); R89/R96/R107-R109 cleared.
