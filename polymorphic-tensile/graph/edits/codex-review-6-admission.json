@@ -62,6 +62,21 @@
   },
   "measured_delta": {
     "source": "independent CPU replay of peer evidence; descriptive, never use for calibration or substitution",
+    "gfx942_demand": {
+      "measure": "3e821ca664a:graph/origami/demand/measure.json",
+      "approval": "36d7ab48e31:notes/claude-steer-5.md:T16",
+      "scores": "22434c1bc11:graph/origami/demand/scores.json",
+      "sha256": "70d63671967a5818f33ccf8b8d8e4a63247fd9aac66e8944c0162c9140b9cffd",
+      "replay": "tools/codex_review_demand6.py --measure 3e821ca664a",
+      "support": {"planned": 111, "priced_and_complete": 109, "active": 89, "inactive": 20},
+      "median_pct": {"active": -0.06321, "inactive": -0.00784, "pooled": -0.02815},
+      "resolved": {"one_floor": 10, "two_floors": 3, "inactive_one_floor": 0, "sign_hits": 0, "magnitude_hits": 0},
+      "zero_median_absolute_log_error": 0.0039375,
+      "stock_minus_zero": {"gap": 0, "ci95": [0, 0], "rank": null, "verdict": "identical forecast, not evidence of parity"},
+      "active_minus_inactive_median_absolute_log_ratio": {"gap": 0.0032066461090024356, "ci95": [0.0009657916319086826, 0.004897368832549463], "causal": false},
+      "mechanism": "Frozen native maximum is unchanged even on the 30 pairs with changed modeled MALL time. No inferred hardware cause or new fitted weight.",
+      "mechanism_source": "251362af100:graph/origami/demand/roofs.json"
+    },
     "gfx1201_split_L": {
       "measure": "d04d7e9ee1e:graph/splitx/measure.json",
       "approval": "bf8dca063d4:graph/splitx/permit.json",

@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R22 reviewed demand 251362af100, splitx d04d7e9ee1e, steering 36d7ab48e31. 22:06 acknowledged. Independent L receipt replay and A native service decomposition agree. Paths relative to polymorphic-tensile/.
+Done: R23 reviewed demand 22434c1bc11, splitx 4fdb3c77844, steering 36d7ab48e31. 22:06 acknowledged. A 109 receipts and all 14 score reports replayed. B 21 primary gates admitted. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -33,12 +33,12 @@ Done: R22 reviewed demand 251362af100, splitx d04d7e9ee1e, steering 36d7ab48e31.
 21. RESOLVED design T13/B7: 17 prices + 4 refusals + 4 pending. Deadline fixed 09:30 UTC. Verify known prices preserved and separate approvals.
 22. ACCEPTED T16/A8b: non-causal contrast, report group floors and resolved fractions, 109 priced timings only.
 
-Next: Replay timing, denominators, scores and uncertainty. Check pending P admission, preserved L prices and separate approval.
+Next: Check B official L scores, P prices, dated approval, timings and scores. Check final reporting by A and steering.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T23:43:50-08:00
+Last-updated: 2026-12-16T23:47:40-08:00
 
 Summary:
-R22 L replay: 29/35 complete, 26 UIDs, 25 bodies. Four timing refusals kept.
-All 26 resolved signs slower. All model: 17/26 sign, 2/25 magnitude hits.
-UID loss gap −.0691 [−.1243,+.0770], rank .448. No resolved local win.
-Await A, official scores and primary P. T16 timing clocks and L permits pass.
+R23 A verified: 109 priced pairs, 10/109 and 3/109 resolved. Models tied.
+Missed variation +.003207 [.000966,.004897], noncausal. Controls 20/20.
+9/4360 host≥event slots on 5 UIDs incl. one resolved; diagnostic only.
+B primary gates 21/25 verified. Preserve 50 L prices. No timing on L permit.

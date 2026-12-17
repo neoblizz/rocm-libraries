@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_split6.py [--measure COMMIT]. Independently replay B's evidence, CPU only."""
+"""Usage: tools/codex_review_split6.py [--measure COMMIT] [--primary FREEZE]. Replay B's evidence on CPU."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -23,6 +23,8 @@ ADJUSTED = 'a8dad317c11d02f6d0adc9318b8a3a861aed396e'
 GATE_L = '382475790f9fa65cbaa7501cb2517e0ba05b0b35'
 FREEZE_L = 'af105a91dcc9dc9aa3bb5818fb4004ab7e7aa6ff'
 PERMIT_L = 'bf8dca063d4e1089ab12f592f7f3769ba78dc688'
+GATE_P = '4fdb3c7784457d51403c7eebdc99eca467a6f3f7'
+PRIMARY = PREFIX + 'primary/'
 WARNING = 'Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.\n'
 
 
@@ -298,6 +300,51 @@ def staged():
     return summary, receipts
 
 
+def scheduled(receipts):
+    git('merge-base', '--is-ancestor', FREEZE_L, GATE_P)
+    git('merge-base', '--is-ancestor', GATE_P, 'origin/pt/codex-splitx')
+    frame = parse(blob(SPLIT, PREFIX + 'plan.json'))
+    earlier = parse(blob(GATE_L, PREFIX + 'gate.json'))
+    document = parse(blob(GATE_P, PRIMARY + 'gate.json'))
+    require(document['track'] == 'P' and document['prior'] == FREEZE_L and not document['pending']
+            and document['unavailable'] is False and all(document[key] == earlier[key]
+            for key in ('initial_sha256', 'permit', 'refused', 'workspace_approval')), 'gate rules changed')
+    extra = unique((entry['begin']['id'], entry) for entry in document['attempts'])
+    require(len(extra) == 4 and extra.keys() == set(earlier['pending'])
+            and document['passed'].keys() == earlier['passed'].keys() | extra.keys()
+            and all(encode(document['passed'][case]) == encode(value) for case, value in earlier['passed'].items()),
+            'changed earlier gate or repriced cases')
+    deadline = stamp(parse(blob(FREEZE_L, PREFIX + 'freeze.json'))['deadline_utc'])
+    for row in frame['rows']:
+        case = row['id']
+        if case not in extra:
+            continue
+        entry = extra[case]
+        head = entry['begin']
+        require(earlier['permit'] == head['permit'] and head['lane'] == 'scheduled' and row['arch'] == REMOTE
+                and head['attempt'] == 0 and stamp(head['started_utc']) <= deadline, 'scheduled gate authority')
+        outcome, hashes = gate(entry, frame['panels'][REMOTE], row, ADJUSTED, GATE_P)
+        require(outcome == 'pass', 'not a passed gate')
+        check_capture(row, document['passed'][case], hashes, entry)
+    return receipts | extra, document
+
+
+def primary(pin, document):
+    git('merge-base', '--is-ancestor', GATE_P, pin)
+    git('merge-base', '--is-ancestor', pin, 'origin/pt/codex-splitx')
+    earlier = parse(blob(FREEZE_L, PREFIX + 'freeze.json'))
+    frozen = parse(blob(pin, PRIMARY + 'freeze.json'))
+    variable = {'gate_pin', 'gate_sha256', 'track', 'timing_arch', 'support', 'forecasts', 'prior', 'pending'}
+    require(frozen.keys() == earlier.keys() and frozen['gate_pin'] == GATE_P and frozen['track'] == 'P'
+            and frozen['timing_arch'] == REMOTE and frozen['prior'] == FREEZE_L
+            and frozen['gate_sha256'] == sha(encode(document)) and not frozen['pending']
+            and all(encode(frozen[key]) == encode(earlier[key]) for key in earlier.keys() - variable), 'changed method')
+    copied = {case: frozen['forecasts'][case] for case in earlier['forecasts']}
+    require(encode(copied) == encode(earlier['forecasts'])
+            and frozen['forecasts'].keys() - copied.keys() == set(earlier['pending']), 'repriced L forecast')
+    return prices(parse(blob(SPLIT, PREFIX + 'plan.json')), document, frozen)
+
+
 def approval(prefix, permit_pin, freeze_pin, issued):
     permit = parse(blob(permit_pin, prefix + 'permit.json'))
     gate_raw, frozen_raw = [blob(freeze_pin, prefix + name + '.json') for name in ('gate', 'freeze')]
@@ -405,8 +452,13 @@ def summary(rows):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--measure')
+    parser.add_argument('--primary')
     args = parser.parse_args()
     audit, original = staged()
+    original, support_p = scheduled(original)
+    audit['scheduled_gate'] = dict(Counter(case['lane'] for case in support_p['passed'].values()))
+    if args.primary:
+        audit['primary_prices'] = primary(args.primary, support_p)
     if args.measure:
         observations, support = timing(args.measure, original)
         audit['measured'] = dict(**support, **summary(observations))

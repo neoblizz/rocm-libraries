@@ -609,3 +609,47 @@ maximum (`1563f188173:shared/origami/src/origami/gemm.cpp:2143`), including
 all 30 where MALL changes. Maximum MALL/L2 on those 60 endpoints is
 0.850509. That explains a zero **model** derivative on this path, not
 the actual hardware bottleneck.
+
+## R23. MI300X USO result and last split admissions
+
+**V/D.** `tools/codex_review_demand6.py --measure 3e821ca664a` replays
+`graph/origami/demand/measure.json`. All 109 priced UIDs follow the
+approved A8b freeze. Acquisition spans 07:29:53–07:41:39 December 17 UTC
+by workstation brackets; the first remote sample at 07:29:01 also follows
+issuance 07:26:57. All 109 are first attempts. Each timed validation prefix
+matches its gate **verbatim**, including version, counts and packet bytes.
+No extra UID or slot. Raw evidence published 07:44:04, scores 07:44:52.
+`22434c1bc11:tools/demand/evaluate.py:evaluate,graph_record` on the pinned
+inputs reproduces `graph/origami/demand/scores.json` (`581762a2c562…`)
+and `graph/edits/codex-demand-measured.json` (`ca7c2c8022dc…`). Independent
+differences, floors, SDs and max enqueue ratios agree for 109/109, as do
+median losses, CIs and counts across seven reports × two units.
+
+**D.** Pooled median absolute log error .003938 [.002863, .005458]
+is shared by the frozen predictions. Loss gap 0 [0,0], rank undefined,
+zero correct signs out of 10 and zero magnitudes out of three. **Neither
+a demand-model gain nor a hardware parity result.** On complete pairs
+10/109 clear one floor (Wilson 95% 5.06–16.07%), 3/109 clear two
+(0.94–7.78%); 111 planned includes two unpriced. From `scores.json` at
+the same pin, `reports.uid`, `descriptive` and `rows`, and the replay:
+
+| stratum | complete/planned | floor Q1 / median / Q3 (pp) | median delta % | median absolute log ratio | faster / slower >1× | faster / slower >2× |
+|---|---:|---:|---:|---:|---:|---:|
+| active | 89/91 | 1.362 / 1.981 / 2.448 | −.0632 | .005192 | 6 / 4 | 1 / 2 |
+| inactive | 20/20 | .748 / 1.399 / 2.225 | −.0078 | .001986 | 0 / 0 | 0 / 0 |
+
+Specificity passes (20/20 within one floor vs criterion 15/20). A8b
+active minus inactive median absolute log ratio +.003207, stratified
+95% CI [+.000966, +.004897]. Consistent with extra variation not priced
+by the model. Different kernel populations, the R19 work imbalance and
+different floors preclude assigning the difference solely to K-start
+spread. Not a signed penalty. Enqueue ≥ event on nine of 4,360 slots:
+eight on four controls, one on `d-2eba6a511e0b1ba0` (low, faster beyond
+one floor). Retain all per `666e90adc6e:notes/codex-demand.md:A6`.
+
+**V/D.** `tools/codex_review_split6.py:scheduled` independently validates
+`4fdb3c77844:graph/splitx/primary/gate.json`. Only the four pending IDs
+were added, all on the scheduled lane, 07:42:04–07:42:21 UTC by compute
+clock, before the 09:30 cutoff. Exact products and all three packets each
+match. All 50 prior admissions and six refusals are preserved. 12 bare +
+9 scheduled primary gates admitted; P prices and authority still required.
