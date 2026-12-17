@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_struct4.py MAG_REV [--library DIR] [--list] — structural ID exposure by role."""
+"""Usage: codex_review_struct4.py MAG_REV [--library DIR] [--list] [--archive] [--reservations STRUCT_REV]."""
 
 import argparse
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+import re
 
 from codex_review_cap4 import SET as CAP
 from codex_review_graphrows import exact
-from codex_review_holdout4 import holdout
-from codex_review_identity4 import LABELS, geometry
+from codex_review_holdout4 import DESIGN, holdout
+from codex_review_identity4 import LABELS, LIBRARY, geometry
 from codex_review_library import encoded
 from codex_review_phase3 import keyed
-from codex_review_pub4 import published
+from codex_review_pub4 import ancestor, published
 from codex_review_queue import require
 from codex_review_r2pins import metadata
-from codex_review_support4 import Keys, archive, id_sets, keys
+from codex_review_support4 import Keys, archive, id_sets, keys, roster
+
+
+RESERVED = '056a9856db3'
+ID = (10580, 10450)
+TEST = (10582, 10650, 10431, 10433, 10501, 10642, 10536, 10542, 10457, 10429, 10495)
 
 
 @dataclass(frozen=True)
@@ -114,7 +120,7 @@ def matches(query, rows, mapping):
             found[item.group].add('pin')
         if query.uid and query.uid == (item.uid or mapping.get(item.identity.pin)):
             found[item.group].add('uid')
-        if query.problem == item.problem:
+        if query.problem and query.problem == item.problem:
             found[item.group].add('problem')
     return found
 
@@ -136,13 +142,74 @@ def summarize(rows, listing):
             print('tiles', ','.join('|'.join(tile) for tile in sorted(tiles)))
 
 
+def archived(rows):
+    _, historical = roster(archive())
+    remaining = {mid: Exposure('history', mid, keys(row), row['problem']) for mid, row in historical.items()}
+    for label, groups in [('new ID', ('M1', 'M2', 'M3')), ('legacy ID', ('camp-plan', 'split', 'stream')),
+                          ('unused probes', ('M2-probe-only',)), ('seen M4', ('M4-observed',)), ('published E', ('E',))]:
+        subset = [item for item in rows if item.group in groups]
+        exposure = {mid: matches(item, subset, {}) for mid, item in remaining.items()}
+        hit = {mid for mid, results in exposure.items() if any(match - {'problem'} for match in results.values())}
+        if label == 'published E':
+            direct = {row.label for row in subset}
+            require(remaining.keys() & direct <= hit and len(hit - direct) == 10 and
+                    all(remaining[mid].problem[:4] in DESIGN for mid in hit - direct), 'E exposure')
+            print('published E direct', len(remaining.keys() & direct), 'additional aliases', len(hit - direct))
+        remaining = {mid: item for mid, item in remaining.items() if mid not in hit}
+        print('less', label, len(hit), 'remaining rows/problems', len(remaining), len({item.problem for item in remaining.values()}),
+              'index not numeric', sum(not historical[mid]['solution'].isdigit() for mid in remaining),
+              'problem spill', sum(any('problem' in causes for causes in exposure[mid].values()) for mid in remaining))
+    require(not remaining, 'unaccounted historical rows')
+
+
+def reservations(source, rows, directory):
+    first = published('codex-struct', RESERVED)
+    require(ancestor(first.rev, source.rev), 'missing reservation')
+    line, = [line for line in first.text('sessions/codex-struct/STATUS.md').splitlines() if 'To graph-mag-2:' in line]
+    require(tuple(map(int, re.findall(r'\b\d{5}\b', line))) == ID + TEST, 'changed reserved scope')
+    mapping = resolve(rows, directory)
+    records = metadata(directory, set(ID + TEST))
+    require(len({entry['solutionUid'] for entry in records.values()}) == len(records), 'reference UID collision')
+    require(len({entry['kernelName'] for entry in records.values()}) == len(records), 'symbol collision')
+    training, tests = [], []
+    for pin in ID + TEST:
+        entry = records[pin]
+        problem = entry['problemType']
+        require(problem['transA'] and not problem['transB'] and all(problem[operand + 'Type'] == 'Half'
+                for operand in 'abcd'), 'reservation type')
+        tile = ('gfx1201', 'f16', *map(str, geometry(entry).values()))
+        role = 'ID' if pin in ID else 'test'
+        item = Exposure(role, str(pin), Keys(tile, ('gfx1201', str(pin))), (), encoded(entry['solutionUid']), entry['kernelName'])
+        chances = matches(item, rows, mapping)
+        for peer in rows:
+            if peer.kernel and peer.kernel == item.kernel:
+                chances[peer.group].add('symbol')
+        print(role, pin, item.uid, 'x'.join(tile[2:]), 'external', {key: sorted(why) for key, why in chances.items()})
+        require(not chances, ('MAG exposure', pin))
+        if role == 'ID':
+            training.append(item)
+        else:
+            require(not any(item.identity.tile == arm.identity.tile or item.kernel == arm.kernel for arm in training),
+                    ('ID alias in test', pin))
+            tests.append(item)
+    print('test distinct tiles', len({row.identity.tile for row in tests}), 'symbols', len({row.kernel for row in tests}))
+    require(len({row.identity.tile for row in training + tests}) == len(records), 'nonunique reservation tile')
+    return training, tests
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mag')
     parser.add_argument('--list', action='store_true')
+    parser.add_argument('--archive', action='store_true', help='R49: account for earlier historical exposure')
+    parser.add_argument('--reservations', metavar='STRUCT_REV', help='audit the initial two ID and eleven test pins')
     parser.add_argument('--library', type=Path, help='gfx1201 release library; read metadata only')
     options = parser.parse_args()
     frame = pool(published('graph-mag-2', options.mag))
     summarize(frame, options.list)
-    if options.library:
+    if options.archive:
+        archived(frame)
+    if options.reservations:
+        reservations(published('codex-struct', options.reservations), frame, options.library or LIBRARY)
+    elif options.library:
         resolve(frame, options.library)

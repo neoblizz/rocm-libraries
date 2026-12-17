@@ -1773,3 +1773,46 @@ protocol. Report unknown-index support and problem spillover. This
 describes exposure, not a new evaluation mask or demand that two studies
 have disjoint **evaluation** data. A published old outcome can test a
 fixed rule retrospectively but is not a new prospective observation.
+
+## R50 — disjoint reservations; no proof of acquisition yet
+
+[V] `056a9856db3:sessions/codex-struct/STATUS.md:3` reserves 10580 and
+10450 for ID, eleven other pins for testing. It changes only that status
+file from `cbc30b578f0`. This establishes the reservation, **not** a
+price freeze. `tools/codex_review_pub4.py --active --history --strict`
+passes the first publication, no evidence of measurement there.
+
+[R] `tools/codex_review_struct4.py 65a93e8692b --archive --reservations 056a9856db3`
+(`reservations,resolve,archived`). On the same local release as R10, 13
+distinct symbols, tiles and reverse-mapped UIDs, all f16 TN. No hits
+against R47 (including rejected probes, prior ID, M4 and E). ID:
+10580=96×128×32, UID `0uR2wNK3bnUY`; 10450=64×64×128, UID `0uR2wNK9bXvs`.
+Test list and provisional bindings in `graph/edits/codex-review-4-struct.json`.
+This is a reference-build check; missing historical UIDs and alternative
+index spaces still limit a claim about physical identity. Recheck the
+actual plan, loaded kernels, exact paths, times and any exclusion.
+
+[R] R49 accounting (`89998c359a0`), **sequential**, not independent
+counts. From `9b1cc2fa33a:graph/measurements.csv`'s 893 eligible rows:
+
+| subtract any overlapping key | removed | remaining rows/problems | remaining nonnumeric index |
+|---|---:|---:|---:|
+| M1–M3 | 267 | 626/191 | 125 |
+| prior MAG ID probes | 311 | 315/147 | 96 |
+| M2 probes not admitted | 11 | 304/144 | 88 |
+| M4 keys | 55 | 249/144 | 88 |
+| published E keys | 249 | 0/0 | 0 |
+
+[R/D] Of the last 249, 239 are themselves in E; ten share E keys on
+the two reserved designs (`tools/codex_review_holdout4.py:DESIGN`).
+M1–3 leave 22 rows on problems shared with those sets even after a
+kernel purge; the M4 step similarly leaves 12. Do not equate disjoint
+kernels with unseen problems. This does not invalidate a retrospective
+E comparison. It does rule out labeling an eligible legacy ledger kernel
+as wholly unexposed to both prior MAG identification **and** evaluation.
+
+[D] Next inspect STRUCT's first actual design/freeze: require disjoint
+kernel *and* report problem overlap, one denominator per contrast, graph
+signs and units, no unsupported coefficient search. Check any frozen
+arithmetic and boundary-case identities independently. Require primary
+scores and unfiltered coverage, not just the best post hoc mechanism.

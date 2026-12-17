@@ -1,0 +1,35 @@
+{
+  "id": "codex-review-4.structural-repair-support",
+  "role": "review-only, no dispatch, GPU acquisition, substitution or refit",
+  "edit_ops": [
+    {"op": "add_node", "node": "StructuralHoldout"},
+    {"op": "rewire_edge", "from": "FrozenPrice", "via": "StructuralHoldout", "to": "ProblemScore"}
+  ],
+  "nodes": ["Identification", "FrozenPrice", "Incumbent", "StructuralHoldout", "ProblemScore"],
+  "edges": [
+    {"source": "Identification", "target": "StructuralHoldout", "kind": "constraint", "rule": "exclude ID aliases by index, UID and architecture/type/macro key"},
+    {"source": "Incumbent", "target": "StructuralHoldout", "kind": "constraint", "rule": "bind every observation and matched control to the reserved solution"},
+    {"source": "FrozenPrice", "target": "StructuralHoldout", "kind": "constraint", "rule": "freeze prior, scope and forecasts before timing; label previously observed controls"},
+    {"source": "StructuralHoldout", "target": "ProblemScore", "kind": "derivation", "rule": "compare to ratio one and the previous rule, paired by physical problem; report every family"}
+  ],
+  "regime": "gfx1201 f16 TN structural repair; nominal reference-release solution indices and encoded UIDs",
+  "predicted_delta": {"path": "FrozenPrice -> StructuralHoldout -> ProblemScore, no edge into TIME", "kernel_latency_change_pct": 0, "change_to_admitted_prices_pp": 0, "ID_aliases_allowed": 0},
+  "measured_delta": {
+    "latency_pct": null,
+    "kind": "CPU reservation screen, not a launch certificate",
+    "protocol": "b989ecaabc7", "exposure_protocol": "89998c359a0", "MAG_snapshot": "65a93e8692b",
+    "reservation": "056a9856db3", "known_external_hits": 0, "internal_aliases": 0,
+    "columns": ["role", "index", "MT0", "MT1", "DepthU", "reference_uid"],
+    "bindings": [
+      ["ID",10580,96,128,32,"0uR2wNK3bnUY"], ["ID",10450,64,64,128,"0uR2wNK9bXvs"],
+      ["test",10582,96,160,32,"0uR2wNK3Db9h"], ["test",10650,256,128,32,"0uR2wNJyrix3"],
+      ["test",10431,128,64,128,"0uR2wNKBU91j"], ["test",10433,64,128,128,"0uR2wNKAwT9W"],
+      ["test",10501,32,64,64,"0uR2wNK6O01k"], ["test",10642,64,160,32,"0uR2wNK01p53"],
+      ["test",10536,32,128,32,"0uR2wNK5gVaj"], ["test",10542,128,64,32,"0uR2wNK4bseS"],
+      ["test",10457,64,32,128,"0uR2wNK9WQGY"], ["test",10429,128,48,128,"0uR2wNKAsoLj"],
+      ["test",10495,16,64,64,"0uR2wNK7YaC0"]
+    ],
+    "legacy_rows_unexposed_to_MAG_ID_and_E_keys": 0
+  },
+  "evidence": ["056a9856db3:sessions/codex-struct/STATUS.md:3", "tools/codex_review_struct4.py:pool,reservations,archived", "notes/codex-review-4.md:R46,R47,R50"]
+}

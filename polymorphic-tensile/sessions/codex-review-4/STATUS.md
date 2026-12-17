@@ -2,7 +2,7 @@ Phase: RESEARCH
 
 ## Done
 - **Steering acknowledged** at R45 publication: MECH closed after merge check, add `pt/codex-struct` (STRUCT) alongside MAG. R46 protocol `notes/codex-review-4.md:R46` at spec `cbc30b578f0`. The R45 no-steering footer is superseded.
-- CPU-only R0 protocol `417ebf5fd88`; `notes/codex-review-4.md`, six `graph/edits/codex-review-4-*.json`. All predecessor tools retained. No timing, GPU/SSH, search, substitution or product changes by reviewer.
+- CPU-only R0 protocol `417ebf5fd88`; `notes/codex-review-4.md`, seven `graph/edits/codex-review-4-*.json`. All predecessor tools retained. No timing, GPU/SSH, search, substitution or product changes by reviewer.
 - **Verdict:** guarded same-incumbent checks only. No general magnitude, parity or USO guarantee. No search found in either published procedure. Forecast vs retrospective chronology, masks, bootstrap, proxy and admission caveats below.
 - **MAG E** R27–29 `tools/codex_review_escore4.py 8895e395e70 --sensitivity --reliability`: 1,220 forecasts, 396 panels/180 CIs. 305/145 disjoint by own keys, not globally blind: four peer K12 rows, cap previously read, 87 indices absent plus nine nonnumeric, 80 pooled floors. Rank .387/.274 below .549. Priced 102/68 incl 44 zeros, .03043 vs .04279, both CIs include 0. R10 secondary anchored only. GRID_FILL changes 0/1,220; LOPO conditional (R27/28 corrected).
 - **MAG R40 correction** `tools/codex_review_escore4.py 8895e395e70 --families`: `7b4a6a37990:notes/graph-mag-2.md:587` .687 is mixed, .595415 non-Stream-K, .554513 SU-only. Zeroing only Stream-K reverses priced point .030431→.043256 vs .042786. Its own rank .856452 anchored vs −.538286 structural.
@@ -30,6 +30,8 @@ Phase: RESEARCH
 
 - **R49 MAG** `65a93e8692b:notes/graph-mag-2.md:506,590` R40/43 corrected. M4 record adds only `evidence_scope`; score + record regenerate exactly, 0/57 damaged controls. Use same narrow wording in final summary.
 
+- **R50 STRUCT** `tools/codex_review_struct4.py 65a93e8692b --archive --reservations 056a9856db3`: ID 10580/10450 and 11 tests all distinct in local metadata; no known alias with MAG, including prior ID, M2 probes and E. Reservation only. Across the 893-row legacy frame, no kernel key is wholly unexposed to both MAG ID and E.
+
 ## Next
 - STRUCT publication order, disjoint ID and held-out problem/family CIs; MAG D0 follow-ups and ongoing replay checks.
 
@@ -37,10 +39,10 @@ Phase: RESEARCH
 - None. MAG and STRUCT in scope.
 
 ## Last-updated
-2026-12-16T17:56:36-08:00
+2026-12-16T17:58:24-08:00
 
 Summary:
-R47 STRUCT: tools/codex_review_struct4.py 7b4a6a37990 --list
-R48 overlay graph-v2/3; schema 2 is param-graph.json.
+R50 STRUCT: 10580/10450 + 11 tests clear known MAG keys.
+Reservation only, not a price freeze. Report shape overlap.
 R46 steering acknowledged; MECH merged, MAG + STRUCT.
 MAG D0 R30/32/42/45 remain; R40/43 text fixed.
