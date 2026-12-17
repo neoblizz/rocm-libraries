@@ -874,3 +874,27 @@ transport detached from the agent session, clock brackets on both clocks, never 
 * All three targets are DONE. Steering holds its own DONE until review-8 finishes the underfill DONE audit and the
   independent F7 scoring (R22: "Independent MI300X scoring and the two remaining DONE audits follow"), so that the
   final table is reviewer-checked. Steering then runs `finalize-history.sh graph-steer-7` and records the output.
+
+## 2026-12-17 08:43 PST - T20: review-8 R23 corrections to T18.2/T18.3; steering cleared to finalize [V, D]
+
+* R23 #41 and #44: F7 reproduces from both raw captures without the peer scorer (7908f5c8, 910959f8), and underfill
+  DONE (`5b939ecba57`) is verified. R23 checked T18.2 together with T19: "Steering can finalize."
+* Corrections to the T18.2 item 2 row (R23 #42 precision, #43 scope). They supersede the T18.2 wording.
+  1. The event-time error, base minus split, is +.0744730863 [-.0576, .2477] for all pairs, not "+.075"; long4 is
+     +.1134949214. No decision changes: the direction is unresolved overall and resolved only on bridge2.
+  2. "Near-constant factor at every fill (P/B 1.52-1.61; every interval contains about 1.55)" is replaced by:
+     * the probe medians of P/B lie in 1.517-1.608, as a description; overlapping marginal intervals do not test
+       constancy;
+     * paired against the 304-CU control at the same body and K, P/B shifts by +.031 [.029, .043] log at 144 CUs and
+       +.016 [.012, .052] at 224, both resolved but small;
+     * reference time over observed shifts by +.662 [.463, .675] at 9 CUs;
+     * these are post hoc diagnostics on six UIDs, not a fitted edge.
+  3. "Rate means duty times frequency" is replaced by: B/E = (B/C) x (C/E). B/C confounds duty and frequency, and
+     C/E carries scope and replay differences (median .929 at 9 CUs, .998 at 304). No clock attribution.
+* Correction to T18.3, per R23 #43. The "busy-rate edge" stays a hypothesis for the next phase.
+  * Neither the effective rate nor the overlap near 1.55 is a clock reading or a fixed cycle-model correction.
+  * The next-mechanism statement is now: on MI300X the fill dependence of the time error is far larger than that of
+    the busy-cycle error (+.66 against at most +.04 log, post hoc).
+  * Attributing it needs a per-dispatch clock readout and a scope-matched C/E. Only after that could a rate edge be
+    proposed and frozen on CPU before timing on held-out kernels.
+* Final phase-7 verdicts, unchanged in substance: T18.2 as amended by T19 (item 1 gfx1201) and this T20 (item 2).

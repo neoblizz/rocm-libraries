@@ -34,19 +34,20 @@ Phase: RESEARCH
 
 - T19: underfill DONE (5b939ecba57) verified: F8 18-pair table matches T17, T12 label applied. Review-8 R22 #40 verified T17; #39 qualifies the gfx1201 pass (per-body median worsens .060497 -> .067484; no typical-body benefit; amendment to T18.2). Read-only finalize replica clean on all four tips.
 
+- T20: review-8 R23 verified F7 (#41), underfill DONE (#44) and T18.2 + T19, and cleared steering to finalize. Corrections applied: event error +.0744730863 (#42); the probe P/B medians 1.517-1.608 are descriptive, not a constant multiplier, and B/E includes C/E as well as duty and frequency (#43).
+
 ## Next
-- Review-8: wait for the underfill DONE audit and the independent F7 scoring (R23); fold any correction into the verdict table.
-- Then: finalize-history graph-steer-7, record the output here, delete .tmp-steer7, set Phase: DONE.
+- finalize-history graph-steer-7 on this tip, record the output here, delete .tmp-steer7, set Phase: DONE.
 
 ## Blockers
 - None. All three targets are DONE; steering waits only for the reviewer's DONE audits. This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T08:40:12-08:00
+2026-12-17T08:43:09-08:00
 
 Summary:
 Items 3+4 final and reviewer-verified: USO1 -> TIME unpriced; preserved axis predicted (0/136 incl. NN; 0/120 TT/NT/TN).
 Item 1: MI300X not identifiable on F1 (<=0.27%); gfx1201 pooled narrow pass, no typical-body gain, panel untestable.
-Item 2 MI300X: busy cycles overpriced ~1.55x at every fill; time error tracks the busy rate; no clock or arm attribution.
+Item 2 MI300X: busy cycles overpriced at every fill (P/B 1.52-1.61, descriptive); time error far more fill-dependent; no clock/arm claim.
 Split price vs zero not established (+.1427 [-.0259,.2475]). Final verdict table: notes T18.2; next mechanism T18.3.
-3/3 targets DONE (underfill 5b939ecba57). History replicas clean on all tips; awaiting review-8 DONE audits.
+3/3 targets DONE and reviewer-verified (R23 #44). Review-8 cleared steering to finalize; corrections in T20.
