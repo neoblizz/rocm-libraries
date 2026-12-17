@@ -562,3 +562,47 @@ and the remaining GA2 kernels would be spent on this same question in phase 10 a
    the C cells were noise or overfit.
 5. **Timetable.** D frame by 14:15, forecast by 15:15, timing by 15:45. If any step slips past 16:30, D stays
    untimed and becomes phase 10's first held-out. DONE by 19:00 in either case.
+
+## 2026-12-17 13:52 PST - S8.6: panel D, the D5 confirmation of the GA2 reading [V, M, R]
+
+### Chronology and sets [V]
+
+| step | commit | on origin (PST) | check |
+|---|---|---|---|
+| D frame | `a7115e3d818` | 13:37:14 | 186 GA2 (105 g=1, 81 g>1), every compatible kernel left; 0 new typed macros; my scan of 558 tokens over pre-D trees found 0 hits; problems disjoint from C and A/B |
+| D prices, jobs, replica rule | `b2bc00a049a` | 13:41:31 | jobs = prices = plan (186/186); my replica re-derivation (first ceil(n/10) per cell) equals their 20 |
+| blind gates | `f3c9ea955e3` | 13:42:54 | 186/186, 1,272 arms; no PAIR/SLOT, no finish times |
+| busyrate9 D forecast | `597d43f9400` | 13:45:07 | rows = D exactly; constants, profiles, native/ext/rate/stock bindings, graph hash identical to the C forecast `1d39f7aea2a`; all 15 price sources same hash; `forecast_d.py` calls `forecast_c.endpoint` and refuses changed sources; seed 9327 |
+| release | `1f30bd53335` | 13:46:19 | binds revision, SHA `76cafca3...`, predictor commit, unchanged sources |
+| first D launch | (run `d-D.json`) | 13:46:48.7-50.7 | pool 21:45:57.536Z + 51.2-53.2 s; after the release |
+| labels | `ad88035f208` | 13:51:52 | 1,428 primary pairs; replicas separate |
+
+busyrate9's mid-run commit `a68ecd3375d` leaves the D forecast byte-identical (empty diff). Pass on every row.
+
+### Result [M; my join and bootstrap reproduce review-10 R18 and perfwave9 P18 to five digits]
+
+| strict GSU, median abs log error | bodies | F0 | F1 | F2 | ext | zero |
+|---|---:|---:|---:|---:|---:|---:|
+| all (primary) | 186 | .2995 | .2934 | .1801 | .3271 | .7690 |
+| natural g=1 (forced split) | 105 | .1585 | .1303 | .1242 | .1688 | .6530 |
+| natural g>1 (split removed) | 81 | .5318 | .4606 | .1961 | .5906 | .8116 |
+
+* **Primary F2 - F0: -.11942 [-.19160, -.02926]. Passed.** Median error falls 40%, from .300 to .180.
+* **Secondaries.** F1 - F0 -.00616 [-.06972, +.07496], not significant. F2 - F1 -.11326 [-.14754, -.07426].
+* **Signs.** All 186 resolved cases are slower. F2's two predicted gains were both losses. WGM rescued 0/77. No
+  enablement.
+* **Same-session repeats.** 10/144 pairs fall outside the summed floors (review-10).
+
+### Reading [D]
+
+* **What is now validated.** The F2 combination is a validated magnitude edge for **GA2 incumbents** on MI300X:
+  - the R17 helper service;
+  - the R10 write floor on the main epilogue;
+  - the R15 pressure-dependent clock.
+  The evidence is one confirmatory held-out panel (D) after a hypothesis-generating one (C). The limits are firm:
+  - GA2 only, and only on geometries already represented (D had 0 new typed macros);
+  - magnitude only, with no sign or enablement claim;
+  - F1 alone did not confirm, and F2's gain is conditional on F1's reduction model (busyrate9 R21), so neither
+    component is validated on its own.
+* **GA3.** The C GA3 path stays a measured negative.
+* **Summary of the two tests.** C failed its primary; D passed its own. The results are never pooled.

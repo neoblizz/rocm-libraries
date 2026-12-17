@@ -29,21 +29,22 @@ Phase: RESEARCH
 - S7.4 handoff9 grouped-cache test broken (spurious 8/8); test-only fix on new -r9 refs accepted within D3 (S2 steering 13:03). Smoke green on my branch (650 passed).
 - S8 panel C (512 held-out, all steps verified in order: forecast 13:22:11 < release 13:23:36 < worker amendment 13:25:11 < first launch 13:25:33): perfwave9 ext .2315 vs zero .5976 (magnitude transfers; always-slower 509 > 503 signs). busyrate9 primary F2-F0 -.02665 [-.07078, +.00617] NOT met (my bootstrap reproduces review-10 to 5 digits). Cells: GA2 improves (attributed path), GA3 worsens (structural-only path).
 - D5 (13:34): confirmatory GA2-only panel D, the frozen 1d39f7aea2a forecast code unchanged, primary F2-F0; frame by 14:15, untimed past 16:30 -> phase-10 held-out. Steering S4 to perfwave9, busyrate9, review-10.
+- handoff9 DONE (8b77e09d88f, replica clean): three -r9 refs differ from old refs only by one 7-line test file; old refs untouched; 8/8 grouped discrimination withdrawn.
+- S8.6 panel D (186 fresh GA2, chronology verified: forecast 13:45:07 < release 13:46:19 < launch 13:46:49): F2-F0 -.11942 [-.19160, -.02926] PASSED (my bootstrap = review-10); F1-F0 n.s.; magnitude only, GA2 only, known geometries; all 186 slower, no enablement.
 
 ## Next
-- Panel D: perfwave9 frame (14:15), busyrate9 frozen forecast (15:15), release and timing order, scores; else D -> phase 10 at 16:30.
-- handoff9 -r9 refs and DONE; perfwave9, busyrate9, review-10 DONE with finalize replicas.
+- perfwave9, busyrate9, review-10 DONE with finalize replicas.
 - Phase-10 proposal (S9), honest phase verdict, my finalize-history, Phase: DONE by 19:00.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T13:34:48-08:00
+2026-12-17T13:52:54-08:00
 
 Summary:
 GSU magnitude transfers to fresh panels (C: ext .232 vs zero .598); sign/enablement does not (always-slower wins).
-C held-out of D4 failed its primary: F2-F0 -.027 [-.071, +.006]; GA2 path helped, GA3 structural path hurt.
-Floors need a between-run term (25% drift beyond, same GPU; 15% within session). SK and WGM: measured negatives.
-gfx1201-9 and graphfix9 DONE. D5: GA2-only confirmatory panel D with the frozen model, timing by 16:30 or phase 10.
-Next: D, handoff9 -r9, target DONEs, phase-10 proposal, finalize and DONE by 19:00.
+D4 held-out C failed its primary (F2-F0 -.027 [-.071, +.006]): GA2 path helped, structural GA3 path hurt.
+D5 confirmation on fresh GA2 panel D passed: F2-F0 -.119 [-.192, -.029]; validated GA2 magnitude edge, no enablement.
+Floors need a between-run term; SK and WGM measured negatives. graphfix9, gfx1201-9, handoff9 DONE.
+Next: perfwave9/busyrate9/review-10 DONE, phase-10 proposal, finalize and Phase: DONE by 19:00.
