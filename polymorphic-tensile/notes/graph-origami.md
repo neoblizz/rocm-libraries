@@ -534,3 +534,52 @@ tools/origami_eval.py switched
   from nonzero estimates. A native refusal stays missing; no imputation
   as a correct answer. The switch replaces internal cost components;
   summing the single-switch deltas would double count interactions.
+
+## 9. Sealed forecasts, support, device log [P, V]
+
+`graph/origami/fresh-controls.json` at `dcc13e3a69b` uses `5f9db2aa6ca`.
+The switched **model** is `dcc13e3a69b`. **Freeze** `009712c7438`:
+`graph/origami/{switched,fresh-predictions}.json` and
+`graph/edits/codex-origami-frozen.json` (CPU replay via
+`PYTHONPATH=tools python3 -m graph_origami.record`). F traffic: seven
+literal ties and two movers (+.01597%, −.00405%); no change of protocol.
+
+* R101, after freeze but before switched scoring: **all 25** historical
+  gfx950 E cases are USO-off *projections*. No USO proof in
+  `data/feature_enable_p2_measured_gfx950.csv:1`. The bench arguments in
+  `tools/feature_enable_p2.py:bench_args` and `bench/remote/fe2_run.py:776,834`
+  don't establish an off override. Current `projects/hipblaslt/clients/common/src/hipblaslt_arguments.cpp:193`
+  defaults to inherit, `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/include/handle.h:165`
+  defaults on with exceptions including gfx942, **not** gfx950
+  (`src/handle.cpp:121-128` in the same component). Neither current
+  defaults nor different, explicitly off FE3 counter probes prove old
+  P2 launches. Keep the frozen off-mode values, report no-950 separately,
+  exclude gfx950 from supported claims, no repaired prices. SK
+  `effective_su` is **pre-partial**: `trace_panels` suppresses stagger on
+  uniform multi-part SK (not all static regions have uniform parts).
+* Keep all paired projections for comparison with §4, not as evidence of
+  matching schedules. In the conservative support diagnostic distinguish
+  missing, off-mode, unverified local auto-GSU, absent mechanism (KRing
+  local work, B pitch), and stock grid mismatch when `fixup` is off.
+  Separate projected ties from nonzero grid proxies. No price-dependent
+  treatment selection. Include static, queue and split contrasts separately.
+* Local gfx1201 workstation, ROCm 7.2, `tools/origami_eval.py device gate
+  --freeze 009712c7438c7b9857aa06fa9eafc743b46530cf`, **gate** `5f7f80c5e92`.
+  `graph/origami/fresh-gate.json:cases`: 9/9 fixed picks, 9/9 exact and
+  bitwise API/replay; OFF nonuniform columns on **7/7** active and 0/2
+  inactive, no nonuniform rows. ON uniform in both tests on all nine.
+  This is axis equivalence, **not** run-to-run randomness or RL logP.
+* Same command with `measure` in place of `gate` and
+  `--gate 5f7f80c5e924229ea0aced1ca62465c500bf5062`. All invocations
+  under `device.py:locked`. WSL SMI: `ERROR:root:Driver not initialized
+  (amdgpu not found in modules)`; used `/dev/dxg` and workload fallback.
+  Stderr also reported `Warning: Resource leak detected by SharedSignalPool,
+  2 Signals leaked.` on probe exits. **Interrupted acquisition** at about
+  21:16 PST Dec 16: three complete cases cached; fourth (`F-6636724d3ff1`)
+  refused `device busy` (guard exit 3, apparently on final idle check).
+  No receipt or timing fields retained or inspected for the refused
+  attempt; cannot audit its slots. Resume at this *same* case, without
+  touching the three accepted receipts or any device settings. This is
+  a whole-attempt isolation failure, not outlier removal. No case growth,
+  no retry on an unfavorable signal. Report the sensitivity excluding
+  the interrupted case in addition to the fixed frame.
