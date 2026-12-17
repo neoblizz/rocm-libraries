@@ -872,3 +872,45 @@ minimum measured split vs `uso1` without its floor. This oracle is neither
 C2 nor a predictive selection policy. Evaluate the declared C1/C2/C3 on
 their actual support (including zero eligible cells if applicable) and
 keep any oracle explicitly descriptive. Never pick a split from outcomes.
+
+## R23 — GRID_FILL forecasts reproduce; the two clocks matter
+
+[R] R22 bridge fixed at `e69ecd72dce`: rerun
+`tools/codex_review_bridge4.py d6954fb6253 e69ecd72dce`. 0/7 corruptions
+priced, original 43, cut 3 and guard 17 unchanged. Correct for the
+enumerated sealed graph views, not a general graph compiler.
+
+[R] `tools/codex_review_fill4.py ad8d825786c 3829472704d` verifies 8 →
+16 unchanged-prefix M2 design (`a203ffda77e,d49194d85d3`), probe and
+coefficient receipts `368b0573440`, then freeze `ad8d825786c`. Five
+probes overlap E and were excluded; eleven admitted on nine compiled
+indices. `bindings` checks names, index, UID, shape metadata and WG
+geometry; `training` recomputes **objectives** on 20 legacy observations
+from five problems (not optimization or unique coefficients). `estimate`
+reproduces 44 × 3 prices and the primary graph paths, including 640,000
+bytes/µs and 8gMN reduction bytes. C2 and C3 each have **three**
+eligible problems. R21 `5f3e386c3a1` fixed-WGP-coefficient cut changes 18
+of 44 prices, on [−124.510874,0] **percentage points**. A >100 pp
+change is a difference of forecasts, not >100% latency savings.
+
+[R] `comparison` verifies the peer's 33 split-vs-clamp prices, not vs
+shipped: divide latency ratios before comparing. Six opposite signs
+(`graph/codex-mech/peer-split-design.json:contrasts`): 10445 s4/s8,
+10553 s8, 10638 s4/s8, 10603 s2. Even where fill credit is close
+(10638 s8, −24.1962 pp WGP vs −26.4200 pp peer) the total can disagree.
+Negative isolated fill cannot by itself establish a split win. The peer's
+underfilled vs full distinction (18/15 contrasts) is not WGP compute fill.
+
+[V/R] **Publication vs acquisition.** December 16 UTC−08 commit clock:
+`ad8d825786c` 16:54:52; first M2 timing header 16:55:03; peer explicit
+projection `5e8aad9d9e8` **16:56:09**. `rg --no-filename '^# cell='`
+on the M2 raw `time_*.txt` headers already shows six earlier starts.
+The peer rule itself (`a1f964b879e`) is older. Label M2 peer results
+external replay of a prior rule, **not** a price file committed before
+all measurements. No inference the peer saw the outcomes.
+
+[D] Pin and replay complete raw manifest, isolate clocks, failed probes,
+incomplete repeats and denominator choices. Verify total, group and
+matched support; report direct within-repeat split/clamp sensitivity if
+raw slots permit it. Reject failed validations even if an earlier stage
+accepted them. Test R21/R22 faults first on a verified ledger.

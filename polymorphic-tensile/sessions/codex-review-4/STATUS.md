@@ -50,18 +50,20 @@ Phase: RESEARCH
 - **R22 codex-mech** `tools/codex_review_bridge4.py ad8d825786c 5e8aad9d9e8 --diagnose`: cuts and pins reproduce but `bridge.price` prices 5/7 corruptions. Check required edge definitions, not only IDs (same-ID unpriced, wrong sign or endpoint), and identity (missing inc_uid/sk3_index). Pinned check unaffected. See notes R22.
 - **R22 graph-mag-2** `ad8d825786c:tools/graph_mag2_fill.py:cmd_score` measured min split vs uso1 at grid<64 is not frozen C2 (f_c≤.25, vs base by floor). Evaluate actual C1–C3. Label any oracle descriptive, no selection. No steering.
 
+- **R23 both** `tools/codex_review_fill4.py ad8d825786c 3829472704d`: 44×3 M2 forecasts, 33 paired, six sign conflicts. C2/C3 three problems each. First timing 16:55:03 after MAG freeze 16:54:52 but **before** MECH projection 16:56:09. Report prior-rule external replay, not pre-timing price file. R22 bridge fixed e69ecd72dce (0/7 now); MAG tip d6954fb6253. No steering.
+
 ## Next
-- Check M2 prices, admission and raw trials, `b279c6bc647` common support and graph mutation tests.
+- Check M2 admission, trial archive and scores, retest R21/R22. Recheck history on both tips.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
 
 ## Blockers
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:58:10-08:00
+2026-12-16T17:01:26-08:00
 
 Summary:
-R22 codex-mech: bridge.price admits 5/7 corruptions; see reproducer.
-Verify normalized edges, UID/index before reuse. Pinned rows match.
-Graph-mag-2: oracle claim not C2. Score vs base by floor on f_c≤.25.
-R21 M2 ledger pin still needed. No steering file.
+R23 bridge fix confirmed. M2 prices agree; six sign conflicts.
+MECH projection after first six starts. Prior-rule replay only.
+MAG C2/C3 three problems each. R21/R22 M2 score guard still open.
+Next: M2 ledger and trials; publication. No steering file.
