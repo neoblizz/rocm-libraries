@@ -175,3 +175,93 @@ Hardware inputs and provenance: `graph/origami/constants.json:source,profiles`.
 * Noise eligibility in the panel is *source* eligibility. Numeric values
   and availability are checked only at score time. Break out N/A
   qualification SD from repeat nulls, as in `tools/codex_review_escore4.py:67`.
+
+## 4. Stock result: no magnitude win [R]
+
+Model `05f09ec9d01`, freeze `11dcdbbaeb1` (`graph/origami/stock.json`),
+**before** joining outcomes. CPU replay from `polymorphic-tensile/`:
+
+```sh
+export PYTHONPATH="tools:$HOME/pt-data/codex-origami/stock/py"
+export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+tools/origami_eval.py freeze
+tools/origami_eval.py score
+python3 -m pytest -q -p no:cacheprovider tools/graph_origami
+```
+
+The score command doesn't need the native build. It verifies the freeze
+against Git, preserves row identity and nulls, verifies the E ledger and P3
+files, reruns the original STRUCT and M4 CPU gate/slot verifiers and
+compares with the archived reductions (`tools/graph_origami/outcomes.py:stock_archive,forecast_join,historical_e,historical_struct,historical_m4`).
+This does **not** remeasure E or verify all E raw traces. `graph/origami/stock-scores.json:receipt,rows`
+has digests, MID or case, source lines, floor, observation and prices, in
+percent. For M4 the unanchored comparator is F/A divided by C/A from the
+frozen P3 endpoints; not a difference of two percentages. `score.py:panels,evaluation`
+implements §1; the equal-UID sensitivity is a median of per-UID row medians,
+undefined on frames with unknown UIDs. Intervals are paired problem
+resamples, not independent trials across edits, calibration or architectures.
+
+`graph/origami/stock-scores.json:panels` (same rows in each line).
+Errors are the primary problem median, **not percentages**. Ranks are
+signed row Spearman; a dash = undefined, including zero throughout.
+P3 = unanchored structure, not a new fit. E.ledger is a separate policy
+with zero **fallback** on all 101 missing stock rows; not model coverage.
+
+| Frame | Rows / problems | Zero | P3 | Stock | ρ P3 | ρ stock |
+|---|---:|---:|---:|---:|---:|---:|
+| E.paired | 204 / 56 | .02685 | .02338 | **.03486** | .281 | .187 |
+| E.ledger | 305 / 145 | .02231 | .02260 | .02309 | .274 | .144 |
+| E.paired.pinned | 167 / 54 | .02691 | .02322 | .03649 | .263 | .206 |
+| E.grid_match | 127 / 32 | .02595 | .02389 | .02595 | .235 | .241 |
+| LOCO: local USO | 158 / 32 | .01145 | .01172 | .01145 | .406 | – |
+| ∟ su_removal | 96 / 32 | .01216 | .01276 | .01216 | .528 | – |
+| ∟ column_mode | 42 / 12 | .03656 | .03515 | .03656 | .216 | – |
+| ∟ codegen_kring | 10 / 5 | .02047 | .02047 | .02047 | −.259 | – |
+| ∟ col_stagger_cap | 10 / 5 | .01342 | .01342 | .01342 | – | – |
+| LOCO: Stream-K incl. queue | 46 / 24 | .07333 | .06825 | **.18213** | .063 | .465 |
+| ∟ gfx942 | 26 / 17 | .04197 | .09113 | .22135 | .052 | .228 |
+| ∟ gfx950 | 20 / 7 | .09282 | .03613 | .09282 | −.006 | .451 |
+| STRUCT.paired | 22 / 22 | .23419 | .11018 | .23419 | .840 | – |
+| ∟ cap | 6 / 6 | .13412 | .12681 | .13412 | .543 | – |
+| ∟ under | 10 / 10 | .57747 | .07062 | .57747 | .576 | – |
+| ∟ full | 6 / 6 | .21229 | .17454 | .21229 | .657 | – |
+| M4 F/C diagnostic | 3 / 3 | .09076 | .09264 | .09076 | 1 | – |
+
+* **E.paired:** stock minus zero +.00801, 95% interval [−.00006,+.04391];
+  P3 −.00347 [−.02008,+.01034]. Neither beats zero convincingly. Row medians
+  .02700 vs .02671; equal vote per 43 UIDs .09282 vs .07506 (stock vs zero).
+  Gated+anchored P3 has ρ .569 and .02082 error on these same rows; its
+  interval reaches zero. It uses extra inputs and abstentions; it is **not**
+  a stock comparator fed only structure. On STRUCT alone P3 *does* beat
+  zero (gap −.12400 [−.45528,−.02181]); stock loses this useful split signal.
+* **178/204 finite ties**, including all 158 local prices; six have no
+  effective field change. No strictly flag-free pair. 184 have different
+  modeled WGM, 184 different XCC, 40 occupancy floors, 22 grid differences,
+  19 DP GSU>1 ignored and nine queue paths unverified (overlap;
+  `graph/origami/stock.json:rows[*].before/after.launch.flags`). Grid-only
+  restriction has gap CI [−.00399,+.00415]. No evidence of exact-launch
+  prediction on the unobserved cases. `test_score.py:test_loco_is_invariant_without_other_study`
+  replays each study alone in reverse order with only that study's kernels.
+* **Noise:** `E.paired` has 139 numeric repeat floors (130 repeat, nine WS
+  with an additional SD guard; `tools/graph_core_ingest.py:1070`), ten N/A
+  qualification SD and 55 unknown/other. **88/204 (43.1%; 88/139 with
+  floor)** resolve sign and **70/204 (34.3%; 70/139)** resolve magnitude.
+  Stock gets **14/88 (15.9%; CI 3.5–32.3%)** directions right and **1/70**
+  within one floor on the respective subsets; P3 gets 50/88 and 4/70.
+  Dropping the nine composite floors gives 12/81 and 0/65. Adding the
+  ten qualification SD instead gives 14/93 and 1/74. No pure treatment SD
+  is a null. Full ledger 158/305 repeat floors (six eligible blanks excluded),
+  97/305 and 78/305 resolved, 14/97 and 1/78 stock hits. The 22 STRUCT
+  pairs have 21 and 20 resolved; M4 has two and one. Stock has no hits
+  on either. Ties are direction misses, **not** incorrect signed bets.
+* **Failure localization:** on Stream-K, 14/32 resolved signs despite
+  ρ .465, gap +.10880 [−.00791,+.32930]. The nine queue contrasts on
+  three problems are not nine independent tests. S/Q is always a stock
+  tie. Example `m5f2598e925` (`graph/origami/{stock,stock-scores}.json:rows`):
+  −87.56% predicted vs −6.91% measured even though the modeled *edited*
+  grid is 288 parallel as planned. Check **both** endpoint decompositions
+  before attributing this to SK fixup. [H] An unmodeled split on the
+  reference can manufacture a large apparent benefit. [V] The zero
+  movement on cap, USO, strip/ring and STRUCT split cannot price those
+  mechanisms; an extension must supply activated edges, not merely improve
+  absolute GEMM time. No kernel enablement follows from this baseline.

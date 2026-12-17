@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/origami_eval.py {panel,freeze} [--write]. CPU-only, from polymorphic-tensile/."""
+"""Usage: tools/origami_eval.py {panel,freeze,score} [--write]. CPU-only, from polymorphic-tensile/."""
 
 import argparse
 from pathlib import Path
@@ -15,6 +15,8 @@ def main():
     panel.add_argument('--write', action='store_true', help='create a new file instead of checking it')
     stock = commands.add_parser('freeze', help='replay the stock prediction archive without scoring')
     stock.add_argument('--write', action='store_true', help='freeze using the committed model at HEAD')
+    score = commands.add_parser('score', help='verify and score only the published stock freeze')
+    score.add_argument('--write', action='store_true', help='create the first stock score report')
     args = parser.parse_args()
     if args.command == 'panel':
         from graph_origami.panel import build, DEFAULT_RELEASE
@@ -25,6 +27,9 @@ def main():
     elif args.command == 'freeze':
         from graph_origami.freeze import freeze
         freeze(args.write)
+    elif args.command == 'score':
+        from graph_origami import score
+        score.stock(args.write)
 
 
 if __name__ == '__main__':

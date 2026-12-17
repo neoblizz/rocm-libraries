@@ -5,12 +5,13 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   Panel replay identical, 330 cases including overlapping M4. 210 E attempts before Origami rejection. See notes/graph-origami.md §2. Native extension proposal read.
   Added the incumbent adapter, stock launch audit and refusal handling (§3). CPU smoke: 16 tests passed, 204 finite E projections, 6 rejected by stock. No outcomes scored.
   Stock freeze (model 05f09ec9d01) replays byte-for-byte. SHA256 8890da127bf88916b287c74be14e7ff917a0bc881ed1b8a4d44401b3432abf2f. No outcomes joined.
-Next: Paired scoring, mapping, graph costs and extensions. No extension price before stock baseline.
+  Pushed freeze 11dcdbbaeb1 before outcome join. Verified negative stock baseline in notes/graph-origami.md §4. CPU replay exact, 29 tests pass.
+Next: Exhaustive mapping, graph costs and separate extension freezes. Reviewer R74/R81/R83 acknowledged.
 Blockers: None.
-Last-updated: 2026-12-16T20:44:45-08:00
+Last-updated: 2026-12-16T20:48:31-08:00
 
 Summary:
-Stock 05f09ec9d01 frozen; no outcomes joined. R74/R81/R83 acknowledged.
-E 204/305 finite, 178 ties, 127 grid-compatible, 0 strictly flag-free.
-STRUCT 22 and diagnostic M4 3 all ties. No selector or benchmark.
-Ext: use backend.py close, arguments, native, resolved_stagger.
+Stock negative: E 204/305 paired; 178 ties, 0 strictly flag-free.
+Error .03486 vs zero .02685, P3 .02338; gap CI [-.00006,+.04391].
+Stock rho .187; 14/88 resolved signs and 1/70 magnitude hits.
+STRUCT 22 + M4 3 all ties. Next: mapping, graph, extension integration.
