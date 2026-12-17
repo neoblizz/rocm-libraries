@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_struct4.py MAG_REV [--library DIR] [--list] [--archive] [--reservations STRUCT_REV]."""
+"""Usage: codex_review_struct4.py MAG_REV [--library DIR] [--list] [--archive] [--registry] [--reservations STRUCT_REV]."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -8,10 +8,13 @@ from pathlib import Path
 import re
 
 from codex_review_cap4 import SET as CAP
+from codex_review_cross4 import read
 from codex_review_graphrows import exact
-from codex_review_holdout4 import DESIGN, holdout
+from codex_review_holdout4 import DESIGN, LOCK, SPLIT, holdout
+from codex_review_id4 import near
 from codex_review_identity4 import LABELS, LIBRARY, geometry
 from codex_review_library import encoded
+from codex_review_mag import digest
 from codex_review_phase3 import keyed
 from codex_review_pub4 import ancestor, published
 from codex_review_queue import require
@@ -22,6 +25,9 @@ from codex_review_support4 import Keys, archive, id_sets, keys, roster
 RESERVED = '056a9856db3'
 ID = (10580, 10450)
 TEST = (10582, 10650, 10431, 10433, 10501, 10642, 10536, 10542, 10457, 10429, 10495)
+REGISTRY = 'graph/eval/graph-mag2-sets.json'
+GROUPS = {'phase2-id': 'camp-plan', 'phase2-split': 'split', 'phase2-streamk': 'stream', 'm1': 'M1',
+          'm2': 'M2', 'm2-probe-only': 'M2-probe-only', 'm3': 'M3', 'm4': 'M4-observed'}
 
 
 @dataclass(frozen=True)
@@ -162,6 +168,64 @@ def archived(rows):
     require(not remaining, 'unaccounted historical rows')
 
 
+def registry(mag, rows, mapping):
+    document = read(mag, REGISTRY)
+    near(document, dict(schema='polymorphic-tensile/graph-mag2-sets/1'))
+    for path, expected in document['inputs'].items():
+        require(digest(mag, path) == expected, ('stale registry source', path))
+    held = list(mag.csv(SPLIT).values())
+    def values(field):
+        return sorted({row[field] for row in held if row[field]})
+    near(document['e'], dict(rows=305, problems=145, path=SPLIT, sha256=LOCK, problem_keys=values('problem'),
+                             macro_keys=values('macro_key'), solution_keys=values('solution_key')))
+    groups = {row['id']: row for row in document['groups']}
+    require(len(groups) == len(document['groups']) and groups.keys() == GROUPS.keys(), 'group scope')
+    legacy = [item for item in rows if item.group in ('camp-plan', 'split', 'stream')]
+    evaluation = [item for item in rows if item.group == 'E']
+    union, covered, skipped = defaultdict(set), 0, []
+    for group, label in GROUPS.items():
+        report = groups[group]
+        members = {item.label: item for item in rows if item.group == label}
+        require(len(members) == len(report['cells']) == report['attempts'] and
+                members.keys() == {row['cell'] for row in report['cells']}, 'group membership')
+        expected = {'macro_keys': set(), 'solution_keys': set(), 'uids': set()}
+        if label in ('M3', 'stream'):
+            prefix = 'graph_mag2' if label == 'M3' else 'graph_mag'
+            probes_sk = keyed(mag.csv('data/' + prefix + '_sk_idset_gfx942.csv').values(), 'cell')
+        for record in report['cells']:
+            item = members[record['cell']]
+            arch, dtype, *tile = item.identity.tile
+            pin = int(item.identity.pin[1]) if item.identity.pin else None
+            macro = '|'.join(item.identity.tile)
+            solution = f'{arch}|{dtype}|{pin}' if pin is not None else None
+            uids = []
+            if label in ('M3', 'stream'):
+                probe = probes_sk[item.label,]
+                uids = sorted([item.uid, probe['sk3_uid']])
+                if label == 'M3' and (probe['inc_valid'], probe['sk3_valid']) != ('pass', 'pass') and record['retained']:
+                    skipped.append(item.label)
+            if label in ('M2', 'M2-probe-only', 'M4-observed'):
+                uids = [mapping[item.identity.pin]]
+            near(record, dict(arch=arch, dtype=dtype, MT0=int(tile[0]), MT1=int(tile[1]), DU=int(tile[2]),
+                              problem='x'.join(item.problem[1:4]), pin=pin, macro_key=macro, solution_key=solution,
+                              uids=uids, e_exposed=any(hits - {'problem'} for hits in matches(item, evaluation, {}).values()),
+                              legacy_exposed=None if group.startswith('phase2-') else
+                              any(hits - {'problem'} for hits in matches(item, legacy, mapping).values())))
+            expected['macro_keys'].add(macro)
+            if solution:
+                expected['solution_keys'].add(solution)
+            expected['uids'].update(uids)
+            covered += 1
+        near(report, {field: sorted(items) for field, items in expected.items()})
+        if group not in ('m4', 'm2-probe-only'):
+            for key, items in expected.items():
+                union[key].update(items)
+    require(covered == 196, 'missing probe records')
+    near(document['identification_union'], {field: sorted(items) for field, items in union.items()})
+    print('MAG registry', covered, 'attempts', {field: len(items) for field, items in union.items()},
+          'M3 retained with validation skipped', skipped)
+
+
 def reservations(source, rows, directory):
     first = published('codex-struct', RESERVED)
     require(ancestor(first.rev, source.rev), 'missing reservation')
@@ -194,6 +258,9 @@ def reservations(source, rows, directory):
             tests.append(item)
     print('test distinct tiles', len({row.identity.tile for row in tests}), 'symbols', len({row.kernel for row in tests}))
     require(len({row.identity.tile for row in training + tests}) == len(records), 'nonunique reservation tile')
+    lock = read(published('codex-review-4', '19d8618e487'), 'graph/edits/codex-review-4-struct.json')['measured_delta']
+    near(lock['bindings'], [[row.group, int(row.label), *map(int, row.identity.tile[2:]), row.uid]
+                            for row in training + tests])
     return training, tests
 
 
@@ -202,13 +269,17 @@ if __name__ == '__main__':
     parser.add_argument('mag')
     parser.add_argument('--list', action='store_true')
     parser.add_argument('--archive', action='store_true', help='R49: account for earlier historical exposure')
+    parser.add_argument('--registry', action='store_true', help='compare to the published MAG registry')
     parser.add_argument('--reservations', metavar='STRUCT_REV', help='audit the initial two ID and eleven test pins')
     parser.add_argument('--library', type=Path, help='gfx1201 release library; read metadata only')
     options = parser.parse_args()
-    frame = pool(published('graph-mag-2', options.mag))
+    target = published('graph-mag-2', options.mag)
+    frame = pool(target)
     summarize(frame, options.list)
     if options.archive:
         archived(frame)
+    if options.registry:
+        registry(target, frame, resolve(frame, options.library or LIBRARY))
     if options.reservations:
         reservations(published('codex-struct', options.reservations), frame, options.library or LIBRARY)
     elif options.library:

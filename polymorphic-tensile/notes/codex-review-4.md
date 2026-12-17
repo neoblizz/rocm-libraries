@@ -1816,3 +1816,28 @@ kernel *and* report problem overlap, one denominator per contrast, graph
 signs and units, no unsupported coefficient search. Check any frozen
 arithmetic and boundary-case identities independently. Require primary
 scores and unfiltered coverage, not just the best post hoc mechanism.
+
+## R51 — MAG's exclusion union agrees; retention is not validation
+
+[R] `tools/codex_review_struct4.py 346ddd09c3a --registry --reservations 056a9856db3`
+checks each source digest, E membership keys, all 196 attempts against
+R47, legacy/E exposure flags, group sets and the union. 36 macro keys,
+44 solution keys, 19 encoded UIDs; ID and test bindings match the R50
+record. UID coverage is **not** exhaustive: the legacy camping and split
+groups and M1 have no published UID lists. Keep the tile and pin checks.
+
+[V/D] `346ddd09c3a:graph/eval/graph-mag2-sets.json:3848,3876` places 210
+with `retained=true` under a pass/pass role, but the two validations
+are `skipped(size)` (`data/graph_mag2_sk_idset_gfx942.csv:11`).
+`tools/graph_mag2_sets.py:groups` copies timing retention, not validation
+eligibility. Keep all ten keys excluded, including 210. Label the role
+as attempted or add an explicit fit-eligibility flag (9/10), and do not
+use the registry as labels. The primary pass/pass fit **already** excludes
+210 (R21), so this correction predicts no change in price or membership.
+
+[D] Next verify the published registry reader rejects changed digests
+and unbound identity keys. Reconcile STRUCT's experiment definition with
+the reserved release and graph gates. In particular, distinguish a
+mapping intervention from an edit only of stagger extent: absent a
+mapping change, a path that only remaps should have zero cost, and
+effective rather than requested extent controls placement. No launches.

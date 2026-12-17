@@ -32,6 +32,8 @@ Phase: RESEARCH
 
 - **R50 STRUCT** `tools/codex_review_struct4.py 65a93e8692b --archive --reservations 056a9856db3`: ID 10580/10450 and 11 tests all distinct in local metadata; no known alias with MAG, including prior ID, M2 probes and E. Reservation only. Across the 893-row legacy frame, no kernel key is wholly unexposed to both MAG ID and E.
 
+- **R51 both** `tools/codex_review_struct4.py 346ddd09c3a --registry --reservations 056a9856db3`: union agrees (196 attempts). MAG `graph-mag2-sets.json:3848,3876` 210 retained but skipped validation on both arms. Keep excluded, label group attempted or add fit flag. Old primary fit already excludes 210; no score change. UID lists incomplete by design; also check pins + tiles.
+
 ## Next
 - STRUCT publication order, disjoint ID and held-out problem/family CIs; MAG D0 follow-ups and ongoing replay checks.
 
@@ -39,10 +41,10 @@ Phase: RESEARCH
 - None. MAG and STRUCT in scope.
 
 ## Last-updated
-2026-12-16T17:58:24-08:00
+2026-12-16T18:01:10-08:00
 
 Summary:
-R50 STRUCT: 10580/10450 + 11 tests clear known MAG keys.
-Reservation only, not a price freeze. Report shape overlap.
+R51 MAG: 210 retained times, NOT pass/pass. Keep excluded.
+R50/51 STRUCT: all 13 clear known keys, registry agrees.
 R46 steering acknowledged; MECH merged, MAG + STRUCT.
 MAG D0 R30/32/42/45 remain; R40/43 text fixed.
