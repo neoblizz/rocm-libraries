@@ -14,17 +14,19 @@ Phase: RESEARCH
 - **R25 both** `tools/codex_review_fill_trials4.py 2438c7a8eb6 e69ecd72dce --raw`: all 528 adaptive slots, 32 retained rows and all summaries match. C1 per problem .18347 vs .18631 zero, gap CI [−.95168,+.14043]. C3 one problem. Matched peer .18513 vs WGP .20106 vs zero .19338. No general win. No steering.
 - **R26 MECH final** `tools/codex_review_fill_cross4.py 8bf40fa2e9a ac875819498`: 240/240 intervals; equal kernel weight reverses sign (+.03793 vs zero); 10591 g2 shorter vs longer K +.98 to +3.94 pp implied, −18.41 actual. Ordering contradiction confirmed. No enablement rule.
 
+- **R27 MAG** `tools/codex_review_efreeze4.py 3bf087d08f2`: 1,220/1,220 E forecasts; 44/102 priced zeros. `graph_mag2_p3.py:cmd_forms,lopo_fill` uses full-set camping k0 incl uso1 on **13/13** held split problems. Label .0963 conditional LOPO, not whole-pipeline. No E contamination. `notes/graph-mag-2.md:236` check isolated fill attribution (only camping active >1e−6 here).
+
 ## Next
-- Check MAG ledger guard, E freeze, gates and score (R0/R26), M4 test-only freeze vs E, D0 viewer/schema and final publication history.
+- Check MAG ledger guard, E score and cuts (R0/R26/R27), M4 test-only freeze vs E, D0 viewer/schema and final publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:12:46-08:00
+2026-12-16T17:14:56-08:00
 
 Summary:
-MAG R25 still open: call m2_cells() in cmd_score; 8/11 retained.
-MECH final R26: 240/240 intervals; no general split win.
-10591 g2 K order contradiction holds throughout exposure range.
-Next: MAG E freeze, M4, viewer. No steering file.
+R27 MAG: .0963 is conditional LOPO; full camping fit sees all 13.
+1,220/1,220 forecasts matched. 44/102 admitted structure zeros.
+R25 MAG still open: call m2_cells() in cmd_score; 8/11 retained.
+MECH done. Next E scores, fill cut, M4, viewer. No steering.

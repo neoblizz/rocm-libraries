@@ -1007,3 +1007,40 @@ and without legacy exposure (row mask and whole-problem exclusion).
 No thresholds selected on losses. Challenge the scorer with damaged
 freeze/ledger/gate copies, identical-price controls, and check that E
 labels cannot change the frozen price. Next M4/D0 as R25.
+
+## R27 — E freeze reproduced; split form selection is conditional
+
+[R] `tools/codex_review_efreeze4.py 3bf087d08f2`: immutable constants
+`9f2e85cbc98` then `8bf40fa2e9a:graph/eval/graph-mag2-p3-e-predictions.json:inputs`
+and forecasts then score `5fa30ac79d8`. 305 ordered E keys × both modes ×
+two gate states **1,220/1,220** exact at six decimals. The non-stream
+replay uses only edit/geometry and optional incumbent anchor, omits
+measurement, note and tag fields, computes term differences with the
+pinned core. Stream contrasts join the separately checked R24 freeze.
+102 admitted, 203 abstentions. **44 admitted structure zeros** (37 SU,
+4 column, 3 Stream-K) are not refusals. Only CHANNEL_CAMPING exceeds
+1e−6 absolute log change in any non-stream row (166). E is not a
+split-recovery test. `3bf087d08f2:notes/graph-mag-2.md:236` says fill
+moves two substitution rows: check the *isolated* term, not a refit.
+
+[V/R] `8bf40fa2e9a:tools/graph_mag2_p3.py:camp_rows,cmd_forms,lopo_fill`
+chooses camping using per-problem LOPO, prices the memory band by a
+**row** LOPO check, and fits camping on 124 rows / 99 problems. This
+includes `uso1` for **all 13/13** split problems (5 legacy + 8 M2).
+`lopo_fill` removes the held-out cell only from the second fit and passes
+the **full-set** camping constants through `k0`;
+`tools/graph_mag2_fill.py:fit,pred` → `tools/graph_core.py:log_cost`
+uses those constants including `rho0` in GRID_FILL. Therefore .096294
+vs .158019 (`graph/graph-mag2-p3-constants.json:290`) is conditional
+split LOPO, not full-pipeline LOPO. Label it accordingly; for an actual
+pipeline test omit the problem from both stages, including upstream
+form choice. This does **not** put those kernels into E. No refit here.
+
+[D] Next check R26 scoring and the M2 attribution by cutting only
+`GRID_FILL → TIME` (set `fill_bw_frac=0`, no change to any fitted
+coefficient). Graph prediction: identical active workgroups and service
+fractions on both sides imply exactly 0 pp effect; expect 0 pp after
+gating on all E. Also report scores on the 58 admitted nonzero structure
+rows as a **descriptive**, price-conditioned sensitivity only; keep the
+102 as primary. Check whether the ID scores and the E summary can be
+regenerated from the reported pins without shifting semantics.

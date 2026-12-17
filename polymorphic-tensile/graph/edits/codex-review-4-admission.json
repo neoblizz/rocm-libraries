@@ -26,6 +26,15 @@
   "measured_delta": {
     "kind": "CPU review of published evidence only; no reviewer timing",
     "latency_pct": null,
+    "E_replay": {
+      "protocols": ["417ebf5fd88", "0d1ebce405f"],
+      "input": "8bf40fa2e9a:graph/eval/graph-mag2-p3-e-predictions.json:inputs",
+      "path": "FrozenPrice -> IndependentSupport -> ProblemScore",
+      "forecast_comparisons": 1220, "disagreements": 0,
+      "rows": 305, "priced": 102, "abstained": 203, "priced_structure_zeros": 44,
+      "ID_split_LOPO_upstream_shared_problems": 13,
+      "evidence": "tools/codex_review_efreeze4.py:lineage,audit; notes/codex-review-4.md:R27"
+    },
     "m1_synthetic": {
       "protocol": "02cf61060d9", "source": "c7fa8405e8d",
       "accepted_ledger_of_16": 16, "accepted_freeze_of_4": 4, "accepted_exploratory_of_5": 4,
