@@ -353,7 +353,7 @@ Do not use this key alone to credit transpose: check both fields, or
 keep it an explicit unpriced miss. This counterexample is to a potential
 scoring rule, not a claim that a published phase-four score used it.
 
-## R79 — handoff: malformed ABI layouts pass the raw log reader [IMPORTANT, open]
+## R79 — handoff: malformed ABI layouts pass the raw log reader [IMPORTANT, resolved]
 
 **V/R.** `fc95dd42e7c:graph/edits/codex-handoff-qualification.json:predicted_delta`
 precedes `9f63c601e59:data/codex_handoff_columns_gfx1201.csv:2–31`
@@ -389,6 +389,14 @@ widths. Bind each name to its ABI offset and width, including the
 variant with no ESM field. Check the end and add negative tests for
 both faults. Re-run without `--witness` to require zero acceptances.
 This is not evidence that actual submitted packets were corrupted.
+
+**R, resolution.** `13aa4eeb6f3:tools/handoff_columns.py:check_layout`
+now binds each extent to the expected 4/8-byte field, and the total to
+208 or 204 bytes. `tools/codex_review_receipts5.py 13aa4eeb6f3` accepts
+the positive control and the unchanged 30 rows, rejects **13/13** faults.
+`tools/test_handoff.py` now 5/5, including both shapes of the ABI in
+`test_packet_abi_with_and_without_esm`; native receipt and series checks
+also pass. No change to measured values.
 
 ## R80 — handoff: the updated notes separate the controls [verified]
 

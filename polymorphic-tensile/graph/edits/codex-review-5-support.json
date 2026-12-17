@@ -35,6 +35,7 @@
       "column_receipts": 30, "cells": 10, "prior_uid_matches": 7, "reported_unequal_columns": 0,
       "parser_control": "synthetic, not additional GPU data",
       "initial_faults": 13, "initial_invalid_accepted": ["truncated-tail", "shifted-header"],
+      "after": {"at": "13aa4eeb6f3", "positive_control": true, "accepted_invalid_records": 0, "unchanged_receipts": 30},
       "evidence": "tools/codex_review_receipts5.py:inspect,faults; notes/codex-review-5.md:R79"
     },
     "menu_controls": {
