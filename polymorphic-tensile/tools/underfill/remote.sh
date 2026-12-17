@@ -39,8 +39,8 @@ case $2 in
         pin=$3
         [[ $pin =~ ^[0-9a-f]{40}$ ]]
         git merge-base --is-ancestor "$pin" origin/pt/codex-underfill
-        git archive "$pin:polymorphic-tensile" tools/{underfill,splitcost,splitx,graph_origami} \
-            graph/{underfill,edits/codex-underfill-probe-freeze.json} orchestration/gpu-lock.sh \
+        git -C .. archive "$pin:polymorphic-tensile" tools/{underfill,splitcost,splitx,graph_origami} \
+            graph/{underfill,edits/codex-underfill-{probe,arms}-freeze.json} orchestration/gpu-lock.sh \
             bench/gfx1201/gpu_busy_check.sh | "${connect[@]}" "cd $target && mkdir $pin && tar -xf - -C $pin"
         ;;
     run)

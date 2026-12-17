@@ -12,6 +12,8 @@ from underfill.trace import arguments, roles, validate_gate
 
 REGISTRATION = 'ba0e51b3f138cc642c39656fae5872a5964f22c6'
 PRIOR = '62c91001258945856c6e91e56b25132c95ce3f7a9b62cd88d4ccf0f07d87508e'
+BOUNDS = '0abfda9523c68cbbb434db64a0525ee584c60246f297bcab5eb87c6fe687881e'
+ARMS = '8e67a5c9339e75155b3cd428ca2586d2712ac0f09a2eaf5dc9814d8393cc2b5b'
 DATA = Path.home() / 'pt-data/codex-underfill'
 ARCH = {'local': 'gfx1201', 'bare': 'gfx942'}
 GATES = ('probe-gate', 'panel-gate')
@@ -46,12 +48,16 @@ def inputs(stage, arch):
     files = [OUT / 'runtime.json', OUT / 'screen.json', OUT / 'plan.json', OUT / 'roofs.json', prior,
              OUT / f'CANDIDATES-{arch}.json']
     if stage not in GATES:
-        files.extend([path(stage + '-gate', arch, 'summary'), path(stage, arch, 'request')])
-        if stage == 'panel':
+        files.extend([path(stage + '-gate', arch, 'summary'), path(stage, arch, 'request'), OUT / 'bounds.json',
+                      EDITS / 'codex-underfill-arms-freeze.json'])
+        if stage == 'panel' and arch == 'gfx1201':
             files.extend([OUT / 'constants.json', OUT / 'panel-freeze.json'])
     result = {file.relative_to(ROOT).as_posix(): sha(file.read_bytes()) for file in files}
     require(result['graph/underfill/plan.json'] == PLAN and result['graph/underfill/roofs.json'] == ROOFS
             and result[prior.relative_to(ROOT).as_posix()] == PRIOR, 'wrong design or prior')
+    if stage not in GATES:
+        require(result['graph/underfill/bounds.json'] == BOUNDS
+                and result['graph/edits/codex-underfill-arms-freeze.json'] == ARMS, 'wrong F3 freeze')
     return result
 
 
@@ -68,17 +74,31 @@ def gate_set(frame, role, arch):
     return gate
 
 
+def request(stage, arch, gate):
+    require(stage in ('probe', 'panel') and arch in ARCH.values(), 'wrong request')
+    require(gate['arch'] == arch and gate['stage'] == stage + '-gate' and gate['plan_sha256'] == PLAN,
+            'wrong gate scope')
+    primary = arch == 'gfx942'
+    result = dict(stage=stage, arch=arch, plan_sha256=PLAN, gate_sha256=sha(encode(gate)),
+                  cases=sorted(gate['passed']), forecast_sha256=ARMS if primary else PRIOR, bounds_sha256=BOUNDS,
+                  study='item2-descriptive-busy-and-event' if primary else 'item1-descriptive-service-or-clock')
+    if not primary and stage == 'panel':
+        constants = read(OUT / 'constants.json')
+        frozen = read(OUT / 'panel-freeze.json')
+        require(constants['stop'] == [] and constants['service'] is not None
+                and frozen['constants_sha256'] == sha(encode(constants)) and frozen['gate_sha256'] == result['gate_sha256']
+                and sorted(frozen['forecasts']) == result['cases'], 'no eligible local freeze')
+        result.update(forecast_sha256=sha(encode(frozen)), constants_pin=frozen['constants_pin'])
+    return result
+
+
 def selection(frame, stage, arch):
     role = stage.split('-')[0]
     cases = batches(frame, role, arch)
     captures = None
     if stage not in GATES:
         gate = gate_set(frame, role, arch)
-        request = read(path(stage, arch, 'request'))
-        require(request['stage'] == stage and request['arch'] == arch and request['plan_sha256'] == PLAN
-                and request['gate_sha256'] == sha(encode(gate)) and request['cases'] == list(gate['passed'])
-                and request['forecast_sha256'] == (PRIOR if stage == 'probe' else
-                                                   sha((OUT / 'panel-freeze.json').read_bytes())), 'wrong timed scope')
+        require(encode(read(path(stage, arch, 'request'))) == encode(request(stage, arch, gate)), 'wrong timed scope')
         captures = gate['passed']
     for case, rows in cases.items():
         if captures is not None and case not in captures:
@@ -90,13 +110,14 @@ def selection(frame, stage, arch):
         yield case, rows, args, gates
 
 
-def approvals(stage, pin, decision, constants=None):
+def approvals(stage, arch, pin, decision, constants=None):
     role = stage.split('-')[0]
     chain = [(role, REGISTRATION)]
-    if stage == 'panel':
+    if stage == 'panel' and arch == 'gfx1201':
         chain.append(('constants', constants))
-    if stage not in GATES:
-        chain.append(('acquisition' if stage == 'probe' else 'freeze', pin))
+        chain.append(('freeze', pin))
+    elif stage not in GATES:
+        chain.append(('acquisition', pin))
     lines = decision.splitlines()
     result = []
     for key, commit in chain:
@@ -112,8 +133,8 @@ def validate_permit(permit, stage, arch, *, archive=False):
     require(re.fullmatch(r'[0-9a-f]{40}', pin) and stage in STAGES and arch in ARCH.values(), 'bad permit key')
     grants = permit['approvals']
     lines = ''.join(f"APPROVED {item['step']} {item['pin']}\nissued {item['issued_utc']}\n" for item in grants)
-    constants = read(path(stage, arch, 'request'))['constants_pin'] if stage == 'panel' else None
-    require(encode(grants) == encode(approvals(stage, pin, lines, constants)), 'approval digest or scope drift')
+    constants = read(path(stage, arch, 'request')).get('constants_pin') if stage not in GATES else None
+    require(encode(grants) == encode(approvals(stage, arch, pin, lines, constants)), 'approval digest or scope drift')
     dates = [approval_time(item['issued_utc']) for item in grants]
     require(dates == sorted(dates) and dates[-1] < timestamp(permit['created_utc']), 'grant ordering')
     sources = permit['sources'] if archive else {name: sha((ROOT / name).read_bytes()) for name in SOURCES}

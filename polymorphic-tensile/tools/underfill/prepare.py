@@ -131,8 +131,13 @@ def prepare(stage, arch, pin, write):
         pin = git('rev-parse', 'HEAD') if write else read(file)['code_pin']
     published(pin)
     decision = (ROOT / 'sessions/codex-underfill/ORCHESTRATOR.md').read_text()
-    constants = read(path(stage, arch, 'request'))['constants_pin'] if stage == 'panel' else None
-    grants = approvals(stage, pin, decision, constants)
+    constants = read(path(stage, arch, 'request')).get('constants_pin') if stage not in GATES else None
+    grants = approvals(stage, arch, pin, decision, constants)
+    if stage not in GATES:
+        from underfill.audit import decode
+        decode(stage + '-gate', arch)
+        for name in ('audit.py', 'cap.py', 'test_cap.py', 'freeze.py', 'registration.py'):
+            verified('tools/underfill/' + name, pin)
     created = utc() if write else read(file)['created_utc']
     require(timestamp(created) <= timestamp(utc()), 'future permit')
     sources = {name: sha(verified(name, pin)) for name in SOURCES}

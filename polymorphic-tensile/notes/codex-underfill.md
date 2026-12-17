@@ -223,3 +223,125 @@ requires the two-line dated grant for each stage and a published code pin;
 libraries, and records raw transcripts without scoring. Bare GPU 0 only,
 one visible device, PCI attested; `T/remote.sh` detaches every transport.
 No local profiling. The F2 probe and panel grants cover **gates only**.
+
+## F3. Amendment and acquisition request [no timing or counters]
+
+**Request one `APPROVED acquisition <full F3 SHA>` followed by
+`issued <UTC>` for exactly the three G/*-request.json files.** Local
+gfx1201 **probe only**, 12 batches, events only. MI300X **item 2 only**,
+bare GPU 0: 12 unsplit probe batches and 36 split pairs, one run each
+including the interleaved busy dispatches below. These are descriptive
+forecasts, not the item 1 cap test. No other lane, tuning, new probe,
+clock adjustment or retime. A local panel still needs a pass plus separate
+`constants` and `freeze` grants. Steering T3–8 and relaunch accepted.
+
+### Untimed gates [measured]
+
+`T/audit.py:seal` publishes before `decode`; permit `4c259289934` binds
+the driver at `85d65394f14`, design `ba0e51b3f13`, and grants dated
+2026-12-17 14:38:54 UTC. G/{probe,panel}-gate-{arch}-{raw,summary}.json:
+
+| GPU | Probe raw pin / levels | Panel raw pin / pairs | Refused |
+|---|---|---|---:|
+| local gfx1201 | `f655102b883` / 84 | `797651a72e6` / 18 | 0 |
+| MI300X | `9ab6e43c5e3` / 84 | `37a5738d57e` / 36 | 0 |
+
+All 276 **arms** passed exact product and both repeated-axis gates, two
+poisons each (`T/trace.py:verify,verify_gate`, raw `attempts[].end.stdout`).
+USO1 on; not comparing arbitrary outputs across GSU. HIP runtime/driver
+70226015/70226015 on both. The 30 local invocations emitted precisely
+`tools/splitx/protocol.py:WARNING`, none on MI300X. First staging failed
+at `git archive` on a relative path before remote execution. Retried
+staging only from repo root; `T/remote.sh:stage` now uses `git -C ..`.
+The unmodified launcher verified every linked image and UID at execution.
+
+### Item 1: primary stop and local test [CPU]
+
+**Not identifiable with F1 on MI300X.** Require a peak-service change
+of at least 0.02 in the absolute log level/reference ratio. On this
+FP16 NN probe, compute exceeds L2 per iteration in every underfilled
+case. No level or pair clears the floor. No primary b_cu estimate, H1
+or incremental H2 test. No primary measurement *for this fit*. This
+does not rule out leverage on other tiles: review-8 R12 #23 found
+individual phase-6 bodies with larger ranges, retrospectively.
+
+`T/freeze.py:bounds,pair_bound`, G/bounds.json:arches.*.{levels,pairs,summary}
+report cycles at both ends for each arm. For fair/fastest cycles U/L
+and after/before 1/0, `[L1/U0,U1/L0]` is an outer interval allowing
+independent service. Also bound the maximum **with one shared b** by
+bisecting service intervals, applying the same monotone enclosure locally
+until the best attained movement and upper bound differ by ≤1e−6 log
+units. This is a CPU bound on the F2 model, not tuning or a forecast.
+
+| Arch | L2 > compute / 72 | Probe range in abs log | ≥.02 | Panel max outer / common | Common ≥.02 |
+|---|---:|---|---:|---|---:|
+| gfx942 | 0 | .000099–.002648 | 0 | .006129 / .006129 | 0/36 |
+| gfx1201 | 60 | .04489–.58061 | 72 | .149846 / .087577 | 6/18 |
+
+Neither outer interval set allows a sign change. Keep all assigned
+rows, including the co-resident multi-step stratum. If we reach the
+descriptive local panel, only magnitude can improve. Screen remains
+G/screen.json (ledger 7 v2, tool `7f277940cdb`), no new assignment.
+
+**Local estimator and stop.** F2 except for the 0.02 floor and these
+boundary guards. `T/cap.py:inverse,fit` clips slower-than-fair requests
+to [share,share], reachable requests to the smallest matching service
+(including exact plateau), and faster-than-plateau requests to
+[first plateau service, peak]. Use 60 bisections, relative tolerance
+1e−12. The pair of medians of lower and upper limits is a **censoring
+diagnostic**, not a confidence interval. Use the lower median for F2's
+point estimate and each body-held-out fold, never a macro-held-out
+claim. Stop on insufficient F2 support, failure to strictly shrink
+the held-out median absolute log quotient, **or either endpoint in the
+full diagnostic interval**. Do not fit or freeze a rescue after stop.
+Even success measures *service-or-clock*; local events cannot separate them.
+
+**Synthetic only.** `T/test_cap.py` (6 tests) and G/bounds.json:synthetic_only
+replay R15 #29: all 72 local levels at 90% of fastest, references
+unchanged. Held-out loss .318267 → .105394, but median inverse limits
+[181.187,1932.660] include peak: **stop**. No evaluation labels used.
+
+### Item 2: an independent identification study [locked before timing]
+
+`graph/edits/codex-underfill-arms-freeze.json:rows` freezes stock and
+ext+cost **cycles**, reference µs (2100 cycles/µs, not a clock reading)
+and signed changes for every primary arm: 84 probe levels including 12
+references, 36 pairs. For a probe `after` is the level, `before` the
+full reference; no split. F2 freeze remains the local prior. F2 block
+orders, repetitions, postflight and CI seed apply. Use `T/busy.hpp:capture`
+and `T/batch.cpp:measure` only on MI300X. In each block pair the extra
+counter dispatch with the preceding **first** event slot. Sum maxima
+of GRBM_GUI_ACTIVE over eight XCDs (B, cycles), and sum corresponding
+SDK end−start times (C, ns) over the actual dispatches. One dispatch
+on the direct arm, two on the split arm. E = preceding event average in ns.
+Report B/C, C/E and B/E per case (block medians and ranges) and B/C
+per dispatch position. Check medians of B/C per position and B/E per
+arm against [0.5,1.10] × HIP reported GHz. **Not identified** on the
+affected arm if the check fails; preserve evidence and timings, no
+replacement. Require full paired support for a paired cycle contrast.
+
+`B/E = (B/C) × (C/E)` **per block**. B/C includes duty; C/E includes
+counter replay, scope and gaps. These are effective rates, not measured
+frequency. Use median B over blocks for observed busy cycles, median of
+within-block mirror means for event time. Report predicted/observed
+and absolute relative errors separately, by arm, probe level and
+panel stratum; use paired differences of arm absolute errors (base
+minus split). F2 UID-cluster percentile intervals, median within UID
+then across UIDs. A larger error is supported only when the interval
+excludes zero; otherwise direction unresolved. Missing support means no
+claim for the whole stratum. No causal clock attribution: C11's F is
+already in the split price and includes submission effects
+(`tools/splitcost/fit.py:coefficients`; R18 #32). Do not add a second
+launch or helper charge. Score stock, ext+cost and zero on panel events
+as a descriptive replication, **not** a cap test or a new fit.
+
+Replay from `polymorphic-tensile/`, with both F2 builds:
+
+```sh
+root=$HOME/pt-data/codex-underfill
+export PYTHONPATH=tools:$root/ext/py
+python3 -B -m underfill.freeze
+python3 -B -m pytest -q tools/underfill/test_cap.py
+python3 -B -m underfill.registration
+python3 -B -m underfill.audit decode panel-gate gfx1201
+```

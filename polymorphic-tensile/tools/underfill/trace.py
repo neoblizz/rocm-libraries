@@ -52,9 +52,12 @@ def product(row):
 
 
 def validate_gate(frame, row, gate):
-    require(encode({key: gate[key] for key in identity(row)}) == encode(identity(row))
-            and gate['packets'] == hashes(frame, row) and gate['exact_sha256'] == product(row)
-            and gate['device']['arch'] == row['arch'], 'wrong capture')
+    device = gate['device']
+    require(set(device) == {'arch', 'workers', 'runtime', 'driver', 'clock_khz'} and device['arch'] == row['arch']
+            and device['workers'] == (304 if row['arch'] == 'gfx942' else 32)
+            and all(type(device[key]) is int and device[key] > 0 for key in device if key != 'arch'), 'wrong device')
+    expected = identity(row) | dict(packets=hashes(frame, row), exact_sha256=product(row), device=device)
+    require(encode(gate) == encode(expected), 'wrong capture')
 
 
 def arguments(frame, row, gate=None):
@@ -86,6 +89,7 @@ def roles(rows):
 
 
 def verify_gate(stream, frame, arms, record):
+    digests = {}
     for pattern in ('exact', 'rows', 'cols'):
         for row, edit in arms:
             cell = row['cell']
@@ -99,6 +103,7 @@ def verify_gate(stream, frame, arms, record):
                 require(int(nonzero) <= count and int(nonzero) % extent == 0, 'impossible axis count')
                 if pattern == 'exact':
                     require(int(nonzero) == count and digest == record[row['id']]['exact_sha256'], 'product mismatch')
+                require(digests.setdefault(digest, (count, nonzero)) == (count, nonzero), 'inconsistent output digest')
                 trials.append((nonzero, digest))
             require(trials[0] == trials[1], 'poison dependence')
     for _, edit in arms:
