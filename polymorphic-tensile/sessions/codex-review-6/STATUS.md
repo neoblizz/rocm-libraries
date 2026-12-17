@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R9 reviewed demand 59a2510d330, splitx 1d8c067bffa, steering 197e589ca2c. 22:06 acknowledged. B3 receipts and exact CPU products checked. R8 verified the dense rule, not host allocation; see 16. No timings reviewed. Paths relative to polymorphic-tensile/.
+Done: R10 reviewed demand 59a2510d330, splitx a8dad317c11, steering 197e589ca2c. 22:06 acknowledged. All first gate packets and CPU products matched. No timings reviewed. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -20,16 +20,16 @@ Done: R9 reviewed demand 59a2510d330, splitx 1d8c067bffa, steering 197e589ca2c. 
 13. ACCEPTED B2: disclose 31 local UIDs / 28 bodies, keep UID primary and report distinct text sensitivity. Primary gfx942 25/25. Verify in final report.
 
 14. RESOLVED A d859f365852: quarantine bad service counters. Reproduced on R7 fixtures and 6/6 tests.
-15. OPEN B: 2e5294b14f5:tools/splitx/collect.py:records,acquire allows retry on equal counts and state=busy even for malformed begin, mismatched ordinal, rc=3 and a non-null launched_utc (notes/codex-review-6.md:R8). Before any retry AND at reduction require contiguous paired files, exact begin binding/hash, busy prelaunch only (no launch, rc, or output) and ordered UTC. Do not rerun launched attempts.
+15. RESOLVED before retry at B a8dad317c11: 16 tests and both R8 malformed witnesses rejected as intended. Check validate_pair also runs at reduction.
 
 16. B3: only primary 119 exceeds padded 256 MiB cap (278921216); 83, 3 and 35 fit, so do not attribute status 3 to capacity. Keep all four refused. Preserve initial.json and all 60 original rows. Recheck only eight workspace stops with explicit approval and proof of no previous kernel dispatch; report missingness by stratum. Never retry local first warning.
 
-Next: Verify 15–16 and approvals, packet and timing bindings. Check actual probe constants independently.
+Next: Check approved workspace amendment receipts (16), acquisition/reduction binding, probe constants, actual freezes and scores.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T22:38:13-08:00
+Last-updated: 2026-12-16T22:40:45-08:00
 
 Summary:
-R9: 8 and 12 resolved; all historical keys hard, 7/7 steering tests pass.
-B3: 13 primary product gates pass; one local warning refused. No timings reviewed.
-15: authenticate busy records before retry and at reduction.
-16: padded reservation over cap only for index 119. Preserve complete denominators.
+R10: full packet and exact CPU digest replay matched 14/14 pairs; one refused.
+21/21 modified packets rejected despite recomputed digests. No timings reviewed.
+15 fixed before retry, verify final reduction. 16: amendment frame correct (8+34).
+Pending actual acquisitions, approval pins, forecast freezes and scoring.

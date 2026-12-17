@@ -261,3 +261,24 @@ It is one of the four status refusals; the other three fit. This is not a
 diagnosis of status 3. No change to the incumbent, g, or price on admissible
 rows. A capacity refusal is not an observed slowdown. Preserve both the
 original denominator and any separately approved no-dispatch rechecks.
+
+## R10. First launch binding
+
+**D.** `tools/codex_review_split6.py:initial` checks all 26 first attempts
+from `1d8c067bffa`. `packets,confirm_packets` construct the full normalized
+clamp, split and post words from the release recipe, including the XCC group,
+mapping, tile count, workspace stride, post family and zero-stagger fields.
+All 14 pairs that actually ran matched, including the refused local pair;
+`products` confirms the exact reference and the two repeated-axis transcripts.
+This checks the captured bitwise claims, not hidden raw device memory.
+In the first pair, flipping one bit in word 1, 2, 3, 4, 12, 18 or 23
+of each packet and recomputing packet and stdout digests failed 21/21.
+Receipt bounds are consistent with publication order; they are not an
+independent timestamp authority.
+
+**V/D.** `a8dad317c11:tools/splitx/test_protocol.py` passed 16/16 on CPU.
+`collect.py:records` rejected both malformed R8 busy records before any
+retry. `protocol.py:remaining` includes exactly eight pre-dispatch workspace
+stops and 34 unattempted local entries, no other prior attempt. This resolves
+the acquisition-side flaw in 15. Verify the same checks at reduction, and
+the actual approval and amended receipts, when published.
