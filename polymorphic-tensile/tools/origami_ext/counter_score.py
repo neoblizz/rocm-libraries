@@ -9,6 +9,7 @@ import json
 import math
 from pathlib import Path
 from statistics import mean, stdev
+import subprocess
 
 import acquire
 from acquire import PASSES, read, require, sha, stamp
@@ -16,11 +17,10 @@ import identity
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'graph/origami'
-PLAN = OUT / 'counter-plan.json'
-PINS = OUT / 'counter-pins.json'
 EDIT = ROOT / 'graph/edits/codex-origami-ext-counters.json'
 LAYOUT = OUT / 'counter-layout.json'
 LAYOUT_EDIT = ROOT / 'graph/edits/codex-origami-ext-layout.json'
+REGISTERED = {EDIT: (acquire.FREEZE, 14), LAYOUT_EDIT: ('f99265e0f245cfa77976de8013ec884e469b1dad', 3)}
 COLLECTOR = 'e55fea68500'
 PUBLISHED = {'gfx942': 'f9bd4a716a65236262d14398f8682c2f0180f1b73b516346066c202780666a85',
              'gfx950': 'a63b59e1acb6395262255d90b2a85fca9dd0aedc9ac1fffde298e943c014d279'}
@@ -28,6 +28,19 @@ RAW = {'gfx942': ('raw942-2', 'fc544ba7d54ae7595353f9ac53bdd0e68d3b6f10a15a799ad
        'gfx950': ('raw950-5', '34f95be139b130a3bc4874963e103ef495fc6bea38b0f6c5b506e4007909de82')}
 CUS = {'gfx942': 304, 'gfx950': 256}
 CARDS = {'gfx942': '0x74a9', 'gfx950': '0x75a3'}
+
+
+def encode(record):
+    return (json.dumps(record, indent=2, sort_keys=True, allow_nan=False) + '\n').encode('ascii')
+
+
+def registered(path):
+    revision, count = REGISTERED[path]
+    raw = subprocess.check_output(['git', 'show', f'{revision}:{path.relative_to(ROOT.parent)}'], cwd=ROOT.parent)
+    record = json.loads(raw)
+    require(encode(record) == raw and record['measured_delta'] is None and
+            len(record['predicted_delta']['comparisons']) == count, 'invalid registration')
+    return record
 
 
 def equipment(raw, arch, first):
@@ -250,7 +263,7 @@ def reduce_device(arch, base=None):
     rows = {key: dict(reduce_arm(slots, CUS[arch], forecasts[key]),
                       original_packet_match=key not in corrected) for key, slots in frame.items()}
     contrasts = {}
-    for target, comparison in read(EDIT)['predicted_delta']['comparisons'].items():
+    for target, comparison in registered(EDIT)['predicted_delta']['comparisons'].items():
         if target not in rows:
             continue
         source = comparison['before']
@@ -274,14 +287,15 @@ def reduce_device(arch, base=None):
 
 
 def publish(path, measured, evidence, write):
-    record = read(path)
+    record = registered(path)
     if write:
-        require(record['measured_delta'] is None, 'already published')
-        record['measured_delta'] = measured
-        record['evidence'].extend(evidence)
-        path.write_text(json.dumps(record, indent=2, sort_keys=True, allow_nan=False) + '\n')
+        require(path.read_bytes() == encode(record), 'registration changed or already published')
+    record['measured_delta'] = measured
+    record['evidence'].extend(evidence)
+    if write:
+        path.write_bytes(encode(record))
     else:
-        require(record['measured_delta'] == measured, 'published reduction changed')
+        require(path.read_bytes() == encode(record), 'registered graph or published reduction changed')
 
 
 if __name__ == '__main__':
@@ -293,6 +307,10 @@ if __name__ == '__main__':
     results = {arch: reduce_device(arch, args.capture) for arch in CUS}
     require(results['gfx950']['primary'] and len(results['gfx942']['mismatched']) == 5, 'frame status')
     refused = results['gfx942']
+    contrasts = {key for result in results.values() for key in result['contrasts']}
+    require(contrasts == registered(EDIT)['predicted_delta']['comparisons'].keys() and
+            {key for key, row in refused['contrasts'].items() if not row['original_packet_match']} ==
+            registered(LAYOUT_EDIT)['predicted_delta']['comparisons'].keys(), 'incomplete comparison set')
     primary = {'gfx950': results['gfx950'], 'gfx942': {name: refused[name] for name in
                ('arch', 'receipt_sha256', 'mismatched', 'primary', 'interpretation')}}
     sources = ['tools/origami_ext/counter_score.py:verify,reduce_arm,reduce_device',

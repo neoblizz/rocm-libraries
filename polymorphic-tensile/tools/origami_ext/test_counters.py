@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import acquire
 import counter_score
@@ -17,6 +18,32 @@ def word(name, offset, value):
 
 
 class Admission(unittest.TestCase):
+    def test_bound_documents(self):
+        for path, key in [(counter_score.EDIT, 'gfx950:30:sk3'), (counter_score.LAYOUT_EDIT, 'gfx942:22:slab')]:
+            original = acquire.read(path)
+            extra = original['evidence'][len(counter_score.registered(path)['evidence']):]
+            measured = original['measured_delta']
+            counter_score.publish(path, measured, extra, False)
+            for kind in ('prediction', 'hash', 'omit', 'bool', 'evidence'):
+                record = acquire.read(path)
+                target = record['measured_delta']
+                if path == counter_score.EDIT:
+                    target = target['gfx950']
+                if kind == 'prediction':
+                    record['predicted_delta']['comparisons'][key]['busy_pct'] += 1
+                elif kind == 'hash':
+                    record['predicted_delta']['plan_sha256'] = '0' * 64
+                elif kind == 'omit':
+                    del record['predicted_delta']['comparisons'][key]
+                    del target['contrasts'][key]
+                elif kind == 'bool':
+                    target['rows'][key]['agreement']['mfma'] = 1
+                else:
+                    record['evidence'].pop(0)
+                with self.subTest(path=path.name, kind=kind), self.assertRaises(ValueError), \
+                        patch.object(Path, 'read_bytes', return_value=counter_score.encode(record)):
+                    counter_score.publish(path, measured, extra, False)
+
     def test_published_frame(self):
         plan, pins, _ = acquire.manifests()
         path = counter_score.OUT / 'counter-gfx950.json'
