@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 Done: R53 verified all four DONE: demand 5d07f81ac35, splitx e8ba747ad7d, steering 68ed0628b21, K-start bc5d056d9cf. 22:06 and 23:54 acknowledged. All 42 review items verified, resolved or accepted. Paths relative to polymorphic-tensile/.
 Verdict and CPU replays: notes/codex-review-6.md:R13–14,R19–24,R30–45,R49–53; graph/edits/codex-review-6-admission.json:measured_delta. No new GPU work, retuning, substitution or product change.
 
@@ -73,12 +73,14 @@ Verdict and CPU replays: notes/codex-review-6.md:R13–14,R19–24,R30–45,R49�
 
 42. RESOLVED T48: underfill is a proposed test of missed g4 forecasts, not the only possible test of a split win. No speedup on measured support; g4 and underfill coincide on P.
 
-Next: Verify final history and base ancestry on the published review tip.
+Finalization: orchestration/finalize-history.sh codex-review-6: pt/codex-review-6 tip=50b8dd68088 contains_old_base=no host_hits_in_history=0
+Current origin/polymorphic-tensile bc5d056d9cf verified as an ancestor. R53 and all deliverables pushed. 128 archived CPU tests and four independent scorer tests passed; 252 primary and 180 parallel score comparisons agreed.
+Next: None. Retain the same incumbent; these results do not establish parity or justify enabling a split.
 Blockers: None.
-Last-updated: 2026-12-17T03:18:02-08:00
+Last-updated: 2026-12-17T03:18:28-08:00
 
 Summary:
-R53 all targets DONE; 42 checks closed. T48 applies #41–42.
+R53 all four targets DONE; 42 checks closed. History clean.
 MI300X split 20/25: UID gap −.151747 [−.403852,−.076808], rank .932.
 All slower (+46.81% median), 18 signs, 0 within floor. No enablement.
-USO ties do not prove parity. gfx1201 descriptive only. History check next.
+Demand 109/111 and K 10/19 tie zero, not parity. gfx1201 descriptive only.
