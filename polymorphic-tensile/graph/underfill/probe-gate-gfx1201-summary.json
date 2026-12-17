@@ -1,0 +1,3311 @@
+{
+  "arch": "gfx1201",
+  "passed": {
+    "1baeb2b5bfcee4ee": {
+      "gfx1201-25bd04748734abed": {
+        "activity": [
+          {
+            "active": 48,
+            "cus": 64,
+            "fill": 0.75,
+            "fraction": 0.75,
+            "grid": 48,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "1ed7a97182d3fac332d2c4589fe1bac011ce05142cab1c4d16ddb17bf029f62c",
+        "id": "gfx1201-25bd04748734abed",
+        "index": 3188,
+        "packets": [
+          "21ecff1a017b676f339d0c8a71f417cd6911726503ef76b677667d257ad27ece"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|192|1024|12288|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      },
+      "gfx1201-3ad070ecb8e42a36": {
+        "activity": [
+          {
+            "active": 4,
+            "cus": 64,
+            "fill": 0.0625,
+            "fraction": 0.0625,
+            "grid": 4,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "8fbfe4355c4b10e51993add4b4d4d438b9341253b1927437443550c003282ecd",
+        "id": "gfx1201-3ad070ecb8e42a36",
+        "index": 3188,
+        "packets": [
+          "328f3efaf3d1d28fe289451789f5fc7164b9ac7706d6b3e3ea97def4c395254e"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|256|12288|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      },
+      "gfx1201-584d6dead5a5f67c": {
+        "activity": [
+          {
+            "active": 64,
+            "cus": 64,
+            "fill": 1.0,
+            "fraction": 1.0,
+            "grid": 64,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "c0dec01d9dcadedc633df424d1b098c273e70f2af5a02d30a63b3a421dc12173",
+        "id": "gfx1201-584d6dead5a5f67c",
+        "index": 3188,
+        "packets": [
+          "bb2cf087eec775b79b52d5c8b9099b407219e1e827f98760c19e49df2ed87ce4"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|256|1024|12288|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      },
+      "gfx1201-c1c18cdfd84d348d": {
+        "activity": [
+          {
+            "active": 16,
+            "cus": 64,
+            "fill": 0.25,
+            "fraction": 0.25,
+            "grid": 16,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "69a05b32d3fc81cd50fef5e7cb3ebc06dfd1e93843605fdf192936bd8bd4812a",
+        "id": "gfx1201-c1c18cdfd84d348d",
+        "index": 3188,
+        "packets": [
+          "0f8bb5cfefb155db9c9647319e7c95d01f649a5b19f07c6194ad228a0761cf86"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|512|12288|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      },
+      "gfx1201-cf0bda2d8f89c081": {
+        "activity": [
+          {
+            "active": 2,
+            "cus": 64,
+            "fill": 0.03125,
+            "fraction": 0.03125,
+            "grid": 2,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "a72178a6aaf2cb64e8f6c1a5a795f4c5213c10110d21f8f6b6048ea2402047a8",
+        "id": "gfx1201-cf0bda2d8f89c081",
+        "index": 3188,
+        "packets": [
+          "7ef3b6b8a2d512625e2e247a09d281a4eea31ebb545ffb416737b74e65cd12d0"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|32|256|12288|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      },
+      "gfx1201-d7957031bbe24c5b": {
+        "activity": [
+          {
+            "active": 8,
+            "cus": 64,
+            "fill": 0.125,
+            "fraction": 0.125,
+            "grid": 8,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "6a58847e4cedf5425874d4c104b04c1b157ddfd35fe801668db885e8e4e3739f",
+        "id": "gfx1201-d7957031bbe24c5b",
+        "index": 3188,
+        "packets": [
+          "e55ae71673038fd37cc1d3fa01a4f14d14c7ad2856da3a619b463f05fec68227"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|512|12288|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      },
+      "gfx1201-d924dd03b2524329": {
+        "activity": [
+          {
+            "active": 32,
+            "cus": 64,
+            "fill": 0.5,
+            "fraction": 0.5,
+            "grid": 32,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "feaea0d1759ab447d44a377948e5c4f7ae1e5dfd8bd754c82e070d76e08cdb09",
+        "id": "gfx1201-d924dd03b2524329",
+        "index": 3188,
+        "packets": [
+          "7d61a3fd386df9f11941f0a31d6819b47def097558a2628f1312b44780a9afcc"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|1024|12288|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      }
+    },
+    "1d8e2925b37b442d": {
+      "gfx1201-002f80113bb08320": {
+        "activity": [
+          {
+            "active": 32,
+            "cus": 64,
+            "fill": 0.5,
+            "fraction": 0.5,
+            "grid": 32,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "feaea0d1759ab447d44a377948e5c4f7ae1e5dfd8bd754c82e070d76e08cdb09",
+        "id": "gfx1201-002f80113bb08320",
+        "index": 3195,
+        "packets": [
+          "560cf515088e290e919de66da12ce6c36f472b1df448c0e52540633c5b28fa59"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|1024|12544|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      },
+      "gfx1201-3adfbc36745735b1": {
+        "activity": [
+          {
+            "active": 16,
+            "cus": 64,
+            "fill": 0.25,
+            "fraction": 0.25,
+            "grid": 16,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "69a05b32d3fc81cd50fef5e7cb3ebc06dfd1e93843605fdf192936bd8bd4812a",
+        "id": "gfx1201-3adfbc36745735b1",
+        "index": 3195,
+        "packets": [
+          "18fd83bd85c0f290918559bd4987ac3caec6d64cab23d31ff9faa21e72e3c0fe"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|512|12544|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      },
+      "gfx1201-7a723a31d45d259b": {
+        "activity": [
+          {
+            "active": 48,
+            "cus": 64,
+            "fill": 0.75,
+            "fraction": 0.75,
+            "grid": 48,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "1ed7a97182d3fac332d2c4589fe1bac011ce05142cab1c4d16ddb17bf029f62c",
+        "id": "gfx1201-7a723a31d45d259b",
+        "index": 3195,
+        "packets": [
+          "d0a910fe6e003335047d881a9804e9c89a7532c1a04a1a016016825c3a9a93ae"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|192|1024|12544|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      },
+      "gfx1201-cf14d3012a67c7e2": {
+        "activity": [
+          {
+            "active": 4,
+            "cus": 64,
+            "fill": 0.0625,
+            "fraction": 0.0625,
+            "grid": 4,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "8fbfe4355c4b10e51993add4b4d4d438b9341253b1927437443550c003282ecd",
+        "id": "gfx1201-cf14d3012a67c7e2",
+        "index": 3195,
+        "packets": [
+          "3019679343288641bfd53ed87b6aa59fec65172081c63696e1e1a6183bd5fc67"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|256|12544|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      },
+      "gfx1201-d98026f1f923e844": {
+        "activity": [
+          {
+            "active": 64,
+            "cus": 64,
+            "fill": 1.0,
+            "fraction": 1.0,
+            "grid": 64,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "c0dec01d9dcadedc633df424d1b098c273e70f2af5a02d30a63b3a421dc12173",
+        "id": "gfx1201-d98026f1f923e844",
+        "index": 3195,
+        "packets": [
+          "6f5c67786094fa09b5dbf5c7af9dc8185b1c68f67ba3fb36e83ae4ca7e8e4cbd"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|256|1024|12544|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      },
+      "gfx1201-f553e2247e9aaaa8": {
+        "activity": [
+          {
+            "active": 2,
+            "cus": 64,
+            "fill": 0.03125,
+            "fraction": 0.03125,
+            "grid": 2,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "a72178a6aaf2cb64e8f6c1a5a795f4c5213c10110d21f8f6b6048ea2402047a8",
+        "id": "gfx1201-f553e2247e9aaaa8",
+        "index": 3195,
+        "packets": [
+          "f9e286070f64a078581ec1ad541df444a70899ec5a9e18f14e9d1b5b42e65e89"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|32|256|12544|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      },
+      "gfx1201-f58c6619be1fb43a": {
+        "activity": [
+          {
+            "active": 8,
+            "cus": 64,
+            "fill": 0.125,
+            "fraction": 0.125,
+            "grid": 8,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "6a58847e4cedf5425874d4c104b04c1b157ddfd35fe801668db885e8e4e3739f",
+        "id": "gfx1201-f58c6619be1fb43a",
+        "index": 3195,
+        "packets": [
+          "b6bf0d92aa8eb28e31d4a2a8a861b3cd43156af2f35cf2b67059f0775a8315f1"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|512|12544|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      }
+    },
+    "20040697e2b693b1": {
+      "gfx1201-1caca6083eea4538": {
+        "activity": [
+          {
+            "active": 64,
+            "cus": 64,
+            "fill": 1.0,
+            "fraction": 1.0,
+            "grid": 64,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "c0dec01d9dcadedc633df424d1b098c273e70f2af5a02d30a63b3a421dc12173",
+        "id": "gfx1201-1caca6083eea4538",
+        "index": 3220,
+        "packets": [
+          "2e318b2e1391f3e87a1d96d089e8a5b9e1d28f13d6bad081f2f2b69362dc57ee"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|256|1024|12800|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      },
+      "gfx1201-36d0be23a32ca934": {
+        "activity": [
+          {
+            "active": 2,
+            "cus": 64,
+            "fill": 0.03125,
+            "fraction": 0.03125,
+            "grid": 2,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "a72178a6aaf2cb64e8f6c1a5a795f4c5213c10110d21f8f6b6048ea2402047a8",
+        "id": "gfx1201-36d0be23a32ca934",
+        "index": 3220,
+        "packets": [
+          "ff2b054b324ccd7c59f1001faba18bdb3eee1f83ec04f22bc71141fefb89518d"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|32|256|12800|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      },
+      "gfx1201-3ecdb4fd04c6971d": {
+        "activity": [
+          {
+            "active": 4,
+            "cus": 64,
+            "fill": 0.0625,
+            "fraction": 0.0625,
+            "grid": 4,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "8fbfe4355c4b10e51993add4b4d4d438b9341253b1927437443550c003282ecd",
+        "id": "gfx1201-3ecdb4fd04c6971d",
+        "index": 3220,
+        "packets": [
+          "b566a7ddd6b3fdb8d2a7b118519e1532ce807b3949b7a0913d9b89cf59ebbf09"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|256|12800|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      },
+      "gfx1201-456dde38e0dec53a": {
+        "activity": [
+          {
+            "active": 32,
+            "cus": 64,
+            "fill": 0.5,
+            "fraction": 0.5,
+            "grid": 32,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "feaea0d1759ab447d44a377948e5c4f7ae1e5dfd8bd754c82e070d76e08cdb09",
+        "id": "gfx1201-456dde38e0dec53a",
+        "index": 3220,
+        "packets": [
+          "58c4a9f19587148e5a3fd4f5c34cd6e0aec90134c250ae3edf90c5f7dc8e4c29"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|1024|12800|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      },
+      "gfx1201-4f8e23b3b702a3c5": {
+        "activity": [
+          {
+            "active": 16,
+            "cus": 64,
+            "fill": 0.25,
+            "fraction": 0.25,
+            "grid": 16,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "69a05b32d3fc81cd50fef5e7cb3ebc06dfd1e93843605fdf192936bd8bd4812a",
+        "id": "gfx1201-4f8e23b3b702a3c5",
+        "index": 3220,
+        "packets": [
+          "46c5527e6ad7bdaebf9119ea36e0d683cafd72b34e07bcc3c941743328598188"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|512|12800|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      },
+      "gfx1201-7eba38ef9f917984": {
+        "activity": [
+          {
+            "active": 8,
+            "cus": 64,
+            "fill": 0.125,
+            "fraction": 0.125,
+            "grid": 8,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "6a58847e4cedf5425874d4c104b04c1b157ddfd35fe801668db885e8e4e3739f",
+        "id": "gfx1201-7eba38ef9f917984",
+        "index": 3220,
+        "packets": [
+          "b4893319c8bcf6882c4e123be4f4f0642925f557d3cee60523280e54c71ea845"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|512|12800|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      },
+      "gfx1201-f824392d44ec40fb": {
+        "activity": [
+          {
+            "active": 48,
+            "cus": 64,
+            "fill": 0.75,
+            "fraction": 0.75,
+            "grid": 48,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "1ed7a97182d3fac332d2c4589fe1bac011ce05142cab1c4d16ddb17bf029f62c",
+        "id": "gfx1201-f824392d44ec40fb",
+        "index": 3220,
+        "packets": [
+          "47cf8b276105eac4c52da0b95a88bc430979538d8d481da7f63790a430276fa8"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|192|1024|12800|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      }
+    },
+    "3ea420c9748440dd": {
+      "gfx1201-45e33693922a1b26": {
+        "activity": [
+          {
+            "active": 64,
+            "cus": 64,
+            "fill": 1.0,
+            "fraction": 1.0,
+            "grid": 64,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "1fe6c8a665084fe1d10003a6a744fb52f38af589152ffe68dec980fe269aceb6",
+        "id": "gfx1201-45e33693922a1b26",
+        "index": 3221,
+        "packets": [
+          "3b147b132370802b0412ab63bf3b5c7fee551c3b368baef9207c4c5674126bec"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|256|512|13056|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      },
+      "gfx1201-4bde87bfd680bb5c": {
+        "activity": [
+          {
+            "active": 8,
+            "cus": 64,
+            "fill": 0.125,
+            "fraction": 0.125,
+            "grid": 8,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "8fbfe4355c4b10e51993add4b4d4d438b9341253b1927437443550c003282ecd",
+        "id": "gfx1201-4bde87bfd680bb5c",
+        "index": 3221,
+        "packets": [
+          "ad8b6ae55c548d665c39a58b8d5fbb91b3f601d10d94b36ff84c1187fc860029"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|256|13056|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      },
+      "gfx1201-58e1dc45b1b3fa41": {
+        "activity": [
+          {
+            "active": 32,
+            "cus": 64,
+            "fill": 0.5,
+            "fraction": 0.5,
+            "grid": 32,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "69a05b32d3fc81cd50fef5e7cb3ebc06dfd1e93843605fdf192936bd8bd4812a",
+        "id": "gfx1201-58e1dc45b1b3fa41",
+        "index": 3221,
+        "packets": [
+          "82472b96ef105942cf9c3f30a31f12ee90bd93ebb728b4a16231977fe45e61e1"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|512|13056|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      },
+      "gfx1201-5ce01c3f71dadd7b": {
+        "activity": [
+          {
+            "active": 2,
+            "cus": 64,
+            "fill": 0.03125,
+            "fraction": 0.03125,
+            "grid": 2,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "e2f06a012cd88929a8813b92a3c9813f998317d2258bcf81a3fd4d3bdac7b8df",
+        "id": "gfx1201-5ce01c3f71dadd7b",
+        "index": 3221,
+        "packets": [
+          "70cb11ac4a81f10f07c2cd6db5f657833afce68ba2852db28382e5b8057614ff"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|32|128|13056|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      },
+      "gfx1201-8a9da591455314fa": {
+        "activity": [
+          {
+            "active": 48,
+            "cus": 64,
+            "fill": 0.75,
+            "fraction": 0.75,
+            "grid": 48,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "f92c1c37f5826bf17b7c803b542d36a934404d04d968ec4c26fd39b85a2d0d66",
+        "id": "gfx1201-8a9da591455314fa",
+        "index": 3221,
+        "packets": [
+          "13c966bd301b48e162b4c36c62b51c823fc655be8b39ca745e0da387b0d1da9d"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|192|512|13056|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      },
+      "gfx1201-a1b59d97e1c2f045": {
+        "activity": [
+          {
+            "active": 4,
+            "cus": 64,
+            "fill": 0.0625,
+            "fraction": 0.0625,
+            "grid": 4,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "a320c8f31e2fec9f1ee36f57e0b9f1c92d40157f0819730ee974e24788fccdbe",
+        "id": "gfx1201-a1b59d97e1c2f045",
+        "index": 3221,
+        "packets": [
+          "0fe52f3e5f9efe545b061a8b0b78a2b43a37e8fc90af5cd95a1db0d862c3cbea"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|128|13056|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      },
+      "gfx1201-ce55ea14907fb361": {
+        "activity": [
+          {
+            "active": 16,
+            "cus": 64,
+            "fill": 0.25,
+            "fraction": 0.25,
+            "grid": 16,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "da7630a6d6e9cc21abcea2abac206fec3237160d6f953d263cdb00839e494c13",
+        "id": "gfx1201-ce55ea14907fb361",
+        "index": 3221,
+        "packets": [
+          "78b8abc55d830d5f5ff1863db132d055a8c1338564f40d4fd2e803f96e37d396"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|256|13056|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      }
+    },
+    "5891f64e177773bf": {
+      "gfx1201-20d0f8eade38e2ac": {
+        "activity": [
+          {
+            "active": 48,
+            "cus": 64,
+            "fill": 0.75,
+            "fraction": 0.75,
+            "grid": 48,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "1ed7a97182d3fac332d2c4589fe1bac011ce05142cab1c4d16ddb17bf029f62c",
+        "id": "gfx1201-20d0f8eade38e2ac",
+        "index": 3188,
+        "packets": [
+          "c6d17337731614fd6a2f39fb67043aec3c5608036287caf42d6b97322316ab14"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|192|1024|8448|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      },
+      "gfx1201-3df0bd949fcf4499": {
+        "activity": [
+          {
+            "active": 8,
+            "cus": 64,
+            "fill": 0.125,
+            "fraction": 0.125,
+            "grid": 8,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "6a58847e4cedf5425874d4c104b04c1b157ddfd35fe801668db885e8e4e3739f",
+        "id": "gfx1201-3df0bd949fcf4499",
+        "index": 3188,
+        "packets": [
+          "31951dc5ae1e9235e22d2f7f55ebf2a34b7f531b0b0cfff7118aa563cc6050fe"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|512|8448|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      },
+      "gfx1201-60db1eb661c672a0": {
+        "activity": [
+          {
+            "active": 2,
+            "cus": 64,
+            "fill": 0.03125,
+            "fraction": 0.03125,
+            "grid": 2,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "a72178a6aaf2cb64e8f6c1a5a795f4c5213c10110d21f8f6b6048ea2402047a8",
+        "id": "gfx1201-60db1eb661c672a0",
+        "index": 3188,
+        "packets": [
+          "5403e63c685cb3608eb9a461f98ab4914aba3200b135a659e1c33ab310600010"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|32|256|8448|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      },
+      "gfx1201-638b5536d2121eab": {
+        "activity": [
+          {
+            "active": 16,
+            "cus": 64,
+            "fill": 0.25,
+            "fraction": 0.25,
+            "grid": 16,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "69a05b32d3fc81cd50fef5e7cb3ebc06dfd1e93843605fdf192936bd8bd4812a",
+        "id": "gfx1201-638b5536d2121eab",
+        "index": 3188,
+        "packets": [
+          "1652bec34f92fbeeeb44e7125ded4abe7c80831046e0530156d610b83e7c6d86"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|512|8448|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      },
+      "gfx1201-b92e983961dd8f5e": {
+        "activity": [
+          {
+            "active": 32,
+            "cus": 64,
+            "fill": 0.5,
+            "fraction": 0.5,
+            "grid": 32,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "feaea0d1759ab447d44a377948e5c4f7ae1e5dfd8bd754c82e070d76e08cdb09",
+        "id": "gfx1201-b92e983961dd8f5e",
+        "index": 3188,
+        "packets": [
+          "72f62b8b421e247dae385f7bfdc16e857b2114e5e28b42c622a62663fd40b0af"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|1024|8448|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      },
+      "gfx1201-f9670fbac2778101": {
+        "activity": [
+          {
+            "active": 4,
+            "cus": 64,
+            "fill": 0.0625,
+            "fraction": 0.0625,
+            "grid": 4,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "8fbfe4355c4b10e51993add4b4d4d438b9341253b1927437443550c003282ecd",
+        "id": "gfx1201-f9670fbac2778101",
+        "index": 3188,
+        "packets": [
+          "469fb17f405c75ce86b65ee4ca53527e7f9f4741478ce335a9a940a44d1286d0"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|256|8448|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      },
+      "gfx1201-fc074cbe4504433e": {
+        "activity": [
+          {
+            "active": 64,
+            "cus": 64,
+            "fill": 1.0,
+            "fraction": 1.0,
+            "grid": 64,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "c0dec01d9dcadedc633df424d1b098c273e70f2af5a02d30a63b3a421dc12173",
+        "id": "gfx1201-fc074cbe4504433e",
+        "index": 3188,
+        "packets": [
+          "3e56375dd2b8e825bf9afe35e19a290c34dc6438fa4955a6ff3249dc5589115c"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|256|1024|8448|1",
+        "role": "probe",
+        "source": "gfx1201|320|3904|64|1",
+        "stratum": "probe",
+        "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+        "uid": "0uR2wMJUTobn",
+        "workspace": 0
+      }
+    },
+    "5d8a02b5ac9f4268": {
+      "gfx1201-30ad44c2c541acac": {
+        "activity": [
+          {
+            "active": 8,
+            "cus": 64,
+            "fill": 0.125,
+            "fraction": 0.125,
+            "grid": 8,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "8fbfe4355c4b10e51993add4b4d4d438b9341253b1927437443550c003282ecd",
+        "id": "gfx1201-30ad44c2c541acac",
+        "index": 3221,
+        "packets": [
+          "fc57895a9b5cbfc1ffcf3a5d614f003580b0080e869d2375240c2adcec33ac06"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|256|8192|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      },
+      "gfx1201-582830af7d91c204": {
+        "activity": [
+          {
+            "active": 4,
+            "cus": 64,
+            "fill": 0.0625,
+            "fraction": 0.0625,
+            "grid": 4,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "a320c8f31e2fec9f1ee36f57e0b9f1c92d40157f0819730ee974e24788fccdbe",
+        "id": "gfx1201-582830af7d91c204",
+        "index": 3221,
+        "packets": [
+          "d1a902471b60a24ef82fe73a1536c800f2b0281bb6342e1f41156bcecfd084f1"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|128|8192|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      },
+      "gfx1201-6d9b7886dda06438": {
+        "activity": [
+          {
+            "active": 16,
+            "cus": 64,
+            "fill": 0.25,
+            "fraction": 0.25,
+            "grid": 16,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "da7630a6d6e9cc21abcea2abac206fec3237160d6f953d263cdb00839e494c13",
+        "id": "gfx1201-6d9b7886dda06438",
+        "index": 3221,
+        "packets": [
+          "75de439442dd52e507cb93169160dc8f40637c515c06969daf3208401def90d8"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|256|8192|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      },
+      "gfx1201-b6b5969a613398bc": {
+        "activity": [
+          {
+            "active": 2,
+            "cus": 64,
+            "fill": 0.03125,
+            "fraction": 0.03125,
+            "grid": 2,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "e2f06a012cd88929a8813b92a3c9813f998317d2258bcf81a3fd4d3bdac7b8df",
+        "id": "gfx1201-b6b5969a613398bc",
+        "index": 3221,
+        "packets": [
+          "e543322f74dcff25dc6f6a70ed49ab47f887dba005fe639f77d58428607a5c83"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|32|128|8192|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      },
+      "gfx1201-c77cfe6e39a5487a": {
+        "activity": [
+          {
+            "active": 48,
+            "cus": 64,
+            "fill": 0.75,
+            "fraction": 0.75,
+            "grid": 48,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "f92c1c37f5826bf17b7c803b542d36a934404d04d968ec4c26fd39b85a2d0d66",
+        "id": "gfx1201-c77cfe6e39a5487a",
+        "index": 3221,
+        "packets": [
+          "473e9096e844a7d4e6042c66ab7ec43d2e7e5451455da10e7ec61dadee673fc3"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|192|512|8192|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      },
+      "gfx1201-d29a4341e443016e": {
+        "activity": [
+          {
+            "active": 64,
+            "cus": 64,
+            "fill": 1.0,
+            "fraction": 1.0,
+            "grid": 64,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "1fe6c8a665084fe1d10003a6a744fb52f38af589152ffe68dec980fe269aceb6",
+        "id": "gfx1201-d29a4341e443016e",
+        "index": 3221,
+        "packets": [
+          "e9f3d580beb8f6c258c3984eed29c48ac84f1297e7a0c5fd536a11acaf3a6209"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|256|512|8192|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      },
+      "gfx1201-df3c2d1e05e9a7f8": {
+        "activity": [
+          {
+            "active": 32,
+            "cus": 64,
+            "fill": 0.5,
+            "fraction": 0.5,
+            "grid": 32,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "69a05b32d3fc81cd50fef5e7cb3ebc06dfd1e93843605fdf192936bd8bd4812a",
+        "id": "gfx1201-df3c2d1e05e9a7f8",
+        "index": 3221,
+        "packets": [
+          "0b53759e916f1dd0308f9b72e11670a1ade2b8ca08fad3044ffeb7464b9bd14b"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|512|8192|1",
+        "role": "probe",
+        "source": "gfx1201|320|2624|64|1",
+        "stratum": "probe",
+        "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+        "uid": "0uR2wMJS5hhf",
+        "workspace": 0
+      }
+    },
+    "710a461e1872d640": {
+      "gfx1201-09a061bc316889cc": {
+        "activity": [
+          {
+            "active": 16,
+            "cus": 64,
+            "fill": 0.25,
+            "fraction": 0.25,
+            "grid": 16,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "69a05b32d3fc81cd50fef5e7cb3ebc06dfd1e93843605fdf192936bd8bd4812a",
+        "id": "gfx1201-09a061bc316889cc",
+        "index": 3220,
+        "packets": [
+          "08bfdaf1a0b6a9a74bcc3a60fc510cee9b1ca9c4b7c0ceda8d0573bde76c3c5a"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|512|8960|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      },
+      "gfx1201-20186b2ee71816d4": {
+        "activity": [
+          {
+            "active": 8,
+            "cus": 64,
+            "fill": 0.125,
+            "fraction": 0.125,
+            "grid": 8,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "6a58847e4cedf5425874d4c104b04c1b157ddfd35fe801668db885e8e4e3739f",
+        "id": "gfx1201-20186b2ee71816d4",
+        "index": 3220,
+        "packets": [
+          "8c9010cbdc801d45b7a6bb7f619f871a10afddbf32cf13e01cf846468d5600e9"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|512|8960|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      },
+      "gfx1201-496ac63a4e7e86bc": {
+        "activity": [
+          {
+            "active": 2,
+            "cus": 64,
+            "fill": 0.03125,
+            "fraction": 0.03125,
+            "grid": 2,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "a72178a6aaf2cb64e8f6c1a5a795f4c5213c10110d21f8f6b6048ea2402047a8",
+        "id": "gfx1201-496ac63a4e7e86bc",
+        "index": 3220,
+        "packets": [
+          "ba8d4589e96027af9a99ac99a2d5ada1c4b9b783dfec7acc31bfeae22145f9ad"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|32|256|8960|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      },
+      "gfx1201-6202572816465dca": {
+        "activity": [
+          {
+            "active": 48,
+            "cus": 64,
+            "fill": 0.75,
+            "fraction": 0.75,
+            "grid": 48,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "1ed7a97182d3fac332d2c4589fe1bac011ce05142cab1c4d16ddb17bf029f62c",
+        "id": "gfx1201-6202572816465dca",
+        "index": 3220,
+        "packets": [
+          "932001b1c7c1f74989c574cb5e1908392d4ec75506aef0587f8506a53715cb10"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|192|1024|8960|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      },
+      "gfx1201-905f7284524a5d6c": {
+        "activity": [
+          {
+            "active": 32,
+            "cus": 64,
+            "fill": 0.5,
+            "fraction": 0.5,
+            "grid": 32,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "feaea0d1759ab447d44a377948e5c4f7ae1e5dfd8bd754c82e070d76e08cdb09",
+        "id": "gfx1201-905f7284524a5d6c",
+        "index": 3220,
+        "packets": [
+          "37e1c16574984803fff3554d3eb23785b6d280877c224af39745eadf97f2bfa1"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|1024|8960|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      },
+      "gfx1201-9be09e7a07bedf1f": {
+        "activity": [
+          {
+            "active": 64,
+            "cus": 64,
+            "fill": 1.0,
+            "fraction": 1.0,
+            "grid": 64,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "c0dec01d9dcadedc633df424d1b098c273e70f2af5a02d30a63b3a421dc12173",
+        "id": "gfx1201-9be09e7a07bedf1f",
+        "index": 3220,
+        "packets": [
+          "1804d276b6a4eef662d7b259e486e6cb02ec5e796b072c39719ad8abc4b00b2c"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|256|1024|8960|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      },
+      "gfx1201-dfeb895b18dcf0ae": {
+        "activity": [
+          {
+            "active": 4,
+            "cus": 64,
+            "fill": 0.0625,
+            "fraction": 0.0625,
+            "grid": 4,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "8fbfe4355c4b10e51993add4b4d4d438b9341253b1927437443550c003282ecd",
+        "id": "gfx1201-dfeb895b18dcf0ae",
+        "index": 3220,
+        "packets": [
+          "257b5c8eeee741546a537888bdf986d559fe359b50bf7f47b9bb79fa334fcaa3"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|256|8960|1",
+        "role": "probe",
+        "source": "gfx1201|576|704|64|1",
+        "stratum": "probe",
+        "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+        "uid": "0uR2wMJS658K",
+        "workspace": 0
+      }
+    },
+    "9709a1cf08b633ff": {
+      "gfx1201-0d3cec2fcfd04300": {
+        "activity": [
+          {
+            "active": 8,
+            "cus": 64,
+            "fill": 0.125,
+            "fraction": 0.125,
+            "grid": 8,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "aa6934221d6464ece4961d4d23ede299b75fa0a4325e81cb8ec85be8b8b0ca48",
+        "id": "gfx1201-0d3cec2fcfd04300",
+        "index": 3229,
+        "packets": [
+          "6d8abd48ea6b3885c5cd0b421504c267b5be9052024a02dee9458d4da1f4ff9f"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|1024|64|12288|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      },
+      "gfx1201-1cde9419b72ccc16": {
+        "activity": [
+          {
+            "active": 64,
+            "cus": 64,
+            "fill": 1.0,
+            "fraction": 1.0,
+            "grid": 64,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "cf6e0e4b4eab21b50f08e78852bceb75be52df6808621c03e3272ade3119c879",
+        "id": "gfx1201-1cde9419b72ccc16",
+        "index": 3229,
+        "packets": [
+          "e2d3a812db68b3833d4556609c293bfb87dc2de69423161e911b522a1f64d753"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|2048|256|12288|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      },
+      "gfx1201-883d801e61afe3e4": {
+        "activity": [
+          {
+            "active": 16,
+            "cus": 64,
+            "fill": 0.25,
+            "fraction": 0.25,
+            "grid": 16,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "38c616442532199eb358a0852c7394fe2c590f5c057698770b3f0383a83f5a8e",
+        "id": "gfx1201-883d801e61afe3e4",
+        "index": 3229,
+        "packets": [
+          "d1bc3abfdb946c999454edf309743aa29af84c2b14e68e68d5a301a56841f1a6"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|1024|128|12288|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      },
+      "gfx1201-8c469eaaf40f5b22": {
+        "activity": [
+          {
+            "active": 2,
+            "cus": 64,
+            "fill": 0.03125,
+            "fraction": 0.03125,
+            "grid": 2,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "9db307dd86c0725a282b702b48e2e75176ab552e052f673254fe8c574d36a1cc",
+        "id": "gfx1201-8c469eaaf40f5b22",
+        "index": 3229,
+        "packets": [
+          "f2dd3de070364a1e13f5fe60d1180f75a8d362867faf5544552202b50fbe9a2a"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|512|32|12288|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      },
+      "gfx1201-8fe38849fe99acdf": {
+        "activity": [
+          {
+            "active": 32,
+            "cus": 64,
+            "fill": 0.5,
+            "fraction": 0.5,
+            "grid": 32,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "6fd8678189c8a332deb1f01c50f84f385272fc6855ef28aca15896098d337146",
+        "id": "gfx1201-8fe38849fe99acdf",
+        "index": 3229,
+        "packets": [
+          "225e3ecb010a8dfde262bd6e1174af97358abbd39c15ac25d278c0f322381c23"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|2048|128|12288|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      },
+      "gfx1201-a8adc3d0122b6521": {
+        "activity": [
+          {
+            "active": 48,
+            "cus": 64,
+            "fill": 0.75,
+            "fraction": 0.75,
+            "grid": 48,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "9ca229c1b34f5d0412f3603c7f5ebb03e8c023d40b6942b37cf7fe2886d330e6",
+        "id": "gfx1201-a8adc3d0122b6521",
+        "index": 3229,
+        "packets": [
+          "48a06a095ff6385aab9388191b55e6bd5eb2903c95c0df4cf624288636f509dd"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|2048|192|12288|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      },
+      "gfx1201-e0a71032cb700e45": {
+        "activity": [
+          {
+            "active": 4,
+            "cus": 64,
+            "fill": 0.0625,
+            "fraction": 0.0625,
+            "grid": 4,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "849d0549e64b2cc48709cc7fcfa3322004ab502b040414d65d50832c678bfce5",
+        "id": "gfx1201-e0a71032cb700e45",
+        "index": 3229,
+        "packets": [
+          "5399ced5c01fd6d50379faf55d8805f3a018dcbb96d8b80216e6b5f20995054b"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|512|64|12288|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      }
+    },
+    "b9267742aac5c6e7": {
+      "gfx1201-68736622774d8989": {
+        "activity": [
+          {
+            "active": 16,
+            "cus": 64,
+            "fill": 0.25,
+            "fraction": 0.25,
+            "grid": 16,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "38c616442532199eb358a0852c7394fe2c590f5c057698770b3f0383a83f5a8e",
+        "id": "gfx1201-68736622774d8989",
+        "index": 3229,
+        "packets": [
+          "d0351a134af01cb9a855db4ff018cb105c427e96c8e987ccd55d4f5612cfb97e"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|1024|128|8192|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      },
+      "gfx1201-84b46f44eee44786": {
+        "activity": [
+          {
+            "active": 64,
+            "cus": 64,
+            "fill": 1.0,
+            "fraction": 1.0,
+            "grid": 64,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "cf6e0e4b4eab21b50f08e78852bceb75be52df6808621c03e3272ade3119c879",
+        "id": "gfx1201-84b46f44eee44786",
+        "index": 3229,
+        "packets": [
+          "3bcdbdc7c1ed3414a4576e7ec4d6ad21211b49a942317b7824e25390c7f0f8f1"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|2048|256|8192|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      },
+      "gfx1201-a7b1f3dfc2476ccc": {
+        "activity": [
+          {
+            "active": 2,
+            "cus": 64,
+            "fill": 0.03125,
+            "fraction": 0.03125,
+            "grid": 2,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "9db307dd86c0725a282b702b48e2e75176ab552e052f673254fe8c574d36a1cc",
+        "id": "gfx1201-a7b1f3dfc2476ccc",
+        "index": 3229,
+        "packets": [
+          "56b1349d6b7f89677ecef283e3b74c6a313c051a7e41deaf120a0aefbe9e3efb"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|512|32|8192|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      },
+      "gfx1201-beabd2f2997d95a5": {
+        "activity": [
+          {
+            "active": 8,
+            "cus": 64,
+            "fill": 0.125,
+            "fraction": 0.125,
+            "grid": 8,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "aa6934221d6464ece4961d4d23ede299b75fa0a4325e81cb8ec85be8b8b0ca48",
+        "id": "gfx1201-beabd2f2997d95a5",
+        "index": 3229,
+        "packets": [
+          "a6294bfc78582c5a8fff43b623f986b437a293f704699c67d9df03e6a0b31a1c"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|1024|64|8192|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      },
+      "gfx1201-c5135776e6213b95": {
+        "activity": [
+          {
+            "active": 48,
+            "cus": 64,
+            "fill": 0.75,
+            "fraction": 0.75,
+            "grid": 48,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "9ca229c1b34f5d0412f3603c7f5ebb03e8c023d40b6942b37cf7fe2886d330e6",
+        "id": "gfx1201-c5135776e6213b95",
+        "index": 3229,
+        "packets": [
+          "0a21094048e0f9c334398b0f190cd4d1fd173438fb05495261801868588e47f3"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|2048|192|8192|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      },
+      "gfx1201-d19526f52546d607": {
+        "activity": [
+          {
+            "active": 4,
+            "cus": 64,
+            "fill": 0.0625,
+            "fraction": 0.0625,
+            "grid": 4,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "849d0549e64b2cc48709cc7fcfa3322004ab502b040414d65d50832c678bfce5",
+        "id": "gfx1201-d19526f52546d607",
+        "index": 3229,
+        "packets": [
+          "ddfe852a692f7c7d9fd2d0271dc0b6ef8e3d403d926f93fb2cb26816eb412a7b"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|512|64|8192|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      },
+      "gfx1201-f173b05dde5d93e7": {
+        "activity": [
+          {
+            "active": 32,
+            "cus": 64,
+            "fill": 0.5,
+            "fraction": 0.5,
+            "grid": 32,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "6fd8678189c8a332deb1f01c50f84f385272fc6855ef28aca15896098d337146",
+        "id": "gfx1201-f173b05dde5d93e7",
+        "index": 3229,
+        "packets": [
+          "510e8b032571ca8dd1514781e4d6e7867c0b12072c4c84e8cd33849869e358c5"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|2048|128|8192|1",
+        "role": "probe",
+        "source": "gfx1201|1024|768|64|1",
+        "stratum": "probe",
+        "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+        "uid": "0uR2wMJSpoDP",
+        "workspace": 0
+      }
+    },
+    "d6e9ae6c2768261b": {
+      "gfx1201-34430741bd4f9c7e": {
+        "activity": [
+          {
+            "active": 16,
+            "cus": 64,
+            "fill": 0.25,
+            "fraction": 0.25,
+            "grid": 16,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "feaea0d1759ab447d44a377948e5c4f7ae1e5dfd8bd754c82e070d76e08cdb09",
+        "id": "gfx1201-34430741bd4f9c7e",
+        "index": 3238,
+        "packets": [
+          "2a8fcd3b1aaef933853dbd6e56dff1aad578f1006a3a1f956c0157e9892e4905"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|1024|9216|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      },
+      "gfx1201-55361fb5b3e4a948": {
+        "activity": [
+          {
+            "active": 64,
+            "cus": 64,
+            "fill": 1.0,
+            "fraction": 1.0,
+            "grid": 64,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "4285a1da0e995b726cc8b2c0373750905253bcbfc404bff8b8c02ce0410c0d59",
+        "id": "gfx1201-55361fb5b3e4a948",
+        "index": 3238,
+        "packets": [
+          "01b51b5ded90011fc52b031f7cc1305192f6989ae9bf636231e2de8cb9b03a88"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|256|2048|9216|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      },
+      "gfx1201-627ba720101c6106": {
+        "activity": [
+          {
+            "active": 4,
+            "cus": 64,
+            "fill": 0.0625,
+            "fraction": 0.0625,
+            "grid": 4,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "6a58847e4cedf5425874d4c104b04c1b157ddfd35fe801668db885e8e4e3739f",
+        "id": "gfx1201-627ba720101c6106",
+        "index": 3238,
+        "packets": [
+          "940e787589a8f6d0a9383664ac7b6e75833f05a59b09f872ea8a3ce027e5c615"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|512|9216|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      },
+      "gfx1201-70a1fa708dd735a5": {
+        "activity": [
+          {
+            "active": 32,
+            "cus": 64,
+            "fill": 0.5,
+            "fraction": 0.5,
+            "grid": 32,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "dd5c4ae7161a799d98e103c0b9310f69917cbcca5e2008e1d47d8291806db390",
+        "id": "gfx1201-70a1fa708dd735a5",
+        "index": 3238,
+        "packets": [
+          "6e0d29b58eca5bc02e038d987e5bb1de6fc6e3239fe0eb266376d7aedab8ef7e"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|2048|9216|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      },
+      "gfx1201-b60d42fab37617e6": {
+        "activity": [
+          {
+            "active": 8,
+            "cus": 64,
+            "fill": 0.125,
+            "fraction": 0.125,
+            "grid": 8,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "623ee46a6bfbf169e167a72d44a171f72697da3d4cc5a260c4e3768af296f284",
+        "id": "gfx1201-b60d42fab37617e6",
+        "index": 3238,
+        "packets": [
+          "40f257e48f572c103c01f03bbe3e662f1cd07186db52323aa857b6331aeac9a0"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|1024|9216|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      },
+      "gfx1201-db44cfb5375db69e": {
+        "activity": [
+          {
+            "active": 48,
+            "cus": 64,
+            "fill": 0.75,
+            "fraction": 0.75,
+            "grid": 48,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "12de626c6baf24b0dfdea4c21f88ef659065e285b4edcb2ff7815282e976cd5d",
+        "id": "gfx1201-db44cfb5375db69e",
+        "index": 3238,
+        "packets": [
+          "c3e977c7532aa012430012972a1774480ceed29ccfeace7e04f1d42392734ccd"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|192|2048|9216|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      },
+      "gfx1201-e0e7fe7356bdda34": {
+        "activity": [
+          {
+            "active": 2,
+            "cus": 64,
+            "fill": 0.03125,
+            "fraction": 0.03125,
+            "grid": 2,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "a68242a921ae64a053caaeb79bd8ee6b0e2cfb35ad75c9d3f9bac80644e20b8d",
+        "id": "gfx1201-e0e7fe7356bdda34",
+        "index": 3238,
+        "packets": [
+          "c3b7ae9ccaf071871a975f0d330c1a15f6178ae6543e4ce285309c260dd9066d"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|32|512|9216|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      }
+    },
+    "da0bb747d5a39b9e": {
+      "gfx1201-04db8a99c691b0ea": {
+        "activity": [
+          {
+            "active": 8,
+            "cus": 64,
+            "fill": 0.125,
+            "fraction": 0.125,
+            "grid": 8,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "6a58847e4cedf5425874d4c104b04c1b157ddfd35fe801668db885e8e4e3739f",
+        "id": "gfx1201-04db8a99c691b0ea",
+        "index": 3195,
+        "packets": [
+          "4113eadd7727813628ea3df0ce8a9f72618212c707610b6b5774a3bd593f7eba"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|512|8704|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      },
+      "gfx1201-122ff31cd14624bd": {
+        "activity": [
+          {
+            "active": 64,
+            "cus": 64,
+            "fill": 1.0,
+            "fraction": 1.0,
+            "grid": 64,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "c0dec01d9dcadedc633df424d1b098c273e70f2af5a02d30a63b3a421dc12173",
+        "id": "gfx1201-122ff31cd14624bd",
+        "index": 3195,
+        "packets": [
+          "e6de59fd5af9bdd38291d232bf4c1945c25aa721f5c4e11b697f88e63686442c"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|256|1024|8704|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      },
+      "gfx1201-24a3556be18f1db1": {
+        "activity": [
+          {
+            "active": 32,
+            "cus": 64,
+            "fill": 0.5,
+            "fraction": 0.5,
+            "grid": 32,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "feaea0d1759ab447d44a377948e5c4f7ae1e5dfd8bd754c82e070d76e08cdb09",
+        "id": "gfx1201-24a3556be18f1db1",
+        "index": 3195,
+        "packets": [
+          "95ade0b2eb5535a9d78c01dcfef6c0ea84efa482fef4d394debc3a26511bad93"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|1024|8704|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      },
+      "gfx1201-af2d4b91138f67fd": {
+        "activity": [
+          {
+            "active": 48,
+            "cus": 64,
+            "fill": 0.75,
+            "fraction": 0.75,
+            "grid": 48,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "1ed7a97182d3fac332d2c4589fe1bac011ce05142cab1c4d16ddb17bf029f62c",
+        "id": "gfx1201-af2d4b91138f67fd",
+        "index": 3195,
+        "packets": [
+          "eac05b73303cb8d99990788f58dc16b75ef459b5cb22a5b7b0cc1264148418fb"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|192|1024|8704|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      },
+      "gfx1201-b5b87dcbaf1fee0b": {
+        "activity": [
+          {
+            "active": 16,
+            "cus": 64,
+            "fill": 0.25,
+            "fraction": 0.25,
+            "grid": 16,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "69a05b32d3fc81cd50fef5e7cb3ebc06dfd1e93843605fdf192936bd8bd4812a",
+        "id": "gfx1201-b5b87dcbaf1fee0b",
+        "index": 3195,
+        "packets": [
+          "ff8808e985b6051c7e40adb6c84192311cc0809a24e5f3d33ee6ecf2066c8619"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|512|8704|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      },
+      "gfx1201-b7760b3ec3030d52": {
+        "activity": [
+          {
+            "active": 4,
+            "cus": 64,
+            "fill": 0.0625,
+            "fraction": 0.0625,
+            "grid": 4,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "8fbfe4355c4b10e51993add4b4d4d438b9341253b1927437443550c003282ecd",
+        "id": "gfx1201-b7760b3ec3030d52",
+        "index": 3195,
+        "packets": [
+          "5f230ba6747ad64ec9b5da7b421c7b4c2fe394aab5cd4afd80fe95c4c3496911"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|256|8704|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      },
+      "gfx1201-c536c862cad86f02": {
+        "activity": [
+          {
+            "active": 2,
+            "cus": 64,
+            "fill": 0.03125,
+            "fraction": 0.03125,
+            "grid": 2,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "a72178a6aaf2cb64e8f6c1a5a795f4c5213c10110d21f8f6b6048ea2402047a8",
+        "id": "gfx1201-c536c862cad86f02",
+        "index": 3195,
+        "packets": [
+          "a7f4c85b221a4056fae7cbe06d8593ce9ffed733f6c8365c01d9770679bd8b0f"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|32|256|8704|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|256|1",
+        "stratum": "probe",
+        "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+        "uid": "0uR2wMJTb055",
+        "workspace": 0
+      }
+    },
+    "f6a9f713b037b50e": {
+      "gfx1201-1367dd6b74b8ff3f": {
+        "activity": [
+          {
+            "active": 64,
+            "cus": 64,
+            "fill": 1.0,
+            "fraction": 1.0,
+            "grid": 64,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "4285a1da0e995b726cc8b2c0373750905253bcbfc404bff8b8c02ce0410c0d59",
+        "id": "gfx1201-1367dd6b74b8ff3f",
+        "index": 3238,
+        "packets": [
+          "0cc7fba926bbef099bc901f1e28ac42314d259a2887b23cf083a82c3b121c638"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|256|2048|13056|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      },
+      "gfx1201-198c75de201237df": {
+        "activity": [
+          {
+            "active": 16,
+            "cus": 64,
+            "fill": 0.25,
+            "fraction": 0.25,
+            "grid": 16,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "feaea0d1759ab447d44a377948e5c4f7ae1e5dfd8bd754c82e070d76e08cdb09",
+        "id": "gfx1201-198c75de201237df",
+        "index": 3238,
+        "packets": [
+          "6e679c1b1d11cee84bb08dad9a2ff6bb9b5b5e2c70c1e6ac359241925821503b"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|1024|13056|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      },
+      "gfx1201-3a67095eac6f4521": {
+        "activity": [
+          {
+            "active": 32,
+            "cus": 64,
+            "fill": 0.5,
+            "fraction": 0.5,
+            "grid": 32,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "dd5c4ae7161a799d98e103c0b9310f69917cbcca5e2008e1d47d8291806db390",
+        "id": "gfx1201-3a67095eac6f4521",
+        "index": 3238,
+        "packets": [
+          "8e0aad08472b340839161f149196280ce59a9ed1c3105ca0e7de47298a3999a3"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|128|2048|13056|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      },
+      "gfx1201-541322e2442d98a2": {
+        "activity": [
+          {
+            "active": 4,
+            "cus": 64,
+            "fill": 0.0625,
+            "fraction": 0.0625,
+            "grid": 4,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "6a58847e4cedf5425874d4c104b04c1b157ddfd35fe801668db885e8e4e3739f",
+        "id": "gfx1201-541322e2442d98a2",
+        "index": 3238,
+        "packets": [
+          "94e938cbba88c4f1bd5ab064d2291130eea3147fde08b5d6a5825cae5797e8e2"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|512|13056|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      },
+      "gfx1201-5eef8dfd95227a6c": {
+        "activity": [
+          {
+            "active": 2,
+            "cus": 64,
+            "fill": 0.03125,
+            "fraction": 0.03125,
+            "grid": 2,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "a68242a921ae64a053caaeb79bd8ee6b0e2cfb35ad75c9d3f9bac80644e20b8d",
+        "id": "gfx1201-5eef8dfd95227a6c",
+        "index": 3238,
+        "packets": [
+          "977e1ddf5851cf18d95bb97a559b6aedf1413a8fa7a2243e383f557d1768e37b"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|32|512|13056|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      },
+      "gfx1201-ad5a4089b0946e9b": {
+        "activity": [
+          {
+            "active": 48,
+            "cus": 64,
+            "fill": 0.75,
+            "fraction": 0.75,
+            "grid": 48,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "12de626c6baf24b0dfdea4c21f88ef659065e285b4edcb2ff7815282e976cd5d",
+        "id": "gfx1201-ad5a4089b0946e9b",
+        "index": 3238,
+        "packets": [
+          "fb6f27d7d90cf7463f67d77f9a6883ec52aa021f35b8faac579833c3a754a2f8"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|192|2048|13056|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      },
+      "gfx1201-c2023dde747277b9": {
+        "activity": [
+          {
+            "active": 8,
+            "cus": 64,
+            "fill": 0.125,
+            "fraction": 0.125,
+            "grid": 8,
+            "multiwave_within_slots": false,
+            "resident_steps": 1,
+            "slots": 64,
+            "steps": 1
+          }
+        ],
+        "arch": "gfx1201",
+        "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+        "device": {
+          "arch": "gfx1201",
+          "clock_khz": 2520000,
+          "driver": 70226015,
+          "runtime": 70226015,
+          "workers": 32
+        },
+        "exact_sha256": "623ee46a6bfbf169e167a72d44a171f72697da3d4cc5a260c4e3768af296f284",
+        "id": "gfx1201-c2023dde747277b9",
+        "index": 3238,
+        "packets": [
+          "70e7fca505c9afcd9382be733e6305730831f2e6084e4d971dedd90a80420edd"
+        ],
+        "padded": 0,
+        "parts": 1,
+        "problem": "gfx1201|64|1024|13056|1",
+        "role": "probe",
+        "source": "gfx1201|448|896|64|1",
+        "stratum": "probe",
+        "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+        "uid": "0uR2wMJSC2OE",
+        "workspace": 0
+      }
+    }
+  },
+  "permit_pin": "4c2592899343f08aec0268b73e4e56a5aaaa4aa0",
+  "plan_sha256": "9183cf421ba7941ab1e7960c03a615d7584e41a7505e138f882aa97ddd0f4793",
+  "raw_pin": "f655102b88311df678cd7aa606c7a1e74d95014f",
+  "raw_sha256": "fdcf2705bfb54afd163c90ee3dd3a05e31fa008d6507b1b99b7bfdfed6f3f434",
+  "refused": {},
+  "stage": "probe-gate"
+}

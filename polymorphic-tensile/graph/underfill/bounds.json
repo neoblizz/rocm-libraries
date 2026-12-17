@@ -1,0 +1,2756 @@
+{
+  "arches": {
+    "gfx1201": {
+      "levels": {
+        "gfx1201-002f80113bb08320": 0.1907978001241185,
+        "gfx1201-04db8a99c691b0ea": 0.1899077239506841,
+        "gfx1201-09a061bc316889cc": 0.3402771474429258,
+        "gfx1201-0d3cec2fcfd04300": 0.5310981575115754,
+        "gfx1201-198c75de201237df": 0.33947799381655813,
+        "gfx1201-20186b2ee71816d4": 0.41073102505712655,
+        "gfx1201-20d0f8eade38e2ac": 0.07448921284079671,
+        "gfx1201-24a3556be18f1db1": 0.18818711334813829,
+        "gfx1201-25bd04748734abed": 0.07506192665652837,
+        "gfx1201-30ad44c2c541acac": 0.16769226562189712,
+        "gfx1201-34430741bd4f9c7e": 0.33783770229617,
+        "gfx1201-36d0be23a32ca934": 0.4712544334494909,
+        "gfx1201-3a67095eac6f4521": 0.21274163736160837,
+        "gfx1201-3ad070ecb8e42a36": 0.31740230932670077,
+        "gfx1201-3adfbc36745735b1": 0.19160832364051486,
+        "gfx1201-3df0bd949fcf4499": 0.2906691320675314,
+        "gfx1201-3ecdb4fd04c6971d": 0.452021147866844,
+        "gfx1201-456dde38e0dec53a": 0.21505858974688083,
+        "gfx1201-496ac63a4e7e86bc": 0.4668453218688725,
+        "gfx1201-4bde87bfd680bb5c": 0.16930009281651748,
+        "gfx1201-4f8e23b3b702a3c5": 0.34343161813464756,
+        "gfx1201-541322e2442d98a2": 0.4465117867619414,
+        "gfx1201-582830af7d91c204": 0.18086866315216452,
+        "gfx1201-58e1dc45b1b3fa41": 0.0930335157856106,
+        "gfx1201-5ce01c3f71dadd7b": 0.18929635262315822,
+        "gfx1201-5eef8dfd95227a6c": 0.42550131694283816,
+        "gfx1201-60db1eb661c672a0": 0.3275615806636887,
+        "gfx1201-6202572816465dca": 0.10065988924124479,
+        "gfx1201-627ba720101c6106": 0.44443375930183393,
+        "gfx1201-638b5536d2121eab": 0.24338636901710248,
+        "gfx1201-68736622774d8989": 0.4321701522678438,
+        "gfx1201-6d9b7886dda06438": 0.14180045358564733,
+        "gfx1201-70a1fa708dd735a5": 0.2116428693285749,
+        "gfx1201-7a723a31d45d259b": 0.13885881258755295,
+        "gfx1201-7eba38ef9f917984": 0.41453402407958634,
+        "gfx1201-883d801e61afe3e4": 0.43535962314327137,
+        "gfx1201-8a9da591455314fa": 0.04537966455276211,
+        "gfx1201-8c469eaaf40f5b22": 0.5357567752220483,
+        "gfx1201-8fe38849fe99acdf": 0.2679220069485355,
+        "gfx1201-905f7284524a5d6c": 0.21307072653460485,
+        "gfx1201-a1b59d97e1c2f045": 0.18259629942937367,
+        "gfx1201-a7b1f3dfc2476ccc": 0.5318744732765117,
+        "gfx1201-a8adc3d0122b6521": 0.1248569756245847,
+        "gfx1201-ad5a4089b0946e9b": 0.10057503042437028,
+        "gfx1201-af2d4b91138f67fd": 0.13680552770466686,
+        "gfx1201-b5b87dcbaf1fee0b": 0.1893322736250661,
+        "gfx1201-b60d42fab37617e6": 0.40767295604721826,
+        "gfx1201-b6b5969a613398bc": 0.1874991897084053,
+        "gfx1201-b7760b3ec3030d52": 0.19012798800806968,
+        "gfx1201-b92e983961dd8f5e": 0.1552426818452423,
+        "gfx1201-beabd2f2997d95a5": 0.5272055144197869,
+        "gfx1201-c1c18cdfd84d348d": 0.245157336448463,
+        "gfx1201-c2023dde747277b9": 0.40958066194264453,
+        "gfx1201-c5135776e6213b95": 0.12392473741042505,
+        "gfx1201-c536c862cad86f02": 0.1901998359921654,
+        "gfx1201-c77cfe6e39a5487a": 0.04489520119704126,
+        "gfx1201-ce55ea14907fb361": 0.14319539587823377,
+        "gfx1201-cf0bda2d8f89c081": 0.32993231820123664,
+        "gfx1201-cf14d3012a67c7e2": 0.192170339957808,
+        "gfx1201-d19526f52546d607": 0.5762928985641227,
+        "gfx1201-d7957031bbe24c5b": 0.2927541877300201,
+        "gfx1201-d924dd03b2524329": 0.15640431628767704,
+        "gfx1201-db44cfb5375db69e": 0.10002379577508212,
+        "gfx1201-df3c2d1e05e9a7f8": 0.09208299046976115,
+        "gfx1201-dfeb895b18dcf0ae": 0.4478350805424465,
+        "gfx1201-e0a71032cb700e45": 0.5806035997596033,
+        "gfx1201-e0e7fe7356bdda34": 0.42352228819380533,
+        "gfx1201-f173b05dde5d93e7": 0.2659466287629765,
+        "gfx1201-f553e2247e9aaaa8": 0.19222082754617978,
+        "gfx1201-f58c6619be1fb43a": 0.1920150119578078,
+        "gfx1201-f824392d44ec40fb": 0.10160851746324386,
+        "gfx1201-f9670fbac2778101": 0.31513649605527894
+      },
+      "pairs": {
+        "gfx1201-0547e755f0cb62bf": {
+          "arms": [
+            {
+              "activity": {
+                "active": 49,
+                "cus": 64,
+                "fill": 0.3828125,
+                "fraction": 0.765625,
+                "grid": 49,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 128,
+                "steps": 1
+              },
+              "fair_cycles": 257298.62017445633,
+              "peak_cycles": 254318.1878957107
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 1.53125,
+                "fraction": 1.0,
+                "grid": 196,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 128,
+                "steps": 4
+              },
+              "fair_cycles": 275163.1372716014,
+              "peak_cycles": 275163.1372716014
+            }
+          ],
+          "common_max_abs_log": [
+            0.011651165277253281,
+            0.011651165277253281
+          ],
+          "fair_ratio": 1.0694310645157459,
+          "independent_limits": [
+            1.0694310645157459,
+            1.081964052781151
+          ],
+          "outer_abs_log": 0.01165116527725326,
+          "peak_signed_log": 0.011651165277253281,
+          "possible_sign_flip": false
+        },
+        "gfx1201-105fe0daf5217801": {
+          "arms": [
+            {
+              "activity": {
+                "active": 50,
+                "cus": 64,
+                "fill": 0.390625,
+                "fraction": 0.78125,
+                "grid": 50,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 128,
+                "steps": 1
+              },
+              "fair_cycles": 410845.11959437706,
+              "peak_cycles": 403234.5018382795
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 0.78125,
+                "fraction": 1.0,
+                "grid": 100,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 128,
+                "steps": 2
+              },
+              "fair_cycles": 316329.22197036963,
+              "peak_cycles": 316329.22197036963
+            }
+          ],
+          "common_max_abs_log": [
+            0.018698022373410866,
+            0.018698022373410866
+          ],
+          "fair_ratio": 0.7699476198784546,
+          "independent_limits": [
+            0.7699476198784546,
+            0.7844795535309528
+          ],
+          "outer_abs_log": 0.018698022373410766,
+          "peak_signed_log": 0.018698022373410866,
+          "possible_sign_flip": false
+        },
+        "gfx1201-1ad21b0d6feed5d3": {
+          "arms": [
+            {
+              "activity": {
+                "active": 60,
+                "cus": 64,
+                "fill": 0.625,
+                "fraction": 0.9375,
+                "grid": 60,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 96,
+                "steps": 1
+              },
+              "fair_cycles": 95786.82796107173,
+              "peak_cycles": 94769.53569626337
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 1.25,
+                "fraction": 1.0,
+                "grid": 120,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 96,
+                "steps": 2
+              },
+              "fair_cycles": 111466.71814722838,
+              "peak_cycles": 111466.71814722838
+            }
+          ],
+          "common_max_abs_log": [
+            0.010677176135382795,
+            0.010677176135382795
+          ],
+          "fair_ratio": 1.163695682589354,
+          "independent_limits": [
+            1.163695682589354,
+            1.1761872349409788
+          ],
+          "outer_abs_log": 0.010677176135382795,
+          "peak_signed_log": 0.010677176135382795,
+          "possible_sign_flip": false
+        },
+        "gfx1201-1ad795a557869d92": {
+          "arms": [
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 0.5625,
+                "fraction": 1.0,
+                "grid": 72,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 128,
+                "steps": 2
+              },
+              "fair_cycles": 118241.22186519284,
+              "peak_cycles": 118241.22186519284
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 1.125,
+                "fraction": 1.0,
+                "grid": 144,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 128,
+                "steps": 3
+              },
+              "fair_cycles": 105662.4060977266,
+              "peak_cycles": 105662.4060977266
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 0.8936173394604516,
+          "independent_limits": [
+            0.8936173394604516,
+            0.8936173394604516
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx1201-29e53924bd14af9f": {
+          "arms": [
+            {
+              "activity": {
+                "active": 45,
+                "cus": 64,
+                "fill": 0.3515625,
+                "fraction": 0.703125,
+                "grid": 45,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 128,
+                "steps": 1
+              },
+              "fair_cycles": 608886.4961980055,
+              "peak_cycles": 593443.787682326
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 1.40625,
+                "fraction": 1.0,
+                "grid": 180,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 128,
+                "steps": 3
+              },
+              "fair_cycles": 352197.96782362607,
+              "peak_cycles": 352197.96782362607
+            }
+          ],
+          "common_max_abs_log": [
+            0.02568937668856708,
+            0.02568937668856715
+          ],
+          "fair_ratio": 0.5784295924163406,
+          "independent_limits": [
+            0.5784295924163406,
+            0.5934815986516986
+          ],
+          "outer_abs_log": 0.02568937668856715,
+          "peak_signed_log": 0.02568937668856708,
+          "possible_sign_flip": false
+        },
+        "gfx1201-34236f1f0af9db9f": {
+          "arms": [
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 0.8,
+                "fraction": 1.0,
+                "grid": 128,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 160,
+                "steps": 2
+              },
+              "fair_cycles": 125782.0399279106,
+              "peak_cycles": 125782.0399279106
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 1.6,
+                "fraction": 1.0,
+                "grid": 256,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 160,
+                "steps": 4
+              },
+              "fair_cycles": 141495.52744083348,
+              "peak_cycles": 141495.52744083348
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 1.1249263211339928,
+          "independent_limits": [
+            1.1249263211339928,
+            1.1249263211339928
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx1201-39d8bcae118ff745": {
+          "arms": [
+            {
+              "activity": {
+                "active": 36,
+                "cus": 64,
+                "fill": 0.28125,
+                "fraction": 0.5625,
+                "grid": 36,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 128,
+                "steps": 1
+              },
+              "fair_cycles": 221679.10825039048,
+              "peak_cycles": 213156.10649429294
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 0.5625,
+                "fraction": 1.0,
+                "grid": 72,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 128,
+                "steps": 2
+              },
+              "fair_cycles": 235580.9393617858,
+              "peak_cycles": 235580.9393617858
+            }
+          ],
+          "common_max_abs_log": [
+            0.039206086245107956,
+            0.039206086245107956
+          ],
+          "fair_ratio": 1.06271150773348,
+          "independent_limits": [
+            1.06271150773348,
+            1.1052038022100636
+          ],
+          "outer_abs_log": 0.03920608624510784,
+          "peak_signed_log": 0.039206086245107956,
+          "possible_sign_flip": false
+        },
+        "gfx1201-5d892fb858f20af4": {
+          "arms": [
+            {
+              "activity": {
+                "active": 36,
+                "cus": 64,
+                "fill": 0.375,
+                "fraction": 0.5625,
+                "grid": 36,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 96,
+                "steps": 1
+              },
+              "fair_cycles": 452932.63096479635,
+              "peak_cycles": 414953.7197452842
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 1.5,
+                "fraction": 1.0,
+                "grid": 144,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 96,
+                "steps": 3
+              },
+              "fair_cycles": 344939.9619892695,
+              "peak_cycles": 344939.9619892695
+            }
+          ],
+          "common_max_abs_log": [
+            0.08757640158051663,
+            0.08757640158051669
+          ],
+          "fair_ratio": 0.7615701285520308,
+          "independent_limits": [
+            0.7615701285520308,
+            0.8312733338093895
+          ],
+          "outer_abs_log": 0.08757640158051669,
+          "peak_signed_log": 0.08757640158051663,
+          "possible_sign_flip": false
+        },
+        "gfx1201-5f386a787fe27c3c": {
+          "arms": [
+            {
+              "activity": {
+                "active": 49,
+                "cus": 64,
+                "fill": 0.3828125,
+                "fraction": 0.765625,
+                "grid": 49,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 128,
+                "steps": 1
+              },
+              "fair_cycles": 433296.32801057305,
+              "peak_cycles": 424152.619021026
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 1.53125,
+                "fraction": 1.0,
+                "grid": 196,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 128,
+                "steps": 4
+              },
+              "fair_cycles": 448181.0456972435,
+              "peak_cycles": 448181.0456972435
+            }
+          ],
+          "common_max_abs_log": [
+            0.021328513249720002,
+            0.02132851324972017
+          ],
+          "fair_ratio": 1.0343522820860536,
+          "independent_limits": [
+            1.0343522820860536,
+            1.056650426282117
+          ],
+          "outer_abs_log": 0.02132851324972017,
+          "peak_signed_log": 0.021328513249720002,
+          "possible_sign_flip": false
+        },
+        "gfx1201-6b150660a7f6b032": {
+          "arms": [
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 0.78125,
+                "fraction": 1.0,
+                "grid": 100,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 128,
+                "steps": 2
+              },
+              "fair_cycles": 94764.03971644839,
+              "peak_cycles": 94764.03971644839
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 1.5625,
+                "fraction": 1.0,
+                "grid": 200,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 128,
+                "steps": 4
+              },
+              "fair_cycles": 112689.8933575045,
+              "peak_cycles": 112689.8933575045
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 1.1891630379487155,
+          "independent_limits": [
+            1.1891630379487155,
+            1.1891630379487155
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx1201-6cf1d0d36c99b91b": {
+          "arms": [
+            {
+              "activity": {
+                "active": 18,
+                "cus": 64,
+                "fill": 0.1875,
+                "fraction": 0.28125,
+                "grid": 18,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 96,
+                "steps": 1
+              },
+              "fair_cycles": 672545.2554127118,
+              "peak_cycles": 578954.3670503425
+            },
+            {
+              "activity": {
+                "active": 36,
+                "cus": 64,
+                "fill": 0.375,
+                "fraction": 0.5625,
+                "grid": 36,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 96,
+                "steps": 1
+              },
+              "fair_cycles": 359236.2889424409,
+              "peak_cycles": 330752.10552780674
+            }
+          ],
+          "common_max_abs_log": [
+            0.06723455286966869,
+            0.06723555286966869
+          ],
+          "fair_ratio": 0.5341444104337532,
+          "independent_limits": [
+            0.4917915974663126,
+            0.6204915436991665
+          ],
+          "outer_abs_log": 0.149845742423328,
+          "peak_signed_log": 0.06723455286966869,
+          "possible_sign_flip": false
+        },
+        "gfx1201-7bb2da1300647bdb": {
+          "arms": [
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 0.6875,
+                "fraction": 1.0,
+                "grid": 66,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 96,
+                "steps": 2
+              },
+              "fair_cycles": 213642.70725075091,
+              "peak_cycles": 213642.70725075091
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 1.375,
+                "fraction": 1.0,
+                "grid": 132,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 96,
+                "steps": 3
+              },
+              "fair_cycles": 202536.05760131477,
+              "peak_cycles": 202536.05760131477
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 0.9480129708504379,
+          "independent_limits": [
+            0.9480129708504379,
+            0.9480129708504379
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx1201-97b71f9725699726": {
+          "arms": [
+            {
+              "activity": {
+                "active": 32,
+                "cus": 64,
+                "fill": 0.2,
+                "fraction": 0.5,
+                "grid": 32,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 160,
+                "steps": 1
+              },
+              "fair_cycles": 243580.9540963595,
+              "peak_cycles": 223896.34877231767
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 0.8,
+                "fraction": 1.0,
+                "grid": 128,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 160,
+                "steps": 2
+              },
+              "fair_cycles": 141182.71729580584,
+              "peak_cycles": 141182.71729580584
+            }
+          ],
+          "common_max_abs_log": [
+            0.08426613155653655,
+            0.08426613155653655
+          ],
+          "fair_ratio": 0.5796131221325072,
+          "independent_limits": [
+            0.5796131221325072,
+            0.6305717715806786
+          ],
+          "outer_abs_log": 0.08426613155653653,
+          "peak_signed_log": 0.08426613155653655,
+          "possible_sign_flip": false
+        },
+        "gfx1201-a45751cd971df1de": {
+          "arms": [
+            {
+              "activity": {
+                "active": 24,
+                "cus": 64,
+                "fill": 0.25,
+                "fraction": 0.375,
+                "grid": 24,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 96,
+                "steps": 1
+              },
+              "fair_cycles": 352140.37983227207,
+              "peak_cycles": 352013.218299171
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 1.0,
+                "fraction": 1.0,
+                "grid": 96,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 96,
+                "steps": 2
+              },
+              "fair_cycles": 189445.0089345881,
+              "peak_cycles": 189445.0089345881
+            }
+          ],
+          "common_max_abs_log": [
+            0.0003611755583463829,
+            0.0003611755583463829
+          ],
+          "fair_ratio": 0.5379814976766443,
+          "independent_limits": [
+            0.5379814976766443,
+            0.5381758385379196
+          ],
+          "outer_abs_log": 0.00036117555834636945,
+          "peak_signed_log": 0.0003611755583463829,
+          "possible_sign_flip": false
+        },
+        "gfx1201-c231b79dcb6ed107": {
+          "arms": [
+            {
+              "activity": {
+                "active": 25,
+                "cus": 64,
+                "fill": 0.1953125,
+                "fraction": 0.390625,
+                "grid": 25,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 128,
+                "steps": 1
+              },
+              "fair_cycles": 132398.767148384,
+              "peak_cycles": 130864.70811005648
+            },
+            {
+              "activity": {
+                "active": 50,
+                "cus": 64,
+                "fill": 0.390625,
+                "fraction": 0.78125,
+                "grid": 50,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 128,
+                "steps": 1
+              },
+              "fair_cycles": 86057.71518249428,
+              "peak_cycles": 85309.98110583924
+            }
+          ],
+          "common_max_abs_log": [
+            0.00292758638445971,
+            0.00292858638445971
+          ],
+          "fair_ratio": 0.6499887954851297,
+          "independent_limits": [
+            0.6443412045538861,
+            0.6576082767106334
+          ],
+          "outer_abs_log": 0.011654304875635223,
+          "peak_signed_log": 0.00292758638445971,
+          "possible_sign_flip": false
+        },
+        "gfx1201-c5a80d9e033d7d48": {
+          "arms": [
+            {
+              "activity": {
+                "active": 28,
+                "cus": 64,
+                "fill": 0.2916666666666667,
+                "fraction": 0.4375,
+                "grid": 28,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 96,
+                "steps": 1
+              },
+              "fair_cycles": 352559.86672882375,
+              "peak_cycles": 352445.4213490328
+            },
+            {
+              "activity": {
+                "active": 56,
+                "cus": 64,
+                "fill": 0.5833333333333334,
+                "fraction": 0.875,
+                "grid": 56,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 96,
+                "steps": 1
+              },
+              "fair_cycles": 209559.90982285535,
+              "peak_cycles": 209534.47751623514
+            }
+          ],
+          "common_max_abs_log": [
+            0.00020329739352632718,
+            0.00020429739352632718
+          ],
+          "fair_ratio": 0.5943952491451366,
+          "independent_limits": [
+            0.59432311300878,
+            0.594588259994232
+          ],
+          "outer_abs_log": 0.0003246653116838244,
+          "peak_signed_log": 0.00020329739352632718,
+          "possible_sign_flip": false
+        },
+        "gfx1201-cb31c6cc64c82e24": {
+          "arms": [
+            {
+              "activity": {
+                "active": 60,
+                "cus": 64,
+                "fill": 0.375,
+                "fraction": 0.9375,
+                "grid": 60,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 160,
+                "steps": 1
+              },
+              "fair_cycles": 241357.5627076775,
+              "peak_cycles": 238922.4193487925
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 0.75,
+                "fraction": 1.0,
+                "grid": 120,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 160,
+                "steps": 2
+              },
+              "fair_cycles": 255536.72782459136,
+              "peak_cycles": 255536.72782459136
+            }
+          ],
+          "common_max_abs_log": [
+            0.010140602637408918,
+            0.010140602637408918
+          ],
+          "fair_ratio": 1.0587475484830242,
+          "independent_limits": [
+            1.0587475484830242,
+            1.0695385076087998
+          ],
+          "outer_abs_log": 0.010140602637408779,
+          "peak_signed_log": 0.010140602637408918,
+          "possible_sign_flip": false
+        },
+        "gfx1201-ddc7185fbec838a8": {
+          "arms": [
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 0.765625,
+                "fraction": 1.0,
+                "grid": 98,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 128,
+                "steps": 2
+              },
+              "fair_cycles": 155647.63591397332,
+              "peak_cycles": 155647.63591397332
+            },
+            {
+              "activity": {
+                "active": 64,
+                "cus": 64,
+                "fill": 1.53125,
+                "fraction": 1.0,
+                "grid": 196,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 128,
+                "steps": 4
+              },
+              "fair_cycles": 171078.724193384,
+              "peak_cycles": 171078.724193384
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 1.0991411670906421,
+          "independent_limits": [
+            1.0991411670906421,
+            1.0991411670906421
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        }
+      },
+      "summary": {
+        "common_sensitive": 6,
+        "l2_over_compute": 60,
+        "max_common": 0.08757640158051669,
+        "max_outer": 0.149845742423328,
+        "max_probe": 0.5806035997596033,
+        "min_probe": 0.04489520119704126,
+        "outer_sensitive": 6,
+        "possible_sign_flips": 0,
+        "probe_sensitive": 72
+      }
+    },
+    "gfx942": {
+      "levels": {
+        "gfx942-088e9e893db98ac1": 0.0012549708059015658,
+        "gfx942-09c62aff0f69ff28": 0.0008720289626013117,
+        "gfx942-0b144950f17f6a9d": 0.0008490658685276647,
+        "gfx942-0bf1073b64543953": 0.001778932951356668,
+        "gfx942-13d0e4f6b1dc5967": 0.0004802685034403008,
+        "gfx942-14476a6257bd6ba9": 0.00084052168696384,
+        "gfx942-15bad015555e3007": 0.0009293534809211196,
+        "gfx942-160d49599303aa41": 0.0017609712030639793,
+        "gfx942-1b5dc27862143b0a": 0.0011886677790315802,
+        "gfx942-1f2b693483b52845": 0.0001458275883389371,
+        "gfx942-21d0fc539209039b": 0.001103678628220111,
+        "gfx942-2798758b09dec08f": 0.0009345490339691619,
+        "gfx942-3340bd7eae24a9bb": 0.001768985371587706,
+        "gfx942-39304375191bd93e": 0.0006493850811182441,
+        "gfx942-3ac1ea9c79b0f8f0": 0.0008576444932142544,
+        "gfx942-4509781e6dc001fd": 0.0007440419314911637,
+        "gfx942-452833acee455cdf": 0.0011226921660374973,
+        "gfx942-48daaca0b732284e": 0.0011832860272314961,
+        "gfx942-4a7989dbf276657c": 0.0012723681431479057,
+        "gfx942-4d81b581f01c6068": 0.0007291913693260725,
+        "gfx942-4de5d34eb0ab8f07": 0.0012350419880756086,
+        "gfx942-50bff60ed495b848": 0.0016113603994983533,
+        "gfx942-5430105f3ddff2c0": 0.0013061899306516162,
+        "gfx942-5903373f188ae5d7": 0.001471984165960596,
+        "gfx942-5ab35290e991c47e": 0.0011646402381326026,
+        "gfx942-615d66736580c56d": 0.0005935035085792804,
+        "gfx942-64ccdf0fec29d9f7": 0.0008490658685276647,
+        "gfx942-6a3bb2c05ede12d8": 0.0018879400602955674,
+        "gfx942-6e24ab8193c0fc81": 0.0008665837365729481,
+        "gfx942-70540b5412e8b091": 0.0006364384236321805,
+        "gfx942-70b8550711191d12": 0.0008720289626013117,
+        "gfx942-7614fef635a679c2": 0.001659515637901417,
+        "gfx942-7c67457db97e5cdd": 0.000941991645893905,
+        "gfx942-7e53e6feeae2e33c": 0.0006210188609841992,
+        "gfx942-8490ce910b937adb": 0.0009627333224025171,
+        "gfx942-8a01ae07e2f9a453": 0.00032419253324815706,
+        "gfx942-8c1649c17a7de619": 0.0006055926253065187,
+        "gfx942-8c28a2d10f417a38": 0.001345149533673291,
+        "gfx942-8d92f3cf5bf842dc": 0.0012549708059015658,
+        "gfx942-8e0d3da46058bb17": 0.0017609712030639793,
+        "gfx942-8f0faa02af3f3633": 0.0008665837365729481,
+        "gfx942-97d120952536d114": 0.0009105888150963046,
+        "gfx942-9fd9f4fe0804d3c6": 9.93855116988905e-05,
+        "gfx942-a3354b6d2094b233": 0.0012185616597137547,
+        "gfx942-a4a280ef4c5076e6": 0.001573407495539269,
+        "gfx942-a98d4e324d578801": 0.0021693117431978754,
+        "gfx942-aeadc10915f161c2": 0.0006517150249417909,
+        "gfx942-ba34b0807af19132": 0.0017213674060677657,
+        "gfx942-ba4ca764f349395b": 0.000898378998919938,
+        "gfx942-c026a355a273b82e": 0.001269231098744696,
+        "gfx942-c2363f72f55d428e": 0.0016714307942257863,
+        "gfx942-c5513b2bb8204dba": 0.000898378998919938,
+        "gfx942-c6a28d5f7d87b7b0": 0.0013431537862009745,
+        "gfx942-c7ee4db860e1a89c": 0.002647564732269842,
+        "gfx942-c7fcc3b264ddb72c": 0.0011832860272314961,
+        "gfx942-c818641be3ee7a09": 0.0010713145225055116,
+        "gfx942-c8a1a81c70d53144": 0.0025264046029528646,
+        "gfx942-cac0b736d29602b1": 0.00045462334396560494,
+        "gfx942-cbedab31cdabebd0": 0.0016974064445292336,
+        "gfx942-cbf094d2e0fe4787": 0.0006337208050541894,
+        "gfx942-cffc6390c81c4dd8": 0.001068169728571076,
+        "gfx942-d1f63dc11fa7c69c": 0.0004639777551783684,
+        "gfx942-d252ddcd1bbec6bb": 0.002142028996162109,
+        "gfx942-d283f1011113af73": 0.0009141974251481191,
+        "gfx942-da7788ec5fbbe672": 0.001979557408643294,
+        "gfx942-dd12b80fd127df73": 0.0006711113701245505,
+        "gfx942-e283bd70f39a9174": 0.0006055926253065187,
+        "gfx942-ebb5cd6a6a85b597": 0.0014533547725851161,
+        "gfx942-f2166daa948bc2c1": 0.0005935035085792804,
+        "gfx942-f4d1d67a35c04884": 0.0011458587080663569,
+        "gfx942-fcc1c3e96dd88d24": 0.0012003187281049877,
+        "gfx942-fd8e52eafd117364": 0.0012185616597137547
+      },
+      "pairs": {
+        "gfx942-0f22dd66a7d0dcc6": {
+          "arms": [
+            {
+              "activity": {
+                "active": 162,
+                "cus": 304,
+                "fill": 0.26644736842105265,
+                "fraction": 0.5328947368421053,
+                "grid": 162,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 945024.846682353,
+              "peak_cycles": 944779.4863378432
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.0657894736842106,
+                "fraction": 1.0,
+                "grid": 648,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 3
+              },
+              "fair_cycles": 536589.3903973283,
+              "peak_cycles": 536589.3903973283
+            }
+          ],
+          "common_max_abs_log": [
+            0.0002596674603833509,
+            0.0002596674603833509
+          ],
+          "fair_ratio": 0.5678045315751256,
+          "independent_limits": [
+            0.5678045315751256,
+            0.5679519910802229
+          ],
+          "outer_abs_log": 0.0002596674603832658,
+          "peak_signed_log": 0.0002596674603833509,
+          "possible_sign_flip": false
+        },
+        "gfx942-31c9245cab556216": {
+          "arms": [
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.8157894736842105,
+                "fraction": 1.0,
+                "grid": 496,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 105075.23727058823,
+              "peak_cycles": 105075.23727058823
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.631578947368421,
+                "fraction": 1.0,
+                "grid": 992,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 4
+              },
+              "fair_cycles": 147933.36012126494,
+              "peak_cycles": 147933.36012126494
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 1.4078803337870092,
+          "independent_limits": [
+            1.4078803337870092,
+            1.4078803337870092
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx942-3368f9734817c7a9": {
+          "arms": [
+            {
+              "activity": {
+                "active": 180,
+                "cus": 304,
+                "fill": 0.29605263157894735,
+                "fraction": 0.5921052631578947,
+                "grid": 180,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 498981.7385411765,
+              "peak_cycles": 498793.5152941176
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.5921052631578947,
+                "fraction": 1.0,
+                "grid": 360,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 402431.45177596266,
+              "peak_cycles": 402431.45177596266
+            }
+          ],
+          "common_max_abs_log": [
+            0.0003772858638617271,
+            0.0003772858638617271
+          ],
+          "fair_ratio": 0.806505370221587,
+          "independent_limits": [
+            0.806505370221587,
+            0.8068097107049712
+          ],
+          "outer_abs_log": 0.0003772858638617226,
+          "peak_signed_log": 0.0003772858638617271,
+          "possible_sign_flip": false
+        },
+        "gfx942-3bc35210f30b9d1a": {
+          "arms": [
+            {
+              "activity": {
+                "active": 196,
+                "cus": 304,
+                "fill": 0.6447368421052632,
+                "fraction": 0.6447368421052632,
+                "grid": 196,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 402626.30437647057,
+              "peak_cycles": 402189.14070588234
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.2894736842105263,
+                "fraction": 1.0,
+                "grid": 392,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 304,
+                "steps": 2
+              },
+              "fair_cycles": 520472.76695499034,
+              "peak_cycles": 520472.76695499034
+            }
+          ],
+          "common_max_abs_log": [
+            0.0010863700895763822,
+            0.0010863700895764414
+          ],
+          "fair_ratio": 1.2926943950197773,
+          "independent_limits": [
+            1.2926943950197773,
+            1.2940995026407436
+          ],
+          "outer_abs_log": 0.0010863700895764414,
+          "peak_signed_log": 0.0010863700895763822,
+          "possible_sign_flip": false
+        },
+        "gfx942-3e60eb52af9db463": {
+          "arms": [
+            {
+              "activity": {
+                "active": 204,
+                "cus": 304,
+                "fill": 0.6710526315789473,
+                "fraction": 0.6710526315789473,
+                "grid": 204,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 265347.2621176471,
+              "peak_cycles": 265005.728
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.3421052631578947,
+                "fraction": 1.0,
+                "grid": 408,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 304,
+                "steps": 2
+              },
+              "fair_cycles": 351033.25771938596,
+              "peak_cycles": 351033.25771938596
+            }
+          ],
+          "common_max_abs_log": [
+            0.0012879503697460302,
+            0.0012879503697460302
+          ],
+          "fair_ratio": 1.3229202175214012,
+          "independent_limits": [
+            1.3229202175214012,
+            1.3246251708166321
+          ],
+          "outer_abs_log": 0.0012879503697459378,
+          "peak_signed_log": 0.0012879503697460302,
+          "possible_sign_flip": false
+        },
+        "gfx942-453935c0a00bea7c": {
+          "arms": [
+            {
+              "activity": {
+                "active": 56,
+                "cus": 304,
+                "fill": 0.18421052631578946,
+                "fraction": 0.18421052631578946,
+                "grid": 56,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 1559723.708109804,
+              "peak_cycles": 1559120.5258683732
+            },
+            {
+              "activity": {
+                "active": 112,
+                "cus": 304,
+                "fill": 0.3684210526315789,
+                "fraction": 0.3684210526315789,
+                "grid": 112,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 822140.497734339,
+              "peak_cycles": 821963.9152167356
+            }
+          ],
+          "common_max_abs_log": [
+            0.00017199163347678294,
+            0.00017299163347678294
+          ],
+          "fair_ratio": 0.5271064955027667,
+          "independent_limits": [
+            0.5269932815298782,
+            0.527310418978954
+          ],
+          "outer_abs_log": 0.000386798572612081,
+          "peak_signed_log": 0.00017199163347678294,
+          "possible_sign_flip": false
+        },
+        "gfx942-4817120c99c7f886": {
+          "arms": [
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.6677631578947368,
+                "fraction": 1.0,
+                "grid": 406,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 326512.3173647059,
+              "peak_cycles": 326512.3173647059
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.3355263157894737,
+                "fraction": 1.0,
+                "grid": 812,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 3
+              },
+              "fair_cycles": 351986.58169637946,
+              "peak_cycles": 351986.58169637946
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 1.078019305786922,
+          "independent_limits": [
+            1.078019305786922,
+            1.078019305786922
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx942-4d7dd386178c30f0": {
+          "arms": [
+            {
+              "activity": {
+                "active": 180,
+                "cus": 304,
+                "fill": 0.29605263157894735,
+                "fraction": 0.5921052631578947,
+                "grid": 180,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 945167.2850823529,
+              "peak_cycles": 944790.8385882352
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.5921052631578947,
+                "fraction": 1.0,
+                "grid": 360,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 650993.1767818218,
+              "peak_cycles": 650993.1767818218
+            }
+          ],
+          "common_max_abs_log": [
+            0.0003983649101864098,
+            0.00039836491018643453
+          ],
+          "fair_ratio": 0.6887597434406549,
+          "independent_limits": [
+            0.6887597434406549,
+            0.6890341758124751
+          ],
+          "outer_abs_log": 0.00039836491018643453,
+          "peak_signed_log": 0.0003983649101864098,
+          "possible_sign_flip": false
+        },
+        "gfx942-522755a3d840938f": {
+          "arms": [
+            {
+              "activity": {
+                "active": 180,
+                "cus": 304,
+                "fill": 0.29605263157894735,
+                "fraction": 0.5921052631578947,
+                "grid": 180,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 478991.285082353,
+              "peak_cycles": 478614.8385882353
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.5921052631578947,
+                "fraction": 1.0,
+                "grid": 360,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 358385.17678182176,
+              "peak_cycles": 358385.17678182176
+            }
+          ],
+          "common_max_abs_log": [
+            0.000786224114913491,
+            0.0007862241149136956
+          ],
+          "fair_ratio": 0.7482081364386506,
+          "independent_limits": [
+            0.7482081364386506,
+            0.7487966270309262
+          ],
+          "outer_abs_log": 0.0007862241149136956,
+          "peak_signed_log": 0.000786224114913491,
+          "possible_sign_flip": false
+        },
+        "gfx942-549cfd97384d441c": {
+          "arms": [
+            {
+              "activity": {
+                "active": 60,
+                "cus": 304,
+                "fill": 0.19736842105263158,
+                "fraction": 0.19736842105263158,
+                "grid": 60,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 1041187.8341019608,
+              "peak_cycles": 1039608.6142491306
+            },
+            {
+              "activity": {
+                "active": 240,
+                "cus": 304,
+                "fill": 0.7894736842105263,
+                "fraction": 0.7894736842105263,
+                "grid": 240,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 318143.39663454145,
+              "peak_cycles": 317706.2329639532
+            }
+          ],
+          "common_max_abs_log": [
+            0.0009546785191502951,
+            0.0009556785191502951
+          ],
+          "fair_ratio": 0.3055581195000657,
+          "independent_limits": [
+            0.3051382493707097,
+            0.30602227826317524
+          ],
+          "outer_abs_log": 0.0015178997035430201,
+          "peak_signed_log": 0.00014284585709939033,
+          "possible_sign_flip": false
+        },
+        "gfx942-643046c06d473c32": {
+          "arms": [
+            {
+              "activity": {
+                "active": 174,
+                "cus": 304,
+                "fill": 0.5723684210526315,
+                "fraction": 0.5723684210526315,
+                "grid": 174,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 298943.67811764707,
+              "peak_cycles": 297661.0277647059
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.144736842105263,
+                "fraction": 1.0,
+                "grid": 348,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 304,
+                "steps": 2
+              },
+              "fair_cycles": 396746.2084697086,
+              "peak_cycles": 396746.2084697086
+            }
+          ],
+          "common_max_abs_log": [
+            0.004299839798436541,
+            0.004299839798436541
+          ],
+          "fair_ratio": 1.3271603901038913,
+          "independent_limits": [
+            1.3271603901038913,
+            1.3328792534551324
+          ],
+          "outer_abs_log": 0.0042998397984364565,
+          "peak_signed_log": 0.004299839798436541,
+          "possible_sign_flip": false
+        },
+        "gfx942-6c9540d9355f01fa": {
+          "arms": [
+            {
+              "activity": {
+                "active": 81,
+                "cus": 304,
+                "fill": 0.26644736842105265,
+                "fraction": 0.26644736842105265,
+                "grid": 81,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 1576164.4803764706,
+              "peak_cycles": 1575347.9982731263
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.0657894736842106,
+                "fraction": 1.0,
+                "grid": 324,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 304,
+                "steps": 2
+              },
+              "fair_cycles": 898597.9718226221,
+              "peak_cycles": 898597.9718226221
+            }
+          ],
+          "common_max_abs_log": [
+            0.0005181525550942545,
+            0.0005181525550943567
+          ],
+          "fair_ratio": 0.570116877401012,
+          "independent_limits": [
+            0.570116877401012,
+            0.5704123614640398
+          ],
+          "outer_abs_log": 0.0005181525550943567,
+          "peak_signed_log": 0.0005181525550942545,
+          "possible_sign_flip": false
+        },
+        "gfx942-6d2ad1d897c9bced": {
+          "arms": [
+            {
+              "activity": {
+                "active": 252,
+                "cus": 304,
+                "fill": 0.20723684210526316,
+                "fraction": 0.8289473684210527,
+                "grid": 252,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 1216,
+                "steps": 1
+              },
+              "fair_cycles": 283639.2101647059,
+              "peak_cycles": 283547.1224470588
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.4144736842105263,
+                "fraction": 1.0,
+                "grid": 504,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 1216,
+                "steps": 2
+              },
+              "fair_cycles": 224373.93477866254,
+              "peak_cycles": 224373.93477866254
+            }
+          ],
+          "common_max_abs_log": [
+            0.00032471769209312145,
+            0.00032471769209312145
+          ],
+          "fair_ratio": 0.791054010650965,
+          "independent_limits": [
+            0.791054010650965,
+            0.7913109215931313
+          ],
+          "outer_abs_log": 0.00032471769209310356,
+          "peak_signed_log": 0.00032471769209312145,
+          "possible_sign_flip": false
+        },
+        "gfx942-6d4bc7147464fcf1": {
+          "arms": [
+            {
+              "activity": {
+                "active": 231,
+                "cus": 304,
+                "fill": 0.37993421052631576,
+                "fraction": 0.7598684210526315,
+                "grid": 231,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 945816.193882353,
+              "peak_cycles": 945702.5775702016
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.519736842105263,
+                "fraction": 1.0,
+                "grid": 924,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 4
+              },
+              "fair_cycles": 715504.1896258512,
+              "peak_cycles": 715504.1896258512
+            }
+          ],
+          "common_max_abs_log": [
+            0.00012013236559195646,
+            0.00012013236559199873
+          ],
+          "fair_ratio": 0.7564939089157215,
+          "independent_limits": [
+            0.7564939089157215,
+            0.7565847937775529
+          ],
+          "outer_abs_log": 0.00012013236559199873,
+          "peak_signed_log": 0.00012013236559195646,
+          "possible_sign_flip": false
+        },
+        "gfx942-6ec1dbea0bd90d45": {
+          "arms": [
+            {
+              "activity": {
+                "active": 90,
+                "cus": 304,
+                "fill": 0.29605263157894735,
+                "fraction": 0.29605263157894735,
+                "grid": 90,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 779089.7645176471,
+              "peak_cycles": 777007.839082496
+            },
+            {
+              "activity": {
+                "active": 180,
+                "cus": 304,
+                "fill": 0.5921052631578947,
+                "fraction": 0.5921052631578947,
+                "grid": 180,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 444491.3214063354,
+              "peak_cycles": 443267.87030045304
+            }
+          ],
+          "common_max_abs_log": [
+            0.0011846754276527074,
+            0.0011856754276527073
+          ],
+          "fair_ratio": 0.5705264549092498,
+          "independent_limits": [
+            0.5689560952901116,
+            0.5720551312985442
+          ],
+          "outer_abs_log": 0.0027562696998472036,
+          "peak_signed_log": -8.043924735918811e-05,
+          "possible_sign_flip": false
+        },
+        "gfx942-75806c09f06f666f": {
+          "arms": [
+            {
+              "activity": {
+                "active": 60,
+                "cus": 304,
+                "fill": 0.19736842105263158,
+                "fraction": 0.19736842105263158,
+                "grid": 60,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 513933.5703843137,
+              "peak_cycles": 513143.9604578986
+            },
+            {
+              "activity": {
+                "active": 240,
+                "cus": 304,
+                "fill": 0.7894736842105263,
+                "fraction": 0.7894736842105263,
+                "grid": 240,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 186025.13291689436,
+              "peak_cycles": 185806.55108160025
+            }
+          ],
+          "common_max_abs_log": [
+            0.0007498788928233883,
+            0.0007508788928233883
+          ],
+          "fair_ratio": 0.36196338133309114,
+          "independent_limits": [
+            0.3615380698767279,
+            0.3625203592981915
+          ],
+          "outer_abs_log": 0.0015375861281513895,
+          "peak_signed_log": 0.00036188287380788824,
+          "possible_sign_flip": false
+        },
+        "gfx942-77a0c24467a42228": {
+          "arms": [
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.8157894736842105,
+                "fraction": 1.0,
+                "grid": 496,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 314256.3173647059,
+              "peak_cycles": 314256.3173647059
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.631578947368421,
+                "fraction": 1.0,
+                "grid": 992,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 4
+              },
+              "fair_cycles": 441255.17929244234,
+              "peak_cycles": 441255.17929244234
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 1.404125088057815,
+          "independent_limits": [
+            1.404125088057815,
+            1.404125088057815
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx942-797e1ffea4fe574d": {
+          "arms": [
+            {
+              "activity": {
+                "active": 120,
+                "cus": 304,
+                "fill": 0.19736842105263158,
+                "fraction": 0.39473684210526316,
+                "grid": 120,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 483351.15708235296,
+              "peak_cycles": 482792.5590588235
+            },
+            {
+              "activity": {
+                "active": 240,
+                "cus": 304,
+                "fill": 0.39473684210526316,
+                "fraction": 0.7894736842105263,
+                "grid": 240,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 285860.1484236622,
+              "peak_cycles": 285665.8534589563
+            }
+          ],
+          "common_max_abs_log": [
+            0.00047642926652957933,
+            0.00047742926652957936
+          ],
+          "fair_ratio": 0.5914129804699269,
+          "independent_limits": [
+            0.5910110057112883,
+            0.592097253903271
+          ],
+          "outer_abs_log": 0.0011563457411987652,
+          "peak_signed_log": 0.00047642926652957933,
+          "possible_sign_flip": false
+        },
+        "gfx942-7d38a45d211d7854": {
+          "arms": [
+            {
+              "activity": {
+                "active": 115,
+                "cus": 304,
+                "fill": 0.3782894736842105,
+                "fraction": 0.3782894736842105,
+                "grid": 115,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 579807.5245176471,
+              "peak_cycles": 577942.7482352941
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.513157894736842,
+                "fraction": 1.0,
+                "grid": 460,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 304,
+                "steps": 2
+              },
+              "fair_cycles": 413906.3752132743,
+              "peak_cycles": 413906.3752132743
+            }
+          ],
+          "common_max_abs_log": [
+            0.0032213819143064536,
+            0.0032213819143064536
+          ],
+          "fair_ratio": 0.7138685817463492,
+          "independent_limits": [
+            0.7138685817463492,
+            0.7161719330800622
+          ],
+          "outer_abs_log": 0.0032213819143063556,
+          "peak_signed_log": 0.0032213819143064536,
+          "possible_sign_flip": false
+        },
+        "gfx942-858bef8cdf11c265": {
+          "arms": [
+            {
+              "activity": {
+                "active": 253,
+                "cus": 304,
+                "fill": 0.4161184210526316,
+                "fraction": 0.8322368421052632,
+                "grid": 253,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 479892.50748235296,
+              "peak_cycles": 479816.532322304
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.8322368421052632,
+                "fraction": 1.0,
+                "grid": 506,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 374073.75718071975,
+              "peak_cycles": 374073.75718071975
+            }
+          ],
+          "common_max_abs_log": [
+            0.00015832957085235608,
+            0.00015832957085235608
+          ],
+          "fair_ratio": 0.7794948896852187,
+          "independent_limits": [
+            0.7794948896852187,
+            0.7796183165473874
+          ],
+          "outer_abs_log": 0.00015832957085232637,
+          "peak_signed_log": 0.00015832957085235608,
+          "possible_sign_flip": false
+        },
+        "gfx942-8a3fd99a39be5d43": {
+          "arms": [
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.5773026315789473,
+                "fraction": 1.0,
+                "grid": 351,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 162048.31736470587,
+              "peak_cycles": 162048.31736470587
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.1546052631578947,
+                "fraction": 1.0,
+                "grid": 702,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 3
+              },
+              "fair_cycles": 216962.63756022346,
+              "peak_cycles": 216962.63756022346
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 1.3388762135180179,
+          "independent_limits": [
+            1.3388762135180179,
+            1.3388762135180179
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx942-941e9431a5dee58e": {
+          "arms": [
+            {
+              "activity": {
+                "active": 120,
+                "cus": 304,
+                "fill": 0.19736842105263158,
+                "fraction": 0.39473684210526316,
+                "grid": 120,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 944543.157082353,
+              "peak_cycles": 944203.6938575873
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.7894736842105263,
+                "fraction": 1.0,
+                "grid": 480,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 455105.07111616724,
+              "peak_cycles": 455105.07111616724
+            }
+          ],
+          "common_max_abs_log": [
+            0.00035945868367907006,
+            0.00035945868367907006
+          ],
+          "fair_ratio": 0.4818255975957353,
+          "independent_limits": [
+            0.4818255975957353,
+            0.4819988251230142
+          ],
+          "outer_abs_log": 0.0003594586836790021,
+          "peak_signed_log": 0.00035945868367907006,
+          "possible_sign_flip": false
+        },
+        "gfx942-990cbd957a951f9b": {
+          "arms": [
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.375,
+                "fraction": 1.0,
+                "grid": 456,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 1216,
+                "steps": 2
+              },
+              "fair_cycles": 276579.7594352941,
+              "peak_cycles": 276579.7594352941
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.5,
+                "fraction": 1.0,
+                "grid": 1824,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 1216,
+                "steps": 6
+              },
+              "fair_cycles": 240351.8828590304,
+              "peak_cycles": 240351.8828590304
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 0.8690147223707482,
+          "independent_limits": [
+            0.8690147223707482,
+            0.8690147223707482
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx942-9bfbfff9ed813fba": {
+          "arms": [
+            {
+              "activity": {
+                "active": 180,
+                "cus": 304,
+                "fill": 0.29605263157894735,
+                "fraction": 0.5921052631578947,
+                "grid": 180,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 639303.2850823529,
+              "peak_cycles": 638926.8385882352
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.5921052631578947,
+                "fraction": 1.0,
+                "grid": 360,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 459033.17678182176,
+              "peak_cycles": 459033.17678182176
+            }
+          ],
+          "common_max_abs_log": [
+            0.0005890121004507215,
+            0.0005890121004507307
+          ],
+          "fair_ratio": 0.7180209886183998,
+          "independent_limits": [
+            0.7180209886183998,
+            0.718444036246929
+          ],
+          "outer_abs_log": 0.0005890121004507307,
+          "peak_signed_log": 0.0005890121004507215,
+          "possible_sign_flip": false
+        },
+        "gfx942-abf4e376543be91d": {
+          "arms": [
+            {
+              "activity": {
+                "active": 231,
+                "cus": 304,
+                "fill": 0.37993421052631576,
+                "fraction": 0.7598684210526315,
+                "grid": 231,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 634968.193882353,
+              "peak_cycles": 634854.5775702016
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.519736842105263,
+                "fraction": 1.0,
+                "grid": 924,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 4
+              },
+              "fair_cycles": 520304.18962585134,
+              "peak_cycles": 520304.18962585134
+            }
+          ],
+          "common_max_abs_log": [
+            0.0001789482989420079,
+            0.00017894829894210697
+          ],
+          "fair_ratio": 0.8194177198775618,
+          "independent_limits": [
+            0.8194177198775618,
+            0.8195643664053389
+          ],
+          "outer_abs_log": 0.00017894829894210697,
+          "peak_signed_log": 0.0001789482989420079,
+          "possible_sign_flip": false
+        },
+        "gfx942-afba63a02683cb57": {
+          "arms": [
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.6677631578947368,
+                "fraction": 1.0,
+                "grid": 406,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 180144.31736470587,
+              "peak_cycles": 180144.31736470587
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.3355263157894737,
+                "fraction": 1.0,
+                "grid": 812,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 3
+              },
+              "fair_cycles": 242162.58169637955,
+              "peak_cycles": 242162.58169637955
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 1.3442698900466366,
+          "independent_limits": [
+            1.3442698900466366,
+            1.3442698900466366
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx942-bac52b0bcdc2e3d1": {
+          "arms": [
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.6677631578947368,
+                "fraction": 1.0,
+                "grid": 406,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 320416.3173647059,
+              "peak_cycles": 320416.3173647059
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.3355263157894737,
+                "fraction": 1.0,
+                "grid": 812,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 3
+              },
+              "fair_cycles": 347414.58169637946,
+              "peak_cycles": 347414.58169637946
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 1.0842599545295424,
+          "independent_limits": [
+            1.0842599545295424,
+            1.0842599545295424
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx942-bc17ee4b97192e23": {
+          "arms": [
+            {
+              "activity": {
+                "active": 162,
+                "cus": 304,
+                "fill": 0.26644736842105265,
+                "fraction": 0.5328947368421053,
+                "grid": 162,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 964384.846682353,
+              "peak_cycles": 964139.4863378432
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.0657894736842106,
+                "fraction": 1.0,
+                "grid": 648,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 3
+              },
+              "fair_cycles": 545637.3903973283,
+              "peak_cycles": 545637.3903973283
+            }
+          ],
+          "common_max_abs_log": [
+            0.0002544539797942753,
+            0.0002544539797942753
+          ],
+          "fair_ratio": 0.5657880173816638,
+          "independent_limits": [
+            0.5657880173816638,
+            0.5659320027124498
+          ],
+          "outer_abs_log": 0.000254453979794214,
+          "peak_signed_log": 0.0002544539797942753,
+          "possible_sign_flip": false
+        },
+        "gfx942-cbb628b163f1e451": {
+          "arms": [
+            {
+              "activity": {
+                "active": 88,
+                "cus": 304,
+                "fill": 0.2894736842105263,
+                "fraction": 0.2894736842105263,
+                "grid": 88,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 1015773.988517647,
+              "peak_cycles": 1015036.2748235294
+            },
+            {
+              "activity": {
+                "active": 176,
+                "cus": 304,
+                "fill": 0.5789473684210527,
+                "fraction": 0.5789473684210527,
+                "grid": 176,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 552543.4216068863,
+              "peak_cycles": 552106.2579362981
+            }
+          ],
+          "common_max_abs_log": [
+            0.00036062782518202474,
+            0.00036162782518202476
+          ],
+          "fair_ratio": 0.5439629561820454,
+          "independent_limits": [
+            0.5435325812408381,
+            0.5443583005966457
+          ],
+          "outer_abs_log": 0.000791497433994388,
+          "peak_signed_log": -6.497586781606716e-05,
+          "possible_sign_flip": false
+        },
+        "gfx942-d21d22c36fd211bb": {
+          "arms": [
+            {
+              "activity": {
+                "active": 63,
+                "cus": 304,
+                "fill": 0.20723684210526316,
+                "fraction": 0.20723684210526316,
+                "grid": 63,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 1041187.8341019608,
+              "peak_cycles": 1039581.1986944
+            },
+            {
+              "activity": {
+                "active": 126,
+                "cus": 304,
+                "fill": 0.4144736842105263,
+                "fraction": 0.4144736842105263,
+                "grid": 126,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 556687.2602394361,
+              "peak_cycles": 555517.6493126091
+            }
+          ],
+          "common_max_abs_log": [
+            0.0009791507541597002,
+            0.0009801507541597001
+          ],
+          "fair_ratio": 0.5346655444928308,
+          "independent_limits": [
+            0.5335422016256567,
+            0.5354918508901221
+          ],
+          "outer_abs_log": 0.002103229985656573,
+          "peak_signed_log": -0.0005589588997975908,
+          "possible_sign_flip": false
+        },
+        "gfx942-e45c6f0f758453b0": {
+          "arms": [
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.5863486842105263,
+                "fraction": 1.0,
+                "grid": 713,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 1216,
+                "steps": 3
+              },
+              "fair_cycles": 85951.64216470589,
+              "peak_cycles": 85951.64216470589
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.1726973684210527,
+                "fraction": 1.0,
+                "grid": 1426,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 1216,
+                "steps": 5
+              },
+              "fair_cycles": 99321.56193672284,
+              "peak_cycles": 99321.56193672284
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 1.1555516501522645,
+          "independent_limits": [
+            1.1555516501522645,
+            1.1555516501522645
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx942-e4c4d802659d300f": {
+          "arms": [
+            {
+              "activity": {
+                "active": 231,
+                "cus": 304,
+                "fill": 0.37993421052631576,
+                "fraction": 0.7598684210526315,
+                "grid": 231,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 255964.4201411765,
+              "peak_cycles": 255907.6119851008
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.519736842105263,
+                "fraction": 1.0,
+                "grid": 924,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 4
+              },
+              "fair_cycles": 237134.8646575584,
+              "peak_cycles": 237134.8646575584
+            }
+          ],
+          "common_max_abs_log": [
+            0.00022196233723865717,
+            0.00022196233723866972
+          ],
+          "fair_ratio": 0.9264368248007567,
+          "independent_limits": [
+            0.9264368248007567,
+            0.9266424817068929
+          ],
+          "outer_abs_log": 0.00022196233723866972,
+          "peak_signed_log": 0.00022196233723865717,
+          "possible_sign_flip": false
+        },
+        "gfx942-f0f7ed91566539ae": {
+          "arms": [
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.6677631578947368,
+                "fraction": 1.0,
+                "grid": 406,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 314320.3173647059,
+              "peak_cycles": 314320.3173647059
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.3355263157894737,
+                "fraction": 1.0,
+                "grid": 812,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 3
+              },
+              "fair_cycles": 342842.58169637946,
+              "peak_cycles": 342842.58169637946
+            }
+          ],
+          "common_max_abs_log": [
+            0.0,
+            0.0
+          ],
+          "fair_ratio": 1.090742668405298,
+          "independent_limits": [
+            1.090742668405298,
+            1.090742668405298
+          ],
+          "outer_abs_log": 0.0,
+          "peak_signed_log": 0.0,
+          "possible_sign_flip": false
+        },
+        "gfx942-f27de63e63a66063": {
+          "arms": [
+            {
+              "activity": {
+                "active": 176,
+                "cus": 304,
+                "fill": 0.5789473684210527,
+                "fraction": 0.5789473684210527,
+                "grid": 176,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 304,
+                "steps": 1
+              },
+              "fair_cycles": 143103.9770352941,
+              "peak_cycles": 142229.64969411766
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.1578947368421053,
+                "fraction": 1.0,
+                "grid": 352,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 304,
+                "steps": 2
+              },
+              "fair_cycles": 221397.4242593709,
+              "peak_cycles": 221397.4242593709
+            }
+          ],
+          "common_max_abs_log": [
+            0.006128475551311296,
+            0.006128475551311296
+          ],
+          "fair_ratio": 1.547108814486456,
+          "independent_limits": [
+            1.547108814486456,
+            1.5566193457940258
+          ],
+          "outer_abs_log": 0.0061284755513112635,
+          "peak_signed_log": 0.006128475551311296,
+          "possible_sign_flip": false
+        },
+        "gfx942-f938273feb31f36e": {
+          "arms": [
+            {
+              "activity": {
+                "active": 162,
+                "cus": 304,
+                "fill": 0.26644736842105265,
+                "fraction": 0.5328947368421053,
+                "grid": 162,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 478976.84668235295,
+              "peak_cycles": 478731.4863378432
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 1.0657894736842106,
+                "fraction": 1.0,
+                "grid": 648,
+                "multiwave_within_slots": false,
+                "resident_steps": 2,
+                "slots": 608,
+                "steps": 3
+              },
+              "fair_cycles": 317325.39039732824,
+              "peak_cycles": 317325.39039732824
+            }
+          ],
+          "common_max_abs_log": [
+            0.000512390550271488,
+            0.0005123905502715446
+          ],
+          "fair_ratio": 0.6625067424350296,
+          "independent_limits": [
+            0.6625067424350296,
+            0.6628462916128106
+          ],
+          "outer_abs_log": 0.0005123905502715446,
+          "peak_signed_log": 0.000512390550271488,
+          "possible_sign_flip": false
+        },
+        "gfx942-fbd009c809696494": {
+          "arms": [
+            {
+              "activity": {
+                "active": 253,
+                "cus": 304,
+                "fill": 0.4161184210526316,
+                "fraction": 0.8322368421052632,
+                "grid": 253,
+                "multiwave_within_slots": false,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 1
+              },
+              "fair_cycles": 635284.507482353,
+              "peak_cycles": 635129.678682353
+            },
+            {
+              "activity": {
+                "active": 304,
+                "cus": 304,
+                "fill": 0.8322368421052632,
+                "fraction": 1.0,
+                "grid": 506,
+                "multiwave_within_slots": true,
+                "resident_steps": 1,
+                "slots": 608,
+                "steps": 2
+              },
+              "fair_cycles": 471646.60773816315,
+              "peak_cycles": 471646.60773816315
+            }
+          ],
+          "common_max_abs_log": [
+            0.00024374539020854141,
+            0.00024374539020854141
+          ],
+          "fair_ratio": 0.7424179280041149,
+          "independent_limits": [
+            0.7424179280041149,
+            0.7425989110076644
+          ],
+          "outer_abs_log": 0.00024374539020846669,
+          "peak_signed_log": 0.00024374539020854141,
+          "possible_sign_flip": false
+        }
+      },
+      "summary": {
+        "common_sensitive": 0,
+        "l2_over_compute": 0,
+        "max_common": 0.006128475551311296,
+        "max_outer": 0.0061284755513112635,
+        "max_probe": 0.002647564732269842,
+        "min_probe": 9.93855116988905e-05,
+        "outer_sensitive": 0,
+        "possible_sign_flips": 0,
+        "probe_sensitive": 0
+      }
+    }
+  },
+  "common_precision": 1e-06,
+  "item1_primary": {
+    "H1": null,
+    "H2": null,
+    "reason": "no level or pair has 0.02 log leverage; no cap timing or fit",
+    "service": null,
+    "status": "not identifiable on F1"
+  },
+  "leverage_floor": 0.02,
+  "panel_role": "bounds only; not forecasts",
+  "plan_sha256": "9183cf421ba7941ab1e7960c03a615d7584e41a7505e138f882aa97ddd0f4793",
+  "registration": "ba0e51b3f138cc642c39656fae5872a5964f22c6",
+  "roofs_sha256": "517dfc9e3dfd603312332ff8a1bb7137b55f532b2809425c6d3eb549c268182c",
+  "schema": "underfill/bounds/1",
+  "synthetic_only": {
+    "domain": [
+      30.197811447811446,
+      1932.6599326599326
+    ],
+    "folds": {
+      "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788": {
+        "interval": [
+          181.1868680880312,
+          1932.6599326599326
+        ],
+        "service": 181.1868680880312,
+        "training_points": 60
+      },
+      "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e": {
+        "interval": [
+          181.1868680880312,
+          1932.6599326599326
+        ],
+        "service": 181.1868680880312,
+        "training_points": 60
+      },
+      "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38": {
+        "interval": [
+          181.1868680880312,
+          1932.6599326599326
+        ],
+        "service": 181.1868680880312,
+        "training_points": 60
+      },
+      "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11": {
+        "interval": [
+          181.1868680880312,
+          1932.6599326599326
+        ],
+        "service": 181.1868680880312,
+        "training_points": 60
+      },
+      "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6": {
+        "interval": [
+          181.18686868190412,
+          1932.6599326599326
+        ],
+        "service": 181.18686868190412,
+        "training_points": 60
+      },
+      "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5": {
+        "interval": [
+          181.18686808792108,
+          1932.6599326599326
+        ],
+        "service": 181.18686808792108,
+        "training_points": 60
+      }
+    },
+    "held_out_loss": 0.1053941582017558,
+    "interpretation": "service-or-clock",
+    "inverse_counts": {
+      "above-plateau": 72
+    },
+    "median_inverse_interval": [
+      181.1868680880312,
+      1932.6599326599326
+    ],
+    "service": null,
+    "stop": [
+      "peak-boundary"
+    ],
+    "support": {
+      "bodies": 6,
+      "points": 72,
+      "series": 12,
+      "shapes": 4
+    },
+    "uncapped_loss": 0.31826669760593296
+  }
+}

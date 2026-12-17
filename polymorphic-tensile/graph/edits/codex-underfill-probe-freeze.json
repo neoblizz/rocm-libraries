@@ -1,0 +1,6270 @@
+{
+  "base": "add_node(USO,mode=1)",
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:SummationSplit->EXTRA_LAUNCH",
+    "perf:SummationSplit->SPLIT_OVERHEAD",
+    "perf:GRID_FILL->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:EXTRA_LAUNCH->TIME",
+    "perf:SPLIT_OVERHEAD->TIME"
+  ],
+  "evidence": {
+    "graph/underfill/plan.json": "9183cf421ba7941ab1e7960c03a615d7584e41a7505e138f882aa97ddd0f4793",
+    "graph/underfill/roofs.json": "517dfc9e3dfd603312332ff8a1bb7137b55f532b2809425c6d3eb549c268182c"
+  },
+  "fit": "median of clipped per-level inverse b_cu, smallest matching service on plateau",
+  "hypothesis": "Additional per-CU L2 service only: min(peak, active * b_cu), peak/C <= b_cu <= peak",
+  "id": "codex-underfill-probe-freeze",
+  "nodes": [
+    "USO",
+    "SummationSplit",
+    "TIME",
+    "WORKSPACE",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "EXTRA_LAUNCH",
+    "SPLIT_OVERHEAD"
+  ],
+  "ops": "USO1, GSU1 fixed; vary M,N from full-fill reference to underfill within body and K",
+  "path": "M,N -> GRID_FILL -> active CUs -> L2 service -> TIME; no split on probe",
+  "pattern": "graph-core-uso1-split",
+  "primary": "gfx942 transfer UID median abs(log ratio error); H1 cap-zero, then H2 cap-uncapped",
+  "regime": "batch=1, USO1, same shipped source incumbent; gfx942 FP16 NN transfers; gfx1201 BF16 TT descriptive only",
+  "rows": [
+    {
+      "activity": [
+        {
+          "active": 2,
+          "cus": 64,
+          "fill": 0.03125,
+          "fraction": 0.03125,
+          "grid": 2,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-60db1eb661c672a0",
+      "index": 3188,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -28.345815806060592,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5740514987356948,
+        "stock": -0.5740514987356948
+      },
+      "problem": "gfx1201|32|256|8448|1",
+      "reference": "gfx1201-fc074cbe4504433e",
+      "role": "probe",
+      "series": "5891f64e177773bf",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 4,
+          "cus": 64,
+          "fill": 0.0625,
+          "fraction": 0.0625,
+          "grid": 4,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-f9670fbac2778101",
+      "index": 3188,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -27.449952441308167,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5740514987356948,
+        "stock": -0.5740514987356948
+      },
+      "problem": "gfx1201|64|256|8448|1",
+      "reference": "gfx1201-fc074cbe4504433e",
+      "role": "probe",
+      "series": "5891f64e177773bf",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 8,
+          "cus": 64,
+          "fill": 0.125,
+          "fraction": 0.125,
+          "grid": 8,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-3df0bd949fcf4499",
+      "index": 3188,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -25.637308855574116,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5531346425064698,
+        "stock": -0.5531346425064698
+      },
+      "problem": "gfx1201|64|512|8448|1",
+      "reference": "gfx1201-fc074cbe4504433e",
+      "role": "probe",
+      "series": "5891f64e177773bf",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 16,
+          "cus": 64,
+          "fill": 0.25,
+          "fraction": 0.25,
+          "grid": 16,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-638b5536d2121eab",
+      "index": 3188,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -21.974836161920674,
+      "predicted_delta_pct": {
+        "ext+cost": -0.47411540786269635,
+        "stock": -0.47411540786269635
+      },
+      "problem": "gfx1201|128|512|8448|1",
+      "reference": "gfx1201-fc074cbe4504433e",
+      "role": "probe",
+      "series": "5891f64e177773bf",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 32,
+          "cus": 64,
+          "fill": 0.5,
+          "fraction": 0.5,
+          "grid": 32,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-b92e983961dd8f5e",
+      "index": 3188,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -14.649890774613784,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3160769385751272,
+        "stock": -0.3160769385751272
+      },
+      "problem": "gfx1201|128|1024|8448|1",
+      "reference": "gfx1201-fc074cbe4504433e",
+      "role": "probe",
+      "series": "5891f64e177773bf",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 48,
+          "cus": 64,
+          "fill": 0.75,
+          "fraction": 0.75,
+          "grid": 48,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-20d0f8eade38e2ac",
+      "index": 3188,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -7.324945387306869,
+      "predicted_delta_pct": {
+        "ext+cost": -0.15803846928754695,
+        "stock": -0.15803846928754695
+      },
+      "problem": "gfx1201|192|1024|8448|1",
+      "reference": "gfx1201-fc074cbe4504433e",
+      "role": "probe",
+      "series": "5891f64e177773bf",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 64,
+          "cus": 64,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 64,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-fc074cbe4504433e",
+      "index": 3188,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx1201|256|1024|8448|1",
+      "reference": "gfx1201-fc074cbe4504433e",
+      "role": "probe",
+      "series": "5891f64e177773bf",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 2,
+          "cus": 64,
+          "fill": 0.03125,
+          "fraction": 0.03125,
+          "grid": 2,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-cf0bda2d8f89c081",
+      "index": 3188,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -28.38875034236068,
+      "predicted_delta_pct": {
+        "ext+cost": -0.39777557260636254,
+        "stock": -0.39777557260636254
+      },
+      "problem": "gfx1201|32|256|12288|1",
+      "reference": "gfx1201-584d6dead5a5f67c",
+      "role": "probe",
+      "series": "1baeb2b5bfcee4ee",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 4,
+          "cus": 64,
+          "fill": 0.0625,
+          "fraction": 0.0625,
+          "grid": 4,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-3ad070ecb8e42a36",
+      "index": 3188,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -27.485815672368595,
+      "predicted_delta_pct": {
+        "ext+cost": -0.39777557260636254,
+        "stock": -0.39777557260636254
+      },
+      "problem": "gfx1201|64|256|12288|1",
+      "reference": "gfx1201-584d6dead5a5f67c",
+      "role": "probe",
+      "series": "1baeb2b5bfcee4ee",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 8,
+          "cus": 64,
+          "fill": 0.125,
+          "fraction": 0.125,
+          "grid": 8,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-d7957031bbe24c5b",
+      "index": 3188,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -25.66545248560932,
+      "predicted_delta_pct": {
+        "ext+cost": -0.38328172583124154,
+        "stock": -0.38328172583124154
+      },
+      "problem": "gfx1201|64|512|12288|1",
+      "reference": "gfx1201-584d6dead5a5f67c",
+      "role": "probe",
+      "series": "1baeb2b5bfcee4ee",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 16,
+          "cus": 64,
+          "fill": 0.25,
+          "fraction": 0.25,
+          "grid": 16,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-c1c18cdfd84d348d",
+      "index": 3188,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -21.998959273379416,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3285271935696277,
+        "stock": -0.3285271935696277
+      },
+      "problem": "gfx1201|128|512|12288|1",
+      "reference": "gfx1201-584d6dead5a5f67c",
+      "role": "probe",
+      "series": "1baeb2b5bfcee4ee",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 32,
+          "cus": 64,
+          "fill": 0.5,
+          "fraction": 0.5,
+          "grid": 32,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-d924dd03b2524329",
+      "index": 3188,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -14.665972848919594,
+      "predicted_delta_pct": {
+        "ext+cost": -0.21901812904641105,
+        "stock": -0.21901812904641105
+      },
+      "problem": "gfx1201|128|1024|12288|1",
+      "reference": "gfx1201-584d6dead5a5f67c",
+      "role": "probe",
+      "series": "1baeb2b5bfcee4ee",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 48,
+          "cus": 64,
+          "fill": 0.75,
+          "fraction": 0.75,
+          "grid": 48,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-25bd04748734abed",
+      "index": 3188,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -7.332986424459797,
+      "predicted_delta_pct": {
+        "ext+cost": -0.10950906452321663,
+        "stock": -0.10950906452321663
+      },
+      "problem": "gfx1201|192|1024|12288|1",
+      "reference": "gfx1201-584d6dead5a5f67c",
+      "role": "probe",
+      "series": "1baeb2b5bfcee4ee",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 64,
+          "cus": 64,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 64,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "976bd07a8807839157185975fb74a47e031366b16aa005b24c9851e8cfc9f82e",
+      "id": "gfx1201-584d6dead5a5f67c",
+      "index": 3188,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx1201|256|1024|12288|1",
+      "reference": "gfx1201-584d6dead5a5f67c",
+      "role": "probe",
+      "series": "1baeb2b5bfcee4ee",
+      "source": "gfx1201|320|3904|64|1",
+      "stratum": "probe",
+      "symbol": "df12ff3d66b72d4ffdf4c5440a069f859c581c95cebf267a77eec28477726184",
+      "uid": "0uR2wMJUTobn",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 2,
+          "cus": 64,
+          "fill": 0.03125,
+          "fraction": 0.03125,
+          "grid": 2,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-c536c862cad86f02",
+      "index": 3195,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -18.14322268188262,
+      "predicted_delta_pct": {
+        "ext+cost": -0.994942165308832,
+        "stock": -0.994942165308832
+      },
+      "problem": "gfx1201|32|256|8704|1",
+      "reference": "gfx1201-122ff31cd14624bd",
+      "role": "probe",
+      "series": "da0bb747d5a39b9e",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 4,
+          "cus": 64,
+          "fill": 0.0625,
+          "fraction": 0.0625,
+          "grid": 4,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-b7760b3ec3030d52",
+      "index": 3195,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -18.137341226164907,
+      "predicted_delta_pct": {
+        "ext+cost": -0.994942165308832,
+        "stock": -0.994942165308832
+      },
+      "problem": "gfx1201|64|256|8704|1",
+      "reference": "gfx1201-122ff31cd14624bd",
+      "role": "probe",
+      "series": "da0bb747d5a39b9e",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 8,
+          "cus": 64,
+          "fill": 0.125,
+          "fraction": 0.125,
+          "grid": 8,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-04db8a99c691b0ea",
+      "index": 3195,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -18.08932536133767,
+      "predicted_delta_pct": {
+        "ext+cost": -0.9586892119170187,
+        "stock": -0.9586892119170187
+      },
+      "problem": "gfx1201|64|512|8704|1",
+      "reference": "gfx1201-122ff31cd14624bd",
+      "role": "probe",
+      "series": "da0bb747d5a39b9e",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 16,
+          "cus": 64,
+          "fill": 0.25,
+          "fraction": 0.25,
+          "grid": 16,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-b5b87dcbaf1fee0b",
+      "index": 3195,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -17.928843936764405,
+      "predicted_delta_pct": {
+        "ext+cost": -0.8217336102145811,
+        "stock": -0.8217336102145811
+      },
+      "problem": "gfx1201|128|512|8704|1",
+      "reference": "gfx1201-122ff31cd14624bd",
+      "role": "probe",
+      "series": "da0bb747d5a39b9e",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 32,
+          "cus": 64,
+          "fill": 0.5,
+          "fraction": 0.5,
+          "grid": 32,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-24a3556be18f1db1",
+      "index": 3195,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -17.607881087617873,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5478224068097282,
+        "stock": -0.5478224068097282
+      },
+      "problem": "gfx1201|128|1024|8704|1",
+      "reference": "gfx1201-122ff31cd14624bd",
+      "role": "probe",
+      "series": "da0bb747d5a39b9e",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 48,
+          "cus": 64,
+          "fill": 0.75,
+          "fraction": 0.75,
+          "grid": 48,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-af2d4b91138f67fd",
+      "index": 3195,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -13.024907199397862,
+      "predicted_delta_pct": {
+        "ext+cost": -0.273911203404853,
+        "stock": -0.273911203404853
+      },
+      "problem": "gfx1201|192|1024|8704|1",
+      "reference": "gfx1201-122ff31cd14624bd",
+      "role": "probe",
+      "series": "da0bb747d5a39b9e",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 64,
+          "cus": 64,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 64,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-122ff31cd14624bd",
+      "index": 3195,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx1201|256|1024|8704|1",
+      "reference": "gfx1201-122ff31cd14624bd",
+      "role": "probe",
+      "series": "da0bb747d5a39b9e",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 2,
+          "cus": 64,
+          "fill": 0.03125,
+          "fraction": 0.03125,
+          "grid": 2,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-f553e2247e9aaaa8",
+      "index": 3195,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -18.06496413284674,
+      "predicted_delta_pct": {
+        "ext+cost": -0.6998069363383874,
+        "stock": -0.6998069363383874
+      },
+      "problem": "gfx1201|32|256|12544|1",
+      "reference": "gfx1201-d98026f1f923e844",
+      "role": "probe",
+      "series": "1d8e2925b37b442d",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 4,
+          "cus": 64,
+          "fill": 0.0625,
+          "fraction": 0.0625,
+          "grid": 4,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-cf14d3012a67c7e2",
+      "index": 3195,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -18.060827326054827,
+      "predicted_delta_pct": {
+        "ext+cost": -0.6998069363383874,
+        "stock": -0.6998069363383874
+      },
+      "problem": "gfx1201|64|256|12544|1",
+      "reference": "gfx1201-d98026f1f923e844",
+      "role": "probe",
+      "series": "1d8e2925b37b442d",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 8,
+          "cus": 64,
+          "fill": 0.125,
+          "fraction": 0.125,
+          "grid": 8,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-f58c6619be1fb43a",
+      "index": 3195,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -18.0270546743048,
+      "predicted_delta_pct": {
+        "ext+cost": -0.6743078981722106,
+        "stock": -0.6743078981722106
+      },
+      "problem": "gfx1201|64|512|12544|1",
+      "reference": "gfx1201-d98026f1f923e844",
+      "role": "probe",
+      "series": "1d8e2925b37b442d",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 16,
+          "cus": 64,
+          "fill": 0.25,
+          "fraction": 0.25,
+          "grid": 16,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-3adfbc36745735b1",
+      "index": 3195,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -17.91417774739822,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5779781984333154,
+        "stock": -0.5779781984333154
+      },
+      "problem": "gfx1201|128|512|12544|1",
+      "reference": "gfx1201-d98026f1f923e844",
+      "role": "probe",
+      "series": "1d8e2925b37b442d",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 32,
+          "cus": 64,
+          "fill": 0.5,
+          "fraction": 0.5,
+          "grid": 32,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-002f80113bb08320",
+      "index": 3195,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -17.68842389358508,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3853187989555473,
+        "stock": -0.3853187989555473
+      },
+      "problem": "gfx1201|128|1024|12544|1",
+      "reference": "gfx1201-d98026f1f923e844",
+      "role": "probe",
+      "series": "1d8e2925b37b442d",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 48,
+          "cus": 64,
+          "fill": 0.75,
+          "fraction": 0.75,
+          "grid": 48,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-7a723a31d45d259b",
+      "index": 3195,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -13.132591044611686,
+      "predicted_delta_pct": {
+        "ext+cost": -0.1926593994777681,
+        "stock": -0.1926593994777681
+      },
+      "problem": "gfx1201|192|1024|12544|1",
+      "reference": "gfx1201-d98026f1f923e844",
+      "role": "probe",
+      "series": "1d8e2925b37b442d",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 64,
+          "cus": 64,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 64,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "f2911bea3ef2772703787a1fa683fb4a88c1386223487f33f5eca67ec53bc5a6",
+      "id": "gfx1201-d98026f1f923e844",
+      "index": 3195,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx1201|256|1024|12544|1",
+      "reference": "gfx1201-d98026f1f923e844",
+      "role": "probe",
+      "series": "1d8e2925b37b442d",
+      "source": "gfx1201|448|896|256|1",
+      "stratum": "probe",
+      "symbol": "6612e8b66b541930ce2f2ef9fbb8a866e448033b2f24f9e8d040c75f2b172f80",
+      "uid": "0uR2wMJTb055",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 2,
+          "cus": 64,
+          "fill": 0.03125,
+          "fraction": 0.03125,
+          "grid": 2,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-496ac63a4e7e86bc",
+      "index": 3220,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -37.75481044474357,
+      "predicted_delta_pct": {
+        "ext+cost": -0.7217436283483591,
+        "stock": -0.7217436283483591
+      },
+      "problem": "gfx1201|32|256|8960|1",
+      "reference": "gfx1201-9be09e7a07bedf1f",
+      "role": "probe",
+      "series": "710a461e1872d640",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 4,
+          "cus": 64,
+          "fill": 0.0625,
+          "fraction": 0.0625,
+          "grid": 4,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-dfeb895b18dcf0ae",
+      "index": 3220,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -36.56019538615016,
+      "predicted_delta_pct": {
+        "ext+cost": -0.7217436283483591,
+        "stock": -0.7217436283483591
+      },
+      "problem": "gfx1201|64|256|8960|1",
+      "reference": "gfx1201-9be09e7a07bedf1f",
+      "role": "probe",
+      "series": "710a461e1872d640",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 8,
+          "cus": 64,
+          "fill": 0.125,
+          "fraction": 0.125,
+          "grid": 8,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-20186b2ee71816d4",
+      "index": 3220,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -34.14466691813287,
+      "predicted_delta_pct": {
+        "ext+cost": -0.6954452775178588,
+        "stock": -0.6954452775178588
+      },
+      "problem": "gfx1201|64|512|8960|1",
+      "reference": "gfx1201-9be09e7a07bedf1f",
+      "role": "probe",
+      "series": "710a461e1872d640",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 16,
+          "cus": 64,
+          "fill": 0.25,
+          "fraction": 0.25,
+          "grid": 16,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-09a061bc316889cc",
+      "index": 3220,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -29.266857358399612,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5960959521581599,
+        "stock": -0.5960959521581599
+      },
+      "problem": "gfx1201|128|512|8960|1",
+      "reference": "gfx1201-9be09e7a07bedf1f",
+      "role": "probe",
+      "series": "710a461e1872d640",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 32,
+          "cus": 64,
+          "fill": 0.5,
+          "fraction": 0.5,
+          "grid": 32,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-905f7284524a5d6c",
+      "index": 3220,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -19.511238238933082,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3973973014387733,
+        "stock": -0.3973973014387733
+      },
+      "problem": "gfx1201|128|1024|8960|1",
+      "reference": "gfx1201-9be09e7a07bedf1f",
+      "role": "probe",
+      "series": "710a461e1872d640",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 48,
+          "cus": 64,
+          "fill": 0.75,
+          "fraction": 0.75,
+          "grid": 48,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-6202572816465dca",
+      "index": 3220,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -9.75561911946652,
+      "predicted_delta_pct": {
+        "ext+cost": -0.19869865071937554,
+        "stock": -0.19869865071937554
+      },
+      "problem": "gfx1201|192|1024|8960|1",
+      "reference": "gfx1201-9be09e7a07bedf1f",
+      "role": "probe",
+      "series": "710a461e1872d640",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 64,
+          "cus": 64,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 64,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-9be09e7a07bedf1f",
+      "index": 3220,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx1201|256|1024|8960|1",
+      "reference": "gfx1201-9be09e7a07bedf1f",
+      "role": "probe",
+      "series": "710a461e1872d640",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 2,
+          "cus": 64,
+          "fill": 0.03125,
+          "fraction": 0.03125,
+          "grid": 2,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-36d0be23a32ca934",
+      "index": 3220,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -37.896503982481676,
+      "predicted_delta_pct": {
+        "ext+cost": -0.51004170804404,
+        "stock": -0.51004170804404
+      },
+      "problem": "gfx1201|32|256|12800|1",
+      "reference": "gfx1201-1caca6083eea4538",
+      "role": "probe",
+      "series": "20040697e2b693b1",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 4,
+          "cus": 64,
+          "fill": 0.0625,
+          "fraction": 0.0625,
+          "grid": 4,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-3ecdb4fd04c6971d",
+      "index": 3220,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -36.69048907040305,
+      "predicted_delta_pct": {
+        "ext+cost": -0.51004170804404,
+        "stock": -0.51004170804404
+      },
+      "problem": "gfx1201|64|256|12800|1",
+      "reference": "gfx1201-1caca6083eea4538",
+      "role": "probe",
+      "series": "20040697e2b693b1",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 8,
+          "cus": 64,
+          "fill": 0.125,
+          "fraction": 0.125,
+          "grid": 8,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-7eba38ef9f917984",
+      "index": 3220,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -34.25987473056805,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4914571923663291,
+        "stock": -0.4914571923663291
+      },
+      "problem": "gfx1201|64|512|12800|1",
+      "reference": "gfx1201-1caca6083eea4538",
+      "role": "probe",
+      "series": "20040697e2b693b1",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 16,
+          "cus": 64,
+          "fill": 0.25,
+          "fraction": 0.25,
+          "grid": 16,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-4f8e23b3b702a3c5",
+      "index": 3220,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -29.365606911915478,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4212490220282694,
+        "stock": -0.4212490220282694
+      },
+      "problem": "gfx1201|128|512|12800|1",
+      "reference": "gfx1201-1caca6083eea4538",
+      "role": "probe",
+      "series": "20040697e2b693b1",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 32,
+          "cus": 64,
+          "fill": 0.5,
+          "fraction": 0.5,
+          "grid": 32,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-456dde38e0dec53a",
+      "index": 3220,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -19.577071274610326,
+      "predicted_delta_pct": {
+        "ext+cost": -0.2808326813521722,
+        "stock": -0.2808326813521722
+      },
+      "problem": "gfx1201|128|1024|12800|1",
+      "reference": "gfx1201-1caca6083eea4538",
+      "role": "probe",
+      "series": "20040697e2b693b1",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 48,
+          "cus": 64,
+          "fill": 0.75,
+          "fraction": 0.75,
+          "grid": 48,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-f824392d44ec40fb",
+      "index": 3220,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -9.788535637305152,
+      "predicted_delta_pct": {
+        "ext+cost": -0.1404163406760972,
+        "stock": -0.1404163406760972
+      },
+      "problem": "gfx1201|192|1024|12800|1",
+      "reference": "gfx1201-1caca6083eea4538",
+      "role": "probe",
+      "series": "20040697e2b693b1",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 64,
+          "cus": 64,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 64,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "1f2f205ca50cf568fdcd0b9c93142b690d406b15f2e429f59590c5978b85f788",
+      "id": "gfx1201-1caca6083eea4538",
+      "index": 3220,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx1201|256|1024|12800|1",
+      "reference": "gfx1201-1caca6083eea4538",
+      "role": "probe",
+      "series": "20040697e2b693b1",
+      "source": "gfx1201|576|704|64|1",
+      "stratum": "probe",
+      "symbol": "58871be699bd1ef14ae436c4631be31b02ca10af546c1439f7b10f80ca458f5d",
+      "uid": "0uR2wMJS658K",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 2,
+          "cus": 64,
+          "fill": 0.03125,
+          "fraction": 0.03125,
+          "grid": 2,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-b6b5969a613398bc",
+      "index": 3221,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -17.663819801175705,
+      "predicted_delta_pct": {
+        "ext+cost": -0.6836892976057496,
+        "stock": -0.6836892976057496
+      },
+      "problem": "gfx1201|32|128|8192|1",
+      "reference": "gfx1201-d29a4341e443016e",
+      "role": "probe",
+      "series": "5d8a02b5ac9f4268",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 4,
+          "cus": 64,
+          "fill": 0.0625,
+          "fraction": 0.0625,
+          "grid": 4,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-582830af7d91c204",
+      "index": 3221,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -17.116073655899267,
+      "predicted_delta_pct": {
+        "ext+cost": -0.6836892976057496,
+        "stock": -0.6836892976057496
+      },
+      "problem": "gfx1201|64|128|8192|1",
+      "reference": "gfx1201-d29a4341e443016e",
+      "role": "probe",
+      "series": "5d8a02b5ac9f4268",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 8,
+          "cus": 64,
+          "fill": 0.125,
+          "fraction": 0.125,
+          "grid": 8,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-30ad44c2c541acac",
+      "index": 3221,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -15.995669609563146,
+      "predicted_delta_pct": {
+        "ext+cost": -0.6587775418225417,
+        "stock": -0.6587775418225417
+      },
+      "problem": "gfx1201|64|256|8192|1",
+      "reference": "gfx1201-d29a4341e443016e",
+      "role": "probe",
+      "series": "5d8a02b5ac9f4268",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 16,
+          "cus": 64,
+          "fill": 0.25,
+          "fraction": 0.25,
+          "grid": 16,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-6d9b7886dda06438",
+      "index": 3221,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -13.710573951054128,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5646664644193167,
+        "stock": -0.5646664644193167
+      },
+      "problem": "gfx1201|128|256|8192|1",
+      "reference": "gfx1201-d29a4341e443016e",
+      "role": "probe",
+      "series": "5d8a02b5ac9f4268",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 32,
+          "cus": 64,
+          "fill": 0.5,
+          "fraction": 0.5,
+          "grid": 32,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-df3c2d1e05e9a7f8",
+      "index": 3221,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -9.140382634036081,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3764443096128889,
+        "stock": -0.3764443096128889
+      },
+      "problem": "gfx1201|128|512|8192|1",
+      "reference": "gfx1201-d29a4341e443016e",
+      "role": "probe",
+      "series": "5d8a02b5ac9f4268",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 48,
+          "cus": 64,
+          "fill": 0.75,
+          "fraction": 0.75,
+          "grid": 48,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-c77cfe6e39a5487a",
+      "index": 3221,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -4.570191317018035,
+      "predicted_delta_pct": {
+        "ext+cost": -0.1882221548064389,
+        "stock": -0.1882221548064389
+      },
+      "problem": "gfx1201|192|512|8192|1",
+      "reference": "gfx1201-d29a4341e443016e",
+      "role": "probe",
+      "series": "5d8a02b5ac9f4268",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 64,
+          "cus": 64,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 64,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-d29a4341e443016e",
+      "index": 3221,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx1201|256|512|8192|1",
+      "reference": "gfx1201-d29a4341e443016e",
+      "role": "probe",
+      "series": "5d8a02b5ac9f4268",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 2,
+          "cus": 64,
+          "fill": 0.03125,
+          "fraction": 0.03125,
+          "grid": 2,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-5ce01c3f71dadd7b",
+      "index": 3221,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -17.60486906129074,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4338052096067857,
+        "stock": -0.4338052096067857
+      },
+      "problem": "gfx1201|32|128|13056|1",
+      "reference": "gfx1201-45e33693922a1b26",
+      "role": "probe",
+      "series": "3ea420c9748440dd",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 4,
+          "cus": 64,
+          "fill": 0.0625,
+          "fraction": 0.0625,
+          "grid": 4,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-a1b59d97e1c2f045",
+      "index": 3221,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -17.050963775752535,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4338052096067857,
+        "stock": -0.4338052096067857
+      },
+      "problem": "gfx1201|64|128|13056|1",
+      "reference": "gfx1201-45e33693922a1b26",
+      "role": "probe",
+      "series": "3ea420c9748440dd",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 8,
+          "cus": 64,
+          "fill": 0.125,
+          "fraction": 0.125,
+          "grid": 8,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-4bde87bfd680bb5c",
+      "index": 3221,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -15.927346537119657,
+      "predicted_delta_pct": {
+        "ext+cost": -0.41799854205027964,
+        "stock": -0.41799854205027964
+      },
+      "problem": "gfx1201|64|256|13056|1",
+      "reference": "gfx1201-45e33693922a1b26",
+      "role": "probe",
+      "series": "3ea420c9748440dd",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 16,
+          "cus": 64,
+          "fill": 0.25,
+          "fraction": 0.25,
+          "grid": 16,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-ce55ea14907fb361",
+      "index": 3221,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -13.652011317531109,
+      "predicted_delta_pct": {
+        "ext+cost": -0.35828446461451113,
+        "stock": -0.35828446461451113
+      },
+      "problem": "gfx1201|128|256|13056|1",
+      "reference": "gfx1201-45e33693922a1b26",
+      "role": "probe",
+      "series": "3ea420c9748440dd",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 32,
+          "cus": 64,
+          "fill": 0.5,
+          "fraction": 0.5,
+          "grid": 32,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-58e1dc45b1b3fa41",
+      "index": 3221,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -9.101340878354069,
+      "predicted_delta_pct": {
+        "ext+cost": -0.23885630974300742,
+        "stock": -0.23885630974300742
+      },
+      "problem": "gfx1201|128|512|13056|1",
+      "reference": "gfx1201-45e33693922a1b26",
+      "role": "probe",
+      "series": "3ea420c9748440dd",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 48,
+          "cus": 64,
+          "fill": 0.75,
+          "fraction": 0.75,
+          "grid": 48,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-8a9da591455314fa",
+      "index": 3221,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -4.55067043917704,
+      "predicted_delta_pct": {
+        "ext+cost": -0.11942815487151481,
+        "stock": -0.11942815487151481
+      },
+      "problem": "gfx1201|192|512|13056|1",
+      "reference": "gfx1201-45e33693922a1b26",
+      "role": "probe",
+      "series": "3ea420c9748440dd",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 64,
+          "cus": 64,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 64,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "b9e264316556eec5171c2fd2b7c00bf479d1bf888453bba39e501d797b462f38",
+      "id": "gfx1201-45e33693922a1b26",
+      "index": 3221,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx1201|256|512|13056|1",
+      "reference": "gfx1201-45e33693922a1b26",
+      "role": "probe",
+      "series": "3ea420c9748440dd",
+      "source": "gfx1201|320|2624|64|1",
+      "stratum": "probe",
+      "symbol": "be2241e9590af0c1a233eb83726fdf1a8c66c9bfd48bcefcf3474330adc5eef1",
+      "uid": "0uR2wMJS5hhf",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 2,
+          "cus": 64,
+          "fill": 0.03125,
+          "fraction": 0.03125,
+          "grid": 2,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-a7b1f3dfc2476ccc",
+      "index": 3229,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -41.62614189270762,
+      "predicted_delta_pct": {
+        "ext+cost": -0.640694567899458,
+        "stock": -0.640694567899458
+      },
+      "problem": "gfx1201|512|32|8192|1",
+      "reference": "gfx1201-84b46f44eee44786",
+      "role": "probe",
+      "series": "b9267742aac5c6e7",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 4,
+          "cus": 64,
+          "fill": 0.0625,
+          "fraction": 0.0625,
+          "grid": 4,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-d19526f52546d607",
+      "index": 3229,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -44.16227427641047,
+      "predicted_delta_pct": {
+        "ext+cost": -0.640694567899458,
+        "stock": -0.640694567899458
+      },
+      "problem": "gfx1201|512|64|8192|1",
+      "reference": "gfx1201-84b46f44eee44786",
+      "role": "probe",
+      "series": "b9267742aac5c6e7",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 8,
+          "cus": 64,
+          "fill": 0.125,
+          "fraction": 0.125,
+          "grid": 8,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-beabd2f2997d95a5",
+      "index": 3229,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -41.33917998650979,
+      "predicted_delta_pct": {
+        "ext+cost": -0.6173494217006859,
+        "stock": -0.6173494217006859
+      },
+      "problem": "gfx1201|1024|64|8192|1",
+      "reference": "gfx1201-84b46f44eee44786",
+      "role": "probe",
+      "series": "b9267742aac5c6e7",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 16,
+          "cus": 64,
+          "fill": 0.25,
+          "fraction": 0.25,
+          "grid": 16,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-68736622774d8989",
+      "index": 3229,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -35.433582845579814,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5291566471720244,
+        "stock": -0.5291566471720244
+      },
+      "problem": "gfx1201|1024|128|8192|1",
+      "reference": "gfx1201-84b46f44eee44786",
+      "role": "probe",
+      "series": "b9267742aac5c6e7",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 32,
+          "cus": 64,
+          "fill": 0.5,
+          "fraction": 0.5,
+          "grid": 32,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-f173b05dde5d93e7",
+      "index": 3229,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -23.622388563719877,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3527710981146792,
+        "stock": -0.3527710981146792
+      },
+      "problem": "gfx1201|2048|128|8192|1",
+      "reference": "gfx1201-84b46f44eee44786",
+      "role": "probe",
+      "series": "b9267742aac5c6e7",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 48,
+          "cus": 64,
+          "fill": 0.75,
+          "fraction": 0.75,
+          "grid": 48,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-c5135776e6213b95",
+      "index": 3229,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -11.811194281859938,
+      "predicted_delta_pct": {
+        "ext+cost": -0.17638554905734516,
+        "stock": -0.17638554905734516
+      },
+      "problem": "gfx1201|2048|192|8192|1",
+      "reference": "gfx1201-84b46f44eee44786",
+      "role": "probe",
+      "series": "b9267742aac5c6e7",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 64,
+          "cus": 64,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 64,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-84b46f44eee44786",
+      "index": 3229,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx1201|2048|256|8192|1",
+      "reference": "gfx1201-84b46f44eee44786",
+      "role": "probe",
+      "series": "b9267742aac5c6e7",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 2,
+          "cus": 64,
+          "fill": 0.03125,
+          "fraction": 0.03125,
+          "grid": 2,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-8c469eaaf40f5b22",
+      "index": 3229,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -41.72925521257391,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4303959336389718,
+        "stock": -0.4303959336389718
+      },
+      "problem": "gfx1201|512|32|12288|1",
+      "reference": "gfx1201-1cde9419b72ccc16",
+      "role": "probe",
+      "series": "9709a1cf08b633ff",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 4,
+          "cus": 64,
+          "fill": 0.0625,
+          "fraction": 0.0625,
+          "grid": 4,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-e0a71032cb700e45",
+      "index": 3229,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -44.28478116785356,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4303959336389718,
+        "stock": -0.4303959336389718
+      },
+      "problem": "gfx1201|512|64|12288|1",
+      "reference": "gfx1201-1cde9419b72ccc16",
+      "role": "probe",
+      "series": "9709a1cf08b633ff",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 8,
+          "cus": 64,
+          "fill": 0.125,
+          "fraction": 0.125,
+          "grid": 8,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-0d3cec2fcfd04300",
+      "index": 3229,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -41.447940156479234,
+      "predicted_delta_pct": {
+        "ext+cost": -0.414713490712848,
+        "stock": -0.414713490712848
+      },
+      "problem": "gfx1201|1024|64|12288|1",
+      "reference": "gfx1201-1cde9419b72ccc16",
+      "role": "probe",
+      "series": "9709a1cf08b633ff",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 16,
+          "cus": 64,
+          "fill": 0.25,
+          "fraction": 0.25,
+          "grid": 16,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-883d801e61afe3e4",
+      "index": 3229,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -35.52680584841079,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3554687063253126,
+        "stock": -0.3554687063253126
+      },
+      "problem": "gfx1201|1024|128|12288|1",
+      "reference": "gfx1201-1cde9419b72ccc16",
+      "role": "probe",
+      "series": "9709a1cf08b633ff",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 32,
+          "cus": 64,
+          "fill": 0.5,
+          "fraction": 0.5,
+          "grid": 32,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-8fe38849fe99acdf",
+      "index": 3229,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -23.68453723227386,
+      "predicted_delta_pct": {
+        "ext+cost": -0.23697913755020839,
+        "stock": -0.23697913755020839
+      },
+      "problem": "gfx1201|2048|128|12288|1",
+      "reference": "gfx1201-1cde9419b72ccc16",
+      "role": "probe",
+      "series": "9709a1cf08b633ff",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 48,
+          "cus": 64,
+          "fill": 0.75,
+          "fraction": 0.75,
+          "grid": 48,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-a8adc3d0122b6521",
+      "index": 3229,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -11.84226861613692,
+      "predicted_delta_pct": {
+        "ext+cost": -0.11848956877510419,
+        "stock": -0.11848956877510419
+      },
+      "problem": "gfx1201|2048|192|12288|1",
+      "reference": "gfx1201-1cde9419b72ccc16",
+      "role": "probe",
+      "series": "9709a1cf08b633ff",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 64,
+          "cus": 64,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 64,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "fa273491ea4e93e8ec150ff81d6418a60768e49ca80c98da3f454bf5f088d6e5",
+      "id": "gfx1201-1cde9419b72ccc16",
+      "index": 3229,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx1201|2048|256|12288|1",
+      "reference": "gfx1201-1cde9419b72ccc16",
+      "role": "probe",
+      "series": "9709a1cf08b633ff",
+      "source": "gfx1201|1024|768|64|1",
+      "stratum": "probe",
+      "symbol": "2acc9251c074195549f54c924201bc2bd4bd531d407eee60ac76a544d92bb199",
+      "uid": "0uR2wMJSpoDP",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 2,
+          "cus": 64,
+          "fill": 0.03125,
+          "fraction": 0.03125,
+          "grid": 2,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-e0e7fe7356bdda34",
+      "index": 3238,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -34.99684921374906,
+      "predicted_delta_pct": {
+        "ext+cost": -0.7186210256821979,
+        "stock": -0.7186210256821979
+      },
+      "problem": "gfx1201|32|512|9216|1",
+      "reference": "gfx1201-55361fb5b3e4a948",
+      "role": "probe",
+      "series": "d6e9ae6c2768261b",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 4,
+          "cus": 64,
+          "fill": 0.0625,
+          "fraction": 0.0625,
+          "grid": 4,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-627ba720101c6106",
+      "index": 3238,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -36.342046674709785,
+      "predicted_delta_pct": {
+        "ext+cost": -0.7186210256821979,
+        "stock": -0.7186210256821979
+      },
+      "problem": "gfx1201|64|512|9216|1",
+      "reference": "gfx1201-55361fb5b3e4a948",
+      "role": "probe",
+      "series": "d6e9ae6c2768261b",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 8,
+          "cus": 64,
+          "fill": 0.125,
+          "fraction": 0.125,
+          "grid": 8,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-b60d42fab37617e6",
+      "index": 3238,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -33.94096705965529,
+      "predicted_delta_pct": {
+        "ext+cost": -0.6924364538962058,
+        "stock": -0.6924364538962058
+      },
+      "problem": "gfx1201|64|1024|9216|1",
+      "reference": "gfx1201-55361fb5b3e4a948",
+      "role": "probe",
+      "series": "d6e9ae6c2768261b",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 16,
+          "cus": 64,
+          "fill": 0.25,
+          "fraction": 0.25,
+          "grid": 16,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-34430741bd4f9c7e",
+      "index": 3238,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -29.09225747970452,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5935169604824542,
+        "stock": -0.5935169604824542
+      },
+      "problem": "gfx1201|128|1024|9216|1",
+      "reference": "gfx1201-55361fb5b3e4a948",
+      "role": "probe",
+      "series": "d6e9ae6c2768261b",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 32,
+          "cus": 64,
+          "fill": 0.5,
+          "fraction": 0.5,
+          "grid": 32,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-70a1fa708dd735a5",
+      "index": 3238,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -19.39483831980302,
+      "predicted_delta_pct": {
+        "ext+cost": -0.39567797365497315,
+        "stock": -0.39567797365497315
+      },
+      "problem": "gfx1201|128|2048|9216|1",
+      "reference": "gfx1201-55361fb5b3e4a948",
+      "role": "probe",
+      "series": "d6e9ae6c2768261b",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 48,
+          "cus": 64,
+          "fill": 0.75,
+          "fraction": 0.75,
+          "grid": 48,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-db44cfb5375db69e",
+      "index": 3238,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -9.6974191599015,
+      "predicted_delta_pct": {
+        "ext+cost": -0.19783898682748102,
+        "stock": -0.19783898682748102
+      },
+      "problem": "gfx1201|192|2048|9216|1",
+      "reference": "gfx1201-55361fb5b3e4a948",
+      "role": "probe",
+      "series": "d6e9ae6c2768261b",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 64,
+          "cus": 64,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 64,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-55361fb5b3e4a948",
+      "index": 3238,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx1201|256|2048|9216|1",
+      "reference": "gfx1201-55361fb5b3e4a948",
+      "role": "probe",
+      "series": "d6e9ae6c2768261b",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 2,
+          "cus": 64,
+          "fill": 0.03125,
+          "fraction": 0.03125,
+          "grid": 2,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-5eef8dfd95227a6c",
+      "index": 3238,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -34.9891821173692,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5102123758039312,
+        "stock": -0.5102123758039312
+      },
+      "problem": "gfx1201|32|512|13056|1",
+      "reference": "gfx1201-1367dd6b74b8ff3f",
+      "role": "probe",
+      "series": "f6a9f713b037b50e",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 4,
+          "cus": 64,
+          "fill": 0.0625,
+          "fraction": 0.0625,
+          "grid": 4,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-541322e2442d98a2",
+      "index": 3238,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -36.34084073052746,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5102123758039312,
+        "stock": -0.5102123758039312
+      },
+      "problem": "gfx1201|64|512|13056|1",
+      "reference": "gfx1201-1367dd6b74b8ff3f",
+      "role": "probe",
+      "series": "f6a9f713b037b50e",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 8,
+          "cus": 64,
+          "fill": 0.125,
+          "fraction": 0.125,
+          "grid": 8,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-c2023dde747277b9",
+      "index": 3238,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -33.93354143920486,
+      "predicted_delta_pct": {
+        "ext+cost": -0.49162164146291376,
+        "stock": -0.49162164146291376
+      },
+      "problem": "gfx1201|64|1024|13056|1",
+      "reference": "gfx1201-1367dd6b74b8ff3f",
+      "role": "probe",
+      "series": "f6a9f713b037b50e",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 16,
+          "cus": 64,
+          "fill": 0.25,
+          "fraction": 0.25,
+          "grid": 16,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-198c75de201237df",
+      "index": 3238,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -29.085892662175596,
+      "predicted_delta_pct": {
+        "ext+cost": -0.42138997839676895,
+        "stock": -0.42138997839676895
+      },
+      "problem": "gfx1201|128|1024|13056|1",
+      "reference": "gfx1201-1367dd6b74b8ff3f",
+      "role": "probe",
+      "series": "f6a9f713b037b50e",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 32,
+          "cus": 64,
+          "fill": 0.5,
+          "fraction": 0.5,
+          "grid": 32,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-3a67095eac6f4521",
+      "index": 3238,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -19.390595108117058,
+      "predicted_delta_pct": {
+        "ext+cost": -0.28092665226450153,
+        "stock": -0.28092665226450153
+      },
+      "problem": "gfx1201|128|2048|13056|1",
+      "reference": "gfx1201-1367dd6b74b8ff3f",
+      "role": "probe",
+      "series": "f6a9f713b037b50e",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 48,
+          "cus": 64,
+          "fill": 0.75,
+          "fraction": 0.75,
+          "grid": 48,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-ad5a4089b0946e9b",
+      "index": 3238,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -9.695297554058547,
+      "predicted_delta_pct": {
+        "ext+cost": -0.14046332613226742,
+        "stock": -0.14046332613226742
+      },
+      "problem": "gfx1201|192|2048|13056|1",
+      "reference": "gfx1201-1367dd6b74b8ff3f",
+      "role": "probe",
+      "series": "f6a9f713b037b50e",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 64,
+          "cus": 64,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 64,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 64,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx1201",
+      "body": "d57af04d27f177132bd0ef410126c2771d6dde4744362c59ee3bcb65a5476c11",
+      "id": "gfx1201-1367dd6b74b8ff3f",
+      "index": 3238,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx1201|256|2048|13056|1",
+      "reference": "gfx1201-1367dd6b74b8ff3f",
+      "role": "probe",
+      "series": "f6a9f713b037b50e",
+      "source": "gfx1201|448|896|64|1",
+      "stratum": "probe",
+      "symbol": "7f07ed9a15a4cebf2da1027498fe096401f4e2739a880c646bc7f30435241216",
+      "uid": "0uR2wMJSC2OE",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 9,
+          "cus": 304,
+          "fill": 0.029605263157894735,
+          "fraction": 0.029605263157894735,
+          "grid": 9,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-c5513b2bb8204dba",
+      "index": 2,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.7061842187921497,
+      "predicted_delta_pct": {
+        "ext+cost": -0.6169406587038573,
+        "stock": -0.6041602705173177
+      },
+      "problem": "gfx942|384|384|8192|1",
+      "reference": "gfx942-41d7bfd04812ae56",
+      "role": "probe",
+      "series": "eccaf49b4a4d632d",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 20,
+          "cus": 304,
+          "fill": 0.06578947368421052,
+          "fraction": 0.06578947368421052,
+          "grid": 20,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-ba4ca764f349395b",
+      "index": 2,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.7061842187921497,
+      "predicted_delta_pct": {
+        "ext+cost": -0.6169406587038573,
+        "stock": -0.6041602705173177
+      },
+      "problem": "gfx942|512|640|8192|1",
+      "reference": "gfx942-41d7bfd04812ae56",
+      "role": "probe",
+      "series": "eccaf49b4a4d632d",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 40,
+          "cus": 304,
+          "fill": 0.13157894736842105,
+          "fraction": 0.13157894736842105,
+          "grid": 40,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-4a7989dbf276657c",
+      "index": 2,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.743312084841119,
+      "predicted_delta_pct": {
+        "ext+cost": -0.6169406587038573,
+        "stock": -0.6041602705173177
+      },
+      "problem": "gfx942|640|1024|8192|1",
+      "reference": "gfx942-41d7bfd04812ae56",
+      "role": "probe",
+      "series": "eccaf49b4a4d632d",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 80,
+          "cus": 304,
+          "fill": 0.2631578947368421,
+          "fraction": 0.2631578947368421,
+          "grid": 80,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-21d0fc539209039b",
+      "index": 2,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6926673211214651,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5830034347062418,
+        "stock": -0.5702186822859945
+      },
+      "problem": "gfx942|1024|1280|8192|1",
+      "reference": "gfx942-41d7bfd04812ae56",
+      "role": "probe",
+      "series": "eccaf49b4a4d632d",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 144,
+          "cus": 304,
+          "fill": 0.47368421052631576,
+          "fraction": 0.47368421052631576,
+          "grid": 144,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-8490ce910b937adb",
+      "index": 2,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.515927509628622,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4201047595177032,
+        "stock": -0.40729905877571193
+      },
+      "problem": "gfx942|1536|1536|8192|1",
+      "reference": "gfx942-41d7bfd04812ae56",
+      "role": "probe",
+      "series": "eccaf49b4a4d632d",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 224,
+          "cus": 304,
+          "fill": 0.7368421052631579,
+          "fraction": 0.7368421052631579,
+          "grid": 224,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-13d0e4f6b1dc5967",
+      "index": 2,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.26439279058749765,
+      "predicted_delta_pct": {
+        "ext+cost": -0.2164814155320549,
+        "stock": -0.20364952938786152
+      },
+      "problem": "gfx942|1792|2048|8192|1",
+      "reference": "gfx942-41d7bfd04812ae56",
+      "role": "probe",
+      "series": "eccaf49b4a4d632d",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 304,
+          "cus": 304,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 304,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-41d7bfd04812ae56",
+      "index": 2,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx942|2048|2432|8192|1",
+      "reference": "gfx942-41d7bfd04812ae56",
+      "role": "probe",
+      "series": "eccaf49b4a4d632d",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 9,
+          "cus": 304,
+          "fill": 0.029605263157894735,
+          "fraction": 0.029605263157894735,
+          "grid": 9,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-8c1649c17a7de619",
+      "index": 2,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.47706371889489896,
+      "predicted_delta_pct": {
+        "ext+cost": -0.41677510930806516,
+        "stock": -0.40812427226458725
+      },
+      "problem": "gfx942|384|384|12288|1",
+      "reference": "gfx942-168672c60a496291",
+      "role": "probe",
+      "series": "e6faceef36761223",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 20,
+          "cus": 304,
+          "fill": 0.06578947368421052,
+          "fraction": 0.06578947368421052,
+          "grid": 20,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-e283bd70f39a9174",
+      "index": 2,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.47706371889489896,
+      "predicted_delta_pct": {
+        "ext+cost": -0.41677510930806516,
+        "stock": -0.40812427226458725
+      },
+      "problem": "gfx942|512|640|12288|1",
+      "reference": "gfx942-168672c60a496291",
+      "role": "probe",
+      "series": "e6faceef36761223",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 40,
+          "cus": 304,
+          "fill": 0.13157894736842105,
+          "fraction": 0.13157894736842105,
+          "grid": 40,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-3ac1ea9c79b0f8f0",
+      "index": 2,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.502145499796558,
+      "predicted_delta_pct": {
+        "ext+cost": -0.41677510930806516,
+        "stock": -0.40812427226458725
+      },
+      "problem": "gfx942|640|1024|12288|1",
+      "reference": "gfx942-168672c60a496291",
+      "role": "probe",
+      "series": "e6faceef36761223",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 80,
+          "cus": 304,
+          "fill": 0.2631578947368421,
+          "fraction": 0.2631578947368421,
+          "grid": 80,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-4509781e6dc001fd",
+      "index": 2,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.4679323601090468,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3938487710263061,
+        "stock": -0.385195942362071
+      },
+      "problem": "gfx942|1024|1280|12288|1",
+      "reference": "gfx942-168672c60a496291",
+      "role": "probe",
+      "series": "e6faceef36761223",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 144,
+          "cus": 304,
+          "fill": 0.47368421052631576,
+          "fraction": 0.47368421052631576,
+          "grid": 144,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-39304375191bd93e",
+      "index": 2,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.3485355377164767,
+      "predicted_delta_pct": {
+        "ext+cost": -0.2838023472738538,
+        "stock": -0.2751399588300507
+      },
+      "problem": "gfx942|1536|1536|12288|1",
+      "reference": "gfx942-168672c60a496291",
+      "role": "probe",
+      "series": "e6faceef36761223",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 224,
+          "cus": 304,
+          "fill": 0.7368421052631579,
+          "fraction": 0.7368421052631579,
+          "grid": 224,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-8a01ae07e2f9a453",
+      "index": 2,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.17861091280459984,
+      "predicted_delta_pct": {
+        "ext+cost": -0.14624431758329948,
+        "stock": -0.1375699794150309
+      },
+      "problem": "gfx942|1792|2048|12288|1",
+      "reference": "gfx942-168672c60a496291",
+      "role": "probe",
+      "series": "e6faceef36761223",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 304,
+          "cus": 304,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 304,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "9fb1269ba84aaf3a49bacc4110a5cc15cc868292eed7bba7d890d6992bb21fce",
+      "id": "gfx942-168672c60a496291",
+      "index": 2,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx942|2048|2432|12288|1",
+      "reference": "gfx942-168672c60a496291",
+      "role": "probe",
+      "series": "e6faceef36761223",
+      "source": "gfx942|1104|1335|4608|1",
+      "stratum": "probe",
+      "symbol": "e585bc9d3a8790834bdb524a80cf23142a275637367329b9b686ea0d13ae8a03",
+      "uid": "0uR2vpgVXIxK",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 9,
+          "cus": 304,
+          "fill": 0.029605263157894735,
+          "fraction": 0.029605263157894735,
+          "grid": 9,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-70b8550711191d12",
+      "index": 3,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.673205097489693,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5865514788309545,
+        "stock": -0.5865514788309545
+      },
+      "problem": "gfx942|384|384|8448|1",
+      "reference": "gfx942-c73d347a23bc5b57",
+      "role": "probe",
+      "series": "b89cf1f5ac31d5b4",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 20,
+          "cus": 304,
+          "fill": 0.06578947368421052,
+          "fraction": 0.06578947368421052,
+          "grid": 20,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-09c62aff0f69ff28",
+      "index": 3,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.673205097489693,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5865514788309545,
+        "stock": -0.5865514788309545
+      },
+      "problem": "gfx942|512|640|8448|1",
+      "reference": "gfx942-c73d347a23bc5b57",
+      "role": "probe",
+      "series": "b89cf1f5ac31d5b4",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 40,
+          "cus": 304,
+          "fill": 0.13157894736842105,
+          "fraction": 0.13157894736842105,
+          "grid": 40,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-4de5d34eb0ab8f07",
+      "index": 3,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.7092554740439017,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5865514788309545,
+        "stock": -0.5865514788309545
+      },
+      "problem": "gfx942|640|1024|8448|1",
+      "reference": "gfx942-c73d347a23bc5b57",
+      "role": "probe",
+      "series": "b89cf1f5ac31d5b4",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 80,
+          "cus": 304,
+          "fill": 0.2631578947368421,
+          "fraction": 0.2631578947368421,
+          "grid": 80,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-c818641be3ee7a09",
+      "index": 3,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6600804743230881,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5535991485595471,
+        "stock": -0.5535991485595471
+      },
+      "problem": "gfx942|1024|1280|8448|1",
+      "reference": "gfx942-c73d347a23bc5b57",
+      "role": "probe",
+      "series": "b89cf1f5ac31d5b4",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 144,
+          "cus": 304,
+          "fill": 0.47368421052631576,
+          "fraction": 0.47368421052631576,
+          "grid": 144,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-2798758b09dec08f",
+      "index": 3,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.48846983696432256,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3954279632568225,
+        "stock": -0.3954279632568225
+      },
+      "problem": "gfx942|1536|1536|8448|1",
+      "reference": "gfx942-c73d347a23bc5b57",
+      "role": "probe",
+      "series": "b89cf1f5ac31d5b4",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 224,
+          "cus": 304,
+          "fill": 0.7368421052631579,
+          "fraction": 0.7368421052631579,
+          "grid": 224,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-1f2b693483b52845",
+      "index": 3,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.21226684717876587,
+      "predicted_delta_pct": {
+        "ext+cost": -0.19771398162842235,
+        "stock": -0.19771398162842235
+      },
+      "problem": "gfx942|1792|2048|8448|1",
+      "reference": "gfx942-c73d347a23bc5b57",
+      "role": "probe",
+      "series": "b89cf1f5ac31d5b4",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 304,
+          "cus": 304,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 304,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-c73d347a23bc5b57",
+      "index": 3,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx942|2048|2432|8448|1",
+      "reference": "gfx942-c73d347a23bc5b57",
+      "role": "probe",
+      "series": "b89cf1f5ac31d5b4",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 9,
+          "cus": 304,
+          "fill": 0.029605263157894735,
+          "fraction": 0.029605263157894735,
+          "grid": 9,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-f2166daa948bc2c1",
+      "index": 3,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.45910751032867125,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4000121064588469,
+        "stock": -0.4000121064588469
+      },
+      "problem": "gfx942|384|384|12544|1",
+      "reference": "gfx942-ba48d9ec63b8714d",
+      "role": "probe",
+      "series": "86784933190d727d",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 20,
+          "cus": 304,
+          "fill": 0.06578947368421052,
+          "fraction": 0.06578947368421052,
+          "grid": 20,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-615d66736580c56d",
+      "index": 3,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.45910751032867125,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4000121064588469,
+        "stock": -0.4000121064588469
+      },
+      "problem": "gfx942|512|640|12544|1",
+      "reference": "gfx942-ba48d9ec63b8714d",
+      "role": "probe",
+      "series": "86784933190d727d",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 40,
+          "cus": 304,
+          "fill": 0.13157894736842105,
+          "fraction": 0.13157894736842105,
+          "grid": 40,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-14476a6257bd6ba9",
+      "index": 3,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.48369288362416496,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4000121064588469,
+        "stock": -0.4000121064588469
+      },
+      "problem": "gfx942|640|1024|12544|1",
+      "reference": "gfx942-ba48d9ec63b8714d",
+      "role": "probe",
+      "series": "86784933190d727d",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 80,
+          "cus": 304,
+          "fill": 0.2631578947368421,
+          "fraction": 0.2631578947368421,
+          "grid": 80,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-4d81b581f01c6068",
+      "index": 3,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.4501568753906948,
+      "predicted_delta_pct": {
+        "ext+cost": -0.37753951620834725,
+        "stock": -0.37753951620834725
+      },
+      "problem": "gfx942|1024|1280|12544|1",
+      "reference": "gfx942-ba48d9ec63b8714d",
+      "role": "probe",
+      "series": "86784933190d727d",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 144,
+          "cus": 304,
+          "fill": 0.47368421052631576,
+          "fraction": 0.47368421052631576,
+          "grid": 144,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-70540b5412e8b091",
+      "index": 3,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.3331231025367809,
+      "predicted_delta_pct": {
+        "ext+cost": -0.2696710830059623,
+        "stock": -0.2696710830059623
+      },
+      "problem": "gfx942|1536|1536|12544|1",
+      "reference": "gfx942-ba48d9ec63b8714d",
+      "role": "probe",
+      "series": "86784933190d727d",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 224,
+          "cus": 304,
+          "fill": 0.7368421052631579,
+          "fraction": 0.7368421052631579,
+          "grid": 224,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-9fd9f4fe0804d3c6",
+      "index": 3,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.14476019878184587,
+      "predicted_delta_pct": {
+        "ext+cost": -0.1348355415029867,
+        "stock": -0.1348355415029867
+      },
+      "problem": "gfx942|1792|2048|12544|1",
+      "reference": "gfx942-ba48d9ec63b8714d",
+      "role": "probe",
+      "series": "86784933190d727d",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 304,
+          "cus": 304,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 304,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "7b150ac4ff63b97a4b2182f791ef69d3524adda322a224a2df9c93242d45dfc0",
+      "id": "gfx942-ba48d9ec63b8714d",
+      "index": 3,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx942|2048|2432|12544|1",
+      "reference": "gfx942-ba48d9ec63b8714d",
+      "role": "probe",
+      "series": "86784933190d727d",
+      "source": "gfx942|1104|1408|4608|1",
+      "stratum": "probe",
+      "symbol": "c7263f63470cf36868aa8707d2d36c30734ad0294fbe15d7ae64d95d6a827072",
+      "uid": "0uR2vpgV43Vs",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 9,
+          "cus": 304,
+          "fill": 0.029605263157894735,
+          "fraction": 0.029605263157894735,
+          "grid": 9,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-8e0d3da46058bb17",
+      "index": 49,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6560510094385852,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4809550518459993,
+        "stock": -0.4809550518459993
+      },
+      "problem": "gfx942|768|336|8192|1",
+      "reference": "gfx942-87a1095122b9a0a1",
+      "role": "probe",
+      "series": "7276771bac613afa",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 20,
+          "cus": 304,
+          "fill": 0.06578947368421052,
+          "fraction": 0.06578947368421052,
+          "grid": 20,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-c8a1a81c70d53144",
+      "index": 49,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.7320630912684867,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4809550518459993,
+        "stock": -0.4809550518459993
+      },
+      "problem": "gfx942|1024|560|8192|1",
+      "reference": "gfx942-87a1095122b9a0a1",
+      "role": "probe",
+      "series": "7276771bac613afa",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 40,
+          "cus": 304,
+          "fill": 0.13157894736842105,
+          "fraction": 0.13157894736842105,
+          "grid": 40,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-160d49599303aa41",
+      "index": 49,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6560510094385852,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4809550518459993,
+        "stock": -0.4809550518459993
+      },
+      "problem": "gfx942|1280|896|8192|1",
+      "reference": "gfx942-87a1095122b9a0a1",
+      "role": "probe",
+      "series": "7276771bac613afa",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 80,
+          "cus": 304,
+          "fill": 0.2631578947368421,
+          "fraction": 0.2631578947368421,
+          "grid": 80,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-c7ee4db860e1a89c",
+      "index": 49,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.717141174464353,
+      "predicted_delta_pct": {
+        "ext+cost": -0.453935105113068,
+        "stock": -0.453935105113068
+      },
+      "problem": "gfx942|2048|1120|8192|1",
+      "reference": "gfx942-87a1095122b9a0a1",
+      "role": "probe",
+      "series": "7276771bac613afa",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 144,
+          "cus": 304,
+          "fill": 0.47368421052631576,
+          "fraction": 0.47368421052631576,
+          "grid": 144,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-6a3bb2c05ede12d8",
+      "index": 49,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.5122436960459664,
+      "predicted_delta_pct": {
+        "ext+cost": -0.32423936079505333,
+        "stock": -0.32423936079505333
+      },
+      "problem": "gfx942|3072|1344|8192|1",
+      "reference": "gfx942-87a1095122b9a0a1",
+      "role": "probe",
+      "series": "7276771bac613afa",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 224,
+          "cus": 304,
+          "fill": 0.7368421052631579,
+          "fraction": 0.7368421052631579,
+          "grid": 224,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-7c67457db97e5cdd",
+      "index": 49,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.2561218480229832,
+      "predicted_delta_pct": {
+        "ext+cost": -0.16211968039752112,
+        "stock": -0.16211968039752112
+      },
+      "problem": "gfx942|3584|1792|8192|1",
+      "reference": "gfx942-87a1095122b9a0a1",
+      "role": "probe",
+      "series": "7276771bac613afa",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 304,
+          "cus": 304,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 304,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-87a1095122b9a0a1",
+      "index": 49,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx942|4096|2128|8192|1",
+      "reference": "gfx942-87a1095122b9a0a1",
+      "role": "probe",
+      "series": "7276771bac613afa",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 9,
+          "cus": 304,
+          "fill": 0.029605263157894735,
+          "fraction": 0.029605263157894735,
+          "grid": 9,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-48daaca0b732284e",
+      "index": 49,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.4416577480564343,
+      "predicted_delta_pct": {
+        "ext+cost": -0.32378202618185137,
+        "stock": -0.32378202618185137
+      },
+      "problem": "gfx942|768|336|12288|1",
+      "reference": "gfx942-75a8785bfa1435eb",
+      "role": "probe",
+      "series": "6c0db1785216e8a8",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 20,
+          "cus": 304,
+          "fill": 0.06578947368421052,
+          "fraction": 0.06578947368421052,
+          "grid": 20,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-cbedab31cdabebd0",
+      "index": 49,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.4928295691543183,
+      "predicted_delta_pct": {
+        "ext+cost": -0.32378202618185137,
+        "stock": -0.32378202618185137
+      },
+      "problem": "gfx942|1024|560|12288|1",
+      "reference": "gfx942-75a8785bfa1435eb",
+      "role": "probe",
+      "series": "6c0db1785216e8a8",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 40,
+          "cus": 304,
+          "fill": 0.13157894736842105,
+          "fraction": 0.13157894736842105,
+          "grid": 40,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-c7fcc3b264ddb72c",
+      "index": 49,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.4416577480564343,
+      "predicted_delta_pct": {
+        "ext+cost": -0.32378202618185137,
+        "stock": -0.32378202618185137
+      },
+      "problem": "gfx942|1280|896|12288|1",
+      "reference": "gfx942-75a8785bfa1435eb",
+      "role": "probe",
+      "series": "6c0db1785216e8a8",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 80,
+          "cus": 304,
+          "fill": 0.2631578947368421,
+          "fraction": 0.2631578947368421,
+          "grid": 80,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-0bf1073b64543953",
+      "index": 49,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.48278403903916356,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3055920247109545,
+        "stock": -0.3055920247109545
+      },
+      "problem": "gfx942|2048|1120|12288|1",
+      "reference": "gfx942-75a8785bfa1435eb",
+      "role": "probe",
+      "series": "6c0db1785216e8a8",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 144,
+          "cus": 304,
+          "fill": 0.47368421052631576,
+          "fraction": 0.47368421052631576,
+          "grid": 144,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-c026a355a273b82e",
+      "index": 49,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.34484574217082953,
+      "predicted_delta_pct": {
+        "ext+cost": -0.21828001765068494,
+        "stock": -0.21828001765068494
+      },
+      "problem": "gfx942|3072|1344|12288|1",
+      "reference": "gfx942-75a8785bfa1435eb",
+      "role": "probe",
+      "series": "6c0db1785216e8a8",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 224,
+          "cus": 304,
+          "fill": 0.7368421052631579,
+          "fraction": 0.7368421052631579,
+          "grid": 224,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-cbf094d2e0fe4787",
+      "index": 49,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.1724228710854092,
+      "predicted_delta_pct": {
+        "ext+cost": -0.10914000882533692,
+        "stock": -0.10914000882533692
+      },
+      "problem": "gfx942|3584|1792|12288|1",
+      "reference": "gfx942-75a8785bfa1435eb",
+      "role": "probe",
+      "series": "6c0db1785216e8a8",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 304,
+          "cus": 304,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 304,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "decb575d899f4c09afa8d09972a5b23c8cd255ffe9c529218be1f81822e7dfdd",
+      "id": "gfx942-75a8785bfa1435eb",
+      "index": 49,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx942|4096|2128|12288|1",
+      "reference": "gfx942-75a8785bfa1435eb",
+      "role": "probe",
+      "series": "6c0db1785216e8a8",
+      "source": "gfx942|2048|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "8a5624538cbb391ecd00b99c8f5ebcfdd88189c0f17ed1d06eb3c5cf8d86d99f",
+      "uid": "0uR2vpgUL5i2",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 9,
+          "cus": 304,
+          "fill": 0.029605263157894735,
+          "fraction": 0.029605263157894735,
+          "grid": 9,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-3340bd7eae24a9bb",
+      "index": 79,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6427100348933679,
+      "predicted_delta_pct": {
+        "ext+cost": -0.46679289083219055,
+        "stock": -0.46679289083219055
+      },
+      "problem": "gfx942|768|336|8448|1",
+      "reference": "gfx942-b8098b6b6c391a6e",
+      "role": "probe",
+      "series": "2534eaf5444581d3",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 20,
+          "cus": 304,
+          "fill": 0.06578947368421052,
+          "fraction": 0.06578947368421052,
+          "grid": 20,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-da7788ec5fbbe672",
+      "index": 79,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.663629699212176,
+      "predicted_delta_pct": {
+        "ext+cost": -0.46679289083219055,
+        "stock": -0.46679289083219055
+      },
+      "problem": "gfx942|1024|560|8448|1",
+      "reference": "gfx942-b8098b6b6c391a6e",
+      "role": "probe",
+      "series": "2534eaf5444581d3",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 40,
+          "cus": 304,
+          "fill": 0.13157894736842105,
+          "fraction": 0.13157894736842105,
+          "grid": 40,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-d252ddcd1bbec6bb",
+      "index": 79,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6797677259723911,
+      "predicted_delta_pct": {
+        "ext+cost": -0.46679289083219055,
+        "stock": -0.46679289083219055
+      },
+      "problem": "gfx942|1280|896|8448|1",
+      "reference": "gfx942-b8098b6b6c391a6e",
+      "role": "probe",
+      "series": "2534eaf5444581d3",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 80,
+          "cus": 304,
+          "fill": 0.2631578947368421,
+          "fraction": 0.2631578947368421,
+          "grid": 80,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-a98d4e324d578801",
+      "index": 79,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6563099251359006,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4405685711225127,
+        "stock": -0.4405685711225127
+      },
+      "problem": "gfx942|2048|1120|8448|1",
+      "reference": "gfx942-b8098b6b6c391a6e",
+      "role": "probe",
+      "series": "2534eaf5444581d3",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 144,
+          "cus": 304,
+          "fill": 0.47368421052631576,
+          "fraction": 0.47368421052631576,
+          "grid": 144,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-a4a280ef4c5076e6",
+      "index": 79,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.47141412123494764,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3146918365160789,
+        "stock": -0.3146918365160789
+      },
+      "problem": "gfx942|3072|1344|8448|1",
+      "reference": "gfx942-b8098b6b6c391a6e",
+      "role": "probe",
+      "series": "2534eaf5444581d3",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 224,
+          "cus": 304,
+          "fill": 0.7368421052631579,
+          "fraction": 0.7368421052631579,
+          "grid": 224,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-d283f1011113af73",
+      "index": 79,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.24858010615556037,
+      "predicted_delta_pct": {
+        "ext+cost": -0.157345918258045,
+        "stock": -0.157345918258045
+      },
+      "problem": "gfx942|3584|1792|8448|1",
+      "reference": "gfx942-b8098b6b6c391a6e",
+      "role": "probe",
+      "series": "2534eaf5444581d3",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 304,
+          "cus": 304,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 304,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-b8098b6b6c391a6e",
+      "index": 79,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx942|4096|2128|8448|1",
+      "reference": "gfx942-b8098b6b6c391a6e",
+      "role": "probe",
+      "series": "2534eaf5444581d3",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 9,
+          "cus": 304,
+          "fill": 0.029605263157894735,
+          "fraction": 0.029605263157894735,
+          "grid": 9,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-fcc1c3e96dd88d24",
+      "index": 79,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.4368805040554258,
+      "predicted_delta_pct": {
+        "ext+cost": -0.31730127485887216,
+        "stock": -0.31730127485887216
+      },
+      "problem": "gfx942|768|336|12544|1",
+      "reference": "gfx942-e9e28bd097571b8b",
+      "role": "probe",
+      "series": "0847407d658aa955",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 20,
+          "cus": 304,
+          "fill": 0.06578947368421052,
+          "fraction": 0.06578947368421052,
+          "grid": 20,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-c6a28d5f7d87b7b0",
+      "index": 79,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.45110059242510214,
+      "predicted_delta_pct": {
+        "ext+cost": -0.31730127485887216,
+        "stock": -0.31730127485887216
+      },
+      "problem": "gfx942|1024|560|12544|1",
+      "reference": "gfx942-e9e28bd097571b8b",
+      "role": "probe",
+      "series": "0847407d658aa955",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 40,
+          "cus": 304,
+          "fill": 0.13157894736842105,
+          "fraction": 0.13157894736842105,
+          "grid": 40,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-ebb5cd6a6a85b597",
+      "index": 79,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.4620703748817401,
+      "predicted_delta_pct": {
+        "ext+cost": -0.31730127485887216,
+        "stock": -0.31730127485887216
+      },
+      "problem": "gfx942|1280|896|12544|1",
+      "reference": "gfx942-e9e28bd097571b8b",
+      "role": "probe",
+      "series": "0847407d658aa955",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 80,
+          "cus": 304,
+          "fill": 0.2631578947368421,
+          "fraction": 0.2631578947368421,
+          "grid": 80,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-5903373f188ae5d7",
+      "index": 79,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.4461249946992263,
+      "predicted_delta_pct": {
+        "ext+cost": -0.29947536054095725,
+        "stock": -0.29947536054095725
+      },
+      "problem": "gfx942|2048|1120|12544|1",
+      "reference": "gfx942-e9e28bd097571b8b",
+      "role": "probe",
+      "series": "0847407d658aa955",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 144,
+          "cus": 304,
+          "fill": 0.47368421052631576,
+          "fraction": 0.47368421052631576,
+          "grid": 144,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-cffc6390c81c4dd8",
+      "index": 79,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.32044254441762066,
+      "predicted_delta_pct": {
+        "ext+cost": -0.21391097181496788,
+        "stock": -0.21391097181496788
+      },
+      "problem": "gfx942|3072|1344|12544|1",
+      "reference": "gfx942-e9e28bd097571b8b",
+      "role": "probe",
+      "series": "0847407d658aa955",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 224,
+          "cus": 304,
+          "fill": 0.7368421052631579,
+          "fraction": 0.7368421052631579,
+          "grid": 224,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-7e53e6feeae2e33c",
+      "index": 79,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.168971692021902,
+      "predicted_delta_pct": {
+        "ext+cost": -0.10695548590747839,
+        "stock": -0.10695548590747839
+      },
+      "problem": "gfx942|3584|1792|12544|1",
+      "reference": "gfx942-e9e28bd097571b8b",
+      "role": "probe",
+      "series": "0847407d658aa955",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 304,
+          "cus": 304,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 304,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "c81f87c4e54832604a60eda0ae0ee46bc83a2076d93260eecc7f88cfb83d5624",
+      "id": "gfx942-e9e28bd097571b8b",
+      "index": 79,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx942|4096|2128|12544|1",
+      "reference": "gfx942-e9e28bd097571b8b",
+      "role": "probe",
+      "series": "0847407d658aa955",
+      "source": "gfx942|1024|8192|1024|1",
+      "stratum": "probe",
+      "symbol": "5264b0f35772bc7e52a3216fdbad063417f44f7ae079d0efbe3b9c335d8956a2",
+      "uid": "0uR2vpgTDtXx",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 9,
+          "cus": 304,
+          "fill": 0.029605263157894735,
+          "fraction": 0.029605263157894735,
+          "grid": 9,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-088e9e893db98ac1",
+      "index": 54,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6694594150862265,
+      "predicted_delta_pct": {
+        "ext+cost": -0.544724233382976,
+        "stock": -0.544724233382976
+      },
+      "problem": "gfx942|768|720|8448|1",
+      "reference": "gfx942-6a220eba94f9b2c6",
+      "role": "probe",
+      "series": "1379cf6393a8d1d5",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 20,
+          "cus": 304,
+          "fill": 0.06578947368421052,
+          "fraction": 0.06578947368421052,
+          "grid": 20,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-7614fef635a679c2",
+      "index": 54,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.7096349449901895,
+      "predicted_delta_pct": {
+        "ext+cost": -0.544724233382976,
+        "stock": -0.544724233382976
+      },
+      "problem": "gfx942|1024|1200|8448|1",
+      "reference": "gfx942-6a220eba94f9b2c6",
+      "role": "probe",
+      "series": "1379cf6393a8d1d5",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 40,
+          "cus": 304,
+          "fill": 0.13157894736842105,
+          "fraction": 0.13157894736842105,
+          "grid": 40,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-8d92f3cf5bf842dc",
+      "index": 54,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6694594150862265,
+      "predicted_delta_pct": {
+        "ext+cost": -0.544724233382976,
+        "stock": -0.544724233382976
+      },
+      "problem": "gfx942|1280|1920|8448|1",
+      "reference": "gfx942-6a220eba94f9b2c6",
+      "role": "probe",
+      "series": "1379cf6393a8d1d5",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 80,
+          "cus": 304,
+          "fill": 0.2631578947368421,
+          "fraction": 0.2631578947368421,
+          "grid": 80,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-ba34b0807af19132",
+      "index": 54,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6852261874955357,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5141217483614624,
+        "stock": -0.5141217483614624
+      },
+      "problem": "gfx942|2048|2400|8448|1",
+      "reference": "gfx942-6a220eba94f9b2c6",
+      "role": "probe",
+      "series": "1379cf6393a8d1d5",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 144,
+          "cus": 304,
+          "fill": 0.47368421052631576,
+          "fraction": 0.47368421052631576,
+          "grid": 144,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-8c28a2d10f417a38",
+      "index": 54,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.5011606958817527,
+      "predicted_delta_pct": {
+        "ext+cost": -0.36722982025818585,
+        "stock": -0.36722982025818585
+      },
+      "problem": "gfx942|3072|2880|8448|1",
+      "reference": "gfx942-6a220eba94f9b2c6",
+      "role": "probe",
+      "series": "1379cf6393a8d1d5",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 224,
+          "cus": 304,
+          "fill": 0.7368421052631579,
+          "fraction": 0.7368421052631579,
+          "grid": 224,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-dd12b80fd127df73",
+      "index": 54,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.25058034794088746,
+      "predicted_delta_pct": {
+        "ext+cost": -0.18361491012909292,
+        "stock": -0.18361491012909292
+      },
+      "problem": "gfx942|3584|3840|8448|1",
+      "reference": "gfx942-6a220eba94f9b2c6",
+      "role": "probe",
+      "series": "1379cf6393a8d1d5",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 304,
+          "cus": 304,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 304,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-6a220eba94f9b2c6",
+      "index": 54,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx942|4096|4560|8448|1",
+      "reference": "gfx942-6a220eba94f9b2c6",
+      "role": "probe",
+      "series": "1379cf6393a8d1d5",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 9,
+          "cus": 304,
+          "fill": 0.029605263157894735,
+          "fraction": 0.029605263157894735,
+          "grid": 9,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-8f0faa02af3f3633",
+      "index": 54,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.46314600677054285,
+      "predicted_delta_pct": {
+        "ext+cost": -0.37685160264714357,
+        "stock": -0.37685160264714357
+      },
+      "problem": "gfx942|768|720|12288|1",
+      "reference": "gfx942-2595b8303563eddc",
+      "role": "probe",
+      "series": "5fe81ea4c3c6e912",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 20,
+          "cus": 304,
+          "fill": 0.06578947368421052,
+          "fraction": 0.06578947368421052,
+          "grid": 20,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-f4d1d67a35c04884",
+      "index": 54,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.4909402775293059,
+      "predicted_delta_pct": {
+        "ext+cost": -0.37685160264714357,
+        "stock": -0.37685160264714357
+      },
+      "problem": "gfx942|1024|1200|12288|1",
+      "reference": "gfx942-2595b8303563eddc",
+      "role": "probe",
+      "series": "5fe81ea4c3c6e912",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 40,
+          "cus": 304,
+          "fill": 0.13157894736842105,
+          "fraction": 0.13157894736842105,
+          "grid": 40,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-6e24ab8193c0fc81",
+      "index": 54,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.46314600677054285,
+      "predicted_delta_pct": {
+        "ext+cost": -0.37685160264714357,
+        "stock": -0.37685160264714357
+      },
+      "problem": "gfx942|1280|1920|12288|1",
+      "reference": "gfx942-2595b8303563eddc",
+      "role": "probe",
+      "series": "5fe81ea4c3c6e912",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 80,
+          "cus": 304,
+          "fill": 0.2631578947368421,
+          "fraction": 0.2631578947368421,
+          "grid": 80,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-1b5dc27862143b0a",
+      "index": 54,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.47405378925364783,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3556801642961793,
+        "stock": -0.3556801642961793
+      },
+      "problem": "gfx942|2048|2400|12288|1",
+      "reference": "gfx942-2595b8303563eddc",
+      "role": "probe",
+      "series": "5fe81ea4c3c6e912",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 144,
+          "cus": 304,
+          "fill": 0.47368421052631576,
+          "fraction": 0.47368421052631576,
+          "grid": 144,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-15bad015555e3007",
+      "index": 54,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.346713437465207,
+      "predicted_delta_pct": {
+        "ext+cost": -0.25405726021157093,
+        "stock": -0.25405726021157093
+      },
+      "problem": "gfx942|3072|2880|12288|1",
+      "reference": "gfx942-2595b8303563eddc",
+      "role": "probe",
+      "series": "5fe81ea4c3c6e912",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 224,
+          "cus": 304,
+          "fill": 0.7368421052631579,
+          "fraction": 0.7368421052631579,
+          "grid": 224,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-d1f63dc11fa7c69c",
+      "index": 54,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.17335671873259795,
+      "predicted_delta_pct": {
+        "ext+cost": -0.12702863010578547,
+        "stock": -0.12702863010578547
+      },
+      "problem": "gfx942|3584|3840|12288|1",
+      "reference": "gfx942-2595b8303563eddc",
+      "role": "probe",
+      "series": "5fe81ea4c3c6e912",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 304,
+          "cus": 304,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 304,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "4127df941474f5ba903afc1c9f67dc92cc9a2c53261fd6aa005e392a3630a863",
+      "id": "gfx942-2595b8303563eddc",
+      "index": 54,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx942|4096|4560|12288|1",
+      "reference": "gfx942-2595b8303563eddc",
+      "role": "probe",
+      "series": "5fe81ea4c3c6e912",
+      "source": "gfx942|8192|2048|8192|1",
+      "stratum": "probe",
+      "symbol": "3729a7d48b303b5a5d335f7ca93ccd3a898a0765c50e24a8d71f336557be7d87",
+      "uid": "0uR2vpgTX3Hz",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 9,
+          "cus": 304,
+          "fill": 0.029605263157894735,
+          "fraction": 0.029605263157894735,
+          "grid": 9,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-fd8e52eafd117364",
+      "index": 55,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6501516096920179,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5290139016516426,
+        "stock": -0.5290139016516426
+      },
+      "problem": "gfx942|768|720|8704|1",
+      "reference": "gfx942-2385e17b6492eca2",
+      "role": "probe",
+      "series": "81d74e444d15cf44",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 20,
+          "cus": 304,
+          "fill": 0.06578947368421052,
+          "fraction": 0.06578947368421052,
+          "grid": 20,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-50bff60ed495b848",
+      "index": 55,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6891684415546662,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5290139016516426,
+        "stock": -0.5290139016516426
+      },
+      "problem": "gfx942|1024|1200|8704|1",
+      "reference": "gfx942-2385e17b6492eca2",
+      "role": "probe",
+      "series": "81d74e444d15cf44",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 40,
+          "cus": 304,
+          "fill": 0.13157894736842105,
+          "fraction": 0.13157894736842105,
+          "grid": 40,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-a3354b6d2094b233",
+      "index": 55,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6501516096920179,
+      "predicted_delta_pct": {
+        "ext+cost": -0.5290139016516426,
+        "stock": -0.5290139016516426
+      },
+      "problem": "gfx942|1280|1920|8704|1",
+      "reference": "gfx942-2385e17b6492eca2",
+      "role": "probe",
+      "series": "81d74e444d15cf44",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 80,
+          "cus": 304,
+          "fill": 0.2631578947368421,
+          "fraction": 0.2631578947368421,
+          "grid": 80,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-c2363f72f55d428e",
+      "index": 55,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.6654636543515724,
+      "predicted_delta_pct": {
+        "ext+cost": -0.4992940195363782,
+        "stock": -0.4992940195363782
+      },
+      "problem": "gfx942|2048|2400|8704|1",
+      "reference": "gfx942-2385e17b6492eca2",
+      "role": "probe",
+      "series": "81d74e444d15cf44",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 144,
+          "cus": 304,
+          "fill": 0.47368421052631576,
+          "fraction": 0.47368421052631576,
+          "grid": 144,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-5430105f3ddff2c0",
+      "index": 55,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.4867067753463794,
+      "predicted_delta_pct": {
+        "ext+cost": -0.35663858538312887,
+        "stock": -0.35663858538312887
+      },
+      "problem": "gfx942|3072|2880|8704|1",
+      "reference": "gfx942-2385e17b6492eca2",
+      "role": "probe",
+      "series": "81d74e444d15cf44",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 224,
+          "cus": 304,
+          "fill": 0.7368421052631579,
+          "fraction": 0.7368421052631579,
+          "grid": 224,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-aeadc10915f161c2",
+      "index": 55,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.24335338767320636,
+      "predicted_delta_pct": {
+        "ext+cost": -0.17831929269156443,
+        "stock": -0.17831929269156443
+      },
+      "problem": "gfx942|3584|3840|8704|1",
+      "reference": "gfx942-2385e17b6492eca2",
+      "role": "probe",
+      "series": "81d74e444d15cf44",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 304,
+          "cus": 304,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 304,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-2385e17b6492eca2",
+      "index": 55,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx942|4096|4560|8704|1",
+      "reference": "gfx942-2385e17b6492eca2",
+      "role": "probe",
+      "series": "81d74e444d15cf44",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 9,
+          "cus": 304,
+          "fill": 0.029605263157894735,
+          "fraction": 0.029605263157894735,
+          "grid": 9,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-0b144950f17f6a9d",
+      "index": 55,
+      "level": 0,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.45382210715968485,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3692649529515646,
+        "stock": -0.3692649529515646
+      },
+      "problem": "gfx942|768|720|12544|1",
+      "reference": "gfx942-a24febd9e97f1530",
+      "role": "probe",
+      "series": "208ceedf37b99fd9",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 20,
+          "cus": 304,
+          "fill": 0.06578947368421052,
+          "fraction": 0.06578947368421052,
+          "grid": 20,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-452833acee455cdf",
+      "index": 55,
+      "level": 1,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.4810568330092302,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3692649529515646,
+        "stock": -0.3692649529515646
+      },
+      "problem": "gfx942|1024|1200|12544|1",
+      "reference": "gfx942-a24febd9e97f1530",
+      "role": "probe",
+      "series": "208ceedf37b99fd9",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 40,
+          "cus": 304,
+          "fill": 0.13157894736842105,
+          "fraction": 0.13157894736842105,
+          "grid": 40,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-64ccdf0fec29d9f7",
+      "index": 55,
+      "level": 2,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.45382210715968485,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3692649529515646,
+        "stock": -0.3692649529515646
+      },
+      "problem": "gfx942|1280|1920|12544|1",
+      "reference": "gfx942-a24febd9e97f1530",
+      "role": "probe",
+      "series": "208ceedf37b99fd9",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 80,
+          "cus": 304,
+          "fill": 0.2631578947368421,
+          "fraction": 0.2631578947368421,
+          "grid": 80,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-5ab35290e991c47e",
+      "index": 55,
+      "level": 3,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.4645102978351079,
+      "predicted_delta_pct": {
+        "ext+cost": -0.3485197308756405,
+        "stock": -0.3485197308756405
+      },
+      "problem": "gfx942|2048|2400|12544|1",
+      "reference": "gfx942-a24febd9e97f1530",
+      "role": "probe",
+      "series": "208ceedf37b99fd9",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 144,
+          "cus": 304,
+          "fill": 0.47368421052631576,
+          "fraction": 0.47368421052631576,
+          "grid": 144,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-97d120952536d114",
+      "index": 55,
+      "level": 4,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.3397335191729134,
+      "predicted_delta_pct": {
+        "ext+cost": -0.24894266491118922,
+        "stock": -0.24894266491118922
+      },
+      "problem": "gfx942|3072|2880|12544|1",
+      "reference": "gfx942-a24febd9e97f1530",
+      "role": "probe",
+      "series": "208ceedf37b99fd9",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 224,
+          "cus": 304,
+          "fill": 0.7368421052631579,
+          "fraction": 0.7368421052631579,
+          "grid": 224,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-cac0b736d29602b1",
+      "index": 55,
+      "level": 5,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": -0.1698667595864456,
+      "predicted_delta_pct": {
+        "ext+cost": -0.12447133245558906,
+        "stock": -0.12447133245558906
+      },
+      "problem": "gfx942|3584|3840|12544|1",
+      "reference": "gfx942-a24febd9e97f1530",
+      "role": "probe",
+      "series": "208ceedf37b99fd9",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    },
+    {
+      "activity": [
+        {
+          "active": 304,
+          "cus": 304,
+          "fill": 1.0,
+          "fraction": 1.0,
+          "grid": 304,
+          "multiwave_within_slots": false,
+          "resident_steps": 1,
+          "slots": 304,
+          "steps": 1
+        }
+      ],
+      "arch": "gfx942",
+      "body": "29866165946450a9a4b19dc160bfee56a5ed0c48b4938fba48b7f486b6ae75ff",
+      "id": "gfx942-a24febd9e97f1530",
+      "index": 55,
+      "level": 6,
+      "measured_delta_pct": null,
+      "padded": 0,
+      "parts": 1,
+      "peak_service_bound_pct": 0.0,
+      "predicted_delta_pct": {
+        "ext+cost": 0.0,
+        "stock": 0.0
+      },
+      "problem": "gfx942|4096|4560|12544|1",
+      "reference": "gfx942-a24febd9e97f1530",
+      "role": "probe",
+      "series": "208ceedf37b99fd9",
+      "source": "gfx942|8192|2048|65536|1",
+      "stratum": "probe",
+      "symbol": "17d54a0127ea39730e869b17d632e112e4950e6a553d52ce46afe8d993fd5c0e",
+      "uid": "0uR2vpgULwL1",
+      "workspace": 0
+    }
+  ],
+  "stop": "Require >=4 bodies on >=2 tile shapes, >=6 sensitive levels per retained series. Must strictly lower pooled median abs(log q) on leave-body-out predictions.",
+  "support": {
+    "gfx1201": {
+      "panel/l2": 36,
+      "probe/l2": 84,
+      "sensitive": 72,
+      "sensitive_bodies": 6
+    },
+    "gfx942": {
+      "panel/l2": 67,
+      "panel/mall": 5,
+      "probe/l2": 82,
+      "probe/mall": 2,
+      "sensitive": 72,
+      "sensitive_bodies": 6
+    }
+  }
+}

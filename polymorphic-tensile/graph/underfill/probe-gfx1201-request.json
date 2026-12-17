@@ -1,0 +1,23 @@
+{
+  "arch": "gfx1201",
+  "bounds_sha256": "0abfda9523c68cbbb434db64a0525ee584c60246f297bcab5eb87c6fe687881e",
+  "cases": [
+    "1baeb2b5bfcee4ee",
+    "1d8e2925b37b442d",
+    "20040697e2b693b1",
+    "3ea420c9748440dd",
+    "5891f64e177773bf",
+    "5d8a02b5ac9f4268",
+    "710a461e1872d640",
+    "9709a1cf08b633ff",
+    "b9267742aac5c6e7",
+    "d6e9ae6c2768261b",
+    "da0bb747d5a39b9e",
+    "f6a9f713b037b50e"
+  ],
+  "forecast_sha256": "62c91001258945856c6e91e56b25132c95ce3f7a9b62cd88d4ccf0f07d87508e",
+  "gate_sha256": "0ba937369ca4e04a26dbe07b200bfb1fa62fb5e8e70ba63673ec09d0916d9e3b",
+  "plan_sha256": "9183cf421ba7941ab1e7960c03a615d7584e41a7505e138f882aa97ddd0f4793",
+  "stage": "probe",
+  "study": "item1-descriptive-service-or-clock"
+}

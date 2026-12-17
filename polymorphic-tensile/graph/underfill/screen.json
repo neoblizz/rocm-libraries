@@ -1,0 +1,27 @@
+{
+  "admitted": {
+    "gfx1201": {
+      "mapping": "a392a43de094665025768f598639e09b6f3999a4de21b064e72c3c190854ebb9",
+      "output_sha256": "1644d799ae947563eb634341a535227941659ad6fc5eba53a609e95de7eb25e0",
+      "release": "f6710f9044e502b846c8d9061785e512b24d100dd4e8c957cf36ebe63f2730df",
+      "summary": "114 candidates: 0 VIOLATION, 0 SOFT, 0 warning, 23 info"
+    },
+    "gfx942": {
+      "mapping": "2fda5c99762f54bbd597eb2cfa72c75eee85e3d2ce39ee601c2c387d28182a27",
+      "output_sha256": "ac86c0f3f9af58075d79fbeec2c7ffb5a37ba83d09b6078884b1909e0ac7e8ad",
+      "release": "7789d3971ea53ffb03b7502433ad4feb6a13aaaff49c9d277d750e331daf6f5c",
+      "summary": "138 candidates: 0 VIOLATION, 0 SOFT, 0 warning, 62 info"
+    }
+  },
+  "disjoint": "4 files: 0 shared keys, 0 index-only collisions (not failing)",
+  "files": {
+    "CANDIDATES-axis.json": "04da11029c7ff5a09a5914ccb78f72ace177f0bed883f958e3347b72df647807",
+    "CANDIDATES-column.json": "25c271cb8e2d3d680ccbcb054a8f5b739aeaef06f728d149f3d306529e2206f2",
+    "CANDIDATES-gfx1201.json": "ab47dc06957228449e24cf95661686c233cb9a6ad5825b9e44963772f083cc02",
+    "CANDIDATES-gfx942.json": "9393c50a33a530925d10657b44da6bbbb7280f5817d0d774463c6788fd7bbe2f"
+  },
+  "ledger_sha256": "55a3897b33e23a0090f60c2a351c6f4a2b7511f9017acfda289c617033d38e3b",
+  "peer_pin": "6a0f98dc10a823a1b9ef4489a8273d03e2690650",
+  "plan_sha256": "9183cf421ba7941ab1e7960c03a615d7584e41a7505e138f882aa97ddd0f4793",
+  "tool_pin": "7f277940cdb7bf3cb2b5eb3b800df48aeaa1f327"
+}
