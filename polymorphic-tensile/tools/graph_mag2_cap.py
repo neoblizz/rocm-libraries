@@ -746,6 +746,10 @@ def edit_record(rec, sc):
                       "(add_node(USO,mode=2), which re-aims the stagger on M tiles and spreads "
                       "two K starts to 32) => modify StaggerU (set(StaggerU=2)): the cap restores "
                       "two starts inside the WGM band",
+           "evidence_scope": "one-sided: no slowdown against StaggerU on beyond the floor "
+                             "(C4); within one launch, 512 equal column hashes at the gate's "
+                             "alpha 2^-10 with replicated columns (C5). Not equivalence at "
+                             "every alpha, across launches, or between arms (R36/R40).",
            "edits": {}, "frozen": {"path": os.path.relpath(FROZEN, PT), "sha256": FROZEN_SHA},
            "score": {"path": os.path.relpath(SCORE, PT)}}
     for con, ops in (("C/A", EDITS["C/A"]), ("F/A", EDITS["F/A"]), ("F/C", None)):

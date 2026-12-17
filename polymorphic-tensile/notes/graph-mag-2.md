@@ -6,7 +6,9 @@ Session pt/graph-mag-2, 2026-12-16. Spec: `orchestration/specs/graph-mag-2.md`. 
 
 Labels: **[F]** fact (read from code or derived exactly), **[M]** measured (this session unless
 cited), **[H]** hypothesis, **[D]** design analysis on identification data only (in sample, used
-to choose a form; never a held-out result). Paths are relative to `polymorphic-tensile/`.
+to choose a form; never a held-out result), **[R]** reviewer figure (computed by a cited
+codex-review-4 tool at a cited commit and quoted, not recomputed by this session). Paths are
+relative to `polymorphic-tensile/`.
 
 ## 1. Predeclared protocol (committed before any phase-3 price on the evaluation exists)
 
@@ -504,8 +506,12 @@ Bold values are beyond the floor. Positive means slower.
 - [D] Recovery pattern (`graph/edits/graph-mag2-m4-cap.json`):
   - Remove the N-tile stagger driver for column-only determinism (`add_node(USO,mode=2)`), then
     modify StaggerU (`set(StaggerU=2)`).
-  - It recovers parity with StaggerU on within noise on all three cap pins and keeps bitwise
-    column equality.
+  - What the data show (narrow wording, codex-review-4 R40):
+    - no slowdown against StaggerU on beyond the floor on all three cap pins (one-sided);
+    - within one launch, all 512 column hashes equal at the gate's alpha 2^-10 with replicated
+      columns.
+  - This is not equivalence at every alpha, across launches, or between the capped and
+    uncapped arms.
   - The patch series is pt/handoff-col-band-cap (`handoff/col-band-cap.md`).
   - Remaining caveat: these are stress pins on one kernel. The handoff's scope limits still
     apply (no q512, FP8 or 10132 extrapolation).
@@ -582,10 +588,41 @@ Bold values are beyond the floor. Positive means slower.
   - It is conditional evidence for prioritizing checks, not a success.
 - [F] codex-review-4 R28 independently verifies all 396 panels and 180 intervals of the score
   file.
+- [R] Family decomposition of the 102 priced rows (codex-review-4 R40,
+  `tools/codex_review_escore4.py 8895e395e70 --families`; R0 draws, same support for both
+  medians; secondary contrasts only).
+  - 62 of the 68 priced problems belong to one family and 6 to two, so the family problem counts
+    overlap.
+
+  | priced panel | rows / problems | rank | p3_gated | zero | 95% gap |
+  |---|---|---:|---:|---:|---|
+  | Stream-K anchored | 17 / 10 | 0.856 | 0.0222 | 0.0859 | [-0.2710, -0.0252] |
+  | Stream-K structure | 17 / 10 | -0.538 | 0.0247 | 0.0859 | [-0.0675, +0.0823] |
+  | column_mode only | 11 / 6 | 0.942 | 0.1025 | 0.1100 | [-0.0337, -0.0024] |
+  | su_removal only | 74 / 58 | 0.555 | 0.0360 | 0.0285 | [-0.0030, +0.0203] |
+  | all but Stream-K | 85 / 58 | 0.595 | 0.0371 | 0.0293 | [-0.0028, +0.0195] |
+  | Stream-K forecasts set to zero | 102 / 68 | 0.536 | 0.0433 | 0.0428 | [-0.0016, +0.0192] |
+
+  - Architecture and family are confounded. The 17 priced Stream-K rows are on gfx942 (8) and
+    gfx950 (9), including three zero forecasts; all 85 others are on gfx1201.
+- [R] The anchor (codex-review-4 R43). All 17 priced Stream-K forecasts use the measured
+  incumbent time as their reference.
+  - Anchored to structural, with the gates fixed, moves 14 prices, all in this family.
+  - Structure minus anchored on E: 0.02157 vs 0.02143, interval [-0.00102, +0.00188].
+  - On the 17 rows: 0.02473 vs 0.02218, interval [-0.01434, +0.34853].
+  - So the rank reversal without the anchor is real, but the anchor is not a resolved
+    magnitude gain. The incumbent and the edit were measured in the same historical trial,
+    so this is prediction conditional on that reference, not a forecast before acquisition.
 - [H] Reading:
-  - The tier camping term was identified on stagger-removal ID rows. On kernel-disjoint E it
-    keeps rank (0.687 on its priced rows) but not magnitude.
-  - The E gain that exists is Stream-K's (M3).
+  - The tier camping term was identified on stagger-removal ID rows.
+  - On kernel-disjoint E its priced rows give no magnitude gain.
+  - The 0.687 rank of the priced subset is a **mixed** figure (R40). Without Stream-K it is
+    0.595, and su_removal alone gives 0.555.
+  - The priced-subset point gain decomposes numerically to the Stream-K rows (M3). With the
+    Stream-K forecasts set to zero, p3_gated loses to zero at the point. This is a numerical
+    decomposition, not a causal claim: the Stream-K rank reverses without the incumbent
+    anchor, and family and architecture are confounded. The positive 10-problem slice is not
+    an architecture-wide rule.
   - The missing physics that this session measured but did not price:
     - the reuse cost of K-start spread (M4);
     - the split background on full grids (M2, and pt/codex-mech's ordering witness in 8).
