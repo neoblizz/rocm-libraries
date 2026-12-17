@@ -181,7 +181,7 @@
  },
  "verification": {
   "source": "graph/edits/codex-handoff9-refresh.json:measured_delta",
-  "result": "9640a3857e1 gfx1201: 31/31 CPU tests; only the new test fails on the parent. 18/18 calls matched, including 6/6 replicated-column checks. Word 02020001 on the three eligible cases, three unchanged controls. No guard expansion."
+  "result": "9640a3857e1 and d981f1121de on gfx1201: 31/31 CPU tests per build; only the new test fails on the respective parent. 18/18 calls matched, including 6/6 replicated-column checks. Word 02020001 on the three eligible cases, three unchanged controls. No guard expansion."
  },
  "limits": [
   "Original panels separate; later paired M4 on 10555. C1-C6 outside the guard all cost time.",

@@ -16,11 +16,12 @@ Done:
 - S2 first result 21:14:14–31 UTC on GPU 7: shared parent 3d1da8200b1 reproduces all eight invalid references exactly; 61f681ea6d0 passes both tests with 24 packets and 8/8 valid byte matches but 0/8 discriminating. Only the CPU reuse probe discriminates (6/6 stale before the original mode change, 0/6 after, per route).
 - Clean -r9 hosts repeated the E1g MI300X gate at 21:20:20–21:24 and both grouped checks on all three tips at 21:28:16–41 UTC. Under 15 short local locks E1g 30/30, cap 18/18 and transpose 26/26 archived checks reproduced. No timing.
 - Published the three test-only -r9 refs atomically, verified all nine ranges against fetched tips and 17645748406. All five previous refs unchanged. Six native patterns linked with unchanged graph rules and prices. Handoff 15/15, graph core, viewer evidence pins and lint passed.
+- Published f3abe8fe3f3: smoke 656 passed in 141 s, viewer 1,027 replays; pt/codex-handoff9 tip=f3abe8fe3f3 contains_old_base=no host_hits_in_history=0. Added a check binding all six graph handoffs to the replayed releases, listed both builds in verification. Handoff 16/16 passed.
 Next:
 - Post-publication smoke, final history and steering checks, final report.
 Blockers:
 - None. Test-only regression isolated. No production edits on the research branch.
-Last-updated: 2026-12-17T13:35:19-08:00
+Last-updated: 2026-12-17T13:38:43-08:00
 Summary:
 Published -r9 E1g 156bbf1b7e8, cap d981f1121de, transpose 7a02125b068. Swizzle ee0657f88a4 unchanged.
 S2 MI300X grouped: 8/8 valid comparisons, 0/8 discriminate. Prior 8/8 withdrawn.

@@ -93,7 +93,7 @@
  },
  "verification": {
   "source": "graph/edits/codex-handoff9-refresh.json:measured_delta",
-  "result": "f64e8be3839 gfx1201: 31/31 CPU tests, all 26 archived arms reproduced. 5/5 patched cells preserved columns. Both words 01200001/08010001 on the target, four unchanged controls. Historical parity still failed."
+  "result": "f64e8be3839 and 7a02125b068 on gfx1201: 31/31 CPU tests per build, all 26 archived arms reproduced on each. 5/5 patched cells preserved columns. Both words 01200001/08010001 on the target, four unchanged controls. Historical parity still failed."
  },
  "limits": [
   "Do not enable. Failure of containment does not prove loss above the floor.",

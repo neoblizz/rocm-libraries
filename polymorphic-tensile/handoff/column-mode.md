@@ -11,7 +11,8 @@ and `pt/handoff-col-transpose-r9` is one series, not three independent copies:
 
 **December 17 refresh.** All [three host series](../notes/codex-handoff9.md#workstation-replays)
 reproduced 12/12 discriminating single resets and both descriptor precedence
-checks on gfx1201. See `graph/edits/codex-handoff9-refresh.json:measured_delta.clients_gfx1201`.
+checks on gfx1201. See `graph/edits/codex-handoff9-refresh.json:measured_delta`
+(`clients_gfx1201` for the original tips, `r9.local` for their replacements).
 The [phase 8 OFF/USO1 check](../notes/codex-handoff9.md#what-phase-8-qualifies)
 found no protected-axis breaks across 2,002 MI300X incumbents; on gfx1201,
 391/391 active f32 driver axes **broke**. That distinction explains why

@@ -136,6 +136,22 @@ class RefreshChecks(unittest.TestCase):
             self.assertEqual(grouped['valid_fresh_comparisons'], 8)
             self.assertEqual(grouped['discriminating_transitions'], 0)
 
+    def test_native_patterns_point_to_replayed_releases(self):
+        patterns = {pattern['id']: pattern['handoff'] for pattern in graph_core.load_patterns()
+                    if pattern['id'].startswith('graph-core-') and 'handoff' in pattern}
+        hosts = {'uso2-start-count': 'uso2-keep-start-count', 'col-band-cap': 'col-band-cap',
+                 'col-transpose': 'col-transpose-issue-lag'}
+        series = self.delta['r9']['series']
+        self.assertEqual(series.keys(), hosts.keys())
+        for name, pattern in hosts.items():
+            handoff = patterns['graph-core-' + pattern]
+            self.assertEqual(handoff['patch_series'], [series[name]['branch']])
+            self.assertEqual(resolve(handoff['commits'][-1]).decode(), series[name]['tip'])
+        for name in ('uso1-col-rewire', 'uso-preference-reset'):
+            self.assertCountEqual(patterns['graph-core-' + name]['patch_series'],
+                                  [record['branch'] for record in series.values()])
+        self.assertEqual(patterns['graph-core-cell38-dtv-swizzle']['commits'][-1], self.delta['swizzle_gfx942']['tip'])
+
     def test_swizzle_receipts(self):
         receipt = columns.PROJECT / 'data/codex_handoff9_cell38_gfx942.csv'
         panel = self.delta['swizzle_gfx942']

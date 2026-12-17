@@ -357,7 +357,8 @@ PATTERNS = [
             host_F_C_pct=[1.9713, -8.6766, -11.3108], host_F_A_pct=[1.6447, -4.9420, 0.1996],
             host_floor_pp=[6.7623, 3.8043, 9.6655], other_pins_forced_vs_COL_range_pct=[1.915, 27.133]),
         "verification": {"source": HANDOFF_REFRESH,
-                         "result": "9640a3857e1 gfx1201: 31/31 CPU tests; only the new test fails on the parent. "
+                         "result": "9640a3857e1 and d981f1121de on gfx1201: 31/31 CPU tests per build; "
+                                   "only the new test fails on the respective parent. "
                                    "18/18 calls matched, including 6/6 replicated-column checks. Word 02020001 "
                                    "on the three eligible cases, three unchanged controls. No guard expansion."},
         "limits": ["Original panels separate; later paired M4 on 10555. C1-C6 outside the guard all cost time.",
@@ -442,7 +443,7 @@ PATTERNS = [
                                    "Same 16 hot packet replays: median E1g/OFF -0.213% (median floor 2.524 pp, "
                                    "1 slower), E1g/USO1 -0.193% (2.288 pp, 1 faster). Each: 15 unresolved "
                                    "signs, 0/16 resolved magnitudes. Descriptive only, not parity or cap alone. "
-                                   "Rebuilt 5ecc792883c matched all 30 gfx1201 receipts and all 16 gfx942 "
+                                   "Both 5ecc792883c and 156bbf1b7e8 matched all 30 gfx1201 receipts and 16 gfx942 "
                                    "transcripts. No new timing. Host .text +416 B on gfx1201."},
         "limits": ["Single problems only. No grouped latency bound or grouped device claim.",
                    "E1 recovered pp vs OFF is not a paired incremental price: 70b gate "
@@ -488,7 +489,8 @@ PATTERNS = [
             patch_vs_E1g_pct=-5.061257, patch_vs_E1g_interval_pct=[-5.245298, -4.837419],
             patch_vs_on_pct=0.561974, patch_vs_on_interval_pct=[0.307805, 0.786306], null_sd_pp=0.479227),
         "verification": {"source": HANDOFF_REFRESH,
-                         "result": "f64e8be3839 gfx1201: 31/31 CPU tests, all 26 archived arms reproduced. "
+                         "result": "f64e8be3839 and 7a02125b068 on gfx1201: 31/31 CPU tests per build, "
+                                   "all 26 archived arms reproduced on each. "
                                    "5/5 patched cells preserved columns. Both words 01200001/08010001 on "
                                    "the target, four unchanged controls. Historical parity still failed."},
         "limits": ["Do not enable. Failure of containment does not prove loss above the floor.",

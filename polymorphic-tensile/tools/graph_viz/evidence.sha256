@@ -19,8 +19,8 @@ b3a0682bc92f6c61fc15bb952f222f348a7b302738920a9f6b028a5544e86011  graph/edits/gr
 460d0947deb6a0394c4e3b12db5f99f496217414ac1b6dd61109b188e7d1b9e9  graph/patterns/feature-enable-p3-cell38-dtv-swizzle.json
 cfc51fcfa18c59fedd596267ac6fda080a432ac13008a7051ae8d94a2e972bda  graph/patterns/feature-enable-p3-ws-enable.json
 2f4c07e19d461c4b2611096f4b6497d13a0bdb87a7179f4489280b6d2e96fc16  graph/patterns/graph-core-cell38-dtv-swizzle.json
-3d9f35df4fa5fe03bf6169a41f31f26f891d14bd700617cb79064eaa5d8d9c59  graph/patterns/graph-core-col-band-cap.json
-27321734521384325869909e0cf8f0f4583e4e74cb8a8e2d93752613cf40b13a  graph/patterns/graph-core-col-transpose-issue-lag.json
+4ba1f5f2f447341820d1f6bc78f3edea801e4b91254f11713ce2769d34bf55a3  graph/patterns/graph-core-col-band-cap.json
+690595551be46ba17052e105e52f12bfbf0fb84e3a0d7a3d87432bb788098a00  graph/patterns/graph-core-col-transpose-issue-lag.json
 0db4e2a0eadbe2ab53948d8776f2ee766398737b277bea6536198c70ea00fa30  graph/patterns/graph-core-kernel-substitution.json
 d8b4ddec73417ad260b04dc77eaa090da89cf1fb56f4641f873aab1e410d00a0  graph/patterns/graph-core-streamk-enable.json
 096632e99f02ad0507a35a85c76ac622b314b4e0e5fa029bdd955824c9a776ed  graph/patterns/graph-core-streamk-ws.json
@@ -30,5 +30,5 @@ de4da6b3917162988c651f735a3b3845591f467ee1bdf25f0890926ac2ccc34b  graph/patterns
 ab4097f15be2f93791a6b9f8faf5338d558c77a60498fdcc124feb9754974570  graph/patterns/graph-core-uso1-preserved-axis.json
 9bd940816bacb3264d2c9485c0eb9c16caad723f5b633c6806bd22b74649abf4  graph/patterns/graph-core-uso1-split.json
 3a9809997af23cee2153c699e6c808bdc929e5b126437b389f0241d649099e24  graph/patterns/graph-core-uso1-strip.json
-c9e7a8ea5dcc1c88a08bef1103fe6aec865aaeffd83f23aa18aad76473d0b56b  graph/patterns/graph-core-uso2-keep-start-count.json
+10b54537950fd8c2c393828b1b1e4ff64565ef64fb57c866cdfd7b75b4beef86  graph/patterns/graph-core-uso2-keep-start-count.json
 88884326acdcf784a61f53b80e3583f5e6e61f33c5679ed7463d4679fcebd3a3  graph/patterns/uso2-keep-start-count.json

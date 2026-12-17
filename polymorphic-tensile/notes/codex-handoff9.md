@@ -222,8 +222,9 @@ the original series; the new commit fixes only its test.
 Rechecked all 30 files in `graph/detaxis/column.json:release` by SHA-256 and
 reconstructed 48 normalized packets via `tools/detaxis/packet.py:launch`.
 Ran `frame column <launch...> -` in row order. With `PYTHONPATH=tools:tools/demand`,
-`tools/detaxis/frame.py:decode` accepted every record. All 16 complete outputs (including every packet and D
-digest) matched `graph/detaxis/column-raw.json:attempts[*].stdout` byte for
+`tools/detaxis/frame.py:decode` accepted every record. All 16 complete outputs
+(including every packet and D digest) matched
+`graph/detaxis/column-raw.json:attempts[*].stdout` byte for
 byte. The **host was rebuilt**, not assumed binary-identical to the archive.
 OFF passed rows on 16 and columns on one; USO1 passed both on 16. E1g
 passed columns on 16 and failed rows on 16.
