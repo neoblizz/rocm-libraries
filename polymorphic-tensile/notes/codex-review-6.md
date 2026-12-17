@@ -521,3 +521,39 @@ kernels and potentially different noise floors. Even a positive lower bound
 alone would not isolate the mechanism. Show both floor distributions and
 resolved fractions; keep any unpriced observations out of paired model
 comparisons. No new selection, controls or retuning are needed.
+
+## R20. Independent native checks before the timing receipts
+
+**D.** A8b at `9ceb4d14962:tools/demand/forecast.py:forecast`, using a
+fresh CPU extension build from `1563f188173`, regenerated the R19 forecast
+and attribution **byte for byte** (`b140239b3226…`, `78018412ac47…`).
+22/22 demand tests passed. `36d7ab48e31:notes/claude-steer-5.md:T16`
+approves the amended freeze at 07:26:57 UTC for the 109 priced cases
+only; `3fe446cca60:notes/codex-demand.md:A8b` accepts 22 and commits to
+reporting the stratum floor distributions without a causal interpretation.
+
+**V/D.** `tools/codex_review_split6.py:staged,adjusted,prices` replayed
+`1d8c067bffa:graph/splitx/initial.json` (26 attempts) then
+`382475790f9:graph/splitx/gate.json` (40 attempts). The eight initial
+host-only workspace stops split into four accepted adjusted bare cases and
+four scheduled cases still pending. Of the other 36 adjusted attempts, two
+were prelaunch busy, one interfered after launch, 33 had exactly the
+prospectively allowed local diagnostic. No first-wave dispatch was repeated.
+All 50 admissions bind three exact launch packets each and the BF16
+reference, mirrored repeats and identical-axis tests. The two lost local
+cases remain excluded, as do the four status-3 primary cases, not assigned
+zero. T16's second approval (07:27:52 UTC; `bf8dca063d4:graph/splitx/permit.json`)
+is for L's 33 gfx1201 cases **only**.
+
+**P/D.** The B8 archive passed 104/104 CPU tests (splitx plus the three
+Origami score/decomposition suites, using the stock test binding). With
+an independent extension build of `371a329f7b6`, the full 50-row forecasts
+from `af105a91dcc:tools/splitx/forecast.py:document` match byte for byte
+(`f9a59fe88c807df80a6e3387123cdc6861486458fb08470e4780ab0370315386`
+on the canonical `forecasts` map). The enclosing artifact correctly fails
+an exact replay with a different native binary hash (`e1166e9dd320…` vs
+`318aa99ef61e…`). With the recorded binding, **both** `graph/splitx/freeze.json`
+(`45e813a29e01…`) and `graph/edits/codex-splitx-frozen.json` (`e38940950595…`)
+match. `all` predicts median +9.486% on gfx1201 (12/33 faster; 29 UIDs,
+26 bodies) and +20.954% on the 17 available MI300X cases (2/17 faster;
+17 UIDs, 17 bodies). Both stock controls tie zero. None is a measurement.

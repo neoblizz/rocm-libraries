@@ -51,6 +51,15 @@
     "forecast_sha256": "b140239b3226f2aa6fd9dfa53bedea2e41b3bc108837e08696966bc661bf7373",
     "evidence": ["666e90adc6e:graph/origami/demand/panel.json", "0d1662e244a:graph/origami/demand/gate.json", "0c1bce8daa9:graph/origami/demand/forecast.json", "tools/codex_review_demand6.py:gates,freeze"]
   },
+  "split_panel_audit": {
+    "regime": "B8 L, same BF16 main UID, USO1 both arms, split after clamp, primary not yet authorized for timing",
+    "path": "SummationSplit -> grid fill and partial traffic -> Origami time -> support and receipt gate",
+    "digest_forecasts": "f9a59fe88c807df80a6e3387123cdc6861486458fb08470e4780ab0370315386",
+    "predicted_all_per_problem_median_pct": {"gfx942_available_17": 20.954435134890602, "gfx1201_33": 9.485677768969358},
+    "gfx942": {"planned": 25, "admitted": 17, "refused": 4, "pending": 4, "uids": 17, "bodies": 17},
+    "gfx1201": {"planned": 35, "admitted": 33, "refused": 2, "pending": 0, "uids": 29, "bodies": 26},
+    "evidence": ["382475790f9:graph/splitx/gate.json", "af105a91dcc:graph/splitx/freeze.json", "tools/codex_review_split6.py:staged"]
+  },
   "measured_delta": null,
   "evidence": ["f117d96005a:orchestration/specs/graph-predict-5.md", "tools/codex_review_history6.py:history"]
 }

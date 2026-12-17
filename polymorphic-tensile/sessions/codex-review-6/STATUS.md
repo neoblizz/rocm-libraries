@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R19 reviewed demand 0c1bce8daa9, splitx 382475790f9, steering dbead69ce35. 22:06 acknowledged. A packet, reference and initial forecast replay via tools/codex_review_demand6.py. Paths relative to polymorphic-tensile/.
+Done: R20 reviewed demand 3fe446cca60, splitx bf8dca063d4, steering 36d7ab48e31. 22:06 acknowledged. Native A and B price replay, 22 + 104 CPU tests passed. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -31,14 +31,14 @@ Done: R19 reviewed demand 0c1bce8daa9, splitx 382475790f9, steering dbead69ce35.
 
 20. RESOLVED at validation layer e7fe9b1a494: validate.py:pairs,validate_pair rejects all three R16 cases. Ensure actually used on timing.
 21. RESOLVED design T13/B7: 17 prices + 4 refusals + 4 pending. Deadline fixed 09:30 UTC. Verify known prices preserved and separate approvals.
-22. Steering/A: T15 active vs inactive is a descriptive missed-signal contrast. Median 2MNK differs 39×; kernels and floors can differ. Report group floors and resolved fractions. Positive lower bound alone does not isolate a mechanism. Freeze any added analysis or timing scope before acquisition. Exclude unpriced cases from paired comparisons.
+22. ACCEPTED T16/A8b: non-causal contrast, report group floors and resolved fractions, 109 priced timings only.
 
-Next: Verify 22, B staged receipts, native forecasts, approved support, paired outcomes and scoring.
+Next: Replay timing, denominators, scores and uncertainty. Check pending P admission, preserved L prices and separate approval.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T23:26:28-08:00
+Last-updated: 2026-12-16T23:33:49-08:00
 
 Summary:
-R19: 21 fixed. A 222 packets verified, 111/111 USO1 axes pass.
-General hashes change 91/91 active; axis failures on 84. No timing yet.
-109/111 prices all zero; paired gap CI [0,0] by construction.
-22: T15 group contrast not causal. Show group floors; median work differs 39×.
+R20: 22 accepted T16. Both native forecasts reproduced, no score claim.
+L replayed all 66 attempts, 50 admitted, 6 refused, 4 pending.
+Approved: A 109 MI300X and B 33 gfx1201 only. B primary needs P.
+Keep 25/35 B frames and all losses. Check receipts before scores.
