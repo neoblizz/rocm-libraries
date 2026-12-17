@@ -1,0 +1,258 @@
+{
+  "schema": "codex-review-8/evidence-audit/1",
+  "scope": "Phase 7 CPU audit only. No device dispatch, tuning, substitution, calibration or deployment.",
+  "edit_ops": ["gate evidence on existing edges; do not change structural edges or recompute weights from labels"],
+  "nodes": ["SummationSplit", "USO", "StaggerU", "StaggerUMapping", "K_START_SPREAD", "TIME"],
+  "edges": ["SummationSplit -> underfill -> TIME", "USO -> K_START_SPREAD -> channel load -> TIME", "StaggerUMapping -> K_START_SPREAD -> preserved axis"],
+  "regime": {
+    "primary": "gfx942 incumbent, both ledger tiers and full phase-6 frames excluded for fresh timing",
+    "secondary": "gfx1201 descriptive only",
+    "underfill": "probe-only cap per architecture; stop without a smaller probe discrepancy; absolute arm attribution needs identified clocks or cycles",
+    "channel": "zero fresh-allocation phase errors before advancing; no price from a map alone",
+    "axis": "prospective predictions distinct from retrospective observations; bitwise check per launch"
+  },
+  "predicted_delta": {
+    "graph_path": "Origami(after) - Origami(before) on the frozen incumbent -> check evidence -> keep original estimate or withhold it",
+    "change_to_admitted_price": 0,
+    "refused_observation": null
+  },
+  "measured_delta": null,
+  "evidence": {
+    "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
+    "findings": "notes/codex-review-8.md:R1-R24",
+    "steering_done": {
+      "commit": "f3a8be55a00ed926d0e3699b34974a69ba6b14c6",
+      "verdict": "notes/claude-steer-7.md:T18.2 as amended by T19 and T20; terminal T21",
+      "joint_screen": {"candidate_records": [114, 138, 34, 16], "shared_keys": 0, "index_only": 0},
+      "verified_targets": 4,
+      "admission": "Duplicate-axis correctness only on the qualified regime with a fresh gate. No new time weight.",
+      "limits": "A fill-dependent effective rate is a hypothesis, not a measured dispatch clock or correction."
+    },
+    "underfill_done": {
+      "commit": "5b939ecba57821cd311e63d4303d98d5f6f9ae95",
+      "cpu": "tools/codex_review_score8.py (R23 #41-44)",
+      "score": "03adceb4c42326369feb11ceb94d05808c6d3de9",
+      "score_sha256": "7908f5c86ca599b59ac9bbd43cda02c433fbcaa6d3e4b733bcacf388f2f5f785",
+      "edit_sha256": "910959f86fb931b37e43724551ea45588dbf72d6d4b0a469288e53013623d8a7",
+      "path": "gfx942 FP16 NN USO1 -> fixed incumbent split -> ext minus native post plus C11 once -> signed latency ratio",
+      "regime": "12 UIDs x 3 transfers. Median within UID then across UIDs. Descriptive, not H1/H2.",
+      "predicted_delta_pct": {"ext+cost": -26.978054168874266, "stock": 0, "zero": 0},
+      "measured_delta_pct": 7.841489787781475,
+      "loss_vs_zero": {"estimate": 0.14266794215777565, "ci95": [-0.025872158117385635, 0.24747400455960833]},
+      "event_abs_relative_base_minus_split": {"estimate": 0.07447308627997695, "ci95": [-0.057624214860780065, 0.2477448272430247]},
+      "busy_valid": {"probe": 84, "base": 36, "split": 25, "whole_panel_contrast": null},
+      "admission": "No demonstrated overall gain; only bridge2 resolves larger base event error. No clock inference or new graph weight."
+    },
+    "local_transfer_stop": {
+      "cpu": "tools/codex_review_fit8.py (R22 #39-40)",
+      "fit": "eb0c7ef2f1e46c06e9ffbef41481c4924abb71ef",
+      "constants_sha256": "9709eb56d193dab9b5faf72e2a9a64135cd2474a52b148bf15f9e8123023693a",
+      "stop": "638eb8a515294603899eaee7cad9bfa76c35b864",
+      "stop_sha256": "9cfba48ecb246a4eeb6404e97fadacbfadfca9ecb094e5b55c8c8e93d2a91c81",
+      "path": "gfx1201 BF16 TT -> unsplit fill -> effective service or clock -> bound split/base log movement at probe value",
+      "probe": {"series": 10, "bodies": 6, "underfilled": 60, "contacts": 0, "improved_bodies": 3,
+                "pooled_log_loss": [0.032174832297521966, 0.02960528558357091],
+                "descriptive_median_body_loss": [0.06049749381945271, 0.06748377248885688]},
+      "panel": {"pairs": 18, "max_abs_log_shift": 0.005074870392487595, "pairs_ge_002": 0, "measured_delta": null},
+      "admission": "Probe rule passed, no constants grant, no panel timing, no transferable price."
+    },
+    "underfill_probes": {
+      "cpu": ["tools/codex_review_bounds8.py --freeze", "tools/codex_review_underfill8.py probe ARCH RAW [SUMMARY]"],
+      "authority": "de76881a8f77b127389abd9b95941adeff2e9b69",
+      "permits": "aefc741301bf6cf07f6f3655ccb4b9f5393d14ed",
+      "plateau_correction": "08c2b88392cec847ccfa9d8f9acf4f85e367ff56",
+      "path": "same incumbent -> static split -> Origami ext minus native post plus C11 F/R/W once -> before/after quotient",
+      "forecast_replay_sha256": "6562bf715df92805ad62c6da9c97ab48c758518aa5e85107760d770067eebc02",
+      "primary_median_predicted_delta_pct": {"long4": -38.36881900819792, "bridge2": -29.66096339704726, "near2": 32.50403038126463},
+      "gfx942": {"raw": "2b9f0f108db5e0425115d98ed27c8a9cb4b69aee", "accepted_slots": 1176, "counter_dispatches": 588},
+      "primary_panel": {"raw": "c40e184692a1e80c13a22dcdd62e56cc7fb00724", "accepted_slots": 1152, "counter_dispatches": 864},
+      "primary_summaries": "92ecae5324d5fea93b289e05bbf859887707d202",
+      "gfx1201": {"raw": "1831aa94710947d67a9bf4d955ea68d107e8ce69", "summary": "2aff9f23e7283464b26708b08c6c0326523cbc0d", "accepted_slots": 980, "counter_dispatches": 0, "excluded_series": ["5d8a02b5ac9f4268", "9709a1cf08b633ff"]},
+      "measured_delta": null
+    },
+    "underfill_controls": {
+      "cpu": "tools/codex_review_underfill8.py STAGE ARCH RAW SUMMARY (R20 #34)",
+      "path": "fixed incumbent -> USO1 plus registered split -> actual packed dispatches -> exact product and both duplicate-axis gates",
+      "code": "85d65394f146b4bbdb63096dcf987eff533e35e2",
+      "permit": "4c2592899343f08aec0268b73e4e56a5aaaa4aa0",
+      "raw": {
+        "probe-gate-gfx1201": "f655102b88311df678cd7aa606c7a1e74d95014f",
+        "panel-gate-gfx1201": "797651a72e61698b74e01bc4f4603323159c65d9",
+        "probe-gate-gfx942": "9ab6e43c5e3df19710cf884560aff405997bd59b",
+        "panel-gate-gfx942": "37a5738d57e476f551c26f7b99a8fd09a4a63ebb"
+      },
+      "measured_delta": {"arms": 276, "gate_failures": 0, "time": null},
+      "freeze": "fb82822d48b6891a309772a83accf9f5cc748b2d",
+      "bounds_sha256": "0abfda9523c68cbbb434db64a0525ee584c60246f297bcab5eb87c6fe687881e",
+      "primary_arms_sha256": "8e67a5c9339e75155b3cd428ca2586d2712ac0f09a2eaf5dc9814d8393cc2b5b",
+      "admission": "Censored synthetic stops. No cap identification for gfx942 F1. No timing admitted by gate approvals."
+    },
+    "detaxis_done": {
+      "commit": "6a0f98dc10a823a1b9ef4489a8273d03e2690650",
+      "verdict": "Protected duplicate axis verified for tested launches. No speed recovery or equivalence established.",
+      "unpriced": true
+    },
+    "censored_inverse": {
+      "cpu": "tools/codex_review_bounds8.py --plateau",
+      "sha256": "5657d5a34e52d41863799cc53ae66afb6c2c53ece3831ff17de2f57a665094b9",
+      "path": "active CU count -> L2 service plateau at or below peak/active -> inverse lower bound, not estimate",
+      "regime": "Synthetic only; every underfilled local ratio 90% of peak-service ratio, reference unchanged",
+      "unreachable": 72, "levels": 72, "naive_pass": true, "measured_delta": null
+    },
+    "local_column_screen": {
+      "cpu": "tools/codex_review_detaxis8.py --local",
+      "registration": "6138036103cb94139ea83169f70f5cf68ac1f159",
+      "screen": "a5ff73f24aa9bb943a881c559baaac79f5308dbe",
+      "screen_sha256": "dfaae674d8fe9893d142bebf1796fc3100012009f5f1c2f992bebc90a5868282",
+      "path": "TT/NT FP16 source -> natural N -> shape -> fresh typed macro -> K-loop clamp -> number of starts",
+      "shape_keys": 170, "macro_excluded": {"hard": 53, "soft": 116}, "single_start_remaining": 1,
+      "active_upper_bound": 0, "predicted_delta": null, "measured_delta": null
+    },
+    "preserved_axis": {
+      "commit": "8722da80f418be907e579234f6f4d93fbd73f9b4",
+      "guard_fix": "ac0505b7b662e7e56bda6250c606d3a8db875e28",
+      "cpu": "tools/codex_review_recovery8.py ac0505b7b66",
+      "path": "strict USO -> test natural OFF on same static incumbent only when K starts protect the requested duplicate axis",
+      "predicted_delta": {"protected_breaks": 0, "time": null},
+      "measured_delta": {"protected_breaks": 0, "checks": 120, "bodies": 30, "time": null},
+      "limits": "D7 TT/NT/TN subset. Fresh release screen and bitwise gate mandatory. D14a both pins verified. D14b rejects all six malformed synthetic inputs."
+    },
+    "column_freeze": {
+      "cpu": "tools/codex_review_timing8.py",
+      "commit": "e0185f5936cde3a022deb5325022e218e4f48326",
+      "sha256": "31338cf2ed62da03e1178ae89a894cbce907e9805b32eab1e23f9ab528965606",
+      "authority": "aabf60fd0e1eda6386acd646adfde0a9bb72dbf4",
+      "path": "same GridBased FP16 TT/NT incumbent -> USO1 clamp or E1g re-aim with guarded SU -> static Origami",
+      "cases": 16, "stock_mapping_flags": 36,
+      "predicted_delta_pct": {"e1/off": 0, "e1/uso1": 0, "uso1/off": 0},
+      "measured_delta": {
+        "statistic": "Hot replay median latency percent over 16 D5 problems, positive slower. Descriptive only.",
+        "e1/off": -0.21262367425227136, "e1/uso1": -0.19288721680276733, "uso1/off": 0.09481721311657143,
+        "unresolved_signs_per_pair": 15, "resolved_magnitudes_per_pair": 0, "paired_loss_gap_vs_zero": 0
+      },
+      "raw": "f9cf8b7b1040f79c00b8be427c480e14f305b310",
+      "raw_sha256": "aa01bf407e69811f5d50c1dc70ba638b3caa91b34d356731ccce4c58bd5a4be0",
+      "score": "17c09c41638780c76abbe76003b464b9cd787a80",
+      "score_sha256": "e44053c36ac8daef6e3dc57b486280cd1553324119071b50b39ec341acf16534",
+      "edit_sha256": "7674bb23445e9d8d676d6ea841651685d21155826857380eee17808da1e6188e",
+      "replay": "tools/codex_review_timing8.py --score 17c09c41638"
+    },
+    "phase6_cap_sensitivity": {
+      "cpu": "tools/codex_review_bounds8.py --phase6 --keys",
+      "sha256": "13eca5293bd307c0912b3e1cd582f34332b01b8fbbdee2a929bd3527f8c59bc5",
+      "scope": "C16 BF16 gfx942 retrospective only. Not F2 probe data, not an H1 test.",
+      "path": "active CUs -> stock/peak L2 bandwidth -> bounds on C14 prices -> bounds on median C16 quotient",
+      "median_intervals": {"long4": [1.379526, 1.380019], "bridge2": [1.299855, 1.307870], "near2": [1.075919, 1.103221]},
+      "measured_delta": null
+    },
+    "column_gates": {
+      "cpu": "tools/codex_review_gates8.py --column 6eb689764c5 286ee3b3583",
+      "raw": "6eb689764c55be90078dc32c0c59aad556ee264c",
+      "score": "286ee3b35831520f8c53a3eb02405086af209a63",
+      "edit_sha256": "cb4e3b486d5910d576ed955775f45b83d6727e6d85bfbee8dfd22fc943c012b1",
+      "measured_delta": {"protected_violations": 0, "checks": 64, "bodies": 16, "arms": 48, "time": null},
+      "scope": "FP16 TT/NT only. E1g preserves columns, not rows. No plain re-aim comparator for the reductions."
+    },
+    "panel_sensitivity": {
+      "cpu": "tools/codex_review_bounds8.py --keys",
+      "sha256": "a4998c193db9e9951d42cf27b6a84dcd72fc69203df4b17e9a5688c0f9d4ee9a",
+      "path": "SummationSplit -> active CU count -> L2 stock and peak service -> bound on log time ratio",
+      "maximum_abs_log_change_bound": {"gfx942": 0.0061284755513112635, "gfx1201": 0.149845742423328},
+      "possible_sign_changes": 0, "measured_delta": null
+    },
+    "axis_gates": {
+      "cpu": "tools/codex_review_gates8.py",
+      "raw": "a1e5b0495dd59f9bda4ee55dfd300e6a58ffdfbe",
+      "score": "618a3e10325b2c81ce0e07b307d490f616ad31fe",
+      "edit_sha256": "9284a637f2f61a6c1eb5c230b22192d626a661f1f8e070741626564bc9aff4cd",
+      "measured_delta": {"protected_violations": 0, "checks": 136, "bodies": 34, "arms": 94, "time": null},
+      "discrimination": {"M": [23, 26], "N": [18, 26], "natural_M": [1, 2], "natural_N": [18, 24], "moved": [17, 26]},
+      "scope": "Sampled inputs, 26 paired mapping interventions. No performance or universal-input inference."
+    },
+    "axis_design": {
+      "cpu": "tools/codex_review_detaxis8.py --column d86a15c8791",
+      "axis": "8c3216f0dac3f1f2ec6fc3a640061dda46648447",
+      "axis_sha256": "2c54883679f7856a8959b72deb2ccbb4f0789b4d37c8e9f2f00b989954465037",
+      "column": "d86a15c8791da199b0d04f933e6abf7a7be04ac9",
+      "column_sha256": "51800b9ecf8b6be79393575bec4b1408c74af2d287530b281f58e3e30c38c80f",
+      "arms": {"axis": 94, "column": 48},
+      "predicted_delta": {"protected_bitwise_differences": 0, "time": null},
+      "measured_delta": null
+    },
+    "channel_done": {
+      "commit": "fa6fd7232fdc43d62cd15ca56ddda271e39284f6",
+      "cpu": "tools/codex_review_pages8.py --descriptive",
+      "description": "7b4d050057f4698d43f07d430a07fed2140de60b",
+      "description_sha256": "ec7c12c66f288ad9196f6c4efa2fb049fba2c034958cb284bc1f0dada154f817",
+      "post_refusal_only": {"pages": 255, "challenges": 41888, "rechecks": 2504, "errors": 0},
+      "eligible_for_pricing": false, "full_capture_errors": null, "time": null
+    },
+    "ledger_revision_2": {
+      "commit": "5f05f6ef22d8e6be36711ee3fc9f20464d185fd8",
+      "sha256": "55a3897b33e23a0090f60c2a351c6f4a2b7511f9017acfda289c617033d38e3b",
+      "admission": "Same keys, reservation removed. Normalize datatype aliases and qualify indices by device UID map."
+    },
+    "underfill_design": {
+      "cpu": "tools/codex_review_plan8.py",
+      "cohorts": "2bbbbea84ce359f57d831f64254f578f62aaed0a",
+      "reserved_keys_sha256": "2aa89daf1ec69076eacf8aec48b731d76647b25cd3d077f64c611ea17c6d8e48",
+      "freeze": "ba0e51b3f138cc642c39656fae5872a5964f22c6",
+      "roofs_sha256": "517dfc9e3dfd603312332ff8a1bb7137b55f532b2809425c6d3eb549c268182c",
+      "path": "fixed body and K, M,N -> active CUs -> L2 bandwidth at peak vs stock share -> probe time ratio",
+      "predicted_reduction_pct_min_median_max": {
+        "gfx942": [0.009938, 0.108691, 0.264406], "gfx1201": [4.390233, 19.176803, 44.043949]
+      },
+      "measured_delta": null
+    },
+    "ledger_registration": {
+      "commit": "22a3ab2d44c72876efebaf25647b0558e3a4434b",
+      "sha256": "d8415bec0cb5d692ff89814706ae48cc2b6ab530e6205702e3abdcf9db624907",
+      "cpu": "tools/codex_review_exposure8.py --ledger 22a3ab2d44c --keys",
+      "mapping_qualified_sha256": "4cb68753cf0ba06f21533213410d3aa2d7baccbca596ac204ebaeecd4d427373",
+      "admission": "No reserved U17 rows for fresh timing; reject declared soft hits and partial candidates. See R4."
+    },
+    "exclusions": {
+      "cpu": "tools/codex_review_exposure8.py --keys",
+      "sha256": "19318384db226ecd8f5f02444ac3752aedc9c4ea69e2338db5419f583628bea3",
+      "body": 288, "uid": 686, "symbol": 1032, "typed_macro": 412, "problem": 1790
+    },
+    "axis_retrospective": {
+      "cpu": "tools/codex_review_axis8.py",
+      "input": "graph/edits/codex-usotail-determinism.json:evidence",
+      "protected_failures": 0, "observed": 129, "missing": 9, "active": 109, "driver_failures": 91
+    },
+    "reader_amendment": {
+      "registration": "4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
+      "ticket": "640f4a1743f74c9b362556fa77609e69bd5dbe8a",
+      "raw": "c757f3efc2575461950bc0e4d195d846e56a90f2",
+      "raw_sha256": "52c6f0f36302c1dd3a7bc61bd69a16963bc8b3fb95e23dcc15095851fb8c3edd",
+      "stop": "e288d1b189091c3167bae0768e1ec3d34781c119",
+      "stop_sha256": "13b2a1158ff01c5150c617481293a0bc83bfddf8b6b3db207fb5fe423e27649f",
+      "cpu": "tools/codex_review_pages8.py --raw c757f3efc25 --invalid e288d1b1890",
+      "refusal": {"ordinal": 5436, "TCC_REQ": 140158, "floor": 155648, "below_floor": 1, "matrices": 11648},
+      "admission": "No channel labels admitted. PAGE_PHASE blocked. USO1 -> TIME unpriced, not zero.",
+      "device_assembly_sha256_both": "83aed9f1430cf1d3cce1b53910b3867d7f7deb159528764737ddcd323c48a9ea",
+      "predicted_delta": {"wrong_challenge_labels": 0, "wrong_anchor_rechecks": 0, "time": null},
+      "measured_delta": null
+    },
+    "reader_refusal": {
+      "cpu": "tools/codex_review_pages8.py --rejected 8edbb1d3770",
+      "registration": "2ed0010eb4bd8fdcdabece915233b145b0685306",
+      "ticket": "59c96fff07b26c5d354f67c1a9ab82b617765bb8",
+      "raw": "8edbb1d3770fdacc3414ec92951aa2459bfc2251",
+      "raw_sha256": "e9c89b8446ce92efe130308cf1dc23820baf91e5d6e71e7893fcbb9b82fa01c6",
+      "stop": "94b6d19df871bc7d1533e493d2dc5ba801a76cce",
+      "checked": 422, "scored": 0, "errors": null, "time": null,
+      "admission": "invalid capture, no labels or price; T2 replacement must be a separate registration"
+    },
+    "reader_design": {
+      "cpu": "tools/codex_review_pages8.py",
+      "registration": "6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0",
+      "prelaunch_refusal": "543a8302097512a47d51025109ae954c0b28c193 ticket; zero dispatches reported at P5",
+      "abi_amendment": "2ed0010eb4bd8fdcdabece915233b145b0685306",
+      "amended_plan_sha256": "73f4bba953ae322b70d40b9f43602a3fb7b4060de6f99c867dbebedfcc0c1e45",
+      "program_sha256": "bd162f4bb5c06f2e1c7d492f99ad5803d830e0066ac8686c494bc3d0a69b97c2",
+      "scope": "256 live pages, common low-bit law assumed; 16 pages span all 19 low dword bits"
+    }
+  }
+}
