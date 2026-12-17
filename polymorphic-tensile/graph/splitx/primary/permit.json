@@ -1,0 +1,21 @@
+{
+  "approved": {
+    "freeze": "83247f9094f731d62d6a3e2ec4dc44195244d88a",
+    "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+    "workspace": "1d8c067bffab8e82bdadf1a42483eff0c6009cdd"
+  },
+  "authorization": {
+    "approval_sha256": "8938bede1eeca49475d36c7260e93f1efbfb0a9491f2172d3f27ce075a6e7b5e",
+    "clock": "workstation",
+    "created_utc": "2026-12-17T07:56:49.728241+00:00",
+    "issued_utc": "2026-12-17T07:56:26Z",
+    "lines_sha256": "01deafc079f2dd57187606153a8c9607fc602abbb804d00e43132cbfb793bd09"
+  },
+  "build_sha256": "a557d8dbcca165c0d0b08308ca5a67f3319e33e4bf0c5924b1c2b88d5a0cc020",
+  "code_pin": "83247f9094f731d62d6a3e2ec4dc44195244d88a",
+  "freeze_sha256": "a9675e2ba9fa55f09aa2d89177d5407816eb2995cd9f2ba52208e64bf69548b4",
+  "gate_sha256": "1757fe0824c84a74c725ecf67a276edc4865aac5b71bd40db2c0b9e535d50122",
+  "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+  "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+  "stage": "measure"
+}

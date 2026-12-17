@@ -740,3 +740,46 @@ with that full SHA independently reproduced 29 reductions and **180/180**
 arm × unit × reference × panel comparisons. Registration, staged device
 manifest and workspace support replayed byte-identically. Both remote
 staging directories match B11 by SHA-256, without a primary permit.
+
+### Regime limits [structural, before primary timing]
+
+**A transfer test, not an exact replication.** All ten underfilled
+STRUCT test cases were f16, g=2, K=8192–73728
+(`graph/codex-struct/panel.json:cases`, `notes/codex-struct.md` §1).
+B1 independently fixes g by fill. In B **every** priced underfilled
+problem uses BF16 and g=4. Every priced near/full problem uses g=2.
+For each of the following subsets, join `graph/splitx/plan.json:rows`
+to the named support by ID, compute T/S from `tiles/slots`, and take the
+range. S is from serialized occupancy, **not** a measured resident count.
+
+| subset | problems | under T/S | under K | near T/S | full T/S |
+|---|---:|---:|---:|---:|---:|
+| gfx942 B11 priced | 21 | .266–.421 | 576–6144 | .711–.987 | 1 exactly |
+| gfx1201 B12 measured | 29 | .422–.475 | 1024–4096 | .500–.938 | 1.313–8 |
+
+Thus no underfilled K range here overlaps STRUCT's. **All five** supported
+primary full grids have T=S=304; they test split costs at the boundary,
+not many rounds of saturation. The B1 rounds baseline gives −50% on all
+four primary underfilled cases and 0 on all 17 others. The combined
+model predicts savings only on the two underfilled K=6144 cases, indices
+95 and 97 (`graph/splitx/primary/freeze.json:forecasts`). No multiplication
+of strata, no K threshold inferred: fill, g, K, dtype, tile and architecture
+are not independently randomized. The measured contrast is the **joint**
+price of changing the grid, partial writes/reads and PostGSU on one fixed
+incumbent, not a measurement of any one edge in isolation.
+
+## B14 — primary authorization [before timing]
+
+T13 approved **only** the 21 B11 primary passes on 2026-12-17 at
+07:56:26 UTC. `splitx.prepare measure --track P --pin` with B11's full
+SHA verified the gate, prior, source and approval; the dated permit is
+`graph/splitx/primary/permit.json`. Keep 12 bare and 9 scheduled, no
+device calls on the four support refusals or the completed L track.
+Use B5's per-attempt clock exchange; both clocks must have passed the
+permit. Report the raw evidence before scoring. T13 independently
+replayed 54/54 forecasts (binding binary hashes are build-specific).
+R24 independently verified the L score and primary forecasts. R25
+items 24–25 concern the new K-start work: **exclude all 60 B cases**
+including all refusals, using both B1 lists, the plan's compiled
+identities and any matching aliases in the new build.
+The exposure set is the registration, not the set that survives timing.
