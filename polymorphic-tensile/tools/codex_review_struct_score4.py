@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_struct_score4.py STRUCT_REV [--detail] [--controls] [--exact] — held-out CPU reduction."""
+"""Usage: codex_review_struct_score4.py STRUCT_REV [--detail] [--controls] [--exact] [--p3] — held-out CPU reduction."""
 
 import argparse
 from collections import Counter
@@ -197,6 +197,22 @@ def formatted(score):
     return ' '.join(f'{value:+.7f}' for value in values)
 
 
+def predecessor(samples):
+    for name in PANELS:
+        group = [sample for sample in samples if sample.member(name)]
+        rows = [sample.contrast('p3') for sample in group]
+        main = scores(group, model='p3')
+        pin = scores(sorted(group, key=lambda sample: sample.pin), model='p3', unit='pin')
+        independent = scores(group, model='p3', independent=True)
+        omitted = deletions(group, model='p3')
+        wins = sum(left < right for left, right in (row.losses() for row in rows))
+        signs = sum(row.predicted * row.measured > 0 for row in rows)
+        distinct = sum(row.predicted != 0. for row in rows)
+        print('P3', name, 'nonzero, sign, strict wins', distinct, signs, wins, 'rank', round(main['rank'], 6),
+              'vs zero', formatted(main), 'pin', formatted(pin), 'R0 CI and drop-one point range',
+              *(round(value, 7) for value in (*independent['interval'], min(omitted.values()), max(omitted.values()))))
+
+
 def audit(samples, detail=False, controls=False):
     retained = [sample for sample in samples if sample.observed['retained']]
     require(retained == samples, 'primary and all-valid diverged; report separately')
@@ -239,8 +255,11 @@ if __name__ == '__main__':
     parser.add_argument('--detail', action='store_true', help='show acquisition checks, order diagnostics and deletions')
     parser.add_argument('--controls', action='store_true', help='score all cuts, comparator and slot controls')
     parser.add_argument('--exact', action='store_true', help='small-frame exact discrete bootstrap vs draws')
+    parser.add_argument('--p3', action='store_true', help='R63: scope of the corrected ungated P3 comparison')
     options = parser.parse_args()
     frame, _ = readout(published('codex-struct', options.revision), options.detail)
     audit(frame, options.detail, options.controls)
     if options.exact:
         exact_intervals(frame)
+    if options.p3:
+        predecessor(frame)

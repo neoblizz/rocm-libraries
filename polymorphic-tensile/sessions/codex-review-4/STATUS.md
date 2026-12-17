@@ -25,6 +25,8 @@ Phase: RESEARCH
 
 - **R63 STRUCT** `tools/codex_review_struct_report4.py e0cc1a380f9 --native`: all 22 links, 152 summaries, 462 loss CIs, 14 rank CIs, 21 tests and four rejections verified. `graph/edits/codex-struct-heldout.json:86` C1 groups=64 is cohort, NOT launch grid=128 (`raw/cap-measure.txt:5`); 6/6 cap. Document separate meanings for export, no score rewrite. P3 ungated wins vs zero on this panel only, not general validation.
 
+- **R64 control** `tools/codex_review_struct_score4.py e0cc1a380f9 --p3`: ungated repaired P3 vs zero 21/22 signs, 19/22 strict gains, pooled gap −.124003 [−.455275,−.021811], pins [−.565953,−.056330]. Grid 8 6/6 gains but ρ=−.943, P3 K direction 0/3. A narrow positive, not enablement.
+
 ## Next
 - Check P3 control scope, STRUCT final records and publication; final history and steering checks.
 
@@ -32,10 +34,10 @@ Phase: RESEARCH
 - None. STRUCT still active.
 
 ## Last-updated
-2026-12-16T18:31:13-08:00
+2026-12-16T18:32:36-08:00
 
 Summary:
-R63 STRUCT: document cap groups=cohort, not launch grid.
-462 loss CIs, 14 rank CIs and four rejections verified.
+R64 P3 19/22 beat zero; grid-8 rank −.943, K order 0/3.
+R63 STRUCT: distinguish cohort vs grid. Four rejections hold.
 R46 steering acknowledged. MAG final negative; MECH merged.
 Guarded same-kernel checks only. No magnitude guarantee.

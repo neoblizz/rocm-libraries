@@ -2363,3 +2363,40 @@ family support of this counterexample: compare P3 vs zero in all
 seven prespecified panels, equal pins, omissions and point sign counts,
 without further model or cohort selection. Recheck graph annotations,
 frozen file bindings and native evidence refusals as they land.
+
+## R64 — where the older control does and does not transfer
+
+[R] Protocol `5507c0e0fde`; `tools/codex_review_struct_score4.py
+e0cc1a380f9 --p3` (`predecessor`). Same controls as R54 and R60.
+Repaired P3 **vs zero**, not STRUCT vs P3. All 22 nonzero forecasts;
+within each panel, case order and sorted pin order respectively.
+
+| panel | sign / strict wins / n | ρ | problem gap [95%] | equal-pin gap [95%] |
+|---|---:|---:|---:|---:|
+| pooled | 21/19/22 | .840 | −.1240 [−.4553,−.0218] | −.1573 [−.5660,−.0563] |
+| cap | 6/6/6 | .543 | −.0073 [−.0182,−.0064] | −.0112 [−.0159,−.0064] |
+| split | 15/13/16 | .844 | −.2967 [−.5701,−.0470] | −.1651 [−.6091,−.0589] |
+| under | 10/9/10 | .576 | −.5068 [−.6081,−.1014] | −.4537 [−.5947,+.0014] |
+| full | 5/4/6 | .657 | −.0378 [−.2506,+.2064] | −.0378 [−.2506,+.2064] |
+| grid 8 | 6/6/6 | −.943 | −.5888 [−.6228,−.4474] | −.5733 [−.6238,−.4713] |
+| grid 40 | 4/3/4 | .800 | −.0743 [−.4360,+.0658] | −.0743 [−.4360,+.0658] |
+
+[D] Pooled R0 check [−.454347,−.021797]; every single-pin omission
+retains a negative point gap (−.161073 to −.090991). This is a
+meaningful counterexample to “the graph never beats zero”. **Not**
+support for unconditional enablement: grid-8 magnitudes all beat zero
+yet the order is nearly reversed; R60's P3 K contrasts all have wrong
+signs. Full, grid 40 and the under equal-pin interval remain unresolved.
+The cap gain in error is small, conditional on the two test pins and
+not transport of a performance benefit: positive predictions mean harm.
+
+[D] Predeclare a **retrospective** edge attribution before computing it.
+`0cb92e8c984:graph/edits/codex-struct-topology.json:predictions` already
+froze stale and repaired controls before all acquisition; R54 verified
+them. Cut `perf:GRID_FILL->TIME` with P3 costs fixed. Predicted impact
+on the controls only: 10 under predictions move, no price change for
+the six full or six cap cases. Hypothesis: removing fill eliminates the
+pooled win vs zero; test without refitting, paired in every R60 panel
+and with equal pins. Explicitly check the small-n equal-pin P3 interval
+against exact multiplicities. These post-score questions cannot earn a
+new acceptance. Record non-support if evidence goes the other way.
