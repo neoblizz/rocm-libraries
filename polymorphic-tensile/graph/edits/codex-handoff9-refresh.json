@@ -1,0 +1,29 @@
+{
+  "id": "codex-handoff9-refresh",
+  "schema": "codex-handoff/qualification/1",
+  "edit_ops": [
+    "Remove the N-tile dependency for column-only USO; rewire to M and bound the stagger by the rounded shipped start count on eligible singles (E1g). Restore the problem mode and key when the preference is removed.",
+    "Alternative to E1g: replace the full M-driven mask by a two-start band on three qualified launches.",
+    "On E1g's eight-M-tile exception, replace WGM=8 and shift=2 by WGM=1 and shift=1 together (experiment only).",
+    "When Stream-K removes GSU, restore the classic swizzled operand's MI-row multiplier on both the K step and the partial start."
+  ],
+  "nodes": ["USO", "StaggerUMapping", "StaggerU", "strideShift", "WorkGroupMapping", "StreamK", "GlobalSplitU", "DirectToVgprA", "MatrixInstM", "DirectToVgprB", "MatrixInstN"],
+  "edges": ["clamp:USO2->StaggerUMapping", "der:strideShift->SU_eff", "der:StaggerUMapping->K_START_SPREAD", "clamp:StreamK->GlobalSplitU"],
+  "regime": "Repeat known correctness checks only, never held-out observations. Baseline per arm is the corresponding earlier product patch, NOT OFF, the other patch or a different kernel. No change to selection, structural edges or timing weights.",
+  "predicted_delta": {
+    "path": "Identical product edits and serialized launches imply identical analytical inputs: Origami(after refresh) - Origami(before refresh) = 0 cycles where defined. No claim about actual latency, incorrect launches or parity vs OFF. Only correctness will be checked.",
+    "cycles_for_identical_inputs": 0,
+    "column_path": "USO2 -> M-tile driver -> equal K starts across N. Mask, spacing and issue order can change the value but not that independence. Expect zero mismatching duplicate columns, not row or cross-mode equality.",
+    "gfx1201": "Replay the E1g 10 inputs x3, cap's 3 eligible and 3 control cells, and the short-phase experiment's target and four controls. Check resolved index, UID, grid and both argument words. Expect the prior patched words and column answers, including 02020001 on the cap and 01200001/08010001 on the short-phase target.",
+    "gfx942": "Replay the 16 detaxis E1g cases: columns preserved, USO1 both axes. Separately cell 38: DirectToVgprA with MI16 and DepthU256 -> start 4096 elements and step 8192 bytes -> zero wrong A windows of 256, unchanged incumbent. Predict strict validation for all fixed arms at K=256/512/1024/65536. Norms alone are not bits. No forecast of equality of different floating point reduction orders."
+  },
+  "measured_delta": null,
+  "evidence": [
+    "graph/edits/codex-handoff-qualification.json:measured_delta",
+    "graph/edits/codex-detaxis-column.json:measured_delta",
+    "data/codex_col_band_host_cap.json:2-25",
+    "data/codex_col_band_host_unchanged.json:2-25",
+    "data/codex_col_transpose_gates.csv:2-27",
+    "graph/edits/feature-enable-p3-cell38-dtv-swizzle.json:measurement"
+  ]
+}
