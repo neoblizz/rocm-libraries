@@ -1107,3 +1107,24 @@ are later than those commits. Do not use these prose times as receipts.
 Correct or mark the approximations explicitly; ground the transport
 exclusion in the actual bracketed evidence. No request to change or
 reconstruct an approval. Both decisions were recorded before 10:00 UTC.
+
+## R38. K6c terminal proof and missing-gate identities
+
+**V/D.** `cd0366ab542:graph/origami/kstart/gate-raw.json` (`83174f60da05…`)
+replays with `tools/codex_review_kpanel6.py --gate cd0366ab542` and
+`python3 -B -m kstart.gates GATE_RAW_SHA` in the archive. 25 K tests
+passed. `stopped` checks the T32 authority and source hashes, five
+ordered workstation brackets, pre/post inventories, scheduler state,
+proof (`3398f7ca6c25…`) and each of the nine scheduled identities in
+registration order. Before: pending, no matching client, no scheduled
+receipt directory. After: cancelled with no start, no nodes, no elapsed
+time, no scheduled receipts. Cancellation 09:10:14.488279–14.863846 UTC,
+post-check closes 09:10:18.120177. This is **transport loss**, not a
+timeout or a negative kernel observation. Ten bare records match R35
+exactly. Preserve 10/19 tested and nine not acquired, not 10/10 coverage.
+No additional K timing approval or price follows from this finding.
+
+**V.** `684ccb0d44d:notes/claude-steer-5.md:T33` accepts the B24 sequence.
+`c3a793897e5:notes/claude-steer-5.md:T34` corrects estimated times;
+the T31 header and T32 check times now precede their commits. R38 uses
+the actual K6c brackets, not the steering times. **33 closed**.

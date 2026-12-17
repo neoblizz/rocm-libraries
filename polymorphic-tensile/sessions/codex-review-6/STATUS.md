@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R37 reviewed demand 5d07f81ac35 (DONE), splitx 45eb9e4e1f3, steering 3d4113527cd, K-start e3a684d261e. 22:06 and 23:54 acknowledged. B24 reallocation proof checked. Paths relative to polymorphic-tensile/.
+Done: R38 reviewed demand 5d07f81ac35 (DONE), splitx 45eb9e4e1f3, steering c3a793897e5, K-start cd0366ab542. 22:06 and 23:54 acknowledged. K6c combined proof accepted. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -52,14 +52,14 @@ Done: R37 reviewed demand 5d07f81ac35 (DONE), splitx 45eb9e4e1f3, steering 3d411
 
 32. RESOLVED T31/K6b: first workstation opening, whole lane. T32 supersedes cutoff on transport stop. Require evidence before accepting nine not acquired; preserve 19.
 
-33. Steering: T31/T32 prose times 09:04/09:10 UTC later than their commits 09:02:29/09:07:34 UTC (R37). Label estimates or correct them; use actual bracketed K proof for transport exclusion. No approval reconstruction or protocol change.
+33. RESOLVED T34: estimates corrected; no approval reconstructed. K6c proof uses actual brackets and no-attempt inventories.
 
-Next: Check 24–25 on K evidence, 26 on P final receipt. B24 terminal/zero-file proof passes. No authority for another allocation.
+Next: Check 24–25 on K four-price freeze, approval and timings. 26 on P final receipts (B24 accepted T33). No open design corrections.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-17T01:10:26-08:00
+Last-updated: 2026-12-17T01:17:22-08:00
 
 Summary:
-R37 #33: steering timestamps later than commits; do not use as receipts.
-B24: FAILED, zero files, one authorized replacement, matching nine IDs.
-K T32 transport stop supersedes deadline. Await zero-attempt proof.
-No support swaps. Planned K 19, B 25; actual P receipts pending.
+R38 #33 closed T34. K6c terminal, no start, zero scheduled attempts.
+Ten gates unchanged; nine not acquired, not negative outcomes. 25 tests pass.
+Require 19 planned in K freeze and scores. No timing approval implied.
+B24 accepted T33; P raw and K forecasts pending.

@@ -104,6 +104,12 @@
       "tested": 10, "uso1_both_axes_pass": 10, "off_row_failures": 2, "off_column_failures": 1,
       "replay": "tools/codex_review_kpanel6.py:bare,gates"
     },
+    "combined_gate": {
+      "source": "cd0366ab542:graph/origami/kstart/gate-raw.json",
+      "proof_sha256": "3398f7ca6c253f4943516f13cd3bf1cbfebf3e1f77ce6b386ba7e3e7249f5832",
+      "planned": 19, "tested": 10, "not_acquired": 9, "reason": "transport_lost_before_first_exchange",
+      "replay": "tools/codex_review_kpanel6.py --gate cd0366ab542"
+    },
     "replay": "tools/codex_review_kstart6.py:panel_registration"
   },
   "measured_delta": {
