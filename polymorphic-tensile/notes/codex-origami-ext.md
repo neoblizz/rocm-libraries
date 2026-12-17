@@ -223,3 +223,32 @@ cache served each byte, the physical bank decoder, or GEMM overlap. The
 private 32 MiB individual excesses span 0.189–1.735. The nonzero shared
 padding control despite zero nominal concentration is evidence that the
 histogram alone misses a shared-panel effect; do not extrapolate as a law.
+
+### S2 — use 371a329f7b6 with constants 72b4131eacc for the extension freeze
+
+**[Verified units correction]** GEMM occupancy counts WGs per four-SIMD
+resource group, not per physical CU (`O/include/origami/hardware.hpp:OCCUPANCY_SIMDS`;
+`T/tensilelite/KernelWriterAssembly.py:getOccupancy`). The corrected
+`O/src/origami/gemm_extensions.cpp:trace_panels` therefore uses 32 × occupancy
+on gfx1201 vs 304/256 × occupancy on these CDNA devices, capped at the grid.
+Default lockstep, same caches. Sensitivity only: set options.sliding for
+uniformly delayed work slots or options.resident_workers to 64 × occupancy
+for the old gfx1201 window. Never select between these by score. The page
+test did vary row-start concentration; its omission was pitch and sharing.
+
+**[CPU test]** Run tools/origami_ext/build.sh and, on its PYTHONPATH,
+tools/origami_ext/differential.py. All 48 cases agree exactly with
+14d6cfabe01:tools/graph_reuse/spread_reuse.py:replay_py on bytes served at
+each level and all four conditional operand hit fractions. The observer
+counts membership tests on the oracle's OrderedDict without changing the
+decoding. Both windows, aligned dense TN, batch one, 8/64 MiB, cold, no
+D allocation, varied SU, mapping, GSU, GSUC and RR. The window changes 22/24
+byte triples. Sliding conserves requests; no equivalence claim beyond that
+for sliding. Full native suite: 222 cases, 772500 assertions; Python smoke
+passes. This does not validate the timing or address-bit assumptions.
+
+**[R92–93 clarification]** The strided registration uses *start-only* C. At
+16 KiB pitch, a 64 B step offsets the 32 staggered starts by half a bin
+on odd iterations. Then 31C is 0.9375 rather than 1; the step mean 0.96875
+changes only the largest 256 MiB individual excess, not the registered
+median (`tools/origami_ext/strided.cpp:strided`, `strided.py:summarize`).
