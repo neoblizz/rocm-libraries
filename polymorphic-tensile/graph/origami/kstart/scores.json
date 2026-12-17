@@ -1,0 +1,6541 @@
+{
+  "bitwise": {
+    "M": {
+      "control_clean": 7,
+      "general_changed": 7,
+      "off_any": 2,
+      "off_cols": 0,
+      "off_rows": 2,
+      "on_clean": 7,
+      "planned": 14,
+      "tested": 7
+    },
+    "N": {
+      "control_clean": 3,
+      "general_changed": 3,
+      "off_any": 1,
+      "off_cols": 1,
+      "off_rows": 0,
+      "on_clean": 3,
+      "planned": 5,
+      "tested": 3
+    },
+    "all": {
+      "control_clean": 10,
+      "general_changed": 10,
+      "off_any": 3,
+      "off_cols": 1,
+      "off_rows": 2,
+      "on_clean": 10,
+      "planned": 19,
+      "tested": 10
+    }
+  },
+  "decision": {
+    "ci": [
+      0.0,
+      0.0
+    ],
+    "gap": 0.0,
+    "primary": "uid/all/kstart-zero",
+    "supported": false,
+    "verdict": "tie"
+  },
+  "evidence": {
+    "forecast_sha256": "1e8011262b90945fc464e5c8981f3c37c5d76a0a664b5b0e543427e7b8d2345c",
+    "freeze": "b812956bfa6c4f1524f549c2f8323bcd8ca6ff6d",
+    "gates": "cd0366ab542d33573b263f988def83dcf38516eb",
+    "panel": "a2e253e85ea02c9543be480745e585ba735ebb71",
+    "raw": "a9b501e6d451101c73ee16ff854cca6022d7ee68",
+    "raw_sha256": "559b388837746cf8c67941fe64f771fb615b4e9afca5a4d4e4ad77266b8867b6"
+  },
+  "method": {
+    "attempts_per_case_per_stage": 1,
+    "baseline_commit": "3e83152e5f51632c3de11768a8575bc6726aa9df",
+    "blocks": 12,
+    "bootstrap": 20000,
+    "candidate_commit": "3e83152e5f51632c3de11768a8575bc6726aa9df",
+    "intervals": "95% paired percentile; 95% Wilson on proportions",
+    "matched": "same incumbent, workload, hot calls, driver, shift; C starts at zero",
+    "minimum_log_floor": 0.009950330853168083,
+    "models": [
+      "stock",
+      "ext",
+      "kstart",
+      "zero"
+    ],
+    "pattern_check_result": "skipped (no database)",
+    "primary": "UID median absolute log error: kstart - zero; paired difference of medians",
+    "resolved": "abs(center) > 1 or 2 own floors, no sign-count filter",
+    "roles": [
+      "S",
+      "A",
+      "C",
+      "R"
+    ],
+    "seed": 94218,
+    "slots_per_block": 8,
+    "strata": [
+      "all",
+      "M",
+      "N",
+      "bare",
+      "scheduled",
+      "distinct"
+    ],
+    "tail_absolute_pct": 10.0,
+    "tail_reference": "A active: 2/89; descriptive only",
+    "timing": "u=median(log(A/S)); v=median(log(R/C)); d=median(log(A/S)-log(R/C))",
+    "transfer": "none outside this build and regime",
+    "units": [
+      "uid",
+      "problem"
+    ],
+    "warm": 4
+  },
+  "results": {
+    "problem": {
+      "M": {
+        "active": {
+          "floor_quantiles": [
+            0.026387519039475688,
+            0.0350325051202258,
+            0.0480787103635837
+          ],
+          "iqr": 0.007630943157600711,
+          "median": -0.0012792268678443258,
+          "median_absolute": 0.003956808203759343,
+          "median_absolute_ci": [
+            0.0012792268678443258,
+            0.006579317967277221
+          ],
+          "median_ci": [
+            -0.006579317967277221,
+            0.003441535356727591
+          ],
+          "quartiles": [
+            -0.0054742756290869984,
+            0.002156667528513713
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              }
+            }
+          }
+        },
+        "active_minus_sham": {
+          "ci": [
+            -0.003975239279464075,
+            0.0039440770871540555
+          ],
+          "gap": -8.55778009647059e-05
+        },
+        "adjusted": {
+          "floor_quantiles": [
+            0.03667572810521946,
+            0.053800602713585624,
+            0.061775995959755095
+          ],
+          "iqr": 0.020548332119234104,
+          "median": -0.007652287097592517,
+          "median_absolute": 0.011574762786941983,
+          "median_absolute_ci": [
+            0.007652287097592517,
+            0.01296866471303591
+          ],
+          "median_ci": [
+            -0.01264108676172555,
+            0.011574762786941983
+          ],
+          "quartiles": [
+            -0.011538331913623327,
+            0.009010000205610777
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              }
+            }
+          }
+        },
+        "complete": 7,
+        "contrasts": {
+          "ext-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-ext": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "stock-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          }
+        },
+        "coverage": {
+          "ci": [
+            0.26799202452413634,
+            0.7320079754758637
+          ],
+          "fraction": 0.5,
+          "hits": 7,
+          "total": 14
+        },
+        "models": {
+          "ext": {
+            "ci": [
+              0.0012792268678443258,
+              0.006579317967277221
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.003956808203759343,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "kstart": {
+            "ci": [
+              0.0012792268678443258,
+              0.006579317967277221
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.003956808203759343,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "stock": {
+            "ci": [
+              0.0012792268678443258,
+              0.006579317967277221
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.003956808203759343,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "zero": {
+            "ci": [
+              0.0012792268678443258,
+              0.006579317967277221
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.003956808203759343,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          }
+        },
+        "planned": 14,
+        "sham": {
+          "floor_quantiles": [
+            0.022511294631392367,
+            0.025775999168293498,
+            0.032294188178430425
+          ],
+          "iqr": 0.005967462271154717,
+          "median": 0.0017800320828311332,
+          "median_absolute": 0.004042386004724049,
+          "median_absolute_ci": [
+            0.0017800320828311332,
+            0.005254466147308401
+          ],
+          "median_ci": [
+            -0.004372109574853058,
+            0.004042386004724049
+          ],
+          "quartiles": [
+            -0.0026286488287311097,
+            0.0033388134424236077
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              }
+            }
+          }
+        },
+        "specificity": {
+          "ci": [
+            0.6456695649333126,
+            1.0
+          ],
+          "fraction": 1.0,
+          "hits": 7,
+          "total": 7
+        },
+        "tail": {
+          "complete": {
+            "ci": [
+              0.0,
+              0.3543304350666873
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 7
+          },
+          "faster": {
+            "ci": [
+              0.0,
+              0.3543304350666873
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 7
+          },
+          "planned": {
+            "ci": [
+              0.0,
+              0.21531080273763575
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 14
+          },
+          "slower": {
+            "ci": [
+              0.0,
+              0.3543304350666873
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 7
+          },
+          "threshold_pct": 10.0
+        }
+      },
+      "N": {
+        "active": {
+          "floor_quantiles": [
+            0.016548604793805186,
+            0.019928447849044368,
+            0.3600443057490334
+          ],
+          "iqr": 0.0017097677938474542,
+          "median": 0.0015893149702562485,
+          "median_absolute": 0.0015893149702562485,
+          "median_absolute_ci": [
+            0.0012365234205845381,
+            0.00218301216711037
+          ],
+          "median_ci": [
+            -0.0012365234205845381,
+            0.00218301216711037
+          ],
+          "quartiles": [
+            0.00017639577483585518,
+            0.0018861635686833094
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              }
+            }
+          }
+        },
+        "active_minus_sham": {
+          "ci": [
+            -0.011954891555722214,
+            0.0009418391764198994
+          ],
+          "gap": -0.0005224464650423098
+        },
+        "adjusted": {
+          "floor_quantiles": [
+            0.03016628916586256,
+            0.04684330581108065,
+            0.37347679580878496
+          ],
+          "iqr": 0.009832696302906044,
+          "median": 3.1598177001690734e-05,
+          "median_absolute": 0.0013760361353791846,
+          "median_absolute_ci": [
+            3.1598177001690734e-05,
+            0.0182893564704329
+          ],
+          "median_ci": [
+            -0.0182893564704329,
+            0.0013760361353791846
+          ],
+          "quartiles": [
+            -0.009128879146715606,
+            0.0007038171561904377
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              }
+            }
+          }
+        },
+        "complete": 3,
+        "contrasts": {
+          "ext-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-ext": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "stock-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          }
+        },
+        "coverage": {
+          "ci": [
+            0.23072428127601302,
+            0.8823792257673521
+          ],
+          "fraction": 0.6,
+          "hits": 3,
+          "total": 5
+        },
+        "models": {
+          "ext": {
+            "ci": [
+              0.0012365234205845381,
+              0.00218301216711037
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0015893149702562485,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "kstart": {
+            "ci": [
+              0.0012365234205845381,
+              0.00218301216711037
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0015893149702562485,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "stock": {
+            "ci": [
+              0.0012365234205845381,
+              0.00218301216711037
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0015893149702562485,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "zero": {
+            "ci": [
+              0.0012365234205845381,
+              0.00218301216711037
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0015893149702562485,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          }
+        },
+        "planned": 5,
+        "sham": {
+          "floor_quantiles": [
+            0.012340606508122957,
+            0.014730882163077833,
+            0.024623659253132646
+          ],
+          "iqr": 0.00782798398063851,
+          "median": 0.0012411729906904707,
+          "median_absolute": 0.0021117614352985582,
+          "median_absolute_ci": [
+            0.0012411729906904707,
+            0.013544206525978462
+          ],
+          "median_ci": [
+            -0.0021117614352985582,
+            0.013544206525978462
+          ],
+          "quartiles": [
+            -0.0004352942223040438,
+            0.007392689758334466
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              }
+            }
+          }
+        },
+        "specificity": {
+          "ci": [
+            0.4385029682449546,
+            1.0
+          ],
+          "fraction": 1.0,
+          "hits": 3,
+          "total": 3
+        },
+        "tail": {
+          "complete": {
+            "ci": [
+              0.0,
+              0.5614970317550454
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 3
+          },
+          "faster": {
+            "ci": [
+              0.0,
+              0.5614970317550454
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 3
+          },
+          "planned": {
+            "ci": [
+              0.0,
+              0.43448246478317465
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 5
+          },
+          "slower": {
+            "ci": [
+              0.0,
+              0.5614970317550454
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 3
+          },
+          "threshold_pct": 10.0
+        }
+      },
+      "all": {
+        "active": {
+          "floor_quantiles": [
+            0.020371811106522843,
+            0.03305282116010946,
+            0.05125754295384843
+          ],
+          "iqr": 0.005631319553030502,
+          "median": -0.00018236186014235136,
+          "median_absolute": 0.0028122737619189807,
+          "median_absolute_ci": [
+            0.0012792268678443258,
+            0.005268063085518282
+          ],
+          "median_ci": [
+            -0.004369233290896775,
+            0.0025154251634919196
+          ],
+          "quartiles": [
+            -0.003596731685133662,
+            0.0020345878678968395
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              }
+            }
+          }
+        },
+        "active_minus_sham": {
+          "ci": [
+            -0.0036651511770521526,
+            0.0021354621866633908
+          ],
+          "gap": -0.000526539680504627
+        },
+        "adjusted": {
+          "floor_quantiles": [
+            0.03389811973035923,
+            0.050321954262333136,
+            0.06272063879034111
+          ],
+          "iqr": 0.017267646589728913,
+          "median": -0.003810344460295413,
+          "median_absolute": 0.011005169926231543,
+          "median_absolute_ci": [
+            0.004514161616485851,
+            0.015465221616079225
+          ],
+          "median_ci": [
+            -0.01264108676172555,
+            0.006475399461160583
+          ],
+          "quartiles": [
+            -0.012089709337674438,
+            0.005177937252054475
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              }
+            }
+          }
+        },
+        "complete": 10,
+        "contrasts": {
+          "ext-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-ext": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "stock-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          }
+        },
+        "coverage": {
+          "ci": [
+            0.31707809245113167,
+            0.7267019483882042
+          ],
+          "fraction": 0.5263157894736842,
+          "hits": 10,
+          "total": 19
+        },
+        "models": {
+          "ext": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "kstart": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "stock": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "zero": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          }
+        },
+        "planned": 19,
+        "sham": {
+          "floor_quantiles": [
+            0.02018621794453133,
+            0.024216103021214963,
+            0.03319842336892753
+          ],
+          "iqr": 0.005495717820700037,
+          "median": 0.0015106025367608018,
+          "median_absolute": 0.0033388134424236077,
+          "median_absolute_ci": [
+            0.0016764672129945144,
+            0.005970533973257952
+          ],
+          "median_ci": [
+            -0.0026286488287311097,
+            0.004042386004724049
+          ],
+          "quartiles": [
+            -0.0018051180971262089,
+            0.003690599723573828
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              }
+            }
+          }
+        },
+        "specificity": {
+          "ci": [
+            0.7224672001371109,
+            1.0
+          ],
+          "fraction": 1.0,
+          "hits": 10,
+          "total": 10
+        },
+        "tail": {
+          "complete": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "faster": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "planned": {
+            "ci": [
+              0.0,
+              0.1681792240526162
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 19
+          },
+          "slower": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "threshold_pct": 10.0
+        }
+      },
+      "bare": {
+        "active": {
+          "floor_quantiles": [
+            0.020371811106522843,
+            0.03305282116010946,
+            0.05125754295384843
+          ],
+          "iqr": 0.005631319553030502,
+          "median": -0.00018236186014235136,
+          "median_absolute": 0.0028122737619189807,
+          "median_absolute_ci": [
+            0.0012792268678443258,
+            0.005268063085518282
+          ],
+          "median_ci": [
+            -0.004369233290896775,
+            0.0025154251634919196
+          ],
+          "quartiles": [
+            -0.003596731685133662,
+            0.0020345878678968395
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              }
+            }
+          }
+        },
+        "active_minus_sham": {
+          "ci": [
+            -0.0036651511770521526,
+            0.0021354621866633908
+          ],
+          "gap": -0.000526539680504627
+        },
+        "adjusted": {
+          "floor_quantiles": [
+            0.03389811973035923,
+            0.050321954262333136,
+            0.06272063879034111
+          ],
+          "iqr": 0.017267646589728913,
+          "median": -0.003810344460295413,
+          "median_absolute": 0.011005169926231543,
+          "median_absolute_ci": [
+            0.004514161616485851,
+            0.015465221616079225
+          ],
+          "median_ci": [
+            -0.01264108676172555,
+            0.006475399461160583
+          ],
+          "quartiles": [
+            -0.012089709337674438,
+            0.005177937252054475
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              }
+            }
+          }
+        },
+        "complete": 10,
+        "contrasts": {
+          "ext-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-ext": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "stock-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          }
+        },
+        "coverage": {
+          "ci": [
+            0.7224672001371109,
+            1.0
+          ],
+          "fraction": 1.0,
+          "hits": 10,
+          "total": 10
+        },
+        "models": {
+          "ext": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "kstart": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "stock": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "zero": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          }
+        },
+        "planned": 10,
+        "sham": {
+          "floor_quantiles": [
+            0.02018621794453133,
+            0.024216103021214963,
+            0.03319842336892753
+          ],
+          "iqr": 0.005495717820700037,
+          "median": 0.0015106025367608018,
+          "median_absolute": 0.0033388134424236077,
+          "median_absolute_ci": [
+            0.0016764672129945144,
+            0.005970533973257952
+          ],
+          "median_ci": [
+            -0.0026286488287311097,
+            0.004042386004724049
+          ],
+          "quartiles": [
+            -0.0018051180971262089,
+            0.003690599723573828
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              }
+            }
+          }
+        },
+        "specificity": {
+          "ci": [
+            0.7224672001371109,
+            1.0
+          ],
+          "fraction": 1.0,
+          "hits": 10,
+          "total": 10
+        },
+        "tail": {
+          "complete": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "faster": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "planned": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "slower": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "threshold_pct": 10.0
+        }
+      },
+      "distinct": {
+        "complete": 0,
+        "coverage": {
+          "ci": null,
+          "fraction": null,
+          "hits": 0,
+          "total": 0
+        },
+        "planned": 0
+      },
+      "scheduled": {
+        "complete": 0,
+        "coverage": {
+          "ci": [
+            0.0,
+            0.299145048419544
+          ],
+          "fraction": 0.0,
+          "hits": 0,
+          "total": 9
+        },
+        "planned": 9
+      }
+    },
+    "uid": {
+      "M": {
+        "active": {
+          "floor_quantiles": [
+            0.026387519039475688,
+            0.0350325051202258,
+            0.0480787103635837
+          ],
+          "iqr": 0.007630943157600711,
+          "median": -0.0012792268678443258,
+          "median_absolute": 0.003956808203759343,
+          "median_absolute_ci": [
+            0.0012792268678443258,
+            0.006579317967277221
+          ],
+          "median_ci": [
+            -0.006579317967277221,
+            0.003441535356727591
+          ],
+          "quartiles": [
+            -0.0054742756290869984,
+            0.002156667528513713
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              }
+            }
+          }
+        },
+        "active_minus_sham": {
+          "ci": [
+            -0.003975239279464075,
+            0.0039440770871540555
+          ],
+          "gap": -8.55778009647059e-05
+        },
+        "adjusted": {
+          "floor_quantiles": [
+            0.03667572810521946,
+            0.053800602713585624,
+            0.061775995959755095
+          ],
+          "iqr": 0.020548332119234104,
+          "median": -0.007652287097592517,
+          "median_absolute": 0.011574762786941983,
+          "median_absolute_ci": [
+            0.007652287097592517,
+            0.01296866471303591
+          ],
+          "median_ci": [
+            -0.01264108676172555,
+            0.011574762786941983
+          ],
+          "quartiles": [
+            -0.011538331913623327,
+            0.009010000205610777
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              }
+            }
+          }
+        },
+        "complete": 7,
+        "contrasts": {
+          "ext-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-ext": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "stock-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          }
+        },
+        "coverage": {
+          "ci": [
+            0.26799202452413634,
+            0.7320079754758637
+          ],
+          "fraction": 0.5,
+          "hits": 7,
+          "total": 14
+        },
+        "models": {
+          "ext": {
+            "ci": [
+              0.0012792268678443258,
+              0.006579317967277221
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.003956808203759343,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "kstart": {
+            "ci": [
+              0.0012792268678443258,
+              0.006579317967277221
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.003956808203759343,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "stock": {
+            "ci": [
+              0.0012792268678443258,
+              0.006579317967277221
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.003956808203759343,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "zero": {
+            "ci": [
+              0.0012792268678443258,
+              0.006579317967277221
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.003956808203759343,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          }
+        },
+        "planned": 14,
+        "sham": {
+          "floor_quantiles": [
+            0.022511294631392367,
+            0.025775999168293498,
+            0.032294188178430425
+          ],
+          "iqr": 0.005967462271154717,
+          "median": 0.0017800320828311332,
+          "median_absolute": 0.004042386004724049,
+          "median_absolute_ci": [
+            0.0017800320828311332,
+            0.005254466147308401
+          ],
+          "median_ci": [
+            -0.004372109574853058,
+            0.004042386004724049
+          ],
+          "quartiles": [
+            -0.0026286488287311097,
+            0.0033388134424236077
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.3543304350666873
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 7
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.21531080273763575
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 14
+              }
+            }
+          }
+        },
+        "specificity": {
+          "ci": [
+            0.6456695649333126,
+            1.0
+          ],
+          "fraction": 1.0,
+          "hits": 7,
+          "total": 7
+        },
+        "tail": {
+          "complete": {
+            "ci": [
+              0.0,
+              0.3543304350666873
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 7
+          },
+          "faster": {
+            "ci": [
+              0.0,
+              0.3543304350666873
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 7
+          },
+          "planned": {
+            "ci": [
+              0.0,
+              0.21531080273763575
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 14
+          },
+          "slower": {
+            "ci": [
+              0.0,
+              0.3543304350666873
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 7
+          },
+          "threshold_pct": 10.0
+        }
+      },
+      "N": {
+        "active": {
+          "floor_quantiles": [
+            0.016548604793805186,
+            0.019928447849044368,
+            0.3600443057490334
+          ],
+          "iqr": 0.0017097677938474542,
+          "median": 0.0015893149702562485,
+          "median_absolute": 0.0015893149702562485,
+          "median_absolute_ci": [
+            0.0012365234205845381,
+            0.00218301216711037
+          ],
+          "median_ci": [
+            -0.0012365234205845381,
+            0.00218301216711037
+          ],
+          "quartiles": [
+            0.00017639577483585518,
+            0.0018861635686833094
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              }
+            }
+          }
+        },
+        "active_minus_sham": {
+          "ci": [
+            -0.011954891555722214,
+            0.0009418391764198994
+          ],
+          "gap": -0.0005224464650423098
+        },
+        "adjusted": {
+          "floor_quantiles": [
+            0.03016628916586256,
+            0.04684330581108065,
+            0.37347679580878496
+          ],
+          "iqr": 0.009832696302906044,
+          "median": 3.1598177001690734e-05,
+          "median_absolute": 0.0013760361353791846,
+          "median_absolute_ci": [
+            3.1598177001690734e-05,
+            0.0182893564704329
+          ],
+          "median_ci": [
+            -0.0182893564704329,
+            0.0013760361353791846
+          ],
+          "quartiles": [
+            -0.009128879146715606,
+            0.0007038171561904377
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              }
+            }
+          }
+        },
+        "complete": 3,
+        "contrasts": {
+          "ext-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-ext": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "stock-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          }
+        },
+        "coverage": {
+          "ci": [
+            0.23072428127601302,
+            0.8823792257673521
+          ],
+          "fraction": 0.6,
+          "hits": 3,
+          "total": 5
+        },
+        "models": {
+          "ext": {
+            "ci": [
+              0.0012365234205845381,
+              0.00218301216711037
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0015893149702562485,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "kstart": {
+            "ci": [
+              0.0012365234205845381,
+              0.00218301216711037
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0015893149702562485,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "stock": {
+            "ci": [
+              0.0012365234205845381,
+              0.00218301216711037
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0015893149702562485,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "zero": {
+            "ci": [
+              0.0012365234205845381,
+              0.00218301216711037
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0015893149702562485,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          }
+        },
+        "planned": 5,
+        "sham": {
+          "floor_quantiles": [
+            0.012340606508122957,
+            0.014730882163077833,
+            0.024623659253132646
+          ],
+          "iqr": 0.00782798398063851,
+          "median": 0.0012411729906904707,
+          "median_absolute": 0.0021117614352985582,
+          "median_absolute_ci": [
+            0.0012411729906904707,
+            0.013544206525978462
+          ],
+          "median_ci": [
+            -0.0021117614352985582,
+            0.013544206525978462
+          ],
+          "quartiles": [
+            -0.0004352942223040438,
+            0.007392689758334466
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.5614970317550454
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 3
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.43448246478317465
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 5
+              }
+            }
+          }
+        },
+        "specificity": {
+          "ci": [
+            0.4385029682449546,
+            1.0
+          ],
+          "fraction": 1.0,
+          "hits": 3,
+          "total": 3
+        },
+        "tail": {
+          "complete": {
+            "ci": [
+              0.0,
+              0.5614970317550454
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 3
+          },
+          "faster": {
+            "ci": [
+              0.0,
+              0.5614970317550454
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 3
+          },
+          "planned": {
+            "ci": [
+              0.0,
+              0.43448246478317465
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 5
+          },
+          "slower": {
+            "ci": [
+              0.0,
+              0.5614970317550454
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 3
+          },
+          "threshold_pct": 10.0
+        }
+      },
+      "all": {
+        "active": {
+          "floor_quantiles": [
+            0.020371811106522843,
+            0.03305282116010946,
+            0.05125754295384843
+          ],
+          "iqr": 0.005631319553030502,
+          "median": -0.00018236186014235136,
+          "median_absolute": 0.0028122737619189807,
+          "median_absolute_ci": [
+            0.0012792268678443258,
+            0.005268063085518282
+          ],
+          "median_ci": [
+            -0.004369233290896775,
+            0.0025154251634919196
+          ],
+          "quartiles": [
+            -0.003596731685133662,
+            0.0020345878678968395
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              }
+            }
+          }
+        },
+        "active_minus_sham": {
+          "ci": [
+            -0.0036651511770521526,
+            0.0021354621866633908
+          ],
+          "gap": -0.000526539680504627
+        },
+        "adjusted": {
+          "floor_quantiles": [
+            0.03389811973035923,
+            0.050321954262333136,
+            0.06272063879034111
+          ],
+          "iqr": 0.017267646589728913,
+          "median": -0.003810344460295413,
+          "median_absolute": 0.011005169926231543,
+          "median_absolute_ci": [
+            0.004514161616485851,
+            0.015465221616079225
+          ],
+          "median_ci": [
+            -0.01264108676172555,
+            0.006475399461160583
+          ],
+          "quartiles": [
+            -0.012089709337674438,
+            0.005177937252054475
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              }
+            }
+          }
+        },
+        "complete": 10,
+        "contrasts": {
+          "ext-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-ext": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "stock-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          }
+        },
+        "coverage": {
+          "ci": [
+            0.31707809245113167,
+            0.7267019483882042
+          ],
+          "fraction": 0.5263157894736842,
+          "hits": 10,
+          "total": 19
+        },
+        "models": {
+          "ext": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "kstart": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "stock": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "zero": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          }
+        },
+        "planned": 19,
+        "sham": {
+          "floor_quantiles": [
+            0.02018621794453133,
+            0.024216103021214963,
+            0.03319842336892753
+          ],
+          "iqr": 0.005495717820700037,
+          "median": 0.0015106025367608018,
+          "median_absolute": 0.0033388134424236077,
+          "median_absolute_ci": [
+            0.0016764672129945144,
+            0.005970533973257952
+          ],
+          "median_ci": [
+            -0.0026286488287311097,
+            0.004042386004724049
+          ],
+          "quartiles": [
+            -0.0018051180971262089,
+            0.003690599723573828
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.1681792240526162
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 19
+              }
+            }
+          }
+        },
+        "specificity": {
+          "ci": [
+            0.7224672001371109,
+            1.0
+          ],
+          "fraction": 1.0,
+          "hits": 10,
+          "total": 10
+        },
+        "tail": {
+          "complete": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "faster": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "planned": {
+            "ci": [
+              0.0,
+              0.1681792240526162
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 19
+          },
+          "slower": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "threshold_pct": 10.0
+        }
+      },
+      "bare": {
+        "active": {
+          "floor_quantiles": [
+            0.020371811106522843,
+            0.03305282116010946,
+            0.05125754295384843
+          ],
+          "iqr": 0.005631319553030502,
+          "median": -0.00018236186014235136,
+          "median_absolute": 0.0028122737619189807,
+          "median_absolute_ci": [
+            0.0012792268678443258,
+            0.005268063085518282
+          ],
+          "median_ci": [
+            -0.004369233290896775,
+            0.0025154251634919196
+          ],
+          "quartiles": [
+            -0.003596731685133662,
+            0.0020345878678968395
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              }
+            }
+          }
+        },
+        "active_minus_sham": {
+          "ci": [
+            -0.0036651511770521526,
+            0.0021354621866633908
+          ],
+          "gap": -0.000526539680504627
+        },
+        "adjusted": {
+          "floor_quantiles": [
+            0.03389811973035923,
+            0.050321954262333136,
+            0.06272063879034111
+          ],
+          "iqr": 0.017267646589728913,
+          "median": -0.003810344460295413,
+          "median_absolute": 0.011005169926231543,
+          "median_absolute_ci": [
+            0.004514161616485851,
+            0.015465221616079225
+          ],
+          "median_ci": [
+            -0.01264108676172555,
+            0.006475399461160583
+          ],
+          "quartiles": [
+            -0.012089709337674438,
+            0.005177937252054475
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              }
+            }
+          }
+        },
+        "complete": 10,
+        "contrasts": {
+          "ext-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-ext": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "kstart-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          },
+          "stock-zero": {
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "gap": 0.0
+          }
+        },
+        "coverage": {
+          "ci": [
+            0.7224672001371109,
+            1.0
+          ],
+          "fraction": 1.0,
+          "hits": 10,
+          "total": 10
+        },
+        "models": {
+          "ext": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "kstart": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "stock": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          },
+          "zero": {
+            "ci": [
+              0.0012792268678443258,
+              0.005268063085518282
+            ],
+            "magnitude_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            },
+            "median_error": 0.0028122737619189807,
+            "nonzero": 0,
+            "rank": {
+              "ci": null,
+              "nonconstant_draws": 0,
+              "spearman": null
+            },
+            "sign_hit": {
+              "ci": null,
+              "fraction": null,
+              "hits": 0,
+              "total": 0
+            }
+          }
+        },
+        "planned": 10,
+        "sham": {
+          "floor_quantiles": [
+            0.02018621794453133,
+            0.024216103021214963,
+            0.03319842336892753
+          ],
+          "iqr": 0.005495717820700037,
+          "median": 0.0015106025367608018,
+          "median_absolute": 0.0033388134424236077,
+          "median_absolute_ci": [
+            0.0016764672129945144,
+            0.005970533973257952
+          ],
+          "median_ci": [
+            -0.0026286488287311097,
+            0.004042386004724049
+          ],
+          "quartiles": [
+            -0.0018051180971262089,
+            0.003690599723573828
+          ],
+          "resolution": {
+            "1": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              }
+            },
+            "2": {
+              "complete": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "faster_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              },
+              "slower_planned": {
+                "ci": [
+                  0.0,
+                  0.27753279986288915
+                ],
+                "fraction": 0.0,
+                "hits": 0,
+                "total": 10
+              }
+            }
+          }
+        },
+        "specificity": {
+          "ci": [
+            0.7224672001371109,
+            1.0
+          ],
+          "fraction": 1.0,
+          "hits": 10,
+          "total": 10
+        },
+        "tail": {
+          "complete": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "faster": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "planned": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "slower": {
+            "ci": [
+              0.0,
+              0.27753279986288915
+            ],
+            "fraction": 0.0,
+            "hits": 0,
+            "total": 10
+          },
+          "threshold_pct": 10.0
+        }
+      },
+      "distinct": {
+        "complete": 0,
+        "coverage": {
+          "ci": null,
+          "fraction": null,
+          "hits": 0,
+          "total": 0
+        },
+        "planned": 0
+      },
+      "scheduled": {
+        "complete": 0,
+        "coverage": {
+          "ci": [
+            0.0,
+            0.299145048419544
+          ],
+          "fraction": 0.0,
+          "hits": 0,
+          "total": 9
+        },
+        "planned": 9
+      }
+    }
+  },
+  "rows": [
+    {
+      "active": {
+        "blocks": [
+          0.01348441964914419,
+          0.021734390327399253,
+          -0.008932699288625695,
+          0.005173526035225893,
+          -0.02707653237081771,
+          -0.1304478831069546,
+          0.00019998242229442686,
+          0.001543616978305244,
+          -0.04028527069601554,
+          -0.020815672901778666,
+          0.025362628602036568,
+          0.0024088957908853206
+        ],
+        "floor": 0.041721045183054264,
+        "log": 0.0008717997002998354,
+        "negative": 5,
+        "positive": 7,
+        "resolved": 0,
+        "sd": 0.041721045183054264
+      },
+      "adjusted": {
+        "blocks": [
+          0.01847831522755263,
+          0.024157956732602525,
+          -0.02327714779203674,
+          0.007142540466619121,
+          0.0102331494114569,
+          -0.19588453799227887,
+          -0.020241450212737502,
+          -0.005695879213334316,
+          -0.03599283532199753,
+          -0.03273507020055161,
+          0.06944602232431711,
+          -0.024203512264634262
+        ],
+        "floor": 0.06366528162092712,
+        "log": -0.01296866471303591,
+        "negative": 7,
+        "positive": 5,
+        "resolved": 0,
+        "sd": 0.06366528162092712
+      },
+      "axis": "M",
+      "body": "a78c396d3e603377a7dfc1d97f09f96cb965f6522fd5ee6aa307155a381ca0fe",
+      "delta_pct": 0.08721798281156364,
+      "host_at_least_event": 0,
+      "id": "ks-0b4da5a81fabbf97",
+      "index": 54,
+      "lane": "bare",
+      "macro": "gfx942|bf16|128|128|64",
+      "median_us": [
+        45.323750004000004,
+        44.46918889875,
+        45.090625062499996,
+        44.76487636575
+      ],
+      "mirror": [
+        0.010140422131551939,
+        0.02668046086638861,
+        0.029244384446147763,
+        0.02125905653716495
+      ],
+      "prices": {
+        "ext": 0.0,
+        "kstart": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2176|2176|2176|1",
+      "refusal": null,
+      "residual": {
+        "blocks": [
+          0.01847831522755263,
+          0.024157956732602525,
+          -0.02327714779203674,
+          0.007142540466619121,
+          0.0102331494114569,
+          -0.19588453799227887,
+          -0.020241450212737502,
+          -0.005695879213334316,
+          -0.03599283532199753,
+          -0.03273507020055161,
+          0.06944602232431711,
+          -0.024203512264634262
+        ],
+        "floor": 0.06366528162092712,
+        "log": -0.01296866471303591,
+        "negative": 7,
+        "positive": 5,
+        "resolved": 0,
+        "sd": 0.06366528162092712
+      },
+      "sham": {
+        "blocks": [
+          -0.004993895578408442,
+          -0.002423566405203273,
+          0.014344448503411046,
+          -0.0019690144313932283,
+          -0.03730968178227461,
+          0.06543665488532427,
+          0.02044143263503193,
+          0.007239496191639561,
+          -0.004292435374018019,
+          0.01191939729877294,
+          -0.044083393722280546,
+          0.026612408055519583
+        ],
+        "floor": 0.029244384446147763,
+        "log": 0.0026352408801231663,
+        "negative": 6,
+        "positive": 6,
+        "resolved": 0,
+        "sd": 0.02857312815808422
+      },
+      "sham_pct": 0.2638716179451077,
+      "spread": 0.8719723183391004,
+      "starts": 8,
+      "symbol": "f8ccd824f3d778d7eba5ea0ec6e873b6ba568e0ebfef97d56e8633e83a88dc9e",
+      "uid": "0uR2vphzEL35",
+      "validation": {
+        "control": {
+          "cols": 0,
+          "rows": 0
+        },
+        "control_matches_on": true,
+        "general_changed": true,
+        "off": {
+          "cols": 0,
+          "rows": 768
+        },
+        "on": {
+          "cols": 0,
+          "rows": 0
+        },
+        "spread_matches_off": true
+      }
+    },
+    {
+      "axis": "M",
+      "body": "2d2aef56787ab70383d67780ccffea0e755f662f91e55d62fd438e41a8127c97",
+      "id": "ks-12ed8d1be50468e4",
+      "index": 19,
+      "lane": "scheduled",
+      "macro": "gfx942|bf16|64|64|128",
+      "problem": "gfx942|1024|1024|1024|1",
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "starts": 8,
+      "symbol": "11a77aba0dcf34482fc3171e5349646e967998f91ab160bbbf02f38f7fca3c12",
+      "uid": "0uR2vpi05T7T",
+      "validation": null
+    },
+    {
+      "active": {
+        "blocks": [
+          0.01349587657605215,
+          -0.10851343559401964,
+          0.005783757106352261,
+          0.0021298593011664243,
+          0.006498559671448969,
+          0.013211815584048839,
+          -0.010812774113396147,
+          -0.0033254015745395184,
+          -0.006375462342492349,
+          0.009937272683998057,
+          -0.02183946231932813,
+          0.030688359475673457
+        ],
+        "floor": 0.0350325051202258,
+        "log": 0.003956808203759343,
+        "negative": 5,
+        "positive": 7,
+        "resolved": 0,
+        "sd": 0.0350325051202258
+      },
+      "adjusted": {
+        "blocks": [
+          0.018235666170483368,
+          -0.15717113086826845,
+          -0.002775082268488438,
+          0.006134288856441322,
+          0.0017148038814429542,
+          0.013400736733463363,
+          -0.0316129522880179,
+          0.006756186392117822,
+          0.0074023967789079125,
+          0.023703785764370947,
+          0.004493570518472972,
+          0.07085462864297586
+        ],
+        "floor": 0.053800602713585624,
+        "log": 0.006445237624279572,
+        "negative": 3,
+        "positive": 9,
+        "resolved": 0,
+        "sd": 0.053800602713585624
+      },
+      "axis": "M",
+      "body": "91771287c55f930f718b3b75d315045271d4fbcf76a96bc3a570c91c1dc174f5",
+      "delta_pct": 0.39646467044113914,
+      "host_at_least_event": 0,
+      "id": "ks-140b5891d6c7a8bb",
+      "index": 39,
+      "lane": "bare",
+      "macro": "gfx942|bf16|64|128|128",
+      "median_us": [
+        21.0171002895,
+        21.10227495425,
+        20.98099961875,
+        20.949925110000002
+      ],
+      "mirror": [
+        0.02068930598144615,
+        0.027250908086641476,
+        0.015864268529895555,
+        0.012844689339288829
+      ],
+      "prices": {
+        "ext": 0.0,
+        "kstart": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1536|1536|1536|1",
+      "refusal": null,
+      "residual": {
+        "blocks": [
+          0.018235666170483368,
+          -0.15717113086826845,
+          -0.002775082268488438,
+          0.006134288856441322,
+          0.0017148038814429542,
+          0.013400736733463363,
+          -0.0316129522880179,
+          0.006756186392117822,
+          0.0074023967789079125,
+          0.023703785764370947,
+          0.004493570518472972,
+          0.07085462864297586
+        ],
+        "floor": 0.053800602713585624,
+        "log": 0.006445237624279572,
+        "negative": 3,
+        "positive": 9,
+        "resolved": 0,
+        "sd": 0.053800602713585624
+      },
+      "sham": {
+        "blocks": [
+          -0.004739789594431219,
+          0.04865769527424881,
+          0.008558839374840699,
+          -0.004004429555274898,
+          0.004783755790006014,
+          -0.00018892114941452363,
+          0.020800178174621757,
+          -0.01008158796665734,
+          -0.013777859121400261,
+          -0.01376651308037289,
+          -0.026333032837801102,
+          -0.0401662691673024
+        ],
+        "floor": 0.022656206874136425,
+        "log": -0.004372109574853058,
+        "negative": 8,
+        "positive": 4,
+        "resolved": 0,
+        "sd": 0.022656206874136425
+      },
+      "sham_pct": -0.4362565817635984,
+      "spread": 0.875,
+      "starts": 8,
+      "symbol": "26a0a2746fcec5060c0144a22a54a13a79ac13c018ceeee35a08080041a0cc09",
+      "uid": "0uR2vphz1tUT",
+      "validation": {
+        "control": {
+          "cols": 0,
+          "rows": 0
+        },
+        "control_matches_on": true,
+        "general_changed": true,
+        "off": {
+          "cols": 0,
+          "rows": 0
+        },
+        "on": {
+          "cols": 0,
+          "rows": 0
+        },
+        "spread_matches_off": true
+      }
+    },
+    {
+      "axis": "M",
+      "body": "d997f55c46e9fcc40e7568750d46a2b4a78967bf49689faf820e6e84cf9d0c9c",
+      "id": "ks-225ee6fb25d5458a",
+      "index": 62,
+      "lane": "scheduled",
+      "macro": "gfx942|bf16|32|16|128",
+      "problem": "gfx942|384|384|384|1",
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "starts": 2,
+      "symbol": "bad3856f726ffa19650990d3ed5095e049a8bbd6ce7ea906d55c6c285598537b",
+      "uid": "0uR2vphxzRxz",
+      "validation": null
+    },
+    {
+      "active": {
+        "blocks": [
+          -0.0022935656403989865,
+          0.01827486369509306,
+          0.009199274247779322,
+          -0.009270389636529854,
+          0.0006221023243261108,
+          0.002556527616186386,
+          -0.012046827505095264,
+          -0.01543921936516408,
+          0.0038629390701800464,
+          0.015690497116071695,
+          -0.008501161179848364,
+          0.035036611607881456
+        ],
+        "floor": 0.019928447849044368,
+        "log": 0.0015893149702562485,
+        "negative": 5,
+        "positive": 7,
+        "resolved": 0,
+        "sd": 0.014593821088885196
+      },
+      "adjusted": {
+        "blocks": [
+          -0.06777256488795057,
+          0.02937075935913443,
+          0.012454228281954926,
+          -0.038066761322862415,
+          -0.022708258566799422,
+          -0.01895279910448081,
+          -0.017625913836384993,
+          -0.07392816144122752,
+          0.03201220751117921,
+          0.030640136080462843,
+          -0.030504825169521882,
+          0.08948976724532723
+        ],
+        "floor": 0.04684330581108065,
+        "log": -0.0182893564704329,
+        "negative": 7,
+        "positive": 5,
+        "resolved": 0,
+        "sd": 0.04684330581108065
+      },
+      "axis": "N",
+      "body": "634d843d63bee383236efaa848e60547a44395c1e9b7fa95e08f71b2e155c6dc",
+      "delta_pct": 0.15905786006404796,
+      "host_at_least_event": 0,
+      "id": "ks-3622d3aadda97a41",
+      "index": 142,
+      "lane": "bare",
+      "macro": "gfx942|bf16|192|128|64",
+      "median_us": [
+        125.12887269275,
+        125.59743970624999,
+        125.975875184,
+        127.20612809049999
+      ],
+      "mirror": [
+        0.01596153733022706,
+        0.019928447849044368,
+        0.02147866861426011,
+        0.01386445139685399
+      ],
+      "prices": {
+        "ext": 0.0,
+        "kstart": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1024|5905|5120|1",
+      "refusal": null,
+      "residual": {
+        "blocks": [
+          -0.06777256488795057,
+          0.02937075935913443,
+          0.012454228281954926,
+          -0.038066761322862415,
+          -0.022708258566799422,
+          -0.01895279910448081,
+          -0.017625913836384993,
+          -0.07392816144122752,
+          0.03201220751117921,
+          0.030640136080462843,
+          -0.030504825169521882,
+          0.08948976724532723
+        ],
+        "floor": 0.04684330581108065,
+        "log": -0.0182893564704329,
+        "negative": 7,
+        "positive": 5,
+        "resolved": 0,
+        "sd": 0.04684330581108065
+      },
+      "sham": {
+        "blocks": [
+          0.06547899924755159,
+          -0.011095895664041372,
+          -0.003254954034175604,
+          0.02879637168633256,
+          0.023330360891125532,
+          0.021509326720667195,
+          0.005579086331289728,
+          0.058488942076063435,
+          -0.028149268440999162,
+          -0.014949638964391148,
+          0.02200366398967352,
+          -0.05445315563744578
+        ],
+        "floor": 0.034516436343187455,
+        "log": 0.013544206525978462,
+        "negative": 5,
+        "positive": 7,
+        "resolved": 0,
+        "sd": 0.034516436343187455
+      },
+      "sham_pct": 1.363634480119716,
+      "spread": 0.4997736532367587,
+      "starts": 2,
+      "symbol": "18ee8e3591e62c5b2a32230a7702b54cb68935cea78596e195ebd8e90908bc23",
+      "uid": "0uR2vphvNV1t",
+      "validation": {
+        "control": {
+          "cols": 0,
+          "rows": 0
+        },
+        "control_matches_on": true,
+        "general_changed": true,
+        "off": {
+          "cols": 0,
+          "rows": 0
+        },
+        "on": {
+          "cols": 0,
+          "rows": 0
+        },
+        "spread_matches_off": true
+      }
+    },
+    {
+      "active": {
+        "blocks": [
+          0.014056009170477663,
+          -0.04540133383703648,
+          0.008379447044992164,
+          0.007940787592714911,
+          -0.005545748499838695,
+          -0.004368097816557353,
+          0.01604286904230757,
+          0.0017384994722753932,
+          0.0051445712411797885,
+          0.01688501113621068,
+          -0.004005632614330773,
+          -0.09007677215627458
+        ],
+        "floor": 0.031073137199993113,
+        "log": 0.003441535356727591,
+        "negative": 5,
+        "positive": 7,
+        "resolved": 0,
+        "sd": 0.031073137199993113
+      },
+      "adjusted": {
+        "blocks": [
+          0.012488860832588692,
+          -0.07887741280377547,
+          0.016877085743709254,
+          0.05807994959471799,
+          -0.0024556559811396497,
+          -0.002491443445404676,
+          0.015936590836373214,
+          0.020919320642675387,
+          -7.537840901645013e-05,
+          0.012263235333295939,
+          0.010886290240588029,
+          -0.0931808421181581
+        ],
+        "floor": 0.04223094485493994,
+        "log": 0.011574762786941983,
+        "negative": 5,
+        "positive": 7,
+        "resolved": 0,
+        "sd": 0.04223094485493994
+      },
+      "axis": "M",
+      "body": "c6f405a2a3337d2958aceda5b071670e88ec268a995f86fededf355c9cd2988f",
+      "delta_pct": 0.34474642390683846,
+      "host_at_least_event": 0,
+      "id": "ks-51c68f7e2603b8bc",
+      "index": 109,
+      "lane": "bare",
+      "macro": "gfx942|bf16|128|128|64",
+      "median_us": [
+        14.778422621499999,
+        14.66817294175,
+        14.485461494,
+        14.46386541325
+      ],
+      "mirror": [
+        0.011833147044292898,
+        0.011450554046907983,
+        0.010073331344206394,
+        0.01485920824474114
+      ],
+      "prices": {
+        "ext": 0.0,
+        "kstart": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1152|4096|576|1",
+      "refusal": null,
+      "residual": {
+        "blocks": [
+          0.012488860832588692,
+          -0.07887741280377547,
+          0.016877085743709254,
+          0.05807994959471799,
+          -0.0024556559811396497,
+          -0.002491443445404676,
+          0.015936590836373214,
+          0.020919320642675387,
+          -7.537840901645013e-05,
+          0.012263235333295939,
+          0.010886290240588029,
+          -0.0931808421181581
+        ],
+        "floor": 0.04223094485493994,
+        "log": 0.011574762786941983,
+        "negative": 5,
+        "positive": 7,
+        "resolved": 0,
+        "sd": 0.04223094485493994
+      },
+      "sham": {
+        "blocks": [
+          0.001567148337888971,
+          0.03347607896673899,
+          -0.008497638698717091,
+          -0.05013916200200308,
+          -0.0030900925186990455,
+          -0.0018766543711526765,
+          0.00010627820593435509,
+          -0.019180821170399993,
+          0.005219949650196239,
+          0.0046217758029147415,
+          -0.014891922854918803,
+          0.0031040699618835135
+        ],
+        "floor": 0.019459496463159004,
+        "log": -0.0008851880826091607,
+        "negative": 6,
+        "positive": 6,
+        "resolved": 0,
+        "sd": 0.019459496463159004
+      },
+      "sham_pct": -0.08847964192121455,
+      "spread": 0.7407407407407407,
+      "starts": 4,
+      "symbol": "7aeb987c780e0d4c0590702be7f2260bb72cd8c3076da0098e3e08a0010b29af",
+      "uid": "0uR2vphxGDRd",
+      "validation": {
+        "control": {
+          "cols": 0,
+          "rows": 0
+        },
+        "control_matches_on": true,
+        "general_changed": true,
+        "off": {
+          "cols": 0,
+          "rows": 0
+        },
+        "on": {
+          "cols": 0,
+          "rows": 0
+        },
+        "spread_matches_off": true
+      }
+    },
+    {
+      "axis": "N",
+      "body": "a6b1fbfe02232572211bd0de777360b3f2e1d99da11c9c74dd7abdb2928e4b80",
+      "id": "ks-676ed43fe4eb55d9",
+      "index": 85,
+      "lane": "scheduled",
+      "macro": "gfx942|bf16|224|224|64",
+      "problem": "gfx942|8192|7168|8192|1",
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "starts": 8,
+      "symbol": "1c14b68db0e6c81ac488f21bf5093e3825147abd41493da1d7261cc5ca4601fc",
+      "uid": "0uR2vphyDmsA",
+      "validation": null
+    },
+    {
+      "axis": "M",
+      "body": "86fc244d1bb052947313422bb6e1876da813485de3b4d60824e02ec658012f88",
+      "id": "ks-6df3fbfbecc39ad4",
+      "index": 44,
+      "lane": "scheduled",
+      "macro": "gfx942|bf16|64|64|128",
+      "problem": "gfx942|1536|768|6144|1",
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "starts": 8,
+      "symbol": "a695ded15cc7c95a916b460e49d45c79e4005f0d2451f43a0fc3cb5e225c8165",
+      "uid": "0uR2vphzBhO5",
+      "validation": null
+    },
+    {
+      "active": {
+        "blocks": [
+          0.015093582156011988,
+          -0.0344067031001557,
+          -0.011948194686773612,
+          0.0009399459666088087,
+          -0.002452971143563794,
+          -0.029848837716694825,
+          -0.027125032280058404,
+          -0.0014827965998131594,
+          -0.032756087299000244,
+          -0.02642869988597176,
+          -0.016735545629596293,
+          -0.011319229455449465
+        ],
+        "floor": 0.021701900878958263,
+        "log": -0.014341870158184953,
+        "negative": 10,
+        "positive": 2,
+        "resolved": 0,
+        "sd": 0.015712026064102085
+      },
+      "adjusted": {
+        "blocks": [
+          -0.0009667669855872637,
+          -0.04291764666007881,
+          0.04636309348712134,
+          -0.0023226419794843576,
+          -0.0014275273346192527,
+          -0.03880628636582378,
+          -0.06735322260675876,
+          0.024571501894122653,
+          -0.03450318494270095,
+          -0.019013150942699647,
+          -0.01854851215155785,
+          0.003804096885031324
+        ],
+        "floor": 0.03112051135549899,
+        "log": -0.010435577065521104,
+        "negative": 9,
+        "positive": 3,
+        "resolved": 0,
+        "sd": 0.03112051135549899
+      },
+      "axis": "M",
+      "body": "3ef7752d73d897f630d345ac49812ab7815562c10056f2c103072b084f07316b",
+      "delta_pct": -1.4239515441970905,
+      "host_at_least_event": 0,
+      "id": "ks-71466050404ed51d",
+      "index": 37,
+      "lane": "bare",
+      "macro": "gfx942|bf16|64|128|128",
+      "median_us": [
+        7.79783549275,
+        7.72426316625,
+        7.723723587249999,
+        7.775157886000001
+      ],
+      "mirror": [
+        0.02110895327109566,
+        0.021701900878958263,
+        0.01592698398192607,
+        0.025775999168293498
+      ],
+      "prices": {
+        "ext": 0.0,
+        "kstart": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|6144|384|384|1",
+      "refusal": null,
+      "residual": {
+        "blocks": [
+          -0.0009667669855872637,
+          -0.04291764666007881,
+          0.04636309348712134,
+          -0.0023226419794843576,
+          -0.0014275273346192527,
+          -0.03880628636582378,
+          -0.06735322260675876,
+          0.024571501894122653,
+          -0.03450318494270095,
+          -0.019013150942699647,
+          -0.01854851215155785,
+          0.003804096885031324
+        ],
+        "floor": 0.03112051135549899,
+        "log": -0.010435577065521104,
+        "negative": 9,
+        "positive": 3,
+        "resolved": 0,
+        "sd": 0.03112051135549899
+      },
+      "sham": {
+        "blocks": [
+          0.01606034914159925,
+          0.008510943559923106,
+          -0.05831128817389495,
+          0.0032625879460931664,
+          -0.0010254438089445414,
+          0.008957448649128962,
+          0.04022819032670036,
+          -0.026054298493935812,
+          0.0017470976437007095,
+          -0.007415548943272116,
+          0.001812966521961557,
+          -0.015123326340480789
+        ],
+        "floor": 0.025775999168293498,
+        "log": 0.0017800320828311332,
+        "negative": 5,
+        "positive": 7,
+        "resolved": 0,
+        "sd": 0.024021488219805476
+      },
+      "sham_pct": 0.1781617280367041,
+      "spread": 0.5,
+      "starts": 2,
+      "symbol": "25f093e9e5885722f016f52f6a8157e47618085c4c5869cba801dc987e7c21f9",
+      "uid": "0uR2vphzCAnm",
+      "validation": {
+        "control": {
+          "cols": 0,
+          "rows": 0
+        },
+        "control_matches_on": true,
+        "general_changed": true,
+        "off": {
+          "cols": 0,
+          "rows": 0
+        },
+        "on": {
+          "cols": 0,
+          "rows": 0
+        },
+        "spread_matches_off": true
+      }
+    },
+    {
+      "axis": "M",
+      "body": "e4fd6e265f2beba5c7b8c8bb44110856cabf52b620085e64f2d3dbcb7d2f66ed",
+      "id": "ks-759c8b0b29cf22cd",
+      "index": 69,
+      "lane": "scheduled",
+      "macro": "gfx942|bf16|32|16|128",
+      "problem": "gfx942|16384|2|2304|1",
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "starts": 4,
+      "symbol": "af509cea381ad9405bfd36495770af16e9b932f074c30cfa49df1169031ca70f",
+      "uid": "0uR2vphyL3CI",
+      "validation": null
+    },
+    {
+      "active": {
+        "blocks": [
+          -0.08206703944237433,
+          0.4036939473048762,
+          -0.009522700918087313,
+          -0.009892939024515391,
+          0.20333826801680527,
+          -0.0019088340452113257,
+          -0.22721408428067277,
+          -0.015013439493974429,
+          -0.0036359350164671287,
+          -0.27540898093896427,
+          0.22278938581184676,
+          0.027729439455550293
+        ],
+        "floor": 0.18704441667474264,
+        "log": -0.006579317967277221,
+        "negative": 8,
+        "positive": 4,
+        "resolved": 0,
+        "sd": 0.18704441667474264
+      },
+      "adjusted": {
+        "blocks": [
+          -0.11368001159249363,
+          0.7124538376125121,
+          0.3754626186210949,
+          -0.21228859271410472,
+          0.22145204058837809,
+          -0.09755444403737477,
+          -0.22979088800985617,
+          0.16597423551675644,
+          -0.18339874998116648,
+          -0.27126964964351186,
+          0.23378797125972003,
+          0.1956972275175404
+        ],
+        "floor": 0.30041250196587893,
+        "log": 0.034209895739690833,
+        "negative": 6,
+        "positive": 6,
+        "resolved": 0,
+        "sd": 0.30041250196587893
+      },
+      "axis": "M",
+      "body": "7341c3b4c43f96ab40a0e11274421617cae668a0adddadfe7c4f4e31d36a65c1",
+      "delta_pct": -0.6557721643802945,
+      "host_at_least_event": 3,
+      "id": "ks-7a5c88eedc23d3d1",
+      "index": 15,
+      "lane": "bare",
+      "macro": "gfx942|bf16|64|32|128",
+      "median_us": [
+        5.50937793375,
+        5.4734685995,
+        5.5732972275,
+        5.471496014
+      ],
+      "mirror": [
+        0.0069058683950328,
+        0.011241646763478164,
+        0.0313407594052019,
+        0.01352707751618769
+      ],
+      "prices": {
+        "ext": 0.0,
+        "kstart": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|462|768|768|1",
+      "refusal": null,
+      "residual": {
+        "blocks": [
+          -0.11368001159249363,
+          0.7124538376125121,
+          0.3754626186210949,
+          -0.21228859271410472,
+          0.22145204058837809,
+          -0.09755444403737477,
+          -0.22979088800985617,
+          0.16597423551675644,
+          -0.18339874998116648,
+          -0.27126964964351186,
+          0.23378797125972003,
+          0.1956972275175404
+        ],
+        "floor": 0.30041250196587893,
+        "log": 0.034209895739690833,
+        "negative": 6,
+        "positive": 6,
+        "resolved": 0,
+        "sd": 0.30041250196587893
+      },
+      "sham": {
+        "blocks": [
+          0.031612972150119316,
+          -0.30875989030763595,
+          -0.38498531953918225,
+          0.20239565368958934,
+          -0.01811377257157282,
+          0.09564560999216346,
+          0.00257680372918339,
+          -0.18098767501073088,
+          0.17976281496469934,
+          -0.004139331295452426,
+          -0.010998585447873264,
+          -0.16796778806199011
+        ],
+        "floor": 0.18138631982160486,
+        "log": -0.007568958371662845,
+        "negative": 7,
+        "positive": 5,
+        "resolved": 0,
+        "sd": 0.18138631982160486
+      },
+      "sham_pct": -0.754038593954283,
+      "spread": 0.75,
+      "starts": 4,
+      "symbol": "2ad50978335cb8cd9a4af63dca09f62449a119fed2b140214d1e2ecc1566bd22",
+      "uid": "0uR2vpi0bEA0",
+      "validation": {
+        "control": {
+          "cols": 0,
+          "rows": 0
+        },
+        "control_matches_on": true,
+        "general_changed": true,
+        "off": {
+          "cols": 0,
+          "rows": 0
+        },
+        "on": {
+          "cols": 0,
+          "rows": 0
+        },
+        "spread_matches_off": true
+      }
+    },
+    {
+      "active": {
+        "blocks": [
+          -0.017692366801230725,
+          -0.00778758478754396,
+          0.009682677609105406,
+          0.009729841303530344,
+          -0.010416837902904213,
+          0.03519836331996699,
+          -0.0016111918534768665,
+          0.003011301585759099,
+          0.0019157256021676862,
+          0.005815487781601961,
+          -0.002605781431475069,
+          0.002450298732053054
+        ],
+        "floor": 0.013168761738566003,
+        "log": 0.00218301216711037,
+        "negative": 5,
+        "positive": 7,
+        "resolved": 0,
+        "sd": 0.013168761738566003
+      },
+      "adjusted": {
+        "blocks": [
+          -0.01857792363371752,
+          0.0018985626875994638,
+          0.004351697415016218,
+          0.01712509322760963,
+          -0.007739010732308014,
+          0.032557657524658126,
+          -0.004676966176584016,
+          0.005485749430083637,
+          -0.0024719902957205265,
+          0.015578518690663389,
+          -0.006321441269428834,
+          0.0008535095831589052
+        ],
+        "floor": 0.013489272520644472,
+        "log": 0.0013760361353791846,
+        "negative": 5,
+        "positive": 7,
+        "resolved": 0,
+        "sd": 0.013489272520644472
+      },
+      "axis": "N",
+      "body": "0615161e9a34f4592ddbf8acaab838948fbb11cc617bcd68009fcb82fb2b8230",
+      "delta_pct": 0.21853966729906646,
+      "host_at_least_event": 0,
+      "id": "ks-7ea5aa0fcb138ca0",
+      "index": 2,
+      "lane": "bare",
+      "macro": "gfx942|bf16|224|224|64",
+      "median_us": [
+        1653.14361453075,
+        1655.4789841175,
+        1654.043316841,
+        1655.86736798275
+      ],
+      "mirror": [
+        0.004590638175783455,
+        0.011458784443703952,
+        0.008209241853386243,
+        0.007831581864252098
+      ],
+      "prices": {
+        "ext": 0.0,
+        "kstart": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|3584|16384|8192|1",
+      "refusal": null,
+      "residual": {
+        "blocks": [
+          -0.01857792363371752,
+          0.0018985626875994638,
+          0.004351697415016218,
+          0.01712509322760963,
+          -0.007739010732308014,
+          0.032557657524658126,
+          -0.004676966176584016,
+          0.005485749430083637,
+          -0.0024719902957205265,
+          0.015578518690663389,
+          -0.006321441269428834,
+          0.0008535095831589052
+        ],
+        "floor": 0.013489272520644472,
+        "log": 0.0013760361353791846,
+        "negative": 5,
+        "positive": 7,
+        "resolved": 0,
+        "sd": 0.013489272520644472
+      },
+      "sham": {
+        "blocks": [
+          0.0008855568324867922,
+          -0.009686147475143424,
+          0.005330980194089187,
+          -0.007395251924079286,
+          -0.0026778271705961993,
+          0.0026407057953088636,
+          0.00306577432310715,
+          -0.002474447844324538,
+          0.004387715897888213,
+          -0.009763030909061427,
+          0.0037156598379537646,
+          0.001596789148894149
+        ],
+        "floor": 0.009950330853168083,
+        "log": 0.0012411729906904707,
+        "negative": 5,
+        "positive": 7,
+        "resolved": 0,
+        "sd": 0.005471728184765654
+      },
+      "sham_pct": 0.12419435646591023,
+      "spread": 0.8747260774287802,
+      "starts": 8,
+      "symbol": "4ac865a26c5c2dd358400ab0b84c5163ddb73bb3b092968e04d3466a4e049992",
+      "uid": "0uR2vphzk6gW",
+      "validation": {
+        "control": {
+          "cols": 0,
+          "rows": 0
+        },
+        "control_matches_on": true,
+        "general_changed": true,
+        "off": {
+          "cols": 8096,
+          "rows": 0
+        },
+        "on": {
+          "cols": 0,
+          "rows": 0
+        },
+        "spread_matches_off": true
+      }
+    },
+    {
+      "axis": "M",
+      "body": "b07ddd43c58f91b0a758fd90525a7f90488fce5c51281ee1e65c698448188171",
+      "id": "ks-881dc8666eb82e3a",
+      "index": 63,
+      "lane": "scheduled",
+      "macro": "gfx942|bf16|32|32|128",
+      "problem": "gfx942|512|512|512|1",
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "starts": 4,
+      "symbol": "7bbf7bfb4f7b99be645a107ec7eb3f91a0efbbcc038ef90b0cb22083b45cb274",
+      "uid": "0uR2vphyPnJr",
+      "validation": null
+    },
+    {
+      "axis": "N",
+      "body": "d0adc169bc9e0832be5015606c0b627a9465c8675d026855fd68ed37788734df",
+      "id": "ks-a4a335438ea56c90",
+      "index": 130,
+      "lane": "scheduled",
+      "macro": "gfx942|bf16|192|128|64",
+      "problem": "gfx942|1024|5905|6144|1",
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "starts": 8,
+      "symbol": "9027356b79f5c5ea975e5ba762765021521f9333017105608ba00d6dcd5fdfc8",
+      "uid": "0uR2vphvwSBn",
+      "validation": null
+    },
+    {
+      "active": {
+        "blocks": [
+          0.026776157607184697,
+          -0.012980365188543133,
+          -0.0014452890819975528,
+          -0.003238331250856753,
+          -0.0015676078296430955,
+          -0.009695345688944418,
+          0.009885428838387365,
+          -0.0011131646536910987,
+          0.000339030432198779,
+          -0.038990963397162307,
+          -5.555231301057274e-05,
+          0.005851786478486061
+        ],
+        "floor": 0.015346749510762748,
+        "log": -0.0012792268678443258,
+        "negative": 8,
+        "positive": 4,
+        "resolved": 0,
+        "sd": 0.015346749510762748
+      },
+      "adjusted": {
+        "blocks": [
+          0.023005090777694734,
+          -0.01659637802519117,
+          -0.004894680172837566,
+          -0.024128353465422758,
+          -0.012287704370751782,
+          -0.01643321115407126,
+          -0.0018364638784391547,
+          -0.0030064295504722196,
+          -0.010409894022347469,
+          -0.06100375774005058,
+          0.0057833683425458785,
+          0.025548185424067477
+        ],
+        "floor": 0.02253899815710189,
+        "log": -0.007652287097592517,
+        "negative": 9,
+        "positive": 3,
+        "resolved": 0,
+        "sd": 0.02253899815710189
+      },
+      "axis": "M",
+      "body": "a0dab5c2115786b0b2f285763ed317d7be2ef25c7801678fa4d39a508c7d79f1",
+      "delta_pct": -0.12784090059354347,
+      "host_at_least_event": 0,
+      "id": "ks-c287f546e4ead32a",
+      "index": 41,
+      "lane": "bare",
+      "macro": "gfx942|bf16|128|224|64",
+      "median_us": [
+        90.04856273524999,
+        89.933436364,
+        90.1788752525,
+        90.92306159425
+      ],
+      "mirror": [
+        0.008787455805155012,
+        0.011612251810388202,
+        0.01208809896440411,
+        0.02236638238864831
+      ],
+      "prices": {
+        "ext": 0.0,
+        "kstart": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2816|2816|2816|1",
+      "refusal": null,
+      "residual": {
+        "blocks": [
+          0.023005090777694734,
+          -0.01659637802519117,
+          -0.004894680172837566,
+          -0.024128353465422758,
+          -0.012287704370751782,
+          -0.01643321115407126,
+          -0.0018364638784391547,
+          -0.0030064295504722196,
+          -0.010409894022347469,
+          -0.06100375774005058,
+          0.0057833683425458785,
+          0.025548185424067477
+        ],
+        "floor": 0.02253899815710189,
+        "log": -0.007652287097592517,
+        "negative": 9,
+        "positive": 3,
+        "resolved": 0,
+        "sd": 0.02253899815710189
+      },
+      "sham": {
+        "blocks": [
+          0.003771066829489961,
+          0.0036160128366480365,
+          0.003449391090840013,
+          0.020890022214566005,
+          0.010720096541108686,
+          0.00673786546512684,
+          0.01172189271682652,
+          0.0018932648967811211,
+          0.010748924454546248,
+          0.022012794342888276,
+          -0.005838920655556451,
+          -0.019696398945581416
+        ],
+        "floor": 0.02236638238864831,
+        "log": 0.005254466147308401,
+        "negative": 2,
+        "positive": 10,
+        "resolved": 0,
+        "sd": 0.011242779903662112
+      },
+      "sham_pct": 0.5268295065139037,
+      "spread": 0.871900826446281,
+      "starts": 8,
+      "symbol": "286985af9fa5ba3a1032f3892a9f28dda60ae3816fd0490e112912284db4826d",
+      "uid": "0uR2vphywBWz",
+      "validation": {
+        "control": {
+          "cols": 0,
+          "rows": 0
+        },
+        "control_matches_on": true,
+        "general_changed": true,
+        "off": {
+          "cols": 0,
+          "rows": 768
+        },
+        "on": {
+          "cols": 0,
+          "rows": 0
+        },
+        "spread_matches_off": true
+      }
+    },
+    {
+      "axis": "M",
+      "body": "9ad6984980af7d371ec7d15fa3723163998b2483b1f4c8f9635f30dfd8877481",
+      "id": "ks-d00155553a2bd06d",
+      "index": 51,
+      "lane": "scheduled",
+      "macro": "gfx942|bf16|64|16|128",
+      "problem": "gfx942|16384|8|13312|1",
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "starts": 8,
+      "symbol": "37100f57152f3283bf8081c193862d3f2b0f05595f2fcd81057d5670b22d5c57",
+      "uid": "0uR2vphzNlnz",
+      "validation": null
+    },
+    {
+      "active": {
+        "blocks": [
+          -0.006626283484748708,
+          -0.033315546536762136,
+          0.00045132554292996117,
+          -0.0007500504464337174,
+          -0.004525270030546875,
+          -0.003442853460470721,
+          2.4228898411831437,
+          -0.0017229963947353588,
+          0.0008613465152530919,
+          0.026705089047073617,
+          -0.004131511969067561,
+          0.0032565289012133937
+        ],
+        "floor": 0.7001601636490224,
+        "log": -0.0012365234205845381,
+        "negative": 7,
+        "positive": 5,
+        "resolved": 0,
+        "sd": 0.7001601636490224
+      },
+      "adjusted": {
+        "blocks": [
+          -0.013690372503464257,
+          -0.023501796916202883,
+          0.004887419104366089,
+          -0.0005239151695351388,
+          0.0005871115235385202,
+          -0.00574854650343108,
+          2.426887228776842,
+          0.04661633908602731,
+          -0.0059607540684748364,
+          0.03147424363828764,
+          -0.008608275949139186,
+          0.0023545135678157527
+        ],
+        "floor": 0.7001102858064893,
+        "log": 3.1598177001690734e-05,
+        "negative": 6,
+        "positive": 6,
+        "resolved": 0,
+        "sd": 0.7001102858064893
+      },
+      "axis": "N",
+      "body": "27548837821bbd57455aa923c1aa8040cb129764f164e1bd61f5318664fd7f86",
+      "delta_pct": -0.12357592405076855,
+      "host_at_least_event": 0,
+      "id": "ks-e38da18e46173ec1",
+      "index": 159,
+      "lane": "bare",
+      "macro": "gfx942|bf16|128|80|32",
+      "median_us": [
+        17.26402390375,
+        17.299604512000002,
+        17.2669353985,
+        17.1773707675
+      ],
+      "mirror": [
+        0.006650172776384549,
+        0.005758114133627681,
+        0.011106849908609346,
+        0.006331936332491962
+      ],
+      "prices": {
+        "ext": 0.0,
+        "kstart": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1475|5905|128|1",
+      "refusal": null,
+      "residual": {
+        "blocks": [
+          -0.013690372503464257,
+          -0.023501796916202883,
+          0.004887419104366089,
+          -0.0005239151695351388,
+          0.0005871115235385202,
+          -0.00574854650343108,
+          2.426887228776842,
+          0.04661633908602731,
+          -0.0059607540684748364,
+          0.03147424363828764,
+          -0.008608275949139186,
+          0.0023545135678157527
+        ],
+        "floor": 0.7001102858064893,
+        "log": 3.1598177001690734e-05,
+        "negative": 6,
+        "positive": 6,
+        "resolved": 0,
+        "sd": 0.7001102858064893
+      },
+      "sham": {
+        "blocks": [
+          0.007064089018715549,
+          -0.009813749620559253,
+          -0.004436093561436128,
+          -0.00022613527689857864,
+          -0.005112381554085396,
+          0.002305693042960359,
+          -0.003997387593698538,
+          -0.04833933548076267,
+          0.006822100583727928,
+          -0.004769154591214019,
+          0.004476763980071626,
+          0.0009020153333976409
+        ],
+        "floor": 0.014730882163077833,
+        "log": -0.0021117614352985582,
+        "negative": 7,
+        "positive": 5,
+        "resolved": 0,
+        "sd": 0.014730882163077833
+      },
+      "sham_pct": -0.21095332358699406,
+      "spread": 0.5,
+      "starts": 2,
+      "symbol": "9ea8b675ea07914f30f1484f06fa2f2571e26a6ebf2e4ecec283848dbba0f8f1",
+      "uid": "0uR2vphvEf0i",
+      "validation": {
+        "control": {
+          "cols": 0,
+          "rows": 0
+        },
+        "control_matches_on": true,
+        "general_changed": true,
+        "off": {
+          "cols": 0,
+          "rows": 0
+        },
+        "on": {
+          "cols": 0,
+          "rows": 0
+        },
+        "spread_matches_off": true
+      }
+    },
+    {
+      "active": {
+        "blocks": [
+          -0.03227517283178952,
+          0.17169080729833008,
+          -0.008704757533871184,
+          0.029016373255630546,
+          -0.020894775946813986,
+          -0.01739243054076312,
+          -0.015822048996225115,
+          -3.370904792236547e-05,
+          0.0021531659082032603,
+          0.00999169652165337,
+          -0.027927622222460965,
+          0.012672744781617945
+        ],
+        "floor": 0.054436375544113146,
+        "log": -0.004369233290896775,
+        "negative": 7,
+        "positive": 5,
+        "resolved": 0,
+        "sd": 0.054436375544113146
+      },
+      "adjusted": {
+        "blocks": [
+          -0.013302808404352683,
+          0.18259693004246538,
+          0.011168138924718247,
+          -0.016254321967743537,
+          -0.03997236204107481,
+          -0.028100582226105793,
+          -0.029527526197329165,
+          0.045639815700429034,
+          -0.011979365119098417,
+          0.012615076197547948,
+          -0.023617777531224984,
+          -0.00028687057900030587
+        ],
+        "floor": 0.059886710298583064,
+        "log": -0.01264108676172555,
+        "negative": 8,
+        "positive": 4,
+        "resolved": 0,
+        "sd": 0.059886710298583064
+      },
+      "axis": "M",
+      "body": "5e74972f9a9908c1076a38785c03209f6d52de7d052bac68b602abb7c3520000",
+      "delta_pct": -0.43597020775393064,
+      "host_at_least_event": 1,
+      "id": "ks-e4fc097d79390484",
+      "index": 12,
+      "lane": "bare",
+      "macro": "gfx942|bf16|32|32|128",
+      "median_us": [
+        4.756974522,
+        4.73716016875,
+        4.7222052235,
+        4.7835955632500005
+      ],
+      "mirror": [
+        0.018925147367219952,
+        0.020892409155636074,
+        0.020036010280767846,
+        0.03534399191071309
+      ],
+      "prices": {
+        "ext": 0.0,
+        "kstart": 0.0,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|462|768|384|1",
+      "refusal": null,
+      "residual": {
+        "blocks": [
+          -0.013302808404352683,
+          0.18259693004246538,
+          0.011168138924718247,
+          -0.016254321967743537,
+          -0.03997236204107481,
+          -0.028100582226105793,
+          -0.029527526197329165,
+          0.045639815700429034,
+          -0.011979365119098417,
+          0.012615076197547948,
+          -0.023617777531224984,
+          -0.00028687057900030587
+        ],
+        "floor": 0.059886710298583064,
+        "log": -0.01264108676172555,
+        "negative": 8,
+        "positive": 4,
+        "resolved": 0,
+        "sd": 0.059886710298583064
+      },
+      "sham": {
+        "blocks": [
+          -0.018972364427436834,
+          -0.010906122744135308,
+          -0.01987289645858943,
+          0.04527069522337408,
+          0.019077586094260822,
+          0.010708151685342676,
+          0.013705477201104052,
+          -0.0456735247483514,
+          0.014132531027301677,
+          -0.002623379675894579,
+          -0.004309844691235983,
+          0.012959615360618251
+        ],
+        "floor": 0.03534399191071309,
+        "log": 0.004042386004724049,
+        "negative": 6,
+        "positive": 6,
+        "resolved": 0,
+        "sd": 0.023459346601316978
+      },
+      "sham_pct": 0.40505674675252085,
+      "spread": 0.49777777777777776,
+      "starts": 2,
+      "symbol": "40dda37e83520ec4438e2b8b322222988537b59d849edd5b5395135049975186",
+      "uid": "0uR2vpi0g0rh",
+      "validation": {
+        "control": {
+          "cols": 0,
+          "rows": 0
+        },
+        "control_matches_on": true,
+        "general_changed": true,
+        "off": {
+          "cols": 0,
+          "rows": 0
+        },
+        "on": {
+          "cols": 0,
+          "rows": 0
+        },
+        "spread_matches_off": true
+      }
+    },
+    {
+      "axis": "M",
+      "body": "40625cb42244abdefdd501545d4404ba113d1e9ff2e09d4f586ecc1dd465249c",
+      "id": "ks-f377381c47a6c367",
+      "index": 65,
+      "lane": "scheduled",
+      "macro": "gfx942|bf16|64|32|128",
+      "problem": "gfx942|768|768|768|1",
+      "refusal": "not_acquired:transport_lost_before_first_exchange",
+      "starts": 4,
+      "symbol": "4753cc6d0167eee9f8ccf417179f5fec425efa4d3b45ef3c91843649054093d6",
+      "uid": "0uR2vphyHvte",
+      "validation": null
+    }
+  ],
+  "schema": "codex-kstart/scores/1"
+}

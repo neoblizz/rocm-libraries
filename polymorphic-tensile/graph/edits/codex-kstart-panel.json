@@ -1,0 +1,41 @@
+{
+  "edges": [
+    "USO -> StaggerU (clamp)",
+    "K, DepthU, PrefetchGlobalRead, shift -> effective count",
+    "effective count, driver extent -> K_START_SPREAD",
+    "K_START_SPREAD -> log LATENCY (optional -rate[axis] per unit spread)"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)",
+    "cut StaggerU -> K_START_SPREAD",
+    "add optional performance edge K_START_SPREAD -> LATENCY"
+  ],
+  "evidence": {
+    "constants": "a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+    "plan": "graph/origami/kstart/panel.json",
+    "registration": "notes/codex-kstart.md:K5",
+    "sha256": "f90742a14758d356319768a6a35d03e628cba6472eb7ffbaa2785f8ff394b747"
+  },
+  "id": "codex-kstart-panel",
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "StaggerUStrideShift",
+    "K",
+    "DepthU",
+    "PrefetchGlobalRead",
+    "MacroTile",
+    "K_START_SPREAD",
+    "LATENCY"
+  ],
+  "predicted_delta": {
+    "incremental_pct": 0.0,
+    "path": "USO1 -> zero mask -> Q=0; both signed rates null -> ext+kstart identical to ext",
+    "stage": "registration only; model deltas await gate and freeze",
+    "support_sha256": "b3e9250cb7872a5ba9122cae5c6cf216cff6e972ba4aa4e0259ce6acb0a73180"
+  },
+  "regime": "MI300X gfx942, 304 CU, static GSU1 BF16 TN single batch, dense, buffer load, one body per pair",
+  "schema": "codex-kstart/edit/1"
+}

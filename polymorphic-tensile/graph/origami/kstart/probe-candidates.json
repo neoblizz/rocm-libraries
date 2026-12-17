@@ -1,0 +1,98 @@
+[
+  {
+    "arch": "gfx942",
+    "body": "261b59f7c416ed066b2e83ac335624c4025729ee46f28d93409536f837852e2e",
+    "build": "20170ea133898dd78da6228e8724ca14aea0cdabd880e334ee82aa7bd0304f8d",
+    "declared_soft": [],
+    "id": "ks-1b425969ad0d5600",
+    "index": 66,
+    "macro": "gfx942|bf16|64|48|128",
+    "problem": "gfx942|896|896|896|1",
+    "symbol": "841d080fe7766d1b1e153772c87bf0d60fc72981228fe3a7787e85afbc9245dc",
+    "uid": "0uR2vphyFJL1"
+  },
+  {
+    "arch": "gfx942",
+    "body": "8667fc516ad434091af086a30189c2610bc88b55be32a6de6287a87893f408f6",
+    "build": "20170ea133898dd78da6228e8724ca14aea0cdabd880e334ee82aa7bd0304f8d",
+    "declared_soft": [],
+    "id": "ks-31cf5008cf9ee365",
+    "index": 100,
+    "macro": "gfx942|bf16|128|96|128",
+    "problem": "gfx942|1024|2885|4096|1",
+    "symbol": "bb8d2f63c705ae4628c31e5577ef1ee214fc09ddc55c1b54babbfd038957d89a",
+    "uid": "0uR2vphxAWLt"
+  },
+  {
+    "arch": "gfx942",
+    "body": "8e67a7b30720bc03aa65ab7879cc19abc8bfe95999ab5d62928fe4f9df15a980",
+    "build": "20170ea133898dd78da6228e8724ca14aea0cdabd880e334ee82aa7bd0304f8d",
+    "declared_soft": [],
+    "id": "ks-47fa68acf8ac19fb",
+    "index": 29,
+    "macro": "gfx942|bf16|128|192|64",
+    "problem": "gfx942|2688|2688|2688|1",
+    "symbol": "f574c7145f76b7d37857ab3796bb2048fbf6891f440eecadc5c63a654909d115",
+    "uid": "0uR2vphyWHh2"
+  },
+  {
+    "arch": "gfx942",
+    "body": "592f6cab9c02bed045a4d35f80782160f38c8131c78eee95c474ba90f2289304",
+    "build": "20170ea133898dd78da6228e8724ca14aea0cdabd880e334ee82aa7bd0304f8d",
+    "declared_soft": [],
+    "id": "ks-5cf6bddbd0590a4a",
+    "index": 58,
+    "macro": "gfx942|bf16|96|192|64",
+    "problem": "gfx942|2304|2304|2304|1",
+    "symbol": "78a051a92f7707b9ba478eb188c64da86dacb462c07d11621d8ce3b43587defc",
+    "uid": "0uR2vphxubmD"
+  },
+  {
+    "arch": "gfx942",
+    "body": "8aef1e3bd997cd0bb0a97bdafe166b372da824b0a9eb62671c0a8eb37e3c8bfa",
+    "build": "20170ea133898dd78da6228e8724ca14aea0cdabd880e334ee82aa7bd0304f8d",
+    "declared_soft": [],
+    "id": "ks-74fee553cf766d93",
+    "index": 31,
+    "macro": "gfx942|bf16|192|256|64",
+    "problem": "gfx942|3840|3840|3840|1",
+    "symbol": "fd59ca18e3876093c7edb67c937946d15be081c3322417088727c50e8b189e6e",
+    "uid": "0uR2vphz9VqW"
+  },
+  {
+    "arch": "gfx942",
+    "body": "a61cd6c4f390811b870a671ff087b004c865999c31aa7b894eddc28a6fdf1058",
+    "build": "20170ea133898dd78da6228e8724ca14aea0cdabd880e334ee82aa7bd0304f8d",
+    "declared_soft": [],
+    "id": "ks-7fdddd726276654c",
+    "index": 14,
+    "macro": "gfx942|bf16|32|96|128",
+    "problem": "gfx942|462|1472|768|1",
+    "symbol": "8c904c2b514261d39f052afab8bc63f8e6491228e2085ebc52d9cbb87dfec47a",
+    "uid": "0uR2vpi00sZJ"
+  },
+  {
+    "arch": "gfx942",
+    "body": "e33ed270de5371ba95a2fb7d9b28c87f9683138dab7be2350b89c80965e06711",
+    "build": "20170ea133898dd78da6228e8724ca14aea0cdabd880e334ee82aa7bd0304f8d",
+    "declared_soft": [],
+    "id": "ks-a7782335be45dfd3",
+    "index": 120,
+    "macro": "gfx942|bf16|192|192|64",
+    "problem": "gfx942|1280|8192|8192|1",
+    "symbol": "c8dfa2d36084f2a9ffe83a512c6497ca4234e6faa081ceb99b613ce5831467bd",
+    "uid": "0uR2vphx5Dzj"
+  },
+  {
+    "arch": "gfx942",
+    "body": "4cd1a19b203e80652795d80a3350b1084a7c913ef543c5bdec267f0d28921512",
+    "build": "20170ea133898dd78da6228e8724ca14aea0cdabd880e334ee82aa7bd0304f8d",
+    "declared_soft": [],
+    "id": "ks-aeb7f19c39c16cd3",
+    "index": 64,
+    "macro": "gfx942|bf16|32|64|128",
+    "problem": "gfx942|640|640|640|1",
+    "symbol": "9b9f3643dc8c5528859698c48ee88c714991b5a7803795c0dfe81d36be8c580c",
+    "uid": "0uR2vphxtypJ"
+  }
+]
