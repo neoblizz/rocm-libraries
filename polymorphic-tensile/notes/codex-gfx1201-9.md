@@ -157,3 +157,30 @@ positions per block. Compute a 95% percentile interval for the difference
 of median errors using 10,000 paired body resamples, seed 1217. No repeat
 until favorable. Require exact unit input, duplicate rows, duplicate columns
 and mixed inputs before timing, plus timed-output checks outside the events.
+
+## Acquisition log
+
+**Prospective order.** Prices committed and pushed in `244e2b88f00` before
+any GPU launch. Nine untimed pilots passed (ledger `gfx1201_9_untimed`).
+`d07377dd89f` sealed the event harness before the first timing, including a
+fail-closed check on the normalized epilogue tail observed in those pilots.
+`graph/gfx1201-9/protocol.json` pins both host libraries, the device manifest,
+probe, source and ABI. Use `tools/gfx1201_9/build.sh` to assemble the existing
+`tools/gfx1201_axis/local.patch` gate and `tools/detaxis/frame.cpp:timeBlocks`
+over `tools/graph_origami/fresh_probe.cpp:Packet`. The phase-9 adaptation is
+`tools/gfx1201_9/events.patch` and `staging.hpp:Trial,StagedA,binding`.
+
+`tools/gfx1201_9/worker.py:forecast,locked,device_check,run_case` checks ptq
+freezes and the inherited workstation lock, tries SMI, and checks for workload
+processes before and after each chunk. Raw `/dev/dxg` snapshots stay private;
+`graph/gfx1201-9/chunks.jsonl` has count, SHA-256 and elapsed lock window.
+Use `ptq check-frozen` + `gpu-lock.sh` + `ptq ledger-add`, not the SMI-only
+local `ptq:locked` path at `244e2b88f00`. No counter collection. Clock is
+the device property, **not** an observed or pinned clock. Power cap unknown.
+
+**First reading, 12:36 PST, interim only.** `graph/gfx1201-9/prefix-24.json`
+(`active.strict/on`, `recovery.all`), receipts lines 1–24. All 24 gated, 18
+active; 5/18 (27.8%) strict changes resolved, all losses. Primary sign 0/5,
+Spearman undefined, median absolute log error .005450 vs .005450 zero.
+3/5 proposed recoveries inside noise, one faster, three pass the stricter
+check. Do not extrapolate or modify the remaining panel from this prefix.
