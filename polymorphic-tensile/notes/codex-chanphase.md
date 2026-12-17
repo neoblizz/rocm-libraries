@@ -3,6 +3,15 @@
 Paths below are relative to `polymorphic-tensile/`. `T/` = `tools/chanphase/`,
 `G/` = `graph/origami/chanphase/`. Scope: `orchestration/specs/graph-predict-7.md`, item 3.
 
+**Decision (P13). Keep USO1 → TIME unpriced on gfx942.** The original
+reader stopped at its callback guard (P7–P8). The separately approved
+replacement returned every tag, but one request counter total was below
+the registered minimum (P12–P13). Neither capture can test the predicted
+zero channel-label errors. This is missing evidence, **not** evidence of
+a wrong address law or a zero performance effect. The graph record is
+`graph/edits/codex-chanphase-fenced-stop.json`. Replay from this directory:
+`PYTHONPATH=tools:tools/demand python3 -BO -m chanphase.invalid`.
+
 ## P0. What is frozen before new counters
 
 **Replayed, not prospective.** `tools/usotail/readout.py:report` reproduced
@@ -395,3 +404,22 @@ cost, install `PAGE_PHASE`, or open the T13 gates. No incumbent exposure,
 GEMM timing, product fix or recovery pattern. P7 descriptive analysis
 remains sealed: the published **score** required by `T/diagnostic.py:once`
 does not exist. P13 is an invalidity record, not that score.
+
+## P14. Refusal checks and exposure scope
+
+**Verified.** `T/test_invalid.py` tests the difference between a clear
+peak and sufficient counts. Even at 100% peak share, a one-event deficit
+in either metric raises the frozen error. The count audit rejects missing,
+extra and malformed rows and refuses to invent a failure on a complete
+synthetic stream. The P13 replay matches `e288d1b1890` byte-for-byte
+under optimized Python. All 36 `tools/chanphase` and `tools/usotail`
+tests passed with the P8 command; graph self-check and lint passed.
+
+**No incumbent keys.** T5 leaves the reader on ledger 7 revision 1.
+I compared `graph/steer7/exposure-ledger.json:keys` at `22a3ab2d44c`
+and `5f05f6ef22d`: canonical `tools/graph_origami/evidence.py:encode`
+digests match for both `hard` (`00526ad84002…`) and `soft`
+(`d34e6c2fcd47…`). Review-8 R7 #15: a host library digest is not a
+device mapping digest. No index, alias, soft hit or reserved key needs
+admission here. Review-8 R7 #11 independently reproduced the device
+assembly comparison and checked P11 (`d5eb48ecd3e:notes/codex-review-8.md`).
