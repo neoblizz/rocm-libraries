@@ -6,21 +6,22 @@ Phase: BUILD
 - Pre-rewrite changelog (fork only): cell38-dtv-swizzle 387f4c285c2; uso2-start-count 423a131c1c6; col-band-cap 6a55be3ebd7; col-transpose d0e4e4e1ab5.
 - R70/R73: staged six implementation/test pairs from 9adc6cf7502. tools/handoff_series.py --staged verified all original before/after blob and mode digests. Old notes preserved at db6dd744142:handoff/. No history marker hits in product deltas. Do not use old-ref ancestry checks after replacement.
 - Replaced cell38-dtv-swizzle by exact lease → f0345c9ecef + ee0657f88a4. CPU pytest 53 pass vs five failures on unpatched code; targeted gfx942 assembly verified the two A immediates; shipped logic scope checked. No GPU timing.
-- Frozen locked correctness-only checks in graph/edits/codex-handoff-qualification.json. No steering. R72 accepted as a guard limitation, to be documented in both forms; keep the measured cap source unchanged.
+- Replaced the other three atomically with exact old-tip leases. Shared 750d09174d6 + 0aabd58851b (mode), 054fadc91aa + 3d1da8200b1 (reset); then either 3deb1b496cd + 5ecc792883c (E1g) or 559a01d9c0f + 9640a3857e1 (band). Transpose 4eff4d457b9 + f64e8be3839 stacks on E1g only. Fetched all four, tools/handoff_series.py and review-5 5b654c209de:tools/codex_review_series5.py strict mode passed: 4/24/24/25 product paths respectively for swizzle/E1g/band/transpose, original blobs, clean history.
+- notes/handoff-verification.md: four Release host builds; 31 CPU tests each on band and transpose, both new tests red on their own parents. Focused E1g 6/6; tuning store 42 passed, one locale skip. Protocol fc95dd42e7c frozen before locked gfx1201 recheck: 10 cells × 3 exact column passes, expected UID/index, grids, words, symbol and D hashes. No new timing. tools/test_handoff.py 4 pass.
+- R76: joined AB gates by cell, corrected interpretation in handoff/uso2-start-count.md (only 2/7 changed E1/A intervals inside ±floor). R72 accepted as guard limitation. No steering.
 
 ## Next
-- Complete Release builds on the shared 3d1da8200b1 stack, focused checks and leased updates for the remaining three branches.
-- Reconcile M4 paired F/C vs STRUCT forced-word losses, E1/OFF and the transpose parity miss. Audit other recoveries. No new speed prediction or timing run. Any local device work is a locked correctness recheck only.
+- Finish band, transpose and feature notes. Reconcile M4 F/C vs STRUCT forced-word losses, document R72 and R76.
 - Coordination for graph-reuse: keep all 15 pattern IDs stable, no price, trigger eligibility or ranked proposal changes. Add evidence and schema-v2 coverage to the catalogue; test viewer and publish a one-page index.
 
 ## Blockers
 - None. No private harness database configured.
 
 ## Last-updated
-2026-12-16T20:06:01-08:00
+2026-12-16T20:16:51-08:00
 
 Summary:
-- Swizzle ee0657f88a4 published, CPU red/green and assembly checked.
-- R70/R73: clean prerequisite stack staged. R72 cap limit accepted.
-- Graph-reuse: two unpriced native adapters planned (transpose, swizzle); no IDs removed.
-- Three host builds and evidence/catalogue work remain. No steering.
+- All four clean series pushed and verified against measured product blobs.
+- 30/30 E1g column launches passed. Not a claim of performance equivalence.
+- Graph-reuse: 15 IDs retained; planning unpriced native transpose and swizzle adapters.
+- R72/R76 limits, notes, patterns, viewer and index still in progress. No steering.

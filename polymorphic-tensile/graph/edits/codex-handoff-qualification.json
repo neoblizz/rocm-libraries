@@ -17,7 +17,20 @@
     "correctness_protocol": "Recheck the ten E1 single-problem inputs with three wide-fill repetitions on the original indices, including controls; check the mode restore and shared grouped arguments. No inference from another index, skipped test or incomplete record. Cap and transpose have committed packet gates. No grouped GPU performance inference.",
     "guard": "A return to preference -1 must restore the setProblem modes and key. A grouped column-only launch must keep the full stagger independent of member order."
   },
-  "measured_delta": null,
+  "protocol_commit": "fc95dd42e7c",
+  "measured_delta": {
+    "scope": "Correctness only, 2026-12-16, local gfx1201, ROCm 7.2.0, Release 5ecc792883c. Not new timing evidence.",
+    "columns": {"cells": 10, "repeats_each": 3, "unequal_columns": 0, "nonfinite": 0, "matching_e1_words": 30, "matching_e1_output_digests": 30},
+    "restore": {"discriminating_single_cases": 12, "tested_single_cases": 12, "grouped_state_test": "pass; not a grouped device launch"},
+    "client_gtests": {"focused_passed": 6, "store_passed": 42, "store_skipped": ["TuningStore.NumericLocaleDoesNotChangeReadTiming"]},
+    "latency_change": null,
+    "receipt": "data/codex_handoff_columns_gfx1201.csv:2-31",
+    "sha256": "0b1367bf1b5cd5daa5d99c766543c82adbe2b3158aac71376fe87c90fa6debbb",
+    "hipblaslt_sha256": "58b5e012a799ef589ace62bcfb1d42931d4c314f1c69a3d01a7a2bb227ac6832",
+    "tensilelite_host_sha256": "baf7572d071dc300aac1378754b1fc2b03a64a27db3d5e99afbf3414c9154857",
+    "gate_sha256": "6fcbef32dd763507ffa9690ea577e0d78727d7cb509eeb8c153ccd7c02d9bedb",
+    "replay": "tools/handoff_columns.py:reference,log_rows,verify; notes/handoff-verification.md"
+  },
   "evidence": [
     "db6dd744142:data/uso_col_parity_ab_summary_gfx1201.csv:2-11",
     "db6dd744142:data/uso_col_parity_inproc_summary_gfx1201.csv:2-11",

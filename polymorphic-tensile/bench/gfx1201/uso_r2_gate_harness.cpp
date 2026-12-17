@@ -50,6 +50,7 @@
 //     --solution IDX        run only the algo whose getIndexFromAlgo() == IDX
 //     --max-solutions N     cap on how many admissible algos to run under --all (default 0 = no cap)
 //     --repeat R            repeats per algo (default 1)
+//     --audit-columns       report solution UID and exact differing columns on each repetition
 //     --seed S              fill seed (default 1)
 //
 // Output is line-oriented, one block per algo:
@@ -305,7 +306,7 @@ int main(int argc, char** argv)
     std::string modeStr = "row", dtypeStr = "f16", layoutStr = "TN";
     std::string aTypeStr, bTypeStr, dTypeStr, fillStr = "narrow";
     int32_t     uso = -1;
-    bool        all = false;
+    bool        all = false, auditColumns = false;
     int         wantSolution = -1, maxSolutions = 0, repeat = 1;
     float       alphaArg = 1.0f;
     uint32_t    seed = 1;
@@ -330,6 +331,8 @@ int main(int argc, char** argv)
             uso = atoi(argv[++i]);
         else if(!strcmp(argv[i], "--all"))
             all = true;
+        else if(!strcmp(argv[i], "--audit-columns"))
+            auditColumns = true;
         else if(!strcmp(argv[i], "--solution") && i + 1 < argc)
             wantSolution = atoi(argv[++i]);
         else if(!strcmp(argv[i], "--max-solutions") && i + 1 < argc)
@@ -348,6 +351,11 @@ int main(int argc, char** argv)
     }
 
     const bool rowMode = (modeStr == "row");
+    if(auditColumns && (modeStr != "col" || N < 2))
+    {
+        fprintf(stderr, "--audit-columns requires --mode col and at least two columns\n");
+        return 2;
+    }
     if(!rowMode && modeStr != "col")
     {
         fprintf(stderr, "--mode must be row or col\n");
@@ -571,6 +579,21 @@ int main(int argc, char** argv)
             }
             CHECK_HIP(hipStreamSynchronize(stream));
             CHECK_HIP(hipMemcpy(hD.data(), dD, hD.size(), hipMemcpyDeviceToHost));
+
+            if(auditColumns)
+            {
+                const auto   uid   = hipblaslt_ext::getUidFromAlgo(handle, result.algo);
+                const size_t bytes = static_cast<size_t>(M) * esD;
+                size_t       unequal = 0;
+                for(int64_t column = 1; column < N; ++column)
+                    if(std::memcmp(hD.data(), hD.data() + column * bytes, bytes) != 0)
+                        ++unequal;
+                printf("COLUMNS index=%d uid=%llu repeat=%d unequal=%zu\n",
+                       index,
+                       static_cast<unsigned long long>(uid),
+                       r + 1,
+                       unequal);
+            }
 
             // Hash each row (strided) or column (contiguous) of the column-major [M,N] D.
             std::vector<uint64_t> h((size_t)axisCount);
