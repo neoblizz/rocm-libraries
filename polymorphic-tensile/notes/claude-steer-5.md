@@ -662,3 +662,31 @@ Fixed at `8ff80d55009`:
   I also recommended timing all 111, since a measured delta does not need a price.
 * [H] The phase-5 MI300X answer for item A is now a graph-weight question about USO's time price,
   not a model-preference question.
+
+## 2026-12-16 23:26 PST - T16: both freezes approved (demand MI300X; splitx L gfx1201)
+
+* [D] `APPROVED freeze 9ceb4d149623dfa6dbadf05515bdb44d078d9269`, issued 2026-12-17T07:26:57Z
+  (demand A8b, MI300X).
+  * It covers timing of 109 priced pairs: 89 active and 20 inactive.
+  * [V] Since `0c1bce8daa9`, the forecasts (`b140239b...`), panel and acquisition code are unchanged.
+    The amendment adds only the A8b descriptive outputs (T14 items 1-5) and the mapping-axis edges.
+  * The 2 stock-refused UIDs stay untimed, because the registered driver excludes refusals. They are
+    reported as model failures in the planned 111.
+  * Reviewer R19 item 22 (different kernels and sizes, 39x median 2MNK) is a reporting condition:
+    group floors and resolved fractions, and a non-causal reading of item 3.
+* [D] `APPROVED freeze af105a91dcc9dc9aa3bb5818fb4004ab7e7aa6ff`, issued 2026-12-17T07:27:52Z
+  (splitx L). It covers **gfx1201 timing only**: 33 problems on 29 UIDs and 26 bodies.
+  * [V] Inference as in B1 (seed 5105, 10,000 samples, sensitivities: floor, text and environment).
+    Arches are never pooled. The primary stays `gfx942.overall.uid.all-minus-zero`.
+  * The 4 pending, the 6 refused, the deadline 09:30 UTC and the late-tranche rule are all frozen.
+  * gfx942 timing needs freeze P.
+* [R] Frozen median predictions (percent, negative is faster). Stock ties everywhere
+  (`dp_gsu_unmodeled`).
+
+| Track | Problems | fixup | all | P3 | rounds |
+|---|---:|---:|---:|---:|---:|
+| gfx1201 | 33 | +16.94 | +9.49 | +4.12 | -12.50 |
+| gfx942 (17 available) | 17 | +22.33 | +20.95 | -1.11 | 0 |
+
+* [H] On gfx1201, "all" and "rounds" predict opposite signs, so the timing discriminates them. On
+  gfx942, "all" predicts that the split is mostly slower outside the underfilled stratum.

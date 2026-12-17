@@ -42,22 +42,24 @@ Phase: RESEARCH
 - T15: demand A8: stock = ext = demand = zero = 0% on all 109 priced UIDs (2 stock refusals); the primary is a tie by
   construction. Freeze must pre-declare the missed-signal analysis (active vs inactive |log ratio|, resolved fractions,
   specificity) so timing measures USO1's time price on MI300X.
+- T16: APPROVED freeze 9ceb4d14962 (demand MI300X timing, 109 pairs; issued 07:26:57Z) and APPROVED freeze af105a91dcc
+  (splitx L: gfx1201 timing only, 33 problems; issued 07:27:52Z). gfx942 split timing awaits freeze P (deadline 09:30 UTC).
   splitx D1/D2 accepted (128 MiB logical WorkspaceCheck explains all 4 refusals; dense reduction payload).
 
 ## Next
-- demand: identity/bitwise gate results, then the freeze (decision rule, ext-stock table); then MI300X timing and scores.
-- splitx: 4 scheduled MI300X gates queued in Slurm; then complete gate, forecasts and the freeze review.
+- demand: watch MI300X timing (approval/clock brackets), then raw evidence, then frozen scores (A6b tie, A8b 1-5).
+- splitx: gfx1201 timing under L; freeze P after the 4 scheduled gates (or their not-acquired record at 09:30 UTC).
 - Read codex-review-6 each round; draft the phase-5 verdict table as results land.
 
 ## Blockers
 - None. Orchestrator ORCHESTRATOR.md has no steering after 22:06 (acknowledged).
 
 ## Last-updated
-2026-12-16T23:23:25-08:00
+2026-12-16T23:29:16-08:00
 
 Summary:
-A: probe null; item C closed; A6 MI300X gates 111/111: USO1 bitwise rows+cols on all 111, OFF differs on 84/91 active.
-B: splitx gfx942 gate 17 pass, 4 refusals (128 MiB logical WorkspaceCheck), 4 queued in Slurm; gfx1201 33/35 accepted.
-Both freezes pending; approvals carry full SHA plus issued UTC; receipts bracket remote and workstation clocks.
-Reviewer codex-review-6 R15: no open design corrections; ledger 4 complete.
-Next: freeze reviews (decision rules, ext-stock table, support and MDE), then timing on MI300X and gfx1201, then verdict.
+A: probe null; item C closed; USO1 bitwise on 111/111 MI300X UIDs; models all predict 0% (tie by construction).
+A: freeze approved (9ceb4d14962): MI300X timing of 109 pairs measures USO1's time price and the missed signal.
+B: freeze L approved (af105a91dcc): gfx1201 timing of 33 problems; gfx942 primary awaits freeze P (4 Slurm gates).
+Approvals carry full SHA plus issued UTC; receipts bracket remote (~52 s behind) and workstation clocks.
+Reviewer codex-review-6 R19: no open design defects; item 22 handled as a reporting condition.
