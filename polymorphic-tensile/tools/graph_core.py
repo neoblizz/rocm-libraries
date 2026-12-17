@@ -198,6 +198,15 @@ PRIOR_CONSTANTS = {
                                     "figure, so m is identified on graph-mag-2 identification "
                                     "cells only (notes/graph-mag-2.md section 3)",
                       "prior_kind": "untrained"},
+    "fill_bw_frac": {"value": 0.0, "unit": "x (DRAM bandwidth / CUs) per active workgroup",
+                     "meaning": "GRID_FILL (graph-mag-2 M2): an under-filled grid of W active "
+                                "workgroups (W = min(tiles x batch x GSU, resident window)) "
+                                "reaches compute fill f_c = min(1, W/CUs) and memory fill "
+                                "f_m = min(1, W*fill_bw_frac/CUs); time = smax(r/f_m, 1/f_c) "
+                                "over smax(r, 1).  0 disables the term (the phase-2 form)",
+                     "provenance": "prior 0 = term off; identified on gfx1201 split "
+                                   "identification cells only (notes/graph-mag-2.md section 4)",
+                     "prior_kind": "untrained"},
     "pow2_alias": {"value": 0.0, "unit": "fraction",
                    "meaning": "empirical stagger cost at compute-bound power-of-two K*bpe",
                    "provenance": "empirical edge; magnitude only from measurements in the "
@@ -467,6 +476,11 @@ V2_NODES = [
                "mall_bytes (arch flag mall_tier_camping); when resident the memory side of the "
                "camping roofline is the MALL tier: r = rho/(rho0*m), m = mall_bw_ratio",
           at=["notes/graph-mag-2.md section 3 (M1)"]),
+    _node("GRID_FILL", "mechanism", symbol="f",
+          expr="W = min(tiles0*tiles1*batch*GSU, resident window); f_c = min(1, W/CUs), "
+               "f_m = min(1, W*fill_bw_frac/CUs); dlnT = ln(smax(r/f_m, 1/f_c)/smax(r, 1)), "
+               "r = the camping roofline's r (tier-aware)",
+          at=["notes/graph-mag-2.md section 4 (M2)"]),
     _node("CHANNEL_CAMPING", "mechanism",
           expr="dlnT = ln(smax(r*(1 + kappa_camp*sigma*h(D_g)), 1)/smax(r, 1)), r = rho/rho0, "
                "h(D)=(C/D-1)/(C-1), smax = 4-norm"),
@@ -630,6 +644,20 @@ V2_EDGES = [
     _edge("der:ROW_CHUNK_SPAN->WG_CHANNEL_SPAN", "ROW_CHUNK_SPAN", "WG_CHANNEL_SPAN",
           "derivation"),
     _edge("der:rho->MEMORY_BOUNDNESS", "rho", "MEMORY_BOUNDNESS", "derivation"),
+    _edge("der:archCaps.CUCount->GRID_FILL", "archCaps.CUCount", "GRID_FILL", "derivation"),
+    _edge("der:CONCURRENCY_WINDOW->GRID_FILL", "CONCURRENCY_WINDOW", "GRID_FILL", "derivation",
+          note="active workgroups = min(grid, resident window)"),
+    _edge("perf:SummationSplit->GRID_FILL", "SummationSplit", "GRID_FILL", "perf", sign="-",
+          magnitude={"form": "W -> g*W: f_c, f_m rise toward 1 on an under-filled grid",
+                     "params": ["fill_bw_frac"]},
+          regime={"under_filled": "tiles0*tiles1*batch < CUs (f < 1)"},
+          provenance=[{"type": "measurement",
+                       "at": "data/graph_mag_split_cells_gfx1201.csv (1792x128x12800: s2-s8 "
+                             "faster than base); notes/graph-mag-2.md 4"}],
+          confidence="low"),
+    _edge("perf:GRID_FILL->TIME", "GRID_FILL", "TIME", "perf", sign="+",
+          magnitude={"form": "ln(smax(r/f_m, 1/f_c)/smax(r, 1))", "params": ["fill_bw_frac"]},
+          regime={"under_filled": True}, confidence="low"),
     _edge("der:mall_bytes->MALL_RESIDENCY", "mall_bytes", "MALL_RESIDENCY", "derivation",
           note="working set batch*(A+B+D) bytes against the arch's MALL capacity"),
     _edge("perf:MALL_RESIDENCY->MEMORY_BOUNDNESS", "MALL_RESIDENCY", "MEMORY_BOUNDNESS", "perf",
@@ -1765,7 +1793,9 @@ def _mechanism_state(cell):
     wa = ba / float(ba + bb) if (ba + bb) else 1.0
     S_split = len({(y * bpe) % P // gran for y in split}) if g > 1 else 1
     S_classes = len({(o * bpe) % P // gran for o in k_offsets})
-    return {"SU_eff": su_eff, "S_stagger": s_stag, "S_split": S_split, "S": len(k_offsets),
+    n_cap = n_res if CONCURRENCY != "rectangle" else a["cu"]
+    return {"n_wg": rg["wg"], "n_res_cap": n_cap,
+            "SU_eff": su_eff, "S_stagger": s_stag, "S_split": S_split, "S": len(k_offsets),
             "S_classes": S_classes,
             "reuse_excess": reuse_excess, "n_resident": len(res3),
             "S_panel": (min(C, t0, P // max(gran, pad)) if pad else 1),
@@ -1825,6 +1855,15 @@ def log_cost(cell, k, base_us=None, st=None):
     t_base = base_us or cell.get("base_us") or rg["t_est_us"]
     g = st["g"]
     a = arch_of(cell)
+    fb = k.get("fill_bw_frac", 0.0)
+    if fb and fb > 0:                            # GRID_FILL (graph-mag-2 M2)
+        n_act = max(1, min(st["n_wg"], st["n_res_cap"]))
+        f_c = min(1.0, n_act / a["cu"])
+        f_m = min(1.0, n_act * fb / a["cu"])
+        out["GRID_FILL"] = (math.log(_smax(r / f_m, 1.0 / f_c) / _smax(r, 1.0))
+                            if r > 0 else math.log(1.0 / f_c))
+    else:
+        out["GRID_FILL"] = 0.0
     if g > 1:
         acc = 4
         red_bytes = 2.0 * g * int(cell["M"]) * int(cell["N"]) * acc * int(cell.get("batch", 1) or 1)
@@ -2075,6 +2114,8 @@ MECH_EDGES = {
                              "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
                              "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
                              "perf:SHARED_OPERAND_REUSE->TIME"] + _MB,
+    "GRID_FILL": ["der:archCaps.CUCount->GRID_FILL", "der:CONCURRENCY_WINDOW->GRID_FILL",
+                  "perf:SummationSplit->GRID_FILL", "perf:GRID_FILL->TIME"] + _MB,
     "REDUCTION_TRAFFIC": ["perf:SummationSplit->REDUCTION_TRAFFIC", "perf:REDUCTION_TRAFFIC->TIME"],
     "EXTRA_LAUNCH": ["perf:SummationSplit->EXTRA_LAUNCH", "perf:EXTRA_LAUNCH->TIME"],
     "SPLIT_OVERHEAD": ["perf:SummationSplit->SPLIT_OVERHEAD", "perf:SPLIT_OVERHEAD->TIME"],
@@ -2209,6 +2250,9 @@ def _path_text(m, sb, se, ops):
                 f"{se['iters_per_wg']})) -> TIME")
     if m == "WG_SPAN_PENALTY":
         return f"[{opstr}] -> ROW_CHUNK_SPAN -> WG_CHANNEL_SPAN (D_l {sb['D_l']}->{se['D_l']}) -> TIME"
+    if m == "GRID_FILL":
+        return (f"[{opstr}] -> SummationSplit(g={se['g']}) -> GRID_FILL (W {sb['n_wg']}->"
+                f"{se['n_wg']} of {se['n_res_cap']} resident) -> TIME")
     if m in ("REDUCTION_TRAFFIC", "EXTRA_LAUNCH", "SPLIT_OVERHEAD"):
         return f"[{opstr}] -> SummationSplit(g={se['g']}) -> {m} -> TIME"
     if m == "POW2_K_ALIAS":
