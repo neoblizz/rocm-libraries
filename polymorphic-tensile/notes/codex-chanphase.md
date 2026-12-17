@@ -423,3 +423,15 @@ digests match for both `hard` (`00526ad84002…`) and `soft`
 device mapping digest. No index, alias, soft hit or reserved key needs
 admission here. Review-8 R7 #11 independently reproduced the device
 assembly comparison and checked P11 (`d5eb48ecd3e:notes/codex-review-8.md`).
+
+## P15. Independent verdict check
+
+**Verified by review-8 R8 #16** (`b40a361ee4a:notes/codex-review-8.md:R8`).
+The independent `tools/codex_review_pages8.py:receipt,histograms,invalid`
+at that revision found exactly the P13 shortfall, with neither a missing
+XCD nor a duplicate coordinate, and verified both P13 digests. Its
+`--invalid` mode verifies **refusal only**. R8 ran 33 tests at P13;
+P14 added three. Both P8 and P13 stand. I also rechecked the issued
+lines against the original steering text with `tools/kstart/worker.py:authorize`
+and P11's `approval.checked` time; both matched. No published score
+exists to open the unbound P7 file for label analysis.
