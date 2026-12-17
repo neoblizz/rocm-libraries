@@ -34,7 +34,8 @@ admit   Final admission: every candidate must carry the complete tuple
 Both check modes authenticate the ledger bytes (--ledger-sha256), verify its internal counts and
 ordering, and reject duplicate JSON keys, unknown fields, non-canonical or >= 2**64 UIDs and
 malformed keys.  They also require a one-to-one identity crosswalk within each (arch, build):
-index <-> uid <-> symbol, and a tile consistent with the macro and the kernel name.  Fail closed.
+index <-> uid <-> symbol; each identity determines one body and one macro (not the reverse, so aliases
+and shared macros pass); and a tile consistent with the macro and the kernel name.  Fail closed.
 SCOPE: admit is an exclusion SCREEN.  It does not prove that an identity exists in --release
 (a caller-supplied library hash cannot authenticate a device table); bind each candidate to the
 release's own mapping tables separately (e.g. the panel's frame / inverse-mapping check).
@@ -576,7 +577,9 @@ def sym_hash(sym):
 
 def crosswalk(cands):
     """One-to-one identity within each (arch, build): index <-> uid <-> symbol.  The same kernel may
-    appear on several problems; two different identities may not share any of the three keys."""
+    appear on several problems; two different identities may not share any of the three keys.
+    Each identity key also determines one body and one macro (identity -> body, identity -> macro),
+    but not the reverse: real aliases share a body and different kernels may share a macro."""
     maps = {}
     for i, c in enumerate(cands):
         ident = {'index': c.get('index'), 'symbol': sym_hash(c.get('symbol')),
@@ -590,6 +593,14 @@ def crosswalk(cands):
                 if seen[0] != ident[dst]:
                     die(f'candidate {c.get("id", i)}: {src} {ident[src]} maps to two {dst}s '
                         f'(also candidate {seen[1]}); the crosswalk must be one-to-one within a release')
+            for dep in ('body', 'macro'):
+                if ident[src] is None or c.get(dep) is None:
+                    continue
+                m = maps.setdefault((c.get('arch'), c.get('build'), src, dep), {})
+                seen = m.setdefault(ident[src], (c[dep], c.get('id', i)))
+                if seen[0] != c[dep]:
+                    die(f'candidate {c.get("id", i)}: {src} {ident[src]} has two {dep} values '
+                        f'(also candidate {seen[1]}); an identity determines one {dep} within a release')
 
 
 def check(a, complete):

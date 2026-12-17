@@ -926,3 +926,18 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
 * Item 23 (T17.0 K scope): fixed in T19.0 at `14406007961`.
 * Items 24 and 25 (kstart preflight): in kstart's T0, with ledger 5 for item 25.
 * Item 26 (B15): decided in T21.0, as the reviewer framed it.
+
+## 2026-12-17 00:08 PST - T22: reviewer R28 item 27, identity determines body and macro [R, V]
+
+* [R] The reviewer showed that `admit` at `6f4c58062bb` accepted the same build, arch, index, UID
+  and symbol twice with two different bodies, or with two different macros. That is an internal
+  contradiction even for an exclusion screen.
+* [V] Fix (`crosswalk`): within each (arch, build), each identity key (index, UID, symbol) now
+  determines one `body` and one `macro`. The inverse is not enforced, because real aliases share
+  a body and different kernels can share a macro.
+* [V] Tests: 9/9 pass. The new test covers:
+  * the reviewer's two counterexamples, which now fail with "an identity determines one ...";
+  * the positive repeated-identity control (same facts on two problems), which passes;
+  * the alias control (two identities with the same body and macro), which passes.
+* The ledger bytes are unchanged (`c54c6479...`); only the tool changed. kstart must use the tool
+  at this commit.

@@ -120,6 +120,16 @@ class Ledger(unittest.TestCase):
         other = complete(id='c1', uid='0uZZZZZZZZZ2', index=2, symbol='f' * 64)  # two UIDs, one symbol
         self.assertEqual(run([complete(), other], mode='admit')[0], 1)
 
+    def test_identity_determines_body_and_macro_but_not_the_reverse(self):
+        again = lambda **kw: [complete(), complete(id='c1', problem='gfx942|12346|678|9101|1', **kw)]
+        self.assertEqual(run(again(), mode='admit')[0], 0)                   # repeated identity, same facts
+        for kw in ({'body': '9e' * 32}, {'macro': 'gfx942|f16|224|160|64'}):  # reviewer R28 item 27
+            code, out = run(again(**kw), mode='admit')
+            self.assertEqual(code, 1, (kw, out))
+            self.assertIn('an identity determines one', out)
+        alias = complete(id='c1', uid='0uZZZZZZZZZ2', index=2, symbol='e' * 64, problem='gfx942|12346|678|9101|1')
+        self.assertEqual(run([complete(), alias], mode='admit')[0], 0)       # real alias: same body and macro
+
     def test_tile_consistent_with_macro_and_kernel_name(self):
         name = 'Cijk_Alik_Bljk_HHS_BH_MT160x224x64_MI32x32x8_ISA942_SN'
         self.assertEqual(run([complete(symbol=name)], mode='admit')[0], 0)
