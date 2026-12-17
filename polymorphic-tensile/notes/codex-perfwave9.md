@@ -256,7 +256,8 @@ No failed arms among the 5,668 at timing. All 5,046 physical contrasts kept.
 ## P5. Stream-K queue registration [before any queue labels]
 
 **S2.** Keep the 778 submitted kernels (286 new) as denominator. The queue
-forecasts are made after DP on the same panel; **no DP timing enters the
+forecasts are made after DP on the same panel: new edits, **not** a new
+kernel holdout relative to P4. As noted by R9, **no DP timing enters the
 predictor or the sample**. Reuse the same rule and floor. C is a separate
 embargoed frame, no launch before its own release. Replication rule fixed
 now: order the 3,777 physical A contrasts by SHA-256 of ASCII
@@ -381,3 +382,46 @@ cap, g≤8, aligned keys and same dispatch criteria. This yields 473, 271,
 4,010 and 2,129 candidate bodies (GA2/g1, GA2/g>1, GA3/g1, GA3/g>1).
 222 selected shapes exceed the previous 16,384 dimension limit. C is an
 explicit distribution shift, not a second estimate of the P4 population.
+
+## P8. Paired noise audit, not added to P4 or P6 [measured]
+
+**The mirror is useful but is not an uncertainty bound.** P5 rule committed
+in `0169a6b6bc8`; frozen R `39a5f0cd534` at 12:50:47 PST, SHA `624b9d77…`.
+`tools/perfwave9/repeat.py:sample,score,metrics` verifies 378 pairs on 263
+incumbents (new: 95 on 75), identical prices, different GPU from the original
+for every pair, 2,115 arm gates and unchanged timing protocol. Deployment
+and predictors unchanged. `graph/perfwave9/repeat-R.json:windows,ledger`
+has release 12:51:02.272 ±.102 s (+51.733 s), 27.48 s, 25.23% direct
+zero-use samples on 0–6 (30.39 s / 31.35% including acquisition). Coarse
+all-pool availability `ptq` 27.65% in 29.11 s, five missed owner samples.
+
+`repeat-score.json:metrics`: absolute difference of the two percent
+changes, in pp. Max/sum are **per pair**; both is resolved in each run.
+Population includes diagnostics and primary comparisons, never duplicates
+the exact same pair. Different pairs sharing a kernel are correlated.
+
+| Subset | n | Median gap / p90 | Median floors A / R | Within max / sum | A resolved | Same sign / both |
+|---|---:|---:|---:|---:|---:|---:|
+| All | 378 | 1.056 / 5.466 | 1.382 / 1.424 | 229 / 271 | 278 | 236/242 |
+| New | 95 | .863 / 4.762 | 1.325 / 1.278 | 59 / 73 | 72 | 64/64 |
+| Primary | 140 | 1.430 / 7.550 | 1.616 / 1.611 | 86 / 101 | 105 | 96/98 |
+| GSU | 89 | 2.734 / 11.750 | 1.949 / 1.690 | 40 / 53 | 89 | 89/89 |
+| SU/USO | 51 | .339 / 1.567 | 1.246 / 1.441 | 46 / 48 | 16 | 7/9 |
+| WGM comparisons | 238 | .978 / 4.661 | 1.243 / 1.306 | 143 / 170 | 173 | 140/144 |
+
+The GSU effect magnifies ratio noise when expressed in pp of the original
+baseline. As a sensitivity check divide the gap by the original latency
+ratio: median relative gap .826% (new .667%); 257/378 (68/95) within max.
+This still leaves many observations outside one floor. Only 7/16 initially
+resolved SU/USO pairs reproduced a resolved same-direction result. This
+test changes both time and GPU; it cannot attribute instability to either.
+
+**Graph records.** `graph/edits/codex-perfwave9-wgm-negative.json` and
+`graph/edits/codex-perfwave9-su-uso-weight.json` keep the DP edit schema.
+`tools/perfwave9/patterns.py:records` checks node/edge identities in the
+parameter graph and v2 overlay and reads only the original 00776d4e9d5
+evidence. No fitted coefficient. On the 410 changed SU0/USO1 packets
+(62 new), median |Δ| **.670%** (new .726%), p90 **1.857%** (1.504%).
+USO2: .526% (.693%), p90 2.007% (1.651%). Empirical edge weights include
+noise; small medians neither certify tails nor transfer to another arch.
+The negative WGM record is deliberately not an active substitution rule.
