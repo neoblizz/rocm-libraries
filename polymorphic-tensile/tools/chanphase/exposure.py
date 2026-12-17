@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools:tools/demand python3 -B -m chanphase.exposure (CPU, registration support only)."""
+"""Usage: PYTHONPATH=tools:tools/demand python3 -B -m chanphase.exposure [--write] (CPU only)."""
 
 from collections import defaultdict
+import subprocess
+import sys
 
-from chanphase.run import BASE
+from chanphase.run import BASE, original
 from codex_review_exposure7 import counts, extend, inverse, keys
-from graph_origami.evidence import encode, git, parse, require, sha, verified
+from graph_origami.evidence import ROOT, encode, git, parse, publish, require, sha, verified
+from graph_origami.fresh import numeric
+
+
+STEERING = '22a3ab2d44c72876efebaf25647b0558e3a4434b'
+LEDGER = 'd8415bec0cb5d692ff89814706ae48cc2b6ab530e6205702e3abdcf9db624907'
+PATH = 'graph/steer7/exposure-ledger.json'
 
 
 def phase_six():
@@ -45,6 +53,30 @@ def phase_six():
     return dict(support), dict(base=BASE, inputs=inputs, phase6_counts=counts(support), phase6_sha256=digest)
 
 
+def steering_file(path):
+    git('merge-base', '--is-ancestor', STEERING, 'origin/pt/graph-steer-7')
+    return subprocess.check_output(['git', 'show', f'{STEERING}:polymorphic-tensile/{path}'], cwd=ROOT)
+
+
+def ledger():
+    support, summary = phase_six()
+    raw = steering_file(PATH)
+    require(sha(raw) == LEDGER, 'wrong ledger 7')
+    document = parse(raw)
+    old = parse(verified('graph/steer6/exposure-ledger.json', BASE))
+    for field in ('body', 'macro', 'problem', 'symbol', 'uid'):
+        hard = set(document['keys']['hard'][field])
+        soft = set(document['keys']['soft'][field])
+        prior = set(old['keys']['hard'][field]) | set(old['keys']['soft'][field])
+        expected = support[field] if field != 'uid' else {str(numeric(uid)) for uid in support[field]}
+        require(not hard & soft and prior <= hard | soft and expected <= hard, 'incomplete ledger: ' + field)
+    incumbents = original()['incumbent_keys']
+    require(incumbents == [], 'reader cannot admit a GEMM')
+    return summary | dict(ledger=dict(commit=STEERING, path=PATH, sha256=LEDGER),
+                          counts=document['counts'], reader_incumbents=incumbents,
+                          scope='Historical coverage, not admission. No GEMM identity in the private reader.')
+
+
 if __name__ == '__main__':
-    _, summary = phase_six()
-    print(summary['phase6_counts'], summary['phase6_sha256'])
+    require(sys.argv[1:] in ([], ['--write']), __doc__)
+    publish(ROOT / 'graph/origami/chanphase/ledger7.json', encode(ledger()), '--write' in sys.argv)
