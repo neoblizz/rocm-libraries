@@ -160,3 +160,10 @@ recorded in both forms and both are kept current as the fix improves:
 (b) RECOVERY PATTERN in the graph: a rule "remove X => add/modify Y" (e.g. remove StaggerU => add remap node) with the
     measured recovery, the packing/other costs and the regime conditions, stored under graph/patterns/ or in the edit
     records under graph/edits/. The goal is that the graph later proposes these patterns on its own for held-out cases.
+
+## 2026-12-16 20:23 PST: Origami is the backend for graph edge weights (user; supersedes 2026-12-15 22:10 "reference only")
+To solve the prediction problem, Origami (shared/origami) is the analytical BACKEND for graph edge weights. The graph
+remains the structure; an edit's predicted delta = Origami(config after edit) - Origami(config before edit) on the SAME
+incumbent kernel's parameters. Mechanisms Origami lacks are added as minimal, clean extensions with constants from specs or
+microbenchmarks, not fitted to evaluation sets. Origami is still NOT used for kernel selection or substitution: incumbent
+kernel only. See specs/graph-origami.md.
