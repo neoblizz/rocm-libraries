@@ -1,0 +1,241 @@
+{
+  "schema": "polymorphic-tensile/graph-v2-edit-record/1",
+  "id": "codex-mech-identification",
+  "session": "codex-mech",
+  "model_commit": "76fd1895a6eb58269d5808aa473aef0280cfafc1",
+  "status": "frozen before measurement",
+  "frozen_at": "2026-12-16T16:03:02-08:00",
+  "base": "9b1cc2fa33aaa933d486601d5818a1750bf3ccbc",
+  "edit": [
+    "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+    "add_node(StreamK)"
+  ],
+  "constants": {
+    "rdna_private": 0.5,
+    "cdna_private": 0.5,
+    "setup_us": 0.0,
+    "peer_us": 0.1263920858125,
+    "dispatch_us": 4.882718669
+  },
+  "units": "latency percent vs base_edit; negative faster",
+  "nodes": [
+    "IDLE_SERVICE",
+    "STRIDE_REPLAY",
+    "EXPOSED_SPAN",
+    "SERIAL_HANDOFF"
+  ],
+  "edges": [
+    "sub:SummationSplit~StaggerU",
+    "gd:3:GlobalSplitU->K_START_SPREAD",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:SummationSplit->IDLE_SERVICE",
+    "perf:IDLE_SERVICE->TIME",
+    "perf:GlobalSplitU->STRIDE_REPLAY",
+    "perf:STRIDE_REPLAY->TIME",
+    "perf:StreamK->TAIL_WAVE_FILL",
+    "perf:StreamK->PARTIAL_TILE_FIXUP",
+    "perf:StreamK->SK_SETUP_COST",
+    "perf:TAIL_WAVE_FILL->EXPOSED_SPAN",
+    "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN",
+    "perf:EXPOSED_SPAN->TIME",
+    "perf:PARTIAL_TILE_FIXUP->SERIAL_HANDOFF",
+    "perf:SERIAL_HANDOFF->TIME"
+  ],
+  "evidence": "graph/codex-mech/id.json:1",
+  "estimator_commit": "5a9b7b014ebecbf00839555e41c583839c968d14",
+  "role": "prospective priors, identification only; in-sample estimates not test results",
+  "prior": "graph/edits/codex-mech-prior.json",
+  "identified": {
+    "rdna_private": 0.544410651551892,
+    "cdna_private": 0.9790923969556746,
+    "setup_us": 0.23999999999999488,
+    "peer_us": 0.1263920858125,
+    "dispatch_us": 4.882718669
+  },
+  "predictions": [
+    {
+      "cell": "R",
+      "shape": {
+        "rows": 1536,
+        "cols": 128,
+        "depth": 14592,
+        "height": 96,
+        "width": 128,
+        "step": 64,
+        "left": 2,
+        "right": 2
+      },
+      "arm": "uso1+g2 / uso1",
+      "base": {
+        "slots": 64,
+        "shortfall": 3.0,
+        "period": 32,
+        "replay": 0.0,
+        "pairs": 1.0,
+        "cold": 0.66796875,
+        "post": 0,
+        "service": 63926784.0,
+        "serial": 63926784.0,
+        "idle": 191780352.0
+      },
+      "pred_pct": -38.031668228453356,
+      "edit_terms": {
+        "slots": 64,
+        "shortfall": 1.0,
+        "period": 16,
+        "replay": 0.0,
+        "pairs": 1.0,
+        "cold": 0.66796875,
+        "post": 3145728,
+        "service": 63926784.0,
+        "serial": 67072512.0,
+        "idle": 63926784.0
+      },
+      "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "base_edit": "add_node(USO,mode=1)",
+      "paths": [
+        "sub:SummationSplit~StaggerU",
+        "gd:3:GlobalSplitU->K_START_SPREAD",
+        "perf:SummationSplit->REDUCTION_TRAFFIC",
+        "perf:REDUCTION_TRAFFIC->TIME",
+        "perf:SummationSplit->IDLE_SERVICE",
+        "perf:IDLE_SERVICE->TIME",
+        "perf:GlobalSplitU->STRIDE_REPLAY",
+        "perf:STRIDE_REPLAY->TIME"
+      ],
+      "measured_pct": -39.48049494755044,
+      "incumbent": "10424",
+      "evidence": "graph/codex-mech/id.json:contrasts.R",
+      "sd_pct": 1.4439665163809718,
+      "noise_pct": 0.6124400730108638,
+      "source": "graph/codex-mech/measure.txt:27-54",
+      "regime": {
+        "arch": "gfx1201",
+        "USO": 1,
+        "dtype": "f16",
+        "layout": "TN",
+        "occupancy": 2,
+        "GA": 2,
+        "mapping": 0
+      },
+      "in_sample_pct": -39.48049494755044
+    },
+    {
+      "cell": "W",
+      "shape": {
+        "rows": 16,
+        "cols": 19456,
+        "depth": 4352,
+        "height": 16,
+        "width": 64,
+        "step": 16,
+        "left": 1,
+        "right": 2
+      },
+      "arm": "sk3 / inc",
+      "work": {
+        "cuts": 0,
+        "transfers": 0,
+        "segments": 304,
+        "peak_segments": 1,
+        "rounds": 0,
+        "parallel": 0,
+        "raw": 272,
+        "longest": 272.0,
+        "fix_bytes": 0,
+        "avg_dp": 272.0,
+        "longest_dp": 272,
+        "avg_sk": 272.0
+      },
+      "structural_anchor_us": 36.90648319730189,
+      "pred_pct": 0.0,
+      "edit": "add_node(StreamK)",
+      "base_edit": "",
+      "paths": [
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:TAIL_WAVE_FILL->EXPOSED_SPAN",
+        "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN",
+        "perf:EXPOSED_SPAN->TIME",
+        "perf:PARTIAL_TILE_FIXUP->SERIAL_HANDOFF",
+        "perf:SERIAL_HANDOFF->TIME"
+      ],
+      "measured_pct": 0.19065625471674785,
+      "incumbent": "P3 K12",
+      "evidence": "graph/codex-mech/id.json:contrasts.W",
+      "sd_pct": 0.04350003225846039,
+      "noise_pct": 0.03571244340569868,
+      "source": "graph/codex-mech/sk-measure.jsonl:2-57",
+      "prior_at_observed_anchor_pct": 0.0,
+      "regime": {
+        "arch": "gfx942",
+        "grid": 304,
+        "GSU_inc": 1,
+        "dtype": "f8_fnuz/f16",
+        "layout": "NT",
+        "SKFTR": 0
+      },
+      "in_sample_pct": 0.19071306821567546
+    },
+    {
+      "cell": "S",
+      "shape": {
+        "rows": 16,
+        "cols": 9728,
+        "depth": 4352,
+        "height": 16,
+        "width": 64,
+        "step": 16,
+        "left": 1,
+        "right": 2
+      },
+      "arm": "sk3 / inc",
+      "work": {
+        "cuts": 152,
+        "transfers": 152,
+        "segments": 304,
+        "peak_segments": 1,
+        "rounds": 1,
+        "parallel": 0,
+        "raw": 136,
+        "longest": 139.55555555555554,
+        "fix_bytes": 1245184,
+        "avg_dp": 136.0,
+        "longest_dp": 272,
+        "avg_sk": 137.77777777777777
+      },
+      "structural_anchor_us": 28.910395650132077,
+      "pred_pct": -26.180016300576536,
+      "edit": "add_node(StreamK)",
+      "base_edit": "",
+      "paths": [
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:TAIL_WAVE_FILL->EXPOSED_SPAN",
+        "perf:PARTIAL_TILE_FIXUP->EXPOSED_SPAN",
+        "perf:EXPOSED_SPAN->TIME",
+        "perf:PARTIAL_TILE_FIXUP->SERIAL_HANDOFF",
+        "perf:SERIAL_HANDOFF->TIME"
+      ],
+      "measured_pct": -46.24550967902482,
+      "incumbent": "P3 K12",
+      "evidence": "graph/codex-mech/id.json:contrasts.S",
+      "sd_pct": 0.13636089476773727,
+      "noise_pct": 0.16923266504105017,
+      "source": "graph/codex-mech/sk-measure.jsonl:2-57",
+      "prior_at_observed_anchor_pct": -30.66953984847325,
+      "regime": {
+        "arch": "gfx942",
+        "grid": 304,
+        "GSU_inc": 1,
+        "dtype": "f8_fnuz/f16",
+        "layout": "NT",
+        "SKFTR": 0
+      },
+      "in_sample_pct": -45.982865514011195
+    }
+  ]
+}
