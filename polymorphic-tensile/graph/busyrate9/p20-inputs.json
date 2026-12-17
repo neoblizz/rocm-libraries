@@ -1,0 +1,32 @@
+{
+  "aliases": 208,
+  "bills_sha256": "89acf5bcb1a3b794d4c4acb3236ada2cd8d772bf7382356cbac283b74ad2826e",
+  "counts": {
+    "2": 883,
+    "4": 737,
+    "8": 528
+  },
+  "cycles": [
+    "F0",
+    "F1",
+    "F2"
+  ],
+  "endpoints": 3454,
+  "mapping": "0817fd8a25bba33cd7458536705865ef45fa3e4d",
+  "mapping_sha256": "10f5270954188926af8d6355c1d6f67d2d8a01f71d39033ac93ce8192323a7a3",
+  "original_c": "1d39f7aea2a0d462d34158d8f9cf92fe0600b1e1",
+  "prior_c": 512,
+  "protocol": "380f41c9e8843ab197461f51e067f0c1bfdad9f8",
+  "scope": "post hoc, exposed GA3 only. No fitted terms, no timed inputs from P20.",
+  "sources": {
+    "c-plan": "5119dbe89424cbffa8deda20cef269835009e123b81b55f58ab5ca63bd70b0f6",
+    "inline-freeze": "668b9dde75aa23cc461b9f5b353f3c80d548419be49aa8401ac0a30d22c07122",
+    "inline-plan": "d94828b5cb23f90a305c112c1d5da9d936a489ef9f65d676c133872a29161802",
+    "inline-prices": "3a3c4c23da0bd45332b099ed65fb16ff522cf900b9e63413441ee2e72ae58500",
+    "inline-run": "225a73130c972a87d4e8cb23324d09da5d0095e962ca9b9d6d504776f7f82849",
+    "packets": "8bad1afb3064851180a1b48d09b092864b6e3afa286c0468e06f85e247a9221c",
+    "plan": "40e4e0d3abaad6a0a6e5247bfed13d9a602661bc172eeb8f5939bd4edf51bcd7"
+  },
+  "synthetic": "6440ea1e7bdc146f14f6d919bc8bfd76c9d2c65d",
+  "synthetic_sha256": "1c53ec8c8537118935d3f7164c0c4ffb31a79146f256612e19f5c095c12c8cb5"
+}

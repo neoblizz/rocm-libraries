@@ -1443,13 +1443,14 @@ a factor two. F1 by path, implied vs standalone residual (µs): fixed2
 bodies enter these cells. The implied bill includes errors in the main,
 not just inline reduction. **Do not fit a scale from this comparison.**
 
-## R30b. R29 → P20 mapping [post-hoc contract before opening P20 labels]
+## R30b. R29 → P20 mapping [post hoc, not blind]
 
-**S6.** These are already exposed A/B/C bodies. Only P20's registration,
-price and protocol inputs have been inspected for this mapping, not its
-timed outcomes. The P20 timings need not postdate this contract; this is
-a plausibility check, **not** a holdout. No promotion or coefficient
-from labels. No phase-10 panel inspection, forecast or timing.
+**S6.** These are already exposed A/B/C bodies. I used P20's registration,
+price and protocol inputs to define this mapping before opening its
+paired outcome files. Raw timings and an aggregate review were already
+available; see R30c for chronology. This is **not** a holdout. No
+promotion or coefficient from labels. No phase-10 panel inspection,
+forecast or timing.
 
 * **Join:** `380f41c9e88:graph/perfwave9/inline-{plan,freeze,prices}.json`
   and `tools/perfwave9/inline.py:design,packets,eligible` at that pin.
@@ -1485,3 +1486,39 @@ from labels. No phase-10 panel inspection, forecast or timing.
   and individual g. Show the raw observed split excess `T1*(r−1)` as
   context, not a reduction timer. Keep C's failed primary first. No
   coefficients fitted, no carry-over as validated, no feature enablement.
+
+## R30c. Exposure and accounting checks [post hoc]
+
+**Chronology, December 17 PST.** P20 freeze `380f41c9e88` at 14:23:39.
+Raw results were already available, and review-10 R26 sent aggregate
+common-support medians at 14:26:57–58. That steering appeared in the
+output of the command recording the R30b mapping (`0817fd8a25b`,
+14:27:13), before paired publication `d1497e1ee7d` at 14:27:44. The
+mapping commit predates my opening the timed pair files, **not** raw
+availability or the aggregate message. The mapping, accounting and
+comparison are post hoc regardless of message read time. R26/R27 ACK.
+
+**Packet-bound reference arithmetic.** `tools/busyrate9/p20_bills.py:panel,component,build`
+reads only the registration, job commands, serialized packets and
+already exposed R29 measurements, not P20 timed observations. It checks
+every admitted command against a rebuilt command, hashes the corresponding
+packet set, and verifies C's source, table, graph, constant, binding and
+adapter digests. `graph/busyrate9/p20-inputs.json`,
+`graph/busyrate9/p20-bills.jsonl:1-883`: all 3,454 admitted endpoints
+reproduce the stock/ext/F0 cycles. The 208 aliases reproduce S. On C's
+512 original strict endpoints (256 GA3 bodies), F1 and F2 match C
+bit for bit. No variance in the R26 service calculation beyond 1e−10 µs.
+Unchanged reference terms only: the R29 measurements are **not added**
+to those prices. Direct support for g=2/4/8: 883/737/528. There are
+528 common curves, not 883 complete curves.
+
+Source replay with R22's peer objects, the peer's exact packed transcript
+and the pinned rate build (CPU only):
+
+```sh
+scratch=$(mktemp -d)
+git -C .. archive 380f41c9e88:polymorphic-tensile/tools \
+  perfwave9/{inline,forecast,inventory,protocol,panel,trace,worker,schedule,cohort_c,panel_c,queue_registry}.py \
+  | tar -xC "$scratch"
+HIP_VISIBLE_DEVICES=-1 PYTHONPATH="$scratch:tools:$RATE/py" python3 -B -m busyrate9.p20_bills
+```
