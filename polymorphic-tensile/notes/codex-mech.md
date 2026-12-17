@@ -158,3 +158,35 @@ the missing identification. Only GPU runs under exclusive admission.
    one kernel. Report separate S/P, mechanism-off and prior controls.
    No choice of winners by looking across ablations. No price authorizes
    an enable or says anything about bitwise equivalence.
+
+## CPU admission after the structural freeze, before GPU use
+
+* **[F] R1.** Pin 10424 is **not historically unseen**: it occurs in
+  `data/graph_mag_{probe,id_cells}_gfx1201.csv:16,25,35` in the old
+  camping ID. The new graph uses none of those values or fitted vectors.
+  Disjointness here is between **this model's** IDs and evaluation, and
+  between the two new sessions' IDs. Old option B and S/P themselves
+  appeared in prior research. K12 was used on a different problem in
+  `data/feature_enable_p3_cells_gfx942.csv:cell=12`; exclude that kernel
+  entirely from transfer. No assumption of index stability across builds.
+* **[F] R2.** USO off alone does not guarantee global first-extra.
+  `T/src/StreamK.cpp:443-468` can request per-tile extras when an integral
+  number of workers divides a tile unevenly. `tools/codex_mech_graph.py:admitted_work`
+  rejects this ambiguity before calling the frozen global arithmetic.
+  `tools/test_codex_mech.py:Structure.test_ambiguous_extra_iters` checks
+  T=2,I=5,G=4 and divisible and parallel controls. W and S have I=272.
+* **[F]** `tools/codex_mech_local.py:build,run` uses the released full
+  build's host and objects read-only, pin 10424, UID 366143595504560442,
+  not the scoped 729 of earlier work. One code object, runtime words 1
+  and 2, and a PostGSU2 helper in the latter. No assembly-producing
+  change. `tools/codex_mech_incumbent.patch` specializes the argument
+  and output checks of `tools/codex_graph2_device/incumbent.cpp` only in
+  the private build directory, requiring zero mismatches on **both** arms.
+* **[F]** K12 uses the existing scoped build, same tuned incumbent and
+  its static SK3 edit. CPU comparison on the actual code object:
+  `graph/codex-mech/assembly.json:1` and `tools/codex_mech_graph.py:assembly`.
+  Unbundle gfx942, disassemble, partition by function address, discard
+  disassembly address/encoding comments and labels, retain operands. 1
+  pair compared, 1 different (3,736 vs 4,165 instruction lines including
+  padding; representative diff in JSON). Pattern check skipped: no
+  harness database. No change to either compiled kernel or its assembly.
