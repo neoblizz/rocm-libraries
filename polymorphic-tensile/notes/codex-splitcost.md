@@ -1,5 +1,10 @@
 # Does pricing split service help on unseen incumbent kernels?
 
+**Result (C17–18): not established on MI300X.** The new cost reduced
+the median error, but its paired interval against zero crosses zero.
+It still systematically predicts too much benefit. Do not use this
+edge weight to turn on a split. The gfx1201 result is descriptive.
+
 ## C0. Scope request, CPU only
 
 **Steering request.** Reserve BF16 only. Keep the B1 `USO1, GSU1` →
@@ -807,3 +812,152 @@ command reproduced the score and measured graph bytes twice:
 ```sh
 PYTHONPATH=tools python3 -B -m splitcost.score b4ea5453b86f4b03cc5839043786142e71a8e685
 ```
+
+## C18. What the split edge does and does not predict
+
+**Measured and derived, no refit.** C17 score SHA-256
+`e1b4bf351f6554e001d0cb3345dae70843d12ae95319fbf52feba4a373ae1433`.
+Review-7 R13 #22 (`bf2e2c3a198:polymorphic-tensile/notes/codex-review-7.md`)
+independently computed the verdict from C16 before seeing C17. 4,512
+accepted slots. R14 #22 (`e2464256dc9:polymorphic-tensile/notes/codex-review-7.md`)
+verified both hypotheses, all groups, intervals and 151 edit rows
+against that independent calculation at 1e−11 tolerance. The separate
+archive replay reproduced both output files byte for byte. R13 #23
+is a caveat on interpreting modeled rank
+permutations as physical placement in the separate USO study; no rank
+remap, channel-model inference or forecast change here.
+
+Reproduce the next three tables with `PYTHONPATH=tools python3 -B -m
+splitcost.report 2fd12d31f983ea421453aad768e7916ecc25f0d2`. Source:
+`graph/splitcost/scores.json:arches.<arch>.groups.<cut>.<unit>`.
+All intervals are C2/C4 paired 95% percentiles. Resample UIDs in
+**both** views. UID gives each incumbent equal weight after within-UID
+aggregation. Problem gives each observation equal weight. The primary
+has three observations per complete UID. Three local UIDs have two,
+the rest three. The two arms always refer to the same incumbent.
+
+### Transfer contrasts: ext+cost minus comparator
+
+Negative favors cost. Loss is median `|log(predicted latency ratio) −
+log(observed latency ratio)|`. Subtract **after** taking the two medians.
+In pp the two errors are median `|predicted Δ − observed Δ|` and median
+`||predicted Δ| − |observed Δ||`, not interchangeable. The first row's
+log loss vs zero is the sole H1. No second chance from any other cell.
+
+| Arch | Unit | Log loss vs zero | Log loss vs ext | Signed-change error vs zero (pp) | Absolute-size error vs zero (pp) |
+| --- | --- | --- | --- | --- | --- |
+| gfx942 | uid (25) | -0.0452 [-0.1387, 0.0820] | -0.0591 [-0.1045, -0.0423] | -7.04 [-15.25, 1.91] | -9.26 [-17.42, 1.61] |
+| gfx942 | problem (75) | -0.0773 [-0.1573, 0.0266] | -0.0845 [-0.1235, -0.0499] | -7.62 [-15.05, 0.32] | -9.87 [-16.56, -0.94] |
+| gfx1201 | uid (20) | -0.1102 [-0.2279, -0.0440] | -0.0769 [-0.1200, -0.0469] | -13.34 [-22.81, -3.77] | -15.04 [-22.92, -5.39] |
+| gfx1201 | problem (57) | -0.1052 [-0.2308, -0.0756] | -0.0768 [-0.1220, -0.0513] | -17.65 [-23.55, -8.60] | -18.01 [-24.11, -9.41] |
+
+The MI300X problem-level absolute-size contrast excludes zero; its
+signed-change counterpart does not. Neither changes H1. On the **UID**
+view cost's signed pp bias is −20.67 [−22.45, −15.47], whereas its bias
+in size alone is **+13.91** [+11.41, +21.14]. It is possible to forecast
+too little latency *and* too large an effect: two of the three regimes
+mostly get faster. Local UID log loss improves descriptively against both
+comparators. This was not a second confirmatory population.
+
+### Transfer by price
+
+Stock equals zero on every priced case; its rank is undefined. Bias is
+signed log error, prediction minus observation. Change / size are the two
+pp errors above. Sign hit is conditional on `|Δ| > floor`, ties miss.
+Within-floor rates are conditional on `|Δ| > 2 × floor`. C13's conditional
+UID rates average joint and eligibility indicators before division.
+Full intervals for the compact columns are under `models.<price>`.
+`ext+round` remains descriptive; local W and the round slope are both
+zero at the constraint, so the two local predictions coincide.
+
+| Arch | Unit | Price | Log loss | Log bias | Spearman | Change / size error (pp) | Sign hit | Within floor: change / size |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gfx942 | uid (25) | zero | 0.308 [0.222, 0.367] | 0.169 [0.053, 0.252] | — | 27.71 / 27.71 | 0.000 | 0.000 / 0.000 |
+| gfx942 | uid (25) | ext | 0.322 [0.291, 0.374] | -0.322 [-0.374, -0.291] | 0.831 [0.573, 0.963] | 26.49 / 25.18 | 0.890 | 0.000 / 0.000 |
+| gfx942 | uid (25) | ext+cost | 0.263 [0.197, 0.315] | -0.263 [-0.315, -0.197] | 0.835 [0.580, 0.964] | 20.67 / 18.45 | 0.904 | 0.014 / 0.014 |
+| gfx942 | uid (25) | ext+round | 0.275 [0.207, 0.333] | -0.275 [-0.333, -0.207] | 0.828 [0.573, 0.957] | 19.60 / 19.07 | 0.945 | 0.014 / 0.014 |
+| gfx942 | problem (75) | zero | 0.306 [0.234, 0.360] | 0.111 [0.000, 0.215] | — | 28.05 / 28.05 | 0.000 | 0.000 / 0.000 |
+| gfx942 | problem (75) | ext | 0.313 [0.291, 0.355] | -0.313 [-0.355, -0.291] | 0.953 [0.923, 0.972] | 26.21 / 25.01 | 0.890 | 0.000 / 0.000 |
+| gfx942 | problem (75) | ext+cost | 0.228 [0.179, 0.280] | -0.228 [-0.280, -0.179] | 0.948 [0.903, 0.973] | 20.43 / 18.18 | 0.904 | 0.014 / 0.014 |
+| gfx942 | problem (75) | ext+round | 0.224 [0.180, 0.313] | -0.224 [-0.313, -0.180] | 0.947 [0.904, 0.973] | 19.07 / 17.72 | 0.945 | 0.014 / 0.014 |
+| gfx1201 | uid (20) | zero | 0.278 [0.221, 0.366] | 0.276 [0.208, 0.366] | — | 26.43 / 26.43 | 0.000 | 0.000 / 0.000 |
+| gfx1201 | uid (20) | ext | 0.244 [0.217, 0.258] | -0.227 [-0.250, -0.177] | 0.505 [0.087, 0.800] | 21.87 / 13.76 | 0.800 | 0.020 / 0.020 |
+| gfx1201 | uid (20) | ext+cost | 0.168 [0.123, 0.198] | -0.064 [-0.132, -0.014] | 0.465 [0.025, 0.790] | 13.09 / 11.39 | 0.873 | 0.020 / 0.020 |
+| gfx1201 | uid (20) | ext+round | 0.168 [0.123, 0.198] | -0.064 [-0.132, -0.014] | 0.465 [0.025, 0.790] | 13.09 / 11.39 | 0.873 | 0.020 / 0.020 |
+| gfx1201 | problem (57) | zero | 0.271 [0.255, 0.383] | 0.266 [0.184, 0.383] | — | 28.05 / 28.05 | 0.000 | 0.000 / 0.000 |
+| gfx1201 | problem (57) | ext | 0.242 [0.211, 0.273] | -0.222 [-0.254, -0.167] | 0.802 [0.663, 0.894] | 15.71 / 12.96 | 0.811 | 0.020 / 0.020 |
+| gfx1201 | problem (57) | ext+cost | 0.165 [0.116, 0.192] | -0.087 [-0.131, -0.034] | 0.826 [0.713, 0.909] | 10.40 / 10.04 | 0.887 | 0.020 / 0.020 |
+| gfx1201 | problem (57) | ext+round | 0.165 [0.116, 0.192] | -0.087 [-0.131, -0.034] | 0.826 [0.713, 0.909] | 10.40 / 10.04 | 0.887 | 0.020 / 0.020 |
+
+On MI300X, 73/75 transfer cases resolved for both direction and size
+(97.3%, CI 93.3–100 in both views). Local rates: 53/57 and 49/57
+(93.0% [85.7–98.3], 86.0% [77.4–93.2]); UID-weighted 91.7% [83.3–98.3]
+and 84.2% [75.0–92.5]. Of the resolved local cases, 47 signs were right
+but only 1/49 changes and 1/49 sizes within floor. Median paired SD
+and floor (`scores.json:rows`, transfer only): 0.84 / 1.08 pp on MI300X,
+4.16 / 1.05 on gfx1201. Host/event peaks were .99992 and .38330. No
+case cut based on these diagnostics. C13 gives probe host pacing.
+
+### Transfer cuts and exact-key companions, ext+cost per problem
+
+Each arch corresponds to exactly one timing lane: gfx942 bare, gfx1201
+local. Cuts overlap; only `exact` is outside transfer. Counts beyond
+one / two floors use absolute observed Δ. Faster counts are **forecast
+negative / measured negative / measured negative beyond the floor**,
+not all necessarily on the same rows. Predicted and measured columns
+are separate medians on the **same completed rows**. This explains why
+local near2 differs from C14: one timing interference, no repricing.
+
+| Arch | Cut | Complete / assigned | Beyond 1 / 2 floors | Faster: price / raw / resolved | Predicted % | Observed % | Sign hit | Log loss vs zero |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gfx942 | transfer | 75 / 81 | 73 / 73 | 51 / 44 / 42 | -33.44 [-39.87, -20.52] | -10.47 [-19.31, -0.03] | 0.904 [0.814, 0.973] | -0.077 [-0.157, 0.027] |
+| gfx942 | long4 | 25 / 27 | 23 / 23 | 25 / 22 / 20 | -39.87 [-53.53, -34.46] | -19.31 [-30.72, -6.53] | 0.870 [0.714, 1.000] | 0.108 [-0.002, 0.227] |
+| gfx942 | near2 | 25 / 27 | 25 / 25 | 1 / 0 / 0 | 42.45 [36.03, 52.86] | 60.98 [45.63, 72.16] | 0.960 [0.880, 1.000] | -0.371 [-0.439, -0.301] |
+| gfx942 | bridge2 | 25 / 27 | 25 / 25 | 25 / 22 / 22 | -41.59 [-43.18, -38.87] | -22.30 [-27.71, -19.09] | 0.880 [0.760, 1.000] | 0.016 [-0.080, 0.095] |
+| gfx942 | inside | 68 / 74 | 66 / 66 | 44 / 37 / 35 | -35.50 [-40.70, -17.50] | -8.50 [-19.88, 4.49] | 0.894 [0.794, 0.971] | -0.099 [-0.174, -0.001] |
+| gfx942 | extrapolated | 7 / 7 | 7 / 7 | 7 / 7 / 7 | -33.44 [-38.40, -26.98] | -13.07 [-24.63, -4.45] | 1.000 [1.000, 1.000] | 0.147 [-0.165, 0.318] |
+| gfx942 | NN | 51 / 54 | 50 / 50 | 34 / 31 / 30 | -38.72 [-41.15, -28.13] | -11.75 [-19.31, -3.67] | 0.940 [0.843, 1.000] | 0.010 [-0.107, 0.083] |
+| gfx942 | TN | 24 / 27 | 23 / 23 | 17 / 13 / 12 | -19.95 [-38.85, -13.08] | -2.21 [-26.54, 6.58] | 0.826 [0.619, 0.958] | -0.150 [-0.219, 0.006] |
+| gfx942 | exact | 2 / 3 | 2 / 2 | 0 / 0 / 0 | 120.19 [69.03, 171.34] | 216.89 [116.91, 316.87] | 1.000 [1.000, 1.000] | -0.762 [-0.998, -0.525] |
+| gfx1201 | transfer | 57 / 60 | 53 / 49 | 43 / 42 / 40 | -30.93 [-40.19, -13.69] | -23.37 [-31.83, -16.82] | 0.887 [0.800, 0.962] | -0.105 [-0.231, -0.076] |
+| gfx1201 | long4 | 19 / 20 | 19 / 18 | 19 / 19 / 19 | -51.42 [-63.55, -40.43] | -42.28 [-51.58, -34.52] | 1.000 [1.000, 1.000] | -0.383 [-0.558, -0.243] |
+| gfx1201 | near2 | 19 / 20 | 16 / 13 | 7 / 5 / 3 | 3.73 [-3.22, 27.92] | 7.59 [0.95, 20.43] | 0.750 [0.529, 0.941] | 0.057 [-0.073, 0.169] |
+| gfx1201 | bridge2 | 19 / 20 | 18 / 18 | 17 / 18 / 18 | -39.20 [-43.10, -30.32] | -29.41 [-34.45, -20.23] | 0.889 [0.722, 1.000] | -0.217 [-0.343, 0.003] |
+| gfx1201 | inside | 48 / 51 | 44 / 40 | 37 / 34 / 32 | -33.01 [-42.44, -10.77] | -24.08 [-32.24, -9.34] | 0.909 [0.826, 0.978] | -0.112 [-0.257, -0.031] |
+| gfx1201 | extrapolated | 9 / 9 | 9 / 9 | 6 / 8 / 8 | -30.93 [-39.20, 1.52] | -23.34 [-34.45, -15.10] | 0.778 [0.500, 1.000] | -0.153 [-0.271, 0.036] |
+| gfx1201 | TN | 57 / 60 | 53 / 49 | 43 / 42 / 40 | -30.93 [-40.19, -13.69] | -23.37 [-31.83, -16.82] | 0.887 [0.800, 0.962] | -0.105 [-0.231, -0.076] |
+| gfx1201 | exact | 7 / 7 | 7 / 7 | 1 / 1 / 1 | 9.13 [3.95, 38.55] | 8.80 [2.52, 39.78] | 1.000 [1.000, 1.000] | -0.022 [-0.319, 0.038] |
+
+The extrapolated cut retains all flagged transfers. On gfx942 every
+one of those signs was right but the estimated contrast **favored zero**.
+Conversely the inside-range problem interval narrowly excludes zero.
+Neither subset was a filter. There were only two scored MI300X exact
+keys, both much slower with the split, so this study cannot establish
+what would happen across the full library of original-key picks.
+
+### Long4 failures are not all noise
+
+All five MI300X exceptions to a resolved win, from
+`scores.json:rows` where `arch=gfx942`, `stratum=long4`,
+`observed >= -floor`. The index is release-local, **not** a portable
+kernel ID; use the UID, source and run keys in the graph for joins.
+
+| Index | Layout | M × N × K | Cost % | Observed % | Floor pp | SD pp | Result |
+|---|---|---|---:|---:|---:|---:|---|
+| 74 | NN | 1152 × 1152 × 6144 | −24.26 | −3.67 | 4.07 | 1.64 | unresolved |
+| 102 | TN | 256 × 224 × 6144 | −8.88 | +8.23 | 0.28 | 0.22 | slower |
+| 242 | TN | 1440 × 1440 × 8192 | −17.28 | −0.03 | 0.81 | 0.43 | unresolved |
+| 61 | NN | 2048 × 1920 × 8192 | −13.23 | +16.23 | 0.42 | 1.10 | slower |
+| 95 | TN | 192 × 208 × 6144 | −8.89 | +6.58 | 0.06 | 0.42 | slower |
+
+**Interpretation.** Underfill gives the graph a reason to add parallel
+work. It does not guarantee a speedup. `near2` improved markedly in
+log loss (.476 zero → .251 ext → .105 cost); neither `long4` (.215 →
+.408 → .323) nor `bridge2` (.252 → .313 → .269) beat zero by point
+estimate. The positive service correction usually moves an overly fast
+forecast in the right direction, but not far enough. The transfer
+measurement observes D and C, not M, so it cannot identify residual
+main vs post error. **Hypothesis only:** productive work per added grid
+slot may be overstated, or the launch/pass residual may couple to K or
+layout. Any such new mechanism needs fresh calibration and a new unseen
+test. Do not tune it to C16 or promote this graph weight on C18 cuts.
