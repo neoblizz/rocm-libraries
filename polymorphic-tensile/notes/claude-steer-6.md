@@ -515,3 +515,26 @@ The same as phase 5, after steer-5 T2:
   * The counter probe and the panel timing share that runtime, on a GPU distinct from splitcost's.
 * **R9 #17 relayed.** Replay frozen forecasts from the registration archives, never from a merged
   checkout with relaxed graph hashes. This matters once both targets merge into the base.
+
+## 2026-12-17 04:44 PST - T7: usotail local leg result (descriptive) and bare-lane binding [V]
+
+* **[M, descriptive] Local gfx1201 OFF -> USO1 (U10, `9d9b5f0e233`).**
+  * Six exposed natural TN keys, all M-driven; protocol and scoring per T4 / U7.
+  * Median paired time change **+6.62%**. Five signs are resolved, all slower, and four
+    magnitudes are resolved. 10484 is inside the floor (+0.72%, floor 2.24%).
+  * Largest change: 10635 at +17.05%, the only key ext prices (+7.84%: right sign, under half
+    the size).
+  * The median absolute log errors of stock, ext and zero tie at 0.0641 (ext - zero = 0
+    [-0.041, 0]). None of them is within one floor on any resolved key.
+  * Reading: USO1 costs time on gfx1201 as well, with a different driver and layout from the
+    MI300X tails. So the cost is not specific to the MI300X channel layout, but these keys
+    cannot say why.
+  * These keys are now exposed. They are not a test of any later L2 term.
+* **[V] Lane binding (U10).**
+  * `G/remainder.json` holds exactly the 16 U2 identities that were scheduled, with only the lane
+    changed.
+  * GPU 1 on the bare node, distinct from splitcost's GPU 0, with a single visible GPU and a bus
+    match attested.
+  * One pinned runtime (`36fb0b13...`) for all remaining gates, counters and timing.
+  * The natural panel gates proceed under the T0 `panel` approval. Timing and counters still need
+    `probe`/`acquisition` after the 2x2 registration.
