@@ -32,17 +32,50 @@
  },
  "needs": [],
  "expected_recovery": {
-  "sign": "+ (never proposed): one queue probe per worker on the critical path; the steal bound |gain| <= 1/ceil(T/G) is not reached by balanced queues",
+  "sign": "+ in the balanced-queue model; capped synthetic imbalance can reverse this",
   "magnitude": "ws_probe_us / t_Q with t_Q the predicted queue-arm time",
   "regime": {
-   "unconditional": true
+   "assignment": "DynamicWorkQueue; Hybrid defaults to static without a dynamic request"
   }
  },
  "costs": {
   "workspace_bytes": 0,
   "extra_launches": 0,
-  "numerics": "same as the queue arm"
+  "scope": "Increment vs queue only. New code object and queue probes. Dynamic partials on split tiles; gfx950 S0 incremental device time +0.34 to +0.81 us.",
+  "numerics": "strict validation, not a USO claim"
  },
+ "qualification": {
+  "source_commit": "db6dd744142",
+  "sources": [
+   "data/feature_enable_p3_measured_gfx942.csv:2-41",
+   "data/feature_enable_p3_measured_gfx950.csv:2-31",
+   "data/feature_enable_p3_fingerprint_measured.csv:2-4",
+   "data/feature_enable_p3_devtime_gfx950.csv:2-161",
+   "notes/feature-enable.md:1273-1364"
+  ],
+  "result": "P3 stealing vs queue: 0/23 production wins, six clear losses, 16 means inside the floor, one unresolved. Synthetic cap 14/15 wins are not production recoveries.",
+  "measurements": {
+   "production_pairs": 23,
+   "wins": 0,
+   "losses": 6,
+   "inside_mean": 16,
+   "unresolved": 1,
+   "synthetic_caps": [
+    14,
+    15,
+    16
+   ],
+   "synthetic_S_Q_pct": [
+    -15.94,
+    -31.58,
+    -0.11
+   ]
+  }
+ },
+ "limits": [
+  "Keep the incumbent. The six guarded P3 choices were static Stream-K, not stealing.",
+  "Verify effective assignment. Profiled transfers do not certify every timed launch."
+ ],
  "handoff": {
   "status": "negative result, complete",
   "commits": [],

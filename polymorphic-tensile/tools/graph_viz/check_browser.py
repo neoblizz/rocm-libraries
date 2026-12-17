@@ -64,6 +64,26 @@ def check_patterns(page, source):
         select.select_option(key)
         text = page.locator("#inspector").text_content()
         require(key in text and "Pattern record" in text, f"could not inspect {key}")
+        visible = page.locator("#inspector").inner_text()
+        if "qualification" in record:
+            panel = record["qualification"]
+            expected_text = [panel["result"], panel["source_commit"], *panel["sources"],
+                             *record["limits"], *record["handoff"]["note"], *record["handoff"]["commits"]]
+            if "verification" in record:
+                expected_text.extend(record["verification"].values())
+            if record.get("unpriced"):
+                expected_text.append("Abstain · unpriced pattern")
+                require("Replay matching trigger" not in visible, f"offered unpriced pattern: {key}")
+            require(all(value in visible for value in expected_text)
+                    and "No measured recovery recorded" not in visible, f"missing qualification: {key}")
+            page.get_by_text("Measurements and controls", exact=True).click()
+            require(json.loads(page.locator("#inspector details[open] pre").inner_text())
+                    == panel["measurements"], f"wrong measurements: {key}")
+        if "native_pattern" in record:
+            target = record["native_pattern"]
+            page.get_by_role("button", name=f"Open {target} →", exact=True).click()
+            require(select.input_value() == target, f"wrong native adapter: {key}")
+            select.select_option(key)
         expected = set(record.get("edge_ids", []))
         for role in ("trigger", "compensation"):
             if isinstance(record.get(role), dict):

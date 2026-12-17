@@ -33,8 +33,9 @@ No speed claim for restoring required semantics.
   heuristic panel the modes can already have identical launch words.
 * `notes/uso-column-mode.md:353–377` and `bench/gfx1201/results/uso_col_ab_heur_summary_gfx1201.csv:2–65`:
   mode 2 vs shipped StaggerU-on +0.75% geomean with strict filtering
-  (39/64 repeat-cells, null SD 4.60 pp), +1.64% with slot filtering
-  (SD 7.75 pp). Too noisy for equivalence. On the distinct stress panel,
+  (39/64 repeat-cells, null SD 4.60 pp on 39 controls), +1.64% with slot
+  filtering (SD 7.75 pp on 57 nonempty controls). Too noisy for equivalence.
+  On the distinct stress panel,
   unbounded mode 2 costs +11.543% on 10555 at 28672×512×8192
   (`data/uso_col_parity_inproc_summary_gfx1201.csv:8`, floor 1.437 pp).
 * `notes/uso-column-mode.md:800–831`: reset failed before the fix;

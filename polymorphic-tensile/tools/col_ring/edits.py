@@ -173,7 +173,8 @@ def recovery_pattern(band, ring):
                          F_A_null_sd_pp=row['noise_floor_pp'], F_A_verdict=row['verdict'],
                          evidence=[anchor['evidence'], row['evidence']]))
     return dict(schema='recovery-pattern/1', id='col-band-cap', session=STUDY, arch='gfx1201',
-                status='Scoped review candidate; not a blanket enable. No F/C paired measurement.',
+                native_pattern='graph-core-col-band-cap', source_commit='db6dd744142',
+                status='Guarded checks only. Original panels separate. Later host F/C paired on 10555 only.',
                 trigger=dict(op='rewire_edge', edge='StaggerUMapping -> KStartDriver', cut='WorkGroup1',
                              connect='WorkGroup0', cause='Column equivalence under USO=2'),
                 side_effect='More distinct B addresses per output column: 1->D=min(X,U_eff).',
@@ -186,15 +187,17 @@ def recovery_pattern(band, ring):
                 expected_recovery='69643e459ce: r=C/A; 100*(r-r**(log2(b)/log2(D))) pp. Sign follows r-1.',
                 measured_recovery=rows,
                 interpretation='Positive recovery is faster. C/A minus F/A is descriptive across panels, not F/C. '
-                               'Only F/A is paired in the cap experiment. A noisy verdict is not parity.',
+                               'Only F/A is paired in this forced panel. See the native pattern for M4 host F/C.',
                 costs=dict(device_instructions_added=0, packing_bytes=0, workspace_bytes_added=0,
                            extra_launches=0, host='guard and one field change; API cost not measured',
                            numerics='Different summation order from uncapped C; column equality only.'),
-                invalid_transfer=['No new phases when X<b or D=b; 10132 retains a loss at kv8192.',
+                invalid_transfer=['The tested defaults are not enforced for GSUC, GSUWGMRR, C or first strides.',
+                                  'No new phases when X<b or D=b; 10132 retains a loss at kv8192.',
                                   'Do not infer a win for a different UID, input type, K, or tail.',
                                   'Do not compose with another launch mask cap or add its gain twice.'],
                 edits=['graph/edits/codex-col-parity-band.json', 'graph/edits/codex-col-parity-ring.json'],
-                handoff=dict(branch='pt/handoff-col-band-cap', note='polymorphic-tensile/handoff/col-band-cap.md'))
+                handoff=dict(branch='pt/handoff-col-band-cap', tip='9640a3857e1',
+                             note='polymorphic-tensile/handoff/col-band-cap.md'))
 
 
 def publish(path, result, write):

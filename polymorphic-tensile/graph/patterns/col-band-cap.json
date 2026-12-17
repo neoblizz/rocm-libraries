@@ -3,7 +3,9 @@
  "id": "col-band-cap",
  "session": "codex-col-parity",
  "arch": "gfx1201",
- "status": "Scoped review candidate; not a blanket enable. No F/C paired measurement.",
+ "native_pattern": "graph-core-col-band-cap",
+ "source_commit": "db6dd744142",
+ "status": "Guarded checks only. Original panels separate. Later host F/C paired on 10555 only.",
  "trigger": {
   "op": "rewire_edge",
   "edge": "StaggerUMapping -> KStartDriver",
@@ -232,7 +234,7 @@
    ]
   }
  ],
- "interpretation": "Positive recovery is faster. C/A minus F/A is descriptive across panels, not F/C. Only F/A is paired in the cap experiment. A noisy verdict is not parity.",
+ "interpretation": "Positive recovery is faster. C/A minus F/A is descriptive across panels, not F/C. Only F/A is paired in this forced panel. See the native pattern for M4 host F/C.",
  "costs": {
   "device_instructions_added": 0,
   "packing_bytes": 0,
@@ -242,6 +244,7 @@
   "numerics": "Different summation order from uncapped C; column equality only."
  },
  "invalid_transfer": [
+  "The tested defaults are not enforced for GSUC, GSUWGMRR, C or first strides.",
   "No new phases when X<b or D=b; 10132 retains a loss at kv8192.",
   "Do not infer a win for a different UID, input type, K, or tail.",
   "Do not compose with another launch mask cap or add its gain twice."
@@ -252,6 +255,7 @@
  ],
  "handoff": {
   "branch": "pt/handoff-col-band-cap",
+  "tip": "9640a3857e1",
   "note": "polymorphic-tensile/handoff/col-band-cap.md"
  }
 }

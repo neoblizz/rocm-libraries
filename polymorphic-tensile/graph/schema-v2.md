@@ -325,9 +325,12 @@ not carry `structured`.
  "shared_node_rule": "...", "limits": ["..."],
  "costs": {...}, "handoff": {"status", "commits", "patch_series", "note", "gaps", "conflicts"},
  "derived_from": [...],
+ "qualification": {"source_commit": "...", "sources": ["path:rows", ...],
+                   "result": "...", "measurements": {"..._pct": ..., "..._pp": ...}},
+ "verification": {"source": "path:symbol", "result": "..."},
  "measured_recovery": [{"trigger", "compensation", "label", "n",
                         "median_recovery_vs_trigger_pct", "range_pct",
-                        "n_paired", "faster_than_trigger", "slower_than_trigger",
+                        "n_direct", "faster_than_trigger", "slower_than_trigger",
                         "pairs": [{"trigger_mid", "compensation_mid",
                                    "derived_vs_trigger_pct", "paired_vs_trigger_pct",
                                    "recovery_vs_trigger_pct", "recovery_basis", ...}]}],
@@ -379,8 +382,21 @@ Lookup rules:
     rep-matched pairs, and it is not paired in time (Codex 09:05; codex-review-2 09:29).
   - Otherwise the recovery is derived as a ratio of two deltas against a shared base. It is
     labelled `recovery_basis: derived` and is not a paired price.
-- **Catalogue only.** Correctness patterns (`kind: correctness`) and foreign-schema patterns
-  are never priced.
+- **Supplemental evidence.** `qualification` is optional, fixed historical evidence by
+  `source_commit` (paths under `polymorphic-tensile/`). Its measurements keep their own
+  denominators: `_pct` is percent latency change, negative faster, `_pp` percentage points;
+  parallel arrays follow the listed case order. A `verification` may separately cite a
+  current check by path and symbol. Neither field enters lookup, filters, ledger joins or
+  proposal scores. Never fabricate MIDs or replace native pairs with external record keys.
+  In particular, the original cap ledger has **no** same-source F/C pair; the later M4 host
+  F/C measurements are not a repair of that historical ledger. The STRUCT amendments in
+  `graph/edits/codex-struct-recovery.json:pattern_updates` change signs/limits only.
+- **Catalogue only.** Correctness patterns (`kind: correctness`), event triggers with
+  `trigger.edit: null`, and foreign-schema patterns are never priced. A foreign record may
+  name its v2 adapter in `native_pattern` (the adapter has its own ID, not another trial).
+  `graph-core-col-transpose-issue-lag` needs both WGM and shift: `final_action` alone does
+  not distinguish WGM1 from WGM8. `graph-core-cell38-dtv-swizzle` records validation norms,
+  not bitwise USO. See `tools/graph_core.py:pattern_lookup` and `tools/graph_viz/details.js:measuredGroups`.
 
 ## Edit records (`graph/edits/graph-core-*.json`)
 

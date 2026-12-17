@@ -34,6 +34,11 @@ is needed to view it (`tools/graph_viz/generate.py:main,render`, `tools/graph_vi
   is not proof of dispatch; same-problem evidence can use a different action or pin. A proposal
   is a check to run, not a verified win (`tools/graph_viz/details.js:patternPanel,recoveryMenu`,
   `tools/graph_core.py:compensate,pattern_lookup`).
+  **Qualification** shows a separate, fixed panel with its source commit, row pins and
+  limits. Expand **Measurements and controls** for the numbers. These panels never
+  change with filters or supply lookup prices. Legacy catalogue entries link to their
+  native patterns. Transpose (parity miss), swizzle and preference reset are unpriced
+  (`tools/graph_viz/details.js:measuredGroups`, `graph/schema-v2.md:Recovery patterns`).
 
 ## What the numbers mean
 

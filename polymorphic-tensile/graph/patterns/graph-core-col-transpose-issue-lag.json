@@ -1,0 +1,120 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-pattern/1",
+ "id": "graph-core-col-transpose-issue-lag",
+ "label": "Column-only USO on 10132 -> interleave M tiles and halve B phase spacing",
+ "kind": "performance",
+ "unpriced": true,
+ "trigger": {
+  "edit": null,
+  "event": "USO=2 after E1g: only eight M tiles supply K starts",
+  "node_ids": [
+   "USO",
+   "StaggerUMapping",
+   "K_START_SPREAD"
+  ],
+  "edge_ids": [
+   "clamp:USO2->StaggerUMapping",
+   "der:StaggerUMapping->K_START_SPREAD"
+  ]
+ },
+ "requirement": [
+  "col"
+ ],
+ "needs": [],
+ "compensation": {
+  "edit": "set(WorkGroupMapping=1,strideShift=1)",
+  "replaces_trigger": false,
+  "node_ids": [
+   "WorkGroupMapping",
+   "strideShift",
+   "CONCURRENCY_WINDOW",
+   "SHARED_OPERAND_REUSE",
+   "TIME"
+  ],
+  "edge_ids": [
+   "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+   "der:strideShift->SU_eff",
+   "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+   "perf:SHARED_OPERAND_REUSE->TIME"
+  ]
+ },
+ "expected_recovery": {
+  "sign": "historical prediction only: faster than E1g, parity vs stagger-on",
+  "magnitude": "Twice the B issue bytes -> halve phase spacing and interleave. Equal weighted lag predicted P/A 0%, P/E -5.612% (2722efdab34); no such price in graph-core.",
+  "regime": {
+   "arch": "gfx1201",
+   "problem": "f16 TN 1024x8192x4096, batch=GSU=1",
+   "M_tiles": 8
+  }
+ },
+ "handoff_guard": {
+  "uid": "366143595750346751",
+  "index": 10132,
+  "shape": [
+   1024,
+   8192,
+   4096
+  ],
+  "word_pair": [
+   "01200001",
+   "08010001"
+  ],
+  "note": "One dense static universal-argument launch, beta zero, no overrides or epilogue."
+ },
+ "costs": {
+  "device_instructions_added": 0,
+  "workspace_bytes": 0,
+  "extra_launches": 0,
+  "packing_bytes": 0,
+  "host": "two existing fields; +1552 B .text vs E1g, host latency unmeasured; inherits C++ ABI change"
+ },
+ "qualification": {
+  "source_commit": "db6dd744142",
+  "sources": [
+   "data/codex_col_transpose_gates.csv:22-27",
+   "data/codex_col_transpose_summary.csv:38-47",
+   "data/codex_col_transpose_sensitivity.csv:29",
+   "graph/edits/codex-col-transpose-issue-lag.json"
+  ],
+  "result": "Direct packet comparison: patch vs E1g -5.061%, but vs stagger-on +0.562% [0.308, 0.786]. Fails containment in +/-0.479 pp. Replicated columns matched bytewise, not arbitrary E1g D.",
+  "measurements": {
+   "patch_vs_E1g_pct": -5.061257,
+   "patch_vs_E1g_interval_pct": [
+    -5.245298,
+    -4.837419
+   ],
+   "patch_vs_on_pct": 0.561974,
+   "patch_vs_on_interval_pct": [
+    0.307805,
+    0.786306
+   ],
+   "null_sd_pp": 0.479227
+  }
+ },
+ "limits": [
+  "Do not enable. Failure of containment does not prove loss above the floor.",
+  "Shift alone has the same first word but WGM8 (08010008). Do not credit a match by final_action, output digest or first word alone."
+ ],
+ "handoff": {
+  "status": "Experiment only. No enable. Requires E1g 5ecc792883c, including its C++ rebuild.",
+  "commits": [
+   "4eff4d457b9",
+   "f64e8be3839"
+  ],
+  "patch_series": [
+   "pt/handoff-col-transpose"
+  ],
+  "note": [
+   "handoff/col-transpose.md"
+  ],
+  "gaps": [
+   "One changed pin; no separate shift-only timing."
+  ]
+ },
+ "derived_from": [
+  "graph/patterns/col-transpose-issue-lag.json (recovery-pattern/1)"
+ ],
+ "measured_recovery": [],
+ "measured_recovery_use": "catalogue only; not priced",
+ "generated_by": "tools/graph_core_patterns.py"
+}

@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: WRITEUP
 
 ## Done
 - Started at db6dd744142; no former status or steering file. Read the handoff spec, component guidance, decision log, handoffs, R67–68 and graph inventory. No round-five publication yet.
@@ -11,19 +11,21 @@ Phase: BUILD
 - R76: joined AB gates by cell, only 2/7 changed E1/A intervals inside ±floor. R72: documented missing cap exclusions. M4 paired F/C separate from forced F/A (24 blocks in 3 acquisitions) and STRUCT losses. R77: nm confirms changed C++ signature on E1g and transpose only. R78: both words matter for transpose, no-enable. No steering.
 - Updated handoff notes including work stealing (no production win), private layouts and split (no product series). CPU: 14 feature, 8 band and 7 transpose evidence tests passed; exact transpose CSV and strip replay; STRUCT recovery and external fill checks passed.
 - R79: reproduced acceptance of 2/13 synthetic faults at 9f63c601e59. Bound each launch argument to its ABI width and offset, and total 204/208 bytes without/with ESM. Added both corruptions on both layouts: 5 receipt tests pass, all private raw launches still pass. No change to evidence or plan.
+- R79 strict reviewer replay at 13aa4eeb6f3 rejects all 13 faults. R80: clarified null denominators. R72 guards and R73 current refs in live generators, not just JSON. No historical ledger pairs changed. All 15 IDs retained; added unpriced native transpose and cell38 adapters. 12 native + 5 legacy. Recorded STRUCT limits and separate M4 results.
+- tools/test_handoff.py 9 pass, graph_core.py check passed, viewer suite 21 pass (existing unclosed-file warnings). Offline Chromium: all 17 core and 26 independent records, visible measurements and alias navigation, 1,027 replays, no external requests or browser errors. Local HTML only.
+- Acknowledged 20:25 steering. Merged origin/polymorphic-tensile e10dc962140; read orchestration/specs/graph-origami.md. Origami now supplies performance/substitution edge estimates only, never selection. Structural graph unchanged. Continue handoff; future mechanism series only when explicitly requested by steering.
 
 ## Next
-- Carry the qualified evidence, ABI and guard limits into schema-v2; retain the historical ledger/frozen evaluations. No new timing or product edits planned.
-- Coordination for graph-reuse: keep all 15 pattern IDs stable, no price, trigger eligibility or ranked proposal changes. Add evidence and schema-v2 coverage to the catalogue; test viewer and publish a one-page index.
+- Publish one-page index, verify reviewer status and final history against latest base. No new timing or product edits planned.
 
 ## Blockers
 - None. No private harness database configured.
 
 ## Last-updated
-2026-12-16T20:24:25-08:00
+2026-12-16T20:27:59-08:00
 
 Summary:
 - All four clean series pushed and verified against measured product blobs.
 - 30/30 E1g column launches passed. Not a claim of performance equivalence.
-- Graph-reuse: 15 IDs retained; planning unpriced native transpose and swizzle adapters.
-- R79 exact ABI checks added. Patterns, viewer and index in progress. No steering.
+- 15 IDs retained + two unpriced adapters. Viewer and evidence checks passed.
+- Merged 20:25 Origami steering. Index, final checks and publication remain.

@@ -16,7 +16,7 @@
  ],
  "compensation": {
   "edit": null,
-  "rule": "restore the USO mode setProblem selected",
+  "rule": "restore the setProblem USO mode and key or each member's mode",
   "node_ids": [
    "USO",
    "ROW_UNIFORM",
@@ -27,31 +27,61 @@
  "needs": [],
  "unpriced": true,
  "expected_recovery": {
-  "sign": "0 (correctness: the requested uniformity is honoured)",
-  "magnitude": "none",
+  "sign": "correctness only",
+  "magnitude": "fresh-object behavior; no latency claim",
   "regime": {
-   "unconditional": true
+   "preference": "return to -1 on a reused C++ object"
   }
  },
  "costs": {
-  "host": "one field restore"
+  "host": "two saved integers per single object; vector and O(group size) copy for groups",
+  "device_instructions_added": 0,
+  "workspace_bytes": 0,
+  "packing_bytes": 0,
+  "extra_launches": 0
  },
- "handoff": {
-  "status": "in polymorphic-tensile, not in develop",
-  "commits": [
-   "6cc68261afc"
+ "qualification": {
+  "source_commit": "db6dd744142",
+  "sources": [
+   "notes/uso-column-mode.md:800-831"
   ],
-  "patch_series": null,
-  "note": null,
-  "gaps": [
-   "no branch",
-   "no handoff note"
-  ]
+  "result": "gfx1201: single-object reset restored fresh default bytes and key on 12/12 discriminating cases. Grouped state returned to [1,2].",
+  "measurements": {
+   "discriminating_cases": 12,
+   "single_cases": 12,
+   "grouped_modes": [
+    1,
+    2
+   ]
+  }
+ },
+ "verification": {
+  "source": "graph/edits/codex-handoff-qualification.json:measured_delta",
+  "result": "12/12 single cases discriminated again on the clean E1g build."
+ },
+ "limits": [
+  "Grouped state is not grouped GPU equivalence. No performance claim."
+ ],
+ "handoff": {
+  "status": "Common correctness prerequisite after mode 2.",
+  "commits": [
+   "054fadc91aa",
+   "3d1da8200b1"
+  ],
+  "patch_series": [
+   "pt/handoff-uso2-start-count",
+   "pt/handoff-col-band-cap",
+   "pt/handoff-col-transpose"
+  ],
+  "note": [
+   "handoff/column-mode.md"
+  ],
+  "gaps": []
  },
  "derived_from": [
   "6cc68261afc (fix(hipblaslt): restore the setProblem USO mode when a C++ preference returns to -1)"
  ],
  "measured_recovery": [],
- "measured_recovery_use": "reported only; pattern_lookup ranks by the graph's own prediction on the cell",
+ "measured_recovery_use": "catalogue only; not priced",
  "generated_by": "tools/graph_core_patterns.py"
 }

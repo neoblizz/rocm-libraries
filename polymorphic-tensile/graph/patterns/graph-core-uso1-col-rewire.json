@@ -1,7 +1,7 @@
 {
  "schema": "polymorphic-tensile/graph-v2-pattern/1",
  "id": "graph-core-uso1-col-rewire",
- "label": "Row-wise USO (stagger off) -> column-only USO (stagger kept on the M axis)",
+ "label": "Two-axis USO (stagger off) -> column-only USO (stagger kept on the M axis)",
  "trigger": {
   "edit": "add_node(USO,mode=1)",
   "node_ids": [
@@ -50,20 +50,46 @@
   "extra_launches": 0,
   "numerics": "column-only uniform summation order: identical input columns give identical output columns; identical rows need not"
  },
- "handoff": {
-  "status": "in polymorphic-tensile, not in develop",
-  "commits": [
-   "2f5fb23f55e"
+ "qualification": {
+  "source_commit": "db6dd744142",
+  "sources": [
+   "bench/gfx1201/results/uso_col_gate_pin_summary_gfx1201.csv:2-193",
+   "bench/gfx1201/results/uso_col_gate_heur_summary_gfx1201.csv:2-97",
+   "bench/gfx1201/results/uso_col_ab_heur_summary_gfx1201.csv:2-65",
+   "notes/uso-column-mode.md:353-377"
   ],
-  "patch_series": null,
-  "note": null,
+  "result": "gfx1201: column hashes passed on 24/24 pinned and 16/16 heuristic cases. Only 1/24 and 1/16 passed rows. Strict heuristic time vs shipped stagger-on is too noisy for parity.",
+  "measurements": {
+   "strict_geomean_vs_on_pct": 0.75,
+   "null_sd_pp": 4.6,
+   "strict_repeat_cells": 39,
+   "total_repeat_cells": 64
+  }
+ },
+ "limits": [
+  "Only for a column-only requirement. Replicate op(B) columns and hold other inputs uniform.",
+  "USO=1 dominates mode 2 in a mixed group. No grouped device qualification."
+ ],
+ "handoff": {
+  "status": "Shared prerequisite; take the preference reset with it.",
+  "commits": [
+   "750d09174d6",
+   "0aabd58851b"
+  ],
+  "patch_series": [
+   "pt/handoff-uso2-start-count",
+   "pt/handoff-col-band-cap",
+   "pt/handoff-col-transpose"
+  ],
+  "note": [
+   "handoff/column-mode.md"
+  ],
   "gaps": [
-   "no handoff patch series",
-   "no handoff note"
+   "Not a change of default."
   ]
  },
  "derived_from": [
-  "2f5fb23f55e (hipblaslt: column-only uniform summation order mode)"
+  "notes/uso-column-mode.md"
  ],
  "measured_recovery": [
   {

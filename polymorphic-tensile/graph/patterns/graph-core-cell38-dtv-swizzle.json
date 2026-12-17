@@ -1,0 +1,116 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-pattern/1",
+ "id": "graph-core-cell38-dtv-swizzle",
+ "label": "Classic swizzle + Stream-K -> restore MI-scaled K step and partial start",
+ "kind": "correctness",
+ "unpriced": true,
+ "trigger": {
+  "edit": "add_node(StreamK)",
+  "node_ids": [
+   "StreamK",
+   "GlobalSplitU"
+  ],
+  "edge_ids": [
+   "clamp:StreamK->GlobalSplitU"
+  ],
+  "condition": "GSU=0 on classic pre-shuffled DirectToVgpr operands"
+ },
+ "requirement": [
+  "none"
+ ],
+ "needs": [],
+ "compensation": {
+  "edit": null,
+  "rule": "Multiply the classic K advance and Stream-K start by MatrixInstM for A or MatrixInstN for B.",
+  "node_ids": [
+   "DirectToVgprA",
+   "DirectToVgprB",
+   "MatrixInstM",
+   "MatrixInstN"
+  ],
+  "edge_ids": []
+ },
+ "expected_recovery": {
+  "sign": "correctness only",
+  "magnitude": "Match incumbent offsets and strict norms, not a timing prediction. See the codegen edge in the source edit.",
+  "regime": {
+   "advance": "K > DepthU",
+   "start": "split tiles",
+   "layout": "classic MI"
+  }
+ },
+ "costs": {
+  "device_instructions_added": 0,
+  "packing_bytes_added": 0,
+  "workspace_bytes_added": 0,
+  "scope": "Two A immediates changed on cell 38. Split variants still use 950272 B."
+ },
+ "qualification": {
+  "source_commit": "db6dd744142",
+  "sources": [
+   "graph/edits/feature-enable-p3-cell38-dtv-swizzle.json:measurement",
+   "notes/codex-review-2.md:2276-2305",
+   "data/feature_enable_p3_measured_gfx942.csv:33-35"
+  ],
+  "result": "gfx942 cell 38, bf16 TN 16x7424, swizzled A. All three Stream-K arms failed strict norms at K=512/1024/65536 before the fix, passed after. K=256 passed both. No guarded win after fixing.",
+  "measurements": {
+   "K": [
+    512,
+    1024,
+    65536
+   ],
+   "before_norm": [
+    0.71339,
+    0.918258,
+    1.00372
+   ],
+   "after_norm": [
+    1.55083e-06,
+    8.42918e-07,
+    0.00019338
+   ],
+   "K65536_arms": [
+    "static",
+    "queue",
+    "stealing"
+   ],
+   "K65536_vs_grid_pct": [
+    1.686,
+    0.189,
+    0.386
+   ],
+   "guard_floor_pp": [
+    2.39,
+    2.39,
+    2.82
+   ]
+  }
+ },
+ "limits": [
+  "Strict norms are not bitwise equivalence. No valid pre-fix timing or stagger-on control.",
+  "B and MI32 are CPU-only coverage. Raw historical K-sweep logs are not in git."
+ ],
+ "handoff": {
+  "status": "Standalone correctness fix, not a Stream-K enable.",
+  "commits": [
+   "f0345c9ecef",
+   "ee0657f88a4"
+  ],
+  "patch_series": [
+   "pt/handoff-cell38-dtv-swizzle"
+  ],
+  "note": [
+   "handoff/feature-enable-p3-cell38-dtv-swizzle.md"
+  ],
+  "gaps": [
+   "No new device trials."
+  ]
+ },
+ "derived_from": [
+  "graph/patterns/feature-enable-p3-cell38-dtv-swizzle.json (graph-recovery-pattern/1)",
+  "graph/edits/feature-enable-p3-cell38-dtv-swizzle.json:edges"
+ ],
+ "measured_recovery": [],
+ "measured_recovery_use": "catalogue only; not priced",
+ "generated_by": "tools/graph_core_patterns.py"
+}

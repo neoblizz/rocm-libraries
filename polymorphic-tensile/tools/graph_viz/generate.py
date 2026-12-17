@@ -244,10 +244,12 @@ def build_payload(directory=GRAPH_DIR):
                 check_links(pattern[role], nodes, edges, path.name)
         patterns.append(pattern)
     ids(patterns, "pattern")
-    require(
-        any(item["schema"] == NATIVE_PATTERN for item in patterns),
-        "no graph-core patterns",
-    )
+    native = {item["id"] for item in patterns if item["schema"] == NATIVE_PATTERN}
+    require(native, "no graph-core patterns")
+    for pattern in patterns:
+        if "native_pattern" in pattern:
+            require(pattern["schema"] in CATALOGUE and pattern["native_pattern"] in native,
+                    f"unresolved native pattern: {pattern['id']}")
     inputs.read("constants-v2.json", "polymorphic-tensile/graph-v2-constants/2")
     constants = core.load_constants(inputs.directory / "constants-v2.json")
     graph = core.Graph(

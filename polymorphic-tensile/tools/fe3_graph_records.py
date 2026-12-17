@@ -433,6 +433,7 @@ def production_sq():
 def patterns():
     ws = {
         "schema": PATTERN_SCHEMA, "id": "feature-enable-p3-ws-enable", "session": "feature-enable-p3",
+        "native_pattern": "graph-core-streamk-ws", "source_commit": "db6dd744142",
         "rule": "remove the Hybrid-gated dynamic request (WorkAssignment=Hybrid, which needs a per-call mode that "
                 "defaults OFF) => set WorkAssignment=DynamicWorkQueue (+ WorkQueueStealing=1)",
         "recovers": "the dynamic queue launch, and with stealing the tail-wave queue balance",
@@ -449,6 +450,7 @@ def patterns():
     }
     c38 = {
         "schema": PATTERN_SCHEMA, "id": "feature-enable-p3-cell38-dtv-swizzle", "session": "feature-enable-p3",
+        "native_pattern": "graph-core-cell38-dtv-swizzle", "source_commit": "db6dd744142",
         "rule": "set GSU=0 (every persistent or Stream-K kernel) on a DirectToVgprA kernel with classic swizzled A "
                 "=> scale the A K-step, and the Stream-K start offset, by the MI block factor",
         "recovers": "correct results (the GSU>1 path already had the factor)",

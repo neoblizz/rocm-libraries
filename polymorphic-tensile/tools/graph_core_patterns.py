@@ -7,7 +7,8 @@ Write the graph-core recovery patterns (schema polymorphic-tensile/graph-v2-patt
 JSON per fix: trigger edit -> compensation edit(s), the node and edge ids they touch, expected
 recovery (sign, magnitude form, regime), costs, handoff status and the measured same-run
 evidence recomputed from graph/measurements.csv (valid, non-excluded rows; trigger and
-compensation joined on problem, pin and source file).
+compensation joined on problem, pin and source file). Pinned qualification panels without
+such joins stay separate from the ledger pairs and from lookup prices.
 
 The lookup (graph_core.pattern_lookup) prices a pattern on a new cell with the graph's own
 prediction; the measured evidence stored here is reported next to that price and is NEVER used
@@ -32,10 +33,23 @@ SCHEMA = gc.PATTERN_SCHEMA
 FILE_RE = re.compile(r"([A-Za-z0-9_.\-/]+\.(?:csv|json|md))")
 
 USO1, USO2 = "add_node(USO,mode=1)", "add_node(USO,mode=2)"
+HOST_SERIES = ["pt/handoff-uso2-start-count", "pt/handoff-col-band-cap", "pt/handoff-col-transpose"]
+REMAP_SOURCES = ["data/codex_remap_strip_gfx1201.csv:2-2825", "data/codex_remap_strip_gfx1201_gates.json",
+                 "notes/codex-remap-r2.md:526-579", "notes/codex-remap-r2.md:644-662"]
+FEATURE_SOURCES = ["data/feature_enable_p3_measured_gfx942.csv:2-41",
+                   "data/feature_enable_p3_measured_gfx950.csv:2-31"]
+STRUCT = "graph/edits/codex-struct-recovery.json:edits"
+
+
+def qualification(result, sources, **measurements):
+    return {"source_commit": "db6dd744142", "sources": sources,
+            "result": result, "measurements": measurements}
+
+
 PATTERNS = [
     {
         "id": "graph-core-uso1-col-rewire",
-        "label": "Row-wise USO (stagger off) -> column-only USO (stagger kept on the M axis)",
+        "label": "Two-axis USO (stagger off) -> column-only USO (stagger kept on the M axis)",
         "trigger": {"edit": USO1, "node_ids": ["USO", "StaggerU"],
                     "edge_ids": ["clamp:USO1->StaggerU", "clamp:USO1->StaggerUMapping",
                                  "clamp:USO1->strideShift"],
@@ -62,10 +76,20 @@ PATTERNS = [
         "evidence": [("uso_col_uso1", "uso_col_col", "pt/uso-column-mode heuristic run"),
                      ("uso1", "uso2_col", "pt/uso-fp8-r2 column-mode run"),
                      ("ucp_ON", "ucp_COL", "pt/uso-col-parity in-process run")],
-        "handoff": {"status": "in polymorphic-tensile, not in develop",
-                    "commits": ["2f5fb23f55e"], "patch_series": None, "note": None,
-                    "gaps": ["no handoff patch series", "no handoff note"]},
-        "derived_from": ["2f5fb23f55e (hipblaslt: column-only uniform summation order mode)"],
+        "qualification": qualification(
+            "gfx1201: column hashes passed on 24/24 pinned and 16/16 heuristic cases. Only 1/24 and "
+            "1/16 passed rows. Strict heuristic time vs shipped stagger-on is too noisy for parity.",
+            ["bench/gfx1201/results/uso_col_gate_pin_summary_gfx1201.csv:2-193",
+             "bench/gfx1201/results/uso_col_gate_heur_summary_gfx1201.csv:2-97",
+             "bench/gfx1201/results/uso_col_ab_heur_summary_gfx1201.csv:2-65",
+             "notes/uso-column-mode.md:353-377"],
+            strict_geomean_vs_on_pct=0.75, null_sd_pp=4.60, strict_repeat_cells=39, total_repeat_cells=64),
+        "limits": ["Only for a column-only requirement. Replicate op(B) columns and hold other inputs uniform.",
+                   "USO=1 dominates mode 2 in a mixed group. No grouped device qualification."],
+        "handoff": {"status": "Shared prerequisite; take the preference reset with it.",
+                    "commits": ["750d09174d6", "0aabd58851b"], "patch_series": HOST_SERIES,
+                    "note": ["handoff/column-mode.md"], "gaps": ["Not a change of default."]},
+        "derived_from": ["notes/uso-column-mode.md"],
     },
     {
         "id": "graph-core-uso1-panelpitch",
@@ -86,6 +110,8 @@ PATTERNS = [
             "regime": {"memory_bound": "rho > rho0", "tiles0": ">= 2",
                        "contract": "weights packed once (PREPACKED_WEIGHTS)"}},
         "costs": {"contract": "PREPACKED_WEIGHTS",
+                  "packing_bytes_added": "256 * (M/Tm - 1) for each packed A, excluding any dense copy",
+                  "prologue": "five extra instructions per wave (notes/codex-remap.md:159-183)",
                   "per_call_pack": "PROXY only: +60.6..+185.3% vs stagger on was measured for "
                                    "StripA + per-call pack (+A), not PanelPitchA "
                                    "(notes/codex-remap-r2.md:648-662); rejected",
@@ -94,10 +120,16 @@ PATTERNS = [
         "evidence": [("remap_strip_off", "remap_strip_panel", "codex-remap strip round"),
                      ("remap_r2_off", "remap_r2_panel", "codex-remap r2 round"),
                      ("remap_r1_off", "remap_r1_panel", "codex-remap r1 primary sample")],
-        "handoff": {"status": "private prepacked prototype (codex-remap)", "commits": [],
-                    "patch_series": None, "note": None,
-                    "gaps": ["no commits in hipBLASLt", "no handoff note",
-                             "needs a prepacked-weights API contract"]},
+        "qualification": qualification(
+            "gfx1201 same-address replay, prepacked A vs stagger-on. Both axes passed and D matched "
+            "dense USO. q128 failed the null guard; gate128 retains a small loss.",
+            REMAP_SOURCES + ["notes/codex-remap-r2.md:184-224"],
+            cases=["q128", "down128", "gate128", "gate512"],
+            panel_vs_on_pct=[-10.533, -1.555, 0.583, -0.263], null_sd_pp=[3.625, 0.693, 0.178, 1.577]),
+        "limits": ["Private packed layout keyed by Tm. A dense lda cannot express the gaps."],
+        "handoff": {"status": "Private prepacked prototype, not a dense-layout patch.", "commits": [],
+                    "patch_series": None, "note": ["handoff/two-axis-recoveries.md"],
+                    "gaps": ["Needs a prepacked-weights API contract and matching code object."]},
         "derived_from": ["notes/codex-remap-r2.md"],
     },
     {
@@ -117,14 +149,22 @@ PATTERNS = [
             "regime": {"memory_bound": "rho > rho0", "tiles0": ">= 2",
                        "contract": "weights packed once (PREPACKED_WEIGHTS)"}},
         "costs": {"contract": "PREPACKED_WEIGHTS",
+                  "packing_bytes_added": "256 * (M/Tm - 1) for each packed A, excluding any dense copy",
+                  "prologue": "two more scalar moves than panel (notes/codex-remap-r2.md:469-475)",
                   "per_call_pack": "+60.6..+185.3% vs stagger on (rejected)",
                   "workspace_bytes": 0, "extra_launches": 0,
                   "numerics": "unchanged summation order (USO=1 kept)"},
         "evidence": [("remap_strip_off", "remap_strip_strip", "codex-remap strip round")],
-        "handoff": {"status": "private prepacked prototype (codex-remap)", "commits": [],
-                    "patch_series": None, "note": None,
-                    "gaps": ["no commits in hipBLASLt", "no handoff note",
-                             "needs a prepacked-weights API contract"]},
+        "qualification": qualification(
+            "gfx1201 prepacked A vs stagger-on. Both axes passed and D matched dense USO. 2/4 inside "
+            "the symmetric band, 3/4 one-sided with null guard. Packing per call loses on all four.",
+            REMAP_SOURCES, cases=["q128", "down128", "gate128", "gate512"],
+            strip_vs_on_pct=[-9.753, -10.671, 0.303, -0.784], null_sd_pp=[3.625, 0.693, 0.178, 1.577],
+            pack_plus_strip_vs_on_pct=[150.33, 147.04, 185.30, 60.59]),
+        "limits": ["Private layout keyed by Tm and DepthU, incompatible with panel. q128 failed the null guard."],
+        "handoff": {"status": "Private prepacked prototype, not a dense-layout patch.", "commits": [],
+                    "patch_series": None, "note": ["handoff/two-axis-recoveries.md"],
+                    "gaps": ["Needs a prepacked-weights API contract and matching code object."]},
         "derived_from": ["notes/codex-remap-r2.md (strip round)"],
     },
     {
@@ -145,23 +185,34 @@ PATTERNS = [
                                       "perf:SummationSplit->SPLIT_OVERHEAD"]},
         "needs": ["WORKSPACE"],
         "expected_recovery": {
-            "sign": "- for small g on skinny memory-bound shapes; + once the partials traffic "
-                    "and the extra launch exceed the camping gain",
+            "sign": "underfill can help; full grids mixed; no portable K or pass price",
             "magnitude": "graph path: split starts -> K_START_SPREAD (S_split) -> "
                          "CHANNEL_CAMPING (gain), plus the positive costs REDUCTION_TRAFFIC"
                          "(2 g M N acc_bpe / BW) + EXTRA_LAUNCH + SPLIT_OVERHEAD (log_cost)",
             "regime": {"memory_bound": "rho > rho0", "tokens": "small N (decode)",
                        "contract": "WORKSPACE for g partial tiles"}},
-        "costs": {"workspace_bytes": "g x M x N x 4", "extra_launches": 1,
-                  "numerics": "fixed reduction order (deterministic run to run)"},
+        "costs": {"workspace_bytes": "g x M x N x 4", "extra_launches": 1, "packing_bytes": 0,
+                  "partial_traffic": "8gMN logical bytes, not measured DRAM. One existing PostGSU helper.",
+                  "numerics": "fixed reduction order; do not infer bitwise equality across edits"},
         "evidence": [("optb_run_uso1", "optb_b4", "option-B run (g=4)"),
                      ("optb_run_uso1", "optb_b8", "option-B run (g=8)"),
                      ("optb_run_uso1", "optb_b16", "option-B run (g=16)"),
                      ("optb_run_uso1", "optb_b8rt", "option-B run (runtime g=8)"),
                      ("optb_run_uso1", "optb_b4c", "option-B run (g=4, GSUC=1)")],
-        "handoff": {"status": "measured on gfx1201 (pt/uso-column-mode option B)", "commits": [],
-                    "patch_series": None, "note": None,
-                    "gaps": ["no handoff note", "no parity statement vs SU on"]},
+        "qualification": qualification(
+            "gfx1201: all 32 STRUCT split arms passed both axis byte checks. Underfilled g2 beat the "
+            "clamp on 10/10 points (one within its larger null); full grids mixed. Earlier g4 on two "
+            "down pins was slower than shipped stagger-on despite improving on clamp.",
+            [STRUCT, "notes/codex-struct.md:390-412", "notes/codex-struct.md:451-485",
+             "notes/codex-mech.md:799-843", "notes/uso-column-mode.md:513-584",
+             "bench/gfx1201/results/uso_col_optb_bytes_gfx1201.csv:2-25"],
+            under_g2_vs_clamp_range_pct=[-52.200, -1.734], full_g2_g8_vs_clamp_range_pct=[-23.595, 204.777],
+            strict_g4_vs_on_pct=[14.81, 10.97]),
+        "limits": ["g2 at 8/40 groups vs clamp supports guarded checks, not parity. Full g2/g8 mixed. "
+                   "USO1 and workspace mandatory in these trials."],
+        "handoff": {"status": "Existing controls, not a product patch. No general parity vs stagger-on.",
+                    "commits": [], "patch_series": None, "note": ["handoff/two-axis-recoveries.md"],
+                    "gaps": ["No hard occupancy threshold or portable K ordering."]},
         "derived_from": ["bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv",
                          "bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv"],
     },
@@ -185,8 +236,7 @@ PATTERNS = [
                           "note": "structural: any single-problem USO=2 launch; the graph "
                                   "picks b by its own price"},
         "handoff_guard": {
-            "patch": "c2208e89851 (host), 63e38335903 (test) on pt/handoff-col-band-cap "
-                     "(tip 6a55be3ebd7, handoff/col-band-cap.md)",
+            "patch": "pt/handoff-col-band-cap: 3d1da8200b1 -> 559a01d9c0f (host) -> 9640a3857e1 (test)",
             "word": "02200001 -> 02020001 (StaggerU 32 -> 2)",
             "edit": "set(StaggerU=2)",
             "predicates": {"arch_in": ["gfx1201"], "dtype_in": ["f16"], "dtypeB_same": True,
@@ -198,40 +248,49 @@ PATTERNS = [
                            "MK_in": [[14336, 4096], [8192, 8192], [28672, 8192]]},
             "unverified": ["solution UID 366143595390346780 (the cell carries an index only)",
                            "beta zero", "no bias / fused epilogue", "dense leading dimensions",
-                           "default controls (no explicit StaggerU / mapping overrides)"],
-            "note": "exact UID 366143595390346780 (index 10555), dense half TN, beta zero, "
-                    "default controls, no fused epilogue; the cell carries no UID, so the "
-                    "guard is checked as MT 128x256 + the three qualified (M, K) pins"},
+                           "default controls, GSUC, GSUWGMRR, C layout and unit first strides"],
+            "note": "Tested defaults on UID 366143595390346780 (index 10555), not host eligibility. "
+                    "useTwoTileColumnBand does not reject GSUC or GSUWGMRR, or check C or first strides."},
         "expected_recovery": {
-            "sign": "- where the reuse excess of the uncapped column stagger exceeds the "
-                    "channel diversity it buys; 0 where b >= SU_eff",
+            "sign": "indeterminate: fewer B phases alone cannot price the lost spread",
             "magnitude": "graph path: fewer distinct K starts per shared B panel "
                          "(reuse_excess down, kappa_reuse) against fewer channel phases "
                          "(D_g down, kappa_camp); b chosen by the graph's own prediction",
             "regime": {"requirement": "column uniformity",
                        "occupancy": "resident window holds several M tiles per B panel"}},
         "costs": {"device_instructions_added": 0, "workspace_bytes": 0, "extra_launches": 0,
-                  "host": "+672 B .text (handoff/col-band-cap.md)",
+                  "packing_bytes": 0, "host": "+672 B .text; eligibility checks, API cost not timed",
                   "numerics": "column-only uniform; a different summation order from the "
                               "uncapped column mode"},
         "evidence": [("ccp_CA", "ccp_band_FA", "codex-col-parity band arm F/A against C/A "
                       "(separate panels: NOT a paired F/C)", None)],
-        "limits": ["no paired F/C measurement (handoff/col-band-cap.md): the F/A and C/A "
-                   "panels are separate",
+        "qualification": qualification(
+            "gfx1201 10555, N512. F=cap, C=plain column, A=stagger-on. Original forced F/A: 24 blocks "
+            "in three acquisitions per case, full byte gates. Separate paired M4 host F/C: unresolved "
+            "at K4096, faster at K8192 against the p3 sign. Four repeats, column hash gates. "
+            "F/A <= +floor is one-sided, not equivalence. STRUCT C1-C6 are different pins.",
+            ["data/codex_col_square_gfx1201_controls.json:4-939", "data/codex_col_band_host_cap.json:2-25",
+             "data/graph_mag2_m4_cells_gfx1201.csv:2-4", "data/graph_mag2_m4_gate_gfx1201.csv:2-10",
+             "graph/edits/graph-mag2-m4-frozen.json", STRUCT, "notes/graph-mag-2.md:435-548"],
+            cases_M_K=[[14336, 4096], [8192, 8192], [28672, 8192]],
+            forced_F_A_pct=[-1.480, -1.297, 0.034], forced_null_sd_pp=[0.956, 0.703, 0.862],
+            host_F_C_pct=[1.9713, -8.6766, -11.3108], host_F_A_pct=[1.6447, -4.9420, 0.1996],
+            host_floor_pp=[6.7623, 3.8043, 9.6655], other_pins_forced_vs_COL_range_pct=[1.915, 27.133]),
+        "limits": ["Original panels separate; later paired M4 on 10555. C1-C6 outside the guard all cost time.",
+                   "The host predicate is broader than the evidence. GSUC or GSUWGMRR may leave the cap "
+                   "active with 02028001 or 02024001, not tested 02020001. No claim about frontend reachability "
+                   "or numerical failure (9640a3857e1:ContractionSolution.cpp:1612-1657,2112-2134).",
                    "stress pins, not heuristic coverage: do not extrapolate to q512, FP8 or "
                    "10132 (handoff/col-band-cap.md)",
                    "the window model cannot price this cap on the fp8 E1/COL cells nor fit "
                    "both 10555 K8192 F/C intervals with one nonnegative kappa_reuse "
                    "(Codex 08:17; notes/graph-core.md section 7)"],
-        "handoff": {"status": "review candidate on a handoff branch, not in develop",
-                    "commits": ["c2208e89851", "63e38335903", "6a55be3ebd7"],
+        "handoff": {"status": "Guarded checks only. Alternative to E1g on common reset 3d1da8200b1.",
+                    "commits": ["559a01d9c0f", "9640a3857e1"],
                     "patch_series": ["pt/handoff-col-band-cap"],
                     "note": ["handoff/col-band-cap.md"],
-                    "conflicts": "423a131c1c6 and 6a55be3ebd7 (common base 85cccfff5a5) "
-                                 "conflict at ContractionSolution.cpp:1607 in either order; "
-                                 "on the overlapping qualified pins (M8192 K8192, M28672 "
-                                 "K8192) both give the same final word: one action, not two "
-                                 "gains (codex-review-2 08:25)",
+                    "conflicts": "Do not stack with 5ecc792883c. One final word on both overlapping "
+                                 "10555 K8192 pins, not two gains.",
                     "gaps": ["needs USO=2 (graph-core-uso1-col-rewire) first",
                              "M14336 K4096 is a band-cap input but not in the measured E1 "
                              "panel; M4096 K4096 the reverse"]},
@@ -258,55 +317,89 @@ PATTERNS = [
                                   "summation index and no fused A2A are not visible in a cell "
                                   "(assumed)"},
         "handoff_guard": {
-            "patch": "pt/handoff-uso2-start-count at 423a131c1c6 "
-                     "(handoff/uso2-start-count.md; grouped fix/test 125838c1b7b, af099456dec; "
-                     "earlier 29e8fa4d23b, f827c2749b4); E1g single-problem limit de541ef3806",
+            "patch": "pt/handoff-uso2-start-count: 3d1da8200b1 -> 3deb1b496cd (host) -> 5ecc792883c (test)",
             "predicates": {"single_problem": True, "batch_eq": 1, "GSU_eq": 1,
                            "TPS_ne": "SK", "K_mod_DU_eq": 0, "mapping_in": [1], "SU_gt": 1,
                            "fusedA2A_ne": True, "persistent_ne": True, "sum_idx_eq": 1},
             "unverified": ["default controls (no explicit StaggerU override)"],
-            "note": "the host rule (423a131c1c6:ContractionSolution.cpp:1734-1765) applies "
-                    "across arch, but the evidence is gfx1201 only; <= 8 clamp steps; an ABI "
-                    "change; grouped launches keep the merged re-aim (shared_node_rule; grouped "
-                    "fix/test 125838c1b7b, af099456dec) (Codex 09:05)"},
+            "note": "5ecc792883c:ContractionSolution.cpp:calculateAutoStaggerU is not architecture-specific. "
+                    "Evidence on gfx1201 only. Grouped launches keep the full re-aim or strict mode."},
         "shared_node_rule": "when a per-problem derivation edge (K_START_SPREAD(shipped) -> "
                             "StaggerU) targets a node a grouped launch shares, drop the edge in "
-                            "that regime and keep the unlowered value (de541ef3806 "
-                            "graph/patterns/uso2-keep-start-count.json shared_node_rule)",
+                            "that regime and keep the unlowered value (notes/uso-col-parity.md section 8)",
         "expected_recovery": {
-            "sign": "- on the over class (S_col > ceil_pow2(S_ship)); not applicable on the "
-                    "under class",
+            "sign": "not fixed on the over class; keeping the start count can cost time vs COL",
             "magnitude": "graph path: K starts back to S_ship (reuse_excess down) against the "
                          "channel phases the column driver added",
             "regime": {"requirement": "column uniformity", "class": "over"}},
         "costs": {"device_instructions_added": 0, "workspace_bytes": 0, "extra_launches": 0,
-                  "host": "one calculateGrid and a clamp loop of at most 8 steps per "
-                          "launch (423a131c1c6:handoff/uso2-start-count.md Costs)",
+                  "packing_bytes": 0, "host": "one calculateGrid and up to eight clamp steps; +416 B .text. "
+                          "Rebuild C++ consumers of calculateAutoStaggerU (fifth parameter).",
                   "numerics": "column-only uniform"},
         "evidence": [("ucp_COL", "ucp_E1", "pt/uso-col-parity in-process (E1 vs COL); the "
                       "direct E1/COL ratio is used where the row carries it", "e1_vs_col")],
-        "limits": ["single problems only: the grouped latency bound in de541ef3806 "
-                   "graph/patterns/uso2-keep-start-count.json:111 is an untested hypothesis, "
-                   "not a timing guarantee (codex-review-2 08:25)",
+        "qualification": qualification(
+            "gfx1201 changed E1 vs stagger-on: 7/7 points, 5/7 intervals below the positive floor. "
+            "Only 4/7 points and 2/7 intervals within +/-floor. The unchanged 10132 N8192 still loses. "
+            "Six forced two-start settings on other pins lost vs COL, not E1/on tests.",
+            ["data/uso_col_parity_inproc_summary_gfx1201.csv:2-11",
+             "data/uso_col_parity_inproc_intervals_gfx1201.csv:2-11",
+             "data/uso_col_parity_ab_summary_gfx1201.csv:2-11", STRUCT],
+            changed_cells=7, no_slower_points=7, no_slower_intervals=5, inside_points=4, inside_intervals=2,
+            unchanged_10132_N8192_vs_on_pct=5.619, other_pins_forced_vs_COL_range_pct=[1.915, 27.133]),
+        "verification": {"source": "graph/edits/codex-handoff-qualification.json:measured_delta",
+                         "result": "30/30 exact columns, finite, expected index/UID, words and E1 hashes. "
+                                   "Not a UID check of historical timings."},
+        "limits": ["Single problems only. No grouped latency bound or grouped device claim.",
                    "E1 recovered pp vs OFF is not a paired incremental price: 70b gate "
                    "+11.77 pp vs the measured E1/COL -9.918% (codex-review-2 08:25)",
-                   "R2 round 77 grouped-GEMM counterexample"],
-        "handoff": {"status": "on polymorphic-tensile since the pt/uso-col-parity merge "
-                              "(0b9ed7ad655); not in develop",
-                    "commits": ["423a131c1c6", "125838c1b7b", "af099456dec", "29e8fa4d23b",
-                                "f827c2749b4"],
+                   "C1-C6: E1_SU=2 gives the same action as the band cap. Do not stack or infer E1/OFF."],
+        "handoff": {"status": "Guarded checks only. On shared reset 3d1da8200b1; C++ ABI change.",
+                    "commits": ["3deb1b496cd", "5ecc792883c"],
                     "patch_series": ["pt/handoff-uso2-start-count"],
-                    "note": ["423a131c1c6:handoff/uso2-start-count.md"],
-                    "conflicts": "423a131c1c6 and 6a55be3ebd7 conflict at "
-                                 "ContractionSolution.cpp:1607 (see graph-core-col-band-cap)",
-                    "gaps": ["the host patch and its test reached polymorphic-tensile with the "
-                             "pt/uso-col-parity merge (0b9ed7ad655): ContractionSolution.cpp "
-                             "blob fbfd355ac9a and row_uniformity_gtest.cpp blob c4c880b1281 "
-                             "are identical at 423a131c1c6 and 0b9ed7ad655 (Codex 10:07); "
-                             "it is not in develop",
-                             "gfx1201 evidence only, though the host rule applies across arch"]},
-        "derived_from": ["pt/uso-col-parity de541ef3806 "
-                         "graph/patterns/uso2-keep-start-count.json (recovery-pattern/1)"],
+                    "note": ["handoff/uso2-start-count.md"],
+                    "conflicts": "Alternative to 9640a3857e1, not an additional recovery.",
+                    "gaps": ["gfx1201 evidence only, though the host rule applies across arch"]},
+        "derived_from": ["graph/patterns/uso2-keep-start-count.json (recovery-pattern/1)"],
+    },
+    {
+        "id": "graph-core-col-transpose-issue-lag",
+        "label": "Column-only USO on 10132 -> interleave M tiles and halve B phase spacing",
+        "kind": "performance", "unpriced": True,
+        "trigger": {"edit": None, "event": "USO=2 after E1g: only eight M tiles supply K starts",
+                    "node_ids": ["USO", "StaggerUMapping", "K_START_SPREAD"],
+                    "edge_ids": ["clamp:USO2->StaggerUMapping", "der:StaggerUMapping->K_START_SPREAD"]},
+        "requirement": ["col"], "needs": [],
+        "compensation": {"edit": "set(WorkGroupMapping=1,strideShift=1)", "replaces_trigger": False,
+                         "node_ids": ["WorkGroupMapping", "strideShift", "CONCURRENCY_WINDOW",
+                                      "SHARED_OPERAND_REUSE", "TIME"],
+                         "edge_ids": ["der:WorkGroupMapping->CONCURRENCY_WINDOW", "der:strideShift->SU_eff",
+                                      "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE", "perf:SHARED_OPERAND_REUSE->TIME"]},
+        "expected_recovery": {
+            "sign": "historical prediction only: faster than E1g, parity vs stagger-on",
+            "magnitude": "Twice the B issue bytes -> halve phase spacing and interleave. Equal weighted lag "
+                         "predicted P/A 0%, P/E -5.612% (2722efdab34); no such price in graph-core.",
+            "regime": {"arch": "gfx1201", "problem": "f16 TN 1024x8192x4096, batch=GSU=1", "M_tiles": 8}},
+        "handoff_guard": {"uid": "366143595750346751", "index": 10132, "shape": [1024, 8192, 4096],
+                          "word_pair": ["01200001", "08010001"],
+                          "note": "One dense static universal-argument launch, beta zero, no overrides or epilogue."},
+        "costs": {"device_instructions_added": 0, "workspace_bytes": 0, "extra_launches": 0, "packing_bytes": 0,
+                  "host": "two existing fields; +1552 B .text vs E1g, host latency unmeasured; inherits C++ ABI change"},
+        "evidence": [],
+        "qualification": qualification(
+            "Direct packet comparison: patch vs E1g -5.061%, but vs stagger-on +0.562% [0.308, 0.786]. "
+            "Fails containment in +/-0.479 pp. Replicated columns matched bytewise, not arbitrary E1g D.",
+            ["data/codex_col_transpose_gates.csv:22-27", "data/codex_col_transpose_summary.csv:38-47",
+             "data/codex_col_transpose_sensitivity.csv:29", "graph/edits/codex-col-transpose-issue-lag.json"],
+            patch_vs_E1g_pct=-5.061257, patch_vs_E1g_interval_pct=[-5.245298, -4.837419],
+            patch_vs_on_pct=0.561974, patch_vs_on_interval_pct=[0.307805, 0.786306], null_sd_pp=0.479227),
+        "limits": ["Do not enable. Failure of containment does not prove loss above the floor.",
+                   "Shift alone has the same first word but WGM8 (08010008). Do not credit a match by "
+                   "final_action, output digest or first word alone."],
+        "handoff": {"status": "Experiment only. No enable. Requires E1g 5ecc792883c, including its C++ rebuild.",
+                    "commits": ["4eff4d457b9", "f64e8be3839"], "patch_series": ["pt/handoff-col-transpose"],
+                    "note": ["handoff/col-transpose.md"], "gaps": ["One changed pin; no separate shift-only timing."]},
+        "derived_from": ["graph/patterns/col-transpose-issue-lag.json (recovery-pattern/1)"],
     },
     {
         "id": "graph-core-streamk-enable",
@@ -333,18 +426,27 @@ PATTERNS = [
                        "persistent fixed cost is small"}},
         "costs": {"workspace_bytes": "allocation follows the host's partialTileSize(grid) and "
                                      "path (static, parallel GSU and dynamic differ; "
-                                     "ContractionSolution.cpp:6793-6799,7973), e.g. one tile on "
+                                     "ContractionSolution.cpp:partialTileSize), e.g. one tile on "
                                      "304 workers allocates 9961472 B "
                                      "(data/feature_enable_p2_measured_gfx942.csv:45); the model's "
                                      "2 x MT0 x MT1 x ws_bpe per inside boundary is TRAFFIC, not "
                                      "allocation (Codex 09:05)",
-                  "extra_launches": 0,
-                  "numerics": "split tiles reduce in a different order; not row/column uniform"},
+                  "code": "new persistent code object; no tensor repack",
+                  "numerics": "split tiles can reduce in a different order; no USO guarantee"},
         "evidence": [(None, "sk_sk3", "feature-enable P2 static Stream-K vs incumbent")],
-        "handoff": {"status": "logic edits in the feature-enable sessions",
-                    "commits": [], "patch_series": None, "note": None,
+        "qualification": qualification(
+            "Separate P3 results: six guarded static Stream-K picks over the same grid incumbent. "
+            "No dynamic picks. Both strict validations passed on 69 measured arm rows, not USO bits.",
+            FEATURE_SOURCES + ["notes/feature-enable.md:1273-1294"],
+            gfx942_cells=[11, 12, 15], gfx942_vs_grid_pct=[-86.02, -42.07, -26.19],
+            gfx942_guard_floor_pp=[6.96, 9.01, 3.05], gfx950_cells=[11, 25, 26],
+            gfx950_vs_grid_pct=[-63.38, -38.14, -38.66], gfx950_guard_floor_pp=[1.00, 1.00, 1.11]),
+        "limits": ["Not deployed. Recheck workspace, grid, compiled identities and strict validation per pin.",
+                   "No v5 result on gfx942 cell 20. No transfer to USO or a different architecture."],
+        "handoff": {"status": "Incumbent logic edits only, not a product series or stale solution selection.",
+                    "commits": [], "patch_series": None, "note": ["handoff/feature-enable-p3-work-stealing.md"],
                     "edit_records": ["graph/edits/feature-enable-p3-sk3-static-streamk.json"],
-                    "gaps": ["no handoff note", "no recovery pattern from the session"]},
+                    "gaps": ["No library-wide enable."]},
         "derived_from": ["notes/feature-enable.md sections 11-12"],
     },
     {
@@ -362,18 +464,63 @@ PATTERNS = [
                                       "sub:WorkQueueStealing~StaticGrid"]},
         "needs": [],
         "expected_recovery": {
-            "sign": "+ (never proposed): one queue probe per worker on the critical path; the "
-                    "steal bound |gain| <= 1/ceil(T/G) is not reached by balanced queues",
+            "sign": "+ in the balanced-queue model; capped synthetic imbalance can reverse this",
             "magnitude": "ws_probe_us / t_Q with t_Q the predicted queue-arm time",
-            "regime": {"unconditional": True}},
+            "regime": {"assignment": "DynamicWorkQueue; Hybrid defaults to static without a dynamic request"}},
         "costs": {"workspace_bytes": 0, "extra_launches": 0,
-                  "numerics": "same as the queue arm"},
+                  "scope": "Increment vs queue only. New code object and queue probes. Dynamic partials "
+                           "on split tiles; gfx950 S0 incremental device time +0.34 to +0.81 us.",
+                  "numerics": "strict validation, not a USO claim"},
         "evidence": [("ws_QA", "ws_SA", "codex-ws triads (S vs Q through A)")],
+        "qualification": qualification(
+            "P3 stealing vs queue: 0/23 production wins, six clear losses, 16 means inside the floor, "
+            "one unresolved. Synthetic cap 14/15 wins are not production recoveries.",
+            FEATURE_SOURCES + ["data/feature_enable_p3_fingerprint_measured.csv:2-4",
+                               "data/feature_enable_p3_devtime_gfx950.csv:2-161", "notes/feature-enable.md:1273-1364"],
+            production_pairs=23, wins=0, losses=6, inside_mean=16, unresolved=1,
+            synthetic_caps=[14, 15, 16], synthetic_S_Q_pct=[-15.94, -31.58, -0.11]),
+        "limits": ["Keep the incumbent. The six guarded P3 choices were static Stream-K, not stealing.",
+                   "Verify effective assignment. Profiled transfers do not certify every timed launch."],
         "handoff": {"status": "negative result, complete",
                     "commits": [], "patch_series": None,
                     "note": ["handoff/feature-enable-p3-work-stealing.md"], "gaps": []},
         "derived_from": ["graph/patterns/feature-enable-p3-ws-enable.json "
                          "(graph-recovery-pattern/1)", "notes/codex-ws.md"],
+    },
+    {
+        "id": "graph-core-cell38-dtv-swizzle",
+        "label": "Classic swizzle + Stream-K -> restore MI-scaled K step and partial start",
+        "kind": "correctness", "unpriced": True,
+        "trigger": {"edit": "add_node(StreamK)", "node_ids": ["StreamK", "GlobalSplitU"],
+                    "edge_ids": ["clamp:StreamK->GlobalSplitU"],
+                    "condition": "GSU=0 on classic pre-shuffled DirectToVgpr operands"},
+        "requirement": ["none"], "needs": [],
+        "compensation": {"edit": None, "rule": "Multiply the classic K advance and Stream-K start by "
+                                                "MatrixInstM for A or MatrixInstN for B.",
+                         "node_ids": ["DirectToVgprA", "DirectToVgprB", "MatrixInstM", "MatrixInstN"],
+                         "edge_ids": []},
+        "expected_recovery": {"sign": "correctness only", "magnitude": "Match incumbent offsets and strict "
+                              "norms, not a timing prediction. See the codegen edge in the source edit.",
+                              "regime": {"advance": "K > DepthU", "start": "split tiles", "layout": "classic MI"}},
+        "costs": {"device_instructions_added": 0, "packing_bytes_added": 0, "workspace_bytes_added": 0,
+                  "scope": "Two A immediates changed on cell 38. Split variants still use 950272 B."},
+        "evidence": [],
+        "qualification": qualification(
+            "gfx942 cell 38, bf16 TN 16x7424, swizzled A. All three Stream-K arms failed strict norms "
+            "at K=512/1024/65536 before the fix, passed after. K=256 passed both. No guarded win after fixing.",
+            ["graph/edits/feature-enable-p3-cell38-dtv-swizzle.json:measurement",
+             "notes/codex-review-2.md:2276-2305", "data/feature_enable_p3_measured_gfx942.csv:33-35"],
+            K=[512, 1024, 65536], before_norm=[0.71339, 0.918258, 1.00372],
+            after_norm=[1.55083e-6, 8.42918e-7, 0.00019338],
+            K65536_arms=["static", "queue", "stealing"], K65536_vs_grid_pct=[1.686, 0.189, 0.386],
+            guard_floor_pp=[2.39, 2.39, 2.82]),
+        "limits": ["Strict norms are not bitwise equivalence. No valid pre-fix timing or stagger-on control.",
+                   "B and MI32 are CPU-only coverage. Raw historical K-sweep logs are not in git."],
+        "handoff": {"status": "Standalone correctness fix, not a Stream-K enable.",
+                    "commits": ["f0345c9ecef", "ee0657f88a4"], "patch_series": ["pt/handoff-cell38-dtv-swizzle"],
+                    "note": ["handoff/feature-enable-p3-cell38-dtv-swizzle.md"], "gaps": ["No new device trials."]},
+        "derived_from": ["graph/patterns/feature-enable-p3-cell38-dtv-swizzle.json (graph-recovery-pattern/1)",
+                         "graph/edits/feature-enable-p3-cell38-dtv-swizzle.json:edges"],
     },
     {
         "id": "graph-core-kernel-substitution",
@@ -402,16 +549,24 @@ PATTERNS = [
                                            "setProblem chose a mode",
                     "node_ids": ["USO"], "edge_ids": []},
         "requirement": ["any"],
-        "compensation": {"edit": None, "rule": "restore the USO mode setProblem selected",
+        "compensation": {"edit": None, "rule": "restore the setProblem USO mode and key or each member's mode",
                          "node_ids": ["USO", "ROW_UNIFORM", "COL_UNIFORM"], "edge_ids": []},
         "needs": [], "unpriced": True,
-        "expected_recovery": {"sign": "0 (correctness: the requested uniformity is honoured)",
-                              "magnitude": "none", "regime": {"unconditional": True}},
-        "costs": {"host": "one field restore"},
+        "expected_recovery": {"sign": "correctness only", "magnitude": "fresh-object behavior; no latency claim",
+                              "regime": {"preference": "return to -1 on a reused C++ object"}},
+        "costs": {"host": "two saved integers per single object; vector and O(group size) copy for groups",
+                  "device_instructions_added": 0, "workspace_bytes": 0, "packing_bytes": 0, "extra_launches": 0},
         "evidence": [],
-        "handoff": {"status": "in polymorphic-tensile, not in develop",
-                    "commits": ["6cc68261afc"], "patch_series": None, "note": None,
-                    "gaps": ["no branch", "no handoff note"]},
+        "qualification": qualification(
+            "gfx1201: single-object reset restored fresh default bytes and key on 12/12 discriminating "
+            "cases. Grouped state returned to [1,2].", ["notes/uso-column-mode.md:800-831"],
+            discriminating_cases=12, single_cases=12, grouped_modes=[1, 2]),
+        "verification": {"source": "graph/edits/codex-handoff-qualification.json:measured_delta",
+                         "result": "12/12 single cases discriminated again on the clean E1g build."},
+        "limits": ["Grouped state is not grouped GPU equivalence. No performance claim."],
+        "handoff": {"status": "Common correctness prerequisite after mode 2.",
+                    "commits": ["054fadc91aa", "3d1da8200b1"], "patch_series": HOST_SERIES,
+                    "note": ["handoff/column-mode.md"], "gaps": []},
         "derived_from": ["6cc68261afc (fix(hipblaslt): restore the setProblem USO mode when a "
                          "C++ preference returns to -1)"],
     },
@@ -512,8 +667,10 @@ def main():
                               .replace("$E1_SU", "2"))
         doc = {"schema": SCHEMA, **{k: v for k, v in p.items() if k != "evidence"},
                "measured_recovery": evidence(rows, p["evidence"]),
-               "measured_recovery_use": "reported only; pattern_lookup ranks by the graph's own "
-                                        "prediction on the cell",
+               "measured_recovery_use": ("catalogue only; not priced" if p.get("kind") == "correctness"
+                                         or p["trigger"].get("edit") is None else
+                                         "reported only; pattern_lookup ranks by the graph's own "
+                                         "prediction on the cell"),
                "generated_by": "tools/graph_core_patterns.py"}
         path = os.path.join(a.out, p["id"] + ".json")
         with open(path, "w") as f:

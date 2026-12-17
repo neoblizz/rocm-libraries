@@ -2,6 +2,8 @@
   "schema": "recovery-pattern/1",
   "id": "uso2-rewire-stagger-driver=>keep-start-count",
   "session": "uso-col-parity",
+  "native_pattern": "graph-core-uso2-keep-start-count",
+  "source_commit": "db6dd744142",
   "arch": "gfx1201",
   "status": "measured (gfx1201, in-process, 9 processes per library)",
   "trigger": {
@@ -98,7 +100,7 @@
       "trigger_col_vs_off": 2.72,
       "after_e1_vs_off": -0.52
     },
-    "summary": "On the over class the pattern recovers the cost of the rewire (GM +2.72% -> -0.52% vs StaggerU-on): parity within the declared tolerance, not equivalence. fp8 point estimates +0.28..+0.47% (intervals exclude 0 on two of three cells: a small residual likely remains); 10555 pins past parity (70b-q, 8b-q faster; 70b-gateup includes 0). Where the rewire itself gained (10614, MT64x256) E1 stays faster than StaggerU-on; how much it gives back is unresolved (order-dependent). It does not apply to the under class (E1 = COL there; 10132 kv8192 +5.6%).",
+    "summary": "Changed cells GM +2.72% -> -0.52% vs stagger-on. One-sided no-slower: 7/7 points and 5/7 intervals; inside +/-floor: 4/7 points and 2/7 intervals. 10614 gives back some of COL's gain. No change for under-spread 10132 kv8192 (+5.6%). STRUCT C1-C6 on two other pins lost +1.915 to +27.133% vs COL (forced words, not E1/on).",
     "regime_signal": "at equal start count (tiles1 = 2, N = 512), driving the stagger by the M tile was faster than by the N tile on 70b-q, 8b-q and 10614 and tied on 70b-gateup (same kernel as 70b-q) [M, point estimates on this workstation]; mechanism (lockstep reads of the shared A panel) [H]",
     "bounds": "polymorphic-tensile/data/uso_col_parity_inproc_intervals_gfx1201.csv:2-11 (ranks 2..8 of 9 processes, nominal 96.09% iid, not corrected for the post-hoc extension; added after codex-review-2 07:12)"
   },
@@ -106,24 +108,25 @@
     "device": "none: same kernel, same code path, one different internal-arg byte",
     "packing": "none",
     "memory": "none",
-    "host": "one calculateGrid and a <= 7-step clamp loop in calculateAutoStaggerU (already called per launch), single-problem launches only; grouped launches skip it",
+    "host": "one calculateGrid and up to eight clamp steps for a single launch. Rebuild C++ consumers of calculateAutoStaggerU (new fifth parameter).",
     "lost_gains": "measured: on 10614 kv512 E1 gives back 1.0 pp of COL's -2.85% (E1 still -1.85% vs StaggerU-on); the predicted full give-back did not happen",
-    "lost_gains_grouped": "grouped column launches keep the merged re-aim, so their over-class members do not get this recovery (not timed; single-problem COL vs E1 gap bounds it, e.g. fp8 kv-512 +1.37..+1.47% vs +0.28..+0.47%, 10555 70b gate/up +11.54% vs -0.23%, all vs StaggerU-on)"
+    "lost_gains_grouped": "Grouped column launches keep the merged re-aim. No grouped timing or bound follows from single-problem results."
   },
   "regime": "see graph/edits/uso-col-parity-e1-keep-start-count.json regime; single problems only (graph/edits/uso-col-parity-e1g-grouped-single-problem.json): a group-level StaggerU node shared by several members must not take a value derived from one member's sizes",
   "not_recoverable_by_this_pattern": "under class (S_col < S_ship), e.g. 10132 kv2048/kv8192: needs an add_node (e.g. a two-phase K walk in the kernel; notes/uso-col-parity.md section 5)",
   "handoff": {
     "branch": "pt/handoff-uso2-start-count",
+    "tip": "5ecc792883c",
     "doc": "polymorphic-tensile/handoff/uso2-start-count.md"
   },
   "graph_refs": {
-    "schema_note": "node ids of the canonical schema-1 graphs (graph-core has no schema-v2 yet); USO mode 2 is a runtime descriptor mode with no canonical node: proposed node id 'UniformSummationOrder'",
+    "schema_note": "Historical schema-1 names. The v2 adapter uses USO and clamp:USO2->StaggerUMapping.",
     "nodes": {
       "StaggerU": "graph/param-graph.json nodes.StaggerU",
       "StaggerUMapping": "graph/param-graph.json nodes.StaggerUMapping",
       "_staggerStrideShift": "graph/param-graph.json nodes._staggerStrideShift",
       "K_START_SPREAD": "graph/graph-delta.json mechanism.id",
-      "UniformSummationOrder": "proposed (not in the canonical graph)"
+      "UniformSummationOrder": "USO in graph/graph-v2.json"
     },
     "edges": {
       "StaggerU->K_START_SPREAD": "graph/graph-delta.json edges[param=StaggerU] (supply)",
