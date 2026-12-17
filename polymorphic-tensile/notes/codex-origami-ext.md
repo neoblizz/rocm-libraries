@@ -415,8 +415,10 @@ The archived SHA-256s of the two raw continuation manifests (excluding
 `end.json` and derived receipts) are `fc544ba7d54ae7595353f9ac53bdd0e68d3b6f10a15a799adb8d52c3bb2225c0`
 and `34f95be139b130a3bc4874963e103ef495fc6bea38b0f6c5b506e4007909de82`
 respectively. The MI300X host time at continuation start reads 30 s
-earlier than Git's e55fea68500 time. Both hosts' calls postdate the
-forecast; do not infer collector commit chronology from host clocks.
+earlier than Git's e55fea68500 time. The MI300X prefix likewise reads
+21:07:08 vs 21:07:34 PST at afa480b82b3 (December 16, 2026). Both
+hosts' calls postdate the forecast by recorded UTC. The clocks prove
+**neither** collector-commit ordering; source digests bind the bytes.
 
 **[Post-acquisition sensitivity, not a new prospective forecast]**
 `tools/origami_ext/layout.py:build` separately recomputes all 20 with
@@ -535,6 +537,15 @@ the unpublished bytes or physical machine identity. `--capture DIRECTORY`
 also repeats the raw checks. `test_counters.py` covers packet, CSV, JSON,
 receipt mutation and request-size arithmetic. No USO or bitwise correctness
 conclusion from `--verify_strict` norm and allclose checks alone.
+
+**[R112 replay correction]** `tools/origami_ext/counter_score.py:registered,publish`
+now reconstructs both entire graph records from the canonical pre-result
+objects at 438cafb30d9 and f99265e0f24, not a mutable comparison list.
+Exactly 14 comparisons including 950:30 and all three XCC diagnostics,
+byte-exact typed output. `test_counters.py:test_bound_documents` rejects
+changing predictions, initial evidence, hashes, boolean types or dropping
+a contrast with its result in either document. Seven CPU tests pass.
+No altered counter observations, new profiling or scoring rule changes.
 
 ## S4: does phase service survive independent arithmetic? [registered]
 
