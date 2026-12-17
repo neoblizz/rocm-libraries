@@ -127,3 +127,6 @@ reachable; tiny rocprofv3 jobs returned SQ_WAVES, TCC_HIT_sum, TCC_MISS_sum on a
 The phase-4 "MI300X primary refused" was neither a Slurm nor a policy refusal: an evidence-validation refusal. The
 serialized sizeMapping showed XCC8 while the prediction assumed XCC1 from the kernel name (_WGMXCC1); the frame was
 correctly not scored. Fix going forward: derive launch identity from the actual serialized mapping/packet, not names.
+
+## 2026-12-17 09:55 PST - phase 8 launched (user 09:50)
+Phase 8 from steer-7 verdicts and specs/phase8-mi300x-pool.md: (a) codex-split8 split-K sign/magnitude on kernel-disjoint MI300X panel; (b) codex-poolbatch pool utilization; (c) codex-gfx1201-axis replication; (d) claude-steer-8 steering plus determinism-edge regime condition and wave 2; (e) codex-review-9 tooling/ledger check.
