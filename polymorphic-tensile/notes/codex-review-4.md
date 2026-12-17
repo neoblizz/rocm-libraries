@@ -2312,3 +2312,54 @@ three kernels is not general inference about the architecture.
 and STRUCT spec. No history rewrite: R0/46/53/55/57/58/60 protocol
 pins must remain reachable. Recheck against the then-current shared
 branch and targets before finalization.
+
+## R62 — publication ancestry
+
+[V] The required pull with rebase after the local R61 integration
+flattened that merge, replaying the 19 MECH source commits and shared
+spec as copies through `f4067c5425c`. Preserved those commits and every
+prior publication, no force. `7c91fb6be5a` joins the actual shared
+history with **identical tree** (`git diff --exit-code 7c91fb6be5a^1
+7c91fb6be5a`; `git merge-base --is-ancestor cbc30b578f0 7c92c7f3af1`).
+Use the R46 original MECH commits for chronology, **not** integration
+copies. `tools/codex_review_pub4.py --active --history --strict
+--records --tips 387bb31a581 cc8990e3b50 7c92c7f3af1` verifies 312
+review-branch blobs, all session messages and paths, no new flags.
+The net `cbc30b578f0..7c92c7f3af1` diff adds only review artifacts.
+
+## R63 — all published STRUCT scores agree; distinguish two group counts
+
+[R] `tools/codex_review_struct_report4.py e0cc1a380f9 --native`
+(`holdings,verify_panel,ranks,decisions`). Strict append-only order
+`219c57353ff` → `cc8990e3b50` → `e0cc1a380f9`. Checked 22 exact
+row ranges with their pin, UID, symbol, batch, delta, bounds, seven
+ratios, contributions, prices and control links. Rebuilt 152 problem
+and equal-pin summaries, 462 loss or gap intervals, all pin omissions,
+14 nonconstant rank intervals and their defined draw counts; seven
+undefined constant ranks. Exact scorer regeneration and 21 native CPU
+tests pass. `graph/codex-struct/scores.json:primary.decision` matches
+R60: four rejections. R59 chronology, all-FF and raw checks are in
+`tools/codex_struct/score.py:verify_start,chronology,locked_forecast`;
+the sealed score uses them, not the bare parser alone.
+
+[V/R] One integration caveat. In
+`e0cc1a380f9:graph/edits/codex-struct-heldout.json:86` C1 `groups=64`
+while `graph/codex-struct/raw/cap-measure.txt:5` binds a 128-group
+grid. `tools/codex_struct/score.py:held_out` copies
+`arms[0].regime.groups`. This is a representative resident **cohort**
+for cap (`model.py:components`), the reference **grid** for split.
+Three 64 vs 128 and three 32 vs 64. Do not label this a launch error;
+the bindings are correct. Document it and separate `cohort_groups`
+and `launch_groups` in any new export. `stats.py:in_panel` uses this
+field only for underfilled split grids. Metadata correction predicts
+0 pp and zero changed panel memberships. Keep score and freeze intact.
+
+[R/D] Not all structural forecasts lose to zero. The **prior study's**
+repaired ungated P3 control has pooled problem gap −.124003
+[−.455275,−.021811] and ρ=.839639 on this designed 22-problem
+test. Do not re-label it as STRUCT's own accepted model, MAG's E or
+a library-wide result. Next distinguish reference weighting and
+family support of this counterexample: compare P3 vs zero in all
+seven prespecified panels, equal pins, omissions and point sign counts,
+without further model or cohort selection. Recheck graph annotations,
+frozen file bindings and native evidence refusals as they land.

@@ -23,17 +23,19 @@ Phase: RESEARCH
 
 - **R62 history**: the pull with rebase before publishing R61 replayed 19 already-merged MECH commits and the spec as copies on `f4067c5425c`. Preserving all existing pins; rejoined the actual `cbc30b578f0` ancestry with a tree-identical normal merge. No force push. Review-only net diff; audit original MECH chronology at the R46 pins, **not** these copies.
 
+- **R63 STRUCT** `tools/codex_review_struct_report4.py e0cc1a380f9 --native`: all 22 links, 152 summaries, 462 loss CIs, 14 rank CIs, 21 tests and four rejections verified. `graph/edits/codex-struct-heldout.json:86` C1 groups=64 is cohort, NOT launch grid=128 (`raw/cap-measure.txt:5`); 6/6 cap. Document separate meanings for export, no score rewrite. P3 ungated wins vs zero on this panel only, not general validation.
+
 ## Next
-- Reconcile STRUCT score and publication; final history and steering checks.
+- Check P3 control scope, STRUCT final records and publication; final history and steering checks.
 
 ## Blockers
 - None. STRUCT still active.
 
 ## Last-updated
-2026-12-16T18:28:51-08:00
+2026-12-16T18:31:13-08:00
 
 Summary:
-R61: exact small-panel verdicts match all 33 draw tests.
-R60 under beats zero, not P3; K order 1/3. No promotion.
+R63 STRUCT: document cap groups=cohort, not launch grid.
+462 loss CIs, 14 rank CIs and four rejections verified.
 R46 steering acknowledged. MAG final negative; MECH merged.
 Guarded same-kernel checks only. No magnitude guarantee.
