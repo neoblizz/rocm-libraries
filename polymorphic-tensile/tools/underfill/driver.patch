@@ -1,0 +1,94 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -1 +1 @@
+-// Usage: PYTHONPATH=tools python3 -B -m splitx.collect gate local (only through the locked driver).
++// Usage: underfill.collect through the locked driver only.
+@@ -75 +75 @@
+-static uint16_t bf16(float value)
++static uint16_t encode16(float value)
+@@ -76,0 +77,6 @@
++#ifdef PT_PRIMARY
++    const auto half = static_cast<_Float16>(value);
++    uint16_t bits;
++    std::memcpy(&bits, &half, 2);
++    return bits;
++#else
+@@ -79,0 +86 @@
++#endif
+@@ -89 +96 @@
+-    return bf16((int(value >> 16) - 32768) * 0x1p-15f * float(1U << (value % 10)) * 0x1p-4f);
++    return encode16((int(value >> 16) - 32768) * 0x1p-15f * float(1U << (value % 10)) * 0x1p-6f);
+@@ -98,0 +106,2 @@
++    bool probe, normal;
++    unsigned sourceM, sourceN, sourceK;
+@@ -107,0 +117,2 @@
++          probe(std::string(args[19]) == "probe"), normal(std::string(args[20]) == "NN"),
++          sourceM(std::stoul(args[21])), sourceN(std::stoul(args[22])), sourceK(std::stoul(args[23])),
+@@ -111,2 +122,4 @@
+-        require((measure || std::string(args[1]) == "gate") && (parts == 2 || parts == 4)
+-                    && workspace.bytes >= 4ULL * parts * rows * cols && workspace.bytes <= (256ULL << 20)
++        require((measure || std::string(args[1]) == "gate") && (probe ? parts == 1 : (parts == 2 || parts == 4))
++                    && (probe || std::string(args[19]) == "panel") && sourceM && sourceN && sourceK
++                    && (normal ? arch == "gfx942" : (arch == "gfx1201" && std::string(args[20]) == "TT"))
++                    && workspace.bytes == (probe ? 0 : 4ULL * parts * rows * cols) && workspace.bytes <= (128ULL << 20)
+@@ -137 +150 @@
+-                        dest[inner] = bf16(sign * (1 + tile % (first ? 7 : 5)) * (1 + (vary == first)) / 32.f);
++                        dest[inner] = encode16(sign * (1 + tile % (first ? 7 : 5)) * (1 + (vary == first)) / 32.f);
+@@ -143,0 +157,9 @@
++            if(first == normal)
++            {
++                std::vector<uint16_t> physical(data.size());
++                const auto extent = first ? rows : cols;
++                for(unsigned inner = 0; inner < depth; ++inner)
++                    for(unsigned outer = 0; outer < extent; ++outer)
++                        physical[inner * extent + outer] = data[outer * depth + inner];
++                data.swap(physical);
++            }
+@@ -212,2 +234,4 @@
+-                        && raw[6] == 1 && raw[7] == problem.depth && raw[12] == problem.depth
+-                        && raw[14] == problem.depth && raw[16] == 0x3f800000 && !raw[17]
++                        && raw[6] == 1 && raw[7] == problem.depth
++                        && raw[12] == (problem.normal ? problem.rows : problem.depth)
++                        && raw[14] == (problem.normal ? problem.depth : problem.cols)
++                        && raw[16] == 0x3f800000 && !raw[17]
+@@ -274,3 +298,9 @@
+-        check(hipblasLtMatrixLayoutCreate(&left, HIP_R_16BF, problem.depth, problem.rows, problem.depth));
+-        check(hipblasLtMatrixLayoutCreate(&right, HIP_R_16BF, problem.depth, problem.cols, problem.depth));
+-        check(hipblasLtMatrixLayoutCreate(&output, HIP_R_16BF, problem.rows, problem.cols, problem.rows));
++        auto layouts = [&](unsigned rows, unsigned cols, unsigned depth) {
++            const auto type = problem.normal ? HIP_R_16F : HIP_R_16BF;
++            const auto lda = problem.normal ? rows : depth;
++            const auto ldb = problem.normal ? depth : cols;
++            check(hipblasLtMatrixLayoutCreate(&left, type, lda, problem.normal ? depth : rows, lda));
++            check(hipblasLtMatrixLayoutCreate(&right, type, ldb, problem.normal ? cols : depth, ldb));
++            check(hipblasLtMatrixLayoutCreate(&output, type, rows, cols, rows));
++        };
++        layouts(problem.sourceM, problem.sourceN, problem.sourceK);
+@@ -278,3 +308,3 @@
+-        hipblasOperation_t transpose = HIPBLAS_OP_T, normal = HIPBLAS_OP_N;
+-        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSA, &transpose, sizeof(transpose)));
+-        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSB, &normal, sizeof(normal)));
++        hipblasOperation_t operation = problem.normal ? HIPBLAS_OP_N : HIPBLAS_OP_T;
++        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSA, &operation, sizeof(operation)));
++        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSB, &operation, sizeof(operation)));
+@@ -302,0 +333,2 @@
++        std::printf("SOURCE %d %s %u %u %u %u %u %u\n", edit, problem.normal ? "NN" : "TT",
++                    problem.sourceM, problem.sourceN, problem.sourceK, problem.rows, problem.cols, problem.depth);
+@@ -303,0 +336,4 @@
++        check(hipblasLtMatrixLayoutDestroy(left));
++        check(hipblasLtMatrixLayoutDestroy(right));
++        check(hipblasLtMatrixLayoutDestroy(output));
++        layouts(problem.rows, problem.cols, problem.depth);
+@@ -335 +371,2 @@
+-                check(hipMemsetAsync(buffer->ptr, trial ? 0xff : 0x55, buffer->bytes, problem.stream));
++                if(buffer->bytes)
++                    check(hipMemsetAsync(buffer->ptr, trial ? 0xff : 0x55, buffer->bytes, problem.stream));
+@@ -345 +382,2 @@
+-                    require((value & 0x7f80) != 0x7f80, "nonfinite");
++                    const auto exponent = problem.normal ? 0x7c00 : 0x7f80;
++                    require((value & exponent) != exponent, "nonfinite");
+@@ -348 +386 @@
+-                        ? bf16((1 + row % 7) * (1 + col % 5) * problem.exactCount() / 512.f)
++                        ? encode16((1 + row % 7) * (1 + col % 5) * problem.exactCount() / 512.f)
+@@ -370 +407,0 @@
+-

@@ -10,12 +10,12 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from graph_origami.evidence import ROOT, encode, parse, publish, require, sha, verified
+from graph_origami.evidence import ROOT, encode, publish, require, sha
 from splitcost.inventory import problem_key
 from splitcost.register import candidates, transfer
 from splitx.protocol import allocation, command
 from splitx.register import LIMIT, WORKERS
-from underfill.inventory import ARCHES, BASE, DTYPE, HOST, LEDGER, LOCAL, OUT, PRIMARY, STEER, blob, inventory
+from underfill.inventory import BASE, DTYPE, HOST, LEDGER, LOCAL, OUT, PRIMARY, STEER, blob, inventory
 
 
 INVENTORY = '59ad99822f1914a68714059c087ffd1e2e23c55dd1cc681c8ed71ace3b662b04'

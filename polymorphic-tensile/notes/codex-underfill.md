@@ -196,3 +196,30 @@ not a fitted value. No fitting or panel test on these outcomes yet.
   all rows for each draw. H1 cap−zero upper endpoint <0; only then H2
   cap−uncapped upper endpoint <0. Both needed to endorse the cap, only
   in this regime. Other cuts descriptive. No automatic product action.
+
+## F2a. Launcher binding and relaunch [CPU]
+
+Steering T3–8 and the relaunch override F2: **no MI300X fit or cap
+test**. The primary study is separate arm identification. Local only:
+test a service-or-clock proxy. Registration F3 must precede timing.
+In F2 “binds” means largest **memory** term, not largest term overall.
+Review-8 R6 #13, R12 #23 and R18 #31: hold out bodies, not macros;
+do not generalize this FP16 probe's sensitivity to all MI300X kernels.
+
+`PYTHONPATH=tools python3 -B -m underfill.prepare runtime` replays
+G/screen.json and G/runtime.json. Ledger 7 revision 2, tool 2.1
+(`7f277940cdb`): 0 hard, 0 soft on both F1 exports and no shared or
+index-only keys across those and both detaxis exports at `6a0f98dc10a`.
+Chanphase stopped before GEMMs (`fa6fd7232fd:notes/codex-chanphase.md:P13`).
+The host library does not define the index namespace (review-8 R7 #15):
+G/screen.json carries each device crosswalk separately. No pool changes.
+
+`T/build.sh`, `T/driver.patch` and `T/batch.cpp:main` build on
+`tools/splitx/probe.cpp:Arm,Packet`. Same code objects, no assembly edit:
+verify changed problem and launch packets instead. `T/prepare.py:prepare`
+requires the two-line dated grant for each stage and a published code pin;
+`T/collect.py:run,acquire` gates each batch with `orchestration/gpu-lock.sh`,
+`tools/splitx/collect.py:idle,lock_guard,bracket`, exact images and linked
+libraries, and records raw transcripts without scoring. Bare GPU 0 only,
+one visible device, PCI attested; `T/remote.sh` detaches every transport.
+No local profiling. The F2 probe and panel grants cover **gates only**.
