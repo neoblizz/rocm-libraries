@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami and the official Python binding offline at e10dc962140. No device queries or scoring.
   Acknowledged 20:31 R74/R81: separate E, STRUCT and overlapping M4. Audit physical identities, distinguish missing from projected zero and compare on common support. No selector or substitutions.
   Acknowledged 20:33 R83: reject both DBL_MAX endpoints and expose launch mismatches (including GSU and modeled WGM). Stock backend next; no selection.
@@ -25,12 +25,15 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   Additive perf/substitution overlay and D3 fixed-menu rank (§12) ready. 55 CPU + 8 native tests, graph-core check and 21 viewer tests (106 subtests) passed. R107–109/R111 acknowledged: attenuated not zero; independent decomposition replay.
   Published four D3 examples (retrospective only) and counter assessment (§§12–13). MI355X work counts match, fabric/busy 0/11; MI300X primary refused. Exposure unresolved; no new parameter.
   Acknowledged R114–115. Strict raw regime types and terminal/recovery-only annotation checks. 25 bridge tests + both targeted native tests pass. Frozen outputs, observer and D3 byte replay unchanged.
-Next: Final review of steering, handoff and branch history.
-Blockers: None. Guard interruption before second isolated invocation documented (§9).
-Last-updated: 2026-12-16T21:38:01-08:00
+  Final: 68 CPU stock/receipt tests, 8 separate native tests, core check, 21 viewer tests (106 subtests), Ruff F and git diff --check passed. Exact replay of both frames, controls, all freezes, estimates, scores, terms and D3 examples. No kernel selection, retuning or dispatch change.
+  All implementation and evidence pushed at 66c1fa552c4. Current origin/polymorphic-tensile e10dc962140 is an ancestor. No rewrite requested. Finalization output:
+  pt/codex-origami tip=66c1fa552c4 contains_old_base=no host_hits_in_history=0
+Next: None in scope. Do not enable from these estimates. A new mechanism would need independent evidence and a new prospective test; native product packaging belongs to the extension session.
+Blockers: None. Negative evaluation, interrupted-attempt caveat and counter limitations documented in notes/graph-origami.md §§9–13.
+Last-updated: 2026-12-16T21:39:20-08:00
 
 Summary:
-E 203 projections: all .02528 vs zero .02260; gap CI [-.01161,+.01558].
-48/88 signs, 5/70 magnitude. Just 58 supported movers on 15 problems.
-F 2/9 resolved, both 10773; signs 2/2 but magnitude 0/2. M4 signs 0/2.
-Split gap CI [-.559,-.033] per problem, [-.585,+.007] per kernel.
+Graph + Origami: useful split signal, not a reliable general price. Overlay and D3 shipped.
+203 E projections: stock .03481, all .02528 vs zero .02260; gap CI [-.01161,+.01558].
+All: 48/88 directions, 5/70 magnitudes. F 2/9 resolved on one UID, 0/2 magnitudes.
+Split gap CI [-.559,-.033] per problem, [-.585,+.007] per kernel. Counters insufficient.
