@@ -514,3 +514,41 @@ row, score or substitution. `tools/codex_review_pub4.py:history` found
 no new marker in the product-review publication. No outstanding handoff
 correction. Dated R74/R78/R81 guidance sent to steering and main; R70–80
 dispositions sent to handoff. No release or deployment decision implied.
+
+## R83 — stock: a finite number does not imply a valid launch [P/V]
+
+`O/` = `shared/origami/` at `e10dc962140`. In estimation mode,
+`O/src/origami/gemm.cpp:3401–3436` returns **max double** on invalid,
+heuristic-refused or infeasible inputs. Positive and finite is not
+enough: max/max is 1. `O/include/origami/types.hpp:config_t` defaults
+to `stream_k=5`, not grid. `gemm.cpp:598–683` starts with one WG per
+tile on ordinary non-cluster DP; assigning `tensile().global_split_u`
+alone does not set `num_wgs` (compare the simulation path at `:3539`).
+On SK, it can internally choose reduction and grid via
+`O/src/origami/streamk.cpp:149,535` and snap an order-constrained grid.
+This is not itself **kernel** selection. It can still model the wrong
+launch. Inspect the context actually used, including the WGM calculated
+at `gemm.cpp:169,391` and fixed mapping branch at `:380`.
+
+**P.** `tools/codex_review_stock5.py STOCK_BUILD` calls the analytical
+API directly, no rank APIs, device properties, measurements or evaluation
+rows. Synthetic gfx942 fixture (not hardware calibration), FP16 TN
+2048×1152×4480, MT128×128 DU32, single cluster, DP. Expect 16×9=144
+modeled workgroups and split 1; changing **only** explicit GSU 1→4,
+WGM 8→1, or the USO boolean should each change predicted cycles by
+**zero** in stock. This is model blindness, not a performance prediction
+for a real four-way split. Invalid occupancy 0 should return the finite
+refusal sentinel (`O/include/origami/types.hpp:754`). Build clean
+`shared/origami` with `cmake -S shared/origami -B "$build" -G Ninja
+-DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/opt/rocm
+-DCMAKE_CXX_COMPILER=/opt/rocm/bin/amdclang++ -DORIGAMI_ENABLE_FETCH=OFF
+-DORIGAMI_ENABLE_OLC=OFF -DGPU_TARGETS=gfx1201 -DAMDGPU_TARGETS=gfx1201`
+then `cmake --build "$build" --target origami -j 3`. Do not use an old
+installed library. These controls are not tests of an unpublished adapter.
+
+**V.** `3ec5a93ff00:notes/graph-origami.md:1` registers separate E,
+22 STRUCT tests, diagnostic M4, no winner selection, explicit rejection
+and projected support, prior P3 and paired problem uncertainty. `98c2bec42ae:notes/codex-origami-ext.md:4–62`
+distinguishes existing terms, proposed new observables and testable
+limits. R74 protocol response accepted pending replay. R83 sent to both.
+Handoff `3957e17864a` is DONE; no data change since R82.

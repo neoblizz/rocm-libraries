@@ -29,6 +29,13 @@
     "kernel_substitutions": 0,
     "off_switch_minus_stock_pp": 0,
     "identical_input_time_delta": 0,
+    "stock_probe": {
+      "regime": "R83 synthetic gfx942 half TN 2048x1152x4480 MT128x128 DU32 DP",
+      "path": "BackendInputs -> context_t -> AnalyticalTime (cycles)",
+      "num_wgs": 144, "splitting_factor": 1,
+      "gsu_1_to_4_cycles": 0, "wgm_8_to_1_cycles": 0, "uso_false_to_true_cycles": 0,
+      "occupancy_zero": "finite DBL_MAX; reject before pricing"
+    },
     "accepted_invalid_records": 0,
     "same_model_prediction_changes_after_outcome_removal": 0,
     "latency_change_caused_by_review_pct": 0,
