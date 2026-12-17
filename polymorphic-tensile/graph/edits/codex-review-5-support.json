@@ -1,0 +1,96 @@
+{
+  "id": "codex-review-5.support",
+  "role": "review only; no change to kernels, prices or dispatch",
+  "edit_ops": [
+    {"op": "add_node", "node": "PredeclaredSupport"},
+    {"op": "rewire_edge", "from": "FrozenPrice", "via": "PredeclaredSupport", "to": "ProblemScore"},
+    {"op": "rewire_edge", "from": "RecoveryProposal", "via": "AnswerIsolation", "to": "HeldOutHit"}
+  ],
+  "nodes": ["FrozenPrice", "Identification", "PredeclaredSupport", "ProblemScore", "RecoveryProposal", "AnswerIsolation", "HeldOutHit", "ProductBase", "Launch", "AxisBits"],
+  "edges": [
+    {"source": "Identification", "target": "PredeclaredSupport", "kind": "constraint", "rule": "no E kernel used to identify coefficients"},
+    {"source": "FrozenPrice", "target": "PredeclaredSupport", "kind": "constraint", "rule": "immutable before scoring; old outcomes are retrospective"},
+    {"source": "PredeclaredSupport", "target": "ProblemScore", "kind": "derivation", "rule": "paired median absolute log error minus ratio-one baseline"},
+    {"source": "RecoveryProposal", "target": "AnswerIsolation", "kind": "constraint", "rule": "no label, outcome, held-out rule or equivalent catalogue input"},
+    {"source": "AnswerIsolation", "target": "HeldOutHit", "kind": "derivation", "rule": "score action and settings, not name"},
+    {"source": "ProductBase", "target": "Launch", "kind": "constraint", "rule": "product prerequisites and tested launch match"},
+    {"source": "Launch", "target": "AxisBits", "kind": "constraint", "rule": "require exact axis and validation, not timings"}
+  ],
+  "regime": "phase 4 reuse and split, retrospective E, M4 and product transfer; independent checks in notes/codex-review-5.md:Review contract",
+  "predicted_delta": {
+    "path": "FrozenPrice -> PredeclaredSupport -> ProblemScore and RecoveryProposal -> AnswerIsolation -> HeldOutHit; neither feeds TIME",
+    "latency_change_pct": 0,
+    "unchanged_price_delta_pp": 0,
+    "accepted_invalid_records": 0,
+    "structural_proposal_change_when_answer_bytes_removed": 0,
+    "loss_direction": "unknown on changed support; no model promotion"
+  },
+  "measured_delta": {
+    "kind": "CPU review only; no new timing",
+    "latency_pct": null,
+    "axis_gate": {
+      "path": "ProductBase -> Launch -> AxisBits",
+      "source": "9f63c601e59:polymorphic-tensile/data/codex_handoff_columns_gfx1201.csv:2-31",
+      "plan": "fc95dd42e7c:polymorphic-tensile/graph/edits/codex-handoff-qualification.json",
+      "column_receipts": 30, "cells": 10, "prior_uid_matches": 7, "reported_unequal_columns": 0,
+      "parser_control": "synthetic, not additional GPU data",
+      "initial_faults": 13, "initial_invalid_accepted": ["truncated-tail", "shifted-header"],
+      "after": {"at": "13aa4eeb6f3", "positive_control": true, "accepted_invalid_records": 0, "unchanged_receipts": 30},
+      "evidence": "tools/codex_review_receipts5.py:inspect,faults; notes/codex-review-5.md:R79"
+    },
+    "menu_controls": {
+      "source": "db6dd744142:polymorphic-tensile/graph/graph-v2.json:edges and graph/patterns/",
+      "path": "RecoveryProposal -> AnswerIsolation -> HeldOutHit",
+      "native": 10, "potentially_priced": 8, "already_literal_priced_templates": 6,
+      "after_handoff": {"revision": "a9b5b44202f", "ids_preserved": 15, "catalogue": 17, "native": 12, "potentially_priced": 8, "viewer_replays": 1027, "source": "notes/codex-review-5.md:R82"},
+      "same_final_action_counterexample": {"source": "data/codex_col_transpose_gates.csv:26-27", "arms": ["P", "V"], "WGM": [1, 8], "shift": 1, "alias_key_equal": true, "packet_equal": false},
+      "evidence": "tools/codex_review_menu5.py:overlap,alias; notes/codex-review-5.md:R78"
+    },
+    "evaluation_support": {
+      "source": "db6dd744142:polymorphic-tensile/graph/eval/graph-mag2-split.csv",
+      "path": "Identification -> PredeclaredSupport -> ProblemScore",
+      "rows": 305,
+      "problems": 145,
+      "local_g1_to_g1": 253,
+      "other_family_stream": 52,
+      "option_b_excluded_by_prior_camping_id": 12,
+      "m4_problem_and_index_overlap_rows": 36,
+      "struct_non_design_attempts": 25,
+      "struct_attempts_on_E_key_or_problem": 0,
+      "evidence": "tools/codex_review_frame5.py:frame,registered; notes/codex-review-5.md:R74"
+    },
+    "historical_performance": {
+      "protocol": "d8a6edcd48a",
+      "source": "db6dd744142:polymorphic-tensile/data/",
+      "path": "ProductBase -> Launch -> AxisBits; compare each edit with its own measured reference",
+      "scope": "R75-R76; E1 process summaries and gate digests, cap forced-word packets, transpose packet replay; no inference for other launches",
+      "e1": {
+        "changed": 7,
+        "latency_geomean_vs_on_pct": -0.5207,
+        "point_within_tolerance": 4,
+        "interval_within_tolerance": 2,
+        "point_one_sided": 7,
+        "interval_one_sided": 5,
+        "source": "data/uso_col_parity_inproc_summary_gfx1201.csv:2-11 and data/uso_col_parity_inproc_intervals_gfx1201.csv:2-11"
+      },
+      "cap": {"M": [14336,8192,28672], "K": [4096,8192,8192], "N": 512, "latency_vs_on_pct": [-1.480,-1.297,0.034], "acquisitions_each": 3, "source": "data/codex_col_square_gfx1201_controls.json:cells"},
+      "transpose": {"index": 10132, "N": 8192, "latency_vs_on_pct": 0.562, "interval": [0.308,0.786], "null_sd_pp": 0.479, "latency_vs_E1g_pct": -5.061, "inside": false, "source": "data/codex_col_transpose_summary.csv:38-43"},
+      "cell38": {"kind": "correctness only", "valid_pre_fix_speed_comparison": false, "latency_vs_incumbent_pct": [1.686,0.189,0.386], "arms": ["sk3","sk4","sk4_ws"], "source": "data/feature_enable_p3_measured_gfx942.csv:33-35"},
+      "evidence": "tools/codex_review_transfer5.py:check; notes/codex-review-5.md:R75,R76"
+    },
+    "product_baseline": {
+      "protocol": "d8a6edcd48a",
+      "source": "db6dd744142:polymorphic-tensile/handoff/",
+      "path": "ProductBase -> Launch -> AxisBits",
+      "historical_note_matches": 4,
+      "original_expected_product_blob_differences": 0,
+      "clean_tips": {"cell38": "ee0657f88a4", "uso2_reset": "3d1da8200b1", "cap": "9640a3857e1", "e1g": "5ecc792883c", "transpose_on_e1g": "f64e8be3839"},
+      "clean_expected_product_blob_differences": 0,
+      "constraint": "E1g and transpose replace a shared host C++ method signature; require rebuild or shim for callers of the old symbol. See notes/codex-review-5.md:R77.",
+      "cap_default_word_hex": "02020001",
+      "untested_host_only_counterfactuals_derived_not_measured": {"GSUC": "02028001", "GSUWGMRR": "02024001"},
+      "scope": "no automatic transfer to untested controls"
+    }
+  },
+  "evidence": ["db6dd744142:polymorphic-tensile/notes/codex-review-4.md:R68", "notes/codex-review-5.md:R70-R73", "tools/codex_review_series5.py:inspect"]
+}

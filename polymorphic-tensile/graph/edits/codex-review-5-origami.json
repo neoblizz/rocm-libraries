@@ -1,0 +1,333 @@
+{
+  "id": "codex-review-5.origami",
+  "role": "review constraint on analytical pricing, no mutation of canonical structure or dispatch",
+  "base": "e10dc962140",
+  "baseline": {
+    "shared/origami": "91bfe996544b72b842a65f42cbd88fe2457da146",
+    "graph/graph-v2.json": "8ba8fdb9feae63dd28459ce6c3954ae002d74b48",
+    "graph/param-graph.json": "4eb6d651ae388170937b403825d9cc2ca2ea47fb",
+    "tools/graph_core.py": "3aac1080fb7ba9e2ffd3eafc89120575b4204f14",
+    "graph/measurements.csv": "2cfb38048939d80d5acb85d7c5916b4e02aa0b3e"
+  },
+  "edit_ops": [
+    {"op": "rewire_weight", "edge_kinds": ["performance", "substitution"], "function": "stock or switched extension: difference of times for one incumbent"},
+    {"op": "add_review_gate", "condition": "fixed closure; evidence hygiene and counter agreement separate from timing"}
+  ],
+  "nodes": ["Incumbent", "Closure", "BackendInputs", "AnalyticalTime", "FrozenDelta", "CounterEvidence", "PredeclaredSupport"],
+  "edges": [
+    {"from": "Incumbent", "to": "Closure", "constraint": "same incumbent; fixed structural graph"},
+    {"from": "Closure", "to": "BackendInputs", "constraint": "only forced fields change; no kernel choice"},
+    {"from": "BackendInputs", "to": "AnalyticalTime", "constraint": "no coefficients from evaluation data"},
+    {"from": "AnalyticalTime", "to": "FrozenDelta", "unit": "same time unit before and after; ratio minus one for relative latency"},
+    {"from": "FrozenDelta", "to": "PredeclaredSupport", "constraint": "freeze before scoring; identify retrospective data"},
+    {"from": "CounterEvidence", "to": "PredeclaredSupport", "constraint": "matched launch and units for each mechanism, independent of calibration"}
+  ],
+  "regime": "Existing E and external cases, separate studies and architectures, only records with compatible baselines",
+  "predicted_delta": {
+    "path": "Incumbent -> Closure -> BackendInputs -> AnalyticalTime -> FrozenDelta",
+    "structural_changes": 0,
+    "kernel_substitutions": 0,
+    "off_switch_minus_stock_pp": 0,
+    "identical_input_time_delta": 0,
+    "stock_probe": {
+      "regime": "R83 synthetic gfx942 half TN 2048x1152x4480 MT128x128 DU32 DP",
+      "path": "BackendInputs -> context_t -> AnalyticalTime (cycles)",
+      "num_wgs": 144, "splitting_factor": 1,
+      "gsu_1_to_4_cycles": 0, "wgm_8_to_1_cycles": 0, "uso_false_to_true_cycles": 0,
+      "occupancy_zero": "finite DBL_MAX; reject before pricing"
+    },
+    "accepted_invalid_records": 0,
+    "high_demand_check": {
+      "scope": "R118 optional exploratory replication, not a replacement for S4; no revision or performance claim",
+      "freeze": "9a39eb47abd", "plan_sha256": "7be58991c24c7b70cab545f0b8ab8d603ce86be084e88731e96e326789101b03",
+      "frozen_zero_math_prior_pct_rounded": [13.92,28.78,27.59,12.94,13.42,12.94],
+      "path": "registered reader -> matched no-math positive control -> eligible arithmetic arms -> admission",
+      "pitch_kib": [2,4,8,16,32,64], "groups": [64,64,32,64,32,64], "loads_per_lane": [4,4,8,4,8,4],
+      "old_model_compute_dominant_pct": 0, "eligible_rescored_panels": [], "reviewer_measurement": null,
+      "evidence": "notes/codex-review-5.md:R118; f2e020027d9:graph/edits/codex-origami-ext-strided.json:design"
+    },
+    "exposure_check": {
+      "freeze": "440bb777964", "plan_sha256": "558b7e5c7330b384c59791e42aa843c2cce7ba389f11b98e2847e24cf59f43b1",
+      "path": "remove group-specific start -> phase concentration -> per-level service -> max with synthetic arithmetic",
+      "regime": "gfx1201 private 4/32/256 MiB, 4/8 KiB pitch, 0/16/128 additional FLOP/B",
+      "zero_math_service_prior_pct": [0,28.77755321448765,13.424778809263435],
+      "delta_C_unpadded_padded": [1,0], "compute_dominant_pct": 0, "eligible_gemm_panels": [],
+      "evidence": "440bb777964:graph/edits/codex-origami-ext-exposure.json:predicted_delta; notes/codex-review-5.md:R113"
+    },
+    "decomposition_check": {
+      "scope": "audit registration S4; F and E exposed for any revision",
+      "path": "frozen launch -> ordered sector trace -> L2 misses -> concentration -> scaled MALL/DRAM -> memory max -> tile composition -> total",
+      "model": "371a329f7b6", "freeze": "009712c7438", "endpoint_cost_bit_changes": 0,
+      "observable_bit_changes": 0, "coefficient_changes_allowed": 0, "new_forecast": null
+    },
+    "switched": {
+      "freeze": "009712c7438", "model": "dcc13e3a69b", "extension": "371a329f7b6",
+      "path": "Closure -> BackendInputs -> AnalyticalTime -> FrozenDelta; USO1 on F; no price selection",
+      "historical_sha256": "b0e63f6a513e774e5e3fb21cb0370ee0e514e1a654bba752610a2c1e721ad851",
+      "fresh_sha256": "34a024c107905dae60e1441a3736db9b54aa8c2507e2b77287b0eb7a4112fd03",
+      "fresh_traffic_delta_pct_rounded": {"F-6636724d3ff1": 0.015969, "F-e9f9a3dd5742": -0.004046, "seven_other_cases": 0},
+      "scope": "audit of committed forecast, not a new prediction or acquisition; notes/codex-review-5.md:R102"
+    },
+    "counter_check": {
+      "regime": "retrospective FE3 scoped CDNA diagnostics only, 20 dispatch plans, 14 pairs",
+      "path": "Closure -> BackendInputs -> AnalyticalTime, CounterEvidence -> PredeclaredSupport",
+      "freeze": "438cafb30d9", "plan_sha256": "efda929ecbd026212344b22d870e0e5844e2a28b2c1b09880a7ba514e549b9f1",
+      "predictions": "438cafb30d9:graph/edits/codex-origami-ext-counters.json:predicted_delta.comparisons",
+      "counter_timing_wins_claimed": 0, "permitted_missing_records_in_admitted_pairs": 0
+    },
+    "window_control": {
+      "regime": "gfx1201 DP cold full dense panels, XCC1, no D allocation or bypass on inputs",
+      "path": "occupancy unit -> live cohort -> ordered cache lookup -> requested, L2 miss, DRAM bytes",
+      "edit": "correct traversal weight only: min(grid,64*occupancy) to min(grid,32*occupancy)",
+      "window_delta_fraction_if_unsaturated": -0.5, "stock_delta": 0,
+      "same_window_expected_byte_differences": [0, 0, 0], "latency_prediction": null,
+      "evidence": "notes/codex-review-5.md:R93"
+    },
+    "strided_calibration": {
+      "freeze": "f2e020027d9", "path": "pitch, start offset -> per-row phase -> concentration -> service",
+      "regime": "gfx1201 strided reader; 6 geometries x 2 paddings x private or shared",
+      "prior_backend_delta_pct": 0, "slots": 672, "calibration_on_evaluation_rows": 0,
+      "admission": "f2e020027d9:graph/edits/codex-origami-ext-strided.json:identification"
+    },
+    "stride_control": {
+      "regime": "R83 synthetic TN, no swizzle, 64 B sectors, reuse on; add 8 FP16 elements to LDA",
+      "edit": "rewire LDA -> per-row sector offset -> requested L2 bytes, no change to graph structure",
+      "path": "pitch -> start mod 64 -> per-row sector sum -> requested bytes",
+      "expected_bytes": [330301440, 454164480], "expected_delta_pct": 37.5,
+      "initial_implementation_delta_pct": 0, "unphysical_pitch_accepted_target": 0,
+      "latency_prediction": null, "evidence": "notes/codex-review-5.md:R87"
+    },
+    "split_rank_control": {
+      "regime": "cold first two workers, DP 8x1 tiles MT128x64 DU32 FP16 g2 GSUC0 RR0 WGM8 XCC1 SU0 shared caching domain",
+      "edit": "rewire traversal weight from K-fast to split-Y before 2D WGM",
+      "path": "dispatch rank -> (tile,split) -> B panel identity -> L2 miss bytes",
+      "before_after_requested_bytes": [24576, 24576], "before_after_miss_bytes": [24576, 20480],
+      "miss_delta_fraction": -0.16666666666666666, "latency_prediction": null,
+      "evidence": "notes/codex-review-5.md:R88"
+    },
+    "calibration_check": {
+      "source": "c637941e54d:polymorphic-tensile/graph/edits/codex-origami-ext-phase.json",
+      "path": "mask 31 to 0 -> lockstep offset concentration -> separate service proxy; not a GEMM forecast",
+      "sizes_mib": [32, 256], "whole_grid_concentration_delta": 1,
+      "reviewer_latency_forecast": null, "evaluation_measurements_used_for_calibration": 0,
+      "method": "notes/codex-review-5.md:R84"
+    },
+    "same_model_prediction_changes_after_outcome_removal": 0,
+    "latency_change_caused_by_review_pct": 0,
+    "held_out_improvement": "not assumed; test vs ratio one"
+  },
+  "measured_delta": {
+    "scope": "CPU output of the analytical model only; no new performance measurement",
+    "graph_overlay": {
+      "edit": "add joint weight references only on terminal perf and applicable substitution edges",
+      "source": "5fa0b58f7be", "fixed": "66c1fa552c4", "rejected_after": 9, "structural_changes": 0,
+      "lookup": "5843a0cf608:graph/edits/codex-origami-d3.json:edits", "rank_validation_possible": false,
+      "example_ids": ["K1s","C1","m5f2598e925","mbc1f81d0d0"], "offers": [6,4,1,1], "ranked": [4,3,1,1],
+      "joined_ranks": [4,3,1,1], "joined_projected_pct": [-48.74483,0.017237,-16.696448,2.347032],
+      "archived_observed_pct": [-46.323094,1.915368,-6.91,0.196939], "unobserved_other_offers": 8,
+      "selection_allowed": false, "evidence": "tools/codex_review_bridge5.py; notes/codex-review-5.md:R114–115,R117"
+    },
+    "product_replay": {
+      "scope": "S7.2 CPU equivalence to the frozen forecasts, not validation of their accuracy on a device",
+      "path": "Incumbent -> Closure -> BackendInputs -> AnalyticalTime -> FrozenDelta",
+      "product_base": "9adc6cf7502", "published_sources": ["79465d72e37", "8501dd8690b"],
+      "local_series_tip": "d4a29fdb585", "product_tree": "54512f4ce1d260f0d553016067d6905f6db3d199",
+      "matching_patch_trees_from_published_files": 5, "matching_patch_trees_from_local_mail": 5,
+      "forecast": "009712c7438", "model": "371a329f7b6", "excluded_cases": 95,
+      "finite_default_endpoints": 476, "stock_sentinels": 12, "off_minus_stock_cycles": 0,
+      "finite_switch_prices": 3234, "switch_refusals_after_finite_stock": 6, "diagnostic_vectors": 1334,
+      "price_or_diagnostic_mismatches": 0, "structural_changes": 0, "kernel_substitutions": 0,
+      "review_build_bytes": {"text_delta": 20064, "rodata_delta": 560, "file_delta": 25952},
+      "device_delta": null, "automatic_enable": false,
+      "evidence": "14ccb8ecc1a:handoff/origami-mechanisms.md:10-85; tools/codex_review_release5.py:replay; tools/codex_review_product5.py:frozen; notes/codex-review-5.md:R124-R126"
+    },
+    "high_demand_check": {
+      "freeze": "9a39eb47abd", "publication": "5525990ef7f", "scope": "one exploratory private-reader check after the S4 null; not GEMM evidence",
+      "source_pins": 12, "validation_markers": 108, "slots": 1512, "malformed_rejected": 10,
+      "no_math_private_signal": [6,6], "no_math_delta_pct": [117.699,44.501,22.649,24.938,14.346,12.116],
+      "descriptive_no_math_rho": 0.521794, "descriptive_log_error_prior_zero": [0.070258,0.213403],
+      "eligible_gap_ratios_by_mib_and_flops_per_byte": {
+        "32": {"16": [0.293978,0.517907,0.453417], "128": [-0.016234,-0.104631,0.011541]},
+        "256": {"128": [1.520516,2.431828,0.956175]}
+      },
+      "eligible_signal_hits_total_32_256": [[2,6],[3,3]], "exposure_32_256": [null,null],
+      "coefficient_replication": false, "rescored_panels": [], "gemm_delta": null,
+      "evidence": "tools/codex_review_exposure5.py:replication,audit; notes/codex-review-5.md:R121–122"
+    },
+    "parallel_region_gate": {
+      "edit": "constrain static parallel reduction -> nonempty all-tile SK region -> partial writes and post cost",
+      "regime": "gfx942 FP16 TN 128x128x256 MT64x64 DU32 static SK3 grid 8",
+      "source": "79465d72e37", "semantic_tiles": 4, "packed_skTiles": 2, "partial_read_plus_write_bytes": 262144,
+      "initial_invalid_accepted": 3, "invalid_versus_coherent_modeled_cycles": [16535.42462745098,17298.371262259127],
+      "expected_change_to_frozen_prices": 0, "predicted_result_for_conflict": "reject, no price", "device_delta": null,
+      "resolved": "8501dd8690b", "invalid_accepted_after": 0, "coherent_modeled_cycle_change": 0,
+      "evidence": "tools/codex_review_product5.py:registered,probe; notes/codex-review-5.md:R120,R123"
+    },
+    "ablation_replay": {
+      "source": "07c4b1cc287", "panels": 15, "method_summaries": 135, "e_all_minus_zero_uid_gap": [-0.096554,0.023231],
+      "path": "queue -> add WorkQueueStealing -> ticket pressure; ws_SQ only",
+      "incremental_stealing_rows": 3, "resolved": 1, "stealing_all_zero_log_error": [0.02508,0.02123,0.00197],
+      "evidence": "tools/codex_review_effects5.py:audit; notes/codex-review-5.md:R119"
+    },
+    "counter_publication_gate": {
+      "edit": "add frozen graph documents -> contrast identity and typed report -> counter evidence",
+      "source": "de795647f8b", "initial_graph_faults_accepted": 6, "receipt_faults_rejected": 3,
+      "published_result_drift_found": false, "device_delta": null, "fixed": "7d52d08c789", "faults_rejected": 9,
+      "evidence": "tools/codex_review_counterguard5.py:challenge; notes/codex-review-5.md:R112"
+    },
+    "counter_check": {
+      "source": "de795647f8b", "verified": "7d52d08c789", "scope": "existing profiler receipts, not latency validation",
+      "slots": 100, "norm_checks": 20, "profiled_dispatches": 88, "contrasts": 14,
+      "primary": {"arch": "gfx950", "endpoints": 11, "work_atomic_matches": 11, "l2_fabric_busy_hits": [10,0,0],
+                  "busy_sign": [5,8], "busy_log_error_model_zero": [0.13821188,0.19758747], "gap_ci": [-0.14983980,0.96134862]},
+      "diagnostic_only": {"arch": "gfx942", "endpoints": 9, "work_atomic_matches": 9, "l2_fabric_busy_hits": [3,8,3],
+                          "busy_sign": [3,6], "busy_log_error_model_zero": [0.13040898,0.10661782], "gap_ci": [0,0.21599898]},
+      "case_clusters_each": 3, "steal_busy_abs_above_paired_sd": [0,4], "mall_hit_rate": null, "hbm_bytes": null,
+      "observed_steals": null, "timing_win": null, "evidence": "tools/codex_review_counters5.py:audit; notes/codex-review-5.md:R116"
+    },
+    "exposure_check": {
+      "source": "cd3fa297ed7", "slots": 1512, "checks": 108, "faults_rejected": 10,
+      "size_mib": [4,32,256], "pitch_kib": [4,8], "zero_math_delta_pct": [[1.307,3.906],[-0.069,-0.056],[0.107,0.524]],
+      "arithmetic_dominates_all_blocks": [12,12], "signal_hits": [0,18], "admitted_exposure": [null,null,null],
+      "physical_overlap_identified": false, "evidence": "tools/codex_review_exposure5.py:audit; notes/codex-review-5.md:R113"
+    },
+    "decomposition_check": {
+      "review_freeze": "5735604e4aa", "observer": "4b14d9fe2a0", "rows": 339, "excluded": 95,
+      "finite_stock_traffic_all": [476,475,475], "endpoint_cost_bit_changes": 0, "observable_bit_changes": 0,
+      "local_traffic_ties": {"zero_misses": 10, "other_unchanged_C": 20, "moving_C_L2_max": 67},
+      "F_movers": ["F-6636724d3ff1", "F-e9f9a3dd5742"], "main_delta_cycles": [0,0],
+      "prologue_delta_cycles": [104.82662157168517,-1.1006270942771152], "rounds": [11,96],
+      "total_delta_cycles": [1153.0928372889757,-105.66020105080679], "physical_cause_confirmed": false,
+      "evidence": "tools/codex_review_terms5.py:audit; notes/codex-review-5.md:R111"
+    },
+    "counter_layout": {
+      "edit": "add identity gate: serialized XCC -> packed launch -> counter support",
+      "original": "438cafb30d9", "retrospective": "f99265e0f24", "input_xcc": [1,8],
+      "gfx942_primary_admitted": 0, "gfx942_wrong_xcc": 5, "gfx950_wrong_xcc": 0,
+      "gfx942_cases": ["22:inc","22:clamp","22:slab","3:sk4","3:sk4_ws"],
+      "modeled_fabric_bytes_delta": [-1870528512,-603979776,-704643072,-614400,-614400],
+      "observed_at_both_layouts": false, "device_delta": null,
+      "evidence": "tools/codex_review_counterplan5.py:layouts; notes/codex-review-5.md:R109–110"
+    },
+    "switched": {
+      "score": "b002ffea126", "rows": 339, "panels": 109, "model_statistics": 605,
+      "E": {"paired": 203, "problems": 55, "combined_error": 0.0252837, "zero_error": 0.0226035,
+            "gap_ci": [-0.0108739,0.0164957], "rho": 0.42148726, "sign_hits_total": [48,88], "magnitude_hits_total": [5,70],
+            "unsupported_ties_proxy": [179,68,58], "no_gfx950_gap_ci": [-0.006042,0.0118593]},
+      "STRUCT_split": {"problems": 16, "uids": 9, "combined_error": 0.1197404, "zero_error": 0.3970859,
+            "gap_ci": [-0.5580182,-0.0308052], "uid_sensitivity_gap_ci": [-0.5850449,0.0069099],
+            "p3_error": 0.1004125, "gap_vs_p3_ci": [-0.0645898,0.132631]},
+      "warm_both_zero_l2_misses": {"active_F": [3,7], "F": [4,9], "local_E": [10,158]},
+      "evidence": "tools/codex_review_switched5.py:audit_rows,validate,contrasts,residency; notes/codex-review-5.md:R106–108"
+    },
+    "counter_support": {
+      "source": "438cafb30d9", "plans_replayed": 20, "contrasts_replayed": 14,
+      "exposed_e_uids": 6, "exposed_e_rows": 15, "partial_su_masked": 7, "predicted_balanced_steals": 0,
+      "collector": "1b85c196395", "accepted_invalid_packet_helper_receipt": [5,3,3],
+      "repair": "e55fea68500", "accepted_after": [0,0,0], "native_admission_tests": 4,
+      "historical_gfx950_uso_unconfirmed_rows": 25, "historical_gfx950_uso_unconfirmed_uids": 13,
+      "evidence": "tools/codex_review_counterplan5.py:audit,endpoint; tools/codex_review_collector5.py:challenge; notes/codex-review-5.md:R98–101"
+    },
+    "fresh_replay": {
+      "scope": "independent review of accepted F records, no new timings; one refused attempt unarchived",
+      "forecast": "009712c7438", "gate": "5f7f80c5e92", "publication": "3dc76ff81ff",
+      "path": "USO1 -> disable stagger -> K starts -> row/column equality; same UID -> traffic -> predicted latency",
+      "release_abis": 8, "gated": 9, "event_slots": 360, "on_axis_failures": 0,
+      "indices": [10762,10766,10767,10773,10791,10765,10759,10768,10773],
+      "off_column_differences": [401,304,0,263136,206,315,8160,0,78944],
+      "latency_delta_pct": [-1.30626,-3.264735,2.336456,5.190225,0.706771,1.103969,0.23675,-0.47919,-10.440033],
+      "floor_pp": [2.816293,3.381627,4.199447,1.396027,2.495149,1.691178,2.18613,3.516316,1.24941],
+      "traffic_error": 0.01314867, "zero_error": 0.01314867, "gap_ci": [-0.00015968,0],
+      "rho": 0.7302967433402214, "resolved_sign_hits_total": [2,2], "resolved_magnitude_hits_total": [0,2],
+      "resolved_indices": [10773], "remaining_resolved_without_10773": 0,
+      "sensitivity_omit_interrupted": {"rows": 8, "gap_ci": [0,0], "resolved_sign_hits_total": [1,1]},
+      "validation_scope": "two directions, one UID; no evidence of above-chance cross-kernel sign or magnitude",
+      "evidence": "3dc76ff81ff:graph/origami/fresh-measure.json:cases; tools/codex_review_frun5.py:verify; notes/codex-review-5.md:R103–104"
+    },
+    "window_control": {
+      "review_freeze": "54e6ef35373", "fix": "371a329f7b6", "verified": "ef03f43bc80",
+      "window_delta_fraction_if_unsaturated": -0.5, "gfx1201_l2_mib": 8, "stock_changes": 0,
+      "target_matches": [48,48], "reviewer_byte_triple_matches": [6,6],
+      "miss_per_distinct_windows_capacity": [[64,8],[128,8],[64,4]],
+      "miss_per_distinct_by_problem": [[1.025997,1,4.317619],[1.087316,1.028493,4.705882],[1.113761,1.061129,4.912281]],
+      "device_delta": null, "evidence": "tools/codex_review_resident5.py:audit; notes/codex-review-5.md:R93"
+    },
+    "fresh_support": {
+      "registration": "36de97491cc", "known_overlaps": 0, "problems": 9, "uids": 8, "active_controls": [7,2],
+      "planning_gap_overall_active_controls": [0.01721,0.01952,0.03651], "magnitude_certification": false,
+      "evidence": "tools/codex_review_fresh5.py:check_fresh; notes/codex-review-5.md:R94"
+    },
+    "fresh_gate": {
+      "initial": "507ed8efe73", "bad_records_accepted": 7, "fixed": "532d80fa1ed", "rejected_after": 7,
+      "device_delta": null, "evidence": "tools/codex_review_probe5.py:check; notes/codex-review-5.md:R97"
+    },
+    "strided_calibration": {
+      "freeze": "f2e020027d9", "result": "72b4131eacc", "scope": "independent review of historical probe only",
+      "before_publication": true, "before_acquisition": "attested only, no UTC event receipt", "pitch_size_confounded": true,
+      "slots": 672, "validation_markers": 48, "tampering_rejected": 8,
+      "private_delta_pct": [83.971, 28.778, 18.149, 23.290, 12.726, 12.936],
+      "mall_proxy_excess": 0.2877755321448765, "dram_proxy_excess": 0.13424778809263435,
+      "shared_pad_control_pp_range": [4.138, 20.893], "measured_gemm_delta": null,
+      "evidence": "tools/codex_review_strided5.py:independent,guard; notes/codex-review-5.md:R92"
+    },
+    "stride_control": {
+      "review_freeze": "2244e34b86d", "model": "a7d64584811", "requested_bytes": [330301440, 330301440],
+      "delta_pct": 0, "lda_below_k_accepted": true, "off_minus_stock_cycles": 0,
+      "fix": "75661cfe6f7", "verified": "189b95f50bd", "corrected_bytes": [330301440, 454164480],
+      "corrected_delta_pct": 37.5, "corrected_lda_below_k_accepted": false,
+      "evidence": "tools/codex_review_stride5.py:probe; notes/codex-review-5.md:R87"
+    },
+    "split_rank_control": {
+      "scope": "separate 4x2x2 cold CDNA fixture, not the R88 single-domain prefix",
+      "path": "RR0 -> RR1 -> split-Y traversal -> L2 miss fraction",
+      "initial": "a7d64584811", "verified": "189b95f50bd",
+      "initial_miss_fraction": [0.75, 0.75], "corrected_miss_fraction": [0.75, 1.0],
+      "evidence": "tools/codex_review_stride5.py:order; notes/codex-review-5.md:R88"
+    },
+    "structure_only_gate": {
+      "source": "d10234493ee", "valid_rows": 305, "without_outcomes": 0, "faults_accepted": 4,
+      "projection_fix": "f2a1f3d4c7c", "projected_valid_rows": 305, "additional_faults_accepted": 5,
+      "pin_fix": "dd1b57d7df8", "rejected_after": 9, "projected_rows_after": 305,
+      "evidence": "tools/codex_review_closure5.py:challenge; notes/codex-review-5.md:R89,R96"
+    },
+    "stock_evaluation": {
+      "scope": "retrospective finite E projections; 0 strict launches; log errors, not latency changes",
+      "score": "e9856fc6182", "rows": 204, "problems": 56, "uids": 43,
+      "stock_error": 0.03486255748057068, "p3_structure_error": 0.023383, "zero_error": 0.026849056408410846,
+      "gap_ci_registered": [-0.0000571044611578711, 0.04391145684639719],
+      "gap_ci_reviewer": [-0.0000571, 0.0430631], "rho": 0.18749478192756067,
+      "resolved_sign_hits_total": [14, 88], "resolved_magnitude_hits_total": [1, 70],
+      "support_amendment": "ac29649d39c", "unsupported_ties_grid_proxy": [129, 171, 5],
+      "beats_zero": false, "evidence": "tools/codex_review_backtest5.py; notes/codex-review-5.md:R90"
+    },
+    "calibration_check": {
+      "source": "76e4cc12c0f:polymorphic-tensile/graph/origami/phase.txt:1-79",
+      "review_freeze": "c7ca578f89c", "probe_freeze": "c637941e54d",
+      "path": "interval checks -> phase admission -> no positive coefficient",
+      "sizes_mib": [32, 256], "delta_pct": [-10.58476, 1.95379],
+      "sd_pp": [20.30023, 3.48674], "null_pp": [10.53009, 3.69373],
+      "calibration_admitted": [false, false], "initial_malformed_accepted": ["underscore", "truncated"],
+      "fix": "6cdda2429cf", "malformed_rejected": 8, "tampering_rejected": 3,
+      "independent_ticket_round_us": 0.458401133078125,
+      "evidence": "tools/codex_review_calibration5.py:pins,contrast,ticket,challenge; notes/codex-review-5.md:R85"
+    },
+    "stock_replay": {
+      "registration": "3ec5a93ff00", "panel": "c2e60383af6", "model": "05f09ec9d01", "freeze": "11dcdbbaeb1",
+      "scope": "Retrospective prices. Count grid compatibility separately from all flags clear.",
+      "cohorts": ["E", "STRUCT", "M4"], "rows": [305, 22, 3], "finite": [204, 22, 3],
+      "same_input": [72, 6, 3], "tie": [178, 22, 3], "grid_match": [127, 6, 3],
+      "moving_and_grid_match": [5, 0, 0], "strict_match": [0, 0, 0],
+      "structural_changes": 0, "kernel_substitutions": 0, "singleton_differences": 0,
+      "evidence": "tools/codex_review_freeze5.py:receipt,support,replay; notes/codex-review-5.md:R86"
+    },
+    "stock_probe": {
+      "freeze": "861d3c52fc8", "path": "BackendInputs -> context_t -> AnalyticalTime",
+      "inputs": ["base", "GSU4", "WGM1", "USO"],
+      "modeled_cycles_each": 189441.61694117647, "cycle_delta": [0, 0, 0, 0],
+      "num_wgs_each": 144, "split_each": 1, "modeled_wgm_each": 3,
+      "invalid_occupancy_is_finite_max": true,
+      "evidence": "tools/codex_review_stock5.py:PROBE; notes/codex-review-5.md:R83"
+    }
+  },
+  "evidence": ["notes/codex-review-5.md:R81", "e10dc962140:polymorphic-tensile/orchestration/specs/graph-origami.md:Scope and roles"]
+}
