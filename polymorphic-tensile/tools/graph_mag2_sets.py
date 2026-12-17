@@ -114,6 +114,18 @@ def uid(v, what):
     return v
 
 
+VALID = ("pass", "skipped(size)")
+
+
+def validation(r):
+    """Stream-K launch validation of both arms: fit-eligible only when both passed (the M3
+    primary fit used those only, codex-review-4 R21/R51). Timing retention is not validation."""
+    v = {"inc": r["inc_valid"], "sk3": r["sk3_valid"]}
+    if any(x not in VALID for x in v.values()):
+        raise Refused(f"Stream-K {r['cell']}: validation {v} not in {VALID}")
+    return {"validation": v, "fit_eligible": v == {"inc": "pass", "sk3": "pass"}}
+
+
 def rec(cell, arch, dtype, m, n, k, mt, pin=None, uids=(), **extra):
     mt0, mt1, du = (num(x, f"{cell} tile") for x in mt)
     r = {"cell": cell, "arch": arch, "dtype": dtype, "problem": f"{m}x{n}x{k}",
@@ -165,8 +177,10 @@ def groups():
         cells.append(rec(r["cell"], "gfx942", r["dtype"], r["M"], r["N"], r["K"],
                          (r["MT0"], r["MT1"], r["DU"]),
                          uids=(uid(r["inc_uid"], r["cell"]), uid(r["sk3_uid"], r["cell"])),
-                         kernel=r["kernel"], complete=r["probe_complete"] == "1"))
-    g.append(("phase2-streamk", "graph-mag Stream-K set (phase 2)", True, cells))
+                         kernel=r["kernel"], complete=r["probe_complete"] == "1",
+                         **validation(r)))
+    g.append(("phase2-streamk", "graph-mag Stream-K set (phase 2); all 30 attempted, "
+              "fit_eligible marks pass/pass validation", True, cells))
     # graph-mag-2 (this session)
     ret = retained_by_cell("data/graph_mag2_m1_cells_gfx1201.csv", "cell_id")
     cells = []
@@ -207,8 +221,9 @@ def groups():
         cells.append(rec(r["cell"], "gfx942", r["dtype"], r["M"], r["N"], r["K"],
                          (r["MT0"], r["MT1"], r["DU"]),
                          uids=(uid(r["inc_uid"], r["cell"]), uid(r["sk3_uid"], r["cell"])),
-                         kernel=r["kernel"], retained=ret[r["cell"]][0][1]))
-    g.append(("m3", "M3 Stream-K pass/pass identification", False, cells))
+                         kernel=r["kernel"], retained=ret[r["cell"]][0][1], **validation(r)))
+    g.append(("m3", "M3 Stream-K attempts; fit_eligible marks pass/pass validation (the primary "
+              "fit used only those; retained is timing retention, not validation)", False, cells))
     args = rows_of("data/graph_mag2_m4_args_gfx1201.csv")
     m4c = index(rows_of("data/graph_mag2_m4_cells_gfx1201.csv"), "cell",
                 "data/graph_mag2_m4_cells_gfx1201.csv")
@@ -228,12 +243,30 @@ def groups():
     return g
 
 
+def check_bindings(gs):
+    """Identity keys must bind one way (codex-review-4 R51): a UID names one kernel (one arch,
+    tile and pin), and a pin carries the same UIDs wherever it appears."""
+    u2k, p2u = {}, {}
+    for gid, _, _, cells in gs:
+        for c in cells:
+            k = (c["arch"], c["macro_key"], c["pin"])
+            for u in c["uids"]:
+                if u2k.setdefault(u, k) != k:
+                    raise Refused(f"{gid} {c['cell']}: UID {u} bound to {u2k[u]} and {k}")
+            if c["pin"] is not None and c["uids"]:
+                pk = (c["arch"], c["dtype"], c["pin"])
+                if p2u.setdefault(pk, c["uids"]) != c["uids"]:
+                    raise Refused(f"{gid} {c['cell']}: pin {pk} bound to {p2u[pk]} and "
+                                  f"{c['uids']}")
+
+
 def build():
     e = sp.load_e()                                  # refuses unless byte-identical to E_SHA
     e_mac = {r["macro_key"] for r in e}
     e_sol = {r["solution_key"] for r in e if r["solution_key"]}
     legacy_mac, legacy_sol, legacy_uid = set(), set(), set()
     gs = groups()
+    check_bindings(gs)
     for gid, _, legacy, cells in gs:
         if legacy:
             for c in cells:
@@ -259,6 +292,8 @@ def build():
             "tile_keys": len(mac),
             "legacy_exposed": None if legacy else sum(c["legacy_exposed"] for c in cells),
             "e_exposed": sum(c["e_exposed"] for c in cells),
+            "fit_eligible": (sum(c["fit_eligible"] for c in cells)
+                             if all("fit_eligible" in c for c in cells) else None),
             "e_rows_sharing_a_key": sum(1 for r in e if r["macro_key"] in mac
                                         or r["solution_key"] in sol),
             "macro_keys": mac, "solution_keys": sol, "uids": uids, "cells": cells})
@@ -269,13 +304,21 @@ def build():
                  "sessions that must keep their identification disjoint from E (exclusion keys, "
                  "not a ranking)",
         "inputs": {rel: PINS[rel] for rel in sorted(PINS)},
+        "fields": {"retained": "kept by the timing reduction (the group's cells file); not launch "
+                             "validation",
+                   "fit_eligible": "Stream-K groups only: both arms passed launch validation "
+                                   "(pass/pass); null where the group has no such check",
+                   "uids": "encoded solution UIDs where the probe recorded them; the phase-2 "
+                           "ID and split groups and M1 recorded none, so UID lists are not "
+                           "exhaustive"},
         "keys": {"macro_key": "arch|A type|MT0|MT1|DU",
                  "solution_key": "arch|A type|solution index (gfx1201; a gfx942 index is "
                                  "build-scoped, compare the macro key and the UIDs there)"},
         "rule": "A new identification cell keeps E held out only if neither its macro key nor its "
                 "solution key is in e.macro_keys / e.solution_keys "
                 "(tools/graph_mag2_split.py e_kernel answers this fail-closed). An index miss "
-                "alone is not enough: check the macro key and the reference UID too. To be "
+                "alone is not enough: check the macro key and the reference UID too, and the "
+                "pins and tile keys where no UID was published. To be "
                 "disjoint from graph-mag-2's identification as well, also avoid "
                 "identification_union. m2-probe-only and m4 are E kernels: they are listed as "
                 "exposure, not as identification.",
@@ -315,9 +358,14 @@ def selftest():
         "probe cell duplicated": (m1p, lambda t: t + t.splitlines(True)[1], "duplicate cell_id"),
         "non-integer tile": (m1p, line_edit(1, ",64,128,64,", ",64,x,64,"), "non-negative integer"),
         "bad uid": (m2p, line_edit(1, "0uR2wNK59ct9", "zz"), "encoded solution UID"),
+        "UID of another pin": (m2p, line_edit(1, "0uR2wNK59ct9", "0uR2wNK9c4eW"), "bound to"),
+        "pin with two UIDs": (m2p, line_edit(6, "0uR2wNK59ct9", "0uR2wNK59ctA"), "bound to"),
         "E kernel admitted": (m2p, line_edit(1, ",1,0\n", ",1,1\n"), "admitted=1 e_kernel=1"),
         "foreign tile in one M4 arm": (m4a, line_edit(2, "_MT128x256x32_", "_MT128x128x32_"),
                                        "kernel tile"),
+        "unknown Stream-K validation": ("data/graph_mag2_sk_idset_gfx942.csv",
+                                        line_edit(10, ",skipped(size),skipped(size),",
+                                                  ",skipped(size),ok,"), "validation"),
         "M4 cell row dropped": ("data/graph_mag2_m4_cells_gfx1201.csv",
                                 lambda t: "".join(t.splitlines(True)[:-1]), "cell row missing"),
     }
@@ -388,7 +436,8 @@ def main(argv):
         for g in doc["groups"]:
             print(f"{g['id']:15s} attempts={g['attempts']:3d} pins={g['pins']:3d} "
                   f"tile_keys={g['tile_keys']:3d} legacy_exposed={g['legacy_exposed']} "
-                  f"e_exposed={g['e_exposed']} e_rows_sharing_a_key={g['e_rows_sharing_a_key']}")
+                  f"e_exposed={g['e_exposed']} e_rows_sharing_a_key={g['e_rows_sharing_a_key']} "
+                  f"fit_eligible={g['fit_eligible']}")
 
 
 if __name__ == "__main__":

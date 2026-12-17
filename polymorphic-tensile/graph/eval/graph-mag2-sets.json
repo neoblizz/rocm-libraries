@@ -291,6 +291,11 @@
    "gfx950|i8|3"
   ]
  },
+ "fields": {
+  "fit_eligible": "Stream-K groups only: both arms passed launch validation (pass/pass); null where the group has no such check",
+  "retained": "kept by the timing reduction (the group's cells file); not launch validation",
+  "uids": "encoded solution UIDs where the probe recorded them; the phase-2 ID and split groups and M1 recorded none, so UID lists are not exhaustive"
+ },
  "groups": [
   {
    "attempts": 108,
@@ -2026,6 +2031,7 @@
    ],
    "e_exposed": 0,
    "e_rows_sharing_a_key": 0,
+   "fit_eligible": null,
    "id": "phase2-id",
    "legacy_exposed": null,
    "macro_keys": [
@@ -2224,6 +2230,7 @@
    ],
    "e_exposed": 0,
    "e_rows_sharing_a_key": 0,
+   "fit_eligible": null,
    "id": "phase2-split",
    "legacy_exposed": null,
    "macro_keys": [
@@ -2256,6 +2263,7 @@
      "complete": true,
      "dtype": "bf16",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K8",
      "legacy_exposed": null,
      "macro_key": "gfx942|bf16|160|256|32",
@@ -2265,7 +2273,11 @@
      "uids": [
       "0uR2vpdyznqr",
       "0ubQaPmlr81u"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 32,
@@ -2276,6 +2288,7 @@
      "complete": true,
      "dtype": "bf16",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K8",
      "legacy_exposed": null,
      "macro_key": "gfx942|bf16|160|256|32",
@@ -2285,7 +2298,11 @@
      "uids": [
       "0uR2vpdyznqr",
       "0ubQaPmlr81u"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 32,
@@ -2296,6 +2313,7 @@
      "complete": true,
      "dtype": "bf16",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K8",
      "legacy_exposed": null,
      "macro_key": "gfx942|bf16|160|256|32",
@@ -2305,7 +2323,11 @@
      "uids": [
       "0uR2vpdyznqr",
       "0ubQaPmlr81u"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 32,
@@ -2316,6 +2338,7 @@
      "complete": true,
      "dtype": "bf16",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K8",
      "legacy_exposed": null,
      "macro_key": "gfx942|bf16|160|256|32",
@@ -2325,7 +2348,11 @@
      "uids": [
       "0uR2vpdyznqr",
       "0ubQaPmlr81u"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 32,
@@ -2336,6 +2363,7 @@
      "complete": true,
      "dtype": "bf16",
      "e_exposed": false,
+     "fit_eligible": false,
      "kernel": "K8",
      "legacy_exposed": null,
      "macro_key": "gfx942|bf16|160|256|32",
@@ -2345,7 +2373,11 @@
      "uids": [
       "0uR2vpdyznqr",
       "0ubQaPmlr81u"
-     ]
+     ],
+     "validation": {
+      "inc": "skipped(size)",
+      "sk3": "skipped(size)"
+     }
     },
     {
      "DU": 64,
@@ -2356,6 +2388,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K26",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|192|384|64",
@@ -2365,7 +2398,11 @@
      "uids": [
       "0uR2vuVIMNQJ",
       "0ubQaPqdW321"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 64,
@@ -2376,6 +2413,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K26",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|192|384|64",
@@ -2385,7 +2423,11 @@
      "uids": [
       "0uR2vuVIMNQJ",
       "0ubQaPqdW321"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 64,
@@ -2396,6 +2438,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": false,
      "kernel": "K26",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|192|384|64",
@@ -2405,7 +2448,11 @@
      "uids": [
       "0uR2vuVIMNQJ",
       "0ubQaPqdW321"
-     ]
+     ],
+     "validation": {
+      "inc": "skipped(size)",
+      "sk3": "skipped(size)"
+     }
     },
     {
      "DU": 64,
@@ -2416,6 +2463,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": false,
      "kernel": "K26",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|192|384|64",
@@ -2425,7 +2473,11 @@
      "uids": [
       "0uR2vuVIMNQJ",
       "0ubQaPqdW321"
-     ]
+     ],
+     "validation": {
+      "inc": "skipped(size)",
+      "sk3": "skipped(size)"
+     }
     },
     {
      "DU": 64,
@@ -2436,6 +2488,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": false,
      "kernel": "K26",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|192|384|64",
@@ -2445,7 +2498,11 @@
      "uids": [
       "0uR2vuVIMNQJ",
       "0ubQaPqdW321"
-     ]
+     ],
+     "validation": {
+      "inc": "skipped(size)",
+      "sk3": "skipped(size)"
+     }
     },
     {
      "DU": 32,
@@ -2456,6 +2513,7 @@
      "complete": true,
      "dtype": "bf16",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K8",
      "legacy_exposed": null,
      "macro_key": "gfx942|bf16|160|256|32",
@@ -2465,7 +2523,11 @@
      "uids": [
       "0uR2vpdyznqr",
       "0ubQaPmlr81u"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 32,
@@ -2476,6 +2538,7 @@
      "complete": true,
      "dtype": "bf16",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K8",
      "legacy_exposed": null,
      "macro_key": "gfx942|bf16|160|256|32",
@@ -2485,7 +2548,11 @@
      "uids": [
       "0uR2vpdyznqr",
       "0ubQaPmlr81u"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 32,
@@ -2496,6 +2563,7 @@
      "complete": true,
      "dtype": "bf16",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K8",
      "legacy_exposed": null,
      "macro_key": "gfx942|bf16|160|256|32",
@@ -2505,7 +2573,11 @@
      "uids": [
       "0uR2vpdyznqr",
       "0ubQaPmlr81u"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 32,
@@ -2516,6 +2588,7 @@
      "complete": true,
      "dtype": "bf16",
      "e_exposed": false,
+     "fit_eligible": false,
      "kernel": "K8",
      "legacy_exposed": null,
      "macro_key": "gfx942|bf16|160|256|32",
@@ -2525,7 +2598,11 @@
      "uids": [
       "0uR2vpdyznqr",
       "0ubQaPmlr81u"
-     ]
+     ],
+     "validation": {
+      "inc": "skipped(size)",
+      "sk3": "skipped(size)"
+     }
     },
     {
      "DU": 32,
@@ -2536,6 +2613,7 @@
      "complete": true,
      "dtype": "bf16",
      "e_exposed": false,
+     "fit_eligible": false,
      "kernel": "K8",
      "legacy_exposed": null,
      "macro_key": "gfx942|bf16|160|256|32",
@@ -2545,7 +2623,11 @@
      "uids": [
       "0uR2vpdyznqr",
       "0ubQaPmlr81u"
-     ]
+     ],
+     "validation": {
+      "inc": "skipped(size)",
+      "sk3": "skipped(size)"
+     }
     },
     {
      "DU": 64,
@@ -2556,6 +2638,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K26",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|192|384|64",
@@ -2565,7 +2648,11 @@
      "uids": [
       "0uR2vuVIMNQJ",
       "0ubQaPqdW321"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 64,
@@ -2576,6 +2663,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K26",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|192|384|64",
@@ -2585,7 +2673,11 @@
      "uids": [
       "0uR2vuVIMNQJ",
       "0ubQaPqdW321"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 64,
@@ -2596,6 +2688,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": false,
      "kernel": "K26",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|192|384|64",
@@ -2605,7 +2698,11 @@
      "uids": [
       "0uR2vuVIMNQJ",
       "0ubQaPqdW321"
-     ]
+     ],
+     "validation": {
+      "inc": "skipped(size)",
+      "sk3": "skipped(size)"
+     }
     },
     {
      "DU": 64,
@@ -2616,6 +2713,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": false,
      "kernel": "K26",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|192|384|64",
@@ -2625,7 +2723,11 @@
      "uids": [
       "0uR2vuVIMNQJ",
       "0ubQaPqdW321"
-     ]
+     ],
+     "validation": {
+      "inc": "skipped(size)",
+      "sk3": "skipped(size)"
+     }
     },
     {
      "DU": 64,
@@ -2636,6 +2738,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": false,
      "kernel": "K26",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|192|384|64",
@@ -2645,7 +2748,11 @@
      "uids": [
       "0uR2vuVIMNQJ",
       "0ubQaPqdW321"
-     ]
+     ],
+     "validation": {
+      "inc": "skipped(size)",
+      "sk3": "skipped(size)"
+     }
     },
     {
      "DU": 128,
@@ -2656,6 +2763,7 @@
      "complete": true,
      "dtype": "f32",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K14",
      "legacy_exposed": null,
      "macro_key": "gfx942|f32|16|32|128",
@@ -2665,7 +2773,11 @@
      "uids": [
       "0uR2w0y5PZLN",
       "0ubQaPmrsho7"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 256,
@@ -2676,6 +2788,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K11",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|16|64|256",
@@ -2685,7 +2798,11 @@
      "uids": [
       "0uR2vpeV1pAp",
       "0ubQaPrdij83"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 128,
@@ -2696,6 +2813,7 @@
      "complete": true,
      "dtype": "f32",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K19",
      "legacy_exposed": null,
      "macro_key": "gfx942|f32|16|96|128",
@@ -2705,7 +2823,11 @@
      "uids": [
       "0uR2wAgvAKon",
       "0ubQaPnusDMZ"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 128,
@@ -2716,6 +2838,7 @@
      "complete": true,
      "dtype": "f32",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K19",
      "legacy_exposed": null,
      "macro_key": "gfx942|f32|16|96|128",
@@ -2725,7 +2848,11 @@
      "uids": [
       "0uR2wAgvAKon",
       "0ubQaPnusDMZ"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 128,
@@ -2736,6 +2863,7 @@
      "complete": true,
      "dtype": "f32",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K19",
      "legacy_exposed": null,
      "macro_key": "gfx942|f32|16|96|128",
@@ -2745,7 +2873,11 @@
      "uids": [
       "0uR2wAgvAKon",
       "0ubQaPnusDMZ"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 128,
@@ -2756,6 +2888,7 @@
      "complete": true,
      "dtype": "f32",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K19",
      "legacy_exposed": null,
      "macro_key": "gfx942|f32|16|96|128",
@@ -2765,7 +2898,11 @@
      "uids": [
       "0uR2wAgvAKon",
       "0ubQaPnusDMZ"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 128,
@@ -2776,6 +2913,7 @@
      "complete": true,
      "dtype": "f32",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K19",
      "legacy_exposed": null,
      "macro_key": "gfx942|f32|16|96|128",
@@ -2785,7 +2923,11 @@
      "uids": [
       "0uR2wAgvAKon",
       "0ubQaPnusDMZ"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 256,
@@ -2796,6 +2938,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K11",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|16|64|256",
@@ -2805,7 +2948,11 @@
      "uids": [
       "0uR2vpeV1pAp",
       "0ubQaPrdij83"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 256,
@@ -2816,6 +2963,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K11",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|16|64|256",
@@ -2825,7 +2973,11 @@
      "uids": [
       "0uR2vpeV1pAp",
       "0ubQaPrdij83"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 256,
@@ -2836,6 +2988,7 @@
      "complete": true,
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K11",
      "legacy_exposed": null,
      "macro_key": "gfx942|fp8|16|64|256",
@@ -2845,11 +2998,16 @@
      "uids": [
       "0uR2vpeV1pAp",
       "0ubQaPrdij83"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     }
    ],
    "e_exposed": 0,
    "e_rows_sharing_a_key": 0,
+   "fit_eligible": 21,
    "id": "phase2-streamk",
    "legacy_exposed": null,
    "macro_keys": [
@@ -2860,7 +3018,7 @@
     "gfx942|fp8|192|384|64"
    ],
    "pins": 0,
-   "role": "graph-mag Stream-K set (phase 2)",
+   "role": "graph-mag Stream-K set (phase 2); all 30 attempted, fit_eligible marks pass/pass validation",
    "session": "graph-mag",
    "solution_keys": [],
    "tile_keys": 5,
@@ -3235,6 +3393,7 @@
    ],
    "e_exposed": 0,
    "e_rows_sharing_a_key": 0,
+   "fit_eligible": null,
    "id": "m1",
    "legacy_exposed": 22,
    "macro_keys": [
@@ -3504,6 +3663,7 @@
    ],
    "e_exposed": 0,
    "e_rows_sharing_a_key": 0,
+   "fit_eligible": null,
    "id": "m2",
    "legacy_exposed": 9,
    "macro_keys": [
@@ -3634,6 +3794,7 @@
    ],
    "e_exposed": 5,
    "e_rows_sharing_a_key": 11,
+   "fit_eligible": null,
    "id": "m2-probe-only",
    "legacy_exposed": 0,
    "macro_keys": [
@@ -3668,6 +3829,7 @@
      "cell": "201",
      "dtype": "f32",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K19",
      "legacy_exposed": true,
      "macro_key": "gfx942|f32|16|96|128",
@@ -3678,7 +3840,11 @@
      "uids": [
       "0uR2wAgvAKon",
       "0ubQaPnusDMZ"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 128,
@@ -3688,6 +3854,7 @@
      "cell": "202",
      "dtype": "f32",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K14",
      "legacy_exposed": true,
      "macro_key": "gfx942|f32|16|32|128",
@@ -3698,7 +3865,11 @@
      "uids": [
       "0uR2w0y5PZLN",
       "0ubQaPmrsho7"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 256,
@@ -3708,6 +3879,7 @@
      "cell": "203",
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K11",
      "legacy_exposed": true,
      "macro_key": "gfx942|fp8|16|64|256",
@@ -3718,7 +3890,11 @@
      "uids": [
       "0uR2vpeV1pAp",
       "0ubQaPrdij83"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 128,
@@ -3728,6 +3904,7 @@
      "cell": "204",
      "dtype": "f32",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K14",
      "legacy_exposed": true,
      "macro_key": "gfx942|f32|16|32|128",
@@ -3738,7 +3915,11 @@
      "uids": [
       "0uR2w0y5PZLN",
       "0ubQaPmrsho7"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 256,
@@ -3748,6 +3929,7 @@
      "cell": "205",
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K11",
      "legacy_exposed": true,
      "macro_key": "gfx942|fp8|16|64|256",
@@ -3758,7 +3940,11 @@
      "uids": [
       "0uR2vpeV1pAp",
       "0ubQaPrdij83"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 128,
@@ -3768,6 +3954,7 @@
      "cell": "206",
      "dtype": "f32",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K19",
      "legacy_exposed": true,
      "macro_key": "gfx942|f32|16|96|128",
@@ -3778,7 +3965,11 @@
      "uids": [
       "0uR2wAgvAKon",
       "0ubQaPnusDMZ"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 32,
@@ -3788,6 +3979,7 @@
      "cell": "207",
      "dtype": "bf16",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K8",
      "legacy_exposed": true,
      "macro_key": "gfx942|bf16|160|256|32",
@@ -3798,7 +3990,11 @@
      "uids": [
       "0uR2vpdyznqr",
       "0ubQaPmlr81u"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 32,
@@ -3808,6 +4004,7 @@
      "cell": "208",
      "dtype": "bf16",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K8",
      "legacy_exposed": true,
      "macro_key": "gfx942|bf16|160|256|32",
@@ -3818,7 +4015,11 @@
      "uids": [
       "0uR2vpdyznqr",
       "0ubQaPmlr81u"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 64,
@@ -3828,6 +4029,7 @@
      "cell": "209",
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": true,
      "kernel": "K26",
      "legacy_exposed": true,
      "macro_key": "gfx942|fp8|192|384|64",
@@ -3838,7 +4040,11 @@
      "uids": [
       "0uR2vuVIMNQJ",
       "0ubQaPqdW321"
-     ]
+     ],
+     "validation": {
+      "inc": "pass",
+      "sk3": "pass"
+     }
     },
     {
      "DU": 64,
@@ -3848,6 +4054,7 @@
      "cell": "210",
      "dtype": "fp8",
      "e_exposed": false,
+     "fit_eligible": false,
      "kernel": "K26",
      "legacy_exposed": true,
      "macro_key": "gfx942|fp8|192|384|64",
@@ -3858,11 +4065,16 @@
      "uids": [
       "0uR2vuVIMNQJ",
       "0ubQaPqdW321"
-     ]
+     ],
+     "validation": {
+      "inc": "skipped(size)",
+      "sk3": "skipped(size)"
+     }
     }
    ],
    "e_exposed": 0,
    "e_rows_sharing_a_key": 0,
+   "fit_eligible": 9,
    "id": "m3",
    "legacy_exposed": 10,
    "macro_keys": [
@@ -3873,7 +4085,7 @@
     "gfx942|fp8|192|384|64"
    ],
    "pins": 0,
-   "role": "M3 Stream-K pass/pass identification",
+   "role": "M3 Stream-K attempts; fit_eligible marks pass/pass validation (the primary fit used only those; retained is timing retention, not validation)",
    "session": "graph-mag-2",
    "solution_keys": [],
    "tile_keys": 5,
@@ -3950,6 +4162,7 @@
    ],
    "e_exposed": 3,
    "e_rows_sharing_a_key": 55,
+   "fit_eligible": null,
    "id": "m4",
    "legacy_exposed": 0,
    "macro_keys": [
@@ -4096,6 +4309,6 @@
   "macro_key": "arch|A type|MT0|MT1|DU",
   "solution_key": "arch|A type|solution index (gfx1201; a gfx942 index is build-scoped, compare the macro key and the UIDs there)"
  },
- "rule": "A new identification cell keeps E held out only if neither its macro key nor its solution key is in e.macro_keys / e.solution_keys (tools/graph_mag2_split.py e_kernel answers this fail-closed). An index miss alone is not enough: check the macro key and the reference UID too. To be disjoint from graph-mag-2's identification as well, also avoid identification_union. m2-probe-only and m4 are E kernels: they are listed as exposure, not as identification.",
+ "rule": "A new identification cell keeps E held out only if neither its macro key nor its solution key is in e.macro_keys / e.solution_keys (tools/graph_mag2_split.py e_kernel answers this fail-closed). An index miss alone is not enough: check the macro key and the reference UID too, and the pins and tile keys where no UID was published. To be disjoint from graph-mag-2's identification as well, also avoid identification_union. m2-probe-only and m4 are E kernels: they are listed as exposure, not as identification.",
  "schema": "polymorphic-tensile/graph-mag2-sets/1"
 }
