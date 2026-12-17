@@ -391,3 +391,41 @@ count **before** partial suppression. All SK edits of 942:12, 950:11 and
 starts (`O/src/origami/gemm_extensions.cpp:193,222`,
 `T/tensilelite/Components/StreamK.py:1357`). All four queue pairs have zero
 **model** steals. Tickets are not a measured steal count.
+
+### Primary MI300X frame refused: XCC names are not settings
+
+**[Observed, supersedes the XCC1 assumption above]** Both continuations
+used e55fea68500. All requested raw calls completed. MI355X passed full
+offline replay. MI300X refused at `gfx942:22:clamp` with `ValueError:
+internalArgs1: expected [8..11] internalArgs1: 08 00 01 4c (1275133960)`.
+Actual bytes `08 00 08 4c` (1275592712). All four passes of 942:22 and
+942:3 have XCC8, not the XCC1 assumed in `dispatch.py:predict`. Four
+arms of 942:12 match. **Do not report a partial MI300X frame as a pass.**
+No new GPU launches to rescue a forecast, no calibration from results.
+
+**[Verified source of error, for the main session]** `tools/origami_ext/layout.py:capture`
+matches MessagePack to the entire pre-continuation hash inventory by
+scoped object, index, base62 UID and exact kernel symbol. Only a `_K1`
+field in the serialized solution name can differ from the client name.
+`graph/origami/counter-layout.json:metadata` shows XCC8 in the serialized
+`sizeMapping` even though **both** names contain `_WGMXCC1` on those
+pins. `T/src/ContractionSolution.cpp:1562,1578,2089` uses that field, not
+the name, then runtime overrides. Prefer the actual mapping and packet.
+The archived SHA-256s of the two raw continuation manifests (excluding
+`end.json` and derived receipts) are `fc544ba7d54ae7595353f9ac53bdd0e68d3b6f10a15a799adb8d52c3bb2225c0`
+and `34f95be139b130a3bc4874963e103ef495fc6bea38b0f6c5b506e4007909de82`
+respectively. The MI300X host time at continuation start reads 30 s
+earlier than Git's e55fea68500 time. Both hosts' calls postdate the
+forecast; do not infer collector commit chronology from host clocks.
+
+**[Post-acquisition sensitivity, not a new prospective forecast]**
+`tools/origami_ext/layout.py:build` separately recomputes all 20 with
+the serialized XCC, group −1 interpreted as CU count, chunk group/8 on
+XCC8. Before reducing any comparison, the model's 942:22 incumbent
+fabric demand drops by 1,870,528,512 B, clamp by 603,979,776 B; predicted
+clamp and slab busy deltas both become ties. The two 942:3 arms drop by
+614,400 B each with no cycle change. No other price changed. See
+`graph/edits/codex-origami-ext-layout.json:predicted_delta`. Rerun
+`dispatch.py` for the unchanged freeze, `layout.py` for this separate
+diagnostic. Only the latter may use the five exact XCC8 headers. The
+original XCC1 forecast still fails launch validation on those arms.
