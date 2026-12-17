@@ -1,13 +1,14 @@
 # Does an independent clock measurement fix split-K optimism?
 
-**Verdict: the simple clock term helps narrowly on B. The follow-up
-misses its primary test on C.** On 193 new kernels absolute log error
-falls .19452 → .18372, but only **5/193** prices land within a mirror
-floor. On 512 more kernels, adding reduction service and mixed-power
-clocks to that term helps the separate-helper regime (.33205 → .12231)
-but hurts inline reduction (.17338 → .31134). The pooled interval
-includes zero. Do **not** enable either edit automatically, select a
-different kernel, or promote the favorable subgroup. See R6–7, R18–20.
+**Verdict: C failed. A separate test D confirms only GA2 magnitude.**
+Adding reduction service and mixed-power clocks to the simple rate
+estimate helped separate-helper kernels but hurt inline reduction. The
+512-body C primary interval includes zero. On 186 fresh GA2 kernels,
+the unchanged model cuts median absolute log error .29953 → .18011.
+That is not a speedup or a safe enable rule. The simpler rate term alone
+passed narrowly on B (.19452 → .18372), but only **5/193** B prices
+land within a mirror floor. No kernel substitution or retuning.
+See R6–7, R18–21 and R23–25.
 
 ## R0. Prediction contract, December 17, 2026, before new measurements
 
@@ -1059,3 +1060,44 @@ delta against the peer's D commitment. No GA3 launch or label inputs.
 accepted all 186 identities. Median predicted strict latency changes
 are +141.75%, +182.20%, +142.52% (F0/F1/F2). F2 predicts gains for two
 additions and no removals. These are forecasts only, no recommendation.
+
+**Release.** `1f30bd53335:graph/perfwave9/release-d.json` independently
+binds forecast, registration and predictor commits. December 17, PST:
+13:45:01 commit → 13:45:22 observed → 13:45:46 verified → 13:46:15 release
+commit. The frozen worker and gates are in
+`f3c9ea955e3:graph/perfwave9/d-freeze.json` and `d-gate.json`.
+
+**CPU draw replay** (in `polymorphic-tensile/`, same prerequisites as
+R22 plus the shipped catalog and release snapshots):
+
+```sh
+scratch=$(mktemp -d)
+mkdir "$scratch/draw" "$scratch/decoder"
+git -C .. archive a7115e3d818:polymorphic-tensile/tools perfwave9 | tar -xC "$scratch/draw"
+git -C .. archive b2bc00a049a:polymorphic-tensile/tools perfwave9 | tar -xC "$scratch/decoder"
+PYTHONPATH="$scratch/draw:tools" python3 -B -m busyrate9.cohort_d
+```
+
+This regenerates only identity and packet checks; scoring uses the
+second decoder, while the frozen native **pricing** used R22's older C
+decoder. All three hashes are intentional.
+
+## R25. D result [confirmation only, December 17]
+
+**C failed; do not pool.** D tests the GA2-only hypothesis suggested
+by the secondary C results. On D the preregistered F2−F0 difference of
+medians is **−.11942 [−.19160, −.02926]**. R23 passes. This confirms a
+reduction in magnitude error on these separate-helper kernels, not on
+GA3, the full library, a new geometry family, or another architecture.
+No performance or determinism improvement to a kernel is claimed from
+improving a forecast.
+
+**Direct cross-check.** Parsed the D1 first-pass stdout against the
+registered commands and extracted ST on each of the 186 bodies. With
+`tools/perfwave9/trace.py:validate` at `b2bc00a049a`, reshape 32 events
+to 8 blocks, reorder odd blocks by [1,0,3,2], then divide the sum of the
+middle two by the sum of the outer two. Take the median, log, absolute
+error and paired redraw in registration order. Same result as the
+independent review (`eba8d364422:notes/codex-review-10.md:R19`), which
+also reports a descriptive whole-macro redraw for the 112 existing typed
+macros [−.19741, −.02363]. No repeats, duplicate votes or post-C prices.
