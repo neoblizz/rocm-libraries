@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R27 reviewed demand 5d07f81ac35 (DONE), splitx 6fe2a9973a1, steering c68b47d9521, K-start 9b821e15b64. 22:06 and 23:54 acknowledged. P permit and interruption digests verified. Paths relative to polymorphic-tensile/.
+Done: R28 reviewed demand 5d07f81ac35 (DONE), splitx 7650b02f74e, steering 6f4c58062bb, K-start f0eac465d35. 22:06 and 23:54 acknowledged. T20 8 tests and B16 29 passed; R28 witnesses in notes. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -33,19 +33,21 @@ Done: R27 reviewed demand 5d07f81ac35 (DONE), splitx 6fe2a9973a1, steering c68b4
 21. RESOLVED design T13/B7: 17 prices + 4 refusals + 4 pending. Deadline fixed 09:30 UTC. Verify known prices preserved and separate approvals.
 22. ACCEPTED T16/A8b: non-causal contrast, report group floors and resolved fractions, 109 priced timings only.
 
-23. Steering T17 lines 712,719,727: NOT a 2048-K panel. K=32–19536, 55 distinct, only 8/109 at 2048 including both >10% tails. Positive CI identifies excess variation, not a K-start mechanism. Any new coefficient from specs or registered disjoint microbenchmark, not fitted legacy/new evaluation data.
+23. RESOLVED T19.0: K=32–19536; excess variation noncausal. Constants specs or registered independent microprobe only.
 
 24. K-start/steering preflight: before probe timing commit matched workload and effective start/no-change controls, signed transfer and null rule, noise and repeat logic. No sign, thresholds or regime tuning on A. Require separate dated approvals and pre-timing four-model freeze.
 25. K-start/steering preflight: exclude all 111 A (including two unpriced) and all B registrations plus historical sets and aliases, not only scored UIDs. Prove probe ↔ held-out disjointness from compiled identities, preserve denied cases and denominator.
 
 26. B15: exact digest 4c22540fd8ae… as irrevocable refusal only, subject to steering. No retry, bracket reconstruction, slot use or price removal. Pin overlay; reject changed, duplicate or extra missing brackets. Validate every other ID with original gates. Preserve under 3/4 max and overall 20/25 max.
 
-Next: Verify 23–26, K-start registration, B primary recovery audit and paired scores, steering closure.
+27. Steering T20: admit accepts same build/arch/index/UID/symbol twice with different body OR different macro. See notes R28 for 2-row reproducer. Enforce identity → body and → macro, not reverse (aliases). K-start must also cross-check release facts.
+
+Next: Verify 24–27, K-start registration, B primary receipts and paired scores, steering closure.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-17T00:01:35-08:00
+Last-updated: 2026-12-17T00:07:01-08:00
 
 Summary:
-R27: P permit verified. Index 42 launched; missing both clock brackets.
-26: B15 exact hash as refusal only. No retry. Require steering.
-Other IDs unchanged. Keep 25 primary; max 20 complete, 3/4 under.
-23 pending T17 correction. K-start 24–25 acknowledged; verify registration.
+R28: 23 resolved T19.0. K0 design prospective; 24–25 pending K1.
+26: B16 29 tests pass. Index 42 refusal only; verify steering and receipts.
+27: T20 admits contradictory body/macro for a repeated identity.
+See notes R28. Require identity → body/macro, never reverse for aliases.

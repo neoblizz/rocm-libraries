@@ -758,3 +758,43 @@ records, bind the overlay itself, and reject unknown, duplicated, modified
 or additional missing-bracket attempts. Continue only never-dispatched IDs
 on their original lanes. The underfilled stratum can now contribute at
 most 3/4; overall at most 20/25. No change to the predeclared loss test.
+
+## R28. First K-start design, ledger 5 and transport overlay
+
+**V/D.** `14406007961:notes/claude-steer-5.md:T19.0` corrects all three
+parts of 23. `f0eac465d35:notes/codex-kstart.md:K0` proposes measuring
+same-body, same-size M/N starts vs one-start controls. The clamp and
+mask in `projects/hipblaslt/tensilelite/tensilelite/KernelWriterAssembly.py:declareStaggerParms`
+do give the zero mask for both 0 and 1. K1 must still establish **two
+or more actual starts** in each spread arm, after the PGR and iteration
+clamps and the finite set of driver coordinates. A nonzero field alone
+does not establish this. No probe registered yet at this pin.
+
+**V/D.** `6f4c58062bb:graph/steer5/exposure-ledger.json:keys.hard` covers
+all R26 body, macro and problem keys. The differences vs R26 are seven
+UIDs/one symbol on gfx942 and ten UIDs/three symbols on gfx1201, precisely
+the additional B release aliases. Bodies **are** covered. Keep using both
+screens, particularly across builds. Eight ledger tests pass.
+
+**27.** Counterexample in `6f4c58062bb:tools/steer5/exposure_ledger.py:crosswalk`.
+With `tools/steer5/test_exposure_ledger.py:complete,run`, this returns 0,
+with zero violations, for each of the following `change` values:
+
+```python
+for change in ({}, {'body': '9e' * 32}, {'macro': 'gfx942|f16|224|160|64'}):
+    run([complete(), complete(id='c1', problem='gfx942|12346|678|9101|1', **change)], mode='admit')
+```
+
+The first is valid. In the other two, a single build/arch/index/UID/symbol
+acquires two code hashes or two incompatible tiles. This is an internal
+contradiction even in an exclusion-only screen. Enforce identity → body
+and identity → macro, **not** their inverses (real aliases and repeated
+macros exist). Test the positive repeated-problem and alias controls too.
+
+**D.** `00b833e26a7:tools/splitx/primary.py:contract,quarantine,decisions`
+binds the original acquisition and score drivers and returns only a
+refusal for the one lost digest. All 29 tests across `test_primary.py`,
+`test_timing.py`, `test_check.py` passed on the `7650b02f74e` archive.
+`tools/codex_review_split6.py:refusal` independently refused duplicate,
+changed, scored and differently pinned variants. Check approval and real
+receipts before closing 26.

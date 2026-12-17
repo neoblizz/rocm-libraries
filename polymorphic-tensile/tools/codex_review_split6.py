@@ -30,6 +30,7 @@ ISSUED_P = '2026-12-17T07:56:26Z'
 INTERRUPTION = '6fe2a9973a111534937bca4168501288d1df24fa'
 LOST = 'gfx942-809892f51f2e'
 LOST_SHA = '4c22540fd8aede80527235208a0cdaa1cbd60f264d04b988cbfa08cf609fb174'
+OVERLAY = '00b833e26a79c720229b160390c54b5837e46769'
 PRIMARY = PREFIX + 'primary/'
 WARNING = 'Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.\n'
 
@@ -407,6 +408,17 @@ def lost_attempt(receipts):
     return dict(id=LOST, sha256=LOST_SHA, admitted=False)
 
 
+def refusal(data, grouped, pin):
+    reason = 'transport-missing-clock-brackets'
+    git('merge-base', '--is-ancestor', INTERRUPTION, OVERLAY)
+    git('merge-base', '--is-ancestor', OVERLAY, pin)
+    overlay = dict(case=LOST, reason=reason, receipt_sha256=LOST_SHA, archive=INTERRUPTION,
+                   pin=OVERLAY, sha256=sha(blob(OVERLAY, 'tools/splitx/primary.py')))
+    require(data['overlay'] == overlay and len(grouped[LOST]) == 1
+            and sha(encode(grouped[LOST][0])) == LOST_SHA and data['refused'][LOST] == reason
+            and LOST not in data['passed'], 'lost transport cannot be scored, altered or retried')
+
+
 def measured_row(frame, row, capture, original, attempt, accepted):
     head, end = attempt['begin'], attempt['end']
     lines = end['stdout']
@@ -443,10 +455,14 @@ def timing(pin, receipts, *, prefix=PREFIX, permit_pin=PERMIT_L, freeze_pin=FREE
     for entry in data['attempts']:
         grouped[entry['begin']['id']].append(entry)
     require(grouped.keys() == allowed, 'unregistered attempt or missing receipt')
+    if arch == REMOTE:
+        lost_attempt(receipts)
+        refusal(data, grouped, pin)
+        times['bare'] = commit_time(INTERRUPTION)
     rows = []
     for row in frame['rows']:
         case = row['id']
-        if case not in allowed:
+        if case not in allowed or case == LOST:
             continue
         capture = gate_doc['passed'][case]
         original, prediction = receipts[case], frozen['forecasts'][case]
