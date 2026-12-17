@@ -112,7 +112,8 @@ reuse alone, camping alone, fixup alone, stealing alone and all together.
   `stealing` individually. `estimate_with_mechanisms(*native(spec), opts)`
   preserves `.stock_cycles` and the max-double refusal; score `.cycles`.
 * For all traffic arms set `mall_bytes` from `graph/origami/constants-ext.json`,
-  `warm=True` for repeated buffers, both phase excesses **zero** per the probe.
+  `warm=True` for repeated buffers. **Update after S1:** use the two
+  `address_phase` excesses below on gfx1201 only, zero elsewhere.
   Set `opts.stagger` to a `staggerU_t` with `staggerU = resolved_stagger(cell)`,
   `staggerUMapping = cell['mapping']`, `staggerUStrideShift = cell['shift']`.
   Graph closure already clamps mode 1, mode 2 keeps starts. Set `opts.mapping`
@@ -181,3 +182,44 @@ start offset on replacement (sliding window). Compare the two predictions
 on the same local support without choosing between them. A separate
 non-GEMM strided read contrast will test whether to admit a phase price;
 neither that contrast nor a device counter will tune any incumbent.
+
+### S1 result: unlike private pages, strided rows resolve [measured]
+
+**For the four-arm freeze:** on gfx1201 only, set `mall_phase_excess =
+0.2877755321448765` and `dram_phase_excess = 0.13424778809263435` from
+`graph/origami/constants-ext.json:address_phase`. Device caches unchanged.
+These are extra *service fractions at concentration one*, not GEMM latency
+deltas. The private-page result stays zero by admission for its own regime.
+On CDNA both excesses are zero by exclusion; report concentration but
+don't claim this calibrates HBM. `tools/origami_ext/strided.py:published`
+replays the bound acquisition. No E or F timing used to set these values.
+
+Prediction, immutable design and gate at **f2e020027d9**:
+`graph/edits/codex-origami-ext-strided.json:design,identification`.
+Same `global_load_b128` image on both sides, only K offset changes
+(`tools/origami_ext/strided.cpp:strided,experiment`). Private A calibration;
+adding a common B panel checks transfer but does not set the magnitude.
+Baseline spread, candidate aligned. All numbers below in percent;
+± is sample SD across paired block ratios, not a confidence interval.
+
+|pitch B|private ± SD|null|+128 pad|shared ± SD|shared +128|
+|---:|---:|---:|---:|---:|---:|
+|2048|+83.97 ± 9.75|0.63|−0.74|+70.53 ± 3.03|+16.72|
+|4096|+28.78 ± 4.37|0.67|−0.25|+55.23 ± 1.11|+20.89|
+|8192|+18.15 ± 1.46|0.38|−0.05|+96.79 ± 6.33|+12.98|
+|16384|+23.29 ± 3.35|5.06|+0.11|+30.86 ± 4.39|+6.86|
+|32768|+12.73 ± 2.54|2.46|+0.11|+14.45 ± 5.35|+4.14|
+|65536|+12.94 ± 0.95|0.40|−0.61|+9.06 ± 2.30|+5.93|
+
+`graph/origami/strided.txt:1` and `:2–361,362–721,722–723`: 32/256 MiB,
+six geometries fixed by byte counts, 7 blocks × 4 slots per contrast,
+2 warm / 4 event-timed launches, both masks checked against all CPU sums.
+`bash polymorphic-tensile/tools/origami_ext/phase.sh build strided`, then
+`run strided` with the same script under its lock. The guard initially
+refused `busy` (zero slots); only the successful isolated call collected
+data. Same WSL SMI error and signal warning as the page probe above.
+Three of three gates per size pass both ways. **Not identified:** which
+cache served each byte, the physical bank decoder, or GEMM overlap. The
+private 32 MiB individual excesses span 0.189–1.735. The nonzero shared
+padding control despite zero nominal concentration is evidence that the
+histogram alone misses a shared-panel effect; do not extrapolate as a law.

@@ -17,10 +17,11 @@
     }
   },
   "address_phase": {
-    "scope": "gfx1201 page reader only; 32 x 128 B are the probe's wave access geometry, not a claim about unreported GDDR channel hashing",
-    "period_bytes": 4096, "bin_bytes": 128, "mall_excess": 0, "dram_excess": 0,
-    "source": "graph/edits/codex-origami-ext-phase.json:identification,measured_delta; graph/origami/phase.txt:1-79; tools/origami_ext/phase.py:reduce_slots",
-    "reason": "Both estimates fail the preregistered resolution test. Track address concentration, do not import a GEMM coefficient. No CDNA price from this probe."
+    "scope": "gfx1201 only; strided row-head phase, not a claim about unreported GDDR channel hashing. CDNA excesses remain zero by exclusion.",
+    "period_bytes": 4096, "bin_bytes": 128, "mall_excess": 0.2877755321448765, "dram_excess": 0.13424778809263435,
+    "source": "f2e020027d9 preregistration; graph/edits/codex-origami-ext-strided.json:identification,measured_delta; graph/origami/strided.txt:1-723; tools/origami_ext/strided.py:published",
+    "reason": "At each size all three private and all three shared gates passed, including padding controls. Use the preregistered private median, not the larger shared ratios. Proxy sizes do not separate cache levels perfectly.",
+    "page_only": {"mall_excess": 0, "dram_excess": 0, "reason": "Neither contiguous page estimate resolved; this probe is not strided.", "source": "graph/edits/codex-origami-ext-phase.json:identification,measured_delta; graph/origami/phase.txt:1-79; tools/origami_ext/phase.py:reduce_slots"}
   },
   "queue": {
     "ticket_round_us": 0.458401133078125, "workers_per_queue": 38, "reference_clock_ghz": 2.1,

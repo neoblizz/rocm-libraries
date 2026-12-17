@@ -12,6 +12,7 @@ from phase import parse_time
 ROOT = Path(__file__).resolve().parents[2]
 RECORD = ROOT / 'graph/edits/codex-origami-ext-strided.json'
 RAW = ROOT / 'graph/origami/strided.txt'
+RECORD_SHA = 'a7f8af0157dcd9d024d63d1f52484ea5d97a04d5a3a57e14fd8de29747474593'
 
 
 def digest(path):
@@ -78,10 +79,16 @@ def summarize(path, record):
 
 
 def published():
+    if digest(RECORD) != RECORD_SHA:
+        raise ValueError('unbound strided publication')
     record = json.loads(RECORD.read_bytes())
     if not record['measured_delta'] or digest(RAW) != record['measured_delta']['slots_sha256']:
         raise ValueError('unbound strided acquisition')
-    return summarize(RAW, record)
+    result = summarize(RAW, record)
+    for size, key in ((32, 'mall_excess'), (256, 'dram_excess')):
+        if result['levels'][size]['admitted'] != record['measured_delta'][key]:
+            raise ValueError('inconsistent published price')
+    return result
 
 
 if __name__ == '__main__':

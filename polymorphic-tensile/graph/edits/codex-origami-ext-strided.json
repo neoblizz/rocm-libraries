@@ -25,6 +25,23 @@
     "latency_pct_current_backend_all_pairs": 0
   },
   "identification": "7 alternating ABBA/BAAB blocks, two warm and four timed launches/slot. Per geometry R=median block mean aligned/mean spread. Qualify if R-1 exceeds sample SD of those ratios, median absolute within-spread null and absolute +128 control effect. At each size admit only if all three private-only geometries qualify AND at least two matching private+shared checks qualify AND all denominators positive. Excess=median over the three private contrasts of (R-1)/(C_aligned-R*C_spread), else 0. No alternative pooling, tuning, outcome or transfer to CDNA. 32 MiB is a MALL proxy, 256 MiB a DRAM proxy, not a counter attribution.",
-  "measured_delta": null,
-  "evidence": ["tools/origami_ext/strided.cpp:strided,experiment", "tools/origami_ext/phase.sh:build,run", "tools/origami_ext/strided.py:summarize"]
+  "measured_delta": {
+    "prediction_commit": "f2e020027d9",
+    "baseline_commit": "f2e020027d9",
+    "candidate_commit": "f2e020027d9",
+    "gpu": "RX 9070 XT gfx1201, HIP 32 WGPs",
+    "runtime_driver": "70226015/70226015",
+    "clocks": "reported core/memory 2520/1259 MHz, not controlled",
+    "repeat_count": "7 paired blocks x 4 slots x 4 repetitions per contrast, 2 warm per slot",
+    "benchmark_set": "strided read, same binary, private alone and private + shared, with/without padding; paired ratio SD in pp",
+    "pattern_check_result": "skipped (no database)",
+    "private_pct": [83.97,28.78,18.15,23.29,12.73,12.94],
+    "private_sd_pp": [9.75,4.37,1.46,3.35,2.54,0.95],
+    "shared_pct": [70.53,55.23,96.79,30.86,14.45,9.06],
+    "shared_sd_pp": [3.03,1.11,6.33,4.39,5.35,2.30],
+    "private_qualified": [3,3], "shared_qualified": [3,3],
+    "mall_excess": 0.2877755321448765, "dram_excess": 0.13424778809263435,
+    "slots_sha256": "074b67c8b46897e7d264e8712e5315156830a90f0458d957194eeab7e79d2bd0"
+  },
+  "evidence": ["tools/origami_ext/strided.cpp:strided,experiment", "tools/origami_ext/phase.sh:build,run", "tools/origami_ext/strided.py:summarize", "graph/origami/strided.txt:1-723"]
 }
