@@ -1,0 +1,1984 @@
+{
+  "alias_pin": "4f6e204f5100bb53bfe66e09837c3f1cc8e0f6a4",
+  "applies_to": "codex-splitx-local-measured",
+  "arch": "gfx1201",
+  "base": "add_node(USO,mode=1)",
+  "draws": 10000,
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:SummationSplit->EXTRA_LAUNCH",
+    "perf:SummationSplit->SPLIT_OVERHEAD",
+    "perf:GRID_FILL->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:EXTRA_LAUNCH->TIME",
+    "perf:SPLIT_OVERHEAD->TIME",
+    "req:SummationSplit->WORKSPACE",
+    "sub:SummationSplit~StaggerU"
+  ],
+  "evidence": {
+    "graph/edits/codex-splitx-local-measured.json": "e6dbe05746db5f35ce377a8bb82d9293467ea0fe790dde44e4cdb80dea1f194e",
+    "graph/splitx/aliases.json": "d457b8dd6104e81c72abe55458256deff2bb8a3816955c18d8e27bab6dc32d77",
+    "graph/splitx/scores.json": "5e061949f1b7018f85e6c2b8f6a4a174ab1cc1930bf0f6f3fb08409e872b893a"
+  },
+  "exclusions": {
+    "body": {
+      "omitted": [
+        "gfx1201-18fdb440ba76",
+        "gfx1201-2f7b4ca30721"
+      ],
+      "remaining": {
+        "complete": 27,
+        "refusals": {
+          "gate:initial-warning-quarantine": 1,
+          "gate:interfered": 1,
+          "measure:interfered": 4
+        },
+        "registered": 33,
+        "units": {
+          "problem": {
+            "count": 27,
+            "models": {
+              "all": {
+                "loss": 0.20962813426047944,
+                "loss_ci": [
+                  0.18225838864382185,
+                  0.2938908729983525
+                ],
+                "magnitude": {
+                  "accuracy": 0.08695652173913043,
+                  "accuracy_ci": [
+                    0.0,
+                    0.21739130434782608
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 2.0,
+                  "resolved": 0.8518518518518519,
+                  "resolved_ci": [
+                    0.7037037037037037,
+                    0.9629629629629629
+                  ],
+                  "resolved_mass": 23.0
+                },
+                "rank": 0.48656898656898656,
+                "sign": {
+                  "accuracy": 0.625,
+                  "accuracy_ci": [
+                    0.4230769230769231,
+                    0.8148148148148148
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 15.0,
+                  "resolved": 0.8888888888888888,
+                  "resolved_ci": [
+                    0.7407407407407407,
+                    1.0
+                  ],
+                  "resolved_mass": 24.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.16942657223325253,
+                    0.03522265886692604
+                  ],
+                  "gap": -0.09617797273250456
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.13412086750713173,
+                    0.07414279447350441
+                  ],
+                  "gap": -0.08587379881325874
+                }
+              },
+              "fixup": {
+                "loss": 0.18203662041247307,
+                "loss_ci": [
+                  0.0694454165380109,
+                  0.21049919488348498
+                ],
+                "magnitude": {
+                  "accuracy": 0.08695652173913043,
+                  "accuracy_ci": [
+                    0.0,
+                    0.21739130434782608
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 2.0,
+                  "resolved": 0.8518518518518519,
+                  "resolved_ci": [
+                    0.7037037037037037,
+                    0.9629629629629629
+                  ],
+                  "resolved_mass": 23.0
+                },
+                "rank": 0.40048840048840045,
+                "sign": {
+                  "accuracy": 0.7916666666666666,
+                  "accuracy_ci": [
+                    0.6153846153846154,
+                    0.9523809523809523
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 19.0,
+                  "resolved": 0.8888888888888888,
+                  "resolved_ci": [
+                    0.7407407407407407,
+                    1.0
+                  ],
+                  "resolved_mass": 24.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.2597414866419768,
+                    -0.01958908162313716
+                  ],
+                  "gap": -0.12376948658051093
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.22348113208481518,
+                    0.0212562258222789
+                  ],
+                  "gap": -0.11346531266126511
+                }
+              },
+              "p3_structure": {
+                "loss": 0.305806106992984,
+                "loss_ci": [
+                  0.20162570203561023,
+                  0.37905470649373196
+                ],
+                "magnitude": {
+                  "accuracy": 0.043478260869565216,
+                  "accuracy_ci": [
+                    0.0,
+                    0.14285714285714285
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.8518518518518519,
+                  "resolved_ci": [
+                    0.7037037037037037,
+                    0.9629629629629629
+                  ],
+                  "resolved_mass": 23.0
+                },
+                "rank": 0.492063492063492,
+                "sign": {
+                  "accuracy": 0.75,
+                  "accuracy_ci": [
+                    0.5652173913043478,
+                    0.9130434782608695
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 18.0,
+                  "resolved": 0.8888888888888888,
+                  "resolved_ci": [
+                    0.7407407407407407,
+                    1.0
+                  ],
+                  "resolved_mass": 24.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.040403409002027324,
+                    0.14502571240278983
+                  ],
+                  "gap": 0.010304173919245818
+                }
+              },
+              "rounds": {
+                "loss": 0.6085118367903248,
+                "loss_ci": [
+                  0.38119055443716,
+                  0.7386912414891593
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8518518518518519,
+                  "resolved_ci": [
+                    0.7037037037037037,
+                    0.9629629629629629
+                  ],
+                  "resolved_mass": 23.0
+                },
+                "rank": 0.20286153160060802,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8888888888888888,
+                  "resolved_ci": [
+                    0.7407407407407407,
+                    1.0
+                  ],
+                  "resolved_mass": 24.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    0.05791917835770427,
+                    0.4568121810342711
+                  ],
+                  "gap": 0.30270572979734084
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.09246652131949312,
+                    0.49408219993138736
+                  ],
+                  "gap": 0.31300990371658666
+                }
+              },
+              "stock": {
+                "loss": 0.2955019330737382,
+                "loss_ci": [
+                  0.16078039459019416,
+                  0.3403914468617495
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8518518518518519,
+                  "resolved_ci": [
+                    0.7037037037037037,
+                    0.9629629629629629
+                  ],
+                  "resolved_mass": 23.0
+                },
+                "rank": null,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8888888888888888,
+                  "resolved_ci": [
+                    0.7407407407407407,
+                    1.0
+                  ],
+                  "resolved_mass": 24.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.14502571240278983,
+                    0.040403409002027324
+                  ],
+                  "gap": -0.010304173919245818
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                }
+              },
+              "zero": {
+                "loss": 0.2955019330737382,
+                "loss_ci": [
+                  0.16078039459019416,
+                  0.3403914468617495
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8518518518518519,
+                  "resolved_ci": [
+                    0.7037037037037037,
+                    0.9629629629629629
+                  ],
+                  "resolved_mass": 23.0
+                },
+                "rank": null,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8888888888888888,
+                  "resolved_ci": [
+                    0.7407407407407407,
+                    1.0
+                  ],
+                  "resolved_mass": 24.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.14502571240278983,
+                    0.040403409002027324
+                  ],
+                  "gap": -0.010304173919245818
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                }
+              }
+            }
+          },
+          "text_sha256": {
+            "count": 24,
+            "models": {
+              "all": {
+                "loss": 0.25611379145152213,
+                "loss_ci": [
+                  0.18543582441361287,
+                  0.31169939113133566
+                ],
+                "magnitude": {
+                  "accuracy": 0.05,
+                  "accuracy_ci": [
+                    0.0,
+                    0.16666666666666666
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.8333333333333334,
+                  "resolved_ci": [
+                    0.6666666666666666,
+                    0.9583333333333334
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "rank": 0.43652173913043474,
+                "sign": {
+                  "accuracy": 0.6190476190476191,
+                  "accuracy_ci": [
+                    0.4,
+                    0.8181818181818182
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 13.0,
+                  "resolved": 0.875,
+                  "resolved_ci": [
+                    0.7489583333333343,
+                    1.0
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.1500711441982386,
+                    0.050488886658442395
+                  ],
+                  "gap": -0.045724117205133696
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.10799478056410672,
+                    0.09133419410385846
+                  ],
+                  "gap": -0.02079309134587226
+                }
+              },
+              "fixup": {
+                "loss": 0.1844620396287378,
+                "loss_ci": [
+                  0.07202080098892301,
+                  0.2521145886940526
+                ],
+                "magnitude": {
+                  "accuracy": 0.05,
+                  "accuracy_ci": [
+                    0.0,
+                    0.16666666666666666
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.8333333333333334,
+                  "resolved_ci": [
+                    0.6666666666666666,
+                    0.9583333333333334
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "rank": 0.3878260869565217,
+                "sign": {
+                  "accuracy": 0.8095238095238095,
+                  "accuracy_ci": [
+                    0.631578947368421,
+                    0.9545454545454546
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 17.0,
+                  "resolved": 0.875,
+                  "resolved_ci": [
+                    0.7489583333333343,
+                    1.0
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.23135864456849706,
+                    -0.00583331909235113
+                  ],
+                  "gap": -0.11737586902791802
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.17883404322717292,
+                    0.02452667931300372
+                  ],
+                  "gap": -0.09244484316865659
+                }
+              },
+              "p3_structure": {
+                "loss": 0.30183790865665583,
+                "loss_ci": [
+                  0.20162570203561023,
+                  0.37905470649373196
+                ],
+                "magnitude": {
+                  "accuracy": 0.05,
+                  "accuracy_ci": [
+                    0.0,
+                    0.15789473684210525
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.8333333333333334,
+                  "resolved_ci": [
+                    0.6666666666666666,
+                    0.9583333333333334
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "rank": 0.4156521739130434,
+                "sign": {
+                  "accuracy": 0.7142857142857143,
+                  "accuracy_ci": [
+                    0.5,
+                    0.9047619047619048
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 15.0,
+                  "resolved": 0.875,
+                  "resolved_ci": [
+                    0.7489583333333343,
+                    1.0
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.03798424578102516,
+                    0.14116344437337913
+                  ],
+                  "gap": 0.024931025859261435
+                }
+              },
+              "rounds": {
+                "loss": 0.602151403681854,
+                "loss_ci": [
+                  0.38119055443716,
+                  0.702688570641026
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8333333333333334,
+                  "resolved_ci": [
+                    0.6666666666666666,
+                    0.9583333333333334
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "rank": 0.2456377197760779,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.875,
+                  "resolved_ci": [
+                    0.7489583333333343,
+                    1.0
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    0.06840033551259478,
+                    0.43991345565190193
+                  ],
+                  "gap": 0.3003134950251982
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.10222588249670539,
+                    0.47168490758531534
+                  ],
+                  "gap": 0.32524452088445965
+                }
+              },
+              "stock": {
+                "loss": 0.2769068827973944,
+                "loss_ci": [
+                  0.16078039459019416,
+                  0.3385656791639369
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8333333333333334,
+                  "resolved_ci": [
+                    0.6666666666666666,
+                    0.9583333333333334
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "rank": null,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.875,
+                  "resolved_ci": [
+                    0.7489583333333343,
+                    1.0
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.14116344437337913,
+                    0.03798424578102516
+                  ],
+                  "gap": -0.024931025859261435
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                }
+              },
+              "zero": {
+                "loss": 0.2769068827973944,
+                "loss_ci": [
+                  0.16078039459019416,
+                  0.3385656791639369
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8333333333333334,
+                  "resolved_ci": [
+                    0.6666666666666666,
+                    0.9583333333333334
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "rank": null,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.875,
+                  "resolved_ci": [
+                    0.7489583333333343,
+                    1.0
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.14116344437337913,
+                    0.03798424578102516
+                  ],
+                  "gap": -0.024931025859261435
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                }
+              }
+            }
+          },
+          "uid": {
+            "count": 25,
+            "models": {
+              "all": {
+                "loss": 0.2521145886940526,
+                "loss_ci": [
+                  0.18225838864382185,
+                  0.31169939113133566
+                ],
+                "magnitude": {
+                  "accuracy": 0.047619047619047616,
+                  "accuracy_ci": [
+                    0.0,
+                    0.15
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.84,
+                  "resolved_ci": [
+                    0.68,
+                    0.96
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "rank": 0.4438461538461538,
+                "sign": {
+                  "accuracy": 0.5909090909090909,
+                  "accuracy_ci": [
+                    0.38095238095238093,
+                    0.7916666666666666
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 13.0,
+                  "resolved": 0.88,
+                  "resolved_ci": [
+                    0.76,
+                    1.0
+                  ],
+                  "resolved_mass": 22.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.17417633150341588,
+                    0.050488886658442395
+                  ],
+                  "gap": -0.05369151829893137
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.12106795752107091,
+                    0.09430110657768631
+                  ],
+                  "gap": -0.043387344379685555
+                }
+              },
+              "fixup": {
+                "loss": 0.1836170647346622,
+                "loss_ci": [
+                  0.07202080098892301,
+                  0.2521145886940526
+                ],
+                "magnitude": {
+                  "accuracy": 0.047619047619047616,
+                  "accuracy_ci": [
+                    0.0,
+                    0.15
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.84,
+                  "resolved_ci": [
+                    0.68,
+                    0.96
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "rank": 0.3676923076923077,
+                "sign": {
+                  "accuracy": 0.7727272727272727,
+                  "accuracy_ci": [
+                    0.5882352941176471,
+                    0.9473684210526315
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 17.0,
+                  "resolved": 0.88,
+                  "resolved_ci": [
+                    0.76,
+                    1.0
+                  ],
+                  "resolved_mass": 22.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.23367494684943796,
+                    -0.0028410900657491467
+                  ],
+                  "gap": -0.1221890422583218
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.17258824056884892,
+                    0.03157521938871172
+                  ],
+                  "gap": -0.11188486833907599
+                }
+              },
+              "p3_structure": {
+                "loss": 0.305806106992984,
+                "loss_ci": [
+                  0.1772750656184164,
+                  0.4081089224021052
+                ],
+                "magnitude": {
+                  "accuracy": 0.047619047619047616,
+                  "accuracy_ci": [
+                    0.0,
+                    0.15789473684210525
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.84,
+                  "resolved_ci": [
+                    0.68,
+                    0.96
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "rank": 0.45384615384615384,
+                "sign": {
+                  "accuracy": 0.7272727272727273,
+                  "accuracy_ci": [
+                    0.5238095238095238,
+                    0.9047619047619048
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 16.0,
+                  "resolved": 0.88,
+                  "resolved_ci": [
+                    0.76,
+                    1.0
+                  ],
+                  "resolved_mass": 22.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.040695968843609154,
+                    0.16165642194008262
+                  ],
+                  "gap": 0.010304173919245818
+                }
+              },
+              "rounds": {
+                "loss": 0.6085118367903248,
+                "loss_ci": [
+                  0.3403914468617495,
+                  0.7386912414891593
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.84,
+                  "resolved_ci": [
+                    0.68,
+                    0.96
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "rank": 0.15109265550879847,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.88,
+                  "resolved_ci": [
+                    0.76,
+                    1.0
+                  ],
+                  "resolved_mass": 22.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    0.0345853398687655,
+                    0.4408215311688316
+                  ],
+                  "gap": 0.30270572979734084
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.07683851501042682,
+                    0.4852902860873766
+                  ],
+                  "gap": 0.31300990371658666
+                }
+              },
+              "stock": {
+                "loss": 0.2955019330737382,
+                "loss_ci": [
+                  0.16017089649178898,
+                  0.3403914468617495
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.84,
+                  "resolved_ci": [
+                    0.68,
+                    0.96
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "rank": null,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.88,
+                  "resolved_ci": [
+                    0.76,
+                    1.0
+                  ],
+                  "resolved_mass": 22.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.16165642194008262,
+                    0.040695968843609154
+                  ],
+                  "gap": -0.010304173919245818
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                }
+              },
+              "zero": {
+                "loss": 0.2955019330737382,
+                "loss_ci": [
+                  0.16017089649178898,
+                  0.3403914468617495
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.84,
+                  "resolved_ci": [
+                    0.68,
+                    0.96
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "rank": null,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.88,
+                  "resolved_ci": [
+                    0.76,
+                    1.0
+                  ],
+                  "resolved_mass": 22.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.16165642194008262,
+                    0.040695968843609154
+                  ],
+                  "gap": -0.010304173919245818
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "macro": {
+      "omitted": [
+        "gfx1201-24cd3d87289f",
+        "gfx1201-18fdb440ba76",
+        "gfx1201-2f7b4ca30721",
+        "gfx1201-64ff30d22503"
+      ],
+      "remaining": {
+        "complete": 25,
+        "refusals": {
+          "gate:initial-warning-quarantine": 1,
+          "gate:interfered": 1,
+          "measure:interfered": 4
+        },
+        "registered": 31,
+        "units": {
+          "problem": {
+            "count": 25,
+            "models": {
+              "all": {
+                "loss": 0.20962813426047944,
+                "loss_ci": [
+                  0.18225838864382185,
+                  0.2938908729983525
+                ],
+                "magnitude": {
+                  "accuracy": 0.09090909090909091,
+                  "accuracy_ci": [
+                    0.0,
+                    0.22727272727272727
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 2.0,
+                  "resolved": 0.88,
+                  "resolved_ci": [
+                    0.72,
+                    1.0
+                  ],
+                  "resolved_mass": 22.0
+                },
+                "rank": 0.5238461538461539,
+                "sign": {
+                  "accuracy": 0.6521739130434783,
+                  "accuracy_ci": [
+                    0.45454545454545453,
+                    0.8333333333333334
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 15.0,
+                  "resolved": 0.92,
+                  "resolved_ci": [
+                    0.8,
+                    1.0
+                  ],
+                  "resolved_mass": 23.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.17610017446234222,
+                    -0.011915233994631513
+                  ],
+                  "gap": -0.11364324181897628
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.14418489339102694,
+                    0.03180454434481644
+                  ],
+                  "gap": -0.09472390516625373
+                }
+              },
+              "fixup": {
+                "loss": 0.18203662041247307,
+                "loss_ci": [
+                  0.06640266962622893,
+                  0.21049919488348498
+                ],
+                "magnitude": {
+                  "accuracy": 0.09090909090909091,
+                  "accuracy_ci": [
+                    0.0,
+                    0.22727272727272727
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 2.0,
+                  "resolved": 0.88,
+                  "resolved_ci": [
+                    0.72,
+                    1.0
+                  ],
+                  "resolved_mass": 22.0
+                },
+                "rank": 0.3246153846153846,
+                "sign": {
+                  "accuracy": 0.8260869565217391,
+                  "accuracy_ci": [
+                    0.6666666666666666,
+                    0.9583333333333334
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 19.0,
+                  "resolved": 0.92,
+                  "resolved_ci": [
+                    0.8,
+                    1.0
+                  ],
+                  "resolved_mass": 23.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.28413148038878056,
+                    -0.0457551216262751
+                  ],
+                  "gap": -0.14123475566698265
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.23490662288872227,
+                    -0.003933579323014219
+                  ],
+                  "gap": -0.1223154190142601
+                }
+              },
+              "p3_structure": {
+                "loss": 0.3232713760794557,
+                "loss_ci": [
+                  0.20560844753606378,
+                  0.4081089224021052
+                ],
+                "magnitude": {
+                  "accuracy": 0.045454545454545456,
+                  "accuracy_ci": [
+                    0.0,
+                    0.15
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.88,
+                  "resolved_ci": [
+                    0.72,
+                    1.0
+                  ],
+                  "resolved_mass": 22.0
+                },
+                "rank": 0.4476923076923077,
+                "sign": {
+                  "accuracy": 0.782608695652174,
+                  "accuracy_ci": [
+                    0.6086956521739131,
+                    0.95
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 18.0,
+                  "resolved": 0.92,
+                  "resolved_ci": [
+                    0.8,
+                    1.0
+                  ],
+                  "resolved_mass": 23.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.039843028868438546,
+                    0.13730117634396843
+                  ],
+                  "gap": 0.01891933665272255
+                }
+              },
+              "rounds": {
+                "loss": 0.6085118367903248,
+                "loss_ci": [
+                  0.38119055443716,
+                  0.7386912414891593
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.88,
+                  "resolved_ci": [
+                    0.72,
+                    1.0
+                  ],
+                  "resolved_mass": 22.0
+                },
+                "rank": 0.26167789667207453,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.92,
+                  "resolved_ci": [
+                    0.8,
+                    1.0
+                  ],
+                  "resolved_mass": 23.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    0.04628441073121681,
+                    0.41483483131731025
+                  ],
+                  "gap": 0.2852404607108691
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.07683851501042682,
+                    0.45779546808402577
+                  ],
+                  "gap": 0.30415979736359167
+                }
+              },
+              "stock": {
+                "loss": 0.30435203942673317,
+                "loss_ci": [
+                  0.18597019973548728,
+                  0.37473855611855406
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.88,
+                  "resolved_ci": [
+                    0.72,
+                    1.0
+                  ],
+                  "resolved_mass": 22.0
+                },
+                "rank": null,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.92,
+                  "resolved_ci": [
+                    0.8,
+                    1.0
+                  ],
+                  "resolved_mass": 23.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.13730117634396843,
+                    0.039843028868438546
+                  ],
+                  "gap": -0.01891933665272255
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                }
+              },
+              "zero": {
+                "loss": 0.30435203942673317,
+                "loss_ci": [
+                  0.18597019973548728,
+                  0.37473855611855406
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.88,
+                  "resolved_ci": [
+                    0.72,
+                    1.0
+                  ],
+                  "resolved_mass": 22.0
+                },
+                "rank": null,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.92,
+                  "resolved_ci": [
+                    0.8,
+                    1.0
+                  ],
+                  "resolved_mass": 23.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.13730117634396843,
+                    0.039843028868438546
+                  ],
+                  "gap": -0.01891933665272255
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                }
+              }
+            }
+          },
+          "text_sha256": {
+            "count": 22,
+            "models": {
+              "all": {
+                "loss": 0.25611379145152213,
+                "loss_ci": [
+                  0.1916810271978034,
+                  0.3027951320648441
+                ],
+                "magnitude": {
+                  "accuracy": 0.05263157894736842,
+                  "accuracy_ci": [
+                    0.0,
+                    0.17647058823529413
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.8636363636363636,
+                  "resolved_ci": [
+                    0.7272727272727273,
+                    1.0
+                  ],
+                  "resolved_mass": 19.0
+                },
+                "rank": 0.4680971202710334,
+                "sign": {
+                  "accuracy": 0.65,
+                  "accuracy_ci": [
+                    0.42857142857142855,
+                    0.85
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 13.0,
+                  "resolved": 0.9090909090909091,
+                  "resolved_ci": [
+                    0.7727272727272727,
+                    1.0
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.1741834422882881,
+                    0.010004811482150622
+                  ],
+                  "gap": -0.058424950084697724
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.11860852265509372,
+                    0.05086279977368683
+                  ],
+                  "gap": -0.04381319479871354
+                }
+              },
+              "fixup": {
+                "loss": 0.1844620396287378,
+                "loss_ci": [
+                  0.11050771104465675,
+                  0.23530609454623835
+                ],
+                "magnitude": {
+                  "accuracy": 0.05263157894736842,
+                  "accuracy_ci": [
+                    0.0,
+                    0.17647058823529413
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.8636363636363636,
+                  "resolved_ci": [
+                    0.7272727272727273,
+                    1.0
+                  ],
+                  "resolved_mass": 19.0
+                },
+                "rank": 0.2941840767927725,
+                "sign": {
+                  "accuracy": 0.85,
+                  "accuracy_ci": [
+                    0.6818181818181818,
+                    1.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 17.0,
+                  "resolved": 0.9090909090909091,
+                  "resolved_ci": [
+                    0.7727272727272727,
+                    1.0
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.25163493512986157,
+                    -0.033831139494451434
+                  ],
+                  "gap": -0.13007670190748205
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.1926586506288195,
+                    -0.0015081601067494788
+                  ],
+                  "gap": -0.11546494662149787
+                }
+              },
+              "p3_structure": {
+                "loss": 0.31453874153621986,
+                "loss_ci": [
+                  0.23973149991346593,
+                  0.40365394660954684
+                ],
+                "magnitude": {
+                  "accuracy": 0.05263157894736842,
+                  "accuracy_ci": [
+                    0.0,
+                    0.16666666666666666
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.8636363636363636,
+                  "resolved_ci": [
+                    0.7272727272727273,
+                    1.0
+                  ],
+                  "resolved_mass": 19.0
+                },
+                "rank": 0.3540372670807454,
+                "sign": {
+                  "accuracy": 0.75,
+                  "accuracy_ci": [
+                    0.55,
+                    0.9444444444444444
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 15.0,
+                  "resolved": 0.9090909090909091,
+                  "resolved_ci": [
+                    0.7727272727272727,
+                    1.0
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.03580465960261764,
+                    0.13801575045675435
+                  ],
+                  "gap": 0.014611755285984185
+                }
+              },
+              "rounds": {
+                "loss": 0.602151403681854,
+                "loss_ci": [
+                  0.38119055443716,
+                  0.702688570641026
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8636363636363636,
+                  "resolved_ci": [
+                    0.7272727272727273,
+                    1.0
+                  ],
+                  "resolved_mass": 19.0
+                },
+                "rank": 0.3159643065618931,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.9090909090909091,
+                  "resolved_ci": [
+                    0.7727272727272727,
+                    1.0
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    0.05161871873193158,
+                    0.3921636048111006
+                  ],
+                  "gap": 0.2876126621456342
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.09027318415206742,
+                    0.4388140034777091
+                  ],
+                  "gap": 0.3022244174316184
+                }
+              },
+              "stock": {
+                "loss": 0.29992698625023567,
+                "loss_ci": [
+                  0.1890817208456917,
+                  0.3403914468617495
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8636363636363636,
+                  "resolved_ci": [
+                    0.7272727272727273,
+                    1.0
+                  ],
+                  "resolved_mass": 19.0
+                },
+                "rank": null,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.9090909090909091,
+                  "resolved_ci": [
+                    0.7727272727272727,
+                    1.0
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.13801575045675443,
+                    0.03580465960261764
+                  ],
+                  "gap": -0.014611755285984185
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                }
+              },
+              "zero": {
+                "loss": 0.29992698625023567,
+                "loss_ci": [
+                  0.1890817208456917,
+                  0.3403914468617495
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8636363636363636,
+                  "resolved_ci": [
+                    0.7272727272727273,
+                    1.0
+                  ],
+                  "resolved_mass": 19.0
+                },
+                "rank": null,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.9090909090909091,
+                  "resolved_ci": [
+                    0.7727272727272727,
+                    1.0
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.13801575045675443,
+                    0.03580465960261764
+                  ],
+                  "gap": -0.014611755285984185
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                }
+              }
+            }
+          },
+          "uid": {
+            "count": 23,
+            "models": {
+              "all": {
+                "loss": 0.2521145886940526,
+                "loss_ci": [
+                  0.18543582441361287,
+                  0.2938908729983525
+                ],
+                "magnitude": {
+                  "accuracy": 0.05,
+                  "accuracy_ci": [
+                    0.0,
+                    0.15789473684210525
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.8695652173913043,
+                  "resolved_ci": [
+                    0.7391304347826086,
+                    1.0
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "rank": 0.4841897233201581,
+                "sign": {
+                  "accuracy": 0.6190476190476191,
+                  "accuracy_ci": [
+                    0.4090909090909091,
+                    0.8181818181818182
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 13.0,
+                  "resolved": 0.9130434782608695,
+                  "resolved_ci": [
+                    0.782608695652174,
+                    1.0
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.1936188820801191,
+                    -0.00047418253023699854
+                  ],
+                  "gap": -0.0711567873854031
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.12979012447065413,
+                    0.06614438895856534
+                  ],
+                  "gap": -0.052237450732680546
+                }
+              },
+              "fixup": {
+                "loss": 0.1836170647346622,
+                "loss_ci": [
+                  0.0694454165380109,
+                  0.21049919488348498
+                ],
+                "magnitude": {
+                  "accuracy": 0.05,
+                  "accuracy_ci": [
+                    0.0,
+                    0.15789473684210525
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.8695652173913043,
+                  "resolved_ci": [
+                    0.7391304347826086,
+                    1.0
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "rank": 0.2875494071146245,
+                "sign": {
+                  "accuracy": 0.8095238095238095,
+                  "accuracy_ci": [
+                    0.631578947368421,
+                    0.9545454545454546
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 17.0,
+                  "resolved": 0.9130434782608695,
+                  "resolved_ci": [
+                    0.782608695652174,
+                    1.0
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.2529761938506092,
+                    -0.045693112783992296
+                  ],
+                  "gap": -0.13965431134479353
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.18943154159574063,
+                    0.009399927919468257
+                  ],
+                  "gap": -0.12073497469207098
+                }
+              },
+              "p3_structure": {
+                "loss": 0.3232713760794557,
+                "loss_ci": [
+                  0.27783729779132166,
+                  0.4081089224021052
+                ],
+                "magnitude": {
+                  "accuracy": 0.05,
+                  "accuracy_ci": [
+                    0.0,
+                    0.15789473684210525
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 1.0,
+                  "resolved": 0.8695652173913043,
+                  "resolved_ci": [
+                    0.7391304347826086,
+                    1.0
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "rank": 0.4061264822134388,
+                "sign": {
+                  "accuracy": 0.7619047619047619,
+                  "accuracy_ci": [
+                    0.5714285714285714,
+                    0.9444444444444444
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 16.0,
+                  "resolved": 0.9130434782608695,
+                  "resolved_ci": [
+                    0.782608695652174,
+                    1.0
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                },
+                "vs_zero": {
+                  "ci": [
+                    -0.040695968843609154,
+                    0.16165642194008262
+                  ],
+                  "gap": 0.01891933665272255
+                }
+              },
+              "rounds": {
+                "loss": 0.6085118367903248,
+                "loss_ci": [
+                  0.38119055443716,
+                  0.702688570641026
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8695652173913043,
+                  "resolved_ci": [
+                    0.7391304347826086,
+                    1.0
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "rank": 0.20795369503201164,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.9130434782608695,
+                  "resolved_ci": [
+                    0.782608695652174,
+                    1.0
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    0.0345853398687655,
+                    0.40481886032069825
+                  ],
+                  "gap": 0.2852404607108691
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.07683851501042682,
+                    0.458079529083254
+                  ],
+                  "gap": 0.30415979736359167
+                }
+              },
+              "stock": {
+                "loss": 0.30435203942673317,
+                "loss_ci": [
+                  0.18597019973548728,
+                  0.3403914468617495
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8695652173913043,
+                  "resolved_ci": [
+                    0.7391304347826086,
+                    1.0
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "rank": null,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.9130434782608695,
+                  "resolved_ci": [
+                    0.782608695652174,
+                    1.0
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.16165642194008262,
+                    0.040695968843609154
+                  ],
+                  "gap": -0.01891933665272255
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                }
+              },
+              "zero": {
+                "loss": 0.30435203942673317,
+                "loss_ci": [
+                  0.18597019973548728,
+                  0.3403914468617495
+                ],
+                "magnitude": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.8695652173913043,
+                  "resolved_ci": [
+                    0.7391304347826086,
+                    1.0
+                  ],
+                  "resolved_mass": 20.0
+                },
+                "rank": null,
+                "sign": {
+                  "accuracy": 0.0,
+                  "accuracy_ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "defined_draws": 10000,
+                  "hit_mass": 0.0,
+                  "resolved": 0.9130434782608695,
+                  "resolved_ci": [
+                    0.782608695652174,
+                    1.0
+                  ],
+                  "resolved_mass": 21.0
+                },
+                "vs_p3_structure": {
+                  "ci": [
+                    -0.16165642194008262,
+                    0.040695968843609154
+                  ],
+                  "gap": -0.01891933665272255
+                },
+                "vs_zero": {
+                  "ci": [
+                    0.0,
+                    0.0
+                  ],
+                  "gap": 0.0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "id": "codex-splitx-local-history",
+  "new_measurements": 0,
+  "nodes": [
+    "USO",
+    "SummationSplit",
+    "TIME",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "EXTRA_LAUNCH",
+    "SPLIT_OVERHEAD",
+    "StaggerU",
+    "WORKSPACE"
+  ],
+  "ops": "add_node(SummationSplit,g={parts},GSUC=0,GA=2)",
+  "pattern": "graph-core-uso1-split",
+  "registered": 35,
+  "schema": "polymorphic-tensile/splitx-exposure/1",
+  "scope": "Post hoc only. Prior proxy exposure: full local frame not demonstrably kernel-disjoint.",
+  "score_pin": "86ce461e8e5b0f2d782b7b141325e3590abffe7f",
+  "seed": 5105
+}

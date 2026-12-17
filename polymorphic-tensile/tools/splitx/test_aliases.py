@@ -5,6 +5,7 @@ import pytest
 from splitx.aliases import ALIASES, LOCAL, PRIMARY, clusters, collision
 from splitx.forecast import text
 from splitx.protocol import plan, read
+from splitx.sensitivity import sensitivity
 
 
 def test_aliases_cover_registration_including_refusals():
@@ -47,3 +48,16 @@ def test_index_only_exposure_reaches_distinct_uid_and_symbol():
     for invalid in ([row, row], [row | dict(uid=None)], [row | dict(body='other')], [row | dict(index=10)]):
         with pytest.raises(ValueError, match='unbound'):
             clusters(invalid, shapes, identities)
+
+
+def test_sensitivity_refuses_missing_repeated_unmeasured_or_primary_ids():
+    rows = [dict(id=case, arch=LOCAL, refusal=None) for case in ('first', 'second')]
+    rows.append(dict(id='gate', arch=LOCAL, refusal='failed'))
+    for invalid in ([], ['missing'], ['first', 'first'], ['gate'], ['first', 'second']):
+        with pytest.raises(ValueError, match='omission'):
+            sensitivity(rows, invalid, None)
+    with pytest.raises(ValueError, match='omission'):
+        sensitivity(rows + [rows[0]], ['first'], None)
+    rows[1]['arch'] = PRIMARY
+    with pytest.raises(ValueError, match='omission'):
+        sensitivity(rows, ['first'], None)

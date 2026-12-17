@@ -997,3 +997,35 @@ absence of aliases across all products, other builds or unseen logs.
 CPU `tools/splitx/test_aliases.py`: both tests pass, including an
 index-only overlap despite a different UID and symbol. No change to
 registration, original scores, model, acquisition or B16 overlay.
+
+## B21 — local exposure sensitivity [post hoc, no new measurements]
+
+**The full gfx1201 result is descriptive, not a demonstrated independent
+replication.** B12 stands as scored, including the four flagged cases.
+Dropping the two cases on 4119, or all four in the broader macro, still
+leaves zero inside every interval for the combined model's advantage
+over zero. Neither omission restores prospectivity. Do not substitute
+these subsets for B12, apply them to gfx942 or count them as new edits.
+
+Source: `graph/edits/codex-splitx-local-history.json:exclusions` links
+the unmodified B12 score at `86ce461e8e5` and the B20 alias map at
+`4f6e204f510`. Each subset retains the six original refusals, with
+27/33 or 25/31 complete of those remaining; the original denominator
+is still 35. B1 median absolute log errors, paired `all − zero` 95% CI,
+signed rank of `all` and its weighted hits / resolved mass:
+
+| omitted | unit | n | zero | all | gap [CI] | ρ | sign | magnitude |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| body | problem | 27 | .29550 | .20963 | −.08587 [−.13412,+.07414] | .487 | 15/24 | 2/23 |
+| body | UID | 25 | .29550 | .25211 | −.04339 [−.12107,+.09430] | .444 | 13/22 | 1/21 |
+| body | text | 24 | .27691 | .25611 | −.02079 [−.10799,+.09133] | .437 | 13/21 | 1/20 |
+| macro | problem | 25 | .30435 | .20963 | −.09472 [−.14418,+.03180] | .524 | 15/23 | 2/22 |
+| macro | UID | 23 | .30435 | .25211 | −.05224 [−.12979,+.06614] | .484 | 13/21 | 1/20 |
+| macro | text | 22 | .29993 | .25611 | −.04381 [−.11861,+.05086] | .468 | 13/20 | 1/19 |
+
+`PYTHONPATH=tools python3 -B -m splitx.sensitivity` replays B12 and the
+two subsets using `tools/splitx/score.py:panel`, unchanged seed and draws,
+then `check.py:table` against the independent reviewer (180 original +
+72 subset comparisons). Gaps and ranks match review-6 R30 #28. B6 combined
+suite: 113 CPU tests passed. T15–16: scheduled request still pending for
+resources at 08:27:50 UTC, no new allocation and no primary scoring.
