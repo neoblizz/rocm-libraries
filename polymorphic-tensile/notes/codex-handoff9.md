@@ -9,10 +9,10 @@ two reviews. No product ref was rewritten or moved.
 
 | Branch | Old tip | Verified tip | Build and tests | Bitwise replay |
 |---|---|---|---|---|
-| [pt/handoff-uso2-start-count](../handoff/uso2-start-count.md) | `5ecc792883c` | `5ecc792883c` | Both hosts, local client and MI300X probe built | gfx942 16/16 columns, 0/16 rows; gfx1201 pending |
-| [pt/handoff-col-band-cap](../handoff/col-band-cap.md) | `9640a3857e1` | `9640a3857e1` | Host built; 31/31 CPU | gfx1201 pending |
-| [pt/handoff-col-transpose](../handoff/col-transpose.md) | `f64e8be3839` | `f64e8be3839` | Range verified; build queued | gfx1201 pending |
-| [pt/handoff-cell38-dtv-swizzle](../handoff/feature-enable-p3-cell38-dtv-swizzle.md) | `ee0657f88a4` | `ee0657f88a4` | Scoped gfx942 built; 53/53, 5 parent failures; assembly passed | 16/16 strict; 32/32 relaunches bitwise, duplicate axes pending |
+| [pt/handoff-uso2-start-count](../handoff/uso2-start-count.md) | `5ecc792883c` | `5ecc792883c` | Both hosts built; 25 local client passes, 2 skips | gfx942 16/16 columns, 0/16 rows; gfx1201 30/30 exact columns |
+| [pt/handoff-col-band-cap](../handoff/col-band-cap.md) | `9640a3857e1` | `9640a3857e1` | 31/31 CPU; 23 local client passes, 2 skips; 8/8 offline | gfx1201 6/6 exact columns, 18/18 calls matched |
+| [pt/handoff-col-transpose](../handoff/col-transpose.md) | `f64e8be3839` | `f64e8be3839` | 31/31 CPU; 25 local client passes, 2 skips; 7/7 offline | gfx1201 replay running |
+| [pt/handoff-cell38-dtv-swizzle](../handoff/feature-enable-p3-cell38-dtv-swizzle.md) | `ee0657f88a4` | `ee0657f88a4` | Scoped gfx942 built; 53/53, 5 parent failures; four assembled bodies verified | 16/16 HPL, rows 16/16, columns 16/16; 96/96 within-arm relaunches |
 
 **Verified structure.** From `polymorphic-tensile/`, `python3 -B tools/handoff_series.py
 --against 17645748406` checks all six implementation/test pairs, paths, parent
@@ -109,6 +109,28 @@ and `clients/bench/README.md:155–163` in that component. These are **within-ar
 checks. No claim of identical output between the incumbent and a split edit.
 No timing stage or comparison; discard the client's incidental one-iteration
 performance fields.
+
+**Duplicate axes.** After the strict run, `86104a57d65` registered two
+separate `--initialization norm_dist --uniform_check row|column` runs with
+the same strict flags. All 32 returned zero, reported `pass`, zero bad
+lines and no first difference. All 64 further untimed relaunches matched.
+Each call is a separate input, not a paired cross-arm sample. For the
+bitwise check see `clients/common/include/testing_matmul.hpp:7334–7440`.
+
+**Receipts.** [16 scoped keys](../data/codex_handoff9_cell38_gfx942.csv),
+each binding all three calls. `tools/handoff_cell38.py:solutions,packet,check`
+checks the compressed solution and UID tables, reassembles each body and
+compares the bundled export allowing only final alignment zeros. It checks
+four matching packets per call at `TENSILE_DB=0x208040`, masks pointer bytes
+and joins all fills on the same binding. The two dynamic policies have
+**equal normalized packets but different UIDs and body digests**. Count
+splits from the serialized schedule, not the `partials` flag alone: on static
+K=256 that flag is yes but one group owns the entire tile (116 groups,
+116 tiles, one iteration, zero scratch). K=65536 uses 232 groups and
+950,272 bytes of Stream-K scratch. No data here supports enabling an edit.
+To reproduce from private logs, pass the parent of `library/gfx942`,
+`asm/src/{inc,edit,sk4,sk4_ws}.s` and `{strict,row,column}/K-index.{out,err,rc}`
+to `python3 -B tools/handoff_cell38.py`; compare stdout to the CSV.
 
 **Windows.** GPU 7 only via `orchestration/ptpool.sh run 7`, December 17 UTC
 on the pool clock (about 52 s behind the workstation). Before the 16 E1g

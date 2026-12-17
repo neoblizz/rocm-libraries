@@ -30,7 +30,9 @@
       "clock_units": "MHz, SCLK/MCLK snapshots bracketing checks, not under-load averages",
       "date_utc": "2026-12-17",
       "e1g": {"window": ["20:34:21", "20:35:26"], "before": [131, 900], "after": [132, 900], "idle_devices_outside_lock": [8, 8]},
-      "strict": {"window": ["20:37:45", "20:38:20"], "before": [131, 900], "after": [131, 900], "idle_devices_outside_lock": [8, 8]}
+      "strict": {"window": ["20:37:45", "20:38:20"], "before": [131, 900], "after": [131, 900], "idle_devices_outside_lock": [8, 8]},
+      "row": {"window": ["20:40:24", "20:40:57"], "before": [131, 900], "after": [132, 900], "idle_devices_outside_lock": [8, 8]},
+      "column": {"window": ["20:41:01", "20:41:32"], "before": [131, 900], "after": [131, 900], "idle_devices_outside_lock": [8, 8]}
     },
     "e1g_gfx942": {
       "tip": "5ecc792883c",
@@ -57,10 +59,29 @@
       "K": [256, 512, 1024, 65536],
       "strict_hpl_passed": 16,
       "norm_errors_each_arm_in_K_order": [6.20859e-7, 1.55083e-6, 8.42918e-7, 0.00019338],
-      "matching_untimed_relaunches_hpl": 32
+      "matching_untimed_relaunches_hpl": 32,
+      "duplicate_axis_protocol_commit": "86104a57d65",
+      "duplicate_rows_passed": 16,
+      "duplicate_columns_passed": 16,
+      "matching_untimed_relaunches_norm_dist": 64,
+      "receipt_sha256": "ba0bd9af6e8748fba7510c22e31bb650cb083626d5725748e030a61a005ccfa8",
+      "scope": "Four arms, four K, separate HPL / norm_dist rows / norm_dist columns calls. Within-arm relaunch checks only. Distinct queue bodies and UIDs share the same normalized packet; no kernel-name inference."
+    },
+    "e1g_gfx1201": {
+      "tip": "5ecc792883c",
+      "host_sha256": "095902864a900b7a30b6f4f93a4a338245421711514e09dc1db68f684e097631",
+      "frontend_sha256": "d073fe38d34e2c400562ac95cce8ce132a92dc9aafaff96eb3bbf1df5174ecc9",
+      "client_sha256": "c915b29b50273692188d1f2309c8a628ce440d18ddb0ba32ad3e24551777dc26",
+      "receipt_sha256": "0b1367bf1b5cd5daa5d99c766543c82adbe2b3158aac71376fe87c90fa6debbb",
+      "finite_exact_columns_of_30": 30,
+      "full_receipts_matched": 30
     }
   },
   "evidence": [
+    "notes/codex-handoff9.md:MI300X replays",
+    "data/codex_handoff9_cell38_gfx942.csv:2-17",
+    "tools/handoff_cell38.py:solutions,packet,check,receipts",
+    "data/codex_handoff_columns_gfx1201.csv:2-31",
     "graph/edits/codex-handoff-qualification.json:measured_delta",
     "graph/edits/codex-detaxis-column.json:measured_delta",
     "data/codex_col_band_host_cap.json:2-25",

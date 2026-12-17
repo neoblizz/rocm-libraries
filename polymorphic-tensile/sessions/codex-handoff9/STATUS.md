@@ -7,13 +7,14 @@ Done:
 - Acknowledged S1.1 at 12:30:38: short untimed ptpool run 7 now approved, <5 minutes each, log pool times; local <10 minutes, builds outside locks. Swizzle exact build passed 53 tests, 5 expected pre-fix failures, four stable A/A assemblies, two immediates corrected per edit, static 255 to 0 wrong windows.
 - Acknowledged 12:34:52 smoke steering. Merge graphfix9 3da32409cae at this checkpoint. Cap host passed 31/31. MI300X E1g gates started after two preflight stops before any launch; local idle check deferred.
 - Graphfix9 merged 36cbaad4dd1: smoke green (650, 147 s). GPU 7 at 20:34:21–35:26 UTC E1g all 16 transcripts matched. 20:37:45–38:20 UTC swizzle strict 16/16, untimed relaunches 32/32. Duplicate-axis supplement now registering.
+- Swizzle duplicate checks passed rows 16/16 and columns 16/16 in two GPU 7 windows, 20:40:24–57 and 20:41:01–32 UTC. All four linked bodies match. E1g gfx1201 30/30, cap 18/18. Focused clients 25/23/25 passes plus 2 local skips each, both 31/31 coverage tests discriminated their parent.
 Next:
-- Complete exact-tip builds/tests and short locked gates. Publish receipts, graph verification and handoffs.
+- Finish local short-phase gates and locale replay; grouped-test prerequisites building on MI300X. Publish remaining notes and graph checks.
 Blockers:
 - None. Shared local GPU check deferred during builds; no local lock held across compiles.
-Last-updated: 2026-12-17T12:40:45-08:00
+Last-updated: 2026-12-17T12:51:02-08:00
 Summary:
 S1/D3 acknowledged. Keep 9adc6cf7502, no product rebase or force push.
-MI300X E1g columns 16/16 (rows 0). Swizzle strict 16/16 and relaunches 32/32.
-S1.1 GPU 7 only. Short local gates pending. CPU cap 31/31; swizzle 53/53.
+MI300X E1g columns 16/16. Swizzle all axes 16/16 and within-arm relaunches 96/96.
+gfx1201 E1g 30/30; cap 18/18. No new timing. Transpose replay underway.
 Graphfix9 merged per 12:34 steering; ptgate smoke 650 passed.
