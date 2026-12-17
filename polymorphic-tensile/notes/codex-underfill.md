@@ -577,3 +577,56 @@ bridge2 had seven wins and five losses; all 12 near2 were slower. No
 post hoc selection by stratum. Panel median block SD was 5.79 percentage
 points vs 1.24 for the mirror floor: resolved here means the registered
 floor criterion, not a guarantee of stable wins or deployment readiness.
+
+## F8. Local transfer stop [CPU only, no panel forecasts or times]
+
+**Probe pass (narrow): local service-or-clock 2.54% above fair share;
+transfer to the F1 local panel not identifiable at this value** (maximum
+movement .005075 < .02). Steering T11 (`6bb6e3af2c5:notes/claude-steer-7.md:T17`)
+checked F5 and declined the constants grant. This is a subsequent
+decision on **model leverage**, not a change to the F2/F3 probe rule or
+a failure on measured panel outcomes. No local panel freeze, permit,
+timing or score. No implication of a causal L2 mechanism, no transfer
+to MI300X and no new graph weight.
+
+`T/movement.py:diagnostic,movement` evaluates the F1 curves only at
+F5's 30.966150 and checks the F3 bounds. Let d be log(price there /
+fair price) on an arm. The last column is the **signed shift** of the
+split/base log ratio, d_split − d_base. This is not the split speedup.
+Equal fractional changes cancel. All 36 |d| and all 18 absolute shifts
+are below .02; none of the shifts reaches even .01. F3's six sensitive
+local pairs were defined at the **largest attainable** movement, not at
+this near-share value. Full identities, activity and unrounded shifts:
+`graph/edits/codex-underfill-local-stop.json:rows,summary`.
+
+| F1 index | Stratum | Absolute base d | Absolute split d | Signed shift |
+|---:|---|---:|---:|---:|
+| 3352 | long4 | 0.00001434 | 0.00000000 | 0.00001434 |
+| 3352 | bridge2 | 0.00001432 | 0.00002409 | -0.00000977 |
+| 3352 | near2 | 0.00000000 | 0.00000000 | 0.00000000 |
+| 3094 | long4 | 0.00507487 | 0.00000000 | 0.00507487 |
+| 3094 | bridge2 | 0.00486694 | 0.00372213 | 0.00114481 |
+| 3094 | near2 | 0.00000000 | 0.00000000 | 0.00000000 |
+| 3166 | long4 | 0.00401838 | 0.00000000 | 0.00401838 |
+| 3166 | bridge2 | 0.00401347 | 0.00000000 | 0.00401347 |
+| 3166 | near2 | 0.00000000 | 0.00000000 | 0.00000000 |
+| 3173 | long4 | 0.00223654 | 0.00000000 | 0.00223654 |
+| 3173 | bridge2 | 0.00218288 | 0.00000000 | 0.00218288 |
+| 3173 | near2 | 0.00000000 | 0.00000000 | 0.00000000 |
+| 3217 | long4 | 0.00476684 | 0.00000000 | 0.00476684 |
+| 3217 | bridge2 | 0.00481554 | 0.00450702 | 0.00030852 |
+| 3217 | near2 | 0.00422515 | 0.00000000 | 0.00422515 |
+| 3116 | long4 | 0.00212197 | 0.00000000 | 0.00212197 |
+| 3116 | bridge2 | 0.00210337 | 0.00000000 | 0.00210337 |
+| 3116 | near2 | 0.00000000 | 0.00000000 | 0.00000000 |
+
+CPU reproduction, from `polymorphic-tensile/` with the F2 builds:
+
+```sh
+root=$HOME/pt-data/codex-underfill
+export PYTHONPATH=tools:$root/ext/py OPENBLAS_NUM_THREADS=1
+orchestration/gpu-lock.sh python3 -B -m underfill.fit
+orchestration/gpu-lock.sh python3 -B -m underfill.movement
+python3 -B -m underfill.score gfx942
+orchestration/gpu-lock.sh python3 -B -m pytest -q tools/underfill tools/splitcost tools/splitx
+```

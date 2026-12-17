@@ -1,7 +1,9 @@
 """Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/underfill/test_score.py. Synthetic measurements only."""
 
 from copy import deepcopy
+from math import log
 from statistics import median
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -11,6 +13,7 @@ from splitcost.trace import Transcript
 from underfill.arms import arm, paired_errors
 from underfill.cap import PRIMARY
 from underfill.design import UNCAPPED
+from underfill.movement import movement
 from underfill.observations import predictions, probe_ratios
 from underfill.panel import eligible
 from underfill.protocol import BOUNDS, PRIOR
@@ -57,6 +60,27 @@ def test_conditional_freeze_guard():
                    dict(service=30., median_inverse_interval=[30., 32.]), dict(service=None)):
         with pytest.raises(ValueError):
             eligible(synthetic | change)
+
+
+def test_local_movement_is_a_common_service_contrast():
+    def curve(fair, slope):
+        return SimpleNamespace(share=1., peak=3., fair=fair, fastest=fair - 2 * slope,
+                               item={'activity': {}}, price=lambda service: fair - slope * (service - 1))
+
+    def contrast(base, split, ceiling):
+        bounds = [dict(fair_cycles=arm.fair, peak_cycles=arm.fastest, activity={}) for arm in (base, split)]
+        limits = dict(arms=bounds, common_max_abs_log=[0., ceiling])
+        return movement([base, split], limits, [1., 3.], 2.)
+
+    left, right = curve(100., 1.), curve(200., 2.)
+    equal = contrast(left, right, 0.)
+    assert equal['base_abs_log'] == pytest.approx(-log(.99))
+    assert equal['pair_signed_log'] == 0.
+    fixed = curve(200., 0.)
+    assert contrast(left, fixed, .1)['pair_signed_log'] == pytest.approx(-log(.99))
+    assert contrast(fixed, left, .1)['pair_signed_log'] == pytest.approx(log(.99))
+    with pytest.raises(ValueError, match='common-service bound'):
+        contrast(left, fixed, .001)
 
 
 def test_busy_identity_and_invalid_scope(primary):
