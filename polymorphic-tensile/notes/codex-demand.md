@@ -412,3 +412,24 @@ Capacity labels are not validated residency. No counter-derived price.
 The guard forces zero **incremental** price relative to the prior gfx942
 extension. A prospective equality of predictions is a control, not evidence
 that adding demand improves prediction. No retiming or pitch selection.
+
+### A5. Optional native graph weight [implementation]
+
+`O/include/origami/gemm_extensions.hpp:demand_curve_t,mechanisms_t`
+accept an optional two-knot curve. Unset by default, no numeric rates
+embedded. `O/src/origami/gemm_extensions.cpp:validate_demand,interpolate,trace_panels`
+ restrict it to 304-CU, eight-XCD gfx942 static GSU1 with reuse and camping,
+derive D from actual trace counts and replace the fixed concentration price.
+`trace_demand_bytes` exposes only structural traffic before pricing. No
+candidate ranking. `O/src/origami/gemm.cpp:memory_latency_impl,tile_latency_impl`
+carry unscaled service and exposed excess separately into the main loop,
+leaving the additive path alone. `graph/edits/codex-demand-term.json`
+binds the null incremental prediction to the probe commit. No compiled
+hipBLASLt kernel changes. Rebuild consumers of the extended C++ structs;
+the additional fields change their layout.
+
+CPU checks: `O/tests/test_gemm_extensions.cpp` `[mechanisms]` 95 assertions
+in 11 tests and `bindings/python/rocm-origami/tests/test_gemm_extensions.py`
+2 tests pass. Synthetic nonzero curves exercise interpolation, saturation,
+exposure, additive loops and invalid inputs. Synthetic rates are not used
+in prospective estimates. Historical replay is mandatory before the panel.

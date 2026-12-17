@@ -6,6 +6,16 @@
 
 namespace origami::gemm {
 
+struct demand_curve_t {
+  size_t low_bytes  = 0;
+  size_t high_bytes = 0;
+  double mall_low   = 0;
+  double mall_high  = 0;
+  double dram_low   = 0;
+  double dram_high  = 0;
+  double exposure   = 0;
+};
+
 struct mechanisms_t {
   bool reuse    = false;
   bool camping  = false;
@@ -34,6 +44,7 @@ struct mechanisms_t {
   std::optional<reduction_t> reduction;
   size_t queues        = 0;
   double ticket_cycles = 0;
+  std::optional<demand_curve_t> demand;
 };
 
 struct mechanism_estimate_t {
@@ -56,7 +67,15 @@ struct mechanism_estimate_t {
   size_t tickets         = 0;
   size_t stolen_items    = 0;
   double queue_cycles    = 0;
+  double demand_bytes    = 0;
+  double mall_excess     = 0;
+  double dram_excess     = 0;
 };
+
+ORIGAMI_EXPORT double trace_demand_bytes(const problem_t& problem,
+                                         const hardware_t& hardware,
+                                         const config_t& config,
+                                         const mechanisms_t& options);
 
 ORIGAMI_EXPORT mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
                                                              const hardware_t& hardware,

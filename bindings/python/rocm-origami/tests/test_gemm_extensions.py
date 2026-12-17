@@ -36,3 +36,64 @@ def test_opt_in_estimate():
     assert split.grid == 8
     assert split.partial_writes == split.partial_reads == 8
     assert split.l2_read_bytes >= split.l2_miss_bytes >= split.dram_read_bytes > 0
+
+
+def test_demand_curve():
+    hardware = origami.get_hardware_for_arch(
+        origami.architecture_t.gfx942, 304, 65536, 512 << 10, 32 << 20, 2100000
+    )
+    problem = origami.problem_t()
+    problem.size = origami.dim3_t(128, 128, 2048)
+    problem.batch = 1
+    problem.a_transpose = origami.transpose_t.T
+    problem.b_transpose = origami.transpose_t.N
+    problem.a_dtype = problem.b_dtype = problem.mi_dtype = origami.data_type_t.Half
+    problem.c_dtype = problem.d_dtype = problem.mi_dtype
+    config = origami.config_t()
+    config.mt = origami.dim3_t(64, 64, 32)
+    config.mi = origami.dim3_t(16, 16, 16)
+    config.occupancy = 1
+    config.stream_k = 0
+    options = origami.mechanisms_t()
+    options.reuse = options.camping = True
+    options.mall_bytes = 256 << 20
+    assert options.demand is None
+
+    def price():
+        return origami.estimate_with_mechanisms(problem, hardware, config, options)
+
+    baseline = price()
+    curve = origami.demand_curve_t()
+    curve.low_bytes, curve.high_bytes = 4096, 8192
+    options.demand = curve
+    assert price().cycles == baseline.cycles
+    curve.mall_low, curve.mall_high = 0.125, 0.25
+    curve.dram_high = 0.5
+    options.demand = curve
+    charged = price()
+    assert charged.demand_bytes == 8192
+    assert origami.trace_demand_bytes(problem, hardware, config, options) == charged.demand_bytes
+    assert charged.dram_excess == 0.5
+    assert charged.mall_excess == 0.25
+    assert charged.concentration > 0
+    assert charged.cycles == baseline.cycles
+    curve.exposure = 1
+    options.demand = curve
+    assert price().cycles > charged.cycles
+    curve.exposure = 0
+    curve.dram_high = 10
+    options.demand = curve
+    assert price().cycles > charged.cycles
+    curve.dram_high = 0.5
+    for name, invalid in [("exposure", -1), ("dram_low", 0.8), ("mall_high", float("nan")),
+                          ("low_bytes", 0), ("high_bytes", 4096)]:
+        value = getattr(curve, name)
+        setattr(curve, name, invalid)
+        options.demand = curve
+        with pytest.raises(ValueError, match="invalid demand curve"):
+            price()
+        setattr(curve, name, value)
+    options.demand = curve
+    options.parts = 2
+    with pytest.raises(ValueError, match="static single-part"):
+        price()

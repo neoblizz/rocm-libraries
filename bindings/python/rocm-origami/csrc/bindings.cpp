@@ -468,7 +468,17 @@ NB_MODULE(_pyorigami, m) {
   m.def("compute_timestep_latency",
         &origami::gemm::compute_timestep_latency,
         "Compute latency per K-complete MT wave");
+  using origami::gemm::demand_curve_t;
   using origami::gemm::mechanism_estimate_t;
+  nanobind::class_<demand_curve_t>(m, "demand_curve_t")
+      .def(nanobind::init<>())
+      .def_rw("low_bytes", &demand_curve_t::low_bytes)
+      .def_rw("high_bytes", &demand_curve_t::high_bytes)
+      .def_rw("mall_low", &demand_curve_t::mall_low)
+      .def_rw("mall_high", &demand_curve_t::mall_high)
+      .def_rw("dram_low", &demand_curve_t::dram_low)
+      .def_rw("dram_high", &demand_curve_t::dram_high)
+      .def_rw("exposure", &demand_curve_t::exposure);
   using origami::gemm::mechanisms_t;
   nanobind::class_<mechanisms_t>(m, "mechanisms_t")
       .def(nanobind::init<>())
@@ -496,7 +506,8 @@ NB_MODULE(_pyorigami, m) {
       .def_rw("work_stealing", &mechanisms_t::work_stealing)
       .def_rw("reduction", &mechanisms_t::reduction)
       .def_rw("queues", &mechanisms_t::queues)
-      .def_rw("ticket_cycles", &mechanisms_t::ticket_cycles);
+      .def_rw("ticket_cycles", &mechanisms_t::ticket_cycles)
+      .def_rw("demand", &mechanisms_t::demand);
   nanobind::class_<mechanism_estimate_t>(m, "mechanism_estimate_t")
       .def_ro("stock_cycles", &mechanism_estimate_t::stock_cycles)
       .def_ro("cycles", &mechanism_estimate_t::cycles)
@@ -509,6 +520,9 @@ NB_MODULE(_pyorigami, m) {
       .def_ro("mall_read_bytes", &mechanism_estimate_t::mall_read_bytes)
       .def_ro("dram_read_bytes", &mechanism_estimate_t::dram_read_bytes)
       .def_ro("concentration", &mechanism_estimate_t::concentration)
+      .def_ro("demand_bytes", &mechanism_estimate_t::demand_bytes)
+      .def_ro("mall_excess", &mechanism_estimate_t::mall_excess)
+      .def_ro("dram_excess", &mechanism_estimate_t::dram_excess)
       .def_ro("partial_writes", &mechanism_estimate_t::partial_writes)
       .def_ro("partial_reads", &mechanism_estimate_t::partial_reads)
       .def_ro("peak_peers", &mechanism_estimate_t::peak_peers)
@@ -517,6 +531,12 @@ NB_MODULE(_pyorigami, m) {
       .def_ro("tickets", &mechanism_estimate_t::tickets)
       .def_ro("stolen_items", &mechanism_estimate_t::stolen_items)
       .def_ro("queue_cycles", &mechanism_estimate_t::queue_cycles);
+  m.def("trace_demand_bytes",
+        &origami::gemm::trace_demand_bytes,
+        "problem"_a,
+        "hardware"_a,
+        "config"_a,
+        "options"_a);
   m.def("estimate_with_mechanisms",
         &origami::gemm::estimate_with_mechanisms,
         "problem"_a,

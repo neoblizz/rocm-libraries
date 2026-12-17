@@ -61,6 +61,56 @@ TEST_CASE("GEMM: local L2 misses feed shared MALL", "[gemm][mechanisms]") {
   REQUIRE(bypass.dram_read_bytes == 512 * 128 * 2);
 }
 
+TEST_CASE("GEMM: demand uses traced misses per XCD cohort and K step", "[gemm][mechanisms]") {
+  const auto hardware = make_hardware(942);
+  const auto problem  = make_problem(128, 128, 128);
+  const auto config   = dense();
+  mechanisms_t options;
+  options.reuse = options.camping = true;
+  options.mall_bytes              = 256ULL << 20;
+  options.mapping                 = workgroup_mapping_t{0, 0, 1, 1};
+  const auto before               = estimate_with_mechanisms(problem, hardware, config, options);
+  REQUIRE_FALSE(options.demand.has_value());
+  REQUIRE(before.demand_bytes == 0);
+  options.demand     = demand_curve_t{4096, 12288};
+  const auto neutral = estimate_with_mechanisms(problem, hardware, config, options);
+  REQUIRE(neutral.cycles == before.cycles);
+  REQUIRE(neutral.demand_bytes == 8192);
+  REQUIRE(trace_demand_bytes(problem, hardware, config, options) == neutral.demand_bytes);
+  options.demand->mall_low  = 0.125;
+  options.demand->mall_high = 0.375;
+  options.demand->dram_high = 0.875;
+  const auto middle         = estimate_with_mechanisms(problem, hardware, config, options);
+  REQUIRE(middle.mall_excess == 0.25);
+  REQUIRE(middle.dram_excess == 0.4375);
+  options.resident_workers = 2;
+  const auto first         = estimate_with_mechanisms(problem, hardware, config, options);
+  REQUIRE(first.demand_bytes == 4096);
+  REQUIRE(first.mall_excess == 0.125);
+  REQUIRE(first.dram_excess == 0);
+  auto additive                           = config;
+  additive.tensile().prefetch_global_read = 1;
+  const auto single = estimate_with_mechanisms(problem, hardware, additive, options);
+  REQUIRE(single.demand_bytes == 2048);
+  REQUIRE(single.mall_excess == 0.0625);
+  options.demand->exposure = 1;
+  REQUIRE(estimate_with_mechanisms(problem, hardware, additive, options).cycles == single.cycles);
+  additive.tensile().global_split_u = 2;
+  REQUIRE_THROWS_AS(trace_demand_bytes(problem, hardware, additive, options),
+                    std::invalid_argument);
+  options.warm   = true;
+  const auto hot = estimate_with_mechanisms(problem, hardware, config, options);
+  REQUIRE(hot.l2_miss_bytes == 0);
+  REQUIRE(hot.demand_bytes == 0);
+  REQUIRE(hot.mall_excess == 0);
+  options.demand->exposure = 1.01;
+  REQUIRE_THROWS_AS(estimate_with_mechanisms(problem, hardware, config, options),
+                    std::invalid_argument);
+  options.demand->exposure = 0;
+  REQUIRE_THROWS_AS(estimate_with_mechanisms(problem, make_hardware(950), config, options),
+                    std::invalid_argument);
+}
+
 TEST_CASE("GEMM: sector sums follow the leading dimension of each row", "[gemm][mechanisms]") {
   const auto hardware = make_hardware(942);
   const auto problem  = make_problem(2048, 1152, 4480);
