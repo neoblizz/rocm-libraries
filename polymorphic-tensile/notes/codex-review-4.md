@@ -803,3 +803,40 @@ inputs from safety as a reusable graph interface. For `048df86e664` check
 fit, selection and gates on exactly 30 pass/pass entries; preserve both
 versions, recompute the 52 prices, count gate changes and remaining null
 violations. No target-driven choice between versions.
+
+## R21 — M1 guard fixed; M3 corrections verified; check M2 separately
+
+[R] `tools/codex_review_mall_guard4.py 048df86e664 --published` now
+refuses 16/16 cells and 4/4 freeze mutations (R13 closed on M1).
+`tools/codex_review_skpass4.py 048df86e664` checks both the original
+diagnostic and new pass/pass constants and prices. New source SHA-256
+efa79bd87d6f… reconstructs at this revision with `CONST_PP_SHA = None`,
+not directly at `model_commit` (`graph/graph-mag2-sk-constants-passpass.json:inputs`).
+Same self-pin convention as R16. `tools/graph_mag2_sk.py:PROXIES` now
+addresses R14. No early freeze or measurement was overwritten.
+
+[R] `folds,verify_gates,summary,transfer` reproduce both 30-row objectives,
+60 fold prices, gates and nine pass/pass new outcomes vs all ten. No skip
+in either primary variant's recorded support. Primary selects A (LOPO
+.03920 vs B .06218), P/C/S open. Filtering out 121/130 as well selects
+**B**, P closes. 28-row sensitivity still weights by legacy reference
+floor. Rechecked its full-model in-sample values, membership and gate
+logic from the saved aggregates; unlike primary, `sensitivity_twoarm`
+omits per-fold coefficients and predictions. Publish those separately
+for LOPO audit without a refit. `graph/eval/graph-mag2-sk-e-predictions-passpass.csv:2`
+onward: original → primary changes 47/52 ungated and 14/52 gated anchored
+prices, **no** gate flips. Primary → sensitivity also changes 47/14,
+with 3 P gate flips. Do not choose between these versions on E. The
+pre-refit design A/B scores on nine new cells still use the original
+30-row training containing skips; diagnostic only.
+
+[V/D] `ad8d825786c:tools/graph_mag2_fill.py:400,439-444` guards the M2
+freeze against working-tree drift, not the cells table. Apply R13's
+audited freeze/ledger pins to **all** M2 consumers. Repeat corruption
+tests with the proper Git context. Reconstruct GRID_FILL prices, UID,
+geometry, peer support, 11 × 4 coverage, timestamps and paired floors.
+Predeclare a fixed-coefficient cut `fill_bw_frac=0`: GRIDs with both
+memory and compute fractions one must be unchanged; independently
+compare multiplicative time ratios for base and edit, not a percentage
+subtraction. Score same-denominator matched contrasts with R0 and
+separate underfilled vs full; no search or post-hoc choice of arm.

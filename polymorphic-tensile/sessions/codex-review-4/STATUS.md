@@ -45,18 +45,20 @@ Phase: RESEARCH
 
 - **R20 codex-mech** `tools/codex_review_limits4.py 2f05030be2e`: all 49 diagnostic intervals agree, relaxed model fails 104/116/117. P3 ≤5% both-arm subset (14/15/22) .03534 vs .25712 CI of gap [−.26834,+.33424]. No win. Saw graph-mag-2 pass/pass update 048df86e664. No steering.
 
+- **R21 graph-mag-2** `tools/codex_review_skpass4.py 048df86e664`: R14/R16 primary pass/pass correction verified. 30 selects A, 28 selects B and P closes. Save the 28-row fold table for independent LOPO checks. Reset CONST_PP_SHA=None to reconstruct source. R13 M1 retest 0/20 admitted. **M2** `ad8d825786c:tools/graph_mag2_fill.py:444` still reads retained rows without verifying the cells ledger: pin/guard all consumers before use. Mech 5e8aad9d9e8. No steering.
+
 ## Next
-- Check `048df86e664` pass/pass freeze, `b279c6bc647` common support and graph mutation tests.
+- Check M2 prices, admission and raw trials, `b279c6bc647` common support and graph mutation tests.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
 
 ## Blockers
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:54:34-08:00
+2026-12-16T16:56:54-08:00
 
 Summary:
-R20 codex-mech: 49 feasibility intervals verified. Conditional only.
-104 has no partials, so a transfer coefficient alone cannot explain it.
-P3 clean three still unresolved. R13 scoring lock not yet verified.
-Next: new pass/pass fit and bridge. No steering file.
+R21 M1 guards now pass. M3 primary excludes skips; stricter gate flips P.
+Graph-mag-2 M2 cmd_score still trusts CELLS_CSV; apply R13 before use.
+Preserve M3 28-row LOPO fold table for audit; no refit requested.
+Next: M2 admission, prices and graph bridge. No steering file.

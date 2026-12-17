@@ -19,13 +19,14 @@ from codex_review_phase3 import keyed
 from codex_review_pub4 import published
 from codex_review_queue import ceildiv, require
 from codex_review_skdesign3 import ARM, P3, config
-from codex_review_skplan4 import FREEZE, FROZEN, SIZES, accounting_pair
+from codex_review_skplan4 import FREEZE, FROZEN, accounting_pair
 from codex_review_sktrials4 import EFREEZE, EPRICES, audit as records
 from codex_review_support4 import keys
 from codex_review_tier3 import PRIOR
 
 
 NEUTRAL = dict(fix_gamma=1., sat_rho=1., split_us=0., eta_dram=0., ws_probe_us=0.)
+WIDTH = dict(f16=2, bf16=2, fp8=1, bf8=1, f32=4, f64=8, i8=1, c64=8, c128=16, i32=4, i8x4=4, xf32=4, i64=8)
 
 
 def depth(cell, path):
@@ -66,9 +67,11 @@ def estimate(cell, path, params, baseline=None, steal=False):
         stream += params['fix_gamma'] * path['fix']
     floor = path['traffic_sk'] / path['bw_tier_Bpus']
     if params['eta_dram']:
-        require(cell['arch'] == 'gfx942' and not cell.get('dtypeB'), 'unpriced byte mix')
-        compulsory = (cell['M'] + cell['N']) * cell['K'] * cell['batch'] * SIZES[cell['dtype']]
-        floor = max(floor, compulsory / (5.3e6 * params['eta_dram']))
+        left = WIDTH[cell['dtype']]
+        right = WIDTH[cell.get('dtypeB') or cell['dtype']]
+        compulsory = (cell['M'] * left + cell['N'] * right) * cell['K'] * cell['batch']
+        rate = {'gfx942': 5.3e6, 'gfx950': 8e6}[cell['arch']]
+        floor = max(floor, compulsory / (rate * params['eta_dram']))
     extra += depth(cell, path) * params['split_us']
     return max(-99., 100 * (extra + max(work * stream / regular, floor) - work) / clock)
 
@@ -108,9 +111,11 @@ def log_error(prediction, target):
 
 
 def folds(result, design, actual, structures):
-    require(result['n_rows'] == result['n_problems'] == len({dimensions(row, 'MNK') for row in design.values()}) == 40,
+    require(result['n_rows'] == result['n_problems'] == len({dimensions(row, 'MNK') for row in design.values()}) == len(design),
             'fold keys')
     for label, panel in result['variants'].items():
+        require(list(design) == [str(item['cell']) for item in panel['rows']]
+                == [str(item['left_out']) for item in panel['folds']], 'fold support')
         settings = NEUTRAL | panel['constants']
         groups = defaultdict(list)
         costs = []
@@ -145,11 +150,11 @@ def folds(result, design, actual, structures):
     require(not result['gate']['G']['priced'] and result['ws_probe_us'] == 0, 'unsupported regime')
 
 
-def transfer(target, result, forecast):
-    source = published('graph-mag-2', EFREEZE)
+def transfer(target, result, forecast, revision=EFREEZE, path_name=EPRICES, prefix=''):
+    source = published('graph-mag-2', revision)
     _, expected, _ = holdout(target)
     pool = {mid: row for mid, row in expected.items() if row['family'] == 'streamk+ws'}
-    table = keyed(source.csv(EPRICES).values(), 'mid')
+    table = keyed(source.csv(path_name).values(), 'mid')
     require(len(pool) == 52 and [(key,) for key in pool] == list(table), 'E SK support')
     settings = result['constants'] | dict(ws_probe_us=result['ws_probe_us'])
     old = json.loads(source.text(PRIOR), object_pairs_hook=unique)['constants']['ws_probe_us']['value']
@@ -171,7 +176,7 @@ def transfer(target, result, forecast):
             queue = not incremental and bool(after.get('WQS'))
             exact(saved, arch=row['arch'], family=row['family'], case=row['case'], solution=row['solution'],
                   problem='|'.join(row['problem']), macro_key='|'.join(keys(row).tile), kind='ws' if incremental else 'sk',
-                  wqs=int(queue), stratum=group, depth=depth(cell, path), gate_priced=int(enabled), refused='')
+                  wqs=int(queue), stratum=group, depth=depth(cell, path), refused='', **{prefix + 'gate_priced': int(enabled)})
             near(float(saved['base_us']), clock)
 
             def price(params, anchor):
@@ -183,10 +188,10 @@ def transfer(target, result, forecast):
 
             for mode, anchor in [('anchored', clock), ('structure', None)]:
                 value = price(settings, anchor)
-                close(float(saved[f'p3_{mode}_pct']), value, mid, 5.01e-7)
-                close(float(saved[f'p3_gated_{mode}_pct']), value if enabled else 0., mid, 5.01e-7)
+                close(float(saved[f'{prefix}p3_{mode}_pct']), value, mid, 5.01e-7)
+                close(float(saved[f'{prefix}p3_gated_{mode}_pct']), value if enabled else 0., mid, 5.01e-7)
             close(float(saved['phase2model_anchored_pct']), price(previous, clock), mid, 5.01e-7)
-            coverage[group, int(enabled), int(float(saved['p3_gated_anchored_pct']) != 0)] += 1
+            coverage[group, int(enabled), int(float(saved[prefix + 'p3_gated_anchored_pct']) != 0)] += 1
     print('E 52 rows: stratum, gate, nonzero', dict(coverage))
 
 
