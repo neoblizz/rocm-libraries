@@ -1101,3 +1101,83 @@ error and paired redraw in registration order. Same result as the
 independent review (`eba8d364422:notes/codex-review-10.md:R19`), which
 also reports a descriptive whole-macro redraw for the 112 existing typed
 macros [−.19741, −.02363]. No repeats, duplicate votes or post-C prices.
+
+**Measured and verified.** `ad88035f208:graph/perfwave9/d-D.json:start,end,ledger,batches,windows`
+and `d-D-pairs.jsonl:1-1428`. Same single M3000100 8× MI300X pool,
+750 W each, unpinned clocks recorded at the guards, gfx942 304 CUs,
+driver/runtime 70226015. First batch 13:45:57.536 pool PST; the run's
+clock bracket gives 13:46:49.495 workstation PST (+51.959 ± .092 s),
+R19's separate S1 correction gives 13:46:49.036. The bracket is **not**
+a drift bound. Either leaves >34 s after release, well before cutoff.
+0% use before and after, all 8 clean exits. 120.79 s release to end,
+18.59% idle samples (20.34% with locks). Independently verified the raw
+15 batch hashes, worker schedule, launch packets, gates and slots and
+matched every pair. All 186 admitted, 0 refusals, 0 host-limited ST
+pairs. Separate repeats started only after all primary work ended.
+
+**Primary and direction.** Source here and below unless noted:
+`graph/edits/codex-busyrate9-d-measured.json:metrics[gsu_strict.edit],directions,primary_strata`,
+`graph/busyrate9/d-pairs.jsonl:1-1428`. R20 definitions. Median observed
+latency change +115.75%, median mirror floor 1.593 pp. All 186 strict
+directions and sizes resolve; using max(SD, mirror) leaves 186 and 183.
+
+| Price | Sign hits / 186 | Spearman | Median absolute ln error | Within / 186 |
+|---|---:|---:|---:|---:|
+| Stock Origami | 0 | undefined | .76895 | 0 |
+| Zero | 0 | undefined | .76895 | 0 |
+| Existing native mechanisms | 183 | .73167 | .32712 | 4 |
+| F0 | 183 | .73434 | .29953 | 3 |
+| F1 | 184 | .89543 | .29337 | 4 |
+| F2 | 184 | .93774 | .18011 | 5 |
+
+F2 improves 147 prices and worsens 39 vs F0. But **every measured change
+is a loss** in both GSU modes. Always-slower scores 186/186. Both F2
+gain calls lose (ST +21.76%, +16.59%). No observed gains means no
+evidence about recall on wins. Of 77 strict WGM proposals all are
+resolved losses, none rescued (`:recovery`). These are all incumbent
+edits, not comparisons against a different solution.
+
+**Secondary contrasts.** F1−F0 −.00616 [−.06972, +.07496] does not
+resolve. F2−F1 −.11326 [−.14754, −.07426] is conditional on the revised
+service bill. Native−zero −.44184 [−.56758, −.30537]; F2−native
+−.14701 [−.21632, −.04504]; F2−stock and F2−zero −.58885
+[−.65307, −.48731]. The confirmation does **not** isolate a pressure
+effect on unmodified reduction. Cell draws follow R23 within each cell:
+
+| Direction | n | F0 | F1 | F2 | F2−F0 95% interval |
+|---|---:|---:|---:|---:|---:|
+| Add split | 105 | .15846 | .13028 | .12416 | [−.07031, +.06305] |
+| Remove natural split | 81 | .53177 | .46063 | .19607 | [−.35397, −.30963] |
+
+The clearest gain is for **removing** a natural split; the addition
+contrast alone does not resolve. Even for removals, 0/81 are within one
+mirror floor and F2 still underprices the split arm by over a floor on
+80/81. Neither low regret nor accuracy at the noise floor follows.
+The shipped-mode AG error is .18198 vs .76309 zero (rho .93923).
+USO1 and USO2 see 27/186 and 38/186 resolved directions but F2 gets
+only 1 and 3 of them right; rho −.039 and −.017. No general USO gain.
+
+**Diagnostics.** `:frozen_support`: the synthetic GA2 post estimate has
+median 25.59 µs vs 13.39 µs prior, the store floor binds 180/186 times
+(median +6.16 µs), and median predicted split compute clock falls
+1.857 → 1.261 GHz. Pressure changes 136/186 ST prices. These estimates
+are not stage measurements on D. `:sensitivity`,
+`graph/busyrate9/d-replicas.jsonl:1-144`: 10/144 absolute first/repeat
+differences exceed the sum of their floors. Median/p90 relative drift
+per UID as in R21: GSU .703/3.160%, SU/USO .328/.733%, WGM .265/.503%.
+Matched the peer's counts and drift diagnostics in
+`ad88035f208:graph/perfwave9/d-noise.json:checks,rates` and
+`d-D-score.json:edits`. These data are now exposed; there is no new
+price or retuning step.
+
+**CPU score replay** using R24's decoder (no GPU, no price calculation):
+
+```sh
+PYTHONPATH="$scratch/decoder:tools" python3 -B -m busyrate9.score_d ad88035f208
+```
+
+Append `--directory` with the D1 capture directory for stdout and
+telemetry verification. `tools/busyrate9/score_d.py:same_model,directions,score`
+and `tools/busyrate9/score_c.py:audit,batches,observations,metrics`.
+The C result is still a failed primary. The D evidence applies only
+to the measured GA2 regime and **not** to an enablement decision.

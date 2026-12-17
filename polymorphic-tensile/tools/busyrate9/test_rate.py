@@ -291,3 +291,26 @@ def test_d_always_slower_and_unresolved_gains():
     result = score_d.directions(rows)
     assert result['resolved'] == 3 and result['observed_gains'] == 2 and result['always_slower_hits'] == 1
     assert result['F2'] == dict(predicted=3, wins=1, losses=1, unresolved=1, missed_wins=1)
+
+
+def test_d_result_is_separate_and_not_an_enable_rule():
+    raw = score_d.EDIT.read_bytes()
+    report = parse(raw)
+    decision = parse((score_c.EDITS / 'codex-busyrate9-c-decision.json').read_bytes())
+    assert sha(raw) == decision['follow_up']['sha256']
+    assert report['passed'] and not report['enable'] and not report['pooled_C_passed']
+    pairs, replicas = score_d.PAIRS.read_bytes(), score_d.REPEATS.read_bytes()
+    assert sha(pairs) == report['evidence']['pairs_sha256'] and sha(replicas) == report['evidence']['replica_sha256']
+    records = list(map(parse, pairs.splitlines()))
+    repeats = list(map(parse, replicas.splitlines()))
+    assert len(records) == 1428 and len(repeats) == 144 and len({row['case'] for row in repeats}) == 20
+    selected = [row for row in records if 'gsu_strict.edit' in row['labels']]
+    assert len(selected) == len({row['body'] for row in selected}) == 186
+    assert all(row['ga'] == 2 and row['pair'] == 'ST' and not row['novel'] for row in selected)
+    replay = score_c.metrics(selected, dict(draws=10000, seed=9327), score_d.CONTRASTS)
+    for key, result in report['metrics']['gsu_strict.edit']['paired'].items():
+        assert replay['paired'][key]['gap'] == pytest.approx(result['gap'])
+        assert replay['paired'][key]['ci95'] == pytest.approx(result['ci95'])
+    assert replay['paired']['F2-F0']['ci95'][1] < 0 < replay['paired']['F1-F0']['ci95'][1]
+    assert score_d.directions(selected) == report['directions']['gsu_strict.edit']
+    assert replay['mirror']['methods']['F2']['sign_hits'] < replay['mirror']['slower'] == 186

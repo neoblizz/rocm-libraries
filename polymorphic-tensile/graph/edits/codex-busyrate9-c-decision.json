@@ -6,6 +6,12 @@
   "edges": ["perf:GlobalAccumulation->PARTIAL_BYTES", "perf:PARTIAL_BYTES->TIME", "perf:POSTGSU->TIME", "perf:GRID_FILL->TIME", "perf:L2_MISS_BYTES->TIME"],
   "structural_changes": [],
   "enable": false,
+  "as_of": "C decision before D release; no pooling",
+  "follow_up": {
+    "record": "graph/edits/codex-busyrate9-d-measured.json",
+    "sha256": "ee0cf8fa3b7bacd51b0a0859c2e624d47c2ad71f1f2958ab2919566b8ceaa2e7",
+    "result": "D confirms GA2 F2-F0 magnitude only. C still failed. No GA3 validation or enablement."
+  },
   "price_order": ["F0", "F1", "F2"],
   "units": "Cell medians of latency deltas in percent (positive slower); losses are medians of individual absolute log-ratio errors, not errors of medians.",
   "ops": [

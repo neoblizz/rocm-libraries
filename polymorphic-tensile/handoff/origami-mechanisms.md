@@ -104,6 +104,16 @@ against F0 (−.02665 [−.07078, +.00617]). Separate-helper error improved,
 inline-tree error worsened, and all nine predicted strict gains were
 measured regressions. No automatic recovery or dispatch policy follows.
 
+**Follow-up, not a change to the patches.** C remains a failed primary.
+On 186 different GA2 kernels with existing typed macros, unchanged F2
+reduced median absolute log error .29953 → .18011 relative to F0
+(paired difference −.11942 [−.19160, −.02926]). That confirms **GA2
+magnitude only**. Removing a natural split showed the clearest gain;
+the addition-only interval includes zero. Only 5/186 strict prices were
+within one mirror floor. Both predicted wins lost, and WGM rescued 0/77
+losses. No GA3 transfer or deployment claim. `notes/codex-busyrate9.md:R23–25`,
+`graph/edits/codex-busyrate9-d-measured.json:metrics,primary_strata,directions`.
+
 **Incremental cost and compatibility.** Four host rates and one diagnostic;
 constant-time interpolation per estimate. No new device code, launch,
 workspace or packing. **Rebuild C++ and binding consumers**: on x86-64,
