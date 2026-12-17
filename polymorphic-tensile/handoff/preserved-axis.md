@@ -45,7 +45,10 @@ for unseen inputs. [D7](../notes/codex-detaxis.md#d7-prospective-verdict-the-non
 reports the full panel. See `618a3e10325:graph/edits/codex-detaxis-axis.json:arms`
 and `a1e5b0495dd:graph/detaxis/axis-raw.json:attempts` (exclude NN).
 
-Before relying on a new case, bind the UID, index, text and launch bytes.
+Before relying on a new case, check the exact key against the release
+table and inverse UID map (`tools/detaxis/registry.py:inventory,pool`).
+The CPU guard checks consistency, not membership in the release. Bind
+the UID, index, text and launch bytes again on device.
 Replicate rows of op(A) or columns of op(B) with all other contributions
 uniform along that axis. Compare **all** output bits to the first duplicate,
 with finite, nonzero, exact-product and two-poison replay controls. Reject

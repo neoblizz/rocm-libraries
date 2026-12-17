@@ -645,6 +645,26 @@ python3 -B tools/graph_viz/test_graph_viz.py
 python3 -B tools/graph_viz/check_browser.py "$out"
 ```
 
+### D14b. A matching row and recipe are not an identity check
+
+Review-8 R14 #27 (`f8bed187ad7`) independently checked the D14 counts.
+**#28 reproduced** on `6138036103c` with that revision of the reviewer's
+`tools/codex_review_recovery8.py`: the two viewer pins matched but all
+six malformed recipes still produced a column offer when the caller
+rebuilt the row to match. The flaw was in the reusable CPU guard, not
+in the D3 registration or observed launches.
+
+`tools/detaxis/recovery.py:check_identity,protected` now validates the
+release, nonnegative integer index (not bool), canonical nonzero 64-bit
+UID, digest syntax, typed macro and selected alias. For registered rows
+it also recomputes predictions and the **whole** launch, including the
+pick and OFF bytes. `test_recovery.py:test_reject_self_consistent_bad_identities,test_registered_launch_is_binding`
+cover the counterexamples, missing fields, stale aliases and packet
+changes. All 26 CPU tests pass; D7, D9 and D13 reproduce unchanged.
+These consistency checks do **not** replace `registry.py:pool,inventory`
+or device attestation: the caller needs the genuine release, ExactLogic
+pick and inverse UID map, not an arbitrary self-consistent recipe.
+
 ## D15. Local replication: selection rule before screening
 
 **T7, CPU first.** Try D4 unchanged on gfx1201: FP16 input **and output**,
