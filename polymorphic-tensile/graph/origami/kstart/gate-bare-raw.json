@@ -1,0 +1,986 @@
+{
+  "attempts": [
+    {
+      "begin": {
+        "opening": {
+          "device": "2026-12-17T08:34:12.427049+00:00",
+          "left": "2026-12-17T08:35:04.419375+00:00",
+          "right": "2026-12-17T08:35:04.485402+00:00"
+        },
+        "pins": {
+          "approval": {
+            "checked": "2026-12-17T08:35:04.221513+00:00",
+            "permits": {
+              "constants": {
+                "issued": "issued 2026-12-17T08:26:40Z",
+                "line": "APPROVED constants a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+                "sha256": "0199084d92698b899b0869f50dc7e2859d58445ada6140f9373957c3a6f846b1"
+              },
+              "panel": {
+                "issued": "issued 2026-12-17T08:34:01Z",
+                "line": "APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71",
+                "sha256": "0fc73bd7218f01f9bf7f322cda61c1f62bd26a0c83c65bcbc709dd07d91e586c"
+              }
+            }
+          },
+          "command": [
+            "gate",
+            2176,
+            2176,
+            2176,
+            "T",
+            54,
+            366141686103340115,
+            "f8ccd824f3d778d7eba5ea0ec6e873b6ba568e0ebfef97d56e8633e83a88dc9e",
+            289,
+            34078721,
+            4,
+            256,
+            1275133960,
+            "-"
+          ],
+          "compiled": "ae0800cc2b03c2d408abac189d861cf7e41cda2680ce6e4d85d31a8c90693f58",
+          "device_sha256": "e94b6e974db3d4b00c8934227931cbb516210e332c01b43b75e8178b7442a7f3",
+          "forecast_sha256": null,
+          "frame": "da4ffce8ab70876fddc3a80eff9ce321724dac9065caeb21a3b905e0d78086f4",
+          "key": {
+            "body": "a78c396d3e603377a7dfc1d97f09f96cb965f6522fd5ee6aa307155a381ca0fe",
+            "id": "ks-0b4da5a81fabbf97",
+            "index": 54,
+            "lane": "bare",
+            "macro": "gfx942|bf16|128|128|64",
+            "problem": "gfx942|2176|2176|2176|1",
+            "symbol": "f8ccd824f3d778d7eba5ea0ec6e873b6ba568e0ebfef97d56e8633e83a88dc9e",
+            "uid": "0uR2vphzEL35"
+          },
+          "path": "OFF-heuristic/same-function/packet-replay",
+          "plan_sha256": "f90742a14758d356319768a6a35d03e628cba6472eb7ffbaa2785f8ff394b747",
+          "prior": "-",
+          "revision": "a2e253e85ea02c9543be480745e585ba735ebb71",
+          "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "sources": {
+            "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+            "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+            "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+            "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+            "tools/kstart/build.sh": "7590573a1e8d537ae565d75d4a57e283b33b249227e250b67c2540a2df5214a2",
+            "tools/kstart/frame.patch": "8a183fe9e76110a78d844ee26607b211b036633cf2bcc9fbe8b7d7660cb4ebf9",
+            "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+            "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd"
+          },
+          "stage": "gate"
+        },
+        "started": "2026-12-17T08:34:12.493210+00:00"
+      },
+      "closing": {
+        "device": "2026-12-17T08:34:18.182551+00:00",
+        "left": "2026-12-17T08:35:10.079054+00:00",
+        "right": "2026-12-17T08:35:10.144433+00:00"
+      },
+      "end": {
+        "after": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "before": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "begin_sha256": "fca7d994a9412224081401bcb87b1982b8556090f61413aa1ec828384a54f62a",
+        "ended": "2026-12-17T08:34:18.115246+00:00",
+        "launched": "2026-12-17T08:34:14.261972+00:00",
+        "outcome": "complete",
+        "status": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "34d46233739f8fdb5782b33cc4d7dc8f07f5590f1bb8c8c260911f4c8fbd0d22"
+      },
+      "stdout": "DEVICE gfx942 304 70226015 70226015 2100000\nPICK 54 366141686103340115 f8ccd824f3d778d7eba5ea0ec6e873b6ba568e0ebfef97d56e8633e83a88dc9e\nBIND 0 136 73984 1 1 256 1 1 0 0 01000000010008020800014c210100008008000080080000010000008008000000000000000000000000000000000000800800000040480080080000004048000000803a0000000000000000000000000000000000000000800800000040480080080000004048000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 0 0 4734976 542c0adca856b96406ded9673fbcd39f6da193fc343bd5ecb0f389d6354167ff\nBIND 1 136 73984 1 1 256 1 1 0 0 01000000010000000800014c210100008008000080080000010000008008000000000000000000000000000000000000800800000040480080080000004048000000803a0000000000000000000000000000000000000000800800000040480080080000004048000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 1 0 4734976 542c0adca856b96406ded9673fbcd39f6da193fc343bd5ecb0f389d6354167ff\nBIND 2 136 73984 1 1 256 1 1 0 0 01000000010008020800014c210100008008000080080000010000008008000000000000000000000000000000000000800800000040480080080000004048000000803a0000000000000000000000000000000000000000800800000040480080080000004048000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 2 0 4734976 542c0adca856b96406ded9673fbcd39f6da193fc343bd5ecb0f389d6354167ff\nBIND 3 136 73984 1 1 256 1 1 0 0 01000000010001020800014c210100008008000080080000010000008008000000000000000000000000000000000000800800000040480080080000004048000000803a0000000000000000000000000000000000000000800800000040480080080000004048000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 3 0 4734976 542c0adca856b96406ded9673fbcd39f6da193fc343bd5ecb0f389d6354167ff\nGATE rows 0 768 4734976 918f299fb11ca92637bf248a43902092a04c5e69592a841193b040ffaadb0a92\nGATE rows 1 0 4734976 79a31e907a524dfc8f35ffc79611d804b251f2b9b72df647a3e0bb05d8a91418\nGATE rows 2 768 4734976 918f299fb11ca92637bf248a43902092a04c5e69592a841193b040ffaadb0a92\nGATE rows 3 0 4734976 79a31e907a524dfc8f35ffc79611d804b251f2b9b72df647a3e0bb05d8a91418\nGATE cols 0 0 4734976 57266943602ceb564b20be61260e2dc68c84d578c36dba34940287887c9dd68b\nGATE cols 1 0 4734976 7f96e51eed0c7fd269aeb2790060eb537989bcf31c8cf5276f8244d76579fe61\nGATE cols 2 0 4734976 57266943602ceb564b20be61260e2dc68c84d578c36dba34940287887c9dd68b\nGATE cols 3 0 4734976 7f96e51eed0c7fd269aeb2790060eb537989bcf31c8cf5276f8244d76579fe61\nGATE general 0 0 4734976 db72610ff1566af0b8ce8a26419757e3be69881bfd8850d42d7a1c84f258fd79\nGATE general 1 0 4734976 25c8f736677eadc6f20edf454ddd2928b989ae77b971a015d75788d28ce2bc3d\nGATE general 2 0 4734976 db72610ff1566af0b8ce8a26419757e3be69881bfd8850d42d7a1c84f258fd79\nGATE general 3 0 4734976 25c8f736677eadc6f20edf454ddd2928b989ae77b971a015d75788d28ce2bc3d\nIDENTITY f7d2f42f00c2aa194fbb4354b8b15e8a3fec1627a91840e571799dc7938d9f09\nEND\n"
+    },
+    {
+      "begin": {
+        "opening": {
+          "device": "2026-12-17T08:34:27.899862+00:00",
+          "left": "2026-12-17T08:35:20.406149+00:00",
+          "right": "2026-12-17T08:35:20.475894+00:00"
+        },
+        "pins": {
+          "approval": {
+            "checked": "2026-12-17T08:35:20.223781+00:00",
+            "permits": {
+              "constants": {
+                "issued": "issued 2026-12-17T08:26:40Z",
+                "line": "APPROVED constants a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+                "sha256": "0199084d92698b899b0869f50dc7e2859d58445ada6140f9373957c3a6f846b1"
+              },
+              "panel": {
+                "issued": "issued 2026-12-17T08:34:01Z",
+                "line": "APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71",
+                "sha256": "0fc73bd7218f01f9bf7f322cda61c1f62bd26a0c83c65bcbc709dd07d91e586c"
+              }
+            }
+          },
+          "command": [
+            "gate",
+            1536,
+            1536,
+            1536,
+            "T",
+            39,
+            366141686100374245,
+            "26a0a2746fcec5060c0144a22a54a13a79ac13c018ceeee35a08080041a0cc09",
+            288,
+            524289,
+            10,
+            256,
+            1275133953,
+            "-"
+          ],
+          "compiled": "ae0800cc2b03c2d408abac189d861cf7e41cda2680ce6e4d85d31a8c90693f58",
+          "device_sha256": "e94b6e974db3d4b00c8934227931cbb516210e332c01b43b75e8178b7442a7f3",
+          "forecast_sha256": null,
+          "frame": "da4ffce8ab70876fddc3a80eff9ce321724dac9065caeb21a3b905e0d78086f4",
+          "key": {
+            "body": "91771287c55f930f718b3b75d315045271d4fbcf76a96bc3a570c91c1dc174f5",
+            "id": "ks-140b5891d6c7a8bb",
+            "index": 39,
+            "lane": "bare",
+            "macro": "gfx942|bf16|64|128|128",
+            "problem": "gfx942|1536|1536|1536|1",
+            "symbol": "26a0a2746fcec5060c0144a22a54a13a79ac13c018ceeee35a08080041a0cc09",
+            "uid": "0uR2vphz1tUT"
+          },
+          "path": "OFF-heuristic/same-function/packet-replay",
+          "plan_sha256": "f90742a14758d356319768a6a35d03e628cba6472eb7ffbaa2785f8ff394b747",
+          "prior": "-",
+          "revision": "a2e253e85ea02c9543be480745e585ba735ebb71",
+          "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "sources": {
+            "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+            "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+            "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+            "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+            "tools/kstart/build.sh": "7590573a1e8d537ae565d75d4a57e283b33b249227e250b67c2540a2df5214a2",
+            "tools/kstart/frame.patch": "8a183fe9e76110a78d844ee26607b211b036633cf2bcc9fbe8b7d7660cb4ebf9",
+            "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+            "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd"
+          },
+          "stage": "gate"
+        },
+        "started": "2026-12-17T08:34:27.970205+00:00"
+      },
+      "closing": {
+        "device": "2026-12-17T08:34:32.517725+00:00",
+        "left": "2026-12-17T08:35:25.027556+00:00",
+        "right": "2026-12-17T08:35:25.094613+00:00"
+      },
+      "end": {
+        "after": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "before": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "begin_sha256": "b185196e172513f4e6caaf0e842a1b88eb429f846780b852663d264e1f618eb1",
+        "ended": "2026-12-17T08:34:32.449706+00:00",
+        "launched": "2026-12-17T08:34:29.673916+00:00",
+        "outcome": "complete",
+        "status": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "f56232ba9c37bb9f12c29dec70a0589e30a42c8d3958a4f7e2bfc2263576f81d"
+      },
+      "stdout": "DEVICE gfx942 304 70226015 70226015 2100000\nPICK 39 366141686100374245 26a0a2746fcec5060c0144a22a54a13a79ac13c018ceeee35a08080041a0cc09\nBIND 0 136 73728 1 1 256 1 1 0 0 01000000010008000100014c200100000006000000060000010000000006000000000000000000000000000000000000000600000000240000060000000024000000803a0000000000000000000000000000000000000000000600000000240000060000000024000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 0 0 2359296 3486871f064d0dbd2d32e6466c7dc5a145cdd642d8cd7a6e0b7ed70bd94c546e\nBIND 1 136 73728 1 1 256 1 1 0 0 01000000010000000100014c200100000006000000060000010000000006000000000000000000000000000000000000000600000000240000060000000024000000803a0000000000000000000000000000000000000000000600000000240000060000000024000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 1 0 2359296 3486871f064d0dbd2d32e6466c7dc5a145cdd642d8cd7a6e0b7ed70bd94c546e\nBIND 2 136 73728 1 1 256 1 1 0 0 01000000010008000100014c200100000006000000060000010000000006000000000000000000000000000000000000000600000000240000060000000024000000803a0000000000000000000000000000000000000000000600000000240000060000000024000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 2 0 2359296 3486871f064d0dbd2d32e6466c7dc5a145cdd642d8cd7a6e0b7ed70bd94c546e\nBIND 3 136 73728 1 1 256 1 1 0 0 01000000010001000100014c200100000006000000060000010000000006000000000000000000000000000000000000000600000000240000060000000024000000803a0000000000000000000000000000000000000000000600000000240000060000000024000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 3 0 2359296 3486871f064d0dbd2d32e6466c7dc5a145cdd642d8cd7a6e0b7ed70bd94c546e\nGATE rows 0 0 2359296 a398b196d7c38ce8bc4d3bcfb1bb1d369bcea8332ea1f50cd88db3176aa9eed6\nGATE rows 1 0 2359296 a398b196d7c38ce8bc4d3bcfb1bb1d369bcea8332ea1f50cd88db3176aa9eed6\nGATE rows 2 0 2359296 a398b196d7c38ce8bc4d3bcfb1bb1d369bcea8332ea1f50cd88db3176aa9eed6\nGATE rows 3 0 2359296 a398b196d7c38ce8bc4d3bcfb1bb1d369bcea8332ea1f50cd88db3176aa9eed6\nGATE cols 0 0 2359296 f9990a4029d295da1c615cc5cd9a7e06712e3567700363fe9ede989c436ebae1\nGATE cols 1 0 2359296 f9990a4029d295da1c615cc5cd9a7e06712e3567700363fe9ede989c436ebae1\nGATE cols 2 0 2359296 f9990a4029d295da1c615cc5cd9a7e06712e3567700363fe9ede989c436ebae1\nGATE cols 3 0 2359296 f9990a4029d295da1c615cc5cd9a7e06712e3567700363fe9ede989c436ebae1\nGATE general 0 0 2359296 7d48fc2d942659d7e6afd3db8147b1f66246dd43d0f9616396e1c0762981b6d9\nGATE general 1 0 2359296 5e962261f3b302437da0f4ff266ad8673147b5c44a415e7d9db1d62f9d768d9b\nGATE general 2 0 2359296 7d48fc2d942659d7e6afd3db8147b1f66246dd43d0f9616396e1c0762981b6d9\nGATE general 3 0 2359296 5e962261f3b302437da0f4ff266ad8673147b5c44a415e7d9db1d62f9d768d9b\nIDENTITY f12f552522f1bea4af7f7bddefe82cd1360096f35beb045616562e8abad82e40\nEND\n"
+    },
+    {
+      "begin": {
+        "opening": {
+          "device": "2026-12-17T08:34:32.844535+00:00",
+          "left": "2026-12-17T08:35:25.353826+00:00",
+          "right": "2026-12-17T08:35:25.421586+00:00"
+        },
+        "pins": {
+          "approval": {
+            "checked": "2026-12-17T08:35:25.176023+00:00",
+            "permits": {
+              "constants": {
+                "issued": "issued 2026-12-17T08:26:40Z",
+                "line": "APPROVED constants a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+                "sha256": "0199084d92698b899b0869f50dc7e2859d58445ada6140f9373957c3a6f846b1"
+              },
+              "panel": {
+                "issued": "issued 2026-12-17T08:34:01Z",
+                "line": "APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71",
+                "sha256": "0fc73bd7218f01f9bf7f322cda61c1f62bd26a0c83c65bcbc709dd07d91e586c"
+              }
+            }
+          },
+          "command": [
+            "gate",
+            1024,
+            5905,
+            5120,
+            "T",
+            142,
+            366141686046418089,
+            "18ee8e3591e62c5b2a32230a7702b54cb68935cea78596e195ebd8e90908bc23",
+            282,
+            537018369,
+            4,
+            256,
+            1275199492,
+            "-"
+          ],
+          "compiled": "ae0800cc2b03c2d408abac189d861cf7e41cda2680ce6e4d85d31a8c90693f58",
+          "device_sha256": "e94b6e974db3d4b00c8934227931cbb516210e332c01b43b75e8178b7442a7f3",
+          "forecast_sha256": null,
+          "frame": "da4ffce8ab70876fddc3a80eff9ce321724dac9065caeb21a3b905e0d78086f4",
+          "key": {
+            "body": "634d843d63bee383236efaa848e60547a44395c1e9b7fa95e08f71b2e155c6dc",
+            "id": "ks-3622d3aadda97a41",
+            "index": 142,
+            "lane": "bare",
+            "macro": "gfx942|bf16|192|128|64",
+            "problem": "gfx942|1024|5905|5120|1",
+            "symbol": "18ee8e3591e62c5b2a32230a7702b54cb68935cea78596e195ebd8e90908bc23",
+            "uid": "0uR2vphvNV1t"
+          },
+          "path": "OFF-heuristic/same-function/packet-replay",
+          "plan_sha256": "f90742a14758d356319768a6a35d03e628cba6472eb7ffbaa2785f8ff394b747",
+          "prior": "-",
+          "revision": "a2e253e85ea02c9543be480745e585ba735ebb71",
+          "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "sources": {
+            "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+            "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+            "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+            "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+            "tools/kstart/build.sh": "7590573a1e8d537ae565d75d4a57e283b33b249227e250b67c2540a2df5214a2",
+            "tools/kstart/frame.patch": "8a183fe9e76110a78d844ee26607b211b036633cf2bcc9fbe8b7d7660cb4ebf9",
+            "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+            "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd"
+          },
+          "stage": "gate"
+        },
+        "started": "2026-12-17T08:34:32.934557+00:00"
+      },
+      "closing": {
+        "device": "2026-12-17T08:34:39.133441+00:00",
+        "left": "2026-12-17T08:35:31.279821+00:00",
+        "right": "2026-12-17T08:35:31.344131+00:00"
+      },
+      "end": {
+        "after": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "before": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "begin_sha256": "72e74015cc2cc2fee9960005a35866035e77721b6bda60636abc0fb294a403de",
+        "ended": "2026-12-17T08:34:39.066975+00:00",
+        "launched": "2026-12-17T08:34:34.690018+00:00",
+        "outcome": "complete",
+        "status": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "b07e5915fc2432f8ed2a5e34e9ece54e8eea6b78deafb67cc46a181d9c5fad00"
+      },
+      "stdout": "DEVICE gfx942 304 70226015 70226015 2100000\nPICK 142 366141686046418089 18ee8e3591e62c5b2a32230a7702b54cb68935cea78596e195ebd8e90908bc23\nBIND 0 136 72192 1 1 256 1 1 0 0 01000000014002200400024c1a01000000040000111700000100000000140000000000000000000000000000000000000014000000005000001400000054cd010000803a00000000000000000000000000000000000000000004000000445c000004000000445c000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 0 0 6046720 7098eaea249c8b0bec3f4ae4d88b3a7ff62e7d641826238166d35ac655a8b558\nBIND 1 136 72192 1 1 256 1 1 0 0 01000000014000000400024c1a01000000040000111700000100000000140000000000000000000000000000000000000014000000005000001400000054cd010000803a00000000000000000000000000000000000000000004000000445c000004000000445c000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 1 0 6046720 7098eaea249c8b0bec3f4ae4d88b3a7ff62e7d641826238166d35ac655a8b558\nBIND 2 136 72192 1 1 256 1 1 0 0 01000000014002200400024c1a01000000040000111700000100000000140000000000000000000000000000000000000014000000005000001400000054cd010000803a00000000000000000000000000000000000000000004000000445c000004000000445c000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 2 0 6046720 7098eaea249c8b0bec3f4ae4d88b3a7ff62e7d641826238166d35ac655a8b558\nBIND 3 136 72192 1 1 256 1 1 0 0 01000000014001200400024c1a01000000040000111700000100000000140000000000000000000000000000000000000014000000005000001400000054cd010000803a00000000000000000000000000000000000000000004000000445c000004000000445c000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 3 0 6046720 7098eaea249c8b0bec3f4ae4d88b3a7ff62e7d641826238166d35ac655a8b558\nGATE rows 0 0 6046720 3b796420daa713bde0a89313e70d95671132f2f634dba2e518625a7dd6a18f3f\nGATE rows 1 0 6046720 e944d4e544064ab859dbeae7fdfe49bfd7058c1fe9130291fe9347ba5b6bfca0\nGATE rows 2 0 6046720 3b796420daa713bde0a89313e70d95671132f2f634dba2e518625a7dd6a18f3f\nGATE rows 3 0 6046720 e944d4e544064ab859dbeae7fdfe49bfd7058c1fe9130291fe9347ba5b6bfca0\nGATE cols 0 0 6046720 7b1777e9d13cd561f1ba85fb514c15925aad1e124fe2b7763043ad8eaf15f314\nGATE cols 1 0 6046720 7b1777e9d13cd561f1ba85fb514c15925aad1e124fe2b7763043ad8eaf15f314\nGATE cols 2 0 6046720 7b1777e9d13cd561f1ba85fb514c15925aad1e124fe2b7763043ad8eaf15f314\nGATE cols 3 0 6046720 7b1777e9d13cd561f1ba85fb514c15925aad1e124fe2b7763043ad8eaf15f314\nGATE general 0 0 6046720 114855bd1c0fb902df455e4d64b496814dc3d3a0bb2464808bef6dc0f4cd4679\nGATE general 1 0 6046720 f1f92145fe06da6a169a2f93650c8a755efb30f54c2db312b12fa0c9b701c6d7\nGATE general 2 0 6046720 114855bd1c0fb902df455e4d64b496814dc3d3a0bb2464808bef6dc0f4cd4679\nGATE general 3 0 6046720 f1f92145fe06da6a169a2f93650c8a755efb30f54c2db312b12fa0c9b701c6d7\nIDENTITY 3ae5c6f116a7b6b8922f58a79cc07864af5fe47da5e46ebf543a48c8b48a42f1\nEND\n"
+    },
+    {
+      "begin": {
+        "opening": {
+          "device": "2026-12-17T08:34:39.435975+00:00",
+          "left": "2026-12-17T08:35:31.577721+00:00",
+          "right": "2026-12-17T08:35:31.641604+00:00"
+        },
+        "pins": {
+          "approval": {
+            "checked": "2026-12-17T08:35:31.418019+00:00",
+            "permits": {
+              "constants": {
+                "issued": "issued 2026-12-17T08:26:40Z",
+                "line": "APPROVED constants a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+                "sha256": "0199084d92698b899b0869f50dc7e2859d58445ada6140f9373957c3a6f846b1"
+              },
+              "panel": {
+                "issued": "issued 2026-12-17T08:34:01Z",
+                "line": "APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71",
+                "sha256": "0fc73bd7218f01f9bf7f322cda61c1f62bd26a0c83c65bcbc709dd07d91e586c"
+              }
+            }
+          },
+          "command": [
+            "gate",
+            1152,
+            4096,
+            576,
+            "T",
+            109,
+            366141686074234869,
+            "7aeb987c780e0d4c0590702be7f2260bb72cd8c3076da0098e3e08a0010b29af",
+            288,
+            17825793,
+            13,
+            256,
+            1275592705,
+            "-"
+          ],
+          "compiled": "ae0800cc2b03c2d408abac189d861cf7e41cda2680ce6e4d85d31a8c90693f58",
+          "device_sha256": "e94b6e974db3d4b00c8934227931cbb516210e332c01b43b75e8178b7442a7f3",
+          "forecast_sha256": null,
+          "frame": "da4ffce8ab70876fddc3a80eff9ce321724dac9065caeb21a3b905e0d78086f4",
+          "key": {
+            "body": "c6f405a2a3337d2958aceda5b071670e88ec268a995f86fededf355c9cd2988f",
+            "id": "ks-51c68f7e2603b8bc",
+            "index": 109,
+            "lane": "bare",
+            "macro": "gfx942|bf16|128|128|64",
+            "problem": "gfx942|1152|4096|576|1",
+            "symbol": "7aeb987c780e0d4c0590702be7f2260bb72cd8c3076da0098e3e08a0010b29af",
+            "uid": "0uR2vphxGDRd"
+          },
+          "path": "OFF-heuristic/same-function/packet-replay",
+          "plan_sha256": "f90742a14758d356319768a6a35d03e628cba6472eb7ffbaa2785f8ff394b747",
+          "prior": "-",
+          "revision": "a2e253e85ea02c9543be480745e585ba735ebb71",
+          "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "sources": {
+            "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+            "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+            "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+            "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+            "tools/kstart/build.sh": "7590573a1e8d537ae565d75d4a57e283b33b249227e250b67c2540a2df5214a2",
+            "tools/kstart/frame.patch": "8a183fe9e76110a78d844ee26607b211b036633cf2bcc9fbe8b7d7660cb4ebf9",
+            "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+            "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd"
+          },
+          "stage": "gate"
+        },
+        "started": "2026-12-17T08:34:39.501809+00:00"
+      },
+      "closing": {
+        "device": "2026-12-17T08:34:44.592092+00:00",
+        "left": "2026-12-17T08:35:36.642459+00:00",
+        "right": "2026-12-17T08:35:36.707000+00:00"
+      },
+      "end": {
+        "after": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "before": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "begin_sha256": "3ec78d28496edd7224a2ceffad68d9775cb2c0046e15e81a5dd5f9dd2b2a971f",
+        "ended": "2026-12-17T08:34:44.524933+00:00",
+        "launched": "2026-12-17T08:34:41.230642+00:00",
+        "outcome": "complete",
+        "status": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "80c6bc1fe931c57c35f91bdead58f038d9fa9f01d4edbce8ce891107c48ee945"
+      },
+      "stdout": "DEVICE gfx942 304 70226015 70226015 2100000\nPICK 109 366141686074234869 7aeb987c780e0d4c0590702be7f2260bb72cd8c3076da0098e3e08a0010b29af\nBIND 0 136 73728 1 1 256 1 1 0 0 01000000010010010100084c2001000080040000001000000100000040020000000000000000000000000000000000004002000000200a0040020000000024000000803a0000000000000000000000000000000000000000800400000000480080040000000048000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 0 0 4718592 d8d8fee6c7af344905a68195ab3634f565cca873796d16cf5b710fff5d9f36ec\nBIND 1 136 73728 1 1 256 1 1 0 0 01000000010000000100084c2001000080040000001000000100000040020000000000000000000000000000000000004002000000200a0040020000000024000000803a0000000000000000000000000000000000000000800400000000480080040000000048000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 1 0 4718592 d8d8fee6c7af344905a68195ab3634f565cca873796d16cf5b710fff5d9f36ec\nBIND 2 136 73728 1 1 256 1 1 0 0 01000000010010010100084c2001000080040000001000000100000040020000000000000000000000000000000000004002000000200a0040020000000024000000803a0000000000000000000000000000000000000000800400000000480080040000000048000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 2 0 4718592 d8d8fee6c7af344905a68195ab3634f565cca873796d16cf5b710fff5d9f36ec\nBIND 3 136 73728 1 1 256 1 1 0 0 01000000010001010100084c2001000080040000001000000100000040020000000000000000000000000000000000004002000000200a0040020000000024000000803a0000000000000000000000000000000000000000800400000000480080040000000048000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 3 0 4718592 d8d8fee6c7af344905a68195ab3634f565cca873796d16cf5b710fff5d9f36ec\nGATE rows 0 0 4718592 9f717af5c2451da492cb4c5c7d90e698e8aefbac0540afd604ebe806df34fb2f\nGATE rows 1 0 4718592 9f717af5c2451da492cb4c5c7d90e698e8aefbac0540afd604ebe806df34fb2f\nGATE rows 2 0 4718592 9f717af5c2451da492cb4c5c7d90e698e8aefbac0540afd604ebe806df34fb2f\nGATE rows 3 0 4718592 9f717af5c2451da492cb4c5c7d90e698e8aefbac0540afd604ebe806df34fb2f\nGATE cols 0 0 4718592 eac465ff7f6ba710313a60ce102f6a52c91a6ac92cbd64e453f19542a3162a71\nGATE cols 1 0 4718592 eac465ff7f6ba710313a60ce102f6a52c91a6ac92cbd64e453f19542a3162a71\nGATE cols 2 0 4718592 eac465ff7f6ba710313a60ce102f6a52c91a6ac92cbd64e453f19542a3162a71\nGATE cols 3 0 4718592 eac465ff7f6ba710313a60ce102f6a52c91a6ac92cbd64e453f19542a3162a71\nGATE general 0 0 4718592 b4ad7d96420586d66fa08357a64d69e9aed740dc49f3841f9fe606947c3cb4a1\nGATE general 1 0 4718592 828611cb1cc0af57a2e4722eecc01a0866688ed05376d49f537c8d4e2ad2b0c1\nGATE general 2 0 4718592 b4ad7d96420586d66fa08357a64d69e9aed740dc49f3841f9fe606947c3cb4a1\nGATE general 3 0 4718592 828611cb1cc0af57a2e4722eecc01a0866688ed05376d49f537c8d4e2ad2b0c1\nIDENTITY c7434b0458985833ef9b6b745368ed3791a8b5d630f22619653ac51589ead80d\nEND\n"
+    },
+    {
+      "begin": {
+        "opening": {
+          "device": "2026-12-17T08:34:44.904724+00:00",
+          "left": "2026-12-17T08:35:36.949669+00:00",
+          "right": "2026-12-17T08:35:37.013604+00:00"
+        },
+        "pins": {
+          "approval": {
+            "checked": "2026-12-17T08:35:36.782835+00:00",
+            "permits": {
+              "constants": {
+                "issued": "issued 2026-12-17T08:26:40Z",
+                "line": "APPROVED constants a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+                "sha256": "0199084d92698b899b0869f50dc7e2859d58445ada6140f9373957c3a6f846b1"
+              },
+              "panel": {
+                "issued": "issued 2026-12-17T08:34:01Z",
+                "line": "APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71",
+                "sha256": "0fc73bd7218f01f9bf7f322cda61c1f62bd26a0c83c65bcbc709dd07d91e586c"
+              }
+            }
+          },
+          "command": [
+            "gate",
+            6144,
+            384,
+            384,
+            "T",
+            37,
+            366141686102824070,
+            "25f093e9e5885722f016f52f6a8157e47618085c4c5869cba801dc987e7c21f9",
+            288,
+            524289,
+            38,
+            256,
+            1275133953,
+            "-"
+          ],
+          "compiled": "ae0800cc2b03c2d408abac189d861cf7e41cda2680ce6e4d85d31a8c90693f58",
+          "device_sha256": "e94b6e974db3d4b00c8934227931cbb516210e332c01b43b75e8178b7442a7f3",
+          "forecast_sha256": null,
+          "frame": "da4ffce8ab70876fddc3a80eff9ce321724dac9065caeb21a3b905e0d78086f4",
+          "key": {
+            "body": "3ef7752d73d897f630d345ac49812ab7815562c10056f2c103072b084f07316b",
+            "id": "ks-71466050404ed51d",
+            "index": 37,
+            "lane": "bare",
+            "macro": "gfx942|bf16|64|128|128",
+            "problem": "gfx942|6144|384|384|1",
+            "symbol": "25f093e9e5885722f016f52f6a8157e47618085c4c5869cba801dc987e7c21f9",
+            "uid": "0uR2vphzCAnm"
+          },
+          "path": "OFF-heuristic/same-function/packet-replay",
+          "plan_sha256": "f90742a14758d356319768a6a35d03e628cba6472eb7ffbaa2785f8ff394b747",
+          "prior": "-",
+          "revision": "a2e253e85ea02c9543be480745e585ba735ebb71",
+          "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "sources": {
+            "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+            "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+            "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+            "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+            "tools/kstart/build.sh": "7590573a1e8d537ae565d75d4a57e283b33b249227e250b67c2540a2df5214a2",
+            "tools/kstart/frame.patch": "8a183fe9e76110a78d844ee26607b211b036633cf2bcc9fbe8b7d7660cb4ebf9",
+            "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+            "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd"
+          },
+          "stage": "gate"
+        },
+        "started": "2026-12-17T08:34:44.974962+00:00"
+      },
+      "closing": {
+        "device": "2026-12-17T08:34:48.997388+00:00",
+        "left": "2026-12-17T08:35:40.952141+00:00",
+        "right": "2026-12-17T08:35:41.030789+00:00"
+      },
+      "end": {
+        "after": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "before": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "begin_sha256": "0638264307973eeed1ab00f19bc62b294a303af0095f20d398d1082fe4616c04",
+        "ended": "2026-12-17T08:34:48.916807+00:00",
+        "launched": "2026-12-17T08:34:46.372488+00:00",
+        "outcome": "complete",
+        "status": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "7cb7b6f7be2f47d1b05d7db93bba77dee3f79c8164caa464a826a9008e850ff7"
+      },
+      "stdout": "DEVICE gfx942 304 70226015 70226015 2100000\nPICK 37 366141686102824070 25f093e9e5885722f016f52f6a8157e47618085c4c5869cba801dc987e7c21f9\nBIND 0 136 73728 1 1 256 1 1 0 0 01000000010008000100014c200100000018000080010000010000008001000000000000000000000000000000000000800100000000240080010000004002000000803a0000000000000000000000000000000000000000001800000000240000180000000024000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 0 0 2359296 7c7b3ac2b9ea3c63ea0d92fa2512ced610c2c62e5dc86186f60e82ee3fecf9fd\nBIND 1 136 73728 1 1 256 1 1 0 0 01000000010000000100014c200100000018000080010000010000008001000000000000000000000000000000000000800100000000240080010000004002000000803a0000000000000000000000000000000000000000001800000000240000180000000024000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 1 0 2359296 7c7b3ac2b9ea3c63ea0d92fa2512ced610c2c62e5dc86186f60e82ee3fecf9fd\nBIND 2 136 73728 1 1 256 1 1 0 0 01000000010008000100014c200100000018000080010000010000008001000000000000000000000000000000000000800100000000240080010000004002000000803a0000000000000000000000000000000000000000001800000000240000180000000024000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 2 0 2359296 7c7b3ac2b9ea3c63ea0d92fa2512ced610c2c62e5dc86186f60e82ee3fecf9fd\nBIND 3 136 73728 1 1 256 1 1 0 0 01000000010001000100014c200100000018000080010000010000008001000000000000000000000000000000000000800100000000240080010000004002000000803a0000000000000000000000000000000000000000001800000000240000180000000024000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 3 0 2359296 7c7b3ac2b9ea3c63ea0d92fa2512ced610c2c62e5dc86186f60e82ee3fecf9fd\nGATE rows 0 0 2359296 eec485e6cb0e6ab45a7f583ac557e9e37f21bcfc01e8f6a904401a245e56bf06\nGATE rows 1 0 2359296 eec485e6cb0e6ab45a7f583ac557e9e37f21bcfc01e8f6a904401a245e56bf06\nGATE rows 2 0 2359296 eec485e6cb0e6ab45a7f583ac557e9e37f21bcfc01e8f6a904401a245e56bf06\nGATE rows 3 0 2359296 eec485e6cb0e6ab45a7f583ac557e9e37f21bcfc01e8f6a904401a245e56bf06\nGATE cols 0 0 2359296 a31c1f08ce6cf769c973575723b84dc4e3ea35395d3ac0acb7e0a552abd31f28\nGATE cols 1 0 2359296 a31c1f08ce6cf769c973575723b84dc4e3ea35395d3ac0acb7e0a552abd31f28\nGATE cols 2 0 2359296 a31c1f08ce6cf769c973575723b84dc4e3ea35395d3ac0acb7e0a552abd31f28\nGATE cols 3 0 2359296 a31c1f08ce6cf769c973575723b84dc4e3ea35395d3ac0acb7e0a552abd31f28\nGATE general 0 0 2359296 2bcc0c4a918e2a1479fed1bea4e854c22c2593289b054dced0088256249b6630\nGATE general 1 0 2359296 f28d579c6c9dce62414790489ec2dea57dfdae7ebe8e0652cb22d514d49134e0\nGATE general 2 0 2359296 2bcc0c4a918e2a1479fed1bea4e854c22c2593289b054dced0088256249b6630\nGATE general 3 0 2359296 f28d579c6c9dce62414790489ec2dea57dfdae7ebe8e0652cb22d514d49134e0\nIDENTITY dd5b7b29a183ea4fb92af00fb5c0bdeb1699661667e63ff6f62a9fabac0a3ecb\nEND\n"
+    },
+    {
+      "begin": {
+        "opening": {
+          "device": "2026-12-17T08:34:49.294011+00:00",
+          "left": "2026-12-17T08:35:41.253036+00:00",
+          "right": "2026-12-17T08:35:41.322520+00:00"
+        },
+        "pins": {
+          "approval": {
+            "checked": "2026-12-17T08:35:41.103098+00:00",
+            "permits": {
+              "constants": {
+                "issued": "issued 2026-12-17T08:26:40Z",
+                "line": "APPROVED constants a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+                "sha256": "0199084d92698b899b0869f50dc7e2859d58445ada6140f9373957c3a6f846b1"
+              },
+              "panel": {
+                "issued": "issued 2026-12-17T08:34:01Z",
+                "line": "APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71",
+                "sha256": "0fc73bd7218f01f9bf7f322cda61c1f62bd26a0c83c65bcbc709dd07d91e586c"
+              }
+            }
+          },
+          "command": [
+            "gate",
+            462,
+            768,
+            768,
+            "T",
+            15,
+            366141686123571516,
+            "2ad50978335cb8cd9a4af63dca09f62449a119fed2b140214d1e2ecc1566bd22",
+            192,
+            524289,
+            127,
+            256,
+            1275133960,
+            "-"
+          ],
+          "compiled": "ae0800cc2b03c2d408abac189d861cf7e41cda2680ce6e4d85d31a8c90693f58",
+          "device_sha256": "e94b6e974db3d4b00c8934227931cbb516210e332c01b43b75e8178b7442a7f3",
+          "forecast_sha256": null,
+          "frame": "da4ffce8ab70876fddc3a80eff9ce321724dac9065caeb21a3b905e0d78086f4",
+          "key": {
+            "body": "7341c3b4c43f96ab40a0e11274421617cae668a0adddadfe7c4f4e31d36a65c1",
+            "id": "ks-7a5c88eedc23d3d1",
+            "index": 15,
+            "lane": "bare",
+            "macro": "gfx942|bf16|64|32|128",
+            "problem": "gfx942|462|768|768|1",
+            "symbol": "2ad50978335cb8cd9a4af63dca09f62449a119fed2b140214d1e2ecc1566bd22",
+            "uid": "0uR2vpi0bEA0"
+          },
+          "path": "OFF-heuristic/same-function/packet-replay",
+          "plan_sha256": "f90742a14758d356319768a6a35d03e628cba6472eb7ffbaa2785f8ff394b747",
+          "prior": "-",
+          "revision": "a2e253e85ea02c9543be480745e585ba735ebb71",
+          "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "sources": {
+            "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+            "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+            "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+            "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+            "tools/kstart/build.sh": "7590573a1e8d537ae565d75d4a57e283b33b249227e250b67c2540a2df5214a2",
+            "tools/kstart/frame.patch": "8a183fe9e76110a78d844ee26607b211b036633cf2bcc9fbe8b7d7660cb4ebf9",
+            "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+            "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd"
+          },
+          "stage": "gate"
+        },
+        "started": "2026-12-17T08:34:49.359856+00:00"
+      },
+      "closing": {
+        "device": "2026-12-17T08:34:53.250445+00:00",
+        "left": "2026-12-17T08:35:45.145912+00:00",
+        "right": "2026-12-17T08:35:45.209815+00:00"
+      },
+      "end": {
+        "after": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "before": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "begin_sha256": "071cace4cb908833c747a251b928e64ba85c1a2b04469a39ba942e6921409212",
+        "ended": "2026-12-17T08:34:53.184404+00:00",
+        "launched": "2026-12-17T08:34:51.173765+00:00",
+        "outcome": "complete",
+        "status": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "30fdf60bd1d73ca76a280f4d0bea73ebdd74da50729cc7eb3945f9f9cb09ba09"
+      },
+      "stdout": "DEVICE gfx942 304 70226015 70226015 2100000\nPICK 15 366141686123571516 2ad50978335cb8cd9a4af63dca09f62449a119fed2b140214d1e2ecc1566bd22\nBIND 0 136 49152 1 1 256 1 1 0 0 01000000010008000800014cc0000000ce0100000003000001000000000300000000000000000000000000000000000000030000006a050000030000000009000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 0 0 354816 4bedfbb022d3bc419d69ebcde554f66f7bea9f12b1ed3bc3c45e25b7b79b90a4\nBIND 1 136 49152 1 1 256 1 1 0 0 01000000010000000800014cc0000000ce0100000003000001000000000300000000000000000000000000000000000000030000006a050000030000000009000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 1 0 354816 4bedfbb022d3bc419d69ebcde554f66f7bea9f12b1ed3bc3c45e25b7b79b90a4\nBIND 2 136 49152 1 1 256 1 1 0 0 01000000010008000800014cc0000000ce0100000003000001000000000300000000000000000000000000000000000000030000006a050000030000000009000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 2 0 354816 4bedfbb022d3bc419d69ebcde554f66f7bea9f12b1ed3bc3c45e25b7b79b90a4\nBIND 3 136 49152 1 1 256 1 1 0 0 01000000010001000800014cc0000000ce0100000003000001000000000300000000000000000000000000000000000000030000006a050000030000000009000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 3 0 354816 4bedfbb022d3bc419d69ebcde554f66f7bea9f12b1ed3bc3c45e25b7b79b90a4\nGATE rows 0 0 354816 1e50876d03b06c6e4b39ee66feefd07b959fe64e3e94721fe4e277328d4cb4dd\nGATE rows 1 0 354816 1e50876d03b06c6e4b39ee66feefd07b959fe64e3e94721fe4e277328d4cb4dd\nGATE rows 2 0 354816 1e50876d03b06c6e4b39ee66feefd07b959fe64e3e94721fe4e277328d4cb4dd\nGATE rows 3 0 354816 1e50876d03b06c6e4b39ee66feefd07b959fe64e3e94721fe4e277328d4cb4dd\nGATE cols 0 0 354816 ba5c24359c772552f1a9a86ee2ebfbb5bf016614edb47d9762a2891fc89939d5\nGATE cols 1 0 354816 ba5c24359c772552f1a9a86ee2ebfbb5bf016614edb47d9762a2891fc89939d5\nGATE cols 2 0 354816 ba5c24359c772552f1a9a86ee2ebfbb5bf016614edb47d9762a2891fc89939d5\nGATE cols 3 0 354816 ba5c24359c772552f1a9a86ee2ebfbb5bf016614edb47d9762a2891fc89939d5\nGATE general 0 0 354816 029eeaada180faf6258b5cec8eaedf8841e0fc8991616f016eaaa1d676ebd35a\nGATE general 1 0 354816 b3ce5ca231f3119acb6d5bd11c814c1093d19d6da45abf5ac9c32eab8ab1277a\nGATE general 2 0 354816 029eeaada180faf6258b5cec8eaedf8841e0fc8991616f016eaaa1d676ebd35a\nGATE general 3 0 354816 b3ce5ca231f3119acb6d5bd11c814c1093d19d6da45abf5ac9c32eab8ab1277a\nIDENTITY 90d31ff87dc0ac7182eb552b33378bb57cb1d2de3d841d493d8312e07255d12c\nEND\n"
+    },
+    {
+      "begin": {
+        "opening": {
+          "device": "2026-12-17T08:34:53.527678+00:00",
+          "left": "2026-12-17T08:35:45.419030+00:00",
+          "right": "2026-12-17T08:35:45.482690+00:00"
+        },
+        "pins": {
+          "approval": {
+            "checked": "2026-12-17T08:35:45.278248+00:00",
+            "permits": {
+              "constants": {
+                "issued": "issued 2026-12-17T08:26:40Z",
+                "line": "APPROVED constants a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+                "sha256": "0199084d92698b899b0869f50dc7e2859d58445ada6140f9373957c3a6f846b1"
+              },
+              "panel": {
+                "issued": "issued 2026-12-17T08:34:01Z",
+                "line": "APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71",
+                "sha256": "0fc73bd7218f01f9bf7f322cda61c1f62bd26a0c83c65bcbc709dd07d91e586c"
+              }
+            }
+          },
+          "command": [
+            "gate",
+            3584,
+            16384,
+            8192,
+            "T",
+            2,
+            366141686110911396,
+            "4ac865a26c5c2dd358400ab0b84c5163ddb73bb3b092968e04d3466a4e049992",
+            1184,
+            554172417,
+            4,
+            256,
+            1275133953,
+            "-"
+          ],
+          "compiled": "ae0800cc2b03c2d408abac189d861cf7e41cda2680ce6e4d85d31a8c90693f58",
+          "device_sha256": "e94b6e974db3d4b00c8934227931cbb516210e332c01b43b75e8178b7442a7f3",
+          "forecast_sha256": null,
+          "frame": "da4ffce8ab70876fddc3a80eff9ce321724dac9065caeb21a3b905e0d78086f4",
+          "key": {
+            "body": "0615161e9a34f4592ddbf8acaab838948fbb11cc617bcd68009fcb82fb2b8230",
+            "id": "ks-7ea5aa0fcb138ca0",
+            "index": 2,
+            "lane": "bare",
+            "macro": "gfx942|bf16|224|224|64",
+            "problem": "gfx942|3584|16384|8192|1",
+            "symbol": "4ac865a26c5c2dd358400ab0b84c5163ddb73bb3b092968e04d3466a4e049992",
+            "uid": "0uR2vphzk6gW"
+          },
+          "path": "OFF-heuristic/same-function/packet-replay",
+          "plan_sha256": "f90742a14758d356319768a6a35d03e628cba6472eb7ffbaa2785f8ff394b747",
+          "prior": "-",
+          "revision": "a2e253e85ea02c9543be480745e585ba735ebb71",
+          "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "sources": {
+            "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+            "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+            "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+            "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+            "tools/kstart/build.sh": "7590573a1e8d537ae565d75d4a57e283b33b249227e250b67c2540a2df5214a2",
+            "tools/kstart/frame.patch": "8a183fe9e76110a78d844ee26607b211b036633cf2bcc9fbe8b7d7660cb4ebf9",
+            "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+            "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd"
+          },
+          "stage": "gate"
+        },
+        "started": "2026-12-17T08:34:53.593190+00:00"
+      },
+      "closing": {
+        "device": "2026-12-17T08:35:18.571081+00:00",
+        "left": "2026-12-17T08:36:10.587128+00:00",
+        "right": "2026-12-17T08:36:10.650103+00:00"
+      },
+      "end": {
+        "after": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "before": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "begin_sha256": "ba00fc2c45372c6d96f835c142e1c2b520cda6bfa9f64ec8532521da7f43405f",
+        "ended": "2026-12-17T08:35:18.505799+00:00",
+        "launched": "2026-12-17T08:34:55.319529+00:00",
+        "outcome": "complete",
+        "status": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "a75059f1dad83391b3f1a4a8da9a6f44ec0b9c92329427a8d0a1b9835dd18dc1"
+      },
+      "stdout": "DEVICE gfx942 304 70226015 70226015 2100000\nPICK 2 366141686110911396 4ac865a26c5c2dd358400ab0b84c5163ddb73bb3b092968e04d3466a4e049992\nBIND 0 136 303104 1 1 256 1 1 0 0 01000000010008210100014ca0040000000e000000400000010000000020000000000000000000000000000000000000002000000000c00100200000000000080000803a0000000000000000000000000000000000000000000e000000008003000e0000000080030000000000000000000000000000000000000000000000000000000000000000\nGATE exact 0 0 58720256 d5004fa1c5898aec919635d8f40d0ce8c839898450a7fff74f4e2572403d9781\nBIND 1 136 303104 1 1 256 1 1 0 0 01000000010000000100014ca0040000000e000000400000010000000020000000000000000000000000000000000000002000000000c00100200000000000080000803a0000000000000000000000000000000000000000000e000000008003000e0000000080030000000000000000000000000000000000000000000000000000000000000000\nGATE exact 1 0 58720256 d5004fa1c5898aec919635d8f40d0ce8c839898450a7fff74f4e2572403d9781\nBIND 2 136 303104 1 1 256 1 1 0 0 01000000010008210100014ca0040000000e000000400000010000000020000000000000000000000000000000000000002000000000c00100200000000000080000803a0000000000000000000000000000000000000000000e000000008003000e0000000080030000000000000000000000000000000000000000000000000000000000000000\nGATE exact 2 0 58720256 d5004fa1c5898aec919635d8f40d0ce8c839898450a7fff74f4e2572403d9781\nBIND 3 136 303104 1 1 256 1 1 0 0 01000000010001210100014ca0040000000e000000400000010000000020000000000000000000000000000000000000002000000000c00100200000000000080000803a0000000000000000000000000000000000000000000e000000008003000e0000000080030000000000000000000000000000000000000000000000000000000000000000\nGATE exact 3 0 58720256 d5004fa1c5898aec919635d8f40d0ce8c839898450a7fff74f4e2572403d9781\nGATE rows 0 0 58720256 4fd00660333ec4e4a768a95586b57444065d1d174b49a899fd11ea82235b1e5f\nGATE rows 1 0 58720256 40d04476d86cc145be46c8208ae8a9200116c92132a23ab69feacb054fa74f62\nGATE rows 2 0 58720256 4fd00660333ec4e4a768a95586b57444065d1d174b49a899fd11ea82235b1e5f\nGATE rows 3 0 58720256 40d04476d86cc145be46c8208ae8a9200116c92132a23ab69feacb054fa74f62\nGATE cols 0 8096 58720256 0a677ec9bfe0661be2c23ae848e0ad1e85c3c3c459a5bc60f2942f538c4029ef\nGATE cols 1 0 58720256 1bc87f6419ce92b8de097437e3c0795b7cf9eeb3f0c7d840f7a9835123ae50a6\nGATE cols 2 8096 58720256 0a677ec9bfe0661be2c23ae848e0ad1e85c3c3c459a5bc60f2942f538c4029ef\nGATE cols 3 0 58720256 1bc87f6419ce92b8de097437e3c0795b7cf9eeb3f0c7d840f7a9835123ae50a6\nGATE general 0 0 58720256 b1e7caa1ce94e79aad1a056b32a270ec9fc2b0f113e8f5b8aaaef065300287f0\nGATE general 1 0 58720256 e8fb3d01954e4289a9641ff0636aa5508207bfa3a4f280f9b84e1cf4721096c9\nGATE general 2 0 58720256 b1e7caa1ce94e79aad1a056b32a270ec9fc2b0f113e8f5b8aaaef065300287f0\nGATE general 3 0 58720256 e8fb3d01954e4289a9641ff0636aa5508207bfa3a4f280f9b84e1cf4721096c9\nIDENTITY 565b4569b589faa3ee85c3070dfcc117eb0ab48fda68b5b7d8f4a71f3549e6bf\nEND\n"
+    },
+    {
+      "begin": {
+        "opening": {
+          "device": "2026-12-17T08:35:18.914983+00:00",
+          "left": "2026-12-17T08:36:10.921168+00:00",
+          "right": "2026-12-17T08:36:10.987791+00:00"
+        },
+        "pins": {
+          "approval": {
+            "checked": "2026-12-17T08:36:10.763115+00:00",
+            "permits": {
+              "constants": {
+                "issued": "issued 2026-12-17T08:26:40Z",
+                "line": "APPROVED constants a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+                "sha256": "0199084d92698b899b0869f50dc7e2859d58445ada6140f9373957c3a6f846b1"
+              },
+              "panel": {
+                "issued": "issued 2026-12-17T08:34:01Z",
+                "line": "APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71",
+                "sha256": "0fc73bd7218f01f9bf7f322cda61c1f62bd26a0c83c65bcbc709dd07d91e586c"
+              }
+            }
+          },
+          "command": [
+            "gate",
+            2816,
+            2816,
+            2816,
+            "T",
+            41,
+            366141686099013625,
+            "286985af9fa5ba3a1032f3892a9f28dda60ae3816fd0490e112912284db4826d",
+            286,
+            35651585,
+            4,
+            256,
+            1275133953,
+            "-"
+          ],
+          "compiled": "ae0800cc2b03c2d408abac189d861cf7e41cda2680ce6e4d85d31a8c90693f58",
+          "device_sha256": "e94b6e974db3d4b00c8934227931cbb516210e332c01b43b75e8178b7442a7f3",
+          "forecast_sha256": null,
+          "frame": "da4ffce8ab70876fddc3a80eff9ce321724dac9065caeb21a3b905e0d78086f4",
+          "key": {
+            "body": "a0dab5c2115786b0b2f285763ed317d7be2ef25c7801678fa4d39a508c7d79f1",
+            "id": "ks-c287f546e4ead32a",
+            "index": 41,
+            "lane": "bare",
+            "macro": "gfx942|bf16|128|224|64",
+            "problem": "gfx942|2816|2816|2816|1",
+            "symbol": "286985af9fa5ba3a1032f3892a9f28dda60ae3816fd0490e112912284db4826d",
+            "uid": "0uR2vphywBWz"
+          },
+          "path": "OFF-heuristic/same-function/packet-replay",
+          "plan_sha256": "f90742a14758d356319768a6a35d03e628cba6472eb7ffbaa2785f8ff394b747",
+          "prior": "-",
+          "revision": "a2e253e85ea02c9543be480745e585ba735ebb71",
+          "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "sources": {
+            "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+            "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+            "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+            "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+            "tools/kstart/build.sh": "7590573a1e8d537ae565d75d4a57e283b33b249227e250b67c2540a2df5214a2",
+            "tools/kstart/frame.patch": "8a183fe9e76110a78d844ee26607b211b036633cf2bcc9fbe8b7d7660cb4ebf9",
+            "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+            "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd"
+          },
+          "stage": "gate"
+        },
+        "started": "2026-12-17T08:35:18.984484+00:00"
+      },
+      "closing": {
+        "device": "2026-12-17T08:35:25.571517+00:00",
+        "left": "2026-12-17T08:36:17.456631+00:00",
+        "right": "2026-12-17T08:36:17.526142+00:00"
+      },
+      "end": {
+        "after": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "before": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "begin_sha256": "002dda6ba3f5611836cbb96a1962092bc1918a2b22d48f84106d9f951646b667",
+        "ended": "2026-12-17T08:35:25.502036+00:00",
+        "launched": "2026-12-17T08:35:20.687195+00:00",
+        "outcome": "complete",
+        "status": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "5672f19c94278acb482d56387dd6fc6461ee4f1be54e0e3358fb604e4519c912"
+      },
+      "stdout": "DEVICE gfx942 304 70226015 70226015 2100000\nPICK 41 366141686099013625 286985af9fa5ba3a1032f3892a9f28dda60ae3816fd0490e112912284db4826d\nBIND 0 136 73216 1 1 256 1 1 0 0 01000000010020020100014c1e010000000b0000000b000001000000000b000000000000000000000000000000000000000b000000007900000b0000000079000000803a0000000000000000000000000000000000000000000b000000007900000b0000000079000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 0 0 7929856 302ed2d2ddf4591a5891f39879826ea5c1b4e5012f757d2293fcfa6a03acf8a6\nBIND 1 136 73216 1 1 256 1 1 0 0 01000000010000000100014c1e010000000b0000000b000001000000000b000000000000000000000000000000000000000b000000007900000b0000000079000000803a0000000000000000000000000000000000000000000b000000007900000b0000000079000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 1 0 7929856 302ed2d2ddf4591a5891f39879826ea5c1b4e5012f757d2293fcfa6a03acf8a6\nBIND 2 136 73216 1 1 256 1 1 0 0 01000000010020020100014c1e010000000b0000000b000001000000000b000000000000000000000000000000000000000b000000007900000b0000000079000000803a0000000000000000000000000000000000000000000b000000007900000b0000000079000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 2 0 7929856 302ed2d2ddf4591a5891f39879826ea5c1b4e5012f757d2293fcfa6a03acf8a6\nBIND 3 136 73216 1 1 256 1 1 0 0 01000000010001020100014c1e010000000b0000000b000001000000000b000000000000000000000000000000000000000b000000007900000b0000000079000000803a0000000000000000000000000000000000000000000b000000007900000b0000000079000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 3 0 7929856 302ed2d2ddf4591a5891f39879826ea5c1b4e5012f757d2293fcfa6a03acf8a6\nGATE rows 0 768 7929856 5a6bbf48bb3c1990d2dbc41e1bb52cfb9841a88f2ec16cbbaf297bef37a7fd32\nGATE rows 1 0 7929856 610d3936da24382e01d496b7857b557753653df956c2ebfb6e853b893600a62d\nGATE rows 2 768 7929856 5a6bbf48bb3c1990d2dbc41e1bb52cfb9841a88f2ec16cbbaf297bef37a7fd32\nGATE rows 3 0 7929856 610d3936da24382e01d496b7857b557753653df956c2ebfb6e853b893600a62d\nGATE cols 0 0 7929856 9d3a1e3cb9f1888a6ad6662fa5c49bf25e1259857e110fb9cb68feffad66cdd5\nGATE cols 1 0 7929856 9d3a1e3cb9f1888a6ad6662fa5c49bf25e1259857e110fb9cb68feffad66cdd5\nGATE cols 2 0 7929856 9d3a1e3cb9f1888a6ad6662fa5c49bf25e1259857e110fb9cb68feffad66cdd5\nGATE cols 3 0 7929856 9d3a1e3cb9f1888a6ad6662fa5c49bf25e1259857e110fb9cb68feffad66cdd5\nGATE general 0 0 7929856 01a8de1229433e6ced5499d036be503d46e01aaa53d64f1e564d4cda9949e601\nGATE general 1 0 7929856 b2a434c8339fa30553a7028e2f20f647229b00f8e96a32c717eb1d1d7e70d959\nGATE general 2 0 7929856 01a8de1229433e6ced5499d036be503d46e01aaa53d64f1e564d4cda9949e601\nGATE general 3 0 7929856 b2a434c8339fa30553a7028e2f20f647229b00f8e96a32c717eb1d1d7e70d959\nIDENTITY 22fd677cfabe2d52da2d9f2bb65648e6eedd9fdd2d45074f22fb1b0612ca95b4\nEND\n"
+    },
+    {
+      "begin": {
+        "opening": {
+          "device": "2026-12-17T08:35:25.894187+00:00",
+          "left": "2026-12-17T08:36:17.774503+00:00",
+          "right": "2026-12-17T08:36:17.841131+00:00"
+        },
+        "pins": {
+          "approval": {
+            "checked": "2026-12-17T08:36:17.605853+00:00",
+            "permits": {
+              "constants": {
+                "issued": "issued 2026-12-17T08:26:40Z",
+                "line": "APPROVED constants a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+                "sha256": "0199084d92698b899b0869f50dc7e2859d58445ada6140f9373957c3a6f846b1"
+              },
+              "panel": {
+                "issued": "issued 2026-12-17T08:34:01Z",
+                "line": "APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71",
+                "sha256": "0fc73bd7218f01f9bf7f322cda61c1f62bd26a0c83c65bcbc709dd07d91e586c"
+              }
+            }
+          },
+          "command": [
+            "gate",
+            1475,
+            5905,
+            128,
+            "T",
+            159,
+            366141686044311504,
+            "9ea8b675ea07914f30f1484f06fa2f2571e26a6ebf2e4ecec283848dbba0f8f1",
+            888,
+            537001985,
+            31,
+            256,
+            1275133954,
+            "-"
+          ],
+          "compiled": "ae0800cc2b03c2d408abac189d861cf7e41cda2680ce6e4d85d31a8c90693f58",
+          "device_sha256": "e94b6e974db3d4b00c8934227931cbb516210e332c01b43b75e8178b7442a7f3",
+          "forecast_sha256": null,
+          "frame": "da4ffce8ab70876fddc3a80eff9ce321724dac9065caeb21a3b905e0d78086f4",
+          "key": {
+            "body": "27548837821bbd57455aa923c1aa8040cb129764f164e1bd61f5318664fd7f86",
+            "id": "ks-e38da18e46173ec1",
+            "index": 159,
+            "lane": "bare",
+            "macro": "gfx942|bf16|128|80|32",
+            "problem": "gfx942|1475|5905|128|1",
+            "symbol": "9ea8b675ea07914f30f1484f06fa2f2571e26a6ebf2e4ecec283848dbba0f8f1",
+            "uid": "0uR2vphvEf0i"
+          },
+          "path": "OFF-heuristic/same-function/packet-replay",
+          "plan_sha256": "f90742a14758d356319768a6a35d03e628cba6472eb7ffbaa2785f8ff394b747",
+          "prior": "-",
+          "revision": "a2e253e85ea02c9543be480745e585ba735ebb71",
+          "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "sources": {
+            "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+            "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+            "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+            "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+            "tools/kstart/build.sh": "7590573a1e8d537ae565d75d4a57e283b33b249227e250b67c2540a2df5214a2",
+            "tools/kstart/frame.patch": "8a183fe9e76110a78d844ee26607b211b036633cf2bcc9fbe8b7d7660cb4ebf9",
+            "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+            "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd"
+          },
+          "stage": "gate"
+        },
+        "started": "2026-12-17T08:35:25.965648+00:00"
+      },
+      "closing": {
+        "device": "2026-12-17T08:35:32.410753+00:00",
+        "left": "2026-12-17T08:36:24.918122+00:00",
+        "right": "2026-12-17T08:36:24.980596+00:00"
+      },
+      "end": {
+        "after": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "before": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "begin_sha256": "7e349db7195b63d7690edb40c80186f1b2963bdf8a090a4b406d29d2f9ccd402",
+        "ended": "2026-12-17T08:35:32.346428+00:00",
+        "launched": "2026-12-17T08:35:27.651964+00:00",
+        "outcome": "complete",
+        "status": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9ebb6692fb29d3a479c1b68669790f0aba72e4465b76bec59cfc50edd257d514"
+      },
+      "stdout": "DEVICE gfx942 304 70226015 70226015 2100000\nPICK 159 366141686044311504 9ea8b675ea07914f30f1484f06fa2f2571e26a6ebf2e4ecec283848dbba0f8f1\nBIND 0 136 227328 1 1 256 1 1 0 0 01000000010002200200014c78030000c3050000111700000100000080000000000000000000000000000000000000008000000080e102008000000080880b000000803a0000000000000000000000000000000000000000c3050000f3e68400c3050000f3e684000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 0 0 8709875 86b347ee129cb3fc693abb45e2e13825df498ff21b8f6e81b5ddbf015ef7f160\nBIND 1 136 227328 1 1 256 1 1 0 0 01000000010000000200014c78030000c3050000111700000100000080000000000000000000000000000000000000008000000080e102008000000080880b000000803a0000000000000000000000000000000000000000c3050000f3e68400c3050000f3e684000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 1 0 8709875 86b347ee129cb3fc693abb45e2e13825df498ff21b8f6e81b5ddbf015ef7f160\nBIND 2 136 227328 1 1 256 1 1 0 0 01000000010002200200014c78030000c3050000111700000100000080000000000000000000000000000000000000008000000080e102008000000080880b000000803a0000000000000000000000000000000000000000c3050000f3e68400c3050000f3e684000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 2 0 8709875 86b347ee129cb3fc693abb45e2e13825df498ff21b8f6e81b5ddbf015ef7f160\nBIND 3 136 227328 1 1 256 1 1 0 0 01000000010001200200014c78030000c3050000111700000100000080000000000000000000000000000000000000008000000080e102008000000080880b000000803a0000000000000000000000000000000000000000c3050000f3e68400c3050000f3e684000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 3 0 8709875 86b347ee129cb3fc693abb45e2e13825df498ff21b8f6e81b5ddbf015ef7f160\nGATE rows 0 0 8709875 7fb123b45459a527ab6372a9c3cade1fe087fcafaa3a40644583595c4676dc59\nGATE rows 1 0 8709875 75e8495f30432c1b348e0dfadc4a3f8adde2632083d996f49b78113c951518e0\nGATE rows 2 0 8709875 7fb123b45459a527ab6372a9c3cade1fe087fcafaa3a40644583595c4676dc59\nGATE rows 3 0 8709875 75e8495f30432c1b348e0dfadc4a3f8adde2632083d996f49b78113c951518e0\nGATE cols 0 0 8709875 ab359b9a4c64560acd5a211565a530114a52f52ff03b7da2d4fd02081787132b\nGATE cols 1 0 8709875 ab359b9a4c64560acd5a211565a530114a52f52ff03b7da2d4fd02081787132b\nGATE cols 2 0 8709875 ab359b9a4c64560acd5a211565a530114a52f52ff03b7da2d4fd02081787132b\nGATE cols 3 0 8709875 ab359b9a4c64560acd5a211565a530114a52f52ff03b7da2d4fd02081787132b\nGATE general 0 0 8709875 f45584ae80b5f996a02de3344c7c0b0d29d9c3bcbb8c5279179cbd8f1dfc3a6b\nGATE general 1 0 8709875 6eb2732601101f3aa62c080eb468371923b1b83a86ca4b6fe40be3152df2fd9d\nGATE general 2 0 8709875 f45584ae80b5f996a02de3344c7c0b0d29d9c3bcbb8c5279179cbd8f1dfc3a6b\nGATE general 3 0 8709875 6eb2732601101f3aa62c080eb468371923b1b83a86ca4b6fe40be3152df2fd9d\nIDENTITY 6dca26203ff361899794152c1ccf94d212af4cd97629727e682934e70e251d8e\nEND\n"
+    },
+    {
+      "begin": {
+        "opening": {
+          "device": "2026-12-17T08:35:32.728304+00:00",
+          "left": "2026-12-17T08:36:25.226679+00:00",
+          "right": "2026-12-17T08:36:25.295010+00:00"
+        },
+        "pins": {
+          "approval": {
+            "checked": "2026-12-17T08:36:25.059327+00:00",
+            "permits": {
+              "constants": {
+                "issued": "issued 2026-12-17T08:26:40Z",
+                "line": "APPROVED constants a52657ebc6dbdb7f070ecc067525eeb8d4a65996",
+                "sha256": "0199084d92698b899b0869f50dc7e2859d58445ada6140f9373957c3a6f846b1"
+              },
+              "panel": {
+                "issued": "issued 2026-12-17T08:34:01Z",
+                "line": "APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71",
+                "sha256": "0fc73bd7218f01f9bf7f322cda61c1f62bd26a0c83c65bcbc709dd07d91e586c"
+              }
+            }
+          },
+          "command": [
+            "gate",
+            462,
+            768,
+            384,
+            "T",
+            12,
+            366141686124712049,
+            "40dda37e83520ec4438e2b8b322222988537b59d849edd5b5395135049975186",
+            360,
+            524289,
+            128,
+            256,
+            1275133960,
+            "-"
+          ],
+          "compiled": "ae0800cc2b03c2d408abac189d861cf7e41cda2680ce6e4d85d31a8c90693f58",
+          "device_sha256": "e94b6e974db3d4b00c8934227931cbb516210e332c01b43b75e8178b7442a7f3",
+          "forecast_sha256": null,
+          "frame": "da4ffce8ab70876fddc3a80eff9ce321724dac9065caeb21a3b905e0d78086f4",
+          "key": {
+            "body": "5e74972f9a9908c1076a38785c03209f6d52de7d052bac68b602abb7c3520000",
+            "id": "ks-e4fc097d79390484",
+            "index": 12,
+            "lane": "bare",
+            "macro": "gfx942|bf16|32|32|128",
+            "problem": "gfx942|462|768|384|1",
+            "symbol": "40dda37e83520ec4438e2b8b322222988537b59d849edd5b5395135049975186",
+            "uid": "0uR2vpi0g0rh"
+          },
+          "path": "OFF-heuristic/same-function/packet-replay",
+          "plan_sha256": "f90742a14758d356319768a6a35d03e628cba6472eb7ffbaa2785f8ff394b747",
+          "prior": "-",
+          "revision": "a2e253e85ea02c9543be480745e585ba735ebb71",
+          "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "sources": {
+            "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+            "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+            "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+            "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+            "tools/kstart/build.sh": "7590573a1e8d537ae565d75d4a57e283b33b249227e250b67c2540a2df5214a2",
+            "tools/kstart/frame.patch": "8a183fe9e76110a78d844ee26607b211b036633cf2bcc9fbe8b7d7660cb4ebf9",
+            "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+            "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd"
+          },
+          "stage": "gate"
+        },
+        "started": "2026-12-17T08:35:32.798892+00:00"
+      },
+      "closing": {
+        "device": "2026-12-17T08:35:36.534024+00:00",
+        "left": "2026-12-17T08:36:28.977311+00:00",
+        "right": "2026-12-17T08:36:29.059139+00:00"
+      },
+      "end": {
+        "after": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "before": {
+          "mclk": "(900Mhz)",
+          "model": "0x74a9",
+          "sclk": "(132Mhz)"
+        },
+        "begin_sha256": "f5c5d2a171c637c3db733cf3e0be099e1dd25cfe96280c9efe587893c2584eb2",
+        "ended": "2026-12-17T08:35:36.450538+00:00",
+        "launched": "2026-12-17T08:35:34.515459+00:00",
+        "outcome": "complete",
+        "status": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "0b9bf37d8ac320abba50527631143c26c14e6e1d92f328f97868dad761e0dc25"
+      },
+      "stdout": "DEVICE gfx942 304 70226015 70226015 2100000\nPICK 12 366141686124712049 40dda37e83520ec4438e2b8b322222988537b59d849edd5b5395135049975186\nBIND 0 136 92160 1 1 256 1 1 0 0 01000000010008000800014c68010000ce010000000300000100000080010000000000000000000000000000000000008001000000b5020080010000008004000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 0 0 354816 8534ad25a2a20fa24b72a72ef090011bbc5a6b7706496b9a9c43d31f196fb427\nBIND 1 136 92160 1 1 256 1 1 0 0 01000000010000000800014c68010000ce010000000300000100000080010000000000000000000000000000000000008001000000b5020080010000008004000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 1 0 354816 8534ad25a2a20fa24b72a72ef090011bbc5a6b7706496b9a9c43d31f196fb427\nBIND 2 136 92160 1 1 256 1 1 0 0 01000000010008000800014c68010000ce010000000300000100000080010000000000000000000000000000000000008001000000b5020080010000008004000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 2 0 354816 8534ad25a2a20fa24b72a72ef090011bbc5a6b7706496b9a9c43d31f196fb427\nBIND 3 136 92160 1 1 256 1 1 0 0 01000000010001000800014c68010000ce010000000300000100000080010000000000000000000000000000000000008001000000b5020080010000008004000000803a0000000000000000000000000000000000000000ce010000006a0500ce010000006a05000000000000000000000000000000000000000000000000000000000000000000\nGATE exact 3 0 354816 8534ad25a2a20fa24b72a72ef090011bbc5a6b7706496b9a9c43d31f196fb427\nGATE rows 0 0 354816 1329be90fe5b009e016adb3e9ac49b81c1eb5e7fc1bce81373b61bf85783d099\nGATE rows 1 0 354816 1329be90fe5b009e016adb3e9ac49b81c1eb5e7fc1bce81373b61bf85783d099\nGATE rows 2 0 354816 1329be90fe5b009e016adb3e9ac49b81c1eb5e7fc1bce81373b61bf85783d099\nGATE rows 3 0 354816 1329be90fe5b009e016adb3e9ac49b81c1eb5e7fc1bce81373b61bf85783d099\nGATE cols 0 0 354816 94864ea79b2f22ee71137b98e10cd7bf51ae8ae09a4a1ada7b7e57edc8fbff5e\nGATE cols 1 0 354816 94864ea79b2f22ee71137b98e10cd7bf51ae8ae09a4a1ada7b7e57edc8fbff5e\nGATE cols 2 0 354816 94864ea79b2f22ee71137b98e10cd7bf51ae8ae09a4a1ada7b7e57edc8fbff5e\nGATE cols 3 0 354816 94864ea79b2f22ee71137b98e10cd7bf51ae8ae09a4a1ada7b7e57edc8fbff5e\nGATE general 0 0 354816 66a2ec63d97e6ae190c4f6077bbdbb7fc7c3f0694ba4e4fedd8ca222798855a1\nGATE general 1 0 354816 d465e190cfeaf2f57f243a0a83f8bb27b8ce03305b29c632e3e9ec87fb9849fc\nGATE general 2 0 354816 66a2ec63d97e6ae190c4f6077bbdbb7fc7c3f0694ba4e4fedd8ca222798855a1\nGATE general 3 0 354816 d465e190cfeaf2f57f243a0a83f8bb27b8ce03305b29c632e3e9ec87fb9849fc\nIDENTITY dba7c5424c8ddfc67ad6445c3b1554dbd811fc03b8e4a5d3cfc1823ab0a77210\nEND\n"
+    }
+  ],
+  "lane": "bare",
+  "registration": "a2e253e85ea02c9543be480745e585ba735ebb71"
+}
