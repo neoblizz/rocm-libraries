@@ -27,6 +27,8 @@ import codex_mech_bridge as bridge
 import codex_mech_peer_sk as peer_sk
 import codex_mech_cross_score as cross_sk
 import codex_mech_fanin as fanin
+import codex_mech_peer_split as peer_split
+import codex_mech_cross_split as cross_split
 
 
 class Admission(unittest.TestCase):
@@ -346,6 +348,59 @@ class PeerDesign(unittest.TestCase):
             cross_sk.price(dict(self.cases['203'], slope=.5), self.peer[203], self.params, params, 50., 0.)
         with self.assertRaisesRegex(ValueError, 'admitted'):
             cross_sk.price(self.cases['210'], self.peer[210], self.params, params, 50., 0.)
+
+    def test_passpass_replacement_support(self):
+        newer = '048df86e66420c808771f5db32f53c992c7b45af'
+        raw = cross_sk.source('graph/eval/graph-mag2-sk-e-predictions-passpass.csv', newer)
+        self.assertEqual(cross_sk.digest(raw), '157638f5ef3cca9dbad82fcff11484d6ac0910ce8e5e66f4b9c962df82f9544f')
+        updated = index(parse(raw), 'mid')
+        prior = index(parse(cross_sk.read(cross_sk.RANKS)), 'mid')
+        self.assertEqual(list(updated), list(prior))
+        for key in updated:
+            for field in ('arch', 'case', 'family', 'kind', 'wqs', 'problem', 'solution', 'macro_key', 'base_us'):
+                self.assertEqual(updated[key][field], prior[key][field])
+        support = cross_sk.intersection()
+        self.assertEqual(len(updated.keys() - set(support['K12'])), 48)
+        self.assertFalse(updated.keys() & set(support['p3_mids']))
+
+
+class PeerFill(unittest.TestCase):
+    def test_uplift_and_reference(self):
+        report = peer_split.contrast()
+        rows = report['contrasts']
+        self.assertEqual([report[key]['matches'] for key in ('M1', 'M2')], [0, 0])
+        self.assertEqual((len(rows), sum(row['stratum'] == 'under' for row in rows)), (33, 18))
+        self.assertEqual(sum(row['gap_pp'] != 0 and row['predictions']['ours'] * row['predictions']['fill_wgp'] < 0
+                             for row in rows), 6)
+        for row in rows:
+            if row['stratum'] == 'full':
+                for key in ('ours_fill_pp', 'peer_fill_pp'):
+                    self.assertAlmostEqual(row[key], 0.)
+        for values in report['historical_under'].values():
+            self.assertNotEqual(values['through_reference_pp'], 0.)
+            self.assertAlmostEqual(values['full_effect_pp'], values['held_denominator_pp'] +
+                                   values['through_reference_pp'])
+
+    def test_identity_and_path(self):
+        ours, theirs = peer_split.frozen()
+        record = ours['predictions'][0]
+        cell = theirs['cells'][0]
+        shape, probe = [cross_split.roster(path)[record['cell']] for path in (cross_split.SET, cross_split.PROBES)]
+        for field, value in [('pin', '10424'), ('uid', ''), ('s2_post', ''), ('s4_triple', '0/1/0'),
+                             ('s8_iarg', '4'), ('uso1_grid', '0'), ('s8_norm_error', 'NaN'), ('admitted', '0')]:
+            with self.assertRaises(ValueError):
+                cross_split.geometry_check(shape, dict(probe, **{field: value}))
+        for field, value in [('pin', 0), ('resident', 1), ('base_grid', 3), ('wg_waves', 7)]:
+            with self.assertRaises(ValueError):
+                peer_split.compare(record, probe, dict(cell, **{field: value}))
+        corrupt = deepcopy(cell)
+        corrupt['paths']['s2'][0]['dlog'] += .0001
+        with self.assertRaisesRegex(ValueError, 'unreconciled'):
+            peer_split.compare(record, probe, corrupt)
+        with self.assertRaisesRegex(ValueError, 'overlap'):
+            peer_split.disjoint([dict(probe, MT0='96', MT1='128', DU='64')])
+        with patch.object(cross_split, 'source', return_value=b'x'), self.assertRaisesRegex(ValueError, 'design'):
+            cross_split.roster(cross_split.PROBES)
 
 
 class StaticFanIn(unittest.TestCase):
