@@ -12,17 +12,19 @@ Phase: WRITEUP
 - **R67** `tools/codex_review_struct_limits4.py 74c9233a4a4 --native`: R63 cohort/grid clarified, 26 tests. Same 12/22 outside model under two stresses, not a CI. 28 unchanged lookups; six two-start aliases. Preserve §7 handoff distinctions: paired MAG host F/C on 10555 vs forced-word losses outside guard. Do not count as E1/OFF or expand guard.
 - **R4/46/55/62/68** `tools/codex_review_pub4.py --active --history --strict --records` checks reachable pins and history. No new flags. Inherited endpoint in project AGENTS.md:47 and CLAUDE.md:47 plus five older home-path blobs. R62: required pull replayed integration copies; normal tree-identical merge `7c91fb6be5a` rejoins shared `cbc30b578f0`. Use original R46 pins for chronology. Net review artifacts only.
 
+- **R69 STRUCT final** `tools/codex_review_struct_replay4.py 069bcc8985a --native` and `--browser`: 29 tests, two offline passes, 28 cut CIs and 88 controls verified. Six rejected nodes/50 edges in marked preview only, 1,027 cases and 15 patterns unchanged. R67 acknowledged. MAG and STRUCT both DONE.
+
 ## Next
-- Check STRUCT viewer and final publication, history and steering.
+- Confirm publication and run final history check.
 
 ## Blockers
-- None. STRUCT still active.
+- None.
 
 ## Last-updated
-2026-12-16T18:40:33-08:00
+2026-12-16T18:44:39-08:00
 
 Summary:
-R68 guarded same-incumbent checks only; no general guarantee.
+R69 guarded same-incumbent checks only; no general guarantee.
 STRUCT 4 rejections. 12/22 outside model, two stresses.
 Older P3 beats zero here, not K order. MAG E unresolved.
-R46 steering acknowledged. MECH merged; checking STRUCT final.
+R46 steering acknowledged. MECH merged. Both targets complete.

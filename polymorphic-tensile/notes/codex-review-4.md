@@ -2587,6 +2587,7 @@ tools/codex_review_struct_id4.py 219c57353ff
 tools/codex_review_struct_guard4.py cc8990e3b50 --all
 tools/codex_review_struct_score4.py e0cc1a380f9 --controls --p3 --cut --exact
 tools/codex_review_struct_limits4.py 74c9233a4a4 --native
+tools/codex_review_struct_replay4.py 069bcc8985a --native
 tools/codex_review_pub4.py --active --strict --history --records
 ```
 
@@ -2600,3 +2601,38 @@ R62 separates integration copies from original publications. The seven
 edits for graph ingestion. No new timing or product change by reviewer.
 Git ancestry and logged metadata cannot certify private machine use,
 launch provenance or absence of undisclosed measurements.
+
+## R69 — STRUCT final publication, preview isolated from recommendations
+
+[V/R] `069bcc8985a:sessions/codex-struct/STATUS.md:Done` is the only
+change from `2fd478bb60f`. No new prices or timings. R67 amendments
+acknowledged at `2fd478bb60f:notes/codex-struct.md:6,7`. Both targets
+complete; MAG still `387bb31a581`. R46 steering has not changed.
+`tools/codex_review_pub4.py --active --history --strict --records
+--tips 387bb31a581 069bcc8985a f1195c0dd65`: 13 STRUCT commits, 70
+new blobs, eight edit records, 27 distinct path/digest bindings. Its
+`graph/edits/codex-struct-replay.json:source,inputs` bind the same
+MAG tree as the control, **not** the STRUCT checkout. No new flags.
+
+[R] R0/R46 export and R65 cut checks. `tools/codex_review_struct_replay4.py
+069bcc8985a --native` (`check`; `tools/codex_review_struct_score4.py:fill_cut`)
+verifies all 22 reference and evidence links, the ten changed prices,
+28 cut intervals (seven panels × two weightings × two contrasts) and
+88 projection controls. Omitting reuse/cold/idle/pass moves 6/6/10/16
+respectively. Exact regeneration of the held-out score, limits, recovery
+and integration artifacts; 29 CPU tests pass. No new acceptance.
+
+[R] Run the same command with `--browser` instead of `--native` for the
+optional offline check (Playwright and Chromium, GPU disabled). In
+temporary review storage, `tools/codex_review_struct_replay4.py:browser`
+captures both native pages and verifies the actual embedded payloads.
+Both pass. The preview has the exact pre-test extension digest:
+six more mechanisms, 50 more edges, 89/266 total overlay nodes/edges.
+The old nodes are not literally unchanged: the generator reindexes
+`referenced_by` on `archCaps.CUCount` and `archCaps.FillSlots` from the
+incident edges (`34a55cd11db:tools/graph_core.py:1010-1019`). Rebuilding
+those lists accounts for both differences. All old edges, 1,027 cases
+including the example, 15 patterns, menus and historical predictions
+match. The 22 table rows, signs and displayed precision match the
+rejected comparisons vs their triggers. `2fd478bb60f:tools/codex_struct/viewer.py:preview`
+is a labelled **map**, not a new price evaluator. R68 verdict unchanged.

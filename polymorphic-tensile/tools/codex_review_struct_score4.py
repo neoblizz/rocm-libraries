@@ -216,7 +216,7 @@ def predecessor(samples):
               *(round(value, 7) for value in (*independent['interval'], min(omitted.values()), max(omitted.values()))))
 
 
-def fill_cut(source, samples):
+def fill_cut(source, samples, report=None):
     mag = published('graph-mag-2', MAG)
     pins, cases, _ = registration(source)
     stored = read(source, TOPOLOGY)['predictions']
@@ -238,11 +238,17 @@ def fill_cut(source, samples):
             near(direct['delta_pct'], record['stale']['recovery_pct'])
             near(sample.prices['p3'], record['published']['recovery_pct'])
             stale = record['stale']['recovery_pct']
+            if report is not None:
+                near(report['edits'][sample.label], dict(index=sample.pin, trigger=record['reference'],
+                     edit=record['edit'], restored_pct=sample.prices['p3'], cut_pct=stale,
+                     measured_delta=sample.observed['delta_pct']))
             if stale != sample.prices['p3']:
                 changed.append(sample.label)
             paired.append(replace(sample, prices=sample.prices | {'stale': stale}))
     print('isolated cut changes', changed)
     require(changed == [sample.label for sample in samples if sample.member('under')], 'wrong exposure')
+    if report is not None:
+        require(changed == report['changed'] and set(PANELS) == report['panels'].keys(), 'cut or panel coverage')
     for name in PANELS:
         rows = [sample for sample in paired if sample.member(name)]
         pins = sorted(rows, key=lambda sample: sample.pin)
@@ -250,6 +256,10 @@ def fill_cut(source, samples):
         restored = scores(rows, 'p3', 'stale')
         pin_null = scores(pins, 'stale', unit='pin')
         by_pin = scores(pins, 'p3', 'stale', unit='pin')
+        if report is not None:
+            for unit, base, effect in (('problems', cut_null, restored), ('equal_pin', pin_null, by_pin)):
+                near(report['panels'][name][unit], dict(cut_vs_zero=base['gap'], cut_vs_zero_ci=base['interval'],
+                     restored_vs_cut=effect['gap'], restored_vs_cut_ci=effect['interval']), name + '.' + unit)
         signs = sum(row.prices['stale'] * row.observed['delta_pct'] > 0 for row in rows)
         print('cut', name, 'correct signs', signs, 'vs zero', formatted(cut_null), 'pin', formatted(pin_null))
         print('restored minus cut', name, formatted(restored), 'pin', formatted(by_pin))

@@ -149,6 +149,10 @@ def structural_sources(document, bindings):
             batch_files[name] = (document['measurement'], entry)
     elif schema == 'codex-struct/limits/1':
         bindings.add((document['scores'], edits + 'heldout.json', document['input_sha256']))
+    elif schema == 'codex-struct/replay/1':
+        model = published('graph-mag-2', document['source']).rev
+        require(model == published('graph-mag-2', '34a55cd11db').rev, 'unregistered replay model')
+        peer = dict.fromkeys(document['inputs'], model)
     elif schema == 'codex-struct/pattern-amendments/1':
         bindings.add((document['result'], edits + 'heldout.json', document['heldout_sha256']))
         model = published('graph-mag-2', document['source_commit']).rev
