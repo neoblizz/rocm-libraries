@@ -57,3 +57,52 @@ export PYTHONPATH=tools:tools/demand
 python3 -B -m detaxis.retro
 python3 -B -m unittest detaxis.test_axis
 ```
+
+## D2. Selection rule before release screening and before any new gate
+
+**T0, review-8 R2 #3.** Separate the natural OFF question from a
+counterfactual. On each active body first freeze OFF from the serialized
+solution, then flip **only** bit 29 of its packed control (mapping 0 ↔ 1).
+Thus each active body contributes an M and an N launch, without changing
+the body, shape, strides, operands, SU, shift, GSU, tile or traversal.
+The flipped packet is a controlled graph edit, never a second shipped
+incumbent or an estimate of the frequency of either mapping. No timing.
+Check OFF and USO1 on single-start controls; never force stagger on to
+improve coverage. For every arm compare all output elements with the
+first duplicate, separately for rows and columns. Exact-product, finite,
+nonzero and replay checks must pass. Any protected-axis mismatch defeats
+the rule. At-risk axes are descriptive. A missing result is not a pass.
+
+**Predeclared frame.** `tools/detaxis/build.sh:devices` builds scoped
+releases, not the full production selector. Scope at
+`6cec8bbf141:projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/`:
+standard `Equality` FP16/BF16 no-bias `*_BH_UserArgs` and `GridBased`
+FP16 zero-bias `*_BH_Bias_HAS_SAV_UserArgs`, all available A/B layouts.
+Inspect exact keys only. Require validated static, runtime-editable single
+dispatch, known packet ABI, positive WGM, one local and one global split,
+one batch, natural strides, both tile axes >1, exact representability of
+K/1024, M,N ≤ 16384, MN ≤ 2²⁴, (M+N)K ≤ 2²⁷, K ≤ 16384. Resolve auto-GSU
+only above 152 groups (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:calculateAutoGSU`).
+Exclude both ledger tiers, identities including body aliases and typed
+macros, problems and peer reservations. An index is release-local.
+
+**Selection, without outcomes.** Take at most eight distinct texts per
+natural layout × active driver and eight single-start texts across layouts.
+Prefer proximity to (M,N,K) = (2048,2048,2048) by sum of absolute distances,
+then hashed ID. Resolve scarce M before N, layouts TT, NN, NT, TN; take up
+to two single-start per layout before filling the remaining quota. One
+problem per body and no duplicate problems. Publish counts including empty
+cells. No substitute after a refused pick or gate. Only the crossed active
+launches can test direction. The separate E1g cohort will exclude the
+axis frame, **including** its macros, and target actual count reductions
+plus unchanged-count controls. Request a separate `panel` grant for each.
+
+**Build.** `tools/detaxis/build.sh:archive,host` uses the host code from
+`5ecc792883c` itself (tip of `pt/handoff-uso2-start-count` at registration),
+Release, three jobs, native on the bare node since its glibc is 2.35 vs
+2.39 locally. CPU-only, detached transport. The local generator follows
+`tools/usotail/device.sh` with the phase-6 gfx942 generator build and three
+jobs. No device source modification: CPU A/B is the packet comparison.
+As in T0, use one attested bare MI300X, physical ordinal 2, inside the
+shared lock, and two clock brackets per receipt. No local GPU reservation.
+Update the research handoff note only unless a product patch changes.
