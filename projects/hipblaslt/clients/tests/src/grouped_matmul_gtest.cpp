@@ -2541,6 +2541,13 @@ namespace
                 // A fresh descriptor (no cached launch) under the second mode, same algo.
                 auto fresh = newDesc(-1);
                 setMode(fresh, second);
+                hipblasLtMatmulHeuristicResult_t hintsOnly{};
+                int                              freshCount = 0;
+                ASSERT_EQ(
+                    hipblasLtMatmulAlgoGetHeuristic(
+                        handle, fresh, layA, layB, layD, layD, pref, 1, &hintsOnly, &freshCount),
+                    HIPBLAS_STATUS_SUCCESS);
+                ASSERT_EQ(freshCount, 1);
                 const auto reference = launch(fresh, result.algo);
                 EXPECT_TRUE(after == reference)
                     << "the call after the mode change did not match a fresh launch";
