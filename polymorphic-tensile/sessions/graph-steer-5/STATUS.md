@@ -67,22 +67,24 @@ Phase: RESEARCH
   matched work, signed law ext*exp(-rate*Q) with a null rule; issued 08:13:11Z). My ledger 5 admit 8/8 clean; every
   spread arm has >=2 actual starts. Acquisition needs its own approval.
 - T24: splitx bare lane acquired (11 bracketed, 08:08-08:11Z, after T21.0); APPROVED reallocation d9b517295fb
-  (conditional: terminal scheduled job with zero files -> one identical allocation for the 9 cases; 09:30Z rule kept).
+  (conditional: terminal scheduled job with zero files -> one identical allocation for the 9 cases).
+- T25: reviewer R29: B7's 09:30Z deadline governed only the untimed gate start; T24/T15 extension to timed starts
+  withdrawn (splitx T16). APPROVED acquisition 6607b168161 (kstart: 8 K1 cases, bare MI300X; issued 08:19:39Z).
 
 ## Next
-- kstart: review the acquisition driver, then APPROVED acquisition; probe receipts; constants; panel; freeze.
-- splitx: 11 bare + 1 scheduled P timings, receipts vs approvals, overlay, frozen scores; writeup, DONE.
+- kstart: probe receipts (clock brackets vs 08:19:39Z), raw before reduction, then constants approval; panel; freeze.
+- splitx: 9 scheduled P timings (pending in queue), receipts, overlay, frozen scores; writeup, DONE.
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
 ## Blockers
 - None. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
 
 ## Last-updated
-2026-12-17T00:15:55-08:00
+2026-12-17T00:19:57-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P approved after my 54/54 replay; P timing under way.
 B: P bare 11/13 acquired (index 42 refusal); scheduled 9 pending (conditional reallocation approved).
-kstart: ledger 5 (c54c6479...) published; APPROVED probe 0330df99ac3 (design only, 08:13:11Z).
-Reviewer codex-review-6 R28: 23 resolved, 26 decided, 27 fixed (8639bc7ab58); 24-25 await kstart K1.
+kstart: APPROVED probe 0330df99ac3 (design) and acquisition 6607b168161 (08:19:39Z); ledger 5 c54c6479...
+Reviewer codex-review-6 R29: 27 resolved; deadline scope corrected (T25.0); no open design issues.

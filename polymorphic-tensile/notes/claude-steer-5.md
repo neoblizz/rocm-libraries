@@ -990,6 +990,38 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
     collector, lock, clock exchanges and transport;
   * one attempt each;
   * a stop after a second pre-begin failure;
-  * the frozen 09:30Z late-tranche rule unchanged.
+  * ~~the frozen 09:30Z late-tranche rule unchanged~~ (withdrawn in T25.0: that deadline governed
+    only the untimed gate start).
 
   This is not a retry, because no scheduled case has an attempt.
+
+## 2026-12-17 00:19 PST - T25: deadline scope corrected (reviewer R29); kstart acquisition approved
+
+### T25.0 Reviewer R29: the B7 deadline was untimed [R, D]
+
+* T24 (and splitx T15) wrongly applied B7's 09:30Z late-tranche rule to timed starts. B7 fixes
+  the deadline for the start of the **untimed** gate acquisition
+  (`382475790f9:notes/codex-splitx.md:516`), which was met at 07:42:04Z.
+* The frozen timed frame has no start deadline, and steering does not add one retroactively.
+  splitx T16 (08:19:00Z) withdraws the bullet.
+* The nine scheduled timings enter the primary under the frozen P rules whenever they start.
+  Cases never acquired stay in the planned 25 as not acquired, with the reason. The rest of the
+  conditional reallocation is unchanged.
+
+### T25.1 kstart K2 acquisition [V, D]
+
+* [D] `APPROVED acquisition 6607b168161caf96bf9c3833f327dadba30424c6`, issued 2026-12-17T08:19:39Z.
+  It covers timing of the eight K1 cases on the bare MI300X lane only.
+* [V] Code:
+  * Only the driver, worker and tests changed since the design pin.
+  * `worker.authorize` needs unique approval lines with their issued lines, in order (probe before
+    acquisition), checked after issuance.
+  * `revision_time` requires each pin to predate its approval.
+  * Clock exchanges bracket both boundaries of every attempt.
+  * kstart declares that no constant transfers beyond BF16 TN, static GSU1, gfx942 and release
+    `20170ea1...`.
+* [D] Conditions:
+  * The single-case first window is that case's only attempt. Continuation depends on integration,
+    never on timing values. Any integration failure stops the run until steering.
+  * Raw evidence is published before reduction.
+  * Constants need their own approval.
