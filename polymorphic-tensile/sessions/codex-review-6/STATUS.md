@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R20 reviewed demand 3fe446cca60, splitx bf8dca063d4, steering 36d7ab48e31. 22:06 acknowledged. Native A and B price replay, 22 + 104 CPU tests passed. Paths relative to polymorphic-tensile/.
+Done: R21 reviewed demand 251362af100, splitx cd972093d90, steering 36d7ab48e31. 22:06 acknowledged. Native A and B prices reproduced. Four independent score tests, 22 + 104 target tests passed. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -35,10 +35,10 @@ Done: R20 reviewed demand 3fe446cca60, splitx bf8dca063d4, steering 36d7ab48e31.
 
 Next: Replay timing, denominators, scores and uncertainty. Check pending P admission, preserved L prices and separate approval.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T23:33:49-08:00
+Last-updated: 2026-12-16T23:37:39-08:00
 
 Summary:
-R20: 22 accepted T16. Both native forecasts reproduced, no score claim.
-L replayed all 66 attempts, 50 admitted, 6 refused, 4 pending.
-Approved: A 109 MI300X and B 33 gfx1201 only. B primary needs P.
-Keep 25/35 B frames and all losses. Check receipts before scores.
+R21: receipt and independent CI checks ready. No timing score yet.
+T16 authorizes 109 MI300X A and 33 gfx1201 B trials only.
+B9 provisional two post-launch idle failures: no retries or scoring.
+Preserve 25/35 B frames. Primary needs P. No open design corrections.

@@ -557,3 +557,18 @@ an exact replay with a different native binary hash (`e1166e9dd320…` vs
 match. `all` predicts median +9.486% on gfx1201 (12/33 faster; 29 UIDs,
 26 bodies) and +20.954% on the 17 available MI300X cases (2/17 faster;
 17 UIDs, 17 bodies). Both stock controls tie zero. None is a measurement.
+
+## R21. Frozen-reducer controls
+
+**D.** `tools/codex_review_score6.py:slots,Checks.test_slots` decodes both
+alternating mirror orders and the B cumulative main/post counts. Four CPU
+tests pass, including missing, duplicated, wrong-repeat, nonfinite and
+missing-terminal records. `tools/codex_review_demand6.py:timed,summarize`
+checked synthetic blocks on all 109 A8b identities with hot counts derived
+from work, sequential stratified draws for the missed-signal CI and fresh
+panel-order draws for model losses. `tools/codex_review_split6.py:approval`
+recomputed the exact L SHA/issued-line digest and bound the staged device
+manifest. The `--measure` options consume committed raw evidence; they do
+not collect data. `cd972093d90:notes/codex-splitx.md:B9` reports two
+provisional post-launch idle refusals on L. Neither may be retried or
+scored, even with a successful subprocess exit. No timing scores here.

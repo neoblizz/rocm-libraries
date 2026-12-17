@@ -3,11 +3,37 @@
 
 from collections import defaultdict
 from math import isclose
+import re
 import unittest
 
 import numpy as np
 
 from graph_origami.evidence import require
+
+
+def slots(lines, *, hot, split=False):
+    """Decode measured slots, requiring exactly the frozen order, batch size and final counters."""
+    count = 8 if split else 10
+    require(len(lines) == count * 4 + 1 and (hot == 48 if split else 4 <= hot <= 128), 'slot count or hot count')
+    totals = [1, 1]
+    host, blocks = [], []
+    for ordinal, line in enumerate(lines[:-1]):
+        block, slot = divmod(ordinal, 4)
+        if not slot:
+            blocks.append([[], []])
+        arm = int('01101001'[ordinal % 8])
+        totals[arm] += hot + 4
+        prefix = f'SLOT {block} {slot} {arm} {hot}'
+        if split:
+            prefix += f' {totals[arm]} {arm * totals[arm]}'
+        match = re.fullmatch(prefix + r' ((?:0|[1-9]\d*)\.\d{9})' * 2, line, re.ASCII)
+        require(match, 'wrong slot or repeat')
+        event, enqueue = map(float, match.groups())
+        require(0 < event < 1e6 and 0 < enqueue < 1e6, 'invalid duration')
+        blocks[-1][arm].append(event)
+        host.append(enqueue / event)
+    require(lines[-1] == ('END 833 0 833 833' if split else 'END'), 'wrong final counters')
+    return blocks, host
 
 
 def paired(blocks, count=8):
@@ -27,7 +53,7 @@ def ranks(values):
     return smaller + (equal + 1) / 2
 
 
-def score(rows, method, unit, *, seed=5105, repeats=10000, baseline='zero'):
+def score(rows, method, unit, *, seed=5105, repeats=10000, baseline='zero', panel_order=False):
     """Check a single common-support population; row-level signed changes and floors are in pp."""
     require(rows and len({row['arch'] for row in rows}) == 1 and len({row['problem'] for row in rows}) == len(rows),
             'missing support, pooled architectures or duplicate problems')
@@ -42,13 +68,24 @@ def score(rows, method, unit, *, seed=5105, repeats=10000, baseline='zero'):
         sign, size = abs(obs) > floor, abs(obs) > 2 * floor
         groups[row[unit]].append([loss, control, pred, obs, sign, size, sign and obs * pred > 0,
                                   size and abs(obs - pred) <= floor])
-    ordered = [np.asarray(groups[key]) for key in sorted(groups)]
+    ordered = [np.asarray(groups[key]) for key in (groups if panel_order else sorted(groups))]
     loss, control, pred, obs = np.array([np.median(part[:, :4], axis=0) for part in ordered]).T
-    sign, size, hit, close = np.mean([part[:, 4:].mean(axis=0) for part in ordered], axis=0)
+    masses = np.array([part[:, 4:].mean(axis=0) for part in ordered])
+    sign, size, hit, close = masses.mean(axis=0)
     rho = float(np.corrcoef(ranks(pred), ranks(obs))[0, 1]) if np.ptp(pred) and np.ptp(obs) else None
     draw = np.random.default_rng(seed).integers(len(groups), size=(repeats, len(groups)))
-    gaps = np.median(loss[draw], axis=1) - np.median(control[draw], axis=1)
+    boot = np.median(loss[draw], axis=1)
+    gaps = boot - np.median(control[draw], axis=1)
+    intervals = {}
+    for index, key in enumerate(('sign', 'magnitude')):
+        resolved = masses[:, index][draw].sum(axis=1)
+        correct = masses[:, index + 2][draw].sum(axis=1)
+        defined = resolved > 0
+        intervals[key + '_ci'] = np.quantile(resolved / len(groups), [.025, .975]).tolist()
+        intervals[key + '_accuracy_ci'] = (np.quantile(correct[defined] / resolved[defined], [.025, .975]).tolist()
+                                           if defined.any() else None)
     return dict(units=len(groups), loss=float(np.median(loss)), control=float(np.median(control)),
+                loss_ci=np.quantile(boot, [.025, .975]).tolist(), **intervals,
                 gap=float(np.median(loss) - np.median(control)), ci=np.quantile(gaps, [.025, .975]).tolist(),
                 rank=rho, sign_resolved=float(sign), magnitude_resolved=float(size),
                 sign_accuracy=float(hit / sign) if sign else None, within_floor=float(close / size) if size else None)
@@ -87,6 +124,24 @@ class Checks(unittest.TestCase):
         self.assertEqual(paired(block * 8), dict(observed=100, sd=0, floor=20))
         with self.assertRaises(ValueError):
             paired(block * 7)
+
+    def test_slots(self):
+        for split in (False, True):
+            lines, totals = [], [1, 1]
+            for block in range(8 if split else 10):
+                for slot, arm in enumerate((1, 0, 0, 1) if block % 2 else (0, 1, 1, 0)):
+                    totals[arm] += 52
+                    counts = f' {totals[arm]} {totals[arm] * arm}' if split else ''
+                    lines.append(f'SLOT {block} {slot} {arm} 48{counts} {1 + arm}.000000000 0.100000000')
+            lines.append(f'END {totals[0]} 0 {totals[1]} {totals[1]}' if split else 'END')
+            blocks, host = slots(lines, hot=48, split=split)
+            self.assertEqual(len(host), 4 * len(blocks))
+            self.assertEqual(paired(blocks, len(blocks))['observed'], 100)
+            for broken in (lines[:-1], lines[1:], [lines[1], *lines[1:]],
+                           [lines[0].replace(' 48 ', ' 47 '), *lines[1:]],
+                           [lines[0].replace('1.000000000', 'nan'), *lines[1:]]):
+                with self.assertRaises(ValueError):
+                    slots(broken, hot=48, split=split)
 
 
 if __name__ == '__main__':

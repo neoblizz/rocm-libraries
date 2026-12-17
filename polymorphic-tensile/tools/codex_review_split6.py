@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_split6.py. Independently check B's recorded launches and exact BF16 hashes, CPU only."""
+"""Usage: tools/codex_review_split6.py [--measure COMMIT]. Independently replay B's evidence, CPU only."""
 
+import argparse
 from collections import Counter, defaultdict
 from datetime import datetime
 from math import ceil, isfinite
@@ -11,6 +12,7 @@ from struct import pack
 import numpy as np
 
 from codex_review_panels6 import LOCAL, REMOTE, SPLIT, WORKERS, blob, encode, git, parse, require, sha, unique
+from codex_review_score6 import paired, score, slots
 from graph_origami.fresh import numeric
 
 
@@ -20,6 +22,7 @@ FIRST = '2e5294b14f53838212f6df6cdb2334a0ccee27e2'
 ADJUSTED = 'a8dad317c11d02f6d0adc9318b8a3a861aed396e'
 GATE_L = '382475790f9fa65cbaa7501cb2517e0ba05b0b35'
 FREEZE_L = 'af105a91dcc9dc9aa3bb5818fb4004ab7e7aa6ff'
+PERMIT_L = 'bf8dca063d4e1089ab12f592f7f3769ba78dc688'
 WARNING = 'Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.\n'
 
 
@@ -114,8 +117,9 @@ def envelope(attempt, row, code, published):
     require(head['id'] == row['id'] and sha(encode(head)) == end['begin_sha256']
             and sha(('\n'.join(lines) + ('\n' if lines else '')).encode('ascii')) == end['stdout_sha256']
             and sha(error.encode('ascii')) == end['stderr_sha256'], 'attempt or evidence hash mismatch')
-    if end['state'] == 'busy':
-        require(not lines and not error and end['launched_utc'] is None and end['rc'] is None, 'busy after launch')
+    if end['state'] in ('busy', 'preflight-failed'):
+        require(not lines and not error and all(end[field] is None for field in ('launched_utc', 'rc', 'before', 'after')),
+                'preflight evidence after launch')
     else:
         require(started < stamp(end['launched_utc']) < ended, 'launch not bracketed')
     return lines
@@ -294,5 +298,116 @@ def staged():
     return summary, receipts
 
 
+def approval(prefix, permit_pin, freeze_pin, issued):
+    permit = parse(blob(permit_pin, prefix + 'permit.json'))
+    gate_raw, frozen_raw = [blob(freeze_pin, prefix + name + '.json') for name in ('gate', 'freeze')]
+    build_raw = blob(freeze_pin, PREFIX + 'devices-staged.json')
+    signed = permit['authorization']
+    line = 'APPROVED freeze ' + freeze_pin
+    require(signed['approval_sha256'] == sha(line.encode()) and signed['issued_utc'] == issued
+            and signed['lines_sha256'] == sha((line + '\nissued ' + issued).encode())
+            and signed['clock'] == 'workstation' and commit_time(freeze_pin) <= datetime.fromisoformat(issued).timestamp()
+            < stamp(signed['created_utc']) < commit_time(permit_pin) + 1, 'approval chronology')
+    require(permit['approved'] == dict(panel=SPLIT, workspace=INITIAL, freeze=freeze_pin)
+            and permit['stage'] == 'measure' and permit['code_pin'] == freeze_pin
+            and permit['gate_sha256'] == sha(gate_raw) and permit['freeze_sha256'] == sha(frozen_raw)
+            and permit['build_sha256'] == sha(build_raw), 'permit not bound to freeze')
+    git('merge-base', '--is-ancestor', freeze_pin, permit_pin)
+    return permit, parse(gate_raw), parse(frozen_raw), parse(build_raw)
+
+
+def brackets(entry, previous, until):
+    head, end = entry['begin'], entry['end']
+    created = stamp(head['permit']['authorization']['created_utc'])
+    start, finish = stamp(head['started_utc']), stamp(end['ended_utc'])
+    lower = max(previous, created)
+    first, last = end['clock_brackets']
+    for bracket in (first, last):
+        left, right = stamp(bracket['workstation_start']), stamp(bracket['workstation_end'])
+        require(lower < left <= right < until and right - left < 15, 'workstation clock not bracketed')
+        if head['lane'] == 'local':
+            require(left == stamp(bracket['device_node']) == right, 'local clock')
+        lower = right
+    require(created < stamp(first['device_node']) <= start < finish <= stamp(last['device_node']), 'device clock')
+    return lower
+
+
+def measured_row(frame, row, capture, original, attempt, accepted):
+    head, end = attempt['begin'], attempt['end']
+    lines = end['stdout']
+    old = original['end']['stdout']
+    prefix = [line for line in old if not line.startswith(('GATE ', 'END '))]
+    require(len(prefix) == 13 and lines[:13] == prefix and original['begin']['id'] == row['id']
+            and encode(end['rc']) == encode(0) and end['state'] in ('complete', 'warning')
+            and end['before'] and end['after'], 'incomplete or changed launch')
+    if end['state'] == 'warning':
+        require(row['arch'] == LOCAL and attempt['stderr'] == WARNING, 'unexpected warning')
+    else:
+        require(not attempt['stderr'], 'diagnostics without warning')
+    require((frame['warm'], frame['hot'], frame['blocks']) == (4, 48, 8), 'protocol drift')
+    blocks, host = slots(lines[13:], hot=48, split=True)
+    require(accepted['receipt_sha256'] == sha(encode(attempt)) and accepted['lane'] == head['lane'] == capture['lane']
+            and accepted['warning'] is bool(attempt['stderr']) and encode(accepted['blocks']) == encode(blocks)
+            and encode(accepted['host_over_event']) == encode(host), 'changed reduction input')
+    return dict(**paired(blocks), host_max=max(host))
+
+
+def timing(pin, receipts, *, prefix=PREFIX, permit_pin=PERMIT_L, freeze_pin=FREEZE_L,
+           issued='2026-12-17T07:27:52Z', arch=LOCAL):
+    git('merge-base', '--is-ancestor', permit_pin, pin)
+    git('merge-base', '--is-ancestor', pin, 'origin/pt/codex-splitx')
+    frame = parse(blob(SPLIT, PREFIX + 'plan.json'))
+    permit, gate_doc, frozen, build = approval(prefix, permit_pin, freeze_pin, issued)
+    data = parse(blob(pin, prefix + 'measure.json'))
+    require(data['permit_pin'] == permit_pin and data['permit'] == permit and data['stage'] == 'measure'
+            and data['track'] == frozen['track'] and frozen['timing_arch'] == arch, 'wrong timing authority')
+    allowed = {row['id'] for row in frame['rows'] if row['arch'] == arch and row['id'] in gate_doc['passed']}
+    require(not data['passed'].keys() & data['refused'].keys() and allowed == data['passed'].keys()
+            | data['refused'].keys(), 'incomplete support or non-unique decision')
+    grouped, times = defaultdict(list), {}
+    for entry in data['attempts']:
+        grouped[entry['begin']['id']].append(entry)
+    require(grouped.keys() == allowed, 'unregistered attempt or missing receipt')
+    rows = []
+    for row in frame['rows']:
+        case = row['id']
+        if case not in allowed:
+            continue
+        capture = gate_doc['passed'][case]
+        original, prediction = receipts[case], frozen['forecasts'][case]
+        expected = ['measure', *original['begin']['args'][1:14], *capture['packets'], str(capture['workspace'])]
+        lane = capture['lane']
+        for number, entry in enumerate(grouped[case]):
+            head = entry['begin']
+            require(head['permit'] == permit and head['lane'] == lane and head['args'] == expected
+                    and head['sources'] == build['sources'] and head['image_sha256'] == build['executables'][arch]
+                    and head['library_manifest_sha256'] == build['artifacts'][arch]
+                    and encode(head['attempt']) == encode(number), 'invalid binding, lane or attempt')
+            envelope(entry, row, freeze_pin, pin)
+            times[lane] = brackets(entry, times.get(lane, commit_time(permit_pin)), commit_time(pin) + 1)
+            state = entry['end']['state']
+            require((state == 'busy') == (number + 1 < len(grouped[case])), 'retry after dispatch or missing end')
+        if case in data['refused']:
+            require(data['refused'][case] == state and state in ('interrupted', 'interfered', 'preflight-failed')
+                    and entry['end']['after'] is None, 'unjustified exclusion')
+            continue
+        values = measured_row(frame, row, capture, original, entry, data['passed'][case])
+        rows.append(dict(**{key: row[key] for key in ('id', 'problem', 'index', 'uid', 'arch', 'stratum')},
+                         lane=lane, prices=prediction['delta_pct'], text_sha256=prediction['text_sha256'], **values))
+    return rows, dict(attempts=len(data['attempts']), timed=len(allowed), refused=data['refused'], complete=len(rows))
+
+
+def summary(rows):
+    return dict(median_pct=median(row['observed'] for row in rows), median_floor=median(row['floor'] for row in rows),
+                units={unit: score(rows, 'all', unit) for unit in ('uid', 'problem', 'text_sha256')})
+
+
 if __name__ == '__main__':
-    print(encode(staged()[0]).decode(), end='')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--measure')
+    args = parser.parse_args()
+    audit, original = staged()
+    if args.measure:
+        observations, support = timing(args.measure, original)
+        audit['measured'] = dict(**support, **summary(observations))
+    print(encode(audit).decode(), end='')

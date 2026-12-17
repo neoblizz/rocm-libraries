@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_demand6.py. Replay the A6 packet, validation and approval chain on CPU."""
+"""Usage: tools/codex_review_demand6.py [--measure COMMIT]. Replay A6 registration through timing on CPU."""
 
+import argparse
 from collections import Counter
 from datetime import datetime
 from hashlib import sha256
+from math import ceil
 import re
 from statistics import median
 from struct import pack, unpack
 
+import numpy as np
+
 from codex_review_panels6 import DEMAND, blob, encode, git, parse, require, sha
+from codex_review_score6 import paired, score, slots
 from codex_review_split6 import commit_time, stamp
 from graph_origami.fresh import numeric
 
 
 GATE = '0d1662e244a33389404d518216569feb521d7947'
 FREEZE = '0c1bce8daa95ed6c7b1dc104a16479699c6951c6'
+APPROVED = '9ceb4d149623dfa6dbadf05515bdb44d078d9269'
 DIRECTORY = 'graph/origami/demand/'
 
 
@@ -39,10 +45,13 @@ def check_receipt(entry, case, panel, ordinal, previous, revision, freeze=None, 
     require(issuance <= checked and previous < checked <= clock(before['workstation_before'])
             < clock(before['workstation_after']) < clock(after['workstation_before'])
             < clock(after['workstation_after']), 'workstation ordering')
+    require(all(abs(clock(half['workstation_before']) - clock(half['remote'])) < 300
+                for half in (before, after)), 'remote clock bounds')
     require(issuance < clock(before['remote']) <= stamp(receipt['started']) < stamp(receipt['ended'])
             <= clock(after['remote']), 'remote ordering')
     require(all(pins[name] == case[name] for name in ('uid', 'index', 'id', 'text', 'symbol'))
-            and pins['registration'] == revision and pins['attempt'] == 0 and pins['ordinal'] == ordinal
+            and pins['registration'] == revision and encode(pins['attempt']) == encode(0)
+            and encode(pins['ordinal']) == encode(ordinal) and pins['panel_sha256'] == sha(encode(panel))
             and pins['identity'] == signature and pins['stage'] == stage and pins['forecast_sha256'] == freeze
             and pins['path'] == 'OFF-heuristic-then-same-algo-packet'
             and pins['release_sha256'] == sha(encode(panel['device'])) and pins['sources'] == panel['sources']
@@ -51,6 +60,10 @@ def check_receipt(entry, case, panel, ordinal, previous, revision, freeze=None, 
     require(receipt['outcome'] == 'complete' and encode(receipt['rc']) == encode(0)
             and receipt['stderr_sha256'] == sha(b'') and receipt['stdout_sha256'] == sha(entry['stdout'].encode()),
             'unusable attempt')
+    for stage in ('before', 'after'):
+        clocks = receipt[stage]
+        require(set(clocks) == {'sclk', 'mclk'} and all(re.fullmatch(r'\([0-9]+Mhz\)', value)
+                                                       for value in clocks.values()), 'missing device clock sample')
     return clock(after['workstation_after'])
 
 
@@ -146,6 +159,8 @@ def freeze(captures):
     git('merge-base', '--is-ancestor', 'f7c416488e3', FREEZE)
     git('merge-base', '--is-ancestor', FREEZE, 'origin/pt/codex-demand')
     raw = blob(FREEZE, DIRECTORY + 'forecast.json')
+    git('merge-base', '--is-ancestor', FREEZE, APPROVED)
+    require(raw == blob(APPROVED, DIRECTORY + 'forecast.json'), 'amended price')
     prior = blob('f7c416488e3', DIRECTORY + 'attribution.json')
     prices, table = parse(raw), parse(prior)
     panel = parse(blob(DEMAND, DIRECTORY + 'panel.json'))
@@ -185,9 +200,87 @@ def freeze(captures):
         counts['different_absolute_cost'] += off['cycles']['stock'] != off['cycles']['ext']
         for key in ('concentration', 'l2_miss_bytes', 'dram_read_bytes'):
             counts[key] += off['observables'][key] != on['observables'][key]
-    return dict(digest=sha(raw), counts=dict(counts), median_flops={k: median(v) for k, v in work.items()})
+    return dict(digest=sha(raw), counts=dict(counts),
+                median_flops={name: median(values) for name, values in work.items()})
+
+
+def timed(row, capture, stdout):
+    lines = stdout.splitlines()
+    gate = capture['raw'].splitlines()
+    require(stdout.endswith('\n') and '\r' not in stdout and lines[:-41] == gate[:-1] and gate[-1] == 'END',
+            'validation, device or identity mismatch')
+    cell = row['cell']
+    hot = max(4, min(128, ceil(2**36 / (2 * cell['M'] * cell['N'] * cell['K']))))
+    require(row['launch'][9] == hot, 'repeat rule')
+    blocks, host = slots(lines[-41:], hot=hot)
+    return dict(**paired(blocks, 10), host_max=max(host))
+
+
+def measure(pin, captures):
+    git('merge-base', '--is-ancestor', APPROVED, pin)
+    git('merge-base', '--is-ancestor', pin, 'origin/pt/codex-demand')
+    panel = parse(blob(DEMAND, DIRECTORY + 'panel.json'))
+    raw = blob(APPROVED, DIRECTORY + 'forecast.json')
+    prices = parse(raw)['rows']
+    received = parse(blob(pin, DIRECTORY + 'measure.json'))
+    require(received['registration'] == APPROVED and len(received['attempts']) == 109, 'timing denominator')
+    cases = [(case, price) for case, price in zip(panel['rows'], prices, strict=True) if price['refusal'] is None]
+    previous, results = commit_time(APPROVED), []
+    for ordinal, ((case, price), entry) in enumerate(zip(cases, received['attempts'], strict=True)):
+        capture = captures[case['id']]
+        require(entry['receipt']['pins']['approval']['issued'] == 'issued 2026-12-17T07:26:57Z', 'unapproved time')
+        previous = check_receipt(entry, case, panel, ordinal, previous, APPROVED, sha(raw), capture['identity'])
+        mapping = panel['kernels'][case['uid']]['recipe']['size']['staggerUMapping']
+        axis = 'inactive' if case['stratum'] == 'inactive' else 'MN'[mapping]
+        results.append(dict(arch='gfx942', prices=price['delta_pct'], axis=axis,
+                            **{key: case[key] for key in ('id', 'index', 'uid', 'problem', 'stratum', 'l2_label')},
+                            **timed(case, capture, entry['stdout'])))
+    require(previous < commit_time(pin) + 1, 'publication earlier than timing')
+    return results
+
+
+def strata(rows):
+    for name in ('pooled', 'active', 'inactive', 'low', 'high', 'active_M', 'active_N', 'l2_size', 'larger'):
+        def selected(row):
+            if name == 'pooled':
+                return True
+            if name in ('l2_size', 'larger'):
+                return row['l2_label'] == (name == 'l2_size')
+            if name.startswith('active'):
+                return row['stratum'] != 'inactive' and (name == 'active' or row['axis'] == name[-1])
+            return row['stratum'] == name
+        yield name, list(filter(selected, rows))
+
+
+def summarize(rows):
+    result, draws = {}, {}
+    rng = np.random.default_rng(94205)
+    for name, subset in strata(rows):
+        observed = np.array([row['observed'] for row in subset])
+        floors = np.array([row['floor'] for row in subset])
+        logs = np.log1p(observed / 100)
+        metrics = score(subset, 'stock', 'uid', seed=94205, repeats=20000, panel_order=True)
+        require(metrics['ci'] == [0., 0.] and metrics['rank'] is None and metrics['gap'] == 0,
+                'unexpected model preference')
+        result[name] = dict(count=len(subset), median_pct=float(np.median(observed)), median_abs_log=metrics['loss'],
+                            loss_ci=metrics['loss_ci'], floor_quartiles=np.quantile(floors, [.25, .5, .75]).tolist(),
+                            log_quartiles=np.quantile(logs, [.25, .5, .75]).tolist(),
+                            slower=[int(sum(observed > level * floors)) for level in (1, 2)],
+                            faster=[int(sum(observed < -level * floors)) for level in (1, 2)])
+        if name in ('active', 'inactive'):
+            draws[name] = np.median(rng.choice(abs(logs), size=(20000, len(logs))), axis=1)
+    gap = result['active']['median_abs_log'] - result['inactive']['median_abs_log']
+    bounds = np.quantile(draws['active'] - draws['inactive'], [.025, .975]).tolist()
+    hits = sum(row['stratum'] == 'inactive' and abs(row['observed']) <= row['floor'] for row in rows)
+    return dict(groups=result, missed_signal=dict(gap=gap, ci=bounds), specificity=hits, specific=hits >= 15)
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--measure')
+    args = parser.parse_args()
     checks, evidence = gates()
-    print(encode(dict(gates=checks, freeze=freeze(evidence))).decode(), end='')
+    audit = dict(gates=checks, freeze=freeze(evidence))
+    if args.measure:
+        audit['measured'] = summarize(measure(args.measure, evidence))
+    print(encode(audit).decode(), end='')
