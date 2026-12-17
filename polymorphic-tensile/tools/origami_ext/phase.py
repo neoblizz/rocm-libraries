@@ -1,15 +1,44 @@
 #!/usr/bin/env python3
 """Usage: python3 polymorphic-tensile/tools/origami_ext/phase.py [phase.txt]"""
 
+import hashlib
 import json
 import math
+import re
 import statistics as stats
+import struct
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+RECORD = ROOT / "graph/edits/codex-origami-ext-phase.json"
+RECORD_SHA = "35c8db531d9c5c97e45e2a6f7058620c410d91e007e525fd8b1095df98362876"
+
+
+def parse_time(value):
+    if not re.fullmatch(r"(?:0|[1-9][0-9]*)\.[0-9]{9}", value, flags=re.ASCII):
+        raise ValueError("non-canonical event time")
+    time = float(value)
+    if not math.isfinite(time) or time <= 0:
+        raise ValueError("invalid event time")
+    milliseconds, = struct.unpack("<f", struct.pack("<f", time * 16 / 1000))
+    if f"{milliseconds * 1000 / 16:.9f}" != value:
+        raise ValueError("not a float event duration")
+    return time
+
 
 def reduce_slots(path):
-    lines = iter(path.read_text().splitlines())
+    publication = RECORD.read_bytes()
+    if hashlib.sha256(publication).hexdigest() != RECORD_SHA:
+        raise ValueError("unbound phase record")
+    evidence = json.loads(publication)["measured_delta"]
+    source = Path(__file__).with_suffix(".cpp").read_bytes()
+    if hashlib.sha256(source).hexdigest() != evidence["source_sha256"]:
+        raise ValueError("unbound probe source")
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != evidence["slots_sha256"]:
+        raise ValueError("unbound phase acquisition")
+    lines = iter(raw.decode("ascii").splitlines())
 
     def expect(text):
         if next(lines, None) != text:
@@ -26,8 +55,8 @@ def reduce_slots(path):
             for slot in range(4):
                 mask = 0 if (slot in (1, 2)) != bool(block % 2) else 31
                 label, value = next(lines, "").rsplit(" ", 1)
-                time = float(value)
-                if label != f"slot {mib} {block} {slot} {mask}" or not math.isfinite(time) or time <= 0:
+                time = parse_time(value)
+                if label != f"slot {mib} {block} {slot} {mask}":
                     raise ValueError("incomplete or malformed timing")
                 readings[mask].append(time)
             spread.append(stats.mean(readings[31]))
@@ -48,5 +77,5 @@ def reduce_slots(path):
 
 
 if __name__ == "__main__":
-    default = Path(__file__).resolve().parents[2] / "graph/origami/phase.txt"
+    default = ROOT / "graph/origami/phase.txt"
     print(json.dumps(reduce_slots(Path(sys.argv[1]) if len(sys.argv) > 1 else default), indent=2))
