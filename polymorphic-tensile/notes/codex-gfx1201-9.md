@@ -4,18 +4,158 @@
 passed the gates. On the 206 active bodies strict USO1 changed latency by
 1.31% in absolute median and 8.55% at p90; 45 resolved losses, two gains.
 The primary native predictor missed all 47 signs. Of those **45 losses**,
-21 prescribed recoveries returned inside noise and 9 were faster. These are
-not interchangeable with 30 two-axis fixes. See the [measured graph edit](../graph/edits/codex-gfx1201-9-measured.json)
+21 prescribed recoveries returned inside noise and 9 were faster. Most
+proposals protect only one axis. See the [measured graph edit](../graph/edits/codex-gfx1201-9-measured.json)
 (`measured_delta`, `recovery_patterns`) and [scorecard](../graph/gfx1201-9/scores.json).
+
+## Held-out results — December 17, 2026
+
+Paths here refer to `polymorphic-tensile/` except `projects/` and `shared/`.
+`G/` denotes `graph/gfx1201-9/`. `G/predictions.jsonl`, `G/terms.jsonl`,
+`G/receipts.jsonl` and `G/measurements.jsonl` have the same 224 IDs in the
+same order. Statements about timing are measurements, not training targets.
+
+### 1. Prediction: the graph finds a path, but the primary price is flat
+
+**Measured vs frozen**, strict/on, 206 active bodies (`G/scores.json:active.strict/on`).
+Spearman uses all 206 paired observations and midranks. Sign accuracy is on
+the **47 resolved** cases only; a zero price is not a correct direction.
+All methods use precisely the same cases. No fallback to another predictor.
+
+| Frozen method | Nonzero prices | Nonzero on resolved | Sign hits / 47 | Spearman | Median absolute log error |
+|---|---:|---:|---:|---:|---:|
+| Literal zero | 0 | 0 | 0 | undefined | .013076 |
+| Stock analytical | 0 | 0 | 0 | undefined | .013076 |
+| **Native traffic** | **0** | **0** | **0** | **undefined** | **.013076** |
+| Reuse alone | 0 | 0 | 0 | undefined | .013076 |
+| Camping alone | 4 | 0 | 0 | +.110 | .013076 |
+| Sliding traffic | 14 | 3 | 1 | −.022 | .013076 |
+
+The primary paired median-error gap vs zero is exactly 0 (95% bootstrap
+interval [0, 0]) **by identity**, not because timing uncertainty is zero.
+The sliding sensitivity guessed 1 of its 3 resolved moves correctly. The
+camping ablation never moved on a resolved case. Neither result supports
+ranking, kernel selection or automatic feature enablement.
+
+**Where the path stops.** Stock has no responsive stagger term. The native
+model has nonzero gfx1201 address-phase coefficients. With trace-derived
+hit rates, changing strict/on modifies MALL or DRAM service on **113/206**
+active cases, all hidden by the L2 maximum. Of these, 28 resolved on the
+device, 26 slower. The other 93 have identical service terms; 19 resolved,
+all slower (`graph/edits/codex-gfx1201-9-measured.json:measured_delta.model_response`).
+This localizes a structural blind spot; it does **not** show which physical
+resource caused the losses. No counters were available. A later graph edit
+would need independently justified evidence for when a phase penalty is
+exposed, not a coefficient fitted to this now-exposed panel.
+
+### 2. Measurement: a small median hides a larger tail
+
+**Observed total edit**, not a causal isolation of channel spread. For each
+body, convert the paired log change to `100 * expm1(change)`; take the median
+and linear p90 of its absolute value. Slower/faster require more than one
+floor. `|log|` is the median absolute prediction error of **each** of
+traffic, stock and zero. Their per-edit ranks are undefined and sign hits
+zero. The rows share bodies; never add their denominators. Sources:
+`G/scores.json:active`, `G/measurements.jsonl:deltas` and
+`tools/gfx1201_9/record.py:edge_weight`.
+
+| Edit vs natural on | Bodies | Median signed % | Median absolute % | p90 absolute % | Slower / faster | Median absolute log error |
+|---|---:|---:|---:|---:|---:|---:|
+| Strict USO1 | 206 | +0.43 | 1.31 | 8.55 | 45 / 2 | .013076 |
+| Remove count only | 206 | +0.24 | 1.49 | 8.80 | 44 / 5 | .014754 |
+| Column rewire | 140 | +0.78 | 1.70 | 10.80 | 32 / 7 | .017008 |
+| Row rewire | 66 | −0.01 | 0.93 | 4.74 | 2 / 1 | .009280 |
+| PanelPitchA + strict | 21 | −0.19 | 1.96 | 5.96 | 3 / 2 | .019422 |
+| StripA + gap + strict | 21 | −3.67 | 4.63 | 8.68 | 2 / 8 | .047405 |
+| Cap 2 + column | 9 | −2.42 | 2.42 | 4.54 | 0 / 2 | .024455 |
+| Cap 8 + column | 16 | +0.24 | 2.39 | 6.08 | 5 / 0 | .023627 |
+
+Strict/on resolves **47/206 (22.8%)** by direction and 35/206 by magnitude.
+Both removal variants resolve on the same 44 bodies with the same sign.
+Directly comparing count-only to strict resolves 1/206 and none above two
+floors. This is a useful check, not a second independent experiment. The 18
+single-start controls have no resolved changes on any contrast; strict/on
+median and p90 absolute 0.52% and 1.05% (`G/scores.json:controls`, measured
+edit `observed_edge.controls`). The gfx942 reference is 0.67% and 1.86% on
+another sample; the gfx1201 tail here is substantially wider.
+
+**Uncertainty matters.** Across all 224, median per-body A/A log SD .04555,
+median absolute A/A drift .00422, median enqueue/event ratio .0272. The
+active strict/on median floor is .05428 log units. Of 206, 123 floors exceed
+.03 and 68 absolute A/A median drifts exceed .01 (overlap); only 78 pass
+both precision limits, 36 of them resolved. This is a descriptive check,
+not a replacement denominator. The 159 unresolved active directions must
+not be called cost-free. For example, the cap2 cohort has a .0820 median
+strict/on floor and zero resolved strict losses. See `G/measurements.jsonl`
+(`noise_sd`, `null_median`, `deltas.strict/on.floor`), `G/scores.json:primary_strata`.
+
+### 3. Recovery: count only resolved losses
+
+**Prespecified proposals**, not the best arm after looking. An opportunity
+is a strict/on slowdown beyond its floor. Parity means inside the recovery/on
+floor in either direction, faster means beyond it, and strict check imposes
+the direct-improvement and precision guards below. These columns are not
+additive. Counts from `G/scores.json:recovery` and `tools/gfx1201_9/score.py:recover`.
+
+| Proposal | Eligible bodies | Opportunities | Parity | Faster | Direct improvement | Strict check |
+|---|---:|---:|---:|---:|---:|---:|
+| Column only | 105 | 21 | 10 | 3 | 14 | 9 |
+| Row only | 55 | 10 | 8 | 0 | 9 | 6 |
+| Two-axis StripA | 21 | 9 | 1 | 6 | 8 | 5 |
+| Column cap 2 | 9 | 0 | — | — | — | — |
+| Column cap 8 | 16 | 5 | 2 | 0 | 4 | 2 |
+| **All proposals** | **206** | **45** | **21** | **9** | **35** | **22** |
+
+Parity **21/45 (46.7%)**, faster 9/45, still slower 15/45. Only 22/45
+(48.9%) pass the stronger check, comprising 15 parity and 7 faster. Even
+direct improvement does not imply full recovery. The frozen one-axis edits
+cannot be counted toward a both-axis requirement.
+
+* **Two-axis only.** StripA is within noise or faster on 7/9, but only
+  1/9 is inside the band; six beat it. The panel-only ablation has 7/9
+  inside, none faster, 5/9 strict passes. Do not swap to panel after seeing
+  this result. Added cost per prepared A is `256*(M/MT0−1)` bytes (256 to
+  5,888, median 2,560), plus packing and a different code object. Linked
+  text extents without terminal zero padding grew 16 B for panel and 32 B
+  for strip on all 21. These are not total package sizes. Source: measured
+  edit `prepacked_costs`, `G/remap.json`.
+* **Alternative trigger: uncapped column loss.** Cap8 improved 10/11
+  directly; 6/11 parity, 0 faster, 5/11 strict passes. Cap2 had just one
+  opportunity: 1/1 parity, 0 strict passes. Both are transfer tests, not a
+  change to the product guard. A zero denominator above is undefined.
+* **Paired examples.** In `G/measurements.jsonl:24` (r027, TN 576×768×4096),
+  strict was +15.68% and strip +0.61%, inside its .0277 log floor. At
+  `G/measurements.jsonl:116` (r140, NN 64×1088×2048), strict was +22.45%
+  and the column rewire still +11.27%, outside .0286. Shapes and endpoints
+  are `G/panel.jsonl` by ID and `G/predictions.jsonl` at the measured lines.
+
+### Gate and host evidence
+
+`G/receipts.jsonl:1` through r263 and `G/chunks.jsonl:1` through chunk 19:
+RX 9070 XT, gfx1201, WSL, HIP runtime/driver 70226015, 32 WGP reported,
+2,520,000 kHz device property. 224/224 admitted, no swaps or retries.
+963 body/arm combinations plus on clones, 25,516 slots, 1,467,588 timed
+launches. 19 locked windows totaled 475.511 s (max 38.706 s). Four windows
+started with device holders but none matched workload processes. All 224
+teardowns had the exact phase-8 diagnostic. No enqueue interval equaled or
+exceeded event time. No SMI utilization or thermal trace; background effects
+cannot be ruled out. CPU remap diffs verified; separate pattern check marked
+skipped (`G/protocol.json`).
+
+**Bitwise:** 0/1,489 promised axis checks broke. Of 437 at-risk checks,
+410 broke (191/206 on, 139/140 column rewire, 55/66 row rewire, 25/25
+capped). All 224 removals and all 42 prepared-layout arms equaled strict
+on every fill. Mixed on and strict differed on every active body but no
+single-start control. This is within-launch row/column evidence, not proof
+of run-to-run randomness. Source: measured edit `protected_and_at_risk`,
+`tools/gfx1201_9/record.py:gates`, `G/receipts.jsonl:gates`.
 
 ## Registration, December 17, 2026 — before GPU work
 
 **Question.** On one exact problem per new body, does the change in Origami's
 analytical time predict the signed change in kernel latency better than zero?
 Can an already proposed graph edit recover a resolved USO loss? No selection,
-retuning, substitution, cross-size comparison, or counter collection. Paths
-below are relative to `polymorphic-tensile/` unless they begin with `projects/`
-or `shared/`.
+retuning, substitution, cross-size comparison, or counter collection.
 
 **CPU facts.** [Inventory](../graph/gfx1201-9/inventory.json) and
 [draw](../graph/gfx1201-9/panel.jsonl), `tools/gfx1201_9/panel.py:panel,draw`:
@@ -219,7 +359,9 @@ output, exact all-ones result K·2⁻¹⁰, and equality on every promised axis.
 Removal and both layouts must match dense strict for **every** fill.
 General data is a cross-arm check, not a high-precision GEMM oracle.
 Every measured slot ends with a full comparison with its mixed-data gate,
-outside the event interval. Only the phase-8 exact two-signal teardown
+outside the event interval. This checks the last D in each timed batch;
+there is no intervening readback between calls in an event. Only the
+phase-8 exact two-signal teardown
 diagnostic or empty stderr is accepted (`tools/gfx1201_axis/worker.py:termination`).
 
 **Post-freeze model audit, no new prices.** `tools/gfx1201_9/diagnose.py:observe,explain`
@@ -261,6 +403,10 @@ From `polymorphic-tensile/`, scores and tests consume committed bytes only.
 `tools/gfx1201_9/score.py:audit,replay` verifies chronological membership,
 the protocol and chunk hashes, reconstructs the byte-exact child output and
 rechecks its digest and gates. Default commands compare rather than overwrite.
+In a second arithmetic check I inverted the slot rotations, formed geometric
+means directly in time units and recomputed all 1,300 log ratios and floors
+from `G/receipts.jsonl:event_us`. They agree with `G/measurements.jsonl:deltas`
+to 1e-13; all 224 raw local logs match `receipts.jsonl:transcript`.
 
 ```bash
 export PYTHONPATH=tools:tools/demand
@@ -270,6 +416,12 @@ python3 -B -m gfx1201_9.score --prefix 120
 python3 -B -m gfx1201_9.score
 python3 -B -m gfx1201_9.record
 ```
+
+For byte-identical acquisition sources use `d07377dd89f`, not the later
+merge of the graphfix9 smoke/closure changes and import-only cleanup. The
+seal is immutable; `score.py:audit` checks its source hashes against that
+commit, not a moving branch. After the merge the CPU forecasts, observer
+terms, transcript hashes, scores and measured graph edit replay unchanged.
 
 For CPU provenance use the sealed worktree state for the relevant step,
 the phase-8 release at `~/pt-build/gfx1201/release` and a fresh data directory

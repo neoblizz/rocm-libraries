@@ -9,7 +9,8 @@ from tempfile import TemporaryDirectory
 
 from codex_review_library import read, unbundle
 from detaxis.packet import uid_number
-from gfx1201_axis.frame import BUILD, EXPOSURE, SAMPLE, SOURCE, describe, forecast, line, read_table, size_class
+from gfx1201_axis.frame import BUILD as BUILD
+from gfx1201_axis.frame import EXPOSURE, SAMPLE, SOURCE, describe, forecast, line, read_table, size_class
 from graph_core import ceil_div
 from graph_origami.evidence import ROOT, encode, parse, publish, require, sha
 from graph_origami.panel import DEFAULT_RELEASE as LIB
