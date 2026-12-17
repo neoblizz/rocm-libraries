@@ -8,7 +8,6 @@ from graph_origami.evidence import ROOT, encode, git, parse, publish, require, s
 from usotail import address, reader
 
 
-REGISTRATION = '6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0'
 PRIOR = '31d4b6c271bc8a6fd3f86e1bb782c2f72d8d17b9'
 PRIOR_RAW = 'graph/origami/usotail/reader-raw.json'
 RESULT = run.FOLDER + 'reader-result.json'
@@ -50,13 +49,15 @@ def compare(phases, columns):
 
 
 def report(ticket, publication):
-    record = run.receipt(REGISTRATION, ticket, publication)
+    registration = parse(verified(run.PERMIT, ticket))['registration']
+    record = run.receipt(registration, ticket, publication)
     columns = old_rule()
     result = phase.score(phase.decode(record['pmc']))
     totals = result['totals']
     require(totals['challenge'] == 42032 and totals['anchor_recheck'] == 2512, 'wrong evaluation support')
     passed = result['identified']
-    artifacts = ((run.PLAN, REGISTRATION), (run.EDIT, REGISTRATION), (run.PERMIT, ticket), (run.RAW, publication),
+    artifacts = ((run.FIRST_PLAN, run.FIRST), (run.REFUSAL, registration), (run.PLAN, registration),
+                 (run.EDIT, registration), (run.PERMIT, ticket), (run.RAW, publication),
                  (run.INPUT, run.RESULT), (PRIOR_RAW, PRIOR))
     evidence = {name: dict(commit=pin, sha256=sha(verified(name, pin))) for name, pin in artifacts}
     return dict(schema='chanphase/readout/1', arch='gfx942', evidence=evidence,
@@ -66,7 +67,7 @@ def report(ticket, publication):
 
 
 def projection(document):
-    prior = parse(verified(run.EDIT, REGISTRATION))
+    prior = parse(verified(run.EDIT, document['evidence'][run.EDIT]['commit']))
     result = document['evaluation']
     return prior | dict(schema='codex-chanphase/reader-result/1', status=document['decision'],
                         measured_delta=dict(time=None, labels=result['totals'], minimum_share=result['minima'],

@@ -1,0 +1,48 @@
+{
+  "clock_brackets": null,
+  "counter_records": 0,
+  "diagnostics": {
+    "device_clock_utc": [
+      "2026-12-17T14:07:39Z",
+      "2026-12-17T14:07:40Z"
+    ],
+    "frame_sha256": "49a83842ecd0d663b35dc0d9cf4e51bb08c380cdadd6365009f0208a9144e380",
+    "glibc": "2.35",
+    "ldd_r": [
+      "./frame: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.38' not found (required by ./frame)",
+      "undefined symbol: __isoc23_fscanf, version GLIBC_2.38\t(./frame)"
+    ],
+    "remote_receipts_directory": false,
+    "workstation_clock_utc": [
+      "2026-12-17T14:08:30Z",
+      "2026-12-17T14:08:30Z"
+    ]
+  },
+  "dispatches": 0,
+  "exchange_started": false,
+  "permit": "543a8302097512a47d51025109ae954c0b28c193",
+  "permit_sha256": "48786e6db6c8ad447e41295bb850480081f3f9976bcddd757d9b75585c9e9db0",
+  "ready": false,
+  "reason": "ValueError: unresolved reader",
+  "rebuild": {
+    "assembly_sha256_both": "83aed9f1430cf1d3cce1b53910b3867d7f7deb159528764737ddcd323c48a9ea",
+    "binary_sha256": "a54f0a04e29012e88bd624915228bda30c7e43e364c1ceae95c6ed5890b8773f",
+    "device_clock_utc": [
+      "2026-12-17T14:08:15Z",
+      "2026-12-17T14:08:18Z"
+    ],
+    "ldd_r_unresolved": false,
+    "source_sha256_both": "51c7f4eca97ab96c5609752a635fe0b20f2a787940fbb460771689f8edce2517",
+    "workstation_clock_utc": [
+      "2026-12-17T14:09:05Z",
+      "2026-12-17T14:09:08Z"
+    ]
+  },
+  "registration": "6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0",
+  "schema": "chanphase/pre-ready-refusal/1",
+  "transport_rc": 1,
+  "transport_workstation_utc": [
+    "2026-12-17T14:07:51Z",
+    "2026-12-17T14:07:55Z"
+  ]
+}
