@@ -429,3 +429,109 @@ clamp and slab busy deltas both become ties. The two 942:3 arms drop by
 `dispatch.py` for the unchanged freeze, `layout.py` for this separate
 diagnostic. Only the latter may use the five exact XCC8 headers. The
 original XCC1 forecast still fails launch validation on those arms.
+
+### Counter agreement [measured unless marked as prediction]
+
+**No general validation.** Work and aggregate atomic counts match;
+neither identifies service time. MI355X level estimates fail the busy
+and fabric-byte gates. On the separate MI300X diagnostic, a very large
+change in L2 misses is reproduced without explaining busy cycles. The
+failure is in pricing as well as launch reconstruction. Do not use these
+checks to enable any feature or replace a kernel.
+
+`graph/edits/codex-origami-ext-counters.json:measured_delta.gfx950` is the
+only full **primary** result. MI300X has a **refusal** there; all MI300X
+observations below are from `graph/edits/codex-origami-ext-layout.json:measured_delta`,
+the **post-acquisition diagnostic** at `f99265e0f24`. Its four original
+packet matches and five XCC corrections are flagged separately. No merging
+of partial frames. Per endpoint `rows` gives counts, rates, byte/cycle SD,
+errors (observed minus model, relative to model), exact and tolerance checks.
+`contrasts` gives signed paired changes. Results are conditional on cold
+**model** state, not a claim that a fresh process flushes either cache.
+
+| architecture, admissibility | waves + grid | MFMA | atomics | L2 ±10 pp | fabric ±20% | busy ±20% | wave proxy ≤ ceiling |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| MI355X primary |11/11|11/11|11/11|10/11|0/11|0/11|11/11|
+| MI300X diagnostic only |9/9|9/9|9/9|3/9|8/9|3/9|7/9|
+
+Each entry below is **prediction / observed**. Busy is the sum of
+per-dispatch maxima for the main and any PostGSU, not time or a
+frequency-normalized speedup. SD in pp is across the four within-pass
+after/before ratios (two counter sets × two orders, not four independent
+repetitions). L2 = TCC hits in pp, fabric = the registered read proxy.
+
+|device:case, edit vs source|busy %|SD|L2 pp|fabric %|
+|---|---:|---:|---:|---:|
+|950:9 remove SU|0 / −2.53|4.50|0 / ≈0|0 / ≈0|
+|950:9 WGM 1→8 after clamp|0 / −1.34|1.78|0 / ≈0|0 / ≈0|
+|950:9 queue vs DP|+3.92 / +8.54|6.48|0 / +.11|0 / +.18|
+|950:9 steal vs queue|+1.89 / +.12|4.14|0 / −.03|0 / −.04|
+|950:11 parallel SK vs DP|−74.37 / −25.03|2.09|+37.50 / +35.87|−66.67 / −65.63|
+|950:11 split queue vs DP|−52.06 / −44.95|2.46|+37.50 / +30.61|−66.67 / −60.61|
+|950:11 steal vs split queue|+2.55 / +2.90|8.00|0 / −.02|0 / −.60|
+|950:30 static SK vs GSU2|+161.52 / −17.93|3.14|+25 / −25.07|−60 / +65.31|
+|942:12 static SK vs DP¹|−47.51 / −20.27|3.54|+25 / +23.62|−37.50 / −54.23|
+|942:12 split queue vs DP¹|−46.64 / −18.29|4.65|+25 / +20.51|−37.50 / −52.67|
+|942:12 steal vs split queue¹|+.74 / +2.10|6.72|0 / +.38|0 / +1.05|
+|942:22 remove SU²|0 / −.60|2.18|+.19 / +.19|−1.09 / −1.10|
+|942:22 WGM 8→1 after clamp²|0 / +3.47|8.12|−13.53 / −13.60|+78.26 / +79.83|
+|942:3 steal vs queue²|+2.41 / −10.11|15.04|0 / −.13|0 / −.01|
+
+¹ Diagnostic, packet matched. ² Diagnostic, only serialized XCC8 matches.
+The preregistered XCC1 clamp and slab predicted −16.04% and +.88% busy;
+**not measured at that setting**. These clamps used the disable-SU debug
+override, not the USO API. No physical pitch, strip, swizzle or RDNA
+channel test is inferred from a CDNA slab-order observation.
+
+* **Fixup and stealing.** The two PostGSU roles match symbols, waves,
+  grids and zero MFMA. Separate helper fetch proxies are preserved. They
+  are not isolated partial bytes. On the four pairs, main TCC atomics
+  (predicted = observed in both core repeats): 950:9 **512→768**,
+  950:11 **768→1024**, 942:12 **192→256**, 942:3 **2152→3064**.
+  The busy change is smaller than its sample SD on all four. No claim of
+  steal benefit, actual steal count, arrival order or queue stall time.
+  950:30 reverses **all three** predicted signs despite exact work counts.
+* **Busy and occupancy.** All 11 MI355X busy observations exceed model
+  levels by 53–387%. `mean_waves_per_cu` is only the registered SQ
+  **proxy**. `busy_cu_fraction` is its analogous busy-CU diagnostic ratio,
+  **not** a physical fraction (e.g. 3.64 on 942:22). Do not divide it
+  retrospectively to make it fit. The SDK describes both counters in
+  quad-cycles but defines `MeanOccupancyPerCU` for these targets using
+  high-resolution `SQ_LEVEL_WAVES`, **not collected**; true occupancy is
+  not validated. 942:3 used occupancy floor one in the projection though
+  its scoped kernel has three (`counter-layout.json:metadata`), so the
+  apparent ceiling violation is not a hardware limit test.
+* **Bytes, last-level and HBM.** In all main fabric samples the
+  MC-destined request count equals total EA reads. It does not split MALL
+  hits from misses. Neither inventory lists an explicit MALL/LLC/HBM/UMC/L3
+  event under the scan in `acquire.py:check_start` (`names: []`), not proof
+  they are impossible via other interfaces. MALL and post-MALL HBM remain
+  **null**, never zero. For 950:9, BUBBLE = 0 in the first incumbent
+  pass and FETCH_SIZE is about half the prediction. ROCm 7.2's definition
+  uses `TCC_BUBBLE` (gfx950 event 62) although a distinct
+  `TCC_EA0_RDREQ_128B` (45) is also described as 128-byte reads. The latter
+  was **not collected**. A request-size or event-definition mismatch is
+  a hypothesis, not grounds to double observed bytes. Counts include all
+  requesters; predictions model A/B only. Definitions: installed ROCm 7.2
+  `share/rocprofiler-sdk/counter_defs.yaml:573,1342,1635,3315,3647,5373,6504,6677,6715,7577,7628,8105,8264`,
+  SHA-256 `a4f129653c1f1ea35458a09c81eb8f6e2be3be62661ec5bbd4b5aadceb11a2e5`
+  on the local and MI300X installations, not separately attested inside
+  the MI355X allocation. Only ROCm version equality and visible counters
+  were captured on MI355X.
+
+**Reproduction.** Both remote runs used ROCm 7.2.0, driver 6.16.13, no
+clock locks. `graph/origami/counter-gfx{942,950}.json:prefix,equipment,slots`
+gives UTC, idle clock snapshots, hashes, IDs, full main headers, summary,
+counts and verification norms. The first segment has no post-idle check;
+the continuation has both. `bash gpu-lock.sh -w 5 bash collect.sh ARCH
+BUILD OUT FIRST` at e55fea68500, with the original prefix at the revision
+above. Code objects, stdout, stderr, process IDs, agent inventories and
+raw profiler CSVs stay private. `tools/origami_ext/counter_score.py:capture`
+matched every raw hash, checked the exact failed default replay on 942,
+and checked processor, queue, dispatch order and strictly positive
+durations. `python3 -B tools/origami_ext/counter_score.py` independently
+rechecks the **published** receipts and reproduces both summaries, not
+the unpublished bytes or physical machine identity. `--capture DIRECTORY`
+also repeats the raw checks. `test_counters.py` covers packet, CSV, JSON,
+receipt mutation and request-size arithmetic. No USO or bitwise correctness
+conclusion from `--verify_strict` norm and allclose checks alone.
