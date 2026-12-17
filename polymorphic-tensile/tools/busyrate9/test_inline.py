@@ -4,7 +4,7 @@ from statistics import median
 
 import pytest
 
-from busyrate9 import inline, inline_replay
+from busyrate9 import inline, inline_context, inline_replay
 from graph_origami.evidence import parse, sha
 
 
@@ -63,3 +63,30 @@ def test_published_inline_calibration_is_not_a_price():
         assert len(arm) == 883 and len({row['case'] for row in arm}) == 883
         assert result['FW']['measured_us'] == median(row['us']['FW'] for row in arm)
         assert result['FW']['predicted_us'] == median(row['predicted_us'] for row in arm)
+
+
+def test_split_residual_reverses_both_ratios_not_percentages():
+    identity = dict(case='case', panel='C', uid='body')
+    add = dict(**identity, counts=[1, 2], observed=100., prices={'F1': 25.}, median_us=[10., 20.], host_at_least_event=0)
+    remove = dict(add, counts=[2, 1], observed=-50., prices={'F1': -20.}, median_us=[20., 10.])
+    for arm, pair in [('T', add), ('S', remove)]:
+        shape = dict(**identity, split=2, split_arm=arm)
+        result = inline_context.orient(shape, pair)
+        assert result['split_us'] == 20. and result['excess'] == 10.
+        assert result['missing'] == {'F1': 7.5}
+        with pytest.raises(ValueError, match='different packet'):
+            inline_context.orient(shape, dict(pair, counts=[1, 3]))
+    with pytest.raises(ValueError, match='ratio'):
+        inline_context.ratio(-100., 'S')
+
+
+def test_exposed_comparison_has_no_odd_split_interpolation_or_repricing():
+    report = parse(inline_context.REPORT.read_bytes())
+    assert report['calibration_only'] and not report['enable']
+    result = report['measured_delta']
+    assert report['cut_sha256'] == sha(inline_context.CUT.read_bytes())
+    assert result['matched'] == 668 and sum(result['excluded'].values()) == 215
+    for name, panel in result['panels'].items():
+        assert set(panel['paths']) == set(inline_context.VARIANT.values())
+        assert set(panel['matched']['methods']) == ({'ext', 'F0', 'F1', 'F2'} if name == 'C' else {'ext'})
+        assert sum(cell['n'] for cell in panel['paths'].values()) == panel['matched']['n']

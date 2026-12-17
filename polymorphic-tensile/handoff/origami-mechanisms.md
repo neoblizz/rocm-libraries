@@ -117,6 +117,15 @@ within one mirror floor. Both predicted wins lost, and WGM rescued 0/77
 losses. No GA3 transfer or deployment claim. `notes/codex-busyrate9.md:R23–25`,
 `graph/edits/codex-busyrate9-d-measured.json:metrics,primary_strata,directions`.
 
+**GA3 calibration is not a replacement price.** In an isolated synthetic
+election path, handoff over the partial writers costs a median 5.52,
+14.90, 35.02 µs at g=2 (control), 4, 8 vs 1.02 µs for the single-round
+proxy. Synthetic full incremental cost exceeds the *entire* split GEMM
+in 337/668 exposed matches. The fence and polling pattern matters, but
+the scalar synthetic bill does not transfer. No coefficient or kernel
+change is shipped from this probe. `notes/codex-busyrate9.md:R26–30a`,
+`graph/edits/codex-busyrate9-inline-{measured,context}.json:measured_delta`.
+
 **Incremental cost and compatibility.** Four host rates and one diagnostic;
 constant-time interpolation per estimate. No new device code, launch,
 workspace or packing. **Rebuild C++ and binding consumers**: on x86-64,

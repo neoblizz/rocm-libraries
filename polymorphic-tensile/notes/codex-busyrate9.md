@@ -7,8 +7,11 @@ estimate helped separate-helper kernels but hurt inline reduction. The
 the unchanged model cuts median absolute log error .29953 → .18011.
 That is not a speedup or a safe enable rule. The simpler rate term alone
 passed narrowly on B (.19452 → .18372), but only **5/193** B prices
-land within a mirror floor. No kernel substitution or retuning.
-See R6–7, R18–21 and R23–25.
+land within a mirror floor. Fill explains only part of the exposed
+split optimism (−23.93 → −21.44 pp). No substitution or retuning.
+GA3's handoff grows with split count in a synthetic probe, but its
+absolute cost cannot be transplanted. See R2, R6–7, R18–21, R23–25
+and R26–30.
 
 ## R0. Prediction contract, December 17, 2026, before new measurements
 
@@ -1408,3 +1411,77 @@ from `polymorphic-tensile/`:
 PYTHONPATH=tools python3 -B -m busyrate9.inline_replay
 PYTHONPATH=tools python3 -B -m pytest -q tools/busyrate9
 ```
+
+## R30a. Check against the original exposed edits [post hoc]
+
+**Not the new P20 curves.** R28's mapping applied to one original
+strict edit per A/B/C body, not new labels. Reproduce with
+`PYTHONPATH=tools python3 -B -m busyrate9.inline_context`; add
+`--sources` to verify `graph/busyrate9/inline-gemm.jsonl:1-883` against
+`00776d4e9d5:graph/perfwave9/dp-{A,B}-pairs.jsonl` and
+`6c87faa0066:graph/busyrate9/c-pairs.jsonl`. See
+`tools/busyrate9/inline_context.py:extract,orient,compare` and
+`graph/edits/codex-busyrate9-inline-context.json:measured_delta`.
+On removals this diagnostic reciprocates the recorded median ratios,
+not the percentages. No pooling with P20, no fitting or repricing.
+
+**Common support.** 668 actual-count matches (581 fixed2, 60 elect4,
+27 elect8); no interpolation for the other 73/64/39/39 g=3/5/6/7
+cases. The synthetic **increment exceeds the entire measured split
+GEMM** in 190/365 A, 73/120 B and 74/183 C cases. After excluding
+any host-at-least-event flags for sensitivity: 186/361, 70/116 and
+73/182. Of the original 337 exceedances, 335 are fixed2. Accordingly
+even high rank correlation does not justify using these costs as prices.
+
+Only C has prospective F1 and F2. Under R28's perfect-unsplit-anchor
+diagnostic, the C F1 missing bill is positive in 176/183 cases and has
+median 8.37 µs, vs 36.40 µs median synthetic F−W minus F1 service.
+Residual rho .594; both positive and within a factor two in just 30/183
+cases. F2: 171/183 positive, median 7.76 µs, rho .546, 27/183 within
+a factor two. F1 by path, implied vs standalone residual (µs): fixed2
+8.36 vs 51.50, elect4 4.04 vs 9.63, elect8 27.18 vs 11.92. Different
+bodies enter these cells. The implied bill includes errors in the main,
+not just inline reduction. **Do not fit a scale from this comparison.**
+
+## R30b. R29 → P20 mapping [post-hoc contract before opening P20 labels]
+
+**S6.** These are already exposed A/B/C bodies. Only P20's registration,
+price and protocol inputs have been inspected for this mapping, not its
+timed outcomes. The P20 timings need not postdate this contract; this is
+a plausibility check, **not** a holdout. No promotion or coefficient
+from labels. No phase-10 panel inspection, forecast or timing.
+
+* **Join:** `380f41c9e88:graph/perfwave9/inline-{plan,freeze,prices}.json`
+  and `tools/perfwave9/inline.py:design,packets,eligible` at that pin.
+  Check case, UID, serialized packet hash and width, M/N, tile, output,
+  natural count and protected mode. Report refusals; only direct
+  `from_one` contrasts at g=2,4,8 within the frozen permitted set.
+  Do not use the natural view as extra observations. For `S1` swap
+  the arms **within each raw block**, before median ratios. A forced
+  alias of S is not a replicate. Never extrapolate missing g.
+* **Reference:** reproduce P20's exact F0 endpoint cycles and use the
+  already frozen C `1d39f7aea2a:tools/busyrate9/forecast_c.py:endpoint`
+  and `reduction.py:price` unchanged for diagnostic F1/F2 accounting on
+  those same exposed packets. No new mechanism or price adjustment.
+  Use `T1(g)` = paired unpartitioned median time, `r(g)` = median of the
+  block-mean g/1 ratios. Define `R_q(g) = T1(g) * (r(g) − q(g)/q(1))`
+  in µs for each q=F2,F1,F0. This is the extra split time **implied** by
+  the ratio error, conditional on that particular unsplit anchor.
+* **Instrument input:** R29 `6440ea1e7bd:graph/busyrate9/inline-events.jsonl`,
+  per exact case at fixed2/elect4/elect8, **not** the elect2 control.
+  `H(g) = (E−W)(g) − sync(g)` and `J(g) = (F−W)(g) − F1_service(g)`
+  using R26's frozen prices. No scaling, intercept, kernel change or
+  addition to the GEMM prediction. The fixed2 caveat from R26 applies.
+* **Main diagnostic:** within each UID with both g=4 and 8 on one GPU,
+  compare `H(8)−H(4)` to `R_F2(8)−R_F2(4)`. Missing election/coherency
+  growth predicts a positive median for both and positive Spearman
+  association. This contrast stays within the elected path; the handoff
+  proxy cancels. It tests co-movement, not attribution. Report n,
+  medians, same signs, both positive within a factor two, and rho.
+  Report direction also beyond **summed** mirror floors: synthetic
+  `floor(h)+floor(l)`; GEMM `Σ T1(g)*floor_pp(g)/100` over both pairs.
+  Keep all pairs in the main comparison.
+* **Context:** repeat for J and F0/F1, the 2→4 and 2→8 path transitions,
+  and individual g. Show the raw observed split excess `T1*(r−1)` as
+  context, not a reduction timer. Keep C's failed primary first. No
+  coefficients fitted, no carry-over as validated, no feature enablement.
