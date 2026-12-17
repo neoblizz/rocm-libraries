@@ -1,0 +1,425 @@
+{
+ "schema": "polymorphic-tensile/graph-mag2-m1-frozen/1",
+ "edit": {
+  "ops": [
+   "add_node(MALL_RESIDENCY)",
+   "add_edge(der:mall_bytes->MALL_RESIDENCY)",
+   "add_edge(perf:MALL_RESIDENCY->MEMORY_BOUNDNESS)"
+  ],
+  "measured_edit": "add_node(USO,mode=1)",
+  "graph_path": "add_node(USO,mode=1) -> clamp:USO1->StaggerU/StaggerUMapping/strideShift -> K_START_SPREAD -> CHANNEL_DIVERSITY -> CHANNEL_CAMPING -> TIME, with MALL_RESIDENCY -> MEMORY_BOUNDNESS -> CHANNEL_CAMPING (r = rho/(rho0*m))"
+ },
+ "claims": [
+  "tier pairs (same dtype, N, K): the DRAM member's measured clamp cost exceeds the MALL member's (N >= 128: the MALL member within its floor of 0)",
+  "N = 16 MALL members keep a positive cost (r = rho/(rho0*m) still above the knee)",
+  "every admitted cell: the tier arm's |log| error <= the flat arm's on the median"
+ ],
+ "inputs": {
+  "set": {
+   "path": "data/graph_mag2_m1_set_gfx1201.csv",
+   "sha256": "0e9f03947601c52d3dfdae94b7a22262059090841dcf2bea3d22a17dfcde5b69"
+  },
+  "probe": {
+   "path": "data/graph_mag2_m1_probe_gfx1201.csv",
+   "sha256": "e3cfdfaf7483773c105968f12209c975c4e3fd423f741d3de4deb208cfa6cf0a"
+  },
+  "phase2_id_ledger": {
+   "path": "data/graph_mag_id_cells_gfx1201.csv",
+   "sha256": "cd8db31749c87407a27c22bada710b1365cd6c6a50a2fc3a80173305e05b5fde",
+   "rows": 92
+  },
+  "graph_core": {
+   "path": "tools/graph_core.py",
+   "sha256": "20b8d09120e616540fc0f99e365ff432f27f6f9a9edf1377933d57f1c26648f6"
+  },
+  "split_E": {
+   "path": "graph/eval/graph-mag2-split.csv",
+   "sha256": "12fc3ff3159a65500f0572dd3e1a9e68332bfd1546bb399a47a5361739f45110"
+  }
+ },
+ "constants": {
+  "flat": {
+   "constants": {
+    "kappa_camp": 0.1694312557797646,
+    "rho0": 2.31631982559553,
+    "I0": 8191.99999999998,
+    "mall_bw_ratio": 1.0
+   },
+   "cost": 175.1188913925872,
+   "at_bound": {
+    "kappa_camp": "",
+    "rho0": "",
+    "I0": "upper"
+   }
+  },
+  "tier": {
+   "constants": {
+    "kappa_camp": 0.1987571962717133,
+    "rho0": 2.094224343485474,
+    "I0": 8191.999999992428,
+    "mall_bw_ratio": 6.364662852838019
+   },
+   "cost": 151.80391185087626,
+   "at_bound": {
+    "kappa_camp": "",
+    "rho0": "",
+    "I0": "upper",
+    "mall_bw_ratio": ""
+   }
+  }
+ },
+ "cells": [
+  {
+   "cell_id": "m1-f16-4608x128x5632",
+   "pin": 10475,
+   "kernel_key": "MT64x128x64",
+   "ws_mib": 52.0,
+   "mall_resident": true,
+   "rho": 2.4967,
+   "D_g_off": 16,
+   "D_g_on": 4,
+   "S_off": 32,
+   "R": 4,
+   "pred_pct": {
+    "flat": 1.9662,
+    "tier": 0.0051
+   }
+  },
+  {
+   "cell_id": "m1-f16-11264x128x5632",
+   "pin": 10475,
+   "kernel_key": "MT64x128x64",
+   "ws_mib": 125.12,
+   "mall_resident": false,
+   "rho": 2.4577,
+   "D_g_off": 16,
+   "D_g_on": 4,
+   "S_off": 32,
+   "R": 4,
+   "pred_pct": {
+    "flat": 1.9147,
+    "tier": 2.626
+   }
+  },
+  {
+   "cell_id": "m1-f16-3072x128x7680",
+   "pin": 10472,
+   "kernel_key": "MT32x128x64",
+   "ws_mib": 47.62,
+   "mall_resident": true,
+   "rho": 2.5154,
+   "D_g_off": 16,
+   "D_g_on": 4,
+   "S_off": 32,
+   "R": 4,
+   "pred_pct": {
+    "flat": 1.9825,
+    "tier": 0.0053
+   }
+  },
+  {
+   "cell_id": "m1-f16-9216x128x7680",
+   "pin": 10434,
+   "kernel_key": "MT32x64x192",
+   "ws_mib": 139.12,
+   "mall_resident": false,
+   "rho": 2.4493,
+   "D_g_off": 16,
+   "D_g_on": 8,
+   "S_off": 32,
+   "R": 4,
+   "pred_pct": {
+    "flat": 0.6292,
+    "tier": 0.8652
+   }
+  },
+  {
+   "cell_id": "m1-f16-6144x128x4096",
+   "pin": 10475,
+   "kernel_key": "MT64x128x64",
+   "ws_mib": 50.5,
+   "mall_resident": true,
+   "rho": 2.5005,
+   "D_g_off": 16,
+   "D_g_on": 1,
+   "S_off": 32,
+   "R": 1,
+   "pred_pct": {
+    "flat": 10.601,
+    "tier": 0.0326
+   }
+  },
+  {
+   "cell_id": "m1-f16-12288x128x4096",
+   "pin": 10475,
+   "kernel_key": "MT64x128x64",
+   "ws_mib": 100.0,
+   "mall_resident": false,
+   "rho": 2.4757,
+   "D_g_off": 16,
+   "D_g_on": 1,
+   "S_off": 32,
+   "R": 1,
+   "pred_pct": {
+    "flat": 10.4454,
+    "tier": 14.1416
+   }
+  },
+  {
+   "cell_id": "m1-f16-9728x128x3072",
+   "pin": 10475,
+   "kernel_key": "MT64x128x64",
+   "ws_mib": 60.12,
+   "mall_resident": true,
+   "rho": 2.507,
+   "D_g_off": 16,
+   "D_g_on": 2,
+   "S_off": 16,
+   "R": 2,
+   "pred_pct": {
+    "flat": 4.761,
+    "tier": 0.0132
+   }
+  },
+  {
+   "cell_id": "m1-f16-15360x128x3072",
+   "pin": 10475,
+   "kernel_key": "MT64x128x64",
+   "ws_mib": 94.5,
+   "mall_resident": false,
+   "rho": 2.4955,
+   "D_g_off": 16,
+   "D_g_on": 2,
+   "S_off": 16,
+   "R": 2,
+   "pred_pct": {
+    "flat": 4.7265,
+    "tier": 6.4244
+   }
+  },
+  {
+   "cell_id": "m1-f16-4608x16x5632",
+   "pin": 10451,
+   "kernel_key": "MT128x32x64",
+   "ws_mib": 49.81,
+   "mall_resident": true,
+   "rho": 19.1337,
+   "D_g_off": 16,
+   "D_g_on": 4,
+   "S_off": 32,
+   "R": 4,
+   "pred_pct": {
+    "flat": 3.3519,
+    "tier": 3.2174
+   }
+  },
+  {
+   "cell_id": "m1-f16-11264x16x5632",
+   "pin": 10451,
+   "kernel_key": "MT128x32x64",
+   "ws_mib": 121.52,
+   "mall_resident": false,
+   "rho": 19.0947,
+   "D_g_off": 16,
+   "D_g_on": 4,
+   "S_off": 32,
+   "R": 4,
+   "pred_pct": {
+    "flat": 3.3519,
+    "tier": 3.9324
+   }
+  },
+  {
+   "cell_id": "m1-f16-6144x16x4096",
+   "pin": 10451,
+   "kernel_key": "MT128x32x64",
+   "ws_mib": 48.31,
+   "mall_resident": true,
+   "rho": 19.1375,
+   "D_g_off": 16,
+   "D_g_on": 1,
+   "S_off": 32,
+   "R": 1,
+   "pred_pct": {
+    "flat": 16.8089,
+    "tier": 16.6815
+   }
+  },
+  {
+   "cell_id": "m1-f16-12288x16x4096",
+   "pin": 10451,
+   "kernel_key": "MT128x32x64",
+   "ws_mib": 96.5,
+   "mall_resident": false,
+   "rho": 19.1127,
+   "D_g_off": 16,
+   "D_g_on": 1,
+   "S_off": 32,
+   "R": 1,
+   "pred_pct": {
+    "flat": 16.8089,
+    "tier": 19.7194
+   }
+  },
+  {
+   "cell_id": "m1-f16-4608x224x5632",
+   "pin": 10435,
+   "kernel_key": "MT64x128x64",
+   "ws_mib": 53.88,
+   "mall_resident": true,
+   "rho": 1.4782,
+   "D_g_off": 16,
+   "D_g_on": 4,
+   "S_off": 32,
+   "R": 4,
+   "pred_pct": {
+    "flat": 0.4977,
+    "tier": 0.0006
+   }
+  },
+  {
+   "cell_id": "m1-f16-11264x224x5632",
+   "pin": 10435,
+   "kernel_key": "MT64x128x64",
+   "ws_mib": 128.22,
+   "mall_resident": false,
+   "rho": 1.4391,
+   "D_g_off": 16,
+   "D_g_on": 4,
+   "S_off": 32,
+   "R": 4,
+   "pred_pct": {
+    "flat": 0.454,
+    "tier": 0.752
+   }
+  },
+  {
+   "cell_id": "m1-f16-6144x224x4096",
+   "pin": 10435,
+   "kernel_key": "MT64x128x64",
+   "ws_mib": 52.38,
+   "mall_resident": true,
+   "rho": 1.4819,
+   "D_g_off": 16,
+   "D_g_on": 1,
+   "S_off": 32,
+   "R": 1,
+   "pred_pct": {
+    "flat": 2.9579,
+    "tier": 0.004
+   }
+  },
+  {
+   "cell_id": "m1-f16-12288x224x4096",
+   "pin": 10435,
+   "kernel_key": "MT64x128x64",
+   "ws_mib": 103.0,
+   "mall_resident": false,
+   "rho": 1.4571,
+   "D_g_off": 16,
+   "D_g_on": 1,
+   "S_off": 32,
+   "R": 1,
+   "pred_pct": {
+    "flat": 2.7979,
+    "tier": 4.6681
+   }
+  },
+  {
+   "cell_id": "m1-fp8-6144x128x8192",
+   "pin": 9477,
+   "kernel_key": "MT128x128x64",
+   "ws_mib": 52.0,
+   "mall_resident": true,
+   "rho": 2.5741,
+   "D_g_off": 16,
+   "D_g_on": 1,
+   "S_off": 32,
+   "R": 1,
+   "pred_pct": {
+    "flat": 10.9544,
+    "tier": 0.0362
+   }
+  },
+  {
+   "cell_id": "m1-fp8-12288x128x8192",
+   "pin": 9477,
+   "kernel_key": "MT128x128x64",
+   "ws_mib": 103.0,
+   "mall_resident": false,
+   "rho": 2.5494,
+   "D_g_off": 16,
+   "D_g_on": 1,
+   "S_off": 32,
+   "R": 1,
+   "pred_pct": {
+    "flat": 10.8091,
+    "tier": 14.4763
+   }
+  },
+  {
+   "cell_id": "m1-f16-3584x128x14336",
+   "pin": 10613,
+   "kernel_key": "MT64x64x64",
+   "ws_mib": 102.38,
+   "mall_resident": false,
+   "rho": 2.4828,
+   "D_g_off": 16,
+   "D_g_on": 1,
+   "S_off": 32,
+   "R": 1,
+   "pred_pct": {
+    "flat": 10.2755,
+    "tier": 13.9002
+   }
+  },
+  {
+   "cell_id": "m1-f16-4096x128x14336",
+   "pin": 10613,
+   "kernel_key": "MT64x64x64",
+   "ws_mib": 116.5,
+   "mall_resident": false,
+   "rho": 2.4722,
+   "D_g_off": 16,
+   "D_g_on": 1,
+   "S_off": 32,
+   "R": 1,
+   "pred_pct": {
+    "flat": 10.2095,
+    "tier": 13.8334
+   }
+  },
+  {
+   "cell_id": "m1-f16-3584x128x18944",
+   "pin": 10613,
+   "kernel_key": "MT64x64x64",
+   "ws_mib": 135.0,
+   "mall_resident": false,
+   "rho": 2.4777,
+   "D_g_off": 16,
+   "D_g_on": 4,
+   "S_off": 32,
+   "R": 4,
+   "pred_pct": {
+    "flat": 1.8927,
+    "tier": 2.5878
+   }
+  },
+  {
+   "cell_id": "m1-f16-4096x128x18944",
+   "pin": 10613,
+   "kernel_key": "MT64x64x64",
+   "ws_mib": 153.62,
+   "mall_resident": false,
+   "rho": 2.467,
+   "D_g_off": 16,
+   "D_g_on": 4,
+   "S_off": 32,
+   "R": 4,
+   "pred_pct": {
+    "flat": 1.879,
+    "tier": 2.5733
+   }
+  }
+ ]
+}
