@@ -58,6 +58,13 @@ size -A "$host/tensilelite/libtensilelite-host.so.1.0" | grep '^\.text '
 | `9640a3857e1` band cap | 4,747,240 | built; 31/31 CPU tests |
 | `f64e8be3839` transpose | 4,748,536 | built; 31/31 CPU tests |
 
+`nm -D --defined-only -C "$host/tensilelite/libtensilelite-host.so.1.0" | grep 'calculateAutoStaggerU('`
+showed the four-parameter symbol on common and cap, **only** the new
+five-parameter symbol on E1g and transpose. The default `bool` in
+`tensilelite/include/Tensile/ContractionSolution.hpp:calculateAutoStaggerU`
+does not protect prebuilt C++ callers. Rebuild or preserve the old overload
+before adoption. This is not a claim of public C API symbol removal.
+
 Cap and transpose: compile the actual `tensilelite/tests/ContractionSolutionCoverage_test.cpp`
 from the export, using the `coverage` command in `tools/col_ring/build.sh`.
 

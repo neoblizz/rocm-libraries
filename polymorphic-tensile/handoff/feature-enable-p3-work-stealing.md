@@ -12,12 +12,16 @@ The one library fix found while enabling it, swizzled-A Stream-K correctness, is
 separately: `handoff/feature-enable-p3-cell38-dtv-swizzle.md`, branch
 `pt/handoff-cell38-dtv-swizzle`.
 
-Research record: `polymorphic-tensile/notes/feature-enable.md` §12 on `pt/feature-enable-p3`.
+Research record: `db6dd744142:polymorphic-tensile/notes/feature-enable.md` §12.
+Data below use that pin, paths under `polymorphic-tensile/`; source paths
+are under `projects/hipblaslt/`. Use the graph for **guarded checks only**
+(`notes/codex-review-4.md:R68`), not rollout or selection of old kernels.
 Graph records:
 - `graph/edits/feature-enable-p3-ws-dynamic-rewire.json`;
 - `graph/edits/feature-enable-p3-persistent-fixed-cost.json`;
 - `graph/edits/feature-enable-p3-sk3-static-streamk.json`;
-- the pattern `graph/patterns/feature-enable-p3-ws-enable.json`.
+- `graph/patterns/feature-enable-p3-ws-enable.json`, `graph-core-streamk-ws`
+  and `graph-core-streamk-enable`.
 
 ## What the edit is, and why phase 2 never ran stealing
 
@@ -25,15 +29,15 @@ Phase 2 requested `WorkAssignment = Hybrid` with `WorkQueueStealing = 1`. The ho
 launch as `StaticGrid` [V]:
 
 - **Hybrid stays static unless asked.** For Hybrid, `streamK5EffectiveDynamic`
-  (`tensilelite/src/ContractionSolution.cpp:6278-6330`) chooses dynamic only through the API
+  (`tensilelite/src/ContractionSolution.cpp:6341–6393`) chooses dynamic only through the API
   tile-scheduling mode, or an SM-count target. That mode defaults to OFF:
   - `tensilelite/include/Tensile/ContractionProblem.hpp:272`,
     `m_streamKTileSchedulingMode = 0`;
   - `library/src/amd_detail/rocblaslt/src/include/handle.h:467`,
     `streamk_tile_scheduling_ext = 0`.
 
-  With it OFF, the result is "api-off-static" (6307-6313).
-- **The effective assignment follows.** At `ContractionSolution.cpp:6717-6726`, the effective
+  With it OFF, the result is "api-off-static" (6374).
+- **The effective assignment follows.** At `ContractionSolution.cpp:6780–6791`, the effective
   work assignment is DynamicWorkQueue only if `hasDynamicAssignment()` or that dynamic result
   holds. Otherwise it is StaticGrid, which has no queue and no stealing.
 
@@ -62,7 +66,8 @@ stealing:
   at that cap, not that it ran in each timed block below.
 
 **Fingerprint [M], ABBA.** Predictions frozen at 445f17d9415 before measuring.
-Sources: `data/feature_enable_p3_fingerprint_{pred,measured}.csv`.
+Sources: `data/feature_enable_p3_fingerprint_{pred,measured}.csv:2–4`;
+placement caveat and transfer counts: `notes/feature-enable.md:1300–1339`.
 
 | cap G | predicted S/Q | measured S/Q (mean) |
 |---:|---:|---:|
@@ -72,7 +77,11 @@ Sources: `data/feature_enable_p3_fingerprint_{pred,measured}.csv`.
 
 **Production [M].** There are 23 S/Q pairs on the incumbents, from the v5 ABBA recording with
 compiled identities (`analyze --ids`): 13 on gfx942 and 10 on gfx950. Sources:
-`data/feature_enable_p3_measured_gfx{942,950}.csv`, column `ws_vs_q_*`.
+`data/feature_enable_p3_measured_gfx942.csv:2–41` (cell 20 missing, not a
+pass) and `data/feature_enable_p3_measured_gfx950.csv:2–31`, columns
+`ws_vs_q_*`. All 69 measured arm rows report both strict validations
+passing. Norms do **not** establish bitwise equality or USO. S/Q is
+stealing versus the same dynamic queue without stealing, not vs StaggerU-on.
 - **Wins:** none.
 - **Losses:** S is slower than Q on every metric on 6 gfx950 cells: 5, 8, 9, 10, 28 and 30, by
   +1.8% to +7.7%.
@@ -82,20 +91,23 @@ compiled identities (`analyze --ids`): 13 on gfx942 and 10 on gfx950. Sources:
 - **Unresolved:** 1 pair, gfx942 cell 14: +2.08% mean, +2.03% min-call and +2.32% matched against
   a 1.73% floor, but one of its six blocks, +1.39%, is inside the floor.
 
-The six cells where an edit is enabled all pick the **static** Stream-K edit (sk3), not a dynamic
-arm. Changes vs the incumbent:
-- gfx942 cells 11, 12 and 15: −86.0%, −42.1% and −26.2%;
-- gfx950 cells 11, 25 and 26: −63.4%, −38.1% and −38.7%.
+The six research guard picks all use **static** Stream-K (sk3), not a
+dynamic arm. Changes vs the grid incumbent, not a separate StaggerU A/B:
+- gfx942 rows 11, 14, 20 (cells 11, 12, 15): −86.02%, −42.07%, −26.19%
+  at guard floors 6.96, 9.01, 3.05 pp;
+- gfx950 rows 17, 20, 23 (cells 11, 25, 26): −63.38%, −38.14%, −38.66%
+  at floors 1.00, 1.00, 1.11 pp.
 
-**When stealing helps.** Only when the per-queue work is unequal at the tail, as in the capped
+**Where a win was measured.** Unequal per-queue work at the tail, as in the capped
 fingerprint grids. At cap 304, the production cells' queues carry equal work per XCC (S == Q per
-XCC), except cells 3 and 26, where Q itself is unequal per queue. So in production, stealing only
-adds cost.
+XCC), except cells 3 and 26, where Q itself is unequal per queue. Stealing
+can run without a speedup (`notes/feature-enable.md:1444–1453`).
 
 ## Costs
 
-The costs are per launch, inside the persistent loop: queue pops (atomics) and, with stealing, the
-neighbour-queue probes.
+The feature needs new code objects, not new tensor packing. Per-launch costs
+inside the persistent loop: queue pops (atomics) and, with stealing, the
+neighbour-queue probes (`graph/edits/feature-enable-p3-ws-dynamic-rewire.json:edges,forced_closure`).
 
 Device time [M], from certified rocprofv3 traces on the five gfx950 cells whose decomposition
 equals the incumbent's (S0):
@@ -103,10 +115,11 @@ equals the incumbent's (S0):
 - sk3 → sk4 → sk4_ws: +0.16 to +3.61 µs over the incumbent, in the order sk3 < sk4 < sk4_ws in
   every cell.
 
-This is +2% to +17% on 8–20 µs kernels. Source: `data/feature_enable_p3_devtime_gfx950.csv`.
+This is +2% to +17% on 8–20 µs kernels. Source: `data/feature_enable_p3_devtime_gfx950.csv:2–161`,
+`notes/feature-enable.md:1348–1364`.
 
 Workspace: dynamic partial-tile slots appear only when tiles split
-(`ContractionSolution.cpp:8208-8213`, `idealWorkspace = partialTileSize(dyn.partialSlots())`).
+(`ContractionSolution.cpp:8276`, `idealWorkspace = partialTileSize(dyn.partialSlots())`).
 
 ## Limitations
 
@@ -121,5 +134,5 @@ Workspace: dynamic partial-tile slots appear only when tiles split
 ## Tests
 
 No library tests: there is no library change. The evidence tooling is tested in
-`polymorphic-tensile/tools/test_fe_guard.py` (13 tests: reducer, `--ids` contract, profiler
-frames, reviewer harnesses).
+`python3 -B tools/test_fe_guard.py` (14 passed: reducer, `--ids` contract,
+profiler frames, reviewer harnesses). No new GPU measurement.
