@@ -402,3 +402,23 @@ will bind each prediction to its validated packet and each measurement
 to that same forecast, not to an inferred zero. No change to the K5
 model, estimator, support or acquisition. Two additional CPU checks for
 route and receipt integrity bring the K5a test count to 22.
+
+### K6b. Scheduled gate cutoff [prospective, no scheduled results]
+
+T10/T10a/T10b and review-6 R36 #32, fixed before the deadline
+(`414c5c18908` and `71bd93ff9c0:notes/claude-steer-5.md:T30–31`).
+The **first scheduled** `begin.opening.left` (`T/acquire.py:exchange`)
+must be **≤ December 17, 2026 10:00:00 UTC on the workstation**. This
+admits the single 08:34:31 UTC request for the whole nine, not each case
+separately. Neither the device clock nor Slurm start is the criterion.
+One attempt per stage, including any failures. No reallocation.
+
+If no such start, cancel only that request after the deadline, retain
+bracketed queue and terminal records, verify zero attempts on both
+ends and leave the nine **not acquired** within the planned 19. Never
+convert absence into a failed numerical gate, zero price or timing.
+Quarantine any partial, late or racing capture verbatim, outside the
+admitted gates. No final gates or freeze until the lane resolves. Only
+the equality of ext+kstart and ext is predetermined by K4. Coverage,
+observed distributions, resolution, tail rates, bitwise counts and
+losses versus zero all depend on the acquired support.
