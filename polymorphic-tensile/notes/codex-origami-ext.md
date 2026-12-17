@@ -286,7 +286,7 @@ concentration price. No physical remap/swizzle variant in this build;
   WG, packed SU/shift/driver/WGM/XCC, DP GSU, exact SK path/summary and
   planned PostGSU presence/geometry. Match by **local** dispatch ID within
   each file and pin/role/repetition across passes; independent profiler
-  processes must not be joined on a global ID. One whole GEMM per pass;
+processes must not be joined on a global ID. One whole GEMM per pass;
   one optional subsequent helper. Reject missing, extra or failed slots.
   An unavailable counter is not zero. Keep failed attempts. Preserve the
   exact prefreeze if splitting conflicting counters into more passes.
@@ -322,3 +322,28 @@ UTC event boundaries were captured for those two runs. Do not reconstruct
 them from file mtimes. For the new remote acquisitions `tools/origami_ext/acquire.py:stamp,process,acquire`
 pins 438cafb30d9, checks the plan digest and records UTC before and after
 each call. These are host clocks, not a synchronized cross-host timebase.
+
+### For the main adapter: gfx950 default is **USO on**
+
+**[Verified]** `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/include/handle.h:165`
+initializes the handle to 1; `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/handle.cpp:121`
+turns it off only for gfx11, gfx120 and gfx942. An unspecified bench flag
+inherits the device default (`projects/hipblaslt/clients/bench/README.md:94`).
+`T/src/ContractionSolution.cpp:calculateAutoStaggerU` clears all three
+fields on mode 1. **Do not price historical gfx950 FE3 as USO off** without
+evidence of an explicit override; it can change SK geometry as well as SU.
+This warrants a separately marked mapping sensitivity, not rewriting stock.
+
+**[Measured diagnostic, excluded]** Two attempts stopped before any MI355X
+dispatch. Physical index vs single Slurm-visible card: `WARNING: No such
+device card3`, `json.decoder.JSONDecodeError: Expecting value: line 1 column
+1 (char 0)`; per-process sysfs: `PermissionError: [Errno 1] Operation not
+permitted`. Use the single scheduler-visible card and SMI per-device process
+check. The third attempt validated all 11 calls, then refused the **first**
+profile: `ValueError: packed mapping=0 expected 1`. Cell 11 incumbent UID
+`0uR2gHHkDF0z`, index 20, reported occupancy 8, 64 WGs × 64 threads,
+words 1 and 1073807368, i.e. GSU1 and zero SU triple despite SU32/SUM1
+in its name. No counter value from this frame is admitted. New acquisition
+only: pass `--uniform_summation_order 0` on gfx950 explicitly to realize
+the *already frozen* endpoints of 438cafb30d9; still require every predicted
+grid, helper and SK path. No tolerance, constant or forecast changed.

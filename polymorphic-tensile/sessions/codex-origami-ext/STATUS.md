@@ -10,10 +10,11 @@ Next: Validate matched launch packets and collect both counter passes. No privat
 Blockers: First MI355X allocation stopped before acquisition: `WARNING: No such device card3`, then `json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)`. Slurm exposed only card0; require one visible device, not its physical ID. MI300X validation in progress.
 First phase launch stopped with 'wrong architecture' before timing. HIP reports 32 WGPs, not 64 CUs (shared/origami/src/origami/hardware.cpp:113). Corrected the host gate only.
 Second Slurm guard refused `PermissionError: [Errno 1] Operation not permitted` on per-process sysfs; no dispatch. Use the scheduler-visible rocm-smi per-device process inventory, never privileged access.
-Last-updated: 2026-12-16T21:09:55-08:00
+R93/R95 acceptance acknowledged. First MI355X profile correctly rejected `ValueError: packed mapping=0 expected 1`. Explicit --uniform_summation_order 0 needed on gfx950, not gfx942. Forecast unchanged; original attempt excluded.
+Last-updated: 2026-12-16T21:12:19-08:00
 
 Summary:
 S2 units fix: use 371a329f7b6 for extension freeze. 48/48 replays, 222 native cases and Python smoke pass.
 R87/R88 independently accepted. Stock 11dcdbbaeb1 unchanged.
 Use updated constants-ext.json on gfx1201 only: MALL +0.2877755321 C, DRAM +0.1342477881 C.
-20 CDNA endpoint predictions frozen. MI300X validating; MI355X guard corrected before launch.
+Important to main: gfx950 defaults USO ON; see note. Counter plan unchanged; explicit off only to realize forecast.
