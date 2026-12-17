@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 import acquire
+import counter_score
 
 
 def word(name, offset, value):
@@ -16,6 +17,32 @@ def word(name, offset, value):
 
 
 class Admission(unittest.TestCase):
+    def test_published_frame(self):
+        plan, pins, _ = acquire.manifests()
+        path = counter_score.OUT / 'counter-gfx950.json'
+        receipt = acquire.read(path)
+        self.assertEqual(len(counter_score.verify(receipt, plan, pins)), 11)
+        for field, value in [('rc', False), ('rc', 1), ('index', 0), ('header', [1] * 8),
+                             ('uid', ''), ('repeat', False), ('segment', 'prefix')]:
+            damaged = acquire.read(path)
+            damaged['slots'][-1][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                counter_score.verify(damaged, plan, pins)
+        for field, value in [('collector_sha256', '0' * 64), ('images', {}), ('objects', {}),
+                             ('explicit_uso', False), ('slots', receipt['slots'][1:])]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                counter_score.verify(dict(receipt, **{field: value}), plan, pins)
+        first = counter_score.reduce_device('gfx942')
+        self.assertFalse(first['primary'])
+        self.assertEqual(len(first['mismatched']), 5)
+        self.assertTrue(counter_score.reduce_device('gfx950')['primary'])
+
+    def test_fabric(self):
+        counts = dict(TCC_EA0_RDREQ_sum=6, TCC_BUBBLE_sum=2, TCC_EA0_RDREQ_32B_sum=3)
+        self.assertEqual(counter_score.fabric_bytes(counts), 2 * 128 + 64 + 3 * 32)
+        with self.assertRaises(ValueError):
+            counter_score.fabric_bytes(dict(counts, TCC_EA0_RDREQ_sum=4))
+
     def test_packet(self):
         plan = acquire.manifests()[0]['dispatches']['gfx950:30:inc']
         first = 2 | (32 << 16) | (3 << 24) | (1 << 29)

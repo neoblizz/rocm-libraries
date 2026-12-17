@@ -23,6 +23,7 @@ FREEZE = '438cafb30d9b70ec1990c5ccaf07daf39afb25f5'
 REGISTERED = 1797483949
 PLAN_SHA = 'efda929ecbd026212344b22d870e0e5844e2a28b2c1b09880a7ba514e549b9f1'
 IDENTITY_SHA = '8de7e11cb5dca9c013ce476d9dcd356b4f029d97c6909168efc7cf098e8723fd'
+LAYOUT_SHA = '9ecaf6558ff10cfa59da320cb17baf0dbe143ec16c7b87742f25b9e309d601fe'
 DATA = HERE if (HERE / 'counter-plan.json').exists() else HERE.parents[1] / 'graph/origami'
 BASE = [f'PT_{kind}_X{index}' for kind in ('C', 'W') for index in range(8)] + ['PT_BUSY']
 PASSES = {
@@ -123,6 +124,10 @@ def process(path, argv, env, offline):
 
 def packet(text, prediction, full=False):
     expected = identity_of(prediction)['header']
+    return match_packet(text, expected, full)
+
+
+def match_packet(text, expected, full):
     fields = ('gemm_count', 'internalArgs', 'internalArgs1', 'numWorkGroups', 'size_0', 'size_1', 'size_2', 'size_3')
     lines = text.splitlines()
     positions = [index for index, line in enumerate(lines) if 'internalArgs' in line]
@@ -255,10 +260,16 @@ def image_set(binary, arch):
     return images, objects
 
 
-def acquire(arch, out, binary, prefix, extract=False, prefix_only=False):
+def acquire(arch, out, binary, prefix, extract=False, prefix_only=False, archive=False):
     plan, pins, devices = manifests()
     initial = check_start(prefix, arch, True)
     offline = not binary
+    changes = {}
+    if archive:
+        require(offline and not extract and not prefix_only, 'archive replay is offline only')
+        path = DATA / 'counter-layout.json'
+        require(sha(path) == LAYOUT_SHA, 'unbound layout')
+        changes = read(path)['changes']
     if not offline:
         out.mkdir()
         images, objects = image_set(binary, arch)
@@ -320,8 +331,9 @@ def acquire(arch, out, binary, prefix, extract=False, prefix_only=False):
         else:
             files = list((raw / tag).rglob('*counter_collection.csv'))
             require(len(files) == 1, 'counter file count')
-            words = packet(stdout + '\n' + stderr, prediction, True)
-            entry.update(words=words, header=devices[arch]['cases'][key]['header'], launch=checked,
+            header = changes.get(key, devices[arch]['cases'][key])['header']
+            words = match_packet(stdout + '\n' + stderr, header, True)
+            entry.update(words=words, header=header, launch=checked,
                          csv_sha256=sha(files[0]), dispatches=counters(files[0], pin, prediction, PASSES[mode]))
         history.append(entry)
     if not offline:
@@ -332,6 +344,8 @@ def acquire(arch, out, binary, prefix, extract=False, prefix_only=False):
     require(prior < stamp(end['end']) and end['plan_sha256'] == PLAN_SHA, 'bad end receipt')
     require(end['raw_sha256'] == prefix_hash(out, ('end.json', 'receipt.json')), 'unbound acquisition')
     result = dict(start, end=end['end'], prefix=initial, slots=history, raw_sha256=end['raw_sha256'])
+    if archive:
+        return result
     if extract:
         dump(out / 'receipt.json', result)
     else:
