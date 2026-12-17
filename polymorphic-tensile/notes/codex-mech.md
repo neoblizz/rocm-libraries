@@ -1,0 +1,160 @@
+# Split fill and Stream-K: price only the exposed tail
+
+## Protocol frozen before peer fetch or measurement, December 16, 2026
+
+**Question.** How much of an unequal division of work really changes time?
+A grid with twice as many workers has not halved the bytes the device
+must deliver. Conversely, a bandwidth-only model gives a smaller grid
+no credit for filling idle processors. Test one graph edit between these
+limits. No search over kernels, flags or split factors. No library edits,
+USO claim or proposed enable. Paths below are relative to
+`polymorphic-tensile/`; `T/` denotes `projects/hipblaslt/tensilelite/`.
+
+**[F] Scope and prior information.** `9b1cc2fa33a` is the base. This is
+independent of the new peer, **not** blind to the historical reports
+`notes/graph-mag.md` §§4–6, `notes/graph-mag-sk.md` §§2.3–2.5 and
+`notes/codex-graph-2.md` (including the 4→8 cliff). Held out means no
+kernel, problem or outcome from evaluation is used to estimate services.
+Archive scores are retrodictions. The new identification contrasts are
+prospective. `tools/codex_mech.py` is the frozen executable definition.
+
+### Remove stagger, add an exposed idle-service edge [H]
+
+On TN f16, batch one, mapping 0 and FP32 MultipleBuffer, compare a
+mandatory clamp with that same clamped kernel plus GSU g. Let T be the
+tile count, W = min(64 CUs, 32 WGPs × resident groups/WGP). Assume a
+fluid continuation once the first issue slots fill: no benefit from
+splitting already-full waves. The multiplier is
+
+    F(g) = 1 + u_R max(0, W/(gT) − 1).
+
+The extra edge `occupancy,tiles,GSU → IDLE_SERVICE → TIME` is negative
+in g only for gT < W. `u_R` is the private fraction of full-grid service,
+between zero (device-shared work only) and one (perfect scaling until
+saturation). The WGP convention matters (`notes/graph-core.md` §4;
+`graph/graph-v2.json:arch.gfx1201`). This is not measured residency.
+
+`split_terms` adds a **common-phase** background to both arms. Let A be
+the bytes of the varying weight, V the two inputs plus one output. Price
+
+    [V + A × (cold × pair/2 + replay)] F(g) + [g>1] 8gMN.
+
+`cold=min(1,A/64 MiB)`; pair is the probability that two distinct
+(M-panel, split) starts occupy one 256 B class modulo 4096. Half a
+transaction per participant in a serialized pair, not independent upper
+and lower phases on the two arms. Start addresses use the runtime DU
+increment for interleaving and a whole chunk for coalescing
+(`T/tensilelite/Components/GSU.py:492-499,551-565`). The serial term is
+write+read of g FP32 partials. No extra launch fit. For a secondary
+comparison against shipped, restore its effective start count and shift.
+
+`replay=max(0,1−period/WGM)` only for g>1 on already full grids;
+`period=4096/gcd(4096,2 DU × interleave)` with interleave g or 1 for
+coalesced. This is one **hypothesized** extra read of the share of a
+mapping run that reuses a stride phase. It predicts onset at g=8 for
+DU64 and DU192, at g=2 for DU256 with WGM8. It is motivated by known
+failure cases (`notes/graph-mag.md` §5.8), not evidence of a channel map
+or a new fit. Report the ablation u_R=0 to isolate fill from this term.
+
+### Add static Stream-K: work, dependency and launch edges [F, H]
+
+Scope: gfx942, incumbent GSU resolved to 1, static SK3 on the same tile,
+USO off, no queue or steal, one-iteration granularity, 4-byte partials,
+grid G ≤ 304. Use launch geometry, **not** an external grid predictor.
+`T/src/StreamK.cpp:27-60` and `T/tensilelite/Components/StreamK.py:929-953`
+give two meanings for the packed tile field. On the nonparallel path,
+for J streamed tiles and I iterations, divide JI by G to get q,r. Cut at
+`wq+min(w,r)`, not `w ceil(JI/G)`. Add (T−J)/G whole tiles to every
+worker. Exactly one transfer pair per interior cut. Sum of segments must
+be T + cuts. The host label `tree` does **not** imply a binary tree:
+the edited symbols in `data/feature_enable_p3_measured_gfx942.csv:edit_kernel`
+say `SKFTR0`; see `T/tensilelite/Components/StreamK.py:1475,1708-1806`.
+Each nonowner publishes after its initial fragment; the owner consumes
+peers in order. `static_work` computes the longest path by taking max
+with each producer's ready time before adding a read. An uncut tile
+pays nothing. For parallel(DP), packed = f = G/T, logical cuts T(f−1)
+but **all Tf** partials are written and read; add a second dispatch
+(`T/src/ContractionSolution.cpp:628-646,6793-6859`). No flag chain there.
+
+**[H]** Normalize one partial read or write to `MT0 MT1 × 4 / panel`
+iterations, where panel = DU × (MT0 bA + MT1 bB). A worker's cost in
+parallel mode is `ceil(I/f)` plus one write and f reads. For either
+algorithm let L be the longest worker service, B total service / 304,
+including transfers. DP has L=ceil(T/304) I, B=TI/304. Use
+
+    Q = B + u_C (L−B)
+    t' = d + (t−d) Q_SK/Q_DP + setup + h × max_serial_peers + d × parallel.
+
+Here t is the measured **incumbent only**, and h is excess time per
+dependent handoff, not a cost per device-wide cut. This attenuates both
+the gain on skinny grids (S) and the tail or fixup cost on partial tiles
+(P). Compare against the ablation u_C=1. Report the structure-only arm
+with `structural_anchor`: max of peak issue, L2 panel and DRAM compulsory
+time × Q_DP/B_DP plus d (`graph/graph-v2.json:arch.gfx942`). This is a
+scenario, not measured bandwidth or the product of a selection model.
+
+### Identification reservations and falsification [P]
+
+**Before any peer fetch.** Reserve only pin 10424 (TN f16
+96×128×64; `graph/kernels_gfx1201.csv:13-16` and
+`data/graph_mag_probe_gfx1201.csv:pin`) and phase-3 K12 (mixed fp8/f16
+NT 16×64×16; `data/feature_enable_p3_cells_gfx942.csv:cell=12`). These
+are shipped configurations probed at new shapes, not selection claims.
+Predeclared fallback for a peer collision or preflight incompatibility:
+another pin of identical geometry for R, K15 (same M,N, twice DU and K,
+swapped input widths) for W and S. Publish amended priors before probes.
+Never replace an ID kernel because of a timing result. No other kernels
+to estimate hardware parameters. The common dispatch d=4.882718669 µs
+and prior h=0.1263920858125 µs are independent zero-step and dependent
+read proxies, not measured GEMM costs (`graph/codex-2/identification.json:services`).
+Priors u_R=u_C=1/2 (midpoint between work and span), setup=0.
+
+| cell | M × N × K | contrast | structural Δ latency |
+|---|---|---|---:|
+| R | 1536 × 128 × 14592 | USO1 g2 vs USO1 g1 | −38.0317% |
+| W | 16 × 19456 × 4352 | SK3, 304 whole tiles vs DP | 0% |
+| S | 16 × 9728 × 4352 | SK3, 152 tiles × 2 vs DP | −26.1800% |
+
+Only these matched comparisons. Seven mirrored blocks, alternating
+ABBA/BAAB, both calls of each arm per block; reduce by arithmetic mean
+within arm and median across blocks. Check exact launch, UID, index,
+size, path, errors and all repeats. Validate both arms before timing.
+No use of discovery times. For a contrast set the floor to the larger
+of the two median absolute within-arm differences (in µs, or relative
+to that arm for ratios). Report SD. Require median relative null ≤5%
+on each arm. No retries to select good noise. No fit from incomplete,
+invalid or path-mismatched evidence. If unavailable use priors and name
+the missing identification. Only GPU runs under exclusive admission.
+
+* R: for ratio y=edit/base, `u_R=(E_serial−y B_serial)/(y B_idle−E_idle)`
+  by `split_terms`. The 128-byte increment leaves phase class unchanged;
+  only fill and known partial volume move. Require a reduction beyond null.
+* W and S have identical I and DP span; only average DP work doubles.
+  Thus `u_C=2(t_S−d)/(t_W−d)−1`. Estimate setup as W edit minus W
+  incumbent if positive above W null; otherwise zero. Use S edit minus
+  predicted time at h=0 for h (one serial peer) only if positive above
+  its null and u_C identified. Test exposures against both endpoints:
+  require (0,1), positive work and all leave-one-block-out estimates
+  interior. Take medians of block estimates. No clipping or refitting.
+
+### Held-out tests [P]
+
+1. Primary split recovery: the five complete retained problems in
+   `data/graph_mag_split_cells_gfx1201.csv`, g=2,4,8 vs matching uso1
+   via the reported arm ratios. Separate the underfilled and full strata.
+   Secondary: all 12 `graph/measurements.csv:case=option_b` vs their
+   own acquisition's clamp, and vs on. No mixing experiments by label.
+2. Primary gfx942 S and P: every validated, retained, full-repeat row in
+   `data/graph_mag_sk_{idset,cells}_gfx942.csv` in those strata. Separate
+   W/C controls. Do not promote skipped(size) to passed. Transfer check
+   on supported launch-matched and validated historical gfx942 pure SK3
+   actions, with the same identity and geometry exclusions. Report gaps.
+3. Freeze predictions before scoring. Metric: median across problems
+   of within-problem median absolute natural log ratio error, paired
+   against zero change. 10,000 paired problem bootstrap resamples with
+   replacement, seed 20261216, percentile 95% interval of the **difference
+   of scores**. Same rule for peer intersection. Negative favors this
+   model; upper endpoint <0 for a resolved win; no population claim on
+   one kernel. Report separate S/P, mechanism-off and prior controls.
+   No choice of winners by looking across ablations. No price authorizes
+   an enable or says anything about bitwise equivalence.
