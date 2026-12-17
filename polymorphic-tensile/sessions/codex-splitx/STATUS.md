@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T11 L approval af105a91dcc, permit bf8dca063d4. R21 acknowledged. All 33 local timings attempted once under lock, 29 accepted, four final idle failures. B9 full receipts here. 106 CPU tests passed.
-Next: Run splitx.score --track L --measure this commit after publication. P scheduled gate queued: no resubmit, cutoff Dec 17 09:30 UTC. Both remote timed-af105a91dcc/ stages have no permits.
-Blockers: No gfx942 timing until separate P freeze is approved and permit published.
-Last-updated: 2026-12-16T23:39:59-08:00
+Done: T9–11, R22 acknowledged. B10 gate P complete: four scheduled passes at 07:42 UTC, 21/25 primary UIDs. B9 local receipts d04d7e9ee1e, replay and independent reduction agree.
+Next: Publish L score. Run splitx.forecast --track P --gate this commit, publish, request dated approval. Preserve all 50 L forecasts.
+Blockers: No gfx942 timing until separate P freeze is approved and permit published. No outstanding queued gate.
+Last-updated: 2026-12-16T23:45:24-08:00
 
 Summary:
-T11 L raw complete: 29/35 problems, 26/31 UIDs, 25/28 texts.
-2 gate and 4 timed exclusions retained. Score L next. No reruns.
-T9–10 P waits on 4 queued gates, deadline 2026-12-17 09:30 UTC.
-Stock ties zero by construction. No repricing or retiming.
+B10 primary gate in time: 21/25 passed, no late tranche.
+L 29 accepted, 26 UIDs, 25 texts. Publish scores next.
+P needs 4 new prices and its own approval before timing.
+No new device calls, substitutions or retries.

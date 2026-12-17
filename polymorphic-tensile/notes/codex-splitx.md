@@ -619,3 +619,19 @@ bind pick, launch counts, packet digests, exact gate and axis checks.
 `splitx.audit measure --track L --permit bf8dca063d4e1089ab12f592f7f3769ba78dc688`
 reproduced the file. Raw receipts include refusals, **not** additional
 measurements for the analysis. 106 CPU tests passed (B6 combined suite).
+
+## B10 — complete primary gate [no primary timing]
+
+The single queued step **started on time**. The four scheduled B3
+receipts in `graph/splitx/primary/gate.json:attempts` run from
+2026-12-17T07:42:04.241965Z to 07:42:21.842998Z on the compute clock,
+before B7's 09:30 UTC cutoff. Each passed both arms on its first
+corrected attempt. No late tranche, resubmission or lane change.
+The gate SHA-256 is
+`1757fe0824c84a74c725ecf67a276edc4865aac5b71bd40db2c0b9e535d50122`.
+`tools/splitx/audit.py:assemble` with `--track P --prior` pointing to the
+full L freeze SHA replays both previous stages, including the unchanged
+four B4 refusals. T9–11 and review-6 R22: **21/25** primary UIDs and
+bodies eligible (under 4/4, near 12/12, full 5/9; bare 12/13, scheduled
+9/12). Only the four newly admitted problems need prices. L's timing
+authority does not cover any of them or the original 17.
