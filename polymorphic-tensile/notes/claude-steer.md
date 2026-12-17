@@ -174,9 +174,9 @@ Pass the extension the start count the device actually runs, not the nominal SU 
 After the closure, that count is `tools/graph_core.py:291` (`effective_su`), the device clamp at
 `KernelWriterAssembly.py:8508-8521`. Zero disables stagger.
 * Host-observed overrides `SU_eff_override` take precedence at their own geometry
-  (`tools/graph_core.py:1738-1740`).
+  (`tools/graph_core.py:1739-1741`).
 * The distinct starts along the driver are `min(SU_eff, tiles_along(mapping))`
-  (`tools/graph_core.py:304`, `:1745`).
+  (`tools/graph_core.py:304`, `:1746`).
 * The start offset is `(j << shift)` iterations of the split's own loop
-  (`tools/graph_core.py:1462`, `stagger_j`; GSUC=0 advance at `:1750-1753`).
+  (`tools/graph_core.py:1462`, `stagger_j`; GSUC=0 advance at `:1751-1752`).
 * `tools/graph_reuse/spread_reuse.py:schedule` already consumes these from `mechanism_state`.
