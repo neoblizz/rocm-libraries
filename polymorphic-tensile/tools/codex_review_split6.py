@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_split6.py [--measure COMMIT] [--primary FREEZE]. Replay B's evidence on CPU."""
+"""Usage: tools/codex_review_split6.py [--measure L_COMMIT] [--measure-primary P_COMMIT]. Replay B on CPU."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -24,6 +24,12 @@ GATE_L = '382475790f9fa65cbaa7501cb2517e0ba05b0b35'
 FREEZE_L = 'af105a91dcc9dc9aa3bb5818fb4004ab7e7aa6ff'
 PERMIT_L = 'bf8dca063d4e1089ab12f592f7f3769ba78dc688'
 GATE_P = '4fdb3c7784457d51403c7eebdc99eca467a6f3f7'
+FREEZE_P = '83247f9094f731d62d6a3e2ec4dc44195244d88a'
+PERMIT_P = '1a50d07e3d6473c757c329028a5a2541c32cd4fa'
+ISSUED_P = '2026-12-17T07:56:26Z'
+INTERRUPTION = '6fe2a9973a111534937bca4168501288d1df24fa'
+LOST = 'gfx942-809892f51f2e'
+LOST_SHA = '4c22540fd8aede80527235208a0cdaa1cbd60f264d04b988cbfa08cf609fb174'
 PRIMARY = PREFIX + 'primary/'
 WARNING = 'Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.\n'
 
@@ -379,6 +385,28 @@ def brackets(entry, previous, until):
     return lower
 
 
+def lost_attempt(receipts):
+    """Authenticate the one non-observation. Never return or reduce its timings."""
+    git('merge-base', '--is-ancestor', PERMIT_P, INTERRUPTION)
+    git('merge-base', '--is-ancestor', INTERRUPTION, 'origin/pt/codex-splitx')
+    permit, document, _, build = approval(PRIMARY, PERMIT_P, FREEZE_P, ISSUED_P)
+    frame = parse(blob(SPLIT, PREFIX + 'plan.json'))
+    row, = (case for case in frame['rows'] if case['id'] == LOST)
+    root = PRIMARY + 'interrupted/' + LOST + '.0000.'
+    entry = {name: parse(blob(INTERRUPTION, root + name + '.json')) for name in ('begin', 'end')}
+    entry['stderr'] = ''
+    head, end = entry['begin'], entry['end']
+    capture = document['passed'][LOST]
+    expected = ['measure', *receipts[LOST]['begin']['args'][1:14], *capture['packets'], str(capture['workspace'])]
+    require(sha(encode(entry)) == LOST_SHA and head['permit'] == permit and head['args'] == expected
+            and head['lane'] == 'bare' and head['attempt'] == 0 and row['index'] == 42
+            and head['image_sha256'] == build['executables'][REMOTE] and 'clock_brackets' not in end,
+            'unrecognized interruption')
+    lines = envelope(entry, row, FREEZE_P, INTERRUPTION)
+    require(confirm_packets(frame['panels'][REMOTE], row, lines) == capture['packets'], 'interrupted identity drift')
+    return dict(id=LOST, sha256=LOST_SHA, admitted=False)
+
+
 def measured_row(frame, row, capture, original, attempt, accepted):
     head, end = attempt['begin'], attempt['end']
     lines = end['stdout']
@@ -446,20 +474,33 @@ def timing(pin, receipts, *, prefix=PREFIX, permit_pin=PERMIT_L, freeze_pin=FREE
 
 def summary(rows):
     return dict(median_pct=median(row['observed'] for row in rows), median_floor=median(row['floor'] for row in rows),
+                predicted_median_pct=median(row['prices']['all'] for row in rows),
+                predicted_faster=sum(row['prices']['all'] < 0 for row in rows),
+                resolved_faster=sum(row['observed'] < -row['floor'] for row in rows),
+                resolved_slower=sum(row['observed'] > row['floor'] for row in rows),
+                resolved_magnitude=sum(abs(row['observed']) > 2 * row['floor'] for row in rows),
                 units={unit: score(rows, 'all', unit) for unit in ('uid', 'problem', 'text_sha256')})
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--measure')
-    parser.add_argument('--primary')
+    parser.add_argument('--primary', default=FREEZE_P)
+    parser.add_argument('--measure-primary')
     args = parser.parse_args()
     audit, original = staged()
     original, support_p = scheduled(original)
     audit['scheduled_gate'] = dict(Counter(case['lane'] for case in support_p['passed'].values()))
-    if args.primary:
-        audit['primary_prices'] = primary(args.primary, support_p)
+    require(git('rev-parse', args.primary) == FREEZE_P, 'different primary freeze')
+    audit['primary_prices'] = primary(FREEZE_P, support_p)
+    permit, _, _, _ = approval(PRIMARY, PERMIT_P, FREEZE_P, ISSUED_P)
+    audit['primary_permit_sha256'] = sha(encode(permit))
+    audit['interruption'] = lost_attempt(original)
     if args.measure:
         observations, support = timing(args.measure, original)
         audit['measured'] = dict(**support, **summary(observations))
+    if args.measure_primary:
+        observations, support = timing(args.measure_primary, original, prefix=PRIMARY, permit_pin=PERMIT_P,
+                                       freeze_pin=FREEZE_P, issued=ISSUED_P, arch=REMOTE)
+        audit['measured_primary'] = dict(**support, **summary(observations))
     print(encode(audit).decode(), end='')

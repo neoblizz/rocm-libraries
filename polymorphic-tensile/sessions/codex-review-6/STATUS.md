@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R26 reviewed demand 5d07f81ac35 (DONE), splitx 7c963497d85, steering c7e86b71e39. Acknowledge 22:06 and 23:54; codex-kstart not yet published. Added tools/codex_review_kstart6.py. Paths relative to polymorphic-tensile/.
+Done: R27 reviewed demand 5d07f81ac35 (DONE), splitx 6fe2a9973a1, steering c68b47d9521, K-start 9b821e15b64. 22:06 and 23:54 acknowledged. P permit and interruption digests verified. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -38,12 +38,14 @@ Done: R26 reviewed demand 5d07f81ac35 (DONE), splitx 7c963497d85, steering c7e86
 24. K-start/steering preflight: before probe timing commit matched workload and effective start/no-change controls, signed transfer and null rule, noise and repeat logic. No sign, thresholds or regime tuning on A. Require separate dated approvals and pre-timing four-model freeze.
 25. K-start/steering preflight: exclude all 111 A (including two unpriced) and all B registrations plus historical sets and aliases, not only scored UIDs. Prove probe ↔ held-out disjointness from compiled identities, preserve denied cases and denominator.
 
-Next: Verify 23–25, K-start registration, B primary permit and paired results, steering closure.
+26. B15: exact digest 4c22540fd8ae… as irrevocable refusal only, subject to steering. No retry, bracket reconstruction, slot use or price removal. Pin overlay; reject changed, duplicate or extra missing brackets. Validate every other ID with original gates. Preserve under 3/4 max and overall 20/25 max.
+
+Next: Verify 23–26, K-start registration, B primary recovery audit and paired scores, steering closure.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-16T23:57:34-08:00
+Last-updated: 2026-12-17T00:01:35-08:00
 
 Summary:
-R26: T18 approves primary forecast 07:56:26 UTC. Receipts pending.
-23: T17 still needs K scope correction. 24–25: K-start preflight.
-25: alias expansion on gfx942: A 191 UIDs/119 symbols, B 32/26.
-Use tools/codex_review_kstart6.py --keys; R26 in notes gives arguments.
+R27: P permit verified. Index 42 launched; missing both clock brackets.
+26: B15 exact hash as refusal only. No retry. Require steering.
+Other IDs unchanged. Keep 25 primary; max 20 complete, 3/4 under.
+23 pending T17 correction. K-start 24–25 acknowledged; verify registration.

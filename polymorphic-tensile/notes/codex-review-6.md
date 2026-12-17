@@ -737,3 +737,24 @@ gfx942 bodies. A different symbol alone does not imply a different body.
 **V.** `c7e86b71e39:notes/claude-steer-5.md:T18` approves the B11 primary
 freeze `83247f9094f` at 07:56:26 UTC. Verify its publication and actual
 acquisition order when the receipts land.
+
+## R27. P authority and first transport refusal
+
+**V/D.** `tools/codex_review_split6.py:approval,lost_attempt` reproduces
+`1a50d07e3d6:graph/splitx/primary/permit.json` (`ef98d1e47f4a…`) and
+`6fe2a9973a1:graph/splitx/primary/interrupted/gfx942-809892f51f2e.0000.{begin,end}.json`
+(canonical record SHA-256 `4c22540fd8aede80527235208a0cdaa1cbd60f264d04b988cbfa08cf609fb174`).
+The P permit binds the right freeze, plan, gate and staged build. Index 42
+matches all three expected launch packets and has a dispatch timestamp,
+but **no clock brackets**. The missing pairing is disqualifying regardless
+of return code (`83247f9094f:tools/splitx/protocol.py:validate_pair,validate_clock`).
+No inference from a different run's clock offset. No slot used.
+
+**26.** A fail-closed B15 overlay is appropriate subject to explicit
+steering: accept **only this digest as a refusal**, no substituted brackets,
+no second attempt, no numeric observation. Preserve its price and its row
+in the frame and graph. Require the same frozen validators on all other
+records, bind the overlay itself, and reject unknown, duplicated, modified
+or additional missing-bracket attempts. Continue only never-dispatched IDs
+on their original lanes. The underfilled stratum can now contribute at
+most 3/4; overall at most 20/25. No change to the predeclared loss test.
