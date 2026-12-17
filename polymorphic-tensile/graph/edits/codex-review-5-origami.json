@@ -37,6 +37,14 @@
       "occupancy_zero": "finite DBL_MAX; reject before pricing"
     },
     "accepted_invalid_records": 0,
+    "switched": {
+      "freeze": "009712c7438", "model": "dcc13e3a69b", "extension": "371a329f7b6",
+      "path": "Closure -> BackendInputs -> AnalyticalTime -> FrozenDelta; USO1 on F; no price selection",
+      "historical_sha256": "b0e63f6a513e774e5e3fb21cb0370ee0e514e1a654bba752610a2c1e721ad851",
+      "fresh_sha256": "34a024c107905dae60e1441a3736db9b54aa8c2507e2b77287b0eb7a4112fd03",
+      "fresh_traffic_delta_pct_rounded": {"F-6636724d3ff1": 0.015969, "F-e9f9a3dd5742": -0.004046, "seven_other_cases": 0},
+      "scope": "audit of committed forecast, not a new prediction or acquisition; notes/codex-review-5.md:R102"
+    },
     "counter_check": {
       "regime": "retrospective FE3 scoped CDNA diagnostics only, 20 dispatch plans, 14 pairs",
       "path": "Closure -> BackendInputs -> AnalyticalTime, CounterEvidence -> PredeclaredSupport",
@@ -87,6 +95,13 @@
   },
   "measured_delta": {
     "scope": "CPU output of the analytical model only; no new performance measurement",
+    "counter_support": {
+      "source": "438cafb30d9", "plans_replayed": 20, "contrasts_replayed": 14,
+      "exposed_e_uids": 6, "exposed_e_rows": 15, "partial_su_masked": 7, "predicted_balanced_steals": 0,
+      "collector": "1b85c196395", "accepted_invalid_packet_helper_receipt": [5,3,3],
+      "historical_gfx950_uso_unconfirmed_rows": 25, "historical_gfx950_uso_unconfirmed_uids": 13,
+      "evidence": "tools/codex_review_counterplan5.py:audit,endpoint; tools/codex_review_collector5.py:challenge; notes/codex-review-5.md:R98–101"
+    },
     "window_control": {
       "review_freeze": "54e6ef35373", "fix": "371a329f7b6", "verified": "ef03f43bc80",
       "window_delta_fraction_if_unsaturated": -0.5, "gfx1201_l2_mib": 8, "stock_changes": 0,

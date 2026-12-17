@@ -1006,3 +1006,81 @@ launch, queue/arrival accounting, occupancy bound and paired directions;
 track unavailable, failed and retry attempts. No timing or new validation
 claim on these retrospective cases. This is an audit of target freezes,
 not a claim the reviewer plan predates anyone's profiling.
+
+**R.** `tools/codex_review_counterplan5.py 60862ab666d` and independent
+binding replay of `438cafb30d9:tools/origami_ext/dispatch.py:forecast,comparisons`
+match all 20/14. Unmodified `371a329f7b6` trees, adapter `11dcdbbaeb1`,
+constants `72b4131eacc`; no chooser or structural diff seen. Names differ
+only in split/scheduling fields plus the required Stream-K fields, not
+tile/DU changes. XCC1 on scoped images, not necessarily the wide release.
+All six incumbent UIDs occur in E (**15 rows**); not disjoint confirmation.
+The checks recompute grid, instructions (including MIBlock), waves,
+PostGSU geometry, payload, arrivals and peaks on these divisible shapes.
+`O/src/origami/gemm_extensions.cpp:queue_rounds,schedule`: on this balanced
+8-queue frame tickets = items + workers × (1 + stealing); all four WS
+pairs predict extra tickets but **zero steals**. No claim of measured
+worker identity. R95 private vs shared distinction corrected in
+`1f619e4d469:notes/claude-steer.md:§S3.2`.
+
+## R99 — profiler replay can admit wrong launches [open, extension]
+
+**R.** `tools/codex_review_collector5.py 1b85c196395 --witness` exercises
+only offline parser functions. **11/11** corruptions admitted separately
+in `tools/origami_ext/acquire.py`:
+
+* `:packet` on gfx950:30:inc accepts `[5..8]`, decimal +2³²,
+  malformed duplicate, GSUC/RR xor `0xc000`, XCC-group xor `1<<22`.
+  Check offsets, exact uint32 bytes/print, unique fields and all bits,
+  not masked subfields (`T/src/ContractionSolution.cpp:2089–2110,2144`).
+* `:counters` on a two-dispatch gfx950:11:sk3 fixture accepts nonnumeric
+  agent, nonnumeric queue or `Cijk_Bogus_PostGSU999_VW2`. Verify full
+  helper identity, not just VW (`T/src/ContractionSolution.cpp:outputConversionKernelName`);
+  eligible side kernels are a different class (`bench/remote/fe3_xcc.py:check_counters`).
+* `:process` accepts `rc=false`, duplicate rc 1 then 0, or equal start
+  and end. Require unique typed receipts, positive duration and hash-bound
+  collector/inputs, including for a retry. Keep original acquisition source
+  separate from a hardened replay. Requested offline correction, **not**
+  a new run or a claim about actual file corruption.
+
+## R100 — distinguish pre-partial SU from used SU [sent, extension]
+
+**V/R.** `438cafb30d9:tools/origami_ext/dispatch.py:155,200` reports
+`effective_su` = 4 for gfx942:12 sk3/sk4/sk4_ws, 32 for gfx950:11
+sk3/sk4/sk4_ws and 4 for gfx950:30 sk3. All seven are uniform four-way
+splits. The traversal **actually disables stagger** on them, consistent
+with `371a329f7b6:O/src/origami/gemm_extensions.cpp:193–194,222` and
+`T/tensilelite/Components/StreamK.py:1357–1367`. Label that metadata
+pre-partial, not active starts. No forecast rewrite.
+
+## R101 — gfx950 unspecified is not verified off [sent, main]
+
+**V.** `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/include/handle.h:165`
+initializes USO on; its parent source directory's `handle.cpp:121–128`
+turns off gfx11, gfx120, gfx942, **not** gfx950. `projects/hipblaslt/clients/common/src/hipblaslt_arguments.cpp:193`
+defaults to unspecified. `60862ab666d:notes/codex-origami-ext.md:For the main adapter`
+reports one excluded FE3 packet, SU triple zero. Explicit off on retry
+can realize the already frozen endpoint but is a changed request. Neither
+this nor current defaults prove the mode of every historical binary.
+
+**R/D.** `tools/codex_review_counterplan5.py:audit` joins all 25 gfx950
+E cases (13 UIDs) to `e10dc962140:graph/measurements.csv:source` →
+`data/feature_enable_p2_measured_gfx950.csv`, **not FE3**. Their cell USO
+is absent; `11dcdbbaeb1:tools/graph_origami/backend.py:112` treats that as
+off. Stock: five nulls, eight ties, 12 movers (two grid-matched). Even a
+grid match cannot certify the mode. Label as off projections, show other
+architectures separately; preserve stock and all prespecified scores.
+
+## R102 — pre-join switched replay and F test [R/P]
+
+`5f9db2aa6ca:tools/graph_origami/switched.py:metadata,controls,assemble`
+→ `dcc13e3a69b` F controls → `009712c7438` simultaneous forecast →
+`5f7f80c5e92` F gates. Independent stock `fresh-controls` and extension
+`switched` byte-match all reports with separate builds, four native
+switch tests pass. No outcome import in the pricing path seen. Frozen
+`graph/origami/fresh-predictions.json:rows` gives 9 stock ties; traffic
+7 ties plus F-6636724d3ff1 +.015969% and F-e9f9a3dd5742 −.004046%.
+This is model output only. Before joining scores check recipe, baseline,
+fixed cases and receipts. Independently reduce every gate and (if any)
+ten ABBA/BAAB blocks, larger of two within-arm median absolute mirrors,
+host exposure and bitwise claims. Use R81 paired errors on F and on
+common support E, STRUCT, M4 separately. No choice by best switch.

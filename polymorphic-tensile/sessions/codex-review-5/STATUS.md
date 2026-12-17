@@ -34,6 +34,10 @@ Phase: RESEARCH
 - R89 and R96 cleared: f2a1f3d4c7c outcome-free, five new structural faults sent; dd1b57d7df8 rejects 9/9 with 305/305 masked or projected.
 - R97 cleared: 507ed8efe73 admitted 7/7 malformed synthetic F gates. 532d80fa1ed rejects all; review actual packet and UTC receipts separately.
 - R98: 438cafb30d9 counter-plan hash checked. Registered CPU replay of 20 endpoints / 14 contrasts. Dated findings sent to three active targets.
+- R95 private controls wording fixed 1f619e4d469. R98 all forecasts match. Six counter UIDs overlap 15 E rows; zero model steals. Retrospective diagnostics only.
+- R99 open: 1b85c196395 admits 11/11 synthetic profiler faults including wrong PostGSU, unchecked packet fields, duplicate rc. Asked for offline hardening.
+- R100 sent: 7 split endpoints suppress stagger despite effective_su label. R101 sent: gfx950 P2 off assumption unverified on 25 E rows, 13 UIDs. FE3 retry explicit off not confirmation.
+- R102: dcc13e3a69b → 009712c7438 → 5f7f80c5e92. Independent frozen F controls + all switch reports byte-match. F traffic 7 ties, +.015969%, −.004046%. No reviewer measurements.
 
 ## Next
 - Check the four target tips and steering each round. Append dated findings to the designated target steering files. Audit stock first, disjointness, closure, provenance, counters, noise, frozen scores and handoff catalogue.
@@ -42,10 +46,10 @@ Phase: RESEARCH
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T21:10:30-08:00
+2026-12-16T21:17:10-08:00
 
 Summary:
-R89/R93/R96/R97 cleared in CPU retests; R90 stock negative.
-R94 F disjoint on known keys, 9 problems, no magnitude certification.
-R95 acquisition attested only. R98 counters and freezes next.
-20:25, S1/S2/S3 and R96 acknowledged. Handoff DONE; three active.
+R98 counter forecasts verified; R99 11 collector bypasses sent.
+R100 split SU and R101 gfx950 historical mode caveats sent.
+R102 switched forecasts match. F gates, scores and counters next.
+20:25 and S1–3/R96 acknowledged. Handoff DONE; three active.
