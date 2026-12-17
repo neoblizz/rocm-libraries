@@ -1,0 +1,20 @@
+{
+  "admit": [
+    "info d7-bfd9fc2ffce5c142: hard tile:gfx942|128|512|32",
+    "info d7-b1a27c2a3ea2924e: hard tile:gfx942|80|256|64",
+    "16 candidates: 0 VIOLATION, 0 SOFT, 0 warning, 2 info",
+    "scope: exclusion screen; identities are not authenticated against the release device table"
+  ],
+  "aliases": 41,
+  "candidates_sha256": "25c271cb8e2d3d680ccbcb054a8f5b739aeaef06f728d149f3d306529e2206f2",
+  "disjoint": [
+    "4 files: 0 shared keys"
+  ],
+  "ledger": "55a3897b33e23a0090f60c2a351c6f4a2b7511f9017acfda289c617033d38e3b",
+  "peer_sha256": {
+    "CANDIDATES-gfx1201.json": "ab47dc06957228449e24cf95661686c233cb9a6ad5825b9e44963772f083cc02",
+    "CANDIDATES-gfx942.json": "9393c50a33a530925d10657b44da6bbbb7280f5817d0d774463c6788fd7bbe2f"
+  },
+  "pin": "5f05f6ef22d8e6be36711ee3fc9f20464d185fd8",
+  "plan_sha256": "51800b9ecf8b6be79393575bec4b1408c74af2d287530b281f58e3e30c38c80f"
+}

@@ -4,6 +4,7 @@ import unittest
 
 from detaxis import frame, worker
 from detaxis.axis import compare
+from detaxis.gates import score
 from guard import sha
 from kstart.worker import authorize
 
@@ -52,6 +53,20 @@ class FrameTests(unittest.TestCase):
                 prediction = self.row['predictions'][name]
                 verdict = compare(prediction, {key: result[key]['differences'] for key in ('rows', 'cols')})
                 self.assertEqual(verdict['violations'], [axis] if axis in prediction['preserved'] else [])
+
+    def test_missing_does_not_erase_violation(self):
+        rows = self.plan['rows'][:2]
+        raw = self.raw.replace('GATE cols 0 0 ', 'GATE cols 0 1 ')
+        records = {rows[0]['id']: dict(receipt_sha256=sha(raw.encode()), refusal=None,
+                                       validation=frame.decode(raw, 'axis', rows[0])),
+                   rows[1]['id']: dict(receipt_sha256=sha(b''), refusal='busy', validation=None)}
+        summary, arms = score(dict(rows=rows), records)
+        self.assertEqual(summary['verdict'], 'falsified')
+        self.assertEqual(len(summary['violations']), 1)
+        self.assertEqual(len(summary['missing']), 1)
+        self.assertEqual(len(arms), 3)
+        records[rows[0]['id']]['validation'] = frame.decode(self.raw, 'axis', rows[0])
+        self.assertEqual(score(dict(rows=rows), records)[0]['verdict'], 'incomplete')
 
     def test_omissions_and_tampering(self):
         for token in ('SINGLE 1', 'PICK ', 'BIND 2', 'GATE exact 1', 'GATE cols 0', 'GATE rows 2',

@@ -220,3 +220,53 @@ pick; take fewer if necessary. No substitution after a refusal. Check
 the actual clean host **mode 2**, not a manually edited word. Predict
 columns invariant; rows are at risk. OFF must protect rows, USO1 both.
 Columns and times require distinct further authorizations.
+
+## D5. Separate E1g panel registration (request `panel` on this commit)
+
+**Scope.** T3 grants D3 only, issued 14:42:05 UTC. I adopt T3's
+discrimination criterion: report unprotected breaks per layout × driver
+and require at least one for each driver, in addition to zero protected
+breaks, for mechanism support. Interpret NN narrowly. Flips are not
+deployable. D3 receipts will be published before decoding, including
+any refusal (`tools/detaxis/gates.py:score`). No timing grant yet.
+
+**Column frame.** `tools/detaxis/column.py:stratum,select,registration`
+runs the D4 algorithm, without access to the gates. The CPU pilot and
+packet check preceded T3; rerun the full selection after the joint
+D3/F1 check, retaining the identical roster. No actual D3 counts used.
+`graph/detaxis/column.json:strata,rows`:
+
+| layout | exact reduction | rounded reduction | re-aim only |
+|---|---:|---:|---:|
+| TT | 2/18 | 2/29 | 4/81 |
+| NT | 2/58 | 2/63 | 4/127 |
+
+Selected / eligible texts within each stratum (the pools can overlap,
+the selections cannot). 16 distinct texts and typed macros, 41 entries
+with aliases. `screen-column.json` revision 2: zero hard, soft or
+warning; zero shared keys across the axis, column and both F1 files.
+No chanphase GEMM candidates at this check (review-8 R8 #16). Check the
+release namespace as in D4. Zero-valued bias is present, not removed.
+
+**Prediction.** Path `graph/patterns/graph-core-uso2-keep-start-count.json:trigger,compensation`
+via `tools/graph_core.py:e1_start_count`. Shipped starts 8 → 8 (four)
+or 7 → 8 (four) instead of the plain re-aim's 16. The unchanged eight
+are controls for **lowering SU**, not controls for re-aiming or keeping
+the same distinct count. Check `rows[].predictions`: every OFF protects
+rows, USO1 both, E1g columns. Same refusal, falsifier and all-output tests
+as D3, but E1g is the real mode-2 API arm, never a flip. Require D3's
+bare lane and identical frame, approvals, clocks and evidence procedures.
+
+**Observed CPU A/B.** `cpu-column.json:bindings` and each frozen image:
+32 common OFF and USO1 packets match the base on both candidate builds.
+All 16 E1g words, geometry and remaining argument bytes also match the
+prediction on both builds. Target CPU pack brackets 14:40:59–14:41:00
+workstation and 14:40:07–14:40:08 target, UTC. Rebuild with
+`detaxis.column`, verify with `detaxis.cpu column`, D3 packing commands
+with `column.in` (argument `axis` on the base, `column` on the tip).
+
+**Follow-up, conditional.** Only accepted gates may reach a later
+timing freeze. Same incumbent OFF, strict and E1g; forecast both
+E1g/OFF and E1g/USO1 via stock, extended Origami and zero. No fitted
+alias term, no comparison to a timed plain re-aim. The incremental
+effect of the cap alone is **not** identified by these arms.
