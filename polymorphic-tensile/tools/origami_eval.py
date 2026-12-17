@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/origami_eval.py {panel,freeze,score} [--write]. CPU-only, from polymorphic-tensile/."""
+"""Usage: tools/origami_eval.py {panel,freeze,score,mapping} [--write]. CPU-only, from polymorphic-tensile/."""
 
 import argparse
 from pathlib import Path
@@ -17,6 +17,8 @@ def main():
     stock.add_argument('--write', action='store_true', help='freeze using the committed model at HEAD')
     score = commands.add_parser('score', help='verify and score only the published stock freeze')
     score.add_argument('--write', action='store_true', help='create the first stock score report')
+    mapping = commands.add_parser('mapping', help='audit direct input coverage of both graph layers')
+    mapping.add_argument('--write', action='store_true', help='create the stock field inventory')
     args = parser.parse_args()
     if args.command == 'panel':
         from graph_origami.panel import build, DEFAULT_RELEASE
@@ -30,6 +32,9 @@ def main():
     elif args.command == 'score':
         from graph_origami import score
         score.stock(args.write)
+    elif args.command == 'mapping':
+        from graph_origami.mapping import mapping
+        mapping(args.write)
 
 
 if __name__ == '__main__':

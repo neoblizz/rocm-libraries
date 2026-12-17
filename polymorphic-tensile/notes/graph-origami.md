@@ -265,3 +265,38 @@ with zero **fallback** on all 101 missing stock rows; not model coverage.
   movement on cap, USO, strip/ring and STRUCT split cannot price those
   mechanisms; an extension must supply activated edges, not merely improve
   absolute GEMM time. No kernel enablement follows from this baseline.
+
+## 5. Mapping and its boundary [V]
+
+`tools/origami_eval.py mapping` regenerates `graph/origami/mapping.json`
+from `tools/graph_origami/mapping.py:fields,inventory` and verifies both
+graph blobs. `fields` gives graph keys, source (`cell` = closed graph
+cell, `size` = incumbent SizeMapping, `kernel` = bound recipe), native
+target and code reference. `parameters.not_consumed` explicitly lists
+**424/456** keys of `graph/param-graph.json`; `nodes.not_consumed` lists
+**71/83** v2 nodes without a direct read (includes outputs, gates, etc.).
+This is a direct-input audit, **not** a count of irrelevant parameters:
+changing a generator knob may change a derived input or invalidate the
+kernel. Likewise a read may be conditional, constant, or cost-neutral.
+`test_mapping.py:test_every_serialized_input_documented_and_no_shape_leak`
+checks both endpoint key sets for every attempt, including refusals.
+
+* `T/tensilelite/Contractions.py:SizeMapping.FromOriginalState` distinguishes
+  StoreVectorWidth from GlobalReadVectorWidth, MIWaveGroup from WorkGroup,
+  and stores the *shift*, not raw stagger stride. `O/src/origami/gemm.cpp:1443,1474,1482,2887,2934`
+  uses VectorWidthA/B, LDS layout and PGR. A supplied GRVW or WGM need
+  **not** affect these costs. `O/include/origami/hardware.hpp:1163` gates
+  the special CDNA5 branch on gfx1250, **not** gfx950.
+* Preserve memory types, transpose and compute A separately, not merely
+  the graph's short dtype token (`panel.py:local_kernel,logic_kernel`;
+  `T/tensilelite/Contractions.py:_computeInputsFromOperandTypes`). Narrow
+  domain: dense archived recipes, unit clusters, validated shapes, no
+  general reconstruction of arbitrary custom/MX kernels, conversion
+  pipelines, beta paths, activation or epilogue variants. `hardware.cpp:cus_per_multiProcessorCount`
+  distinguishes WGP reports from CUs: the gfx1201 stock profile uses
+  **64 physical CUs**, not 32 WGPs as a CU count.
+* In the §4 example the pinned reference requires 32 × 7 = 224 workers,
+  stock uses 32 (`stock.json:m5f2598e925.before.launch`). A reference-side
+  split is a first-class edit cost even when the edited grid is right.
+  Five of the 26 E movers pass the grid check (`stock.json:rows`, also
+  independently replayed at `pt/codex-review-5:notes/codex-review-5.md:R86`).

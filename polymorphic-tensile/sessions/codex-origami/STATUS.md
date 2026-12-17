@@ -6,12 +6,13 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   Added the incumbent adapter, stock launch audit and refusal handling (§3). CPU smoke: 16 tests passed, 204 finite E projections, 6 rejected by stock. No outcomes scored.
   Stock freeze (model 05f09ec9d01) replays byte-for-byte. SHA256 8890da127bf88916b287c74be14e7ff917a0bc881ed1b8a4d44401b3432abf2f. No outcomes joined.
   Pushed freeze 11dcdbbaeb1 before outcome join. Verified negative stock baseline in notes/graph-origami.md §4. CPU replay exact, 29 tests pass.
-Next: Exhaustive mapping, graph costs and separate extension freezes. Reviewer R74/R81/R83 acknowledged.
+  Stock field inventory in graph/origami/mapping.json (§5), exhaustive across both graph layers; 31 tests passed. Reviewer R86 independently reproduced the stock freeze.
+Next: Integrate optional native switches, graph costs and separate extension freezes. R74/R81/R83 acknowledged.
 Blockers: None.
-Last-updated: 2026-12-16T20:48:31-08:00
+Last-updated: 2026-12-16T20:51:51-08:00
 
 Summary:
 Stock negative: E 204/305 paired; 178 ties, 0 strictly flag-free.
 Error .03486 vs zero .02685, P3 .02338; gap CI [-.00006,+.04391].
 Stock rho .187; 14/88 resolved signs and 1/70 magnitude hits.
-STRUCT 22 + M4 3 all ties. Next: mapping, graph, extension integration.
+STRUCT 22 + M4 3 all ties. 424/456 parameters without direct reads.

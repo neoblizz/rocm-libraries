@@ -1,4 +1,4 @@
-"""Usage: PYTHONPATH=tools python3 -m pytest tools/graph_origami/test_score.py"""
+"""Usage: PYTHONPATH=tools:<binding-build>/py python3 -m pytest tools/graph_origami/test_score.py"""
 
 import math
 import sys
