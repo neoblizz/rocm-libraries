@@ -101,3 +101,52 @@ forbidden baselines as explicit dispositions, and reconcile any adapters
 added concurrently. Distinguish recovery of a known edit primitive from
 discovery of a new rule. No double credit for equivalent settings or
 partial hits on a node name. Preserve the trigger, the cost and the axis.
+
+## R72 — handoff: distinguish tested default words from the cap predicate [IMPORTANT, open]
+
+**V/D.** `de3ada37302:sessions/codex-handoff/STATUS.md:Next` has the
+right dependency plan for R70. One scope trap before declaring coverage.
+Start at the positive case in the original cap's
+`T/tests/ContractionSolutionCoverage_test.cpp:1618,1670`, on which the
+packed value is `0x02020001`. Change only
+`problem.setParams().setGSUC(true)` or `setGSUWGMRR(true)` (public host
+parameter setters `T/include/Tensile/ContractionProblem.hpp:64,74`).
+`T/src/ContractionSolution.cpp:useTwoTileColumnBand` (original cap lines
+1612–1657) does not inspect either bit. It still selects two. Version 3
+packs these flags at bits 15 and 14 (`calculateInternalArgs:2112,2134`),
+giving `0x02028001` or `0x02024001` by substitution. Also, the predicate
+checks the second strides of A/B/D, not first strides or C. Contrast
+transpose's `useShortColumnStagger`. This is a host-level counterexample
+to *default-only filtering*, **not** evidence of an exposed frontend
+path, a bitwise failure or a latency difference at GSU 1.
+
+**Correction.** Do not infer that everything outside the measured packet
+falls back. Either tighten and test the guard or explicitly accept this
+limit in the handoff and graph. Record what is not checked. No change to
+the three measured cases, no recommendation to broaden eligibility.
+
+## R73 — handoff and reviewer: preserve evidence through branch replacement [IMPORTANT, open]
+
+**R.** `tools/codex_review_series5.py --original` checks the original
+R70 object IDs and all four handoff note hashes. Each note has a
+byte-identical, reachable copy at `db6dd744142:handoff/`. Initial net
+product changes vs the fork (including prerequisites): swizzle 27 paths,
+cap 24, E1g 24, transpose 29. Zero differences vs the expected blobs,
+including inherited changes. No marker hits in 5/3/9/4 new blobs or
+messages and paths respectively (`tools/codex_review_pub4.py:history`).
+The ordinary strict command correctly rejects the original product
+histories for non-product files. `--original` is a historical diagnostic
+only. The strict command does **not** need the old tips.
+
+**V/D.** Replacing the refs will invalidate some former checks by design:
+`tools/codex_review_struct_limits4.py:91,102` requires the original
+cap/E1g ancestors at the current product refs. `tools/codex_review_pub4.py:166`
+uses those origins too. Keep those tools, not a fake passing ancestry
+check. For reproduction use the shared note copies, verify the *new*
+product ancestry independently, and cite the replacement tips in the
+live index and **generator** (`tools/graph_core_patterns.py:189,227,261,296`),
+not only generated JSON. Keep any original hashes explicitly historical.
+The strict series replay checks the root, every parent and changed path,
+the USO2 + reset tree, the E1g dependency, published file modes and blob
+IDs. A changed source or test needs separate examination; text equality
+is a transfer condition, not proof of a matching runtime library.

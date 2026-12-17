@@ -25,6 +25,19 @@
     "structural_proposal_change_when_answer_bytes_removed": 0,
     "loss_direction": "unknown on changed support; no model promotion"
   },
-  "measured_delta": null,
-  "evidence": ["db6dd744142:polymorphic-tensile/notes/codex-review-4.md:R68", "notes/codex-review-5.md:R70,R71"]
+  "measured_delta": {
+    "kind": "CPU review only; no new timing",
+    "latency_pct": null,
+    "product_baseline": {
+      "protocol": "d8a6edcd48a",
+      "source": "db6dd744142:polymorphic-tensile/handoff/",
+      "path": "ProductBase -> Launch -> AxisBits",
+      "historical_note_matches": 4,
+      "original_expected_product_blob_differences": 0,
+      "cap_default_word_hex": "02020001",
+      "untested_host_only_counterfactuals_derived_not_measured": {"GSUC": "02028001", "GSUWGMRR": "02024001"},
+      "scope": "no automatic transfer to untested controls"
+    }
+  },
+  "evidence": ["db6dd744142:polymorphic-tensile/notes/codex-review-4.md:R68", "notes/codex-review-5.md:R70-R73", "tools/codex_review_series5.py:inspect"]
 }
