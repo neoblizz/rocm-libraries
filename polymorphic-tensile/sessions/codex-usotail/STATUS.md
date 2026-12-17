@@ -20,16 +20,18 @@ Done:
 - T9–11 acknowledged. No launch under superseded T10. U13 replaces aliasing sums with 960 unique tags (R15 #25); same CPU ISA. Relative price only (#24), fixed-phase harness (#23).
 - T12 acknowledged. U14 publishes both permits on f3f0086ffe6, checked 2026-12-17T13:02:30.009206+00:00. 15 CPU tests pass.
 
+- U15: one T12 reader batch under ea59a4ce365; 960/960 output tags complete. Raw before decode. First staging attempt lacked empty input directory; no READY, request or launch.
+
 Next:
-- Launch only the tagged reader on GPU 1 under the U14 ticket. Publish reader raw before decode. Stop pricing if unidentified.
+- Decode only from U15 and stop pricing if unidentified. No GEMM counters or remote timing under T12.
 
 Blockers:
 - T10 unused and superseded. No GEMM counter or remote timing approvals. Slurm closed per T5.
 
-Last-updated: 2026-12-17T05:02:30-08:00
+Last-updated: 2026-12-17T05:03:16-08:00
 
 Summary:
-T12 approved f3f0086ffe6, tagged reader only. T10 unused.
-U14 publishes dated ticket before acquisition. All 15 CPU tests pass.
-No GEMM profiling or remote timing permitted. Relative price only.
-Publish raw before decoding. Stop price path if unidentified.
+U15 publishes raw reader before decode. T12 under U14 permit.
+960/960 output tags verified. One pre-READY staging fix, no repeat.
+No GEMM profiling or remote timing yet. Relative price only.
+Next: check the U12 map rule, stop price path if unidentified.

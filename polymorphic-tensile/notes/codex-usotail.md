@@ -562,3 +562,16 @@ worker, tag and decode rules. CPU replay: 15 tests pass. Use
 `T/ticket.py:controller` with `tagged-map`, one detached bare reader,
 pre/post SMI and KFD, and two clocks. Publish before decoding. No
 natural or padded GEMM, fit, substitution or timing under T12.
+
+## U15. Raw channel reader publication, before payload decode
+
+**Acquired** under `ea59a4ce365da3062bd736d41ab6ed779122d06a`.
+`G/reader-raw.json:attempts[0]` holds the tagged U13 request, approval,
+clocks and original compressed counter file. `T/ticket.py:raw_reader`
+checks single GPU, all 960 tags, zero status, empty stderr, complete
+brackets and digests. No content decode or mapping claim yet. The
+first transport stopped before READY: `T/acquire.py:stage` archives
+files, not the empty `inputs` directory required by `T/reader.py:execute`.
+No BEGIN, request, dispatch or device receipt. Create that empty directory
+after extraction. Exactly one subsequent batch, same immutable files,
+`tagged-map` / `run bare 1` then `publish`. No GEMM measurement.
