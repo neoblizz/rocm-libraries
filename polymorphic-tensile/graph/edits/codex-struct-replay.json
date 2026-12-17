@@ -1,0 +1,481 @@
+{
+  "schema": "codex-struct/replay/1",
+  "source": "34a55cd11db1b75cad1b8c9fa753b44bd9779499",
+  "inputs": {
+    "tools/graph_core.py": "77e28d19d02eb8b4a27c78c4565b3c7ddf06f04cea5372ce43d832f37eba96c7",
+    "graph/param-graph.json": "87f3313e3943e4cdbfaef7bc04abe489e321178071a212ec1f62cebaad73785f",
+    "graph/graph-v2.json": "5f9f15ab4e2d55ee79e6c5b8a54c825bf15787472e014539afeaf398e40dd6a9",
+    "graph/graph-mag2-p3-constants.json": "27db892c6c49577fa8c65b32b247597d0333a1ce08d0ff8d33001a39463ede23",
+    "graph/graph-delta.json": "d5f43aa4fd48fe7fc0f1effb4154784ed5c1c316cccbd24ab971d09655563029",
+    "graph/streamk-graph-edit.json": "7c86122d869adc7f1b6b8683b316b6c28c48316d4505be6c6079d26eddce4b96"
+  },
+  "forecast": "0cb92e8c984ba7ed64f421da1169aaababd381d8",
+  "result": "e0cc1a380f9f774da875325c9b40399b267bfd98",
+  "status": "post hoc attribution of pre-acquisition controls, no acceptance",
+  "unit": "latency percent vs trigger; paired median absolute log error gaps as in scores.json",
+  "operation": "remove terminal performance edge at fixed p3; restore generator-defined graph",
+  "edge_id": "perf:GRID_FILL->TIME",
+  "changed": [
+    "K1s",
+    "K1l",
+    "K2l",
+    "K2s",
+    "K3s",
+    "K3l",
+    "U1",
+    "U2",
+    "U3",
+    "U4"
+  ],
+  "edits": {
+    "C1": {
+      "index": 10582,
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "restored_pct": 1.0988840921596132,
+      "cut_pct": 1.0988840921596132,
+      "measured_delta": 1.9153676139109566,
+      "evidence": "graph/codex-struct/raw/cap-measure.txt:5-43"
+    },
+    "C2": {
+      "index": 10650,
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "restored_pct": 1.260747234115689,
+      "cut_pct": 1.260747234115689,
+      "measured_delta": 9.782933925963743,
+      "evidence": "graph/codex-struct/raw/cap-measure.txt:44-82"
+    },
+    "C3": {
+      "index": 10582,
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "restored_pct": 0.8262590580117024,
+      "cut_pct": 0.8262590580117024,
+      "measured_delta": 16.625700034939662,
+      "evidence": "graph/codex-struct/raw/cap-measure.txt:83-121"
+    },
+    "C4": {
+      "index": 10650,
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "restored_pct": 2.0779723297569497,
+      "cut_pct": 2.0779723297569497,
+      "measured_delta": 27.132981122992096,
+      "evidence": "graph/codex-struct/raw/cap-measure.txt:122-160"
+    },
+    "C5": {
+      "index": 10582,
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "restored_pct": 0.641780141503201,
+      "cut_pct": 0.641780141503201,
+      "measured_delta": 12.124943200150273,
+      "evidence": "graph/codex-struct/raw/cap-measure.txt:161-199"
+    },
+    "C6": {
+      "index": 10650,
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "restored_pct": 1.6040039531084016,
+      "cut_pct": 1.6040039531084016,
+      "measured_delta": 18.920057762861187,
+      "evidence": "graph/codex-struct/raw/cap-measure.txt:200-238"
+    },
+    "K1s": {
+      "index": 10542,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": -47.33669310760832,
+      "cut_pct": 5.326613784783381,
+      "measured_delta": -46.32309388860253,
+      "evidence": "graph/codex-struct/raw/pairs-measure.txt:5-47"
+    },
+    "K1l": {
+      "index": 10542,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": -45.9368480954755,
+      "cut_pct": 8.126303809049015,
+      "measured_delta": -52.20026550579379,
+      "evidence": "graph/codex-struct/raw/pairs-measure.txt:48-90"
+    },
+    "K2l": {
+      "index": 10642,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": -46.357103547020486,
+      "cut_pct": 7.285792905959024,
+      "measured_delta": -47.88677943400222,
+      "evidence": "graph/codex-struct/raw/pairs-measure.txt:91-133"
+    },
+    "K2s": {
+      "index": 10642,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": -47.76293858073734,
+      "cut_pct": 4.474122838525315,
+      "measured_delta": -47.11502252184188,
+      "evidence": "graph/codex-struct/raw/pairs-measure.txt:134-176"
+    },
+    "K3s": {
+      "index": 10431,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": -47.91707007615453,
+      "cut_pct": 4.165859847690923,
+      "measured_delta": -45.09668959664383,
+      "evidence": "graph/codex-struct/raw/pairs-measure.txt:177-219"
+    },
+    "K3l": {
+      "index": 10431,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": -51.076755369364605,
+      "cut_pct": -2.15351073872918,
+      "measured_delta": -42.61192657088889,
+      "evidence": "graph/codex-struct/raw/pairs-measure.txt:220-262"
+    },
+    "U1": {
+      "index": 10501,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": -33.89180483372225,
+      "cut_pct": 5.073845886892877,
+      "measured_delta": -15.973640004567258,
+      "evidence": "graph/codex-struct/raw/under-measure.txt:5-47"
+    },
+    "U2": {
+      "index": 10495,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": -35.33972019220798,
+      "cut_pct": 5.272514553779987,
+      "measured_delta": -40.816577579293664,
+      "evidence": "graph/codex-struct/raw/under-measure.txt:48-90"
+    },
+    "U3": {
+      "index": 10642,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": -0.3922217178983349,
+      "cut_pct": 4.427716869363564,
+      "measured_delta": -1.7335551419268014,
+      "evidence": "graph/codex-struct/raw/under-measure.txt:91-133"
+    },
+    "U4": {
+      "index": 10536,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": -6.111226464114967,
+      "cut_pct": 4.406337294250682,
+      "measured_delta": -20.41213154503716,
+      "evidence": "graph/codex-struct/raw/under-measure.txt:134-176"
+    },
+    "F1": {
+      "index": 10431,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": 4.408980504008504,
+      "cut_pct": 4.408980504008504,
+      "measured_delta": 16.820092095644657,
+      "evidence": "graph/codex-struct/raw/full-measure.txt:5-47"
+    },
+    "F2": {
+      "index": 10433,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      "restored_pct": 32.31839003912703,
+      "cut_pct": 32.31839003912703,
+      "measured_delta": 204.7772063959997,
+      "evidence": "graph/codex-struct/raw/full-measure.txt:48-90"
+    },
+    "F3": {
+      "index": 10457,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      "restored_pct": 33.20977885504142,
+      "cut_pct": 33.20977885504142,
+      "measured_delta": 30.94968947762988,
+      "evidence": "graph/codex-struct/raw/full-measure.txt:91-133"
+    },
+    "F4": {
+      "index": 10429,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": -4.4128239775492215,
+      "cut_pct": -4.4128239775492215,
+      "measured_delta": -2.3912099517566787,
+      "evidence": "graph/codex-struct/raw/full-measure.txt:134-176"
+    },
+    "F5": {
+      "index": 10501,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "restored_pct": 4.456315894973651,
+      "cut_pct": 4.456315894973651,
+      "measured_delta": -23.59479957713453,
+      "evidence": "graph/codex-struct/raw/full-measure.txt:177-219"
+    },
+    "F6": {
+      "index": 10495,
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      "restored_pct": 30.61445067075221,
+      "cut_pct": 30.61445067075221,
+      "measured_delta": 3.0780447218284657,
+      "evidence": "graph/codex-struct/raw/full-measure.txt:220-262"
+    }
+  },
+  "panels": {
+    "pooled": {
+      "problems": {
+        "cut_vs_zero": -0.0040378395879197004,
+        "cut_vs_zero_ci": [
+          -0.07205353871455951,
+          0.06310297960176037
+        ],
+        "restored_vs_cut": -0.11996528108278492,
+        "restored_vs_cut_ci": [
+          -0.4841160933309198,
+          -0.0225245777193728
+        ]
+      },
+      "equal_pin": {
+        "cut_vs_zero": 0.0017856871098625993,
+        "cut_vs_zero_ci": [
+          -0.12026217830095831,
+          0.12891469481045892
+        ],
+        "restored_vs_cut": -0.15910931570321718,
+        "restored_vs_cut_ci": [
+          -0.6097217614431434,
+          0.0
+        ]
+      }
+    },
+    "cap": {
+      "problems": {
+        "cut_vs_zero": -0.007312968634613254,
+        "cut_vs_zero_ci": [
+          -0.018239763618693644,
+          -0.006397295018089444
+        ],
+        "restored_vs_cut": 0.0,
+        "restored_vs_cut_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "equal_pin": {
+        "cut_vs_zero": -0.011155026192576634,
+        "cut_vs_zero_ci": [
+          -0.015912757367063823,
+          -0.006397295018089444
+        ],
+        "restored_vs_cut": 0.0,
+        "restored_vs_cut_ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "split": {
+      "problems": {
+        "cut_vs_zero": 0.02605489054422,
+        "cut_vs_zero_ci": [
+          -0.03803650741594366,
+          0.056108513110113695
+        ],
+        "restored_vs_cut": -0.32272824800561123,
+        "restored_vs_cut_ci": [
+          -0.6164136441288487,
+          -0.07942048789060713
+        ]
+      },
+      "equal_pin": {
+        "cut_vs_zero": 0.12891469481045892,
+        "cut_vs_zero_ci": [
+          -0.20737962879898794,
+          0.12891469481045892
+        ],
+        "restored_vs_cut": -0.2940177802738374,
+        "restored_vs_cut_ci": [
+          -0.659891211186487,
+          0.0
+        ]
+      }
+    },
+    "under": {
+      "problems": {
+        "cut_vs_zero": 0.03069572674197052,
+        "cut_vs_zero_ci": [
+          -0.021770371570750124,
+          0.05704763797233703
+        ],
+        "restored_vs_cut": -0.5375398317663178,
+        "restored_vs_cut_ci": [
+          -0.6550193683956729,
+          -0.14455131567860338
+        ]
+      },
+      "equal_pin": {
+        "cut_vs_zero": 0.03045205871340184,
+        "cut_vs_zero_ci": [
+          0.009521938728670909,
+          0.05439105851973203
+        ],
+        "restored_vs_cut": -0.48411609333091965,
+        "restored_vs_cut_ci": [
+          -0.6419025179604763,
+          -0.04493727685574214
+        ]
+      }
+    },
+    "full": {
+      "problems": {
+        "cut_vs_zero": -0.037750743847862145,
+        "cut_vs_zero_ci": [
+          -0.25062258721216174,
+          0.20644721092278487
+        ],
+        "restored_vs_cut": 0.0,
+        "restored_vs_cut_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "equal_pin": {
+        "cut_vs_zero": -0.037750743847862145,
+        "cut_vs_zero_ci": [
+          -0.25062258721216174,
+          0.20644721092278487
+        ],
+        "restored_vs_cut": 0.0,
+        "restored_vs_cut_ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "grid8": {
+      "problems": {
+        "cut_vs_zero": 0.04783258506287358,
+        "cut_vs_zero_ci": [
+          0.009521938728670909,
+          0.07422794353658346
+        ],
+        "restored_vs_cut": -0.6366182961050778,
+        "restored_vs_cut_ci": [
+          -0.6931471805599453,
+          -0.4624649806198891
+        ]
+      },
+      "equal_pin": {
+        "cut_vs_zero": 0.05704763797233703,
+        "cut_vs_zero_ci": [
+          0.009521938728670909,
+          0.06501289062712012
+        ],
+        "restored_vs_cut": -0.6303504973432252,
+        "restored_vs_cut_ci": [
+          -0.6808200934849682,
+          -0.4808269216342786
+        ]
+      }
+    },
+    "grid40": {
+      "problems": {
+        "cut_vs_zero": 0.04630670040261686,
+        "cut_vs_zero_ci": [
+          0.043120189670361436,
+          0.051382178698132996
+        ],
+        "restored_vs_cut": -0.1206033843137409,
+        "restored_vs_cut_ci": [
+          -0.4874052650275609,
+          0.016305000538644254
+        ]
+      },
+      "equal_pin": {
+        "cut_vs_zero": 0.04630670040261686,
+        "cut_vs_zero_ci": [
+          0.043120189670361436,
+          0.051382178698132996
+        ],
+        "restored_vs_cut": -0.1206033843137409,
+        "restored_vs_cut_ci": [
+          -0.4874052650275609,
+          0.016305000538644254
+        ]
+      }
+    }
+  },
+  "preview": {
+    "status": "rejected; projections only",
+    "sha256": "928af0119d5b4b20a20a7004a60757bfb2fbb6ead71fa8d3a5a2e492bfcf4a3c",
+    "schema": "polymorphic-tensile/graph-v2/3",
+    "nodes": 89,
+    "edges": 266,
+    "terminal_cuts": {
+      "perf:B_PHASE_LOSS->TIME": {
+        "control": "no_reuse",
+        "changed": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6"
+        ]
+      },
+      "perf:COLD_STREAM_FLOOR->TIME": {
+        "control": "no_cold",
+        "changed": [
+          "K1l",
+          "K2l",
+          "K3l",
+          "F2",
+          "F3",
+          "F4"
+        ]
+      },
+      "perf:PRIVATE_SLOT_DEFICIT->TIME": {
+        "control": "no_idle",
+        "changed": [
+          "K1s",
+          "K1l",
+          "K2l",
+          "K2s",
+          "K3s",
+          "K3l",
+          "U1",
+          "U2",
+          "U3",
+          "U4"
+        ]
+      },
+      "perf:PARTIAL_PASS->TIME": {
+        "control": "no_post",
+        "changed": [
+          "K1s",
+          "K1l",
+          "K2l",
+          "K2s",
+          "K3s",
+          "K3l",
+          "U1",
+          "U2",
+          "U3",
+          "U4",
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    }
+  }
+}

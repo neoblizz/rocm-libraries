@@ -1,0 +1,1122 @@
+{
+  "schema": "codex-struct/panel/1",
+  "pins": [
+    {
+      "index": 10580,
+      "uid": "366143595388858226",
+      "symbol_sha256": "20dfec90889fcd946fec47f680c04ddc00ecf29419e733230978b50eed06649b",
+      "height": 96,
+      "width": 128,
+      "step": 32,
+      "waves": 4,
+      "occupancy": 2,
+      "mapping": 1,
+      "shift": 2,
+      "prefetch": 2
+    },
+    {
+      "index": 10450,
+      "uid": "366143595477456432",
+      "symbol_sha256": "0f3ea0e59832613d32ca20b4065ee7f145f805570f9134315ad1fa5a418633f9",
+      "height": 64,
+      "width": 64,
+      "step": 128,
+      "waves": 4,
+      "occupancy": 2,
+      "mapping": 0,
+      "shift": 0,
+      "prefetch": 1
+    },
+    {
+      "index": 10582,
+      "uid": "366143595383090933",
+      "symbol_sha256": "b4e9e40d8f7082ed4fe35f0ffc1ae525818a8a35c472b5e1715ac73dcc01a739",
+      "height": 96,
+      "width": 160,
+      "step": 32,
+      "waves": 4,
+      "occupancy": 2,
+      "mapping": 1,
+      "shift": 2,
+      "prefetch": 2
+    },
+    {
+      "index": 10650,
+      "uid": "366143595318772341",
+      "symbol_sha256": "4eaade80b17a919b55350d43c5ab1f1387f454cfb98365aba1312a22903f20c3",
+      "height": 256,
+      "width": 128,
+      "step": 32,
+      "waves": 8,
+      "occupancy": 1,
+      "mapping": 1,
+      "shift": 2,
+      "prefetch": 1
+    },
+    {
+      "index": 10431,
+      "uid": "366143595505245071",
+      "symbol_sha256": "4c09dc0718c31bd85b569dace2241c1b9abd946681c512891f10b054ff563220",
+      "height": 128,
+      "width": 64,
+      "step": 128,
+      "waves": 4,
+      "occupancy": 1,
+      "mapping": 0,
+      "shift": 0,
+      "prefetch": 2
+    },
+    {
+      "index": 10433,
+      "uid": "366143595497219282",
+      "symbol_sha256": "984a9c615a8a6fddf902e21d64d646b983886ae94cb7f48eadf90e880f7362e0",
+      "height": 64,
+      "width": 128,
+      "step": 128,
+      "waves": 4,
+      "occupancy": 1,
+      "mapping": 0,
+      "shift": 0,
+      "prefetch": 2
+    },
+    {
+      "index": 10501,
+      "uid": "366143595429898828",
+      "symbol_sha256": "1ea32c98ad3d54a40e8c7eb1d88feaf447a87cc24c3fa2130a295e3ed516a7b1",
+      "height": 32,
+      "width": 64,
+      "step": 64,
+      "waves": 4,
+      "occupancy": 4,
+      "mapping": 0,
+      "shift": 1,
+      "prefetch": 2
+    },
+    {
+      "index": 10642,
+      "uid": "366143595335955517",
+      "symbol_sha256": "3163245c971c7d3919ff55d4e136a75eb18ce7cc9ba152b2b3ad3fec7af05482",
+      "height": 64,
+      "width": 160,
+      "step": 32,
+      "waves": 4,
+      "occupancy": 2,
+      "mapping": 0,
+      "shift": 2,
+      "prefetch": 2
+    },
+    {
+      "index": 10536,
+      "uid": "366143595419533729",
+      "symbol_sha256": "e56c730e7853352cd8c82ddb6445388d3ea6ca480579478bd528683a3ab4e0d6",
+      "height": 32,
+      "width": 128,
+      "step": 32,
+      "waves": 4,
+      "occupancy": 2,
+      "mapping": 0,
+      "shift": 2,
+      "prefetch": 2
+    },
+    {
+      "index": 10542,
+      "uid": "366143595403654396",
+      "symbol_sha256": "6f420d3f8180b19eb9868cc86b544a18a7c7158d551ed783775dd6561fd26a49",
+      "height": 128,
+      "width": 64,
+      "step": 32,
+      "waves": 4,
+      "occupancy": 2,
+      "mapping": 0,
+      "shift": 2,
+      "prefetch": 2
+    },
+    {
+      "index": 10457,
+      "uid": "366143595476235322",
+      "symbol_sha256": "0c685b81d686924544a38918ef55fdac2d945f2ff9a510289d68d7f5b36812a8",
+      "height": 64,
+      "width": 32,
+      "step": 128,
+      "waves": 4,
+      "occupancy": 2,
+      "mapping": 0,
+      "shift": 0,
+      "prefetch": 1
+    },
+    {
+      "index": 10429,
+      "uid": "366143595496347451",
+      "symbol_sha256": "8cca7f25cb1cf5f1d08dd73767a1a4d48f2582064317fef0894b654b9560788f",
+      "height": 128,
+      "width": 48,
+      "step": 128,
+      "waves": 4,
+      "occupancy": 2,
+      "mapping": 0,
+      "shift": 0,
+      "prefetch": 1
+    },
+    {
+      "index": 10495,
+      "uid": "366143595447197464",
+      "symbol_sha256": "805a1a8e2d1ffa810cfe1ff3582f94632eab64660e1bd0a701a9d0a9fdb83c09",
+      "height": 16,
+      "width": 64,
+      "step": 64,
+      "waves": 4,
+      "occupancy": 8,
+      "mapping": 0,
+      "shift": 1,
+      "prefetch": 2
+    },
+    {
+      "index": 10555,
+      "uid": "366143595390346780",
+      "symbol_sha256": "ab463087cc2ddf1ea05045d7e27a6178fe164c73cf559fa0eefb5f256f7d0403",
+      "height": 128,
+      "width": 256,
+      "step": 32,
+      "waves": 8,
+      "occupancy": 2,
+      "mapping": 1,
+      "shift": 2,
+      "prefetch": 1
+    },
+    {
+      "index": 10591,
+      "uid": "366143595367992563",
+      "symbol_sha256": "8816141bc4c4cdf562f22ca7b5be1d5d30094c0b1b8d8c14d0ce258a2f42bf7f",
+      "height": 256,
+      "width": 256,
+      "step": 32,
+      "waves": 16,
+      "occupancy": 1,
+      "mapping": 0,
+      "shift": 2,
+      "prefetch": 2
+    }
+  ],
+  "cases": [
+    {
+      "name": "IC",
+      "family": "cap",
+      "index": 10580,
+      "rows": 9216,
+      "cols": 256,
+      "depth": 16384,
+      "parts": 1,
+      "role": "id"
+    },
+    {
+      "name": "IF",
+      "family": "full",
+      "index": 10450,
+      "rows": 4096,
+      "cols": 64,
+      "depth": 6144,
+      "parts": 2,
+      "role": "id"
+    },
+    {
+      "name": "IU",
+      "family": "under",
+      "index": 10450,
+      "rows": 1024,
+      "cols": 64,
+      "depth": 20480,
+      "parts": 2,
+      "role": "id"
+    },
+    {
+      "name": "C1",
+      "family": "cap",
+      "index": 10582,
+      "rows": 6144,
+      "cols": 320,
+      "depth": 6144,
+      "parts": 1,
+      "role": "test"
+    },
+    {
+      "name": "C2",
+      "family": "cap",
+      "index": 10650,
+      "rows": 8192,
+      "cols": 256,
+      "depth": 20480,
+      "parts": 1,
+      "role": "test"
+    },
+    {
+      "name": "C3",
+      "family": "cap",
+      "index": 10582,
+      "rows": 6144,
+      "cols": 320,
+      "depth": 12288,
+      "parts": 1,
+      "role": "test"
+    },
+    {
+      "name": "C4",
+      "family": "cap",
+      "index": 10650,
+      "rows": 8192,
+      "cols": 256,
+      "depth": 6144,
+      "parts": 1,
+      "role": "test"
+    },
+    {
+      "name": "C5",
+      "family": "cap",
+      "index": 10582,
+      "rows": 6144,
+      "cols": 320,
+      "depth": 20480,
+      "parts": 1,
+      "role": "test"
+    },
+    {
+      "name": "C6",
+      "family": "cap",
+      "index": 10650,
+      "rows": 8192,
+      "cols": 256,
+      "depth": 12288,
+      "parts": 1,
+      "role": "test"
+    },
+    {
+      "name": "K1s",
+      "family": "under",
+      "index": 10542,
+      "rows": 1024,
+      "cols": 64,
+      "depth": 22528,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "K1l",
+      "family": "under",
+      "index": 10542,
+      "rows": 1024,
+      "cols": 64,
+      "depth": 45056,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "K2l",
+      "family": "under",
+      "index": 10642,
+      "rows": 512,
+      "cols": 160,
+      "depth": 73728,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "K2s",
+      "family": "under",
+      "index": 10642,
+      "rows": 512,
+      "cols": 160,
+      "depth": 36864,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "K3s",
+      "family": "under",
+      "index": 10431,
+      "rows": 1024,
+      "cols": 64,
+      "depth": 20736,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "K3l",
+      "family": "under",
+      "index": 10431,
+      "rows": 1024,
+      "cols": 64,
+      "depth": 40960,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "U1",
+      "family": "under",
+      "index": 10501,
+      "rows": 1280,
+      "cols": 64,
+      "depth": 18432,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "U2",
+      "family": "under",
+      "index": 10495,
+      "rows": 640,
+      "cols": 64,
+      "depth": 24576,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "U3",
+      "family": "under",
+      "index": 10642,
+      "rows": 2560,
+      "cols": 160,
+      "depth": 8192,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "U4",
+      "family": "under",
+      "index": 10536,
+      "rows": 1280,
+      "cols": 128,
+      "depth": 12544,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "F1",
+      "family": "full",
+      "index": 10431,
+      "rows": 4096,
+      "cols": 128,
+      "depth": 7168,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "F2",
+      "family": "full",
+      "index": 10433,
+      "rows": 4096,
+      "cols": 128,
+      "depth": 8192,
+      "parts": 8,
+      "role": "test"
+    },
+    {
+      "name": "F3",
+      "family": "full",
+      "index": 10457,
+      "rows": 4096,
+      "cols": 64,
+      "depth": 12288,
+      "parts": 8,
+      "role": "test"
+    },
+    {
+      "name": "F4",
+      "family": "full",
+      "index": 10429,
+      "rows": 4096,
+      "cols": 96,
+      "depth": 10240,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "F5",
+      "family": "full",
+      "index": 10501,
+      "rows": 2048,
+      "cols": 128,
+      "depth": 14336,
+      "parts": 2,
+      "role": "test"
+    },
+    {
+      "name": "F6",
+      "family": "full",
+      "index": 10495,
+      "rows": 1024,
+      "cols": 128,
+      "depth": 18432,
+      "parts": 8,
+      "role": "test"
+    },
+    {
+      "name": "D1",
+      "family": "cap",
+      "index": 10555,
+      "rows": 14336,
+      "cols": 512,
+      "depth": 4096,
+      "parts": 1,
+      "role": "design"
+    },
+    {
+      "name": "D2",
+      "family": "cap",
+      "index": 10555,
+      "rows": 8192,
+      "cols": 512,
+      "depth": 8192,
+      "parts": 1,
+      "role": "design"
+    },
+    {
+      "name": "D3",
+      "family": "cap",
+      "index": 10555,
+      "rows": 28672,
+      "cols": 512,
+      "depth": 8192,
+      "parts": 1,
+      "role": "design"
+    },
+    {
+      "name": "D4",
+      "family": "under",
+      "index": 10591,
+      "rows": 2048,
+      "cols": 128,
+      "depth": 11008,
+      "parts": 2,
+      "role": "design"
+    },
+    {
+      "name": "D5",
+      "family": "under",
+      "index": 10591,
+      "rows": 2048,
+      "cols": 128,
+      "depth": 24576,
+      "parts": 2,
+      "role": "design"
+    }
+  ],
+  "exclusion": {
+    "inputs": {
+      "34a55cd11db:graph/eval/graph-mag2-sets.json": "22e936d29ebe0ea0b59cdf2de770e15baea8fb8d4af76092920f250d5c22f722",
+      "34a55cd11db:graph/eval/graph-mag2-split.csv": "12fc3ff3159a65500f0572dd3e1a9e68332bfd1546bb399a47a5361739f45110",
+      "cbc30b578f0:graph/measurements.csv": "29ce0ee56410c112a1d93adf4d3224b53035b1907f555d8dc23c0f85ef82cb85"
+    },
+    "gfx1201": {
+      "phase2-id": {
+        "rows": 108,
+        "unknown_index": 0,
+        "reported_uids": [],
+        "pins": [
+          1523,
+          1533,
+          1537,
+          4013,
+          4030,
+          4054,
+          4093,
+          4192,
+          9462,
+          9468,
+          9474,
+          9477,
+          9479,
+          9480,
+          9487,
+          9491,
+          10396,
+          10422,
+          10423,
+          10424,
+          10425,
+          10434,
+          10435,
+          10436,
+          10445,
+          10447,
+          10451,
+          10463,
+          10466,
+          10470,
+          10472,
+          10475,
+          10514,
+          10591,
+          10601,
+          10613,
+          10615,
+          10653,
+          10658
+        ],
+        "f16_tiles": [
+          [
+            16,
+            32,
+            256
+          ],
+          [
+            16,
+            64,
+            192
+          ],
+          [
+            32,
+            32,
+            256
+          ],
+          [
+            32,
+            64,
+            192
+          ],
+          [
+            32,
+            128,
+            64
+          ],
+          [
+            32,
+            128,
+            128
+          ],
+          [
+            64,
+            64,
+            64
+          ],
+          [
+            64,
+            128,
+            64
+          ],
+          [
+            96,
+            128,
+            64
+          ],
+          [
+            128,
+            32,
+            64
+          ],
+          [
+            128,
+            64,
+            64
+          ],
+          [
+            128,
+            96,
+            64
+          ],
+          [
+            128,
+            128,
+            32
+          ],
+          [
+            256,
+            256,
+            32
+          ]
+        ],
+        "problem_hits": []
+      },
+      "phase2-split": {
+        "rows": 7,
+        "unknown_index": 0,
+        "reported_uids": [],
+        "pins": [
+          10434,
+          10435,
+          10472,
+          10514
+        ],
+        "f16_tiles": [
+          [
+            16,
+            32,
+            256
+          ],
+          [
+            32,
+            64,
+            192
+          ],
+          [
+            32,
+            128,
+            64
+          ],
+          [
+            64,
+            128,
+            64
+          ]
+        ],
+        "problem_hits": []
+      },
+      "m1": {
+        "rows": 22,
+        "unknown_index": 0,
+        "reported_uids": [],
+        "pins": [
+          9477,
+          10434,
+          10435,
+          10451,
+          10472,
+          10475,
+          10613
+        ],
+        "f16_tiles": [
+          [
+            32,
+            64,
+            192
+          ],
+          [
+            32,
+            128,
+            64
+          ],
+          [
+            64,
+            64,
+            64
+          ],
+          [
+            64,
+            128,
+            64
+          ],
+          [
+            128,
+            32,
+            64
+          ]
+        ],
+        "problem_hits": []
+      },
+      "m2": {
+        "rows": 11,
+        "unknown_index": 0,
+        "reported_uids": [
+          "366143595333380641",
+          "366143595342083825",
+          "366143595363091695",
+          "366143595367992563",
+          "366143595369982652",
+          "366143595390627942",
+          "366143595434198293",
+          "366143595466135577",
+          "366143595477582208"
+        ],
+        "pins": [
+          10445,
+          10463,
+          10515,
+          10553,
+          10591,
+          10603,
+          10604,
+          10613,
+          10638
+        ],
+        "f16_tiles": [
+          [
+            32,
+            32,
+            256
+          ],
+          [
+            32,
+            96,
+            128
+          ],
+          [
+            32,
+            128,
+            64
+          ],
+          [
+            32,
+            128,
+            128
+          ],
+          [
+            64,
+            64,
+            64
+          ],
+          [
+            64,
+            128,
+            64
+          ],
+          [
+            128,
+            32,
+            128
+          ],
+          [
+            256,
+            256,
+            32
+          ]
+        ],
+        "problem_hits": []
+      },
+      "m2-probe-only": {
+        "rows": 5,
+        "unknown_index": 0,
+        "reported_uids": [
+          "366143595350586091",
+          "366143595367793917",
+          "366143595389583196",
+          "366143595411696955"
+        ],
+        "pins": [
+          10541,
+          10573,
+          10602,
+          10625
+        ],
+        "f16_tiles": [
+          [
+            16,
+            64,
+            128
+          ],
+          [
+            32,
+            64,
+            128
+          ]
+        ],
+        "problem_hits": []
+      },
+      "m4": {
+        "rows": 3,
+        "unknown_index": 0,
+        "reported_uids": [
+          "366143595390346780"
+        ],
+        "pins": [
+          10555
+        ],
+        "f16_tiles": [
+          [
+            128,
+            256,
+            32
+          ]
+        ],
+        "problem_hits": []
+      },
+      "E": {
+        "rows": 253,
+        "unknown_index": 87,
+        "reported_uids": [],
+        "pins": [
+          1514,
+          1520,
+          1524,
+          4000,
+          4003,
+          4170,
+          4194,
+          4198,
+          4237,
+          7896,
+          9478,
+          9950,
+          10446,
+          10541,
+          10555,
+          10614,
+          10793
+        ],
+        "f16_tiles": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            16,
+            32,
+            64
+          ],
+          [
+            16,
+            32,
+            128
+          ],
+          [
+            16,
+            64,
+            128
+          ],
+          [
+            16,
+            128,
+            32
+          ],
+          [
+            16,
+            256,
+            16
+          ],
+          [
+            32,
+            32,
+            128
+          ],
+          [
+            32,
+            64,
+            128
+          ],
+          [
+            64,
+            32,
+            32
+          ],
+          [
+            64,
+            64,
+            16
+          ],
+          [
+            64,
+            64,
+            32
+          ],
+          [
+            64,
+            128,
+            32
+          ],
+          [
+            64,
+            256,
+            32
+          ],
+          [
+            128,
+            256,
+            32
+          ],
+          [
+            256,
+            32,
+            32
+          ],
+          [
+            256,
+            48,
+            32
+          ]
+        ],
+        "problem_hits": []
+      },
+      "whole_previous_ledger": {
+        "rows": 863,
+        "unknown_index": 192,
+        "reported_uids": [],
+        "pins": [
+          1514,
+          1520,
+          1523,
+          1524,
+          1526,
+          1533,
+          1537,
+          4000,
+          4003,
+          4013,
+          4030,
+          4054,
+          4093,
+          4170,
+          4192,
+          4194,
+          4198,
+          4237,
+          7886,
+          7892,
+          7895,
+          7896,
+          7898,
+          7905,
+          7909,
+          9468,
+          9474,
+          9477,
+          9478,
+          9480,
+          9487,
+          9491,
+          9950,
+          10132,
+          10421,
+          10424,
+          10430,
+          10434,
+          10446,
+          10451,
+          10475,
+          10514,
+          10541,
+          10555,
+          10591,
+          10613,
+          10614,
+          10615,
+          10619,
+          10638,
+          10658,
+          10660,
+          10793
+        ],
+        "f16_tiles": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            16,
+            32,
+            64
+          ],
+          [
+            16,
+            32,
+            128
+          ],
+          [
+            16,
+            32,
+            256
+          ],
+          [
+            16,
+            64,
+            128
+          ],
+          [
+            16,
+            128,
+            32
+          ],
+          [
+            16,
+            256,
+            16
+          ],
+          [
+            32,
+            32,
+            128
+          ],
+          [
+            32,
+            32,
+            256
+          ],
+          [
+            32,
+            64,
+            128
+          ],
+          [
+            32,
+            64,
+            192
+          ],
+          [
+            64,
+            32,
+            32
+          ],
+          [
+            64,
+            64,
+            16
+          ],
+          [
+            64,
+            64,
+            32
+          ],
+          [
+            64,
+            64,
+            64
+          ],
+          [
+            64,
+            128,
+            32
+          ],
+          [
+            64,
+            128,
+            64
+          ],
+          [
+            64,
+            256,
+            32
+          ],
+          [
+            96,
+            128,
+            64
+          ],
+          [
+            128,
+            32,
+            64
+          ],
+          [
+            128,
+            96,
+            64
+          ],
+          [
+            128,
+            128,
+            32
+          ],
+          [
+            128,
+            256,
+            32
+          ],
+          [
+            256,
+            32,
+            32
+          ],
+          [
+            256,
+            48,
+            32
+          ],
+          [
+            256,
+            256,
+            32
+          ]
+        ],
+        "problem_hits": []
+      }
+    }
+  }
+}

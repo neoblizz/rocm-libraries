@@ -1,0 +1,3798 @@
+{
+  "schema": "codex-struct/prior/1",
+  "graph_schema": "polymorphic-tensile/graph-v2/3",
+  "underlying_model": "34a55cd11db1b75cad1b8c9fa753b44bd9779499",
+  "source_sha256": "53d5a987981de3fbf3d32a9fa6aa42a6e3bd8dca9328dce549c7e3346150ca51",
+  "inputs": {
+    "tools/graph_core.py": "77e28d19d02eb8b4a27c78c4565b3c7ddf06f04cea5372ce43d832f37eba96c7",
+    "graph/param-graph.json": "87f3313e3943e4cdbfaef7bc04abe489e321178071a212ec1f62cebaad73785f",
+    "graph/graph-v2.json": "5f9f15ab4e2d55ee79e6c5b8a54c825bf15787472e014539afeaf398e40dd6a9",
+    "graph/graph-mag2-p3-constants.json": "27db892c6c49577fa8c65b32b247597d0333a1ce08d0ff8d33001a39463ede23",
+    "graph/graph-delta.json": "d5f43aa4fd48fe7fc0f1effb4154784ed5c1c316cccbd24ab971d09655563029",
+    "graph/streamk-graph-edit.json": "7c86122d869adc7f1b6b8683b316b6c28c48316d4505be6c6079d26eddce4b96"
+  },
+  "registration_sha256": "d9032db5a5a253497b242177e043d431d6e5779d3bd6f2e4b028037f026c2e8d",
+  "extended_sha256": "c8ce71cd72441eb505925ca72e04541a0879e790a0df91c78e3cb17f5cd3c615",
+  "overlay": {
+    "nodes": [
+      {
+        "id": "COHORT_FLOOR",
+        "kind": "mechanism",
+        "label": "Co-issued panel floor",
+        "expr": "max(unique A+B panel bytes / BW, cohort FLOP / peak)",
+        "in_v1": false,
+        "hypothesis": true
+      },
+      {
+        "id": "B_PHASE_LOSS",
+        "kind": "mechanism",
+        "label": "Noncoincident B demand",
+        "expr": "2 DU MT1 sum_y(distinct effective starts at y - 1) min(1,2NK/L2)",
+        "in_v1": false,
+        "hypothesis": true
+      },
+      {
+        "id": "HOT_GRID_SERVICE",
+        "kind": "mechanism",
+        "label": "Full grid hot service",
+        "expr": "max(issued FLOP / peak, all panel bytes / CU fabric rate)",
+        "in_v1": false,
+        "hypothesis": true
+      },
+      {
+        "id": "COLD_STREAM_FLOOR",
+        "kind": "mechanism",
+        "label": "Cold stream excess",
+        "expr": "[V > MALL] max(0, V / BW - H), V=2(MK+NK+MN)",
+        "in_v1": false,
+        "hypothesis": true
+      },
+      {
+        "id": "PRIVATE_SLOT_DEFICIT",
+        "kind": "mechanism",
+        "label": "Unfilled private issue slots",
+        "expr": "H max(0, min(CU,WGP*occupancy)/(tiles*g) - 1)",
+        "in_v1": false,
+        "hypothesis": true
+      },
+      {
+        "id": "PARTIAL_PASS",
+        "kind": "mechanism",
+        "label": "MultipleBuffer extra pass",
+        "expr": "[g>1] 8gMN",
+        "in_v1": false,
+        "hypothesis": true
+      }
+    ],
+    "edges": [
+      {
+        "id": "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "source": "CONCURRENCY_WINDOW",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles0->COHORT_FLOOR",
+        "source": "tiles0",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles1->COHORT_FLOOR",
+        "source": "tiles1",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:MacroTile0->COHORT_FLOOR",
+        "source": "MacroTile0",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:MacroTile1->COHORT_FLOOR",
+        "source": "MacroTile1",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:DepthU->COHORT_FLOOR",
+        "source": "DepthU",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:occupancy->COHORT_FLOOR",
+        "source": "occupancy",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:arch->COHORT_FLOOR",
+        "source": "arch",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:COHORT_FLOOR->TIME",
+        "source": "COHORT_FLOOR",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "one cohort step (us)",
+          "params": []
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO2 F/C, two N tiles",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ],
+        "confidence": "low"
+      },
+      {
+        "id": "perf:SU_eff->B_PHASE_LOSS",
+        "source": "SU_eff",
+        "target": "B_PHASE_LOSS",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "2 DU MT1 sum_y(distinct effective starts at y - 1) min(1,2NK/L2)"
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO2 F/C, two N tiles",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:StaggerUMapping->B_PHASE_LOSS",
+        "source": "StaggerUMapping",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "source": "CONCURRENCY_WINDOW",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:occupancy->B_PHASE_LOSS",
+        "source": "occupancy",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles0->B_PHASE_LOSS",
+        "source": "tiles0",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles1->B_PHASE_LOSS",
+        "source": "tiles1",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:MacroTile1->B_PHASE_LOSS",
+        "source": "MacroTile1",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:DepthU->B_PHASE_LOSS",
+        "source": "DepthU",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:Ksize->B_PHASE_LOSS",
+        "source": "Ksize",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tokens->B_PHASE_LOSS",
+        "source": "tokens",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:arch->B_PHASE_LOSS",
+        "source": "arch",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:B_PHASE_LOSS->TIME",
+        "source": "B_PHASE_LOSS",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "struct_reuse * B_PHASE_LOSS / BW (us)",
+          "params": [
+            "struct_reuse"
+          ]
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO2 F/C, two N tiles",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ],
+        "confidence": "low"
+      },
+      {
+        "id": "der:arch->HOT_GRID_SERVICE",
+        "source": "arch",
+        "target": "HOT_GRID_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:MacroTile0->HOT_GRID_SERVICE",
+        "source": "MacroTile0",
+        "target": "HOT_GRID_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:MacroTile1->HOT_GRID_SERVICE",
+        "source": "MacroTile1",
+        "target": "HOT_GRID_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:Ksize->HOT_GRID_SERVICE",
+        "source": "Ksize",
+        "target": "HOT_GRID_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles0->HOT_GRID_SERVICE",
+        "source": "tiles0",
+        "target": "HOT_GRID_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles1->HOT_GRID_SERVICE",
+        "source": "tiles1",
+        "target": "HOT_GRID_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:HOT_GRID_SERVICE->TIME",
+        "source": "HOT_GRID_SERVICE",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "hot grid floor H (us)",
+          "params": []
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO1 g/1, GA2, GSUC0",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ],
+        "confidence": "low"
+      },
+      {
+        "id": "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "source": "HOT_GRID_SERVICE",
+        "target": "COLD_STREAM_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:mall_bytes->COLD_STREAM_FLOOR",
+        "source": "mall_bytes",
+        "target": "COLD_STREAM_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:N_out->COLD_STREAM_FLOOR",
+        "source": "N_out",
+        "target": "COLD_STREAM_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tokens->COLD_STREAM_FLOOR",
+        "source": "tokens",
+        "target": "COLD_STREAM_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:Ksize->COLD_STREAM_FLOOR",
+        "source": "Ksize",
+        "target": "COLD_STREAM_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:arch->COLD_STREAM_FLOOR",
+        "source": "arch",
+        "target": "COLD_STREAM_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:COLD_STREAM_FLOOR->TIME",
+        "source": "COLD_STREAM_FLOOR",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "common excess over H (us)",
+          "params": []
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO1 g/1, GA2, GSUC0",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ],
+        "confidence": "low"
+      },
+      {
+        "id": "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "source": "HOT_GRID_SERVICE",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "source": "SummationSplit",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "perf",
+        "sign": "-",
+        "magnitude": {
+          "form": "H max(0, min(CU,WGP*occupancy)/(tiles*g) - 1)"
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO1 g/1, GA2, GSUC0",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "source": "tiles0",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "source": "tiles1",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "source": "occupancy",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "source": "archCaps.CUCount",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "source": "archCaps.FillSlots",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "source": "PRIVATE_SLOT_DEFICIT",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "struct_idle * PRIVATE_SLOT_DEFICIT (us)",
+          "params": [
+            "struct_idle"
+          ]
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO1 g/1, GA2, GSUC0",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ],
+        "confidence": "low"
+      },
+      {
+        "id": "perf:SummationSplit->PARTIAL_PASS",
+        "source": "SummationSplit",
+        "target": "PARTIAL_PASS",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "[g>1] 8gMN"
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO1 g/1, GA2, GSUC0",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:N_out->PARTIAL_PASS",
+        "source": "N_out",
+        "target": "PARTIAL_PASS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tokens->PARTIAL_PASS",
+        "source": "tokens",
+        "target": "PARTIAL_PASS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:arch->PARTIAL_PASS",
+        "source": "arch",
+        "target": "PARTIAL_PASS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:PARTIAL_PASS->TIME",
+        "source": "PARTIAL_PASS",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "struct_post * PARTIAL_PASS / BW (us)",
+          "params": [
+            "struct_post"
+          ]
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO1 g/1, GA2, GSUC0",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ],
+        "confidence": "low"
+      }
+    ],
+    "constants_prior": {
+      "struct_reuse": {
+        "value": 0.05260942760942761,
+        "unit": "exposed fraction of excess B demand at DRAM price"
+      },
+      "struct_idle": {
+        "value": 0.5,
+        "unit": "exposed fraction of hot idle time"
+      },
+      "struct_post": {
+        "value": 0.5263047138047138,
+        "unit": "effective time per partial byte / DRAM byte time"
+      }
+    },
+    "replaces_in_projection_only": [
+      "perf:CHANNEL_CAMPING->TIME",
+      "perf:WG_SPAN_PENALTY->TIME",
+      "perf:SHARED_OPERAND_REUSE->TIME",
+      "perf:GRID_FILL->TIME",
+      "perf:REDUCTION_TRAFFIC->TIME",
+      "perf:EXTRA_LAUNCH->TIME",
+      "perf:SPLIT_OVERHEAD->TIME"
+    ]
+  },
+  "constants": {
+    "reuse": 0.05260942760942761,
+    "idle": 0.5,
+    "post": 0.5263047138047138
+  },
+  "regime": "gfx1201 f16 TN; one split/clamp or F/C per case",
+  "evidence": "pre-acquisition; diagnostics D1-D5 previously exposed, never ID or test",
+  "predictions": {
+    "IC": {
+      "role": "id",
+      "family": "cap",
+      "index": 10580,
+      "uid": "366143595388858226",
+      "problem": [
+        9216,
+        256,
+        16384,
+        1
+      ],
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "edge_ids": [
+        "clamp:USO2->StaggerUMapping",
+        "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "der:tiles0->COHORT_FLOOR",
+        "der:tiles1->COHORT_FLOOR",
+        "der:MacroTile0->COHORT_FLOOR",
+        "der:MacroTile1->COHORT_FLOOR",
+        "der:DepthU->COHORT_FLOOR",
+        "der:occupancy->COHORT_FLOOR",
+        "der:arch->COHORT_FLOOR",
+        "perf:COHORT_FLOOR->TIME",
+        "perf:SU_eff->B_PHASE_LOSS",
+        "der:StaggerUMapping->B_PHASE_LOSS",
+        "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "der:occupancy->B_PHASE_LOSS",
+        "der:tiles0->B_PHASE_LOSS",
+        "der:tiles1->B_PHASE_LOSS",
+        "der:MacroTile1->B_PHASE_LOSS",
+        "der:DepthU->B_PHASE_LOSS",
+        "der:Ksize->B_PHASE_LOSS",
+        "der:tokens->B_PHASE_LOSS",
+        "der:arch->B_PHASE_LOSS",
+        "perf:B_PHASE_LOSS->TIME",
+        "der:StaggerU->SU_eff",
+        "der:strideShift->SU_eff",
+        "der:DepthU->SU_eff",
+        "der:GlobalSplitU->SU_eff",
+        "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+        "der:archCaps.CUCount->CONCURRENCY_WINDOW"
+      ],
+      "arms": [
+        {
+          "word": 35651585,
+          "regime": {
+            "groups": 64,
+            "effective_su": 32,
+            "b_phases": 64,
+            "ideal_bytes": 212992,
+            "excess_bytes": 507904,
+            "pressure": 1.0
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.3328,
+            "B_PHASE_LOSS": 0.7936
+          }
+        },
+        {
+          "word": 33685505,
+          "regime": {
+            "groups": 64,
+            "effective_su": 2,
+            "b_phases": 4,
+            "ideal_bytes": 212992,
+            "excess_bytes": 16384,
+            "pressure": 1.0
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.3328,
+            "B_PHASE_LOSS": 0.0256
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -10.787331358053098,
+        "contributions_pp": {
+          "COHORT_FLOOR": 0.0,
+          "B_PHASE_LOSS": -10.787331358053104
+        },
+        "controls_pct": {
+          "no_reuse": 0.0,
+          "no_cold": -10.787331358053098,
+          "no_idle": -10.787331358053098,
+          "no_post": -10.787331358053098,
+          "wgp_only": -10.787331358053098,
+          "cu_only": -10.787331358053098,
+          "p3": 1.3950208478551884
+        }
+      },
+      "measured_delta": null
+    },
+    "IF": {
+      "role": "id",
+      "family": "full",
+      "index": 10450,
+      "uid": "366143595477456432",
+      "problem": [
+        4096,
+        64,
+        6144,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 64,
+            "slots": 64,
+            "footprint_bytes": 51642368,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 3221225472,
+            "panel_bytes": 100663296
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 16.544558151001542,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 128,
+            "slots": 64,
+            "footprint_bytes": 51642368,
+            "cold": false,
+            "workspace_bytes": 2097152,
+            "issued_flop": 3221225472,
+            "panel_bytes": 100663296
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 16.544558151001542,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 6.5536
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": 20.847885696976288,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": 0.0,
+          "PARTIAL_PASS": 20.84788569697627
+        },
+        "controls_pct": {
+          "no_reuse": 20.847885696976288,
+          "no_cold": 20.847885696976288,
+          "no_idle": 20.847885696976288,
+          "no_post": 0.0,
+          "wgp_only": 20.847885696976288,
+          "cu_only": 20.847885696976288,
+          "p3": 4.5670131363179145
+        }
+      },
+      "measured_delta": null
+    },
+    "IU": {
+      "role": "id",
+      "family": "under",
+      "index": 10450,
+      "uid": "366143595477456432",
+      "problem": [
+        1024,
+        64,
+        20480,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 16,
+            "slots": 64,
+            "footprint_bytes": 44695552,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 2684354560,
+            "panel_bytes": 83886080
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 13.787131792501285,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 41.361395377503854,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 32,
+            "slots": 64,
+            "footprint_bytes": 44695552,
+            "cold": false,
+            "workspace_bytes": 524288,
+            "issued_flop": 2684354560,
+            "panel_bytes": 83886080
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 13.787131792501285,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 13.787131792501285,
+            "PARTIAL_PASS": 1.6384
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -37.49825371636284,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -40.0,
+          "PARTIAL_PASS": 2.5017462836371527
+        },
+        "controls_pct": {
+          "no_reuse": -37.49825371636284,
+          "no_cold": -37.49825371636284,
+          "no_idle": 6.2543657090928795,
+          "no_post": -40.0,
+          "wgp_only": -29.163756193938084,
+          "cu_only": -37.49825371636284,
+          "p3": -48.92972164253131
+        }
+      },
+      "measured_delta": null
+    },
+    "C1": {
+      "role": "test",
+      "family": "cap",
+      "index": 10582,
+      "uid": "366143595383090933",
+      "problem": [
+        6144,
+        320,
+        6144,
+        1
+      ],
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "edge_ids": [
+        "clamp:USO2->StaggerUMapping",
+        "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "der:tiles0->COHORT_FLOOR",
+        "der:tiles1->COHORT_FLOOR",
+        "der:MacroTile0->COHORT_FLOOR",
+        "der:MacroTile1->COHORT_FLOOR",
+        "der:DepthU->COHORT_FLOOR",
+        "der:occupancy->COHORT_FLOOR",
+        "der:arch->COHORT_FLOOR",
+        "perf:COHORT_FLOOR->TIME",
+        "perf:SU_eff->B_PHASE_LOSS",
+        "der:StaggerUMapping->B_PHASE_LOSS",
+        "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "der:occupancy->B_PHASE_LOSS",
+        "der:tiles0->B_PHASE_LOSS",
+        "der:tiles1->B_PHASE_LOSS",
+        "der:MacroTile1->B_PHASE_LOSS",
+        "der:DepthU->B_PHASE_LOSS",
+        "der:Ksize->B_PHASE_LOSS",
+        "der:tokens->B_PHASE_LOSS",
+        "der:arch->B_PHASE_LOSS",
+        "perf:B_PHASE_LOSS->TIME",
+        "der:StaggerU->SU_eff",
+        "der:strideShift->SU_eff",
+        "der:DepthU->SU_eff",
+        "der:GlobalSplitU->SU_eff",
+        "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+        "der:archCaps.CUCount->CONCURRENCY_WINDOW"
+      ],
+      "arms": [
+        {
+          "word": 35651585,
+          "regime": {
+            "groups": 64,
+            "effective_su": 32,
+            "b_phases": 64,
+            "ideal_bytes": 217088,
+            "excess_bytes": 634880,
+            "pressure": 0.46875
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.3392,
+            "B_PHASE_LOSS": 0.465
+          }
+        },
+        {
+          "word": 33685505,
+          "regime": {
+            "groups": 64,
+            "effective_su": 2,
+            "b_phases": 4,
+            "ideal_bytes": 217088,
+            "excess_bytes": 20480,
+            "pressure": 0.46875
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.3392,
+            "B_PHASE_LOSS": 0.015
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -6.509932942482733,
+        "contributions_pp": {
+          "COHORT_FLOOR": 0.0,
+          "B_PHASE_LOSS": -6.509932942482746
+        },
+        "controls_pct": {
+          "no_reuse": 0.0,
+          "no_cold": -6.509932942482733,
+          "no_idle": -6.509932942482733,
+          "no_post": -6.509932942482733,
+          "wgp_only": -6.509932942482733,
+          "cu_only": -6.509932942482733,
+          "p3": 1.0988840921596132
+        }
+      },
+      "measured_delta": null
+    },
+    "C2": {
+      "role": "test",
+      "family": "cap",
+      "index": 10650,
+      "uid": "366143595318772341",
+      "problem": [
+        8192,
+        256,
+        20480,
+        1
+      ],
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "edge_ids": [
+        "clamp:USO2->StaggerUMapping",
+        "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "der:tiles0->COHORT_FLOOR",
+        "der:tiles1->COHORT_FLOOR",
+        "der:MacroTile0->COHORT_FLOOR",
+        "der:MacroTile1->COHORT_FLOOR",
+        "der:DepthU->COHORT_FLOOR",
+        "der:occupancy->COHORT_FLOOR",
+        "der:arch->COHORT_FLOOR",
+        "perf:COHORT_FLOOR->TIME",
+        "perf:SU_eff->B_PHASE_LOSS",
+        "der:StaggerUMapping->B_PHASE_LOSS",
+        "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "der:occupancy->B_PHASE_LOSS",
+        "der:tiles0->B_PHASE_LOSS",
+        "der:tiles1->B_PHASE_LOSS",
+        "der:MacroTile1->B_PHASE_LOSS",
+        "der:DepthU->B_PHASE_LOSS",
+        "der:Ksize->B_PHASE_LOSS",
+        "der:tokens->B_PHASE_LOSS",
+        "der:arch->B_PHASE_LOSS",
+        "perf:B_PHASE_LOSS->TIME",
+        "der:StaggerU->SU_eff",
+        "der:strideShift->SU_eff",
+        "der:DepthU->SU_eff",
+        "der:GlobalSplitU->SU_eff",
+        "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+        "der:archCaps.CUCount->CONCURRENCY_WINDOW"
+      ],
+      "arms": [
+        {
+          "word": 35651585,
+          "regime": {
+            "groups": 32,
+            "effective_su": 32,
+            "b_phases": 32,
+            "ideal_bytes": 278528,
+            "excess_bytes": 245760,
+            "pressure": 1.0
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.4352,
+            "B_PHASE_LOSS": 0.384
+          }
+        },
+        {
+          "word": 33685505,
+          "regime": {
+            "groups": 32,
+            "effective_su": 2,
+            "b_phases": 4,
+            "ideal_bytes": 278528,
+            "excess_bytes": 16384,
+            "pressure": 1.0
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.4352,
+            "B_PHASE_LOSS": 0.0256
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -4.140345896325737,
+        "contributions_pp": {
+          "COHORT_FLOOR": 0.0,
+          "B_PHASE_LOSS": -4.14034589632574
+        },
+        "controls_pct": {
+          "no_reuse": 0.0,
+          "no_cold": -4.140345896325737,
+          "no_idle": -4.140345896325737,
+          "no_post": -4.140345896325737,
+          "wgp_only": -4.140345896325737,
+          "cu_only": -4.140345896325737,
+          "p3": 1.260747234115689
+        }
+      },
+      "measured_delta": null
+    },
+    "C3": {
+      "role": "test",
+      "family": "cap",
+      "index": 10582,
+      "uid": "366143595383090933",
+      "problem": [
+        6144,
+        320,
+        12288,
+        1
+      ],
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "edge_ids": [
+        "clamp:USO2->StaggerUMapping",
+        "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "der:tiles0->COHORT_FLOOR",
+        "der:tiles1->COHORT_FLOOR",
+        "der:MacroTile0->COHORT_FLOOR",
+        "der:MacroTile1->COHORT_FLOOR",
+        "der:DepthU->COHORT_FLOOR",
+        "der:occupancy->COHORT_FLOOR",
+        "der:arch->COHORT_FLOOR",
+        "perf:COHORT_FLOOR->TIME",
+        "perf:SU_eff->B_PHASE_LOSS",
+        "der:StaggerUMapping->B_PHASE_LOSS",
+        "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "der:occupancy->B_PHASE_LOSS",
+        "der:tiles0->B_PHASE_LOSS",
+        "der:tiles1->B_PHASE_LOSS",
+        "der:MacroTile1->B_PHASE_LOSS",
+        "der:DepthU->B_PHASE_LOSS",
+        "der:Ksize->B_PHASE_LOSS",
+        "der:tokens->B_PHASE_LOSS",
+        "der:arch->B_PHASE_LOSS",
+        "perf:B_PHASE_LOSS->TIME",
+        "der:StaggerU->SU_eff",
+        "der:strideShift->SU_eff",
+        "der:DepthU->SU_eff",
+        "der:GlobalSplitU->SU_eff",
+        "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+        "der:archCaps.CUCount->CONCURRENCY_WINDOW"
+      ],
+      "arms": [
+        {
+          "word": 35651585,
+          "regime": {
+            "groups": 64,
+            "effective_su": 32,
+            "b_phases": 64,
+            "ideal_bytes": 217088,
+            "excess_bytes": 634880,
+            "pressure": 0.9375
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.3392,
+            "B_PHASE_LOSS": 0.93
+          }
+        },
+        {
+          "word": 33685505,
+          "regime": {
+            "groups": 64,
+            "effective_su": 2,
+            "b_phases": 4,
+            "ideal_bytes": 217088,
+            "excess_bytes": 20480,
+            "pressure": 0.9375
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.3392,
+            "B_PHASE_LOSS": 0.03
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -12.19923200141576,
+        "contributions_pp": {
+          "COHORT_FLOOR": 0.0,
+          "B_PHASE_LOSS": -12.19923200141576
+        },
+        "controls_pct": {
+          "no_reuse": 0.0,
+          "no_cold": -12.19923200141576,
+          "no_idle": -12.19923200141576,
+          "no_post": -12.19923200141576,
+          "wgp_only": -12.19923200141576,
+          "cu_only": -12.19923200141576,
+          "p3": 0.8262590580117024
+        }
+      },
+      "measured_delta": null
+    },
+    "C4": {
+      "role": "test",
+      "family": "cap",
+      "index": 10650,
+      "uid": "366143595318772341",
+      "problem": [
+        8192,
+        256,
+        6144,
+        1
+      ],
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "edge_ids": [
+        "clamp:USO2->StaggerUMapping",
+        "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "der:tiles0->COHORT_FLOOR",
+        "der:tiles1->COHORT_FLOOR",
+        "der:MacroTile0->COHORT_FLOOR",
+        "der:MacroTile1->COHORT_FLOOR",
+        "der:DepthU->COHORT_FLOOR",
+        "der:occupancy->COHORT_FLOOR",
+        "der:arch->COHORT_FLOOR",
+        "perf:COHORT_FLOOR->TIME",
+        "perf:SU_eff->B_PHASE_LOSS",
+        "der:StaggerUMapping->B_PHASE_LOSS",
+        "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "der:occupancy->B_PHASE_LOSS",
+        "der:tiles0->B_PHASE_LOSS",
+        "der:tiles1->B_PHASE_LOSS",
+        "der:MacroTile1->B_PHASE_LOSS",
+        "der:DepthU->B_PHASE_LOSS",
+        "der:Ksize->B_PHASE_LOSS",
+        "der:tokens->B_PHASE_LOSS",
+        "der:arch->B_PHASE_LOSS",
+        "perf:B_PHASE_LOSS->TIME",
+        "der:StaggerU->SU_eff",
+        "der:strideShift->SU_eff",
+        "der:DepthU->SU_eff",
+        "der:GlobalSplitU->SU_eff",
+        "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+        "der:archCaps.CUCount->CONCURRENCY_WINDOW"
+      ],
+      "arms": [
+        {
+          "word": 35651585,
+          "regime": {
+            "groups": 32,
+            "effective_su": 32,
+            "b_phases": 32,
+            "ideal_bytes": 278528,
+            "excess_bytes": 245760,
+            "pressure": 0.375
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.4352,
+            "B_PHASE_LOSS": 0.144
+          }
+        },
+        {
+          "word": 33685505,
+          "regime": {
+            "groups": 32,
+            "effective_su": 2,
+            "b_phases": 4,
+            "ideal_bytes": 278528,
+            "excess_bytes": 16384,
+            "pressure": 0.375
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.4352,
+            "B_PHASE_LOSS": 0.0096
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -1.5969047423508242,
+        "contributions_pp": {
+          "COHORT_FLOOR": 0.0,
+          "B_PHASE_LOSS": -1.5969047423508265
+        },
+        "controls_pct": {
+          "no_reuse": 0.0,
+          "no_cold": -1.5969047423508242,
+          "no_idle": -1.5969047423508242,
+          "no_post": -1.5969047423508242,
+          "wgp_only": -1.5969047423508242,
+          "cu_only": -1.5969047423508242,
+          "p3": 2.0779723297569497
+        }
+      },
+      "measured_delta": null
+    },
+    "C5": {
+      "role": "test",
+      "family": "cap",
+      "index": 10582,
+      "uid": "366143595383090933",
+      "problem": [
+        6144,
+        320,
+        20480,
+        1
+      ],
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "edge_ids": [
+        "clamp:USO2->StaggerUMapping",
+        "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "der:tiles0->COHORT_FLOOR",
+        "der:tiles1->COHORT_FLOOR",
+        "der:MacroTile0->COHORT_FLOOR",
+        "der:MacroTile1->COHORT_FLOOR",
+        "der:DepthU->COHORT_FLOOR",
+        "der:occupancy->COHORT_FLOOR",
+        "der:arch->COHORT_FLOOR",
+        "perf:COHORT_FLOOR->TIME",
+        "perf:SU_eff->B_PHASE_LOSS",
+        "der:StaggerUMapping->B_PHASE_LOSS",
+        "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "der:occupancy->B_PHASE_LOSS",
+        "der:tiles0->B_PHASE_LOSS",
+        "der:tiles1->B_PHASE_LOSS",
+        "der:MacroTile1->B_PHASE_LOSS",
+        "der:DepthU->B_PHASE_LOSS",
+        "der:Ksize->B_PHASE_LOSS",
+        "der:tokens->B_PHASE_LOSS",
+        "der:arch->B_PHASE_LOSS",
+        "perf:B_PHASE_LOSS->TIME",
+        "der:StaggerU->SU_eff",
+        "der:strideShift->SU_eff",
+        "der:DepthU->SU_eff",
+        "der:GlobalSplitU->SU_eff",
+        "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+        "der:archCaps.CUCount->CONCURRENCY_WINDOW"
+      ],
+      "arms": [
+        {
+          "word": 35651585,
+          "regime": {
+            "groups": 64,
+            "effective_su": 32,
+            "b_phases": 64,
+            "ideal_bytes": 217088,
+            "excess_bytes": 634880,
+            "pressure": 1.0
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.3392,
+            "B_PHASE_LOSS": 0.992
+          }
+        },
+        {
+          "word": 33685505,
+          "regime": {
+            "groups": 64,
+            "effective_su": 2,
+            "b_phases": 4,
+            "ideal_bytes": 217088,
+            "excess_bytes": 20480,
+            "pressure": 1.0
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.3392,
+            "B_PHASE_LOSS": 0.032
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -12.904069427334608,
+        "contributions_pp": {
+          "COHORT_FLOOR": 0.0,
+          "B_PHASE_LOSS": -12.904069427334607
+        },
+        "controls_pct": {
+          "no_reuse": 0.0,
+          "no_cold": -12.904069427334608,
+          "no_idle": -12.904069427334608,
+          "no_post": -12.904069427334608,
+          "wgp_only": -12.904069427334608,
+          "cu_only": -12.904069427334608,
+          "p3": 0.641780141503201
+        }
+      },
+      "measured_delta": null
+    },
+    "C6": {
+      "role": "test",
+      "family": "cap",
+      "index": 10650,
+      "uid": "366143595318772341",
+      "problem": [
+        8192,
+        256,
+        12288,
+        1
+      ],
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "edge_ids": [
+        "clamp:USO2->StaggerUMapping",
+        "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "der:tiles0->COHORT_FLOOR",
+        "der:tiles1->COHORT_FLOOR",
+        "der:MacroTile0->COHORT_FLOOR",
+        "der:MacroTile1->COHORT_FLOOR",
+        "der:DepthU->COHORT_FLOOR",
+        "der:occupancy->COHORT_FLOOR",
+        "der:arch->COHORT_FLOOR",
+        "perf:COHORT_FLOOR->TIME",
+        "perf:SU_eff->B_PHASE_LOSS",
+        "der:StaggerUMapping->B_PHASE_LOSS",
+        "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "der:occupancy->B_PHASE_LOSS",
+        "der:tiles0->B_PHASE_LOSS",
+        "der:tiles1->B_PHASE_LOSS",
+        "der:MacroTile1->B_PHASE_LOSS",
+        "der:DepthU->B_PHASE_LOSS",
+        "der:Ksize->B_PHASE_LOSS",
+        "der:tokens->B_PHASE_LOSS",
+        "der:arch->B_PHASE_LOSS",
+        "perf:B_PHASE_LOSS->TIME",
+        "der:StaggerU->SU_eff",
+        "der:strideShift->SU_eff",
+        "der:DepthU->SU_eff",
+        "der:GlobalSplitU->SU_eff",
+        "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+        "der:archCaps.CUCount->CONCURRENCY_WINDOW"
+      ],
+      "arms": [
+        {
+          "word": 35651585,
+          "regime": {
+            "groups": 32,
+            "effective_su": 32,
+            "b_phases": 32,
+            "ideal_bytes": 278528,
+            "excess_bytes": 245760,
+            "pressure": 0.75
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.4352,
+            "B_PHASE_LOSS": 0.288
+          }
+        },
+        {
+          "word": 33685505,
+          "regime": {
+            "groups": 32,
+            "effective_su": 2,
+            "b_phases": 4,
+            "ideal_bytes": 278528,
+            "excess_bytes": 16384,
+            "pressure": 0.75
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.4352,
+            "B_PHASE_LOSS": 0.0192
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -3.1400836159408585,
+        "contributions_pp": {
+          "COHORT_FLOOR": 0.0,
+          "B_PHASE_LOSS": -3.140083615940859
+        },
+        "controls_pct": {
+          "no_reuse": 0.0,
+          "no_cold": -3.1400836159408585,
+          "no_idle": -3.1400836159408585,
+          "no_post": -3.1400836159408585,
+          "wgp_only": -3.1400836159408585,
+          "cu_only": -3.1400836159408585,
+          "p3": 1.6040039531084016
+        }
+      },
+      "measured_delta": null
+    },
+    "K1s": {
+      "role": "test",
+      "family": "under",
+      "index": 10542,
+      "uid": "366143595403654396",
+      "problem": [
+        1024,
+        64,
+        22528,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->strideShift",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 8,
+            "slots": 64,
+            "footprint_bytes": 49152000,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 2952790016,
+            "panel_bytes": 69206016
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 15.165844971751412,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 106.16091480225988,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 16,
+            "slots": 64,
+            "footprint_bytes": 49152000,
+            "cold": false,
+            "workspace_bytes": 524288,
+            "issued_flop": 2952790016,
+            "panel_bytes": 69206016
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 15.165844971751412,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 45.497534915254235,
+            "PARTIAL_PASS": 1.6384
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -43.18093622038529,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -44.44444444444444,
+          "PARTIAL_PASS": 1.263508224059168
+        },
+        "controls_pct": {
+          "no_reuse": -43.18093622038529,
+          "no_cold": -43.18093622038529,
+          "no_idle": 5.685787008266274,
+          "no_post": -44.44444444444445,
+          "wgp_only": -37.72568519669349,
+          "cu_only": -43.18093622038529,
+          "p3": -47.33669310760832
+        }
+      },
+      "measured_delta": null
+    },
+    "K1l": {
+      "role": "test",
+      "family": "under",
+      "index": 10542,
+      "uid": "366143595403654396",
+      "problem": [
+        1024,
+        64,
+        45056,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->strideShift",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 8,
+            "slots": 64,
+            "footprint_bytes": 98172928,
+            "cold": true,
+            "workspace_bytes": 0,
+            "issued_flop": 5905580032,
+            "panel_bytes": 138412032
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 30.331689943502823,
+            "COLD_STREAM_FLOOR": 123.06351005649717,
+            "PRIVATE_SLOT_DEFICIT": 212.32182960451976,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 16,
+            "slots": 64,
+            "footprint_bytes": 98172928,
+            "cold": true,
+            "workspace_bytes": 524288,
+            "issued_flop": 5905580032,
+            "panel_bytes": 138412032
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 30.331689943502823,
+            "COLD_STREAM_FLOOR": 123.06351005649717,
+            "PRIVATE_SLOT_DEFICIT": 90.99506983050847,
+            "PARTIAL_PASS": 1.6384
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -23.039750879869203,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -23.371971002579315,
+          "PARTIAL_PASS": 0.3322201227101028
+        },
+        "controls_pct": {
+          "no_reuse": -23.039750879869203,
+          "no_cold": -43.81269033241486,
+          "no_idle": 0.562141216346812,
+          "no_post": -23.37197100257932,
+          "wgp_only": -14.816726369096244,
+          "cu_only": -23.039750879869203,
+          "p3": -45.9368480954755
+        }
+      },
+      "measured_delta": null
+    },
+    "K2l": {
+      "role": "test",
+      "family": "under",
+      "index": 10642,
+      "uid": "366143595335955517",
+      "problem": [
+        512,
+        160,
+        73728,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->strideShift",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 8,
+            "slots": 64,
+            "footprint_bytes": 99254272,
+            "cold": true,
+            "workspace_bytes": 0,
+            "issued_flop": 12079595520,
+            "panel_bytes": 264241152
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 62.04209306625578,
+            "COLD_STREAM_FLOOR": 93.04270693374423,
+            "PRIVATE_SLOT_DEFICIT": 434.29465146379044,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 16,
+            "slots": 64,
+            "footprint_bytes": 99254272,
+            "cold": true,
+            "workspace_bytes": 655360,
+            "issued_flop": 12079595520,
+            "panel_bytes": 264241152
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 62.04209306625578,
+            "COLD_STREAM_FLOOR": 93.04270693374423,
+            "PRIVATE_SLOT_DEFICIT": 186.12627919876735,
+            "PARTIAL_PASS": 2.048
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -33.045593213315584,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -33.335163075603184,
+          "PARTIAL_PASS": 0.2895698622875997
+        },
+        "controls_pct": {
+          "no_reuse": -33.045593213315584,
+          "no_cold": -44.05837248709303,
+          "no_idle": 0.6950210812871838,
+          "no_post": -33.33516307560318,
+          "wgp_only": -24.567691801433412,
+          "cu_only": -33.045593213315584,
+          "p3": -46.357103547020486
+        }
+      },
+      "measured_delta": null
+    },
+    "K2s": {
+      "role": "test",
+      "family": "under",
+      "index": 10642,
+      "uid": "366143595335955517",
+      "problem": [
+        512,
+        160,
+        36864,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->strideShift",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 8,
+            "slots": 64,
+            "footprint_bytes": 49709056,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 6039797760,
+            "panel_bytes": 132120576
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 31.02104653312789,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 217.14732573189522,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 16,
+            "slots": 64,
+            "footprint_bytes": 49709056,
+            "cold": false,
+            "workspace_bytes": 655360,
+            "issued_flop": 6039797760,
+            "panel_bytes": 132120576
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 31.02104653312789,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 93.06313959938367,
+            "PARTIAL_PASS": 2.048
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -43.67230052974161,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -44.44444444444444,
+          "PARTIAL_PASS": 0.772143914702825
+        },
+        "controls_pct": {
+          "no_reuse": -43.67230052974161,
+          "no_cold": -43.67230052974161,
+          "no_idle": 3.4746476161627182,
+          "no_post": -44.44444444444444,
+          "wgp_only": -38.61014095353492,
+          "cu_only": -43.67230052974161,
+          "p3": -47.76293858073734
+        }
+      },
+      "measured_delta": null
+    },
+    "K3s": {
+      "role": "test",
+      "family": "under",
+      "index": 10431,
+      "uid": "366143595505245071",
+      "problem": [
+        1024,
+        64,
+        20736,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 8,
+            "slots": 32,
+            "footprint_bytes": 45252608,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 2717908992,
+            "panel_bytes": 63700992
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 13.95947093990755,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 41.878412819722655,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 16,
+            "slots": 32,
+            "footprint_bytes": 45252608,
+            "cold": false,
+            "workspace_bytes": 524288,
+            "issued_flop": 2717908992,
+            "panel_bytes": 63700992
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 13.95947093990755,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 13.95947093990755,
+            "PARTIAL_PASS": 1.6384
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -37.52913947295096,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -40.00000000000001,
+          "PARTIAL_PASS": 2.4708605270490396
+        },
+        "controls_pct": {
+          "no_reuse": -37.52913947295096,
+          "no_cold": -37.52913947295096,
+          "no_idle": 6.177151317622598,
+          "no_post": -39.99999999999999,
+          "wgp_only": -37.52913947295096,
+          "cu_only": -43.07174415163942,
+          "p3": -47.91707007615453
+        }
+      },
+      "measured_delta": null
+    },
+    "K3l": {
+      "role": "test",
+      "family": "under",
+      "index": 10431,
+      "uid": "366143595505245071",
+      "problem": [
+        1024,
+        64,
+        40960,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 8,
+            "slots": 32,
+            "footprint_bytes": 89260032,
+            "cold": true,
+            "workspace_bytes": 0,
+            "issued_flop": 5368709120,
+            "panel_bytes": 125829120
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 27.57426358500257,
+            "COLD_STREAM_FLOOR": 111.89453641499742,
+            "PRIVATE_SLOT_DEFICIT": 82.72279075500771,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 16,
+            "slots": 32,
+            "footprint_bytes": 89260032,
+            "cold": true,
+            "workspace_bytes": 524288,
+            "issued_flop": 5368709120,
+            "panel_bytes": 125829120
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 27.57426358500257,
+            "COLD_STREAM_FLOOR": 111.89453641499742,
+            "PRIVATE_SLOT_DEFICIT": 27.57426358500257,
+            "PARTIAL_PASS": 1.6384
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -14.771850401499941,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -15.248705299155441,
+          "PARTIAL_PASS": 0.47685489765550354
+        },
+        "controls_pct": {
+          "no_reuse": -14.771850401499941,
+          "no_cold": -38.74912685818143,
+          "no_idle": 0.6182727915473807,
+          "no_post": -15.248705299155462,
+          "wgp_only": -14.771850401499941,
+          "cu_only": -23.004713705057966,
+          "p3": -51.076755369364605
+        }
+      },
+      "measured_delta": null
+    },
+    "U1": {
+      "role": "test",
+      "family": "under",
+      "index": 10501,
+      "uid": "366143595429898828",
+      "problem": [
+        1280,
+        64,
+        18432,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->strideShift",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 40,
+            "slots": 64,
+            "footprint_bytes": 49709056,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 3019898880,
+            "panel_bytes": 141557760
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 15.510523266563945,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 9.306313959938368,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 80,
+            "slots": 64,
+            "footprint_bytes": 49709056,
+            "cold": false,
+            "workspace_bytes": 655360,
+            "issued_flop": 3019898880,
+            "panel_bytes": 141557760
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 15.510523266563945,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 2.048
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -17.731311359749668,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -23.07692307692308,
+          "PARTIAL_PASS": 5.345611717173403
+        },
+        "controls_pct": {
+          "no_reuse": -17.731311359749668,
+          "no_cold": -17.731311359749668,
+          "no_idle": 6.9492952323254364,
+          "no_post": -23.076923076923084,
+          "wgp_only": 6.9492952323254364,
+          "cu_only": -17.731311359749668,
+          "p3": -33.89180483372225
+        }
+      },
+      "measured_delta": null
+    },
+    "U2": {
+      "role": "test",
+      "family": "under",
+      "index": 10495,
+      "uid": "366143595447197464",
+      "problem": [
+        640,
+        64,
+        24576,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->strideShift",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 40,
+            "slots": 64,
+            "footprint_bytes": 34684928,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 2013265920,
+            "panel_bytes": 157286400
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 12.929292929292929,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 7.757575757575759,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 80,
+            "slots": 64,
+            "footprint_bytes": 34684928,
+            "cold": false,
+            "workspace_bytes": 327680,
+            "issued_flop": 2013265920,
+            "panel_bytes": 157286400
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 12.929292929292929,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 1.024
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -19.870512820512833,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -23.076923076923077,
+          "PARTIAL_PASS": 3.206410256410256
+        },
+        "controls_pct": {
+          "no_reuse": -19.870512820512833,
+          "no_cold": -19.870512820512833,
+          "no_idle": 4.1683333333333294,
+          "no_post": -23.076923076923084,
+          "wgp_only": 4.1683333333333294,
+          "cu_only": -19.870512820512833,
+          "p3": -35.33972019220798
+        }
+      },
+      "measured_delta": null
+    },
+    "U3": {
+      "role": "test",
+      "family": "under",
+      "index": 10642,
+      "uid": "366143595335955517",
+      "problem": [
+        2560,
+        160,
+        8192,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->strideShift",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 40,
+            "slots": 64,
+            "footprint_bytes": 45383680,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 6710886400,
+            "panel_bytes": 146800640
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 34.46782948125321,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 20.68069768875193,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 80,
+            "slots": 64,
+            "footprint_bytes": 45383680,
+            "cold": false,
+            "workspace_bytes": 3276800,
+            "issued_flop": 6710886400,
+            "panel_bytes": 146800640
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 34.46782948125321,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 10.24
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -11.04929671328293,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -23.076923076923077,
+          "PARTIAL_PASS": 12.027626363640156
+        },
+        "controls_pct": {
+          "no_reuse": -11.04929671328293,
+          "no_cold": -11.04929671328293,
+          "no_idle": 15.635914272732187,
+          "no_post": -23.076923076923084,
+          "wgp_only": 15.635914272732187,
+          "cu_only": -11.04929671328293,
+          "p3": -0.3922217178983349
+        }
+      },
+      "measured_delta": null
+    },
+    "U4": {
+      "role": "test",
+      "family": "under",
+      "index": 10536,
+      "uid": "366143595419533729",
+      "problem": [
+        1280,
+        128,
+        12544,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->strideShift",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 40,
+            "slots": 64,
+            "footprint_bytes": 35651584,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 4110417920,
+            "panel_bytes": 160563200
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 21.11154555726759,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 12.666927334360556,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 80,
+            "slots": 64,
+            "footprint_bytes": 35651584,
+            "cold": false,
+            "workspace_bytes": 1310720,
+            "issued_flop": 4110417920,
+            "panel_bytes": 160563200
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 21.11154555726759,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 4.096
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -15.222146676178482,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -23.07692307692308,
+          "PARTIAL_PASS": 7.854776400744592
+        },
+        "controls_pct": {
+          "no_reuse": -15.222146676178482,
+          "no_cold": -15.222146676178482,
+          "no_idle": 10.211209320967974,
+          "no_post": -23.076923076923084,
+          "wgp_only": 10.211209320967974,
+          "cu_only": -15.222146676178482,
+          "p3": -6.111226464114967
+        }
+      },
+      "measured_delta": null
+    },
+    "F1": {
+      "role": "test",
+      "family": "full",
+      "index": 10431,
+      "uid": "366143595505245071",
+      "problem": [
+        4096,
+        128,
+        7168,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 64,
+            "slots": 32,
+            "footprint_bytes": 61603840,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 7516192768,
+            "panel_bytes": 176160768
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 38.60396901900359,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 128,
+            "slots": 32,
+            "footprint_bytes": 61603840,
+            "cold": false,
+            "workspace_bytes": 4194304,
+            "issued_flop": 7516192768,
+            "panel_bytes": 176160768
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 38.60396901900359,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 13.1072
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": 17.869616311693946,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": 0.0,
+          "PARTIAL_PASS": 17.86961631169395
+        },
+        "controls_pct": {
+          "no_reuse": 17.869616311693946,
+          "no_cold": 17.869616311693946,
+          "no_idle": 17.869616311693946,
+          "no_post": 0.0,
+          "wgp_only": 17.869616311693946,
+          "cu_only": 17.869616311693946,
+          "p3": 4.408980504008504
+        }
+      },
+      "measured_delta": null
+    },
+    "F2": {
+      "role": "test",
+      "family": "full",
+      "index": 10433,
+      "uid": "366143595497219282",
+      "problem": [
+        4096,
+        128,
+        8192,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 64,
+            "slots": 32,
+            "footprint_bytes": 70254592,
+            "cold": true,
+            "workspace_bytes": 0,
+            "issued_flop": 8589934592,
+            "panel_bytes": 201326592
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 44.11882173600411,
+            "COLD_STREAM_FLOOR": 65.6539782639959,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 8,
+          "regime": {
+            "groups": 512,
+            "slots": 32,
+            "footprint_bytes": 70254592,
+            "cold": true,
+            "workspace_bytes": 16777216,
+            "issued_flop": 8589934592,
+            "panel_bytes": 201326592
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 44.11882173600411,
+            "COLD_STREAM_FLOOR": 65.6539782639959,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 52.4288
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": 25.136941554852,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": 0.0,
+          "PARTIAL_PASS": 25.136941554852
+        },
+        "controls_pct": {
+          "no_reuse": 25.136941554852,
+          "no_cold": 62.54365709092882,
+          "no_idle": 25.136941554852,
+          "no_post": 0.0,
+          "wgp_only": 25.136941554852,
+          "cu_only": 25.136941554852,
+          "p3": 32.31839003912703
+        }
+      },
+      "measured_delta": null
+    },
+    "F3": {
+      "role": "test",
+      "family": "full",
+      "index": 10457,
+      "uid": "366143595476235322",
+      "problem": [
+        4096,
+        64,
+        12288,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 128,
+            "slots": 64,
+            "footprint_bytes": 102760448,
+            "cold": true,
+            "workspace_bytes": 0,
+            "issued_flop": 6442450944,
+            "panel_bytes": 301989888
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 33.089116302003085,
+            "COLD_STREAM_FLOOR": 127.47408369799692,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 8,
+          "regime": {
+            "groups": 1024,
+            "slots": 64,
+            "footprint_bytes": 102760448,
+            "cold": true,
+            "workspace_bytes": 8388608,
+            "issued_flop": 6442450944,
+            "panel_bytes": 301989888
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 33.089116302003085,
+            "COLD_STREAM_FLOOR": 127.47408369799692,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 26.2144
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": 8.592730021301453,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": 0.0,
+          "PARTIAL_PASS": 8.592730021301449
+        },
+        "controls_pct": {
+          "no_reuse": 8.592730021301453,
+          "no_cold": 41.695771393952526,
+          "no_idle": 8.592730021301453,
+          "no_post": 0.0,
+          "wgp_only": 8.592730021301453,
+          "cu_only": 8.592730021301453,
+          "p3": 33.20977885504142
+        }
+      },
+      "measured_delta": null
+    },
+    "F4": {
+      "role": "test",
+      "family": "full",
+      "index": 10429,
+      "uid": "366143595496347451",
+      "problem": [
+        4096,
+        96,
+        10240,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 64,
+            "slots": 64,
+            "footprint_bytes": 86638592,
+            "cold": true,
+            "workspace_bytes": 0,
+            "issued_flop": 8053063680,
+            "panel_bytes": 230686720
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 41.361395377503854,
+            "COLD_STREAM_FLOOR": 94.01140462249616,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 128,
+            "slots": 64,
+            "footprint_bytes": 86638592,
+            "cold": true,
+            "workspace_bytes": 3145728,
+            "issued_flop": 8053063680,
+            "panel_bytes": 230686720
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 41.361395377503854,
+            "COLD_STREAM_FLOOR": 94.01140462249616,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 9.8304
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": 3.8218799187029084,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": 0.0,
+          "PARTIAL_PASS": 3.8218799187029133
+        },
+        "controls_pct": {
+          "no_reuse": 3.8218799187029084,
+          "no_cold": 12.508731418185759,
+          "no_idle": 3.8218799187029084,
+          "no_post": 0.0,
+          "wgp_only": 3.8218799187029084,
+          "cu_only": 3.8218799187029084,
+          "p3": -4.4128239775492215
+        }
+      },
+      "measured_delta": null
+    },
+    "F5": {
+      "role": "test",
+      "family": "full",
+      "index": 10501,
+      "uid": "366143595429898828",
+      "problem": [
+        2048,
+        128,
+        14336,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->strideShift",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 128,
+            "slots": 64,
+            "footprint_bytes": 62914560,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 7516192768,
+            "panel_bytes": 352321536
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 38.60396901900359,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 256,
+            "slots": 64,
+            "footprint_bytes": 62914560,
+            "cold": false,
+            "workspace_bytes": 2097152,
+            "issued_flop": 7516192768,
+            "panel_bytes": 352321536
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 38.60396901900359,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 6.5536
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": 8.934808155846973,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": 0.0,
+          "PARTIAL_PASS": 8.934808155846975
+        },
+        "controls_pct": {
+          "no_reuse": 8.934808155846973,
+          "no_cold": 8.934808155846973,
+          "no_idle": 8.934808155846973,
+          "no_post": 0.0,
+          "wgp_only": 8.934808155846973,
+          "cu_only": 8.934808155846973,
+          "p3": 4.456315894973651
+        }
+      },
+      "measured_delta": null
+    },
+    "F6": {
+      "role": "test",
+      "family": "full",
+      "index": 10495,
+      "uid": "366143595447197464",
+      "problem": [
+        1024,
+        128,
+        18432,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->strideShift",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 128,
+            "slots": 64,
+            "footprint_bytes": 42729472,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 4831838208,
+            "panel_bytes": 377487360
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 31.03030303030303,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 8,
+          "regime": {
+            "groups": 1024,
+            "slots": 64,
+            "footprint_bytes": 42729472,
+            "cold": false,
+            "workspace_bytes": 4194304,
+            "issued_flop": 4831838208,
+            "panel_bytes": 377487360
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 31.03030303030303,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 13.1072
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": 22.23111111111111,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": 0.0,
+          "PARTIAL_PASS": 22.231111111111108
+        },
+        "controls_pct": {
+          "no_reuse": 22.23111111111111,
+          "no_cold": 22.23111111111111,
+          "no_idle": 22.23111111111111,
+          "no_post": 0.0,
+          "wgp_only": 22.23111111111111,
+          "cu_only": 22.23111111111111,
+          "p3": 30.61445067075221
+        }
+      },
+      "measured_delta": null
+    },
+    "D1": {
+      "role": "design",
+      "family": "cap",
+      "index": 10555,
+      "uid": "366143595390346780",
+      "problem": [
+        14336,
+        512,
+        4096,
+        1
+      ],
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "edge_ids": [
+        "clamp:USO2->StaggerUMapping",
+        "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "der:tiles0->COHORT_FLOOR",
+        "der:tiles1->COHORT_FLOOR",
+        "der:MacroTile0->COHORT_FLOOR",
+        "der:MacroTile1->COHORT_FLOOR",
+        "der:DepthU->COHORT_FLOOR",
+        "der:occupancy->COHORT_FLOOR",
+        "der:arch->COHORT_FLOOR",
+        "perf:COHORT_FLOOR->TIME",
+        "perf:SU_eff->B_PHASE_LOSS",
+        "der:StaggerUMapping->B_PHASE_LOSS",
+        "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "der:occupancy->B_PHASE_LOSS",
+        "der:tiles0->B_PHASE_LOSS",
+        "der:tiles1->B_PHASE_LOSS",
+        "der:MacroTile1->B_PHASE_LOSS",
+        "der:DepthU->B_PHASE_LOSS",
+        "der:Ksize->B_PHASE_LOSS",
+        "der:tokens->B_PHASE_LOSS",
+        "der:arch->B_PHASE_LOSS",
+        "perf:B_PHASE_LOSS->TIME",
+        "der:StaggerU->SU_eff",
+        "der:strideShift->SU_eff",
+        "der:DepthU->SU_eff",
+        "der:GlobalSplitU->SU_eff",
+        "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+        "der:archCaps.CUCount->CONCURRENCY_WINDOW"
+      ],
+      "arms": [
+        {
+          "word": 35651585,
+          "regime": {
+            "groups": 64,
+            "effective_su": 32,
+            "b_phases": 64,
+            "ideal_bytes": 294912,
+            "excess_bytes": 1015808,
+            "pressure": 0.5
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.6893565896250642,
+            "B_PHASE_LOSS": 0.7936
+          }
+        },
+        {
+          "word": 33685505,
+          "regime": {
+            "groups": 64,
+            "effective_su": 2,
+            "b_phases": 4,
+            "ideal_bytes": 294912,
+            "excess_bytes": 32768,
+            "pressure": 0.5
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.6893565896250642,
+            "B_PHASE_LOSS": 0.0256
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -5.526416319965744,
+        "contributions_pp": {
+          "COHORT_FLOOR": 0.0,
+          "B_PHASE_LOSS": -5.526416319965742
+        },
+        "controls_pct": {
+          "no_reuse": 0.0,
+          "no_cold": -5.526416319965744,
+          "no_idle": -5.526416319965744,
+          "no_post": -5.526416319965744,
+          "wgp_only": -5.526416319965744,
+          "cu_only": -5.526416319965744,
+          "p3": 0.24724770209396674
+        }
+      },
+      "measured_delta": null
+    },
+    "D2": {
+      "role": "design",
+      "family": "cap",
+      "index": 10555,
+      "uid": "366143595390346780",
+      "problem": [
+        8192,
+        512,
+        8192,
+        1
+      ],
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "edge_ids": [
+        "clamp:USO2->StaggerUMapping",
+        "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "der:tiles0->COHORT_FLOOR",
+        "der:tiles1->COHORT_FLOOR",
+        "der:MacroTile0->COHORT_FLOOR",
+        "der:MacroTile1->COHORT_FLOOR",
+        "der:DepthU->COHORT_FLOOR",
+        "der:occupancy->COHORT_FLOOR",
+        "der:arch->COHORT_FLOOR",
+        "perf:COHORT_FLOOR->TIME",
+        "perf:SU_eff->B_PHASE_LOSS",
+        "der:StaggerUMapping->B_PHASE_LOSS",
+        "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "der:occupancy->B_PHASE_LOSS",
+        "der:tiles0->B_PHASE_LOSS",
+        "der:tiles1->B_PHASE_LOSS",
+        "der:MacroTile1->B_PHASE_LOSS",
+        "der:DepthU->B_PHASE_LOSS",
+        "der:Ksize->B_PHASE_LOSS",
+        "der:tokens->B_PHASE_LOSS",
+        "der:arch->B_PHASE_LOSS",
+        "perf:B_PHASE_LOSS->TIME",
+        "der:StaggerU->SU_eff",
+        "der:strideShift->SU_eff",
+        "der:DepthU->SU_eff",
+        "der:GlobalSplitU->SU_eff",
+        "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+        "der:archCaps.CUCount->CONCURRENCY_WINDOW"
+      ],
+      "arms": [
+        {
+          "word": 35651585,
+          "regime": {
+            "groups": 64,
+            "effective_su": 32,
+            "b_phases": 64,
+            "ideal_bytes": 294912,
+            "excess_bytes": 1015808,
+            "pressure": 1.0
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.6893565896250642,
+            "B_PHASE_LOSS": 1.5872
+          }
+        },
+        {
+          "word": 33685505,
+          "regime": {
+            "groups": 64,
+            "effective_su": 2,
+            "b_phases": 4,
+            "ideal_bytes": 294912,
+            "excess_bytes": 32768,
+            "pressure": 1.0
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.6893565896250642,
+            "B_PHASE_LOSS": 0.0512
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -10.455743778371684,
+        "contributions_pp": {
+          "COHORT_FLOOR": 0.0,
+          "B_PHASE_LOSS": -10.45574377837169
+        },
+        "controls_pct": {
+          "no_reuse": 0.0,
+          "no_cold": -10.455743778371684,
+          "no_idle": -10.455743778371684,
+          "no_post": -10.455743778371684,
+          "wgp_only": -10.455743778371684,
+          "cu_only": -10.455743778371684,
+          "p3": 0.18827918822590384
+        }
+      },
+      "measured_delta": null
+    },
+    "D3": {
+      "role": "design",
+      "family": "cap",
+      "index": 10555,
+      "uid": "366143595390346780",
+      "problem": [
+        28672,
+        512,
+        8192,
+        1
+      ],
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "edge_ids": [
+        "clamp:USO2->StaggerUMapping",
+        "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "der:tiles0->COHORT_FLOOR",
+        "der:tiles1->COHORT_FLOOR",
+        "der:MacroTile0->COHORT_FLOOR",
+        "der:MacroTile1->COHORT_FLOOR",
+        "der:DepthU->COHORT_FLOOR",
+        "der:occupancy->COHORT_FLOOR",
+        "der:arch->COHORT_FLOOR",
+        "perf:COHORT_FLOOR->TIME",
+        "perf:SU_eff->B_PHASE_LOSS",
+        "der:StaggerUMapping->B_PHASE_LOSS",
+        "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "der:occupancy->B_PHASE_LOSS",
+        "der:tiles0->B_PHASE_LOSS",
+        "der:tiles1->B_PHASE_LOSS",
+        "der:MacroTile1->B_PHASE_LOSS",
+        "der:DepthU->B_PHASE_LOSS",
+        "der:Ksize->B_PHASE_LOSS",
+        "der:tokens->B_PHASE_LOSS",
+        "der:arch->B_PHASE_LOSS",
+        "perf:B_PHASE_LOSS->TIME",
+        "der:StaggerU->SU_eff",
+        "der:strideShift->SU_eff",
+        "der:DepthU->SU_eff",
+        "der:GlobalSplitU->SU_eff",
+        "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+        "der:archCaps.CUCount->CONCURRENCY_WINDOW"
+      ],
+      "arms": [
+        {
+          "word": 35651585,
+          "regime": {
+            "groups": 64,
+            "effective_su": 32,
+            "b_phases": 64,
+            "ideal_bytes": 294912,
+            "excess_bytes": 1015808,
+            "pressure": 1.0
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.6893565896250642,
+            "B_PHASE_LOSS": 1.5872
+          }
+        },
+        {
+          "word": 33685505,
+          "regime": {
+            "groups": 64,
+            "effective_su": 2,
+            "b_phases": 4,
+            "ideal_bytes": 294912,
+            "excess_bytes": 32768,
+            "pressure": 1.0
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.6893565896250642,
+            "B_PHASE_LOSS": 0.0512
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -10.455743778371684,
+        "contributions_pp": {
+          "COHORT_FLOOR": 0.0,
+          "B_PHASE_LOSS": -10.45574377837169
+        },
+        "controls_pct": {
+          "no_reuse": 0.0,
+          "no_cold": -10.455743778371684,
+          "no_idle": -10.455743778371684,
+          "no_post": -10.455743778371684,
+          "wgp_only": -10.455743778371684,
+          "cu_only": -10.455743778371684,
+          "p3": 0.16069060698837845
+        }
+      },
+      "measured_delta": null
+    },
+    "D4": {
+      "role": "design",
+      "family": "under",
+      "index": 10591,
+      "uid": "366143595367992563",
+      "problem": [
+        2048,
+        128,
+        11008,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->strideShift",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 8,
+            "slots": 32,
+            "footprint_bytes": 48431104,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 11542724608,
+            "panel_bytes": 90177536
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 59.28466670775552,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 177.85400012326656,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 16,
+            "slots": 32,
+            "footprint_bytes": 48431104,
+            "cold": false,
+            "workspace_bytes": 2097152,
+            "issued_flop": 11542724608,
+            "panel_bytes": 90177536
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 59.28466670775552,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 59.28466670775552,
+            "PARTIAL_PASS": 6.5536
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -37.672794154756126,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -40.00000000000001,
+          "PARTIAL_PASS": 2.327205845243863
+        },
+        "controls_pct": {
+          "no_reuse": -37.672794154756126,
+          "no_cold": -37.672794154756126,
+          "no_idle": 5.8180146131096455,
+          "no_post": -39.99999999999999,
+          "wgp_only": -37.672794154756126,
+          "cu_only": -43.15155230819786,
+          "p3": -47.797135023138544
+        }
+      },
+      "measured_delta": null
+    },
+    "D5": {
+      "role": "design",
+      "family": "under",
+      "index": 10591,
+      "uid": "366143595367992563",
+      "problem": [
+        2048,
+        128,
+        24576,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->strideShift",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 8,
+            "slots": 32,
+            "footprint_bytes": 107479040,
+            "cold": true,
+            "workspace_bytes": 0,
+            "issued_flop": 25769803776,
+            "panel_bytes": 201326592
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 132.35646520801234,
+            "COLD_STREAM_FLOOR": 35.57953479198767,
+            "PRIVATE_SLOT_DEFICIT": 397.06939562403704,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 16,
+            "slots": 32,
+            "footprint_bytes": 107479040,
+            "cold": true,
+            "workspace_bytes": 2097152,
+            "issued_flop": 25769803776,
+            "panel_bytes": 201326592
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 132.35646520801234,
+            "COLD_STREAM_FLOOR": 35.57953479198767,
+            "PRIVATE_SLOT_DEFICIT": 132.35646520801234,
+            "PARTIAL_PASS": 6.5536
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -35.175329270594204,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -36.116520638139725,
+          "PARTIAL_PASS": 0.9411913675455268
+        },
+        "controls_pct": {
+          "no_reuse": -35.175329270594204,
+          "no_cold": -38.957605715151175,
+          "no_idle": 2.053872053872041,
+          "no_post": -36.116520638139725,
+          "wgp_only": -35.175329270594204,
+          "cu_only": -41.39266738858457,
+          "p3": -46.21707706980554
+        }
+      },
+      "measured_delta": null
+    }
+  }
+}

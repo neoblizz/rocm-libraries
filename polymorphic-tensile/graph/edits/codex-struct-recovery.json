@@ -1,0 +1,1035 @@
+{
+  "schema": "codex-struct/pattern-amendments/1",
+  "session": "codex-struct",
+  "source_commit": "34a55cd11db1b75cad1b8c9fa753b44bd9779499",
+  "status": "advisory JSON patches on native patterns by id; no dispatch, price or guard changes",
+  "forecast": "219c57353ff401c6f136b2efba679284d4e7f65b",
+  "graph_paths": "graph/edits/codex-struct-frozen.json",
+  "measurement": "cc8990e3b50bd5c53e61d3e603c0e3902ead8d88",
+  "result": "e0cc1a380f9f774da875325c9b40399b267bfd98",
+  "heldout_sha256": "4a03273161a27f5c417468da8ae5fdcd813359e8d1d71167a3f0829c0ceeb242",
+  "units": "latency percent vs trigger, positive slower; launch_groups and words in reference, edit order",
+  "regime": "gfx1201 f16 TN; one split/clamp or F/C per case; dense batch 1, WGM8, alpha=1, beta=0, same pinned kernel",
+  "cost": {
+    "packing_bytes": 0,
+    "new_code_objects": 0,
+    "cap_extra_launches": 0,
+    "split_extra_launches": 1,
+    "split_workspace": "4gMN FP32 bytes; 8gMN logical write+read bytes, not measured DRAM",
+    "host": "not priced; see native patterns for host overhead and API scope"
+  },
+  "gates": "exact CPU fill and replicated columns on both arms, also rows for split; not across arms",
+  "not_measured": "shipped baseline, host cap computation, grouped launches, library selection",
+  "action_aliases": [
+    {
+      "patterns": [
+        "graph-core-col-band-cap",
+        "graph-core-uso2-keep-start-count"
+      ],
+      "cases": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "count_once": true
+    }
+  ],
+  "pattern_updates": {
+    "graph-core-col-band-cap": {
+      "source": "graph/patterns/graph-core-col-band-cap.json",
+      "sha256": "90f0745e8c9a0181104712086f547836c508cb1ff26b8987301f4821b5e1eb3a",
+      "trigger": {
+        "edit": "add_node(USO,mode=2)",
+        "node_ids": [
+          "USO",
+          "StaggerUMapping"
+        ],
+        "edge_ids": [
+          "clamp:USO2->StaggerUMapping"
+        ],
+        "side_effect": "the M-tile driver turns the shipped K starts (2 on the 10555 pins) into up to SU_eff (32) per shared B panel"
+      },
+      "compensation": {
+        "edit": "set(StaggerU={b})",
+        "params": {
+          "b": [
+            2,
+            4,
+            8,
+            16
+          ]
+        },
+        "replaces_trigger": false,
+        "node_ids": [
+          "StaggerU",
+          "SHARED_OPERAND_REUSE",
+          "CHANNEL_CAMPING"
+        ],
+        "edge_ids": [
+          "perf:StaggerU->K_START_SPREAD",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:CHANNEL_CAMPING->TIME"
+        ]
+      },
+      "patch": [
+        {
+          "op": "test",
+          "path": "/expected_recovery/sign",
+          "value": "- where the reuse excess of the uncapped column stagger exceeds the channel diversity it buys; 0 where b >= SU_eff"
+        },
+        {
+          "op": "replace",
+          "path": "/expected_recovery/sign",
+          "value": "indeterminate: fewer B phases alone cannot price the lost spread"
+        },
+        {
+          "op": "test",
+          "path": "/limits/0",
+          "value": "no paired F/C measurement (handoff/col-band-cap.md): the F/A and C/A panels are separate"
+        },
+        {
+          "op": "replace",
+          "path": "/limits/0",
+          "value": "Original panels separate; later paired M4 on 10555. C1-C6 outside the guard all cost time."
+        }
+      ],
+      "measured_recovery": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "handoff_note": "pt/handoff-col-band-cap:handoff/col-band-cap.md",
+      "requested_note_change": "Append M4 host F/C separately; no expansion from the three qualified problems on UID 366143595390346780. The six new forced-word tests do not time the patched host."
+    },
+    "graph-core-uso2-keep-start-count": {
+      "source": "graph/patterns/graph-core-uso2-keep-start-count.json",
+      "sha256": "edc1c7bc944e7cfd67590c3e09d7c0b00b1a4c6792a103231b5ed7f0a1f47056",
+      "trigger": {
+        "edit": "add_node(USO,mode=2)",
+        "node_ids": [
+          "USO",
+          "StaggerUMapping"
+        ],
+        "edge_ids": [
+          "clamp:USO2->StaggerUMapping"
+        ],
+        "side_effect": "K_START_SPREAD moves from min(SU_eff, tiles1) to min(SU_eff, tiles0)"
+      },
+      "compensation": {
+        "edit": "set(StaggerU=$E1_SU)",
+        "replaces_trigger": false,
+        "node_ids": [
+          "StaggerU",
+          "K_START_SPREAD",
+          "SHARED_OPERAND_REUSE"
+        ],
+        "edge_ids": [
+          "perf:StaggerU->K_START_SPREAD",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:CHANNEL_CAMPING->TIME"
+        ]
+      },
+      "patch": [
+        {
+          "op": "test",
+          "path": "/expected_recovery/sign",
+          "value": "- on the over class (S_col > ceil_pow2(S_ship)); not applicable on the under class"
+        },
+        {
+          "op": "replace",
+          "path": "/expected_recovery/sign",
+          "value": "not fixed on the over class; keeping the start count can cost time vs COL"
+        },
+        {
+          "op": "add",
+          "path": "/limits/-",
+          "value": "C1-C6: E1_SU=2 gives the same action as the band cap. Do not stack or infer E1/OFF."
+        }
+      ],
+      "measured_recovery": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "handoff_note": "pt/handoff-uso2-start-count:handoff/uso2-start-count.md",
+      "requested_note_change": "Add forced-word counterexamples vs COL only. Preserve original E1/OFF measurements and the grouped-launch exclusion."
+    },
+    "graph-core-uso1-split": {
+      "source": "graph/patterns/graph-core-uso1-split.json",
+      "sha256": "54d204d317868544d5b1b72712be7a4c58d7ad30f3c7ef8a6d0f10aa7233c104",
+      "trigger": {
+        "edit": "add_node(USO,mode=1)",
+        "node_ids": [
+          "USO",
+          "StaggerU"
+        ],
+        "edge_ids": [
+          "clamp:USO1->StaggerU"
+        ],
+        "removes_duty": "K_START_SPREAD -> CHANNEL_DIVERSITY"
+      },
+      "compensation": {
+        "edit": "add_node(SummationSplit,g={g},GSUC=0,GA=2)",
+        "params": {
+          "g": [
+            2,
+            4,
+            8,
+            16
+          ]
+        },
+        "replaces_trigger": false,
+        "node_ids": [
+          "SummationSplit",
+          "WORKSPACE",
+          "REDUCTION_TRAFFIC",
+          "EXTRA_LAUNCH"
+        ],
+        "edge_ids": [
+          "sub:SummationSplit~StaggerU",
+          "req:SummationSplit->WORKSPACE",
+          "perf:SummationSplit->REDUCTION_TRAFFIC",
+          "perf:SummationSplit->EXTRA_LAUNCH",
+          "perf:SummationSplit->SPLIT_OVERHEAD"
+        ]
+      },
+      "patch": [
+        {
+          "op": "test",
+          "path": "/expected_recovery/sign",
+          "value": "- for small g on skinny memory-bound shapes; + once the partials traffic and the extra launch exceed the camping gain"
+        },
+        {
+          "op": "replace",
+          "path": "/expected_recovery/sign",
+          "value": "underfill can help; full grids mixed; no portable K or pass price"
+        },
+        {
+          "op": "add",
+          "path": "/limits",
+          "value": [
+            "g2 at 8/40 groups vs clamp supports guarded checks, not parity. Full g2/g8 mixed. USO1 and workspace mandatory in these trials."
+          ]
+        }
+      ],
+      "measured_recovery": [
+        "K1s",
+        "K1l",
+        "K2l",
+        "K2s",
+        "K3s",
+        "K3l",
+        "U1",
+        "U2",
+        "U3",
+        "U4",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6"
+      ],
+      "handoff_note": null,
+      "requested_note_change": "No separate split handoff or new product fix. Do not enable from these prices."
+    }
+  },
+  "edits": {
+    "C1": {
+      "index": 10582,
+      "uid": "366143595383090933",
+      "problem": [
+        6144,
+        320,
+        6144,
+        1
+      ],
+      "family": "cap",
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "graph_path": "predictions.C1.edge_ids",
+      "predicted_delta": -6.509932942482733,
+      "measured_delta": 1.9153676139109566,
+      "evidence": "graph/codex-struct/raw/cap-measure.txt:5-43",
+      "null_pct": [
+        1.33861412357891,
+        0.07255321602419777
+      ],
+      "sd_pp": 1.1790317033168698,
+      "words": [
+        "02200001",
+        "02020001"
+      ],
+      "cohort_groups": 64,
+      "launch_groups": [
+        128,
+        128
+      ],
+      "E1_SU": 2,
+      "band_handoff_eligible": false,
+      "workspace_bytes": 0
+    },
+    "C2": {
+      "index": 10650,
+      "uid": "366143595318772341",
+      "problem": [
+        8192,
+        256,
+        20480,
+        1
+      ],
+      "family": "cap",
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "graph_path": "predictions.C2.edge_ids",
+      "predicted_delta": -4.140345896325737,
+      "measured_delta": 9.782933925963743,
+      "evidence": "graph/codex-struct/raw/cap-measure.txt:44-82",
+      "null_pct": [
+        0.27634937058140224,
+        0.5003943337832649
+      ],
+      "sd_pp": 0.6103761488987818,
+      "words": [
+        "02200001",
+        "02020001"
+      ],
+      "cohort_groups": 32,
+      "launch_groups": [
+        64,
+        64
+      ],
+      "E1_SU": 2,
+      "band_handoff_eligible": false,
+      "workspace_bytes": 0
+    },
+    "C3": {
+      "index": 10582,
+      "uid": "366143595383090933",
+      "problem": [
+        6144,
+        320,
+        12288,
+        1
+      ],
+      "family": "cap",
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "graph_path": "predictions.C3.edge_ids",
+      "predicted_delta": -12.19923200141576,
+      "measured_delta": 16.625700034939662,
+      "evidence": "graph/codex-struct/raw/cap-measure.txt:83-121",
+      "null_pct": [
+        2.4084587192963567,
+        1.4339496257164932
+      ],
+      "sd_pp": 5.4044144112683545,
+      "words": [
+        "02200001",
+        "02020001"
+      ],
+      "cohort_groups": 64,
+      "launch_groups": [
+        128,
+        128
+      ],
+      "E1_SU": 2,
+      "band_handoff_eligible": false,
+      "workspace_bytes": 0
+    },
+    "C4": {
+      "index": 10650,
+      "uid": "366143595318772341",
+      "problem": [
+        8192,
+        256,
+        6144,
+        1
+      ],
+      "family": "cap",
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "graph_path": "predictions.C4.edge_ids",
+      "predicted_delta": -1.5969047423508242,
+      "measured_delta": 27.132981122992096,
+      "evidence": "graph/codex-struct/raw/cap-measure.txt:122-160",
+      "null_pct": [
+        0.7243382488740027,
+        0.4766095315082221
+      ],
+      "sd_pp": 2.2622802318699784,
+      "words": [
+        "02200001",
+        "02020001"
+      ],
+      "cohort_groups": 32,
+      "launch_groups": [
+        64,
+        64
+      ],
+      "E1_SU": 2,
+      "band_handoff_eligible": false,
+      "workspace_bytes": 0
+    },
+    "C5": {
+      "index": 10582,
+      "uid": "366143595383090933",
+      "problem": [
+        6144,
+        320,
+        20480,
+        1
+      ],
+      "family": "cap",
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "graph_path": "predictions.C5.edge_ids",
+      "predicted_delta": -12.904069427334608,
+      "measured_delta": 12.124943200150273,
+      "evidence": "graph/codex-struct/raw/cap-measure.txt:161-199",
+      "null_pct": [
+        0.9901747214391483,
+        1.4158437828071309
+      ],
+      "sd_pp": 1.420988040335576,
+      "words": [
+        "02200001",
+        "02020001"
+      ],
+      "cohort_groups": 64,
+      "launch_groups": [
+        128,
+        128
+      ],
+      "E1_SU": 2,
+      "band_handoff_eligible": false,
+      "workspace_bytes": 0
+    },
+    "C6": {
+      "index": 10650,
+      "uid": "366143595318772341",
+      "problem": [
+        8192,
+        256,
+        12288,
+        1
+      ],
+      "family": "cap",
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "graph_path": "predictions.C6.edge_ids",
+      "predicted_delta": -3.1400836159408585,
+      "measured_delta": 18.920057762861187,
+      "evidence": "graph/codex-struct/raw/cap-measure.txt:200-238",
+      "null_pct": [
+        0.677757997299307,
+        0.8970440058006249
+      ],
+      "sd_pp": 0.7935689499071548,
+      "words": [
+        "02200001",
+        "02020001"
+      ],
+      "cohort_groups": 32,
+      "launch_groups": [
+        64,
+        64
+      ],
+      "E1_SU": 2,
+      "band_handoff_eligible": false,
+      "workspace_bytes": 0
+    },
+    "K1s": {
+      "index": 10542,
+      "uid": "366143595403654396",
+      "problem": [
+        1024,
+        64,
+        22528,
+        1
+      ],
+      "family": "under",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.K1s.edge_ids",
+      "predicted_delta": -43.18093622038529,
+      "measured_delta": -46.32309388860253,
+      "evidence": "graph/codex-struct/raw/pairs-measure.txt:5-47",
+      "null_pct": [
+        0.4701190695339725,
+        0.6856181297127183
+      ],
+      "sd_pp": 1.2864641200552713,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        8,
+        16
+      ],
+      "workspace_bytes": 524288,
+      "logical_partial_bytes": 1048576,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "K1l": {
+      "index": 10542,
+      "uid": "366143595403654396",
+      "problem": [
+        1024,
+        64,
+        45056,
+        1
+      ],
+      "family": "under",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.K1l.edge_ids",
+      "predicted_delta": -23.039750879869203,
+      "measured_delta": -52.20026550579379,
+      "evidence": "graph/codex-struct/raw/pairs-measure.txt:48-90",
+      "null_pct": [
+        3.5755372104781045,
+        1.5346109022610632
+      ],
+      "sd_pp": 1.4502182977480567,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        8,
+        16
+      ],
+      "workspace_bytes": 524288,
+      "logical_partial_bytes": 1048576,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "K2l": {
+      "index": 10642,
+      "uid": "366143595335955517",
+      "problem": [
+        512,
+        160,
+        73728,
+        1
+      ],
+      "family": "under",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.K2l.edge_ids",
+      "predicted_delta": -33.045593213315584,
+      "measured_delta": -47.88677943400222,
+      "evidence": "graph/codex-struct/raw/pairs-measure.txt:91-133",
+      "null_pct": [
+        0.25030642391723634,
+        0.1292494881576429
+      ],
+      "sd_pp": 1.459187257582604,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        8,
+        16
+      ],
+      "workspace_bytes": 655360,
+      "logical_partial_bytes": 1310720,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "K2s": {
+      "index": 10642,
+      "uid": "366143595335955517",
+      "problem": [
+        512,
+        160,
+        36864,
+        1
+      ],
+      "family": "under",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.K2s.edge_ids",
+      "predicted_delta": -43.67230052974161,
+      "measured_delta": -47.11502252184188,
+      "evidence": "graph/codex-struct/raw/pairs-measure.txt:134-176",
+      "null_pct": [
+        1.8201793105977015,
+        0.7481694461716113
+      ],
+      "sd_pp": 13.596145253698932,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        8,
+        16
+      ],
+      "workspace_bytes": 655360,
+      "logical_partial_bytes": 1310720,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "K3s": {
+      "index": 10431,
+      "uid": "366143595505245071",
+      "problem": [
+        1024,
+        64,
+        20736,
+        1
+      ],
+      "family": "under",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.K3s.edge_ids",
+      "predicted_delta": -37.52913947295096,
+      "measured_delta": -45.09668959664383,
+      "evidence": "graph/codex-struct/raw/pairs-measure.txt:177-219",
+      "null_pct": [
+        0.3465299946223421,
+        0.15298848552371505
+      ],
+      "sd_pp": 0.8168182193638179,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        8,
+        16
+      ],
+      "workspace_bytes": 524288,
+      "logical_partial_bytes": 1048576,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "K3l": {
+      "index": 10431,
+      "uid": "366143595505245071",
+      "problem": [
+        1024,
+        64,
+        40960,
+        1
+      ],
+      "family": "under",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.K3l.edge_ids",
+      "predicted_delta": -14.771850401499941,
+      "measured_delta": -42.61192657088889,
+      "evidence": "graph/codex-struct/raw/pairs-measure.txt:220-262",
+      "null_pct": [
+        1.6386765608185778,
+        0.4778244891122133
+      ],
+      "sd_pp": 3.0103817665009474,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        8,
+        16
+      ],
+      "workspace_bytes": 524288,
+      "logical_partial_bytes": 1048576,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "U1": {
+      "index": 10501,
+      "uid": "366143595429898828",
+      "problem": [
+        1280,
+        64,
+        18432,
+        1
+      ],
+      "family": "under",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.U1.edge_ids",
+      "predicted_delta": -17.731311359749668,
+      "measured_delta": -15.973640004567258,
+      "evidence": "graph/codex-struct/raw/under-measure.txt:5-47",
+      "null_pct": [
+        0.12647630157138964,
+        1.229449002756519
+      ],
+      "sd_pp": 0.35216161366916293,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        40,
+        80
+      ],
+      "workspace_bytes": 655360,
+      "logical_partial_bytes": 1310720,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "U2": {
+      "index": 10495,
+      "uid": "366143595447197464",
+      "problem": [
+        640,
+        64,
+        24576,
+        1
+      ],
+      "family": "under",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.U2.edge_ids",
+      "predicted_delta": -19.870512820512833,
+      "measured_delta": -40.816577579293664,
+      "evidence": "graph/codex-struct/raw/under-measure.txt:48-90",
+      "null_pct": [
+        1.0565238947716495,
+        0.7524842104736089
+      ],
+      "sd_pp": 7.4679430324139595,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        40,
+        80
+      ],
+      "workspace_bytes": 327680,
+      "logical_partial_bytes": 655360,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "U3": {
+      "index": 10642,
+      "uid": "366143595335955517",
+      "problem": [
+        2560,
+        160,
+        8192,
+        1
+      ],
+      "family": "under",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.U3.edge_ids",
+      "predicted_delta": -11.04929671328293,
+      "measured_delta": -1.7335551419268014,
+      "evidence": "graph/codex-struct/raw/under-measure.txt:91-133",
+      "null_pct": [
+        3.540524757589162,
+        0.6785456644988266
+      ],
+      "sd_pp": 2.380654856777238,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        40,
+        80
+      ],
+      "workspace_bytes": 3276800,
+      "logical_partial_bytes": 6553600,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "U4": {
+      "index": 10536,
+      "uid": "366143595419533729",
+      "problem": [
+        1280,
+        128,
+        12544,
+        1
+      ],
+      "family": "under",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.U4.edge_ids",
+      "predicted_delta": -15.222146676178482,
+      "measured_delta": -20.41213154503716,
+      "evidence": "graph/codex-struct/raw/under-measure.txt:134-176",
+      "null_pct": [
+        0.7822404276122076,
+        1.190885730987529
+      ],
+      "sd_pp": 1.922119037360466,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        40,
+        80
+      ],
+      "workspace_bytes": 1310720,
+      "logical_partial_bytes": 2621440,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "F1": {
+      "index": 10431,
+      "uid": "366143595505245071",
+      "problem": [
+        4096,
+        128,
+        7168,
+        1
+      ],
+      "family": "full",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.F1.edge_ids",
+      "predicted_delta": 17.869616311693946,
+      "measured_delta": 16.820092095644657,
+      "evidence": "graph/codex-struct/raw/full-measure.txt:5-47",
+      "null_pct": [
+        1.242443187811427,
+        1.7824906142159884
+      ],
+      "sd_pp": 2.8409507517387955,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        64,
+        128
+      ],
+      "workspace_bytes": 4194304,
+      "logical_partial_bytes": 8388608,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "F2": {
+      "index": 10433,
+      "uid": "366143595497219282",
+      "problem": [
+        4096,
+        128,
+        8192,
+        1
+      ],
+      "family": "full",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      "graph_path": "predictions.F2.edge_ids",
+      "predicted_delta": 25.136941554852,
+      "measured_delta": 204.7772063959997,
+      "evidence": "graph/codex-struct/raw/full-measure.txt:48-90",
+      "null_pct": [
+        0.7720491925673019,
+        0.7906649872339943
+      ],
+      "sd_pp": 6.43093036118811,
+      "words": [
+        "00000001",
+        "00000008"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        64,
+        512
+      ],
+      "workspace_bytes": 16777216,
+      "logical_partial_bytes": 33554432,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU8_VW4"
+    },
+    "F3": {
+      "index": 10457,
+      "uid": "366143595476235322",
+      "problem": [
+        4096,
+        64,
+        12288,
+        1
+      ],
+      "family": "full",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      "graph_path": "predictions.F3.edge_ids",
+      "predicted_delta": 8.592730021301453,
+      "measured_delta": 30.94968947762988,
+      "evidence": "graph/codex-struct/raw/full-measure.txt:91-133",
+      "null_pct": [
+        0.9338807979938101,
+        0.2773097037427653
+      ],
+      "sd_pp": 1.7525784258753105,
+      "words": [
+        "00000001",
+        "00000008"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        128,
+        1024
+      ],
+      "workspace_bytes": 8388608,
+      "logical_partial_bytes": 16777216,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU8_VW4"
+    },
+    "F4": {
+      "index": 10429,
+      "uid": "366143595496347451",
+      "problem": [
+        4096,
+        96,
+        10240,
+        1
+      ],
+      "family": "full",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.F4.edge_ids",
+      "predicted_delta": 3.8218799187029084,
+      "measured_delta": -2.3912099517566787,
+      "evidence": "graph/codex-struct/raw/full-measure.txt:134-176",
+      "null_pct": [
+        0.20363702986882845,
+        0.13506403991742183
+      ],
+      "sd_pp": 1.349690820333527,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        64,
+        128
+      ],
+      "workspace_bytes": 3145728,
+      "logical_partial_bytes": 6291456,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "F5": {
+      "index": 10501,
+      "uid": "366143595429898828",
+      "problem": [
+        2048,
+        128,
+        14336,
+        1
+      ],
+      "family": "full",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "graph_path": "predictions.F5.edge_ids",
+      "predicted_delta": 8.934808155846973,
+      "measured_delta": -23.59479957713453,
+      "evidence": "graph/codex-struct/raw/full-measure.txt:177-219",
+      "null_pct": [
+        0.1445599053267944,
+        0.8511991516106086
+      ],
+      "sd_pp": 1.6986834789247496,
+      "words": [
+        "00000001",
+        "00000002"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        128,
+        256
+      ],
+      "workspace_bytes": 2097152,
+      "logical_partial_bytes": 4194304,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4"
+    },
+    "F6": {
+      "index": 10495,
+      "uid": "366143595447197464",
+      "problem": [
+        1024,
+        128,
+        18432,
+        1
+      ],
+      "family": "full",
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      "graph_path": "predictions.F6.edge_ids",
+      "predicted_delta": 22.23111111111111,
+      "measured_delta": 3.0780447218284657,
+      "evidence": "graph/codex-struct/raw/full-measure.txt:220-262",
+      "null_pct": [
+        0.30018735378462374,
+        0.9677621072512494
+      ],
+      "sd_pp": 5.610535615066352,
+      "words": [
+        "00000001",
+        "00000008"
+      ],
+      "cohort_groups": null,
+      "launch_groups": [
+        128,
+        1024
+      ],
+      "workspace_bytes": 4194304,
+      "logical_partial_bytes": 8388608,
+      "post_helper": "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU8_VW4"
+    }
+  },
+  "historical_context_only": {
+    "source": "graph/edits/graph-mag2-m4-cap.json",
+    "sha256": "9871f35338957ee53dbb2ddaf09b4dc54658faa18f8d34bd7122d2a4c1e66d7a",
+    "index": 10555,
+    "scope": "one-sided: no slowdown against StaggerU on beyond the floor (C4); within one launch, 512 equal column hashes at the gate's alpha 2^-10 with replicated columns (C5). Not equivalence at every alpha, across launches, or between arms (R36/R40).",
+    "paired": {
+      "ops": "set(StaggerU=2) on top of add_node(USO,mode=2) (F against C)",
+      "cells": {
+        "cap14336x512x4096": {
+          "predicted_p3_pct": 0.247248,
+          "measured_pct": 1.9713,
+          "floor_pct": 6.7623,
+          "resolved": false,
+          "p3_sign_right": null,
+          "abs_log_p3": 0.017052,
+          "abs_log_zero": 0.019521
+        },
+        "cap8192x512x8192": {
+          "predicted_p3_pct": 0.188279,
+          "measured_pct": -8.6766,
+          "floor_pct": 3.8043,
+          "resolved": true,
+          "p3_sign_right": false,
+          "abs_log_p3": 0.092644,
+          "abs_log_zero": 0.090763
+        },
+        "cap28672x512x8192": {
+          "predicted_p3_pct": 0.160691,
+          "measured_pct": -11.3108,
+          "floor_pct": 9.6655,
+          "resolved": true,
+          "p3_sign_right": false,
+          "abs_log_p3": 0.121638,
+          "abs_log_zero": 0.120032
+        }
+      }
+    }
+  }
+}

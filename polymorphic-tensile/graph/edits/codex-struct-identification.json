@@ -1,0 +1,1483 @@
+{
+  "schema": "codex-struct/id/1",
+  "graph_schema": "polymorphic-tensile/graph-v2/3",
+  "model": "34a55cd11db1b75cad1b8c9fa753b44bd9779499",
+  "prior_commit": "00d4a3b0861a891f022141c8b7192545ef886eb8",
+  "prior_sha256": "7817c8c26d97dd032c46edeafb9d2a6869ef6f029655af21a027dd9ffbf23e70",
+  "id_commit": "4973b4d01778d7b0a3ddb79dae2ab45687c775db",
+  "services": {
+    "reuse": 0.05260942760942761,
+    "idle": 0.5,
+    "post": 0.5263047138047138
+  },
+  "identification": "all priors retained; zero fitted coefficients",
+  "regime": "gfx1201 f16 TN; one split/clamp or F/C per case",
+  "overlay": {
+    "nodes": [
+      {
+        "id": "COHORT_FLOOR",
+        "kind": "mechanism",
+        "label": "Co-issued panel floor",
+        "expr": "max(unique A+B panel bytes / BW, cohort FLOP / peak)",
+        "in_v1": false,
+        "hypothesis": true
+      },
+      {
+        "id": "B_PHASE_LOSS",
+        "kind": "mechanism",
+        "label": "Noncoincident B demand",
+        "expr": "2 DU MT1 sum_y(distinct effective starts at y - 1) min(1,2NK/L2)",
+        "in_v1": false,
+        "hypothesis": true
+      },
+      {
+        "id": "HOT_GRID_SERVICE",
+        "kind": "mechanism",
+        "label": "Full grid hot service",
+        "expr": "max(issued FLOP / peak, all panel bytes / CU fabric rate)",
+        "in_v1": false,
+        "hypothesis": true
+      },
+      {
+        "id": "COLD_STREAM_FLOOR",
+        "kind": "mechanism",
+        "label": "Cold stream excess",
+        "expr": "[V > MALL] max(0, V / BW - H), V=2(MK+NK+MN)",
+        "in_v1": false,
+        "hypothesis": true
+      },
+      {
+        "id": "PRIVATE_SLOT_DEFICIT",
+        "kind": "mechanism",
+        "label": "Unfilled private issue slots",
+        "expr": "H max(0, min(CU,WGP*occupancy)/(tiles*g) - 1)",
+        "in_v1": false,
+        "hypothesis": true
+      },
+      {
+        "id": "PARTIAL_PASS",
+        "kind": "mechanism",
+        "label": "MultipleBuffer extra pass",
+        "expr": "[g>1] 8gMN",
+        "in_v1": false,
+        "hypothesis": true
+      }
+    ],
+    "edges": [
+      {
+        "id": "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "source": "CONCURRENCY_WINDOW",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles0->COHORT_FLOOR",
+        "source": "tiles0",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles1->COHORT_FLOOR",
+        "source": "tiles1",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:MacroTile0->COHORT_FLOOR",
+        "source": "MacroTile0",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:MacroTile1->COHORT_FLOOR",
+        "source": "MacroTile1",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:DepthU->COHORT_FLOOR",
+        "source": "DepthU",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:occupancy->COHORT_FLOOR",
+        "source": "occupancy",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:arch->COHORT_FLOOR",
+        "source": "arch",
+        "target": "COHORT_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:COHORT_FLOOR->TIME",
+        "source": "COHORT_FLOOR",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "one cohort step (us)",
+          "params": []
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO2 F/C, two N tiles",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ],
+        "confidence": "low"
+      },
+      {
+        "id": "perf:SU_eff->B_PHASE_LOSS",
+        "source": "SU_eff",
+        "target": "B_PHASE_LOSS",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "2 DU MT1 sum_y(distinct effective starts at y - 1) min(1,2NK/L2)"
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO2 F/C, two N tiles",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:StaggerUMapping->B_PHASE_LOSS",
+        "source": "StaggerUMapping",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "source": "CONCURRENCY_WINDOW",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:occupancy->B_PHASE_LOSS",
+        "source": "occupancy",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles0->B_PHASE_LOSS",
+        "source": "tiles0",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles1->B_PHASE_LOSS",
+        "source": "tiles1",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:MacroTile1->B_PHASE_LOSS",
+        "source": "MacroTile1",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:DepthU->B_PHASE_LOSS",
+        "source": "DepthU",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:Ksize->B_PHASE_LOSS",
+        "source": "Ksize",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tokens->B_PHASE_LOSS",
+        "source": "tokens",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:arch->B_PHASE_LOSS",
+        "source": "arch",
+        "target": "B_PHASE_LOSS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:B_PHASE_LOSS->TIME",
+        "source": "B_PHASE_LOSS",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "struct_reuse * B_PHASE_LOSS / BW (us)",
+          "params": [
+            "struct_reuse"
+          ]
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO2 F/C, two N tiles",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ],
+        "confidence": "low"
+      },
+      {
+        "id": "der:arch->HOT_GRID_SERVICE",
+        "source": "arch",
+        "target": "HOT_GRID_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:MacroTile0->HOT_GRID_SERVICE",
+        "source": "MacroTile0",
+        "target": "HOT_GRID_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:MacroTile1->HOT_GRID_SERVICE",
+        "source": "MacroTile1",
+        "target": "HOT_GRID_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:Ksize->HOT_GRID_SERVICE",
+        "source": "Ksize",
+        "target": "HOT_GRID_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles0->HOT_GRID_SERVICE",
+        "source": "tiles0",
+        "target": "HOT_GRID_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles1->HOT_GRID_SERVICE",
+        "source": "tiles1",
+        "target": "HOT_GRID_SERVICE",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:HOT_GRID_SERVICE->TIME",
+        "source": "HOT_GRID_SERVICE",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "hot grid floor H (us)",
+          "params": []
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO1 g/1, GA2, GSUC0",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ],
+        "confidence": "low"
+      },
+      {
+        "id": "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "source": "HOT_GRID_SERVICE",
+        "target": "COLD_STREAM_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:mall_bytes->COLD_STREAM_FLOOR",
+        "source": "mall_bytes",
+        "target": "COLD_STREAM_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:N_out->COLD_STREAM_FLOOR",
+        "source": "N_out",
+        "target": "COLD_STREAM_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tokens->COLD_STREAM_FLOOR",
+        "source": "tokens",
+        "target": "COLD_STREAM_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:Ksize->COLD_STREAM_FLOOR",
+        "source": "Ksize",
+        "target": "COLD_STREAM_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:arch->COLD_STREAM_FLOOR",
+        "source": "arch",
+        "target": "COLD_STREAM_FLOOR",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:COLD_STREAM_FLOOR->TIME",
+        "source": "COLD_STREAM_FLOOR",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "common excess over H (us)",
+          "params": []
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO1 g/1, GA2, GSUC0",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ],
+        "confidence": "low"
+      },
+      {
+        "id": "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "source": "HOT_GRID_SERVICE",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "source": "SummationSplit",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "perf",
+        "sign": "-",
+        "magnitude": {
+          "form": "H max(0, min(CU,WGP*occupancy)/(tiles*g) - 1)"
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO1 g/1, GA2, GSUC0",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "source": "tiles0",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "source": "tiles1",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "source": "occupancy",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "source": "archCaps.CUCount",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "source": "archCaps.FillSlots",
+        "target": "PRIVATE_SLOT_DEFICIT",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "source": "PRIVATE_SLOT_DEFICIT",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "struct_idle * PRIVATE_SLOT_DEFICIT (us)",
+          "params": [
+            "struct_idle"
+          ]
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO1 g/1, GA2, GSUC0",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ],
+        "confidence": "low"
+      },
+      {
+        "id": "perf:SummationSplit->PARTIAL_PASS",
+        "source": "SummationSplit",
+        "target": "PARTIAL_PASS",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "[g>1] 8gMN"
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO1 g/1, GA2, GSUC0",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "confidence": "low",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:N_out->PARTIAL_PASS",
+        "source": "N_out",
+        "target": "PARTIAL_PASS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:tokens->PARTIAL_PASS",
+        "source": "tokens",
+        "target": "PARTIAL_PASS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:arch->PARTIAL_PASS",
+        "source": "arch",
+        "target": "PARTIAL_PASS",
+        "type": "derivation",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "perf:PARTIAL_PASS->TIME",
+        "source": "PARTIAL_PASS",
+        "target": "TIME",
+        "type": "perf",
+        "sign": "+",
+        "magnitude": {
+          "form": "struct_post * PARTIAL_PASS / BW (us)",
+          "params": [
+            "struct_post"
+          ]
+        },
+        "regime": {
+          "arch": "gfx1201",
+          "dtype": "f16",
+          "transpose": "TN",
+          "batch": 1,
+          "WGM": 8,
+          "contrast": "USO1 g/1, GA2, GSUC0",
+          "scope": "graph/codex-struct/panel.json:cases"
+        },
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "notes/codex-struct.md \u00a73; tools/codex_struct/model.py:components"
+          }
+        ],
+        "confidence": "low"
+      },
+      {
+        "id": "der:archCaps.FillSlots->CONCURRENCY_WINDOW",
+        "source": "archCaps.FillSlots",
+        "target": "CONCURRENCY_WINDOW",
+        "type": "derivation",
+        "note": "gfx1201 cap: explicit resident_wg = FillSlots * occupancy",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_struct/model.py:components"
+          }
+        ]
+      },
+      {
+        "id": "der:occupancy->CONCURRENCY_WINDOW",
+        "source": "occupancy",
+        "target": "CONCURRENCY_WINDOW",
+        "type": "derivation",
+        "note": "gfx1201 cap: explicit resident_wg = FillSlots * occupancy",
+        "provenance": [
+          {
+            "type": "derivation",
+            "at": "tools/codex_struct/model.py:components"
+          }
+        ]
+      }
+    ],
+    "constants_prior": {
+      "struct_reuse": {
+        "value": 0.05260942760942761,
+        "unit": "exposed fraction of excess B demand at DRAM price"
+      },
+      "struct_idle": {
+        "value": 0.5,
+        "unit": "exposed fraction of hot idle time"
+      },
+      "struct_post": {
+        "value": 0.5263047138047138,
+        "unit": "effective time per partial byte / DRAM byte time"
+      }
+    },
+    "replaces_in_projection_only": [
+      "perf:CHANNEL_CAMPING->TIME",
+      "perf:WG_SPAN_PENALTY->TIME",
+      "perf:SHARED_OPERAND_REUSE->TIME",
+      "perf:GRID_FILL->TIME",
+      "perf:REDUCTION_TRAFFIC->TIME",
+      "perf:EXTRA_LAUNCH->TIME",
+      "perf:SPLIT_OVERHEAD->TIME"
+    ]
+  },
+  "extended_sha256": "928af0119d5b4b20a20a7004a60757bfb2fbb6ead71fa8d3a5a2e492bfcf4a3c",
+  "evidence": {
+    "gate_sha256": "03a8eb67a0e84a2ca1fa3991d681ed138d22298b8e7b2479d82b168e08b688d3",
+    "timed_sha256": "b1ecf2b37316ae54b06a10628653579880b6753ef4493135f186c6d094a51197",
+    "commit": "0fe321ab1b3d629b34efaff81bd95a2bb54414f8",
+    "start": "2026-12-17T02:18:27+00:00"
+  },
+  "decisions": {
+    "reuse": {
+      "case": "IC",
+      "observed": {
+        "ratios": [
+          1.0906590328561692,
+          1.104648120689304,
+          1.1034593493578613,
+          1.1038073122842267,
+          1.011258404753342,
+          1.0993076882203523,
+          1.1115439341788798
+        ],
+        "delta_pct": 10.345934935786127,
+        "sd_pp": 3.496134375238047,
+        "null_pct": [
+          0.18234160359340992,
+          0.738323043349204
+        ],
+        "retained": true,
+        "median_us": [
+          1348.440567652,
+          1485.8946005500002
+        ]
+      },
+      "prior": 0.05260942760942761,
+      "estimated": -0.040502358778802525,
+      "leave_one_out": [
+        -0.04056388092782142,
+        -0.039766772926135924,
+        -0.03982853419233003,
+        -0.039766772926135924,
+        -0.04056388092782142,
+        -0.04056388092782142,
+        -0.039766772926135924
+      ],
+      "resolved_in_expected_direction": false,
+      "physical": false,
+      "identified": false,
+      "deletion_diagnostics": [
+        {
+          "delete_block": 0,
+          "null_pct": [
+            0.15922519981870428,
+            0.8208357875690863
+          ],
+          "delta_pct": 10.363333082104397,
+          "admitted": true,
+          "resolved": false
+        },
+        {
+          "delete_block": 1,
+          "null_pct": [
+            0.28405209455314834,
+            0.6624089324557896
+          ],
+          "delta_pct": 10.13835187891068,
+          "admitted": true,
+          "resolved": false
+        },
+        {
+          "delete_block": 2,
+          "null_pct": [
+            0.28405209455314834,
+            0.6624089324557896
+          ],
+          "delta_pct": 10.155750025228949,
+          "admitted": true,
+          "resolved": false
+        },
+        {
+          "delete_block": 3,
+          "null_pct": [
+            0.2609356907784427,
+            0.6624089324557896
+          ],
+          "delta_pct": 10.13835187891068,
+          "admitted": true,
+          "resolved": false
+        },
+        {
+          "delete_block": 4,
+          "null_pct": [
+            0.15922519981870428,
+            0.744921676675672
+          ],
+          "delta_pct": 10.363333082104397,
+          "admitted": true,
+          "resolved": false
+        },
+        {
+          "delete_block": 5,
+          "null_pct": [
+            0.15922519981870428,
+            0.8208357875690863
+          ],
+          "delta_pct": 10.363333082104397,
+          "admitted": true,
+          "resolved": false
+        },
+        {
+          "delete_block": 6,
+          "null_pct": [
+            0.28405209455314834,
+            0.8208357875690863
+          ],
+          "delta_pct": 10.13835187891068,
+          "admitted": true,
+          "resolved": false
+        }
+      ]
+    },
+    "post": {
+      "case": "IF",
+      "observed": {
+        "ratios": [
+          0.36961965955428766,
+          0.36489183266782316,
+          0.36180044092170277,
+          0.3681871884403087,
+          0.0963909358809639,
+          0.39530075085002625,
+          0.4128104558394418
+        ],
+        "delta_pct": -63.181281155969124,
+        "sd_pp": 10.836230455117125,
+        "null_pct": [
+          0.9786217337862143,
+          1.4200998122026427
+        ],
+        "retained": true,
+        "median_us": [
+          156.0919036465,
+          56.595218678500004
+        ]
+      },
+      "prior": 0.5263047138047138,
+      "estimated": -1.595010956023726,
+      "leave_one_out": [
+        -1.5991705175781488,
+        -1.5932028199119057,
+        -1.5932028199119057,
+        -1.597362381466328,
+        -1.5932028199119057,
+        -1.5991705175781488,
+        -1.5991705175781488
+      ],
+      "resolved_in_expected_direction": false,
+      "physical": false,
+      "identified": false,
+      "deletion_diagnostics": [
+        {
+          "delete_block": 0,
+          "null_pct": [
+            1.2516551237454252,
+            1.7663189628879379
+          ],
+          "delta_pct": -63.34604894459341,
+          "admitted": true,
+          "resolved": false
+        },
+        {
+          "delete_block": 1,
+          "null_pct": [
+            1.2516551237454252,
+            1.3700794730075327
+          ],
+          "delta_pct": -63.10965760027018,
+          "admitted": true,
+          "resolved": false
+        },
+        {
+          "delete_block": 2,
+          "null_pct": [
+            1.2331887326583406,
+            1.7162986236928277
+          ],
+          "delta_pct": -63.10965760027018,
+          "admitted": true,
+          "resolved": false
+        },
+        {
+          "delete_block": 3,
+          "null_pct": [
+            0.9601553426991297,
+            1.7663189628879379
+          ],
+          "delta_pct": -63.274425388894464,
+          "admitted": true,
+          "resolved": false
+        },
+        {
+          "delete_block": 4,
+          "null_pct": [
+            0.9601553426991297,
+            1.7663189628879379
+          ],
+          "delta_pct": -63.10965760027018,
+          "admitted": true,
+          "resolved": false
+        },
+        {
+          "delete_block": 5,
+          "null_pct": [
+            1.2516551237454252,
+            1.3700794730075327
+          ],
+          "delta_pct": -63.34604894459341,
+          "admitted": true,
+          "resolved": false
+        },
+        {
+          "delete_block": 6,
+          "null_pct": [
+            0.9601553426991297,
+            1.3700794730075327
+          ],
+          "delta_pct": -63.34604894459341,
+          "admitted": true,
+          "resolved": false
+        }
+      ]
+    },
+    "idle": {
+      "case": "IU",
+      "observed": {
+        "ratios": [
+          0.4856578124969544,
+          0.5029331888212484,
+          0.4342512225222179,
+          0.5165856697931935,
+          0.5000696825499971,
+          0.5012486899994932,
+          0.5174981790905817
+        ],
+        "delta_pct": -49.87513100005068,
+        "sd_pp": 2.849258173125996,
+        "null_pct": [
+          1.557958791334819,
+          1.1509418552349686
+        ],
+        "retained": true,
+        "median_us": [
+          170.5009440585,
+          86.5473995605
+        ]
+      },
+      "prior": 0.5,
+      "estimated": 1.1142418780421048,
+      "leave_one_out": [
+        1.1070172000123317,
+        1.1193418130728117,
+        1.1070172000123317,
+        1.1193418130728117,
+        1.1070172000123317,
+        1.1120662669428218,
+        1.1193418130728117
+      ],
+      "resolved_in_expected_direction": true,
+      "physical": false,
+      "identified": false,
+      "deletion_diagnostics": [
+        {
+          "delete_block": 0,
+          "null_pct": [
+            1.2974780961894283,
+            1.0967172112549697
+          ],
+          "delta_pct": -49.790906058962925,
+          "admitted": true,
+          "resolved": true
+        },
+        {
+          "delete_block": 1,
+          "null_pct": [
+            3.189642189007592,
+            1.5839996528391396
+          ],
+          "delta_pct": -49.93408137252548,
+          "admitted": true,
+          "resolved": true
+        },
+        {
+          "delete_block": 2,
+          "null_pct": [
+            1.2974780961894283,
+            1.0967172112549697
+          ],
+          "delta_pct": -49.790906058962925,
+          "admitted": true,
+          "resolved": true
+        },
+        {
+          "delete_block": 3,
+          "null_pct": [
+            2.929161493862201,
+            1.5297750088591406
+          ],
+          "delta_pct": -49.93408137252548,
+          "admitted": true,
+          "resolved": true
+        },
+        {
+          "delete_block": 4,
+          "null_pct": [
+            3.189642189007592,
+            1.0967172112549697
+          ],
+          "delta_pct": -49.790906058962925,
+          "admitted": true,
+          "resolved": true
+        },
+        {
+          "delete_block": 5,
+          "null_pct": [
+            3.189642189007592,
+            1.5839996528391396
+          ],
+          "delta_pct": -49.849856431437736,
+          "admitted": true,
+          "resolved": true
+        },
+        {
+          "delete_block": 6,
+          "null_pct": [
+            1.2974780961894283,
+            1.5839996528391396
+          ],
+          "delta_pct": -49.93408137252548,
+          "admitted": true,
+          "resolved": true
+        }
+      ]
+    }
+  },
+  "edits": {
+    "IC": {
+      "role": "id",
+      "family": "cap",
+      "index": 10580,
+      "uid": "366143595388858226",
+      "problem": [
+        9216,
+        256,
+        16384,
+        1
+      ],
+      "trigger": "add_node(USO,mode=2)",
+      "edit": "set(StaggerU=2)",
+      "edge_ids": [
+        "clamp:USO2->StaggerUMapping",
+        "der:CONCURRENCY_WINDOW->COHORT_FLOOR",
+        "der:tiles0->COHORT_FLOOR",
+        "der:tiles1->COHORT_FLOOR",
+        "der:MacroTile0->COHORT_FLOOR",
+        "der:MacroTile1->COHORT_FLOOR",
+        "der:DepthU->COHORT_FLOOR",
+        "der:occupancy->COHORT_FLOOR",
+        "der:arch->COHORT_FLOOR",
+        "perf:COHORT_FLOOR->TIME",
+        "perf:SU_eff->B_PHASE_LOSS",
+        "der:StaggerUMapping->B_PHASE_LOSS",
+        "der:CONCURRENCY_WINDOW->B_PHASE_LOSS",
+        "der:occupancy->B_PHASE_LOSS",
+        "der:tiles0->B_PHASE_LOSS",
+        "der:tiles1->B_PHASE_LOSS",
+        "der:MacroTile1->B_PHASE_LOSS",
+        "der:DepthU->B_PHASE_LOSS",
+        "der:Ksize->B_PHASE_LOSS",
+        "der:tokens->B_PHASE_LOSS",
+        "der:arch->B_PHASE_LOSS",
+        "perf:B_PHASE_LOSS->TIME",
+        "der:StaggerU->SU_eff",
+        "der:strideShift->SU_eff",
+        "der:DepthU->SU_eff",
+        "der:GlobalSplitU->SU_eff",
+        "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+        "der:archCaps.FillSlots->CONCURRENCY_WINDOW",
+        "der:occupancy->CONCURRENCY_WINDOW"
+      ],
+      "arms": [
+        {
+          "word": 35651585,
+          "regime": {
+            "groups": 64,
+            "effective_su": 32,
+            "b_phases": 64,
+            "ideal_bytes": 212992,
+            "excess_bytes": 507904,
+            "pressure": 1.0
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.3328,
+            "B_PHASE_LOSS": 0.7936
+          }
+        },
+        {
+          "word": 33685505,
+          "regime": {
+            "groups": 64,
+            "effective_su": 2,
+            "b_phases": 4,
+            "ideal_bytes": 212992,
+            "excess_bytes": 16384,
+            "pressure": 1.0
+          },
+          "units_us": {
+            "COHORT_FLOOR": 0.3328,
+            "B_PHASE_LOSS": 0.0256
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -10.787331358053098,
+        "contributions_pp": {
+          "COHORT_FLOOR": 0.0,
+          "B_PHASE_LOSS": -10.787331358053104
+        },
+        "controls_pct": {
+          "no_reuse": 0.0,
+          "no_cold": -10.787331358053098,
+          "no_idle": -10.787331358053098,
+          "no_post": -10.787331358053098,
+          "wgp_only": -10.787331358053098,
+          "cu_only": -10.787331358053098,
+          "p3": 1.3950208478551884
+        }
+      },
+      "measured_delta": 10.345934935786127,
+      "symbol_sha256": "20dfec90889fcd946fec47f680c04ddc00ecf29419e733230978b50eed06649b",
+      "trial_batch": "id",
+      "evidence": "graph/codex-struct/raw/id-measure.txt"
+    },
+    "IF": {
+      "role": "id",
+      "family": "full",
+      "index": 10450,
+      "uid": "366143595477456432",
+      "problem": [
+        4096,
+        64,
+        6144,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 64,
+            "slots": 64,
+            "footprint_bytes": 51642368,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 3221225472,
+            "panel_bytes": 100663296
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 16.544558151001542,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 128,
+            "slots": 64,
+            "footprint_bytes": 51642368,
+            "cold": false,
+            "workspace_bytes": 2097152,
+            "issued_flop": 3221225472,
+            "panel_bytes": 100663296
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 16.544558151001542,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 0.0,
+            "PARTIAL_PASS": 6.5536
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": 20.847885696976288,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": 0.0,
+          "PARTIAL_PASS": 20.84788569697627
+        },
+        "controls_pct": {
+          "no_reuse": 20.847885696976288,
+          "no_cold": 20.847885696976288,
+          "no_idle": 20.847885696976288,
+          "no_post": 0.0,
+          "wgp_only": 20.847885696976288,
+          "cu_only": 20.847885696976288,
+          "p3": 4.5670131363179145
+        }
+      },
+      "measured_delta": -63.181281155969124,
+      "symbol_sha256": "0f3ea0e59832613d32ca20b4065ee7f145f805570f9134315ad1fa5a418633f9",
+      "trial_batch": "id",
+      "evidence": "graph/codex-struct/raw/id-measure.txt"
+    },
+    "IU": {
+      "role": "id",
+      "family": "under",
+      "index": 10450,
+      "uid": "366143595477456432",
+      "problem": [
+        1024,
+        64,
+        20480,
+        1
+      ],
+      "trigger": "add_node(USO,mode=1)",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "der:arch->HOT_GRID_SERVICE",
+        "der:MacroTile0->HOT_GRID_SERVICE",
+        "der:MacroTile1->HOT_GRID_SERVICE",
+        "der:Ksize->HOT_GRID_SERVICE",
+        "der:tiles0->HOT_GRID_SERVICE",
+        "der:tiles1->HOT_GRID_SERVICE",
+        "perf:HOT_GRID_SERVICE->TIME",
+        "der:HOT_GRID_SERVICE->COLD_STREAM_FLOOR",
+        "der:mall_bytes->COLD_STREAM_FLOOR",
+        "der:N_out->COLD_STREAM_FLOOR",
+        "der:tokens->COLD_STREAM_FLOOR",
+        "der:Ksize->COLD_STREAM_FLOOR",
+        "der:arch->COLD_STREAM_FLOOR",
+        "perf:COLD_STREAM_FLOOR->TIME",
+        "der:HOT_GRID_SERVICE->PRIVATE_SLOT_DEFICIT",
+        "perf:SummationSplit->PRIVATE_SLOT_DEFICIT",
+        "der:tiles0->PRIVATE_SLOT_DEFICIT",
+        "der:tiles1->PRIVATE_SLOT_DEFICIT",
+        "der:occupancy->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.CUCount->PRIVATE_SLOT_DEFICIT",
+        "der:archCaps.FillSlots->PRIVATE_SLOT_DEFICIT",
+        "perf:PRIVATE_SLOT_DEFICIT->TIME",
+        "perf:SummationSplit->PARTIAL_PASS",
+        "der:N_out->PARTIAL_PASS",
+        "der:tokens->PARTIAL_PASS",
+        "der:arch->PARTIAL_PASS",
+        "perf:PARTIAL_PASS->TIME",
+        "req:SummationSplit->WORKSPACE"
+      ],
+      "arms": [
+        {
+          "word": 1,
+          "regime": {
+            "groups": 16,
+            "slots": 64,
+            "footprint_bytes": 44695552,
+            "cold": false,
+            "workspace_bytes": 0,
+            "issued_flop": 2684354560,
+            "panel_bytes": 83886080
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 13.787131792501285,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 41.361395377503854,
+            "PARTIAL_PASS": 0.0
+          }
+        },
+        {
+          "word": 2,
+          "regime": {
+            "groups": 32,
+            "slots": 64,
+            "footprint_bytes": 44695552,
+            "cold": false,
+            "workspace_bytes": 524288,
+            "issued_flop": 2684354560,
+            "panel_bytes": 83886080
+          },
+          "units_us": {
+            "HOT_GRID_SERVICE": 13.787131792501285,
+            "COLD_STREAM_FLOOR": 0.0,
+            "PRIVATE_SLOT_DEFICIT": 13.787131792501285,
+            "PARTIAL_PASS": 1.6384
+          }
+        }
+      ],
+      "prediction": {
+        "delta_pct": -37.49825371636284,
+        "contributions_pp": {
+          "HOT_GRID_SERVICE": 0.0,
+          "COLD_STREAM_FLOOR": 0.0,
+          "PRIVATE_SLOT_DEFICIT": -40.0,
+          "PARTIAL_PASS": 2.5017462836371527
+        },
+        "controls_pct": {
+          "no_reuse": -37.49825371636284,
+          "no_cold": -37.49825371636284,
+          "no_idle": 6.2543657090928795,
+          "no_post": -40.0,
+          "wgp_only": -29.163756193938084,
+          "cu_only": -37.49825371636284,
+          "p3": -48.92972164253131
+        }
+      },
+      "measured_delta": -49.87513100005068,
+      "symbol_sha256": "0f3ea0e59832613d32ca20b4065ee7f145f805570f9134315ad1fa5a418633f9",
+      "trial_batch": "id",
+      "evidence": "graph/codex-struct/raw/id-measure.txt"
+    }
+  }
+}
