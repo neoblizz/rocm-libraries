@@ -71,3 +71,23 @@ compute only, never the retired mi355x cluster; gpu-lock on shared GPUs; never d
   the Claude work, then cross-checks.
 - pt-codex-review-5 reviews the Origami backend, especially for any fitting to evaluation sets, leakage, and whether
   Origami is used for selection (not allowed).
+
+
+## Scope and roles (2026-12-16 20:25 PST, user)
+1. SCOPE: the structural graph edges (constraint, derivation, codegen) are FIXED and treated as given. Origami is used
+   ONLY where an edge needs a performance estimate (performance/substitution edges). The question to answer: how close
+   does graph structure + Origami estimates get to a usable prediction approach? Report that honestly: baseline stock
+   Origami first, then minimal extensions, each compared with the zero predictor on kernel-disjoint held-out cases.
+2. ROLES (role flip):
+   - Codex (gpt-6.3-astra, max reasoning) does the BULK of the engineering: Origami integration, graph-to-Origami
+     adapters, mechanism extensions, evaluation harness, measurements, counter validation.
+     - pt-codex-origami: main implementation (spec specs/codex-origami.md).
+     - pt-codex-origami-ext: parallel implementation of Origami mechanism extensions and rocprof counter validation
+       (spec specs/codex-origami-ext.md), coordinating file ownership with pt-codex-origami.
+     - pt-codex-handoff continues the product-team handoff (second deliverable).
+     - pt-codex-review-5 is the adversarial reviewer.
+   - Claude (claude-opus-5-5[1m], effort max), as pt-graph-reuse in a STEERING role, is NOT the main implementer:
+     architecture, choosing which mechanisms to add next, checking direction against the goal, sanity-checking
+     predictions-before-measurement and held-out hygiene, and writing short steering notes by APPENDING dated sections to
+     the Codex sessions' polymorphic-tensile/sessions/<name>/ORCHESTRATOR.md (never deleting existing text). It commits
+     its steering decisions and rationale to notes/claude-steer.md on pt/graph-reuse.
