@@ -1,12 +1,12 @@
-Phase: RESEARCH
+Phase: BUILD
 
-Done: Read phase 7 item 3, T13–16 and the U13–17 evidence. The two-pool map failed; no per-page result yet. Steering file and review-8 not yet present.
-Next: Register independent, page-conditioned predictions and falsifier; ask for probe and acquisition on the exact pin before any device dispatch.
-Blockers: No approvals yet. Ledger 7 must precede any incumbent cohort. No product code changes planned.
-Last-updated: 2026-12-17T05:54:22-08:00
+Done: P0–P1 in notes/codex-chanphase.md. U13 replay, new reader built, assembly matched, 14 tests and lint passed. Review-8 R1 #1 acknowledged: all C/U exclusions, no incumbent in this probe. No ORCHESTRATOR.md yet.
+Next: Request probe and acquisition on P1. Publish the exact ticket before a detached bare run, raw before decoding.
+Blockers: Await steering. Ledger 7 required for any GEMM cohort.
+Last-updated: 2026-12-17T06:01:13-08:00
 
 Summary:
-Item 3: MI300X USO1 → TIME is unpriced, not zero.
-Test one measured origin per 2 MiB page on fresh A/B/C, never copy phases between allocations.
-Zero-error check gates all GEMM work. No data acquired.
-Next: CPU reader build, preregistration, steering review.
+P1: request APPROVED probe and APPROVED acquisition on this registration commit, with issued UTC.
+Only the 5,824-dispatch fresh A/B/C reader, bare MI300X GPU 1. No GEMM or timing.
+Predict 0/42,032 errors plus 0/2,512 repeated-anchor errors. Any miss stops the path.
+No measurements yet. USO1 → TIME unpriced. No old U17 incumbent reuse.

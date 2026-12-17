@@ -1,0 +1,89 @@
+# Does one measured channel per 2 MiB page suffice on MI300X?
+
+Paths below are relative to `polymorphic-tensile/`. `T/` = `tools/chanphase/`,
+`G/` = `graph/origami/chanphase/`. Scope: `orchestration/specs/graph-predict-7.md`, item 3.
+
+## P0. What is frozen before new counters
+
+**Replayed, not prospective.** `tools/usotail/readout.py:report` reproduced
+`cbd8eb1b83a:graph/origami/usotail/reader-result.json:rule` byte for byte
+from `31d4b6c271b:graph/origami/usotail/reader-raw.json`: 288 + 1,144
+wrong channel labels. The first 19 XOR columns in `rule.diagnostics`
+come from single-dword probes of byte bits 2 through 20, not GEMM times.
+Retain only these columns. On the two old allocations, 29 page starts
+per pool were observed. Among the other offsets only 351 per pool have
+a matching observed page start. Conditional on those starts the low-bit
+law has zero errors there (`T/test_phase.py:test_historical_overlap`).
+This is exploratory and in part in-sample. It cannot validate new pages.
+
+**Hypothesis.** A cache channel (TCC instance) observed on the first
+dword of a page on one compute die (XCD) is a four-bit phase. Predict
+that page's other labels as `phase XOR relative(offset within page)`
+on the same XCD. No shared origin across pages, dies or allocations.
+The zero-error requirement does not depend on the cause of the earlier
+failure. The reader is not a physical address decoder.
+
+**Graph edit.** `graph/edits/codex-chanphase-reader.json` adds a candidate
+`PAGE_PHASE` input in place of unverified high virtual bits on the
+`K_START_SPREAD → POW2_K_ALIAS → L2_SERVICE → TIME` path. This tests an
+input, not a time price. Only a pass permits considering the remaining
+T13 steps in `notes/claude-steer-6.md`. The prospective price remains
+T14's *relative* after-only L2 multiplier, not a new regression or a
+selection strategy (`tools/usotail/price.py:predict,roof`). No change
+to structure, incumbents, weights, patterns or product code.
+
+## P1. Request `probe` and `acquisition` on this commit, reader only
+
+**Fresh allocation test, no GEMM.** `G/reader.json` pins a single run
+of `T/driver.cpp:main` on the bare MI300X lane, GPU 1. `T/operands.hpp:Operands`
+allocates two live 512 MiB pools. In aligned 256 MiB windows A and B
+each own 128 MiB in the first pool, C owns the second window. All 256
+pages are read on the actual operand pointers before any value fill;
+the probe overwrites the sampled words. End of lifetime invalidates
+the phases. Any subsequent GEMM must measure its **own live buffers**
+and cannot consume this test's phases as constants. C is measured too;
+it is not part of the proposed A/B first-chunk load statistic.
+
+**Prediction and refusal.** `T/phase.py:sites,channel,score` fixes all
+positions and labels conditional only on the first 256 dispatches,
+one anchor per page on all eight XCDs. Confirm on the exact 960 U13
+sites (`tools/usotail/reader.py:offsets`), 16 additional dwords per
+page in different 128 KiB strips, each page's last dword and all
+anchors again. In 5,824 dispatches there are 5,254 distinct nonzero
+within-page challenges and 314 rechecks of anchors. Forecast **zero**
+errors among 42,032 challenge labels and separately 2,512 rechecks.
+Do not count the fitting anchors or treat XCDs as independent trials.
+Require READ and REQ to agree on a ≥90% peak on every XCD, every
+dispatch. Require all 16 labels among the non-anchor challenges on
+**each** page and XCD. Any violation stops the mechanism before GEMM,
+not a license to refit the masks. A malformed capture is not a valid
+negative or positive observation.
+
+**Checks.** `T/build.py:build` appends the new host reader to the
+tagged U13 callback and kernel prefix. CPU comparison of the two
+`usotail_map` assembly bodies through `s_endpgm` found no difference
+(SHA256 `c0eee065212d0bfe0691fff12ad65df51ecfe6453b4b2335cd59f121696ff6d2`).
+Every group must return 512 times the unique one-based dispatch ordinal.
+`T/phase.py:decode,peaks` requires both full 8 × 16 matrices, the U13
+copy/launch/copy dispatch sequence and at least 304 × 512 events per
+metric globally. `T/run.py:setup,execute,transport,validate,receipt`
+binds the registration, steering ticket, inputs, runtime, device,
+script, schedule, output, and paired clocks. Use detached transport,
+`orchestration/gpu-lock.sh` and `tools/usotail/service.py:resource,attempt`
+for the shared locks, idle gap, SMI and busy-process checks. Compare
+approvals on the workstation clock only. Publish raw before decoding.
+No performance measurement or calibration on outcomes.
+
+**Exclusions.** Review-8 R1 #1: exclude every C and U frame including
+untimed entries, source-only problems and aliases. P1 has **zero**
+incumbent keys, UIDs or library launches (`G/reader.json:incumbent_keys`).
+Any future GEMM step needs ledger 7, a fresh disjoint cohort and separate
+authorization. No local counters. Harness database unset; pattern check
+skipped. CPU replay from `polymorphic-tensile/`:
+
+```sh
+export PYTHONPATH=tools:tools/demand
+python3 -B -m usotail.readout
+python3 -B -m chanphase.build "$HOME/pt-data/codex-chanphase/rebuild"
+python3 -BO -m unittest usotail.test_channel chanphase.test_phase
+```
