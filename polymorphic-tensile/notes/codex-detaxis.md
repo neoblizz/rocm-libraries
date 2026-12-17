@@ -285,3 +285,44 @@ shared locks, N = 4, 6, 6, 6, 6, 6, with driver
 publish` verified the envelopes. No pass inferred. Pattern database
 unset. D5 column ticket `graph/detaxis/control-column.json` requests
 `panel d86a15c8791da199b0d04f933e6abf7a7be04ac9`, not a grant.
+
+## D7. Prospective verdict: the non-driver axis held
+
+**Measured.** All 34 MI300X bodies, 94 arms, **0/136** predicted
+invariant axes with even one bit difference. No missing arms or refusals.
+This comprises 52 active arms with one protected axis, plus 8 natural
+single-start and 34 USO1 arms with both. All exact, finite, nonempty and
+two-poison replay checks passed. D6 `stdout`: HIP runtime and driver
+70226015 throughout, device property 2100000 kHz. SMI at the idle
+boundaries was 132/900 MHz, not a measurement of clock during a GEMM.
+
+**Discrimination, T3.** Counts are arms with at least one difference on
+the **unprotected** axis / multi-start arms. The first two columns
+include flips; the last two exclude them. No unprotected break was
+required per body or counted as a correct prediction.
+
+| Layout | M: rows | N: columns | natural M: rows | natural N: columns |
+|---|---:|---:|---:|---:|
+| TT | 8/8 | 6/8 | — | 6/8 |
+| NN | 0/1 | 0/1 | — | 0/1 |
+| NT | 8/8 | 8/8 | — | 8/8 |
+| TN | 7/9 | 4/9 | 1/2 | 4/7 |
+| All | 23/26 | 18/26 | 1/2 | 18/24 |
+
+Holding the body, problem and operands fixed, changing bit 29 moved the
+observed difference from columns to rows in 17 pairs (6 TT, 8 NT, 3 TN).
+In seven pairs only one arm showed a difference, in two neither did.
+The result meets the predeclared requirement under **both** drivers and
+rules out layout alone on these inputs. NN has one active pair (no
+breaks) and three single-start controls; **non-discriminating**. Only
+TN had natural active M cases, both BF16. There is no product flip,
+claim about arbitrary inputs, or timing inference. Never infer that
+both axes are safe from a particular all-equal output.
+
+`graph/edits/codex-detaxis-axis.json:arms,measured_delta` binds each
+prediction, both observed counts and the receipt hash. Replay D3 against
+D6 from `polymorphic-tensile/` with `PYTHONPATH=tools:tools/demand`:
+
+```sh
+python3 -B -m detaxis.gates axis "$(git rev-parse ea38693af14)" "$(git rev-parse a1e5b0495dd)"
+```

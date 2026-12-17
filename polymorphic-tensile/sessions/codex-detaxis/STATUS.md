@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: D0–D2 retrospective and selection; D3 at 8c3216f0dac, D4 at ea38693af14. T0–T3 acknowledged; reviewed through R8. D5 column registration and scoring rules; 13 CPU tests pass. D6 all axis envelopes complete; no decoding yet.
+Done: T0–T3 acknowledged, reviewed through R8. D0–D2 retrospective and selection, D3 at 8c3216f0dac, D4 driver at ea38693af14. D6 raw a1e5b0495dd pushed before D7 scoring. 13 CPU tests pass. D5 column registration and CPU build ready.
 
-Next: Decode D6 only after push. Request separate panel grant on D5. Then freeze gated same-kernel prices before timing, update the handoff note here.
+Next: Scope a guarded driver pattern to natural product arms. Gate D5 under separate grant, freeze accepted same-kernel prices before timing, update the handoff note here.
 
-Blockers: None for D3. Await D5 grant; timing needs separate approvals.
+Blockers: Awaiting column and timing approvals, not blocked on CPU.
 
-Last-updated: 2026-12-17T06:51:18-08:00
+Last-updated: 2026-12-17T06:53:01-08:00
 
 Summary:
-D6 publishes 34 D3 receipts before decoding, T3 approval at 14:42:05 UTC. No retries or timings.
+D7: 34 bodies, 94 arms, zero violations in 136 protected checks; 17/26 paired flips move the failure.
 Request panel d86a15c8791da199b0d04f933e6abf7a7be04ac9 for 16 E1g TT/NT texts.
-48/48 CPU packets match both tips, 32/32 common match base. Ledger 7 rev 2 clean, D3+D5+F1 disjoint.
-No column launches, no pattern; require both drivers to discriminate. NN thin, flips non-product.
+Unprotected broke on 23/26 M and 18/26 N. NN thin and non-discriminating; no product flip.
+D5 CPU stage verified on driver a1e5b0495dd; no column launches or timings.
