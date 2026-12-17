@@ -11,8 +11,31 @@ from detaxis.registry import OUT
 from graph_origami.evidence import ROOT, encode, publish, require, sha, verified
 
 
+def column_checks(rows, arms):
+    strata, by_id = {}, {}
+    for row in rows:
+        name = row['layout'] + '/' + row['stratum']
+        group = strata.setdefault(name, dict(registered=0, tested=0, off_cols=0, e1_rows=0, e1_cols=0))
+        group['registered'] += 1
+        by_id[row['id']] = group
+    for arm in arms:
+        group = by_id[arm['key']['id']]
+        failed = arm['observed']['failed']
+        if arm['arm'] == 'off':
+            group['off_cols'] += int('cols' in failed)
+        if arm['arm'] == 'e1':
+            require(arm['prediction']['starts'] > 1 and arm['prediction']['preserved'] == ['cols'],
+                    'outside column-mode registration')
+            group['tested'] += 1
+            group['e1_rows'] += int('rows' in failed)
+            group['e1_cols'] += int('cols' in failed)
+    return dict(strata=strata, accepted=all(group['registered'] == group['tested'] and not group['e1_cols']
+                                            for group in strata.values()),
+                discriminating=any(group['e1_rows'] for group in strata.values()))
+
+
 def score(plan, results):
-    require([row['id'] for row in plan['rows']] == list(results), 'not the registered panel')
+    require(results and [row['id'] for row in plan['rows']] == list(results), 'not the registered panel')
     arms, missing, failures = [], [], []
     counts, paired, discriminating = Counter(), Counter(), Counter()
     cells = {}
@@ -52,11 +75,13 @@ def score(plan, results):
         if 'flip' in observed:
             paired[row['layout'] + '/' + observed['off'] + '->' + observed['flip']] += 1
     verdict = 'falsified' if failures else 'incomplete' if missing else 'passed'
+    extra = dict(column=column_checks(plan['rows'], arms)) if plan.get('cohort') == 'column' else {}
     return dict(time=None, verdict=verdict, registered=len(results), tested=len(results) - len(missing),
                 observed_arms=len(arms), protected_checks=sum(len(item['prediction']['preserved']) for item in arms),
                 violations=failures, missing=missing, counts=dict(counts), paired=dict(paired),
                 discrimination=cells, unprotected_breaks={driver: discriminating[driver] for driver in 'MN'},
-                supports_mechanism=verdict == 'passed' and all(discriminating[driver] for driver in 'MN')), arms
+                supports_mechanism=verdict == 'passed' and all(discriminating[driver] for driver in 'MN'),
+                **extra), arms
 
 
 def document(stage, driver, publication):
