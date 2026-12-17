@@ -272,3 +272,17 @@ s = r x (+1 if B splits, else -1):
    about threefold (R6). Constants still come only from probes, never from GEMM labels.
 4. **Held-out for any of these:** a fresh perfwave9-style panel C (>= 400, GA2/GA3 balanced, disjoint from A, B and
    all earlier panels), frozen before timing. Assigned in S2 below.
+
+### S4.6 Process reading: the GPU is no longer the bottleneck [M]
+
+* **Suite time.** perfwave9's batched DP worker timed all 3,777 tranche-A pairs (8 ABBA blocks, 4 warm + 48 hot
+  calls per slot) in 88 s on 7 GPUs, and 1,269 tranche-B pairs in 35 s. That is about 154,000 pairs/hour. split8
+  managed about 2,800 bodies/hour, and wave 1 about 4,960 rows/hour.
+* **GPU idle.** From my 60 s sampler (`tools/steer9/pool_idle.py`): 89.5% from 12:22 to 12:42 PST, with no interval in
+  which all 8 were busy.
+* **Why.** Idleness now comes from CPU-side work before each freeze: identity, packets, pricing, gates, freeze
+  commits. Waiting on GPUs is no longer the cause.
+* **Implication for scheduling.** Spare pool time is cheap, so steering spends it on measurement that informs the
+  next mechanism: attribution, power probes and the replication check. It does not spend it on more of the same
+  held-out test. Fresh kernels are the scarce resource, and each held-out draw uses some up. The library's static,
+  batch-one universe has about 15,000 eligible kernels. About 2,500 are now exposed (waves 1-3, split8, perfwave9).
