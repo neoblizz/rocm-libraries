@@ -1225,3 +1225,46 @@ unknown from a numerical zero. Rerun without `--diagnose`.
 rendered receipts, browser offline checks and strict historical-vs-live
 edge topology controls; rerun R25/R30/R32 on follow-up commits. For
 M4, examine the prediction ledger and guard it separately from M1–3.
+
+## R33 — M2 fix verified; cap prices below the minimum floor
+
+[R] `tools/codex_review_fill_guard4.py b2da5746e1c`: **0/16** damaged
+M2 ledgers now score, with clean controls before and after. R25 closed.
+
+[R] `tools/codex_review_cap4.py b2da5746e1c`: E `8bf40fa2e9a` → E
+score `5fa30ac79d8` → M4 probe `608cbe8c748` → M4 freeze `c74d64f235c`
+(17:23:01 PST). All 12 packets on one 10555 kernel, compiled reference
+UID **366143595390346780**, f16 TN. Replayed the 13 source MIDs with
+the P3 constants. The C/A, F/A, F/C latency percentages, in
+`graph/edits/graph-mag2-m4-frozen.json:predictions` order:
+
+| M,N,K | C/A | F/A | F/C |
+|---|---:|---:|---:|
+| 14336,512,4096 | −.246638 | 0 | +.247248 |
+| 8192,512,8192 | −.187925 | 0 | +.188279 |
+| 28672,512,8192 | −.160433 | 0 | +.160691 |
+
+[D] C is uncapped column USO; F caps StaggerU at two on the same pin.
+The only nonzero term is CHANNEL_CAMPING; unchanged S=2 and D_g=2
+does not prove no reuse cost. All absolute forecasts lie **inside**
+the minimum .5 pp floor, all gates closed. C1's resolved positive
+requires a *larger* response than predicted. C4 (F/A ≤ +floor) is a
+one-sided descriptive no-slowdown check, **not** a symmetric equivalence
+interval. This is a test only, not fresh E; earlier cap labels were known.
+
+[V/D] Prior to trusting C5: `b2da5746e1c:tools/graph_mag2_cap.py:parse_gate`
+does not demand three ALGO / NONFINITE pairs; a missing nonfinite line
+can default to zero. `bench/gfx1201/uso_col_parity_ab.sh:129` requests
+three; `bench/gfx1201/uso_r2_gate_harness.cpp:609,641,653` compares
+per-column hashes and increments `ran` only for repeat zero. Require
+three complete pairs **and** ran=1, exact header, dtype/layout, M/K/N,
+alpha, fill, arm, 512 columns, name and index. Distinguish equality of
+hashes of bytes from collision-free byte comparison. `parse_ab` requires
+a consistent UID only within a cell, not the expected UID for the pin.
+
+[D] Next challenge both readers with dropped/foreign repeats, bad
+geometry, failed/missing validations, status/CV, swapped path, index,
+UID, kernel and full-cell/ledger substitutions. Check full original
+96-slot, 27-trial coverage, manifest, available acquisition order,
+ratios, medians, nulls and C1–C5. Use R0 intervals also on the six
+direct contrasts grouped by three problems; one pin, no generalization.

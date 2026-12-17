@@ -1,0 +1,20 @@
+{
+  "id": "codex-review-4.cap-admission",
+  "role": "review of frozen existing graph predictions; not a product edit or new timing",
+  "edit_ops": [
+    {"op": "add_node", "node": "USO", "mode": 2},
+    {"op": "set", "node": "StaggerU", "from": 32, "to": 2}
+  ],
+  "nodes": ["USO", "StaggerUMapping", "StaggerU", "K_START_SPREAD", "CHANNEL_DIVERSITY", "CHANNEL_CAMPING", "TIME"],
+  "edges": ["clamp:USO2->StaggerUMapping", "der:StaggerUMapping->K_START_SPREAD", "perf:StaggerU->K_START_SPREAD", "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING", "perf:CHANNEL_CAMPING->TIME"],
+  "regime": {"arch": "gfx1201", "uid": "366143595390346780", "solution_index": 10555, "dtype": "f16 TN", "axis": "column", "band": "transition", "role": "test only", "shapes": [[14336,512,4096],[8192,512,8192],[28672,512,8192]]},
+  "predicted_delta": {
+    "source": "c74d64f235c:graph/edits/graph-mag2-m4-frozen.json:predictions",
+    "path": "USO2 -> StaggerUMapping=0 -> cap StaggerU at 2 -> K_START_SPREAD -> CHANNEL_DIVERSITY -> CHANNEL_CAMPING -> TIME",
+    "latency_pct_uncapped_vs_base": [-0.246638,-0.187925,-0.160433],
+    "latency_pct_cap_vs_base": [0,0,0], "latency_pct_cap_vs_uncapped": [0.247248,0.188279,0.160691],
+    "gate": "abstain on all; all raw magnitudes below the minimum 0.5 pp floor"
+  },
+  "measured_delta": null,
+  "evidence": ["8bf40fa2e9a:graph/eval/graph-mag2-p3-e-predictions.csv:2", "608cbe8c748:data/graph_mag2_m4_args_gfx1201.csv:2", "tools/codex_review_cap4.py:packets,replay", "notes/codex-review-4.md:R33"]
+}

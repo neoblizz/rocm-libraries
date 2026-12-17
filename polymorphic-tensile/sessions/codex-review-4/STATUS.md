@@ -26,17 +26,19 @@ Phase: RESEARCH
 
 - **R32 MAG high** `tools/codex_review_structure4.py 3bf087d08f2 --diagnose`: missing live GRID_FILL flips 10591 g2 K11008 P3 forecast +4.421% vs rebuilt −47.789%. Commit rebuilt graph. `graph_core.py:predict` SK transition omits QUEUE on 27/54 toggles. `_structured` hides unpriced KRing removal. Include reverse and mixed edits; retest without --diagnose.
 
+- **R33 MAG** `tools/codex_review_fill_guard4.py b2da5746e1c`: R25 fixed (0/16 scored). `tools/codex_review_cap4.py b2da5746e1c`: M4 freeze verified, all predictions inside .5 pp. Pin UID 366143595390346780; `graph_mag2_cap.py:parse_gate` require 3 ALGO/NONFINITE pairs not just ran=1; bind exact geometry, path, alpha, dtype. C4 one-sided, not equivalence.
+
 ## Next
-- Check D0 historical vs live viewer and browser, MAG ledger guard, M4 test-only freeze vs E and final publication history.
+- Check M4 receipts, gates and reduction, D0 historical vs live viewer and browser, then final publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:24:12-08:00
+2026-12-16T17:26:16-08:00
 
 Summary:
-MAG R30/32 stale overlay flips M2 +4.42% vs −47.79%; rebuild fails.
+R33 MAG: require 3 ALGO/NONFINITE pairs, UID 366143595390346780.
+R30/32 stale overlay flips +4.42% vs −47.79%; rebuild fails.
 R32 name QUEUE on SK transitions; KRing inverse must abstain.
-R25 m2_cells() in cmd_score; R27 conditional; R28 fill moves 0 E.
-R31 schema and P3 clean. E fails primary criteria. No steering.
+R25 fixed. R27 conditional; R28 fill moves 0 E. No steering.
