@@ -59,7 +59,11 @@ SCORE = os.path.join(PT, "graph", "eval", "graph-mag2-m2-score.json")
 M1_FROZEN = os.path.join(PT, "graph", "edits", "graph-mag2-m1-frozen.json")
 M1_FROZEN_SHA = None        # read from git at use: the committed M1 freeze (c7fa8405e8d)
 PROBLEMS = [(1024, 128, 16384), (1536, 128, 14336), (2048, 128, 11008), (1280, 64, 16384),
-            (1024, 256, 12288), (1024, 128, 40960), (2048, 128, 24576), (3584, 128, 8192)]
+            (1024, 256, 12288), (1024, 128, 40960), (2048, 128, 24576), (3584, 128, 8192),
+            # batch 2, predeclared after the batch-1 probe admitted 5/8 (3 pins share an E kernel
+            # key) and before any M2 timing: more under-filled problems on other incumbents
+            (768, 128, 16384), (1280, 128, 12288), (1792, 64, 14336), (2560, 128, 10240),
+            (1536, 256, 8192), (2048, 64, 16384), (1024, 192, 14336), (512, 256, 24576)]
 SET_COLS = ["cell_id", "M", "N", "K", "dtype", "layout", "ws_g2_mib", "ws_g4_mib", "ws_g8_mib",
             "l2_onset_g"]
 FIT = ("split_wg_cost", "reduce_eff", "launch_us", "fill_bw_frac")
