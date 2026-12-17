@@ -99,7 +99,7 @@ def inverse(curve, target):
         else:
             high = middle
     require(curve.price(high) <= match * (1 + TOL), 'inverse failed')
-    return dict(low=high, high=curve.peak if unreachable else high,
+    return dict(low=high, high=curve.peak if plateau else high,
                 kind='above-plateau' if unreachable else 'at-plateau' if plateau else 'interior')
 
 

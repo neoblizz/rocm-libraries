@@ -78,7 +78,8 @@ def test_unreachable_saturation_must_stop(probes):
     assert all(fold['interval'][1] == high and fold['service'] < high for fold in result['folds'].values())
     assert result['stop'] == ['peak-boundary'] and result['service'] is None
     contact = fit(points, synthetic(points, lambda curve: curve.fastest))
-    assert contact['inverse_counts'] == {'at-plateau': 72} and contact['median_inverse_interval'] == [low, low]
+    assert contact['inverse_counts'] == {'at-plateau': 72} and contact['median_inverse_interval'] == [low, high]
+    assert contact['stop'] == ['peak-boundary'] and contact['service'] is None
 
 
 def test_reject_unphysical(probes):

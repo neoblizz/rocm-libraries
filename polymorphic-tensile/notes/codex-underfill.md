@@ -362,3 +362,16 @@ keep invalid rates as diagnostics but omit their busy attribution.
 `T/statistics.py:accuracy` subtracts comparator losses after aggregation;
 one floor for direction, two floors for resolved size, retaining all
 cases for the descriptive median loss.
+
+## F3b. T9 contact correction [before timing]
+
+T9 granted F3 acquisition at 16:15:28 UTC, published in `aefc741301b`.
+R20 #29,34 independently reproduced F3 and the four raw gate summaries.
+Steering identified one more set-valued inverse: an exact match at the
+fastest price. **Amend F3 before acquisition:** `T/cap.py:inverse` now
+uses [first plateau service, peak] for exact contact too. Keep `at-plateau`
+distinct from `above-plateau` using F3's 1e−12 tolerance. Both all-contact
+and all-faster tests must stop (`T/test_cap.py:test_unreachable_saturation_must_stop`).
+No change to launcher, forecast, domains, split assignment or requests.
+The fit will report the contact count and compare F3 with F3b on the same
+published observations. If no contact, identical output is required.
