@@ -542,3 +542,35 @@ Screen the main residual against the **entire** stand-alone partial
 write net of control. It is not a rigorous upper bound on a different
 access pattern and must **not** be added to an already priced store.
 No price is learned from these outcomes. C remains embargoed.
+
+## R12. S3.1: stream intensity and neighbors [before simultaneous run]
+
+**Receipt, not interpretation.** R11 `ecb7af962e1` returned 55/55
+batches and 19,328 component slots, all eight GPUs before/after idle,
+20:57:55–20:58:54 UTC pool clock (113/616 idle samples including guards),
+`orchestration/ledger/busyrate9-service.jsonl:1-81`. No new profile from
+these GEMM labels.
+
+**Prediction.** `graph/busyrate9/array.json:design` freezes a zero
+neighbor effect and the R2→R10 linear interpolation, clamped above R10,
+as nulls. `tools/busyrate9/traffic.cpp:mixed,ladder,barrier` rotates
+the same four fills, first on card 7 alone (all locks held), then at
+equal fill on all eight with a rendezvous per slot. The middle launch
+of 65 is measured; the last 32 use independent output and stamp storage.
+Require all eight projected hot intervals inside the common loaded
+window using monotonic host bounds and HIP warm/hot/tail durations.
+At any fill call >1% change on card 7 with nonoverlapping seven-block
+ranges resolved; always use the median of per-card medians at full
+neighbor load for the simultaneous panel, never pick by GEMM score.
+
+**CPU input for F2.** Use wide-stream bytes per matrix FLOP relative
+to 1/512. For each group of four steps the probe streams 4×8 bytes
+per lane and issues `steps*8` MFMAs of `2*16³` FLOPs per 64 lanes;
+pressure is `16/steps`. New probes at 32 and 4 bracket the old 16.
+Knots 0 (R2), .5, 1, 4; interpolate GHz, clamp outside. Use Origami's
+warm `l2_miss_bytes` as a proxy for traffic beyond L2, **not** a
+claim about measured HBM bytes. See `tools/busyrate9/neighbors.py:rates`,
+`shared/origami/src/origami/gemm_extensions.cpp:trace_panels`.
+This ignores sparse loads, load-only caches, duration transients and
+power from non-matrix ops. F0 keeps R2 exactly. F1 and F2 are nested
+prospective comparisons, not a rewrite of B.
