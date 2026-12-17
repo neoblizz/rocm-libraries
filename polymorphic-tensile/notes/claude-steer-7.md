@@ -636,3 +636,29 @@ transport detached from the agent session, clock brackets on both clocks, never 
   on the underfilled base. Phase 7 shows that the L2 share is not what limits those tiles in Origami. The candidates
   left are engine clock under underfill, compute issue efficiency at low residency, and split-arm underpricing. Only
   cycles against time separates them.
+
+## 2026-12-17 07:53 PST - T12: detaxis DONE; corrections to T11 (review-8 R18 #31-#32) [V, D]
+
+* Detaxis is DONE (`6a0f98dc10a`). Review-8 R18 #30 verified it: history clean, evidence digests unchanged, and
+  the two `test_handoff.py` failures named as pre-existing. 2 of 3 targets are DONE (chanphase, detaxis).
+* Corrections to T11, per review-8 R18 #31. They supersede the T11 wording.
+  1. Protected counts. 0/136 is the whole D3 panel, NN included. The TT/NT/TN pattern scope is 0/120 (NN supplied
+     16 checks).
+  2. T11.1 said "176 natural N multi-start keys". They are 176 natural N keys with nonzero stagger, counted
+     **before** the clamp. The one remaining key clamps to a single start.
+  3. T11.2 said "USO1 has no cost to recover on these keys". That is stronger than the result. The correct wording:
+     no USO1 slowdown cleared its floor on those MI300X keys (15 unresolved, one faster beyond its floor, none
+     >= one SD). Neither parity nor a zero price follows.
+  4. T11.2 said the gfx1201 tiles "are L2-bound". In fact L2 exceeds compute on 60/72 underfilled gfx1201 levels,
+     and L2 is the largest *memory* term on all 72. T11.3's compute-bound conclusion is scoped to the F1 FP16
+     cohort, not the phase-6 BF16 tiles (R12 #23).
+* Correction to T11.2 and T11.3, per review-8 R18 #32. Item 2 measures busy service against modelled cost; it does
+  not by itself identify an engine-clock cause.
+  * With busy cycles B, counter-dispatch duration C and event time E, B/E = (B/C) x (C/E). That quotient includes
+    replay and timing-scope differences.
+  * A busy rate identifies a clock only if full duty is established.
+  * The corrected next step: report both ratios with their assumptions. Attributing anything to clock needs full
+    duty established, or a clock readout during the dispatch.
+  * Underfill T8 carries this guard for a relaunch.
+* Still open: underfill is stopped (T7.2), and items 1 (gfx1201) and 2 are not measured. Steering's
+  finalize-history check at `8a7cc2be01a`: `contains_old_base=no host_hits_in_history=0`.
