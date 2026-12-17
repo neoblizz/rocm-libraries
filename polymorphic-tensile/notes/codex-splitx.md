@@ -1167,3 +1167,34 @@ two clocks agree or that timestamps alone identify the allocation.
 microsecond more. The raw record will expose both durations and the
 tolerance in `elapsed_us`. B6 suite: **128 passed**. No change to device
 code, attempts, B16 overlay or scoring. Use B25 commands as written.
+
+## B27 — what the gates and switches distinguish [CPU replay]
+
+Review-6 R46 #36–39. The untimed checks **do** cover USO1 at g>1,
+but not OFF versus ON at a fixed g>1. Both handles and descriptors set
+mode 1 (`tools/splitx/probe.cpp:Arm::Arm`). Each accepted problem passed
+the exact product and bitwise row and column checks on both the clamp and
+split arms, twice with different poison fills (`Arm::gate`,
+`tools/splitx/trace.py:verify`). No claim of equal arbitrary outputs
+between reduction orders. Gate coverage is not timing support.
+
+Join `graph/splitx/plan.json:rows` by ID to `primary/gate.json:passed` and
+`primary/freeze.json:forecasts` in the same directory. Last two columns
+count problems whose frozen `all` and `fixup` percent changes are exactly
+equal or opposite in sign, respectively. Neither arm has a zero price.
+
+| arch | g | passes | UIDs | text bodies | equal | opposite |
+|---|---:|---:|---:|---:|---:|---:|
+| gfx942 | 2 | 17 | 17 | 17 | 13 | 0 |
+| gfx942 | 4 | 4 | 4 | 4 | 1 | 0 |
+| gfx1201 | 2 | 27 | 23 | 21 | 15 | 5 |
+| gfx1201 | 4 | 6 | 6 | 5 | 0 | 1 |
+
+Thus **no primary sign statistic can distinguish the two switches**;
+their magnitudes can differ. All six local disagreements predict a
+speedup under `all` and slowdown under `fixup`. These are facts about
+the frozen prices, not a new test or a choice of switch. Only the pooled
+gfx942 UID `all` minus zero gap is confirmatory. R43's independent
+`0ac440909a5:tools/codex_review_split_tables6.py L 86ce461e8e5` reproduced
+the descriptive local result, including the five populations and 29/35
+complete cases. R40 closed #34 on B26. No primary score yet.
