@@ -1,0 +1,260 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:L2_MISS_BYTES->TIME"
+  ],
+  "evidence": {
+    "profile_sha256": "12d9a6d43bbb9f9a3611d6771400dd7ea9c1ccb78ce5a23648e442a59144e526",
+    "receipt": {
+      "after": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "before": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "end": "2026-12-17T21:05:50.541988+00:00",
+      "forecast": "3734f43b20da1f2b73a80d9a811939a5760e889dc5f23da75019e41259696e7d",
+      "idle": 90,
+      "pin": "b565d05f8400410d58360901ebf0dd488e7edbca",
+      "post": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0
+      },
+      "readings": 240,
+      "seconds": 21.634587,
+      "sha256": "645f4eebfe48a68a4e7bd6214653e5a8feaf21c694b0e9143316627e248642b0",
+      "start": "2026-12-17T21:05:28.907401+00:00"
+    }
+  },
+  "measured_delta": {
+    "neighbors": [
+      {
+        "delta_pct": -0.050220083867313914,
+        "groups": 76,
+        "loaded": {
+          "high": 2.0698473179950683,
+          "low": 2.0500028885169987,
+          "median": 2.0653104432940417,
+          "n": 14,
+          "sd": 0.004609573549773202
+        },
+        "resolved": false,
+        "solo": {
+          "high": 2.071061908940055,
+          "low": 2.0613653487379113,
+          "median": 2.0663481650755333,
+          "n": 14,
+          "sd": 0.0028587567615582805
+        }
+      },
+      {
+        "delta_pct": -0.3436871377688888,
+        "groups": 152,
+        "loaded": {
+          "high": 2.0017419035087447,
+          "low": 1.6316623670566546,
+          "median": 1.6958017921164628,
+          "n": 15,
+          "sd": 0.08376843117590968
+        },
+        "resolved": false,
+        "solo": {
+          "high": 1.7251821991076326,
+          "low": 1.6663299652005583,
+          "median": 1.7016501447939452,
+          "n": 15,
+          "sd": 0.016367765785462337
+        }
+      },
+      {
+        "delta_pct": 0.03433143786051307,
+        "groups": 228,
+        "loaded": {
+          "high": 1.4768608968740227,
+          "low": 1.4065738416748517,
+          "median": 1.4343442016254326,
+          "n": 14,
+          "sd": 0.021860937353498283
+        },
+        "resolved": false,
+        "solo": {
+          "high": 1.4607509954605258,
+          "low": 1.4100709455189975,
+          "median": 1.433851939637764,
+          "n": 14,
+          "sd": 0.01305751676765283
+        }
+      },
+      {
+        "delta_pct": -0.7616201253704435,
+        "groups": 304,
+        "loaded": {
+          "high": 1.2321263805858678,
+          "low": 1.1535118491363612,
+          "median": 1.2113668114172578,
+          "n": 15,
+          "sd": 0.02120120418858676
+        },
+        "resolved": false,
+        "solo": {
+          "high": 1.2536594284176052,
+          "low": 1.2071560857989925,
+          "median": 1.220663631296288,
+          "n": 15,
+          "sd": 0.014602019968839473
+        }
+      }
+    ],
+    "profiles": [
+      {
+        "ghz": [
+          2.0849038165436093,
+          2.063777378859909,
+          2.032275031252407,
+          1.8571292061916522
+        ],
+        "pressure": 0.0
+      },
+      {
+        "ghz": [
+          2.064337093023115,
+          1.743941819382449,
+          1.4929155808222268,
+          1.2889968414540998
+        ],
+        "pressure": 0.5
+      },
+      {
+        "ghz": [
+          2.064392332365461,
+          1.6841329747445095,
+          1.4321911880678497,
+          1.2019732935273049
+        ],
+        "pressure": 1.0
+      },
+      {
+        "ghz": [
+          2.0807579879031284,
+          1.6594454603309803,
+          1.2979399598460921,
+          1.0833403684070761
+        ],
+        "pressure": 4.0
+      }
+    ]
+  },
+  "nodes": [
+    "GRID_FILL",
+    "TIME",
+    "SummationSplit",
+    "L2_MISS_BYTES"
+  ],
+  "ops": [
+    {
+      "costs": "four independent probe inputs; no device, packing or workspace change",
+      "formula": "price_tile(compute * reference / interpolated clock, memory) then existing reduction",
+      "mechanism": "main compute clock in GHz at clamped resolved grid / 304",
+      "op": "rewire performance weight only",
+      "source": "GRID_FILL",
+      "structural_changes": [],
+      "target": "TIME"
+    },
+    "interpolate four profile knots"
+  ],
+  "predicted_delta": {
+    "admission": "Require at least seven complete synchronized samples per fill. Omit a slot on all eight plus matched solo for any single group rate outside (0,2.2) GHz or any nonpositive overlap margin. Keep every other slot, report omissions.",
+    "estimator": "median across GPUs of per-GPU block medians; linear in wide bytes per MFMA FLOP relative to 1/512, anchored at R2 for zero, clamp above 4; no outcome inputs",
+    "groups": [
+      76,
+      152,
+      228,
+      304
+    ],
+    "hot": 1,
+    "neighbor_delta_pct": 0.0,
+    "operation": "GRID_FILL and L2 miss bytes per matrix op -> compute clock -> compute -> overlap",
+    "predicted": [
+      {
+        "fixed_work_pct": [
+          0.0,
+          20.49034485969754,
+          44.073023568073275,
+          68.88430185830717
+        ],
+        "ghz": [
+          2.0655803221609474,
+          1.7143119015603858,
+          1.4337037364840048,
+          1.2230741989826597
+        ],
+        "pressure": 1.0,
+        "steps": 16
+      },
+      {
+        "fixed_work_pct": [
+          0.0,
+          9.856698204941171,
+          19.74926613342143,
+          34.74707974584803
+        ],
+        "ghz": [
+          2.0752420693522784,
+          1.8890446402101475,
+          1.732989383868206,
+          1.540101702587156
+        ],
+        "pressure": 0.5,
+        "steps": 32
+      },
+      {
+        "fixed_work_pct": [
+          0.0,
+          20.49034485969754,
+          44.073023568073275,
+          68.88430185830717
+        ],
+        "ghz": [
+          2.0655803221609474,
+          1.7143119015603858,
+          1.4337037364840048,
+          1.2230741989826597
+        ],
+        "pressure": 4.0,
+        "steps": 4
+      }
+    ],
+    "program": "probe",
+    "refused": "4868d8d6942a29f5eed3d9c9a6664db9c046e15f",
+    "repeats": 15,
+    "resolution": "paired same GPU7 shift >1% with nonoverlapping valid block ranges",
+    "solo": 7,
+    "solo_profile_sha256": "8a96059568b2e2498a275b811543dea0b05dd7e0756caaa1b17421ea88a1c30f",
+    "tail": 32,
+    "timing": "same fill on all GPUs throughout all measured hot windows; 32 warm and 32 tail calls",
+    "warm": 32
+  },
+  "regime": "gfx942 synthetic 750 W, 8 simultaneous GPUs",
+  "schema": "busyrate9/array-edit/1"
+}

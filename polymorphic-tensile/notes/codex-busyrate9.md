@@ -632,3 +632,32 @@ nonpositive shared-window margin. Require at least seven complete slots
 per fill. Use all complete slots, report refusals, never borrow old ones.
 `graph/busyrate9/cohort.json:design`, `tools/busyrate9/traffic.cpp:ladder`,
 `tools/busyrate9/neighbors.py:registration,replay`.
+
+## R15. Power mix resolves, neighbor effect does not [measurement]
+
+`b565d05f840:graph/busyrate9/cohort.json` → `orchestration/ledger/busyrate9-cohort.jsonl:1-34`
+→ `graph/busyrate9/array-rates.json:profiles,neighbors,invalid_groups,margin_us,rejected`.
+21:05:28–50 UTC pool clock, 90/240 zero readings including setup and
+solo, all idle before/after, all 750 W M3000100. All eight synchronous.
+At each intensity 58/60 synchronized slots valid, minimum 14 per fill.
+Two slots each at 0.5 and 1 failed group stamps (170 and 127 groups),
+two at 4 failed time containment. Smallest **accepted** margin 4.994 ms.
+
+| Relative beyond-L2 pressure | 76 GHz | 152 GHz | 228 GHz | 304 GHz |
+|---:|---:|---:|---:|---:|
+| 0 (R2) | 2.08490 | 2.06378 | 2.03228 | 1.85713 |
+| 0.5 | 2.06434 | 1.74394 | 1.49292 | 1.28900 |
+| 1 | 2.06439 | 1.68413 | 1.43219 | 1.20197 |
+| 4 | 2.08076 | 1.65945 | 1.29794 | 1.08334 |
+
+Same-card change solo → all-eight at pressure 1: −.050%, −.344%,
++.034%, −.762%. **None** passes the registered resolution threshold.
+This does not establish independence. Do not force monotonicity at low
+fill; keep this profile, SHA-256 `12d9a6d43bbb…`, for the F2 input.
+
+**Precision follow-up, before timing.** Only the 110 cases missing at least
+one joint AG/ST screen get two further identical passes on the same card.
+No price, program, launch or gate changes. R13 stays primary. Show ranges
+of run medians separately from the pooled descriptive 24/48-block screen;
+the latter is not a new confidence claim after selection by precision.
+Source `tools/busyrate9/precision.py:registration,replay`.
