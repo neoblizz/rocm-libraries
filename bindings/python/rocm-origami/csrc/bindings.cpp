@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <nanobind/nanobind.h>
+#include <nanobind/stl/array.h>
 #include <nanobind/stl/map.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
@@ -496,10 +497,12 @@ NB_MODULE(_pyorigami, m) {
       .def_rw("work_stealing", &mechanisms_t::work_stealing)
       .def_rw("reduction", &mechanisms_t::reduction)
       .def_rw("queues", &mechanisms_t::queues)
-      .def_rw("ticket_cycles", &mechanisms_t::ticket_cycles);
+      .def_rw("ticket_cycles", &mechanisms_t::ticket_cycles)
+      .def_rw("compute_clocks_ghz", &mechanisms_t::compute_clocks_ghz);
   nanobind::class_<mechanism_estimate_t>(m, "mechanism_estimate_t")
       .def_ro("stock_cycles", &mechanism_estimate_t::stock_cycles)
       .def_ro("cycles", &mechanism_estimate_t::cycles)
+      .def_ro("compute_clock_ghz", &mechanism_estimate_t::compute_clock_ghz)
       .def_ro("grid", &mechanism_estimate_t::grid)
       .def_ro("resident_workers", &mechanism_estimate_t::resident_workers)
       .def_ro("hits", &mechanism_estimate_t::hits)

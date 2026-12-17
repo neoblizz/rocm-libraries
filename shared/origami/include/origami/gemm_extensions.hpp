@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 
 #include "origami/gemm.hpp"
@@ -34,6 +35,7 @@ struct mechanisms_t {
   std::optional<reduction_t> reduction;
   size_t queues        = 0;
   double ticket_cycles = 0;
+  std::optional<std::array<double, 4>> compute_clocks_ghz;
 };
 
 struct mechanism_estimate_t {
@@ -56,6 +58,8 @@ struct mechanism_estimate_t {
   size_t tickets         = 0;
   size_t stolen_items    = 0;
   double queue_cycles    = 0;
+
+  double compute_clock_ghz = 0;
 };
 
 ORIGAMI_EXPORT mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,

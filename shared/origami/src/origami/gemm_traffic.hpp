@@ -16,5 +16,6 @@ tile_latency_terms_t price_tile(const problem_t& problem,
                                 const hardware_t& hardware,
                                 const config_t& config,
                                 context_t& context,
-                                const memory_model_t& memory);
+                                const memory_model_t& memory,
+                                double compute_scale);
 }
