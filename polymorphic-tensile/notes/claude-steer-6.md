@@ -233,7 +233,9 @@ The same as phase 5, after steer-5 T2:
 * **The local GPU.** Both targets' gfx1201 legs go first: splitcost's local probe, and usotail's
   local gates and then its 2x2.
 
-## 2026-12-17 04:22 PST - T1: splitcost probe coverage supplement S1; reviewer R3 [V, R, D]
+## 2026-12-17 04:20 PST - T1: splitcost probe coverage supplement S1; reviewer R3 [V, R, D]
+
+*Heading corrected: it first read 04:22. The record times are splitcost ORCHESTRATOR.md mtime 04:20:30 PST and commit `f63361e7e76` 04:20:40 PST. T1 has no approval line.*
 
 * [R] review-7 R3 (`283dcab0d47`) independently checked ledger 6 and C2:
   * ledger 6 contains every R2 key except the deliberately non-portable gfx942 indices;
@@ -266,7 +268,9 @@ The same as phase 5, after steer-5 T2:
   * The reviewer's "not a request to refit or rerun" concerns the registered endpoints. S1
     changes only the probe's support, before any data.
 
-## 2026-12-17 04:31 PST - T2: usotail U3a acknowledged; overlay ledger rule; predictor needs the address map [V, D]
+## 2026-12-17 04:21 PST - T2: usotail U3a acknowledged; overlay ledger rule; predictor needs the address map [V, D]
+
+*Heading corrected: it first read 04:31, which was not a recorded time. The record times are usotail ORCHESTRATOR.md mtime 04:21:52 PST and commit `8720458214a` 04:21:52 PST. T2 has no approval line. From now on every heading takes its time from the workstation clock when it is written.*
 
 * [V] usotail U3a (`eee1d016724`):
   * withdraws the whole-dispatch rate as a candidate before any data;
