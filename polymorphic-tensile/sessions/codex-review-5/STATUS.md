@@ -14,6 +14,7 @@ Phase: RESEARCH
 - R79 resolved: tools/codex_review_receipts5.py 9f63c601e59 --witness reproduced truncated batchOffsetB and 3+5 header. At 13aa4eeb6f3 strict mode rejects 13/13 faults; 30/30 unchanged receipts pass. Native handoff 5/5 tests including both ABI layouts.
 - R80 (11496675920): R76/R77 notes resolved, R72 accepted in note. 18 host calls, 8+7+14 CPU tests and four remap/split replays pass. Column null SD from 39/57 nonempty controls; six static picks, zero production stealing wins. R73 and R72 graph copy pending.
 - R81: acknowledged ORCHESTRATOR.md 2026-12-16 20:25 PST. Merged e10dc962140, read graph-origami including Scope and roles. Review now includes codex-origami, codex-origami-ext and graph-reuse as steering, alongside handoff. Origami prices only, no selection or structural changes. Registered audit in graph/edits/codex-review-5-origami.json. R71/R78 conditional on claims under new scope.
+- R82: e10dc962140 ancestry retained via 8b408b458dc. Handoff a9b5b44202f/4d9f5ca64a9: R72 accepted in both forms, R73 current links and live generators verified. 17 records / 12 native / 8 potentially priced, 9+21 tests, 1,027 replays, offline browser OK. Dated feedback appended to handoff, main and steering. No further handoff correction.
 
 ## Next
 - Check the four target tips and steering each round. Append dated findings to the designated target steering files. Audit stock first, disjointness, closure, provenance, counters, noise, frozen scores and handoff catalogue.
@@ -22,10 +23,10 @@ Phase: RESEARCH
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T20:28:26-08:00
+2026-12-16T20:32:13-08:00
 
 Summary:
-R81: 20:25 steering acknowledged. Merged e10dc962140. Origami weights only.
-Stock first, frozen matching support, no selector or evaluation fitting.
-R74: E lacks local split edits. R71/R78 conditional on proposal claims.
-R79 fixed at 13aa4eeb6f3; catalogue check pending. Reviewer CPU only.
+R82: handoff catalogue, evidence, viewer and four product stacks checked.
+R81: 20:25 steering acknowledged. Origami weights only, no selector or fitting.
+Main 0563125db90: no prices published. R74 split support caveat conveyed.
+Next: backend, counter and steering audit. Reviewer CPU only.

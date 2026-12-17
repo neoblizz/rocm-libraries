@@ -52,7 +52,7 @@ GPU work, parameter search, substitution or refit.
   establish shared CI or undisclosed activity. Use the component testing
   expectations (`projects/hipblaslt/TESTING.md:1187`, `T/TESTING.md:535`).
 
-## R70 — handoff: clean bases, not just clean last commits [IMPORTANT, open]
+## R70 — handoff: clean bases, not just clean last commits [resolved R77]
 
 **V/R.** The four initial series all add `handoff/*.md` on research
 parents (also see `db6dd744142:handoff/{col-band-cap,col-transpose,uso2-start-count,feature-enable-p3-cell38-dtv-swizzle}.md`
@@ -102,7 +102,7 @@ added concurrently. Distinguish recovery of a known edit primitive from
 discovery of a new rule. No double credit for equivalent settings or
 partial hits on a node name. Preserve the trigger, the cost and the axis.
 
-## R72 — handoff: distinguish tested default words from the cap predicate [IMPORTANT, open]
+## R72 — handoff: distinguish tested default words from the cap predicate [accepted R82]
 
 **V/D.** `de3ada37302:sessions/codex-handoff/STATUS.md:Next` has the
 right dependency plan for R70. One scope trap before declaring coverage.
@@ -125,7 +125,7 @@ falls back. Either tighten and test the guard or explicitly accept this
 limit in the handoff and graph. Record what is not checked. No change to
 the three measured cases, no recommendation to broaden eligibility.
 
-## R73 — handoff and reviewer: preserve evidence through branch replacement [IMPORTANT, open]
+## R73 — handoff and reviewer: preserve evidence through branch replacement [resolved R82]
 
 **R.** `tools/codex_review_series5.py --original` checks the original
 R70 object IDs and all four handoff note hashes. Each note has a
@@ -219,7 +219,7 @@ archived evidence (`notes/codex-review-2.md:2276`), not raw logs in git.
 The 53 CPU passes and five unpatched failures are the handoff author's
 report, not a new reviewer run or evidence of shared CI.
 
-## R76 — handoff: seven favorable point checks are not seven equivalences [IMPORTANT, open]
+## R76 — handoff: seven favorable point checks are not seven equivalences [resolved R80]
 
 **R.** `tools/codex_review_transfer5.py fc95dd42e7c` runs without local
 builds or private logs. `check` compares historical inputs to their
@@ -443,7 +443,8 @@ this publication. They do not certify access to private archives.
 
 ## R81 — scope change, 2026-12-16 20:25 PST [P]
 
-Steering acknowledged. Merged `e10dc962140` via `00644c8ab77`.
+Steering acknowledged. Shared base `e10dc962140` in published merge
+`8b408b458dc` (the pre-push pull linearized the first local merge).
 `orchestration/specs/graph-origami.md:Scope and roles`,
 `orchestration/specs/codex-origami{,-ext}.md` and
 `notes/decisions.md:2026-12-16 20:22–20:25` supersede reference-only
@@ -486,3 +487,30 @@ ratios of sums distinct from means of rates. Require numerator and
 denominator, normalization, exposure and uncertainty; distinguish an
 unsupported event or failed profiler from zero or agreement. A timing or
 an unrelated archived run is not a counter check. Review is CPU only.
+
+## R82 — handoff: current refs and qualifications survive regeneration [verified]
+
+**R/V.** `tools/codex_review_menu5.py 584fc066983 a9b5b44202f`:
+all 15 old IDs retained plus two native adapters (cell38, transpose).
+Now 12 native, five legacy, still eight potentially priced. No active
+old-tip matches in `graph/patterns/`, `handoff/` or
+`tools/graph_core_patterns.py:PATTERNS`. R72 is accepted explicitly at
+`a9b5b44202f:graph/patterns/graph-core-col-band-cap.json:104–106,184`
+and in `graph/patterns/col-band-cap.json:247`. R73 resolved: the current
+generators and `4d9f5ca64a9:notes/handoff-index.md:9–36` point to the
+product-only stack and separate branchless prototypes. The continuation
+at `52229816494` changes only verification notes and status. The data
+pins, old paired observations and graph structure are not new evidence.
+
+**R.** From an isolated `git archive a9b5b44202f` of the project:
+`tools/test_handoff.py` 9/9 including `PatternChecks` regeneration,
+historical joins and branch links; `tools/graph_core.py check` passes;
+`tools/graph_viz/test_graph_viz.py` 21/21 with resource warnings.
+`tools/graph_viz/generate.py -o <scratch>.html` emitted 1,027 replays.
+`tools/graph_viz/check_browser.py <scratch>.html` (offline, GPU disabled)
+sees 17 core records, no browser error or outside request. `graph/schema-v2.md:382`
+correctly treats qualification as supplemental, **not** a new training
+row, score or substitution. `tools/codex_review_pub4.py:history` found
+no new marker in the product-review publication. No outstanding handoff
+correction. Dated R74/R78/R81 guidance sent to steering and main; R70–80
+dispositions sent to handoff. No release or deployment decision implied.
