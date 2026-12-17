@@ -130,3 +130,5 @@ correctly not scored. Fix going forward: derive launch identity from the actual 
 
 ## 2026-12-17 09:55 PST - phase 8 launched (user 09:50)
 Phase 8 from steer-7 verdicts and specs/phase8-mi300x-pool.md: (a) codex-split8 split-K sign/magnitude on kernel-disjoint MI300X panel; (b) codex-poolbatch pool utilization; (c) codex-gfx1201-axis replication; (d) claude-steer-8 steering plus determinism-edge regime condition and wave 2; (e) codex-review-9 tooling/ledger check.
+- 2026-12-17 12:10 PST: phase 8 merged (4beef46c977); phase 9 = library-scale perf-delta prediction (perfwave9), Origami busy-rate term (busyrate9), tooling/smoke (graphfix9), gfx1201 perf deltas (gfx1201-9), handoff refresh (handoff9), steer-9, review-10.
+- 2026-12-17 12:10 PST: phase 8 merged (4beef46c977); phase 9 = library-scale perf-delta prediction (perfwave9), Origami busy-rate term (busyrate9), tooling/smoke (graphfix9), gfx1201 perf deltas (gfx1201-9), handoff refresh (handoff9), steer-9, review-10.
