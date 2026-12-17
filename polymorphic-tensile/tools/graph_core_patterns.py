@@ -57,6 +57,52 @@ def split_transfer():
 
 PATTERNS = [
     {
+        "id": "graph-core-uso1-preserved-axis",
+        "kind": "correctness", "unpriced": True,
+        "label": "Strict USO -> retain the natural OFF packet when its K starts protect the requested axis",
+        "trigger": {"edit": USO1, "node_ids": ["USO", "StaggerU", "StaggerUMapping"],
+                    "edge_ids": ["clamp:USO1->StaggerU", "clamp:USO1->StaggerUMapping", "clamp:USO1->strideShift"]},
+        "requirement": ["row", "col", "both"], "needs": [],
+        "compensation": {"edit": "remove_node(USO)", "replaces_trigger": True,
+                         "rule": "Read the selected solution and verify its natural OFF word. Test OFF only if "
+                                 "the requested duplicate axis is protected. Never force a mapping change.",
+                         "node_ids": ["USO", "StaggerU", "StaggerUMapping", "SU_eff", "K_START_SPREAD",
+                                      "ROW_UNIFORM", "COL_UNIFORM"],
+                         "edge_ids": ["der:StaggerUMapping->K_START_SPREAD", "der:SU_eff->K_START_SPREAD",
+                                      "der:tiles0->K_START_SPREAD", "der:tiles1->K_START_SPREAD",
+                                      "breaks:row", "breaks:col"]},
+        "expected_recovery": {
+            "sign": "correctness only", "magnitude": "zero duplicate differences on protected axes; time unpriced",
+            "regime": {"device": "MI300X", "layouts": ["TT", "NT", "TN"],
+                       "scope": "D2 exact-key, dense static single GEMM, natural strides, no bias or zero bias; "
+                                "both tile counts > 1; M,N,K <= 16384, MN <= 2^24, (M+N)K <= 2^27; exact K/1024",
+                       "starts": "min(max(1, device-clamped SU_eff), driver tile count)",
+                       "single_start": ["row", "col", "both"],
+                       "multi_start_by_mapping": {"0": ["col"], "1": ["row"]}}},
+        "applicability": {"arch_in": ["gfx942"], "dtype_in": ["f16", "bf16"], "dtypeB_same": True,
+                          "single_problem": True, "batch_eq": 1, "GSU_eq": 1, "TPS_ne": "SK", "mapping_in": [0, 1],
+                          "note": "Necessary only. Require the D2 regime and detaxis.recovery.protected before gating."},
+        "costs": {"device_instructions_added": 0, "workspace_bytes_added": 0, "packing_bytes_added": 0,
+                  "extra_launches": 0, "host": "Use the unmodified OFF call; qualification checks are separate."},
+        "evidence": [],
+        "qualification": qualification(
+            "D7 excluding NN: 0/120 protected breaks on 85 arms, 30 bodies. Natural OFF: rows held on 23 active "
+            "N drivers, columns on 2 active M drivers, both on 5 single starts. USO1 held both on all 30.",
+            ["graph/detaxis/axis.json:rows", "graph/detaxis/axis-raw.json:attempts",
+             "graph/edits/codex-detaxis-axis.json:arms", "graph/edits/codex-detaxis-axis.json:measured_delta"],
+            source_commit="618a3e10325b2c81ce0e07b307d490f616ad31fe",
+            bodies=30, protected_checks=120, violations=0, natural_M=2, natural_N=23, natural_single=5,
+            natural_M_row_breaks=1, natural_N_col_breaks=18, probe_flips=25, paired_axis_changes=17),
+        "limits": ["No NN: the only active pair was non-discriminating. No inference outside D2.",
+                   "Active natural M evidence is only two TN BF16 cases; M support rests mostly on within-body flips.",
+                   "The other axis need not differ. Checks are correlated, not independent samples.",
+                   "No cross-mode equality or time claim. Gate every use bitwise; do not weaken a strict USO request."],
+        "handoff": {"status": "Guarded bitwise check on existing controls only; no patch or default change.",
+                    "commits": [], "patch_series": None, "note": ["handoff/preserved-axis.md"],
+                    "gaps": ["No active natural M in TT or NT. No grouped or split launches."]},
+        "derived_from": ["graph/edits/codex-detaxis-axis.json", "notes/codex-detaxis.md:D2,D3,D7,D14"],
+    },
+    {
         "id": "graph-core-uso1-col-rewire",
         "label": "Two-axis USO (stagger off) -> column-only USO (stagger kept on the M axis)",
         "trigger": {"edit": USO1, "node_ids": ["USO", "StaggerU"],
@@ -349,13 +395,13 @@ PATTERNS = [
                            "fusedA2A_ne": True, "persistent_ne": True, "sum_idx_eq": 1},
             "unverified": ["default controls (no explicit StaggerU override)"],
             "note": "5ecc792883c:ContractionSolution.cpp:calculateAutoStaggerU is not architecture-specific. "
-                    "Evidence on gfx1201 only. Grouped launches keep the full re-aim or strict mode."},
+                    "Single-problem gates on gfx1201 and gfx942. Grouped launches keep the full re-aim or strict mode."},
         "shared_node_rule": "when a per-problem derivation edge (K_START_SPREAD(shipped) -> "
                             "StaggerU) targets a node a grouped launch shares, drop the edge in "
                             "that regime and keep the unlowered value (notes/uso-col-parity.md section 8)",
         "expected_recovery": {
             "sign": "not fixed on the over class; keeping the start count can cost time vs COL",
-            "magnitude": "graph path: K starts back to S_ship (reuse_excess down) against the "
+            "magnitude": "graph path: K starts capped at ceil_pow2(S_ship) against the "
                          "channel phases the column driver added",
             "regime": {"requirement": "column uniformity", "class": "over"}},
         "costs": {"device_instructions_added": 0, "workspace_bytes": 0, "extra_launches": 0,
@@ -373,9 +419,16 @@ PATTERNS = [
              "data/uso_col_parity_ab_summary_gfx1201.csv:2-11", STRUCT],
             changed_cells=7, no_slower_points=7, no_slower_intervals=5, inside_points=4, inside_intervals=2,
             unchanged_10132_N8192_vs_on_pct=5.619, other_pins_forced_vs_COL_range_pct=[1.915, 27.133]),
-        "verification": {"source": "graph/edits/codex-handoff-qualification.json:measured_delta",
-                         "result": "30/30 exact columns, finite, expected index/UID, words and E1 hashes. "
-                                   "Not a UID check of historical timings."},
+        "verification": {"source": "graph/edits/codex-handoff-qualification.json:measured_delta; "
+                                   "graph/edits/codex-detaxis-column.json:arms,measured_delta.column; "
+                                   "graph/detaxis/score.json:rows,summary; graph/edits/codex-detaxis-timing.json",
+                         "result": "gfx1201: 30/30 exact columns, finite, expected index/UID, words and E1 hashes. "
+                                   "Not a UID check of historical timings. gfx942 FP16 TT/NT: 16/16 mode-2 "
+                                   "columns exact, 16/16 rows differed (4 exact caps, 4 rounded, 8 re-aim only). "
+                                   "OFF columns differed on 15/16; USO1 held both axes on all 16. "
+                                   "Same 16 hot packet replays: median E1g/OFF -0.213% (median floor 2.524 pp, "
+                                   "1 slower), E1g/USO1 -0.193% (2.288 pp, 1 faster). Each: 15 unresolved "
+                                   "signs, 0/16 resolved magnitudes. Descriptive only, not parity or cap alone."},
         "limits": ["Single problems only. No grouped latency bound or grouped device claim.",
                    "E1 recovered pp vs OFF is not a paired incremental price: 70b gate "
                    "+11.77 pp vs the measured E1/COL -9.918% (codex-review-2 08:25)",
@@ -385,7 +438,7 @@ PATTERNS = [
                     "patch_series": ["pt/handoff-uso2-start-count"],
                     "note": ["handoff/uso2-start-count.md"],
                     "conflicts": "Alternative to 9640a3857e1, not an additional recovery.",
-                    "gaps": ["gfx1201 evidence only, though the host rule applies across arch"]},
+                    "gaps": ["No grouped check or isolated E1/COL price on gfx942."]},
         "derived_from": ["graph/patterns/uso2-keep-start-count.json (recovery-pattern/1)"],
     },
     {

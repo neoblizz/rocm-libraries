@@ -8,6 +8,8 @@ SPDX-License-Identifier: MIT
 [common mode 2 and reset](column-mode.md) through `3d1da8200b1`, then
 `3deb1b496cd` (host) and `5ecc792883c` (tests). Alternative to the band
 cap. Where both produce `0x02020001`, count one edit and one recovery.
+On MI300X, first [check whether OFF already protects columns](preserved-axis.md)
+when the caller cares only about duplicate columns, not an explicit USO mode.
 
 **Change.** Driving K rotation by the M tile instead of the N tile can
 turn two distinct starting addresses into 32. For single problems with
@@ -27,7 +29,45 @@ byte**, with finite outputs, correct index, UID, kernel, grid and words.
 Full D hashes matched historical E1, not necessarily OFF or plain COL.
 No promise about rows. See `graph/edits/codex-handoff-qualification.json`.
 
-**Historical time, not a new benchmark.** Same gfx1201. A = shipped
+**MI300X bitwise check.** On `5ecc792883c` (Release, gfx942, HIP
+70226015), the mode-2 API preserved replicated columns bitwise on
+**16/16** fresh FP16 incumbents. **Rows differed on all 16.** Shipped
+stagger (OFF) preserved rows but failed columns on 15/16; strict USO1
+preserved both on 16/16. Same kernel, actual argument packets and
+build throughout; no manually flipped driver. Eight TT and eight NT
+single GEMMs, GSU1, natural strides, zero-valued bias. Four exact caps
+(8 starts), four rounded (7 → 8), eight re-aimed without lowering SU.
+This qualifies these inputs only, not the cap in isolation. See
+`graph/edits/codex-detaxis-column.json:arms,measured_delta.column` and
+`6eb689764c5:graph/detaxis/column-raw.json:attempts[0:16]`.
+
+**MI300X time: no measurable USO1 slowdown to recover.** On these 16
+incumbents strict USO1 protected both axes, and no USO1/OFF slowdown
+cleared its noise floor. The evidence for E1g here is bitwise column
+equivalence, not a speedup or proof of parity. These are hot packet
+replays after repeating the bitwise checks. Positive median latency
+change means slower. A sign must exceed that problem's mirror-noise
+floor; a magnitude must exceed twice the floor.
+
+| Comparison | Median change | Median floor | Signs over floor | Magnitudes over 2× floor |
+|---|---:|---:|---|---:|
+| E1g / OFF | −0.213% | 2.524 pp | 1 slower, 15 unresolved | 0/16 |
+| E1g / USO1 | −0.193% | 2.288 pp | 1 faster, 15 unresolved | 0/16 |
+| USO1 / OFF (context) | +0.095% | 2.444 pp | 1 faster, 15 unresolved | 0/16 |
+
+Review the two E1g differences above one SD: TT index 2876 (re-aim
+only) **+2.061% vs OFF** and TT index 2366 (exact cap) **−1.688% vs
+USO1**. Neither measures the cap against plain re-aim. No host latency
+or fixed-clock claim. See [D13](../notes/codex-detaxis.md#d13-mi300x-cost-of-column-mode),
+`graph/detaxis/score.json:rows[0:16],summary` and
+`f9cf8b7b104:graph/detaxis/time-raw.json:attempts[0:16]`.
+
+**No new gfx1201 timing.** The [local screen](../notes/codex-detaxis.md#d15-result-no-eligible-local-key)
+found no fresh FP16 TT/NT GridBased key with multiple N-driven starts.
+The following measurements are historical, not a replication of the
+MI300X panel.
+
+**Historical time on gfx1201.** A = shipped
 StaggerU-on, COL = plain column re-aim, E1 = lowered single-problem
 word. Positive latency change is slower. `db6dd744142:data/uso_col_parity_inproc_{summary,intervals}_gfx1201.csv`,
 identical row numbers in both. Nine processes/library, 15 palindrome
@@ -64,7 +104,7 @@ seven cells or the graph sign across kernels (`notes/codex-review-4.md:R67–68`
 the eligible host path. No extra packing, workspace, launches or device
 code. The new defaulted `singleProblem` argument changes the C++ ABI
 (`tensilelite/include/Tensile/ContractionSolution.hpp:calculateAutoStaggerU`);
-rebuild callers. No grouped performance or cross-architecture coverage.
+rebuild callers. No grouped GPU performance or portability guarantee.
 [Run the client tests](../notes/handoff-verification.md) including
 `UsoColumnOnlyKeepsTheShippedStartCount` and
 `UsoGroupedColumnStaggerIgnoresMemberOrder`. Graph pattern:

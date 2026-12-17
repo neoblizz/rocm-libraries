@@ -1,0 +1,4873 @@
+{
+  "constants_sha256": "fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8",
+  "gate_publication": "6eb689764c55be90078dc32c0c59aad556ee264c",
+  "gate_sha256": "cb4e3b486d5910d576ed955775f45b83d6727e6d85bfbee8dfd22fc943c012b1",
+  "gates": "286ee3b35831520f8c53a3eb02405086af209a63",
+  "graph_sha256": "d6cb300bf8cbfc80bf75b048ed569d11c3f2f5239f9f990b500c1ec7b9150003",
+  "implementation_sha256": "e4ab36a02fca65e0699bedbe5ef18d8c04e6e76dda51b98afb4b89fc9f0817d9",
+  "native": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
+  "panel": "d86a15c8791da199b0d04f933e6abf7a7be04ac9",
+  "pattern": "graph/patterns/graph-core-uso2-keep-start-count.json",
+  "pattern_sha256": "72fc3d24358a669cfac50344c8a4611b560afdb3f90d375dca743046d2220995",
+  "plan_sha256": "51800b9ecf8b6be79393575bec4b1408c74af2d287530b281f58e3e30c38c80f",
+  "rows": [
+    {
+      "calls": 4,
+      "cap": 8,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "op:set",
+            {
+              "StaggerU": 8
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2);set(StaggerU=8)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 180708.03689411766,
+            "stock": 180708.03689411766
+          },
+          "inputs_sha256": "986a73aec97843eb743990e50dc13284a7f26035db69484ce9a32886184de108",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 224,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 8,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 224,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 224,
+            "reduction": null,
+            "split": 1,
+            "wgm": 8,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.07743452680233226,
+            "dram_read_bytes": 27787264.0,
+            "fixup_cycles": 0.0,
+            "grid": 224,
+            "l2_miss_bytes": 108527616.0,
+            "l2_read_bytes": 557842432.0,
+            "mall_read_bytes": 108527616.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 224,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 573441
+        },
+        "off": {
+          "cycles": {
+            "ext": 180708.03689411766,
+            "stock": 180708.03689411766
+          },
+          "inputs_sha256": "8b25424db50322749c3d5185d4451b3434ad56e40edf2ca45597988c7902fe18",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 224,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 224,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 224,
+            "reduction": null,
+            "split": 1,
+            "wgm": 8,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.07406451612903225,
+            "dram_read_bytes": 27787264.0,
+            "fixup_cycles": 0.0,
+            "grid": 224,
+            "l2_miss_bytes": 104857600.0,
+            "l2_read_bytes": 557842432.0,
+            "mall_read_bytes": 104857600.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 224,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 180708.03689411766,
+            "stock": 180708.03689411766
+          },
+          "inputs_sha256": "986a73aec97843eb743990e50dc13284a7f26035db69484ce9a32886184de108",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 224,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 224,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 224,
+            "reduction": null,
+            "split": 1,
+            "wgm": 8,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.7113806451612905,
+            "dram_read_bytes": 27787264.0,
+            "fixup_cycles": 0.0,
+            "grid": 224,
+            "l2_miss_bytes": 104857600.0,
+            "l2_read_bytes": 557842432.0,
+            "mall_read_bytes": 104857600.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 224,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "9c4e8b8c610f533c7281e0f55429b6d1a8501ef2abef2baafa732676ae0d29fd",
+      "identity": "8e569e47aec77a2b21758d122bd6d68aa90f0a59c01d79d1a2005fba8672b638",
+      "key": {
+        "arch": "gfx942",
+        "body": "b180db1ce46c8d5a3ea4c57878cadeb08ec414470e1bfa88dd0cf639e4c95eab",
+        "id": "d7-fe49e073127667a9",
+        "index": 2286,
+        "macro": "gfx942|f16|96|512|64",
+        "problem": "gfx942|2688|4096|2048|1",
+        "symbol": "38e3a1ec751aa81905d17cc12f09436274e0c5d07b0068c8b3d6b358325a6713",
+        "uid": "0uR2w4yIMG2k"
+      },
+      "layout": "TT",
+      "refusal": null,
+      "stratum": "exact",
+      "validation_sha256": "b1b9a3dabc1c18f8b2bd58cf40e0bc27a2e51e45238b90971af86d02e00a7cf5"
+    },
+    {
+      "calls": 4,
+      "cap": 8,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "op:set",
+            {
+              "StaggerU": 8
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2);set(StaggerU=8)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 224012.9283764706,
+            "stock": 224012.9283764706
+          },
+          "inputs_sha256": "173a93d88ae02a1c43d2d82c9a007bce311a60a104c0bef112bc1faa8187fabc",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 248,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 8,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 8,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 248,
+            "expected_reduction": null,
+            "flags": [],
+            "grid": 248,
+            "reduction": null,
+            "split": 1,
+            "wgm": 8,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.028491894901827,
+            "dram_read_bytes": 28835840.0,
+            "fixup_cycles": 0.0,
+            "grid": 248,
+            "l2_miss_bytes": 126287872.0,
+            "l2_read_bytes": 520093696.0,
+            "mall_read_bytes": 126287872.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 248,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 573441
+        },
+        "off": {
+          "cycles": {
+            "ext": 224012.9283764706,
+            "stock": 224012.9283764706
+          },
+          "inputs_sha256": "c347389189afa5a10fb999174549e42487a6a6ac7dd714df23be7f1d9d200825",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 248,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 8,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 248,
+            "expected_reduction": null,
+            "flags": [],
+            "grid": 248,
+            "reduction": null,
+            "split": 1,
+            "wgm": 8,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.04238936961035133,
+            "dram_read_bytes": 28835840.0,
+            "fixup_cycles": 0.0,
+            "grid": 248,
+            "l2_miss_bytes": 122306560.0,
+            "l2_read_bytes": 520093696.0,
+            "mall_read_bytes": 122306560.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 248,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 224012.9283764706,
+            "stock": 224012.9283764706
+          },
+          "inputs_sha256": "173a93d88ae02a1c43d2d82c9a007bce311a60a104c0bef112bc1faa8187fabc",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 248,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 8,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 248,
+            "expected_reduction": null,
+            "flags": [],
+            "grid": 248,
+            "reduction": null,
+            "split": 1,
+            "wgm": 8,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.049776205866211315,
+            "dram_read_bytes": 28835840.0,
+            "fixup_cycles": 0.0,
+            "grid": 248,
+            "l2_miss_bytes": 120586240.0,
+            "l2_read_bytes": 520093696.0,
+            "mall_read_bytes": 120586240.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 248,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "2185c976374ea366c13e34b955bc17161e483e2fa1f9abb9d99dabe55475e422",
+      "identity": "ca417b1ad58e1eee6eff610b11a10e1e93205c1cb846d1ac5244347cdb73c95c",
+      "key": {
+        "arch": "gfx942",
+        "body": "b4e63b69b012522d7d7c22e44e818ff2b267de7ee00550db46d6bf2dbc38909f",
+        "id": "d7-e18e300ce16da7c3",
+        "index": 2366,
+        "macro": "gfx942|f16|128|384|32",
+        "problem": "gfx942|3968|3072|2048|1",
+        "symbol": "b56e40ea41b896379bb18a597b96dbef90d03b1ecd44d25a49a8c445ffeb997b",
+        "uid": "0uR2w4y8vCba"
+      },
+      "layout": "TT",
+      "refusal": null,
+      "stratum": "exact",
+      "validation_sha256": "4471cfad225b816d71b71d912032fe52beb1cc71c61368b0a91a8d05db64a1d4"
+    },
+    {
+      "calls": 4,
+      "cap": 8,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "op:set",
+            {
+              "StaggerU": 8
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2);set(StaggerU=8)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 205203.31331764706,
+            "stock": 205203.31331764706
+          },
+          "inputs_sha256": "6d0cca63ce62a09cb5ed79c09f2f20dfeaeaaeb596bd6cf42746a8c4f28a32cb",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 248,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 8,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 248,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 248,
+            "reduction": null,
+            "split": 1,
+            "wgm": 8,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.00253030862182416,
+            "dram_read_bytes": 29097984.0,
+            "fixup_cycles": 0.0,
+            "grid": 248,
+            "l2_miss_bytes": 88276992.0,
+            "l2_read_bytes": 715128832.0,
+            "mall_read_bytes": 88276992.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 248,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 573441
+        },
+        "off": {
+          "cycles": {
+            "ext": 205203.31331764706,
+            "stock": 205203.31331764706
+          },
+          "inputs_sha256": "314607189bf51be3371aa5b8a6d2693b9421028e113f508f0aa1d8d062ee6667",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 248,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 248,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 248,
+            "reduction": null,
+            "split": 1,
+            "wgm": 8,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.001918980637485364,
+            "dram_read_bytes": 29097984.0,
+            "fixup_cycles": 0.0,
+            "grid": 248,
+            "l2_miss_bytes": 85983232.0,
+            "l2_read_bytes": 715128832.0,
+            "mall_read_bytes": 85983232.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 248,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 205203.31331764706,
+            "stock": 205203.31331764706
+          },
+          "inputs_sha256": "6d0cca63ce62a09cb5ed79c09f2f20dfeaeaaeb596bd6cf42746a8c4f28a32cb",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 248,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 248,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 248,
+            "reduction": null,
+            "split": 1,
+            "wgm": 8,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.001918980637485364,
+            "dram_read_bytes": 29097984.0,
+            "fixup_cycles": 0.0,
+            "grid": 248,
+            "l2_miss_bytes": 85983232.0,
+            "l2_read_bytes": 715128832.0,
+            "mall_read_bytes": 85983232.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 248,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "ddd31ccff22cd5bd1cbb32efa0d61a07579b2d4dbde136cb2eb71fc52dcbdfec",
+      "identity": "07888b932dbe670b342657505cbfb683c07215b15844cf68e07aa4a1e7c39df5",
+      "key": {
+        "arch": "gfx942",
+        "body": "1cde5867d5bf9bb04f29b9a1d5916f2a7f87c8f9b6cbeb857e232cb214f17dce",
+        "id": "d7-ef96fb04d2004125",
+        "index": 22,
+        "macro": "gfx942|f16|64|640|32",
+        "problem": "gfx942|1984|5120|2048|1",
+        "symbol": "f6cc1ba94e1efd3c8587c85fc9ffcc8ddf3c65874cc31a7830e38d13715bded0",
+        "uid": "0uR2vuyGZhaq"
+      },
+      "layout": "NT",
+      "refusal": null,
+      "stratum": "exact",
+      "validation_sha256": "fd71e173f8e1cce1fdaa0b69caac4cb8d39a90a07eb37325c92be7a0db44289d"
+    },
+    {
+      "calls": 4,
+      "cap": 8,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "op:set",
+            {
+              "StaggerU": 8
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2);set(StaggerU=8)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 251541.81082352943,
+            "stock": 251541.81082352943
+          },
+          "inputs_sha256": "9bc43ed6db1584ad6b1e076520936ae9886e15d57bb25a190f93a2b5c3f5f5ad",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 248,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 8,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 8,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 248,
+            "expected_reduction": null,
+            "flags": [],
+            "grid": 248,
+            "reduction": null,
+            "split": 1,
+            "wgm": 8,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.0006581234693855511,
+            "dram_read_bytes": 30932992.0,
+            "fixup_cycles": 0.0,
+            "grid": 248,
+            "l2_miss_bytes": 144015360.0,
+            "l2_read_bytes": 585105408.0,
+            "mall_read_bytes": 144015360.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 248,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 573441
+        },
+        "off": {
+          "cycles": {
+            "ext": 251541.81082352943,
+            "stock": 251541.81082352943
+          },
+          "inputs_sha256": "b22cb62012372e1e98bbb88b6c954777d3c79764dcc4356c008f832b1640fde3",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 248,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 8,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 248,
+            "expected_reduction": null,
+            "flags": [],
+            "grid": 248,
+            "reduction": null,
+            "split": 1,
+            "wgm": 8,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.0009072964610588384,
+            "dram_read_bytes": 30932992.0,
+            "fixup_cycles": 0.0,
+            "grid": 248,
+            "l2_miss_bytes": 139083776.0,
+            "l2_read_bytes": 585105408.0,
+            "mall_read_bytes": 139083776.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 248,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 251541.81082352943,
+            "stock": 251541.81082352943
+          },
+          "inputs_sha256": "9bc43ed6db1584ad6b1e076520936ae9886e15d57bb25a190f93a2b5c3f5f5ad",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 248,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 8,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 248,
+            "expected_reduction": null,
+            "flags": [],
+            "grid": 248,
+            "reduction": null,
+            "split": 1,
+            "wgm": 8,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.0006785829083574745,
+            "dram_read_bytes": 30932992.0,
+            "fixup_cycles": 0.0,
+            "grid": 248,
+            "l2_miss_bytes": 137363456.0,
+            "l2_read_bytes": 585105408.0,
+            "mall_read_bytes": 137363456.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 248,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "bd3f81746386eb5b9ff28aa4a6f6f83b2941b71e6c964b623e4389c8d974457e",
+      "identity": "fcbfd102d5c5fae2425ad690b4816306caee0b981e9f8e3e7c783fcdd738e044",
+      "key": {
+        "arch": "gfx942",
+        "body": "9362cff710835c2c297495b2e5b4d655d56260a3c8f72a27b6b35c01555c39e0",
+        "id": "d7-2c98cdbe59f4db8d",
+        "index": 78,
+        "macro": "gfx942|f16|128|448|32",
+        "problem": "gfx942|3968|3584|2048|1",
+        "symbol": "7c168aceeae81dd9a59035e2f5830a022f97359f334858204c3abb6085d0fb02",
+        "uid": "0uR2vuyAJt4v"
+      },
+      "layout": "NT",
+      "refusal": null,
+      "stratum": "exact",
+      "validation_sha256": "943e3eea5cd4042a0cb8c6b6b0614ac9710772c8499b99ff42446e7fcbf3c825"
+    },
+    {
+      "calls": 10,
+      "cap": 8,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "op:set",
+            {
+              "StaggerU": 8
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2);set(StaggerU=8)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 61631.660800000005,
+            "stock": 61631.660800000005
+          },
+          "inputs_sha256": "6a2df2a1f14c0e62a2e8964e0a20f51a9ef65e47ac6cf9613369942421f7609f",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 217,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 8,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 217,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 217,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.08642592064587219,
+            "dram_read_bytes": 9371648.0,
+            "fixup_cycles": 0.0,
+            "grid": 217,
+            "l2_miss_bytes": 28901376.0,
+            "l2_read_bytes": 241762304.0,
+            "mall_read_bytes": 28901376.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 217,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 573441
+        },
+        "off": {
+          "cycles": {
+            "ext": 61631.660800000005,
+            "stock": 61631.660800000005
+          },
+          "inputs_sha256": "605f5dec23e93bec8c0c9acbc95c99298d146d905611c194e6f2ee216cea722d",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 217,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 217,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 217,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.06830006281399739,
+            "dram_read_bytes": 9371648.0,
+            "fixup_cycles": 0.0,
+            "grid": 217,
+            "l2_miss_bytes": 28901376.0,
+            "l2_read_bytes": 241762304.0,
+            "mall_read_bytes": 28901376.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 217,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 61631.660800000005,
+            "stock": 61631.660800000005
+          },
+          "inputs_sha256": "6a2df2a1f14c0e62a2e8964e0a20f51a9ef65e47ac6cf9613369942421f7609f",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 217,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 217,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 217,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.17541592503190045,
+            "dram_read_bytes": 9371648.0,
+            "fixup_cycles": 0.0,
+            "grid": 217,
+            "l2_miss_bytes": 28901376.0,
+            "l2_read_bytes": 241762304.0,
+            "mall_read_bytes": 28901376.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 217,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "98bbc41f7c9227c657592850d2c27471ec83af5a42fc0075bebac39849cef38d",
+      "identity": "09ddc85fac807015cca411c6b74473efe0aed321652f9bde707031a0983399ba",
+      "key": {
+        "arch": "gfx942",
+        "body": "e4542ea7a3f8cf6164f7e92aed82e7da51e5d2c6c7e6ca9d409134647b0b0d19",
+        "id": "d7-aa228ef66b9da6b4",
+        "index": 2113,
+        "macro": "gfx942|f16|32|512|64",
+        "problem": "gfx942|992|3584|1024|1",
+        "symbol": "f1e448407aa416fe38aeecd999201f9682033f0c4832569f7c69ab42e7001a82",
+        "uid": "0uR2w4yeGKuW"
+      },
+      "layout": "TT",
+      "refusal": null,
+      "stratum": "rounded",
+      "validation_sha256": "7586e4b5bba3426ffc681433650b9e67481064e848f0db28a5457ac2e47b32a7"
+    },
+    {
+      "calls": 4,
+      "cap": 8,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "op:set",
+            {
+              "StaggerU": 8
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2);set(StaggerU=8)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 261846.1359782805,
+            "stock": 261846.1359782805
+          },
+          "inputs_sha256": "ccf088dc4fc1537e3c0f1c7cb8147cd86c61fee8835076de99812bf14abcbf4e",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 252,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 8,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 8,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 252,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 252,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.07394448838566249,
+            "dram_read_bytes": 32505856.0,
+            "fixup_cycles": 0.0,
+            "grid": 252,
+            "l2_miss_bytes": 140050432.0,
+            "l2_read_bytes": 622854144.0,
+            "mall_read_bytes": 140050432.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 252,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 573441
+        },
+        "off": {
+          "cycles": {
+            "ext": 261846.1359782805,
+            "stock": 261846.1359782805
+          },
+          "inputs_sha256": "1f3d81933d658ae3c876e7b10fc95f4e50937ea2e4ce0c2b0d40b36f5358bfe2",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 252,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 8,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 252,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 252,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.08737097613866478,
+            "dram_read_bytes": 32505856.0,
+            "fixup_cycles": 0.0,
+            "grid": 252,
+            "l2_miss_bytes": 133308416.0,
+            "l2_read_bytes": 622854144.0,
+            "mall_read_bytes": 133308416.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 252,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 261846.1359782805,
+            "stock": 261846.1359782805
+          },
+          "inputs_sha256": "ccf088dc4fc1537e3c0f1c7cb8147cd86c61fee8835076de99812bf14abcbf4e",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 252,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 8,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 252,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 252,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.09580544292435701,
+            "dram_read_bytes": 32505856.0,
+            "fixup_cycles": 0.0,
+            "grid": 252,
+            "l2_miss_bytes": 131596288.0,
+            "l2_read_bytes": 622854144.0,
+            "mall_read_bytes": 131596288.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 252,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "334a4cb07f7f61aaebff266b6e8976a7690171674b08db63b89986bcd6d3fa8b",
+      "identity": "a32914638bc11272a54114d3e14955ab5f59ac9831a3a0a745c1c185e82bb87c",
+      "key": {
+        "arch": "gfx942",
+        "body": "6b170c0be17409a07964d36030660789ded92e2441192fe93d4296b7cbed09af",
+        "id": "d7-bfd9fc2ffce5c142",
+        "index": 2356,
+        "macro": "gfx942|f16|128|512|32",
+        "problem": "gfx942|4608|3328|2048|1",
+        "symbol": "0e027c6804f6c4e2ff1bf4e47800156471ada6e24018722ffd9f05b2f6da5986",
+        "uid": "0uR2w4yAe5SV"
+      },
+      "layout": "TT",
+      "refusal": null,
+      "stratum": "rounded",
+      "validation_sha256": "5da3fa500b6f4b1b711b6b8e046efefe89dd16f411af7a9870d8dbe797ce5ba2"
+    },
+    {
+      "calls": 4,
+      "cap": 8,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "op:set",
+            {
+              "StaggerU": 8
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2);set(StaggerU=8)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 375184.46644705883,
+            "stock": 375184.46644705883
+          },
+          "inputs_sha256": "1d009ba1205fd25903ed1d7068c6bdf7c26cbd0a9522cbdab5abf3346a11370c",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 252,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 8,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 252,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 252,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.013632485639138076,
+            "dram_read_bytes": 57671680.0,
+            "fixup_cycles": 0.0,
+            "grid": 252,
+            "l2_miss_bytes": 259883008.0,
+            "l2_read_bytes": 1255145472.0,
+            "mall_read_bytes": 259883008.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 252,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 573441
+        },
+        "off": {
+          "cycles": {
+            "ext": 375184.46644705883,
+            "stock": 375184.46644705883
+          },
+          "inputs_sha256": "d391d7ac43dfec728d32491dcd62f73235b8a59250a21785cfa188deefc93c6b",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 252,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 252,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 252,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.011797235023041438,
+            "dram_read_bytes": 57671680.0,
+            "fixup_cycles": 0.0,
+            "grid": 252,
+            "l2_miss_bytes": 256901120.0,
+            "l2_read_bytes": 1255145472.0,
+            "mall_read_bytes": 256901120.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 252,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 375184.46644705883,
+            "stock": 375184.46644705883
+          },
+          "inputs_sha256": "1d009ba1205fd25903ed1d7068c6bdf7c26cbd0a9522cbdab5abf3346a11370c",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 252,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 252,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 252,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.011797235023041438,
+            "dram_read_bytes": 57671680.0,
+            "fixup_cycles": 0.0,
+            "grid": 252,
+            "l2_miss_bytes": 256901120.0,
+            "l2_read_bytes": 1255145472.0,
+            "mall_read_bytes": 256901120.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 252,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "0f01201e3ae609b8687972b46ec69d93d9edbf26fbfffb101fdd9123f53c3419",
+      "identity": "9db5cb9d59dbbd2e79470ce8cd2cfd1fa7d5697390b5b99fd5b76be5efc5ddaf",
+      "key": {
+        "arch": "gfx942",
+        "body": "b8e5d568f365b576b8f039b030a94e62a661a84e382dccfa516de0239d16e465",
+        "id": "d7-df9dcb379c6be819",
+        "index": 44,
+        "macro": "gfx942|f16|96|512|32",
+        "problem": "gfx942|3456|3584|4096|1",
+        "symbol": "1b688dd4100ca1de0b0eb244c61b557d225e695be378492c0a2f8f0cf93336fe",
+        "uid": "0uR2vuyEXnf4"
+      },
+      "layout": "NT",
+      "refusal": null,
+      "stratum": "rounded",
+      "validation_sha256": "27e1ba67771e20296816f47b0e7d728c881f1e3ebba931d2b2044c8aa98b8c38"
+    },
+    {
+      "calls": 4,
+      "cap": 8,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "op:set",
+            {
+              "StaggerU": 8
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2);set(StaggerU=8)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 389185.1207529412,
+            "stock": 389185.1207529412
+          },
+          "inputs_sha256": "7f647ef17da03ac11f2363d328157239cae063e0faac7a1c6003609264a36ca4",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 266,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 8,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 266,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 266,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.03226329153330165,
+            "dram_read_bytes": 61865984.0,
+            "fixup_cycles": 0.0,
+            "grid": 266,
+            "l2_miss_bytes": 236830720.0,
+            "l2_read_bytes": 1115684864.0,
+            "mall_read_bytes": 236830720.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 266,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 573441
+        },
+        "off": {
+          "cycles": {
+            "ext": 389185.1207529412,
+            "stock": 389185.1207529412
+          },
+          "inputs_sha256": "992d2f87377264f0e6f5a987372771eb68838b583e5ae143aee314fd3ab56c70",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 266,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 266,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 266,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.03226353802218771,
+            "dram_read_bytes": 61865984.0,
+            "fixup_cycles": 0.0,
+            "grid": 266,
+            "l2_miss_bytes": 227409920.0,
+            "l2_read_bytes": 1115684864.0,
+            "mall_read_bytes": 227409920.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 266,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 389185.1207529412,
+            "stock": 389185.1207529412
+          },
+          "inputs_sha256": "7f647ef17da03ac11f2363d328157239cae063e0faac7a1c6003609264a36ca4",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 266,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 266,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 266,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.03226369960469856,
+            "dram_read_bytes": 61865984.0,
+            "fixup_cycles": 0.0,
+            "grid": 266,
+            "l2_miss_bytes": 224395264.0,
+            "l2_read_bytes": 1115684864.0,
+            "mall_read_bytes": 224395264.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 266,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "7d014d3592997079f144a117327f3f5053685a673cf63f8c1cb9807f9ac63324",
+      "identity": "d71494eda1666557b2db7776f10f6e37773b963f8cbfb2b2bf61852a83d02112",
+      "key": {
+        "arch": "gfx942",
+        "body": "3f132075dfec6cb8df5118177cf3f73c8ae59ae747a1d0139205fd36ba26d864",
+        "id": "d7-6b771faf91cccd78",
+        "index": 521,
+        "macro": "gfx942|f16|128|384|64",
+        "problem": "gfx942|4864|2688|4096|1",
+        "symbol": "1d21e0c9aae9f3250e531a711b524793876164ed9f545e34344dd3d2cce5ebb3",
+        "uid": "0uR2vuxG6h3M"
+      },
+      "layout": "NT",
+      "refusal": null,
+      "stratum": "rounded",
+      "validation_sha256": "766a373dacb09099320a872de582e7121cb6588f8628cd32478aa4657abfb76d"
+    },
+    {
+      "calls": 25,
+      "cap": null,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 27821.318536898398,
+            "stock": 27821.318536898398
+          },
+          "inputs_sha256": "3ea77740af3f2b543c45adee7f9aa3ea74fdfb6985b11f4cb8abd98e71eba24a",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 279,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 8,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 279,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 279,
+            "reduction": null,
+            "split": 1,
+            "wgm": 3,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.00012305792588064164,
+            "dram_read_bytes": 2457600.0,
+            "fixup_cycles": 0.0,
+            "grid": 279,
+            "l2_miss_bytes": 10715136.0,
+            "l2_read_bytes": 53837824.0,
+            "mall_read_bytes": 10715136.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 279,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 1097729
+        },
+        "off": {
+          "cycles": {
+            "ext": 27821.318536898398,
+            "stock": 27821.318536898398
+          },
+          "inputs_sha256": "49885fd867b48f1cc12e2f48552c80cd8d38376701d9e222be8d19b0166dc9f1",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 279,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 8,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 279,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 279,
+            "reduction": null,
+            "split": 1,
+            "wgm": 3,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.0009041867808461689,
+            "dram_read_bytes": 2457600.0,
+            "fixup_cycles": 0.0,
+            "grid": 279,
+            "l2_miss_bytes": 10715136.0,
+            "l2_read_bytes": 53837824.0,
+            "mall_read_bytes": 10715136.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 279,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 27821.318536898398,
+            "stock": 27821.318536898398
+          },
+          "inputs_sha256": "3ea77740af3f2b543c45adee7f9aa3ea74fdfb6985b11f4cb8abd98e71eba24a",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 279,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 279,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 279,
+            "reduction": null,
+            "split": 1,
+            "wgm": 3,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.05566400858694599,
+            "dram_read_bytes": 2457600.0,
+            "fixup_cycles": 0.0,
+            "grid": 279,
+            "l2_miss_bytes": 10715136.0,
+            "l2_read_bytes": 53837824.0,
+            "mall_read_bytes": 10715136.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 279,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "053c49695e3ad2ddcc78c999f0842651493d613a345f52f5e25136b66cb1526c",
+      "identity": "00f9767848818ad69d683280d8fcbc3b56977ecb9469dadac5e6be846ae4430f",
+      "key": {
+        "arch": "gfx942",
+        "body": "778a45bcde945f685feb629fd4c6b9be758ac061b2c1ee141d81fce11bc60ddf",
+        "id": "d7-32aeec9f23f1d5f0",
+        "index": 2831,
+        "macro": "gfx942|f16|64|320|32",
+        "problem": "gfx942|1984|2816|256|1",
+        "symbol": "b36d6a199d9c79127c5e36ea8e42172413e2fdcddc77338ab8c28d68a198f194",
+        "uid": "0uR2w4xHmAl4"
+      },
+      "layout": "TT",
+      "refusal": null,
+      "stratum": "control",
+      "validation_sha256": "87e7051a0b29f73994038c64277632cfb0a93c1ecbee584e87e804fdbc7d7c40"
+    },
+    {
+      "calls": 4,
+      "cap": null,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 110073.62715498722,
+            "stock": 110073.62715498722
+          },
+          "inputs_sha256": "3128a53eb6200b931d22ed140a871dd8d28f73e4a716b93147057a00b69cbca4",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 304,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 304,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 304,
+            "reduction": null,
+            "split": 1,
+            "wgm": 4,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.03315640931583558,
+            "dram_read_bytes": 22806528.0,
+            "fixup_cycles": 0.0,
+            "grid": 304,
+            "l2_miss_bytes": 72876032.0,
+            "l2_read_bytes": 415236096.0,
+            "mall_read_bytes": 72876032.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 304,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 1097729
+        },
+        "off": {
+          "cycles": {
+            "ext": 110073.62715498722,
+            "stock": 110073.62715498722
+          },
+          "inputs_sha256": "a3d050b2bd93adc81d0d33be3480fb5b82cea3557368e2ac6eb81a36bf3c68ba",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 304,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 304,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 304,
+            "reduction": null,
+            "split": 1,
+            "wgm": 4,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.05827464511306771,
+            "dram_read_bytes": 22806528.0,
+            "fixup_cycles": 0.0,
+            "grid": 304,
+            "l2_miss_bytes": 66519040.0,
+            "l2_read_bytes": 415236096.0,
+            "mall_read_bytes": 66519040.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 304,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 110073.62715498722,
+            "stock": 110073.62715498722
+          },
+          "inputs_sha256": "3128a53eb6200b931d22ed140a871dd8d28f73e4a716b93147057a00b69cbca4",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 304,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 304,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 304,
+            "reduction": null,
+            "split": 1,
+            "wgm": 4,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.5569131616931287,
+            "dram_read_bytes": 22806528.0,
+            "fixup_cycles": 0.0,
+            "grid": 304,
+            "l2_miss_bytes": 65011712.0,
+            "l2_read_bytes": 415236096.0,
+            "mall_read_bytes": 65011712.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 304,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "497d8e9b7662ffe96e6c5c0c5d3b6ede0d0356c3047a42390fd8cd28ece653b3",
+      "identity": "c305b3fc8c1bfe9e45ed45e50184e62ed8f7684933b52b99b32835042e83c4cd",
+      "key": {
+        "arch": "gfx942",
+        "body": "b29f205e6064ddee80b5a81e6653ad73f10ad489dd211abdac531ba358d5ec98",
+        "id": "d7-b1a27c2a3ea2924e",
+        "index": 2839,
+        "macro": "gfx942|f16|80|256|64",
+        "problem": "gfx942|1472|4096|2048|1",
+        "symbol": "bf48bc6d99b376997483f57827a5f0790e4b52268ee05afaba2141b4e5d7e08e",
+        "uid": "0uR2w4xGpjxq"
+      },
+      "layout": "TT",
+      "refusal": null,
+      "stratum": "control",
+      "validation_sha256": "e2aa6f88d8dd9cea697fe8892509cd0bda75e7ddac213c4c320b4480fa49e972"
+    },
+    {
+      "calls": 38,
+      "cap": null,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 27043.49327058824,
+            "stock": 27043.49327058824
+          },
+          "inputs_sha256": "53993e5344c1208e3493dc6ba53fa3e504ba054183e005c3da1a9bddd6213f2b",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 294,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 294,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 294,
+            "reduction": null,
+            "split": 1,
+            "wgm": 6,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.0111688077163979,
+            "dram_read_bytes": 6193152.0,
+            "fixup_cycles": 0.0,
+            "grid": 294,
+            "l2_miss_bytes": 11927552.0,
+            "l2_read_bytes": 67436544.0,
+            "mall_read_bytes": 11927552.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 294,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 1097729
+        },
+        "off": {
+          "cycles": {
+            "ext": 27043.49327058824,
+            "stock": 27043.49327058824
+          },
+          "inputs_sha256": "ddb56e314b75ed198a79a69af255fb1a110c18db0948de27bd63509d23643400",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 294,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 294,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 294,
+            "reduction": null,
+            "split": 1,
+            "wgm": 6,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.011485673498725568,
+            "dram_read_bytes": 6193152.0,
+            "fixup_cycles": 0.0,
+            "grid": 294,
+            "l2_miss_bytes": 11927552.0,
+            "l2_read_bytes": 67436544.0,
+            "mall_read_bytes": 11927552.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 294,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 27043.49327058824,
+            "stock": 27043.49327058824
+          },
+          "inputs_sha256": "53993e5344c1208e3493dc6ba53fa3e504ba054183e005c3da1a9bddd6213f2b",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 294,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 1,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 294,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 294,
+            "reduction": null,
+            "split": 1,
+            "wgm": 6,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.10307700098554404,
+            "dram_read_bytes": 6193152.0,
+            "fixup_cycles": 0.0,
+            "grid": 294,
+            "l2_miss_bytes": 11927552.0,
+            "l2_read_bytes": 67436544.0,
+            "mall_read_bytes": 11927552.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 294,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "65d6358c33ac8ce4bbf0a3164b42988d0cb68619810c4a2267d9ddde189e220d",
+      "identity": "5aba670bafd14608ec2667c7023928ae800a5c5a584139f045525bd24ca5fb11",
+      "key": {
+        "arch": "gfx942",
+        "body": "ff1b62d4041ca87d8c4e05b92ea5ff40066d10f1f1ed73ecfbedf19bd325ac6e",
+        "id": "d7-8fed9918c53b9ae4",
+        "index": 2817,
+        "macro": "gfx942|f16|48|64|64",
+        "problem": "gfx942|336|2688|1024|1",
+        "symbol": "1eac704b238094d6155d982908f799f819e6ff69ac2cd65658e76e46cd4daaa1",
+        "uid": "0uR2w4xJKYC6"
+      },
+      "layout": "TT",
+      "refusal": null,
+      "stratum": "control",
+      "validation_sha256": "bfe967dd7bc1a35d7633ddc55735e082bcc2f36870b5c9d4a93db4865a7fffb9"
+    },
+    {
+      "calls": 4,
+      "cap": null,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 189124.4864,
+            "stock": 189124.4864
+          },
+          "inputs_sha256": "a71752cfc028e46947250d81736dbd16208169751e8a57b841bbbdc111227ce4",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 286,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 286,
+            "expected_reduction": null,
+            "flags": [],
+            "grid": 286,
+            "reduction": null,
+            "split": 1,
+            "wgm": 6,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.01866679957606506,
+            "dram_read_bytes": 38797312.0,
+            "fixup_cycles": 0.0,
+            "grid": 286,
+            "l2_miss_bytes": 137265152.0,
+            "l2_read_bytes": 627048448.0,
+            "mall_read_bytes": 137265152.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 286,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 1097729
+        },
+        "off": {
+          "cycles": {
+            "ext": 189124.4864,
+            "stock": 189124.4864
+          },
+          "inputs_sha256": "1d78db2e4de1d5a932426378a08b3a7c0098b3b9db9bd1bd7f74053921fa550c",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 286,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 286,
+            "expected_reduction": null,
+            "flags": [],
+            "grid": 286,
+            "reduction": null,
+            "split": 1,
+            "wgm": 6,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.09868073362429285,
+            "dram_read_bytes": 38797312.0,
+            "fixup_cycles": 0.0,
+            "grid": 286,
+            "l2_miss_bytes": 135553024.0,
+            "l2_read_bytes": 627048448.0,
+            "mall_read_bytes": 135553024.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 286,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 189124.4864,
+            "stock": 189124.4864
+          },
+          "inputs_sha256": "a71752cfc028e46947250d81736dbd16208169751e8a57b841bbbdc111227ce4",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 286,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 286,
+            "expected_reduction": null,
+            "flags": [],
+            "grid": 286,
+            "reduction": null,
+            "split": 1,
+            "wgm": 6,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.3217619177575776,
+            "dram_read_bytes": 38797312.0,
+            "fixup_cycles": 0.0,
+            "grid": 286,
+            "l2_miss_bytes": 131596288.0,
+            "l2_read_bytes": 627048448.0,
+            "mall_read_bytes": 131596288.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 286,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "cca4e72ff13ffccf146c34283b3839a6082dcb22bd9ed9590dbe80f0be901dbe",
+      "identity": "89e1c6b822c64c9553b015cd5b79173054b9c8df45f576cc719e0a6c3e449409",
+      "key": {
+        "arch": "gfx942",
+        "body": "a4b2ebb2a27b74f1164b8a81596a104f88d0657131b21d28ff9ae453ef1f72ab",
+        "id": "d7-0fcfe3647d8e1af7",
+        "index": 2876,
+        "macro": "gfx942|f16|144|128|64",
+        "problem": "gfx942|3072|1664|4096|1",
+        "symbol": "0fb43181598bb067a529e2d8aa8291524e1924c9e689eeefcd1e94bc6c876111",
+        "uid": "0uR2w4xDBu15"
+      },
+      "layout": "TT",
+      "refusal": null,
+      "stratum": "control",
+      "validation_sha256": "1b94b342f0431c62ac0869acafe8a2d5fa922a33009c2d8b13dcd9da2ae5dfd2"
+    },
+    {
+      "calls": 4,
+      "cap": null,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 130013.21524705882,
+            "stock": 130013.21524705882
+          },
+          "inputs_sha256": "34619aff7a524364ee89d62307a94d7245558740ef3246aed1bd547f4e05c394",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 240,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 8,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 240,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 240,
+            "reduction": null,
+            "split": 1,
+            "wgm": 15,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.12447491479749541,
+            "dram_read_bytes": 23068672.0,
+            "fixup_cycles": 0.0,
+            "grid": 240,
+            "l2_miss_bytes": 101842944.0,
+            "l2_read_bytes": 566231040.0,
+            "mall_read_bytes": 101842944.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 240,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 1097729
+        },
+        "off": {
+          "cycles": {
+            "ext": 130013.21524705882,
+            "stock": 130013.21524705882
+          },
+          "inputs_sha256": "9364946f562e557a860ddf41a4cf283ecb3e4b800be2cfd36c4397c04d7cfb83",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 240,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 8,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 240,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 240,
+            "reduction": null,
+            "split": 1,
+            "wgm": 15,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.13828327771598067,
+            "dram_read_bytes": 23068672.0,
+            "fixup_cycles": 0.0,
+            "grid": 240,
+            "l2_miss_bytes": 114032640.0,
+            "l2_read_bytes": 566231040.0,
+            "mall_read_bytes": 114032640.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 240,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 130013.21524705882,
+            "stock": 130013.21524705882
+          },
+          "inputs_sha256": "34619aff7a524364ee89d62307a94d7245558740ef3246aed1bd547f4e05c394",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 240,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 8,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 240,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 240,
+            "reduction": null,
+            "split": 1,
+            "wgm": 15,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.12701612903225803,
+            "dram_read_bytes": 23068672.0,
+            "fixup_cycles": 0.0,
+            "grid": 240,
+            "l2_miss_bytes": 100663296.0,
+            "l2_read_bytes": 566231040.0,
+            "mall_read_bytes": 100663296.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 240,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "60e921c1e885c134d30e5e72535f395b678627ecf06d97b20aa5a6689f867401",
+      "identity": "a60ea3eeb4a8cbdb81fa8a68b6f0b857f1a67666a74d146091626a17f2b59979",
+      "key": {
+        "arch": "gfx942",
+        "body": "88d29520148802a06d2f36ce7330330cfbd42be40edaadec44d0ef1a05ceaf68",
+        "id": "d7-686715ba9acf52a4",
+        "index": 573,
+        "macro": "gfx942|f16|512|64|64",
+        "problem": "gfx942|2560|3072|2048|1",
+        "symbol": "c56ea260a8a12cb2e485d3c54e0f156318d144eb2b74ef4d01068aa68659a3a7",
+        "uid": "0uR2vuxAPyaE"
+      },
+      "layout": "NT",
+      "refusal": null,
+      "stratum": "control",
+      "validation_sha256": "877bde5465c479c5a9d03c691b36f89647e72c52cf18209f96d0bf535852a6e3"
+    },
+    {
+      "calls": 4,
+      "cap": null,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 144743.55162352943,
+            "stock": 144743.55162352943
+          },
+          "inputs_sha256": "4b3dbdae5a1b32de0f8c5d5e58a91bfa30e38c6b22e1cdb596e4d8a7160fb4fc",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 250,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 250,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 250,
+            "reduction": null,
+            "split": 1,
+            "wgm": 16,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.13956788562575514,
+            "dram_read_bytes": 23592960.0,
+            "fixup_cycles": 0.0,
+            "grid": 250,
+            "l2_miss_bytes": 106844160.0,
+            "l2_read_bytes": 589824000.0,
+            "mall_read_bytes": 106844160.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 250,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 1097729
+        },
+        "off": {
+          "cycles": {
+            "ext": 144743.55162352943,
+            "stock": 144743.55162352943
+          },
+          "inputs_sha256": "5ea436299751ce028e06a7e7dbb4baac1f3c6f5cdcc7e41299064f81b308e426",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 250,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 250,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 250,
+            "reduction": null,
+            "split": 1,
+            "wgm": 16,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.15672050086839803,
+            "dram_read_bytes": 23592960.0,
+            "fixup_cycles": 0.0,
+            "grid": 250,
+            "l2_miss_bytes": 132743168.0,
+            "l2_read_bytes": 589824000.0,
+            "mall_read_bytes": 132743168.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 250,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 144743.55162352943,
+            "stock": 144743.55162352943
+          },
+          "inputs_sha256": "4b3dbdae5a1b32de0f8c5d5e58a91bfa30e38c6b22e1cdb596e4d8a7160fb4fc",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 250,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 250,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 250,
+            "reduction": null,
+            "split": 1,
+            "wgm": 16,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.14109591869846755,
+            "dram_read_bytes": 23592960.0,
+            "fixup_cycles": 0.0,
+            "grid": 250,
+            "l2_miss_bytes": 106168320.0,
+            "l2_read_bytes": 589824000.0,
+            "mall_read_bytes": 106168320.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 250,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "b19f5b4fe65b5ee552dc051830b3b9ecc71075635885e86a711ce057730a61f3",
+      "identity": "7bb2da048a5d7adc47006c7a7ea2c0b77bc3a0a7d73ca3a5876a214985283bd7",
+      "key": {
+        "arch": "gfx942",
+        "body": "3d0e378674e350280756c76ac649fe1641678dd9402a07fb2221154ad2ca36c9",
+        "id": "d7-d0c9dec48e6204c0",
+        "index": 755,
+        "macro": "gfx942|f16|512|64|32",
+        "problem": "gfx942|2560|3200|2048|1",
+        "symbol": "67c2566af64e9dfc45c10199ac334a523a05d0d8756411671b808687436003e7",
+        "uid": "0uR2vuwoxi6q"
+      },
+      "layout": "NT",
+      "refusal": null,
+      "stratum": "control",
+      "validation_sha256": "04fe5b90c361c2d8808c49307dccc4f5774b88ff61fb00122feba0e499bcad16"
+    },
+    {
+      "calls": 7,
+      "cap": null,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 67129.00392561671,
+            "stock": 67129.00392561671
+          },
+          "inputs_sha256": "001fdd426cc648c529ac744a74810f7ebdc61ab26d80ddb497be40f36c7e1932",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 224,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 224,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 224,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.0,
+            "dram_read_bytes": 9568256.0,
+            "fixup_cycles": 0.0,
+            "grid": 224,
+            "l2_miss_bytes": 29360128.0,
+            "l2_read_bytes": 144965632.0,
+            "mall_read_bytes": 29360128.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 224,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 1097729
+        },
+        "off": {
+          "cycles": {
+            "ext": 67129.00392561671,
+            "stock": 67129.00392561671
+          },
+          "inputs_sha256": "28be32fccd4a4be74b96ca77992da534513c585bfc96e36333d463837e10f282",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 224,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 224,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 224,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.0,
+            "dram_read_bytes": 9568256.0,
+            "fixup_cycles": 0.0,
+            "grid": 224,
+            "l2_miss_bytes": 29360128.0,
+            "l2_read_bytes": 144965632.0,
+            "mall_read_bytes": 29360128.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 224,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 67129.00392561671,
+            "stock": 67129.00392561671
+          },
+          "inputs_sha256": "001fdd426cc648c529ac744a74810f7ebdc61ab26d80ddb497be40f36c7e1932",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 224,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 224,
+            "expected_reduction": null,
+            "flags": [
+              "wgm_differs"
+            ],
+            "grid": 224,
+            "reduction": null,
+            "split": 1,
+            "wgm": 7,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 0.0,
+            "dram_read_bytes": 9568256.0,
+            "fixup_cycles": 0.0,
+            "grid": 224,
+            "l2_miss_bytes": 29360128.0,
+            "l2_read_bytes": 144965632.0,
+            "mall_read_bytes": 29360128.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 224,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "73bde8caa739e94809a061a117ce023b37bab6cfeb155aa4b7b3c6eeb3a06b03",
+      "identity": "b62a0b1749ac5329cdf99c88c3bab8b0d6d55ab741d7678ba15ef0ad12fe1f1d",
+      "key": {
+        "arch": "gfx942",
+        "body": "f5ca706702d123db3584a47bc25db3e92851b14bcae138c82b2ae114d973d785",
+        "id": "d7-8f1b3b0b7cbab584",
+        "index": 128,
+        "macro": "gfx942|f16|192|128|32",
+        "problem": "gfx942|2688|1984|1024|1",
+        "symbol": "98f498355c670a48d15bb23ee53bbf18cb576f1fa84e14aef9dd7bba2d448d02",
+        "uid": "0uR2vuy2gWI0"
+      },
+      "layout": "NT",
+      "refusal": null,
+      "stratum": "control",
+      "validation_sha256": "74b1b2ce12c1d9bd1951bb58c30d5a3111eaed171715405b0d5af066b1857c17"
+    },
+    {
+      "calls": 4,
+      "cap": null,
+      "closure": {
+        "e1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 2
+            }
+          ],
+          [
+            "clamp:USO2->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ],
+        "uso1": [
+          [
+            "op:add_node(USO)",
+            {
+              "mode": 1
+            }
+          ],
+          [
+            "clamp:USO1->StaggerU",
+            {
+              "SU": 0
+            }
+          ],
+          [
+            "clamp:USO1->StaggerUMapping",
+            {
+              "mapping": 0
+            }
+          ]
+        ]
+      },
+      "contrasts": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "edit": "add_node(USO,mode=2)",
+      "endpoints": {
+        "e1": {
+          "cycles": {
+            "ext": 162659.1401084399,
+            "stock": 162659.1401084399
+          },
+          "inputs_sha256": "e8df2bb3e97be9418a67525ca0181eb033871a25fc9b06ee039060d296749ac9",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 288,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 288,
+            "expected_reduction": null,
+            "flags": [],
+            "grid": 288,
+            "reduction": null,
+            "split": 1,
+            "wgm": 6,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 8.40522961373737e-06,
+            "dram_read_bytes": 26214400.0,
+            "fixup_cycles": 0.0,
+            "grid": 288,
+            "l2_miss_bytes": 80650240.0,
+            "l2_read_bytes": 443547648.0,
+            "mall_read_bytes": 80650240.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 288,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 1097729
+        },
+        "off": {
+          "cycles": {
+            "ext": 162659.1401084399,
+            "stock": 162659.1401084399
+          },
+          "inputs_sha256": "e40845446464086a160f220a22bb5cdd1a9ba9a3975fc0aaeeab15f05a21281d",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 288,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 16,
+              "staggerUMapping": 1,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 288,
+            "expected_reduction": null,
+            "flags": [],
+            "grid": 288,
+            "reduction": null,
+            "split": 1,
+            "wgm": 6,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 5.848036249248545e-06,
+            "dram_read_bytes": 26214400.0,
+            "fixup_cycles": 0.0,
+            "grid": 288,
+            "l2_miss_bytes": 78897152.0,
+            "l2_read_bytes": 443547648.0,
+            "mall_read_bytes": 78897152.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 288,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 537968641
+        },
+        "uso1": {
+          "cycles": {
+            "ext": 162659.1401084399,
+            "stock": 162659.1401084399
+          },
+          "inputs_sha256": "e8df2bb3e97be9418a67525ca0181eb033871a25fc9b06ee039060d296749ac9",
+          "launch": {
+            "dram_phase_excess": 0.0,
+            "dynamic": false,
+            "grid": 288,
+            "lda": 0,
+            "ldb": 0,
+            "mall_bytes": 268435456,
+            "mall_phase_excess": 0.0,
+            "mapping": {
+              "wgm": 6,
+              "wgmxcc": 8,
+              "wgmxccchunk": 38,
+              "wgmxccsplitk": 0
+            },
+            "panel_gap_a_bytes": 0,
+            "parts": 1,
+            "queues": 0,
+            "reduction": null,
+            "stagger": {
+              "staggerU": 0,
+              "staggerUMapping": 0,
+              "staggerUStrideShift": 0
+            },
+            "strip_a": false,
+            "ticket_cycles": 0.0,
+            "warm": false,
+            "work_stealing": false
+          },
+          "refusal": null,
+          "scale": 1.0,
+          "stock_context": {
+            "chunk": 0,
+            "expected_grid": 288,
+            "expected_reduction": null,
+            "flags": [],
+            "grid": 288,
+            "reduction": null,
+            "split": 1,
+            "wgm": 6,
+            "xcc": 8
+          },
+          "trace": {
+            "concentration": 6.137087184995027e-06,
+            "dram_read_bytes": 26214400.0,
+            "fixup_cycles": 0.0,
+            "grid": 288,
+            "l2_miss_bytes": 76021760.0,
+            "l2_read_bytes": 443547648.0,
+            "mall_read_bytes": 76021760.0,
+            "partial_bytes": 0.0,
+            "partial_reads": 0,
+            "partial_writes": 0,
+            "peak_peers": 0,
+            "queue_cycles": 0.0,
+            "resident_workers": 288,
+            "rounds": 1.0,
+            "stolen_items": 0,
+            "tickets": 0
+          },
+          "word": 49153
+        }
+      },
+      "gate_sha256": "86f0f5949d0f3054d0de761b80c8879f72e56799f66d16bedc98322d1ad6e659",
+      "identity": "a78759a3c8295d4d00ff4636723c9174453e8403fb588d18a89a7aa5d55b67ea",
+      "key": {
+        "arch": "gfx942",
+        "body": "3ea79f09efee5221c52a987d12d5c0acff48f10031e32ca0b9bf60b1b7df8cb5",
+        "id": "d7-7cd5070ba791994e",
+        "index": 132,
+        "macro": "gfx942|f16|192|192|32",
+        "problem": "gfx942|3456|2944|2048|1",
+        "symbol": "b90a07ed4beaa06b9f5172857fcb17f50009ceba90e1c2b1ccfe49940eb14b0c",
+        "uid": "0uR2vuy2b1qw"
+      },
+      "layout": "NT",
+      "refusal": null,
+      "stratum": "control",
+      "validation_sha256": "6138fa07a418c442a136322fbae13b54c4b5264cb1613769278183f94e2a7eec"
+    }
+  ],
+  "schema": "codex-detaxis/forecast/1",
+  "sources": {
+    "graph/origami/constants.json": "d533eebad89dd52d97d168b8b25d2323dd4ac425944c621a2bb7cc75b4fae219",
+    "tools/graph_origami/backend.py": "8c3e893056a90a44c2201cfee369432460b27733df1afa605ea47094abbd14d3",
+    "tools/graph_origami/build.sh": "a7790c56e0c461f8743900e49c405e8bcd1ffb727b0d4a668cebfdc41c477571",
+    "tools/graph_origami/extensions.py": "791e8e8e8db415d815a363d3edb41e1876421064bd18694a3ff0b694864f687d",
+    "tools/usotail/model.py": "bae0d0a5b51d6a6d77f7f29f063ec2a2ce2c92636750d26b2944ddc3c8410b36"
+  },
+  "switches": [
+    "reuse",
+    "camping",
+    "fixup",
+    "stealing"
+  ],
+  "trees": {
+    "bindings/python/rocm-origami": "fb10da4d380ca98131d3e94599f4292e10b4d69b",
+    "shared/origami": "a07cc8bb39f94fd17ca60bd45de541f0b467b2da"
+  }
+}

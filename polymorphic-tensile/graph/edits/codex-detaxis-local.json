@@ -1,0 +1,66 @@
+{
+  "counts": {
+    "hard_macro": 53,
+    "natural_N": 176,
+    "outside_shape_or_tail": 6,
+    "soft_macro": 116
+  },
+  "edges": [
+    "der:StaggerUMapping->K_START_SPREAD",
+    "der:SU_eff->K_START_SPREAD",
+    "der:tiles1->K_START_SPREAD",
+    "clamp:USO2->StaggerUMapping"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=2)",
+    "set(StaggerU=$E1_SU) if eligible"
+  ],
+  "eligible_upper_bound": 0,
+  "evidence": {
+    "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
+    "headers": 42,
+    "ledger": "5f05f6ef22d8e6be36711ee3fc9f20464d185fd8",
+    "ledger_sha256": "55a3897b33e23a0090f60c2a351c6f4a2b7511f9017acfda289c617033d38e3b",
+    "rule": "6138036103cb94139ea83169f70f5cf68ac1f159",
+    "tables": {
+      "gfx1201_Cijk_Alik_Bjlk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+        "keys": 7000,
+        "layout": "TT",
+        "sha256": "748ed9581d61c917d2559426082eee13a331cd41dbb7828338023e738dc5fe4c",
+        "solutions": 376
+      }
+    },
+    "tool": "7f277940cdb7bf3cb2b5eb3b800df48aeaa1f327",
+    "tree": "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/gfx1201/GridBased"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "SU_eff",
+    "K_START_SPREAD"
+  ],
+  "predicted_delta": {
+    "path": "No fresh active N driver after typed macros and device clamp",
+    "time_pct": null
+  },
+  "regime": "D15: gfx1201 GridBased FP16 inputs and output, TT/NT, natural multi-start N driver",
+  "remaining_single_start": [
+    {
+      "DU": 32,
+      "K": 64,
+      "M": 512,
+      "N": 3072,
+      "SU": 32,
+      "batch": 1,
+      "effective": 0,
+      "logic_index": 0,
+      "shift": 2,
+      "starts": 1,
+      "uid": "0uR2wMRVy6Nm"
+    }
+  ],
+  "schema": "codex-detaxis/screen/1",
+  "verdict": "No panel. Source exclusions only, not release admission, bitwise or timing evidence."
+}
