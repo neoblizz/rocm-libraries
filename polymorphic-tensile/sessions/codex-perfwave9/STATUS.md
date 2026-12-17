@@ -7,6 +7,7 @@ Done
 - S2–2.1 ACK: 5,078 queue contrasts on all eight, 7 abstentions counted. C CPU-only registration and separate replication rule in P5–P7.
 - Separate A replication freeze 624b9d77… retains all prior prices and gates, shifts each GPU by +1 mod 7. No C labels.
 - S2 replication and graph records complete P8. R9 ACK: queue is new edit, same sample, 771 timed / 778 submitted.
+- S3 ACK: retention addendum, all three measured graph records current. CPUs only; GPUs 0–6 lent to busyrate9 until bound C release.
 
 Next
 - CPU-only C replay/prices and release guard. Verify denominators, focused tests, final smoke. Timing C conditional only.
@@ -14,10 +15,10 @@ Next
 Blockers
 - None. No forecast for C verified yet, no C GPU work.
 
-Last-updated: 2026-12-17T12:53:46-08:00
+Last-updated: 2026-12-17T12:56:54-08:00
 
 Summary:
-C READY graph/perfwave9/c-plan.json SHA 5119dbe89424… 512 balanced 128 each, 96 new. EMBARGOED, NO launch.
-C exclusion 10585 UID, 6684 symbols, 5902 texts, 5830 problems. Max dim 65536 for GA2 support. See P7.
-SK 771/778 (279/286 new) timed all eight. Q log .0405 vs .0741 (new .0399/.0649); slower vote stronger.
-R9 ACK. R: 229/378 within max floor (59/95 new), GSU 89/89 reproduce, SU only 7/16. Graph weights P8.
+S3 ACK: C 512 (96 new) STILL EMBARGOED, 0–6 lent to peer. No release means no C launch.
+R: 107/378 (22/95 new) exceed SUM of floors, p90 5.466 pp (4.762). Need between-run term.
+Signs kept 263/278 (69/72); 6/242 (0/64) flip when both resolved. No primary rescoring.
+Graph edits codex-perfwave9-{su-uso-weight,wgm-negative} at 70c4d42df2e, sk-negative now (771/778, 279/286 new).

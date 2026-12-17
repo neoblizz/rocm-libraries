@@ -416,6 +416,15 @@ This still leaves many observations outside one floor. Only 7/16 initially
 resolved SU/USO pairs reproduced a resolved same-direction result. This
 test changes both time and GPU; it cannot attribute instability to either.
 
+**S3: 107/378 (28.3%) exceed even the sum of floors** (new: 22/95,
+23.2%), well over 10%. The p90 drift is 5.466 pp (4.762 new). In
+`repeat-retention.json:metrics` (`tools/perfwave9/repeat.py:audit`),
+263/278 originally resolved pairs kept their sign including those no
+longer resolved (69/72 new), and 6/242 flipped while resolved in both
+(0/64 new). SU/USO: 12/16 kept direction, only 7/16 kept resolved
+direction. A future noise model needs a between-run term; none is fitted
+here, and **no primary is rescored**.
+
 **Graph records.** `graph/edits/codex-perfwave9-wgm-negative.json` and
 `graph/edits/codex-perfwave9-su-uso-weight.json` keep the DP edit schema.
 `tools/perfwave9/patterns.py:records` checks node/edge identities in the
@@ -425,3 +434,7 @@ evidence. No fitted coefficient. On the 410 changed SU0/USO1 packets
 USO2: .526% (.693%), p90 2.007% (1.651%). Empirical edge weights include
 noise; small medians neither certify tails nor transfer to another arch.
 The negative WGM record is deliberately not an active substitution rule.
+`graph/edits/codex-perfwave9-sk-negative.json` adds measured queue, stealing
+and combined edges (771 measured of 778 attempted, 279/286 new). The same
+frozen prices and measured pairs, stratified by actual split state and
+novelty, support no default enablement (`patterns.py:queue_negative`).

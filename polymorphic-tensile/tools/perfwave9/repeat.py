@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.repeat prepare|score [--write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.repeat prepare|score|audit [--write]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -128,9 +128,42 @@ def score(write):
     print(result['metrics']['all'])
 
 
+def retention(rows):
+    dp = [row for row in rows if abs(row['dp_pct']) > row['dp_floor']]
+    both = [row for row in dp if abs(row['repeat_pct']) > row['repeat_floor']]
+    same = sum(row['dp_pct'] * row['repeat_pct'] > 0 for row in dp)
+    flipped = sum(row['dp_pct'] * row['repeat_pct'] < 0 for row in both)
+    outside = sum(row['gap_pp'] > row['dp_floor'] + row['repeat_floor'] for row in rows)
+    return dict(**metrics(rows), same_sign_given_dp=same, same_sign_rate=fraction(same, len(dp)),
+                flips_both=flipped, flip_rate=fraction(flipped, len(both)), outside_sum=outside,
+                outside_sum_rate=fraction(outside, len(rows)))
+
+
+def audit(write):
+    raw = verified(OUT / 'repeat-score.json', '70c4d42df2e')
+    scores = parse(raw)
+    groups = defaultdict(list)
+    for row in scores['rows']:
+        groups['all'].append(row)
+        if row['novel_macro']:
+            groups['new'].append(row)
+        if row['pair'] in ('AG', 'ST'):
+            groups['gsu'].append(row)
+        elif row['pair'] in ('AS', 'AC'):
+            groups['su_uso'].append(row)
+        else:
+            groups['wgm'].append(row)
+    require(all(metrics(rows) == scores['metrics'][group] for group, rows in groups.items()), 'audit groups changed')
+    result = dict(source_sha256=sha(raw), metrics={group: retention(rows) for group, rows in groups.items()})
+    save(OUT / 'repeat-retention.json', encode(result), write)
+    for key, data in result['metrics'].items():
+        print(key, 'same/all DP-resolved, flip/both, outside sum/all:', data['same_sign_given_dp'],
+              data['dp_resolved'], data['flips_both'], data['both_resolved'], data['outside_sum'], data['n'])
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['prepare', 'score'])
+    parser.add_argument('action', choices=['prepare', 'score', 'audit'])
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
-    (prepare if args.action == 'prepare' else score)(args.write)
+    {'prepare': prepare, 'score': score, 'audit': audit}[args.action](args.write)

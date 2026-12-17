@@ -64,6 +64,36 @@ def recovery(edit, group):
                 repaired=distribution([data[edit + '.repaired'] for data in selected]))
 
 
+def queue_negative():
+    revision = 'c278defccdd'
+    record = parse(verified(EDITS / 'codex-perfwave9-queue.json', revision))
+    data = record['measured_delta']
+    costs = parse(verified(record['predicted_delta']['file'], revision))['rows']
+    groups = defaultdict(lambda: defaultdict(list))
+    for path in data['files']:
+        for item in map(parse, verified(path, revision).splitlines()):
+            split = 'split' if costs[item['case']]['split']['Q'] > 1 else 'whole'
+            novelty = 'new' if item['novel_macro'] else 'seen'
+            for edit in record['ops']:
+                if edit + '.edit' in item['labels']:
+                    for regime in ('all', split, novelty, split + '/' + novelty):
+                        groups[edit][regime].append(item)
+    require(all(len(groups[edit]['all']) == data['coverage']['timed'] for edit in record['ops']), 'queue sample')
+    data.update(source_commit=revision, by_regime={edit: {key: distribution(rows) for key, rows in group.items()}
+                                                 for edit, group in groups.items()},
+                verdict='Negative enablement pattern: Q/A and W/Q median slowdowns. Do not enable by default. '
+                        'Whole and split tiles occur in different problem regimes; this is not a causal contrast.')
+    record.update(regime='gfx942, 771 measured / 778 attempted (279 / 286 new typed macro); same panel as DP. '
+                         'New dynamic arrival-fixup kernels from the corresponding GridBased v3 incumbent.',
+                  nodes=['StreamK', 'GlobalSplitU', 'WorkQueueStealing', 'WORKSPACE', 'PARTIAL_TILE_FIXUP',
+                         'QUEUE_ATOMIC', 'STEAL_BOUND', 'TIME'],
+                  edges=['perf:StreamK->PARTIAL_TILE_FIXUP', 'perf:PARTIAL_TILE_FIXUP->TIME',
+                         'req:WorkQueueStealing->StreamK', 'perf:WorkQueueStealing->QUEUE_ATOMIC',
+                         'perf:WorkQueueStealing->STEAL_BOUND', 'perf:QUEUE_ATOMIC->TIME'])
+    record['evidence'].extend(['tools/perfwave9/patterns.py:queue_negative', 'notes/codex-perfwave9.md#P8'])
+    return record
+
+
 def records():
     source, rows = support()
     groups = cuts(rows)
@@ -99,10 +129,11 @@ def records():
     require(sha(underlying)[:16] == graph['overlay_of']['sha256_16'], 'parameter graph drift')
     nodes = set(parse(underlying)['nodes']) | {entry['id'] for entry in graph['nodes']}
     edges = {entry['id'] for entry in graph['edges']}
-    for result in (negative, effect):
+    patterns = {'wgm-negative': negative, 'su-uso-weight': effect, 'sk-negative': queue_negative()}
+    for result in patterns.values():
         require(source.keys() == result.keys() and result['schema'] == 'perfwave9/edit/1', 'record schema')
         require(set(result['nodes']) <= nodes and set(result['edges']) <= edges, 'unknown graph reference')
-    return {'wgm-negative': negative, 'su-uso-weight': effect}
+    return patterns
 
 
 if __name__ == '__main__':
@@ -111,5 +142,6 @@ if __name__ == '__main__':
     args = parser.parse_args()
     for name, record in records().items():
         raw = encode(record)
-        save(EDITS / ('codex-perfwave9-' + name + '.json'), raw, args.write)
+        path = EDITS / ('codex-perfwave9-' + name + '.json')
+        save(path, raw, args.write and not path.exists())
         print(name, sha(raw))
