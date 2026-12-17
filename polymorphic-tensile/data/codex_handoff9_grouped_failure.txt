@@ -1,0 +1,139 @@
+[ RUN      ] GroupedMatmul.smoke_UsoModeChangeRebuildsCachedLaunch
+grouped_matmul_gtest.cpp:2492: Failure
+Expected equality of these values:
+  hipblasLtMatmul(handle, desc, &alpha, A.ptrArray, layA, B.ptrArray, layB, &beta, D.ptrArray, layD, D.ptrArray, layD, &algo, ws, kWorkspace, stream)
+    Which is: 3
+  HIPBLAS_STATUS_SUCCESS
+    Which is: 0
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: descriptor 2 -> 1
+
+grouped_matmul_gtest.cpp:2545: Failure
+Value of: after == reference
+  Actual: false
+Expected: true
+the call after the mode change did not match a fresh launch
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: descriptor 2 -> 1
+
+grouped_matmul_gtest.cpp:2492: Failure
+Expected equality of these values:
+  hipblasLtMatmul(handle, desc, &alpha, A.ptrArray, layA, B.ptrArray, layB, &beta, D.ptrArray, layD, D.ptrArray, layD, &algo, ws, kWorkspace, stream)
+    Which is: 3
+  HIPBLAS_STATUS_SUCCESS
+    Which is: 0
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: descriptor 0 -> 2
+
+grouped_matmul_gtest.cpp:2545: Failure
+Value of: after == reference
+  Actual: false
+Expected: true
+the call after the mode change did not match a fresh launch
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: descriptor 0 -> 2
+
+grouped_matmul_gtest.cpp:2492: Failure
+Expected equality of these values:
+  hipblasLtMatmul(handle, desc, &alpha, A.ptrArray, layA, B.ptrArray, layB, &beta, D.ptrArray, layD, D.ptrArray, layD, &algo, ws, kWorkspace, stream)
+    Which is: 3
+  HIPBLAS_STATUS_SUCCESS
+    Which is: 0
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: descriptor 1 -> 2
+
+grouped_matmul_gtest.cpp:2545: Failure
+Value of: after == reference
+  Actual: false
+Expected: true
+the call after the mode change did not match a fresh launch
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: descriptor 1 -> 2
+
+grouped_matmul_gtest.cpp:2492: Failure
+Expected equality of these values:
+  hipblasLtMatmul(handle, desc, &alpha, A.ptrArray, layA, B.ptrArray, layB, &beta, D.ptrArray, layD, D.ptrArray, layD, &algo, ws, kWorkspace, stream)
+    Which is: 3
+  HIPBLAS_STATUS_SUCCESS
+    Which is: 0
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: descriptor 1 -> 0
+
+grouped_matmul_gtest.cpp:2545: Failure
+Value of: after == reference
+  Actual: false
+Expected: true
+the call after the mode change did not match a fresh launch
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: descriptor 1 -> 0
+
+grouped_matmul_gtest.cpp:2492: Failure
+Expected equality of these values:
+  hipblasLtMatmul(handle, desc, &alpha, A.ptrArray, layA, B.ptrArray, layB, &beta, D.ptrArray, layD, D.ptrArray, layD, &algo, ws, kWorkspace, stream)
+    Which is: 3
+  HIPBLAS_STATUS_SUCCESS
+    Which is: 0
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: handle 2 -> 1
+
+grouped_matmul_gtest.cpp:2545: Failure
+Value of: after == reference
+  Actual: false
+Expected: true
+the call after the mode change did not match a fresh launch
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: handle 2 -> 1
+
+grouped_matmul_gtest.cpp:2492: Failure
+Expected equality of these values:
+  hipblasLtMatmul(handle, desc, &alpha, A.ptrArray, layA, B.ptrArray, layB, &beta, D.ptrArray, layD, D.ptrArray, layD, &algo, ws, kWorkspace, stream)
+    Which is: 3
+  HIPBLAS_STATUS_SUCCESS
+    Which is: 0
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: handle 0 -> 2
+
+grouped_matmul_gtest.cpp:2545: Failure
+Value of: after == reference
+  Actual: false
+Expected: true
+the call after the mode change did not match a fresh launch
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: handle 0 -> 2
+
+grouped_matmul_gtest.cpp:2492: Failure
+Expected equality of these values:
+  hipblasLtMatmul(handle, desc, &alpha, A.ptrArray, layA, B.ptrArray, layB, &beta, D.ptrArray, layD, D.ptrArray, layD, &algo, ws, kWorkspace, stream)
+    Which is: 3
+  HIPBLAS_STATUS_SUCCESS
+    Which is: 0
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: handle 1 -> 2
+
+grouped_matmul_gtest.cpp:2545: Failure
+Value of: after == reference
+  Actual: false
+Expected: true
+the call after the mode change did not match a fresh launch
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: handle 1 -> 2
+
+grouped_matmul_gtest.cpp:2492: Failure
+Expected equality of these values:
+  hipblasLtMatmul(handle, desc, &alpha, A.ptrArray, layA, B.ptrArray, layB, &beta, D.ptrArray, layD, D.ptrArray, layD, &algo, ws, kWorkspace, stream)
+    Which is: 3
+  HIPBLAS_STATUS_SUCCESS
+    Which is: 0
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: handle 1 -> 0
+
+grouped_matmul_gtest.cpp:2545: Failure
+Value of: after == reference
+  Actual: false
+Expected: true
+the call after the mode change did not match a fresh launch
+Google Test trace:
+grouped_matmul_gtest.cpp:2508: handle 1 -> 0
+
+[ USO cache ] 8/8 transitions discriminate (first-mode bytes differ from the second mode's)
+[  FAILED  ] GroupedMatmul.smoke_UsoModeChangeRebuildsCachedLaunch

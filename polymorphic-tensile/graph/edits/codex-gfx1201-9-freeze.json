@@ -1,0 +1,37 @@
+{
+  "session": "codex-gfx1201-9",
+  "edit_ops": ["remove_node(StaggerU)", "add_node(USO,mode=1)", "add_node(USO,mode=2)", "rewire_edge(StaggerUMapping,wg1)", "set(StaggerU=2)", "set(StaggerU=8)", "add_node(PanelPitchA,pitch=256)", "add_node(StripA,pitch=256)"],
+  "nodes": ["USO", "StaggerU", "StaggerUMapping", "strideShift", "GlobalSplitU", "SU_eff", "tiles0", "tiles1", "K_START_SPREAD", "ROW_UNIFORM", "COL_UNIFORM", "PanelPitchA", "StripA", "PREPACKED_WEIGHTS", "ROW_CHUNK_SPAN", "TILE_PHASE_SPREAD", "CHANNEL_DIVERSITY", "CHANNEL_CAMPING", "SHARED_OPERAND_REUSE", "PACKING_COST", "TIME"],
+  "edges": ["clamp:USO1->StaggerU", "clamp:USO1->StaggerUMapping", "clamp:USO1->strideShift", "clamp:USO2->StaggerUMapping", "der:StaggerU->SU_eff", "der:strideShift->SU_eff", "der:DepthU->SU_eff", "der:GlobalSplitU->SU_eff", "der:SU_eff->K_START_SPREAD", "der:StaggerUMapping->K_START_SPREAD", "der:tiles0->K_START_SPREAD", "der:tiles1->K_START_SPREAD", "breaks:row", "breaks:col", "req:StripA->PREPACKED_WEIGHTS", "req:PanelPitchA->PREPACKED_WEIGHTS", "der:PanelPitchA->TILE_PHASE_SPREAD", "der:StripA->ROW_CHUNK_SPAN", "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY", "der:K_START_SPREAD->CHANNEL_DIVERSITY", "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY", "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING", "perf:CHANNEL_CAMPING->TIME", "perf:StaggerUMapping->SHARED_OPERAND_REUSE", "perf:SHARED_OPERAND_REUSE->TIME", "perf:PanelPitchA->PACKING_COST", "perf:StripA->PACKING_COST", "sub:StaggerUMapping(free0)~StaggerU", "sub:StripA~StaggerU", "sub:PanelPitchA~StaggerU"],
+  "regime": {
+    "arch": "gfx1201", "batch": 1, "GSU": 1, "LSU": 1, "work_assignment": "StaticGrid",
+    "population": "224 disjoint GridBased v3 ExactLogic bodies after historical screen; require identical API OFF top-1 UID/index/symbol and serialized packet, no replacements",
+    "main": "206 multi-start; 18 single-start negative controls excluded from primary",
+    "timing": "hot launch only; packed layouts include a 256-byte gap per intertile boundary, no repacking in events",
+    "schedule": "WGM=8 XCC=1 group=32; DepthU, tile, GSU and nonstagger packet bytes unchanged"
+  },
+  "recovery_patterns": [
+    {"trigger": "strict", "proposal": "col", "when": "dense, natural N driver, require columns only", "n": 105},
+    {"trigger": "strict", "proposal": "row", "when": "dense, natural M driver, require rows only", "n": 55},
+    {"trigger": "strict", "proposal": "strip", "when": "prepacked full K-contiguous A, both axes required; panel as ablation", "n": 21},
+    {"trigger": "strict", "proposal": "cap2", "when": "2 N tiles and uncapped M starts > 2; also test direct trigger col", "n": 9},
+    {"trigger": "strict", "proposal": "cap8", "when": "8 N tiles and uncapped M starts > 8; also test direct trigger col", "n": 16}
+  ],
+  "predicted_delta": {
+    "path": "SU, shift, mapping -> effective K starts and reuse; pitch/strip -> phase and span -> channel diversity -> camping -> service -> TIME. Less diversity may cost time, more sharing may save it. The native overlap model, not a sign heuristic, gives the net.",
+    "units": "Origami cycles after - before; separate log(after/before), positive slower, same incumbent",
+    "graph": "graph/graph-v2.json", "graph_sha256": "d6cb300bf8cbfc80bf75b048ed569d11c3f2f5239f9f990b500c1ec7b9150003",
+    "backend": "17645748406231c8c33c51121e5ffb33ab0b120d", "origami_last_change": "1563f188173",
+    "primary": "traffic", "primary_contrast": "strict/on", "comparators": ["zero", "stock", "reuse", "camping", "sliding"],
+    "traffic_delta_cycles_all_pairs": 0, "stock_delta_cycles_all_pairs": 0, "zero_log_all_pairs": 0,
+    "rows": "graph/gfx1201-9/predictions.jsonl", "field": "contrasts[pair]",
+    "sha256": "b678b7052bf478b994973ec0ffd488b9fadf2ac0ade367040d64f8a790226b7a"
+  },
+  "measured_delta": null,
+  "evidence": {
+    "panel": "graph/gfx1201-9/panel.jsonl", "panel_sha256": "40adad44116aa0816480f7b7cade86b1d549122cb20e91df9eccb12441f53f29",
+    "screen": "graph/gfx1201-9/screen.json", "screen_sha256": "336f6a6cc694357088b886d0517f32417ef824445afb2fb1ddf53f724704836d",
+    "assembly": "graph/gfx1201-9/remap.json", "assembly_sha256": "4ec39a7f2a4b2079e030b84ebe3dce45ace83a6b6824d155f3124589dbfb5f14",
+    "protocol": "notes/codex-gfx1201-9.md", "implementation": "tools/gfx1201_9/predict.py:design,predict,endpoint,transition"
+  }
+}

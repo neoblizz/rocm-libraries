@@ -66,20 +66,24 @@
    "total_repeat_cells": 64
   }
  },
+ "verification": {
+  "source": "graph/edits/codex-handoff9-refresh.json:measured_delta",
+  "result": "The three gfx1201 host tips passed both descriptor precedence checks. On gfx942 E1g preserved replicated columns on 16/16, rows on 0/16. Not a comparison between plain re-aim and the single-problem cap. Withdraw the old grouped 8/8: fresh references had no size hints. 61f681ea6d0 fixes only that test: 8/8 valid comparisons pass on gfx942, 0/8 distinguish stale reuse. No stagger bits in the grouped launch."
+ },
  "limits": [
   "Only for a column-only requirement. Replicate op(B) columns and hold other inputs uniform.",
   "USO=1 dominates mode 2 in a mixed group. No grouped device qualification."
  ],
  "handoff": {
-  "status": "Shared prerequisite; take the preference reset with it.",
+  "status": "Shared prerequisite; take reset and grouped reference fix through 61f681ea6d0.",
   "commits": [
    "750d09174d6",
    "0aabd58851b"
   ],
   "patch_series": [
-   "pt/handoff-uso2-start-count",
-   "pt/handoff-col-band-cap",
-   "pt/handoff-col-transpose"
+   "pt/handoff-uso2-start-count-r9",
+   "pt/handoff-col-band-cap-r9",
+   "pt/handoff-col-transpose-r9"
   ],
   "note": [
    "handoff/column-mode.md"

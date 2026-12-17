@@ -1,0 +1,17 @@
+{
+  "schema": "codex-tool-graphfix9/launch-resolution/1",
+  "status": "structural correction; exposed replay only; no pricing change claimed",
+  "edit_ops": ["bind the existing GlobalSplitU input to the resolved launch split before evaluating the same incumbent"],
+  "nodes": ["GlobalSplitU", "SU_eff", "K_START_SPREAD", "ROW_UNIFORM", "COL_UNIFORM"],
+  "edges": ["der:GlobalSplitU->SU_eff", "der:SU_eff->K_START_SPREAD", "breaks:row", "breaks:col"],
+  "regime": {"arch": "gfx942", "GSU": -1, "M": 128, "N": 64, "K": 6144, "MT0": 64, "MT1": 64, "DU": 64, "SU": 32, "shift": 1, "mapping": 0, "GA": 3},
+  "predicted_delta": {
+    "path": "304 CUs / 2 tiles, bounded by 96 loops / 3 => GSU 32 => 3 loops per split => SU_eff 1 => one driver start instead of two",
+    "gsu_resolved": 32,
+    "structural": "ROW_UNIFORM becomes true; COL_UNIFORM stays true",
+    "latency_pct": null,
+    "reason": "input correction only; no kernel intervention"
+  },
+  "measured_delta": null,
+  "evidence": ["tools/test_graph_auto_gsu.py:test_split_remainder_can_cross_mask_or_prefetch_threshold", "tools/test_graph_auto_gsu.py:test_trigger_effect_and_streamk_incumbent", "notes/codex-tool-graphfix9.md"]
+}
