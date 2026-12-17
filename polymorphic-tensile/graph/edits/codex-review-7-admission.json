@@ -1,0 +1,26 @@
+{
+  "schema": "codex-review-7/evidence-audit/1",
+  "scope": "CPU review of phase-six evidence; no calibration, recommendation, device dispatch or new kernel edit",
+  "edit_ops": ["gate evidence attached to performance edges without changing structural edges or prices"],
+  "nodes": ["USO", "StaggerU", "K_START_SPREAD", "SummationSplit", "WORKSPACE", "TIME"],
+  "edges": ["USO1 -> StaggerU -> K_START_SPREAD -> TIME", "SummationSplit -> WORKSPACE -> reduction service -> TIME"],
+  "regime": {
+    "primary": "gfx942 incumbent; probe and held-out bodies disjoint; compare to zero",
+    "secondary": "gfx1201 descriptive only, no local counters",
+    "binding": "source key with layout, run key, unedited default launch, release-specific aliases, both arm packets, gates, complete repeats",
+    "exclusions": "both ledger-5 tiers plus A6, K1, K5 including nine not acquired, B20 and actual release aliases",
+    "base_union": {"text": 191, "uid": 532, "symbol": 923, "typed_macro": 336, "problem": 1516}
+  },
+  "predicted_delta": {
+    "graph_path": "Origami(after) - Origami(before) on the frozen incumbent -> evidence gate -> retain price or reject evidence",
+    "change_to_admitted_price": 0,
+    "refused_observation": null
+  },
+  "measured_delta": null,
+  "evidence": {
+    "base": "d611b122582978d5cc43b7bc5c80854277527d26",
+    "cpu": "tools/codex_review_exposure7.py --keys",
+    "sha256": "a080e71f2832de9422debdf31676059114345fc1b06245fbbe4cde08d3258627",
+    "findings": "notes/codex-review-7.md:R1-R2"
+  }
+}
