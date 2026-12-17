@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# Usage: tools/busyrate9/build.sh prepare DIR | build.sh {micro|gemm|traffic} under ptpool.sh nogpu in DIR.
+# Usage: tools/busyrate9/build.sh prepare DIR | build.sh {micro|gemm|traffic|post} under ptpool.sh nogpu in DIR.
 set -euo pipefail
 case $1 in
 prepare)
     here=$(cd "$(dirname "$0")" && pwd)
     "$here/../split8/build.sh" prepare "$2"
     patch --batch --fuzz=0 -p1 -d "$2" < "$here/dispatch.patch"
-    cp "$here"/{build.sh,counters.hpp,clock.cpp,traffic.cpp} "$2/"
+    cp "$here"/{build.sh,counters.hpp,clock.cpp,traffic.cpp,post.cpp} "$2/"
+    ;;
+post)
+    [[ ${HIP_VISIBLE_DEVICES:-} == -1 ]]
+    hipcc --offload-arch=gfx942 -O3 -std=c++20 post.cpp -lcrypto -o probe
+    sha256sum probe post.cpp /opt/rocm/lib/libamdhip64.so inputs/{GridBased-HHS,GridBased2}/Kernels.so-000-gfx942.hsaco
     ;;
 traffic)
     [[ ${HIP_VISIBLE_DEVICES:-} == -1 ]]
