@@ -1,9 +1,9 @@
 Phase: BUILD
 
-Done: P0–P2. P1 assembly matched; 16 CPU tests including a full synthetic counter transcript. Review-8 R1 #1: exclude all C/U frames. No ORCHESTRATOR.md yet.
+Done: P0–P3. CPU reader and graph checks pass. Review-8 R2 #1, #4: 97 C/U bodies excluded; P1 has no GEMM. Only 16/256 pages span all low bits; scope to sampled offsets, no general decoder. No steering file yet.
 Next: Request probe and acquisition on P1. Publish the exact ticket before a detached bare run, raw before decoding.
 Blockers: Await steering. Ledger 7 required for any GEMM cohort.
-Last-updated: 2026-12-17T06:03:15-08:00
+Last-updated: 2026-12-17T06:06:38-08:00
 
 Summary:
 P1: request probe + acquisition with issued UTC on 6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0.
