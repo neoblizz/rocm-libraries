@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done
 - 778 A/B registrations, graph/stock/zero prices frozen before labels; no prior UID/symbol/text/problem overlap.
@@ -36,17 +36,19 @@ Done
 - P20.1/R25 ACK: 6126bfe0f44 first untimed pass superseded. 188/883 first refusals reproduced by logical workspace cap.
 - No budget, price or surviving packet changes. 292 illegal targets removed by source predicate. 48 focused tests pass.
 - af93c27d95e: P20.2 all 883 exposed GA3 bodies re-gated; 13,816 passed, zero slots, no locks held. Freeze 668b9dde…
+- P21/R26 ACK. Freeze 380f41c9e88 before 3,411 exposed GA3 pairs. 93.67 s, 13.24% idle. Finished 14:25:31, locks free.
+- 52 focused tests and Ruff pass, slots independently reduced. P21 curves published in both orientations. No fitting.
 
 Next
-- Time the frozen diagnostic only; GA2 and GA3 graph records, smoke and history checks. Keep E sealed.
+- Publish GA2/GA3 measured graph records, run smoke and check history and ancestry. No more device work.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-17T14:23:36-08:00
+Last-updated: 2026-12-17T14:27:44-08:00
 
 Summary:
 C failed. D strict F2−F0 −.11942 [−.19160,−.02926], 186 fresh GA2, 0 new macros. Magnitude only.
 All 186 GSU edits lose; WGM rescues 0/77. Both F2 gain calls lose. No enablement, no pooled endpoints.
 E registered SHA c70dd922…, 506 GA3 (63 new), g1/2/4/8=128/128/128/122. Embargoed, no prices or timings.
-S5.1/R25: 3,454/3,454 legal arms passed re-admission, 3,411 pairs frozen. No fit. Stop by 17:30 PST.
+S5.1/R25–26: exposed 8 vs 1 cost +186% / −21% on common 116 / 412, F0 +584% / +5%. No fit. Locks free.

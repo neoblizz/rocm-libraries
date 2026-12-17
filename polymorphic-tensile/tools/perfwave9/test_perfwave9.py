@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from graph_origami.evidence import ROOT, encode, git, parse, sha, verified
-from perfwave9 import inline, worker
+from perfwave9 import inline, inline_score, worker
 from perfwave9.cohort_c import COMMITMENT, check_transfer, commitment
 from perfwave9.freeze import check_c_amendment, contract
 from perfwave9.inventory import OUT
@@ -115,6 +115,36 @@ def test_reverse_s1_exchanges_arms_before_median():
     assert reverse['median_us'] == forward['median_us'][::-1]
 
 
+def test_exposed_calibration_admission_and_reverse_view():
+    trace = parse(inline_score.TRACE.read_bytes())
+    start = trace['start']
+    before, pool, after = trace['windows']['clock_bracket_s']
+    assert stamp(start['committed']) < min(stamp(batch['started']) for batch in trace['batches'].values()) + before - pool
+    assert stamp(trace['end']['ended']) + after - pool < worker.INLINE_DEADLINE.timestamp()
+    assert start['gpus'] == list(range(8)) and trace['end']['codes'] == [0] * 8
+    assert len(trace['rows']) == 883 and sum(len(row['gates']) for row in trace['rows'].values()) == 3454
+    assert start['freeze'] == sha(verified(inline_score.FREEZE, start['commit']))
+    report = inline_score.report()
+    assert report['measured_views'] == {'from_one': 2363, 'from_natural': 2363}
+    assert report['workspace_refused'] == {'4': 146, '8': 146}
+    prices = parse(inline.PRICES.read_bytes())['rows']
+    rows = list(map(parse, inline_score.PAIRS.read_bytes().splitlines()))
+    reversed_rows = [item for item in rows if 'reverse' in item]
+    assert len(reversed_rows) == 423 and all(item['pair'] == 'S1' for item in reversed_rows)
+    for item in reversed_rows:
+        case = item['case']
+        events = np.array(trace['rows'][case]['pairs']['S1'][0]).reshape(8, 4)
+        ratios = events[:, [0, 3]].sum(axis=1) / events[:, 1:3].sum(axis=1)
+        ratios[1::2] = 1 / ratios[1::2]
+        reverse = item['reverse']
+        assert reverse['observed'] == pytest.approx(100 * (np.median(ratios) - 1))
+        assert reverse['sd_pp'] == pytest.approx(100 * np.std(ratios, ddof=1))
+        assert reverse['mirror_pp'] == item['mirror_pp'][::-1]
+        cycles = prices[case]['cycles']
+        assert reverse['prices'] == pytest.approx([100 * (new / old - 1) for old, new in zip(cycles['1'], cycles['S'])]
+                                                   + [0], abs=1e-9)
+
+
 def test_replay_contracts():
     assert encode(commitment()) == COMMITMENT.read_bytes()
     for lane in ('repeat', 'repeat2'):
@@ -168,7 +198,8 @@ def test_every_dp_launch_matches_serialized_identity_and_geometry(lane, cohort):
 
 
 @pytest.mark.parametrize('lane,tranche,expected', [('dp', 'A', 3777), ('dp', 'B', 1269), ('sk', 'A', 3841),
-                                                    ('sk', 'B', 1237), ('c', 'C', 3230), ('d', 'D', 1428)])
+                                                    ('sk', 'B', 1237), ('c', 'C', 3230), ('d', 'D', 1428),
+                                                    ('inline', 'I', 3411)])
 def test_prices_slots_and_floors_independently(lane, tranche, expected):
     path = OUT / (lane + '-' + tranche)
     rows = parse(path.with_suffix('.json').read_bytes())['rows']

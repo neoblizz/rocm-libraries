@@ -3,7 +3,8 @@
 **Verdict: the graph helps estimate the cost of changing GlobalSplitU
 (GSU), but does not tell us which incumbents will benefit.** We tested
 two disjoint panels and a separate GA2-only confirmation. No kernel
-substitution, parameter sweep or fit to outcomes. Positive cost means
+substitution, retuning or fit to outcomes. The later split-count
+diagnostic reuses exposed bodies only (P20–21). Positive cost means
 slower. Parentheses give the cut on previously unseen typed macro
 geometries.
 
@@ -1177,3 +1178,83 @@ eight pool devices. This includes the three legal arms with >128 MiB
 `668b9dde75aa23cc461b9f5b353f3c80d548419be49aa8401ac0a30d22c07122`,
 pins all 3,411 physical comparisons and the R25 exclusions. P20 prices
 and estimands unchanged. Timing includes re-attestation; no refit.
+
+## P21. Exposed GA3 cost curves [measured diagnostic, not a test]
+
+**The eight-way cost is overstated in both regimes.** For the very same
+116 natural-one incumbents at each split count, measured median cost
+rose from +37% to +99% to +186%; F0 rose to +584%. On 412 natural-split
+incumbents, moving from one to eight *saved* a median 21% while F0
+predicted a median 5% loss. These are **group medians**, not paired sign
+counts. No observed arm is an optimization recommendation. One part is
+a counterfactual on the latter group, not what the library launched.
+
+**Common support, strict USO1, relative to one part.** Costs in percent,
+positive slower. Each cell contains one physical observation per UID.
+`r_F0` is the median paired log residual, measured minus predicted, not
+a log ratio of medians. Last column is median absolute log error.
+
+| Natural | Target | Bodies | Measured | Ext | F0 | Mirror pp | Resolved / losses among resolved | r_F0 | F0 error / zero |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 2 | 116 | +36.78 | +39.57 | +40.45 | 1.81 | 113 / 111 | −.037 | .078 / .313 |
+| 1 | 4 | 116 | +99.00 | +157.54 | +158.05 | 1.92 | 116 / 116 | −.230 | .233 / .688 |
+| 1 | 8 | 116 | +185.84 | +584.84 | +584.05 | 1.70 | 116 / 116 | −.846 | .846 / 1.050 |
+| >1 | 2 | 412 | −31.06 | −39.82 | −39.42 | .48 | 411 / 16 | +.118 | .127 / .372 |
+| >1 | 4 | 412 | −31.10 | −38.18 | −35.86 | 1.10 | 402 / 49 | +.066 | .104 / .382 |
+| >1 | 8 | 412 | −20.87 | +3.45 | +4.98 | .97 | 403 / 139 | −.275 | .308 / .374 |
+
+**Changing support matters.** On *all available* natural-one bodies the
+same three measured medians were +77.89/+189.79/+185.84% (460/316/116).
+The apparent flattening is absent in the fixed 116. The natural-split
+curve on available bodies was −30.57/−30.17/−20.87% (423/421/412).
+The arms that fit the workspace and iteration predicates need not
+represent all 883. This is why the common-support curve is shown.
+
+**Relative to the actual natural split**, moving to 1/2/4/8 instead cost
++60.03/+29.61/+20.10/+41.11% on 423/302/361/385 bodies with a distinct,
+legal contrast. F0 predicted +73.71/+23.71/+23.87/+94.60%. These four
+groups also differ: there is no timed self-contrast. The time includes
+the whole GEMM, not just the inline winner. Do not add the peer's
+synthetic increments (`6440ea1e7bd:notes/codex-busyrate9.md` R29) to a
+GEMM price, infer a causal overhead, or fit any constants here. R26
+independently reproduced both common-support curves.
+
+**Accounting.** 883/883 exposed GA3 bodies, 3,454 legal arms, 13,816 fresh
+pattern checks, 3,411 physical pairs (A/B/C 1,837/553/1,021), 109,152
+slots. No fresh kernel or new macro claim: 286 A/B and 72 C bodies had
+been novel on their original panels. The 3,072 requests break down as
+11 min-K + 198 model + 292 workspace refusals + 208 aliases + 2,363
+distinct natural-to-target contrasts. Another 1,048 direct 1→g pairs
+complete the second view. No alias or reversed view enters any primary.
+
+`graph/perfwave9/inline-I.json:start,windows,batches,ledger,end`: published
+freeze `380f41c9e88`, 14:23:39 PST December 17; first batch 14:23:57.983
+PST (pool offset +53.315 ± .103 s), last 14:25:31.424. Eight locked
+MI300X M3000100, gfx942, 304 CUs, cap 750 W each, runtime and driver
+70226015. Same host code and packets both sides except P20 controls.
+47 batches, eight zero exits, pre/post use zero. Direct 93.672 s,
+969/7,320 zero-use samples (13.24%), mean busy 51.50%; including locks
+96.871 s / 15.46% idle. Coarse ptq 95.13 s / 5.30% idle, 18 inconclusive
+samples. All locks released. Keep separate from P16/P18 suite totals.
+
+**Replay.** `tools/perfwave9/inline_score.py:observations,curves,report`
+uses P2's reduction; `inline-I-pairs.jsonl` has one line per case/pair,
+with prices in stock/ext/F0/zero order, SD, floor, both residuals and,
+for S1 only, a `reverse` measurement for the `from_one` label. See
+`inline-I-score.json:curves` and `inline-I-strata.tsv` for exact natural
+g, original tranche and grid cuts. P12 CPU environment:
+
+```sh
+python3 -B -m perfwave9.inline eligible
+python3 -B -m perfwave9.freeze inline
+python3 -B -m perfwave9.inline_score
+# Archived inputs only. Original jobs and prices are unchanged after the refusal.
+for step in plan packets jobs; do python3 -B -m perfwave9.inline "$step"; done
+PYTHONPATH=tools:$HOME/pt-data/codex-busyrate9/native/py python3 -B -m perfwave9.inline_price
+for run in igates igates2 I1; do python3 -B -m perfwave9.trace "$HOME/pt-data/codex-perfwave9/$run"; done
+```
+
+Pool controller commands from committed `perfwave9.stage` snapshots:
+`python3 -B tools/perfwave9/worker.py inline gate 0,1,2,3,4,5,6,7 RUN_DIR`
+at `6126bfe0f44` and `af93c27d95e`; replace `gate` with `I` at
+`380f41c9e88`. Audit the recorded run rather than relaunching.

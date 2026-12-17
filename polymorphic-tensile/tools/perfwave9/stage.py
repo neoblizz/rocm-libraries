@@ -11,7 +11,7 @@ from perfwave9.worker import BLIND_LANES, COHORTS, MODES, PEER, POOL, PTQ, RECOR
 
 
 HISTORICAL = {'dp': '079c535fa8f', 'sk': 'a0a1ecb9580', 'repeat': '39a5f0cd534', 'repeat2': 'f13a1753f0a',
-              'c': '58f70794b42', 'd': 'f3c9ea955e3'}
+              'c': '58f70794b42', 'd': 'f3c9ea955e3', 'inline': '380f41c9e88'}
 
 
 def paths(lane):
