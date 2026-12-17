@@ -23,7 +23,7 @@ PAIRS = OUT / 'c-pairs.jsonl'
 REPEATS = OUT / 'c-replicas.jsonl'
 EDIT = EDITS / 'codex-busyrate9-c-measured.json'
 METHODS = ('stock', 'ext', 'F0', 'F1', 'F2', 'zero')
-CONTRASTS = (('F2', 'F0'), ('F1', 'F0'), ('F2', 'F1'), ('F2', 'ext'), ('F2', 'stock'), ('F2', 'zero'))
+CONTRASTS = (('F2', 'F0'), ('F1', 'F0'), ('F2', 'F1'), ('F2', 'ext'), ('F2', 'stock'), ('F2', 'zero'), ('F0', 'ext'))
 
 
 def audit(revision, held, hashes):
@@ -107,6 +107,10 @@ def batches(directory, evidence, jobs):
     from perfwave9 import trace
 
     require({path.stem for path in directory.glob('gpu*-*.out')} == evidence['batches'].keys(), 'batch list drift')
+    require(parse((directory / 'start.json').read_bytes()) == evidence['start']
+            and parse((directory / 'end.json').read_bytes()) == evidence['end']
+            and trace.ledger(directory, evidence['start'], Path('c-launch.json')) == evidence['ledger'],
+            'pool transcript drift')
     counts = {gpu: sum(name.startswith(f'gpu{gpu}-') for name in evidence['batches'])
               for gpu in evidence['start']['gpus']}
     windows = trace.windows(directory, evidence['start'], evidence['end'], counts)
@@ -264,6 +268,32 @@ def recovery(records, jobs):
     return counts
 
 
+def support(held, components):
+    require(sha(components) == held['components_sha256'], 'wrong component prices')
+    bills = unique((entry['case'], entry['arms']) for entry in map(parse, components.splitlines()))
+    require(bills.keys() == held['rows'].keys(), 'incomplete component prices')
+    results = {}
+    for ga in (2, 3):
+        population = {case: row for case, row in held['rows'].items() if row['ga'] == ga}
+        pairs = [row['delta_pct']['gsu_strict']['edit'] for row in population.values()]
+        effects = {METHODS[index]: sum(abs(pair[index] - pair[index - 1]) > 1.e-9 for pair in pairs)
+                   for index in (2, 3, 4)}
+        stats = results[f'GA{ga}'] = dict(total=len(population), changed_vs_prior=effects)
+        for split in (False, True):
+            arms = [bills[case]['S' if (row['natural'] > 1) == split else 'T'] for case, row in population.items()]
+            applicable = [arm for arm in arms if arm['pressure'] is not None]
+            stats['split' if split else 'unsplit'] = dict(eligible=len(applicable),
+                clamped=sum(arm['pressure'] > 4 for arm in applicable),
+                pressure=median(arm['pressure'] for arm in applicable),
+                fill_ghz=median(arm['f1']['clock'] for arm in applicable),
+                mixed_ghz=median(arm['f2']['clock'] for arm in applicable))
+            if split:
+                stats['store_floor_active'] = sum(arm['f1']['store_floor'] > 0 for arm in arms)
+                stats['service_us'] = {field: median(arm['f1'][field] for arm in arms) / (1000 * held['reference_ghz'])
+                                       for field in ('old', 'new', 'store_floor')}
+    return results
+
+
 def family(pair):
     if pair in ('ST', 'AG'):
         return 'gsu'
@@ -343,6 +373,7 @@ def score(revision, directory, write):
                   passed=passed, submitted=512, refusals=0, source='graph/busyrate9/c-pairs.jsonl',
                   measured_delta='c-pairs.jsonl:observed, second versus first packet, latency percent',
                   metrics=results, primary_strata=strata, recovery=recovery(records, jobs),
+                  frozen_support=support(held, verified(forecast_c.DETAILS, PIN)),
                   sensitivity=sensitivity(records, repeats), evidence=dict(**forecast['evidence'],
                   measurement=receipt, pairs_sha256=sha(pair_bytes), replica_sha256=sha(repeat_bytes)))
     publish(PAIRS, pair_bytes, write)

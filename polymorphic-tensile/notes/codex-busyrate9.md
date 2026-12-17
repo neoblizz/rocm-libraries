@@ -1,12 +1,13 @@
 # Does an independent clock measurement fix split-K optimism?
 
-**Verdict: a small held-out improvement, not a fix for split optimism.**
-The direction was already easy; absolute log error falls .19452 → .18372
-on 193 new kernels. Only **5/193** prices land within one measurement
-floor. On the exposed 43 the clock term explains some, not most, of the
-optimism (−23.93 → −21.44 pp); on the 22 comparable held-out PostGSU
-additions it still underprices every split. Keep this opt-in for analysis,
-not feature enablement or kernel selection. See R2, R6 and R7.
+**Verdict: the simple clock term helps narrowly on B. The follow-up
+misses its primary test on C.** On 193 new kernels absolute log error
+falls .19452 → .18372, but only **5/193** prices land within a mirror
+floor. On 512 more kernels, adding reduction service and mixed-power
+clocks to that term helps the separate-helper regime (.33205 → .12231)
+but hurts inline reduction (.17338 → .31134). The pooled interval
+includes zero. Do **not** enable either edit automatically, select a
+different kernel, or promote the favorable subgroup. See R6–7, R18–20.
 
 ## R0. Prediction contract, December 17, 2026, before new measurements
 
@@ -812,3 +813,85 @@ independent panels. For WGM, only score proposals frozen by the peer's
 were already good. The 52 same-device repeats are an uncertainty audit,
 per `7280c1d7e95:graph/perfwave9/c-commitment.json:sensitivity`, never
 included in a primary timing, price or fit.
+
+## R20. C held-out result, December 17, 2026
+
+**Failed primary, not a near-pass.** F2 minus F0 on all 512 strict
+incumbent edits: **−.02665 [−.07078, +.00617]** (R18 difference of
+medians). The upper bound is positive. The result improves 324 prices
+and worsens 188; the count of improvements is not the test. Do not
+replace it with a GA2-only test or pick the best model per kernel.
+
+**Verification.** `747badb1544:graph/perfwave9/c-C.json:start,end,ledger,windows,batches`
+and `c-C-pairs.jsonl:1-3230`, worker commit `58f70794b42` at 13:25:08
+PST, after R19's publication and release. The measured workstation
+minus pool offset was +51.257 ± .096 s; corrected release to workers
+13:25:33.018 PST (bracket uncertainty, not a drift guarantee). Primary
+8× MI300X pool, SKU M3000100, 750 W each, sampled clocks not locked,
+gfx942 304 CUs, HIP driver/runtime 70226015. 0% use before and after,
+eight clean timed exits, 255.87 s from release, 21.31% zero-use polls
+(22.15% with locks). All 49 batch manifest and output hashes, the
+packet and bitwise gates, and every slot independently replayed against
+the raw transcripts. All 512 accepted; no replacements. First pass and
+same-card repeats did not overlap. No timing was acquired by this
+scorer, no alteration of prices or selection by observed cost.
+
+**Measured latency ratios.** For each physical pair use 8 alternating
+ABBA/BAAB blocks, 4 warm and 48 hot calls per slot; take the median
+of ratios of arm means. One mirror floor is the larger arm's median
+absolute mirror gap relative to pair mean (`tools/splitx/score.py:paired`).
+Signs score only measured changes above that floor, ties miss. Rho and
+median absolute log error include every strict row. “Within” counts
+signed errors within the row's floor over **all** observations. Source:
+`graph/edits/codex-busyrate9-c-measured.json:metrics[gsu_strict.edit]`,
+`graph/busyrate9/c-pairs.jsonl:1-3230`, `tools/busyrate9/score_c.py:metrics`.
+
+| Price | Sign hits / 512 resolved | Spearman | Median absolute ln error | Within / 512 |
+|---|---:|---:|---:|---:|
+| Stock Origami | 0 | undefined | .59917 | 0 |
+| Zero | 0 | undefined | .59917 | 0 |
+| Existing native mechanisms | 503 | .80009 | .23573 | 10 |
+| F0: B rate | 503 | .80975 | .21988 | 9 |
+| F1: F0 + reduction | 502 | .80312 | .28303 | 19 |
+| F2: F1 + power mix | 500 | .82037 | .19322 | 30 |
+
+Mirror: 512/512 directions and 509/512 sizes resolve. Replacing the
+floor by max(floor, SD) gives 506 and 494; F2 hits 496/506 directions
+and 51/512 within that larger floor. One pair contains a host submission
+at least as long as the event; retained. Median observed change +82.06%,
+median F2 +85.19%, median mirror floor 1.425 pp. A blind “forced costs
+more” vote scores 509/512. Sign accuracy is not evidence of a useful
+optimizer here. In **both** GSU modes all nine F2-predicted wins were
+resolved losses and all three observed wins were missed (filter
+`graph/busyrate9/c-pairs.jsonl:1-3230` on `labels` containing `gsu.edit`
+or `gsu_strict.edit`, `prices.F2 < 0` versus `observed < -floor`).
+Stock and zero are identical ties, not competing kernels.
+
+**Secondary differences**, same paired draws, not adjusted for multiple
+contrasts. F1−F0 **+.06315** [.01785, .09363] even though 305 individual
+losses decrease. F2−F1 **−.08980** [−.11283, −.06230] (253 improve,
+87 worsen, 172 unchanged). F2−native −.04251 [−.08834, +.00373];
+F2−stock and F2−zero −.40595 [−.47082, −.36870]. As an extra diagnostic,
+repeating B's F0−native contrast on C gives −.01585 [−.02701, +.00251];
+the B result does **not** independently clear the same bound here.
+
+**Where the model breaks.** Descriptive strata from the same graph
+record `:primary_strata`. “Add” goes from one part to a forced split;
+“remove” reverses a natural split. Error columns are median absolute
+log errors. Last column aligns the signed log error as split relative
+to unsplit in *both* directions, so negative means optimistic.
+
+| Regime | n | Native | F0 | F1 | F2 | F2 signed, split-oriented |
+|---|---:|---:|---:|---:|---:|---:|
+| GA2 add | 128 | .18518 | .15973 | .08677 | .07664 | −.01316 |
+| GA2 remove | 128 | .51687 | .48266 | .37989 | .15613 | −.15613 |
+| GA3 add | 128 | .17424 | .17000 | .23955 | .23779 | −.23779 |
+| GA3 remove | 128 | .18561 | .18614 | .40423 | .36260 | −.36260 |
+| 96 novel typed macros | 96 | .25390 | .23322 | .23640 | .22961 | −.18093 |
+
+The GA2 improvement is real on these observations but **173/256** F2
+splits still cost more than predicted by over a floor after alignment.
+For GA3 that count is **235/256**. The tree replacement cuts too much
+from the split bill even before pressure is introduced. This is a
+failure of the proxy as a whole, not proof of a particular missing
+instruction, sync delay, hardware effect, or transferable price.

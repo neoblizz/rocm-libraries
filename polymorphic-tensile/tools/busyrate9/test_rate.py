@@ -46,6 +46,13 @@ def test_c_nested_service_not_additive():
                     assert bill['store_floor'] == 0. and (bill['final_store'] == 0.) == (parts == 2)
                     assert math.isclose(bill['new'], bill['sync'] + max(bill['reads'], bill['adds']) + bill['final_store'])
     assert checked == {(ga, parts) for ga in (2, 3) for parts in range(2, 9)}
+    support = score_c.support(document, raw)
+    assert support['GA2']['store_floor_active'] == 251 and support['GA3']['store_floor_active'] == 0
+    assert support['GA2']['changed_vs_prior'] == dict(F0=256, F1=256, F2=204)
+    assert support['GA3']['changed_vs_prior'] == dict(F0=256, F1=256, F2=136)
+    assert support['GA3']['split']['eligible'] == 200
+    with pytest.raises(ValueError, match='wrong component'):
+        score_c.support(document, raw[:-1])
 
 
 def test_synchronous_knots_and_refusals():
