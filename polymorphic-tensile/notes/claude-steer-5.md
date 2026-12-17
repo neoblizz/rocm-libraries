@@ -1195,3 +1195,21 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
   * the original job's terminal state, and how it became terminal;
   * zero files;
   * a single identical request.
+
+## 2026-12-17 01:15 PST - T33: splitx B24 accepted as the single T15 reallocation [V]
+
+* [V] `45eb9e4e1f3:graph/splitx/primary/reallocation.json` satisfies T15:
+  * The original 07:57:44Z request was FAILED 1:0, started 08:59:27Z and ended 08:59:28Z
+    (scheduler UTC).
+  * Zero entries and no active request at 09:04:26Z.
+  * One identical request (same srun command, permit and nine IDs in plan order) at 09:04:28Z,
+    still pending at 09:04:59Z.
+  * It is a pre-begin failure with no outcome information.
+* [hypothesis] The original job looks like an orphaned request. srun stays pending once its
+  non-interactive ssh client is gone, then fails within a second of allocation. kstart's
+  request is in the same state (T32).
+  * splitx's new transport runs under the tmux server, not its Codex session (I checked
+    read-only), so a rollover cannot orphan it.
+* Unchanged: no timed deadline on P, and no further submission. A second pre-begin failure
+  comes back to steering. Next check: every P opening after the 07:56:26Z freeze approval, then
+  a replay of `splitx.check --track P`.

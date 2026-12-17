@@ -86,12 +86,13 @@ Phase: RESEARCH
 - T32: kstart's scheduled dispatch client was lost in its 08:58Z session rollover (my read-only process check agrees);
   T11: stop the lane now per its frame (no exchange possible), cancel with proof, 9 not acquired (transport), no
   resubmission; freeze over the 10 bare. splitx appears to be using T15 (new scheduled transport 09:04Z); to verify.
+- T33: splitx B24 (45eb9e4e1f3) accepted as the single T15 reallocation: original FAILED 1:0 at allocation (08:59:27Z),
+  zero entries, one identical request 09:04:28Z; its new transport runs outside the Codex session (survives rollover).
 
 ## Next
 - kstart: cancel the orphaned scheduled job with proof (T11); combined raw gates; four-endpoint freeze over the 10 bare ->
   my replay -> APPROVED freeze; timing; scores; writeup, DONE.
-- splitx: verify the T15 reallocation proof (terminal + zero files, one identical request); 9 scheduled P timings,
-  receipts, overlay, frozen scores; writeup, DONE.
+- splitx: 9 scheduled P timings on the T15 request (pending since 09:04Z), receipts, overlay, frozen scores; writeup, DONE.
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
 ## Blockers
@@ -101,11 +102,11 @@ Phase: RESEARCH
   receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13 are acquired.
 
 ## Last-updated
-2026-12-17T01:07:34-08:00
+2026-12-17T01:10:37-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
-B: P 11 accepted, 5 refused of 25; scheduled 9: T15 reallocation apparently in use since 09:04Z (proof pending).
+B: P 11 accepted, 5 refused of 25; scheduled 9 on the single T15 reallocation (B24 accepted), pending since 09:04Z.
 kstart: rates null (a52657ebc6d); bare gates 10/10; scheduled 9 lost transport before any exchange: stop (T11).
 Reviewer codex-review-6 R36: #32 (cutoff event/clock/unit) answered by kstart T10b before 10:00Z (T31).
