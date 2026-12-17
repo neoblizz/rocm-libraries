@@ -83,10 +83,11 @@ int main() {
   check(hipGetDeviceProperties(&device, 0));
   check(hipRuntimeGetVersion(&version));
   check(hipDriverGetVersion(&driver));
-  if (std::string(device.gcnArchName).substr(0, 7) != "gfx1201" || device.warpSize != lanes ||
-      device.multiProcessorCount != 64)
+  const std::string arch = device.gcnArchName;
+  if (arch.substr(0, arch.find(':')) != "gfx1201" || device.warpSize != lanes ||
+      device.multiProcessorCount != 32)
     throw std::runtime_error("wrong architecture");
-  std::printf("device gfx1201 64 %d %d %d %d %d\n", version, driver, device.clockRate,
+  std::printf("device gfx1201 32 %d %d %d %d %d\n", version, driver, device.clockRate,
               device.memoryClockRate, device.l2CacheSize);
   measure(32);
   measure(256);
