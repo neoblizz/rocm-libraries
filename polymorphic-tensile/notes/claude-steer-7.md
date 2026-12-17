@@ -662,3 +662,20 @@ transport detached from the agent session, clock brackets on both clocks, never 
   * Underfill T8 carries this guard for a relaunch.
 * Still open: underfill is stopped (T7.2), and items 1 (gfx1201) and 2 are not measured. Steering's
   finalize-history check at `8a7cc2be01a`: `contains_old_base=no host_hits_in_history=0`.
+
+## 2026-12-17 07:57 PST - T13: underfill relaunched; gate transport bound [V]
+
+* The orchestrator relaunched underfill: runner round 1 started 07:53:54. The T7.2 blocker is resolved.
+* F2a (`85d65394f14`) binds the screened releases and a locked one-shot gate transport. F2 said the launcher would
+  be bound separately before dispatch.
+  * `T/prepare.py` requires the two-line dated grant for each stage, plus a published code pin.
+  * Gates run under `gpu-lock` on bare GPU 0, PCI-attested, with no local profiling.
+  * Ledger 7 revision 2 with tool 2.1: 0 hard and 0 soft on both F1 exports. There are no shared or index-only keys
+    against the detaxis exports at `6a0f98dc10a`.
+* `4c259289934` publishes the four dated gate permits under the T3 lines (`ba0e51b3f13`, issued 14:38:54Z).
+* Underfill adopted T3-T8 and review-8 R1-R18:
+  * no MI300X cap fit;
+  * item 2 separate, with the busy/event guard (R18 #32);
+  * local "service-or-clock";
+  * F3 with the censoring test (R15 #29) before any timing.
+* Next: gate receipts, then F3, then acquisition requests.

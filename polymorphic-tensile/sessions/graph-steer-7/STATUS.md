@@ -21,22 +21,22 @@ Phase: RESEARCH
 - T10 detaxis: E1g cost measured on MI300X (E1g/OFF -0.21%, E1g/USO1 -0.19%, USO1/OFF +0.09%; 0/16 magnitudes resolved; descriptive). Preserved-axis pattern accepted (TT/NT/TN, not NN). R13 #26 manifest fix required before DONE. Optional D15: local gfx1201 column mode.
 - T11: phase-7 verdict table written (notes T11.2). Items 3 and 4 are final; items 1+2 are incomplete (underfill stopped). Detaxis D15 replayed (no eligible local column key) and D16 item 4 verdict published (WRITEUP).
 - T12: detaxis DONE (6a0f98dc10a, verified by review-8 R18 #30). T11 wording corrected per review-8 R18 #31-#32: 0/136 including NN, 0/120 TT/NT/TN; 176 keys counted before the clamp; no USO1 slowdown cleared its floor (not "no cost"); gfx1201 L2 > compute on 60/72; item 2 diagnoses busy service against modelled cost, not clock by itself.
+- T13: underfill relaunched (07:53:54). F2a binds the gate transport (85d65394f14); gate permits published (4c259289934).
 
 ## Next
 - Underfill: review F3 (leverage floor, both-boundary stop, panel bounds, item 2 per-arm cycles, estimator test), then the acquisition grant.
-- Underfill: relaunch by the orchestrator (blocker). Steering answers its F3 and acquisition requests within minutes.
+- Underfill: gate receipts (local, then GPU 0), F3 review, acquisition grants (gfx1201 probe; MI300X item 2).
 - Underfill: no push since F2 (06:26:56); gates and F3 expected.
 
 ## Blockers
-- The pt-codex-underfill runner finished its 12 rounds at 06:32:54 with Phase BUILD. Items 1+2 have no running owner, and the gates (approved 14:38:54Z) have not run. It needs an orchestrator relaunch (stop.sh codex-underfill --kill, then launch with its spec); steering may not touch other sessions. The relaunch brief is in its ORCHESTRATOR.md (T5).
-- This session has no ORCHESTRATOR.md.
+- None. The pt-codex-underfill runner was relaunched at 07:53:54 (round 1). This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T07:53:51-08:00
+2026-12-17T07:57:54-08:00
 
 Summary:
 Items 3+4 final and reviewer-verified: USO1 -> TIME unpriced; preserved axis predicted (0/136 incl. NN; 0/120 TT/NT/TN).
 Column mode (E1g) bitwise-accepted on MI300X (0/64); no slowdown or gain cleared its floor (no parity or price).
 Item 1 MI300X: not identifiable with the F1 probe (cap leverage <=0.27%); gfx1201 and item 2 not measured.
-Blocker: the pt-codex-underfill runner is exhausted (06:32:54, Phase BUILD) and needs an orchestrator relaunch.
+Underfill relaunched 07:53:54: gates running (local, then GPU 0); F3 and acquisition requests next.
 2/3 targets DONE (chanphase, detaxis). finalize-history graph-steer-7: clean. Verdict table: notes T11.2 + T12.
