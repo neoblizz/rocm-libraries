@@ -91,3 +91,13 @@ compute only, never the retired mi355x cluster; gpu-lock on shared GPUs; never d
      predictions-before-measurement and held-out hygiene, and writing short steering notes by APPENDING dated sections to
      the Codex sessions' polymorphic-tensile/sessions/<name>/ORCHESTRATOR.md (never deleting existing text). It commits
      its steering decisions and rationale to notes/claude-steer.md on pt/graph-reuse.
+
+
+## 2026-12-16 22:06 PST - targets and tracks (user)
+- PRIMARY: MI300X (gfx942). pt-codex-demand (item A) runs its prospective held-out panel on MI300X incumbent kernels,
+  measured on the allowed MI300X machines; counters only on remote machines.
+- PARALLEL gfx1201 TRACK: pt-codex-splitx (item B) owns gfx1201 as well: keep its gfx1201 cross-kernel split panel (local
+  timing under gpu-lock, Origami analytical gfx1201 path), AND run the same frozen split-panel design on MI300X incumbent
+  UIDs as the primary result. Report gfx942 and gfx1201 separately.
+- The phase-4 MI300X counter frame was refused by evidence validation (XCC8 in the serialized mapping vs XCC1 assumed from
+  the kernel name), not by Slurm or policy. Use the actual serialized mapping/packet for launch identity.
