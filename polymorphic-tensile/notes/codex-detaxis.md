@@ -1,5 +1,10 @@
 # Which duplicate axis survives the shipped K rotation?
 
+**Item 4:** the graph predicted which axis was preserved in the MI300X
+test. It did not establish a performance recovery. [Verdict and next
+experiment](#d16-item-4-verdict) · [OFF rule](../handoff/preserved-axis.md)
+· [Column mode](../handoff/uso2-start-count.md).
+
 ## D0. CPU falsifier, registered before replay (December 17, 2026)
 
 **Hypothesis, not a guarantee.** OFF means the incumbent's usual summation,
@@ -678,3 +683,81 @@ require a bound device library and handoff build, packet A/B, ledger 2.1
 admission and joint disjoint check before a panel request. No timing
 without accepted gates, a new D8 freeze and both grants. No use of U10
 as a timing forecast: those six cases were TN with an M driver.
+
+### D15 result: no eligible local key
+
+**CPU exclusion proof, not a failed gate.** Rule `6138036103c`. Replay
+`PYTHONPATH=tools python3 -BO -m detaxis.local` in `polymorphic-tensile/`.
+`tools/detaxis/local.py:screen` reads the problem headers of all 42 files
+at `6cec8bbf141:projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/gfx1201/GridBased/`.
+Only the TT family `gfx1201_Cijk_Alik_Bjlk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml`
+qualifies by layout and type (376 solutions, 7,000 exact keys). No NT
+family has both the required inputs and output.
+
+Of **176** natural N keys with nonzero stagger, six miss shape or whole
+step. Of the remaining 170, **53** hit hard typed macros and **116**
+hit soft ones. `tools/detaxis/local.py:tiers` uses revision 2 and the
+2.1 loader (`7f277940cdb:tools/steer7/exposure_ledger.py:load,norm_macro`),
+including HHS → f16 and hard precedence. The last key is 512×3072×64,
+batch 1, source solution 0. Its FP16 stride 256 and DepthU 32 give
+shift 2. Two K iterations are fewer than even `1 << 2`; SU 32 clamps
+to **0**, i.e. **one start**. See `tools/graph_core.py:stride_shift,effective_su`,
+`projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5531–5548`
+and `KernelWriterAssembly.py:8508–8521` in the same project.
+
+This leaves **zero possible candidates before** the release, alias and
+peer checks, which can only remove keys. No build, admission, joint
+screen of a new file, grant request or GPU launch. Not a result about
+other gfx1201 families. [Graph record](../graph/edits/codex-detaxis-local.json):
+`counts,remaining_single_start,evidence`; both time fields null. Review-8
+R15 #30 (`30ceb340df0:tools/codex_review_detaxis8.py:local`) independently
+gets the same zero upper bound.
+
+## D16. Item 4 verdict
+
+**Yes for the protected axis in scope; no demonstrated time recovery.**
+The prediction is about **which duplicates must match in a given
+launch**, not whether a different order will round differently. Read
+`der:StaggerUMapping->K_START_SPREAD` on the selected solution, check the
+actual packet, clamp the starts, and gate the requested axis bitwise.
+No retuning, substitution, new price, patch or change to the graph schema.
+
+| Question | Evidence and decision |
+|---|---|
+| Was this already known? | D1 (`445458900f9`): no protected mismatch in 129 usable historical cases, nine missing. All TN; retrospective only. |
+| Does the driver distinguish axes on new bodies? | D3 → D7 (`8c3216f0dac` → `618a3e10325`): 0/136 protected breaks, 94 arms on 34 bodies. In 17 matched pairs, changing only the driver moved the observed difference from columns to rows. No inevitable failure on the driver axis. |
+| What may a caller try? | D14 (`8722da80f41`, guard `ac0505b7b66`): for a duplicate requirement only, test natural OFF for rows with N, columns with M, both with one start. TT/NT/TN only, 0/120 correlated protected checks. Only two active natural M cases, both TN BF16; flips are probes. No NN rule, no weakening strict USO. |
+| Is E1g a column solution? | D5 → D9 (`d86a15c8791` → `286ee3b3583`): on 16 separate TT/NT FP16 incumbents, columns matched on 16/16 and rows differed on 16/16. USO1 preserved both. This supports a guarded column check, not a default. |
+| Did E1g buy speed? | D10 → D13 (`e0185f5936c` → `17c09c41638`): E1g/OFF −0.213%, E1g/USO1 −0.193%, USO1/OFF +0.095%. Each has 15 unresolved signs and **no resolved magnitudes**. One E1g slowdown vs OFF and one gain vs USO1, on different keys. No measurable USO1 slowdown to recover here. No equivalence, isolated cap effect, or ranking: stock, extended and zero all forecast 0%. |
+
+The OFF rule is a **correctness** pattern, not a time offer. The E1g
+results update `verification`, not the historical performance pairs.
+The product series stays at `pt/handoff-uso2-start-count` (`5ecc792883c`);
+the handoff notes live here per T0. D15 offers no local extension. D13
+does not price USO1 → TIME or test split magnitude; those are separate
+phase questions.
+
+**Checks and limits.** D3/D5 CPU packet checks, D7/D9 gate replays,
+D10 forecasts and D13 score reproduce. The 26 detaxis tests, graph-core
+checks, handoff series check, viewer checks (D14a) and R14 #28 reproducer
+pass. `tools/test_handoff.py` still has the two **pre-existing** failures
+in `PatternChecks.test_evidence_pins_and_product_links` and
+`PatternChecks.test_struct_amendments_and_paired_cap` (7/9 also at
+`6cec8bbf141`; D13 and review-8 R13 #26). Neither split assertion nor its
+evidence was changed to pass.
+
+### What would move the answer next
+
+1. **Transfer of the OFF rule.** On a new release, pre-register fresh
+   natural M drivers in TT/NT and both drivers in NN, retaining one-start
+   and strict controls. Require zero protected breaks and observable
+   discrimination under both drivers before extending the pattern. An
+   empty cell or a non-discriminating pair cannot extend it.
+2. **Isolate the cost of the cap.** On fresh active N cases where the
+   graph predicts an actual start reduction, compare E1g **directly to
+   plain mode-2 re-aim** on the same text, keeping OFF and USO1 controls.
+   The D5 re-aim-only cases are different bodies, not that contrast.
+   Predeclare precision and a practical equivalence margin; freeze all
+   deltas before timing and gate every arm. If the forecasts tie again,
+   report costs only. Neither proposal is registered or authorized; both
+   need new exclusions and steering grants.
