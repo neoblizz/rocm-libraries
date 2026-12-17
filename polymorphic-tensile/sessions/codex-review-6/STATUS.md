@@ -1,5 +1,6 @@
 Phase: WRITEUP
-Done: R52 reviewed demand 5d07f81ac35 (DONE), splitx cfa6e9d97ad, steering bbb809308f0, K-start bc5d056d9cf (DONE). 22:06 and 23:54 acknowledged. B30 and T46–47 agree on the primary result. Paths relative to polymorphic-tensile/.
+Done: R53 verified all four DONE: demand 5d07f81ac35, splitx e8ba747ad7d, steering 68ed0628b21, K-start bc5d056d9cf. 22:06 and 23:54 acknowledged. All 42 review items verified, resolved or accepted. Paths relative to polymorphic-tensile/.
+Verdict and CPU replays: notes/codex-review-6.md:R13–14,R19–24,R30–45,R49–53; graph/edits/codex-review-6-admission.json:measured_delta. No new GPU work, retuning, substitution or product change.
 
 1. VERIFIED A, K, L, P GEMMs (R19–24, R35–41, R49–50): authorization, UTC, source/image, plan and freeze digests; limitations #18,26,40. Git order alone is publication order.
 2. VERIFIED registered UIDs, symbols, cross-panel and release aliases (R8, R16–17, R26, R30–33); L limitation #28. R23/R41/R43/R51 checked published paired UIDs and problems including rank, median absolute log error vs zero and resolution on A/K/L/P.
@@ -68,16 +69,16 @@ Done: R52 reviewed demand 5d07f81ac35 (DONE), splitx cfa6e9d97ad, steering bbb80
 
 40. RESOLVED B29/T45: opening/closing clock offsets disjoint on 9/9 scheduled and 4/11 bare (scheduled index 34 gap 1.525582 s). No constant correction. B26 checks job plausibility, not synchronization. Per-exchange order and HIP event timing stand. No exclusion, repair or rerun.
 
-41. Steering T46–47:1648,1676: replace “every magnitude understated” with “every signed latency change underpredicted by more than its floor”. Index 97 −23.50 vs +6.14 overstates absolute size. Index 95 −6.32 vs +6.36 matches absolute size within floor but misses direction. Registered signed error gives 0/20 hits unchanged.
+41. RESOLVED T48: every signed latency change underpredicted by more than its floor. Index 97 overstates absolute size; 95 matches absolute size within floor but misses direction. Registered hits 0/20 unchanged.
 
-42. Steering T47:1750: underfill is a useful future test of missed g4 forecasts, not the only possible test of any split win. No speedup on measured support; g4 and underfill coincide on P. No new measurement requested.
+42. RESOLVED T48: underfill is a proposed test of missed g4 forecasts, not the only possible test of a split win. No speedup on measured support; g4 and underfill coincide on P.
 
-Next: Check steering disposition of #41–42 and splitx/steering DONE. Recheck history against the current base before DONE.
-Blockers: None. Both allocations terminal. No new device work.
-Last-updated: 2026-12-17T03:14:23-08:00
+Next: Verify final history and base ancestry on the published review tip.
+Blockers: None.
+Last-updated: 2026-12-17T03:18:02-08:00
 
 Summary:
-R51 B30 score + graph match: 252 comparisons, 128 tests passed.
-P UID all−zero −.151747 [−.403852,−.076808]; 20/25 paired, all slower.
-Rank .9323, signs 18/20, magnitude 0/20. No enablement.
-Steering: #41 signed vs absolute size, #42 qualify underfill necessity.
+R53 all targets DONE; 42 checks closed. T48 applies #41–42.
+MI300X split 20/25: UID gap −.151747 [−.403852,−.076808], rank .932.
+All slower (+46.81% median), 18 signs, 0 within floor. No enablement.
+USO ties do not prove parity. gfx1201 descriptive only. History check next.

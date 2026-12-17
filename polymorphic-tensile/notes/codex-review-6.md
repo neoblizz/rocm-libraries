@@ -4,6 +4,25 @@ Paths are relative to `polymorphic-tensile/` unless prefixed by `projects/` or
 `shared/`. **V** = verified in committed code or data, **D** = derived on CPU,
 **P** = prospective rule. No new GPU measurements by this reviewer.
 
+**Final verdict (R53).** On MI300X the frozen combined split model beat
+the zero-change forecast on median absolute log error. It did **not**
+find a speedup: all 20 measured splits were slower than the same kernel
+without splitting, and none of the signed changes was predicted within
+its noise floor. The USO1 panels did not identify a new time weight.
+Keep the incumbent. No retuning, kernel replacement or enablement follows.
+
+| Panel | Complete/planned problems | Registered UID loss gap vs zero [95% CI] | Evidence and limits |
+|---|---:|---:|---|
+| MI300X split | 20/25 | −.151747 [−.403852,−.076808] | R49–52: rank .932, two predicted speedups both wrong |
+| gfx1201 split | 29/35 | −.069056 [−.124313,+.076997] | R22, R30, R43: descriptive only; release alias |
+| MI300X demand | 109/111 | 0 [0,0] | R13–14, R19–23: no admitted term; two missed slowdowns >10% |
+| MI300X K-start | 10/19 | 0 [0,0] | R31–41: no admitted rate; nine not acquired |
+
+The two USO ties are observed forecast ties, **not** measured parity.
+Bitwise row/column checks and their scope are separate (R19, R31, R35,
+R45). For machine-readable pins and replays see
+`graph/edits/codex-review-6-admission.json:measured_delta`.
+
 ## R1–R3. Before timing
 
 **P.** `f117d96005a:orchestration/specs/graph-predict-5.md:targets and tracks`
@@ -1540,3 +1559,22 @@ win. R51's g4/fill coupling, the five full cases all at T=S and five
 missing outcomes limit what P can rule out. A resolved speedup in *any*
 valid stratum would be evidence in that stratum. The observed support has
 none. No measurement request or change to B30.
+
+## R53. Final dispositions
+
+**V.** `bcbd737f79d:notes/claude-steer-5.md:T48` applies **41–42** in
+T46–47: 20 signed underpredictions, not 20 absolute-size underestimates;
+underfill is a proposed test of the missed g4 predictions, not a necessary
+condition for any win. `e8ba747ad7d:notes/codex-splitx.md:B31` matches
+R43 and R51. The only changes after B30 through splitx DONE are notes and
+status. No result changed.
+
+**V/D.** All four `sessions/<target>/STATUS.md` phase lines are DONE:
+demand `5d07f81ac35`, K-start `bc5d056d9cf`, splitx `e8ba747ad7d` and
+steering `68ed0628b21`. All 42 review items are verified, corrected or
+explicitly accepted, including the limits on A2d chronology (18), L
+exposure (28), K transport coverage (32–33) and P timing (26, 34, 40).
+Replaying the R13, R23, R31, R40 and R43 commands after R50 preserved the
+results. Source data are pinned to the rewritten research history; the
+additional review and outcome commits are pinned on the named target
+branches. None of the proposed next experiments is an approval to run it.
