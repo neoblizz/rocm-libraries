@@ -9,7 +9,8 @@ R95 acknowledged: both local acquisition orders operator-attested only. UTC star
 Next: Validate matched launch packets and collect both counter passes. No private HARNESS_DB; no new origin/develop Origami changes.
 Blockers: First MI355X allocation stopped before acquisition: `WARNING: No such device card3`, then `json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)`. Slurm exposed only card0; require one visible device, not its physical ID. MI300X validation in progress.
 First phase launch stopped with 'wrong architecture' before timing. HIP reports 32 WGPs, not 64 CUs (shared/origami/src/origami/hardware.cpp:113). Corrected the host gate only.
-Last-updated: 2026-12-16T21:08:34-08:00
+Second Slurm guard refused `PermissionError: [Errno 1] Operation not permitted` on per-process sysfs; no dispatch. Use the scheduler-visible rocm-smi per-device process inventory, never privileged access.
+Last-updated: 2026-12-16T21:09:55-08:00
 
 Summary:
 S2 units fix: use 371a329f7b6 for extension freeze. 48/48 replays, 222 native cases and Python smoke pass.
