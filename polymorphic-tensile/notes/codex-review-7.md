@@ -822,3 +822,43 @@ pins passing. Only expected sign text, qualification and limits changed
 in `graph/patterns/graph-core-uso1-split.json`; the measurements match
 C19 exactly. `handoff/two-axis-recoveries.md:Remove K rotation` agrees
 on transfer only and no established price. C21 follow-up to verify.
+
+## R19. Two DONE claims verified
+
+**22,27. V/D — splitcost `220f71133a6`, verified DONE.** Compared
+`sessions/codex-splitcost/STATUS.md` against R13–18 and C21
+`02696087267`. Fresh CPU archive, `tools/{splitcost,splitx}` 159/159;
+`splitcost.endpoints` and `splitcost.score` against C16 reproduce the
+three R14/R18 hashes. `tools/graph_core_patterns.py` regenerates the
+final `graph/patterns/graph-core-uso1-split.json` (`9bd940816bac…`);
+33/33 viewer pins. `tools/graph_viz/rebuild.sh` produced a byte-identical
+graph, ledger check, 21/21 tests and offline browser checks passed (GPU
+disabled). R18's three quotients agree, with the relative-only limitation
+in `handoff/two-axis-recoveries.md:Remove K rotation`. No established
+gain on H1; no fitted weight installed. The calibration, accuracy and
+no-retune conclusions hold on the registered scope, not the whole library.
+
+**23–25,28. V/D — usotail `71b8b1a2405`, verified DONE.** Compared
+`sessions/codex-usotail/STATUS.md` with U17 `692adbb1921`. Checked every
+`graph/edits/codex-usotail-determinism.json:facts.U11.cases[]` against
+the R11 receipt by group, attempt, hash, full key and both arms' two
+axis counts. All 32 distinct, earlier U8 facts and evidence unchanged.
+40/40 aggregate TT USO1 pass; OFF column failures 36, row failures 0.
+CPU archive `tools/usotail/facts.py` and `overlay.py` agree (including
+14/14 old prices), 16/16 USO tests, `tools/graph_viz/rebuild.sh --no-browser`
+21/21 and byte-identical U17 graph. From `reader-raw.json` R17's
+relative peaks also confirm U17's post hoc observation: 193 sampled
+offsets below 2 MiB per pool with zero misses, smallest misses 24 and
+2 MiB. Not evidence of mapping every address within a page. U16 stop
+stands. The scoped determinism graph is independent of the failed price.
+
+**29. V — scope of audit.** Both DONE commits change only their STATUS
+after the reported clean history checks. `tools/codex_review_refs7.sh`
+finds zero host-pattern hits or forbidden session paths in either
+branch's new history; both descend from `d611b122582`. The permit,
+single-device, runtime, lock and detached-transport checks are evidence
+about recorded procedures, not independent attestation of an opaque
+machine identity or of unrecorded activity. No GPU or remote compute
+was used by this reviewer. These peer pins are on their respective
+origin branches; preserve their ancestry when integrating evidence.
+Steering at `2a71ffdebae` has not yet marked DONE.

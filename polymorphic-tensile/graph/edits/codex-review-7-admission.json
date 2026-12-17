@@ -21,8 +21,9 @@
     "base": "d611b122582978d5cc43b7bc5c80854277527d26",
     "cpu": "tools/codex_review_exposure7.py --keys",
     "sha256": "a080e71f2832de9422debdf31676059114345fc1b06245fbbe4cde08d3258627",
-    "findings": "notes/codex-review-7.md:R1-R18",
+    "findings": "notes/codex-review-7.md:R1-R19",
     "uso": {
+      "verified_done": "71b8b1a240505843f3485b2c62c3cad8641b6dba",
       "gate_replay": "tools/codex_review_natural7.py --panel c3d22fdd7f1 --hot",
       "reader_replay": "tools/codex_review_channels7.py --raw 31d4b6c271b --result cbd8eb1b83a",
       "reader_result_sha256": "b0949204b0cebf2e11ff4470f96d19d750d60e633e4e417e1e85111ff5f522f8",
@@ -37,6 +38,9 @@
       "verdict": "Registered address map failed. No USO1 time price from the reader. Natural gates are not timing labels."
     },
     "split": {
+      "verified_done": "220f71133a6b1c90e164c2347f26da468860dea9",
+      "qualification": "graph/patterns/graph-core-uso1-split.json",
+      "qualification_sha256": "9bd940816bacb3264d2c9485c0eb9c16caad723f5b633c6806bd22b74649abf4",
       "freeze": "b34ec47cc06df57bcfaf2dd76e9a6d07fd76a592",
       "raw": "b4ea5453b86f4b03cc5839043786142e71a8e685",
       "scored": "2fd12d31f98",

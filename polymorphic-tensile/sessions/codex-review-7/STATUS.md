@@ -1,4 +1,4 @@
-Phase: RESEARCH
+Phase: WRITEUP
 
 Done:
 - R1 on base d611b122582: splitcost af234618cf2, usotail 7b9e7f71550; steering not published yet. No ORCHESTRATOR.md. Harness database unset.
@@ -20,17 +20,18 @@ Done:
 - R16: 4926fe2a009, 24cc27bef39, ca9d2c3001b. #26 T12 negative tests; #27 error vs bias. No ORCHESTRATOR.md.
 - R17: 2a71ffdebae, 933285fba1d, 31d4b6c271b. #24–25 corrected; #28 reader falsifies XOR. No ORCHESTRATOR.md.
 - R18: 2a71ffdebae, c24833a8584, cbd8eb1b83a. U16 verified; #26 corrected UID fixture and closed, #27 closed. No ORCHESTRATOR.md.
+- R19: 2a71ffdebae, 220f71133a6, 71b8b1a2405. #29 both study DONE claims independently verified. No ORCHESTRATOR.md.
 
 Next:
-- Verify C21 qualification, steering conclusion and all final statuses.
+- Verify steering conclusion and DONE; run final history and publication checks.
 
 Blockers:
-- None for CPU review. No peer DONE claims yet.
+- None for CPU review. Steering not yet DONE.
 
-Last-updated: 2026-12-17T05:07:10-08:00
+Last-updated: 2026-12-17T05:11:38-08:00
 
 Summary:
-R18 #28 U16 VERIFIED b0949204b0ce / f74b3b4c050f. 8656 pair changes per XCD. TIME unpriced; stop correct.
-#26 T15 rejects 8/8 under -O. Corrected R16 reproducer: UID row 4 not 3; original T12 accepts real mismatch.
-#27 T15 quotient confirmed. C19–20 verified; C17 H1 gain not established.
-Check C21, steering and final statuses. Verified DONE 0/3.
+R19 VERIFIED DONE 2/3: splitcost 220f71133a6 and usotail 71b8b1a2405.
+Split H1 gain not established. C21 pattern, handoff, diagnostics, 159+21 tests and offline viewer verified.
+USO TIME unpriced. U17 additive gates correct, 16+21 tests pass, all 14 pre-existing forecasts unchanged.
+Await steering DONE, then final history check.
