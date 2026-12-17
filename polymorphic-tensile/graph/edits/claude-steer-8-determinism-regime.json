@@ -1,6 +1,6 @@
 {
  "schema": "claude-steer-8/determinism-regime/1",
- "status": "regime condition held prospectively on every frozen criterion (MI300X wave 2, 1,442 incumbents, kernel-disjoint from wave 1); the visibility constants are miscalibrated at both tails, by output type",
+ "status": "structural regime condition held prospectively on MI300X (waves 2 and 3: 2,002 kernel-disjoint incumbents, 0 protected-axis breaks) and on gfx1201 (f32 driver breaks 391/391 as frozen); the visibility layer passed its wave-2 criteria but its tails stay miscalibrated, and the GSU-corrected constant failed wave-3 P2/P3, so the wave-2 constants stay",
  "edit_ops": [
   "set_input(der:GlobalSplitU->SU_eff, GSU := calculateAutoGSU(K, DepthU, tiles0*tiles1*batch, cu_count) when GSU == -1, MultipleBufferSingleKernel capacity 409600*16; per-split loops q and q+1 when K-loops % GSU != 0) -- reference tools/steer8/regime.py:auto_gsu,su_eff; tools/graph_core.py:effective_su and regime() currently treat GSU -1 as 1",
   "annotate(breaks:row, breaks:col, meaning='at risk' = K_START_SPREAD >= 2 along the StaggerUMapping driver; whether the break is observed is VISIBLE_DIFFERENCE)",
@@ -11,7 +11,8 @@
   "add_edge(der:Ksize->VISIBLE_DIFFERENCE)",
   "add_edge(der:MatrixInstruction->VISIBLE_DIFFERENCE, k_inst = MatrixInstruction[2])",
   "add_edge(observed:VISIBLE_DIFFERENCE->ROW_UNIFORM)",
-  "add_edge(observed:VISIBLE_DIFFERENCE->COL_UNIFORM)"
+  "add_edge(observed:VISIBLE_DIFFERENCE->COL_UNIFORM)",
+  "candidate, NOT adopted (wave 3: P1 pass, P2 and P3 fail): VISIBLE_DIFFERENCE with T_split = K/(k_inst*GSU) and one constant for both 16-bit outputs (c 4.963, alpha 0.3), tools/steer8/regime3.py"
  ],
  "nodes": [
   "StaggerU",
@@ -502,7 +503,7 @@
    "E3_indeterminate_logloss": "pass (0.604 < 0.693)",
    "E4": "pass (1442/1442)",
    "f32": "pass (310/313)",
-   "cross_arch": "pending (pt-codex-gfx1201-axis interim 193/193 f32 driver breaks, not final)"
+   "cross_arch": "pass (391/391 gated f32 multi-start rows broke the driver axis; 383/383 on rows unpublished at freeze)"
   },
   "calibration_tails": {
    "hold": {
@@ -579,6 +580,195 @@
    "wave1_rule": 900,
    "structural": 1202,
    "argmax": 1346
+  },
+  "cross_arch": {
+   "source": "pt/codex-gfx1201-axis 18cf37fd0d38beda4f523cf319f5be32df403880 orchestration/ledger/libsample_gfx1201.jsonl",
+   "sha256": "9d9f853606eaaf27",
+   "scope": 392,
+   "gated": 391,
+   "invalid": [
+    "g0001"
+   ],
+   "driver_broke": 391,
+   "exposed_before_freeze": [
+    "g0001",
+    "g0003",
+    "g0004",
+    "g0008",
+    "g0014",
+    "g0015",
+    "g0018",
+    "g0019",
+    "g0026"
+   ],
+   "prospective": [
+    383,
+    383
+   ],
+   "protected_violations_in_scope": 0
+  },
+  "wave3": {
+   "freeze": {
+    "commit": "15531118e81",
+    "path": "orchestration/libsample/wave3/freeze.json",
+    "sha256": "9d23cce0f268b407895881bbe0fe00f650f4a808d69ff3a93655d878983c9196",
+    "frozen_at": "2026-12-17T10:51:12-0800",
+    "sample_sha256": "a8a91790294e7747a7254995dd22b95115e36bb6bab3989e4c4f6a25b7f33bf6",
+    "rows": 560
+   },
+   "raw": {
+    "commit": "cac1e071fd5",
+    "path": "orchestration/ledger/libsample_mi300x_wave3.jsonl",
+    "sha256": "467920d76efae8851a3086a9916b9f7952bfabf12843243cde3812b2ebafc33e"
+   },
+   "score": {
+    "path": "orchestration/libsample/wave3/score.json",
+    "sha256": "04d0b3ba7f1f1a7cc41309d8f45178ce7cc56aed736226ee91a9330f746c9bed"
+   },
+   "status": {
+    "ok": 560
+   },
+   "G1": [
+    560,
+    560
+   ],
+   "G2": [
+    560,
+    560
+   ],
+   "P1": {
+    "all": {
+     "breaks": 284,
+     "expected": 285.25,
+     "expected_theory": 274.32,
+     "expected_wave2": 283.44,
+     "interval": [
+      269,
+      302
+     ],
+     "n": 560,
+     "passed": true
+    },
+    "bf16": {
+     "breaks": 146,
+     "expected": 140.99,
+     "expected_theory": 139.44,
+     "expected_wave2": 166.56,
+     "interval": [
+      129,
+      153
+     ],
+     "n": 280,
+     "passed": true
+    },
+    "f16": {
+     "breaks": 138,
+     "expected": 144.26,
+     "expected_theory": 134.88,
+     "expected_wave2": 116.88,
+     "interval": [
+      132,
+      156
+     ],
+     "n": 280,
+     "passed": true
+    }
+   },
+   "P2": {
+    "all": {
+     "break": {
+      "bound": 3,
+      "expected": 0.93,
+      "held": 1,
+      "n": 80,
+      "passed": true
+     },
+     "hold": {
+      "bound": 5,
+      "broke": 6,
+      "expected": 1.95,
+      "n": 80,
+      "passed": false
+     }
+    },
+    "bf16": {
+     "break": {
+      "bound": 3,
+      "expected": 0.69,
+      "held": 1,
+      "n": 40,
+      "passed": true
+     },
+     "hold": {
+      "bound": 3,
+      "broke": 3,
+      "expected": 0.97,
+      "n": 40,
+      "passed": true
+     }
+    },
+    "f16": {
+     "break": {
+      "bound": 1,
+      "expected": 0.24,
+      "held": 0,
+      "n": 40,
+      "passed": true
+     },
+     "hold": {
+      "bound": 3,
+      "broke": 3,
+      "expected": 0.99,
+      "n": 40,
+      "passed": true
+     }
+    }
+   },
+   "P3": {
+    "diff_primary_minus_wave2": [
+     -0.02519,
+     -0.06744,
+     0.01602
+    ],
+    "passed": false
+   },
+   "S1": {
+    "diff_primary_minus_theory": [
+     -0.02956,
+     -0.04543,
+     -0.01386
+    ]
+   },
+   "logloss": {
+    "p_break": 0.491,
+    "p_break_theory": 0.5206,
+    "p_break_wave2": 0.5162
+   },
+   "verdict": {
+    "G": true,
+    "P1": true,
+    "P2": false,
+    "P3": false
+   },
+   "wave2_model_on_wave3": {
+    "f16": {
+     "expected": 116.9,
+     "interval95": [
+      105,
+      129
+     ],
+     "observed": 138
+    },
+    "bf16": {
+     "expected": 166.6,
+     "interval95": [
+      155,
+      178
+     ],
+     "observed": 146
+    },
+    "note": "secondary reading of a frozen prediction, not a pre-registered endpoint"
+   }
   }
  },
  "evidence": {
@@ -601,14 +791,21 @@
    "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1685-1689,1815-1890",
    "projects/hipblaslt/tensilelite/include/Tensile/ContractionSolution.hpp:106,113",
    "projects/hipblaslt/clients/common/include/testing_matmul.hpp:4549-4600"
-  ]
+  ],
+  "wave3": {
+   "freeze_commit": "15531118e81",
+   "raw_commit": "cac1e071fd5",
+   "path": "orchestration/libsample/wave3/"
+  },
+  "cross_arch": "pt/codex-gfx1201-axis 18cf37fd0d3 (DONE)"
  },
  "limitation": [
-  "one architecture (gfx942) on one pool; the gfx1201 cross-arch claim is pending",
+  "two architectures: gfx942 (8x MI300X pool, waves 2 and 3) and gfx1201 (f32 cross-arch claim on another session's frame)",
   "GridBased incumbents only, batch 1, Stream-K excluded; mapping 3 not sampled",
   "the visibility layer is probabilistic: an at-risk axis can hold on given inputs, so exact-set claims at 16-bit output are probabilities, not guarantees",
   "the hold and break tails are miscalibrated (S2.4); the per-type constants are wrong in direction (f16 low, bf16 high)",
-  "25 rows share a UID with the split8 frame (amendment A1); results without them differ by at most one percentage point per endpoint"
+  "25 rows share a UID with the split8 frame (amendment A1); results without them differ by at most one percentage point per endpoint",
+  "hold-class (p <= 0.05) rows broke 9/128 (wave 2) and 6/80 (wave 3) under two constant sets: treat a 'hold' as roughly an 8% break risk"
  ],
- "consequence": "Protected-axis claims may use breaks:row/col with the auto GSU resolved (no protected break in 1,442 kernel-disjoint incumbents); USO1 protects both axes (1442/1442). Exact-set claims at 16-bit output must carry VISIBLE_DIFFERENCE probabilities; freeze one c_vis on waves 1+2 before any further test."
+ "consequence": "Protected-axis claims may use breaks:row/col with the auto GSU resolved (0 protected breaks in 2,002 kernel-disjoint MI300X incumbents and 1,833 gfx1201 protected axes); USO1 protects both axes. With an f32 output the at-risk axis breaks (310/313, 391/391). At 16-bit output, exact-set claims carry VISIBLE_DIFFERENCE probabilities (wave-2 constants, per the wave-3 frozen consequence rule) with an ~8% floor in the hold class."
 }

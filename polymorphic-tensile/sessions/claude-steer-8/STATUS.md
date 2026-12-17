@@ -1,6 +1,6 @@
 # STATUS: claude-steer-8
 
-Phase: BENCH
+Phase: WRITEUP
 
 ## Done
 - Wave-1 audit (S0.1): five defects. Structural rule replay (S0.2): one start exact 712/712, preserved 1458/1458.
@@ -22,25 +22,29 @@ Phase: BENCH
   - review-9 10:30 (bijection, identity, vacuous skips), done in tools/steer8/wave2_validate.py.
   - review-9 10:33 (independent replay identical, all rows and without A1).
 - Steering: S1 (10:17) to all four targets; S2 (10:31) to split8 and review-9; S3 (10:38) to split8 (pool idle, ABBA
-  may start); S2 (10:38) to gfx1201-axis (score both cross-arch scopes, classify the exact-set misses).
+  may start); S2 (10:38) to gfx1201-axis (score both cross-arch scopes, classify the exact-set misses); S3 (10:44) to
+  review-9 and S2 (10:44) to poolbatch (results; no action, both DONE); S4 (10:52) to split8 (wave-3 launch notice,
+  then end notice).
+- Wave 3 (notes S4): frozen 15531118e81 before launch; raw cac1e071fd5 before decode. 560/560 ok.
+  - Passes: G1 and G2 560/560; P1 per-type calibration (f16 138 in [132,156], bf16 146 in [129,153]).
+  - Fails: P2 pooled hold tail (6/80 vs bound 5); P3 log loss vs the wave-2 model (-0.025, interval [-0.067, +0.016]).
+  - Per the frozen rule, the graph edit keeps the wave-2 constants and records the failure.
+- Cross-arch (notes S5): gfx1201 f32 multi-start driver breaks 391/391 (383/383 unpublished at freeze). Pass.
+- Ledger: libsample_mi300x_wave2, libsample_mi300x_wave3, determinism_cross_arch_gfx1201.
 
 ## Next
-- Wave 3 (frozen in this commit, before launch): 560 kernel-disjoint at-risk 16-bit rows test the GSU-corrected,
-  single-constant visibility layer (notes S3). Launch on the idle pool, publish raw records, then decode.
-- Score the frozen cross-arch claim (gfx1201 f32-destination multi-start rows break >= 95%) when pt-codex-gfx1201-axis
-  finishes. Interim: 193/193.
-- Watch split8's locked ABBA (freeze a281a3b5082) and gfx1201-axis to completion. Post review-9 and poolbatch notes.
-- Finalize: merge the current origin/polymorphic-tensile, run finalize-history.sh, then Phase DONE.
+- Final steering check of split8 (ABBA collected; scoring pending). Then merge origin/polymorphic-tensile if it
+  moved, run finalize-history.sh, record the output here, and set Phase DONE.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T10:51:34-08:00
+2026-12-17T10:56:58-08:00
 
 Summary:
-Wave 2 (1,442 kernel-disjoint MI300X incumbents, frozen before launch): every frozen endpoint passes.
-Preserved 1442/1442, one-start exact 597/597, f32 multi-start breaks 310/313, USO1 1442/1442, indet LL 0.604.
-Weak spot: visibility tails off by output type; exposed refit shows GSU (rotation per split) explains it.
-Wave 3 frozen (560 at-risk 16-bit rows; GSU-corrected one-constant layer vs the wave-2 layer); launching now.
-Pending: wave-3 decode, gfx1201 cross-arch f32 claim (interim 239/239), finalize.
+Structural regime (min(SU_eff, driver tiles), auto GSU resolved): 0 protected breaks in 2,002 kernel-disjoint MI300X rows.
+One-start exact 597/597; USO1 1442/1442 and 560/560; f32 at-risk axis breaks 310/313 (MI300X), 391/391 (gfx1201).
+16-bit visibility layer passed wave-2 criteria (det >=95%/type, LL 0.604) but its tails stay off (~7% hold breaks).
+Wave 3 GSU-corrected constant: P1 pass, P2 and P3 fail; wave-2 constants kept per frozen rule. Finalizing next.
+Targets: poolbatch, gfx1201-axis, review-9 DONE; split8 ABBA collected, its scoring pending.

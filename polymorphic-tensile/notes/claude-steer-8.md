@@ -310,3 +310,90 @@ by maximum likelihood.
 * **Run:** same worker (`wave2_worker.py`, sha `ea37eeff`), host build and libraries as wave 2. The run is untimed.
   The pool was idle; pt-codex-split8 finished its ABBA at 10:41 and plans no more GPU work. split8 is told before
   launch.
+
+## 2026-12-17 10:58 PST - S4: wave-3 result (decoded after the raw publish) [M]
+
+* **Run:** launched 18:51:27Z on the pool clock (about 10:52:19 PST), after the freeze commit `15531118e81` (10:51:45
+  PST). All 8 workers exited 0 by 18:52:10Z. 750 W cap and SKU are recorded in `orchestration/libsample/wave3/meta_*`.
+  Raw records were committed at `cac1e071fd5` (sha256 `467920d7...`) before decoding. Scored with the frozen
+  `tools/steer8/wave3_score.py`; output in `orchestration/libsample/wave3/score.json`.
+* **Status:** 560/560 ok. The result IDs map one-to-one onto the sample, with zero drift in any frozen field and zero
+  incumbent mismatches.
+
+| endpoint | criterion | result | verdict |
+|---|---|---|---|
+| G1 preserved axis | 100% | 560/560 | pass |
+| G2 USO1 both axes | 100% | 560/560 | pass |
+| P1 f16 breaks | in [132, 156] | 138 (expected 144.3) | pass |
+| P1 bf16 breaks | in [129, 153] | 146 (expected 141.0) | pass |
+| P2 hold tail, f16 / bf16 / pooled | <= 3 / 3 / 5 | 3 / 3 / **6** (expected 0.99 / 0.97 / 1.95) | **fail** (pooled) |
+| P2 break tail, f16 / bf16 / pooled | <= 1 / 3 / 3 | 0 / 1 / 1 | pass |
+| P3 log loss, primary minus wave-2 model | 95% interval below 0 | -0.025 [-0.067, +0.016] | **fail** |
+| S1 log loss, primary minus theory exponent (secondary) | none | -0.030 [-0.045, -0.014] | primary better |
+
+* **Verdict, by the frozen consequence rule.** P2 and P3 fail, so the GSU-corrected constant does not replace the
+  wave-2 constants in the graph edit.
+* **What did improve.** Calibration in the large per output type passes for the new layer.
+  * The frozen wave-2 model's own predictions miss on wave 3, in opposite directions: f16 expected 116.9 (95% [105,
+    129]) against 138 observed; bf16 expected 166.6 ([155, 178]) against 146 observed. This is a secondary reading
+    of a frozen prediction, not a pre-registered endpoint.
+  * Counting the rotation per GSU split removes the f16/bf16 split that motivated the per-type constants.
+* **What did not improve.**
+  * The low tail still under-predicts. Bin 0: 6/80 broke against 1.95 expected. Bin 1: 18/80 against 10.9.
+  * For f16 the curve is too steep at both ends. Bin 1: 12/40 against 5.9. Bin 5: 24/40 against 35.5.
+  * Three of the six hold-class breaks have large GSU (50, 101, 15 at K = 65,536 or 32,768). Their wave-2-model
+    probabilities were 0.24, 0.14 and 0.11, so the per-split correction may over-correct at large GSU.
+* **Exploratory [H; wave 3 now exposed, not a test].** Two refinements give only small gains on wave 3: adding GSU
+  reduction steps to T (T = K/(k_inst x GSU) + GSU), and an overdispersed link P = 1 - (1 + E/3)^-3. Fit on waves
+  1 + 2, both together take the wave-3 log loss from 0.491 to 0.483. Too small to adopt.
+* **Bottom line for the visibility layer.** It is informative: on wave 3 the log loss is about 0.49, against 0.693 for
+  the observed base rate (284/560 broke). But its tails are not reliable.
+  * "Hold" (p <= 0.05) broke 9/128 (7.0%) on wave 2 and 6/80 (7.5%) on wave 3, under two different constant sets.
+  * "Break" (p >= 0.95) held 14/483 on wave 2 and 1/80 on wave 3.
+  * Treat any exact-set claim at 16-bit output as a probability with roughly an 8% floor in the hold class.
+
+## 2026-12-17 10:58 PST - S5: cross-architecture claim on gfx1201 [M, R]
+
+* **Frozen claim** (`orchestration/libsample/wave2/freeze.json:cross_arch`, 10:28:36 PST): in pt-codex-gfx1201-axis's
+  `6c9f4bd0b13` frame, the 392 f32-destination rows with starts >= 2 break the driver axis in at least 95% of gated
+  rows. Predictions sha256 `485e1783...`.
+* **Data:** `orchestration/ledger/libsample_gfx1201.jsonl` at pt/codex-gfx1201-axis `18cf37fd0d3`, sha256
+  `9d9f8536...`. The session is DONE: 1,300/1,300 attempted, 1,297 valid.
+* **Result: pass.**
+  * 391 of the 392 rows were gated ok. The other one, g0001, is invalid (diagnostic on stderr).
+  * The driver axis broke 391/391, and no protected axis failed in this scope.
+  * Exposure: 9 of the 392 rows (g0001, g0003, g0004, g0008, g0014, g0015, g0018, g0019, g0026) were published at
+    `0233d078959` (10:24:26 PST) before my freeze. Without them the result is 383/383.
+  * gfx1201-axis's own S1 scope (391 rows, g0001 excluded) gives the same 391/391.
+* **gfx1201-axis whole-frame results** [R, their STATUS]:
+  * protected axes 1,833/1,833; exact sets 1,134/1,297; USO1 1,297/1,297;
+  * active driver breaks: f32 391/391, f16 140/184, bf16 67/186;
+  * all 163 exact misses were extra matches, meaning at-risk axes that held. That is the visibility outcome, not a
+    rule failure.
+* **Reading.** The structural layer (graph `breaks:row/col` with the resolved GSU) holds on an RDNA4 part with no
+  protected-axis exception. With an f32 output every at-risk axis breaks, as on MI300X (310/313).
+
+## 2026-12-17 10:58 PST - Verdict (phase 8 (d), claude-steer-8)
+
+* **Structural layer: yes, on tested inputs.** This is the regime condition for the determinism edge: starts =
+  min(SU_eff, tiles along the StaggerUMapping driver). SU_eff is the device clamp of StaggerU against the per-split
+  loop count, with GSU -1 resolved by calculateAutoGSU.
+  * Protected-axis breaks: none. MI300X waves 2 and 3: 1,442 + 560 kernel-disjoint incumbents, 0 breaks. gfx1201:
+    1,833 protected axes, 0 breaks.
+  * One-start rows are exact: 597/597.
+  * USO1 protects both axes: 1442/1442, 560/560 and 1,297/1,297.
+* **f32 output: the at-risk axis breaks**, with probability at least 0.95 as frozen. Observed 310/313 on MI300X and
+  391/391 on gfx1201.
+* **16-bit output: a visibility layer is required, and it is only approximately calibrated.**
+  * It passed every frozen wave-2 criterion: determinate classes at least 95% per output type, indeterminate log loss
+    0.604.
+  * Its tails are off: about 7% of hold-class rows break.
+  * The GSU-corrected single constant fixed calibration in the large (wave-3 P1). It failed the pooled tail (P2) and
+    did not significantly beat the wave-2 constants on log loss (P3), so the graph edit keeps the wave-2 constants
+    and records the failure.
+* **Process defects, all disclosed before decode:**
+  * A1: 25 rows overlap the split8 frame. Every endpoint changes by at most one percentage point without them.
+  * Clock offset: the pool clock is about 52 s behind the workstation. Both launches were after their freeze
+    commits.
+  * Timestamps: two steering headings were dated 4 to 6 minutes ahead of the true time. Both are corrected in the
+    targets' files from the file mtimes.
