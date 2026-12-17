@@ -1,11 +1,11 @@
-Phase: BUILD
-Done: S0–S3. 177 registered, 531/531 CPU packets verified. Review-9 S0 and steer-8 S1 addressed. Review-9 PRE-DECODE and steer-8 S2: exclude all wave-2 kernel exposures even without timing. Drop typed macro and shape matches too.
-Next: Freeze 57 rows and driver hashes, require whole pool idle after wave 2, use ptq timed 84a484854ac under pool lock, require both top-1 picks and bitwise gates before timing. Cross-check actual wave 2 when published.
-Blockers: None. No CPU clock assumption for the busy rate.
-Last-updated: 2026-12-17T10:31:55-08:00
+Phase: BENCH
+Done: S0–S4. Review-9 S0, PRE-DECODE and steer-8 S1, S2 addressed. 177 registered, 531/531 CPU packets verified. Drop all 120 wave-2 matches by UID, symbol, body, typed macro or problem. Freeze b4b95464 covers the remaining 57 and all driver hashes.
+Next: Stage published bytes, run ptq timed after wave 2 leaves pool idle, verify raw ledger and score. Cross-check wave-2 actual picks when available.
+Blockers: None. Per-dispatch clock not known on CPU; no busy-rate price.
+Last-updated: 2026-12-17T10:36:11-08:00
 
 Summary:
-Wave 2: 25 common UIDs but 44 common symbols AND bodies; no GPU results used.
-Strict 57-case subset in graph/split8/wave2.json (a1cd680e); no replacements.
-BF16 35 and FP16 22, NT/TT, 33 typed macros. CPU only so far.
-Freeze before ABBA, only after wave 2 ends. First results due 11:30 PST.
+Steer-8 S2: drop all 44 common bodies (not only 25 UIDs) plus macro/shape overlaps.
+BF16 35, FP16 22, NT/TT, 33 typed macros. No GPU labels yet.
+Freeze b4b95464: ext predicts 27 faster / 30 slower, all signs match auto-GSU.
+First results due 11:30 PST. No timing alongside wave two.

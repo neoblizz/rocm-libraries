@@ -203,3 +203,57 @@ gates. Check actual wave-2 dispatches separately once published.
 33 typed macros, 32 under / 17 near / 8 full. 12 medium (11 long, 1 mid)
 and 45 large (17 long, 13 mid, 15 short). Unsplit incumbent for 30;
 14 natural g=2 and 13 natural g=4. No evidence on the 120 removed.
+
+## S4. Freeze before labels
+
+**Predictions, not measurements.** SHA-256 of `graph/split8/freeze.json`:
+`b4b95464b2388591006064433b0421655f2df3489b111c9814b996ad28ead9fb`.
+`tools/split8/freeze.py:document,price,endpoint` binds S3, the graph,
+both builds, switches, per-arm cycle counts, observables, three packet
+digests per row, drivers, ordered GPU shards, gate and scoring contract.
+Graph path: clamp stagger under USO1, add SummationSplit on the same
+UID, propagate parts to grid, resident workers, traffic and parallel
+partial fixup, then subtract the two native latency estimates. No rate
+has been inferred. Estimate with warm buffers; no host-cost correction.
+
+* Stock `e10dc962140` projects every pair to a tie; it misses the split
+  grid on 57/57 and WGM also differs in 27 split-arm projections. Score
+  it as that projection, not as a price for the physical split. Zero is
+  a separate explicit null. No direction or defined rank for either.
+* Primary **ext** is the fixed `371a329f7b6` native `all` switch. Predict
+  27 faster, 30 slower; range −72.74% to +153.50%, median +4.74%. Its
+  **direction always matches a vote for automatic GSU** (30 unsplit,
+  14 split by two, 13 by four). The panel can test sign accuracy but not
+  the incremental value of this sign over that simple vote. `fixup` is
+  diagnostic only; its price equals `ext` exactly in 49/57.
+* Primary S0 interval: paired body resampling with replacement, order of
+  `wave2.json:eligible`, NumPy default generator seed 81057, 10,000 draws,
+  linear 2.5/97.5 percentiles. All valid rows, no sign or noise filtering
+  for the primary. Direction hit requires the same strict sign. Report
+  constant baselines as abstaining, including a zero hit count if ties
+  count as misses. Also report size and signed errors within one floor.
+
+Reproduce with `tools/graph_origami/build.sh` on the pinned stock and
+ext revisions (`freeze.json:stock,native` include binding digests). The
+workstation retains the verified `codex-splitx/{stock,ext}` builds. In
+`polymorphic-tensile/`:
+
+```sh
+export PYTHONPATH=tools HIP_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=1
+PYTHONPATH=tools:$HOME/pt-data/codex-splitx/ext/py python3 -B -m split8.freeze
+# Original publication only: --write above, then python3 -B -m split8.stage register
+# After committing and pushing the freeze and ptq registry:
+python3 -B -m split8.stage stage NEW_STAGE
+```
+
+`tools/split8/stage.py:stage` exports the actual published detached
+commit and only the needed tree/blob objects, not a branch or a synthetic
+commit. Run from its `polymorphic-tensile/` directory on the pool with
+`PYTHONPATH=tools python3 -B -m split8.worker JOB_DIR run` (S2 directory
+contains `probe`, `probe.cpp`, `inputs/`). `tools/split8/worker.py:run,locked,check`
+requires whole-pool idle at admission, calls review-9 `ptq timed FILE pool
+GPU -- CMD` per shard, rechecks the published bytes and actual dynamic
+links, GPU identity and images under lock, and ledgers each result. The
+probe only opens events after its own gates pass. `tools/split8/trace.py:verify`
+recomputes exact output hashes, checks byte layouts, count and order. No
+measurement data has been used to prepare this freeze.
