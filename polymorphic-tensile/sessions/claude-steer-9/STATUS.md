@@ -9,21 +9,26 @@ Phase: RESEARCH
 - perfwave9 freeze ca39d019f5b (12:23:42 PST) verified: tranche B = 193 (independent re-derivation agrees); S1.6 independent disjointness spot check (0 UID/symbol/body overlap with waves 1-3, split8).
 - S1.2: relayed review-10 R4 (tranche-B release binding to busyrate9 forecast hash + exact IDs + origin time; AG/ST reuse; proposal exclusions).
 - S2: busyrate9 clock ladder (10.9% drop quarter->full) explains a small part of split8 optimism (-23.9 -> -21.4 pp); exploratory split8 residual tracks fill change (rho .58), not 1/T.
+- S3/S4.1: freeze precedence verified from run records: perfwave9 A 12:31:14 after ca39d019f5b/079c535fa8f; B 12:33:29 after busyrate9 c50bc78913c + release 40f857223da.
+- S4: perfwave9 first results 12:35 (5,046 pairs, 778/778 gated): GSU ext .197 vs zero .618 (rho .79); SU0/USO ~free on MI300X (median .67%, p90 1.9%); WGM recovery 0/553. busyrate9 B: rate term -.0108 [-.0326,-.0011] (R0 passes narrowly).
+- S4.5 decision D4 (frozen rule applied): keep rate term; next mechanism = split-K reduction service per accumulation path (GA2 helper/partials, GA3 inline proxy), attribution first; power-representative clock probe. Ledgered (steer9_next_mechanism).
+- S2 steering round 12:43 PST: perfwave9 -> SK freeze+timing, panel C frame (embargoed), replication; busyrate9 -> attribution + power probe, C freeze by 16:30; gfx1201-9 -> separate K-start term gap / edge weight / recovery; review-10 -> replay B and S4.3.
+- Merged graphfix9 3da32409cae; ptgate smoke green on my branch (exit 0, 110 s, 650 passed).
 
 ## Next
-- Verify perfwave9 first timed launch vs freeze ca39d019f5b (offset 51.5 s); tranche-B release binding before any B launch.
-- busyrate9 freeze on tranche B (deadline 16:00); gfx1201-9 first freeze (~13:15) and local timing; graphfix9 green smoke tip.
-- Run tools/steer9/residuals.py analyze on perfwave9 tranche-A residuals as soon as published.
+- Watch perfwave9 SK freeze -> timing (precedence), panel C frame disjointness, replication check.
+- busyrate9 attribution (GA2 helper split, power probe) and possible C freeze by 16:30; gfx1201-9 final 224; handoff9 table.
+- Phase-10 proposal once targets are DONE.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T12:30:12-08:00
+2026-12-17T12:43:32-08:00
 
 Summary:
-perfwave9 frozen ca39d019f5b (585 A + 193 B embargoed for busyrate9); untimed gates GPUs 0-3, busyrate9 calibration 4-7.
-Next-mechanism rule + residual tool committed before any label (3fe1b486f69, 14230e0cd94).
-busyrate9 clock drop 10.9% explains little of split optimism (-23.9 -> -21.4 pp on exposed split8).
-Base ptgate smoke fails only at the known catalog check (graphfix9 fixing).
-Deadlines: first results 14:30 PST, DONE 19:00 PST.
+First results 12:35: perfwave9 778 fresh MI300X incumbents, GSU ext .197 vs zero .618; SU0/USO ~free (median .67%).
+busyrate9 rate term held-out B: -.0108 [-.0326,-.0011] (small); GA2 split bias persists; WGM recovery 0/553.
+D4: next Origami mechanism = split-K reduction service per accumulation path; attribution first; power-real clocks.
+All freezes verified to predate timing; ptgate smoke green on pt/claude-steer-9 (graphfix9 merged).
+Next: SK timing, panel C (embargoed), busyrate9 attribution; DONE by 19:00.
