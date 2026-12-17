@@ -15,7 +15,7 @@ import graph_core as core
 from graph_origami import backend, extensions, switched
 from graph_origami.evidence import BASE as STOCK, GRAPH, ROOT, encode, git, parse, publish, require, sha, verified
 from splitx.audit import assemble, published
-from splitx.protocol import DATA, OUT, PANEL, PLAN, allocation, canonical, command, plan
+from splitx.protocol import DATA, OUT, PANEL, PLAN, allocation, canonical, command, plan, uid_number
 from splitx.register import BASE, EDITS, FIELDS, LEDGER, METHODS, STRATA, WORKERS, blob, graph_record
 from splitx.replay import replay
 from splitx.trace import packet
@@ -25,12 +25,32 @@ from splitx.workspace import ARTIFACT
 STEERING = '197e589ca2cac8180f5b05c68aacb6ec0911f933'
 LEDGER_HASH = 'f2459165af1a7c879fa8daf04d8913a2b4274d91a494da4fd74b8514a7137a29'
 REVIEW = '64b8e935a3387cdb2ef6708d451d3d94566695f5'
+DEMAND = '666e90adc6eb3c51b1d9f2e98402123479daa4bd'
 FREEZE = OUT / 'freeze.json'
 EDIT = EDITS / 'codex-splitx-frozen.json'
 NATIVE = ('stock', 'fixup', 'all')
 SOURCE = ('tools/graph_core.py', GRAPH, switched.P3, 'graph/origami/constants.json', *(
     'tools/graph_origami/' + module + '.py' for module in ('backend', 'evidence', 'extensions', 'panel', 'switched')))
 DRIVERS = ('forecast', 'workspace', 'register', 'audit', 'trace', 'replay', 'protocol', 'collect', 'prepare', 'clock')
+
+
+def cross_check(frame):
+    raw = blob(DEMAND, 'graph/origami/demand/panel.json')
+    require(sha(raw) == '36b76b69698f9194f3bd8e36961a00c5136b0cd3d9b3813db5f47ef4387196f0', 'peer panel')
+    peer = parse(raw)
+    aliases = [alias for kernel in peer['kernels'].values() for alias in kernel['aliases']]
+    release = peer['device']['host']['library/libhipblaslt.so']
+    require(peer['exposure']['split_plan_sha256'] == PLAN and len(peer['rows']) == len(peer['kernels']) == 111,
+            'incomplete peer registration')
+    bodies = {row['text'] for row in peer['rows']}
+    require(len(bodies) == 111 and bodies.isdisjoint(text(frame, row) for row in frame['rows']), 'peer body alias')
+    require({uid_number(item['uid']) for item in aliases}.isdisjoint(uid_number(row['uid']) for row in frame['rows'])
+            and {item['symbol'] for item in aliases}.isdisjoint(row['symbol'] for row in frame['rows']), 'peer alias')
+    for name in ('macro', 'problem'):
+        require({item[name] for item in peer['rows']}.isdisjoint(row[name] for row in frame['rows']), 'peer ' + name)
+    require(release != frame['panels']['gfx942']['libraries']['library/libhipblaslt.so'], 'need same-release index check')
+    return dict(panel=DEMAND, sha256=sha(raw), release=release, bodies=len(bodies), aliases=len(aliases),
+                overlaps=dict(uids=0, symbols=0, bodies=0, problems=0, macros=0))
 
 
 def admission(frame):
@@ -57,7 +77,7 @@ def admission(frame):
                     'exposure screen failed')
             reports[arch] = dict(report=report, candidates_sha256=sha(encode(expected)), release=release)
     return dict(ledger=STEERING, ledger_sha256=LEDGER_HASH, admit_sha256=sha(admit), reports=reports,
-                reviewer=REVIEW, reviewer_sha256=sha(review), missing=parse(missing))
+                reviewer=REVIEW, reviewer_sha256=sha(review), missing=parse(missing), demand=cross_check(frame))
 
 
 def text(frame, row):

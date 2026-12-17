@@ -429,3 +429,55 @@ cases is queued. Do not submit a second job. The SHA-256 of the encoded,
 sorted list of 40 adjusted bare/local attempt SHA-256s so far is
 `acd50b1745f39d1b26e82e1145716086a405effe07d86067546b4a92d162567f`.
 Full receipts and final support follow with the complete gate. No timing.
+
+## B6 — independent panel cross-check and scoring implementation [before prices]
+
+* Demand has now registered A6 at `666e90adc6e`, 111 incumbents on a
+  different gfx942 build. `tools/splitx/forecast.py:cross_check` verifies
+  the pin, its reference to B1 and **zero intersections** against both
+  B lists by problem, macro, numeric UID, symbol and text. Includes all
+  191 alias entries in A6 `graph/origami/demand/panel.json:kernels`; no
+  cross-build index comparison. Recheck at freeze and score. R16 #20
+  concerns A. Here `tools/splitx/trace.py:verify` binds device version,
+  reported clock and all packet bytes at both stages; no GATE rows are
+  expected or accepted during timing (`probe.cpp:timed`).
+* `tools/splitx/score.py:paired,score,panel,join` implements B1. For each
+  architecture, report the full frame and the three fill strata, plus
+  the two primary lanes and ≤5 pp sensitivity. A direction or magnitude
+  mass is the sum of the corresponding within-unit indicator means. A
+  constant rank or accuracy without resolved mass is null. In optional
+  conditional-accuracy intervals report how many resamples have nonzero
+  denominators. Keep every original problem in the ledger with a refusal
+  or paired evidence. `score.py:measured_edit` is additive to
+  `graph-core-uso1-split`, not a change to historical measurements.
+* CPU checks: 78 split tests, **99** with
+  `tools/graph_origami/{test_score,test_extended_score,test_decompose}.py`
+  using `PYTHONPATH=tools:$HOME/pt-data/codex-splitx/stock/py`. The first
+  combined invocation had a duplicate test module name (renamed locally),
+  the second lacked the stock binding. On the synthetic repeated-UID
+  fixture `test_splitx_score.py:fixtures`, all 360 statistics (10 checks
+  × six arms × two references × three units) agreed with the independent
+  `f4ee2de9746:tools/codex_review_score6.py:score` at `rtol=1e-13`,
+  `atol=1e-14`. No performance data used.
+* Both remote copies of the B5 collector and probe2 hash-match the
+  timed manifest. CPU `tools/splitx/clock.py:exchange` transport check
+  Dec 17 UTC: workstation [07:10:38.331659,07:10:38.397704], bare compute
+  07:09:45.960591. Roughly **52 s behind**, not a constant to apply to
+  receipts. Wait for the remote clock to pass the permit. No assumption
+  that the scheduler login clock proves anything about allocated nodes.
+
+After the complete gate, from `polymorphic-tensile/`:
+
+```sh
+export PYTHONPATH=tools
+python3 -B -m splitx.audit gate --write
+# Publish, then replay and build in the isolated extension environment.
+python3 -B -m splitx.audit gate --at "$gate_pin"
+PYTHONPATH=tools:$HOME/pt-data/codex-splitx/ext/py python3 -B -m splitx.forecast --gate "$gate_pin" --write
+# Publish; only after explicit full-SHA approval with issued UTC:
+python3 -B -m splitx.prepare measure --pin "$freeze_pin"
+# Publish permit, stage artifacts, run locked batches (remote through splitx.clock).
+python3 -B -m splitx.audit measure --permit "$permit_pin" --write
+# Publish, then score the forecast bytes, not new model calls.
+python3 -B -m splitx.score --measure "$measure_pin" --write
+```
