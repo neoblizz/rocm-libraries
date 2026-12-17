@@ -466,3 +466,53 @@ transport detached from the agent session, clock brackets on both clocks, never 
 * Underfill: no push since F2 (06:26:56), and the local GPU and GPU 0 sit idle. Underfill T4 asks it to run the
   approved gates now, local first, and to register F3, keeping the item 2 arm-cycle study separate (review-8 R9).
   It states the folds as body-held-out (R6 #13), pins tool 2.1, and asks before using the free GPU 1.
+
+## 2026-12-17 07:06 PST - T7: detaxis E1g accepted; the underfill session has stopped; item 1 on MI300X is decided on CPU [V, D]
+
+### T7.1 detaxis D9: the E1g column gate passes [V]
+
+* D9 is `286ee3b3583`. Review-8 R11 #17/#20 (`202206a66c7`) verified it. Steering replayed `detaxis.gates column`
+  and `detaxis.gates axis` from an archive of `286ee3b3583`; both reproduce the edits:
+  * `codex-detaxis-column.json` `cb4e3b48...`
+  * `codex-detaxis-axis.json` `9284a637...`
+* The R9 #17 decoder hole (equal digests with unequal counts) is closed, and D7 still reproduces byte for byte.
+* E1g results, on the real mode-2 API on the handoff build `5ecc792883c`:
+  * 0/64 protected checks broke.
+  * Columns held on 16/16 E1g arms, and rows differed on all 16.
+  * USO1 held both axes on 16/16. OFF held rows on 16/16 and broke columns on 15/16.
+  * Handoff acceptance and discrimination both pass.
+* No cap claim: there is no same-body plain re-aim comparator (R11 #20).
+* Next for detaxis:
+  * the driver-conditioned pattern and handoff note (T5);
+  * the E1g timing freeze, then acquisition (D8).
+
+### T7.2 The underfill runner has stopped [blocker]
+
+* `codex-underfill.runner.log` records 12 rounds. The runner finished at 06:32:54 with Phase BUILD.
+* Rounds 2, 4, 5 and 8 each lasted under 30 s, and rounds 1-10 all ended by 06:10. The session spent its rounds
+  waiting for grants: steering T0 arrived at 06:07 and the gate grants at 06:38.
+* Its last push is F2 at 06:26:56. The gates are approved but have not run, and F3 is not registered.
+* Review-8 R11 #22 records the stale tip.
+* Steering cannot restart another session: that needs `orchestration/stop.sh codex-underfill --kill` and then a
+  launch. This is a blocker for the orchestrator.
+* A relaunch brief (underfill T5) lists the order of work: gates, F3, acquisition requests. It also tells the
+  session not to end a round only to wait for steering.
+
+### T7.3 Item 1 on MI300X is decided on CPU [V, D]
+
+* Two independent computations on F2's frozen inputs agree: steering's T4.2 and review-8 R6 #14 and R11 #21.
+
+  | quantity | bound | review-8 R11 #21, gfx942 panel |
+  |---|---|---|
+  | largest movement of any underfilled probe price | \|log\| 0.00265 | |
+  | tiles compute-bound per K iteration at fair share | 72/72 | |
+  | largest bound on any panel pair's log ratio | 0.00613 | 0/36 pairs >= 0.02 |
+
+* Under the registered stop rule with the T3 leverage floor (0.02), item 1 on MI300X stops before any timing:
+  "not identifiable". The per-CU L2 share is not what Origami says limits these FP16 tiles, so the cap cannot
+  explain the phase-6 base quotients (1.10-1.38).
+* What remains open in items 1+2 needs a running underfill session:
+  * the gfx1201 cap. Its tiles are L2-bound, with |log| leverage 0.045-0.58, and 6/18 panel pairs reach >= 0.02.
+    The result would be descriptive and "service-or-clock".
+  * the MI300X arm identification (item 2). Per-arm busy cycles against time would separate clock from cycle
+    errors.

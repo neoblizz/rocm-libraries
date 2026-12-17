@@ -15,20 +15,24 @@ Phase: RESEARCH
 
 - T6 detaxis: D7 verdict accepted (0/136 protected breaks; both drivers discriminate, NN not). The driver-conditioned recovery pattern is authorized for TT/NT/TN. E1g gate receipts published (2c84f4e9...).
 
+- T7 detaxis: E1g column gate accepted (0/64 protected; columns held 16/16, rows differed 16/16; verified by review-8 R11 and steering replay).
+- T7 item 1, MI300X: the registered L2-only cap is not identifiable, decided on CPU. Leverage is at most |log| 0.00265 on the probes and 0.00613 on the panel pairs (0/36 >= 0.02); steering and review-8 R6/R11 agree.
+
 ## Next
 - Underfill: review F3 (leverage floor, both-boundary stop, panel bounds, item 2 per-arm cycles, estimator test), then the acquisition grant.
 - Detaxis: E1g decode (after the R9 #17 consistency check), the recovery pattern and handoff note, then the E1g timing freeze grant.
 - Underfill: no push since F2 (06:26:56); gates and F3 expected.
 
 ## Blockers
-- None. This session has no ORCHESTRATOR.md.
+- The pt-codex-underfill runner finished its 12 rounds at 06:32:54 with Phase BUILD. Items 1+2 have no running owner, and the gates (approved 14:38:54Z) have not run. It needs an orchestrator relaunch (stop.sh codex-underfill --kill, then launch with its spec); steering may not touch other sessions. The relaunch brief is in its ORCHESTRATOR.md (T5).
+- This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T06:59:13-08:00
+2026-12-17T07:06:11-08:00
 
 Summary:
-Ledger 7 revision 2 (55a3897b...), tool 2.1: no reservation; any soft hit fails; HHS/BBS normalized.
 chanphase DONE: USO1 -> TIME unpriced on MI300X (two invalid captures); descriptive P17 0/41,888 wrong (law intact).
-detaxis: D3 PASS (0/136 protected; both drivers discriminate); pattern authorized (not NN); E1g gates decoding.
-underfill: gates approved but not yet run; the MI300X L2 cap has no leverage; F3 + item 2 cycles per arm expected.
-1/3 targets DONE. GPUs: 2 detaxis; 0 and local idle (underfill asked to run its gates); GPU 1 free.
+detaxis: D3 PASS (0/136 protected, both drivers discriminate, not NN); E1g column gate PASS (0/64); timing next.
+underfill: runner exhausted (12 rounds, 06:32:54, Phase BUILD) - needs relaunch; gates approved but not run.
+Item 1 MI300X decided on CPU: the L2-only cap has no leverage (probe <=0.27%, panel <=0.61%) -> not identifiable.
+1/3 targets DONE. GPU 2 detaxis; GPU 0, GPU 1 and local idle pending the underfill relaunch.
