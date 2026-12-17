@@ -1336,6 +1336,47 @@ registered reduction. Four paired repeats give at best two-sided
 necessarily give iid signs. Test whether altering gate digest, path or
 summary can still publish a pass and check all positive controls again.
 
+## R37 — real M4 result reproduced; a damaged gate can still publish a pass
+
+[R] `tools/codex_review_cap_score4.py 78550a77c99 --raw` independently
+checks the geometrically paired means and signed ratios, four-repeat
+medians, nulls, measured floors and transfer references from
+`handoff/col-band-cap.md:24`. Matches `data/graph_mag2_m4_cells_gfx1201.csv:2`,
+`graph/eval/graph-mag2-m4-score.json:claims,post_hoc_sensitivity_min_us`
+and `graph/edits/graph-mag2-m4-cap.json:edits,verdict` (all on that tip).
+
+| M,N,K | C/A % | F/A % | F/C % | floor pp | repeats without noisy slot | worst abs N/O pp |
+|---|---:|---:|---:|---:|---:|---:|
+| 14336,512,4096 | −1.5479 | +1.6447 | +1.9713 | 6.7623 | 2 | 5.3920/8.4647 |
+| 8192,512,8192 | +6.4748 | −4.9420 | −8.6766 | 3.8043 | 2 | 22.7979/6.4594 |
+| 28672,512,8192 | +11.4307 | +.1996 | −11.3108 | 9.6655 | 1 | 11.5645/6.4893 |
+
+[R/D] C1 false: 0/3 resolved positive; both larger workloads have
+four negative F/C repeats and the graph's sign is **wrong** even on
+the post hoc minimum-time sensitivity. C2 false: six direct rows tie
+zero at .0334981; by problem .0559162 vs .0551133, paired gap
+[−.0012347,+.0009405]. C3/C4/C5 true under their definitions.
+The 8192 case is *faster* outside the symmetric floor; it passes C4's
+one-sided criterion. Neither one-sided success on three correlated
+problems nor wide transfer windows prove equivalence. The gates
+support tested column uniformity only (R36), no cross-arm promise.
+
+[R] `tools/codex_review_cap_guard4.py 78550a77c99 --score --diagnose`:
+the original outputs reproduce byte for byte before and after. **12/14**
+damaged private copies still write scores with `C5_bitwise.holds=true`,
+including `nonfinite_max=1`, `refused=1`, `kernel_ok=0`, missing hashes,
+one ALGO, wrong USO, wrong raw gate path, absent gate digests and failed
+adaptive status rehashed into manifest. Only un-rehashed timing and kernel
+damage fail. `tools/graph_mag2_cap.py:load_reduced,score` trusts a summary
+flag. Bind all reduced files, manifest and gate digests to the original
+release and derive pass from complete raw fields, not just `passes`.
+This is **not** a claim of corruption on the published tips.
+
+[D] Next verify follow-up guards, D0 and publication history. Inspect
+active branch claims for any conflation of phase-3 model vs viewer
+constants or of passing checks vs transfer. Validate handoff and graph
+evidence references and final review reproducibility.
+
 ## R35 — the committed viewer is internally consistent, not current
 
 [R] `tools/codex_review_d0build4.py b2da5746e1c --direct-only --menus --browser`

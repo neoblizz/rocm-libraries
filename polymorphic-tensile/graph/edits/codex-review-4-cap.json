@@ -15,7 +15,18 @@
     "latency_pct_cap_vs_base": [0,0,0], "latency_pct_cap_vs_uncapped": [0.247248,0.188279,0.160691],
     "gate": "abstain on all; all raw magnitudes below the minimum 0.5 pp floor"
   },
-  "measured_delta": null,
+  "measured_delta": {
+    "protocol": ["c74d64f235c", "1a2e3ffee8e", "957f3b7ca2d"],
+    "source": "78550a77c99:data/graph_mag2_m4_cells_gfx1201.csv:2",
+    "latency_pct_uncapped_vs_base": [-1.5479,6.4748,11.4307],
+    "latency_pct_cap_vs_base": [1.6447,-4.9420,0.1996],
+    "latency_pct_cap_vs_uncapped": [1.9713,-8.6766,-11.3108],
+    "floor_pp": [6.7623,3.8043,9.6655], "complete_repeats": [4,4,4], "repeats_without_noisy_slot": [2,2,1],
+    "resolved_direction_errors": 2, "descriptive_one_sided_no_slowdown": true, "equivalence_established": false,
+    "direct_problem_loss": 0.0559162, "zero": 0.0551133, "gap_ci95": [-0.0012347,0.0009405],
+    "recommendation": "cap is a guarded recovery check only; camping-only graph sign wrong on two resolved contrasts",
+    "evidence": "tools/codex_review_cap_score4.py:verify; notes/codex-review-4.md:R37"
+  },
   "trial_checks": {
     "protocol": "1a2e3ffee8e", "source": "78550a77c99:data/graph_mag2_m4_raw_manifest.txt:2",
     "evidence": "tools/codex_review_cap_trials4.py:provenance,gate_files,replay; notes/codex-review-4.md:R36",
@@ -27,7 +38,8 @@
     "protocol": "1a2e3ffee8e", "reader": "b2da5746e1c:tools/graph_mag2_cap.py:parse_gate,parse_ab",
     "evidence": "tools/codex_review_cap_guard4.py:check; notes/codex-review-4.md:R34",
     "synthetic_only": true, "gate_faults": 21, "accepted_gate_faults": 14,
-    "timing_faults": 18, "accepted_as_complete": 6, "accepted_with_drops": 2
+    "timing_faults": 18, "accepted_as_complete": 6, "accepted_with_drops": 2,
+    "publication_faults": {"target": "78550a77c99", "damaged": 14, "published_C5_pass": 12, "evidence": "tools/codex_review_cap_guard4.py:publish_check"}
   },
   "evidence": ["8bf40fa2e9a:graph/eval/graph-mag2-p3-e-predictions.csv:2", "608cbe8c748:data/graph_mag2_m4_args_gfx1201.csv:2", "tools/codex_review_cap4.py:packets,replay", "notes/codex-review-4.md:R33"]
 }

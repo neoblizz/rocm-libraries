@@ -3,11 +3,16 @@
 
 import argparse
 import csv
+from hashlib import sha256
 from io import StringIO
+import json
+import subprocess
+import sys
 
-from codex_review_cap4 import ARGS, HARNESS, PIN, ROLES, SET, SLOTS, plan
-from codex_review_cap_trials4 import RESULT
+from codex_review_cap4 import ARGS, FROZEN, HARNESS, PIN, ROLES, SET, SLOTS, plan
+from codex_review_cap_trials4 import AB, CELLS, GATES, KERNELS, MANIFEST, RECORD, RESULT, SCORE
 from codex_review_eguard4 import MODULES, damaged
+from codex_review_fill_guard4 import snapshot
 from codex_review_library import encoded
 from codex_review_mag_guard import reader
 from codex_review_pub4 import ancestor, published
@@ -83,6 +88,57 @@ def serialized(rows, columns):
     return text.getvalue().encode()
 
 
+def score_faults(root):
+    raw = (root / GATES).read_bytes()
+    gates = list(csv.DictReader(StringIO(raw.decode()), strict=True))
+    item = gates[2]
+    require(item['arm'] == 'E1' and item['passes'] == '1', 'not a positive source gate')
+    for key, value in [('uso', '0'), ('refused', '1'), ('algo_lines', '1'), ('kernel_ok', '0'),
+                       ('nonfinite_max', '1'), ('distinct_max', '2'), ('first_diffs', '256'), ('hashes', '')]:
+        changed = [*gates[:2], item | {key: value}, *gates[3:]]
+        yield key, {GATES: serialized(changed, list(item))}
+    yield 'extra', {GATES: serialized([*gates, item | dict(cell='other')], list(item))}
+    manifest = (root / MANIFEST).read_bytes()
+    yield 'missing-gate-digests', {MANIFEST: b''.join(line for line in manifest.splitlines(keepends=True)
+                                                     if b'  gate/' not in line)}
+    yield 'raw-path', {MANIFEST: manifest.replace(b'gate/gate_col_', b'gate/other_', 1)}
+    timing = (root / AB).read_bytes()
+    changed = timing.replace(b',converged\n', b',failed\n', 1)
+    require(changed != timing, 'inert status fault')
+    updated = manifest.replace(sha256(timing).hexdigest().encode(), sha256(changed).hexdigest().encode())
+    yield 'failed-and-rehashed', {AB: changed, MANIFEST: updated}
+    yield 'tampered-time', {AB: changed}
+    yield 'tampered-kernel', {KERNELS: (root / KERNELS).read_bytes().replace(b'Cijk_', b'Xijk_', 1)}
+
+
+def publish_check(target, diagnose):
+    files = (ARGS, FROZEN, HARNESS, SET, AB, KERNELS, CELLS, GATES, MANIFEST, SCORE, RECORD)
+    with snapshot(target, files, (*MODULES, 'graph_mag2_cap')) as (root, env):
+        scores = root / SCORE
+        original = scores.read_bytes()
+
+        def score():
+            scores.unlink(missing_ok=True)
+            (root / RECORD).unlink(missing_ok=True)
+            output = subprocess.run([sys.executable, '-B', 'tools/graph_mag2_cap.py', 'score'], cwd=root, env=env,
+                                    capture_output=True, timeout=30)
+            if output.returncode:
+                require(not scores.exists(), 'partial score on failure')
+                return False
+            return json.loads(scores.read_bytes())['claims']['C5_bitwise']['holds'] is True
+
+        require(score() and scores.read_bytes() == original, 'unmodified score drift')
+        faults = list(score_faults(root))
+        accepted = []
+        for label, edits in faults:
+            with damaged(root, edits):
+                if score():
+                    accepted.append(label)
+        require(score() and scores.read_bytes() == original, 'second control drift')
+        print('damaged ledgers publish true C5', len(accepted), '/', len(faults), accepted)
+        require(diagnose or not accepted, 'altered gate entered score')
+
+
 def check(target, diagnose):
     plan(target)
     with reader(target, (*MODULES, 'graph_mag2_cap'), (SET, ARGS, HARNESS)) as (parser, root):
@@ -137,5 +193,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('graph')
     parser.add_argument('--diagnose', action='store_true')
+    parser.add_argument('--score', action='store_true', help='also mutate published ledgers in a detached copy')
     options = parser.parse_args()
-    check(published('graph-mag-2', options.graph), options.diagnose)
+    source = published('graph-mag-2', options.graph)
+    check(source, options.diagnose)
+    if options.score:
+        publish_check(source, options.diagnose)
