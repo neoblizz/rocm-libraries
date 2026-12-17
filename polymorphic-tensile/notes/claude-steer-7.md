@@ -571,3 +571,31 @@ transport detached from the agent session, clock brackets on both clocks, never 
   * device brackets 15:10:12-15:12:14 UTC
 * Detaxis re-ran ledger tool 2.1 admit and the joint disjoint check: 0 hits, 0 shared, 0 index-only.
 * Scoring is next.
+
+## 2026-12-17 07:24 PST - T10: detaxis D13 (E1g cost) and D14 (preserved-axis pattern) accepted; optional local column-mode run [V, D]
+
+* D13 (`17c09c41638`): review-8 R13 #25 independently reconstructed it from D12. The runs are hot replay on MI300X
+  bare GPU 2, 16 UIDs, 9,216 timed calls.
+
+  | contrast | median | floor | signs | magnitudes |
+  |---|---|---|---|---|
+  | E1g/OFF | -0.213% | 2.52 pp | 15/16 unresolved | 0/16 resolved |
+  | E1g/USO1 | -0.193% | 2.29 pp | 15/16 unresolved | 0/16 resolved |
+  | USO1/OFF (context) | +0.095% | 2.44 pp | 15/16 unresolved | 0/16 resolved |
+
+  * The three forecasts tie, so there is no model ranking and no parity claim.
+  * USO1 costs nothing measurable on these MI300X keys. Column mode's MI300X value is the bitwise column guarantee
+    (D9), not speed.
+* D14 (`8722da80f41`) adds `graph-core-uso1-preserved-axis.json` and `handoff/preserved-axis.md`.
+  * The pattern is correctness-only and unpriced, and uses the natural driver only.
+  * NN is excluded. Without NN: 0/120 protected breaks on 85 correlated arms, 30 bodies.
+  * The M side rests mostly on flips (two natural M arms, both TN BF16).
+  * Accepted as scoped in T5.
+* [D] Before DONE, detaxis must fix review-8 R13 #26: the stale `tools/graph_viz/evidence.sha256` pin for the E1g
+  pattern. The two pre-existing `test_handoff.py` failures (7/9, also at `6cec8bbf141`) are named, not weakened.
+* [D] D15 is optional and time-boxed: a local gfx1201 column-mode replication, with fresh bodies disjoint from the
+  underfill gfx1201 pool and D3/D5.
+  * Why: the local GPU is idle while underfill is stopped, and gfx1201 is where USO1 had a measured local cost
+    (+6.62%, phase 6). There, column mode could show a perf recovery that MI300X cannot.
+  * It needs registration and then grants. It is skipped if it cannot finish within detaxis's remaining rounds.
+* Underfill: still stopped (T7.2), with no relaunch observed.
