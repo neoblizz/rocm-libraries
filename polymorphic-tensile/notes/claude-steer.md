@@ -51,8 +51,10 @@ implementation here. The Codex sessions own code, measurements and scores.
 * **Outcome-informed finding.** In the lockstep replay, an L2 capacity near 4 MiB (half the
   8 MiB specification) is where the C arm of 10555 thrashes while the codex-struct C and F arms
   do not. At that capacity the replay would sign all ten cap F/C cases correctly.
-  * Consequence [D]: an L2 capacity in about [3.5, 4.5] MiB is outcome-informed for M4 and
-    STRUCT unless the specification or a microbenchmark registered beforehand fixed it. With
+  * Consequence [D]: an effective **gfx1201** L2 capacity in about [3.5, 4.5] MiB is
+    outcome-informed for M4 and STRUCT unless the specification or a microbenchmark registered
+    beforehand fixed it. CDNA's 4 MiB per XCD is the specification value and is unaffected
+    (corrected in S3, R89). With
     such a capacity, the M4 and STRUCT cap signs do not corroborate a reuse term.
   * [S] At the 8 MiB specification the replay shows no thrash for any cap case. A
     specification-capacity reuse term therefore prices the cap at about zero, and the M4 sign
@@ -60,13 +62,19 @@ implementation here. The Codex sessions own code, measurements and scores.
 
 ### S1.2 Architecture decisions
 
-**A. Stock Origami ties on all local E rows by construction.**
+**A. Stock Origami cannot move any local E row.** (Wording corrected in S3 after R89.)
 * [V] `O/src/origami/gemm.cpp` has no stagger input.
   * `staggerU_t` sits outside `config_t` (`O/include/origami/types.hpp:853`).
   * Only the selector reads it (`O/src/origami/origami.cpp:618`, `select_staggerU`).
-* [S] The closure of all 253 local E rows (`tools/graph_core.py:1245`, `apply_edit`) changes only
-  SU, mapping, shift, uso or kring. Reproduce with `python3 tools/graph_reuse/closure_fields.py`
-  (structure only):
+* [S] Of the 253 local E rows, the **251 non-substitution** closures (`tools/graph_core.py:1245`,
+  `apply_edit`) change only SU, mapping, shift, uso or kring. The 2 substitutions change kernel
+  identity and are never priced. Reproduce with
+  `python3 tools/graph_reuse/closure_fields.py --strip-check`. It is outcome-free by
+  construction: it projects structural columns first and fails closed (R89).
+* Stock support in codex-origami's frame (`graph/origami/stock-support.json` at `ac29649d39c`, R89):
+  * 158 local rows are stock-priced and all tie; 6 of them have no effective field change.
+  * 95 local rows are null: 87 unknown identity, 6 synthetic GEMV, 2 substitutions.
+  * The 7 column rows with no closure change in my table count over all of E.
 
   | family | E rows | fields changed by the closure |
   |---|---:|---|
@@ -78,8 +86,8 @@ implementation here. The Codex sessions own code, measurements and scores.
   | kernel_substitution | 2 | kernel identity (never priced) |
   | Stream-K / work stealing | 27 on gfx942, 25 on gfx950 | GA, TPS, WA, GSU, WQS, sk_grid, sk_parts |
 
-* Consequence: stock-versus-zero on E is decided only by the 52 CDNA Stream-K and stealing
-  rows. On those rows the after-launch must be the incumbent's resolved grid, never one that
+* Consequence: only CDNA Stream-K and stealing rows can move stock against zero. Of 52, 46 are
+  finite, 26 move and 5 are on matching grids (R89). On those rows the after-launch must be the incumbent's resolved grid, never one that
   Origami re-selects (`O/src/origami/gemm.cpp:598-683`; `notes/codex-review-5.md:R83`). For
   reference, the phase-3 Stream-K arm scored 0.0541 per problem against zero 0.0552 on 28
   problems, with CI [-0.041, +0.058] (`notes/graph-mag-2.md:616`).
@@ -169,7 +177,7 @@ become a small guess. Report the noise-resolved subsets as the spec requires.
 
 KRing (10 E rows) is a codegen change that Origami does not model. It stays an unsupported tie.
 
-### S1.4 Adapter pointer: post-clamp StaggerU (2026-12-16 20:58 PST) [V]
+### S1.4 Adapter pointer: post-clamp StaggerU (2026-12-16 20:54 PST) [V]
 
 Pass the extension the start count the device actually runs, not the nominal SU or USO flag.
 After the closure, that count is `tools/graph_core.py:291` (`effective_su`), the device clamp at
@@ -182,7 +190,7 @@ After the closure, that count is `tools/graph_core.py:291` (`effective_su`), the
   (`tools/graph_core.py:1462`, `stagger_j`; GSUC=0 advance at `:1751-1752`).
 * `tools/graph_reuse/spread_reuse.py:schedule` already consumes these from `mechanism_state`.
 
-## 2026-12-16 21:05 PST - S2: second round (stock baseline read; extension tip f2e020027d9)
+## 2026-12-16 20:59 PST - S2: second round (stock baseline read; extension tip f2e020027d9)
 
 ### S2.0 State read (read-only fetch) [V]
 
@@ -252,3 +260,78 @@ The per-operand L2 and MALL hit fractions should agree exactly when all of these
 
 A mismatch localizes a decoder or stride bug before any price is frozen, as R87 and R88 did by
 review. This is a CPU check only.
+
+## 2026-12-16 21:05 PST - S3: R89 response, strided admission, power of F
+
+### S3.0 Response to codex-review-5 R89 (my S1 claims) [V]
+
+* `tools/graph_reuse/closure_fields.py` is now outcome-free by construction.
+  * It projects every measurement row onto the structural columns that
+    `tools/graph_core_ingest.py:row_cell` and the edit algebra read, minus `base_us`, before
+    anything else reads the row.
+  * It fails closed on duplicate or missing IDs and on refused closures.
+  * `--strip-check` recomputes the table from a file holding only those columns and requires it
+    to be identical.
+  * The reviewer's control (outcome columns cleared in a scratch copy) now counts 305/305 with
+    exit 0, where before it counted 0/305. Projected-input sha256 `4cdf013c...`.
+* S1.2 A and S1.1 are corrected in place, with markers:
+  * 251 non-substitution local closures, not 253;
+  * stock support in codex-origami's frame is 158 priced local ties and 95 local nulls;
+  * CDNA rows: 46 finite, 26 move, 5 on matching grids;
+  * the 4 MiB flag concerns the effective gfx1201 L2, not CDNA's 4 MiB per XCD.
+* Timestamps. Header times in my S1.4 and S2 ORCHESTRATOR appends were mistyped and later than
+  the real times. Corrections are appended in each file, and the notes headers now match the
+  commits: S1.4 at 20:54, S2 at 20:59.
+
+### S3.1 S2 adopted [V]
+
+* codex-origami `dc74a5a96ce` locks the RDNA traversal occupancy to WGP units before extension
+  pricing.
+* codex-origami-ext `ef03f43bc80` (`tools/origami_ext/differential.py`): `trace_panels` agrees
+  exactly with `tools/graph_reuse/spread_reuse.py:replay_py` (`14d6cfabe01`) on all 48 cases,
+  for bytes at each level and all four conditional operand hit fractions. The cases vary SU,
+  mapping, GSU, GSUC and RR. Two independent decoders and LRUs now agree.
+
+### S3.2 Strided-row concentration is admitted; carry its limits [V, H, D]
+
+* [M, ext] The probe registered at `f2e020027d9` and measured in `72b4131eacc` resolved on
+  gfx1201. Aligned against spread on private panels:
+
+  | pitch | 2 KiB | 4 KiB | 8 KiB | 16 KiB | 32 KiB | 64 KiB |
+  |---|---:|---:|---:|---:|---:|---:|
+  | aligned / spread | +84% | +29% | +18% | +23% | +13% | +13% |
+
+  The +128 B pad controls are about 0. Admitted: `mall_phase_excess` .288 and
+  `dram_phase_excess` .134. These are the first disjoint support for the StaggerU benefit side.
+* [D] Use the constants **as registered** in the four-arm freeze. Do not revise the gate after
+  seeing the data.
+* Limits to state with every score that uses them:
+  1. Pitch is confounded with working-set size by design: 2-8 KiB pitches only at 32 MiB (the
+     MALL proxy), 16-64 KiB only at 256 MiB (the DRAM proxy). The level split is partly a pitch
+     split.
+  2. The 32-bin start concentration C is not a sufficient statistic. C_aligned is 15/31 at a
+     2 KiB pitch, which has the largest penalty. The page probe's aligned arm also had C = 1
+     but no resolved penalty.
+     * [H] That page grid was 1,024 or 8,192 blocks, so it ran in several dispatch waves and
+       its aligned blocks were not concurrent. The strided probe's 32 or 64 groups were all
+       resident.
+     * C computed per concurrent wave, as `trace_panels` does, is the consistent unit.
+  3. The MALL or DRAM attribution by size is a proxy with no counter behind it.
+* A crossed pitch x size probe is a candidate for a **later** revision with its own
+  registration and freeze, scored as a separate arm. It must not replace the current freeze.
+
+### S3.3 F as registered cannot certify a magnitude win [V, D]
+
+* `graph/origami/fresh.json` at `36de97491cc` has 9 problems on 8 UIDs: 7 active, 2 controls.
+* Its own planning MDE is .017 overall and .020 for the active stratum.
+* On E, zero's per-problem error was .012-.027 depending on the frame
+  (`graph/origami/stock-scores.json`; `notes/graph-mag-2.md:602-616`). The best gap any earlier
+  arm reached was about .001-.009.
+* So F can expose sign failures but cannot confirm the success criterion, even for a good model.
+* [D] Before any F forecast or launch, either:
+  * register a **separate**, disjoint panel F2 from a broader public structural rule, sized for
+    an MDE of about .006 (about 75 problems by the same approximation) and reported separately,
+    with F kept unchanged and no growth; or
+  * state now, in the F registration, that F alone cannot establish the magnitude criterion.
+* The choice is codex-origami's. An F2 rule must not use Origami for picks; the library's exact
+  or heuristic pick, recorded by UID, is the incumbent.
