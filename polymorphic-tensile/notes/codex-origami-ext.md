@@ -535,3 +535,39 @@ the unpublished bytes or physical machine identity. `--capture DIRECTORY`
 also repeats the raw checks. `test_counters.py` covers packet, CSV, JSON,
 receipt mutation and request-size arithmetic. No USO or bitwise correctness
 conclusion from `--verify_strict` norm and allclose checks alone.
+
+## S4: does phase service survive independent arithmetic? [registered]
+
+**Before new data.** Do not amplify or rescore F or E. Steering at
+73828408b6a and 2e501ee63ea: **3/7** active F problems are L2-resident in
+the warm model (4/9 total). A changed service term can be masked in
+`O/src/origami/gemm.cpp:memory_latency_impl,tile_latency_impl`; whether
+that is the physical source of a magnitude miss remains a hypothesis.
+No revised composition will be evaluated on these exposed GEMMs.
+
+`graph/edits/codex-origami-ext-exposure.json:predicted_delta` tests that
+cutting the stagger-to-spread edge has **zero exposed cost** when
+independent arithmetic exceeds the isolated unaligned and aligned times.
+Service-only priors retain S3's limits: calibration pitch and footprint
+confounded, C alone insufficient, levels inferred by size not counters.
+`tools/origami_ext/exposure.cpp:exposure,experiment` crosses pitch and
+size this time: 4, 32, 256 MiB × 4, 8 KiB; 128 B chunks; 0, 16, 128
+additional FP32 FLOP/B. Single compiled ISA, 32 workgroups × 128 lanes,
+private panels, two warm launches and 7 rotated mirrored blocks. Each
+lane reads one 16 B vector per step and performs four independent FMA
+chains, or evaluates the same arithmetic without loading. CPU disassembly
+before registration: one `global_load_b128`, four `v_fmac_f32_e32` in the
+inner loop and one `s_wait_loadcnt` before consuming the result. Both
+address orders process identical data. The third arm estimates the math
+floor, not a different GEMM. Padded +128 B rows spread even without the
+start shift: the 16 rows occupy successive bins; successive groups rotate
+the first bin by 16 without stagger or 17 with it, filling the 32 bins.
+
+The primary quantity is **absolute time gap with math / gap without math**,
+not the ratio of slowdowns diluted by the longer math loop. Eligibility,
+positive controls and the all-pitches gate are in `graph/origami/exposure-plan.json`;
+`tools/origami_ext/exposure.py:level,contrast` fixes the reducer. No
+selection by measured effect. A null rules out admission **on this proxy's
+support only**, not every concentration effect. A resolved partial
+exposure can motivate a new switch only with distinct constants and a new
+prospective test; not a retroactive correction to 371a329f7b6.
