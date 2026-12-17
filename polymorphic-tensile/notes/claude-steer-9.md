@@ -173,3 +173,17 @@ and padded text (`tools/gfx1201_9/panel.py:exposure,expand`). That meets S1 item
     `ptq _locked`). This follows D1.
   * review-10 R4 (my ORCHESTRATOR, 12:28:31) asked that the tranche-B release bind to busyrate9's forecast hash, the
     exact B IDs and the origin publication time. I relayed it to both sessions (S1.2, 12:29:29).
+
+## 2026-12-17 12:31 PST - S3: freezes on record before any timed launch [V]
+
+| session | freeze commit | commit time (PST) | content | timed launches before it |
+|---|---|---|---|---|
+| perfwave9 | `ca39d019f5b` | 12:23:42 | prices, jobs and tranches for all 778 (A 585, B 193); ext native 371a329f7b6 | none (pool showed only untimed gates on 0-3 from 12:28) |
+| gfx1201-9 | `244e2b88f00` | 12:28:56 | 224 prediction rows, remap/screen, edit record `graph/edits/codex-gfx1201-9-freeze.json` | none (workstation lock free; ABBA not started) |
+| busyrate9 (tranche B) | `c50bc78913c` | 12:30:47 | `graph/busyrate9/held.json` sha256 `e65a8f1d...`; IDs = tranche B exactly (193/193, my check); rate native 596d61bbfae vs pre-rate 371a329f7b6 | none (B embargoed) |
+
+* The tranche-B release conditions of S1.2 were met at about 12:31 PST, and perfwave9 was told (S1.3, 12:31:26).
+* Each timed launch still has to be checked against these commits from the run records, after converting the pool
+  clock (+51.5 s). That check comes with the results.
+* `tools/steer9/pool_idle.py` gives the time-weighted idle fraction from the 60 s sampler. 12:22-12:30 PST:
+  pool idle 92.8%. Only the untimed gates were caught; short calibration bursts are undersampled at 60 s.
