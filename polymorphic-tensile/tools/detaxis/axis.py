@@ -14,7 +14,7 @@ def predict(cell, size, word):
     require(all(type(cell[name]) is int and cell[name] > 0
                 for name in ('M', 'N', 'K', 'DU', 'MT0', 'MT1', 'GSU', 'batch'))
             and cell['batch'] == cell['GSU'] == 1 and min(cell['M'], cell['N']) > 1
-            and cell['arch'] == 'gfx942' and cell['transA'] == 'T' and cell['transB'] in ('T', 'N')
+            and cell['arch'] == 'gfx942' and cell['transA'] in ('T', 'N') and cell['transB'] in ('T', 'N')
             and cell['layoutA'] == 'natural' and cell['dtype'] == cell['dtypeB'] in ('f16', 'bf16')
             and size['macroTile'] == [cell['MT0'], cell['MT1'], 1] and size['depthU'] == cell['DU'],
             'outside static single-split scope')
