@@ -137,6 +137,8 @@
     "gfx942_kstart_holdout": {
       "approval": "f3041401fc9:notes/claude-steer-5.md:T36",
       "measure": "a9b501e6d45:graph/origami/kstart/measure-raw.json",
+      "scores": "58a3c1eaa2d:graph/origami/kstart/scores.json",
+      "graph_record": "58a3c1eaa2d:graph/edits/codex-kstart-measured.json",
       "sha256": "559b388837746cf8c67941fe64f771fb615b4e9afca5a4d4e4ad77266b8867b6",
       "replay": "tools/codex_review_kpanel6.py --measure",
       "support": {"planned": 19, "complete": 10, "not_acquired": 9, "slots": 960, "enqueue_ge_event": 4},

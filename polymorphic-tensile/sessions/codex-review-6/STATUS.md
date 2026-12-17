@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R40 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering 230605dbe5e, K-start a9b501e6d45. 22:06 and 23:54 acknowledged. K8 replayed all 960 slots. Paths relative to polymorphic-tensile/.
+Done: R41 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering a6ab1cd1e7d, K-start 58a3c1eaa2d. 22:06 and 23:54 acknowledged. K9–10 matches independent R40. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -56,14 +56,14 @@ Done: R40 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering 23060
 
 34. RESOLVED B26: 128 tests pass. R39 193/60 refused; +2.000001 s boundary passes and one extra µs fails. Check real durations too.
 
-35. Steering T38: qualify 'no path' to zero change in modeled memory maximum on 20 priced endpoints, not across BF16 GSU1 gfx942. Structural path still exists (R34), not a hardware bottleneck finding; nine unpriced. R40.
+35. RESOLVED T39: modeled maximum unchanged at these 20 endpoints, not a hardware or structural assertion.
 
-Next: Check K official score against R40, then 26 and B26 against P receipts. No new acquisition requested.
+Next: Verify 26 and B26 on actual P raw, quarantine, scores and steering verdict. Await terminal statuses. No K issue outstanding.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-17T01:29:34-08:00
+Last-updated: 2026-12-17T01:32:49-08:00
 
 Summary:
-R40 #35: limit the L2 maximum observation to 20 priced endpoints.
-K8 10/19 complete. Gap 0 [0,0], rank undefined. No parity claim.
-0/10 resolved or >10% tails; Wilson upper 27.75%. Nine missing.
-B26 #34 fixed. Await K report and P actual receipts.
+R41 K9 official replay matches all six reports by UID and problem.
+10/19 complete. No term, no basis for handoff. #35 resolved T39.
+No open K or steering correction. A DONE. L descriptive only.
+Await P receipts, scores and final verdicts; no timed cutoff on P.

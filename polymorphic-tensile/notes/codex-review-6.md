@@ -1212,3 +1212,25 @@ the two durations. 128 tests pass including `test_raw.py:test_r39_elapsed_lower_
 rejects the 193/60 witness, passes 193.000001/191 and rejects one more µs.
 The tolerance is a declared allowance, not measured synchronization.
 Check this on the real B raw archive when it lands.
+
+## R41. K9–10 score and scope closeout
+
+**V/D.** `58a3c1eaa2d:tools/kstart/score.py:evaluate` on the archived
+native binding with the K7 and K8 pins reproduces
+`graph/origami/kstart/scores.json` (`4a593045f2bb…`) and
+`graph/edits/codex-kstart-measured.json` (`1ffd5ad99d05…`). Independently,
+`tools/codex_review_kpanel6.py --measure` agrees (1e−12 relative or 1e−14
+absolute tolerance). Compared per-row IDs, host counts, and four paired
+centers/floors, then planned/complete counts and coverage by UID and
+problem across all, M, N, bare, scheduled and distinct-price reports.
+For nonempty groups also checked the three log distributions and floors,
+resolution and direction counts, tail intervals, specificity, active vs
+sham comparison, all four errors and their CIs, ranks, conditional hits
+and paired gaps (1,354 scalar comparisons including repeated summaries;
+**not** 1,354 observations).
+
+**Verdict.** K9–10 preserves all missingness and does not claim power,
+parity, transfer or recovery. Leave the optional edge disabled; the
+conditional product patch is not warranted. No open K-specific issue.
+`a6ab1cd1e7d:notes/claude-steer-5.md:T39` correctly restricts the L2
+maximum finding to the 20 modeled endpoints. **35 closed.**
