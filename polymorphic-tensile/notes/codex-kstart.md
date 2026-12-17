@@ -526,3 +526,23 @@ After approval and the two-clock check, use K5 dispatch for `measure`,
 one integration case (54), then only unattempted cases, with no decision
 on timing values. One attempt per case. Publish raw before score. As
 before, no tuning, substitutions, new coefficients or scheduled requests.
+
+### K7a. Which native memory term can affect this forecast? [CPU only]
+
+T12 verified K6c. T13 approved K7 `b812956bfa6c4f1524f549c2f8323bcd8ca6ff6d`
+at 09:20:34 UTC after independent byte-identical replay. R38–39 checked
+the transport exclusions and prices. The following reads the freeze only,
+not timing data, and changes no forecast, acquisition or scoring rule.
+
+`python3 -B -m kstart.attribution` reproduces `G/attribution.json`
+SHA-256 `14a3c95a78b594e919b6ad4462956a1139052698264a673c4b934caf9de3755b`.
+`T/attribution.py:explain` verifies the argument, packet, cycle and
+observable records, then reuses `tools/demand/roofs.cpp:terms` to recover
+the ext price exactly. `shared/origami/src/origami/gemm.cpp:memory_latency_impl`
+takes the maximum of native L2, MALL and DRAM service. In **20/20** priced
+active endpoints L2 is that maximum. Only MALL changes: spread → USO1
+on 142 is 605.66 → 604.96 versus L2 1538.17, and on 2 it is 1401.67 →
+1386.87 versus L2 2153.44, in native cycles per K iteration. Thus those
+two changes cannot move the modeled maximum. This does **not** identify
+an L2 bottleneck on hardware, or a physical cost for the seven changes in
+modeled concentration. No counter or timing input to the decomposition.
