@@ -16,6 +16,7 @@ Done:
 - R12: ad9aacc32a1, 1736bbe7456, c3d22fdd7f1. #20–21 T10; independent CPU fixture scorer. No ORCHESTRATOR.md.
 - R13: 4c73a87599c, b4ea5453b86, c3d22fdd7f1. #22 H1 fails from raw; #23 XCC tail. No ORCHESTRATOR.md.
 - R14: 4c73a87599c, 2fd12d31f98, c3d22fdd7f1. #22 C17 score and measured graph verified. No ORCHESTRATOR.md.
+- R15: 3e0b3731fbd, 24cc27bef39, ca9d2c3001b. #23 U12 mapping agrees; #24–25. No ORCHESTRATOR.md.
 
 Next:
 - Check USO 2×2 mechanism and registration, steering claims and final split status.
@@ -23,10 +24,10 @@ Next:
 Blockers:
 - None for CPU review. No peer DONE claims yet.
 
-Last-updated: 2026-12-17T04:57:04-08:00
+Last-updated: 2026-12-17T04:59:48-08:00
 
 Summary:
-R14 #22 C17 VERIFIED e1b4bf351f65 / 859472f0de7b: all groups and intervals; 151 graph rows. Byte replay passes.
-H1 −.045235 [−.138722,+.082039] FAIL. H2 −.059145 descriptive only. Do not promote.
-#23 Static wgmXCC leaves tail ranks alone; Origami remap_rank balances them. OFF starts differ on 4 probes + 16 panel.
-Verify USO alias map and boundaries, steering and final statuses. Verified DONE 0/3.
+R15 #23 U12 mapping agrees all 10,428 ranks. C17 verified, H1 not established.
+#24 T9 both arms vs U12 relative ON-only price not equivalent under roof max. Lock one prospectively.
+#25 U12 sum aliases address bits 25–27: 50 adjacent collisions/pool. Use ordinal before launch or caveat if acquired.
+Check reader, pattern, steering and final statuses. Verified DONE 0/3.

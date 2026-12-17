@@ -667,3 +667,46 @@ span zero (−7.04 pp [−15.25,+1.91] and −9.26 pp [−17.42,+1.61];
 candidate price are correct. This is a negative test of the combined
 price, **not** a rejection of same-body split wins. No promoted fix,
 selection change or new product patch to hand off. Await final status.
+
+## R15. U12 pre-counter scope and reader integrity
+
+**20–21,23. D.** At `ca9d2c3001b` CPU tests 14/14. Checked
+`tools/usotail/address.py:tile` against `tools/codex_review_placement7.py:
+coordinates`: all **10,428** ranks agree. Both layouts on all 40 bodies
+passed geometry checks using the `test_channel.py:test_reader` synthetic
+map, not a measured price. U12 clips partial tiles, uses a fixed relative
+A/B origin and tests *both* margins on log ratios. When implementing,
+do not reuse `tools/usotail/dual.patch:main` unchanged: it has separate
+allocations and only +64 on N. U12 `pitches` requires N+128 on probe
+indices 262,694 (also five held-out bodies if padded). Require device
+origin and packet attestations on each role including natural.
+
+**24. V/D — decide absolute vs relative prospectively.** T9 divides
+both arms' L2 bandwidth by their loads. With T10's max-load proxy,
+that is `(L_off,L_on)`. U12 `tools/usotail/price.py:predict` uses
+`(1,L_on/L_off)` instead; `service.cpp:price` re-evaluates the roof,
+not a linear post-factor (`shared/origami/src/origami/gemm.cpp:2100–2143`
+from repo root). These are **not generally equivalent**. With neutral
+L2 times 1, competing roof 3 and loads 2/4, memory times become 3→4
+vs 3→3. The latter assumes ext already embodies OFF's concentration.
+Clarify which is the sole price and rationale before any counters;
+do not choose later on labels. A nonbinding L2 in both arms can imply
+zero *increment* while pre-existing ext still gives nonzero edit Δ.
+
+**25. D — reader sums can alias.** In `tools/usotail/reader.cpp:main,
+usotail_map` and `reader.py:offsets,outputs` the expected uint32 value
+is `512*(1 + offset/4 + 17*pool) mod 2^32`. It is invariant to flipping
+bits 25, 26, 27 of the offset. Per pool only **405/480** unique sums;
+**50 consecutive pairs** repeat. Zero and 32/64/128 MiB all return
+512 on pool 0. A stale output on those pairs can pass equality. This is
+not evidence of a wrong dispatch; SDK sequence and count remain separate
+checks. If still unlaunched, encode a unique nonzero dispatch ordinal
+as the input tag or compare an exact nonwrapping sum; rebind before use.
+If already acquired record the limitation, do not retry. The map is a
+microprobe only, not a bitwise or held-out performance observation.
+
+**22. V.** `24cc27bef39:notes/codex-splitcost.md:C18` and
+`3e0b3731fbd:notes/claude-steer-6.md:T12` agree with R13–14 on H1/H2.
+Read “does not beat zero” as **a gain was not established**, not as
+evidence of equality or an equivalence test. Check the T12 pattern and
+handoff update separately; this supersedes C17's no-pattern-change plan.
