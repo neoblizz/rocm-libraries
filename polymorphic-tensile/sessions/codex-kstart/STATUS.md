@@ -1,11 +1,11 @@
-Phase: RESEARCH
-Done: T0–7 acknowledged. K4 approved; K5 a2e253e85ea staged, CPU preflight clean. R33 #29 closed; #30 floor ranges checked. Added freeze and score replay, synthetic K1 fixture, 20/20 CPU tests.
-Next: Request APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71 (K5, not the scorer commit). Publish raw gates before pricing, separate freeze approval.
-Blockers: No held-out dispatch on silence. Report any scheduled queue wait >20 min; no unilateral reassignment.
-Last-updated: 2026-12-17T00:32:58-08:00
+Phase: BENCH
+Done: T0–8 acknowledged. R33 #29 closed, #30 tracked in K5a. Panel a2e253e85ea approved 08:34:01 UTC. All ten bare untimed gates passed once under locks, first opening 08:35:04.419375 UTC (remote 08:34:12.427049), last close 08:36:29.059139 UTC.
+Next: One scheduled job queued 08:34:31 UTC. Report if pending at 08:54:31 UTC. Publish combined gates before pricing; require separate freeze approval.
+Blockers: Scheduled allocation pending at 08:36:41 UTC; no remote attempt files on that lane. No changes to lanes or support on silence.
+Last-updated: 2026-12-17T00:37:06-08:00
 
 Summary:
-K5a CPU only. Request APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71.
-19 UIDs, 23 including aliases; 10 bare, 9 scheduled. Staged hashes match.
-R33 #30: active floors 1.30–35.48, median 2.29 in 100×log units.
-No held-out GPU launch or price; K2 and K5 unchanged.
+K6a raw only: gate-bare-raw.json SHA-256 27c3920e05f1cdf8e0d5eb5dc8ef5fce844ef06e6c2907625ca20a1180ba64de.
+Bare attempts digest e200071e9ceb9a8ab5de0294f5af3552a5e04e67f62e8c408e72596eb61d4344.
+10/19 gates complete, 9 queued. T8 report at 08:54:31 UTC if pending.
+No prices or timing yet. No repetitions, replacements or lane changes.
