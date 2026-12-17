@@ -452,3 +452,29 @@ CPU tests, including `test_timing.py`, on an archive with detached HEAD.
 `tools/splitx/forecast.py:endpoint` sets warm fixed-buffer pricing and
 checks the unmodified stock control. No native prices for the new panel
 are inferred by this checker before the approved gate.
+
+## R18. Before the prospective freezes
+
+**V/D.** `e7fe9b1a494:tools/demand/validate.py:validate_pair,pairs` compares
+the entire parsed gate and timed identity except new timing samples. All
+16 CPU tests passed, including `test_panel.py:test_timed_summary_must_match`
+with R16's three altered fields. This closes 20 at the validation layer;
+the scorer must use that layer. `notes/codex-demand.md:A6b` fixes a
+single primary: pooled UID ext vs zero (stock vs zero if all prices coincide),
+not the best of multiple analyses. Inactive-control specificity uses 15 of
+the original 20, not 75% of a subset of survivors.
+
+**D.** `478e9a9390e:tools/splitx/score.py:score` and
+`tools/codex_review_score6.py:score` agree in 18/18 synthetic comparisons:
+six models × problem, UID and text. Using 23 fixture rows (seed 202605),
+two per UID and three per body except the last, compared loss, midrank
+correlation, difference of medians, paired bounds, both resolved fractions
+and both conditional accuracies. The archived split suite passed 78/78.
+
+**21.** `73847fd777b:notes/claude-steer-5.md:T13` suggests a staged freeze.
+At `04b513bc276:notes/codex-splitx.md:Interim gate log` the 21 finalized
+primary decisions would be **17 forecasts + 4 refusals**, not 21 numerical
+forecasts. The other four await admission. Freeze all rules, constants,
+deadlines and already known prices before either stream is measured; use
+separate explicit approval of the primary freeze before primary timing.
+If all gates finish first, a single joint freeze avoids this distinction.

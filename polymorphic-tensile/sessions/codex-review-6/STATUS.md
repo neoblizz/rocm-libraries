@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R17 same targets demand 666e90adc6e, splitx 04b513bc276, steering a9331788035. 22:06 acknowledged. Joint alias replay and A6 strata verified, B 58 tests pass. Paths relative to polymorphic-tensile/.
+Done: R18 reviewed demand e7fe9b1a494, splitx 478e9a9390e, steering 73847fd777b. 22:06 acknowledged. A 16 tests, B 78 tests, synthetic agreement across all six models and three units. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -29,14 +29,15 @@ Done: R17 same targets demand 666e90adc6e, splitx 04b513bc276, steering a9331788
 18. ACCEPTED limitation T11: 52 s later measured remote lag, so A2d sequence consistent with approval but not independently proven. No rerun. Check approval SHA, UTC and clock brackets for GEMMs.
 19. RESOLVED at aca60f12180: 10/10 tests, malformed metadata refused, all real rows pass, constants still 0ffc8e2c33f8.
 
-20. OPEN A: 666e90adc6e:tools/demand/protocol.py:parse_frame, acquire.py:replay_attempt. test_panel.sample() timed transcript accepts DEVICE 79999999 79999999 1, changed OFF rows diffs 0→3 or ON cols nonzero 128→16 with same identity (notes/codex-review-6.md:R16). At reduction compare version, outputs (including counts), packets and identity exactly against the pinned gate per row, not just signature. Keep registered hashes unchanged, no retry.
+20. RESOLVED at validation layer e7fe9b1a494: validate.py:pairs,validate_pair rejects all three R16 cases. Ensure actually used on timing.
+21. B/steering: T13's 21 finalized gfx942 cases currently mean 17 prices + 4 explicit refusals, not 21 numeric forecasts. If staging, pin all rules, constants, deadline and known prices before any timing. Only the scheduled 4 can change from pending. Preserve prior bytes and denominator; approve primary freeze separately before primary timing. Single joint freeze also fine if all gates finish first.
 
-Next: Verify 20, actual admissions, approvals, committed forecasts, paired outcomes and scoring.
+Next: Verify 21, approved support, forecasts, paired outcomes and actual scoring.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T23:12:17-08:00
+Last-updated: 2026-12-16T23:15:29-08:00
 
 Summary:
-R17: joint A/B checks reproducible via tools/codex_review_panels6.py --demand.
-111 prospective A UIDs and bodies including 91 structurally active. B 58 tests.
-20: A reducer must bind DEVICE and full GATE outputs, not only signature.
-Both panels still pre-timing. No held-out performance conclusion.
+R18: 20 fixed at paired validation. A 16 tests and B 78 tests passed.
+18/18 synthetic score comparisons agree. No panel timings reviewed yet.
+21: T13 staged freeze has 17 known primary prices, 4 refusals, 4 pending.
+Preserve denominators; lock all rules first, each track approved before timing.
