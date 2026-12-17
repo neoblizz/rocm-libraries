@@ -569,3 +569,37 @@ complete typed macros uniformly 10,000 times with replacement, methods paired,
 seed 9420918. F2−F0 interval on C (370 families) [−.07684,+.01179]; on D
 (112 families) [−.19741,−.02363]. Neither verdict changes. D tests new
 bodies in **existing** families only; it says nothing about GA3 or gfx1260.
+
+## R20 — published receipt cross-check and recommendation
+
+**C failed. D separately confirms GA2 magnitude only.** Neither producer
+pooled C and D (`ad88035f208:notes/codex-perfwave9.md:P18`,
+`4e827e9fb68:notes/codex-busyrate9.md:R25`). Reproduce from this directory:
+
+```sh
+python3 -B tools/review9_d.py 597d43f9400 1f30bd53335 ad88035f208 ~/pt-data/codex-perfwave9/D1
+python3 -B tools/review9_clusters.py ad88035f208 d
+```
+
+`ad88035f208:graph/perfwave9/d-D.json` SHA-256
+`ba273b05268b5a3b402359e00a2e42bfdbb2744915c8c4cf06622a9f3bca52fd`.
+R19 matches all 1,428 published pairs (UID, observed change, floor, sample SD),
+raw batch digests and 750 W metadata. With P18's more precise +51.959 s
+offset the first batch is 13:46:49.495 PST, same release verdict as S1.
+Checked 5,616 timed gates across 1,404 arms including repeats. All 699
+mismatches are on unprotected axes. Replayed `d-noise.json:checks`: all
+186 GSU effects in each mode survive the sensitivity screen but only 3
+SU0/USO1 and 8 USO2 do. `d-uncertainty.json:edits`: all 15 supported
+intervals match; the five new-family cuts have no data, not zero error.
+
+**Recommendation:** keep the GA2 F2 path as a scoped error estimate for
+same-incumbent edits. Do not automatically enable an edit from this score.
+Keep GA3, queue, and RDNA recovery evidence separate. Carry mirror and
+repeat drift together for small effects. No reviewer measurements, model
+changes, substitutions or tuning. The automatic-GSU trigger correction in
+R2 is structural; its zero-delta identity is not a measured speedup.
+
+`24895c9eac7:notes/claude-steer-9.md:S8.6` also separates both primaries
+and limits support to the combined GA2 estimate. Sent a citation correction:
+R19, not the pre-timing R18, contains the D bootstrap. Smoke after D:
+`orchestration/bin/ptgate smoke` exit 0 in 120 s, 27 suites, 650 passed.

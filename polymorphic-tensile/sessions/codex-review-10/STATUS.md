@@ -1,8 +1,8 @@
 Phase: WRITEUP
-Done: R1–19. S1–S4 (D5) and smoke acknowledged. D forecast published before release and timing. Separate raw replay, diagnostic macro draws. Smoke 650 passed in 120s.
-Next: Match D peer score receipts, final history and branch audit.
+Done: R1–20. S1–S4 (D5) and smoke acknowledged. D receipts and score match. Neither producer nor steering pooled C and D. Smoke 650 passed in 120s.
+Next: Final history check and close.
 Blockers: None.
-Last-updated: 2026-12-17T13:50:13-08:00
+Last-updated: 2026-12-17T13:53:26-08:00
 
 Summary:
 C strict F2 minus F0 −.02665 [−.07078,+.00617]. Primary NOT met.
