@@ -352,3 +352,14 @@ T5 leaves this no-incumbent registration on ledger 7 revision 1;
 any later incumbent registration requires revision 2 (`5f05f6ef22d`),
 no reservations, zero hard or soft hits, alias normalization (review-8
 R6 #12) and joint disjointness.
+
+## P12. Replacement raw publication, before decode
+
+**T5 spent.** Ticket `640f4a1743f` on origin before the detached, locked
+GPU 1 reader transport. `G/fenced-raw.json:attempts[0]` binds the P10
+request to both clock brackets, exact output (5,824 checks + END),
+empty stderr, exit 0 and the compressed raw bytes and SHA256. December
+17, 2026, UTC: workstation 14:34:30.653253–14:34:37.885346, device
+14:33:38.208106–14:33:46.014869. No conversion; authorization ordering
+uses the workstation only. `T/fenced.py:receipt` accepted the envelope.
+This is not a label verdict. No P7 or P10 matrix or label read yet.
