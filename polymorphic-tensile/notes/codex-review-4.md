@@ -1,6 +1,6 @@
 # Can a graph price an edit on a different kernel?
 
-Paths relative to `polymorphic-tensile/` unless prefixed with `projects/`.
+**Start with R68, verdict and replay guide.** Paths relative to `polymorphic-tensile/` unless prefixed with `projects/`.
 [V] = repository evidence, [R] = independent CPU reduction, [D] = inference,
 [H] = hypothesis. This review does not change a kernel or collect timings.
 
@@ -2512,3 +2512,91 @@ grouped evidence. No separate split patch or new product edit.
 MAG `source_commit` for the three pattern sources and M4, the pinned
 handoff refs, and the ID and test archives: 27 STRUCT path/digest
 bindings, zero inferred historical inputs and no new privacy flags.
+
+## R68 — verdict and replay guide
+
+**[D] Use the graph to prioritize short, guarded checks on the same
+incumbent. Do not enable edits from these prices.** Keep the corrected
+`GRID_FILL` serialization (R52), the static fan-in count (R19) and the
+three advisory qualifications (R67). They do different jobs. A count is
+not a duration, a repaired export is not a device speedup, and a lower
+prediction error is not parity with shipped StaggerU. No general
+magnitude, kernel-substitution, work-stealing or USO guarantee follows.
+
+[R] Headline medians of absolute natural-log **latency ratio** errors,
+one vote per physical problem. Zero predicts ratio one. Intervals are
+paired problem bootstrap **model minus zero**, not latency percentages.
+Rows differ in eligibility and denominator. Do not pool them. R11 uses
+the independent R0 seed; R28, R60 and R64 use the registered draws.
+
+| comparison | problems | model | zero | 95% gap | evidence here |
+|---|---:|---:|---:|---:|---|
+| MECH split / clamp | 5 | .19978 | .12107 | [−.26933,+.16496] | R11 |
+| MECH Stream-K S+P | 12 | .32885 | .16441 | [−.15582,+.57499] | R11 |
+| MAG E gated, anchored | 145 | .021432 | .022309 | [−.004523,+.001068] | R28, R55 |
+| MAG E priced, anchored | 68 | .030431 | .042786 | [−.020612,+.008387] | R28, R40 |
+| STRUCT proposed repair | 22 | .178818 | .234186 | [−.365878,+.054981] | R60, R63 |
+| Same 22, older repaired P3 control | 22 | .110183 | .234186 | [−.455275,−.021811] | R60, R64 |
+
+[V/R/D] **What survives scrutiny:**
+
+* **MECH** (`ac875819498`, merged unchanged at `9d9d52d31e7`, R46).
+  Prospective identification, retrospective held-out tables. The M2
+  prior rule predates the observations but the explicit projection does
+  not precede all starts (R23). The split row point even reverses by
+  problem. The small M3 S advantage is not a broad Stream-K win (R18).
+* **MAG** (`387bb31a581`, R55). No measured-winner search found. Its E
+  back-test excludes its own declared identification keys, not all prior
+  exposure. Four peer K12 rows, cap design exposure, 87 missing and nine
+  nonnumeric indices, only 158/305 floors in the measured category
+  (R27–28). Ungated rank .387/.274 misses .549. The priced gain depends
+  on anchored Stream-K; family and architecture are confounded. Preserve
+  generator and receipt digests in addition to prices (R30). Keep the
+  validation-only M3 exclusions distinct from numeric noise retention
+  (R21, R51–52); the M1 memory-only variant is exploratory (R13–15).
+* **STRUCT** (`219c57353ff` → `cc8990e3b50` → `e0cc1a380f9`, R54–63).
+  The strongest prospective test: new physical keys, disjoint ID/test
+  and MAG exclusion checks, fixed references, no fitted constants or
+  dropped tests. Reject all four proposals. Underfill beats zero, but
+  the registered K-order and no-cold comparisons fail. All six cap
+  directions are wrong. Repaired P3's narrower win is real on this
+  panel: cutting fill changes only ten forecasts and removes the
+  resolved pooled win, yet P3 ranks grid 8 nearly backwards (R64–65).
+  Do not replace a rejected forecast with the best diagnostic control.
+* **Bitwise scope.** MAG M4's one-sided no-slowdown and single-launch
+  column-hash checks (R36–40) and STRUCT's 44 replicated-column and 32
+  replicated-row arms (R59) apply only at the tested inputs, axes and
+  launch conditions. They do not establish equality between edits or
+  performance parity. R67 distinguishes the paired host F/C evidence
+  on 10555 from forced packet changes outside its guard.
+
+**[V] Replay from `polymorphic-tensile/` after fetching origin.** CPU,
+no launches. Requires local Git objects for the cited branches, Python
+with NumPy/SciPy and `jsonpatch` for the patch check. See R11 for the
+optional raw split archive, R52 for optional offline browser checks and
+R57/R59 for installed-release ABI checks. Older failures are diagnostic
+at their named pins, not statements that they still reproduce on tip.
+
+```sh
+export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+tools/codex_review_mech4.py 289cdc640bd
+tools/codex_review_fill_cross4.py 8bf40fa2e9a ac875819498
+tools/codex_review_escore4.py 387bb31a581 --anchors
+tools/codex_review_efreeze4.py 387bb31a581 --cut
+tools/codex_review_struct_id4.py 219c57353ff
+tools/codex_review_struct_guard4.py cc8990e3b50 --all
+tools/codex_review_struct_score4.py e0cc1a380f9 --controls --p3 --cut --exact
+tools/codex_review_struct_limits4.py 74c9233a4a4 --native
+tools/codex_review_pub4.py --active --strict --history --records
+```
+
+[R] `tools/codex_review_pub4.py:records,structural_sources,history` also
+checks the reviewer forecast digests and revision tokens. Against
+`64215bd84f2` all 123 distinct note tokens, 24 status tokens and three
+explicit review bindings resolve on the expected origin refs. The
+shared legacy input pin is `d41ad64c59a`. R4 reports inherited flags;
+R62 separates integration copies from original publications. The seven
+`graph/edits/codex-review-4-*.json` records store the evidence and
+edits for graph ingestion. No new timing or product change by reviewer.
+Git ancestry and logged metadata cannot certify private machine use,
+launch provenance or absence of undisclosed measurements.

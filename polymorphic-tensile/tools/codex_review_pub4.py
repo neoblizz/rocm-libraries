@@ -180,6 +180,14 @@ def records(snapshot, name):
         if name == 'codex-review-4':
             fields = ('id', 'edit_ops', 'nodes', 'edges', 'regime', 'predicted_delta', 'measured_delta', 'evidence')
             require(all(document.get(key) for key in fields), path)
+            if path == 'graph/edits/codex-review-4-struct.json':
+                receipt = document['predicted_delta']
+                for field, checksum in (('panel', 'panel_sha256'), ('forecast', 'forecast_sha256'),
+                                        ('test_forecast', 'test_sha256')):
+                    if field in receipt or checksum in receipt:
+                        match = LINK.fullmatch(receipt[field])
+                        require(match and match['pin'], 'missing structured forecast pin')
+                        bindings.add((match['pin'], match['path'], receipt[checksum]))
         for link in links(document):
             if isinstance(link, str):
                 pins.update(re.findall(PIN, link))
@@ -211,6 +219,11 @@ def records(snapshot, name):
             historical.append((path, older[:11]))
     print('records', len(paths), 'pins by origin', dict(owners), 'citations', len(citations),
           'path-digests', len(bindings), 'implicit archived inputs', sorted(historical))
+    if name == 'codex-review-4':
+        for path in ('notes/codex-review-4.md', 'sessions/codex-review-4/STATUS.md'):
+            mentioned = set(re.findall(PIN, snapshot.text(path)))
+            require(mentioned, 'missing review source pins')
+            print(path, 'distinct revision tokens', len(mentioned), dict(Counter(origin_of(pin) for pin in sorted(mentioned))))
 
 
 def patterns():
