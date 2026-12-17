@@ -1,4 +1,16 @@
 {
+  "polymorphic-tensile/graph/edits/codex-gfx1201-9-freeze.json": {
+    "sha256": "5af4a8c8b01d6e0c55e8b7427142eb6997f54bbf813951500223a9d97b3c3977",
+    "time": "2026-12-17T12:28:56-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-9/predictions.jsonl": {
+    "sha256": "b678b7052bf478b994973ec0ffd488b9fadf2ac0ade367040d64f8a790226b7a",
+    "time": "2026-12-17T12:28:35-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-9/protocol.json": {
+    "sha256": "6c525c5900c1804bc27f50cdb582954598869f735696335c21243b47a9bd110c",
+    "time": "2026-12-17T12:35:17-08:00"
+  },
   "polymorphic-tensile/graph/perfwave9/c-commitment.json": {
     "sha256": "28cd7a4d6279b4d22b0b9f910739606e06fc3a7df6bda206986e1bc6898406f7",
     "time": "2026-12-17T13:09:57.595533-08:00"

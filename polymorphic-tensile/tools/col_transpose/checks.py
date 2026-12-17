@@ -9,7 +9,7 @@ import sys
 
 TOOLS = Path(__file__).resolve().parent
 PROJECT = TOOLS.parents[1]
-STORAGE = Path.home() / 'pt-data/codex-col-transpose'
+STORAGE = Path(os.environ.get('COL_TRANSPOSE_STORAGE', Path.home() / 'pt-data/codex-col-transpose'))
 ROOT = STORAGE / 'build'
 RAW = STORAGE / 'raw'
 PLAN = PROJECT / 'data/codex_col_transpose_build.json'

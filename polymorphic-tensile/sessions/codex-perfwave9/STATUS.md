@@ -30,6 +30,7 @@ Done
 - CPU smoke 693/693 (28 suites, 114 s); P12 replay through D passed. S5 ACK: D accepted, P19 fixes E's CPU-only registration rule.
 - P19.1: E CPU-only 506 GA3 reserved for phase 10, disjoint including C and D. All three frames replay; 45 focused tests green.
 - S5.1 ACK: merge c9f2eda0f4e with ledger union; GA3 diagnostic only on exposed A/B/C, no fit, stop by 17:30 PST.
+- E registration 2301a8476b9. Merged c9f2eda0f4e: exact union of 126 ledger lines and 13 frozen entries verified.
 
 Next
 - Freeze exposed GA3 split-count diagnostic, record F2 conditional magnitude and GA3 negative. Keep E sealed.
@@ -37,7 +38,7 @@ Next
 Blockers
 - None.
 
-Last-updated: 2026-12-17T13:59:04-08:00
+Last-updated: 2026-12-17T13:59:23-08:00
 
 Summary:
 C failed. D strict F2−F0 −.11942 [−.19160,−.02926], 186 fresh GA2, 0 new macros. Magnitude only.
