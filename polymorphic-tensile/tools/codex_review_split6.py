@@ -31,6 +31,7 @@ INTERRUPTION = '6fe2a9973a111534937bca4168501288d1df24fa'
 LOST = 'gfx942-809892f51f2e'
 LOST_SHA = '4c22540fd8aede80527235208a0cdaa1cbd60f264d04b988cbfa08cf609fb174'
 OVERLAY = '00b833e26a79c720229b160390c54b5837e46769'
+RESUME = 'fa491d85d1def9743a6ad2b020233f930cf9074a'
 PRIMARY = PREFIX + 'primary/'
 WARNING = 'Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.\n'
 
@@ -419,6 +420,26 @@ def refusal(data, grouped, pin):
             and LOST not in data['passed'], 'lost transport cannot be scored, altered or retried')
 
 
+def transport():
+    git('merge-base', '--is-ancestor', OVERLAY, RESUME)
+    git('merge-base', '--is-ancestor', RESUME, 'origin/pt/codex-splitx')
+    record = parse(blob(RESUME, PRIMARY + 'transport.json'))
+    plan = parse(blob(SPLIT, PREFIX + 'plan.json'))
+    captures = parse(blob(GATE_P, PRIMARY + 'gate.json'))['passed']
+    cases = [row['id'] for row in plan['rows'] if row['id'] in captures
+             and captures[row['id']]['lane'] == 'bare' and row['id'] != LOST]
+    issued = '2026-12-17T08:07:07Z'
+    require(len(cases) == 11 and record['bare_resume_order'] == cases
+            and record['permit'] == PERMIT_P and record['permit_sha256'] == sha(blob(PERMIT_P, PRIMARY + 'permit.json'))
+            and record['overlay'] == OVERLAY and record['overlay_sha256'] == sha(blob(OVERLAY, 'tools/splitx/primary.py'))
+            and record['archive'] == INTERRUPTION and record['quarantine'] == dict(id=LOST, observation=None,
+                                                                                    receipt_sha256=LOST_SHA)
+            and record['approval_lines_sha256'] == sha(f'APPROVED quarantine {OVERLAY}\nissued {issued}'.encode())
+            and record['issued_utc'] == issued and commit_time(OVERLAY) <= datetime.fromisoformat(issued).timestamp()
+            < stamp(record['checked_utc']) < commit_time(RESUME) + 1, 'changed quarantine or resumption order')
+    return stamp(record['checked_utc'])
+
+
 def measured_row(frame, row, capture, original, attempt, accepted):
     head, end = attempt['begin'], attempt['end']
     lines = end['stdout']
@@ -458,7 +479,8 @@ def timing(pin, receipts, *, prefix=PREFIX, permit_pin=PERMIT_L, freeze_pin=FREE
     if arch == REMOTE:
         lost_attempt(receipts)
         refusal(data, grouped, pin)
-        times['bare'] = commit_time(INTERRUPTION)
+        git('merge-base', '--is-ancestor', RESUME, pin)
+        times['bare'] = max(commit_time(RESUME), transport())
     rows = []
     for row in frame['rows']:
         case = row['id']
@@ -512,6 +534,7 @@ if __name__ == '__main__':
     permit, _, _, _ = approval(PRIMARY, PERMIT_P, FREEZE_P, ISSUED_P)
     audit['primary_permit_sha256'] = sha(encode(permit))
     audit['interruption'] = lost_attempt(original)
+    transport()
     if args.measure:
         observations, support = timing(args.measure, original)
         audit['measured'] = dict(**support, **summary(observations))

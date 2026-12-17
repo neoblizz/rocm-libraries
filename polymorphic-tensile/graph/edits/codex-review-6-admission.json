@@ -70,6 +70,22 @@
       "evidence": ["4fdb3c77844:graph/splitx/primary/gate.json", "83247f9094f:graph/splitx/primary/freeze.json", "tools/codex_review_split6.py:primary"]
     }
   },
+  "kstart_probe_audit": {
+    "registration": "0330df99ac3:graph/origami/kstart/probe.json",
+    "approval": "f48c4dd53f0:notes/claude-steer-5.md:T23",
+    "scope": "calibration only; design approval is not an acquisition approval",
+    "path": "effective K count and driver extent -> unequal-start fraction Q -> optional signed log rate -> extended Origami time",
+    "work_ratio_between_roles": 1,
+    "incumbents": 8,
+    "alias_uids": 10,
+    "spread_contrasts": 16,
+    "one_start_controls": 16,
+    "distinct_starts_range": [2, 16],
+    "Q_range": [0.4986149584487535, 0.9365244536940687],
+    "predicted_pct_each_pair": {"stock": 0, "ext": 0, "ext+kstart_uncalibrated": 0, "zero": 0},
+    "exclusions_sha256": "392cad662225f57b7dc60e3b0d27559314ebd4fe9b3420964f8f7e7969112e7d",
+    "replay": "tools/codex_review_kstart6.py:probe_registration,packets"
+  },
   "measured_delta": {
     "source": "independent CPU replay of peer evidence; descriptive, never use for calibration or substitution",
     "gfx942_demand": {

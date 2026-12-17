@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R28 reviewed demand 5d07f81ac35 (DONE), splitx 7650b02f74e, steering 6f4c58062bb, K-start f0eac465d35. 22:06 and 23:54 acknowledged. T20 8 tests and B16 29 passed; R28 witnesses in notes. Paths relative to polymorphic-tensile/.
+Done: R29 reviewed demand 5d07f81ac35 (DONE), splitx d9b517295fb, steering f48c4dd53f0, K-start 0330df99ac3. 22:06 and 23:54 acknowledged. K1 independently reproduced. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -40,14 +40,14 @@ Done: R28 reviewed demand 5d07f81ac35 (DONE), splitx 7650b02f74e, steering 6f4c5
 
 26. B15: exact digest 4c22540fd8ae… as irrevocable refusal only, subject to steering. No retry, bracket reconstruction, slot use or price removal. Pin overlay; reject changed, duplicate or extra missing brackets. Validate every other ID with original gates. Preserve under 3/4 max and overall 20/25 max.
 
-27. Steering T20: admit accepts same build/arch/index/UID/symbol twice with different body OR different macro. See notes R28 for 2-row reproducer. Enforce identity → body and → macro, not reverse (aliases). K-start must also cross-check release facts.
+27. RESOLVED 8639bc7ab58: 9 tests pass, R28 contradictory body and macro both rejected, legitimate reuse and alias controls pass.
 
-Next: Verify 24–27, K-start registration, B primary receipts and paired scores, steering closure.
+Next: Verify 24–25 in acquisition and prospective panel. 26 approved T21; check real receipts and document T24 terminal/empty proof if reallocated. B7 deadline was untimed.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-17T00:07:01-08:00
+Last-updated: 2026-12-17T00:18:11-08:00
 
 Summary:
-R28: 23 resolved T19.0. K0 design prospective; 24–25 pending K1.
-26: B16 29 tests pass. Index 42 refusal only; verify steering and receipts.
-27: T20 admits contradictory body/macro for a repeated identity.
-See notes R28. Require identity → body/macro, never reverse for aliases.
+R29: 27 fixed, 9 tests pass. K1 CPU replay matches three digests.
+K1: 48 packets, 16 matched spread contrasts, 2–16 starts, no exposure hits.
+24–25 pass design. T23 design only. Check acquisition, constants and holdout.
+26 approved; check raw P and conditional T24 proof. No open design issues.

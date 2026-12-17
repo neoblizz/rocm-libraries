@@ -798,3 +798,45 @@ refusal for the one lost digest. All 29 tests across `test_primary.py`,
 `tools/codex_review_split6.py:refusal` independently refused duplicate,
 changed, scored and differently pinned variants. Check approval and real
 receipts before closing 26.
+
+## R29. K1 registration before acquisition; steering follow-up
+
+**D.** `8639bc7ab58:tools/steer5/exposure_ledger.py:crosswalk` passes
+9/9 tests, rejects both R28 contradictions and accepts both an unchanged
+identity on another problem and an alias (new UID/index/symbol, same
+body). This closes 27. Ledger 5 bytes unchanged.
+
+**P/D.** `0330df99ac3:tools/kstart/register.py:register` with the independent
+CPU binding (same source trees as `3e83152e5f5`) reproduced all three
+artifacts: `graph/origami/kstart/probe.json` (`dcfcd5dbd2ff…`),
+`probe-candidates.json` (`608326be512c…`) and `graph/edits/codex-kstart-probe.json`
+(`e58933bd6a9b…`). The R26 command with `--probe` instead of `--keys`
+independently matches every BF16 solution, physical mapping and all 48
+normalized 136-byte packet images. Eight distinct bodies, ten alias UIDs;
+no UID, symbol, body, macro or problem hits. Tile-only similarities are
+informational under ledger 5. `tools/codex_review_kstart6.py:packets`
+enumerates finite driver coordinates after the loop clamp: 2–16 distinct
+starts per spread case and one per control. The 16 matched contrasts have
+Q from .498615 to .936524 by counting unequal ordered coordinate pairs.
+Every baseline delta is zero. No measured or selected response enters
+`0330df99ac3:tools/kstart/registry.py:select`.
+
+**P.** `0330df99ac3:tools/kstart/contrast.py:contrast,identify` pins the
+four-role floor, signed slope, 6/8 concordance, null controls, joint UID
+resampling and missing-UID rule. The native wrapper is off without a rate
+(`tools/graph_origami/kstart.hpp:estimate_with_kstart`). T23 at
+`f48c4dd53f0:notes/claude-steer-5.md` approves the design at 08:13:11
+UTC, not acquisition. This closes the K1 design portion of 24–25; verify
+the actual probe and the second, held-out registration separately.
+
+**V/D.** `c736bcbc346:notes/claude-steer-5.md:T21` approved B16 at 08:07:07
+UTC. `tools/codex_review_split6.py:transport` reproduces the two-line
+authorization hash and matches the 11 never-launched IDs exactly against
+`fa491d85d1d:graph/splitx/primary/transport.json`. Actual receipts still
+required. `f48c4dd53f0:notes/claude-steer-5.md:T24` authorizes a new
+allocation only after a terminal scheduled job and **zero** acquisition
+files; the opening exchange precedes the begin file, which precedes the
+launch (`83247f9094f:tools/splitx/collect.py:acquire`). Retain proof of
+both predicates if used. B7's 09:30 UTC deadline applies specifically to
+the **untimed** start (`382475790f9:notes/codex-splitx.md:516`), already
+satisfied at R23. Do not retroactively change the timed frame.
