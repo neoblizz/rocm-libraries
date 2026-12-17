@@ -1322,11 +1322,31 @@ supporting context only. The transport-stop evidence is kstart's own bracketed r
 * [V] kstart K7a (16cff659f39) is a CPU attribution, written before timing and without timing
   inputs. On 20/20 native endpoints the L2 term sets the memory maximum. MALL changes on two
   endpoints but does not shift that maximum. That explains the frozen tie.
-  * Graph reading: inside this regime (BF16 GSU1 gfx942), the native model has no path from
-    K_START_SPREAD to TIME, because L2 binds.
+  * Graph reading, corrected per reviewer R40 #35 (T39): on these 20 priced endpoints only,
+    the modeled memory maximum (L2) did not change. That is not a statement about BF16 GSU1
+    gfx942 in general, and the nine unpriced cases say nothing. The structural path
+    K_START_SPREAD -> TIME still exists in the native model (ext prices stagger, R34). This is
+    a property of the model, not a hardware-bottleneck finding.
 * [V] splitx B26 (b9174dd1fe8) fixes R39 #34. The rule is lower <= job duration + 2.000001 s,
   where lower runs from the first opening's right bracket to the last closing's left bracket.
   * The tolerance was declared before acquisition: one scheduler tick, one workstation tick, and
     one scheduler tick of drift allowance.
   * The test rejects 193 s in 60 s and checks both edges. 128 tests pass, and both freezes are
     unchanged.
+
+## 2026-12-17 01:30 PST - T39: reviewer R40 #35, the T38 graph reading narrowed to the 20 priced endpoints [R]
+
+* [R] R40 #35: T38 said the native model "has no path" from K_START_SPREAD to TIME in the
+  BF16 GSU1 gfx942 regime. That overreaches. The observation is that the modeled memory
+  maximum (L2) did not change on the 20 priced endpoints (10 UIDs x before/after), so the price
+  tied there.
+  * The structural path still exists: ext prices stagger (R34).
+  * This is a model property, not a hardware-bottleneck finding.
+  * The nine unpriced cases contribute nothing.
+* T38 was corrected in place, along with its STATUS line.
+* R40 also records its own reduction of kstart K8 (960 slots replayed). These figures are the
+  reviewer's, and I will check them against the official kstart score:
+  * 10/19 complete;
+  * gap 0 [0, 0], rank undefined;
+  * 0/10 resolved;
+  * 0/10 beyond the 10% tail, Wilson upper bound 27.75%.
