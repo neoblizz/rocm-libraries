@@ -135,3 +135,16 @@ contrasts are added to the S1.4 rule. They are fixed now, before any label.
 * **Reading.** The mechanism whose signature appears in all three contrasts, with the S1.4 sign and significance
   rule applied within each GA stratum separately, is the phase-10 choice. If GA3 alone carries the residual, the
   next fix is the GA3 reduction price, not a rate term.
+
+### S1.6 Independent disjointness spot check of the perfwave9 frame [V]
+
+I scanned every UID-like token (`0u` plus 10 characters) and every 64-hex digest in the 39 tracked files of wave 1
+(`orchestration/libsample/freeze.json` and the ledgers), wave 2, wave 3 and split8
+(`orchestration/libsample/wave{2,3}/*.json`, `graph/split8/*.json`, `orchestration/ledger/libsample_mi300x_wave*.jsonl`).
+That gives 3,163 UID tokens and 1,005 digests. None of them is a perfwave9 row UID, symbol digest or main-body digest.
+The wave-1 ledger stores truncated names, so its picks are covered only through perfwave9's crosswalk, which review-10
+replayed. This check is independent of `tools/perfwave9/panel.py:history`, but it reaches only the tracked files.
+
+gfx1201-9 registered 264 bodies (`daafdb1f540`). Its exposure set covers both tiers through phase 6, the phase-7
+candidates, waves 1-3, split8 and all 1,300 axis registrations, with alias closure by index, UID, symbol, linked text
+and padded text (`tools/gfx1201_9/panel.py:exposure,expand`). That meets S1 item 2.
