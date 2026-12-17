@@ -1,0 +1,127 @@
+{
+ "base_commit": "c791834ee5060047a0f421a9e7b6f29386bb407b",
+ "cross_arch": {
+  "n_rows": 392,
+  "prediction": "f32-destination rows with starts>=2 break the driver axis in >= 95% of gated rows",
+  "predictions_sha256": "485e178393d10f3b68c83b602c843e677b7a724f24adc1729bfcd3d6a3147698",
+  "target": "codex-gfx1201-axis predictions at 6c9f4bd0b13"
+ },
+ "data": {
+  "checks": "row, column",
+  "init": "norm_dist (fresh seed per process, as wave 1)",
+  "uso": "off and on"
+ },
+ "endpoints": {
+  "E1": "every predicted preserved axis passes (USO off); criterion: 100% in every stratum",
+  "E2": "observed set == structural set; criterion: 100% on starts==1; reported on starts>=2",
+  "E3": "determinate classes: observed == predicted exact set; criterion >= 95% per out-type; indeterminate: log loss < 0.693 (coin) and calibration table",
+  "E4": "USO1 both axes pass; criterion 100%",
+  "f32": "f32-out starts>=2 rows break the driver axis in >= 95%"
+ },
+ "frozen_at": "2026-12-17T10:28:36-0800",
+ "host": {
+  "clients/hipblaslt-bench": "f35e9102abdd5f4ceab0ddb5cf4a85c5f3626643e074683c986361a63ef1bbcf",
+  "clients/hipblaslt_gentest.py": "49eb574ba971ec9adf7c289d1504c807e6bd08b5a807b9bf0d978b852f12df5f",
+  "clients/hipblaslt_template.yaml": "dc916596a755256b0ccfca41aa5a1e6cc92426844fea71299563bc775a490d55",
+  "library/libhipblaslt.so.1.5": "2577e057961c6c44cc123f0ffba6f2b3491e85e099fcca078719d2a396089bbe",
+  "pool_build": "pt-fe3 build-gfx942 (same host build as wave 1)",
+  "remote_libdirs": {
+   "GridBased-HHS": "~/pt-data/codex-detaxis/work/axis/inputs/GridBased (byte-identical to the local detaxis device GridBased, 30/30 with Equality)",
+   "GridBased2": "~/pt-data/claude-steer-8/libs/GridBased2 (copy of device2/Tensile/library/gfx942)"
+  },
+  "rocm": "7.2.0"
+ },
+ "incumbent": "the solution hipBLASLt selects (heuristic top-1) for a GridBased ExactLogic key; frozen expected index+UID = the matching-table entry; a different discovered incumbent is reported, not scored",
+ "libraries": {
+  "GridBased-HHS": {
+   "files": 12,
+   "manifest_sha256": "49a9e0ec8e25bc3aa13a76a3c59bed69206f22ef7f4986039edb5eab64fc2106"
+  },
+  "GridBased2": {
+   "files": 28,
+   "manifest_sha256": "1f438168a027ef6b72a646e09078391f44dea1755fd3308aba6d457370263425"
+  }
+ },
+ "purpose": "claude-steer-8 wave 2: kernel-disjoint MI300X test of the determinism-edge regime condition",
+ "rule": {
+  "c_vis": {
+   "bf16": 3.98,
+   "f16": 1.41,
+   "f32": 1.0
+  },
+  "classes": "both (starts==1), break (P>=0.95), hold (P<=0.05, predicts both pass), indeterminate",
+  "code": "tools/steer8/regime.py",
+  "cus": 304,
+  "p_hi": 0.95,
+  "p_lo": 0.05,
+  "structural": "starts = min(SU_eff, tiles along the driver axis) with SU_eff the device clamp of StaggerU against per-split loops (GSU -1 via calculateAutoGSU, 304 CUs); starts==1 -> rows+cols preserved; starts>=2 -> non-driver axis preserved, driver axis at risk; mapping 4 and mapping 2 at batch 1 -> one start",
+  "visibility": "P(break of the at-risk axis) = 1-exp(-c_vis*2^(p_out-24)*sqrt(T/12)*(starts-1)*L_other), T=K/k_inst, p_out 10 (f16), 7 (bf16); f32 out: p_vis>=0.5 per element"
+ },
+ "sample": {
+  "excluded_uids": 920,
+  "kernels_after_exclusion": 15268,
+  "path": "orchestration/libsample/wave2/sample.json",
+  "per_cell": {
+   "bf16/f32/NN": 45,
+   "bf16/f32/NT": 125,
+   "bf16/f32/TN": 45,
+   "bf16/f32/TT": 115,
+   "bf16/half/NN": 34,
+   "bf16/half/NT": 150,
+   "bf16/half/TN": 65,
+   "bf16/half/TT": 150,
+   "f16/f32/NN": 58,
+   "f16/f32/NT": 125,
+   "f16/f32/TN": 45,
+   "f16/f32/TT": 115,
+   "f16/half/NN": 43,
+   "f16/half/NT": 150,
+   "f16/half/TN": 30,
+   "f16/half/TT": 150
+  },
+  "per_class": {
+   "both": 600,
+   "break": 483,
+   "hold": 128,
+   "indeterminate": 234
+  },
+  "quota_f32": {
+   "both": 45,
+   "break": 70,
+   "hold": 5,
+   "indeterminate": 10
+  },
+  "quota_half": {
+   "both": 30,
+   "break": 45,
+   "hold": 30,
+   "indeterminate": 45
+  },
+  "rows": 1445,
+  "seed": 1218,
+  "sha256": "97112501ba1f6258202e9b8a50622bca71f2d137e53a7c242e3b998288590be9",
+  "shards": {
+   "shard0.json": "a1dab76f16a3500ba026773587d4a1fa20bc614cc2d98f757b95e9d2dfe20e42",
+   "shard1.json": "ae43c9f7bd8ec7b29403f39eb3ff2a90d4a9d4c9be2f277d41b4399a535b0b63",
+   "shard2.json": "0b4c207b557cf8423f715ad4ea7805b93bd00078cb15ff248defc5c55c4426f2",
+   "shard3.json": "1577fde39fb5e9481a81874614f7cfbe955cc2d29b7788d45f23d274fb6e6101",
+   "shard4.json": "6fa7a042d31abc8d2e39e5679c78ef5459991a0feae4e064c7218f516e7f803f",
+   "shard5.json": "d87ec6f9e2c62849223f90707fb6773ed6d1490e3a8027afd45d12068920072e",
+   "shard6.json": "c5bac0ed69def536ddc5d87e522e7c22922df965483b10044ebb684b11f616ee",
+   "shard7.json": "524daef5cf9d7627379abd2ebab1cb342831a6c14bfdb185fcca85be0495030c"
+  },
+  "wave1_uids": 842
+ },
+ "solutions": {
+  "solutions-GridBased-HHS.json": "9eb958f3cbc10b8fa74ba7368551e90f0dda79c6385409c06f9e3f6c1903be3c",
+  "solutions-GridBased2.json": "a821c23963292909bedddd16a6821cf60c8c2ca7f21fc1794b4c6d34b1825a81"
+ },
+ "tools": {
+  "tools/steer8/freeze_wave2.py": "8e22ad1051e307811f751f64620450d25a46803fb117d7b4ace2166e3f90354c",
+  "tools/steer8/regime.py": "2d7dbca4fbde46f1bde170f89e123d0b50a9302648e9c583f82690db58605e2e",
+  "tools/steer8/wave1.py": "29cb3ed1c5abab0ed21db12c5f59a04220163fae934ec27287532aa54290e2c4",
+  "tools/steer8/wave2_sample.py": "a13c44474de586ff9db0299b91d04a845743fdaec18f13c5eae6b2fddeb3ae60",
+  "tools/steer8/wave2_score.py": "b330c468bea61f670c6e84cdc9f1de119ac09d43bc2cda8ce3be6a75e319bc34",
+  "tools/steer8/wave2_worker.py": "ea37eeff4fb7397651dcb2d7e7b374af20135263db606fdbb2f3425f489b342a"
+ }
+}

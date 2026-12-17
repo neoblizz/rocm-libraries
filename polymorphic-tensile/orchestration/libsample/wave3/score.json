@@ -1,0 +1,289 @@
+{
+ "G1": [
+  560,
+  560
+ ],
+ "G2": [
+  560,
+  560
+ ],
+ "P1": {
+  "all": {
+   "breaks": 284,
+   "expected": 285.25,
+   "expected_theory": 274.32,
+   "expected_wave2": 283.44,
+   "interval": [
+    269,
+    302
+   ],
+   "n": 560,
+   "passed": true
+  },
+  "bf16": {
+   "breaks": 146,
+   "expected": 140.99,
+   "expected_theory": 139.44,
+   "expected_wave2": 166.56,
+   "interval": [
+    129,
+    153
+   ],
+   "n": 280,
+   "passed": true
+  },
+  "f16": {
+   "breaks": 138,
+   "expected": 144.26,
+   "expected_theory": 134.88,
+   "expected_wave2": 116.88,
+   "interval": [
+    132,
+    156
+   ],
+   "n": 280,
+   "passed": true
+  }
+ },
+ "P2": {
+  "all": {
+   "break": {
+    "bound": 3,
+    "expected": 0.93,
+    "held": 1,
+    "n": 80,
+    "passed": true
+   },
+   "hold": {
+    "bound": 5,
+    "broke": 6,
+    "expected": 1.95,
+    "n": 80,
+    "passed": false
+   }
+  },
+  "bf16": {
+   "break": {
+    "bound": 3,
+    "expected": 0.69,
+    "held": 1,
+    "n": 40,
+    "passed": true
+   },
+   "hold": {
+    "bound": 3,
+    "broke": 3,
+    "expected": 0.97,
+    "n": 40,
+    "passed": true
+   }
+  },
+  "f16": {
+   "break": {
+    "bound": 1,
+    "expected": 0.24,
+    "held": 0,
+    "n": 40,
+    "passed": true
+   },
+   "hold": {
+    "bound": 3,
+    "broke": 3,
+    "expected": 0.99,
+    "n": 40,
+    "passed": true
+   }
+  }
+ },
+ "P3": {
+  "diff_primary_minus_wave2": [
+   -0.02519,
+   -0.06744,
+   0.01602
+  ],
+  "passed": false
+ },
+ "S1": {
+  "diff_primary_minus_theory": [
+   -0.02956,
+   -0.04543,
+   -0.01386
+  ]
+ },
+ "logloss": {
+  "p_break": 0.491,
+  "p_break_theory": 0.5206,
+  "p_break_wave2": 0.5162
+ },
+ "logloss_by_out": {
+  "bf16": {
+   "p_break": 0.419,
+   "p_break_theory": 0.4399,
+   "p_break_wave2": 0.4607
+  },
+  "f16": {
+   "p_break": 0.563,
+   "p_break_theory": 0.6012,
+   "p_break_wave2": 0.5717
+  }
+ },
+ "n": 560,
+ "reliability": {
+  "all|bin0": {
+   "breaks": 6,
+   "n": 80,
+   "primary": 1.95,
+   "theory": 1.42,
+   "wave2": 2.36
+  },
+  "all|bin1": {
+   "breaks": 18,
+   "n": 80,
+   "primary": 10.94,
+   "theory": 9.11,
+   "wave2": 15.59
+  },
+  "all|bin2": {
+   "breaks": 26,
+   "n": 80,
+   "primary": 24.97,
+   "theory": 22.5,
+   "wave2": 30.52
+  },
+  "all|bin3": {
+   "breaks": 41,
+   "n": 80,
+   "primary": 40.43,
+   "theory": 37.34,
+   "wave2": 39.07
+  },
+  "all|bin4": {
+   "breaks": 53,
+   "n": 80,
+   "primary": 56.87,
+   "theory": 55.55,
+   "wave2": 54.18
+  },
+  "all|bin5": {
+   "breaks": 61,
+   "n": 80,
+   "primary": 71.01,
+   "theory": 69.73,
+   "wave2": 63.99
+  },
+  "all|bin6": {
+   "breaks": 79,
+   "n": 80,
+   "primary": 79.07,
+   "theory": 78.67,
+   "wave2": 77.74
+  },
+  "bf16|bin0": {
+   "breaks": 3,
+   "n": 40,
+   "primary": 0.97,
+   "theory": 0.65,
+   "wave2": 1.53
+  },
+  "bf16|bin1": {
+   "breaks": 6,
+   "n": 40,
+   "primary": 5.0,
+   "theory": 4.6,
+   "wave2": 9.36
+  },
+  "bf16|bin2": {
+   "breaks": 11,
+   "n": 40,
+   "primary": 12.55,
+   "theory": 12.68,
+   "wave2": 19.59
+  },
+  "bf16|bin3": {
+   "breaks": 22,
+   "n": 40,
+   "primary": 19.94,
+   "theory": 19.99,
+   "wave2": 26.82
+  },
+  "bf16|bin4": {
+   "breaks": 28,
+   "n": 40,
+   "primary": 27.68,
+   "theory": 27.61,
+   "wave2": 32.23
+  },
+  "bf16|bin5": {
+   "breaks": 37,
+   "n": 40,
+   "primary": 35.55,
+   "theory": 34.8,
+   "wave2": 37.34
+  },
+  "bf16|bin6": {
+   "breaks": 39,
+   "n": 40,
+   "primary": 39.31,
+   "theory": 39.1,
+   "wave2": 39.69
+  },
+  "f16|bin0": {
+   "breaks": 3,
+   "n": 40,
+   "primary": 0.99,
+   "theory": 0.77,
+   "wave2": 0.83
+  },
+  "f16|bin1": {
+   "breaks": 12,
+   "n": 40,
+   "primary": 5.94,
+   "theory": 4.51,
+   "wave2": 6.23
+  },
+  "f16|bin2": {
+   "breaks": 15,
+   "n": 40,
+   "primary": 12.42,
+   "theory": 9.82,
+   "wave2": 10.92
+  },
+  "f16|bin3": {
+   "breaks": 19,
+   "n": 40,
+   "primary": 20.49,
+   "theory": 17.34,
+   "wave2": 12.25
+  },
+  "f16|bin4": {
+   "breaks": 25,
+   "n": 40,
+   "primary": 29.2,
+   "theory": 27.94,
+   "wave2": 21.95
+  },
+  "f16|bin5": {
+   "breaks": 24,
+   "n": 40,
+   "primary": 35.46,
+   "theory": 34.94,
+   "wave2": 26.65
+  },
+  "f16|bin6": {
+   "breaks": 40,
+   "n": 40,
+   "primary": 39.76,
+   "theory": 39.56,
+   "wave2": 38.05
+  }
+ },
+ "status": {
+  "ok": 560
+ },
+ "verdict": {
+  "G": true,
+  "P1": true,
+  "P2": false,
+  "P3": false
+ }
+}
