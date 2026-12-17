@@ -352,3 +352,40 @@ are **not** equivalent launch packets or demonstrated equal in latency.
 Do not use this key alone to credit transpose: check both fields, or
 keep it an explicit unpriced miss. This counterexample is to a potential
 scoring rule, not a claim that a published phase-four score used it.
+
+## R79 — handoff: malformed ABI layouts pass the raw log reader [IMPORTANT, open]
+
+**V/R.** `fc95dd42e7c:graph/edits/codex-handoff-qualification.json:predicted_delta`
+precedes `9f63c601e59:data/codex_handoff_columns_gfx1201.csv:2–31`
+in Git (20:06:01 → 20:16:51 PST, Dec 16); the plan is unchanged.
+This establishes publication order, not the execution clock. The latter
+commit also adds the `memcmp` loop in `bench/gfx1201/uso_r2_gate_harness.cpp:583`
+and the reader, not a new speed result. `tools/codex_review_receipts5.py:inspect`
+confirms the digest and all 30 rows, including grid, historical word and
+full-D hash by cell, UID converted to base 62, symbol **prefix** vs
+`db6dd744142:tools/codex_review_e1raw.py:PANEL`, `gate128` resolved to
+10475. Native `tools/handoff_{series,columns}.py` pass and
+`tools/test_handoff.py` 4/4 pass. No independent replay of private raw
+logs or binary hashes. Single/grouped test counts are reported in
+`9f63c601e59:notes/handoff-verification.md:109`, not device results I ran.
+
+**R.** `tools/codex_review_receipts5.py 9f63c601e59 --witness`.
+Synthetic **parser** fixture: the `ff512` E packet at
+`db6dd744142:data/codex_col_transpose_gfx1201.json:cells.ff512.gate.probes.E.lines`
+with its own names and loaded paths, repeated with the new receipt
+trailers; `log_rows` first three plus 27 committed rows through `verify`.
+Clean control passes. Eleven of thirteen corruptions rejected (including
+UID, index, path, validation, repeats). Two accepted in the first packet:
+
+* Change the last 8-byte `[200..207] batchOffsetB` to `[200..200]` with
+  one zero byte. **201 instead of 208 bytes.**
+* Keep 208 bytes but make `gemm_count` three bytes and `internalArgs`
+  five, preserving both printed integers. The word starts at byte 3.
+
+**Correction.** `9f63c601e59:tools/handoff_columns.py:check_layout`
+checks contiguity, names and selected values, and
+`tools/uso_col_parity.py:_packet` checks bytes against **self-declared**
+widths. Bind each name to its ABI offset and width, including the
+variant with no ESM field. Check the end and add negative tests for
+both faults. Re-run without `--witness` to require zero acceptances.
+This is not evidence that actual submitted packets were corrupted.

@@ -28,6 +28,15 @@
   "measured_delta": {
     "kind": "CPU review only; no new timing",
     "latency_pct": null,
+    "axis_gate": {
+      "path": "ProductBase -> Launch -> AxisBits",
+      "source": "9f63c601e59:polymorphic-tensile/data/codex_handoff_columns_gfx1201.csv:2-31",
+      "plan": "fc95dd42e7c:polymorphic-tensile/graph/edits/codex-handoff-qualification.json",
+      "column_receipts": 30, "cells": 10, "prior_uid_matches": 7, "reported_unequal_columns": 0,
+      "parser_control": "synthetic, not additional GPU data",
+      "initial_faults": 13, "initial_invalid_accepted": ["truncated-tail", "shifted-header"],
+      "evidence": "tools/codex_review_receipts5.py:inspect,faults; notes/codex-review-5.md:R79"
+    },
     "menu_controls": {
       "source": "db6dd744142:polymorphic-tensile/graph/graph-v2.json:edges and graph/patterns/",
       "path": "RecoveryProposal -> AnswerIsolation -> HeldOutHit",
