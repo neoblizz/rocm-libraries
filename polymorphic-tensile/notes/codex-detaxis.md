@@ -187,3 +187,36 @@ in each build root run `bash pack.sh src build-gfx942`, then
 `HIP_VISIBLE_DEVICES=-1 LD_LIBRARY_PATH=$PWD/build-gfx942/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib ./pack "$D/device" axis < "$D/axis.in"`.
 Here `D=~/pt-data/codex-detaxis`. Compare `baseline/axis.out`,
 `pack/axis.out` and `cpu/axis.out` with `detaxis.cpu axis --scratch`.
+
+## D4. Ticket for D3; separate column sampling rule
+
+**No device work yet.** `graph/detaxis/control-axis.json` pins the D3
+authorization target `8c3216f0dac3f1f2ec6fc3a640061dda46648447`.
+`tools/detaxis/worker.py:inputs,bound,runtime` binds releases by all
+image bytes, not just the host digest (review-8 R7 #15); the inverse
+UID maps are `52c21249a338…` Equality and `18c23e7050bf…` GridBased.
+`acquire.py:permit,run,envelope` requires exact steering lines before
+the lock and per case, validates both clock brackets without shifting
+either clock and retains refusals. `detach.sh axis DRIVER stage HOST`
+does only CPU preflight; `detach.sh axis DRIVER run HOST N` uses at most
+six bodies under `orchestration/gpu-lock.sh -w 0` and
+`tools/usotail/service.py:resource,available,attempt`, no clock changes.
+No automatic retry. Publish the raw receipts before decoding them with
+`detaxis.acquire axis DRIVER check RAW_SHA`. `frame.py:decode` validates
+the complete ordered transcript and the analytical product hash. A
+well-formed protected mismatch is **data**, not a parser exclusion.
+
+**Column sampling.** CPU shape inventory shows both reduction and
+no-reduction support on TT and NT. Before choosing any body, fix the
+following algorithm. Take only active N-driven zero-bias GridBased FP16
+cases with whole DepthU steps in these two layouts, same structural and
+exposure guards as D3. Exclude D3 in full, including aliased indices
+and typed macros. Within each layout aim for four reductions (two with
+power-of-two shipped starts, two needing upward rounding) and four
+non-lowering re-aim controls. Resolve exact reductions first, then rounded,
+then controls; within each stratum TT then NT; D2's distance and hash.
+Require a new text, problem, UID, symbol, index and typed macro for each
+pick; take fewer if necessary. No substitution after a refusal. Check
+the actual clean host **mode 2**, not a manually edited word. Predict
+columns invariant; rows are at risk. OFF must protect rows, USO1 both.
+Columns and times require distinct further authorizations.
