@@ -1,0 +1,86 @@
+"""Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/busyrate9. CPU only."""
+
+import math
+
+import pytest
+
+from busyrate9 import acquire, gemm, meter, score
+from graph_origami.evidence import ROOT, parse
+
+
+def test_confirmed_sample_required(monkeypatch):
+    monkeypatch.setattr(acquire.time, 'sleep', lambda _: None)
+    attempts = iter([None, 1, 0])
+
+    def poll(_):
+        reading = next(attempts)
+        if reading is None:
+            raise ValueError('unknown process ownership')
+        return reading
+
+    monkeypatch.setattr(acquire, 'idle', poll)
+    assert acquire.confirm_idle('7') == (0, 3)
+    monkeypatch.setattr(acquire, 'idle', lambda _: 1)
+    with pytest.raises(ValueError, match='no confirmed idle'):
+        acquire.confirm_idle('7')
+    monkeypatch.setattr(acquire, 'output', lambda *_: '4 5 6 7')
+    monkeypatch.setattr(acquire, 'use', lambda: [0] * 7 + [2])
+    with pytest.raises(ValueError, match='no confirmed free'):
+        acquire.admission(['4', '5', '6', '7'])
+
+
+def test_window_is_not_the_event():
+    item = dict(duration_ns=1000, event_ns=2000, grbm=[3000] * 8, busy=[2400] * 8, cu=[38000] * 8)
+    values = meter.rates(item, [1000] * 8)
+    assert values['corrected_cycles'] == 2000
+    assert (values['ghz'], values['scope'], values['duty']) == (2, .5, .5)
+    assert values['busy_event'] == pytest.approx(values['gui'] * values['raw_ghz'] * values['scope'])
+    assert not gemm.classify(values, 2000)
+    assert gemm.classify(values, 2001) == ['duration']
+    assert gemm.classify(meter.rates(item, [3001] * 8), 1) == ['window', 'duration', 'range', 'duty']
+    assert gemm.classify(dict(values, ghz=math.nan), 1) == ['range']
+    assert gemm.classify(dict(values, duty=1.051), 1) == ['duty']
+
+
+def test_wave_overcount_is_not_a_clock():
+    raw = ROOT / 'orchestration/ledger/busyrate9-replicate.jsonl'
+    capture, = [item for item in map(parse, raw.read_bytes().splitlines()) if item.get('id') == 's8-3930aa83d5c9c235']
+    line, = [line for line in capture['stdout'] if line.startswith('COUNT 4 2 0 17 ')]
+    with pytest.raises(ValueError, match='counter guard'):
+        meter.dispatch(line, 17)
+    _, refused = gemm.counter(line, 17, {}, capture['gpu'])
+    assert refused['refusals'] == ['waves'] and 'ghz' not in refused and 'duty' not in refused
+    assert refused['observed_waves'] == 2 * refused['expected_waves'] == 1216
+    with pytest.raises(ValueError, match='unbound'):
+        gemm.counter(line, 18, {}, capture['gpu'])
+
+
+def test_partial_pair_fails_closed():
+    profile = dict(clock_ghz=2., nominal_fill=.25)
+    prediction = dict(main=dict(off=profile, uso1=profile))
+    values = {key: [dict(block=block, ghz=1.75, duty=.25, event_scope=False, refusals=[])
+                    for block in range(6)] for key in ('off', 'uso1')}
+    pair = gemm.pair(values, prediction, 'off', 'uso1')
+    assert pair['measured_delta']['clock_pct']['median'] == 0 and not pair['both_scopes']
+    values['off'][-1]['refusals'] = ['duration']
+    assert gemm.pair(values, prediction, 'off', 'uso1')['measured_delta'] is None
+    values['off'].reverse()
+    with pytest.raises(ValueError, match='unpaired'):
+        gemm.pair(values, prediction, 'off', 'uso1')
+
+
+def test_scoring_keeps_unresolved_and_ties():
+    rows = [dict(body=str(index), floor=1., sd_pp=2., observed=effect,
+                 prices=dict(stock=0., zero=0., ext=10., rate=effect))
+            for index, effect in enumerate((-5., 1., 3.))]
+    measures = score.metrics(rows, dict(seed=9304, draws=100))
+    assert measures['n'] == 3 and measures['mirror']['direction'] == measures['mirror']['size'] == 2
+    assert measures['conservative']['size'] == 1
+    assert measures['methods']['zero']['spearman'] is None
+    assert measures['methods']['rate']['median_abs_log'] == 0
+    assert measures['mirror']['methods']['stock']['sign_calls'] == 0
+    assert measures['rate_minus']['stock'] == measures['rate_minus']['zero']
+    with pytest.raises(ValueError, match='one pair'):
+        score.metrics(rows + rows[:1])
+    with pytest.raises(ValueError, match='invalid pair'):
+        score.metrics([dict(rows[0], observed=-100.)])

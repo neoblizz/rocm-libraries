@@ -251,3 +251,63 @@ argument lists unchanged. Retry a transient ownership read or busy sample
 up to 20 times and fail closed unless all admission, ownership and idle
 checks succeed, including post-checks. No change to gate or measurement
 code, analysis or previously registered acceptance criteria.
+
+## R6. Same-dispatch GEMM evidence
+
+**Measurement.** `692dff0bcbb:graph/busyrate9/replicate.json`, raw
+`orchestration/ledger/busyrate9-replicate.jsonl` (start, four timed
+workers' metadata, 16 per-body transcripts, four clean exits, end),
+decoded `graph/busyrate9/dispatches.json:instrument,rows[].series`,
+`graph/edits/codex-busyrate9-dispatch.json:arms,contrasts,rows`.
+Same SKU, cap, stack and device domains as R2. GPUs 4–7, pool UTC
+20:31:51–20:32:30 on December 17, released. Wall 38.68 s, 155/224 idle
+device samples, all idle before and after. Three availability checks;
+GPU 5 required two locked admission checks. S1.3 acknowledged; tranche
+B is separate, released, and will use the raw peer ledger without repricing.
+
+**Bitwise.** The exact product and repeated poison trials passed in all
+48 arm/body combinations. Duplicate rows passed throughout. Duplicate
+columns differed on 11/16 bodies with stagger active but none at USO1
+with one or multiple parts. This shows an axis hazard, not random replay
+variation. `tools/busyrate9/gemm.py:gates`, `tools/split8/trace.py:product`.
+
+**Instrument coverage.** Each row has 16 × 6 dispatches. C/E pass is
+counted *in addition* to the duration, wave, range and duty checks.
+Stats pool qualifying dispatches, **not** necessarily paired bodies.
+
+| Dispatch | Rate and duty valid | Also C/E valid | GHz median ± sample SD | Duty median ± SD |
+|---|---:|---:|---:|---:|
+| stagger on, g=1 | 53 | 34 | 1.770 ± .294 | .449 ± .221 |
+| USO1, g=1 | 54 | 33 | 1.863 ± .292 | .448 ± .219 |
+| USO1, split main | 39 | 21 | 1.213 ± .131 | .897 ± .072 |
+| PostGSU | 0 | 0 | unsupported | unsupported |
+
+All 96 helpers are short (largest corrected count 114,466). One OFF
+dispatch, `s8-3930aa83d5c9c235` block 4, counted **1,216** waves instead
+of 608: rejected before deriving any clock or duty. Its contrast is
+incomplete; no replacement. B/G is 1 on all qualifying mains, so GUI
+busy fraction cannot capture CU duty. No body has six qualifying paired
+blocks **and** acceptable event scope throughout. Do not read any of
+this as the decomposition of the unprofiled elapsed-time difference.
+
+**Within-body contrasts.** Median of six paired changes per complete
+body, then median across bodies; no cherry-picking individual blocks.
+Stagger OFF-mode → USO1, n=8/16: −0.09% clock, −0.01 pp duty, both
+predicted 0. Split, n=4/16: **−25.73% clock vs −7.90% predicted**, duty
++45.49 vs +46.71 pp. These are changes in the **main**, not full-arm
+changes; no helper price or attribution. Detail, with SD over six changes:
+
+| Incumbent index | Tiles → grid | Pred. clock Δ | Obs. clock Δ ± SD (%) | Obs. duty Δ ± SD (pp) |
+|---:|---:|---:|---:|---:|
+| 268 | 140 → 280 | −7.48% | −24.63 ± 4.31 | +44.92 ± .29 |
+| 249 | 144 → 288 | −8.33% | −32.52 ± 5.28 | +46.05 ± .26 |
+| 2447 | 150 → 300 | −9.59% | −26.83 ± 4.96 | +47.98 ± .60 |
+| 411 | 304 → 608 | 0 | +5.37 ± 4.18 | −3.61 ± .31 |
+
+**Interpretation.** The three rising-fill cases move in the expected
+direction, much further than the independent clock table predicts.
+Nominal fill tracks the duty *change* better than it tracks the clock
+change. A short uniform probe may miss sustained power or instruction-mix
+effects, or the counter window correction may not transfer. The small,
+duration-selected subset cannot separate those hypotheses. Do not use
+the GEMM rates to adjust the frozen knots.
