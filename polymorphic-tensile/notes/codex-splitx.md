@@ -1029,3 +1029,31 @@ then `check.py:table` against the independent reviewer (180 original +
 72 subset comparisons). Gaps and ranks match review-6 R30 #28. B6 combined
 suite: 113 CPU tests passed. T15–16: scheduled request still pending for
 resources at 08:27:50 UTC, no new allocation and no primary scoring.
+
+## B22 — distinguish an allocation from an attempt [T15–16, R33]
+
+The first scheduled timing request was **pending**, one active request,
+no timing directory, at 2026-12-17 08:35:57 UTC. No resubmission. This is
+not a timing refusal. The B7 deadline applied to the untimed gate only.
+The bare receipts remain bound by B18; R33 accepted B21, not a change
+to either registered test. Keep R27 #26's exact index-42 refusal.
+
+From `polymorphic-tensile/`, with the **original** job number from the
+private `measure-P-scheduled.err` on the workstation:
+
+```sh
+ssh -o BatchMode=yes "$scheduled_login" "python3 -B - $job" < tools/splitx/scheduler.py
+```
+
+`tools/splitx/scheduler.py:accounting,inventory,snapshot` check the permit,
+stage, exact request, submission time and same-name history, then count
+all directory entries (including hidden and partial files). UTC here is
+Slurm accounting and the login clock, **not** an attempt clock bracket.
+Adding `--vacant` to the remote command requires exactly one terminated
+request, no active request and zero entries. Run it afresh before acting;
+neither an earlier absence of files nor an estimated start is authority.
+The tool is read-only. If T15 applies, retain that snapshot and the
+subsequent accounting with the receipts before any scoring. A second
+pre-begin stop needs new steering. No change to the B11 drivers or B16
+reader. `tools/splitx/test_scheduler.py`: eight CPU tests, 121 passing in
+the B6 combined suite.
