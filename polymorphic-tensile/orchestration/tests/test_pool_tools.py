@@ -115,6 +115,23 @@ def test_metadata_and_busy_refusal(sandbox, monkeypatch):
     assert not Path('started').exists()
 
 
+def test_registry_and_failed_launch(sandbox):
+    command = ['bin/ptq', 'timed', 'prediction', 'pool', '4', '--']
+    run('bin/ptq', 'freeze', 'prediction')
+    commit()
+    registry = Path('ledger/frozen.json')
+    original = registry.read_bytes()
+    registry.write_bytes(original + b'\n')
+    assert run(*command, 'true', check=False).returncode
+    registry.write_text(json.dumps({str(sandbox / 'prediction'): {}}))
+    assert run('bin/ptq', 'freeze', 'prediction', check=False).returncode
+    registry.write_bytes(original)
+    assert run(*command, './missing-worker', check=False).returncode
+    assert run(*command, 'bash', '-c', 'exit 42', check=False).returncode == 42
+    records = list(map(json.loads, Path('ledger/ledger.jsonl').read_text().splitlines()))
+    assert len(records) == 4 and records[1]['launch_failed'] and records[3]['returncode'] == 42
+
+
 def test_auto_and_visibility(sandbox, monkeypatch):
     pool = 'bin/ptpool'
     assert run(pool, 'gpus').stdout.split() == list('124567')

@@ -2,3 +2,4 @@
 {"kind": "codex-review-9-wave1", "summary": "Both digests match; 1458/1458 protected and USO1, exact 824; 803 valid UIDs; 13 SUM4 out of rule; 67 starts pre-freeze.", "time": "2026-12-17T10:12:34-0800"}
 {"kind": "codex-review-9-smoke", "summary": "12.07 s, 7 lines, exit 1: six new guards pass; graph catalog publication drift fails smoke (base hid collection failure).", "time": "2026-12-17T10:17:00-08:00"}
 {"kind": "codex-review-9-structure", "summary": "UID-first S1 matches all 1458; exact 712/712 single start and 382/746 multi; 412 split; partial USO1 52/52.", "time": "2026-12-17T10:19:44-08:00"}
+{"kind": "codex-review-9-smoke-followup", "summary": "7 guards pass including missing worker and legacy registry; smoke 15.65 s, 7 lines, exit 1, same graph-publication failure.", "time": "2026-12-17T10:21:52-08:00"}

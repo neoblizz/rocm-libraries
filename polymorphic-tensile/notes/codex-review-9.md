@@ -162,6 +162,10 @@ git commit -m 'Freeze predictions before timing'
   rejects changed publication `graph/patterns/graph-core-uso1-split.json` (also reproduced
   independently before guard edits). This meets the output and fail-fast wall budget,
   not a green result or an all-pass runtime estimate. No test or evidence pin relaxed.
+  Follow-up: added a seventh case for registry-only edits, legacy home-path rejection,
+  missing executables and failed worker status. All seven passed; smoke **15.65 s,
+  7 lines, exit 1** at the same catalog check. The timed ledger now also closes a
+  failed exec with an explicit launch-failure record (bin/ptq:locked).
 
 ## Steering S1 — structural and branch cross-checks
 

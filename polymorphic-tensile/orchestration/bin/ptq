@@ -51,6 +51,8 @@ def prediction(filename, freeze=False):
         try:
             fcntl.flock(directory, fcntl.LOCK_EX)
             records = json.loads(FROZEN.read_bytes()) if FROZEN.exists() else {}
+            if any(Path(name).is_absolute() or '..' in Path(name).parts for name in records):
+                raise ValueError('legacy freeze paths: regenerate the registry before committing')
             records[key] = dict(sha256=digest, time=now())
             with tempfile.NamedTemporaryFile(mode='w', dir=FROZEN.parent, delete=False) as output:
                 print(json.dumps(records, indent=2, sort_keys=True), file=output)
@@ -114,9 +116,13 @@ def locked(args):
         raise ValueError('prediction changed during lock wait')
     record = dict(**frozen, gpu=gpu, meta=meta, started=now())
     append(dict(record, kind='timed-start'))
-    result = subprocess.run(command, pass_fds=descriptors)
+    try:
+        result = subprocess.run(command, pass_fds=descriptors)
+    except OSError:
+        append(dict(record, kind='timed-exit', returncode=None, launch_failed=True))
+        raise
     append(dict(record, kind='timed-exit', returncode=result.returncode))
-    return result.returncode
+    return result.returncode if result.returncode >= 0 else 128 - result.returncode
 
 
 def main(args):
