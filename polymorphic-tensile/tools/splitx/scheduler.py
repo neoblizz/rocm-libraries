@@ -88,8 +88,9 @@ def vacant(record):
     require(record['permit_sha256'] == PERMIT and record['command'] == COMMAND and record['clock'] == 'scheduler UTC'
             and first['state'] in TERMINAL and first['submitted_utc'] == SUBMITTED and first['ended_utc']
             and SUBMITTED <= first['ended_utc'] <= record['checked_utc'] and record['checked_utc'] > ISSUED
-            and record['directory'] in ('present', 'absent') and type(record['entries']) is type(record['active']) is int
-            and record['active'] == record['entries'] == 0, 'T15 requires terminal state and zero files')
+            and record['directory'] in ('present', 'absent')
+            and all(isinstance(count, int) and not isinstance(count, bool) and count == 0
+                    for count in (record['entries'], record['active'])), 'T15 requires terminal state and zero files')
 
 
 def snapshot(job):

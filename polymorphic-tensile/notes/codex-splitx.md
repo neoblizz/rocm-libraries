@@ -1057,3 +1057,24 @@ subsequent accounting with the receipts before any scoring. A second
 pre-begin stop needs new steering. No change to the B11 drivers or B16
 reader. `tools/splitx/test_scheduler.py`: eight CPU tests, 121 passing in
 the B6 combined suite.
+
+## B23 — interruption boundary and independent replay [CPU only]
+
+T15–16 and review-6 R35 #26,28. `tools/splitx/test_scheduler.py:test_disconnect_either_side_of_dispatch`
+feeds zero through three replies into the **frozen** `collect.py:bracket,acquire`
+with a stub device. Losing either opening reply gives zero launches and
+no files. Losing either closing reply leaves both files after one stub
+launch, with no stored clock brackets. In the latter two cases B22
+rejects reallocation even with a synthetic terminal job. This verifies
+the file boundary, **not** which exchange failed in B15 or the condition
+of a queued connection. The original scheduled job remained pending at
+08:47:21 UTC with no entries. No new GPU calls.
+
+Both forecast archives reproduced byte-for-byte (B8, B11); B18's twelve
+bare attempt digests still give `088696d70610…`, with all eleven B17 IDs
+in order. `8b085210226:tools/codex_review_split6.py --measure d04d7e9ee1e
+--aliases GFX1201_DIR GFX942_DIR` independently replayed the primary
+permit and interruption, 29 local pairs and both B21 masks. The review
+script takes `--measure-primary` once the **complete** P archive is
+published. No P score computed. B6 suite: 125 passing; Ruff clean on
+`tools/splitx/{scheduler,test_scheduler}.py`.
