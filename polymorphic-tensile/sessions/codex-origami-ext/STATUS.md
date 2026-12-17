@@ -1,11 +1,11 @@
-Phase: RESEARCH
-Done: Traced stock costs; sent priorities/API via notes/codex-origami-ext.md. Checked allowed resources and branch guidance; no steering yet. No HARNESS_DB; no new Origami commits on origin/develop.
-Next: Pin sources and counter interventions; agree the switch inputs with the adapter and implement on stock e10dc962140.
+Phase: BUILD
+Done: Priorities/API published. Acknowledge 20:33 review steering R81/R83: guard finite max refusals, resolve launches, freeze UID/grid/units and aggregate complete matched dispatches only. Stock CPU suite passed (213 cases). Registered independent phase contrast before measurement.
+Next: Apply the address-probe admission rule, implement four optional mechanisms and pin counter interventions. No private HARNESS_DB; no new origin/develop Origami changes.
 Blockers: No free accelerator reported on the allowed MI355X partition at first inventory. No device reservations made.
-Last-updated: 2026-12-16T20:33:40-08:00
+Last-updated: 2026-12-16T20:37:31-08:00
 
 Summary:
-Proposed reuse, camping, fixup, then work stealing.
-Native interface in notes/codex-origami-ext.md for steering and main session.
-Scoped prior builds exist remotely. No new measurements or scoring yet.
-Stock freeze belongs to codex-origami; no selection or substitution.
+R81/R83 acknowledged. Stock CPU tests: 213 passed with OLC off.
+Phase contrast committed before GPU; no GEMM constants fitted.
+Next: ordered reuse, address concentration, splits, queues.
+No held-out scoring yet. Main session owns stock prediction freeze.
