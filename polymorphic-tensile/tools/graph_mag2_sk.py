@@ -114,8 +114,10 @@ NODES = {"sat_rho": "DEVICE_SATURATION (edge active workgroups -> per-CU iterati
                     "corrects TAIL_WAVE_FILL)",
          "fix_gamma": "PARTIAL_TILE_FIXUP (c_fix, the partial tile at mainloop-byte "
                       "equivalence, scaled)",
-         "split_us": "SPLIT_CHAIN (node on the k-split edge grid > tiles: one reduction level "
-                     "of a tile split f ways, depth ceil(log2 f))",
+         "split_us": "SPLIT_CHAIN (node on the k-split edge grid > tiles): split_us per unit "
+                     "of the PROXY depth ceil(log2 f), a hypothesis for the EXPOSED cost of the "
+                     "fixup chain, not the decoded dependency depth (the compiled _SKFTR0_ owner "
+                     "consumes its f-1 peer partials serially; see PROXIES)",
          "eta_dram": "DRAM_FIRST_TOUCH (edge compulsory A+B bytes -> DRAM at eta * peak: the "
                      "first touch of every byte under a cold cache, whatever tier re-reads hit)",
          "t_fixed_us": "KERNEL_FIXED_LATENCY", "sk_fixed_us": "SK_SETUP_COST",
@@ -239,7 +241,7 @@ def p3_base():
 # ---------------------------------------------------------------------------
 class IdRow:
     __slots__ = ("cid", "kernel", "prob", "y", "meas", "noise", "base_us", "cell", "sk",
-                 "stratum", "src")
+                 "stratum", "src", "inc_valid", "sk3_valid", "aa", "sk_null")
 
 
 STRUCT_FIELDS = ("tiles", "iters", "grid_used", "whole", "segs", "dp_path", "sk_path", "fix",
@@ -265,11 +267,16 @@ def phase2_rows():
     finally:
         g1.check_frozen_inputs = keep
     kern = {d[0]: d[1] for d in g1.DESIGN}
+    vs = {int(p["cell"]): p for p in g1.load_set()}
+    ct = {int(c["cell"]): c for c in table(g1.CELLS, g1.CELL_COLS)}
     out = []
     for x in xs:
         r = IdRow()
         r.cid, r.kernel, r.prob = x.cid, kern[x.cid], x.prob
         r.y, r.meas, r.noise, r.base_us = x.y, x.meas, x.noise, x.base_us
+        r.inc_valid, r.sk3_valid = vs[x.cid]["inc_valid"], vs[x.cid]["sk3_valid"]
+        r.aa = g1.number(ct[x.cid], "aa_null_pct", 0.0)
+        r.sk_null = g1.number(ct[x.cid], "sk_null_pct", 0.0)
         _, r.cell, r.sk = g1.structure(r.kernel, *r.prob)
         moved = [f for f in STRUCT_FIELDS if r.sk[f] != fz[x.cid]["structure"][f]]
         if moved:
@@ -854,6 +861,8 @@ def new_rows():
             raise Refused(f"{cid}: anchor, A/A null or floor breaks the declared rule")
         x = IdRow()
         x.cid, x.kernel = cid, r["kernel"]
+        x.inc_valid, x.sk3_valid = p["inc_valid"], p["sk3_valid"]
+        x.aa, x.sk_null = aa, g1.number(r, "sk_null_pct", 0.0)
         x.prob = (int(r["M"]), int(r["N"]), int(r["K"]))
         x.meas, x.base_us = g1.number(r, "meas_pct"), float(r["base_us"])
         if x.meas <= -100:
@@ -1103,6 +1112,320 @@ def cmd_efreeze(a):
 
 
 # ---------------------------------------------------------------------------
+# codex-review-4 R14 (with R10): an identification row is ADMISSIBLE for fit, model choice,
+# transfer and score only with validation PASS on BOTH arms; the both-arm floor sensitivity
+# drops rows whose max(1%, A/A null, edit null) exceeds 5%.  The f2a9605eb73 E freeze (all
+# retained rows, the protocol as first run) stays as the protocol-replay diagnostic.
+# ---------------------------------------------------------------------------
+CONST_PP = os.path.join(PT, "graph", "graph-mag2-sk-constants-passpass.json")
+EPRED_PP = os.path.join(PT, "graph", "eval", "graph-mag2-sk-e-predictions-passpass.csv")
+CONST_PP_SHA = "b78811f52e94f396b5ffbd0e2f0ee842fc4e86c1f3e43aba5feeaa7d465070ae"
+TWOARM_MAX = 5.0
+PROXIES = {
+    "split_depth": "ceil(log2 f) with f = grid/tiles is a HYPOTHESIS for the exposed cost of "
+                   "the k-split fixup, not the decoded dependency depth: the compiled kernels "
+                   "carry _SKFTR0_ (StreamKFixupTreeReduction 0), whose owner workgroup waits on "
+                   "and consumes its f-1 peer partials one after another (projects/hipblaslt/"
+                   "tensilelite/tensilelite/Components/StreamK.py:1475 and the linear branch "
+                   "1708-1806); parallel(DP) reduction converts separately (src/StreamK.cpp "
+                   "computeParallelReductionSplit). The host's 'tree' is origami's reduction "
+                   "choice for the grid ladder, not a tree in the kernel.",
+    "interior_cuts": "graph_core.streamk_structure counts cuts at multiples of L = ceil(T*I/G) "
+                     "(n_inside, fix_bytes, segs); the launch distributes the remainder either "
+                     "globally (first-extra prefix) or per tile (src/StreamK.cpp:443 "
+                     "usePerTileSplit, conditional on the solution's capability and the launch). "
+                     "Reviewer R14: cells 201/202/206 have 35/160/213 proxy cuts, 37/183/235 "
+                     "global, 20/144/200 per tile; peak segments per tile 1, not 2; 207-210 peak "
+                     "2, not 3, under either scheme. Not a captured launch packet.",
+    "parallel_transfers": "parallel(DP) cells 204/205 have 176/91 internal cuts (the proxy's "
+                          "n_inside) but 192/104 partial transfers including the owners "
+                          "(reviewer R14).",
+    "use": "No frozen price changes: these quantities enter the prices as proxies (segs via "
+           "sk_tile_us, fix_bytes via the tier floor, split depth via split_us) and are labelled "
+           "as such; their exact values are not claimed as measured or decoded launch bits."}
+
+
+def passpass(r):
+    return r.inc_valid == "pass" and r.sk3_valid == "pass"
+
+
+def twoarm_floor(r):
+    return max(g1.MIN_FLOOR, r.aa, r.sk_null)
+
+
+def fit_block(rows, base):
+    """Both variants on `rows`: full fit, LOPO, per-stratum gate; the declared A/B rule."""
+    var = {}
+    for v, names in VARIANTS.items():
+        k, cost, at, lopo, folds = lopo_fit(rows, base, names)
+        insample = [pct(logp(r.cell, r.sk, k, r.base_us)) for r in rows]
+        gate = {}
+        for s_ in STRATA:
+            idx = [i for i, r in enumerate(rows) if r.stratum == s_]
+            sel = [rows[i] for i in idx]
+            if not sel:
+                gate[s_] = {"n": 0, "problems": 0, "priced": False, "why": "no admissible rows"}
+                continue
+            sc_l = scores(sel, [lopo[i] for i in idx])
+            gate[s_] = {"n": len(sel), "problems": len({r.prob for r in sel}),
+                        "new_cells": sum(1 for r in sel if r.src == "new"),
+                        "cells": [r.cid for r in sel],
+                        "zero": sc_l["zero"], "lopo": sc_l["graph"],
+                        "in_sample": scores(sel, [insample[i] for i in idx])["graph"],
+                        "priced": sc_l["graph"] < sc_l["zero"]}
+        gate["G"] = {"n": 0, "problems": 0, "priced": False,
+                     "why": "no Stream-K identification data in the GSU-incumbent strata S4/S4w"}
+        pooled = scores(rows, lopo)
+        var[v] = {"fitted": list(names), "constants": {n: k[n] for n in names},
+                  "at_bound": {n: x for n, x in at.items() if x}, "cost": cost,
+                  "pooled_lopo": pooled["graph"], "pooled_zero": pooled["zero"],
+                  "pooled_in_sample": scores(rows, insample)["graph"], "gate": gate,
+                  "folds": folds,
+                  "rows": [{"cell": r.cid, "src": r.src, "stratum": r.stratum,
+                            "meas_pct": r.meas, "base_us": r.base_us, "fit_pct": round(i_, 4),
+                            "lopo_pct": round(l_, 4), "depth": split_depth(r.cell, r.sk),
+                            "twoarm_floor_pct": round(twoarm_floor(r), 4)}
+                           for r, i_, l_ in zip(rows, insample, lopo)]}
+    sel = min(VARIANTS, key=lambda v: (var[v]["pooled_lopo"], v != "A"))
+    return sel, var
+
+
+def test_summary(rows):
+    arms = sorted({k_ for r in rows for k_ in r if k_.endswith(("_anchored", "_structure"))})
+    out = {}
+    for key in ("all",) + STRATA:
+        sel = [r for r in rows if key == "all" or r["stratum"] == key]
+        if not sel:
+            continue
+        ms = [r["meas_pct"] for r in sel]
+        d = {"n": len(sel), "cells": [r["cell"] for r in sel],
+             "zero": float(np.median([mlog(0, m) for m in ms])),
+             "resolved": sum(1 for m in ms if abs(m) > 1.0)}
+        for arm in arms:
+            d[arm] = float(np.median([mlog(r[arm], r["meas_pct"]) for r in sel]))
+            d[arm + "_sign_right"] = sum(1 for r in sel if abs(r["meas_pct"]) > 1.0 and
+                                         math.copysign(1, r[arm]) ==
+                                         math.copysign(1, r["meas_pct"]))
+        out[key] = d
+    return out
+
+
+def cmd_fit_pp(a):
+    if os.path.exists(EPRED_PP):
+        raise Refused("the pass/pass E freeze exists: identification is closed")
+    p2 = phase2_rows()
+    nw, fz = new_rows()
+    allrows = p2 + nw
+    adm = [r for r in allrows if passpass(r)]
+    sens = [r for r in adm if twoarm_floor(r) <= TWOARM_MAX]
+    base = dict(p3_base(), ws_probe_us=g1.prior_k()["ws_probe_us"])
+    sel, var = fit_block(adm, base)
+    sel_s, var_s = fit_block(sens, base)
+    old = sys.stdout
+    sys.stdout = open(os.devnull, "w")
+    try:
+        test = cmd_test(a)
+    finally:
+        sys.stdout.close()
+        sys.stdout = old
+    adm_new = {r.cid for r in nw if passpass(r)}
+    res = {"schema": "polymorphic-tensile/graph-mag2-sk-constants/2", "session": "graph-mag-2",
+           "model_commit": git_head(),
+           "why": "codex-review-4 R14 (with R10): validation PASS on BOTH arms is required for "
+                  "every admissible identification fit, model choice, transfer and score; "
+                  "refitted before E was scored. Supersedes graph/graph-mag2-sk-constants.json "
+                  "(kept with the f2a9605eb73 E freeze as the protocol-replay diagnostic).",
+           "admissibility": "inc_valid == sk3_valid == 'pass' at the probe (fe2_run "
+                            "--verify_strict); skipped(size) rows are geometry only",
+           "inputs": {"phase2_cells": {"path": os.path.relpath(g1.CELLS, PT),
+                                       "sha256": sha256(g1.CELLS)},
+                      "phase2_set": {"path": os.path.relpath(g1.SET, PT),
+                                     "sha256": sha256(g1.SET)},
+                      "new_cells": {"path": os.path.relpath(CELLS2, PT),
+                                    "sha256": sha256(CELLS2)},
+                      "new_set": {"path": os.path.relpath(SET2, PT), "sha256": sha256(SET2)},
+                      "frozen": {"path": os.path.relpath(FROZEN2, PT),
+                                 "sha256": sha256(FROZEN2)},
+                      "this_tool": {"path": "tools/graph_mag2_sk.py",
+                                    "sha256": sha256(os.path.abspath(__file__))}},
+           "rows": {"retained": len(allrows), "admissible_passpass": len(adm),
+                    "excluded_not_passpass": sorted(r.cid for r in allrows if not passpass(r)),
+                    "by_stratum": {s_: {"retained": sum(1 for r in allrows if r.stratum == s_),
+                                        "passpass": sum(1 for r in adm if r.stratum == s_),
+                                        "passpass_new": sum(1 for r in adm if r.stratum == s_
+                                                            and r.src == "new")}
+                                   for s_ in STRATA}},
+           "nodes": NODES, "proxies": PROXIES, "bounds": {n: list(BOUNDS2[n]) for n in FIT},
+           "objective": "soft_l1 least squares of (pred_log - meas_log)/sqrt(floor^2 + TAU^2) "
+                        "with the legacy floor max(1%, A/A null), anchored arm, three declared "
+                        "starts, max_nfev 400; LOPO = refit without the left-out problem",
+           "others": "graph_core priors; ws_probe_us at its prior (no Stream-K ID data cover "
+                     "stealing)",
+           "selection_rule": "lower pooled LOPO median |log| on the admissible rows; tie -> A",
+           "selected": sel, "constants": dict(base, **var[sel]["constants"]),
+           "ws_probe_us": base["ws_probe_us"], "gate": var[sel]["gate"], "variants": var,
+           "sensitivity_twoarm": {
+               "rule": f"admissible rows with max(1%, A/A null, edit null) <= {TWOARM_MAX}%",
+               "dropped": sorted(r.cid for r in adm if twoarm_floor(r) > TWOARM_MAX),
+               "n_rows": len(sens), "selected": sel_s,
+               "constants": dict(base, **var_s[sel_s]["constants"]),
+               "gate": var_s[sel_s]["gate"],
+               "variants": {v: {kk: d[kk] for kk in ("constants", "at_bound", "pooled_lopo",
+                                                     "pooled_zero", "pooled_in_sample", "gate")}
+                            for v, d in var_s.items()}},
+           "frozen_test_passpass": {
+               "note": "the frozen predictions of 3ad736bf4c1 scored on the admissible new "
+                       "cells only (the 10-cell score is the protocol replay)",
+               "summary": test_summary([t for t in test["rows"] if t["cell"] in adm_new]),
+               "replay_all_retained": test_summary(test["rows"])}}
+    for kk in [k_ for k_ in res["constants"] if k_ not in FIT + ("ws_probe_us",)]:
+        res["constants"].pop(kk)
+    for kk in [k_ for k_ in res["sensitivity_twoarm"]["constants"]
+               if k_ not in FIT + ("ws_probe_us",)]:
+        res["sensitivity_twoarm"]["constants"].pop(kk)
+    with open(CONST_PP, "w") as fh:
+        json.dump(res, fh, indent=1)
+        fh.write("\n")
+    rb = res["rows"]["by_stratum"]
+    print("admissible (pass/pass) rows:", len(adm), "of", len(allrows), {
+        s_: f"{v['passpass']}/{v['retained']} (new {v['passpass_new']})" for s_, v in rb.items()},
+        "excluded", res["rows"]["excluded_not_passpass"])
+    for tag, vv, ss in (("PRIMARY pass/pass", var, sel), ("SENSITIVITY two-arm <= 5%", var_s,
+                                                          sel_s)):
+        print(f"== {tag}: selected {ss}")
+        for v in VARIANTS:
+            d = vv[v]
+            print(f"  variant {v}: " + ", ".join(f"{n}={x:.4g}" for n, x in d["constants"].items())
+                  + f"  at bound {d['at_bound']}  pooled LOPO {d['pooled_lopo']:.4f} (in-sample "
+                  f"{d['pooled_in_sample']:.4f}, zero {d['pooled_zero']:.4f})")
+            for s_, g in d["gate"].items():
+                print(f"     gate {s_}: " + (f"n={g['n']} (new {g['new_cells']}) zero "
+                                             f"{g['zero']:.4f} LOPO {g['lopo']:.4f} in-sample "
+                                             f"{g['in_sample']:.4f} -> "
+                                             f"{'PRICED' if g['priced'] else 'abstain'}"
+                                             if g["n"] else "no rows -> abstain"))
+    ft = res["frozen_test_passpass"]["summary"]
+    for key, d in ft.items():
+        print(f"  frozen test (pass/pass new) {key}: n={d['n']} zero {d['zero']:.4f}  " + "  ".join(
+            f"{arm} {d[arm]:.4f}" for arm in sorted(d) if arm.endswith(("_anchored",
+                                                                         "_structure"))))
+    print(f"wrote {CONST_PP} sha256 {sha256(CONST_PP)}")
+    return 0
+
+
+EPRED_PP_COLS = EPRED_COLS + ["sens_gate_priced", "sens_p3_anchored_pct", "sens_p3_structure_pct",
+                              "sens_p3_gated_anchored_pct", "sens_p3_gated_structure_pct"]
+
+
+def price_e_one(x, cell, k, kp2):
+    if x.kind == "sk":
+        pa = logp(cell, x.sk, k, x.base_us, x.wqs)
+        ps = logp(cell, x.sk, k, None, x.wqs)
+        p2 = math.log1p(max(-0.99, gc.streamk_from_structure(x.sk, kp2, x.wqs, x.base_us)))
+    else:
+        pa = logp(cell, x.sk, k, x.base_us, True) - logp(cell, x.sk, k, x.base_us, False)
+        ps = logp(cell, x.sk, k, None, True) - logp(cell, x.sk, k, None, False)
+        p2 = (math.log1p(max(-0.99, gc.streamk_from_structure(x.sk, kp2, True, x.base_us)))
+              - math.log1p(max(-0.99, gc.streamk_from_structure(x.sk, kp2, False, x.base_us))))
+    return pa, ps, p2
+
+
+def cmd_efreeze_pp(a):
+    if os.path.exists(EPRED_PP):
+        raise Refused(f"{EPRED_PP} exists: the pass/pass E freeze is written once")
+    if CONST_PP_SHA is None:
+        raise Refused("pass/pass constants not pinned")
+    pinned(CONST_PP, CONST_PP_SHA, os.path.relpath(CONST_PP, PT))
+    cst = json.load(open(CONST_PP))
+    k = dict(p3_base(), **cst["constants"])
+    ks = dict(p3_base(), **cst["sensitivity_twoarm"]["constants"])
+    gate, gate_s = cst["gate"], cst["sensitivity_twoarm"]["gate"]
+    kp2 = dict(phase2_k(), **NEUTRAL)
+    sk_e, got, ledger = e_rows()
+    out = []
+    for e in sk_e:
+        row = {"mid": e["mid"], "arch": e["arch"], "case": e["case"], "family": e["family"],
+               "problem": e["problem"], "solution": e["solution"], "macro_key": e["macro_key"]}
+        x = got.get(e["mid"])
+        try:
+            if x is None:
+                raise Refused(ledger.get(e["mid"], "not priced by graph_core_eval.prepare"))
+            if x.kind not in ("sk", "ws") or x.sk is None:
+                raise Refused(f"kind {x.kind}: no Stream-K structure")
+            cell = x.ce if x.kind == "sk" else x.cb
+            s_ = stratum_of(cell, x.sk)
+            row.update(kind=x.kind, wqs=int(bool(x.wqs)),
+                       host_stratum=x.sk["stratum"][:4].strip(), stratum=s_,
+                       depth=split_depth(cell, x.sk),
+                       base_us=x.base_us if x.base_us is not None else "")
+            if x.base_us is None:
+                raise Refused("no anchor (base time) for the anchored arm")
+            pa, ps, p2 = price_e_one(x, cell, k, kp2)
+            qa, qs, _ = price_e_one(x, cell, ks, kp2)
+            on = bool(gate.get(s_, {}).get("priced"))
+            on_s = bool(gate_s.get(s_, {}).get("priced"))
+            row.update(gate_priced=int(on), p3_anchored_pct=round(pct(pa), 6),
+                       p3_structure_pct=round(pct(ps), 6),
+                       p3_gated_anchored_pct=round(pct(pa), 6) if on else 0.0,
+                       p3_gated_structure_pct=round(pct(ps), 6) if on else 0.0,
+                       phase2model_anchored_pct=round(pct(p2), 6), refused="",
+                       sens_gate_priced=int(on_s), sens_p3_anchored_pct=round(pct(qa), 6),
+                       sens_p3_structure_pct=round(pct(qs), 6),
+                       sens_p3_gated_anchored_pct=round(pct(qa), 6) if on_s else 0.0,
+                       sens_p3_gated_structure_pct=round(pct(qs), 6) if on_s else 0.0)
+        except Refused as ex:
+            row.update(gate_priced=0, p3_anchored_pct="", p3_structure_pct="",
+                       p3_gated_anchored_pct=0.0, p3_gated_structure_pct=0.0,
+                       phase2model_anchored_pct="", refused=str(ex)[:120], sens_gate_priced=0,
+                       sens_p3_anchored_pct="", sens_p3_structure_pct="",
+                       sens_p3_gated_anchored_pct=0.0, sens_p3_gated_structure_pct=0.0)
+        out.append(row)
+    with open(EPRED_PP, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=EPRED_PP_COLS, lineterminator="\n", restval="")
+        w.writeheader()
+        for r in out:
+            w.writerow(r)
+    dg = sha256(EPRED_PP)
+    with open(EPRED_PP + ".sha256", "w") as fh:
+        fh.write(f"{dg}  {os.path.basename(EPRED_PP)}\n")
+    c = collections.Counter((r["arch"], r.get("stratum", "?"), r["gate_priced"]) for r in out)
+    print(f"wrote {EPRED_PP} ({len(out)} rows) sha256 {dg}")
+    for kk, v in sorted(c.items()):
+        print(f"  {kk}: {v}")
+    return 0
+
+
+def cmd_compare_replay(a):
+    """Price changes of the pass/pass freeze against the protocol replay (f2a9605eb73), per E
+    row; no measured value is read."""
+    rows = {}
+    for path, cols in ((EPRED, EPRED_COLS), (EPRED_PP, EPRED_PP_COLS)):
+        dg = sha256(path)
+        if open(path + ".sha256").read() != f"{dg}  {os.path.basename(path)}\n":
+            raise Refused(f"{path}: sidecar mismatch")
+        rows[path] = {r["mid"]: r for r in table(path, cols)}
+    old, new = rows[EPRED], rows[EPRED_PP]
+    if sorted(old) != sorted(new):
+        raise Refused("the two freezes do not cover the same E rows")
+    cols = ("gate_priced", "p3_anchored_pct", "p3_structure_pct", "p3_gated_anchored_pct",
+            "p3_gated_structure_pct")
+    ch = {c: [m for m in old if old[m][c] != new[m][c]] for c in cols}
+    anyc = sorted({m for v in ch.values() for m in v})
+    gated = sorted(set(ch["p3_gated_anchored_pct"]) | set(ch["p3_gated_structure_pct"]))
+    print(f"rows {len(old)}; changed in any price column {len(anyc)}; gated price changed "
+          f"{len(gated)}; gate decision changed {len(ch['gate_priced'])}")
+    for c in cols:
+        print(f"  {c}: {len(ch[c])} rows")
+    for m in gated:
+        o, n = old[m], new[m]
+        print(f"  {m} {o['arch']} {n['stratum']} gate {o['gate_priced']}->{n['gate_priced']} "
+              f"gated anchored {float(o['p3_gated_anchored_pct']):+.3f} -> "
+              f"{float(n['p3_gated_anchored_pct']):+.3f}")
+    return {"changed_any": len(anyc), "changed_gated": len(gated),
+            "gate_changed": len(ch["gate_priced"]), "by_column": {c: len(v) for c, v in ch.items()}}
+
+
+# ---------------------------------------------------------------------------
 # record: the machine-readable graph edit (after the E freeze)
 # ---------------------------------------------------------------------------
 OPS = {"a": ["add_node(SPLIT_CHAIN)", "add_edge(der:k_split_depth->SPLIT_CHAIN)",
@@ -1239,7 +1562,8 @@ def cmd_selftest(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("selftest", "design-data", "search", "freeze", "test", "fit", "e-freeze"):
+    for n in ("selftest", "design-data", "search", "freeze", "test", "fit", "e-freeze", "fit-pp",
+              "e-freeze-pp", "compare-replay"):
         sub.add_parser(n)
     p = sub.add_parser("design")
     p.add_argument("--cells-out", default=CELLS_TXT2)
@@ -1258,7 +1582,8 @@ def main():
     fn = {"selftest": cmd_selftest, "design-data": cmd_design_data, "search": cmd_search,
           "design": cmd_design, "probe": cmd_probe, "freeze": cmd_freeze,
           "manifest": cmd_manifest, "cells": cmd_cells, "test": cmd_test, "fit": cmd_fit,
-          "e-freeze": cmd_efreeze, "record": cmd_record}[a.cmd]
+          "e-freeze": cmd_efreeze, "record": cmd_record, "fit-pp": cmd_fit_pp,
+          "e-freeze-pp": cmd_efreeze_pp, "compare-replay": cmd_compare_replay}[a.cmd]
     try:
         r = fn(a)
         return r if isinstance(r, int) else 0
