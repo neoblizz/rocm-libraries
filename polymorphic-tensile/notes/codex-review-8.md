@@ -377,3 +377,69 @@ gate `PAGE_PHASE → POW2_K_ALIAS → L2_SERVICE → TIME` remains closed.
 **V.** T3's `disjoint` reports zero shared keys for F1's two candidate
 lists and `8c3216f0dac:graph/detaxis/CANDIDATES-axis.json` (34 texts).
 This export screen is not a verification of the D3 packets or all aliases.
+
+## R9. Channel DONE verified. Bitwise plans verified, gates still required.
+
+**16. V/D — `fa6fd7232fd:sessions/codex-chanphase/STATUS.md` verified.**
+`7f277940cdb:notes/claude-steer-7.md:T4.1` corroborates the P11 grants,
+P13 stop and one limited description. P14 suite passed 36/36 and P16's
+three synthetic cases passed. `python3 -BO tools/codex_review_pages8.py --descriptive`
+checked P13 first and reproduced `7b4d050057f:graph/origami/chanphase/p10-descriptive.json`
+after `ba04e36be21:p10-descriptive-plan.json` (same directory). I used
+the original page IDs and ordinals. The rule drops all 20 sites of C
+page 120, retaining 255 pages: 0/41,888 challenge and 0/2,504 recheck
+errors; at least 16 labels reached on every retained page/XCD. This
+post-refusal subset is **not** a held-out pass, a proof of the law on
+excluded sites, or a price. P7 sealed. The full-test verdict in R8 is
+unchanged. `tools/codex_review_refs8.sh` reports the final tip on base,
+no history/path hits and one current DONE line. No further claim needed.
+
+**17. D — impossible same-digest bitwise transcripts accepted.** In an
+archive of `ea38693af14`, `PYTHONPATH=tools:tools/demand python3 -BO`:
+
+```python
+from detaxis import frame, worker
+from detaxis.test_frame import fixture
+row = worker.inputs('axis')[0]['rows'][0]
+raw, signature = fixture(row)
+changed = raw.replace('GATE rows 0 0 ', 'GATE rows 0 1 ')
+result = frame.decode(changed, 'axis', row)
+```
+
+The three `rows` hashes are identical, differences **1,0,0** and
+`result['identity'] == signature`. `tools/detaxis/frame.py:decode`
+checks consistency only for identical packets. `frame.cpp:main` counts
+differences deterministically on the very bytes it hashes, so equal
+hashes for the same pattern and shape must imply equal nonzero and
+difference counts, independent of the packet. Require this **offline**
+before scoring, also compare timing and gate metadata. Retain valid
+falsifications: the synthetic `test_frame.py:test_falsifiers_counted`
+should use distinct digests when changing counts. The envelope binds
+the full stdout, so this is a decoder consistency hole, **not** evidence
+of wrong results. No reason to rerun, change the cohort or edit kernels.
+
+**18. V/D — D3/D5 checks before gate results.**
+`python3 -BO tools/codex_review_detaxis8.py --column d86a15c8791`
+joins each exact key to the source UID in the YAMLs identified by
+`graph/detaxis/{axis,column}.json:release.*.tables` at `6cec8bbf141`.
+I checked all declared aliases with mapping-qualified indices against
+both normalized tiers, full F1 and each other. No collisions. D3
+(`8c3216f0dac`): 34 texts, 61 alias UIDs, 26 typed macros, 94 arms;
+D5 (`d86a15c8791`): 16 texts, 41 alias UIDs, 16 macros, 48 arms. All
+PGR2 here. Recomputed clamped starts by enumerating the masked driver
+groups, the protected axes, 142 normalized packets, and input and three
+transcript digests per panel (`cpu-{axis,column}.json:bindings`). Not
+an independent execution of the three binaries or proof of a device
+launch. `5ecc792883c` is reachable on the handoff branch. D3's only
+two naturally active M drivers are TN; NN has one active body. The 26
+flips cross the driver **within body**, not across natural populations.
+USO2 E1g is distinct from these flips. D4/D5's acquisition, grants,
+actual packets and bitwise observations still need replay.
+
+**12,14,15. V.** T4's 2.1 ledger tool passed 12/12, including the
+normalization fix. Four exported candidate files have 0 shared and 0
+index-only hits. T4.2 adds an outcome-blind 0.02 absolute log movement
+floor and two-boundary stop before acquisition. R6 gives **0/72**
+qualifying primary and **72/72** local. Keep an arm-cycle study separate
+from the stopped split-cap test. T4 records F2 approvals at 14:38:54 UTC
+for untimed gates only and D3 panel at 14:42:05 UTC.

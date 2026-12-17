@@ -19,7 +19,25 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R8",
+    "findings": "notes/codex-review-8.md:R1-R9",
+    "axis_design": {
+      "cpu": "tools/codex_review_detaxis8.py --column d86a15c8791",
+      "axis": "8c3216f0dac3f1f2ec6fc3a640061dda46648447",
+      "axis_sha256": "2c54883679f7856a8959b72deb2ccbb4f0789b4d37c8e9f2f00b989954465037",
+      "column": "d86a15c8791da199b0d04f933e6abf7a7be04ac9",
+      "column_sha256": "51800b9ecf8b6be79393575bec4b1408c74af2d287530b281f58e3e30c38c80f",
+      "arms": {"axis": 94, "column": 48},
+      "predicted_delta": {"protected_bitwise_differences": 0, "time": null},
+      "measured_delta": null
+    },
+    "channel_done": {
+      "commit": "fa6fd7232fdc43d62cd15ca56ddda271e39284f6",
+      "cpu": "tools/codex_review_pages8.py --descriptive",
+      "description": "7b4d050057f4698d43f07d430a07fed2140de60b",
+      "description_sha256": "ec7c12c66f288ad9196f6c4efa2fb049fba2c034958cb284bc1f0dada154f817",
+      "post_refusal_only": {"pages": 255, "challenges": 41888, "rechecks": 2504, "errors": 0},
+      "eligible_for_pricing": false, "full_capture_errors": null, "time": null
+    },
     "ledger_revision_2": {
       "commit": "5f05f6ef22d8e6be36711ee3fc9f20464d185fd8",
       "sha256": "55a3897b33e23a0090f60c2a351c6f4a2b7511f9017acfda289c617033d38e3b",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_pages8.py [--rejected SHA | --raw SHA [--invalid SHA | --score SHA]]. CPU only."""
+"""Usage: tools/codex_review_pages8.py [--rejected SHA | --raw SHA [--invalid SHA | --score SHA] | --descriptive]."""
 
 import argparse
 from base64 import b64decode, b64encode
@@ -350,6 +350,52 @@ def invalid(publication, record, counts, revision):
     return dict(invalid=short, time=None, errors=None, verified=sha(encode(result)))
 
 
+def descriptive():
+    """Audit P17 only, after P13; never return phases, pricing inputs or success eligibility."""
+    published, refused, restriction, result = (pin(commit, TARGET) for commit in
+        ('c757f3efc25', 'e288d1b1890', 'ba04e36be21', '7b4d050057f'))
+    git('merge-base', '--is-ancestor', refused, restriction)
+    git('merge-base', '--is-ancestor', restriction, result)
+    record = receipt(published)
+    counts = histograms(record['pmc'])
+    invalid(published, record, counts, refused)
+    path = DIRECTORY + 'p10-descriptive-plan.json'
+    rule = parse(blob(restriction, path))
+    report = parse(blob(result, DIRECTORY + 'p10-descriptive.json'))
+    sites = program()
+    excluded = [index for index, site in enumerate(sites, 1) if site[:2] == ('C', 120)]
+    require(rule['excluded_ordinals'] == excluded and len(excluded) == 20
+            and report['restriction'] == dict(commit=restriction, path=path, sha256=sha(encode(rule)))
+            and report['eligible_for_pricing'] is report['permits_next_design'] is False,
+            'different restriction or attempt to price')
+    labels, coverage, minima = {}, defaultdict(set), dict.fromkeys(METRICS, 1.0)
+    by_role = {role: dict.fromkeys(('challenge', 'anchor_recheck', 'challenge_wrong', 'anchor_recheck_wrong',
+                                    'dominance_failures', 'unscorable'), 0) for role in 'ABC'}
+    for ordinal, ((role, page, within), matrices) in enumerate(zip(sites, counts, strict=True), 1):
+        if ordinal in excluded:
+            continue
+        for name, matrix in zip(METRICS, matrices, strict=True):
+            share = (matrix.max(axis=1) / matrix.sum(axis=1)).min()
+            require(share >= .9, 'non-dominant retained metric')
+            minima[name] = min(minima[name], float(share))
+        first, second = matrices.argmax(axis=-1)
+        require(np.array_equal(first, second), 'metric disagreement')
+        if ordinal <= 256:
+            labels[role, page] = first
+            continue
+        require(np.array_equal(first ^ labels[role, page], np.full(8, relative(within))), 'incorrect page label')
+        by_role[role]['challenge' if within else 'anchor_recheck'] += 8
+        if within:
+            for domain, actual in enumerate(first):
+                coverage[role, page, domain].add(int(actual))
+    totals = {name: sum(values[name] for values in by_role.values()) for name in by_role['A']}
+    expected = dict(totals=totals, by_role=by_role, minima=minima, minimum_distinct_labels=16, first_errors=[])
+    require(len(labels) == 255 and len(coverage) == 2040 and all(len(values) == 16 for values in coverage.values())
+            and encode(expected) == encode(report['scorer']) and report['original_first_errors'] == [],
+            'different restricted description')
+    return dict(descriptive_only=totals, eligible_for_pricing=False, time=None, verified=sha(encode(report)))
+
+
 def replay(raw_revision, score_revision, invalid_revision):
     publication = pin(raw_revision, TARGET)
     record = receipt(publication)
@@ -382,13 +428,16 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--raw')
     mode.add_argument('--rejected')
+    mode.add_argument('--descriptive', action='store_true')
     result = parser.add_mutually_exclusive_group()
     result.add_argument('--score')
     result.add_argument('--invalid')
     args = parser.parse_args()
     require(args.raw or not (args.score or args.invalid), 'result needs raw data')
     report = registration()
-    if args.rejected:
+    if args.descriptive:
+        report.update(descriptive())
+    elif args.rejected:
         report.update(refusal(args.rejected))
     elif args.raw:
         report.update(replay(args.raw, args.score, args.invalid))

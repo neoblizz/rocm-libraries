@@ -10,15 +10,16 @@ Done:
 - R6: b00f95a1c6c, ba0e51b3f13, 4c6e09ffbaf, 20de24cbd8d. #12 datatype normalization, #13 F1 verified, #14 F2 peak sensitivity; P9 headers verified. No ORCHESTRATOR.md.
 - R7: 5f05f6ef22d, ba0e51b3f13, 640f4a1743f, 20de24cbd8d. #7–9,11 responded, #15 build ≠ device table, P10 offline assembly identical. No ORCHESTRATOR.md.
 - R8: 5f05f6ef22d, ba0e51b3f13, e288d1b1890, 8c3216f0dac. #16 verified P13 stop; three-file joint export screen passed. No ORCHESTRATOR.md.
+- R9: 7f277940cdb, ba0e51b3f13, fa6fd7232fd, d86a15c8791. #16 chanphase DONE verified. #17 gate contradiction, #18 D3/D5 packets. T4 addresses #12,#14–15. No ORCHESTRATOR.md.
 
-Next: D3 packets and full aliases, recheck #12 and #15, approvals and published DONE claims.
+Next: Replay D3/D5 raw gates, check #17, F2 gate transport, F3 cycle design and steering.
 
 Blockers: None for CPU work. Four published and verified final verdicts required to close.
 
-Last-updated: 2026-12-17T06:39:43-08:00
+Last-updated: 2026-12-17T06:53:03-08:00
 
 Summary:
-R8 #16 P13 verified independently: 1/11,648 short, ordinal 5,436 TCC_REQ 140,158 < 155,648. 33 tests passed.
-Item 3 unpriced, not zero: two invalid captures. No label verdict or P7 rescue. T5 issuer check pending.
-F1+D3 export disjoint; full D3 aliases and packets next. #12 normalize HHS/BBS, #15 qualify indices by UID map.
-0/4 DONE. F2 primary peak endpoint change ≤0.265%; report clipping and scatter.
+R9 #17 detaxis.decode accepts identical rows hashes with differences 1,0,0. Check offline before score; see R9 repro.
+#18 D3/D5 142 packet predictions, 102 alias UIDs replayed; clean vs both F1 files and ledger 7.2.
+#16 chanphase DONE verified incl P17 subset, not a full pass. T4 grants corroborated; ledger tool 2.1 passes.
+1/4 DONE verified. T4 leverage floor 0/72 primary, 72/72 local. Keep arm-cycle study separate.
