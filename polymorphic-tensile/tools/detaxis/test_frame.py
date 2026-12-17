@@ -55,6 +55,26 @@ class FrameTests(unittest.TestCase):
                 verdict = compare(prediction, {key: result[key]['differences'] for key in ('rows', 'cols')})
                 self.assertEqual(verdict['violations'], [axis] if axis in prediction['preserved'] else [])
 
+    def test_equal_outputs_require_equal_counts(self):
+        rows, cols = self.row['launch'][:2]
+        total = rows * cols
+        for invalid in (self.raw.replace('GATE rows 0 0 ', 'GATE rows 0 1 '),
+                        self.raw.replace(f'GATE cols 1 0 {total} ', f'GATE cols 1 0 {total - cols} '),
+                        self.raw.replace(f'GATE general 2 0 {total} ', f'GATE general 2 0 {total - 1} ')):
+            with self.assertRaisesRegex(ValueError, 'conflicting counts'):
+                frame.decode(invalid, 'axis', self.row)
+
+    def test_timing_requires_complete_metadata_match(self):
+        row = worker.inputs('column')[0]['rows'][0]
+        raw, identity = fixture(row, distinct=True)
+        prior = frame.decode(raw, 'column', row)
+        timed, _ = fixture(row, True, distinct=True)
+        frame.match_gate(frame.decode(timed, 'time', row, identity), prior)
+        for changed in (timed.replace('GATE cols 0 0 ', 'GATE cols 0 1 '),
+                        timed.replace('70200000', '70200001', 1)):
+            with self.assertRaisesRegex(ValueError, 'full gate metadata'):
+                frame.match_gate(frame.decode(changed, 'time', row, identity), prior)
+
     def test_missing_does_not_erase_violation(self):
         rows = self.plan['rows'][:2]
         raw = fixture(self.row, distinct=True)[0].replace('GATE cols 0 0 ', 'GATE cols 0 1 ')

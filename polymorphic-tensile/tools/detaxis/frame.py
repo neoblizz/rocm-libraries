@@ -5,7 +5,7 @@ import re
 import struct
 
 from detaxis.packet import NAMES
-from guard import check, sha
+from guard import check, encode, sha
 from kstart.frame import PATTERNS, exact
 
 
@@ -23,6 +23,11 @@ def product(rows, cols, depth, dtype):
         digest.update(half * 65536)
     digest.update(half * tail)
     return digest.hexdigest()
+
+
+def match_gate(current, prior):
+    check(len(current['slots']) == 72 and encode(dict(current, slots=[])) == encode(prior),
+          'timing does not reproduce full gate metadata')
 
 
 def decode(raw, stage, row, prior='-'):
@@ -46,6 +51,7 @@ def decode(raw, stage, row, prior='-'):
     signature = ''
     expected = product(rows, cols, depth, dtype)
     outputs = {name: {} for name in arms}
+    nonzeros, differences = {}, {}
     for pattern in PATTERNS:
         for arm, name in enumerate(arms):
             image = images[arm]
@@ -58,6 +64,9 @@ def decode(raw, stage, row, prior='-'):
             extent = {'rows': rows, 'cols': cols}.get(pattern, 1)
             check(count <= rows * cols - rows * cols // extent and nonzero <= rows * cols
                   and (count or nonzero % extent == 0), 'impossible duplicate counts')
+            check(nonzeros.setdefault(digest, nonzero) == nonzero
+                  and differences.setdefault((pattern, digest), count) == count,
+                  'conflicting counts for identical output')
             if pattern == 'exact':
                 check(nonzero == rows * cols and digest == expected, 'wrong product')
             item = dict(differences=count, nonzero=nonzero, digest=digest)
