@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review9_splits.py (offline GA3 contrast audit)."""
+"""Usage: python3 -B tools/review9_splits.py [GATE_DIRECTORY ...] (offline GA3 contrast audit)."""
 
 from collections import Counter, defaultdict
 import json
 from math import ceil, isclose
+from pathlib import Path
 from statistics import median
 from struct import unpack_from
+import sys
 
 from review9_dp import DATA, blob, packets, require, sha
 from review9_forecast import encoded
+from review9_gate import check_case
 from review9_inline import exposed
 
 
@@ -75,5 +78,54 @@ def inspect():
     return frames, plan, evidence, jobs
 
 
+def eligible(frames, evidence, jobs):
+    run = json.loads(blob('af93c27d95e', 'graph/perfwave9/inline-run.json'))
+    first = json.loads(blob('af93c27d95e', 'graph/perfwave9/inline-refusal.json'))
+    retained = {}
+    counts = Counter()
+    for key, (row, panel, width) in frames.items():
+        cell = row['cell']
+        allowed = {label: packet for label, packet in evidence[key].items() if packet[1] == 1 or
+                   4 * cell['M'] * cell['N'] * packet[1] <= 128 * 2**20}
+        original = jobs['jobs'][key]['command'].split()
+        offset = 8 + int(original[7]) * 13
+        rejected = [original[pos] for pos in range(8, offset, 13) if (original[pos], 0) not in allowed]
+        require(rejected == run['workspace_refusals'].get(key, []) and
+                first['rows'][key]['failed'] == rejected[:1], key)
+        pairs = [pair for pair in original[offset:] if not set(pair).intersection(rejected)]
+        arms = [field for pos in range(8, offset, 13) if original[pos] not in rejected
+                for field in original[pos:pos+13]]
+        require(original[:7] + [str(len(allowed))] + arms + pairs == run['jobs'][key]['command'].split(), key)
+        counts.update(arms=len(allowed), pairs=len(pairs), skipped=len(rejected),
+                      padded=sum(packet[2] > 128 * 2**20 for packet in allowed.values()))
+        retained[key] = allowed
+    print('workspace', counts)
+    return retained, run
+
+
+def gates(folder, frames, evidence):
+    refused, counts = Counter(), Counter()
+    missing = set(frames)
+    for path in sorted(folder.glob('gpu*.out')):
+        lines = iter(path.read_text().splitlines())
+        require(next(lines).startswith('DEVICE gfx942 304 '), path.name)
+        for header in lines:
+            tag, key = header.split()
+            require(tag == 'CASE' and key in missing, key)
+            missing.remove(key)
+            segment = list(iter(lambda: next(lines), 'END ' + key))
+            row = frames[key][0]
+            if 'STATUS 3' in segment:
+                arm = next(line.split()[1] for line in reversed(segment) if line.startswith('ARM '))
+                refused[arm, evidence[key][arm, 0][2] > 256 * 2**20, row['natural'] == 1] += 1
+                continue
+            counts.update(check_case(row, segment, evidence[key]))
+    require(not missing and not counts['unprotected_mismatches'], 'incomplete or non-strict gates')
+    print(folder.name, counts, 'refusals (arm, large, natural one)', refused)
+
+
 if __name__ == '__main__':
-    inspect()
+    population, design, packets_by_case, work = inspect()
+    accepted, run = eligible(population, packets_by_case, work)
+    for directory in sys.argv[1:]:
+        gates(Path(directory), population, packets_by_case if Path(directory).name == 'igates' else accepted)

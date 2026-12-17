@@ -61,6 +61,9 @@ def retry(original, ledger):
     if not ledger:
         return
     records = list(map(json.loads, Path(ledger).read_bytes().splitlines()))
+    published = {(item['index'], item['variant']): item for item in map(json.loads,
+                 blob('6440ea1e7bd', 'graph/busyrate9/inline-events.jsonl').splitlines())}
+    shapes = json.loads(original)['design']['shapes']
     require(records[0]['sha256'] == sha(raw) and records[0]['commit'].startswith(commit)
             and records[-1]['codes'] == [0] * 8, 'retry envelope')
     starts = [row for row in records if row['kind'] == 'timed-start']
@@ -87,7 +90,7 @@ def retry(original, ledger):
                         attempt == rejected[slot] < 2, 'diagnostic retry')
                 rejected[slot] += 1
         require(next(lines).startswith('DEVICE gfx942 304 '), 'device')
-        for argument in batches.pop((row['gpu'], row['id'])):
+        for argument in batches.pop((int(row['gpu']), row['id'])):
             index = int(argument.split(':')[0])
             for order in range(4):
                 variant = variants[(index + order) % 4]
@@ -106,8 +109,14 @@ def retry(original, ledger):
                 changes = [median(left-right for left, right in zip(means[new], means[old], strict=True))
                            for new, old in ('FW', 'EW', 'FE')]
                 results[variant].append([*changes, max(map(median, gaps.values()))])
+                name = ('fixed' if variant[1] else 'elect') + str(variant[0])
+                receipt = published.pop((index, name))
+                require(receipt['case'] == shapes[index]['case'] and receipt['gpu'] == int(row['gpu']) and
+                        receipt['predicted_us'] == shapes[index]['predicted_us'][name]['full_minus_writers']
+                        and all(isclose(receipt['us'][field], value, abs_tol=1e-10) for field, value in
+                                zip(('FW', 'EW', 'FE', 'floor'), results[variant][-1], strict=True)), index)
         require(list(lines) == ['END'], 'trailing lines')
-    require(not batches and all(len(results[key]) == 883 for key in variants), 'coverage')
+    require(not published and not batches and all(len(results[key]) == 883 for key in variants), 'coverage')
     print('corrected first', first, 'diagnostic rejections', sum(rejected.values()))
     for variant, series in results.items():
         print(variant, 'FW/EW/FE/floor', list(map(median, zip(*series))),

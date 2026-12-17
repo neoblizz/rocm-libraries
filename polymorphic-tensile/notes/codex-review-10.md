@@ -681,3 +681,32 @@ refusals, R23 prices and identical per-GPU arguments. SHA-256
 `df57bc8fcea:tools/busyrate9/inline.cpp:measure` permits two additional
 diagnostic dispatches per invalid stamped slot, not retries of any of
 the 42 event measurements. Approval of that design is not a result.
+
+## R25 — first-pass refusals, re-attestation and synthetic events
+
+`python3 -B tools/review9_splits.py ~/pt-data/codex-perfwave9/{igates,igates2}`.
+First pass (`af93c27d95e:graph/perfwave9/inline-refusal.json:rows`):
+695 complete, 12,100 clean controls. **188 STATUS 3 refusals**, 146 at
+four and 42 at eight. Of those, 177 were natural-one. Every first refusal
+fit 256 MiB. Flagged the support shift to perfwave and steering before
+admission; the first pass is now entirely superseded.
+
+Verified `5ecc792883c:projects/hipblaslt/tensilelite/include/Tensile/ContractionTaskPredicates.hpp:WorkspaceCheck::operator()`.
+At g > 1 here, reject **logical** 4·M·N·g > 128 MiB, not padded bytes.
+`tools/review9_splits.py:eligible` reconstructs every first refusal,
+292 total excluded arms including unattempted arms, and all surviving
+serialized command fields and pair order in `af93c27d95e:graph/perfwave9/inline-run.json`.
+Padded bytes would falsely exclude three. Replayed all 13,816 new controls
+on 3,454 arms; **zero** failures, 883 bodies, 3,411 eligible pairs. This is
+a constraint on the existing launch, not a fitted performance threshold.
+
+**Synthetic only.** Extract `6440ea1e7bd:polymorphic-tensile/orchestration/ledger/busyrate9-inlineaudit.jsonl`
+and pass its path to `python3 -B tools/review9_inline.py`. S1-corrected
+first timed start 14:18:46.361 after 14:17:39 freeze, eight 750 W exits
+successful. 17 diagnostic rejections, none of the 42 event slots per
+variant resampled. All 3,532 rows in `graph/busyrate9/inline-events.jsonl`
+match on device, identity, predicted F−W, all three differences and floor.
+Median measured F−W (µs) fixed2 25.64537, elect2 22.33104, elect4 36.30809,
+elect8 64.82850. These differ sharply from R23. This scalar synthetic
+handoff is **not** the shipped GEMM instruction sequence; do not assign
+the full residual to atomic latency or use GEMM labels as constants.
