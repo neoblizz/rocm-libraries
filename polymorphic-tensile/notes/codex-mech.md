@@ -229,3 +229,46 @@ the missing identification. Only GPU runs under exclusive admission.
   both launch summaries (`tools/codex_mech_remote.py:check`). No changed
   geometry, UID or kernel. These are tests of the pinned binaries, not a
   claim about building from a fresh checkout.
+
+### Identification results, December 16 [M]
+
+One timed run on each device at `5a9b7b014eb`. Local command
+`python3 tools/codex_mech_local.py measure`, same warning and idle checks
+as the gate. Seven ABBA/BAAB blocks × 4 slots × (4 warm + 48 hot) HIP
+events on the same buffers plus the gate (`tools/codex_graph2_device/incumbent.cpp:experiment`,
+specialization as above; `graph/codex-mech/measure.txt:13-56`). Remote
+command `python3 codex_mech_remote.py measure` using the staged driver,
+alternating W/S order and mirrors, 32 warm + 512 hot per slot, 512 MiB
+rotation request, wall timer, 544 observed launches/slot. Management
+SCLK/MCLK 132/900 MHz **at idle** before and after, not clocks under load
+(`graph/codex-mech/sk-measure.jsonl:1-58`). No retries. The two protocols
+are not directly interchangeable; all contrasts are within protocol.
+
+| cell | prior % | measured % | SD pp | null % | base / edit µs (arm medians) |
+|---|---:|---:|---:|---:|---:|
+| R | −38.0317 | −39.4805 | 1.4440 | 0.6124 | 136.2285 / 82.5879 |
+| W | 0 | +0.1907 | 0.0435 | 0.0357 | 125.8435 / 126.1125 |
+| S | −26.1800 | −46.2455 | 0.1364 | 0.1692 | 124.5860 / 66.9639 |
+
+Source `graph/codex-mech/id.json:contrasts` and
+`graph/edits/codex-mech-identification.json:predictions`. Median of
+block ratios, not ratio of arm medians. All three pass the null rule.
+Even the prior with the S incumbent anchor (−30.67%) understates the
+gain. The fitted S prediction (−45.98%) is **not** held-out evidence.
+The R first block is retained. Leave-one-block-out medians are
+0.54289–0.54781 for u_R and 0.97902–0.97915 for u_C. Use **0.54441**,
+**0.97909** respectively and **+0.240 µs** setup (W null 0.045 µs).
+Reject h=−0.2011 µs (S null 0.1133 µs): a negative handoff is not
+physical here. Keep **0.126392 µs** as declared, not zero and not a
+measured fixup cost (`graph/codex-mech/id.json:identification`).
+**[H]** Near-full exposure is plausible on a tiny 16×64 tile but may
+over-credit the shrinkage of long paths on high-throughput tiles. A
+small leave-block interval on one kernel says nothing about transfer.
+
+Reproduce offline from `polymorphic-tensile/`:
+`python3 tools/codex_mech_receipts.py --check` and
+`python3 tools/test_codex_mech.py`. The first checks original estimator,
+both gates, all timing receipts, exact slots and reduction, and graph
+records. R3 paired resampling is specified above. R4 found no session
+issue. R5: drop K12 including aliases from any common comparison;
+do not redefine the peer's full set. No steering at this checkpoint.

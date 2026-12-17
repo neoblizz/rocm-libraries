@@ -3,13 +3,16 @@
 
 from copy import deepcopy
 from dataclasses import replace
+import json
 import unittest
 
 from codex_mech import (LOCAL, PRIOR, SKINNY, WHOLE, Services, Tile, split_ratio, split_terms,
                         stream_ratio, stream_terms)
 from codex_mech_graph import OUT, admitted_work, overlay, prior, validate
 from codex_mech_local import read as local_read, sha
-from codex_mech_id import gates
+from codex_mech_id import contrast, estimate, exposure, gates
+from codex_mech_remote import encode, read as remote_read
+from codex_mech_receipts import receipts
 
 
 class Admission(unittest.TestCase):
@@ -26,6 +29,65 @@ class Admission(unittest.TestCase):
             self.assertEqual(raw.count(original), 2)
             with self.assertRaisesRegex(ValueError, 'digest contradicts'):
                 local_read(raw.replace(original, corrupt))
+
+    def test_local_faults(self):
+        raw = (OUT / 'gate.txt').read_bytes()
+        for original, broken in [(b'10424 ', b''), (b'10424 ', b'729 '), (b'366143595504560442 ', b''),
+                                 (b'366143595504560442 ', b'1 '), (b'1 1 16 ', b'1 2 16 '),
+                                 (b'2 2 32 ', b'2 2 16 '), (b'196608 0 ', b'196608 1 '),
+                                 (b'PostGSU2', b'PostGSU4'), (b'IDLE dxg 0', b'IDLE dxg 1')]:
+            self.assertIn(original, raw)
+            with self.assertRaises(ValueError):
+                local_read(raw.replace(original, broken, 1))
+
+    def test_remote_faults(self):
+        raw = (OUT / 'sk-gate.jsonl').read_bytes()
+        for original, broken in [(b'Solution UID:', b'unknown:'), (b'0ubQaPmjDYJQ', b'0uR2vufj0wCw'),
+                                 (b'Solution index:', b'unknown:'), (b'Solution index: 33', b'Solution index: 32'),
+                                 (b'norm_error', b'bad_error'), (b'"rc":0', b'"rc":1'),
+                                 (b'"rc":0', b'"rc":0,"rc":0'), (b'"rc":0', b'"rc":NaN'),
+                                 (b'--verify_strict', b'--verify'), (b'"calls":2', b'"calls":1'),
+                                 (b'"complete":true', b'"complete":1'), (b'StaticGrid', b'DynamicGrid')]:
+            self.assertIn(original, raw)
+            with self.assertRaises(ValueError):
+                remote_read(raw.replace(original, broken, 1))
+        lines = raw.splitlines(keepends=True)
+        for index in range(15):
+            item = json.loads(lines[-2])
+            item['trace']['packet'][index] += 1
+            with self.assertRaises(ValueError):
+                remote_read(b''.join(lines[:-2]) + encode(item).encode() + b'\n' + lines[-1])
+        for broken in [raw[:-1], b''.join(lines[:-2] + lines[-1:]), b''.join(lines[:2] + lines[1:])]:
+            with self.assertRaises(ValueError):
+                remote_read(broken)
+
+    def test_identification_guards(self):
+        blocks = [[[45, 55], [50, 50]]] * 7
+        self.assertFalse(contrast(blocks)['null_ok'])
+        self.assertEqual(estimate(dict.fromkeys('RWS', blocks))['parameters']['rdna_private'], PRIOR.rdna_private)
+        for rejected in (blocks[:6], blocks[:6] + [[[1], [2, 3]]], [[[1, 2], [3, float('nan')]]] * 7):
+            with self.assertRaises(ValueError):
+                contrast(rejected)
+        self.assertEqual(exposure([.4] * 7, True)['status'], 'identified')
+        for values in [[None] * 7, [-1] * 7, [0] * 7, [.4] * 4 + [2.] * 3]:
+            self.assertTrue(exposure(values, True)['status'].startswith('unidentified'))
+
+    def test_timing_guards(self):
+        result = receipts()
+        self.assertFalse(result['identification']['peer_us']['identified'])
+        self.assertEqual(result['parameters']['peer_us'], PRIOR.peer_us)
+        for name, reader in [('', local_read), ('sk-', remote_read)]:
+            suffix = 'jsonl' if name else 'txt'
+            gate, timed = [(OUT / f'{name}{key}.{suffix}').read_bytes() for key in ('gate', 'measure')]
+            lines = timed.splitlines(keepends=True)
+            for damaged in [lines[:-3] + lines[-2:], lines[:-2] + lines[-3:], lines[:-1]]:
+                with self.assertRaises(ValueError):
+                    reader(b''.join(damaged), gate)
+        for original, broken in [(b'"calls":544', b'"calls":543'), (b'"gate":"', b'"gate":"a'),
+                                 (b'"W","inc",0,0', b'"W","inc",0,1'), (b'"driver":70226015', b'"driver":0')]:
+            self.assertIn(original, timed)
+            with self.assertRaises(ValueError):
+                remote_read(timed.replace(original, broken, 1), gate)
 
 
 class Structure(unittest.TestCase):
