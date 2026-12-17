@@ -370,7 +370,7 @@ def _review_tools(*needed, patch_source=None):
     needed file or the reviewer's local r22 panel is missing. patch_source maps a
     file name to a function applied to its text before import."""
     tmp = Path(tempfile.mkdtemp(prefix="fe3_review_"))
-    arch = subprocess.run(f"git archive {REVIEW_REF} polymorphic-tensile/tools | tar -xf - -C {tmp}",
+    arch = subprocess.run(f"git archive --prefix=polymorphic-tensile/tools/ {REVIEW_REF}:polymorphic-tensile/tools | tar -xf - -C {tmp}",
                           shell=True, cwd=PT.parent, capture_output=True)
     tools = tmp / "polymorphic-tensile" / "tools"
     if arch.returncode or not R22.exists() or not all((tools / f).exists() for f in needed):

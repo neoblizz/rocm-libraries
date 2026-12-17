@@ -75,6 +75,8 @@ class ColumnChecks(unittest.TestCase):
 
 class PatternChecks(unittest.TestCase):
     baseline = 'db6dd744142'
+    split_source = '933285fba1d9ff8589d8e19d92d61ea83718e35e'
+    split_publication = '0269608726730a063502f24d3ba6e48fde007c5c'
     pattern_dir = columns.PROJECT / 'graph/patterns'
 
     @classmethod
@@ -120,8 +122,8 @@ class PatternChecks(unittest.TestCase):
                     tip = RANGES[branch.removeprefix('pt/handoff-')][2]
                     git('merge-base', '--is-ancestor', handoff['commits'][-1], tip)
             panel = record['qualification']
-            pin = ('618a3e10325b2c81ce0e07b307d490f616ad31fe' if name == 'graph-core-uso1-preserved-axis'
-                   else self.baseline)
+            pin = {'graph-core-uso1-preserved-axis': '618a3e10325b2c81ce0e07b307d490f616ad31fe',
+                   'graph-core-uso1-split': self.split_source}.get(name, self.baseline)
             self.assertEqual(panel['source_commit'], pin)
             self.assertTrue(panel['measurements'] and panel['sources'] and panel['result'])
             for source in panel['sources']:
@@ -130,13 +132,25 @@ class PatternChecks(unittest.TestCase):
                 if anchor and anchor[0].isdigit():
                     first, _, last = anchor.partition('-')
                     self.assertTrue(1 <= int(first) <= int(last or first) <= len(data.splitlines()), source)
+                elif anchor == 'C17-C19' and path == 'notes/codex-splitcost.md':
+                    sections = [line.split()[1] for line in data.decode().splitlines() if line.startswith('## C')]
+                    self.assertEqual([section for section in sections if section in ('C17.', 'C18.', 'C19.')],
+                                     ['C17.', 'C18.', 'C19.'])
                 elif anchor:
-                    self.assertIn(anchor, json.loads(data), source)
+                    value = json.loads(data)
+                    for key in anchor.split('.'):
+                        self.assertIsInstance(value, dict, source)
+                        self.assertIn(key, value.keys(), source)
+                        value = value[key]
 
     def test_struct_amendments_and_paired_cap(self):
         archive = json.loads(git('show', self.baseline + ':polymorphic-tensile/graph/edits/codex-struct-recovery.json'))
         for name, update in archive['pattern_updates'].items():
             pattern = self.current[name]
+            if name == 'graph-core-uso1-split':
+                path = f':polymorphic-tensile/graph/patterns/{name}.json'
+                self.assertEqual(pattern, json.loads(git('show', self.split_publication + path)))
+                pattern = json.loads(git('show', self.split_source + path))
             for edit in update['patch']:
                 if edit['op'] == 'test':
                     continue
