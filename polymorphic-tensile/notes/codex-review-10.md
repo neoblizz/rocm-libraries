@@ -639,3 +639,21 @@ searches tracked project snapshots for 2,024 UID, symbol, body and case
 tokens. Positive control: only E's own registration at `2301a8476b9` and
 its merge; zero files at the other snapshots. No timing or pricing evidence
 for E. The search supplements, not replaces, the resolved alias check.
+
+## R23 — synthetic GA3 calibration freeze; failed run excluded
+
+`python3 -B tools/review9_inline.py` verifies `6c87faa0066:graph/busyrate9/inline.json`
+SHA-256 `acdebaeafffb1ac9fbd9eba1f4a5e4aea65ccfe48004a30c2bf2551339914a40`,
+committed 14:08:30 PST. Checked all 883 synthetic shapes and arguments against
+the serialized strict S/T launch words, tile grids and widths, **only**
+477 A, 150 B and 256 C. No E rows. Recomputed each predicted component
+for 3,532 controls from geometry, not GEMM outcomes. Predicted median F−W
+in µs: fixed2 1.47374, elect2 2.28706 (counterfactual), elect4 3.13398,
+elect8 4.88833. These are synthetic probe predictions, not GEMM deltas.
+
+**Clarification sent** to busyrate9: `tools/busyrate9/inline.cpp:107,129–130,162–165`
+at that freeze writes output D only for F, for both fixed and elected
+variants. E here means election, not the holdout; it verifies untouched
+poison. F−E includes the store exactly once (`inline.py:price`).
+`~/pt-data/codex-busyrate9/inline-refusal.jsonl:26` reports eight nonzero
+exits; no partial observations from that attempt qualify as calibration.

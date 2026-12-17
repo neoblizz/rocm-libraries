@@ -1,8 +1,8 @@
 Phase: RESEARCH
-Done: R1–22. S1–S5.1 acknowledged. Merged c9f2eda0f4e via 940c5c6b5be. Smoke 667 passed in 104s. E 506 disjoint, registration only.
+Done: R1–23. S1–S5.1 acknowledged. Merged c9f2eda0f4e. Smoke 667 passed. E 506 disjoint. GA3 probe 883 exposed only; first failed run excluded.
 Next: GA3 probe and exposed split-count calibration, final target DONE and redacted history scans. Finish by 18:30 PST.
 Blockers: None.
-Last-updated: 2026-12-17T14:02:49-08:00
+Last-updated: 2026-12-17T14:10:57-08:00
 
 Summary:
 C strict F2 minus F0 −.02665 [−.07078,+.00617]. Primary NOT met.
