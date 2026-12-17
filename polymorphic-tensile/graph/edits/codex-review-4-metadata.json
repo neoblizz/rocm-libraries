@@ -19,6 +19,16 @@
     "unpriced_reverse_kring": true,
     "queue_provenance_for_toggle": true
   },
-  "measured_delta": {"latency_pct": null, "kind": "CPU schema verification only", "unique_base_edge_ids": 4023, "base_metadata_mismatches": 0},
+  "measured_delta": {
+    "latency_pct": null, "kind": "CPU schema verification only", "unique_base_edge_ids": 4023, "base_metadata_mismatches": 0,
+    "protocol": "f09b6e9b385", "snapshot": "3bf087d08f2", "historical_cases": 1026, "price_changes": 0,
+    "missing_queue_provenance": 27, "queue_toggles": 54, "unmarked_inverse_kring": 2,
+    "overlay_witness": {
+      "cell": "m2-f16-2048x128x11008", "edit": "USO=1 and g=2 vs shipped at fixed p3 constants",
+      "path": "SummationSplit -> GRID_FILL -> TIME", "archived_pct": 4.421074, "rebuilt_pct": -47.789463,
+      "source": "3bf087d08f2:graph/graph-mag2-p3-constants.json:p3_constants"
+    },
+    "evidence": "tools/codex_review_structure4.py:history,inverse,split; notes/codex-review-4.md:R32"
+  },
   "evidence": ["417ebf5fd88:notes/codex-review-4.md:R0", "3a01f1bedde:graph/param-graph.json:edges", "tools/codex_review_schema4.py:migration,p3,overlay", "notes/codex-review-4.md:R30,R31"]
 }

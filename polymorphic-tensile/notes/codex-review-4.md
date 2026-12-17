@@ -1194,3 +1194,34 @@ removed on Stream-K, require queue provenance whenever the queue toggles.
 Match exactly the fired closures, sum log terms and verify all IDs in
 the active overlay. Check direct and rebuilt instances separately, using
 the M2 split as a witness even if no frozen viewer case activates fill.
+
+## R32 — stale live graph reverses a split forecast; transition receipts lose edges
+
+[R] `tools/codex_review_structure4.py 3bf087d08f2 --diagnose`:
+all **1,026** historical cases have byte-equivalent Python result
+objects (dictionary equality) under the base metadata change and the
+same numeric prices with rebuilt overlay at viewer constants. All
+returned log sums and edge references resolve. That control misses the
+new fill path: `tools/graph_core.py:time_terms,predict` cuts an absent
+edge into TIME. With `graph/graph-mag2-p3-constants.json:p3_constants`
+on `m2-f16-2048x128x11008`, `USO=1; g=2` versus shipped, the
+**checked-in** graph predicts **+4.421074%**, `cut_terms=['GRID_FILL']`;
+**rebuilt** and compiled predict **−47.789463%**. Forecast difference
+only, not a new timing or an E edit. The fix for R30 must commit the
+actual rebuilt overlay and exercise a nonzero fill term.
+
+[V/R] `tools/graph_core.py:predict` first-entry Stream-K branch names
+QUEUE when WQS is on; the `_sk_transition` branch emits STREAMK alone.
+Of 54 historical WQS toggles **27 omit queue edges** (4 `ws_SQ`, 23
+`p3_SQ`). Removing stealing after `mbc1f81d0d0` also omits them despite
+a −.555958% price. Emit the QUEUE edge IDs on transitions involving
+stealing without double-counting the log total. `_structured` notices
+only off→on KRing; reversing `m18d5e5c734` alone or with USO removal
+returns 0%, **partial=false, unpriced=false**. Test both directions of
+the unpriced feature, including mixed edits, and distinguish a pure
+unknown from a numerical zero. Rerun without `--diagnose`.
+
+[D] Next: verify D0 through original vs generated viewer including
+rendered receipts, browser offline checks and strict historical-vs-live
+edge topology controls; rerun R25/R30/R32 on follow-up commits. For
+M4, examine the prediction ledger and guard it separately from M1–3.

@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Usage: codex_review_structure4.py MAG_REV [--diagnose] — replay coverage and inverse edit invariants."""
+
+import argparse
+from collections import Counter
+from contextlib import contextmanager
+import math
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from codex_review_corefolds import cell_of, load
+from codex_review_cross4 import read
+from codex_review_d0build4 import BASE, V2
+from codex_review_efreeze4 import LEDGER, MODEL
+from codex_review_fill4 import PLAN, PROBE, action, cell, table
+from codex_review_id4 import near
+from codex_review_pub4 import published
+from codex_review_queue import require
+from codex_review_support4 import archive
+
+
+SCHEMA = 'polymorphic-tensile/graph-core-predict/1'
+QUEUE = {'perf:WorkQueueStealing->QUEUE_ATOMIC', 'perf:QUEUE_ATOMIC->TIME',
+         'perf:WorkQueueStealing->STEAL_BOUND', 'perf:STEAL_BOUND->TIME'}
+KRING = 'perf:KRing->SCALAR_LOOP_OVERHEAD'
+CALIBRATION = 'graph/constants-v2.json'
+
+
+@contextmanager
+def graphs(target):
+    with load(target) as model, TemporaryDirectory() as folder:
+        root = Path(folder)
+        for path in (BASE, V2, CALIBRATION, 'graph/graph-delta.json', 'graph/streamk-graph-edit.json'):
+            (root / Path(path).name).write_text(target.text(path))
+        model.GRAPH_DIR = folder
+        model.V1_PATH = str(root / 'param-graph.json')
+        original = root / 'original.json'
+        original.write_text(archive().text(BASE))
+        model.build_graph(root / 'rebuild.json')
+        current = model.Graph(root / 'graph-v2.json', model.V1_PATH)
+        previous = model.Graph(root / 'graph-v2.json', original)
+        rebuilt = model.Graph(root / 'rebuild.json', model.V1_PATH)
+        yield model, model.load_constants(root / 'constants-v2.json'), current, previous, rebuilt
+
+
+def invoke(model, graph, constants, base, edit):
+    return model.predict(base, model.parse_edit(edit), k=constants, base_us=base.get('base_us'), graph=graph)
+
+
+def row_result(model, graph, constants, row):
+    base, _, refused = model.apply_edit(cell_of(row, True), model.parse_edit(row['base_edit']), graph)
+    require(not refused, row['mid'])
+    return base, invoke(model, graph, constants, base, row['edit'])
+
+
+def verify(result, known):
+    record = result['structured']
+    require(record['schema'] == SCHEMA, 'prediction schema')
+    terms, gaps = record['priced_terms'], record['unpriced_nodes']
+    fired = [item[0] for item in result['closure'] if item[0].startswith(('clamp:', 'gate:'))]
+    edges = {key for term in terms + gaps for key in term['edge_ids']} | set(fired)
+    require(record['closure_edge_ids'] == fired and sorted(edges) == record['mechanism_edge_ids'] and
+            edges <= known and all(term['edge_ids'] for term in terms + gaps), 'edge coverage')
+    missing = result['dlog'] is None
+    require(record['partial'] is (missing or bool(gaps)) and
+            record['unpriced'] is (missing or (not terms and bool(gaps))), 'price flags')
+    if not missing:
+        total = math.fsum(term['dlog'] for term in terms)
+        near(result['dlog'], total)
+        near(result['delta_pct'], 100 * math.expm1(total))
+    return edges
+
+
+def history(model, prices, current, previous, rebuilt, rows):
+    counts, dropped = Counter(), Counter()
+    known = {edge['id'] for edge in current.v2['edges']}
+    for row in rows:
+        base, result = row_result(model, current, prices, row)
+        _, old = row_result(model, previous, prices, row)
+        _, updated = row_result(model, rebuilt, prices, row)
+        require(result == old, ('metadata changed result', row['mid']))
+        near(updated['delta_pct'], result['delta_pct'])
+        edges = verify(result, known)
+        counts['matched'] += 1
+        if result['structured']['partial']:
+            counts['partial'] += 1
+        if bool(base.get('WQS')) != bool(result['edited'].get('WQS')):
+            counts['toggles'] += 1
+            if not QUEUE <= edges:
+                dropped[row['edit_id']] += 1
+        if bool(base.get('kring')) != bool(result['edited'].get('kring')):
+            require(KRING in edges and result['structured']['partial'], 'unpriced KRing')
+    print('ledger', dict(counts), 'queue toggles missing queue edges', dict(dropped))
+    return bool(dropped)
+
+
+def inverse(model, prices, graph, rows):
+    known = {edge['id'] for edge in graph.v2['edges']}
+    ring = next(item for item in rows if item['edit'] == 'add_node(KRing)')
+    queue = next(item for item in rows if item['edit_id'] == 'ws_SQ')
+    _, enable = row_result(model, graph, prices, ring)
+    _, steal = row_result(model, graph, prices, queue)
+    require(enable['structured']['partial'] and enable['edited']['kring'] and steal['edited']['WQS'], 'activation')
+    failed = []
+    for label, base, edit in [('KRing inverse', enable['edited'], 'remove_node(KRing)'),
+                              ('KRing composite', enable['edited'], 'remove_node(KRing);remove_node(USO)'),
+                              ('queue inverse', steal['edited'], 'remove_node(WorkQueueStealing)')]:
+        result = invoke(model, graph, prices, base, edit)
+        require(not result['refusals'], (label, result['refusals']))
+        ids, structure = verify(result, known), result['structured']
+        ring_case = label.startswith('KRing')
+        require(not result['edited'].get('kring' if ring_case else 'WQS'), 'not toggled')
+        valid = KRING in ids and structure['partial'] if ring_case else QUEUE <= ids
+        print(label, ring['mid'] if ring_case else queue['mid'], 'price', result['delta_pct'],
+              'partial', structure['partial'], 'unpriced', structure['unpriced'], 'coverage', valid)
+        if not valid:
+            failed.append(label)
+    return failed
+
+
+def split(model, target, current, rebuilt):
+    key = 'm2-f16-2048x128x11008'
+    base = cell(table(target, PLAN)[key], table(target, PROBE)[key])
+    params = {name: item['value'] for name, item in model.PRIOR_CONSTANTS.items()} | read(target, MODEL)['p3_constants']
+    edit = action(2)
+    receipts = [invoke(model, graph, params, base, edit) for graph in (current, rebuilt, None)]
+    saved, fresh, compiled = receipts
+    for result, graph in zip(receipts[:2], (current, rebuilt), strict=True):
+        verify(result, {edge['id'] for edge in graph.v2['edges']})
+    near(fresh['delta_pct'], compiled['delta_pct'])
+    require('perf:GRID_FILL->TIME' in fresh['structured']['mechanism_edge_ids'], 'inert control')
+    print(key, 'g=2 at p3 constants, archived / rebuilt / compiled', *(row['delta_pct'] for row in receipts),
+          'archived cuts', saved['cut_terms'])
+    return saved['delta_pct'] != fresh['delta_pct']
+
+
+def check(target, diagnose):
+    rows = list(target.csv(LEDGER).values())
+    require(len(rows) == len({item['mid'] for item in rows}) == 1026, 'ledger')
+    with graphs(target) as settings:
+        model, prices, current, _, rebuilt = settings
+        missing = history(*settings, rows)
+        failed = inverse(model, prices, current, rows)
+        stale = split(model, target, current, rebuilt)
+        require(diagnose or not (missing or failed or stale), 'incomplete receipt coverage')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('graph')
+    parser.add_argument('--diagnose', action='store_true')
+    options = parser.parse_args()
+    check(published('graph-mag-2', options.graph), options.diagnose)

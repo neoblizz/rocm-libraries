@@ -24,17 +24,19 @@ Phase: RESEARCH
 
 - **R31 MAG** `tools/codex_review_schema4.py 3bf087d08f2`: exact migration of all 4,023 edges and support ratings; P3 bytes + one schema line, no score change. This does not fix R30.
 
+- **R32 MAG high** `tools/codex_review_structure4.py 3bf087d08f2 --diagnose`: missing live GRID_FILL flips 10591 g2 K11008 P3 forecast +4.421% vs rebuilt −47.789%. Commit rebuilt graph. `graph_core.py:predict` SK transition omits QUEUE on 27/54 toggles. `_structured` hides unpriced KRing removal. Include reverse and mixed edits; retest without --diagnose.
+
 ## Next
-- Check D0 live receipts, transitions and browser, MAG ledger guard, M4 test-only freeze vs E and final publication history.
+- Check D0 historical vs live viewer and browser, MAG ledger guard, M4 test-only freeze vs E and final publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:22:57-08:00
+2026-12-16T17:24:12-08:00
 
 Summary:
-MAG R30 rebuild.sh fails (stale retro-option-b); see Done.
-Overlay missing GRID_FILL: rebuild 81/210 -> 83/216. Keep old pins.
+MAG R30/32 stale overlay flips M2 +4.42% vs −47.79%; rebuild fails.
+R32 name QUEUE on SK transitions; KRing inverse must abstain.
 R25 m2_cells() in cmd_score; R27 conditional; R28 fill moves 0 E.
 R31 schema and P3 clean. E fails primary criteria. No steering.
