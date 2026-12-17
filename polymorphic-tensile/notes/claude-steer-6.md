@@ -212,6 +212,18 @@ The same as phase 5, after steer-5 T2:
      * K power of two: 3/38 resolved slowdowns; non-power-of-two: 1/51.
      * usotail's K/DU 16 vs 32 split is the right contrast.
 
+### T0.4a Visibility of the T0 approvals [V]
+
+* Each approval's `issued` time is when I made the decision: 2026-12-17T12:16:03Z, taken from the
+  workstation clock before writing.
+* The files appeared later (birth time, workstation clock):
+  * splitcost `ORCHESTRATOR.md` at 04:16:37.84 PST = 12:16:37Z;
+  * usotail at 04:17:01.10 PST = 12:17:01Z.
+* Both T0 approvals cover untimed gates only, and a target cannot act on a line before it exists.
+  So the start of any approved step is bounded by the visibility time.
+* From T3 on, each approval's issued time is taken immediately before the append, and the append
+  is checked against the file's mtime.
+
 ### T0.5 Direction against the goal [D]
 
 * **Item 1.**
