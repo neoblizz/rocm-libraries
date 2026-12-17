@@ -14,6 +14,9 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = '9adc6cf7502'
+HINT_FIX = '61f681ea6d0'
+HINT_DIFF = 'edac14685d2c2aa9e12ba9d6a0e0b78de0db45a9855331966b6b2576c520e5ea'
+GROUPED_TEST = 'projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp'
 RANGES = {
     'column-mode': (BASE, '750d09174d6', '0aabd58851b',
                     '8fb709b51c7804fb4008890f2c93316732ddcfb011cb0fdb44679fc8c8d19823'),
@@ -28,6 +31,11 @@ RANGES = {
     'cell38-dtv-swizzle': (BASE, 'f0345c9ecef', 'ee0657f88a4',
                            '07e4869803f72e7f4d2948c70ba87e0a6503c99332a708bcc3a2bb3c144f0b8b'),
 }
+RANGES.update({
+    'uso2-start-count-r9': (HINT_FIX, '79ce955c9b5', '156bbf1b7e8', RANGES['uso2-start-count'][3]),
+    'col-band-cap-r9': (HINT_FIX, '1d3db2aef72', 'd981f1121de', RANGES['col-band-cap'][3]),
+    'col-transpose-r9': ('156bbf1b7e8', '080b8934a5a', '7a02125b068', RANGES['col-transpose'][3]),
+})
 
 
 def git(*args):
@@ -38,8 +46,30 @@ def resolve(pin):
     return git('rev-parse', '--verify', pin + '^{commit}').strip()
 
 
+def delta(base, tip):
+    return git('diff-tree', '--raw', '-r', '--no-abbrev', '--no-renames', base, tip)
+
+
+def check_hint_fix(name):
+    prefix = RANGES['preference-reset'][2]
+    if git('show', '-s', '--format=%P', HINT_FIX).strip() != resolve(prefix):
+        raise ValueError('reference fix must be on the shared reset')
+    git('diff', '--check', prefix, HINT_FIX)
+    patch = delta(prefix, HINT_FIX)
+    if (hashlib.sha256(patch).hexdigest() != HINT_DIFF or
+            git('diff', '--numstat', prefix, HINT_FIX).decode() != f'7\t0\t{GROUPED_TEST}\n'):
+        raise ValueError('expected only the grouped reference test fix')
+    previous = RANGES[name.removesuffix('-r9')]
+    current = RANGES[name]
+    for old, new in zip(previous[:3], current[:3], strict=True):
+        if delta(old, new) != patch:
+            raise ValueError(f'{name}: unexpected change besides the shared test at {new}')
+
+
 def check(name, staged=False):
     base, code, tests, expected = RANGES[name]
+    if name.endswith('-r9'):
+        check_hint_fix(name)
     if not staged and name not in ('column-mode', 'preference-reset'):
         if resolve('refs/remotes/origin/pt/handoff-' + name) != resolve(tests):
             raise ValueError(f'{name}: unexpected fork tip')
@@ -50,8 +80,7 @@ def check(name, staged=False):
         if not paths or not all(path.startswith(b'projects/hipblaslt/') for path in paths):
             raise ValueError(f'{name}: empty or non-product commit {child}')
         git('diff', '--check', parent, child)
-    delta = git('diff-tree', '--raw', '-r', '--no-abbrev', '--no-renames', base, tests)
-    if hashlib.sha256(delta).hexdigest() != expected:
+    if hashlib.sha256(delta(base, tests)).hexdigest() != expected:
         raise ValueError(f'{name}: product delta changed')
     return tests
 

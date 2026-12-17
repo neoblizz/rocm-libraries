@@ -4,19 +4,22 @@ SPDX-License-Identifier: MIT
 -->
 # Column-only USO: keep the shipped number of K starts
 
-**Candidate for guarded checks, not a default.** `pt/handoff-uso2-start-count`:
-[common mode 2 and reset](column-mode.md) through `3d1da8200b1`, then
-`3deb1b496cd` (host) and `5ecc792883c` (tests). Alternative to the band
+**Candidate for guarded checks, not a default.** `pt/handoff-uso2-start-count-r9`:
+[common mode 2, reset and grouped reference](column-mode.md) through `61f681ea6d0`, then
+`79ce955c9b5` (host) and `156bbf1b7e8` (tests). Alternative to the band
 cap. Where both produce `0x02020001`, count one edit and one recovery.
 On MI300X, first [check whether OFF already protects columns](preserved-axis.md)
 when the caller cares only about duplicate columns, not an explicit USO mode.
 
-**December 17 refresh, `5ecc792883c` → `5ecc792883c`.** [Rebuilt hosts](../notes/codex-handoff9.md#mi300x-replays)
+**December 17 refresh, `5ecc792883c` → `156bbf1b7e8`.** Only the shared
+grouped test changed, not the host. [Rebuilt hosts](../notes/codex-handoff9.md#mi300x-replays)
 reproduced the 16 MI300X transcripts including D hashes and all 30 local
 receipts below. On gfx1201, 25 focused client tests passed, two skipped;
 43/43 store tests passed. Release host `.text` grew by 416 B over the
 shared reset prefix. No new timing. See
-`graph/edits/codex-handoff9-refresh.json:measured_delta.e1g_gfx942,e1g_gfx1201,clients_gfx1201`.
+`graph/edits/codex-handoff9-refresh.json:measured_delta.r9.series.uso2-start-count`.
+Both local skips passed on gfx942; the [grouped check](column-mode.md)
+had no stagger and cannot qualify the cap.
 The [phase 8 check](../notes/codex-handoff9.md#what-phase-8-qualifies)
 found no protected-axis breaks across 2,002 MI300X incumbents. On gfx1201,
 391/391 active f32 drivers **broke**. This motivates checking the driver,

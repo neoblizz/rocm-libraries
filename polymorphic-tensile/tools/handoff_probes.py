@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: [tools/codex_remap/locked.sh] tools/handoff_probes.py ROOT {cap,control,transpose} CELL [--acquire]
+"""Usage: [tools/codex_remap/locked.sh] tools/handoff_probes.py ROOT {cap,control,transpose} CELL [--r9] [--acquire]
 
 Replay the existing gfx1201 correctness checks on rebuilt hosts, never the timing
 chunks. See notes/codex-handoff9.md for the private ROOT layout. A rebuild has
@@ -26,15 +26,15 @@ def check_host(root, directory, series):
     return tip
 
 
-def cap(root, name, acquire, control):
+def cap(root, name, acquire, control, suffix):
     os.environ.update(COL_PANEL='ring' if control else 'square', COL_BUILD_ROOT=str(root / 'build'),
                       COL_DATA_ROOT=str(root))
     sys.path.insert(0, str(TOOLS / 'col_ring'))
     import hostcheck as gate
 
     gate.ensure(name in gate.NAMES, 'outside the handoff panel')
-    tip = check_host(root, 'handoff', 'col-band-cap')
-    check_host(root, 'release', 'col-band-cap')
+    tip = check_host(root, 'handoff', 'col-band-cap' + suffix)
+    check_host(root, 'release', 'col-band-cap' + suffix)
     archive = gate.read_record()
     panel = gate.validate(archive)
     manifest, build = gate.fingerprint()
@@ -54,15 +54,15 @@ def cap(root, name, acquire, control):
     return info
 
 
-def transpose(root, name, acquire):
+def transpose(root, name, acquire, suffix):
     os.environ['COL_TRANSPOSE_STORAGE'] = str(root)
     sys.path.insert(0, str(TOOLS / 'col_transpose'))
     import run as gate
     from checks import ARCHIVE
 
     gate.ensure(name in gate.PANEL, 'outside the handoff panel')
-    tip = check_host(root, 'handoff', 'col-transpose')
-    parent = check_host(root, 'release', 'uso2-start-count')
+    tip = check_host(root, 'handoff', 'col-transpose' + suffix)
+    parent = check_host(root, 'release', 'uso2-start-count' + suffix)
     info, original = gate.fingerprint(tip[:11]), gate.plan()
     for field in ('images', 'sources'):
         gate.ensure(info[field] == original[field], f'transpose {field} drift')
@@ -79,15 +79,17 @@ def main():
     parser.add_argument('root', type=Path)
     parser.add_argument('panel', choices=('cap', 'control', 'transpose'))
     parser.add_argument('cell')
+    parser.add_argument('--r9', action='store_true', help='require the refreshed test-only stack on both sides')
     parser.add_argument('--acquire', action='store_true')
     args = parser.parse_args()
     if args.acquire and os.environ.get('PANEL_UNDER_LOCK') != '1':
         parser.error('acquire through tools/codex_remap/locked.sh')
     root = args.root.resolve(strict=True)
+    suffix = '-r9' if args.r9 else ''
     if args.panel == 'transpose':
-        info = transpose(root, args.cell, args.acquire)
+        info = transpose(root, args.cell, args.acquire, suffix)
     else:
-        info = cap(root, args.cell, args.acquire, args.panel == 'control')
+        info = cap(root, args.cell, args.acquire, args.panel == 'control', suffix)
     print(args.panel, args.cell, 'packets and outputs match', json.dumps(info, sort_keys=True))
 
 

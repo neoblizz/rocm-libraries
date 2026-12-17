@@ -190,18 +190,18 @@
   "the window model cannot price this cap on the fp8 E1/COL cells nor fit both 10555 K8192 F/C intervals with one nonnegative kappa_reuse (Codex 08:17; notes/graph-core.md section 7)"
  ],
  "handoff": {
-  "status": "Guarded checks only. Alternative to E1g on common reset 3d1da8200b1.",
+  "status": "Guarded checks only. Alternative to E1g on shared prefix 61f681ea6d0.",
   "commits": [
-   "559a01d9c0f",
-   "9640a3857e1"
+   "1d3db2aef72",
+   "d981f1121de"
   ],
   "patch_series": [
-   "pt/handoff-col-band-cap"
+   "pt/handoff-col-band-cap-r9"
   ],
   "note": [
    "handoff/col-band-cap.md"
   ],
-  "conflicts": "Do not stack with 5ecc792883c. One final word on both overlapping 10555 K8192 pins, not two gains.",
+  "conflicts": "Do not stack with 156bbf1b7e8. One final word on both overlapping 10555 K8192 pins, not two gains.",
   "gaps": [
    "needs USO=2 (graph-core-uso1-col-rewire) first",
    "M14336 K4096 is a band-cap input but not in the measured E1 panel; M4096 K4096 the reverse"

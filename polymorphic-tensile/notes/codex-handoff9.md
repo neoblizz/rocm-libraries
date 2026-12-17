@@ -1,27 +1,53 @@
 # Four product handoffs · December 17, 2026
 
-**Keep the four original refs.** The product review base is `9adc6cf7502`,
-not the research tip. Steering S1/D3 superseded the proposed rebase. At
-`17645748406` the integrated hipBLASLt tree is already the E1g host (including
-preference reset) plus the independent swizzle generator. There is no missing
-fix-specific change to append. A rebase would import research files and empty
-two reviews. No product ref was rewritten or moved. **Update:** the
-MI300X retry of a local skip exposed a broken *test* shared by the three
-host branches. These original results precede the test-only repair below.
+**Use the three `-r9` host series and the original swizzle series.** The
+MI300X retry of a local skip exposed a broken [grouped reference](#grouped-cache-reference--original-failure).
+The only change vs each old host tip is a seven-line test fix, shared
+before the fork. No library, generator or device code changed. No product
+ref was rewritten or deleted. Published the three new refs together and
+verified the fetched tips against the tested builds. No newly qualified
+speedup or default.
 
 | Branch | Old tip | Verified tip | Build and tests | Bitwise replay |
 |---|---|---|---|---|
-| [pt/handoff-uso2-start-count](../handoff/uso2-start-count.md) | `5ecc792883c` | `5ecc792883c` | Both hosts built; 25 local client passes, 2 skips | gfx942 16/16 columns, 0/16 rows; gfx1201 30/30 exact columns |
-| [pt/handoff-col-band-cap](../handoff/col-band-cap.md) | `9640a3857e1` | `9640a3857e1` | 31/31 CPU; 23 local client passes, 2 skips; 8/8 offline | gfx1201 6/6 exact columns, 18/18 calls matched |
-| [pt/handoff-col-transpose](../handoff/col-transpose.md) | `f64e8be3839` | `f64e8be3839` | 31/31 CPU; 25 local client passes, 2 skips; 7/7 offline | gfx1201 5/5 patched cells exact columns; all 26 arms matched archived results |
+| [pt/handoff-uso2-start-count-r9](../handoff/uso2-start-count.md) | `5ecc792883c` | `156bbf1b7e8` | Both hosts built; 25 local client passes, 2 skips | gfx942 16/16 columns, 0/16 rows; gfx1201 30/30 exact columns |
+| [pt/handoff-col-band-cap-r9](../handoff/col-band-cap.md) | `9640a3857e1` | `d981f1121de` | 31/31 CPU; 23 local client passes, 2 skips; 8/8 offline | gfx1201 6/6 exact columns, 18/18 calls matched |
+| [pt/handoff-col-transpose-r9](../handoff/col-transpose.md) | `f64e8be3839` | `7a02125b068` | 31/31 CPU; 25 local client passes, 2 skips; 7/7 offline | gfx1201 5/5 patched cells exact columns; all 26 arms matched archived results |
 | [pt/handoff-cell38-dtv-swizzle](../handoff/feature-enable-p3-cell38-dtv-swizzle.md) | `ee0657f88a4` | `ee0657f88a4` | Scoped gfx942 built; 53/53, 5 parent failures; four assembled bodies verified | 16/16 HPL, rows 16/16, columns 16/16; 96/96 within-arm relaunches |
 
-**Verified structure.** From `polymorphic-tensile/`, `python3 -B tools/handoff_series.py
---against 17645748406` checks all six implementation/test pairs, paths, parent
-links, mode and blob deltas, remote-tracking tips and integrated coverage
-(`check`, `check_product_paths`). Take [mode 2 and reset](../handoff/column-mode.md)
-through `3d1da8200b1` once. Cap and E1g are alternatives on that prefix;
-transpose stacks on E1g alone. The swizzle pair is standalone. On its actual
+All three refreshed hosts passed 43/43 tuning-store tests. The two
+gfx1201 skips ran on gfx942 and passed on **each** refreshed host. In
+the grouped cache test, 8/8 reused outputs matched a valid fresh
+reference but **0/8** transitions distinguished stale reuse. Do not count
+the previous 8/8 discrimination. The mixed custom test used USO OFF.
+See `graph/edits/codex-handoff9-refresh.json:measured_delta.r9.series`
+for exact build hashes, branch tips, and replay receipts; the sibling
+entries outside `r9` retain the original-tip checks and failure.
+
+**Verified structure.** Steering S1/D3 and S2 retained the product review
+base `9adc6cf7502`. At `17645748406` the research tree already has the
+E1g host (including preference reset) plus the independent swizzle
+generator. Rebasing onto research would import unrelated work and empty
+two reviews. Instead, take [mode 2 and reset](../handoff/column-mode.md)
+through `3d1da8200b1`, then the common test fix `61f681ea6d0`, once. Cap
+and E1g are alternatives on that prefix; transpose stacks directly on E1g.
+Appending independent fixes to each old tip would lose this ancestry.
+
+From `polymorphic-tensile/`, `python3 -B tools/handoff_series.py --against
+17645748406` checks all nine implementation/test pairs, parents, modes,
+blobs, remote-tracking tips and integrated coverage (`check`, `check_hint_fix`,
+`check_product_paths`). `git diff --stat OLD NEW -- projects/hipblaslt/clients/tests`
+from the repo root for **each** host pair in the table:
+
+```text
+projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp | 7 +++++++
+1 file changed, 7 insertions(+)
+```
+
+`git diff --exit-code OLD NEW -- ':!projects/hipblaslt/clients/tests'`
+was empty for each pair. The **entire** raw diff is identical to
+`3d1da8200b1..61f681ea6d0`, even at the corresponding intermediate host
+commits. The swizzle pair is standalone. On its actual
 tip `tools/codex_review_swizzle_scope.py:swizzled,classify` found 49 swizzled
 files, no plain classic GSU=0 among them: 25,030 plain positive/auto and
 498 custom or subtile MX solutions.
@@ -38,7 +64,7 @@ test correctness, not time, and contribute no held-out cases or price labels.
 `tools/graph_core.py:load_patterns`. Each now links to the [refresh record](../graph/edits/codex-handoff9-refresh.json)
 through `verification`. No new pattern IDs, structural edges, prices or
 lookup rules. Comparing the JSON objects with `17645748406` leaves only
-`verification` and the swizzle handoff's updated coverage gap. The paired
+`verification` and `handoff` metadata. The paired
 rows below are historical, **not** the number of successful replays.
 
 | Native pattern (`graph-core-` prefix) | Edit on the incumbent | Historical pairs | Review decision |
@@ -144,17 +170,70 @@ additional test query per transition, no production change. The prediction
 is 24 launches, all eight second-mode results matching fresh output, and
 no discrimination if the launch words stay unchanged.
 
+**Measured: valid, not discriminating.** On the actual shared parent
+`3d1da8200b1` the assertion blocks matched the archived failure exactly.
+With `61f681ea6d0`, 24/24 launches succeeded, all eight post-change
+outputs matched fresh output bitwise, and **0/8** first-mode outputs
+differed from that reference. The reused-descriptor calls still pass.
+This tests valid control flow, not whether stale reuse would change D.
+The test never claims that mixed-mode grouped preferences restore GPU
+bytes. The other fixture (mixed FP8/FP16) passed with USO OFF only.
+All three clean `-r9` builds reproduced those results. This is the same
+fixture in four builds, not 32 independent observations.
+
+**Serialized evidence.** `tools/handoff_grouped.py:check` checks each
+40-byte launch and two 512×512×4096 member shapes. No stagger bits:
+`internalArgs=00000001`, `internalArgs1=4c080001`. Read bytes, not the
+cached displays: `gemm_count` is `80000002` in memory vs `40000002`
+displayed, and the serialized record pointer precedes the displayed
+workspace by 512 B. The host replaces both before dispatch
+(`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp:8329–8340`;
+`rocblaslt_grouped_matmul.cpp:recordBytes,912–946,1077` there). The
+normalized hash masks only three verified pointers. Identical packets do
+not establish a unique UID or a latency price.
+
+**Recheck.** Build `hipblaslt-test` with client tests enabled and native
+GTest 1.14. Reusing a different system's static GTest failed to link; the
+older pool header lacked `GTEST_FLAG_SET` (`projects/hipblaslt/clients/tests/src/concurrent_handles_gtest.cpp:620`).
+Use the three unmodified gfx942 `aquavanjaram_Cijk_*` logic files:
+`GridBased` and `FreeSize` with suffix `Alik_Bljk_HHS_BH_Bias_GG_HAS_SAV_UserArgs.yaml`,
+and `FreeSize` with `Ailk_Bljk_F8NH_HHS_BH_Bias_GG_HAS_SAB_SAV_UserArgs.yaml`.
+Point `HIPBLASLT_TENSILE_LIBPATH` at the resulting `Tensile/library/gfx942`
+and `LD_LIBRARY_PATH` at the verified host directories. Run under the pool
+lock with `TENSILE_DB=0x8040` and the following filter. Save stdout, stderr
+and status as `grouped.{out,err,rc}` and run `python3 -B tools/handoff_grouped.py
+RUN` (`--rejected` for the original failure). Digests and comparison counts:
+`graph/edits/codex-handoff9-refresh.json:measured_delta.grouped_gfx942`.
+
+```text
+GroupedMatmul.smoke_UsoModeChangeRebuildsCachedLaunch:ClientUniformSummationOrderGrouped.smoke_GroupedSizesAndStridesAdmitCustomKernel
+```
+
+**CPU discrimination is different.** `bash tools/uso_col_cache_probe.sh REV`
+extracts the source predicate, not a GPU result. On `9adc6cf7502` it failed:
+both routes reused 6/6 changed modes. On `3d1da8200b1`, `61f681ea6d0` and
+all three new host tips, both routes reused 0/6 changes, 3/3 stable modes
+and 0/9 changed algorithm indices. The cache-key repair was already in
+the original series; the new commit fixes only its test.
+
 ### Single GEMMs and swizzle
 
-**E1g.** Built the pinned host and assembled probe with `tools/detaxis/{build,assemble}.sh`.
+**E1g.** Built the original pinned host and assembled probe with `tools/detaxis/{build,assemble}.sh`.
 Rechecked all 30 files in `graph/detaxis/column.json:release` by SHA-256 and
 reconstructed 48 normalized packets via `tools/detaxis/packet.py:launch`.
-Ran `frame column <launch...> -` in row order. `tools/detaxis/frame.py:decode`
-accepted every record. All 16 complete outputs (including every packet and D
+Ran `frame column <launch...> -` in row order. With `PYTHONPATH=tools:tools/demand`,
+`tools/detaxis/frame.py:decode` accepted every record. All 16 complete outputs (including every packet and D
 digest) matched `graph/detaxis/column-raw.json:attempts[*].stdout` byte for
 byte. The **host was rebuilt**, not assumed binary-identical to the archive.
 OFF passed rows on 16 and columns on one; USO1 passed both on 16. E1g
 passed columns on 16 and failed rows on 16.
+The clean `156bbf1b7e8` host repeated all 16 with the same probe and
+revalidated images. Concatenated stdout SHA-256 matched on all three
+captures (archive, old tip and new). Inside the pool lock use the
+`PT_USOTAIL_LOCKED` marker and physical bus from `rocm-smi --showbus`
+as in `tools/usotail/service.py:available,attempt`. A first `-r9`
+preflight at 21:18:49–51 UTC omitted the marker and was rejected before
+HIP (`tools/detaxis/frame.cpp:96–116`). No change to the driver or checks.
 
 **Cell 38.** `tools/feature_enable_p3.py:cmd_ids` bound the new four-entry
 library, not the old experimental indices. Used the validation-only client
@@ -236,6 +315,11 @@ and E1g column probe. This is neither a full CI run nor a leak clearance.
 Used `tools/codex_remap/locked.sh` (workload and `/dev/dxg` checks inside
 `orchestration/gpu-lock.sh`, 180 s timeout); deferred on busy checks.
 Builds and CPU comparisons were outside the lock. No timing chunks.
+After completing the original runs, rebuilt the three `-r9` exports
+independently. Repeated the client and store tests and all gates below
+in 15 short lock windows from 13:29:56 to 13:31:36 PST on December 17.
+The host `.text` sizes and CPU parent controls reproduced. Build hashes
+are separate; matching behavior does not require binary equality.
 
 * E1g: the ten original inputs × three launches, `--audit-columns`,
   `TENSILE_DB=0x8040`. `tools/handoff_columns.py --logs ... --export`
@@ -269,11 +353,12 @@ commands from `tools/col_transpose/build.sh` with those same private paths.
 For each listed cell use:
 
 ```sh
-tools/codex_remap/locked.sh tools/handoff_probes.py "$ROOT" "$panel" "$cell" --acquire
-python3 -B tools/handoff_probes.py "$ROOT" "$panel" "$cell"
+tools/codex_remap/locked.sh tools/handoff_probes.py "$ROOT" "$panel" "$cell" --r9 --acquire
+python3 -B tools/handoff_probes.py "$ROOT" "$panel" "$cell" --r9
 ```
 
-`panel` is `cap`, `control` or `transpose`. The adapter checks export pins
+`panel` is `cap`, `control` or `transpose`. Omit `--r9` for the original
+tips. The adapter checks export pins
 and reuses the original checkers without replacing their archived build
 digests. The old cap environment did **not** reproduce the historical
 whole-build fingerprint; the device manifests matched. These are new
@@ -281,5 +366,6 @@ host and probe fingerprints, not a replay of the old binaries. Both
 patches used the same base bundle set; the transpose image digest matches
 `data/codex_col_transpose_build.json:images`. `tools/col_transpose/run.py:fingerprint`
 labels the historical baseline `2722efdab34`; the actual parent loaded here
-was `5ecc792883c` (same host sources). New binary digests are recorded in
+was `5ecc792883c` on the original run and `156bbf1b7e8` on the refreshed
+run (same host sources). New binary digests are recorded in
 `graph/edits/codex-handoff9-refresh.json:measured_delta`.

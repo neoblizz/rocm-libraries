@@ -109,20 +109,20 @@
   "C1-C6: E1_SU=2 gives the same action as the band cap. Do not stack or infer E1/OFF."
  ],
  "handoff": {
-  "status": "Guarded checks only. On shared reset 3d1da8200b1; C++ ABI change.",
+  "status": "Guarded checks only. On shared prefix 61f681ea6d0; C++ ABI change.",
   "commits": [
-   "3deb1b496cd",
-   "5ecc792883c"
+   "79ce955c9b5",
+   "156bbf1b7e8"
   ],
   "patch_series": [
-   "pt/handoff-uso2-start-count"
+   "pt/handoff-uso2-start-count-r9"
   ],
   "note": [
    "handoff/uso2-start-count.md"
   ],
-  "conflicts": "Alternative to 9640a3857e1, not an additional recovery.",
+  "conflicts": "Alternative to d981f1121de, not an additional recovery.",
   "gaps": [
-   "No grouped check or isolated E1/COL price on gfx942."
+   "Grouped fixture has no stagger. No isolated E1/COL price on gfx942."
   ]
  },
  "derived_from": [

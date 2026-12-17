@@ -4,18 +4,21 @@
 column-mode cost. The residual failed the predeclared parity test. Keep
 the current E1g launch. The series is an experiment for review.
 
-**Patch series** `pt/handoff-col-transpose` stacks on [E1g](uso2-start-count.md)
-through `5ecc792883c`, then `4eff4d457b9` (host) and `f64e8be3839`
+**Patch series** `pt/handoff-col-transpose-r9` stacks on [E1g](uso2-start-count.md)
+through `156bbf1b7e8`, then `080b8934a5a` (host) and `7a02125b068`
 (regression test). No band-cap or swizzle dependency. Rebuild C++ callers
 of `tensilelite/include/Tensile/ContractionSolution.hpp:calculateAutoStaggerU`:
 E1g adds a fifth parameter, not a binary-compatible overload.
 
-**December 17 refresh, `f64e8be3839` → `f64e8be3839`.** [Exact-tip gates](../notes/codex-handoff9.md#workstation-replays)
+**December 17 refresh, `f64e8be3839` → `7a02125b068`.** Only the shared
+grouped test changed. [Exact-tip gates](../notes/codex-handoff9.md#workstation-replays)
 matched the 26 archived arms: bitwise columns on the patched target and
 four controls. Reproduced the +1,552 B host cost over E1g, 31/31 CPU and
 7/7 offline tests and the parent failure. On gfx1201, 25 focused tests
 passed, two skipped; 43/43 store tests passed. See
-`graph/edits/codex-handoff9-refresh.json:measured_delta.transpose_gfx1201,clients_gfx1201`.
+`graph/edits/codex-handoff9-refresh.json:measured_delta.r9.series.col-transpose`.
+Both skips passed on gfx942; the [grouped check](column-mode.md)
+did not exercise the gfx1201-only change.
 The [phase 8 rule](../notes/codex-handoff9.md#what-phase-8-qualifies)
 had no protected-axis breaks on 2,002 MI300X incumbents; 391/391 active
 f32 drivers **broke** on gfx1201. That tests the driver, not WGM or phase

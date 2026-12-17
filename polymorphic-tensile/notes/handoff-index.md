@@ -13,22 +13,27 @@ magnitudes resolved. These results do not change the product ranges.
 
 ## Product-only branches on the fork
 
-[Phase 9 branch table and phase 8 evidence](codex-handoff9.md): all four
-old → verified tips are unchanged. No upstream-facing range includes the
-research tree. Phase 8 tested the protected-axis rule, not these patches.
+[Phase 9 branch table and phase 8 evidence](codex-handoff9.md): the three
+`-r9` tips add only the shared grouped reference test fix. Old → new:
+E1g `5ecc792883c` → `156bbf1b7e8`, cap `9640a3857e1` → `d981f1121de`,
+transpose `f64e8be3839` → `7a02125b068`. Swizzle `ee0657f88a4` is unchanged.
+The original refs remain available. Phase 8 tested the protected-axis rule,
+not these patches.
 
 Start at **`9adc6cf7502`**. Each range contains implementation then tests. The three
-host branches share **`3d1da8200b1`**: [column mode](../handoff/column-mode.md)
-through `0aabd58851b`, then preference reset. Take that prefix once. Review the
+host branches share **`61f681ea6d0`**: [column mode](../handoff/column-mode.md)
+through `0aabd58851b`, preference reset through `3d1da8200b1`, then a
+[test-only correction](codex-handoff9.md#grouped-cache-reference--original-failure).
+The old grouped test's 8/8 discrimination is invalid. Take that prefix once. Review the
 rest relative to the parent shown below. Research notes and harnesses stay off these branches.
 
 | Fix and native pattern | Branch · parent → tip | Evidence and decision |
 |---|---|---|
 | [Column-only USO](../graph/patterns/graph-core-uso1-col-rewire.json) | Shared host prefix | gfx1201: column hashes pass 24/24 pinned and 16/16 heuristic cases. Rows can differ. Heuristic +0.75% vs A, null SD 4.60 pp. |
 | [Preference reset](../graph/patterns/graph-core-uso-preference-reset.json) | Shared host prefix | Restore mode and key. 12/12 discriminating single cases; grouped state only. Correctness, not speed. |
-| [Keep shipped starts (E1g)](../handoff/uso2-start-count.md) · [pattern](../graph/patterns/graph-core-uso2-keep-start-count.json) | `pt/handoff-uso2-start-count` · `3d1da8200b1` → `5ecc792883c` | [30/30 launches](../data/codex_handoff_columns_gfx1201.csv) match replicated columns bytewise. Only 2/7 changed E1/A intervals inside tolerance. Rebuild C++ callers. |
-| [Band cap](../handoff/col-band-cap.md) · [pattern](../graph/patterns/graph-core-col-band-cap.json) | `pt/handoff-col-band-cap` · `3d1da8200b1` → `9640a3857e1` | **Alternative to E1g.** 10555: paired host F/C +1.97% (unresolved), −8.68%, −11.31%. Forced packet byte checks separate. Guard omits GSUC, GSUWGMRR, C and first strides. Other pins lost up to 27.13%. |
-| [Shorter column phases](../handoff/col-transpose.md) · [pattern](../graph/patterns/graph-core-col-transpose-issue-lag.json) | `pt/handoff-col-transpose` · `5ecc792883c` → `f64e8be3839` | **Do not enable.** 10132 columns pass, −5.06% vs E1g but +0.562% [0.308,0.786] vs A fails ±0.479 pp. Inherits E1g ABI change. |
+| [Keep shipped starts (E1g)](../handoff/uso2-start-count.md) · [pattern](../graph/patterns/graph-core-uso2-keep-start-count.json) | `pt/handoff-uso2-start-count-r9` · `61f681ea6d0` → `156bbf1b7e8` | [30/30 launches](../data/codex_handoff_columns_gfx1201.csv) match replicated columns bytewise. Only 2/7 changed E1/A intervals inside tolerance. Rebuild C++ callers. |
+| [Band cap](../handoff/col-band-cap.md) · [pattern](../graph/patterns/graph-core-col-band-cap.json) | `pt/handoff-col-band-cap-r9` · `61f681ea6d0` → `d981f1121de` | **Alternative to E1g.** 10555: paired host F/C +1.97% (unresolved), −8.68%, −11.31%. Forced packet byte checks separate. Guard omits GSUC, GSUWGMRR, C and first strides. Other pins lost up to 27.13%. |
+| [Shorter column phases](../handoff/col-transpose.md) · [pattern](../graph/patterns/graph-core-col-transpose-issue-lag.json) | `pt/handoff-col-transpose-r9` · `156bbf1b7e8` → `7a02125b068` | **Do not enable.** 10132 columns pass, −5.06% vs E1g but +0.562% [0.308,0.786] vs A fails ±0.479 pp. Inherits E1g ABI change. |
 | [Swizzled K offsets](../handoff/feature-enable-p3-cell38-dtv-swizzle.md) · [pattern](../graph/patterns/graph-core-cell38-dtv-swizzle.json) | `pt/handoff-cell38-dtv-swizzle` · `9adc6cf7502` → `ee0657f88a4` | **Standalone correctness fix.** gfx942 cell 38 strict validation restored. [Separate bit checks](../data/codex_handoff9_cell38_gfx942.csv): 16/16 per axis and 96/96 within-arm relaunches. B/MI32 CPU only. No Stream-K win on this pin. |
 
 ## No additional product series

@@ -34,7 +34,7 @@ SCHEMA = gc.PATTERN_SCHEMA
 FILE_RE = re.compile(r"([A-Za-z0-9_.\-/]+\.(?:csv|json|md))")
 
 USO1, USO2 = "add_node(USO,mode=1)", "add_node(USO,mode=2)"
-HOST_SERIES = ["pt/handoff-uso2-start-count", "pt/handoff-col-band-cap", "pt/handoff-col-transpose"]
+HOST_SERIES = ["pt/handoff-uso2-start-count-r9", "pt/handoff-col-band-cap-r9", "pt/handoff-col-transpose-r9"]
 REMAP_SOURCES = ["data/codex_remap_strip_gfx1201.csv:2-2825", "data/codex_remap_strip_gfx1201_gates.json",
                  "notes/codex-remap-r2.md:526-579", "notes/codex-remap-r2.md:644-662"]
 FEATURE_SOURCES = ["data/feature_enable_p3_measured_gfx942.csv:2-41",
@@ -143,10 +143,13 @@ PATTERNS = [
         "verification": {"source": HANDOFF_REFRESH,
                          "result": "The three gfx1201 host tips passed both descriptor precedence checks. "
                                    "On gfx942 E1g preserved replicated columns on 16/16, rows on 0/16. "
-                                   "Not a comparison between plain re-aim and the single-problem cap."},
+                                   "Not a comparison between plain re-aim and the single-problem cap. "
+                                   "Withdraw the old grouped 8/8: fresh references had no size hints. "
+                                   "61f681ea6d0 fixes only that test: 8/8 valid comparisons pass on gfx942, "
+                                   "0/8 distinguish stale reuse. No stagger bits in the grouped launch."},
         "limits": ["Only for a column-only requirement. Replicate op(B) columns and hold other inputs uniform.",
                    "USO=1 dominates mode 2 in a mixed group. No grouped device qualification."],
-        "handoff": {"status": "Shared prerequisite; take the preference reset with it.",
+        "handoff": {"status": "Shared prerequisite; take reset and grouped reference fix through 61f681ea6d0.",
                     "commits": ["750d09174d6", "0aabd58851b"], "patch_series": HOST_SERIES,
                     "note": ["handoff/column-mode.md"], "gaps": ["Not a change of default."]},
         "derived_from": ["notes/uso-column-mode.md"],
@@ -366,11 +369,11 @@ PATTERNS = [
                    "the window model cannot price this cap on the fp8 E1/COL cells nor fit "
                    "both 10555 K8192 F/C intervals with one nonnegative kappa_reuse "
                    "(Codex 08:17; notes/graph-core.md section 7)"],
-        "handoff": {"status": "Guarded checks only. Alternative to E1g on common reset 3d1da8200b1.",
-                    "commits": ["559a01d9c0f", "9640a3857e1"],
-                    "patch_series": ["pt/handoff-col-band-cap"],
+        "handoff": {"status": "Guarded checks only. Alternative to E1g on shared prefix 61f681ea6d0.",
+                    "commits": ["1d3db2aef72", "d981f1121de"],
+                    "patch_series": ["pt/handoff-col-band-cap-r9"],
                     "note": ["handoff/col-band-cap.md"],
-                    "conflicts": "Do not stack with 5ecc792883c. One final word on both overlapping "
+                    "conflicts": "Do not stack with 156bbf1b7e8. One final word on both overlapping "
                                  "10555 K8192 pins, not two gains.",
                     "gaps": ["needs USO=2 (graph-core-uso1-col-rewire) first",
                              "M14336 K4096 is a band-cap input but not in the measured E1 "
@@ -445,12 +448,12 @@ PATTERNS = [
                    "E1 recovered pp vs OFF is not a paired incremental price: 70b gate "
                    "+11.77 pp vs the measured E1/COL -9.918% (codex-review-2 08:25)",
                    "C1-C6: E1_SU=2 gives the same action as the band cap. Do not stack or infer E1/OFF."],
-        "handoff": {"status": "Guarded checks only. On shared reset 3d1da8200b1; C++ ABI change.",
-                    "commits": ["3deb1b496cd", "5ecc792883c"],
-                    "patch_series": ["pt/handoff-uso2-start-count"],
+        "handoff": {"status": "Guarded checks only. On shared prefix 61f681ea6d0; C++ ABI change.",
+                    "commits": ["79ce955c9b5", "156bbf1b7e8"],
+                    "patch_series": ["pt/handoff-uso2-start-count-r9"],
                     "note": ["handoff/uso2-start-count.md"],
-                    "conflicts": "Alternative to 9640a3857e1, not an additional recovery.",
-                    "gaps": ["No grouped check or isolated E1/COL price on gfx942."]},
+                    "conflicts": "Alternative to d981f1121de, not an additional recovery.",
+                    "gaps": ["Grouped fixture has no stagger. No isolated E1/COL price on gfx942."]},
         "derived_from": ["graph/patterns/uso2-keep-start-count.json (recovery-pattern/1)"],
     },
     {
@@ -491,8 +494,8 @@ PATTERNS = [
         "limits": ["Do not enable. Failure of containment does not prove loss above the floor.",
                    "Shift alone has the same first word but WGM8 (08010008). Do not credit a match by "
                    "final_action, output digest or first word alone."],
-        "handoff": {"status": "Experiment only. No enable. Requires E1g 5ecc792883c, including its C++ rebuild.",
-                    "commits": ["4eff4d457b9", "f64e8be3839"], "patch_series": ["pt/handoff-col-transpose"],
+        "handoff": {"status": "Experiment only. No enable. Requires E1g 156bbf1b7e8, including its C++ rebuild.",
+                    "commits": ["080b8934a5a", "7a02125b068"], "patch_series": ["pt/handoff-col-transpose-r9"],
                     "note": ["handoff/col-transpose.md"], "gaps": ["One changed pin; no separate shift-only timing."]},
         "derived_from": ["graph/patterns/col-transpose-issue-lag.json (recovery-pattern/1)"],
     },

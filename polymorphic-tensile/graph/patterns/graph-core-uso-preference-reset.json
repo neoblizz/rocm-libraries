@@ -69,9 +69,9 @@
    "3d1da8200b1"
   ],
   "patch_series": [
-   "pt/handoff-uso2-start-count",
-   "pt/handoff-col-band-cap",
-   "pt/handoff-col-transpose"
+   "pt/handoff-uso2-start-count-r9",
+   "pt/handoff-col-band-cap-r9",
+   "pt/handoff-col-transpose-r9"
   ],
   "note": [
    "handoff/column-mode.md"

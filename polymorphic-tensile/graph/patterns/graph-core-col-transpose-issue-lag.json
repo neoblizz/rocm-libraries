@@ -100,13 +100,13 @@
   "Shift alone has the same first word but WGM8 (08010008). Do not credit a match by final_action, output digest or first word alone."
  ],
  "handoff": {
-  "status": "Experiment only. No enable. Requires E1g 5ecc792883c, including its C++ rebuild.",
+  "status": "Experiment only. No enable. Requires E1g 156bbf1b7e8, including its C++ rebuild.",
   "commits": [
-   "4eff4d457b9",
-   "f64e8be3839"
+   "080b8934a5a",
+   "7a02125b068"
   ],
   "patch_series": [
-   "pt/handoff-col-transpose"
+   "pt/handoff-col-transpose-r9"
   ],
   "note": [
    "handoff/col-transpose.md"

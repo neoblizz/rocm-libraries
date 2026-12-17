@@ -12,7 +12,7 @@ import unittest
 
 import graph_core
 import handoff_columns as columns
-from handoff_series import git, RANGES
+from handoff_series import check, git, HINT_DIFF, HINT_FIX, RANGES, resolve
 
 
 class ColumnChecks(unittest.TestCase):
@@ -83,8 +83,9 @@ class RefreshChecks(unittest.TestCase):
         cls.delta = cls.record['measured_delta']
 
     def test_registered_predictions_and_graph_links(self):
+        grouped = self.delta['grouped_gfx942']
         frozen = [self.delta['protocol_commit'], self.delta['swizzle_gfx942']['duplicate_axis_protocol_commit'],
-                  '0a30c99b4ba']
+                  grouped['protocol_commit'], grouped['repair_protocol_commit']]
         for revision in frozen:
             snapshot = json.loads(git('show', f'{revision}:polymorphic-tensile/{self.edit}'))
             for key in ('edit_ops', 'nodes', 'edges', 'regime'):
@@ -97,6 +98,43 @@ class RefreshChecks(unittest.TestCase):
         overlay = json.loads((graph / 'graph-v2.json').read_text())
         self.assertLessEqual(set(self.record['nodes']), set(base['nodes']) | {node['id'] for node in overlay['nodes']})
         self.assertLessEqual(set(self.record['edges']), {edge['id'] for edge in overlay['edges']})
+
+    def test_grouped_failure_is_not_discrimination(self):
+        failure = columns.PROJECT / 'data/codex_handoff9_grouped_failure.txt'
+        result = self.delta['grouped_gfx942']
+        self.assertEqual(hashlib.sha256(failure.read_bytes()).hexdigest(), result['failure_transcript_sha256'])
+        transcript = failure.read_text()
+        self.assertEqual(transcript.count('Which is: 3\n'), 8)
+        self.assertEqual(transcript.count('Value of: after == reference\n  Actual: false'), 8)
+        self.assertIn('[ USO cache ] 8/8 transitions discriminate', transcript)
+        self.assertEqual(result['valid_fresh_comparisons'], 0)
+        self.assertIsNone(result['discriminating_transitions'])
+        repair = result['reference_repair']
+        self.assertEqual(repair['parent']['successful_grouped_packets'], 16)
+        self.assertEqual(repair['common']['successful_grouped_packets'], 24)
+        self.assertEqual(repair['common']['valid_fresh_comparisons'], 8)
+        self.assertEqual(repair['common']['discriminating_transitions'], 0)
+
+    def test_shared_hint_fix_is_the_only_product_diff(self):
+        self.assertEqual(self.delta['grouped_gfx942']['reference_repair']['diff_tree_sha256'], HINT_DIFF)
+        self.assertEqual(self.delta['r9']['common_test_fix'], HINT_FIX)
+        for name, record in self.delta['r9']['series'].items():
+            self.assertEqual(record['old_tip'], RANGES[name][2])
+            self.assertEqual(record['branch'], f'pt/handoff-{name}-r9')
+            self.assertEqual(resolve(check(name + '-r9', staged=True)).decode(), record['tip'])
+
+    def test_refreshed_gates_bind_to_original_evidence(self):
+        series = self.delta['r9']['series']
+        start = series['uso2-start-count']['repeat']
+        self.assertEqual(start['gfx942_stdout_sha256'], self.delta['e1g_gfx942']['stdout_sha256'])
+        self.assertEqual(start['gfx1201_sha256'], hashlib.sha256(columns.RECEIPTS.read_bytes()).hexdigest())
+        self.assertEqual(series['col-transpose']['repeat']['images'], self.delta['transpose_gfx1201']['images'])
+        self.assertEqual(series['col-band-cap']['repeat']['matched_calls'], 18)
+        for record in series.values():
+            grouped = record['grouped_gfx942']
+            self.assertEqual(grouped['successful_grouped_packets'], 24)
+            self.assertEqual(grouped['valid_fresh_comparisons'], 8)
+            self.assertEqual(grouped['discriminating_transitions'], 0)
 
     def test_swizzle_receipts(self):
         receipt = columns.PROJECT / 'data/codex_handoff9_cell38_gfx942.csv'
@@ -122,7 +160,7 @@ class RefreshChecks(unittest.TestCase):
         self.assertEqual(sum(int(row['matched_relaunches']) for row in rows),
                          panel['matching_untimed_relaunches_hpl'] + panel['matching_untimed_relaunches_norm_dist'])
 
-    def test_native_handoff_verification_only(self):
+    def test_native_handoff_metadata_only(self):
         patterns = {pattern['id']: pattern for pattern in graph_core.load_patterns()}
         for name in ('uso1-col-rewire', 'uso-preference-reset', 'uso2-keep-start-count',
                      'col-band-cap', 'col-transpose-issue-lag', 'cell38-dtv-swizzle'):
@@ -131,9 +169,9 @@ class RefreshChecks(unittest.TestCase):
             self.assertIn(self.edit + ':measured_delta', current['verification']['source'])
             for key, value in previous.get('verification', {}).items():
                 self.assertIn(value, current['verification'][key])
-            for key in ('schema', 'trigger', 'compensation', 'handoff_guard', 'applicability', 'needs',
-                        'unpriced', 'expected_recovery', 'measured_recovery', 'qualification'):
-                self.assertEqual(current.get(key), previous.get(key), (name, key))
+            for key, value in previous.items():
+                if key not in ('verification', 'handoff'):
+                    self.assertEqual(current[key], value, (name, key))
 
 
 class PatternChecks(unittest.TestCase):

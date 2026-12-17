@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 Done:
 - Compared four fork refs with 17645748406. E1g including reset and the classic swizzle fix already match the base in their product paths.
 - Acknowledged review-10 R1 and its 12:14:27 update: 5582c9af73f in graphfix9 already checks separate evidence snapshots. Do not duplicate that change.
@@ -14,13 +14,15 @@ Done:
 - New finding superseding the no-delta verdict for tests: MI300X 20:58:54–59:04 UTC custom OFF passed; the grouped cache test in every host series FAILS on E1g because the fresh descriptor lacks size hints. Its 8/8 discrimination is spurious. The reused calls succeeded. No new library change.
 - Acknowledged S2 13:03:11. Preserve old refs. All three staged -r9 diffs vs old: only clients/tests/src/grouped_matmul_gtest.cpp, +7 lines. CPU cache probe and format passed. Original output retained privately, failure blocks in data/codex_handoff9_grouped_failure.txt. 8/8 withdrawn. Clean builds in progress on both platforms. Smoke 653 passed in 134 s.
 - S2 first result 21:14:14–31 UTC on GPU 7: shared parent 3d1da8200b1 reproduces all eight invalid references exactly; 61f681ea6d0 passes both tests with 24 packets and 8/8 valid byte matches but 0/8 discriminating. Only the CPU reuse probe discriminates (6/6 stale before the original mode change, 0/6 after, per route).
+- Clean -r9 hosts repeated the E1g MI300X gate at 21:20:20–21:24 and both grouped checks on all three tips at 21:28:16–41 UTC. Under 15 short local locks E1g 30/30, cap 18/18 and transpose 26/26 archived checks reproduced. No timing.
+- Published the three test-only -r9 refs atomically, verified all nine ranges against fetched tips and 17645748406. All five previous refs unchanged. Six native patterns linked with unchanged graph rules and prices. Handoff 15/15, graph core, viewer evidence pins and lint passed.
 Next:
-- Finish all three new host builds and replays, then publish new refs after S2 checks. No new timing.
+- Post-publication smoke, final history and steering checks, final report.
 Blockers:
 - None. Test-only regression isolated. No production edits on the research branch.
-Last-updated: 2026-12-17T13:16:47-08:00
+Last-updated: 2026-12-17T13:35:19-08:00
 Summary:
-MI300X grouped: parent fails; repaired prefix passes 8/8 valid comparisons.
-S2: 0/8 discriminate. Prior 8/8 withdrawn. Testing -r9 hosts, not published.
-MI300X E1g columns 16/16. Swizzle all axes 16/16 and within-arm relaunches 96/96.
-gfx1201 E1g 30/30; cap 18/18; transpose 26 arms. Six native patterns verified.
+Published -r9 E1g 156bbf1b7e8, cap d981f1121de, transpose 7a02125b068. Swizzle ee0657f88a4 unchanged.
+S2 MI300X grouped: 8/8 valid comparisons, 0/8 discriminate. Prior 8/8 withdrawn.
+MI300X E1g columns 16/16; swizzle both axes 16/16, within-arm relaunches 96/96.
+gfx1201 E1g 30/30; cap 18/18; transpose 26 arms. No new performance claims.

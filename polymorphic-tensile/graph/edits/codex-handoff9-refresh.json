@@ -36,7 +36,111 @@
       "row": {"window": ["20:40:24", "20:40:57"], "before": [131, 900], "after": [132, 900], "idle_devices_outside_lock": [8, 8]},
       "column": {"window": ["20:41:01", "20:41:32"], "before": [131, 900], "after": [131, 900], "idle_devices_outside_lock": [8, 8]},
       "grouped_before": {"window": ["20:58:54", "20:59:04"], "before": [131, 900], "after": [134, 900], "idle_devices_outside_lock": [0, 8]},
-      "grouped_parent_fix": {"window": ["21:14:14", "21:14:31"], "before": [131, 900], "after": [136, 900], "idle_devices_outside_lock": [8, 8]}
+      "grouped_parent_fix": {"window": ["21:14:14", "21:14:31"], "before": [131, 900], "after": [136, 900], "idle_devices_outside_lock": [8, 8]},
+      "e1g_r9_preflight": {"window": ["21:18:49", "21:18:51"], "before": [131, 900], "status": "Missing frame lock marker, rejected before HIP. No launches."},
+      "e1g_r9": {"window": ["21:20:20", "21:21:24"], "before": [131, 900], "after": [136, 900], "idle_devices_outside_lock": [8, 8]},
+      "grouped_r9": {"window": ["21:28:16", "21:28:41"], "before": [131, 900], "after": [135, 900], "idle_devices_outside_lock": [0, 7]}
+    },
+    "r9": {
+      "common_test_fix": "61f681ea6d0",
+      "scope": "All old-to-new diffs identical to grouped_gfx942.reference_repair.diff_tree_sha256. Both grouped tests passed on each tip; no GPU discrimination. Separate releases, no additional price observations.",
+      "local": {
+        "successful_short_windows": 15,
+        "start": "2026-12-17T13:29:56-08:00",
+        "end": "2026-12-17T13:31:36-08:00",
+        "max_wrapper_seconds": 21,
+        "checks": "Each retains the two original gfx1201 skips, 12/12 single reset and 2/2 precedence. Cap and transpose 31/31 coverage; parent 30/31. No counter or latency collection."
+      },
+      "series": {
+        "uso2-start-count": {
+          "old_tip": "5ecc792883c",
+          "branch": "pt/handoff-uso2-start-count-r9",
+          "tip": "156bbf1b7e8813a03c41499b9bbc8d117d44e72b",
+          "grouped_gfx942": {
+            "client_sha256": "750404d2aac2450aa6c4f56d823e407915fd560095511dd1f49f8307e0010252",
+            "frontend_sha256": "8dc5c0558e17f68b0f63a4ec8efc87ba3c96027cc4a73aa400de4af9040f9236",
+            "host_sha256": "bafc10c0be56a6623e85bded19b7db9520b5c62dde02592cf65ca4b069d485dc",
+            "stdout_sha256": "e497c0c7f873baddf61aec912996c07d4e86beafa626bedbaa9bab7b427fcfc2",
+            "successful_grouped_packets": 24,
+            "valid_fresh_comparisons": 8,
+            "discriminating_transitions": 0
+          },
+          "local_gfx1201": {
+            "client_sha256": "83778b53c65e57d284d339f3ce182bfc46ee84d7b87dd40c9b573eb909460037",
+            "store_sha256": "0f4732117d89c12e4a24ff5c4dffded8d7b12c10f506fd0795122586ec159d51",
+            "frontend_sha256": "7afb7e7aac0aac843e00632d119203500c8c575f4212dc77b0e9b3c73542463c",
+            "host_sha256": "a618fdfca87847265bcfadc3e34d1649123f9de9ef56cd4aa345b0ac281c0bc8",
+            "focused_passed": 25,
+            "skipped": 2,
+            "store_passed": 43
+          },
+          "repeat": {
+            "gfx942_complete_transcripts": 16,
+            "gfx942_stdout_sha256": "2eecb35fdc812298deb842a98d03d66420e011309c312406304feaa731054c92",
+            "gfx1201_exact_receipts": 30,
+            "gfx1201_sha256": "0b1367bf1b5cd5daa5d99c766543c82adbe2b3158aac71376fe87c90fa6debbb"
+          }
+        },
+        "col-band-cap": {
+          "old_tip": "9640a3857e1",
+          "branch": "pt/handoff-col-band-cap-r9",
+          "tip": "d981f1121de9c396d075a0e58eedf6cf865a448e",
+          "grouped_gfx942": {
+            "client_sha256": "e616752c24e07f845025a37f7fd971314d04e9fc43110e6bc06b60f04f9335db",
+            "frontend_sha256": "72d814d3dbe6d3c635f3bdb50bc383dd9dd96e5c98c629d337c6bdf35f0dd0b8",
+            "host_sha256": "45714c80d1a6d0f9374ecaf4f679b108d62231c813211572e2dd119dec97043e",
+            "stdout_sha256": "54c2fbf2603629dc0c0661685be65e41c10ceb06179b492f419cb40b6dacb2ad",
+            "successful_grouped_packets": 24,
+            "valid_fresh_comparisons": 8,
+            "discriminating_transitions": 0
+          },
+          "local_gfx1201": {
+            "client_sha256": "09052fb12e262c8a177f37955f61b5c87b0ca2c0aac3d9a387f8c994cc9255b3",
+            "store_sha256": "f98884d357790a5dde512b2d7991bca40a6dfd1f0ba0c7ac2873962535f3fddb",
+            "frontend_sha256": "b2981e21d05ebd27e043976f8008edcd736e8313e63c9d03cc1769fa7932676e",
+            "host_sha256": "4a142591ea69ac4403c4e567a45250739936577f0a7007b8a750704d875315e2",
+            "focused_passed": 23,
+            "skipped": 2,
+            "store_passed": 43
+          },
+          "repeat": {
+            "build_qualified": "63918c735b4e29eb2370f9d51942e6292be973d578d09de4c648ccc9f33c7ce7",
+            "build_controls": "82c8302fd94fe1aab4647bd9915ff19cf1c7f73fa6b7eae217415147863e03f8",
+            "column_probe_sha256": "020478d3266f8a5cc3d72da2d16b46b4eedb024c263ad60b1afe57d21b9a8ac4",
+            "matched_calls": 18,
+            "duplicate_column_passes": 6
+          }
+        },
+        "col-transpose": {
+          "old_tip": "f64e8be3839",
+          "branch": "pt/handoff-col-transpose-r9",
+          "tip": "7a02125b068d2a4e1077918ea7aa0ca7084a81a2",
+          "grouped_gfx942": {
+            "client_sha256": "0e2ebbd60f077168ca5098051cdbfb734c232783e1a32d7df369b1e83994016c",
+            "frontend_sha256": "29fe1e79ddf354efd8474e775ff503cff79e58820369da808d7d0125ab817722",
+            "host_sha256": "cf19a95ad1cebf7c7f039fc86a15887f1cef7136fb25eda0e910bf644ad9bfdf",
+            "stdout_sha256": "7a7e3cb31b572dcaf0d0c942f465e10aac454fc378a11caf1f5161899f7047a6",
+            "successful_grouped_packets": 24,
+            "valid_fresh_comparisons": 8,
+            "discriminating_transitions": 0
+          },
+          "local_gfx1201": {
+            "client_sha256": "e8128752ecb38d8d4491ea7794a1f0ff1d1c5c342965c9dbd0565587858f947b",
+            "store_sha256": "3ac56a1f9fcfb68c1150211f65766f87058a4d2cd89323f773a6b84fdad0674e",
+            "frontend_sha256": "ab2d72fe5ee1f32a0c1a1c0cd6eb8f1f621f2c9cae04913af54cfafa317a0966",
+            "host_sha256": "691dd812bc61e03c2be4a0f026cb1c8c903011e24a4b1a874aa244072a567784",
+            "focused_passed": 25,
+            "skipped": 2,
+            "store_passed": 43
+          },
+          "repeat": {
+            "client_sha256": "6cd0d3046679b3e336f8f954110dadaccc53a15ef02a924d4c8cc25e04a9973a",
+            "images": "8f16c949a07424abdb8c3d8c2f7c2db861400f5ce0baebed5ea271b8a5cdbeff",
+            "matched_arms": 26,
+            "duplicate_column_cells": 5
+          }
+        }
+      }
     },
     "grouped_gfx942": {
       "protocol_commit": "0a30c99b4ba",
