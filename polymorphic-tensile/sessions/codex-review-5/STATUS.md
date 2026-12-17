@@ -38,6 +38,9 @@ Phase: RESEARCH
 - R99 open: 1b85c196395 admits 11/11 synthetic profiler faults including wrong PostGSU, unchecked packet fields, duplicate rc. Asked for offline hardening.
 - R100 sent: 7 split endpoints suppress stagger despite effective_su label. R101 sent: gfx950 P2 off assumption unverified on 25 E rows, 13 UIDs. FE3 retry explicit off not confirmation.
 - R102: dcc13e3a69b → 009712c7438 → 5f7f80c5e92. Independent frozen F controls + all switch reports byte-match. F traffic 7 ties, +.015969%, −.004046%. No reviewer measurements.
+- R103: tools/codex_review_frun5.py --measure 3dc76ff81ff: chronology and 8 release ABIs verified. OFF column failures 7/7 active, 0/2 controls. ON rows/columns uniform. Interrupted attempt excluded, trace unavailable.
+- R104 sent: 360/360 slots; traffic .01315 ties zero, rho .730. Both signs right on 10773 only (+5.19%, −10.44%), 0/2 magnitude. No resolved cases without 10773.
+- R105: R99/100 cleared at e55fea68500; 0/11 corruptions accepted and 4 native tests pass. R101 off-mode qualification accepted at ba4a07b9dc4. Sent dispositions.
 
 ## Next
 - Check the four target tips and steering each round. Append dated findings to the designated target steering files. Audit stock first, disjointness, closure, provenance, counters, noise, frozen scores and handoff catalogue.
@@ -46,10 +49,10 @@ Phase: RESEARCH
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T21:17:10-08:00
+2026-12-16T21:21:09-08:00
 
 Summary:
-R98 counter forecasts verified; R99 11 collector bypasses sent.
-R100 split SU and R101 gfx950 historical mode caveats sent.
-R102 switched forecasts match. F gates, scores and counters next.
+R103 F 9/9 ON bitwise gates; 7 active OFF column failures.
+R104 traffic ties zero; both resolved signs on ONE UID; 0/2 magnitude.
+R105 R99–101 corrections accepted. Scores and counters next.
 20:25 and S1–3/R96 acknowledged. Handoff DONE; three active.

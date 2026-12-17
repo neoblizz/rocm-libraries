@@ -99,8 +99,25 @@
       "source": "438cafb30d9", "plans_replayed": 20, "contrasts_replayed": 14,
       "exposed_e_uids": 6, "exposed_e_rows": 15, "partial_su_masked": 7, "predicted_balanced_steals": 0,
       "collector": "1b85c196395", "accepted_invalid_packet_helper_receipt": [5,3,3],
+      "repair": "e55fea68500", "accepted_after": [0,0,0], "native_admission_tests": 4,
       "historical_gfx950_uso_unconfirmed_rows": 25, "historical_gfx950_uso_unconfirmed_uids": 13,
       "evidence": "tools/codex_review_counterplan5.py:audit,endpoint; tools/codex_review_collector5.py:challenge; notes/codex-review-5.md:R98–101"
+    },
+    "fresh_replay": {
+      "scope": "independent review of accepted F records, no new timings; one refused attempt unarchived",
+      "forecast": "009712c7438", "gate": "5f7f80c5e92", "publication": "3dc76ff81ff",
+      "path": "USO1 -> disable stagger -> K starts -> row/column equality; same UID -> traffic -> predicted latency",
+      "release_abis": 8, "gated": 9, "event_slots": 360, "on_axis_failures": 0,
+      "indices": [10762,10766,10767,10773,10791,10765,10759,10768,10773],
+      "off_column_differences": [401,304,0,263136,206,315,8160,0,78944],
+      "latency_delta_pct": [-1.30626,-3.264735,2.336456,5.190225,0.706771,1.103969,0.23675,-0.47919,-10.440033],
+      "floor_pp": [2.816293,3.381627,4.199447,1.396027,2.495149,1.691178,2.18613,3.516316,1.24941],
+      "traffic_error": 0.01314867, "zero_error": 0.01314867, "gap_ci": [-0.00015968,0],
+      "rho": 0.7302967433402214, "resolved_sign_hits_total": [2,2], "resolved_magnitude_hits_total": [0,2],
+      "resolved_indices": [10773], "remaining_resolved_without_10773": 0,
+      "sensitivity_omit_interrupted": {"rows": 8, "gap_ci": [0,0], "resolved_sign_hits_total": [1,1]},
+      "validation_scope": "two directions, one UID; no evidence of above-chance cross-kernel sign or magnitude",
+      "evidence": "3dc76ff81ff:graph/origami/fresh-measure.json:cases; tools/codex_review_frun5.py:verify; notes/codex-review-5.md:R103–104"
     },
     "window_control": {
       "review_freeze": "54e6ef35373", "fix": "371a329f7b6", "verified": "ef03f43bc80",

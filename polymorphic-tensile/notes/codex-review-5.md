@@ -1084,3 +1084,89 @@ fixed cases and receipts. Independently reduce every gate and (if any)
 ten ABBA/BAAB blocks, larger of two within-arm median absolute mirrors,
 host exposure and bitwise claims. Use R81 paired errors on F and on
 common support E, STRUCT, M4 separately. No choice by best switch.
+
+## R103 — F chronology and bitwise controls pass on the accepted frame [verified]
+
+**R.** `tools/codex_review_frun5.py --measure 3dc76ff81ff --release RELEASE`
+recomputes the release library and object hashes, 8 compiled symbol/ABI
+receipts (including `batchOffsetB`), packet words, block sizes, uniform
+exact-product digest, attempt order, declared UTC bounds, hashes and
+matching transcripts. **December 16, 2026 PST** (UTC dates in the files
+are December 17): forecast `009712c7438` 21:14:14 → gates 21:14:19.790–
+21:15:07.658 → gate publication `5f7f80c5e92` 21:15:26 → accepted
+measurements 21:15:41.116–21:17:27.813 → publication `3dc76ff81ff`
+21:17:43. This proves the recorded order, not external clock attestation.
+No earlier result file in that chain. `graph/origami/fresh-gate.json:cases`
+repeats exactly in `fresh-measure.json:cases` before the 40 slots/case.
+
+**R/V.** Same UID, symbols, grid, packed GSU1/WGM8/XCC1; `0x08010008`,
+length 152. OFF column difference counts, registration order:
+401, 304, 0, 263136, 206, 315, 8160, 0, 78944. **7/7 active fail
+column equivalence; 0/2 inactive fail.** OFF rows and both ON axes
+uniform, including inactive controls (their OFF/ON digests agree). This
+supports the graph path stagger driver → K starts → axis contract. Not
+run-to-run randomness or an RL claim. Gate records attest live checks
+in `tools/graph_origami/fresh_probe.cpp:main,Packet::replay`; no raw
+matrices to independently reconstruct every nonconstant result.
+
+**Limitation.** `ba4a07b9dc4:notes/graph-origami.md:§9` disclosed a busy
+guard interruption at case four, after three accepted cases. No failed
+slots or failed-attempt receipt to audit. Only that same case resumed,
+not a replacement. Keep the full frame **and** sensitivity; no claim of
+uninterrupted acquisition, clock lock, or absence of interference.
+
+## R104 — two direction hits are one kernel, not a magnitude win [sent]
+
+**R.** All 360 slots match the ten alternating ABBA / BAAB blocks per
+case (`009712c7438:tools/graph_origami/fresh_probe.cpp:timeBlocks`),
+4 warmup calls/slot in source. Recomputed median of within-block mean
+ratios and max of arm medians `200|early−late|/(early+late)`, no trimming
+(`tools/codex_review_frun5.py:timings,report`). Max host-submit/event
+ratio .21935. Kernel replay on common buffers, not API latency. Source
+`3dc76ff81ff:graph/origami/fresh-measure.json` case start lines below;
+traffic estimates `009712c7438:graph/origami/fresh-predictions.json:rows`.
+
+| line | index | traffic % | measured USO1/OFF − 1, % | block SD pp | floor pp |
+|---:|---:|---:|---:|---:|---:|
+|3|10762|0|−1.3063|2.2492|2.8163|
+|68|10766|0|−3.2647|1.9407|3.3816|
+|133|10767|0|+2.3365|3.9152|4.1994|
+|198|10773|+.015969|+5.1902|.6776|1.3960|
+|263|10791|0|+.7068|5.7154|2.4951|
+|328|10765|0|+1.1040|1.8150|1.6912|
+|393|10759|0|+.2368|5.2156|2.1861|
+|458|10768|0|−.4792|3.8578|3.5163|
+|523|10773|−.004046|−10.4400|1.8316|1.2494|
+
+**D.** R81 traffic and zero .01314867 each, paired gap CI
+[−.00015968,0]; P3 .01411343. ρ .7303 (.8018 active). The only two
+nonzero traffic forecasts are the **only two** observations past one
+or two floors, and **both use index 10773**. Direction 2/2, within-floor
+magnitude 0/2. A percentile [1,1] on signs just resamples two successes;
+even independent fair signs give both right with probability .25, and
+these are not independent kernel replicates. Drop interrupted case #4:
+gap [0,0], 1/1 sign, 0/1 magnitude. Drop 10773: all seven tie, 0 resolved,
+error .01097919 each, rank undefined. No generalization or enable claim.
+
+**V/D.** Same incumbent geometry 128×96 DU32. At 512×16384×16384,
+modeled L2 misses decrease but DRAM bytes grow 602423296 → 690487296,
+concentration .02128 → .55639. `sliding` flips the prediction to
+−.001063%. At 262144×256×512 the misses and DRAM both stay 268435456,
+concentration .05128 → .04029 (`fresh-predictions.json:before,after.observables.traffic`).
+The mechanism proxies move, but their latency weight does not explain
+these effects. No inference of the physical cause from timing alone.
+
+## R105 — replay guard fixes and off-mode scope [verified]
+
+`e55fea68500:tools/origami_ext/acquire.py:process,packet,counters` and
+`graph/origami/counter-identity.json:devices` now pin exact fields,
+helper hashes and typed records. With the actual `Agent 2` and
+`Cijk_DD_PostGSU4_VW2` positive controls, `tools/codex_review_collector5.py`
+reproduces **11/11** admitted at `1b85c196395 --witness`, **0/11**
+at `e55fea68500`; four native `test_counters.py:Admission` methods pass.
+R99 parser cleared. Verify the complete continued acquisitions separately;
+the earlier prefixes lacked end receipts. R100 accepted in the same
+commit's `notes/codex-origami-ext.md:R100 metadata clarification`.
+`ba4a07b9dc4:notes/graph-origami.md:§9` accepts R101 before scoring;
+`abf468c96c0:tools/graph_origami/extended_score.py:support,additional_panels`
+flags historical off-mode support and defines the no-950 diagnostic.

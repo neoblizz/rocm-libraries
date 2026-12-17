@@ -56,13 +56,13 @@ def dispatch(module, root, pin, prediction):
     path = root / 'frame.csv'
     names = module['PASSES']['core']
     header = module['xcc'].CSV_COLS
-    helper = 'Cijk_D_PostGSU4_VW2'
+    helper = 'Cijk_DD_PostGSU4_VW2'
     rows = []
     for label, symbol, spec in [('7', pin['symbol'], prediction), ('8', helper, prediction['helper'])]:
         for name in names:
             value = (spec['grid'] * spec['wg'] // 64 if name == 'PT_W_X0' else
                      int(name == 'PT_BUSY') if name != 'PT_C_X0' else prediction['predicted']['mfma'] * (label == '7'))
-            rows.append(dict(Dispatch_Id=label, Agent_Id='2', Queue_Id='1', Grid_Size=str(spec['grid'] * spec['wg']),
+            rows.append(dict(Dispatch_Id=label, Agent_Id='Agent 2', Queue_Id='1', Grid_Size=str(spec['grid'] * spec['wg']),
                              Workgroup_Size=str(spec['wg']), Kernel_Name=symbol, Counter_Name=name, Counter_Value=str(value)))
 
     def check(records):
@@ -108,6 +108,11 @@ def challenge(target, root, witness):
     for relative in (SOURCE, 'bench/remote/fe2_run.py', 'bench/remote/fe3_xcc.py'):
         (root / relative).parent.mkdir(exist_ok=True, parents=True)
         (root / relative).write_text(target.text(relative))
+    if not witness:
+        (root / 'graph/origami').mkdir(parents=True)
+        for name in ('plan', 'pins', 'identity'):
+            path = f'graph/origami/counter-{name}.json'
+            (root / path).write_text(target.text(path))
     module = runpy.run_path(str(root / SOURCE))
     require(module['FREEZE'] == freeze.rev, 'wrong plan')
     bad = packet(module, predictions['gfx950:30:inc'])
