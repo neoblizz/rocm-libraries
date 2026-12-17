@@ -26,6 +26,8 @@ Phase: RESEARCH
 
 - **R47 STRUCT preflight** `tools/codex_review_struct4.py 7b4a6a37990 --list`: M1 22/7 pins; M2 11/9 plus 5 probe-only attempts; M3 10/5 tiles; M4 three observed 10555. Check BOTH pin and macro key, see R47. 32 archived replay commands finished; E guard diagnostic is not closure.
 
+- **R48 STRUCT** spec deliverable 3: `graph/schema-v2.md:1` and `tools/graph_viz/generate.py:V2` require graph-v2/3. Schema 2 refers to param-graph.json on MAG. Do not downgrade. `tools/codex_review_pub4.py --active` for new scope.
+
 ## Next
 - STRUCT publication order, disjoint ID and held-out problem/family CIs; MAG D0 follow-ups and ongoing replay checks.
 
@@ -33,10 +35,10 @@ Phase: RESEARCH
 - None. MAG and STRUCT in scope.
 
 ## Last-updated
-2026-12-16T17:53:40-08:00
+2026-12-16T17:54:59-08:00
 
 Summary:
 R47 STRUCT: tools/codex_review_struct4.py 7b4a6a37990 --list
-MAG exclusions: M1/M2 7/9 pins, M3 five keys; check both.
+R48 overlay graph-v2/3; schema 2 is param-graph.json.
 R46 steering acknowledged; MECH merged, MAG + STRUCT.
 MAG D0 R30/32/42/45 remain; R40 .687 rank is mixed.

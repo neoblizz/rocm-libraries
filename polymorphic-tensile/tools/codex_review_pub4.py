@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_pub4.py [--base] [--history] [--records] [--strict] [--tips MAG MECH REVIEW]."""
+"""Usage: codex_review_pub4.py [--active] [--base] [--history] [--records] [--strict] [--tips MAG PEER REVIEW]."""
 
 import argparse
 import ast
@@ -21,6 +21,8 @@ from codex_review_support4 import BASE, archive
 DATA = 'd41ad64c59a8bee7b943154f76d23727a62d035e'
 FORK = '9adc6cf75025dfc31a29d9a20cd549ba87c15ea9'
 TARGETS = ('graph-mag-2', 'codex-mech', 'codex-review-4')
+ACTIVE = ('graph-mag-2', 'codex-struct', 'codex-review-4')
+STRUCT_BASE = 'cbc30b578f0'
 PREFIX = 'polymorphic-tensile/'
 PIN = r'\b(?:[0-9a-f]{11}|[0-9a-f]{40})\b'
 LINK = re.compile(rf'(?:(?P<pin>{PIN}):\s*)?(?P<path>\b(?:graph|tools|notes|data|bench|handoff)/'
@@ -56,6 +58,17 @@ def published(name, revision=None):
     return snapshot
 
 
+def fork_point(snapshot, name):
+    if name == 'codex-struct':
+        require(ancestor(STRUCT_BASE, snapshot.rev), 'missing structural spec')
+        return Snapshot(STRUCT_BASE).rev
+    if name == 'codex-review-4':
+        common = git('merge-base', snapshot.rev, 'origin/polymorphic-tensile').decode().strip()
+        if common != snapshot.rev:
+            return common
+    return BASE
+
+
 def data_pin(target, strict):
     require(ancestor(DATA, BASE), 'unreachable shared data')
     lines = git('ls-tree', '-r', DATA, '--', PREFIX).decode().splitlines()
@@ -79,7 +92,8 @@ def data_pin(target, strict):
 @cache
 def origin_of(pin):
     commit = Snapshot(pin).rev
-    for branch in ('polymorphic-tensile', *(f'pt/{name}' for name in TARGETS), 'pt/handoff-col-band-cap'):
+    for branch in ('polymorphic-tensile', *(f'pt/{name}' for name in TARGETS), 'pt/handoff-col-band-cap',
+                   'pt/codex-struct'):
         if ancestor(commit, 'origin/' + branch):
             return branch
     raise ValueError(('not on an expected origin ref', pin))
@@ -107,7 +121,8 @@ def blob_digest(revision, path):
 
 
 def records(snapshot, name):
-    paths = git('diff', '--name-only', BASE, snapshot.rev, '--', PREFIX + 'graph/edits').decode().splitlines()
+    start = fork_point(snapshot, name)
+    paths = git('diff', '--name-only', start, snapshot.rev, '--', PREFIX + 'graph/edits').decode().splitlines()
     paths = [path.removeprefix(PREFIX) for path in paths if path.endswith('.json')]
     pins, citations, bindings = set(), set(), set()
     foreign = PEER_FILES if name == 'codex-mech' else {}
@@ -138,8 +153,8 @@ def records(snapshot, name):
             origin_of(pin)
         if blob_digest(pin or snapshot.rev, path) != digest:
             require(not pin, ('wrong explicit pin', pin, path))
-            revisions = git('log', '--format=%H', BASE + '..' + snapshot.rev, '--', PREFIX + path).decode().splitlines()
-            older = next((rev for rev in (*revisions, BASE) if blob_digest(rev, path) == digest), None)
+            revisions = git('log', '--format=%H', start + '..' + snapshot.rev, '--', PREFIX + path).decode().splitlines()
+            older = next((rev for rev in (*revisions, start) if blob_digest(rev, path) == digest), None)
             require(older, ('no corresponding source version', path))
             historical.append((path, older[:11]))
     print('records', len(paths), 'pins by origin', dict(owners), 'citations', len(citations),
@@ -186,12 +201,12 @@ def history(start, stop):
     print('history', start[:11], stop[:11], 'blobs', len(blobs), 'flagged blobs', dict(hits),
           'message/path hits', {key: count for key, count in messages.items() if count})
     require(not hits['policy'] and not messages['policy'], 'policy marker in published history')
-    if start == BASE:
+    if start != FORK:
         require(not hits and not any(messages.values()), 'review session privacy flags before release')
 
 
 def scope(snapshot, name):
-    span = BASE + '..' + snapshot.rev
+    span = fork_point(snapshot, name) + '..' + snapshot.rev
     names = git('log', '--format=', '--name-only', '--no-renames', '-m', span).decode().splitlines()
     paths = {path for path in names if path}
     require(paths and all(path.startswith(PREFIX) for path in paths), 'out-of-scope change')
@@ -206,20 +221,21 @@ def scope(snapshot, name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--active', action='store_true', help='R46 steering: peer is codex-struct, not codex-mech')
     parser.add_argument('--base', action='store_true', help='also scan inherited project history')
     parser.add_argument('--history', action='store_true', help='scan session-divergent history')
     parser.add_argument('--records', action='store_true', help='verify edit pins, explicit links and path-digest pairs')
     parser.add_argument('--strict', action='store_true', help='require merged-data repin')
-    parser.add_argument('--tips', nargs=3, metavar=('MAG', 'MECH', 'REVIEW'))
+    parser.add_argument('--tips', nargs=3, metavar=('MAG', 'PEER', 'REVIEW'))
     args = parser.parse_args()
     archive()
     if args.base:
         history(FORK, BASE)
-    for name, revision in zip(TARGETS, args.tips or [None] * 3, strict=True):
+    for name, revision in zip(ACTIVE if args.active else TARGETS, args.tips or [None] * 3, strict=True):
         target = published(name, revision)
         scope(target, name)
         if args.history:
-            history(BASE, target.rev)
+            history(fork_point(target, name), target.rev)
         if args.records:
             records(target, name)
         if name == TARGETS[0]:

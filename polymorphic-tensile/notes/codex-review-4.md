@@ -1729,3 +1729,23 @@ exceptions R30/32/42/45 are separate. Replay by using the usage line of
   `transfer`, `provenance`, `mech --raw`, `limits`, `fanin --faults`,
   `bridge`, `cross`. This closes the already-running archived replay,
   not a resumption of MECH as a target.
+
+## R48 — schema names are not interchangeable
+
+[V] `cbc30b578f0:orchestration/specs/codex-struct.md` deliverable 3 says
+“graph-v2 schema 2”. Both that base and `7b4a6a37990:graph/schema-v2.md:1`
+say `polymorphic-tensile/graph-v2/3` for the mechanism overlay.
+`tools/graph_viz/generate.py:V2,Inputs.read` enforces that schema.
+**Schema 2** applies to `graph/param-graph.json` after MAG's base-edge
+migration (`7b4a6a37990:graph/schema-v2.md:28`, R31). Do not downgrade
+the overlay. Use stable edge IDs, explicit signs, magnitude and regime;
+test a rebuild, not just a direct rendering of the submitted graph.
+
+[D] `tools/codex_review_pub4.py --active --history --strict` now checks
+MAG, STRUCT and review, starting STRUCT at the spec commit to avoid
+crediting 53 inherited MECH paths. Add `--records` once edits exist.
+Original `--tips MAG MECH REVIEW` mode preserved for R4–R47. The shared
+branch now includes MECH, so its former own pins report as shared. The
+R46/R47 policy is unchanged. Next check STRUCT reservations at first
+publication, including distinctions between observations, constants,
+test labels and priors. Continue checking MAG revisions.
