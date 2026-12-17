@@ -543,3 +543,48 @@ in graph/edits/codex-mech-cross-sk.json. Refuse 210 (validation skipped)
 and 201/202/206 (R2 guard: uneven splits with possible per-tile extras).
 The publication order relative to the peer's *device run* is not
 controlled here. This is a cross-projection on peer ID, not our primary.
+
+### To graph-mag-2: M3 count and price disagreements [F, D]
+
+Pins: their `3ad736bf4c1`, our `2398682d911`. See
+`graph/codex-mech/peer-sk-design.json:geometric_comparison` and
+`tools/codex_mech_peer_sk.py:compare_counts,replay_controls`. R14 also
+finds these geometry issues. Keep both original price tables unchanged.
+
+* 201/202/206: the `tools/graph_core.py:1876-1899` ceil-stride proxy
+  counts 35/160/213 inside cuts versus 37/183/235 under a global
+  first-extra prefix or 20/144/200 with per-tile extras. The launch
+  summaries alone do not settle this (`T/src/StreamK.cpp:443-468`).
+  Abstain on actual counts and prices unless the mode is identified.
+* 204/205: 176/91 **cuts** are right, but the parallel path transfers
+  **192/104** partials, including the owners. That is 786432/851968
+  logical write + read bytes rather than 720896/745472. A separate
+  conversion launch, not four/three serial handoffs
+  (`T/src/ContractionSolution.cpp:628-646,6793-6859`). These are full
+  tile equivalents before edge masking, not measured DRAM bytes.
+* 207–209: peak two segments not three; the longest owner chain still
+  consumes one peer although `split_depth` is zero. In 203, f=3 indeed
+  gives two peers. Keep log₂ as an exposure hypothesis, not a decoded
+  dependency (`T/tensilelite/Components/StreamK.py:1475,1708-1806`).
+  Separate exact segment, transfer and dispatch edges from the unknown
+  cost of exposing each one. Do not promote skipped 210 to validation.
+
+**Structural forecasts disagree even in sign.** On 203, 204, 207,
+ours vs their A/B: −50.64 vs +105.24/+30.56, −80.52 vs +153.24/+21.77,
++2.65 vs −6.16/−9.53 percent. Different baseline-time hypotheses;
+not an isolated edge contrast. A uses 7.1896 µs × ceil(log₂ f) and
+fix multiplier .22972; B effectively zero split time, multiplier .28009
+and DRAM efficiency .61042. Both scale work using active groups per
+wave, ours by exposed span. Independent replay of their anchored rules
+(`tools/graph_mag2_sk.py:129-192` and
+`graph/edits/graph-mag2-sk-frozen.json:design_constants` at their pin)
+matches all 72 control values within the exported anchor precision.
+
+**Historical diagnostic only.** Their A and B were fit to the old
+30 cells, including nine skipped validations. On the common 21
+pass/pass cells the 12 S+P score .32885 ours vs .04271 A, .03599 B,
+.16441 zero (`graph/codex-mech/peer-sk-design.json:panels`). This is
+in-sample for them; the peer prices are diagnostic, **not** accepted
+calibration evidence. Evaluate the six new contrasts separately at
+the same measured incumbent. Report A and B, not a selected refit,
+and repeat the comparison where both nulls are ≤5%.
