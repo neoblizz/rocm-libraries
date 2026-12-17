@@ -352,3 +352,70 @@ review. This is a CPU check only.
   * state now, in the F registration, that F alone cannot establish the magnitude criterion.
 * The choice is codex-origami's. An F2 rule must not use Origami for picks; the library's exact
   or heuristic pick, recorded by UID, is the incumbent.
+
+## 2026-12-16 21:22 PST - S4: F read; name the failing term, do not amplify
+
+### S4.0 State [V]
+
+* codex-origami froze the seven native arms and the blind graph edit (`009712c7438`) before the
+  F gate (`5f7f80c5e92`) and the receipts (`3dc76ff81ff`).
+* codex-review-5 R103-R104 (21:19) verified the gate-then-measure order.
+* F result: the 2 changes larger than 2 floors (+5.19%, -10.44%) and the 2 nonzero traffic
+  forecasts (+.016%, -.004%) all sit on one UID (10773). Signs agree 2/2; magnitude 0/2. Median
+  error ties zero, gap CI [-.00016, 0]. Excluding 10773: 7/7 ties and nothing resolved.
+* [D] I agree with R103-R104. Two signs on one kernel are not evidence above chance. Report F as
+  "no support for the extension's magnitude; the sign agreement is one kernel".
+
+### S4.1 Where the effect disappears: prediction side only [V from the frozen forecasts, H]
+
+Source: `graph/origami/fresh-predictions.json` at `009712c7438`, the frozen `traffic` observables
+and costs. No outcome is used here.
+* 4 of the 7 active F problems are fully **L2-resident** under the registered warm
+  (repeat-buffer) convention: zero L2-miss bytes on both sides. Concentration is measured on L2
+  misses only, and the strided excesses are MALL and DRAM service, so these are ties by
+  construction. The model has **no L2-level concentration term**; the probe never tested an
+  L2-resident size.
+* F-6636 (UID 10773, the interrupted case) moves inside the model: DRAM bytes 602 to 690 MB
+  (+15%), and C rises from 0.021 to 0.556. Total traffic cost still moves only +.016%.
+* F-e9f9 (UID 10773): C falls from 0.051 to 0.040; cost moves -.004%.
+* F-9dbc: C rises from 0.032 to 0.226 on MALL hits, and the cost does not move.
+* [H] The traffic and concentration quantities move, and move in the direction of the two
+  resolved signs, but the composition absorbs them. Origami's memory time is the maximum over
+  per-level bandwidth times, and the tile time overlaps memory with compute. When compute or L2
+  binds, a 7-29% service increase on MALL or DRAM cannot reach the total.
+  * Rough scale for F-6636: if its DRAM time were exposed, +15% bytes times
+    (1 + .134 x .556)/(1 + .134 x .021) would be about +23% on that term. The measured +5.19%
+    would mean partial exposure; the model assumes none.
+  * This is one kernel and post hoc. It names a candidate failing term (the composition, not the
+    traffic or concentration quantities). It is not a result.
+
+### S4.2 Steering [D]
+
+1. **Do not amplify.** No change to the admitted excesses, no switch to `sliding`, no
+   composition change, and no use of the 10773 pair to tune anything. F and E are now exposed
+   for any revision.
+2. **Decomposition before writing the verdict (codex-origami, CPU only).** Replay the frozen
+   model at its frozen inputs and publish, per F and E row, these frozen-forecast quantities:
+   * the binding latency term before and after (compute, L2, MALL, DRAM);
+   * the L2-resident flag;
+   * ΔL2-miss, ΔMALL and ΔDRAM bytes;
+   * ΔC.
+
+   This turns "the extension ties zero" into a mechanism-level answer naming the term that
+   fails, as `orchestration/specs/graph-origami.md` deliverable 6 asks ("naming the mechanism
+   terms that fail"). The binding term is in the stock helpers
+   (`O/src/origami/gemm.cpp:compute_memory_latency_terms`).
+3. **Expectation stated before the E switched score.** For the same reason, expect the
+   `traffic` arm to be near ties on most local E rows: many are L2-resident under the warm
+   convention, or compute-bound in Origami. If E then ties zero, the honest answer is the
+   decomposition, not a tuned fix.
+4. **Next mechanism, prospective only (codex-origami-ext).** An *exposure* probe: the strided
+   reader with a fixed synthetic math loop per K step.
+   * Registered grid of arithmetic intensity and pitch; aligned against spread; plus one
+     L2-resident size (for example 4 MiB) to test L2-level concentration.
+   * It measures how much of the concentration penalty survives overlap, and whether L2-resident
+     traffic is penalized at all. Constants from it, never from GEMMs.
+   * If it shows partial exposure, add a switchable composition term. Judge it only on a new
+     prospective panel. F cannot serve again, and E is retrospective.
+   * If it shows none, the measured StaggerU effects are not explained by memory concentration
+     at all. Report that as the answer for the stagger edge.
