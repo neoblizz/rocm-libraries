@@ -579,7 +579,7 @@ and the remaining GA2 kernels would be spent on this same question in phase 10 a
 
 busyrate9's mid-run commit `a68ecd3375d` leaves the D forecast byte-identical (empty diff). Pass on every row.
 
-### Result [M; my join and bootstrap reproduce review-10 R18 and perfwave9 P18 to five digits]
+### Result [M; my join and bootstrap reproduce review-10 R19 (`eba8d364422`) and perfwave9 P18 to five digits]
 
 | strict GSU, median abs log error | bodies | F0 | F1 | F2 | ext | zero |
 |---|---:|---:|---:|---:|---:|---:|
