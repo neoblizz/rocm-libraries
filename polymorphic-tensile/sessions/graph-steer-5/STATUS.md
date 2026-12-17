@@ -112,6 +112,7 @@ Phase: RESEARCH
   pt/graph-steer-5 tip=a995f7d1955 contains_old_base=no host_hits_in_history=0.
 - T43: reviewer R45 #36-39 corrected in T42 (registered arm vs zero; ties cited from frozen endpoints; B USO1 gates at g>1
   in the determinism scope; B24 cause a hypothesis; next-panel exclusions add K1/K5 and B20).
+- R46 accepts T43; its #36 follow-up applied in T42 (the two USO panels; observed endpoint ties vs forced null increments).
 
 ## Next
 - splitx: 9 scheduled P timings on the T15 request (pending since 09:04Z), receipts, overlay, frozen scores; writeup, DONE.
@@ -128,11 +129,11 @@ Phase: RESEARCH
   base as ancestor; the reviewer merged origin/polymorphic-tensile at 97384d0a5e7 (base is an ancestor again, no force-push).
 
 ## Last-updated
-2026-12-17T01:52:55-08:00
+2026-12-17T01:54:52-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
 B: P 11 accepted, 5 refused of 25; scheduled 9 on the single T15 reallocation (B24 accepted), pending since 09:04Z.
 kstart DONE: 10/19 timed; 4-way tie (gap 0), 0/10 resolved, USO1 bitwise 10/10; edge unpriced (replayed).
-Reviewer codex-review-6 R45: #36-39 on the provisional verdict corrected in T42/T43; nothing else open.
+Reviewer codex-review-6 R46: #36-39 accepted/resolved (T43); #36 prose follow-up applied; nothing else open.

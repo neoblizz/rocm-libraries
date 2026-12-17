@@ -1441,9 +1441,12 @@ Notes on the rows:
 
 **Phase-level reading (provisional, P pending):**
 1. **Prediction.**
-   * Both MI300X panels with frozen forecasts end in exact ties with zero: A (109 UIDs, FP16) and
-     kstart (10 UIDs, BF16). Stock and extended Origami forecast no change for the USO1 clamp,
-     and the measured changes are small (median |log| .0039 and .0028).
+   * The two USO panels end in exact ties with zero: A (109 UIDs, FP16) and kstart (10 UIDs,
+     BF16). Corrected per R46 #36: P is the third frozen MI300X panel.
+   * Stock and extended Origami price no change for the USO1 clamp at the frozen endpoints. That
+     tie with zero is observed at the endpoints. The null constants and rates force only
+     ext+demand = ext and ext+kstart = ext.
+   * The measured changes are small (median |log| .0039 and .0028).
    * A tie by construction is neither a success nor a failure of the model on these panels. It
      shows that the graph's USO1 -> TIME paths are unpriced in Origami for these incumbents.
    * The only nonzero forecasts in phase 5 are the split arms. On gfx1201 the registered all-arm
