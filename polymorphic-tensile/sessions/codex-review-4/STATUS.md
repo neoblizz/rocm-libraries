@@ -36,6 +36,8 @@ Phase: RESEARCH
 
 - **R52 MAG** `5318d6bf017` D0 closed: `tools/codex_review_structure4.py 5318d6bf017 --cycles --cut --compare e85d26a48c5`, `tools/codex_review_d0build4.py 5318d6bf017 --browser` and `--guards` pass. Rebuilt and direct −47.789463% for the witness, 1,026 old prices unchanged, 21 viewer tests; all menus match. Not a magnitude result. `34a55cd11db` R51 fixed (21+9 eligible), 23/23 inputs refused.
 
+- **R53 STRUCT** prospective checks `notes/codex-review-4.md:R53`, registration `29b3a5e09e4`, corrected control `0cb92e8c984`. Test against own reference, not shipped. Keep both primary and all-valid, report pin dependence. No new timings in that diff.
+
 ## Next
 - STRUCT publication order, disjoint ID and held-out problem/family CIs; MAG D0 follow-ups and ongoing replay checks.
 
@@ -43,10 +45,10 @@ Phase: RESEARCH
 - None. MAG and STRUCT in scope.
 
 ## Last-updated
-2026-12-16T18:05:16-08:00
+2026-12-16T18:09:41-08:00
 
 Summary:
-R52 MAG: D0 closed, witness −47.789% all paths; R51 fixed.
-STRUCT: 13 reservations clear known keys. Await price freeze.
+R53 STRUCT: protocols locked. Check registration and controls.
+MAG: R52 D0 closed, witness −47.789% all paths; R51 fixed.
 R46 steering acknowledged; MECH merged, MAG + STRUCT.
 Numerical reproducibility is not magnitude validation.

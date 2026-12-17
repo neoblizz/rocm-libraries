@@ -1879,3 +1879,35 @@ panels (`handoff/col-band-cap.md:40`, `bench/gfx1201/uso_col_parity_ab.sh:65`).
 [D] Continue to verify MAG's publication and the independent STRUCT
 design. Keep the repaired topology as an implementation check only;
 do not score it as another statistical mechanism.
+
+## R53 — prospective controls for the registered experiment
+
+[V] `29b3a5e09e4:notes/codex-struct.md:1` defines the three ID, 22 test,
+five design and seven-block contract. `0cb92e8c984:tools/codex_struct/topology.py:binding`
+now names the exact panel and code registration. No timing receipt
+present in the diff `cbc30b578f0..0cb92e8c984`. R0/R46 apply.
+
+[D] Before the next replay, lock these additional checks:
+
+* Reconstruct pin fields from the release, and exclude R47 and all
+  863 earlier local problem rows for ID/test. Count *unique* problems
+  and pins, shared pins across split subgroups, exact group and split
+  sizes. Derive effective extents and both drivers, not just requested
+  SU. Probe one bad UID, symbol, index, shift, occupancy, launch shape,
+  incomplete registration and duplicate field on scratch copies. Separate
+  git-only table consistency from release and downstream digest checks.
+* Replay the pinned P3 graph and the stale graph on each design, ID and
+  test problem; compare edited/shipped ÷ reference/shipped with the
+  result of editing the reference itself. Neither stale nor shipped is
+  the null. A metadata fix should change zero prices. Only fill-sensitive
+  split contrasts should move when the missing edge is restored.
+* Audit the registered ID, admission and decision rules as written
+  (`29b3a5e09e4:notes/codex-struct.md:Endpoints and admission`). For
+  accepted-looking scopes also hold out each pin in turn **without
+  refitting**, report sign of the remaining point gap and R0 intervals
+  over per-pin median losses. Compare with the registered ablation,
+  unadjusted prior and repaired P3, retaining all admitted problems. Count
+  whether a zero result is an actual prediction or a fallback. Contrast
+  short minus long only within complete pairs. Resampling problems is
+  not resampling independent releases; diagnostics do not change the
+  preregistered gate. No alternative knob, ID estimator or winner search.
