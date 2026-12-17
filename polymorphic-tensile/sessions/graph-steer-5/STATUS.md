@@ -1,4 +1,4 @@
-Phase: RESEARCH
+Phase: DONE
 
 ## Done
 - Read specs (graph-steer-5, graph-predict-5, graph-origami "Scope and roles", codex-demand, codex-splitx, codex-review-6),
@@ -130,9 +130,11 @@ Phase: RESEARCH
   Reviewer R52 applied in T46/T47: #41 every signed latency change underpredicted by more than its floor (index 97 overstates
   absolute size, 95 matches it within floor; registered 0/20 unchanged); #42 the underfill panel tests the missed g=4
   forecasts, not any split win. T21a sent to splitx. All targets DONE: demand 5d07f81ac35, splitx e8ba747ad7d, kstart bc5d056d9cf.
+- finalize-history (polymorphic-tensile/orchestration/finalize-history.sh graph-steer-5, no --fix; base bc5d056d9cf):
+  pt/graph-steer-5 tip=bcbd737f79d contains_old_base=no host_hits_in_history=0
 
 ## Next
-- None. All targets DONE; final verdict T47 (corrected per R52 in T48); finalize-history recorded below.
+- None. All targets DONE; final verdict T47 (corrected per R52 in T48); finalize-history output recorded under Done.
 
 ## Blockers
 - None for steering. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
@@ -141,7 +143,7 @@ Phase: RESEARCH
   base as ancestor; the reviewer merged origin/polymorphic-tensile at 97384d0a5e7 (base is an ancestor again, no force-push).
 
 ## Last-updated
-2026-12-17T03:16:41-08:00
+2026-12-17T03:16:53-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
