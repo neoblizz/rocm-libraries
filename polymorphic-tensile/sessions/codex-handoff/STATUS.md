@@ -15,6 +15,8 @@ Phase: WRITEUP
 - tools/test_handoff.py 9 pass, graph_core.py check passed, viewer suite 21 pass (existing unclosed-file warnings). Offline Chromium: all 17 core and 26 independent records, visible measurements and alias navigation, 1,027 replays, no external requests or browser errors. Local HTML only.
 - Acknowledged 20:25 steering. Merged origin/polymorphic-tensile e10dc962140; read orchestration/specs/graph-origami.md. Origami now supplies performance/substitution edge estimates only, never selection. Structural graph unchanged. Continue handoff; future mechanism series only when explicitly requested by steering.
 - Sync rebased the two shared specs before publishing 36a88144ba5. Retained their canonical ancestry via a9b5b44202f (no tree delta). All four fork histories still pass; exact raw gate export identical, both cap host panels replayed. notes/handoff-index.md covers all 11 native fixes (substitution is an inadmissible baseline); links checked.
+- Index pushed at 4d9f5ca64a9. Replayed historical graph_mag_patterns.py with the original ten-pattern manifest in a clean archive of db6dd744142; output byte-identical. Documented this separately from live regeneration.
+- Preliminary finalize-history.sh codex-handoff: pt/codex-handoff tip=4d9f5ca64a9 contains_old_base=no host_hits_in_history=0
 
 ## Next
 - Verify latest steering and reviewer, run final history check, publish final status. No new timing or product edits planned.
@@ -23,10 +25,10 @@ Phase: WRITEUP
 - None. No private harness database configured.
 
 ## Last-updated
-2026-12-16T20:29:44-08:00
+2026-12-16T20:31:16-08:00
 
 Summary:
 - All four clean series pushed and verified against measured product blobs.
 - 30/30 E1g column launches passed. Not a claim of performance equivalence.
 - 15 IDs retained + two unpriced adapters. Viewer and evidence checks passed.
-- Index ready. Merged 20:25 steering. Final reviewer and history checks remain.
+- Index published. Merged 20:25 steering. Final reviewer and history checks remain.

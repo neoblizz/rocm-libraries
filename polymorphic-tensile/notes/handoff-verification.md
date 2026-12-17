@@ -19,6 +19,28 @@ The old `tools/codex_review_struct_limits4.py:102` and
 `tools/codex_review_pub4.py:166` test historical ancestry, **not** these
 replacement refs. Do not recreate a research parent to satisfy them.
 
+## Which pattern snapshot to replay
+
+`tools/test_handoff.py:PatternChecks` regenerates the native patterns in a
+temporary directory, compares the previous IDs, lookup inputs and ledger
+pairs, and checks evidence references and product links. The viewer uses
+the updated [catalogue](handoff-index.md). Its qualification panels are
+not new price functions, training examples or held-out forecasts.
+
+`tools/graph_mag_patterns.py:manifest_sha` binds the **old ten** native
+patterns. Do not refresh that digest to make a historical score accept
+the new catalogue. The original output reproduced byte for byte with:
+
+```bash
+old=$(mktemp -d)
+git -C .. archive db6dd744142 -- polymorphic-tensile/graph polymorphic-tensile/tools | tar -xC "$old"
+(
+  cd "$old/polymorphic-tensile"
+  python3 -B tools/graph_mag_patterns.py --out "$old/replayed.json"
+  cmp graph/eval/graph-mag-patterns.json "$old/replayed.json"
+)
+```
+
 ## Host checks
 
 Use a **separate clean source export and build directory per pin**.
