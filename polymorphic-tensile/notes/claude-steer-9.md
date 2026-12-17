@@ -286,3 +286,21 @@ s = r x (+1 if B splits, else -1):
   next mechanism: attribution, power probes and the replication check. It does not spend it on more of the same
   held-out test. Fresh kernels are the scarce resource, and each held-out draw uses some up. The library's static,
   batch-one universe has about 15,000 eligible kernels. About 2,500 are now exposed (waves 1-3, split8, perfwave9).
+
+### S4.7 Order-of-magnitude check for D4 (exposed rows; exploratory, sets no constant) [M, H]
+
+For the GSU pairs of perfwave9 A+B, the implied extra time in the split arm is T_split(measured) - T_unsplit(measured)
+x ext ratio. It is set beside a naive helper bill: fp32 partial read g x M x N x 4 B plus the D write, at 4 TB/s,
+plus a 4 us launch.
+
+| path, direction | n | implied extra in split arm, median (IQR) | naive helper bill, median | median T_split |
+|---|---:|---|---:|---:|
+| GA2, forced split | 83 | +19 us (14 to 33) | 37 us | 86 us |
+| GA2, natural split removed | 68 | +25 us (9 to 41) | 11 us | 61 us |
+| GA3, forced split | 332 | -10 us (-48 to 0) | 14 us | 45 us |
+| GA3, natural split removed | 295 | +3 us (1 to 8) | 5 us | 24 us |
+
+* **GA2 [H].** The GA2 gap is the size of a helper dispatch plus partial-buffer service. That fits D4's first
+  attribution target.
+* **GA3.** On forced splits ext overcharges by about 10 us, which points at the inline tree proxy.
+* These are exposed rows and a back-of-envelope bandwidth. busyrate9's event split of main and helper decides it.
