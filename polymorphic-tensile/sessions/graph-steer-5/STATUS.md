@@ -34,6 +34,9 @@ Phase: RESEARCH
 - T12: APPROVED panel 666e90adc6e (demand A6: 111 MI300X FP16 incumbents, USO 0->1; 91 active, 20 inactive), issued
   07:07:26Z, untimed gates only; my admit 111/111 clear, no overlap with splitx. Freeze needs a pre-declared decision
   rule, the ext-stock table, the L2-label breakdown and a USO1 bitwise determinism table.
+- T13: demand A6b preregisters the primary (ext vs zero; win iff CI upper < 0), Wilson rates and 15/20 inactive
+  specificity; R16 item 20 made a freeze condition (fixed in validate.py). splitx advised a two-stage freeze so the
+  idle gfx1201 GPU can time now, with a declared Slurm deadline for the 4 queued gfx942 gates.
   splitx D1/D2 accepted (128 MiB logical WorkspaceCheck explains all 4 refusals; dense reduction payload).
 
 ## Next
@@ -45,7 +48,7 @@ Phase: RESEARCH
 - None. Orchestrator ORCHESTRATOR.md has no steering after 22:06 (acknowledged).
 
 ## Last-updated
-2026-12-16T23:07:58-08:00
+2026-12-16T23:13:35-08:00
 
 Summary:
 A: MI300X demand probe null (replayed exactly); item C closed; A6 panel of 111 MI300X incumbents approved (untimed gates).

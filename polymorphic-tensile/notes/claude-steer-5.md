@@ -591,3 +591,25 @@ Fixed at `8ff80d55009`:
   on both arches, chosen before any price. Timed permits need `APPROVED freeze <sha>` plus `issued`
   and are bracketed by remote and workstation clocks. 58 CPU tests pass. 4 scheduled MI300X gates
   are queued in Slurm.
+
+## 2026-12-16 23:13 PST - T13: demand A6b rules; splitx two-stage freeze
+
+* [R] Demand A6b (`e7fe9b1a494`) fixes the inference before any price, which covers T12 condition 1.
+  * The single primary is ext vs zero on pooled paired UIDs. It becomes stock vs zero if their
+    frozen deltas are identical.
+  * Win if the paired 95% CI upper bound is below 0, loss if the lower bound is above 0, otherwise
+    inconclusive.
+  * Sign and within-floor rates are reported with Wilson intervals.
+  * Inactive specificity: at least 15 of 20 within one mirror floor.
+  * Reviewer R16 item 20 (gate-output binding at reduction) is fixed in `tools/demand/validate.py`
+    with 16 tests. I made it a freeze condition (T13 in demand's file).
+  * The untimed MI300X gates are running.
+* [D] splitx: the gfx1201 gate is complete (33/35), and only 4 scheduled gfx942 gates wait on Slurm.
+  So the local GPU should not idle (north star). I recommended a two-stage freeze:
+  * **L:** gfx1201 forecasts, plus every gfx942 rule, the code and the 21 final gfx942 forecasts.
+    It authorizes gfx1201 timing only.
+  * **P:** the 4 scheduled gfx942 forecasts, computed by the frozen code, then gfx942 timing.
+
+  Also: a Slurm deadline declared in L, after which the 4 cases are "not acquired: scheduler
+  resources" and stay in the denominator. No lane substitution, no resubmission, and any late
+  tranche is reported separately.
