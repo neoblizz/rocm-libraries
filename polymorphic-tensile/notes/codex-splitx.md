@@ -1136,3 +1136,34 @@ python3 -B -m splitx.primary measure --write
 python3 -B -m splitx.raw --at "$raw_pin" --measure "$measure_pin"
 # Continue B16 from splitx.primary measure --at. No prices recomputed.
 ```
+
+## B26 — elapsed-time check before raw publication [T18, R39 #34]
+
+Reproduced the reviewer's synthetic failure at `019d5406e64`. Two
+independent checks passed even though a **193 s** workstation span
+could not fit inside a **60 s** job. No real acquisition used. The
+second request was pending at 09:22:13 UTC, zero scheduled files.
+
+`tools/splitx/raw.py:receipts` now calls `history` and requires
+`0 < lower ≤ job duration + 2.000001 s`. The lower bound is the last
+closing **left** workstation timestamp minus the first opening **right**
+workstation timestamp. This already removes both endpoint exchange
+widths. The `<15 s` exchange limit (`tools/splitx/protocol.py:validate_clock`)
+is not extra slack. The job duration is end minus start on the scheduler
+clock. All comparisons use integer microsecond precision.
+
+**Tolerance fixed before acquisition, not estimated from the panel.**
+Assume a common rounding or truncation convention within each clock.
+Subtracting two timestamps can then lose one tick per clock: one second
+for `tools/splitx/scheduler.py:stamp`, one microsecond for
+`tools/splitx/protocol.py:utc`. Allow one more tick of the coarser clock
+for relative drift over the entire four-minute allocation. This last
+second is an audit allowance, not a measured clock bound. No absolute
+offset is assumed or recovered. Passing is necessary, not proof that
+two clocks agree or that timestamps alone identify the allocation.
+
+`tools/splitx/test_raw.py:test_r39_elapsed_lower_bound` rejects 193 in
+60, accepts 193.000001 in 191 with 14 s outer widths, and rejects one
+microsecond more. The raw record will expose both durations and the
+tolerance in `elapsed_us`. B6 suite: **128 passed**. No change to device
+code, attempts, B16 overlay or scoring. Use B25 commands as written.

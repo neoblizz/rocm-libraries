@@ -6,6 +6,7 @@ Only the normal two-allocation path is automatic. Preserve other files for revie
 """
 
 import argparse
+from datetime import datetime, timedelta
 from pathlib import Path
 import time
 
@@ -19,6 +20,10 @@ from splitx.protocol import approval_time, canonical, read, validate_clock, vali
 REALLOCATION = '45eb9e4e1f315c679d759a9b5379b1ab1078dd08'
 BARE_SHA = '088696d706101812325deba8e5259982b30cf2ff6ce8020a123f7083ef9e1a4f'
 RAW = ROOT / 'raw.json'
+SCHEDULER_TICK = timedelta(seconds=1)
+WORKSTATION_TICK = timedelta(microseconds=1)
+DRIFT_BUDGET = SCHEDULER_TICK
+TOLERANCE = SCHEDULER_TICK + WORKSTATION_TICK + DRIFT_BUDGET
 
 
 def history(request, final):
@@ -34,9 +39,11 @@ def history(request, final):
                             checked_utc=check, jobs=[first, completed])
     require(prior['checked_utc'] <= start <= end <= check and encode(expected) == encode(final),
             'not the completed second allocation with every file; stop for review')
+    return datetime.fromisoformat(end[:-1]) - datetime.fromisoformat(start[:-1])
 
 
-def receipts(request, attempts, bound, until):
+def receipts(request, final, attempts, bound, until):
+    duration = history(request, final)
     require([entry['begin']['id'] for entry in attempts] == sorted(bound), 'missing, extra or duplicate attempt')
     entries = {entry['begin']['id']: entry for entry in attempts}
     bare = [sha(encode(entries[case])) for case, item in bound.items() if item['lane'] == 'bare']
@@ -49,6 +56,12 @@ def receipts(request, attempts, bound, until):
         require(not entry['stderr'], 'review unrecognized diagnostic before publication')
         device = validate_pair(entry, bound[case], 0, device)
         wall = validate_clock(entry['end']['clock_brackets'], entry['begin'], device, wall, until)
+    opening = entries[order[0]]['end']['clock_brackets'][0]
+    closing = entries[order[-1]]['end']['clock_brackets'][1]
+    lower = datetime.fromisoformat(closing['workstation_start']) - datetime.fromisoformat(opening['workstation_end'])
+    require(timedelta(0) < lower <= duration + TOLERANCE, 'scheduled brackets exceed allocation duration')
+    return dict(scheduler=duration // WORKSTATION_TICK, workstation_lower=lower // WORKSTATION_TICK,
+                tolerance=TOLERANCE // WORKSTATION_TICK)
 
 
 def archive(accounting=None, at=None, measure=None):
@@ -64,10 +77,9 @@ def archive(accounting=None, at=None, measure=None):
         require(not (ROOT / 'measure.json').exists(), 'raw must precede the overlay')
         final, attempts = read(accounting), acquired(bound)
         until = time.time()
-    history(request, final)
-    receipts(request, attempts, bound, until)
+    elapsed_us = receipts(request, final, attempts, bound, until)
     data = dict(schema='polymorphic-tensile/splitx-raw/1', reallocation_pin=REALLOCATION,
-                reallocation_sha256=sha(encode(request)), accounting=final, attempts=attempts)
+                reallocation_sha256=sha(encode(request)), accounting=final, attempts=attempts, elapsed_us=elapsed_us)
     publish(RAW, encode(data), not at)
     if measure:
         require(measure != at, 'publish raw attempts separately')
