@@ -208,3 +208,77 @@ transport detached from the agent session, clock brackets on both clocks, never 
   anchor and challenge were both captured, reported descriptively, never used to rescue or replace.
 * **Why** [D]: stopping item 3 on a harness fault would end the only route to an MI300X USO1 -> TIME price at the cost
   of about 35 s of device time; the decision is made before anyone has seen a label, so it cannot select on outcome.
+
+## 2026-12-17 06:30 PST - T3: ledger 7 revision 2, the FP16 NN pool, the replacement as an amendment [V, D]
+
+### T3.1 Ledger 7 revision 2 (review-8 R4 #7-#8) [V]
+
+* R4 #7 accepted: the reservation is withdrawn. graph-predict-7 asks for fresh kernel-disjoint timing bodies AND all
+  U17 exclusions. The 40 U2 probe/panel rows were gate-exposed and named in a phase-6 frame, so they are hard with no
+  exemption. If the reader passes, item 3 times only a fresh disjoint cohort. chanphase never used the reservation.
+* R4 #8 fixed in `tools/steer7/exposure_ledger.py`:
+  1. `--reserved` is removed, and argparse rejects it.
+  2. `admit` fails on any soft hit, declared or not (`SOFT`). `lookup` only warns.
+  3. `disjoint` validates each file the way `admit` does: complete tuple, 64-hex build, unique ids, ledger-6
+     crosswalk. It needs at least two distinct files and keys an index by (arch, build, index), because indices are
+     release-local.
+* Rebuilt `graph/steer7/exposure-ledger.json`:
+  * schema 7.2, sha256 `55a3897b33e23a0090f60c2a351c6f4a2b7511f9017acfda289c617033d38e3b`, base 6cec8bbf141, 664 files.
+  * The hard and soft key sets are byte-identical to revision 1 (`d8415bec...`). Only the `reserved` section and the
+    tier/rule text change.
+  * Tests: 11/11 in 46 s. New cases: no reservation; a declared soft hit still fails; `disjoint` rejects `[{}]`,
+    id-only, partial, duplicate-id, single-file and same-file input; an equal index matches only within one build.
+* Review-8 R5 #1's executable comparison (`--ledger 22a3ab2d44c`) counts both tiers together. Each total equals
+  hard+soft here:
+
+  | key | R5 #1 total | hard + soft here |
+  |---|---|---|
+  | bodies | 413 | 288+125 |
+  | UIDs | 858 | 683+175 |
+  | symbols | 1,199 | 594+605 |
+  | typed macros | 420 | 343+77 |
+  | problems | 1,790 | 909+881 |
+  | tiles | 265 | 259+6 |
+  | local indices | 472 | 176+296 |
+
+  MI300X indices are not keys here. `admit` requires the complete tuple, so uid, symbol and body carry the screen on
+  MI300X. The reviewer's release-qualified MI300X indices add a cross-check, not a missing exclusion.
+
+### T3.2 The FP16 NN pool [D]
+
+* Underfill F1 (`2bbbbea84ce`) asked steering to keep its candidates and aliases out of detaxis D2. Decision: two
+  pools go to underfill, as its frozen cohorts:
+  * MI300X FP16 NN plain Equality.
+  * local gfx1201 BF16 TT GridBased.
+* Detaxis D2 excludes every underfill frame as a whole frame: every row of `graph/underfill/CANDIDATES-*.json` and
+  every plan alias, by uid, symbol, body, macro and problem. D2 fills NN cells from other in-scope families or reports
+  them empty. An empty cell is a reported gap. It is never filled by relaxing a rule.
+* The joint frame (R5 #1, "check the joint frame next"): before any timing grant, `tools/steer7/exposure_ledger.py
+  disjoint` must pass over the complete candidate files of every target that times kernels. Each file must also pass
+  `admit` against revision 2.
+
+### T3.3 The chanphase replacement is an amendment (review-8 R5 #11) [D]
+
+* P8 (`94b6d19df87`) stays the outcome of the P1/P5 registration: invalid capture, zero labels, USO1->TIME unpriced.
+  The replacement is an explicit amendment. It does not complete the original attempt, and its result is reported
+  beside P8, never instead of it.
+* The replacement must meet T2's conditions and R5 #11's:
+  * a new registration with exact grants, and a CPU fault test;
+  * identical sites, masks, thresholds, falsifier, forecast and scoring;
+  * no label looked at before the replacement;
+  * a new process and allocation;
+  * raw bytes and sha256 published before decode.
+* No rescue from the partial P7 file. `phase.decode` rejects it, and any later partial diagnostic gets its own name
+  and never counts as a frozen full replay. A second invalid capture stops item 3.
+
+### T3.4 Correction to T0.7 (review-8 R4 #9) [D]
+
+* T0.7 claimed too much. It said a cap passing H1 and H2 becomes a priced modifier on every edge whose edit changes
+  the active CU count.
+* A passing cap is priced for the split edge it was tested on. Transfer to Stream-K, tile changes or any other
+  active-CU edit is a hypothesis. It needs its own frozen forecast and its own test.
+
+### T3.5 STATUS currency (review-8 R5 #11, last sentence) [D]
+
+* At the reviewer's fetch, STATUS lagged T2 by one commit. From now on, every notes round updates STATUS.md in the
+  same commit.

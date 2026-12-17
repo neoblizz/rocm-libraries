@@ -23,13 +23,12 @@ def tmp(text):
     return f.name
 
 
-def run(cands, mode='lookup', ledger=LEDGER, digest=DIGEST, raw=None, release=RELEASE, reserved=None):
+def run(cands, mode='lookup', ledger=LEDGER, digest=DIGEST, raw=None, release=RELEASE, extra=()):
     path = tmp(raw if raw is not None else json.dumps(cands))
     cmd = [sys.executable, TOOL, mode, path, '--ledger', ledger, '--ledger-sha256', digest]
     if mode == 'admit':
         cmd += ['--release', release]
-    if reserved:
-        cmd += ['--reserved', reserved]
+    cmd += list(extra)
     r = subprocess.run(cmd, capture_output=True, text=True)
     os.unlink(path)
     return r.returncode, r.stdout + r.stderr
@@ -116,24 +115,18 @@ class Ledger7(unittest.TestCase):
             code, out = run([c])
             self.assertEqual(code, 1, (c, out))
 
-    def test_reserved_rows_only_for_item3_exact(self):
-        reserved = U['probe']['rows'] + U['panel']['rows']
-        cands = [as_candidate(r) for r in reserved]
-        code, out = run(cands, 'admit')
-        self.assertEqual(code, 1, out)
-        code, out = run(cands, 'admit', reserved='item3')
-        self.assertEqual(code, 0, out)
-        self.assertIn('40 RESERVED-ADMITTED', out)
-        bad = [as_candidate(reserved[0], problem='gfx942|48|6912|2112|1')]     # same kernel, new problem
-        code, out = run(bad, 'admit', reserved='item3')
-        self.assertEqual(code, 1, out)
-        bad = [as_candidate(reserved[0], id='new-id')]                          # not the registered row id
-        self.assertEqual(run(bad, 'admit', reserved='item3')[0], 1)
-        timed = [as_candidate(U['local']['rows'][0])]                           # U6 local rows were timed
-        self.assertEqual(run(timed, 'admit', reserved='item3')[0], 1)
-        code, out = run(cands, 'admit', reserved='item4')
-        self.assertEqual(code, 1, out)
-        self.assertIn('--reserved accepts only item3', out)
+    def test_no_reservation(self):
+        """review-8 R4 #7/#8.1: the 40 gated-but-untimed U2 rows are plain hard rows; no option admits them."""
+        self.assertNotIn('reserved', json.load(open(LEDGER)))
+        rows = U['probe']['rows'] + U['panel']['rows']
+        self.assertEqual(len(rows), 40)
+        for r in rows:
+            code, out = run([as_candidate(r)], 'admit')
+            self.assertEqual(code, 1, out)
+            self.assertIn('VIOLATION', out)
+        code, out = run([as_candidate(rows[0])], 'admit', extra=['--reserved', 'item3'])
+        self.assertEqual(code, 2, out)                                          # argparse: unknown option
+        self.assertIn('unrecognized arguments', out)
 
     def test_soft_inventory_mentions_fail_admission(self):
         l7 = json.load(open(LEDGER))
@@ -151,11 +144,18 @@ class Ledger7(unittest.TestCase):
             if soft_only:
                 break
         self.assertIsNotNone(soft_only)
-        code, out = run([complete(arch=soft_only[0], uid=soft_only[1],
-                                  macro=f'{soft_only[0]}|f16|160|224|64',
-                                  problem=f'{soft_only[0]}|12345|678|9101|1')], 'admit')
+        cand = complete(arch=soft_only[0], uid=soft_only[1], macro=f'{soft_only[0]}|f16|160|224|64',
+                        problem=f'{soft_only[0]}|12345|678|9101|1')
+        code, out = run([cand], 'admit')
         self.assertEqual(code, 1, out)
-        self.assertIn('UNDECLARED-SOFT', out)
+        self.assertIn('1 SOFT', out)
+        label = [ln for ln in out.splitlines() if ln.startswith('SOFT ')][0].split(': ', 1)[1].split('; ')
+        code, out = run([dict(cand, declared_soft=label)], 'admit')             # R4 #8.2: declaring never admits
+        self.assertEqual(code, 1, out)
+        self.assertIn('1 SOFT', out)
+        code, out = run([cand], 'lookup')                                       # lookup only warns on soft
+        self.assertEqual(code, 0, out)
+        self.assertIn('1 warning', out)
 
     def test_fresh_candidate_admits(self):
         code, out = run([complete()], 'admit')
@@ -170,10 +170,12 @@ class Ledger7(unittest.TestCase):
         code, out = run([complete()], 'admit', ledger=bad, digest=digest)
         self.assertEqual(code, 1, out)
         led = json.load(open(LEDGER))
-        led['reserved']['item3']['reserved_only']['problem'].append('gfx942|1|1|1|1')
+        led['reserved'] = {'item3': {'rows': []}}                               # a revision-1 reservation
         bad = tmp(json.dumps(led, indent=1, sort_keys=True) + '\n')
         digest = hashlib.sha256(open(bad, 'rb').read()).hexdigest()
-        self.assertEqual(run([complete()], 'admit', ledger=bad, digest=digest)[0], 1)
+        code, out = run([complete()], 'admit', ledger=bad, digest=digest)
+        self.assertEqual(code, 1, out)
+        self.assertIn('no reserved tier', out)
         self.assertEqual(run(None, 'admit', raw='[{"id": "a", "id": "b"}]')[0], 1)
         self.assertEqual(run([complete(extra=1)], 'admit')[0], 1)
         self.assertEqual(run([complete(build='cd' * 32)], 'admit')[0], 1)
@@ -189,6 +191,27 @@ class Ledger7(unittest.TestCase):
         shared = subprocess.run([sys.executable, TOOL, 'disjoint', a, b, c], capture_output=True, text=True)
         self.assertEqual(shared.returncode, 1, shared.stdout)
         self.assertIn('SHARED body', shared.stdout)
+
+    def test_disjoint_validates_complete_records(self):
+        """review-8 R4 #8.3: [{}], id-only and partial records fail; an index is keyed by (arch, build, index)."""
+        good = tmp(json.dumps([complete()]))
+        dj = lambda *files: subprocess.run([sys.executable, TOOL, 'disjoint', *files], capture_output=True, text=True)
+        fresh = dict(id='c1', uid='0uZZZZZZZZZ2', symbol='e' * 64, body='0c' * 32, macro='gfx942|f16|160|224|32',
+                     problem='gfx942|1|2|3|1')
+        for bad in ([{}], [{'id': 'x'}], [complete(build=None)], [complete(build='nothex')],
+                    {k: v for k, v in complete().items() if k != 'body'}, [complete(extra=1)], []):
+            self.assertEqual(dj(good, tmp(json.dumps(bad if isinstance(bad, list) else [bad]))).returncode, 1, bad)
+        dup = [complete(**dict(fresh, id='a')), complete(**dict(fresh, id='a'))]
+        self.assertEqual(dj(good, tmp(json.dumps(dup))).returncode, 1)          # duplicate ids within one file
+        self.assertEqual(dj(good, good).returncode, 1)                          # the same file twice
+        self.assertEqual(dj(good).returncode, 1)                                # a single file
+        same_index_other_build = tmp(json.dumps([complete(index=1, build='cd' * 32, **fresh)]))
+        r = dj(good, same_index_other_build)
+        self.assertEqual(r.returncode, 0, r.stdout)                             # indices are release-local
+        same_index_same_build = tmp(json.dumps([complete(index=1, **fresh)]))
+        r = dj(good, same_index_same_build)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('SHARED index', r.stdout)
 
 
 if __name__ == '__main__':
