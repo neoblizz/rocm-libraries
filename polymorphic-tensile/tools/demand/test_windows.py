@@ -6,13 +6,28 @@ from datetime import datetime, timedelta, timezone
 from tempfile import TemporaryDirectory
 import unittest
 
-from guard import encode, sha, stamp, write
+from descriptors import descriptor_profile
+from guard import encode, read, sha, stamp, write
+from probe import FILE, OUT, decompress
 from probe import CAL, COORDS, SYMBOLS, WINDOWS, compress, pins, registration, revision_time, verified
 from test_probe import transcript
 from windows import ACQUISITION, refused
 
 
 class Attempts(unittest.TestCase):
+    def test_descriptor_identity(self):
+        archived = read(OUT / FILE)
+        for ordinal in (9, 18):
+            data = decompress(archived[ordinal]['csv'])
+            fields = archived[ordinal]['receipt']['pins']['pmc']
+            self.assertEqual(len(descriptor_profile(data, fields)), 30)
+            for wrong in (data.replace(b'.kd', b'', 1), data.replace(b'.kd', b'.kd.kd'),
+                          data.replace(b'rocclr_copyBuffer', b'rocclr_unknown'),
+                          data.replace(SYMBOLS[1].encode(), SYMBOLS[0].encode()),
+                          data.replace(b'19456', b'77824'), data + data.splitlines(True)[-1]):
+                with self.assertRaises(ValueError):
+                    descriptor_profile(wrong, fields)
+
     def test_complete_sequence(self):
         plan = registration(ACQUISITION)
         source = transcript()

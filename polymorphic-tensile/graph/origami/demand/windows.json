@@ -1,0 +1,474 @@
+{
+  "reader_sha256": "6b04ae9670ea7339289d7eb1ea5842a60b2731ac9f30d766ea07a932ec500e44",
+  "refused_sha256": "9e04d9f24c6663beb417de4b10530d843cdc29c5ff2eb5a37d715c2a2d2214e3",
+  "registration": "a493078a3d0904b51a1d0ef449d35902101f4957",
+  "toolchain": {
+    "amd_clang": "22.0.0git",
+    "executable_sha256": "9f063f56436e95c73b43db206581ddccf40365266bffe4e2761ab39a7d4fbb9a",
+    "hip": "7.2.26015-fc0010cf6a",
+    "image_sha256": "1c4d5103f85e83d9457e3a6c6241802fab5944293e323b3a43d995739081060f",
+    "isa_sha256": "4484d63307a18071441fde7d2740d9b46d50f8b18f2b057106742af93bb9ab5e",
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "windows": [
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:41:57.397275+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 0,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "fceea9d49553910198325d1ca1504c85efddaca81e1bc1ca84dc4282e20dfa01",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:41:53.909001+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:42:08.599584+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 1,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "ec78c6964fe3a4b4ea6cae027c47757edb382cf10b189e5f30f888aa0618f8e0",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:42:04.827726+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:42:12.371496+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 2,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "e829f23426e795825ee2adb674b495d0de46e3fec0b61a79e2c79617357583bf",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:42:08.704848+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:42:16.683239+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 3,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "41ec85766292b0da4fefe63e4e44f46eddd970ed7eeafa68c074f19fdb270d79",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:42:12.472463+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:42:21.066266+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 4,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "f450ef58ee07c65efa418838e8e42b947cd3965d8bedbca4dd575b982766b1a1",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:42:16.783762+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:42:25.673025+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 5,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "d01d98ebabb217ca1b85b9a6bddc5a82a02beee628e83a469532ac81b5ae8a7d",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:42:21.168027+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:42:40.098749+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 6,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "033d2e0e75af5fa6fdbd3a22ac2dbd7552e73f5a5c72cabb95363e7ec395aa8f",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:42:25.773632+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:42:54.711747+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 7,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "94e77956c00bf9ff70f9614271c9c74ca2b1b6724c840a604573816548e903c7",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:42:40.225844+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:09.445700+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 8,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "63babd4975176a7f90ab9083b6d27c01da6f3656bd6bd26f86966157ba3224f3",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:42:54.840436+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:13.059000+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 9,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "3ea569ae8553c21ef5abc1926f7faf625b24f381128297cba22da5ea06531445",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:09.549487+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:16.682641+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 10,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "1dd517a0d25ad4f112402af6ace1d39b2eb6d1bf40804d60b49cd19e41e9caae",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:13.161410+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:20.485654+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 11,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "81e512d264393529d3d5527906e36ca087d88ae5f8629a0254beaa63f314b4bc",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:16.785548+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:24.091045+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 12,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "1e58e0b7d326c0fa3b52d72fac7759f6316063280140878c6c9fd1a5f325e968",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:20.612917+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:27.912867+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 13,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "6fbc73c5cc2267a1b83f908f8c6441ad0bdbd9704506e64e5596e774d69f2855",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:24.194835+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:32.028849+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 14,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "b6ba23f94be4c072027088d7bc41437634e63aa6b74be29865f78bc04feb51bd",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:28.018037+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:36.961818+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 15,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "afba01250fd2ab2ecc2b4d6aeab0c8fa5bca9907d3d7f692c35061b40ddcf381",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:32.156513+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:41.867731+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 16,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "ed1a5d68be36d62d59730b5e5c99f13dcb7fceaf4889fbfe768ca2c840df0f4d",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:37.066030+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:46.742344+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 17,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "395eb724a8cefc260e0e4a9e04b7681a6b8ed0d378f261a7ab8a7474bd5d4819",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:41.970329+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:50.309098+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 18,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "8f3979e2c81f672cc2844ee71554bc5fac9131cd48a5587f2c490b0bb9acafc5",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:46.819957+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:53.913682+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 19,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "04d4094a09e2258284398c4acb68180f39d0d78693816eda070bf6766b9b44b3",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:50.409073+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:43:58.092052+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 20,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "19264e636fecf9ac2a618114b3cb356a350a062d873e580d6b771df9d077e742",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:54.040650+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:44:01.675597+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 21,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "c006701b0bccc75928b8d3eb4c310e56b2899fd97eff9a7c8e9ddfe317ddaf0d",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:43:58.198448+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:44:05.366879+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 22,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "aa453c8754dd4df54a6a41e086e68e8e47cea147a91aeb745dbfb01f04fa2418",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:44:01.778689+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:44:09.440370+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 23,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "9d50de75664efafd63f9954acaa3e0bfd6a395b1c4561724a2df9dfe10a08285",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:44:05.470606+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:44:14.854015+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 24,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "17a705e7690a79745293c9df751e80b062b8e6c62054afe60a08d8325e62edbc",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:44:09.548768+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:44:19.705487+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 25,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "f13b4f609e2cbef011aba58e0a5960911a7a55a6f1c0a202c74fdae734aaabb2",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:44:14.956507+00:00"
+    },
+    {
+      "attempts_before": [],
+      "ended": "2026-12-17T06:44:24.605893+00:00",
+      "environment": "MI300X bare node",
+      "ordinal": 26,
+      "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+      "receipt_sha256": "2198e92d63902b5dee6d5cfb4861ef55d252c17de65d95b131d62b73e0efef9e",
+      "source": {
+        "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+        "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+        "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+        "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+        "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+        "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+      },
+      "started": "2026-12-17T06:44:19.805044+00:00"
+    }
+  ]
+}

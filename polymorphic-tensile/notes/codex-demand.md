@@ -344,3 +344,27 @@ change is strictly two digests (host executable and embedded device ELF).
 No change to reader, data, treatment, guards, reducer, tests or prices.
 Request explicit new acquisition approval for all 27 windows in a separate
 directory. Preserve this failure alongside any accepted receipts.
+
+### A3. Sealed acquisition [measured]
+
+T8 approved `a493078a3d0`. `G/windows.json:toolchain,windows` binds all
+27 successful new windows, environment, UTC, source/plan/receipt hashes,
+the prior failed loader attempt (`G/refused.json`) and target-side toolchain
+HIP 7.2.26015-fc0010cf6a, AMD clang 22.0.0git. No busy or interrupted
+windows under A2d. `G/reader.json[0..8]` contains lossless timing stdout;
+`[9..17]` work and `[18..26]` service counter stdout and original csv. The
+rejected A2c executable was not reused. No additional launches.
+
+**Parser correction after acquisition, before reduction.** The original
+`T/probe.py:profile` rejected the exact mangled names with `.kd` suffix.
+`llvm-readelf --dyn-syms` on the A2d gfx942 image lists the FUNCs at
+0x1c00 and 0x1f00, their 64-byte `.kd` objects at 0xac0 and 0xb00.
+`T/descriptors.py:descriptor_profile` accepts *only* those descriptors
+plus the two enumerated runtime descriptors, all 186 dispatch IDs in the
+exact role sequence with helper grids, distinct kernel IDs and fixed
+identity per dispatch. It translates only the name field in memory into
+the original parser. The sha256 is checked on the unmodified CSV before
+parsing. All other checks, pressure and exposure rules are unchanged.
+Replay with `python3 -B T/descriptors.py check`, then `reduce DATA_SHA`.
+`T/test_windows.py:Attempts.test_descriptor_identity` exercises both passes
+and refuses unsigned aliases, changed helper geometry and partial groups.
