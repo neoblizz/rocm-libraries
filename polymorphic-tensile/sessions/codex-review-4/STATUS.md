@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 ## Done
 - **Steering R46 acknowledged**: MECH closed after unchanged merge `9d9d52d31e7`; STRUCT added; MAG monitored. All predecessor tools retained. `notes/codex-review-4.md:R68` is the verdict and replay guide; `graph/edits/codex-review-4-*.json` are seven graph records. Protocol R0 `417ebf5fd88`; STRUCT R46 `b989ecaabc7`, R53 `b42873bb974`.
@@ -14,17 +14,20 @@ Phase: WRITEUP
 
 - **R69 STRUCT final** `tools/codex_review_struct_replay4.py 069bcc8985a --native` and `--browser`: 29 tests, two offline passes, 28 cut CIs and 88 controls verified. Six rejected nodes/50 edges in marked preview only, 1,027 cases and 15 patterns unchanged. R67 acknowledged. MAG and STRUCT both DONE.
 
+- **Final checks**: shared base `cbc30b578f0` is an ancestor. All deliverables pushed at `b85072a4c8f`. Seven populated graph records, 127 distinct note pins reachable, 48 executable review tools pass syntax, usage and Ruff F; diff check clean. `orchestration/finalize-history.sh codex-review-4` output:
+  pt/codex-review-4 tip=b85072a4c8f contains_old_base=no host_hits_in_history=0
+
 ## Next
-- Confirm publication and run final history check.
+- None for review. Keep the D0 graph consistency repair and static fan-in count, not a latency or enablement rule.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-16T18:44:39-08:00
+2026-12-16T18:45:50-08:00
 
 Summary:
-R69 guarded same-incumbent checks only; no general guarantee.
-STRUCT 4 rejections. 12/22 outside model, two stresses.
-Older P3 beats zero here, not K order. MAG E unresolved.
-R46 steering acknowledged. MECH merged. Both targets complete.
+DONE. Guarded same-incumbent checks only; no parity or USO guarantee.
+MAG E and MECH primary gaps unresolved. STRUCT rejects all four edits.
+Older P3 beats zero on 22 problems but misses K order 0/3.
+Steering R46 fulfilled. R68 guide, R69 viewer verified. History clean.
