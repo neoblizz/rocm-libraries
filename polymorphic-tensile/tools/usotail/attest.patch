@@ -1,0 +1,12 @@
+--- frame.cpp
++++ checked.cpp
+@@ -6,0 +7 @@
++#include <strings.h>
+@@ -223,0 +225,7 @@
++    int visible = 0;
++    check(hipGetDeviceCount(&visible));
++    char bus[64]{};
++    check(hipDeviceGetPCIBusId(bus, sizeof(bus), 0));
++    const char* expectedBus = std::getenv("PT_USOTAIL_BUS");
++    require(visible == 1 && expectedBus && !strcasecmp(bus, expectedBus), "visible GPU mismatch");
++    std::printf("SINGLE 1 BUS_MATCH 1\n");

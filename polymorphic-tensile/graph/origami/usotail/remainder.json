@@ -1,0 +1,197 @@
+{
+  "allocation": {
+    "count": 1,
+    "lane": "bare",
+    "match": "SMI bus == HIP bus",
+    "ordinal": 0,
+    "physical": "1",
+    "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d"
+  },
+  "applies_to_future": "All remaining remote work uses this runtime and GPU.",
+  "approval": "619fe78f46de7df8c31a0ea47af153370443c562",
+  "binary": "4508ffb73b17aed7155f3cde5142a88ea9213acc7d376d3fb25dcab132cff09d",
+  "changes": "scheduled -> bare; add single-visible-device count and bus check only",
+  "compiled": "1bf93052012d606fa360510a9676ea421b326b4698f4f591f7119f5655e2f273",
+  "decision": "T5",
+  "plan_sha256": "23d7fcd7819329c35f4811725b1d2006dc9792d5e082c7e6c560faf434190b5b",
+  "prior": "scheduled setup refused before READY; no request, launch, gate or outcome; lane closed",
+  "rows": [
+    {
+      "arch": "gfx942",
+      "body": "f38e419436ff870e53353d35f0b6dd33e3c36743340778c2d7b2e3a52cd02e45",
+      "id": "u-2be7084ab7322237",
+      "index": 87,
+      "lane": "bare",
+      "macro": "gfx942|f16|32|128|128",
+      "problem": "gfx942|416|1984|2048|1",
+      "symbol": "24854c4fc31669e00bee6fbb49d1cf1c717dd8a0b5ce581d5337da363a127190",
+      "uid": "0uR2w4yalEcj"
+    },
+    {
+      "arch": "gfx942",
+      "body": "a535b70fc0d9a08e8200de7877f0dffc2a0c1e98dc4fbc82db432af40f69aded",
+      "id": "u-71394363122eabf0",
+      "index": 645,
+      "lane": "bare",
+      "macro": "gfx942|f16|96|64|128",
+      "problem": "gfx942|672|1984|2048|1",
+      "symbol": "eaeb4af98b8e8e76944836599d7db408d1a1ba1aa4dadc074ce094924e7f83dc",
+      "uid": "0uR2w4xVJhjO"
+    },
+    {
+      "arch": "gfx942",
+      "body": "00b651f1237b49ae32cdd1599767d5165174cac4949cf90ea72bf815d763b925",
+      "id": "u-96fb224dbfc8ec15",
+      "index": 776,
+      "lane": "bare",
+      "macro": "gfx942|f16|80|64|128",
+      "problem": "gfx942|800|1856|2048|1",
+      "symbol": "494f3d77aa28d9e229574e8fb7c6d8114d09c6e74e07dc3df1e5356ec15c8eca",
+      "uid": "0uR2w4xHuJ3P"
+    },
+    {
+      "arch": "gfx942",
+      "body": "6d65ffc0227932558ddebea92da49b3e36d3ef1c3088d719231020b75bf7c6e1",
+      "id": "u-c766d8df1c7dadc6",
+      "index": 787,
+      "lane": "bare",
+      "macro": "gfx942|f16|96|64|128",
+      "problem": "gfx942|800|2048|2048|1",
+      "symbol": "6d19bb8f32bcefd05385cacf230fc7ebaff635386f254a16fe6352521bf6d06c",
+      "uid": "0uR2w4xGOHXI"
+    },
+    {
+      "arch": "gfx942",
+      "body": "f81bc9fce0fd68848ecbb81df4de1220b9e5f785b9d8f178452d78ff8a3b5fd3",
+      "id": "u-0977d5b1712516cd",
+      "index": 309,
+      "lane": "bare",
+      "macro": "gfx942|f16|128|320|64",
+      "problem": "gfx942|1024|10240|2048|1",
+      "symbol": "ffd315aadb4f868ffea65fc1a830749fa7c536abef3dd3c7af1154c99f79813d",
+      "uid": "0uR2w4y9la6I"
+    },
+    {
+      "arch": "gfx942",
+      "body": "3a93ea06103b0989dee35a6d3e479f61122f49f0b3bd3feb763a54b45c28b834",
+      "id": "u-172509ad93dc1e9c",
+      "index": 729,
+      "lane": "bare",
+      "macro": "gfx942|f16|160|96|64",
+      "problem": "gfx942|6656|672|2048|1",
+      "symbol": "9674b02d10b120c3b589a534d9b71a51b72d1a5ce3badb2bb8673e4b9ce20f8c",
+      "uid": "0uR2w4xLxy99"
+    },
+    {
+      "arch": "gfx942",
+      "body": "b35c0c4f730f6fce8c8a885c214fd5e0e7ae63580c1ccf36864405f0029a35fe",
+      "id": "u-1f395b77b14c87f9",
+      "index": 577,
+      "lane": "bare",
+      "macro": "gfx942|f16|160|256|64",
+      "problem": "gfx942|1920|6400|2048|1",
+      "symbol": "9e550b9405be4b249cfcaa64862e6ac763ad6a17994dcb69c593ef4b689b9f3c",
+      "uid": "0uR2w4xdF0Qp"
+    },
+    {
+      "arch": "gfx942",
+      "body": "f986e2504876466c1db022e688a14b92ea5adc183ba5d5785d3b083e07dc0204",
+      "id": "u-27a06928a882f841",
+      "index": 350,
+      "lane": "bare",
+      "macro": "gfx942|f16|160|320|64",
+      "problem": "gfx942|2560|5888|2048|1",
+      "symbol": "16ef88880f1ecfd8a46a2a842a1c95985b9f2cb78222c0bdefb07386cf5c24e7",
+      "uid": "0uR2w4y3liR4"
+    },
+    {
+      "arch": "gfx942",
+      "body": "8229760d2b86dd92b2ae44b6393d530c617ef398851b6893d873cd034f4825f4",
+      "id": "u-29005ceecf867bea",
+      "index": 509,
+      "lane": "bare",
+      "macro": "gfx942|f16|144|256|64",
+      "problem": "gfx942|1984|5376|2048|1",
+      "symbol": "f6dfe5daed290a38a9ba55ecb4f8a8b0ceed21e19978f03bc476eceb2981baf1",
+      "uid": "0uR2w4xlsQ40"
+    },
+    {
+      "arch": "gfx942",
+      "body": "ec1e81da6c0f090d40ffa7bc639b77a375779dedc52a2044d34233dd9e2852ef",
+      "id": "u-2bb58cf89ee39976",
+      "index": 407,
+      "lane": "bare",
+      "macro": "gfx942|f16|176|256|64",
+      "problem": "gfx942|2816|4352|2048|1",
+      "symbol": "c36f456b4893d4bf860760e6d688d0b1a7809938c95d2f31795cb769606b4084",
+      "uid": "0uR2w4xwDkJz"
+    },
+    {
+      "arch": "gfx942",
+      "body": "b227e25c3db113a7036f06134d906d09e0636a0535708ed7d3747de875c5f480",
+      "id": "u-423907085f4dc139",
+      "index": 511,
+      "lane": "bare",
+      "macro": "gfx942|f16|288|192|64",
+      "problem": "gfx942|1728|9216|2048|1",
+      "symbol": "e1cc9e4ea5167216cac3c1809bb7c80e714462748b252d69b7f45549c3139367",
+      "uid": "0uR2w4xlSbns"
+    },
+    {
+      "arch": "gfx942",
+      "body": "60f5970ed2101ae1114c6abf67f4cd77acb9c34b9df2c627fffff8b213fe0c3b",
+      "id": "u-491be49d27490195",
+      "index": 231,
+      "lane": "bare",
+      "macro": "gfx942|f16|96|256|64",
+      "problem": "gfx942|1344|5120|2048|1",
+      "symbol": "d18e735ba8d04ddf2c45ce47d7d9526051e205235c933f68efc164b5de8ea6d2",
+      "uid": "0uR2w4yHuAaV"
+    },
+    {
+      "arch": "gfx942",
+      "body": "f58e88e9f6ed02015201b48bac42482527303a39daa22b7d0c20437b78af42fa",
+      "id": "u-4cfd211473c481a6",
+      "index": 80,
+      "lane": "bare",
+      "macro": "gfx942|f16|80|512|64",
+      "problem": "gfx942|10240|1024|2048|1",
+      "symbol": "d1293c668a82e81f4a7953d2ee471c3cc7c26932d634f6add34c71003ed12dc0",
+      "uid": "0uR2w4ybVPnS"
+    },
+    {
+      "arch": "gfx942",
+      "body": "1320c7552919dddfa412b2aef04b420a9ca10aaca0d083f1c496b61e37e8fa62",
+      "id": "u-5f44f5d1a2eefdf3",
+      "index": 308,
+      "lane": "bare",
+      "macro": "gfx942|f16|128|512|64",
+      "problem": "gfx942|3968|3200|2048|1",
+      "symbol": "a6ad52e844b1735ca765bdb368256c075a7055ec13304c24ae1bf5fdef12618c",
+      "uid": "0uR2w4y9e3MC"
+    },
+    {
+      "arch": "gfx942",
+      "body": "87f357c96ba0036f87c46323a6a44e09406abe172a6b5426f4e97214219010f2",
+      "id": "u-63468c0e165ea388",
+      "index": 508,
+      "lane": "bare",
+      "macro": "gfx942|f16|288|128|64",
+      "problem": "gfx942|2304|4864|2048|1",
+      "symbol": "2832777197d4343cb19822b515e7e9cdb449407cc44f8168cc4f67e190f759d5",
+      "uid": "0uR2w4xl5INM"
+    },
+    {
+      "arch": "gfx942",
+      "body": "48a2c513b51e39c8985b826c17a566b6a7cb2120a094c2ee6bd8d6ca879d6dc8",
+      "id": "u-6e2538ebad9699b2",
+      "index": 70,
+      "lane": "bare",
+      "macro": "gfx942|f16|48|128|64",
+      "problem": "gfx942|208|6400|2048|1",
+      "symbol": "66b216462dff629b2114c4c4ff5a888f67c45f9fbcb29c4edb9e037e3a2576c0",
+      "uid": "0uR2w4ycuiem"
+    }
+  ],
+  "schema": "usotail/lane/1"
+}

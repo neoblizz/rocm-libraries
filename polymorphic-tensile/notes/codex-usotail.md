@@ -374,3 +374,46 @@ No extra or repeated launch. The U4 10484 pre-PICK failure and the U6
 now **exposed**. No timing statistic has entered a price or a panel
 decision. T4 and R8 #15: U8 explicitly documents the driver/architecture
 confound. No causal layout attribution.
+
+## U10. Local result, then lane amendment (T5)
+
+**Descriptive only.** On U9 raw `f7e597ac1cc`, `T/score.py:observe,metrics,descriptive`
+gives `G/local-score.json:rows[0:6],summary` and
+`graph/edits/codex-usotail-local-result.json`. Median paired time
+change **+6.62%**. Five signs and four magnitudes resolved under U7.
+Only ext predicts any sign, correct for 10635; 0/4 within one floor
+for every method. The three median absolute log errors **tie** at
+0.064064 (one problem per UID); ext minus zero 0 [−0.040964, 0].
+Spearman 0.655 for ext, undefined for constant stock and zero. This
+does not test a future L2 term. U4's earlier 10484 pre-PICK failure and
+U6's 10635 busy check remain non-observations, not removed timings.
+
+| Index | Event OFF/ON µs | Enqueue OFF/ON µs | Δ% | SD pp | Floor % | Sign |
+|---:|---:|---:|---:|---:|---:|---|
+| 10484 | 9.664/9.630 | .674/.703 | +0.715 | 3.275 | 2.240 | not resolved |
+| 10547 | 15.341/15.461 | .691/.676 | +0.843 | 1.871 | .774 | slower |
+| 10641 | 11.706/12.624 | .809/.845 | +7.239 | 16.229 | 2.457 | slower |
+| 10635 | 11.026/12.776 | .603/.593 | +17.049 | 4.937 | 1.721 | slower |
+| 10486 | 10.053/10.919 | .657/.650 | +9.232 | 1.373 | 1.254 | slower |
+| 10617 | 138.531/146.220 | .681/.672 | +5.997 | 1.109 | 1.781 | slower |
+
+These are marginal slot-pair medians. Δ uses the **median of paired
+ratios**, not the ratio of the first two columns; the 10484 signs can
+therefore differ. The 10641 SD is large; no outlier deletion. Replay:
+`PYTHONPATH=tools:tools/demand python3 -B -m usotail.score`.
+
+**Lane amendment before dispatch.** T5 closes Slurm; I will not retry
+there. `G/remainder.json:rows` is exactly the 16 originally scheduled
+U2 identities, changing only lane to bare; no case opened under Slurm.
+The first 16 bare receipts stay at U3a, not relaunched. Use existing T0
+`panel` authorization per T5. All remaining remote gates, counters and
+times use the **same bare runtime** SHA256
+`36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d`.
+`T/service.py:resource,available,attempt` locks GPU 1, not splitcost's
+default 0 (`tools/splitx/collect.py:device`), in addition to the shared
+locks. On card 1 check SMI use and memory plus its own KFD queues and
+VRAM via bus → render minor → GPU id. A single-device mask and
+`T/attest.patch` require the process to see **one GPU** with that same
+bus. Bus addresses are never published. `T/bare.py:controller,validate`
+rejects an unconfirmed launch. This changes only the harness, not the
+GEMM or the prespecified problems. Gate approval is not timing approval.

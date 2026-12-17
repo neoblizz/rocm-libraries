@@ -14,17 +14,18 @@ Done:
 - T3 acknowledged: U5/U6 accepted; U7 local timing request registered before dispatch. R6 #11 verified; #12 forecast guard tested.
 - U8: canonical fact extended with U4/U6 axes and non-observations. 21 viewer + six gate/fact tests and 14-price replay passed.
 - T4 acknowledged: approved U7. U9 local natural raw 6/6 complete before scoring; exposed. R8 #15 confounds explicit.
+- T5 acknowledged. U10 local descriptive tie, five signs. U8 accepted (review R9). Slurm closed; exactly 16 remaining now registered on bare GPU 1.
 
 Next:
-- Score U9 descriptively. Request scheduled transport amendment. Register the 2x2 predictor and counter passes.
+- Untimed U10 bare gates under T0/T5, then register the 2x2 predictor and counter passes.
 
 Blockers:
-- Slurm refused before READY: scheduler remaps ordinal; installed HIP differs. No scheduled case opened. No remote timing/counter approvals.
+- No remote timing/counter approvals. Slurm refused before READY, no case opened; no retries there per T5.
 
-Last-updated: 2026-12-17T04:38:18-08:00
+Last-updated: 2026-12-17T04:43:18-08:00
 
 Summary:
-T4 acknowledged. U9 local timing raw 6/6 before scoring, all now exposed.
-U8 U4/U6 axis evidence in canonical graph, no causal layout claim (R8 #15).
-Slurm refused before READY. Remapped ordinal and runtime fix in progress.
-No remote timings or counters yet. No rate fit.
+T5 acknowledged. Local +6.62% median, 5/6 signs, 4/6 magnitudes; ext ties zero (descriptive).
+Slurm closed after startup refusal; no outcomes. Exact 16 remaining in G/remainder.json.
+All remaining work bare MI300X GPU 1, single visible GPU + bus match and pinned runtime.
+Natural gates under T0/T5 next. No remote timings or counters yet.
