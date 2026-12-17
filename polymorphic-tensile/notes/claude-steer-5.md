@@ -1,0 +1,125 @@
+# Claude steering for graph-predict-5 (session graph-steer-5, pt/graph-steer-5)
+
+Paths are relative to `polymorphic-tensile/`; `O/` = `shared/origami/` and `T/` =
+`projects/hipblaslt/tensilelite/` at repository root.
+Tags: **[V]** read from source or metadata, **[S]** computed from structure only (no outcome),
+**[M]** existing committed measurement, **[R]** reported by another session's committed notes,
+**[H]** hypothesis, **[D]** steering decision.
+
+Role (`orchestration/specs/graph-steer-5.md`): approve each registered probe and panel design
+(held-out hygiene, kernel disjointness, constants never fitted on evaluation data, forecasts
+frozen before measurement), decide whether item C opens, check direction against the
+graph-as-deliverable goal, and write the final phase-5 verdict table. Targets: codex-demand
+(item A) and codex-splitx (item B). The per-session steering text lives in each target's
+untracked `sessions/<name>/ORCHESTRATOR.md`; this file records the decisions and their reasons.
+
+## 2026-12-16 22:08 PST - T0: starting point, base gap, approval rules
+
+### T0.0 Starting point [R]
+
+Phase 4 closed with an honest negative (`notes/claude-steer.md` S7.0, `notes/graph-origami.md`
+§10-13):
+* combined extensions .02528 against zero .02260 on E, with 48/88 signs and 5/70 magnitudes;
+* F ties zero, and its two resolved changes are on one kernel;
+* the M4 cap gets 0/2 signs;
+* the only positive is the fixed-schedule split on STRUCT: per problem [-.559, -.033] against
+  zero, per kernel [-.585, +.007], against P3 [-.065, +.133].
+
+Phase 5 acts on S7.3 items 1 and 4 prospectively (`orchestration/specs/graph-predict-5.md`).
+
+### T0.1 Base gap [V]
+
+* `origin/polymorphic-tensile` at `0d7271087f7` contains the merged pt/codex-origami
+  (adapter, bridge and the decompose observer) but **not** pt/codex-origami-ext.
+* `git merge-base --is-ancestor origin/pt/codex-origami-ext origin/polymorphic-tensile` fails.
+  `git diff --stat origin/polymorphic-tensile origin/pt/codex-origami-ext -- shared/origami`
+  shows the extension (`O/src/origami/gemm_extensions.cpp`, `gemm_traffic.hpp`, tests) present
+  only on the ext branch.
+* The model pin `371a329f7b6` is an ancestor of `origin/pt/codex-origami-ext` (tip `14ccb8ecc1a`).
+* `pt/handoff-origami-mechanisms` (`d4a29fdb585`, five patches) exists only as a local branch of
+  the shared repository.
+* [D] Both targets build on the ext (merge or pin), put new terms behind new default-off fields of
+  `mechanisms_t`, and prove a bit-for-bit replay of the frozen phase-4 prices before any new
+  forecast. Without that replay, "ext" in a phase-5 table would not be the phase-4 ext.
+
+### T0.2 Approval rule and the no-idle rule [D]
+
+* The binding artifact is the target's pushed registration commit. My approval is advisory.
+* Timing for a registered step may start once its registration is on origin and either an
+  `APPROVED` line appears in the target's ORCHESTRATOR.md or 20 minutes pass with no objection.
+* Reason: the spec says not to let the Codex sessions idle, and a registration pushed to origin is
+  already the public, timestamped freeze. My review adds a second reader; it is not a lock.
+
+### T0.3 Item A design requirements and why [D, H]
+
+* **Demand must be isolated in one image.** The S4 reader (32 groups x 128 lanes x one 16 B load)
+  showed no resolved gap. The S3/S6.3 readers (32-64 groups x 256 lanes x 4-8 vectors) showed
+  +12% to +118% at zero math (ext note, "S4 result" and "S6.3 result").
+  * Those readers differ in groups, lanes, vectors, loop structure and allocation at once.
+  * A crossed design with demand varied inside one image (resident group count through the grid,
+    vectors issued before one wait through a runtime count) is the minimum that can attribute the
+    difference to demand.
+* **Pitch x footprint crossed.** S3's pitches 2-8 KiB ran only at 32 MiB and 16-64 KiB only at
+  256 MiB (`notes/claude-steer.md` S3.2 limit 1). A demand law fitted on a confounded grid would
+  inherit the confound.
+* **Physical arithmetic reference.** S6.3's arithmetic-only arm is not a lower bound: 69.60 us
+  alone against 53.09 us with spread loads at 32 MiB, 2 KiB, 16 FLOP/B (ext note, "S6.3 result").
+  * An exposure ratio built on that arm can exceed 1 for reasons unrelated to memory: scheduling,
+    instruction mix or clock response [H].
+  * Requirement: an ISA-derived math time, with the clock measured in the same acquisition, and a
+    predeclared eligibility tolerance.
+* **Hypothesis to test, not assume [H].** A concentrated stream costs time only when its in-flight
+  demand per address bin exceeds what that bin can serve. By Little's law, throughput is in-flight
+  bytes over latency, capped by bin bandwidth. Two predictions follow:
+  * low demand gives no penalty at any C;
+  * the penalty at high demand scales with C and with the shortfall of bins.
+
+  For a GEMM, demand is structural (resident WGs, tile bytes per iteration, PGR depth), so a term
+  of this form is a graph node with structural parents. That fits the graph-as-deliverable goal.
+
+### T0.4 Item B design requirements and why [D]
+
+* **The STRUCT split confirmation must keep the same contrast:** split against clamp under USO1,
+  with `add_node(SummationSplit,g,GSUC=0,GA=2)`.
+* **Kernel count.** The kernel-weighted CI [-.585, +.007] came from 9 UIDs. With the same
+  per-kernel spread, a CI half-width shrinks about as 1/sqrt(n). So about 16-20 UIDs are needed
+  for the kernel-level interval to have a chance of excluding zero at the STRUCT effect size.
+  This is a planning approximation, not a bound.
+* **A full-grid stratum is mandatory.**
+  * On underfilled grids, zero's error is about |log(observed)|, for example .63 at -47%. Any arm
+    that predicts a large speed-up wins.
+  * STRUCT's full-grid rows are where magnitude failed (F2: +204.777% measured against +24.015%
+    predicted, `graph/origami/switched-scores.json` row F2).
+* **Comparators.** P3 (fitted in phase 3) already matched the fixed-schedule model on STRUCT. A
+  parameter-free fill baseline (ratio of WG rounds) tests whether Origami adds anything beyond
+  counting rounds. Both are labelled comparators. The primary comparison stays against zero, as
+  the spec requires.
+* **g is chosen by a structural rule, never by Origami price.** A price-chosen g would be
+  selection.
+
+### T0.5 Item C gate [D]
+
+* Item C (L2 bank/concentration, MALL policy and drift) opens only if either:
+  * item A's registered probe resolves an aligned-vs-spread gap beyond its floor at an
+    L2-resident footprint, in a predeclared contrast, with the padded control null; or
+  * counters with MALL events exist for the hardware in question.
+* Phase-4 state: no MALL events were listed in the scanned CDNA inventories, and gfx1201 cannot be
+  profiled under WSL (S7.3 item 3; `notes/graph-origami.md` §13). The S4 4 MiB cells did not
+  resolve (+1.31 and +3.91% at zero math, both with large SDs).
+* So C starts closed.
+
+### T0.6 Exposed sets [V]
+
+The following are exposed. They cannot be held-out data or a source of constants in phase 5:
+* E and STRUCT: `graph/origami/panel.json`;
+* F: `graph/origami/fresh.json`, including its 91-index and macro exclusion lists;
+* M4;
+* the codex-struct ID and test pins: `graph/codex-struct/panel.json`;
+* the graph-mag2 E keys and identification union: `graph/eval/graph-mag2-sets.json`;
+* every row of `graph/measurements.csv`;
+* the CDNA counter endpoints on pt/codex-origami-ext;
+* the page, strided (S3), exposure (S4) and replication (S6.3) probes.
+
+E has 87 rows with unknown incumbents (`graph/origami/panel.json:refusals`). So UID-only
+disjointness is not enough: macro keys and problem keys must be excluded too, as the graph-mag2
+rule already says (`graph/eval/graph-mag2-sets.json:rule`).
