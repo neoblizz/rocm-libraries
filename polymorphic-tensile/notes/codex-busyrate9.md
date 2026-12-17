@@ -1017,3 +1017,37 @@ percentile interval on F2−F0 is strictly negative. Secondary: F1−F0,
 each natural-split cell, native versus zero, sign versus always-slower,
 rank and resolution. No test-set tuning. Freeze on origin before the
 peer releases D; if still untimed at 16:30 PST preserve it blind.
+
+## R24. D identity and price audit [before release]
+
+**Frame.** `a7115e3d818:graph/perfwave9/d-plan.json` SHA-256
+`2b0b16f56577dfeacc035d75bde8c049da6f62a7d488a4849e7757a2211207c4`.
+Reproduced the C draw, then D continuation at that commit, on CPU with
+the peer's `tools/perfwave9/panel_d.py:draw`. It preserves seed 9420917,
+caps, priority counts and order, closes C aliases and takes the scarce
+GA2 removal cell first. 192/84 eligible bodies before collisions yield
+**105 additions and 81 removals** respectively, not 128 per cell. No
+compatible unused keys remain under this rule. The new panel has **zero
+novel typed macros**: a kernel holdout, not a new-family test.
+
+**Checked.** `tools/busyrate9/cohort_d.py:replay,registered,bind`,
+`graph/busyrate9/d-proof.json:identity,history,supply`. Closure excludes
+11,677 UIDs, 7,196 symbols, 6,414 instruction bodies and 6,342 problems,
+including prior phases, all 1,290 A/B/C rows and the queue registry.
+No D collision on any axis. Verified shipped `MultipleBuffer` against
+the UID/index and source digest in five logic files. `b2bc00a049a:graph/perfwave9/d-commitment.json`
+binds 1,428 first-pass comparisons and 144 independent replay comparisons
+on 20 UIDs. `graph/busyrate9/d-packets.tsv:1-1903` binds 1,272 mains
+and 631 PostGSU helpers. All 186 strict pairs are physically ST. No
+helper symbol, size or write is outside the existing probe support.
+
+**No new price.** `tools/busyrate9/forecast_d.py:parent,load,predict_d`
+changes the input population and output envelope only. Check every
+registered C source and the four profile hashes, graph, constants, native
+revisions and binaries. Run the exact C peer pricing decoder at
+`50ee0fae9f2`, not a new D pricing function. Use the original
+`tools/busyrate9/held.py:logical,reference`,
+`tools/busyrate9/forecast_c.py:endpoint` and peer
+`tools/perfwave9/forecast.py:contrast` for all endpoints and price
+differences. Check every stock/native endpoint, flags, diagnostics and
+delta against the peer's D commitment. No GA3 launch or label inputs.

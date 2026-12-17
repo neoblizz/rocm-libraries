@@ -247,3 +247,21 @@ def test_published_c_decision_without_external_peer_modules():
         assert replay['paired'][contrast]['ci95'] == pytest.approx(result['ci95'])
     assert (replay['paired']['F2-F0']['ci95'][1] < 0) == report['passed'] is False
     assert score_c.sensitivity(records, repeats)['checks'] == report['sensitivity']['checks']
+
+
+def test_c_regime_decisions_keep_the_measured_prices():
+    raw = score_c.EDIT.read_bytes()
+    report = parse(raw)
+    decision = parse((score_c.EDITS / 'codex-busyrate9-c-decision.json').read_bytes())
+    assert decision['evidence']['score_sha256'] == sha(raw)
+    assert not decision['enable'] and not decision['structural_changes'] and not decision['primary']['passed']
+    for operation in decision['ops']:
+        regime = operation['condition'].split(',')[0]
+        for direction in ('add', 'remove'):
+            summary = report['primary_strata'][regime + '_' + direction]
+            cell = operation[direction]
+            assert cell['measured_delta'] == round(summary['median_observed_pct'], 5)
+            for field, name in [('predicted_delta', 'median_predicted_pct'), ('median_abs_log', 'median_abs_log')]:
+                assert [round(summary['methods'][method][name], 5) for method in decision['price_order']] == cell[field]
+            baseline, service, mixed = cell['median_abs_log']
+            assert (service > baseline and mixed > baseline) if regime == 'GA3' else (mixed < service < baseline)
