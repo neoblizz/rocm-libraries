@@ -100,8 +100,8 @@
   }
  },
  "verification": {
-  "source": "graph/edits/codex-handoff-qualification.json:measured_delta; graph/edits/codex-detaxis-column.json:arms,measured_delta.column",
-  "result": "gfx1201: 30/30 exact columns, finite, expected index/UID, words and E1 hashes. Not a UID check of historical timings. gfx942 FP16 TT/NT: 16/16 mode-2 columns exact, 16/16 rows differed (4 exact caps, 4 rounded, 8 re-aim only). OFF columns differed on 15/16; USO1 held both axes on all 16."
+  "source": "graph/edits/codex-handoff-qualification.json:measured_delta; graph/edits/codex-detaxis-column.json:arms,measured_delta.column; graph/detaxis/score.json:rows,summary; graph/edits/codex-detaxis-timing.json",
+  "result": "gfx1201: 30/30 exact columns, finite, expected index/UID, words and E1 hashes. Not a UID check of historical timings. gfx942 FP16 TT/NT: 16/16 mode-2 columns exact, 16/16 rows differed (4 exact caps, 4 rounded, 8 re-aim only). OFF columns differed on 15/16; USO1 held both axes on all 16. Same 16 hot packet replays: median E1g/OFF -0.213% (median floor 2.524 pp, 1 slower), E1g/USO1 -0.193% (2.288 pp, 1 faster). Each: 15 unresolved signs, 0/16 resolved magnitudes. Descriptive only, not parity or cap alone."
  },
  "limits": [
   "Single problems only. No grouped latency bound or grouped device claim.",

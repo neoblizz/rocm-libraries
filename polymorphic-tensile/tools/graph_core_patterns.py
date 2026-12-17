@@ -374,11 +374,15 @@ PATTERNS = [
             changed_cells=7, no_slower_points=7, no_slower_intervals=5, inside_points=4, inside_intervals=2,
             unchanged_10132_N8192_vs_on_pct=5.619, other_pins_forced_vs_COL_range_pct=[1.915, 27.133]),
         "verification": {"source": "graph/edits/codex-handoff-qualification.json:measured_delta; "
-                                   "graph/edits/codex-detaxis-column.json:arms,measured_delta.column",
+                                   "graph/edits/codex-detaxis-column.json:arms,measured_delta.column; "
+                                   "graph/detaxis/score.json:rows,summary; graph/edits/codex-detaxis-timing.json",
                          "result": "gfx1201: 30/30 exact columns, finite, expected index/UID, words and E1 hashes. "
                                    "Not a UID check of historical timings. gfx942 FP16 TT/NT: 16/16 mode-2 "
                                    "columns exact, 16/16 rows differed (4 exact caps, 4 rounded, 8 re-aim only). "
-                                   "OFF columns differed on 15/16; USO1 held both axes on all 16."},
+                                   "OFF columns differed on 15/16; USO1 held both axes on all 16. "
+                                   "Same 16 hot packet replays: median E1g/OFF -0.213% (median floor 2.524 pp, "
+                                   "1 slower), E1g/USO1 -0.193% (2.288 pp, 1 faster). Each: 15 unresolved "
+                                   "signs, 0/16 resolved magnitudes. Descriptive only, not parity or cap alone."},
         "limits": ["Single problems only. No grouped latency bound or grouped device claim.",
                    "E1 recovered pp vs OFF is not a paired incremental price: 70b gate "
                    "+11.77 pp vs the measured E1/COL -9.918% (codex-review-2 08:25)",
