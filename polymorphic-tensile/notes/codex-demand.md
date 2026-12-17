@@ -570,3 +570,43 @@ never retime a launched case or change prices to follow a new packet.
 CPU: 14 tests pass, including malformed receipts, approvals, packets and
 partial repeats. Two builds of the panel manifest from identical release
 bytes agree; target `collect.py verify` (no launch) confirms the links.
+
+### A6b. T12 decision rule [registered before prices or GEMM timing]
+
+T12 authorized the untimed gate only, panel `666e90adc6eb3c51b1d9f2e98402123479daa4bd`
+issued 2026-12-17 07:07:26 UTC. No timing until a separate full freeze
+approval. `T/bitwise.py:table` reports each UID separately; rejected gates
+are unverified, not passes. Timing and accuracy are separate questions.
+
+* One primary test: **ext versus zero** on the pooled paired UIDs. If the
+  frozen ext and stock deltas are identical everywhere, call this **stock
+  versus zero** only. Win requires the upper end of the A6 paired 95%
+  interval for median absolute log error difference to be **strictly
+  negative**. Positive lower end = loss; otherwise inconclusive (not proof
+  of equivalence). Stock versus zero, if distinct, is secondary. Compare
+  ext against stock **only** where their frozen deltas differ exactly,
+  regardless of size. These and all breakdowns are descriptive, not
+  additional chances at the primary. Always report coverage and failures.
+* One UID, one body, one problem. Resample complete UIDs jointly across
+  methods; also resample problems. Same percentile rule and seed for
+  median errors. Sign hits require predicted × observed > 0; zero is a
+  miss on resolved rows. Give rates with 95% Wilson intervals for signs
+  and within-floor hits at their respective resolution thresholds. Empty
+  denominator or constant rank input gives null, not a zero score.
+* **Inactive specificity** passes at ≥15 of 20 planned controls with
+  |observed delta| ≤ one mirror floor (75% operational tolerance, not a
+  statistical confidence level; a refusal does not count as a pass).
+  Failure flags possible unmodelled USO1 work even without K-start spread,
+  or variability beyond the floor. It neither licenses refitting nor by
+  itself establishes a causal cost. The L2 size label is descriptive only:
+  no measurement of residency, no exclusion for the hot/cold mismatch.
+
+**T13 / review-6 R16 item 20 [verified].** The dispatch signature covers
+packets and digests, **not** device fields or counts (`T/frame.patch`,
+`T/protocol.py:parse_frame`). `T/validate.py:pairs,validate_pair` therefore
+requires the full parsed frame, excluding just the new timing slots, to
+equal the published gate per timed row. A raw `acquire.py check` alone is
+insufficient. `T/test_panel.py:Panel.test_timed_summary_must_match` rejects
+all three same-signature witnesses (version tuple, OFF row difference count,
+ON column nonzero count), packet changes, refusals and missing timing. No
+change to the panel, acquisition hashes or retry policy.

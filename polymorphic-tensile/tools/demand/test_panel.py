@@ -6,8 +6,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
+from bitwise import summary, table
 from guard import sha
 from protocol import approval, canonical_packet, check_receipt, exact_digest, parse_frame, permit, scheduled
+from validate import validate_pair
 
 
 REVISION = 'a' * 40
@@ -39,6 +41,38 @@ def sample():
 
 
 class Panel(unittest.TestCase):
+    def test_timed_summary_must_match(self):
+        gate, measured, signature = sample()
+        untimed = dict(parse_frame(gate, SPEC), refusal=None)
+        timed = dict(parse_frame(measured, SPEC, signature), refusal=None)
+        validate_pair(untimed, timed, signature)
+        for change in (measured.replace('70226015 70226015 2100000', '79999999 79999999 1'),
+                       measured.replace('GATE rows 0 0 128', 'GATE rows 0 3 128'),
+                       measured.replace('GATE cols 1 0 128', 'GATE cols 1 0 16')):
+            other = dict(parse_frame(change, SPEC, signature), refusal=None)
+            self.assertEqual(other['identity'], signature)
+            with self.assertRaises(ValueError):
+                validate_pair(untimed, other, signature)
+        for field, value in [('identity', 'b' * 64), ('packets', untimed['packets'][::-1]), ('outputs', {}),
+                             ('refusal', 'REJECT'), ('host', []), ('blocks', timed['blocks'][:-1])]:
+            with self.assertRaises(ValueError):
+                validate_pair(untimed, dict(timed, **{field: value}), signature)
+
+    def test_bitwise_coverage(self):
+        rows = [dict(id=index, uid=str(index), index=index, problem='test', starts=2, stratum='low')
+                for index in (1, 2)]
+        gate, measured, signature = sample()
+        evidence = {1: dict(parse_frame(gate.replace('rows 0 0', 'rows 0 3'), SPEC), refusal=None),
+                    2: dict(refusal='REJECT dispatch')}
+        records = table(rows, evidence)
+        self.assertEqual(summary(records), dict(planned=2, unverified=1, uso1_pass_both=1,
+                                                off_rows=1, off_cols=0, off_either=1))
+        self.assertEqual(records[1]['cols']['uso1'], 'unverified')
+        with self.assertRaises(ValueError):
+            table(rows, {1: evidence[1]})
+        with self.assertRaises(ValueError):
+            table(rows, {1: dict(parse_frame(measured, SPEC, signature), refusal=None), 2: evidence[2]})
+
     def test_packets(self):
         gate, measured, signature = sample()
         self.assertEqual(parse_frame(gate, SPEC)['identity'], signature)
