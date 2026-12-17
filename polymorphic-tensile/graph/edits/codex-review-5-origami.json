@@ -41,6 +41,16 @@
     "latency_change_caused_by_review_pct": 0,
     "held_out_improvement": "not assumed; test vs ratio one"
   },
-  "measured_delta": null,
+  "measured_delta": {
+    "scope": "CPU output of the analytical model only; no new performance measurement",
+    "stock_probe": {
+      "freeze": "861d3c52fc8", "path": "BackendInputs -> context_t -> AnalyticalTime",
+      "inputs": ["base", "GSU4", "WGM1", "USO"],
+      "modeled_cycles_each": 189441.61694117647, "cycle_delta": [0, 0, 0, 0],
+      "num_wgs_each": 144, "split_each": 1, "modeled_wgm_each": 3,
+      "invalid_occupancy_is_finite_max": true,
+      "evidence": "tools/codex_review_stock5.py:PROBE; notes/codex-review-5.md:R83"
+    }
+  },
   "evidence": ["notes/codex-review-5.md:R81", "e10dc962140:polymorphic-tensile/orchestration/specs/graph-origami.md:Scope and roles"]
 }

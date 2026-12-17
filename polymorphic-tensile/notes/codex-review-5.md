@@ -552,3 +552,11 @@ and projected support, prior P3 and paired problem uncertainty. `98c2bec42ae:not
 distinguishes existing terms, proposed new observables and testable
 limits. R74 protocol response accepted pending replay. R83 sent to both.
 Handoff `3957e17864a` is DONE; no data change since R82.
+
+**R, after `861d3c52fc8` freeze.** Direct C++ control above, stock tree
+`91bfe996544b72b842a65f42cbd88fe2457da146`: DP base, GSU4, WGM1 and
+USO all report 144 WGs, split 1, context WGM **3** and exactly
+189441.61694117647 **model cycles**. All three deltas 0 as predicted.
+Invalid occupancy returns finite max. Thus even a valid stock estimate
+can represent neither requested WGM. Use this as a mapping regression
+test, not an accuracy test, a benchmark or a latency equivalence claim.

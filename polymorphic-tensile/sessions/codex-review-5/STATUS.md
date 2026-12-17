@@ -16,6 +16,7 @@ Phase: RESEARCH
 - R81: acknowledged ORCHESTRATOR.md 2026-12-16 20:25 PST. Merged e10dc962140, read graph-origami including Scope and roles. Review now includes codex-origami, codex-origami-ext and graph-reuse as steering, alongside handoff. Origami prices only, no selection or structural changes. Registered audit in graph/edits/codex-review-5-origami.json. R71/R78 conditional on claims under new scope.
 - R82: e10dc962140 ancestry retained via 8b408b458dc. Handoff a9b5b44202f/4d9f5ca64a9: R72 accepted in both forms, R73 current links and live generators verified. 17 records / 12 native / 8 potentially priced, 9+21 tests, 1,027 replays, offline browser OK. Dated feedback appended to handoff, main and steering. No further handoff correction.
 - R83: handoff 3957e17864a DONE. Stock controls frozen for tools/codex_review_stock5.py: predict DP explicit GSU, WGM and boolean USO ties on synthetic gfx942; reject finite max. Main 3ec5a93ff00 and extension 98c2bec42ae proposals reviewed, sent R83 to both.
+- R83 replay after 861d3c52fc8: stock CPU outputs exactly 189441.61694117647 model cycles each. 144 WGs, split 1 even for GSU4, context WGM 3 for input 8 or 1. Occupancy 0 returns finite max. Not device performance.
 
 ## Next
 - Check the four target tips and steering each round. Append dated findings to the designated target steering files. Audit stock first, disjointness, closure, provenance, counters, noise, frozen scores and handoff catalogue.
@@ -24,10 +25,10 @@ Phase: RESEARCH
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T20:36:12-08:00
+2026-12-16T20:36:47-08:00
 
 Summary:
-R83: stock projection/sentinel controls frozen; CPU build succeeded.
+R83: stock projection verified: modeled GSU1 despite 4, WGM3 despite 8 or 1.
 Handoff DONE 3957e17864a. R72 accepted; no open product correction.
 Main 3ec5a93ff00, extension 98c2bec42ae: proposals, no prices yet.
 20:25 steering acknowledged. Awaiting backend, counter and steering evidence.
