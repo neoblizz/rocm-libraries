@@ -1,0 +1,58 @@
+{
+  "args": [
+    "measure",
+    "gfx942",
+    "8192",
+    "16",
+    "1024",
+    "42",
+    "366141686101743392",
+    "8f0ff9a847acab573311c3dade085276a7178d1143a230f00941f7f7bd876596",
+    "Cijk_SB_PostGSU4_VW4",
+    "4",
+    "128",
+    "256",
+    "136",
+    "1275133953",
+    "a3267a12304ca315f73e09cfbd96d860e517e11124c1ae90fdb9d3aa7677742b",
+    "1ea687b4a95bca1f3804570a056b4f78509ce9c3e228eedc1376416accfc2ad5",
+    "6639739fea89bf3e767401632f72fc35e676ca4c3d66748cb266b037e8de4b42",
+    "2097152"
+  ],
+  "attempt": 0,
+  "clock": "compute",
+  "id": "gfx942-809892f51f2e",
+  "image_sha256": "780f0b392d27646b4b4db9196ae7f360a3f86a434be5be89cba5da2004789eff",
+  "lane": "bare",
+  "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+  "permit": {
+    "approved": {
+      "freeze": "83247f9094f731d62d6a3e2ec4dc44195244d88a",
+      "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+      "workspace": "1d8c067bffab8e82bdadf1a42483eff0c6009cdd"
+    },
+    "authorization": {
+      "approval_sha256": "8938bede1eeca49475d36c7260e93f1efbfb0a9491f2172d3f27ce075a6e7b5e",
+      "clock": "workstation",
+      "created_utc": "2026-12-17T07:56:49.728241+00:00",
+      "issued_utc": "2026-12-17T07:56:26Z",
+      "lines_sha256": "01deafc079f2dd57187606153a8c9607fc602abbb804d00e43132cbfb793bd09"
+    },
+    "build_sha256": "a557d8dbcca165c0d0b08308ca5a67f3319e33e4bf0c5924b1c2b88d5a0cc020",
+    "code_pin": "83247f9094f731d62d6a3e2ec4dc44195244d88a",
+    "freeze_sha256": "a9675e2ba9fa55f09aa2d89177d5407816eb2995cd9f2ba52208e64bf69548b4",
+    "gate_sha256": "1757fe0824c84a74c725ecf67a276edc4865aac5b71bd40db2c0b9e535d50122",
+    "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+    "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+    "stage": "measure"
+  },
+  "sources": {
+    "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+    "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/splitx/collect.py": "109b2960a57bbf3281667168e80c490b37b7bd1583ac35c958a7b74adeac8442",
+    "tools/splitx/probe.cpp": "a3e78c8fddbd14bc077254820d38cf562b8bd679137e31e174727de0f0cd8db8",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e"
+  },
+  "started_utc": "2026-12-17T07:57:27.552835+00:00"
+}

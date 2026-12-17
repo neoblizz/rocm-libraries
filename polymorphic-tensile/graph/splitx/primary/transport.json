@@ -1,0 +1,33 @@
+{
+  "approval_lines_sha256": "766412eb44f700191b509fce88e576f79508818bdb278b9ccfa28b995ff02bf5",
+  "archive": "6fe2a9973a111534937bca4168501288d1df24fa",
+  "bare_resume_order": [
+    "gfx942-d7ddea293bf6",
+    "gfx942-121292702e52",
+    "gfx942-76511c8f7e4b",
+    "gfx942-d5294d203a68",
+    "gfx942-fe68a1998b7a",
+    "gfx942-01b75552d7a7",
+    "gfx942-104748b4665b",
+    "gfx942-23cef933fb75",
+    "gfx942-372b6a7bf3d5",
+    "gfx942-381f6b69f663",
+    "gfx942-4493a7f922b7"
+  ],
+  "checked_utc": "2026-12-17T08:07:51.816794+00:00",
+  "clock": "workstation",
+  "collector": "orchestration/gpu-lock.sh -w 90 /usr/bin/python3 -B -m splitx.collect measure bare --locked ID",
+  "issued_utc": "2026-12-17T08:07:07Z",
+  "overlay": "00b833e26a79c720229b160390c54b5837e46769",
+  "overlay_sha256": "dad969c7c8feba672f5f3f814604cabb4b1c59008ecd35d819e2914a4916f6df",
+  "permit": "1a50d07e3d6473c757c329028a5a2541c32cd4fa",
+  "permit_sha256": "ef98d1e47f4aafcfa76213a15f5fb597e7854a1a2d28eb2141152b81c6e657cf",
+  "quarantine": {
+    "id": "gfx942-809892f51f2e",
+    "observation": null,
+    "receipt_sha256": "4c22540fd8aede80527235208a0cdaa1cbd60f264d04b988cbfa08cf609fb174"
+  },
+  "schema": "polymorphic-tensile/splitx-transport/1",
+  "transport": "splitx.clock ssh -o BatchMode=yes -o ControlMaster=no -o ControlPath=none -o ServerAliveInterval=25 -o ConnectTimeout=20",
+  "unchanged": "Same two clock exchanges, collector, lock, per-case arguments, P gate, permit and lanes; no retry of any dispatch. Scheduled job unchanged."
+}
