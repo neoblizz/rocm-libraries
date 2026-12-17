@@ -23,6 +23,9 @@ Phase: RESEARCH
   - The ext strided probe resolved a concentration penalty on gfx1201 (aligned +13..+84% by pitch; private pad controls ~0, shared pad controls +4..+21 pp). Its constants are admitted as registered; the limits (pitch x size confound, C not sufficient) are noted.
   - F (9 problems) has MDE .017. I asked for a separate F2 or an explicit power statement before any F forecast.
 - R96 fixed (dd1b57d7df8): closure_fields.py is strict and authoritative (validation, manifest cross-check, pinned projected digest; 13 tests). codex-origami chose S3 option (b): F alone cannot establish the magnitude criterion (507ed8efe73). The ext froze its CDNA counter plan before profiling (438cafb30d9).
+- S4 (21:22): F was measured after the frozen seven-arm forecasts (009712c7438) and the gates. The 2 resolved changes and the 2 nonzero forecasts are all on one kernel: sign 2/2, magnitude 0/2, ties zero.
+  - Prediction-side reading: 4 of 7 active F rows are L2-resident (no concentration by construction). Where traffic and C do move (F-6636: DRAM +15%, C .02 to .56), the Origami composition absorbs it (+.016%).
+  - Steered: no amplification; a CPU decomposition naming the binding term before the verdict; a prospective exposure probe (math x pitch, plus an L2-resident size).
 - D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.
 
 ## Next
@@ -34,11 +37,11 @@ Phase: RESEARCH
 - None.
 
 ## Last-updated
-2026-12-16T21:10:00-08:00
+2026-12-16T21:23:00-08:00
 
 Summary:
-- Phase RESEARCH, steering role; S1-S3 adopted by codex-origami and -ext (WGP units, 48/48 replay agreement, F power stated).
-- Stock Origami does not beat zero (.03486 vs .02685); only CDNA rows move. The ext strided probe resolved concentration on gfx1201.
-- R89/R96 fixed: closure tool is outcome-free, strict, pinned (4cdf013c...), 13 tests; S1 wording and timestamps corrected.
-- Next: audit the four-arm extension freeze (pinned before any F launch) and the CDNA counter passes.
+- Phase RESEARCH, steering role; S1-S4 appended to codex-origami, -ext and review-5; R89/R96 cleared by review.
+- Stock Origami does not beat zero; the extension (reuse + probe-admitted concentration) gives F 7 ties + 2 tiny movers, magnitude 0/2.
+- S4 diagnosis (prediction side): L2-resident cases have no concentration term; elsewhere the Origami max/overlap composition absorbs traffic.
+- Steered: no amplification; decomposition naming the failing term; prospective exposure probe; E switched score expected near zero.
 - D1 fitting withdrawn, D2 unsupported on E, D3 lookup + pricing; D4 checks green.
