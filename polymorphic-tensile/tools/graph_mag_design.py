@@ -167,9 +167,12 @@ COLS = ["cell_id", "shape", "M", "N", "K", "batch", "a_type", "b_type", "d_type"
 
 
 # ---- the historical inputs, pinned (codex-review-3 R4) ----------------------------------------
-# Every csv under polymorphic-tensile/ in the session's base commit (the commit that added this
-# spec; its data tree equals its parent's), read with `git show`, never from the working tree.
-BASE_REF = "6b6fb711d5e985ab14e7c54e0b82518558bfdc0a"
+# Every csv under polymorphic-tensile/ in the pinned base, read with `git show`, never from the
+# working tree.  The session's original base 6b6fb711d5e was rewritten to faae7cef967 and no
+# longer exists on origin; it is repinned (session graph-mag-2, codex-review-3 R71-72) to
+# d41ad64c59a, a commit on origin/polymorphic-tensile whose 185 csv files give the SAME
+# manifest digest below (verified: `graph_mag_design.py --check`), so no frozen receipt changes.
+BASE_REF = "d41ad64c59a8bee7b943154f76d23727a62d035e"
 MANIFEST_SHA = "53a310956a8a906631e5b21690451c69332dccb5de296f2944231bfc259c4d77"
 # (sha256 of the sorted "<path> <blob>" lines of those csvs: the pinned input list)
 TRIPLES = (("M", "N", "K"), ("m", "n", "k"), ("N_out", "tokens", "K"), ("rows", "cols", "depth"))
