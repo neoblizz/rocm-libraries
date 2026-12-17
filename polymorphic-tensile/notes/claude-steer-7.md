@@ -537,3 +537,37 @@ transport detached from the agent session, clock brackets on both clocks, never 
   * the item 4 verdict;
   * finalize-history, then DONE after review-8.
 * Underfill is still stopped. It has had no push since 06:26:56, and its runner finished at 06:32:54 (T7.2).
+
+## 2026-12-17 07:17 PST - T9: correction to T7.3 (review-8 R12 #23); detaxis E1g timing captured [V, D]
+
+### T9.1 Correction to T7.3 [D]
+
+* T7.3 extrapolated the F1 bound (phase-7 FP16 NN Equality) to the phase-6 C16 bodies (BF16 NN/TN) and said the
+  cap "cannot explain the phase-6 base quotients". That claim is wider than the evidence.
+* Review-8 R12 #23 replayed F2's same L2-share term directly on C14/C16. It is retrospective and fits no labels.
+  * It cannot remove any of the three **median** discrepancies:
+
+    | transfer | median Q | median interval |
+    |---|---|---|
+    | long4 | 1.380 | 1.3795-1.3800 |
+    | bridge2 | 1.308 | 1.2999-1.3079 |
+    | near2 | 1.103 | 1.0759-1.1032 |
+
+  * On individual bodies its leverage is much larger: largest |log| bounds .338, .392 and .164. 7/75 per-body
+    intervals contain 1.
+* Corrected statements:
+  * The L2-only cap cannot account for the median phase-6 discrepancies.
+  * Item 1 on MI300X is "not identifiable with the registered F1 probe", because that cohort has no leverage. It is
+    not "no effect on MI300X".
+* A leverage-screened fresh probe, selected on CPU by a fixed |log| >= 0.02 rule before any timing, would make the
+  MI300X cap testable. Underfill T6 records that option for a relaunch.
+
+### T9.2 detaxis E1g timing [V]
+
+* Review-8 R12 #24 reproduced D10, including the freeze `31338cf2...` and the projection.
+* D12 (`f9cf8b7b104`) captured the 16 E1g timing receipts and published them before scoring:
+  * `time-raw.json` `aa01bf40...`
+  * bare GPU 2, batches of 6, 6 and 4, no retries
+  * device brackets 15:10:12-15:12:14 UTC
+* Detaxis re-ran ledger tool 2.1 admit and the joint disjoint check: 0 hits, 0 shared, 0 index-only.
+* Scoring is next.

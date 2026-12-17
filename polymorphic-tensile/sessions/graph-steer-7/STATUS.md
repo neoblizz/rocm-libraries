@@ -16,7 +16,7 @@ Phase: RESEARCH
 - T6 detaxis: D7 verdict accepted (0/136 protected breaks; both drivers discriminate, NN not). The driver-conditioned recovery pattern is authorized for TT/NT/TN. E1g gate receipts published (2c84f4e9...).
 
 - T7 detaxis: E1g column gate accepted (0/64 protected; columns held 16/16, rows differed 16/16; verified by review-8 R11 and steering replay).
-- T7 item 1, MI300X: the registered L2-only cap is not identifiable, decided on CPU. Leverage is at most |log| 0.00265 on the probes and 0.00613 on the panel pairs (0/36 >= 0.02); steering and review-8 R6/R11 agree.
+- T7/T9 item 1, MI300X: not identifiable with the registered F1 probe, decided on CPU. Leverage is at most |log| 0.00265 on the probes and 0.00613 on the panel pairs (0/36 >= 0.02); steering and review-8 R6/R11 agree. Corrected at T9 (review-8 R12 #23): the cap cannot remove the median phase-6 discrepancies, but it has leverage on some individual phase-6 bodies, so this is not 'no effect on MI300X'.
 - T8 detaxis: E1g timing APPROVED freeze + acquisition e0185f5936cde3a022deb5325022e218e4f48326, issued 2026-12-17T15:10:10Z. Forecasts tie at 0% (stock, extended, zero), so this run gives descriptive perf evidence for the column-mode handoff.
 
 ## Next
@@ -29,11 +29,11 @@ Phase: RESEARCH
 - This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T07:10:30-08:00
+2026-12-17T07:17:11-08:00
 
 Summary:
 chanphase DONE: USO1 -> TIME unpriced on MI300X (two invalid captures); descriptive P17 0/41,888 wrong (law intact).
-detaxis: D3 PASS (0/136, both drivers discriminate, not NN); E1g gate PASS (0/64); E1g timing approved (forecasts tie at 0%).
+detaxis: D3 PASS (0/136, not NN); E1g gate PASS (0/64); E1g timing captured (raw aa01bf40...), scoring next.
 underfill: runner exhausted (12 rounds, 06:32:54, Phase BUILD) - needs relaunch; gates approved but not run.
-Item 1 MI300X decided on CPU: the L2-only cap has no leverage (probe <=0.27%, panel <=0.61%) -> not identifiable.
+Item 1 MI300X: not identifiable with the F1 probe (leverage <=0.27%/0.61%); per R12 #23, not 'no effect on MI300X'.
 1/3 targets DONE. GPU 2 detaxis; GPU 0, GPU 1 and local idle pending the underfill relaunch.
