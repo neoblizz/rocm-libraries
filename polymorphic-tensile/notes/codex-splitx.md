@@ -572,3 +572,32 @@ over clamp, both USO1 on the same main symbol with distinct packets.
 | under | 3 | −6.32 | −6.32 | −52.56 | −50 | 2 |
 | near | 10 | +32.29 | +35.24 | −6.66 | 0 | 0 |
 | full | 4 | +19.95 | +20.27 | +4.40 | 0 | 0 |
+
+## B9 — local timing authorization and exclusions [acquisition log]
+
+T11 approved L `af105a91dcc9dc9aa3bb5818fb4004ab7e7aa6ff` at
+2026-12-17T07:27:52Z. Published L permit `bf8dca063d4` **before**
+acquisition. Review-6 R19 #21 design resolved. T11 does not authorize
+any primary timing. Frozen drivers staged on both primary lanes with
+no primary permit. No private pattern DB; codegen A/B not applicable
+to runtime GSU. See B1–2 for the distinct packet and post-kernel path.
+
+Local gfx1201 workstation, `PYTHONPATH=tools python3 -B -m splitx.collect
+measure local --limit 4` in short batches (GPU lock per case, idle
+gaps). `rocm-smi --showuse` reports the WSL initialization error; enforce
+both device handle and workload checks (`tools/splitx/collect.py:idle`).
+At 07:34 UTC, eight provisional complete receipts, all with the B3
+teardown warning. The first problem `gfx1201-1ed1790b56bb` recorded one
+prelaunch busy then a **post-launch** idle refusal, and
+`gfx1201-04ef8362441a` also failed the final idle check. Retain both
+unscored even though the subprocesses returned 0. No attribution to a
+particular workload. Only unlaunched rows can proceed after quiet checks.
+
+CPU cross-check for each published score: `PYTHONPATH=tools python3 -B
+-m splitx.check --track L --at "$score_commit"` (also P). This separate
+verifier replays the frozen scorer and graph record, then checks every
+accepted ratio, SD and floor, and 10 aggregate statistics including
+the paired CIs across six arms, two references and all three units in
+every nonempty panel against `f4ee2de9746:tools/codex_review_score6.py`.
+No change to the frozen methods. `tools/splitx/test_check.py` tests
+the independent comparisons, including a corrupted CI and null rank.
