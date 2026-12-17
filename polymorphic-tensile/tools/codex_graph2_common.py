@@ -21,7 +21,7 @@ from graph_core_ingest import row_cell
 
 LINKS = 'a783f029d0fd3693300401a41d2ef0ab3194cef6587c34f30b460ced4da39994'
 CATALOG = 'graph/patterns/graph-core-uso1-split.json'
-CATALOG_SHA = '54d204d317868544d5b1b72712be7a4c58d7ad30f3c7ef8a6d0f10aa7233c104'
+CATALOG_SHA = '9bd940816bacb3264d2c9485c0eb9c16caad723f5b633c6806bd22b74649abf4'
 SPLIT_TRIALS = ('uso_col_optb_ab', 'uso_col_optb4c_ab')
 SK = dict(sk3='sk_sk3', hybrid_static='sk_sk5_ws', queue='ws_QA', steal='ws_SA', steal_increment='ws_SQ')
 
