@@ -79,11 +79,11 @@ RAW2 = os.path.expanduser("~/pt-data/graph-mag-2/sk")         # untracked raw co
 CELLS_TXT2 = os.path.join(RAW2, "cells_sk2.txt")
 PROBE_META2 = os.path.join(RAW2, "probe1", "meta.csv")
 # pins installed after each record is committed (None: not yet written)
-FROZEN2_SHA = None
-IDPRED_SHA = None
-RAW_MANIFEST2_SHA = None
-CELLS2_SHA = None
-CONST2_SHA = None
+FROZEN2_SHA = "54e8d0c82d3a422451dff3f01803c7e1400329c3d2ca4d52429868504209a640"
+IDPRED_SHA = "6990d946b324be3b4486bbc9bcedd4b7fefa2b3a5d9a8edf36ba08c295ed8aa2"
+RAW_MANIFEST2_SHA = "ff4e8f60624b99a7c81ef7c033d6ac9569a3a37c44a56dfab3b595be6dc5aec3"
+CELLS2_SHA = "95bce63d123f983d385577af07f0f57a636dfe2c7a4d28bd39530844e0e42978"
+CONST2_SHA = "f8af43bf9200e4d3c5e9d2602d5985f4f549de59169893120590d70b7debf4a3"
 
 CU = g1.CU
 Refused = g1.Refused
@@ -1103,6 +1103,100 @@ def cmd_efreeze(a):
 
 
 # ---------------------------------------------------------------------------
+# record: the machine-readable graph edit (after the E freeze)
+# ---------------------------------------------------------------------------
+OPS = {"a": ["add_node(SPLIT_CHAIN)", "add_edge(der:k_split_depth->SPLIT_CHAIN)",
+             "add_edge(perf:SPLIT_CHAIN->TIME)"],
+       "a_B": ["add_node(DRAM_FIRST_TOUCH)", "add_edge(der:compulsory_bytes->DRAM_FIRST_TOUCH)",
+               "add_edge(perf:DRAM_FIRST_TOUCH->BW_SATURATION)"],
+       "b": ["add_node(DEVICE_SATURATION)",
+             "add_edge(der:active_workgroups->DEVICE_SATURATION)",
+             "add_edge(perf:DEVICE_SATURATION->TAIL_WAVE_FILL)",
+             "set_const(PARTIAL_TILE_FIXUP.fix_gamma)"]}
+GRAPH_PATH = ("add_node(StreamK) -> host grid rule (feature_enable.sk_grid: grid G, split f = "
+              "G/tiles) -> [k-split] SPLIT_CHAIN (ceil(log2 f) levels x split_us) -> TIME; "
+              "-> TAIL_WAVE_FILL ratio (sk_path*u(G) + fix_gamma*c_fix)/(ceil(I/g)*(full + "
+              "u(tail))) with DEVICE_SATURATION u(n) = max(sat_rho, n/slots) -> TIME; "
+              "BW_SATURATION floor (tier traffic; variant B also compulsory A+B bytes at "
+              "eta_dram*DRAM, DRAM_FIRST_TOUCH) -> TIME")
+
+
+def cmd_record(a):
+    if CONST2_SHA is None or not os.path.exists(EPRED):
+        raise Refused("the record follows the E freeze")
+    pinned(CONST2, CONST2_SHA, os.path.relpath(CONST2, PT))
+    cst = json.load(open(CONST2))
+    dg = sha256(EPRED)
+    if open(EPRED + ".sha256").read() != f"{dg}  {os.path.basename(EPRED)}\n":
+        raise Refused("E predictions do not match their sidecar")
+    rows, fz = new_rows()
+    old = sys.stdout
+    sys.stdout = open(os.devnull, "w")
+    try:
+        test = cmd_test(a)
+    finally:
+        sys.stdout.close()
+        sys.stdout = old
+    sel = cst["selected"]
+    e = table(EPRED, EPRED_COLS)
+    ops = OPS["a"] + (OPS["a_B"] if sel == "B" else []) + OPS["b"]
+    cells = []
+    for x, t in zip(rows, test["rows"]):
+        cells.append({"cell": x.cid, "kernel": x.kernel, "problem": list(x.prob),
+                      "stratum": x.stratum,
+                      "regime": {"tiles": x.sk["tiles"], "iters": x.sk["iters"],
+                                 "grid": x.sk["grid_used"], "split_f": round(
+                                     x.sk["grid_used"] / x.sk["tiles"], 4),
+                                 "depth": split_depth(x.cell, x.sk), "segs": x.sk["segs"],
+                                 "slots": slots_of(x.cell), "reduction": x.sk["reduction"],
+                                 "host_stratum": x.sk["stratum"].split(":")[0]},
+                      "base_us": x.base_us,
+                      "predicted_frozen_pct": {k_: t[k_] for k_ in t
+                                               if k_.endswith(("_anchored", "_structure"))},
+                      "measured_pct": x.meas, "noise_pct": round(100 * x.noise, 4)})
+    rec = {"schema": "polymorphic-tensile/graph-mag2-sk-edit/1", "session": "graph-mag-2",
+           "name": "graph-mag2-sk-split-chain-saturation",
+           "edit": {"ops": ops, "graph_path": GRAPH_PATH, "variant_used_for_E": sel},
+           "nodes": NODES,
+           "touched": {"nodes": ["SPLIT_CHAIN", "DEVICE_SATURATION", "PARTIAL_TILE_FIXUP",
+                                 "TAIL_WAVE_FILL", "BW_SATURATION"]
+                       + (["DRAM_FIRST_TOUCH"] if sel == "B" else []),
+                       "edges": [o for o in ops if o.startswith("add_edge")]},
+           "regime": "MI300X (gfx942, 304 CUs), Stream-K (sk3 edit of the incumbent, static "
+                     "grid from the host rule) on five incumbents of the scoped feature-enable "
+                     "p3 build; strata S (S1 k-split, tiles < CU) and P (S2 partial-tile "
+                     "streaming) measured new; W and C from phase 2",
+           "frozen_before_measurement": {
+               "commit": a.frozen_commit,
+               "files": {os.path.relpath(FROZEN2, PT): FROZEN2_SHA,
+                         os.path.relpath(IDPRED, PT): IDPRED_SHA},
+               "design_constants": fz["design_constants"]},
+           "measured": {"cells": {"path": os.path.relpath(CELLS2, PT), "sha256": CELLS2_SHA},
+                        "raw_manifest": {"path": os.path.relpath(RAW_MANIFEST2, PT),
+                                         "sha256": RAW_MANIFEST2_SHA}},
+           "frozen_test_vs_zero": {k_: v for k_, v in test.items() if k_ != "rows"},
+           "identified": {"path": os.path.relpath(CONST2, PT), "sha256": CONST2_SHA,
+                          "selected": sel, "constants": cst["constants"],
+                          "variants": {v: {kk: d[kk] for kk in ("constants", "at_bound",
+                                                                "pooled_lopo", "pooled_zero")}
+                                       for v, d in cst["variants"].items()},
+                          "gate": cst["gate"]},
+           "e_predictions": {"path": os.path.relpath(EPRED, PT), "sha256": dg,
+                             "rows": len(e), "commit": a.e_commit,
+                             "priced": dict(collections.Counter(
+                                 f"{r['arch']}|{r['stratum'] or 'refused'}|"
+                                 f"{'priced' if r['gate_priced'] == '1' else 'abstain'}"
+                                 for r in e))},
+           "cells": cells,
+           "evidence": "notes/graph-mag2-sk.md"}
+    with open(EDIT_REC, "w") as fh:
+        json.dump(rec, fh, indent=1)
+        fh.write("\n")
+    print(f"wrote {EDIT_REC} sha256 {sha256(EDIT_REC)}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # selftest: the edits at NEUTRAL are graph_core's price, on every phase-2 cell and E row
 # ---------------------------------------------------------------------------
 def cmd_selftest(a):
@@ -1154,6 +1248,9 @@ def main():
     p.add_argument("--prov", required=True)
     p = sub.add_parser("manifest")
     p.add_argument("--raw", default=RAW2)
+    p = sub.add_parser("record")
+    p.add_argument("--frozen-commit", required=True)
+    p.add_argument("--e-commit", required=True)
     p = sub.add_parser("cells")
     p.add_argument("--prov", required=True)
     p.add_argument("--raw", default=RAW2)
@@ -1161,7 +1258,7 @@ def main():
     fn = {"selftest": cmd_selftest, "design-data": cmd_design_data, "search": cmd_search,
           "design": cmd_design, "probe": cmd_probe, "freeze": cmd_freeze,
           "manifest": cmd_manifest, "cells": cmd_cells, "test": cmd_test, "fit": cmd_fit,
-          "e-freeze": cmd_efreeze}[a.cmd]
+          "e-freeze": cmd_efreeze, "record": cmd_record}[a.cmd]
     try:
         r = fn(a)
         return r if isinstance(r, int) else 0
