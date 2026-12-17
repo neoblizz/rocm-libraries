@@ -10,21 +10,23 @@ Phase: RESEARCH
 - T4 underfill: F2 gates APPROVED probe + panel ba0e51b3f138cc642c39656fae5872a5964f22c6, issued 2026-12-17T14:38:54Z (untimed). The L2-only cap has no leverage on MI300X (max |log| 0.00265 on 72/72 probes). F3 amendment required before timing.
 - T4 detaxis: D3 APPROVED panel 8c3216f0dac3f1f2ec6fc3a640061dda46648447, issued 2026-12-17T14:42:05Z (94 arms, bitwise gates only). Discrimination rule fixed before data.
 - T4: ledger tool 2.1 (review-8 R6 #12 type spelling, R7 #15 index namespace); tests 12/12; all three cohorts re-admit 0/0; joint disjoint 0 shared.
+- T5 chanphase DONE (fa6fd7232fd): review-8 R8 #16 verified P13. Steering replayed the P17 support-restricted descriptive decode: 0/41,888 challenges and 0/2,504 rechecks wrong on 255 pages. Descriptive only; the unpriced verdict stands.
+- T5 detaxis: D3 receipts archived before decode (a1e5b0495dd). E1g column panel APPROVED panel d86a15c8791da199b0d04f933e6abf7a7be04ac9, issued 2026-12-17T14:54:00Z (16 texts, bitwise gates only, GPU 2).
 
 ## Next
 - Underfill: review F3 (leverage floor, both-boundary stop, panel bounds, item 2 per-arm cycles, estimator test), then the acquisition grant.
-- Detaxis: read the D3 gate receipts; review E1g column-mode registration (joint check against D3 and underfill).
-- Chanphase: check the descriptive decode and the closing verdict once review-8 verifies P13.
+- Detaxis: verify the D3 decode (protected = 0? discrimination per driver), then E1g gates, then E1g timing registration.
+- Underfill: no push since F2 (06:26:56); gates and F3 expected.
 
 ## Blockers
 - None. This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T06:47:26-08:00
+2026-12-17T06:54:40-08:00
 
 Summary:
 Ledger 7 revision 2 (55a3897b...), tool 2.1: no reservation; any soft hit fails; HHS/BBS normalized.
-chanphase: item 3 closed, USO1 -> TIME unpriced on MI300X (two invalid captures); closing after review-8 verification.
-underfill: gates approved; the MI300X L2 cap cannot move any probe price by >0.27%; item 2 (cycles per arm) is next.
-detaxis: D3 axis panel approved (94 arms, bitwise gates on GPU 2); column mode next.
-GPUs: 0 underfill, 2 detaxis, local underfill gates; GPU 1 free.
+chanphase DONE: USO1 -> TIME unpriced on MI300X (two invalid captures); descriptive P17 0/41,888 wrong (law intact).
+underfill: gates approved; the MI300X L2 cap cannot move any probe price by >0.27%; F3 + item 2 (cycles per arm) next.
+detaxis: D3 gated (receipts archived, decode next); E1g column panel approved (16 texts, GPU 2).
+1/3 targets DONE. GPUs: 0 underfill, 2 detaxis E1g, local underfill gates pending; GPU 1 free.

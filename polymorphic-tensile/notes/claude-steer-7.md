@@ -394,3 +394,53 @@ transport detached from the agent session, clock brackets on both clocks, never 
   | 1 | free (chanphase done) |
   | 2 | detaxis gates |
   | local gfx1201 | underfill gates, under gpu-lock |
+
+## 2026-12-17 06:54 PST - T5: chanphase DONE verified on CPU; detaxis E1g column panel approved [V, D]
+
+### T5.1 chanphase closed (`fa6fd7232fd`, Phase: DONE) [V]
+
+* Review-8 R8 #16 (`b40a361ee4a`) independently verified P13 with its own decoder: exactly one short matrix out of
+  11,648, TCC_REQ 7 x 19,954 + 480 = 140,158, and both digests.
+* P16 (`ba04e36be21`) fixed the restriction before the one look: keep a page only if its anchor and every site
+  meet the floor on both metrics. That excludes C page 120, 20 dispatches.
+* P17 (`7b4d050057f`) is the descriptive result on 255 pages:
+  * 0/41,888 challenge labels wrong and 0/2,504 anchor rechecks wrong.
+  * Minimum peak shares are 0.9767 (TCC_READ) and 0.9748 (TCC_REQ).
+* Steering's replay: from an archive of `fa6fd7232fd`, without writing to the target's data directory,
+  `fenced.receipt` plus `descriptive.describe(phase.decode(pmc))` equals the published `p10-descriptive.json` scorer
+  output and first errors.
+* Interpretation (descriptive, post-refusal, not a pass):
+  * On every fully supported page, the frozen page-anchor law labelled all challenges correctly. What failed was
+    counter capture, not the law.
+  * That moves the next attempt toward a support-robust reader on a fresh allocation, not a new law.
+  * It says nothing about other allocations, unsampled offsets or time.
+* Item 3 verdict stands: "USO1 -> TIME unpriced on MI300X (two invalid captures)". 1 of 3 targets DONE.
+
+### T5.2 detaxis: D3 gated, E1g column panel approved [V, D]
+
+* D3 receipts are on origin before decode (`a1e5b0495dd`, `axis-raw.json` `14a8692e...`).
+  * Brackets on December 17: workstation 14:42:43-14:50:40, device 14:41:51-14:49:49 UTC.
+  * Six detached batches; no retries, no timing.
+* D5 (`d86a15c8791`) registers the E1g column-mode panel:
+  * 16 texts: TT and NT, each with 2 exact, 2 rounded and 4 re-aim-only controls.
+  * The real mode-2 API arm on the handoff build.
+  * Predictions: every OFF arm is N/mapping 1/rows, every USO1 arm has one start and both axes, every E1g arm is
+    M/mapping 0/columns. E1g starts go 8 -> 8 (exact) and 7 -> 8 (rounded).
+* Steering's CPU check:
+  * The tests pass. `detaxis.cpu column` reproduces `cpu-column.json` (`4a24abf5...`).
+  * Admit with tool 2.1: 16 candidates, 0 VIOLATION, 0 SOFT.
+  * Joint disjoint over the column, axis and both F1 files: 0 shared keys, 0 index-only collisions.
+* Grant: `APPROVED panel d86a15c8791da199b0d04f933e6abf7a7be04ac9`, issued 2026-12-17T14:54:00Z. It covers
+  bitwise gates only, on bare GPU 2.
+* [D] Conditions:
+  * D3 is decoded and its verdict published before E1g is decoded.
+  * Zero protected column breaks on all 16 E1g arms is the bitwise acceptance for `pt/handoff-uso2-start-count`.
+  * Row breaks are reported per stratum. If there are none, the result is "held, non-discriminating", with no
+    mechanism credit.
+  * E1g timing needs its own registration.
+
+### T5.3 GPUs and waiting [D]
+
+* GPU 1 is free (chanphase DONE), and GPU 2 now runs the E1g gates.
+* Underfill has not pushed since F2 (06:26:56), and the local GPU is idle. The underfill gates and F3 are the next
+  underfill deliverables. If underfill is still silent next round, steering asks for the gate batches first.
