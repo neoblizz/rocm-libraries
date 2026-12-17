@@ -1,0 +1,139 @@
+{
+  "broken": "captured != 423",
+  "checked_outputs": 422,
+  "dispatch_rule": "3 * ordinal - 2 on all available headers",
+  "headers": 421,
+  "identity": {
+    "agent": 37188,
+    "kernel": 11,
+    "queue": 1
+  },
+  "limit": "Missing headers are not evidence of missing callbacks. No matrix or label examined.",
+  "raw": {
+    "commit": "8edbb1d3770fdacc3414ec92951aa2459bfc2251",
+    "path": "graph/origami/chanphase/reader-rejected.json",
+    "sha256": "e9c89b8446ce92efe130308cf1dc23820baf91e5d6e71e7893fcbb9b82fa01c6"
+  },
+  "window": [
+    {
+      "check": "CHECK A 0 640 204800",
+      "dispatch": 1198,
+      "ordinal": 400
+    },
+    {
+      "check": "CHECK A 0 1152 205312",
+      "dispatch": 1201,
+      "ordinal": 401
+    },
+    {
+      "check": "CHECK A 0 2176 205824",
+      "dispatch": 1204,
+      "ordinal": 402
+    },
+    {
+      "check": "CHECK A 0 4224 206336",
+      "dispatch": 1207,
+      "ordinal": 403
+    },
+    {
+      "check": "CHECK A 0 8320 206848",
+      "dispatch": 1210,
+      "ordinal": 404
+    },
+    {
+      "check": "CHECK A 0 16512 207360",
+      "dispatch": 1213,
+      "ordinal": 405
+    },
+    {
+      "check": "CHECK A 0 32896 207872",
+      "dispatch": 1216,
+      "ordinal": 406
+    },
+    {
+      "check": "CHECK A 0 65664 208384",
+      "dispatch": 1219,
+      "ordinal": 407
+    },
+    {
+      "check": "CHECK A 0 131200 208896",
+      "dispatch": 1222,
+      "ordinal": 408
+    },
+    {
+      "check": "CHECK A 0 262272 209408",
+      "dispatch": 1225,
+      "ordinal": 409
+    },
+    {
+      "check": "CHECK A 0 524416 209920",
+      "dispatch": 1228,
+      "ordinal": 410
+    },
+    {
+      "check": "CHECK A 0 1048704 210432",
+      "dispatch": 1231,
+      "ordinal": 411
+    },
+    {
+      "check": "CHECK A 1 128 210944",
+      "dispatch": 1234,
+      "ordinal": 412
+    },
+    {
+      "check": "CHECK A 2 128 211456",
+      "dispatch": 1237,
+      "ordinal": 413
+    },
+    {
+      "check": "CHECK A 4 128 211968",
+      "dispatch": 1240,
+      "ordinal": 414
+    },
+    {
+      "check": "CHECK A 8 128 212480",
+      "dispatch": 1243,
+      "ordinal": 415
+    },
+    {
+      "check": "CHECK A 16 128 212992",
+      "dispatch": 1246,
+      "ordinal": 416
+    },
+    {
+      "check": "CHECK A 32 128 213504",
+      "dispatch": 1249,
+      "ordinal": 417
+    },
+    {
+      "check": "CHECK B 0 128 214016",
+      "dispatch": 1252,
+      "ordinal": 418
+    },
+    {
+      "check": "CHECK A 0 768 214528",
+      "dispatch": 1255,
+      "ordinal": 419
+    },
+    {
+      "check": "CHECK A 0 1280 215040",
+      "dispatch": 1258,
+      "ordinal": 420
+    },
+    {
+      "check": "CHECK A 0 2304 215552",
+      "dispatch": 1261,
+      "ordinal": 421
+    },
+    {
+      "check": "CHECK A 0 4352 216064",
+      "dispatch": null,
+      "ordinal": 422
+    },
+    {
+      "check": null,
+      "dispatch": null,
+      "ordinal": 423
+    }
+  ]
+}

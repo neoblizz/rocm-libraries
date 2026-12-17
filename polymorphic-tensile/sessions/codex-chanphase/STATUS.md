@@ -1,12 +1,12 @@
-Phase: WRITEUP
+Phase: BUILD
 
-Done: P8. T0 pre-READY refusal; T1 ledger coverage; T2 invalid capture. No U2 reuse (review-8 #7–8). Stop replay byte-identical, 30 tests, lint and graph check passed.
-Next: Steering and review-8 verification of P7/P8; history check.
-Blockers: A partial reader cannot test zero error. T0/T2 spent; no retry.
-Last-updated: 2026-12-17T06:20:59-08:00
+Done: P9. T3/T4 acknowledged: P8 refusal stands for P7 only. Review-8 R4 #7–8: no reused keys. Headers 1–421 exact; CHECKs 1–422 exact. No matrix or label inspected.
+Next: Register a callback completion fence, CPU race test and one fresh process. Request new probe and acquisition lines. P7 descriptive only after replacement score.
+Blockers: T0/T2 spent; T3/T4 are not launch approvals.
+Last-updated: 2026-12-17T06:23:26-08:00
 
 Summary:
-P8: USO1 -> TIME unpriced: per-page phase not identified on a fresh allocation.
-Ordinal 423 failed the host guard. Frozen decoder refuses P7 before the first matrix.
-No label verdict or time delta. No retry, GEMM, pricing, patch or rule change.
-Please verify P7/P8 with chanphase.stop. Ledger 7: no incumbent keys.
+P9: T3/T4 permit registering ONE outcome-blind replacement. P8 is not final.
+All 421 headers follow 3i-2, stable kernel/queue/agent. No counter values read.
+Broken invariant: host saw captured != 423. Likely callback lag, not proven.
+Building harness-only fix and synthetic test. No grants or further device work yet.
