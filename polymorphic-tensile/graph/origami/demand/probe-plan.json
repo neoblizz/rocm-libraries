@@ -46,13 +46,23 @@
   "list_sha256": "561cc6a51f400ef8f8689639664f10f29c93deb66ddc8cfb58205eae4d626d5b",
   "mall_or_hbm": [],
   "reader": "e2f88d59ada8fce780bbb0600b2fe97e5fe90a910cfa29f5822c224a9f9e495f",
-  "schema": "demand/reader/2",
+  "schema": "demand/reader/3",
+  "service": [
+    "SQ_WAVES_sum",
+    "TCC_CYCLE_sum",
+    "TCC_EA0_RDREQ_LEVEL_sum",
+    "TCC_EA0_RDREQ_DRAM_CREDIT_STALL_sum",
+    "TCC_EA0_RDREQ_sum",
+    "DEMAND_MAX_RDREQ"
+  ],
+  "service_inventory_sha256": "e954929bc34dea6db9de413d91643d0ccaf32c23c4b84255511feba27af6ad61",
   "source": {
     "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
     "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
-    "identify.py": "82cc08cd7f45879c681c95d9ace9841b9728bafdc076079d243f8b0a34f25670",
-    "probe.py": "9d6fbcd398699cd58203164d33f2450a65ad2d67ff4481a5a844d42dcf7fb805",
-    "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c"
+    "identify.py": "ca852badda9a08aa02652dbb618903329e16451c76f6092bc3e7492713eecc88",
+    "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+    "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+    "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
   },
   "windows": [
     [
@@ -97,6 +107,51 @@
     ],
     [
       "time",
+      1216,
+      16384
+    ],
+    [
+      "profile",
+      19,
+      4096
+    ],
+    [
+      "profile",
+      19,
+      8192
+    ],
+    [
+      "profile",
+      19,
+      16384
+    ],
+    [
+      "profile",
+      152,
+      4096
+    ],
+    [
+      "profile",
+      152,
+      8192
+    ],
+    [
+      "profile",
+      152,
+      16384
+    ],
+    [
+      "profile",
+      1216,
+      4096
+    ],
+    [
+      "profile",
+      1216,
+      8192
+    ],
+    [
+      "profile",
       1216,
       16384
     ],

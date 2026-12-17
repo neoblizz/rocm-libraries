@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import guard
-from identify import admission, exposure, signal
+from identify import DELTA_C, admission, excess, exposure, signal
 import probe
 
 
@@ -86,11 +86,12 @@ class Reader(unittest.TestCase):
         self.assertEqual(signal([1.] * 7 + [-.1] * 2, .5), 0)
         self.assertEqual(signal([1.] * 8 + [-.1], .5), 1)
         self.assertEqual(signal([1.] * 9, 1.), 0)
-        item = {'direction': 1, 'pad_direction': 0, 'medians': {'gap': 8.}}
-        record = {'1:0': item, '4:0': item, '4:384': dict(item, dominant_blocks=8, medians={'gap': 6.}),
+        item = {'direction': 1, 'pad_direction': 0, 'medians': {'gap': 8., 'relative': .2}}
+        record = {'1:0': dict(item, medians={'relative': .1}), '4:0': item,
+                  '4:384': dict(item, dominant_blocks=8, medians={'gap': 6.}),
                   'pressure': dict(direction=1, relative=.1, separated=True)}
         rows = [deepcopy(record) for _ in range(6)]
-        self.assertGreater(admission(rows[:3]), .1)
+        self.assertGreater(admission(rows[:3])['b4'], .2)
         self.assertEqual(exposure(rows, True), .75)
         self.assertIsNone(exposure(rows, False))
         for field, value in [('dominant_blocks', 7), ('medians', {'gap': 9.}), ('direction', -1)]:
@@ -102,3 +103,22 @@ class Reader(unittest.TestCase):
         rows[0]['pressure']['direction'] = 1
         rows[1]['4:0']['pad_direction'] = 1
         self.assertIsNone(admission(rows[:3]))
+
+    def test_knots(self):
+        def arm(value):
+            return dict(direction=1, pad_direction=0, medians={'relative': value * DELTA_C})
+
+        rows = [{'1:0': arm(low), '4:0': arm(high), 'pressure': dict(direction=1, separated=True)}
+                for low, high in ((.0625, .125), (.125, .25), (.25, .5))]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'reduced.json'
+            guard.write(path, admission(rows))
+            knots = guard.read(path)
+        for kib, value in [(0, 0), (76, .0625), (152, .125), (380, .1875), (608, .25), (999, .25)]:
+            self.assertEqual(excess(knots, kib) * DELTA_C, value * DELTA_C)
+        rows[0]['1:0']['medians']['relative'] = .8
+        rows[1]['1:0']['medians']['relative'] = .8
+        self.assertIsNone(admission(rows))
+        rows[0]['1:0']['direction'] = -1
+        self.assertEqual(admission(rows), dict(b1=0, b4=.25, low_admitted=False))
+        self.assertEqual(excess(None, 608), 0)

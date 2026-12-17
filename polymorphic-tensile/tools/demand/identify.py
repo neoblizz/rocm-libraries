@@ -6,6 +6,8 @@ from statistics import mean, median, stdev
 
 from guard import check
 
+DELTA_C = 1 - 1 / (31 * 361)
+
 
 def signal(values, floor):
     check(len(values) == 9 and math.isfinite(floor) and floor >= 0, 'signal support')
@@ -70,14 +72,38 @@ def compare(low, high, summaries):
 
 
 def admission(pitches):
+    def supported(items):
+        return (sum(item['direction'] == 1 for item in items) >= 2
+                and not any(item['direction'] < 0 for item in items))
+
+    def endpoint(items):
+        return median(item['medians']['relative'] for item in items) / DELTA_C
+
+    check(len(pitches) == 3, 'pressure pitch support')
+    low = [point['1:0'] for point in pitches]
     high = [point['4:0'] for point in pitches]
     pressure = [point['pressure'] for point in pitches]
-    values = [item['relative'] for item in pressure]
-    supported = all(sum(item['direction'] == 1 for item in items) >= 2
-                    and not any(item['direction'] < 0 for item in items) for items in (high, pressure))
     clean = all(item['separated'] for item in pressure) and all(
-        point[key]['pad_direction'] == 0 for point in pitches for key in ('1:0', '4:0'))
-    return median(values) * 31 * 361 / (31 * 361 - 1) if supported and clean else None
+        item['pad_direction'] == 0 for item in low + high)
+    if not (clean and supported(high) and supported(pressure)):
+        return None
+    first = endpoint(low) if supported(low) else 0.0
+    last = endpoint(high)
+    if last >= first >= 0:
+        return dict(b1=first, b4=last, low_admitted=supported(low))
+    return None
+
+
+def excess(knots, kib):
+    check(math.isfinite(kib) and kib >= 0, 'invalid demand')
+    if knots is None:
+        return 0.0
+    first, last = knots['b1'], knots['b4']
+    if kib <= 152:
+        return first * (kib / 152)
+    if kib >= 608:
+        return last
+    return first + (last - first) * ((kib - 152) / 456)
 
 
 def exposure(pitches, both):
@@ -93,14 +119,22 @@ def exposure(pitches, both):
     return median(ratios) if both and len(ratios) == 6 else None
 
 
-def service(counts, size, arm):
+def service(counts, second, size, arm):
     hit, miss = counts['TCC_HIT_sum'], counts['TCC_MISS_sum']
     reads, small = counts['TCC_EA0_RDREQ_sum'], counts['TCC_EA0_RDREQ_32B_sum']
     check(hit + miss > 0 and small <= reads, 'inconsistent counter totals')
     fabric = 32 * small + 64 * (reads - small)
     expected = 0 if size == 19 or arm == 4 else size << 20
     expected_hit = 0 if expected else 1
-    return dict(counts=counts, waves_match=counts['SQ_WAVES_sum'] == 1216,
+    cycles = second['TCC_CYCLE_sum']
+    requests = second['TCC_EA0_RDREQ_sum']
+    peak = second['DEMAND_MAX_RDREQ']
+    check(cycles > 0 and peak <= requests <= 128 * peak, 'invalid service counters')
+    return dict(counts=counts, service_counts=second,
+                waves_match=counts['SQ_WAVES_sum'] == second['SQ_WAVES_sum'] == 1216,
+                inflight=second['TCC_EA0_RDREQ_LEVEL_sum'] / cycles,
+                stalled=second['TCC_EA0_RDREQ_DRAM_CREDIT_STALL_sum'] / cycles,
+                max_mean=128 * peak / requests if requests else None,
                 hit_rate=hit / (hit + miss), expected_hit=expected_hit,
                 hit_within_10pp=abs(hit / (hit + miss) - expected_hit) <= .1,
                 fabric_proxy=fabric, expected_fabric=expected,
@@ -128,16 +162,17 @@ def identify(device, blocks, profiles):
             cells['pressure'] = compare(*base, [cells['1:0'], cells['4:0']])
             grid[key] = cells
             levels[size].append(cells)
-            observations_pmc = profiles[size, pitch]
-            check(len(observations_pmc) == len(COORDS), 'missing counter group')
-            counters[key] = {f'{burst}:{intensity}:{arm}': service(counts, size, arm)
-                             for (burst, intensity, arm), counts in zip(COORDS, observations_pmc)}
+            counts = profiles[size, pitch]
+            check(len(counts) == 2 and all(len(items) == len(COORDS) for items in counts),
+                  'missing counter group')
+            counters[key] = {f'{burst}:{intensity}:{arm}': service(first, second, size, arm)
+                             for (burst, intensity, arm), first, second in zip(COORDS, *counts)}
     mall, hbm = (admission(levels[size]) for size in SIZES[1:])
     fraction = exposure(levels[152] + levels[1216], mall is not None and hbm is not None)
     diagnostic = [point['4:0'] for point in levels[19]]
     candidate = (all(item['xcd_groups'][1] < 64 and not item['pad_direction'] for item in diagnostic)
                  and sum(item['direction'] == 1 for item in diagnostic) >= 2
                  and not any(item['direction'] < 0 for item in diagnostic))
-    return dict(schema='demand/identified/2', gpu='gfx942', hardware=device,
+    return dict(schema='demand/identified/3', gpu='gfx942', hardware=device,
                 admitted=dict(mall=mall, hbm=hbm, exposure=fraction), l2_candidate=candidate,
                 service_diagnostics=counters, cells=grid)

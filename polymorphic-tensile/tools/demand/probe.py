@@ -28,10 +28,12 @@ BURSTS = (1, 4)
 MATH = (0, 32, 384)
 CAL = (16384, 262144)
 COORDS = list(itertools.product(BURSTS, MATH, range(5)))
-WINDOWS = list(itertools.product(('time', 'profile'), SIZES, PITCHES))
 COUNTERS = ('SQ_WAVES_sum', 'TCC_HIT_sum', 'TCC_MISS_sum', 'TCC_EA0_RDREQ_sum',
             'TCC_EA0_RDREQ_32B_sum')
-INPUTS = ('reader.cpp', 'guard.py', 'probe.py', 'identify.py')
+SERVICE = ('SQ_WAVES_sum', 'TCC_CYCLE_sum', 'TCC_EA0_RDREQ_LEVEL_sum',
+           'TCC_EA0_RDREQ_DRAM_CREDIT_STALL_sum', 'TCC_EA0_RDREQ_sum', 'DEMAND_MAX_RDREQ')
+WINDOWS = list(itertools.product(('time', 'profile', 'profile'), SIZES, PITCHES))
+INPUTS = ('reader.cpp', 'guard.py', 'probe.py', 'identify.py', 'service.yaml')
 SYMBOLS = ('_ZN12_GLOBAL__N_19calibrateEPjjPNS_5TraceE',
            '_ZN12_GLOBAL__N_16readerEPK15HIP_vector_typeIjLj4EEPjjjjjjjjPNS_5TraceE')
 
@@ -75,16 +77,21 @@ def build():
     lines = [line for line in inventory.decode('ascii').splitlines() if line.startswith('Counter_Name')]
     names = list(dict.fromkeys(lines))
     labels = [line.split(':', 1)[1].strip() for line in names]
-    check(all(lines.count(line) == 8 for line in names) and set(COUNTERS) <= set(labels), 'PMC inventory')
+    check(all(lines.count(line) == 8 for line in names) and set(COUNTERS + SERVICE[:-1]) <= set(labels),
+          'PMC inventory')
+    service_inventory = (LOCAL / 'service-inventory.txt').read_bytes()
+    check(service_inventory.count(b'Counter_Name        :\tDEMAND_MAX_RDREQ\n') == 8
+          and b'DIMENSION_INSTANCE[0:15] DIMENSION_XCC[0:7]' in inventory, 'missing channel max')
     events = [name for name in labels if re.search('MALL|INFINITY|LLC|HBM|UMC|L3_', name, re.I)]
     (OUT / 'counters.txt').write_text('\n'.join(names) + '\n')
     sources = {name: digest(HERE / name) for name in INPUTS}
     sources['gpu-lock.sh'] = digest(ROOT / 'orchestration/gpu-lock.sh')
-    result = dict(schema='demand/reader/2', gpu='gfx942', flags=flags, source=sources,
+    result = dict(schema='demand/reader/3', gpu='gfx942', flags=flags, source=sources,
                   reader=digest(LOCAL / 'reader'), image=digest(LOCAL / image),
                   isa=sha(isa.encode()), excerpt=excerpt.splitlines(),
                   inventory_sha256=sha(inventory), list_sha256=digest(OUT / 'counters.txt'),
-                  mall_or_hbm=events, counters=COUNTERS, windows=WINDOWS)
+                  service_inventory_sha256=sha(service_inventory), mall_or_hbm=events,
+                  counters=COUNTERS, service=SERVICE, windows=WINDOWS)
     (OUT / PLAN).write_bytes(encode(result))
     print('registration', digest(OUT / PLAN), len(labels), 'counters; MALL/HBM search', events)
 
@@ -93,7 +100,8 @@ def pins(plan, revision, index):
     mode, size, pitch = WINDOWS[index]
     return dict(registration=revision, plan_sha256=sha(encode(plan)), reader_sha256=plan['reader'],
                 source_sha256=plan['source']['reader.cpp'], index=index, mode=mode, mib=size,
-                pitch=pitch, path='private-reader', repeat_count=9 if mode == 'time' else 1)
+                pitch=pitch, path='private-reader', repeat_count=9 if mode == 'time' else 1,
+                pmc=list(((), COUNTERS, SERVICE)[index // 9]))
 
 
 def run(revision, index):
@@ -106,10 +114,13 @@ def run(revision, index):
         mode, size, pitch = WINDOWS[index]
         target = HERE / f'{index:02}'
         argv = [str(HERE / 'reader'), str(size), str(pitch), mode]
+        identity = pins(plan, revision, index)
         if mode == 'profile':
-            argv = ['/opt/rocm/bin/rocprofv3', '--mangled-kernels', '--pmc', *COUNTERS, '--output-format', 'csv', '-d',
+            extra = ['-E', 'service.yaml'] if index >= 18 else []
+            argv = ['/opt/rocm/bin/rocprofv3', *extra, '--mangled-kernels', '--pmc', *identity['pmc'],
+                    '--output-format', 'csv', '-d',
                     str(target / 'pmc'), '-o', 'frame', '--', *argv]
-        guard.run(target, pins(plan, revision, index), argv, guard.environment())
+        guard.run(target, identity, argv, guard.environment())
         print('complete', index, mode)
 
 
@@ -166,7 +177,7 @@ def unpack(raw, mode, mib, pitch):
     return hardware, blocks
 
 
-def profile(raw):
+def profile(raw, counters=COUNTERS):
     columns = ('Dispatch_Id', 'Agent_Id', 'Queue_Id', 'Grid_Size', 'Workgroup_Size', 'Kernel_Name',
                'Counter_Name', 'Counter_Value')
     rows = csv.DictReader(io.StringIO(raw.decode('ascii')), strict=True)
@@ -182,7 +193,7 @@ def profile(raw):
         identity = tuple(row[field] for field in columns[1:5])
         group = calls[int(row['Dispatch_Id'])]
         check(group.setdefault('symbol', name) == name and group.setdefault('identity', identity) == identity
-              and row['Counter_Name'] in COUNTERS
+              and row['Counter_Name'] in counters
               and row['Counter_Name'] not in group, 'duplicate or mismatched counter')
         value = row['Counter_Value']
         check(value == '0.00000000e+00' or re.fullmatch(r'[0-9]+(?:\.0+)?', value), 'invalid PMC integer')
@@ -192,7 +203,7 @@ def profile(raw):
     for key in sorted(calls):
         item = calls[key]
         identity = item.pop('identity')
-        check(set(item) == {*COUNTERS, 'symbol'}, 'incomplete counter vector')
+        check(set(item) == {*counters, 'symbol'}, 'incomplete counter vector')
         if item['symbol'] in ('__amd_rocclr_copyBuffer', '__amd_rocclr_fillBufferAligned'):
             continue
         identities.add(identity[:2])
@@ -242,7 +253,7 @@ def verified(document, revision, plan):
         else:
             data = decompress(item['csv'])
             check(sha(data) == item['receipt']['csv_sha256'], 'counter digest')
-            profiles[mib, pitch] = profile(data)
+            profiles.setdefault((mib, pitch), []).append(profile(data, item['receipt']['pins']['pmc']))
     check(all(device == hardware[0] for device in hardware), 'different hardware')
     return hardware[0], blocks, profiles
 
@@ -250,7 +261,8 @@ def verified(document, revision, plan):
 def capture(revision, directory):
     plan = registration(revision)
     document = []
-    check({path.name for path in directory.iterdir()} == {f'{num:02}' for num in range(18)}, 'attempt ledger')
+    check({path.name for path in directory.iterdir()} == {f'{num:02}' for num in range(len(WINDOWS))},
+          'attempt ledger')
     for index, (mode, _, _) in enumerate(WINDOWS):
         folder = directory / f'{index:02}'
         item = dict(receipt=guard.capture(folder), stdout=compress((folder / 'stdout').read_bytes()))

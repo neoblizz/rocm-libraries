@@ -273,3 +273,36 @@ than publication and registration ancestry. Only `prelaunch_busy` can
 resume. New plan digest `d3fda225a3423cda0698483ec80faafc7bb1a30c7171c56f519c48d4dcc37540`.
 Same reader digest, same grid, same predictions and gates. Four CPU
 tests pass (`T/test_probe.py:Reader`). Request approval at **this** pin.
+
+### A2b. Two-point law and service observables — replaces A2's incremental law before timing
+
+**T4 O1–O3.** A nonzero low-pressure penalty would be lost if we priced
+only the increment. Retain A2's high, pressure, separation and pad gates.
+At each eligible size set `b4=median_pitch(median_block(r4))/dC`, and
+`b1=median_pitch(median_block(r1))/dC` only if at least two low pitches
+resolve positive with none opposite; otherwise set b1=0 **by exclusion**.
+Use `dC=1−1/(31×361)` and reject unless `b4>=b1>=0`. For each level use
+piecewise linear excess through `(0,0),(152 KiB,b1),(608 KiB,b4)`, constant
+above. Unidentified levels contribute zero; keep A2's one shared exposure
+gate. Thus T4 replaces the three-coefficient limit with up to four measured
+endpoints plus one exposure. The paired pressure test remains mandatory;
+there is no alternative conditional on the result. `T/identify.py:admission,excess`
+and `T/test_probe.py:Reader.test_knots` implement and replay this rule.
+
+**O2 diagnostics, not admission conditions.** Append a separate service
+pass per size/pitch (`T/probe.py:SERVICE,run`): windows 0–8 timed, 9–17
+work counters, 18–26 service counters. Same frame checks. `G/probe-plan.json`
+pins both inventories; `rocprofv3 -E service.yaml --list-avail` recognizes
+`DEMAND_MAX_RDREQ`, max of `TCC_EA0_RDREQ` over 16 instances × 8 XCCs.
+At 152 and 1216 MiB, zero math, predict (1) higher mean outstanding reads
+(`TCC_EA0_RDREQ_LEVEL_sum/TCC_CYCLE_sum`) for burst 4 vs 1 in both S and A,
+(2) at burst 4 higher DRAM credit stall fraction (stall cycles / cycles) and
+(3) higher max/mean requests (`128 × max/sum`) for A vs S; expect no order
+effect for the padded controls. If total reads are zero, ratio undefined.
+The stall counter includes cycles without a read; whole-dispatch counts may
+miss transient concentration. No identification of physical channel bits.
+One profile sample per cell, no uncertainty claim (`T/identify.py:service`).
+
+Five CPU tests pass. New plan `9ca1f0c6bf0e71e293a4b3405f5084aa391c50b13e8669ea65bedc9c5851b572`.
+No reader dispatch yet. O4: report both structural and traced demand
+coverage before pricing; do not equate traced L2 misses with measured bytes.
