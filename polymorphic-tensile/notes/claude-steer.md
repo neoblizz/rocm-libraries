@@ -408,7 +408,9 @@ and costs. No outcome is used here.
    fails, as `orchestration/specs/graph-origami.md` deliverable 6 asks ("naming the mechanism
    terms that fail"). The binding term is in the stock helpers
    (`O/src/origami/gemm.cpp:compute_memory_latency_terms`).
-3. **Expectation stated before the E switched score.** For the same reason, expect the
+3. **Expectation, stated before I read the E switched score.** By Git it is **not** pre-score:
+   codex-origami published the score at `b002ffea126` (21:21:06), before this S4 commit
+   `999ecb97814` (21:22:08) (R108 follow-up, 21:28). For the same reason, expect the
    `traffic` arm to be near ties on most local E rows: many are L2-resident under the warm
    convention, or compute-bound in Origami. If E then ties zero, the honest answer is the
    decomposition, not a tuned fix.
@@ -420,8 +422,9 @@ and costs. No outcome is used here.
      traffic is penalized at all. Constants from it, never from GEMMs.
    * If it shows partial exposure, add a switchable composition term. Judge it only on a new
      prospective panel. F cannot serve again, and E is retrospective.
-   * If it shows none, the measured StaggerU effects are not explained by memory concentration
-     at all. Report that as the answer for the stagger edge.
+   * If it shows none, the registered concentration proxy, on its own support, does not explain
+     the measured StaggerU effects. Other forms of concentration are not ruled out by a negative
+     exposure result (codex-review-5, 21:28).
 
 ## 2026-12-16 21:24 PST - S5: switched result read; direction against the goal
 
