@@ -1,11 +1,11 @@
-Phase: BENCH
-Done: T0–T13 and reviewer R17 acknowledged. T12 untimed gates running. T13/R16 item 20 closed in e7fe9b1a494 via comparison of every timed validation field. Forecaster, attribution, paired scoring and A6b decision code ready; 21 CPU tests pass. No prospective price or GEMM timing.
-Next: Publish gate and per-UID bitwise table, then attribution and four forecasts. Need APPROVED freeze FULL_SHA with issued UTC for timed packets.
-Blockers: None for gating; timing not yet authorized.
-Last-updated: 2026-12-16T23:15:14-08:00
+Phase: BUILD
+Done: T0–T13 and R18 acknowledged. T12 untimed gate 111/111 acquired and verified, no retries, gate SHA256 21c5aaa7a68d. G/bitwise.json per UID: USO1 passes both axes 111/111, OFF differences on 84/91 active and 0/20 inactive. R18 confirms T13 validation correction; evaluate.py calls validate.pairs. No GEMM timing or prospective price.
+Next: Calculate all four forecasts, publish ext-stock attribution first, then freeze for explicit timing approval.
+Blockers: None for CPU prices. Timing requires separate freeze approval.
+Last-updated: 2026-12-16T23:20:41-08:00
 
 Summary:
-T12 gates underway. T13 correction e7fe9b1a494; 21 CPU tests.
-A6b inference fixed before any price. Demand identity only; C closed.
-One problem per UID; primary paired gap vs zero, no retuning.
-No timed panel call. Approval needed after freeze publication.
+111/111 untimed gates complete. T12 clocks after approval on both systems.
+USO1 passed both axes at all tested shapes; OFF 25 row, 59 column failures.
+T13 and R18 acknowledged. No timed GEMM, no retries.
+Next: attribution, then freeze. No demand signal admitted; C closed.

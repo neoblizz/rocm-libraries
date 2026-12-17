@@ -631,3 +631,35 @@ The Spearman interval is descriptive, conditional on nonconstant bootstrap
 draws; the number of usable draws is reported. `T/test_evaluate.py:Score`
 checks tie ranks, floor boundaries, no partial pairs, switch accounting,
 and a fixture where a median of differences would give a different answer.
+
+### A7. Untimed gates [measured, before pricing]
+
+`T/acquire.py gate 666e90adc6eb3c51b1d9f2e98402123479daa4bd run HOST BUILD`
+(first one, then only missing ordinals), `capture`, and `T/bitwise.py`:
+111 attempts and 111 complete, no retries or refusals on the bare MI300X.
+`G/gate.json:attempts[0..110]` SHA256 `21c5aaa7a68d471c48697152c10350cd37982f43258ffcb25da5ada1cf08519d`.
+All DEVICE records gfx942, 304 CUs, HIP runtime and driver 70226015,
+all 222 normalized packets 172 bytes. No SLOT records. First workstation
+bracket starts 07:09:37 UTC on December 17; first remote sample 07:08:45,
+also after T12 issuance at 07:07:26. Final workstation bracket ends
+07:19:54. Individual approval, source and clock receipts are in each attempt.
+
+**Within the tested shape and patterns only:** USO1 has zero unequal output
+elements on **both** axes for all 111 UIDs. OFF differs in 84 of 91 active
+cases, never on both axes; both modes pass the identical-packet replay.
+This shows an axis-equivalence failure, **not** run-to-run randomness.
+`G/bitwise.json:rows` is the per-UID determinism table. Join `uid` to
+`G/panel.json:kernels[uid].recipe.size.staggerUMapping`:
+
+| OFF regime | Cases | Unequal rows | Unequal columns | USO1 failed either |
+|---|---:|---:|---:|---:|
+| active, mapping 0 (M) | 25 | 25 | 0 | 0 |
+| active, mapping 1 (N) | 66 | 0 | 59 | 0 |
+| inactive, serialized SU=shift=mapping=0 | 20 | 0 | 0 | 0 |
+
+This is consistent with the K-start driver (`tools/graph_core.py:stagger_j`);
+more than one possible start does not guarantee distinguishable rounded
+outputs. Minimum M and N are 10 and 16 (`G/panel.json:rows[].cell`), so
+neither test is vacuous. See `tools/graph_origami/fresh_probe.cpp:fill,main`
+plus `T/frame.patch` for the separate patterns, finite/exact controls and
+packet replay. `graph/edits/codex-demand-gate.json` links the graph fact.
