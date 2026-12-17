@@ -1,0 +1,155 @@
+{
+  "consequence": "Stop before GEMM probe and panel. No time delta, not a prediction of zero.",
+  "constants": null,
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "perf:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->POW2_K_ALIAS",
+    "POW2_K_ALIAS -> L2_SERVICE -> TIME"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)",
+    "measure address-to-TCC map separately before pricing"
+  ],
+  "eligible_for_pricing": false,
+  "evidence": {
+    "path": "graph/origami/usotail/reader-result.json",
+    "sha256": "b0949204b0cebf2e11ff4470f96d19d750d60e633e4e417e1e85111ff5f522f8",
+    "sources": {
+      "graph/edits/codex-usotail-reader.json": {
+        "commit": "f3f0086ffe6d62b6e04576328a3266cfc38f5f80",
+        "sha256": "b8524b5a63bd9eea48fe2106508dabaa6cea87c3f81c9491b885408d15d50185"
+      },
+      "graph/origami/usotail/reader-raw.json": {
+        "commit": "31d4b6c271bc8a6fd3f86e1bb782c2f72d8d17b9",
+        "sha256": "1e4180e3c1a62d699de6eb5659f3cae7eb540abf6b22d93411e4dd8f478579a4"
+      },
+      "graph/origami/usotail/tagged-permit.json": {
+        "commit": "ea59a4ce365da3062bd736d41ab6ed779122d06a",
+        "sha256": "e66f228205a5a9690c9febbc543c20ba20c7addf023ac15ad9068ebd019a4d0b"
+      },
+      "graph/origami/usotail/tagged.json": {
+        "commit": "f3f0086ffe6d62b6e04576328a3266cfc38f5f80",
+        "sha256": "0ba1e69d42fdde1cbff431ba2455cdd9d9715c8d1f548cd642f7e318d3f13f43"
+      }
+    }
+  },
+  "measured_delta": {
+    "min_share": {
+      "TCC_READ": 0.976706827309237,
+      "TCC_REQ": 0.9748471790760598
+    },
+    "time": null,
+    "witness": {
+      "dispatch_ordinals": [
+        [
+          1,
+          21
+        ],
+        [
+          481,
+          501
+        ]
+      ],
+      "labels": [
+        [
+          [
+            3,
+            11,
+            3,
+            11,
+            11,
+            3,
+            11,
+            3
+          ],
+          [
+            3,
+            11,
+            3,
+            11,
+            11,
+            3,
+            11,
+            3
+          ]
+        ],
+        [
+          [
+            6,
+            14,
+            6,
+            14,
+            14,
+            6,
+            14,
+            6
+          ],
+          [
+            7,
+            15,
+            7,
+            15,
+            15,
+            7,
+            15,
+            7
+          ]
+        ]
+      ],
+      "offsets": [
+        0,
+        2097152
+      ],
+      "same_channel": [
+        [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      ]
+    },
+    "wrong_xcd_labels": [
+      288,
+      1144
+    ],
+    "xcd_observations": 7680
+  },
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "K_START_SPREAD",
+    "POW2_K_ALIAS",
+    "L2_SERVICE",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "path": "USO1 -> zero K starts -> XCD-local channel shares -> relative max load -> after L2 service bandwidth only -> Origami(after) - Origami(before)",
+    "reader": "single dword -> same channel on at least 90% of reads and requests per XCD; exact relative XOR prediction on confirmation points",
+    "time": null
+  },
+  "recovery": "No change to incumbent, existing graph weights, or product patterns.",
+  "regime": {
+    "arch": "gfx942",
+    "calibration": "no GEMM; private 304-WG reader only",
+    "geometry": "two 256 MiB aligned regions; dword offsets in reader.json"
+  },
+  "schema": "codex-usotail/channel-result/1",
+  "scope": "This relative offset law failed; channel contention itself was not tested.",
+  "status": "unpriced: mechanism inputs unidentified"
+}

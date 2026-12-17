@@ -575,3 +575,47 @@ files, not the empty `inputs` directory required by `T/reader.py:execute`.
 No BEGIN, request, dispatch or device receipt. Create that empty directory
 after extraction. Exactly one subsequent batch, same immutable files,
 `tagged-map` / `run bare 1` then `publish`. No GEMM measurement.
+
+## U16. MI300X verdict: unpriced — mechanism inputs unidentified
+
+**Measured, prospectively scored.** Decoded from the pushed U15 commit
+`31d4b6c271bc8a6fd3f86e1bb782c2f72d8d17b9`. All 960 dispatches ×
+8 XCDs have a common dominant TCC for READ and REQ; minimum shares
+97.67% and 97.48%, respectively. All 16 labels appear. **But the
+registered relative XOR map fails.** `G/reader-result.json:rule` has
+1,432 wrong labels of 7,680 XCD observations (179 of 960 offsets,
+with XCDs moving together, not 7,680 independent trials). Required: zero.
+
+| Region | Zero and one-hot wrong /27 | Two-bit wrong /325 | Random wrong /128 | Wrong XCD labels /3840 |
+|---|---:|---:|---:|---:|
+| 0 | 0 (derivation at XCD 0) | 1 | 35 | 288 |
+| 1 | 2 (bits 21, 23) | 49 | 92 | 1,144 |
+
+**Descriptive diagnostic, not another estimator.** Even arbitrary
+renaming of channel labels cannot explain the discrepancy. Offsets
+0 and 2 MiB hit the **same** channel in region 0 and **different** ones
+in region 1 on every XCD. For example XCD 0 gives (3,3) then (6,7).
+Reader ordinals 1, 21, 481 and 501. Of the 114,960 unordered offset
+pairs per XCD, 8,656 change collision status between the two aligned
+allocations (`G/reader-result.json:descriptive`,
+`T/readout.py:diagnostics`). These checks compare equality, not a
+physical channel number across devices. The evidence does not identify
+the cause, physical page mapping or general hardware hash.
+
+**Graph decision under T10/T12.** `graph/edits/codex-usotail-channel-result.json`
+records a refused precondition on `K_START_SPREAD → POW2_K_ALIAS →
+L2_SERVICE → TIME`. The proposed constant is **null**, not zero. Stop
+before the padded gates, GEMM counter acquisition or panel freeze.
+There is no MI300X contention interaction test, elapsed-time delta,
+L2 slack, held-out comparison or claim of magnitude skill. Keep the
+eight prospective probe and 32 panel bodies **untimed**; gates U4/U11
+are not time labels. Neither channel concentration in these GEMMs nor
+its absence has been established. The gfx1201 cost in U10 does not
+identify a MI300X mechanism. No retune, performance-edge promotion,
+product fix or recovery-pattern change; no product series to hand off.
+
+Replay from `polymorphic-tensile/` with the session and steering refs:
+
+```sh
+PYTHONPATH=tools:tools/demand python3 -B -m usotail.readout
+```

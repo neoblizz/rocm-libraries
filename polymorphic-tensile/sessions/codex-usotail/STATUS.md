@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
 - Checked phase 6 item 2, T47–48 and demand A1–A10. Base d611b122582.
@@ -21,17 +21,18 @@ Done:
 - T12 acknowledged. U14 publishes both permits on f3f0086ffe6, checked 2026-12-17T13:02:30.009206+00:00. 15 CPU tests pass.
 
 - U15: one T12 reader batch under ea59a4ce365; 960/960 output tags complete. Raw before decode. First staging attempt lacked empty input directory; no READY, request or launch.
+- U16: unpriced — mechanism inputs unidentified. 1,432/7,680 XCD labels wrong. T10/T12 stop. No GEMM acquisition, freeze or panel score.
 
 Next:
-- Decode only from U15 and stop pricing if unidentified. No GEMM counters or remote timing under T12.
+- Request steering and review verification of U16. Check reproducibility and finalize history. No new device work.
 
 Blockers:
-- T10 unused and superseded. No GEMM counter or remote timing approvals. Slurm closed per T5.
+- None for the registered stop verdict. The channel map failed; the 8+32 bodies remain untimed.
 
-Last-updated: 2026-12-17T05:03:16-08:00
+Last-updated: 2026-12-17T05:04:57-08:00
 
 Summary:
-U15 publishes raw reader before decode. T12 under U14 permit.
-960/960 output tags verified. One pre-READY staging fix, no repeat.
-No GEMM profiling or remote timing yet. Relative price only.
-Next: check the U12 map rule, stop price path if unidentified.
+U16: unpriced — mechanism inputs unidentified. Stopped per T10/T12.
+Min peak 97.48%, but 288 + 1144 errors. 0/2 MiB collision flips across regions.
+No GEMM times or counters on 8+32. No fit, no test, no claim of zero cost.
+Request steering and review verification of the U15 raw and U16 graph result.
