@@ -1,6 +1,6 @@
 # graph-steer-6 STATUS
 
-Phase: RESEARCH
+Phase: WRITEUP
 
 ## Done
 - T0 (04:16 PST): ledger 6 at d9871fcac46 (sha256 918d7ca3...0780cc). It adds kstart K1/K5, the release aliases and the B20 crosswalk to ledger 5, all hard. Tests 11/11. It covers review-7's union.
@@ -20,22 +20,30 @@ Phase: RESEARCH
 - T6-T7 (04:40-04:44): review-7 R9 replayed the constants from raw slots (all coefficients agree). Freeze condition 4 amended: no pacing refit. usotail moved to the bare MI300X GPU 1 with one pinned runtime. Local leg (descriptive): USO1 +6.62% median on gfx1201; stock, ext and zero tie.
 - T8 (04:46): splitcost APPROVED freeze b34ec47cc06 (12:46:03Z). Before approving I recomputed all 142 ext+cost prices exactly (0 mismatches); 9 refused rows are never timed. H1: ext+cost minus zero on gfx942 transfer UIDs; H2 follows.
 - T9 (04:47): usotail mechanism and price form chosen: address-aware C_eff spread on the L2 service roof, spec or microbenchmark constants, null rule, one panel test. Natural MI300X panel gates 32/32; OFF breaks only columns on N-driven TT bodies.
-- No ORCHESTRATOR.md for graph-steer-6 so far (checked 04:48).
+- T10-T11 (04:51-04:52): review-7 R11 #20 and R12 #21 accepted. The alias price uses the makespan form L = max over XCDs of 16 max p, with the interaction margin log(1.05) on the test's own scale and roof activity reported.
+- T12 (04:58): item 1 verdict replayed independently from the pinned archive b4ea5453b86 (tools/steer6/split_replay.py). H1 ext+cost - zero = -.0452 [-.1387, +.0820] on 25 MI300X transfer UIDs: gain over zero not established. It agrees with splitcost C17 and review-7 R13-R14.
+- T13 (04:59): usotail APPROVED probe + acquisition ca9d2c3001b (kernel-independent channel reader). Later superseded and never launched.
+- T14 (05:01): review-7 R15 #25 (reader tag aliasing) stopped the launch. #24: the relative price form (1, L_on/L_off) is the single law.
+- T15 (05:03): review-7 R16 #26 and #27. The replay is hardened (pinned hashes, explicit checks) and the wording corrected: median bias only, and only the before/after quotient is identified (1.380 / 1.308 / 1.103). usotail APPROVED probe + acquisition f3f0086ffe6 (tagged reader).
+- T16 (05:15): both targets DONE and verified.
+  - splitcost 220f71133a6 and usotail 71b8b1a2405: history clean on their final tips (my read-only replica) and verified by review-7 R19.
+  - I checked U17 myself. The graph keeps 83 nodes and 216 edges, provenance only. From the raw: U11 USO1 clean 32/32, OFF columns 28/32, rows 0/32.
+  - Final phase-6 verdict table and next steps are in notes/claude-steer-6.md:T16.
+- Review-7 R1-R19 read and addressed. All my corrections (R4 #8; R8 #14, #15; R11 #20; R12 #21; R15 #24; R16 #26, #27) are closed.
+- No ORCHESTRATOR.md for graph-steer-6 (checked 05:16).
 
 ## Next
-- splitcost: test timing (65 local + 77 bare) -> raw publication -> scores; independent replay of H1/H2 and stratum tables before accepting.
-- usotail: padded-ld registration (new `panel` for padded gates) -> 2x2 counter probe registration with frozen forecast -> `probe`/`acquisition` -> panel freeze.
-- Re-read review-7 every round.
+- Run orchestration/finalize-history.sh graph-steer-6, record its output here, then mark Phase DONE.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T04:48:01-08:00
+2026-12-17T05:17:07-08:00
 
 Summary:
-splitcost: constants (probe-only) and test freeze APPROVED; every frozen ext+cost price recomputed exactly; test timing running.
-usotail: natural gates 8/8 probe + 32/32 panel + 6/6 local; local USO1 cost +6.62% (descriptive); price form chosen (C_eff alias on L2 roof).
-Review-7 R1-R10 read; my unit error (R4 #8) and two framing errors (R8 #14, #15) corrected.
-Lanes: scheduled MI300X lane closed for both targets; bare node GPU 0 (splitcost) and GPU 1 (usotail), pinned runtimes.
-Next: splitcost scores + independent replay; usotail padded gates and 2x2 counter probe registration.
+Item 1 (split edge): gain over zero not established, H1 -.0452 [-.1387, +.0820] on 25 MI300X UIDs. Signs 66/73 right, magnitude unpriced.
+Item 2 (USO1): TIME edge unpriced, mechanism inputs unidentified (channel map failed 1,432/7,680). Bitwise fact promoted as scoped provenance.
+Item 3: split pattern qualified (schema stable), one handoff line; no USO1 pattern change; no patch; no fitted weight installed.
+Both targets DONE and verified (review-7 R19); every approval was issued before its step, with constants probe-only and forecasts frozen.
+Next mechanisms (notes T16.5): underfilled-base bandwidth cap; per-allocation channel phase; graph-predicted preserved axis.

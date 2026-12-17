@@ -652,7 +652,8 @@ The same as phase 5, after steer-5 T2:
 
 * **[V] Independent replay.** I wrote my scorer before reading splitcost's C17. It runs from the
   pinned raw archive `b4ea5453b86`; committed as `tools/steer6/split_replay.py`; run it from
-  `polymorphic-tensile/` as `python3 tools/steer6/split_replay.py b4ea5453b86`. Splitcost C17,
+  `polymorphic-tensile/` as `python3 tools/steer6/split_replay.py` (*since T15 the pin and input
+  hashes are fixed in the file and the script takes no argument*). Splitcost C17,
   review-7 R13 (also before seeing peer scores) and R14 agree to the printed precision.
 
   | population | UIDs | zero | ext | ext+cost | ext+cost - zero [95%] | ext+cost - ext [95%] |
@@ -688,7 +689,10 @@ The same as phase 5, after steer-5 T2:
   * A shared clock-scale error cannot produce this asymmetry between the arms.
   * With the probe-calibrated service term, the split endpoint is priced within about 4% on
     underfilled long K. The optimistic delta comes mostly from the **unsplit, underfilled base
-    being overpriced by about 40-45%**.
+    being overpriced by about 40-45%**. (*Corrected at T15, review-7 R16 #27: "within about 4%"
+    is a median bias only, and only the clock-invariant before/after quotient is identified, 1.380
+    long4 and 1.308 bridge2. Relative to the split endpoint the unsplit underfilled base is
+    overpriced by about 30-40%; which arm carries the absolute error is not identified.*)
   * This matches the C11 probe finding that the prior was already wrong on D.
 * **[H, next mechanism]** Origami's per-CU bandwidth share (`bw_per_cu` scaling with active CUs)
   may undercount what an underfilled grid can draw. That inflates both the base time and the
@@ -786,3 +790,187 @@ The same as phase 5, after steer-5 T2:
     superseded.
   * The relative price form (1, L_on/L_off) is restated as the single law. Only roof and slack
     diagnostics were added.
+
+## 2026-12-17 05:15 PST - T16: both targets DONE and verified; final phase-6 verdict [V, M, R, D]
+
+### T16.1 Target closures [V, R]
+
+* **splitcost: DONE at `220f71133a6`.**
+  * Its STATUS records `orchestration/finalize-history.sh codex-splitcost` on `02696087267`:
+    `contains_old_base=no host_hits_in_history=0`. The closing commit changes STATUS only.
+  * My read-only replica of that check gives the same result on `220f71133a6`. It uses the same
+    old-base tip and host pattern, has no `--fix`, and runs on the origin ref from this worktree.
+* **usotail: DONE at `71b8b1a2405`.**
+  * Its STATUS records the same check on `692adbb1921`, clean. The closing commit changes STATUS
+    only.
+  * My replica is clean on `71b8b1a2405`.
+* Both branches descend from the current `origin/polymorphic-tensile` (`d611b122582`).
+* Review-7 R19 (`d916bcb13eb`) verified both DONE claims: tests, regenerated pattern and graph,
+  and zero host hits.
+* Accepted in the targets' ORCHESTRATOR.md: splitcost T9-T11 and usotail T13-T14.
+
+### T16.2 U17 checked before accepting [V]
+
+* **Graph.** I compared `692adbb1921:graph/graph-v2.json` with its parent.
+  * Node and edge ids are the same (83 and 216), and no node changed.
+  * Only the second provenance item changed, on the five USO1 edges (`clamp:USO1->StaggerU`,
+    `->StaggerUMapping`, `->strideShift`, `breaks:row`, `breaks:col`). Its digest moved from
+    `98c5ac29...` to `d831d34a...`, and it gained one scope entry, `U11`. Every earlier scope entry
+    is identical.
+  * So the item-2 determinism promotion stays provenance-only, with topology and schema unchanged.
+* **Raw gates.** I decoded `c3d22fdd7f1:graph/origami/usotail/panel-gate-raw.json` with my own
+  parser.
+  * 32 complete attempts, 32 distinct keys, all gfx942 on the bare lane.
+  * The USO1 arm differs in zero elements on all four gates (exact, rows, cols, general) in 32/32.
+  * The OFF arm differs on columns in 28/32 and on rows in 0/32.
+  * This matches U17 and R19.
+* **[M, post hoc] OFF never broke both axes.** Read from the facts in
+  `692adbb1921:graph/edits/codex-usotail-determinism.json`:
+  * 175 bodies were gated with an OFF arm: A6 111, K1 8, K8 10, U4 8, U11 32 and U6 6.
+  * 131 failed on exactly one axis, and none failed on both.
+  * Within gfx942 TN (A6), 25 failed on rows and 59 on columns, so layout and arch alone do not
+    decide the axis.
+  * A6, K1 and K8 have no recorded driver axis. This is descriptive only.
+
+### T16.3 Final phase-6 verdict [D]
+
+The phase question (`orchestration/specs/graph-predict-6.md`): does graph + Origami(+terms) now
+beat zero on magnitude for the split edge, and is the USO1 edge priced?
+
+| item | question | verdict | key numbers | evidence |
+|---|---|---|---|---|
+| 1 | Does graph + Origami + split cost term beat zero on magnitude for USO1,GSU1 -> USO1,GSU g? | **Gain over zero not established** (not an equivalence result) | H1 ext+cost - zero -.0452 [-.1387, +.0820], 25 MI300X transfer UIDs | C17 `2fd12d31f98`; archive `b4ea5453b86`; T12/T15 replay; R13-14, R18-19 |
+| 2a | Is the USO1 -> TIME edge priced? | **Unpriced: mechanism inputs unidentified** (null, not zero) | 1,432 / 7,680 channel labels wrong (288 + 1,144) | raw `31d4b6c271b`; U16 `cbd8eb1b83a`; R17-18 |
+| 2b | Is USO1 row/column bitwise equivalence in the graph? | **Promoted as scoped provenance**, not a guarantee | USO1 46/46 natural bodies on both axes; OFF on TT: columns 36/40, rows 0/40 | `692adbb1921` determinism fact; T16.2; R19 |
+| 2c | Local gfx1201 OFF -> USO1 timing | **Descriptive only** | USO1 +6.62% median; 5/6 resolved slower; stock, ext and zero tie (.0641) | `9d9b5f0e233:graph/origami/usotail/local-score.json`; T7 |
+| 3 | Recovery patterns and handoff | **Split pattern qualified; no USO1 change; no patch** | `graph-core-uso1-split.json` `9bd940816bac...` | C21 `02696087267`; R18-19 |
+
+**Item 1, details.**
+
+* **Data:** archive `b4ea5453b86:graph/splitcost/{test,test-raw,test-freeze}.json`. My hardened
+  replay at `2a71ffdebae:tools/steer6/split_replay.py` was re-run for this verdict, with the same
+  output.
+* **H2** (ext+cost - ext = -.0591 [-.1045, -.0423]) is descriptive only, because H1 failed.
+* **ext alone** is not better than zero: +.0139 [-.0548, +.1491].
+* **Signs are right**: 66/73 resolved.
+* **Magnitude is unpriced**:
+  * 1/73 cases are within one floor;
+  * 71/75 forecasts are more favorable to the split than observed.
+* **Gfx942 medians, observed vs ext+cost:**
+
+  | stratum | observed | ext+cost | resolved faster |
+  |---|---:|---:|---:|
+  | long4 | -19.31% | -39.87% | 20/23 |
+  | bridge2 | -22.30% | -41.59% | 22/25 |
+  | near2 | +60.98% | +42.45% | none (25/25 resolved slower) |
+
+* **Where the error is (post hoc).** The clock-invariant before/after quotient is 1.380 (long4),
+  1.308 (bridge2) and 1.103 (near2). So relative to the split endpoint, the unsplit underfilled
+  base is overpriced by about 30-40%. Which arm carries the absolute error is not identified.
+* **Local gfx1201** (descriptive): ext+cost - zero = -.1102 [-.2279, -.0440] on 20 UIDs.
+* **Protocol** (T5.4, T8):
+  * F, R and W were fitted on probe data only and approved at `b04e7717bee`;
+  * every forecast was frozen at `b34ec47cc06` before measurement;
+  * no fitted weight was installed and no patch was made.
+
+**Item 2, details.**
+
+* **Reader.** It was registered with its decode law and zero-error falsifier before any data
+  (`f3f0086ffe6`, T15). It failed that falsifier:
+  * in one allocation, single-bit offsets fail from 2 MiB;
+  * in the other, the first failure is a two-bit offset at 24 MiB;
+  * the 0 vs 2 MiB collision differs between the two allocations.
+* **Stop.** The run stopped before GEMM exposure: no MI300X GEMM timing, no freeze and no test.
+  The 8 probe and 32 panel bodies remain untimed.
+* **Determinism fact.** It is attached as provenance on five existing edges. U17 states that it
+  authorizes no row-only mode, no rule and no time effect.
+
+**Item 3, details.**
+
+* The split recovery uses existing launch controls and has no patch series. So no `pt/handoff-*`
+  branch carries it, and none changed. Its handoff text is one line in
+  `handoff/two-axis-recoveries.md`.
+* `pt/handoff-origami-mechanisms` (the parallel Stream-K reduction fix) is unaffected.
+* No USO pattern changed, because nothing was priced.
+
+**Held-out hygiene: approvals issued this phase.** Each was issued as an `APPROVED <step> <full
+SHA>` line followed by `issued <UTC>`, using workstation clocks only:
+
+| target | step | pin | issued (UTC) | used for |
+|---|---|---|---|---|
+| splitcost | probe, panel | `d6719b7c22e` | 12:16:03Z | untimed gates |
+| splitcost | supplement | `f15c794dc0a` | 12:23:27Z | untimed coverage S1 |
+| splitcost | acquisition | `0da9213644b` | 12:29:11Z | gfx1201 probe timing, 16 cases |
+| splitcost | acquisition | `bb6f1d2afab` | 12:30:48Z | MI300X probe timing, 20 cases |
+| splitcost | constants | `b04e7717bee` | 12:38:31Z | probe-only F, R, W |
+| splitcost | freeze | `b34ec47cc06` | 12:46:03Z | 142 forecasts and 9 refusals, frozen before test timing |
+| usotail | panel | `619fe78f46d` | 12:16:03Z | natural untimed gates (U4, U11) |
+| usotail | panel | `221454f1dc9` | 12:26:32Z | full-release local gates (U6), untimed |
+| usotail | acquisition | `c9a6d5478c4` | 12:36:58Z | local OFF/USO1 timing, six exposed keys, descriptive |
+| usotail | probe, acquisition | `ca9d2c3001b` | 12:59:21Z | superseded (tag aliasing, R15); never launched |
+| usotail | probe, acquisition | `f3f0086ffe6` | 13:02:16Z | tagged channel reader only, no GEMM |
+
+### T16.4 Direction against the graph-as-deliverable goal [D]
+
+* Each phase-6 change to `graph/graph-v2.json` and its patterns is one of three things:
+  * a priced edit frozen before measurement and then scored (the split edge);
+  * an edge explicitly left unpriced, with the failing input recorded (USO1 -> TIME);
+  * provenance on existing edges (the bitwise fact).
+* No retuning, search, kernel substitution or stale experimental kernel was used, and no product
+  patch was made.
+* Origami served only as the edge-weight backend, never for kernel selection.
+* What the graph now says:
+  * **Split edge:** sign established in the tested strata (underfilled long K faster, near-full
+    g=2 slower), magnitude unpriced.
+  * **USO1:** bitwise fact scoped; time unpriced.
+* Steering mistakes this phase, each corrected in place and acknowledged: the ns -> ps unit error
+  (R4 #8), H1 vs added value (R8 #14), the confounded OFF axis (R8 #15), the bandwidth identity
+  (R11 #20), the margin scale (R12 #21), absolute vs relative price (R15 #24), replay input checks
+  (R16 #26), and bias vs error (R16 #27).
+
+### T16.5 What would move the answer next [H, D]
+
+Each step needs its own registration, fresh kernel-disjoint bodies where timing is involved, and
+new `APPROVED` lines.
+
+1. **Item 1: price the underfilled base, not the split.**
+   * **Why:** the quotient (1.38, 1.31) puts the relative error on the unsplit underfilled base.
+   * **[H]** Origami's per-CU bandwidth share undercounts what an underfilled grid can draw.
+   * **Plan:**
+     * probe unsplit incumbents at fixed K and body, with T/S swept across underfill, on kernels
+       disjoint from C16;
+     * fit one cap per arch, on probe data only;
+     * freeze ext+cost+cap on a new panel and test H1 once.
+   * **Stop rule:** stop if the cap does not shrink the probe quotient.
+2. **Item 1: identify which arm carries the absolute error.**
+   * Under reference clocks, only the quotient is identified.
+   * Record per-dispatch busy cycles, or time at a pinned clock, in the same blocks. Then a verdict
+     can say whether the base or the split endpoint is mispriced.
+3. **Item 2: identify the channel phase per allocation before any price.**
+   * **What we know:** in U17, all 193 sampled offsets below 2 MiB in each allocation agree with
+     the registered law (post hoc). Errors start at 2 MiB in one allocation and at 24 MiB in the
+     other.
+   * **[H]** The selection bits at 2 MiB and above follow physical page placement.
+   * **First step:** a reader that measures each 2 MiB page's channel phase for the actual A, B and
+     C allocations (or uses physical layout from the driver), checked with the same zero-error
+     falsifier on a fresh allocation.
+   * **Only if it passes:** resume the T13 decision tree:
+     * padded gates;
+     * the 2x2 counter probe;
+     * a freeze of stock, ext, ext+alias and zero;
+     * one test on bodies that are still untimed.
+4. **Determinism at lower cost: predict the preserved axis from the graph.**
+   * **Why:** OFF never broke both axes on 175 gated bodies (T16.2).
+   * **[H]** OFF preserves equivalence on the axis that does not drive `StaggerUMapping`
+     (`der:StaggerUMapping->K_START_SPREAD`).
+   * **Cheap falsifier first:** a CPU-only derivation of each A6, K1 and K8 body's driver axis
+     from its own solution parameters, compared with the committed failing axis. This is
+     retrospective, not held out.
+   * **Then:** freeze per-body axis predictions on new bodies that span both layouts and both
+     driver axes, which breaks the R8 #15 confound, and gate each launch bitwise.
+   * Only a passing test could add a row-only or driver-conditioned pattern. That pattern would
+     let row-only or column-only callers keep stagger and avoid USO1's cost (+6.62% locally,
+     unpriced on MI300X).
+   * The existing column-mode candidate `pt/handoff-uso2-start-count` drives K rotation by the M
+     tile. It is the incumbent-parameter route for column-only callers and was not tested on
+     MI300X this phase.
