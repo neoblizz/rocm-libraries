@@ -1,0 +1,893 @@
+{
+  "clocks_ghz": [
+    2.0849038165436093,
+    2.063777378859909,
+    2.032275031252407,
+    1.8571292061916522
+  ],
+  "device_medians_ghz": {
+    "0": [
+      2.0855838280352357,
+      2.064148279776889,
+      2.0301610318050116,
+      1.8566947827083236
+    ],
+    "1": [
+      2.083023792351861,
+      2.0630693848877066,
+      2.000809862794161,
+      1.8575636296749807
+    ],
+    "2": [
+      2.0854427223585263,
+      2.064918396732314,
+      2.0383563335534562,
+      1.851453835948142
+    ],
+    "3": [
+      2.0858910051516566,
+      2.0656795870943268,
+      2.0295978067836455,
+      1.8393928941621192
+    ],
+    "4": [
+      2.0842856174461586,
+      2.061111384962409,
+      2.033823924286587,
+      1.8661006342087032
+    ],
+    "5": [
+      2.084690332898615,
+      2.064802656269135,
+      2.001678039563638,
+      1.8258310309194603
+    ],
+    "6": [
+      2.083752097808712,
+      2.0595984073415172,
+      2.0334200039163863,
+      1.871753050514023
+    ],
+    "7": [
+      2.0852444040196114,
+      2.0645361846847825,
+      2.0382946113326854,
+      1.8811867956230195
+    ]
+  },
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "graph/busyrate9/calibration.json": "345cd7e3de8d1300cb304d1e654908f0dd41d7c610e4e44b43ca547c95f95b33",
+    "graph/busyrate9/clocks.json": "12f78bf2b9a880cb74410dbfcd5cc49889b93e56189d1ff763bfa561bceffcbc",
+    "graph/split8/scores.json": "0d6ea8ed75d144f982cebe41e34102789a047c7bb1015a2ba665bafcf8293ce9",
+    "orchestration/ledger/busyrate9-clock.jsonl": "c6fe7e2811d2969de6e46726a9e61f4a7bcf2b800d15ab25ca21fed7d920dcf0"
+  },
+  "fields": {
+    "measured_delta": "rows[].observed",
+    "predicted_delta": "rows[].prices.rate"
+  },
+  "metrics": {
+    "at_least_one_sd": 43,
+    "conservative": {
+      "direction": 43,
+      "direction_fraction": 1.0,
+      "faster": 22,
+      "methods": {
+        "ext": {
+          "sign_accuracy": 1.0,
+          "sign_calls": 43,
+          "sign_hits": 43,
+          "signed_within": 0,
+          "signed_within_all": 2,
+          "size_within": 0,
+          "size_within_all": 2
+        },
+        "rate": {
+          "sign_accuracy": 1.0,
+          "sign_calls": 43,
+          "sign_hits": 43,
+          "signed_within": 0,
+          "signed_within_all": 2,
+          "size_within": 0,
+          "size_within_all": 2
+        },
+        "stock": {
+          "sign_accuracy": 0.0,
+          "sign_calls": 0,
+          "sign_hits": 0,
+          "signed_within": 0,
+          "signed_within_all": 0,
+          "size_within": 0,
+          "size_within_all": 0
+        },
+        "zero": {
+          "sign_accuracy": 0.0,
+          "sign_calls": 0,
+          "sign_hits": 0,
+          "signed_within": 0,
+          "signed_within_all": 0,
+          "size_within": 0,
+          "size_within_all": 0
+        }
+      },
+      "size": 40,
+      "size_fraction": 0.9302325581395349,
+      "slower": 21
+    },
+    "median_floor_pp": 1.8272765002309719,
+    "median_sd_pp": 5.3930267617403524,
+    "methods": {
+      "ext": {
+        "above_floor": 0,
+        "below_floor": 43,
+        "median_abs_log": 0.3395499600845396,
+        "median_signed_pp": -23.932538519043163,
+        "sign_hits": 43,
+        "spearman": 0.9620568587669772,
+        "ties": 0
+      },
+      "rate": {
+        "above_floor": 0,
+        "below_floor": 43,
+        "median_abs_log": 0.30529388513832467,
+        "median_signed_pp": -21.444010504688414,
+        "sign_hits": 43,
+        "spearman": 0.9667384006587874,
+        "ties": 0
+      },
+      "stock": {
+        "above_floor": 22,
+        "below_floor": 21,
+        "median_abs_log": 0.6170067961201434,
+        "median_signed_pp": 22.131826066647243,
+        "sign_hits": 0,
+        "spearman": null,
+        "ties": 43
+      },
+      "zero": {
+        "above_floor": 22,
+        "below_floor": 21,
+        "median_abs_log": 0.6170067961201434,
+        "median_signed_pp": 22.131826066647243,
+        "sign_hits": 0,
+        "spearman": null,
+        "ties": 43
+      }
+    },
+    "mirror": {
+      "direction": 43,
+      "direction_fraction": 1.0,
+      "faster": 22,
+      "methods": {
+        "ext": {
+          "sign_accuracy": 1.0,
+          "sign_calls": 43,
+          "sign_hits": 43,
+          "signed_within": 0,
+          "signed_within_all": 0,
+          "size_within": 0,
+          "size_within_all": 0
+        },
+        "rate": {
+          "sign_accuracy": 1.0,
+          "sign_calls": 43,
+          "sign_hits": 43,
+          "signed_within": 0,
+          "signed_within_all": 0,
+          "size_within": 0,
+          "size_within_all": 0
+        },
+        "stock": {
+          "sign_accuracy": 0.0,
+          "sign_calls": 0,
+          "sign_hits": 0,
+          "signed_within": 0,
+          "signed_within_all": 0,
+          "size_within": 0,
+          "size_within_all": 0
+        },
+        "zero": {
+          "sign_accuracy": 0.0,
+          "sign_calls": 0,
+          "sign_hits": 0,
+          "signed_within": 0,
+          "signed_within_all": 0,
+          "size_within": 0,
+          "size_within_all": 0
+        }
+      },
+      "size": 43,
+      "size_fraction": 1.0,
+      "slower": 21
+    },
+    "n": 43,
+    "rate_improves": 26,
+    "rate_worsens": 17
+  },
+  "nodes": [
+    "GlobalSplitU",
+    "SummationSplit",
+    "StaggerU",
+    "USO",
+    "GRID_FILL",
+    "TIME"
+  ],
+  "nominal_fill": [
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "ops": [
+    {
+      "costs": "four independent probe inputs; no device, packing or workspace change",
+      "formula": "price_tile(compute * reference / interpolated clock, memory) then existing reduction",
+      "mechanism": "main compute clock in GHz at clamped resolved grid / 304",
+      "op": "rewire performance weight only",
+      "source": "GRID_FILL",
+      "structural_changes": [],
+      "target": "TIME"
+    },
+    "add_node(USO,mode=1)",
+    "set(GlobalSplitU=2 or 4)"
+  ],
+  "path": [
+    "GlobalSplitU, USO -> resolved grid, stagger and reduction",
+    "grid / 304 -> compute clock",
+    "reference / clock -> tile compute before memory overlap -> fixed-launch cycles"
+  ],
+  "regime": "gfx942, 304 CUs, 750 W; NT/TT; FP16/BF16; GSU1 vs split including PostGSU",
+  "rows": [
+    {
+      "body": "bbe66c606eb40b01631434dd2f55dc978025129029975689ff4923fdd655f31e",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.425806411519998,
+      "id": "s8-0006d4e43dca4958",
+      "observed": -25.316690851835954,
+      "prices": {
+        "ext": -47.72537222072096,
+        "rate": -43.9660387218641,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 1.2904949228624216,
+      "uid": "0uR2w33d8JrQ"
+    },
+    {
+      "body": "0196f540d5348e2a5d1cd709c005c9c9380b479a770ec9f9dca0d50ab5b12d44",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.9860130370021107,
+      "id": "s8-008b01ca91be4951",
+      "observed": 214.40018789281416,
+      "prices": {
+        "ext": 109.85407897990984,
+        "rate": 109.49523177662383,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 7.903748056955464,
+      "uid": "0uR2w33wrqzN"
+    },
+    {
+      "body": "7cb4c46a36bc336acacbe736ff850f1a34fc8bbf3f8022409954b1ce8199d726",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.8695847706658135,
+      "id": "s8-0b814832018fd29f",
+      "observed": 21.926447838985254,
+      "prices": {
+        "ext": 9.077035509793363,
+        "rate": 8.161995810901702,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 11.376475229917054,
+      "uid": "0uR2vuxTf0T4"
+    },
+    {
+      "body": "8a44b9b6f7b3be168919fcd00df7f292f3dc249e03cc68d73a25e93450d2e1bb",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 0.9539058305931334,
+      "id": "s8-20050b36d23d4750",
+      "observed": -24.087933329070545,
+      "prices": {
+        "ext": -47.6151411663123,
+        "rate": -43.724199342825266,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 2.1267677283989603,
+      "uid": "0uR2vuwpoOUh"
+    },
+    {
+      "body": "60a8b162907b0715ff918b46ed7cee8dbadcb41e1178b08d88ba15ad53a97832",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.0509612072399037,
+      "id": "s8-3930aa83d5c9c235",
+      "observed": -30.24565563637147,
+      "prices": {
+        "ext": -47.19533832627714,
+        "rate": -42.87452366870942,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 0.6251374871629278,
+      "uid": "0uR2w33D2fwm"
+    },
+    {
+      "body": "c019a1ba9665c8ede7c33bd03875f705b230dab6837a705796bcd7e2e3d5e4d1",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 0.9671443128295555,
+      "id": "s8-24474155aa1d549b",
+      "observed": -22.508009017811716,
+      "prices": {
+        "ext": -47.27791316337394,
+        "rate": -42.895626711776934,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 0.6534221052948208,
+      "uid": "0uR2vsyG3F4K"
+    },
+    {
+      "body": "f4f4e9c1eeebaf877bae2b2136d532b9500b523ef98fd3fff6b46f05c440d93e",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 3.228919258521719,
+      "id": "s8-62ca786cf4e3b464",
+      "observed": 95.21763621740646,
+      "prices": {
+        "ext": 49.17264632379744,
+        "rate": 45.85071530427048,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 13.100737096448304,
+      "uid": "0uR2w32ZLesJ"
+    },
+    {
+      "body": "bd664184ee3303421cc04b6b5a166141924307e87ef0fa1e871ec197d27914d8",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.4889370536445452,
+      "id": "s8-e06c8238567aa9f2",
+      "observed": 355.08780505664606,
+      "prices": {
+        "ext": 153.49860374183615,
+        "rate": 144.89335034506712,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 5.860089463213876,
+      "uid": "0uR2vuxTIBqr"
+    },
+    {
+      "body": "56afdcc403d293b25ab1ecb841c6ddcd68e9cfc8acd1b606cfda887d1aa1250c",
+      "edit": "set(GlobalSplitU=4)",
+      "floor": 6.847687672779798,
+      "id": "s8-0882153a026e791d",
+      "observed": -45.81041300325634,
+      "prices": {
+        "ext": -65.45571964894165,
+        "rate": -64.1410196861063,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 10.009198825693295,
+      "uid": "0uR2vsyi5xYp"
+    },
+    {
+      "body": "a2d256d047b5405a55e71f924f97afb413d6e2aa448337d7d9ef3086a49b1a41",
+      "edit": "set(GlobalSplitU=4)",
+      "floor": 1.058886228120237,
+      "id": "s8-36e6d1aa601160c6",
+      "observed": -53.64021363721878,
+      "prices": {
+        "ext": -72.73912438264153,
+        "rate": -71.6164467981757,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 0.7835763625244074,
+      "uid": "0uR2vuwq70CC"
+    },
+    {
+      "body": "b7d0f1cb15f149f5b080993002802db5962610c4e8d0fff1cc648da4d8c97d2b",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 0.6337475984897095,
+      "id": "s8-1aa2c3c80eb78813",
+      "observed": -25.32924572012789,
+      "prices": {
+        "ext": -47.334752943828136,
+        "rate": -43.074786910790856,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 1.4793988644767206,
+      "uid": "0uR2w4xz1OO8"
+    },
+    {
+      "body": "b58d1c5d2678d88f2896b883c57affbd8ed64b427264270817ed70e9af241c73",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.3015716072088914,
+      "id": "s8-82c6cbb599255551",
+      "observed": 65.6276263413682,
+      "prices": {
+        "ext": 32.90880372165993,
+        "rate": 29.965068368840925,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 57.12028570612087,
+      "uid": "0uR2vuwiy6TL"
+    },
+    {
+      "body": "b62419816d7f531df9c6774fc646c92c7b85da7da9de5abbea15254627d3648f",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.0300574105281792,
+      "id": "s8-64fcbdd1550360b8",
+      "observed": 27.867009636484894,
+      "prices": {
+        "ext": 16.982290967509858,
+        "rate": 17.244062684555686,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 25.815080925202388,
+      "uid": "0uR2w4xdbCPh"
+    },
+    {
+      "body": "60826d89b8de32a45acf30b12425682dcc479c217f7de85853ba81565069be60",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 4.948355487182293,
+      "id": "s8-21e5500cb6173531",
+      "observed": 81.29774865089124,
+      "prices": {
+        "ext": 32.67332874727767,
+        "rate": 30.68349762669025,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 6.97542100999929,
+      "uid": "0uR2vpeeDoJa"
+    },
+    {
+      "body": "b3fcb438e9a25db1c09e1c94b63e2b2660237a363829cdfa8b4ac5d16b0cd70a",
+      "edit": "set(GlobalSplitU=4)",
+      "floor": 1.250486663260023,
+      "id": "s8-254a8920556741e9",
+      "observed": -45.55521951220541,
+      "prices": {
+        "ext": -72.4180236457602,
+        "rate": -70.97508131593284,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 1.6089708506250584,
+      "uid": "0uR2vuxesQ45"
+    },
+    {
+      "body": "c6fffd5a75c51e0f945185a4592808d223e6c181b39ebeb635d6dcd2a9eee9ea",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 2.4382992209522376,
+      "id": "s8-446b20f1c71703a2",
+      "observed": -23.861572374862416,
+      "prices": {
+        "ext": -44.60999315390518,
+        "rate": -41.65977996069734,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 1.7457426290355718,
+      "uid": "0uR2w33IJc5S"
+    },
+    {
+      "body": "d4382f6a143d2109add5b0f1399f5ecf5f938c857cb7510f7a2011bd33c478ee",
+      "edit": "set(GlobalSplitU=4)",
+      "floor": 1.8272765002309719,
+      "id": "s8-2346133bfb0fef8b",
+      "observed": -51.446602490077595,
+      "prices": {
+        "ext": -72.11916476233986,
+        "rate": -70.40239740990145,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 0.7366273753009722,
+      "uid": "0uR2vsxGrWtm"
+    },
+    {
+      "body": "a01be16bf2bfd81a3089b10a51b568182a83c928b1bb56370103175a793977e7",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 3.5092889583810836,
+      "id": "s8-056581e5c1edf4ba",
+      "observed": 221.16616443151997,
+      "prices": {
+        "ext": 87.39248059619857,
+        "rate": 87.17626175971785,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 26.910771566534653,
+      "uid": "0uR2w3424wAk"
+    },
+    {
+      "body": "a3638c0a8ea65b098a2187f6d2a33a557f863b0c3746f31b98303f2595b0fd75",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.477580189663279,
+      "id": "s8-50febc44dd5031eb",
+      "observed": 112.30324693869433,
+      "prices": {
+        "ext": 51.179171951558594,
+        "rate": 52.027486984784055,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 1.394002082833682,
+      "uid": "0uR2vuxat0Y4"
+    },
+    {
+      "body": "a47faeca460ece545d602629ed09286e2779dcf8a0fddf0b1436e47ae2960179",
+      "edit": "set(GlobalSplitU=4)",
+      "floor": 6.176887297295443,
+      "id": "s8-aa36817c37673eed",
+      "observed": -54.90951286489408,
+      "prices": {
+        "ext": -70.83443910336702,
+        "rate": -70.80902194687874,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 0.8374678542652516,
+      "uid": "0uR2w4yil1uA"
+    },
+    {
+      "body": "a4a139add5650a87efcf4095326f7df002c997d2d09c39ea9838e957d7a7cd55",
+      "edit": "set(GlobalSplitU=4)",
+      "floor": 3.8494152915619013,
+      "id": "s8-03917704d4f312ae",
+      "observed": -46.044297282684695,
+      "prices": {
+        "ext": -72.55719789066767,
+        "rate": -70.9917357335761,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 1.1431637811668058,
+      "uid": "0uR2vsyZspL3"
+    },
+    {
+      "body": "706442a809efb33902769906b3e0dcba66c69ae0189662ae9ed4703f416518c9",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.572255708513492,
+      "id": "s8-691e7d14bcaee0a0",
+      "observed": -29.35549553760637,
+      "prices": {
+        "ext": -47.21179843330289,
+        "rate": -43.199024931781494,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 1.8848196801461505,
+      "uid": "0uR2w333Ku8p"
+    },
+    {
+      "body": "3d2c0cc4c14dab984620ed3915e68c17eb95583d877acd7afa7d716b1e42e64f",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.718106436614715,
+      "id": "s8-98590d4e4492004d",
+      "observed": 77.01621089729915,
+      "prices": {
+        "ext": 4.739288672040169,
+        "rate": 4.629174923336991,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 2.369946231889457,
+      "uid": "0uR2w4xkELfz"
+    },
+    {
+      "body": "ce40c7cd4f666eeed8088161f9e1b6fe9c503d8ae8c7cda37f4b23ba7c7342af",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 8.068740639212274,
+      "id": "s8-973d8e3759578b0c",
+      "observed": 189.35827300799718,
+      "prices": {
+        "ext": 134.46087861717626,
+        "rate": 127.52824262357669,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 7.946264351823164,
+      "uid": "0uR2vsytAX0c"
+    },
+    {
+      "body": "07cd96d84a9bc82fc52932ad32ae4c48f9b644d52332a25e4befdeb998463cdb",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.3717059254868051,
+      "id": "s8-c31e31e55b79ea74",
+      "observed": 79.81258662009236,
+      "prices": {
+        "ext": 29.530486970726674,
+        "rate": 36.58001587068825,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 4.208537119300561,
+      "uid": "0uR2vuxTAvLJ"
+    },
+    {
+      "body": "896c785075bd3e2e0b544c6448a351ea546f1a8c1aa18454cca68615a0640db4",
+      "edit": "set(GlobalSplitU=4)",
+      "floor": 0.5948302017131616,
+      "id": "s8-c7cf915b9f457ae1",
+      "observed": -52.86665853775179,
+      "prices": {
+        "ext": -72.27731225385709,
+        "rate": -70.4330539153229,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 13.781853349014906,
+      "uid": "0uR2w33JfaKw"
+    },
+    {
+      "body": "0948745b7d348d882c0d3761584d08e93f482bc365cf1a8d9a1b8781045d3c7b",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.3319626320650477,
+      "id": "s8-ee2bc97eaff8a712",
+      "observed": -27.523099824658537,
+      "prices": {
+        "ext": -47.53353059825117,
+        "rate": -43.7507555845221,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 5.164118142300802,
+      "uid": "0uR2vsyFGlzU"
+    },
+    {
+      "body": "f4009d12d4f7792b4411e3dbfef136ca6e1e8ffd39580e40b08f98a3ca8b5446",
+      "edit": "set(GlobalSplitU=4)",
+      "floor": 3.0580665235451003,
+      "id": "s8-60728fb9bb9cf94d",
+      "observed": -46.07014293301439,
+      "prices": {
+        "ext": -60.43226300875399,
+        "rate": -60.419009211597384,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 0.7920827146004314,
+      "uid": "0uR2vuwejFFM"
+    },
+    {
+      "body": "d1eb3b2a94394af96e89bbc8f6fcb4db5b3023f4ba1e1c02b852e2ecba6be4f6",
+      "edit": "set(GlobalSplitU=4)",
+      "floor": 0.8995815012434196,
+      "id": "s8-cc37268c10a5d9ec",
+      "observed": -48.263963590393146,
+      "prices": {
+        "ext": -72.19650210943631,
+        "rate": -70.11571945090603,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 0.8592766406033551,
+      "uid": "0uR2w4xcNwgu"
+    },
+    {
+      "body": "817f83251c620db31e666fa9339844a4b8ff965c8651e111b261f55c6a585d69",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 2.2299978991651273,
+      "id": "s8-09ba1cf8d4a84064",
+      "observed": -22.466758448894474,
+      "prices": {
+        "ext": -45.16980835239378,
+        "rate": -41.97226761901111,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 0.5129782067806343,
+      "uid": "0uR2w33K84Xw"
+    },
+    {
+      "body": "bda3d9e8ecebeb69925cdc6a4681f9f7c62081f0947b66ed37369a1912a8cba0",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.4624030457579718,
+      "id": "s8-62b809ff8883855b",
+      "observed": -22.131826066647243,
+      "prices": {
+        "ext": -47.32194299853102,
+        "rate": -43.57583657133566,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 1.4343323056178965,
+      "uid": "0uR2vuxo2Kvn"
+    },
+    {
+      "body": "67b2e16da4b603dda3c8b81e84403d8065bf1b385ec7a885cd62170cda8deff6",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 4.409965887389281,
+      "id": "s8-03134720b04f1bba",
+      "observed": 193.15626584580937,
+      "prices": {
+        "ext": 127.53898041001834,
+        "rate": 126.9796257165339,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 27.485514857162975,
+      "uid": "0uR2w33zfnMA"
+    },
+    {
+      "body": "89c3438c7948326d253fa33a061dbf14f2fa8c76567a02b6a4ebdec153c69683",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 2.0440387639396698,
+      "id": "s8-0b354385539b0811",
+      "observed": 145.8604886182251,
+      "prices": {
+        "ext": 61.260119065854134,
+        "rate": 61.668531370923674,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 25.55140243706444,
+      "uid": "0uR2vuwbzDpN"
+    },
+    {
+      "body": "d305f3af9e315f7ca466843f2aa6a255a333e58c3ad23b1abf9fd5380405cca3",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 5.0035828503816955,
+      "id": "s8-ed216374c9fc5329",
+      "observed": 143.46124970460164,
+      "prices": {
+        "ext": 79.0850648844917,
+        "rate": 77.57215199429704,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 38.32324775342205,
+      "uid": "0uR2vuyECHHK"
+    },
+    {
+      "body": "26e77575c514d6cecbd2b98a4f45f9397b4c6d68b398753399e15dc5016a9218",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 8.964948413153524,
+      "id": "s8-3bc0d623cc7ede73",
+      "observed": 189.74612669111343,
+      "prices": {
+        "ext": 122.36602749010683,
+        "rate": 121.85350142576138,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 18.095302695240942,
+      "uid": "0uR2w33zUuTB"
+    },
+    {
+      "body": "b2a89f5b6a0a3b6b9385e9edd814fcbb1e4d25240a5cfd277ae6b6971bba969d",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 2.2201986658895683,
+      "id": "s8-130a812aa134e82d",
+      "observed": 87.07604158139581,
+      "prices": {
+        "ext": 66.44910726198856,
+        "rate": 64.12472505538307,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 2.4373479469735004,
+      "uid": "0uR2vsy5lGJC"
+    },
+    {
+      "body": "6c0447fbced09c8bd35b294ea30a8d87ba21fef90bf73c54b6b05bdf5088411a",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.4291901338851678,
+      "id": "s8-39f687498107041a",
+      "observed": -26.28582563586579,
+      "prices": {
+        "ext": -47.44111153220002,
+        "rate": -43.753879811588305,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 5.689508382518866,
+      "uid": "0uR2vsyLyE46"
+    },
+    {
+      "body": "5b48462eff7f6a5b1fe20f7294168d8e526f038e17259c903c5ae6a76465becf",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 1.394110695789375,
+      "id": "s8-4d6dd0fac5a877d6",
+      "observed": -27.422359869348668,
+      "prices": {
+        "ext": -47.37656838772369,
+        "rate": -44.01513963539762,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 9.305562193195321,
+      "uid": "0uR2vsyMYhHQ"
+    },
+    {
+      "body": "a4bcba97f1f4856a0736a943a1e0589bb2196e9988da7dfebfef407251681412",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 2.7151856066654254,
+      "id": "s8-4655dda1cc2fbd60",
+      "observed": 153.01468527845543,
+      "prices": {
+        "ext": 79.0850648844917,
+        "rate": 77.57215199429704,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 10.008360531049592,
+      "uid": "0uR2w332Ch5n"
+    },
+    {
+      "body": "4fcbeeb0d1b8cb1b53817b44450aa7efbd3a95715c66c393ed6c313643884af9",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 4.010946421705181,
+      "id": "s8-11ca322a00c5db90",
+      "observed": 148.01721789826715,
+      "prices": {
+        "ext": 81.38792098279723,
+        "rate": 79.69563445284733,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 8.712791696582066,
+      "uid": "0uR2w331PCsB"
+    },
+    {
+      "body": "19ab057ef2c1a9a3aa9c724be0923a34ed680fec64c9684b6d8d124bc0dc005c",
+      "edit": "set(GlobalSplitU=4)",
+      "floor": 1.4046448580394668,
+      "id": "s8-9811dcb9e21a7551",
+      "observed": -52.42885180338791,
+      "prices": {
+        "ext": -72.73561175188279,
+        "rate": -70.98198948483301,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 12.848923940430868,
+      "uid": "0uR2vsxGJBhu"
+    },
+    {
+      "body": "f5696bd97b7c1c5a5d7aa9bb67ededd413888596ecc109d31a9c409e53a898da",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 4.539196030814751,
+      "id": "s8-d4b528586ba828f1",
+      "observed": 137.29388110505232,
+      "prices": {
+        "ext": 104.60868480722381,
+        "rate": 98.41951068192527,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 11.935144360685754,
+      "uid": "0uR2vsyaoWG9"
+    },
+    {
+      "body": "aaf16bfb45d7f20279993f35bb1d8c4f84c50e2b77f98e76fa97ac6fdc256292",
+      "edit": "set(GlobalSplitU=2)",
+      "floor": 2.2356650196047227,
+      "id": "s8-0323de218cc2d405",
+      "observed": 38.5694771341123,
+      "prices": {
+        "ext": 25.86757321883204,
+        "rate": 25.79209901873476,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "sd_pp": 5.3930267617403524,
+      "uid": "0uR2vsyuEXQ3"
+    }
+  ],
+  "schema": "busyrate9/calibration/1",
+  "status": "historical replay; not held out; no enablement",
+  "units": "latency: 100*(after - before)/before; positive slower"
+}

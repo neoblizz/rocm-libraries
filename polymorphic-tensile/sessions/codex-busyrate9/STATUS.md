@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: R1. Instrument smoke on the pool passed product/waves, disproved naive units and clock window. Full ladder frozen. No steering file yet.
-Next: Independent validation; compute and publish the extended price on the 778-body CPU frame by 12:50 PST.
-Blockers: None. The spec authorizes only the session push; plan a local handoff fast-forward and publish its portable series on the session branch unless steered otherwise.
-Last-updated: 2026-12-17T12:16:33-08:00
+Done: S1 acknowledged. Before S1: smoke GPU 0, ladder GPUs 0–7 (pool 20:13:17–24, 20:16:46–53 UTC), released. Term built; 252/252 CTest, 2 Python. Unpublished all-panel CPU draft discarded; no held-out freeze yet.
+Next: Calibrate on split8 GPUs 4–7 only. Freeze peer tranche B only, with exact peer ext and no A outcomes. Local handoff fast-forward plus portable series, no handoff push.
+Blockers: None. Need perfwave9 tranche B roster and comparison pin to publish; continuing measurement and tests.
+Last-updated: 2026-12-17T12:25:26-08:00
 
 Summary:
-R1 smoke: raw G/C unusable. Calibrating surplus via chip stamps, not GEMM errors.
-Perfwave9 4626e62d637 plan received. Strict GSU primary, also OFF and stagger.
-Target independent freeze by 12:50 PST, before peer window 12:55 PST.
-Handoff push not authorized by spec; planning local branch plus portable series.
+S1 ACK. Clock ladder complete before S1; controls pass 32/32 long, 25/32 shorter.
+Clock GHz 2.085, 2.064, 2.032, 1.857. Exposed split8 loss .33955 → .30529; 43/43 still optimistic.
+Perfwave9: ready to freeze B as soon as roster + native ext pin land. No A outcomes used.
+Next: GPUs 4–7 counters only before 13:00; no handoff push.

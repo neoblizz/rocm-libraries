@@ -107,3 +107,60 @@ prediction as such. No frequency selection by SKU, GPU or GEMM outcome.
 Use natural → prescribed parts for the perfwave9 panel, USO1 at each end
 for the primary, and report shipped stagger separately. Plan
 `4626e62d637:graph/perfwave9/plan.json` (778 registrations, no labels).
+
+## R2. Clock ladder and exposed CPU replay
+
+**Measurement.** There is a clock effect, but it is much smaller than the
+split prediction error. The device-stamped rate falls by 10.9% between
+one quarter and full occupancy of the array in this probe. Rates in GHz,
+1,024 iterations; SD across 56 dispatches per row, range across eight
+GPU medians. The last three columns are diagnostics, **not** inputs.
+
+| Groups | Device median | SD | GPU range | Corrected median | CU duty | C/E |
+|---:|---:|---:|:---|---:|---:|---:|
+| 76 | 2.08490 | .00148 | 2.08302–2.08589 | 2.0812 | .2464 | .8174 |
+| 152 | 2.06378 | .00253 | 2.05960–2.06568 | 2.0605 | .4912 | .8199 |
+| 228 | 2.03228 | .01873 | 2.00081–2.03836 | 2.0280 | .7359 | .8183 |
+| 304 | 1.85713 | .04272 | 1.82583–1.88119 | 1.8474 | .9832 | .8287 |
+
+Source: `graph/busyrate9/clocks.json:ladder,validation,instrument` and
+`graph/edits/codex-busyrate9-calibration.json:device_medians_ghz`.
+896/896 captures pass product, wave and ordering checks. At 256 loops,
+25/32 GPU × fill cells pass both thresholds (worst median clock error
+1.27%, duty error .06435); at 1,024 loops, 32/32 (0.64%, .02105).
+Transfer floor: **262,144 corrected cycles**. Even long probes fail
+event scope at the median. Do not infer unprofiled latency from them.
+The correction is specific to this instrument, driver and pool. Transfer
+from matrix microprobe to other instruction mixes is a hypothesis.
+
+**Process.** `fb40be9df71:graph/busyrate9/clock.json`; pool ledger
+`orchestration/ledger/busyrate9-clock.jsonl` (start, per-GPU metadata,
+captures and end). SKU M3000100, 750 W, unpinned clocks, ROCm 7.2.0,
+runtime and driver 70226015. GPU 0 smoke 20:13:17–24 UTC; ladder GPUs 0–7
+20:16:46–53 UTC on December 17, before steering S1. All idle before and
+after; ladder wall 7.197 s, 58/72 idle device samples, not time weighted.
+
+**Graph edit, not a new kernel.** `596d61bbfae`,
+`shared/origami/src/origami/gemm_extensions.cpp:compute_clock,estimate_with_mechanisms`
+and `shared/origami/src/origami/gemm.cpp:tile_latency_impl`: reweight
+`SummationSplit → GRID_FILL → TIME` only. The four optional device rates
+set R0's scale against 2.1 GHz for a resolved static MI300X grid. This
+does not measure simultaneous residency of arbitrary GEMMs. The CPU
+replay verifies the stock input and stock cycles in a separate build,
+and both historical costs per endpoint (`tools/busyrate9/predict.py:price,document`).
+Native tests at `2a9c4edafdb`: 252/252 CTest, including 115 assertions in
+13 mechanism cases; 2/2 Python mechanism tests. The estimator build has
+NN and OLC disabled; CTest uses OLC enabled, NN disabled.
+
+**Calibration only.** `graph/busyrate9/calibration.json:rows`,
+`graph/edits/codex-busyrate9-calibration.json:metrics,rows` and
+`graph/split8/scores.json:rows`: 43 historical split8 pairs, USO1 at
+both ends, GSU 1 → 2 or 4. All clear one mirror floor, 40 clear twice
+the larger of floor and SD. Zero and stock abstain on all 43 (undefined
+rank correlation); median absolute log error .61701. Existing mechanisms
+→ plus rate: .33955 → .30529, Spearman .96206 → .96674, 43/43 direction
+hits for both. Median signed error −23.93 → −21.44 percentage points
+(pp). **Both are still too optimistic by over one floor on 43/43.**
+This is not a sufficient explanation or an enablement rule. No panel
+outcomes determine a price. S1 narrows the prospective test to perfwave9
+tranche B only; no tranche A outcome is an input.
