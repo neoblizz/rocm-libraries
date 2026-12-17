@@ -37,6 +37,14 @@
       "occupancy_zero": "finite DBL_MAX; reject before pricing"
     },
     "accepted_invalid_records": 0,
+    "stride_control": {
+      "regime": "R83 synthetic TN, no swizzle, 64 B sectors, reuse on; add 8 FP16 elements to LDA",
+      "edit": "rewire LDA -> per-row sector offset -> requested L2 bytes, no change to graph structure",
+      "path": "pitch -> start mod 64 -> per-row sector sum -> requested bytes",
+      "expected_bytes": [330301440, 454164480], "expected_delta_pct": 37.5,
+      "initial_implementation_delta_pct": 0, "unphysical_pitch_accepted_target": 0,
+      "latency_prediction": null, "evidence": "notes/codex-review-5.md:R87"
+    },
     "calibration_check": {
       "source": "c637941e54d:polymorphic-tensile/graph/edits/codex-origami-ext-phase.json",
       "path": "mask 31 to 0 -> lockstep offset concentration -> separate service proxy; not a GEMM forecast",
@@ -57,8 +65,18 @@
       "sizes_mib": [32, 256], "delta_pct": [-10.58476, 1.95379],
       "sd_pp": [20.30023, 3.48674], "null_pp": [10.53009, 3.69373],
       "calibration_admitted": [false, false], "initial_malformed_accepted": ["underscore", "truncated"],
+      "fix": "6cdda2429cf", "malformed_rejected": 8, "tampering_rejected": 3,
       "independent_ticket_round_us": 0.458401133078125,
       "evidence": "tools/codex_review_calibration5.py:pins,contrast,ticket,challenge; notes/codex-review-5.md:R85"
+    },
+    "stock_replay": {
+      "registration": "3ec5a93ff00", "panel": "c2e60383af6", "model": "05f09ec9d01", "freeze": "11dcdbbaeb1",
+      "scope": "Retrospective prices. Count grid compatibility separately from all flags clear.",
+      "cohorts": ["E", "STRUCT", "M4"], "rows": [305, 22, 3], "finite": [204, 22, 3],
+      "same_input": [72, 6, 3], "tie": [178, 22, 3], "grid_match": [127, 6, 3],
+      "moving_and_grid_match": [5, 0, 0], "strict_match": [0, 0, 0],
+      "structural_changes": 0, "kernel_substitutions": 0, "singleton_differences": 0,
+      "evidence": "tools/codex_review_freeze5.py:receipt,support,replay; notes/codex-review-5.md:R86"
     },
     "stock_probe": {
       "freeze": "861d3c52fc8", "path": "BackendInputs -> context_t -> AnalyticalTime",

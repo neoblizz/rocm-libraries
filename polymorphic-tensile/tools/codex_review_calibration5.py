@@ -99,8 +99,10 @@ def challenge(snapshot, raw):
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
         path = folder / 'phase.txt'
-        code = folder / 'phase.py'
-        code.write_text(snapshot.text(SCRIPT))
+        for relative in (SCRIPT, SOURCE, PLAN):
+            (folder / relative).parent.mkdir(parents=True, exist_ok=True)
+            (folder / relative).write_text(snapshot.text(relative))
+        code = folder / SCRIPT
         reduce_slots = runpy.run_path(str(code))['reduce_slots']
         path.write_text(raw)
         require(all(panel['admitted'] == 0 for panel in reduce_slots(path).values()), 'native positive control')
@@ -129,6 +131,22 @@ def challenge(snapshot, raw):
             altered = reduce_slots(path)[256]['admitted']
             require(altered > 1, 'initial unchecked source did not flip admission')
             print('initial unbound reducer, synthetic alternate slots admitted fraction', altered)
+        else:
+            for field, destination, content in [('slots', path, raw.replace(first, '62.500000000', 1)),
+                                                ('source', folder / SOURCE, snapshot.text(SOURCE) + '\n'),
+                                                ('publication', folder / PLAN, snapshot.text(PLAN) + '\n')]:
+                path.write_text(raw)
+                original = destination.read_bytes()
+                destination.write_text(content)
+                try:
+                    reduce_slots(path)
+                except ValueError:
+                    pass
+                else:
+                    accepted.append(field)
+                finally:
+                    destination.write_bytes(original)
+            print('extra tests: valid event substitution, source, publication')
     print('accepted malformed probes', accepted, 'of', len(changes))
     return accepted
 

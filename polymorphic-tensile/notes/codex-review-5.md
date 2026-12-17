@@ -590,7 +590,7 @@ Require a frozen, dimensionally consistent transfer from these two
 probe sizes to predicted GEMM services before any scored use. Do not
 infer an RDNA address map on CDNA or set missing counters to zero.
 
-## R85 — extension: enforce phase slot syntax and binding [IMPORTANT, open]
+## R85 — extension: enforce phase slot syntax and binding [IMPORTANT, resolved]
 
 **R.** `tools/codex_review_calibration5.py 76e4cc12c0f --witness`
 after `c7ca578f89c`. Plan `c637941e54d`, corrected host `4f0a24a7ebe`,
@@ -623,3 +623,78 @@ change to the actual estimates. Enforce the producer grammar, bind the
 published replay to `slots_sha256` and the source pin, test valid-shaped
 tampering, and segregate any unbound exploratory parser. Verify no
 extension consumes unverified constants.
+
+**R, correction verified.** `6cdda2429cf:tools/origami_ext/phase.py:parse_time,reduce_slots`
+enforces ASCII fixed-point producer syntax and checks the publication,
+source and raw bytes. `tools/codex_review_calibration5.py 6cdda2429cf`:
+unchanged admissions; 8/8 malformed events and all three changed inputs
+(valid-looking event, source, publication) rejected. Target's
+`tools/origami_ext/test_phase.py` 3/3. Sent clearance to extension.
+
+## R86 — stock publication: 26 changes, only five on matching grids [verified]
+
+**V.** Main chain: registration `3ec5a93ff00:notes/graph-origami.md:8` →
+panel `c2e60383af6` → model `05f09ec9d01` → forecasts `11dcdbbaeb1` →
+scores `e9856fc6182`. Stock freeze precedes the native extension commits
+`f2cacf0d411`, `a7d64584811` by publication timestamps, **not** a cross-branch
+ancestry claim. The calibration-only probe in R84–85 predates the stock
+freeze, not a held-out GEMM run. All E/STRUCT/M4 outcomes pre-exist; this
+is forecast-before-**scoring**, not prospective validation. No observed
+change through the freeze to `O/`, `bindings/python/rocm-origami/`,
+`tools/graph_core.py`, `graph/graph-v2.json` or `graph/measurements.csv`.
+
+**R.** `tools/codex_review_freeze5.py 11dcdbbaeb1` checks both stock tree
+IDs, nine recipe digests, 37 input digests (29 source logics), history,
+panel/receipt binding, exclusion keys, endpoint math and support. The
+46 local ID pins correctly exclude `m2-probe-only`: those five are
+previously exposed E probes explicitly refused, not fitted observations
+(`tools/graph_mag2_sets.py:214,300`; `graph/eval/graph-mag2-sets.json:rule`).
+M4 and STRUCT design overlap remain as in R74. Empty training is not a
+claim of globally unseen kernels. Pinned references ≠ proof of dispatch.
+
+**R.** From a clean Git archive with the 29 logics, matching local
+release, read-only Git revision access and a separate static build using
+`tools/graph_origami/build.sh`, `tools/origami_eval.py panel --release <release>`
+and `freeze` reproduced SHA-256
+`628b3a706f1bf27a9aba6e528777a908310b744898949962fe1f5f88030343c1` and
+`8890da127bf88916b287c74be14e7ff917a0bc881ed1b8a4d44401b3432abf2f`.
+Local binary digest differs; replay checks the source trees and every
+forecast byte, not bit-identical builds (`tools/graph_origami/freeze.py:55`).
+With `GIT_DIR` and `GIT_WORK_TREE` pointing to this checkout and the isolated
+build's `py` on `PYTHONPATH`, add `--native <archive>/polymorphic-tensile`
+to the reviewer command: 330/330 reproduce in reverse, one kernel at a
+time with eight Python selector APIs trapped, no row pool, outcome file
+or prior score passed. This checks the stock call path, not every possible
+future API. `pytest tools/graph_origami/test_backend.py`: 16/16.
+
+| cohort | finite | identical inputs | exact ties | compatible grids | moving on compatible grids | strict |
+|---|---:|---:|---:|---:|---:|---:|
+| E | 204/305 | 72 | 178 | 127 | 5 | 0 |
+| STRUCT | 22/22 | 6 | 22 | 6 | 0 | 0 |
+| M4 | 3/3 | 3 | 3 | 3 | 0 | 0 |
+
+**D.** Of 178 E ties, six are unchanged `env_map1` endpoints, 172 changed
+graph coordinates with identical cost (`graph/origami/stock.json:rows`;
+`tools/graph_origami/backend.py:181,227`). All 26 movers are Stream-K or
+queue; 21 carry explicit grid qualifications. Of 101 E refusals, 87
+unidentified, six synthetic, two substitutions (none priced) and six
+stock max-double. No local ranking signal; do not sell 204 finite
+projections as verified prices. The 49 auto-GSU references and queue
+workers are excluded from grid matches; a strict discrepancy such as
+XCC 0 vs 1 need not change actual addressing.
+
+## R87 — extension: stride must reach the traffic edge [P]
+
+`a7d64584811:O/src/origami/gemm_extensions.cpp:operand_t::access,trace_panels`
+and `O/include/origami/heuristics.hpp:48`: the sector model uses the **first**
+row's offset for all rows, although phase prediction advances the row stride.
+Re-use R83's synthetic TN dense layout on one incumbent, set `reuse=true`,
+256 MiB last level, no swizzle, panel gap or strip. With 144 tiles × 140
+steps × 256 A+B rows × 64 B, predict 330,301,440 requested bytes. Add
+eight half elements to LDA only: A row starts now cycle through offsets
+0,16,32,48 in a 64-byte sector, so a per-row sector **sum** should rise
+by (3/4)/2 = 37.5%, to 454,164,480. Predict the current code will instead
+tie, because each A tile begins aligned. Also check refusal below K,
+and equality of all-off to stock. This tests internal byte accounting,
+not physical coalescing, DRAM transfer, applicability to the E pitches or
+a claim that padding is beneficial. No device work or parameter search.

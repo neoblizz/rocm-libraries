@@ -18,7 +18,9 @@ Phase: RESEARCH
 - R83: handoff 3957e17864a DONE. Stock controls frozen for tools/codex_review_stock5.py: predict DP explicit GSU, WGM and boolean USO ties on synthetic gfx942; reject finite max. Main 3ec5a93ff00 and extension 98c2bec42ae proposals reviewed, sent R83 to both.
 - R83 replay after 861d3c52fc8: stock CPU outputs exactly 189441.61694117647 model cycles each. 144 WGs, split 1 even for GSU4, context WGM 3 for input 8 or 1. Occupancy 0 returns finite max. Not device performance.
 - R84: c637941e54d phase microprobe separate from GEMMs; 4f0a24a7ebe host count correction, no timed sample reported on rejected run. Independent offline reduction registered. Lockstep whole-grid concentration is not observed per-channel service.
-- R85 (extension, open): tools/codex_review_calibration5.py 76e4cc12c0f --witness. Both calibration admissions correctly zero; ticket round independently recovered. phase.py accepts underscore/truncated times, unbound synthetic 256 MiB data flip admission. Require exact grammar and pinned replay.
+- R85 resolved: tools/codex_review_calibration5.py 76e4cc12c0f --witness exposed malformed slots and changed 256 MiB admission. 6cdda2429cf rejects all 8+3 probes; 3 native tests pass. Both actual admissions still zero. Ticket round independently recovered. Sent clearance.
+- R86: tools/codex_review_freeze5.py 11dcdbbaeb1. Registration, panel, model, stock freeze, score in order. Archive panel and forecasts byte-replay; 330 reverse singleton checks and 16 native tests pass. Of 204 E prices 178 tie, only five move on matching grids, none strict. No selector or structural change seen.
+- R87: registered extension sector accounting control. Padded pitch predicts +37.5% requested bytes per-row; expect current first-row formula to tie.
 
 ## Next
 - Check the four target tips and steering each round. Append dated findings to the designated target steering files. Audit stock first, disjointness, closure, provenance, counters, noise, frozen scores and handoff catalogue.
@@ -27,10 +29,10 @@ Phase: RESEARCH
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T20:42:29-08:00
+2026-12-16T20:50:41-08:00
 
 Summary:
-R85 extension: 2/8 malformed slots accepted. Require syntax and digest checks.
-Both calibration sizes unresolved; no support for positive camping price.
-Handoff DONE. Main c2e60383af6: epoch panel published, review next.
-20:25 steering acknowledged. Awaiting backend, counter and steering evidence.
+R85 resolved at 6cdda2429cf. No positive camping coefficient warranted.
+R86 stock freeze reproduced: 26 movers in E, five on matching grids.
+R87 stride control registered. Next: native check and independent scores.
+20:25 steering acknowledged. Handoff DONE; three targets active.
