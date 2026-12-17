@@ -175,3 +175,72 @@ from captured identities and push before timing. Never reprice.
   within UID first; conditional accuracy is the ratio of weighted hits to
   weighted resolved mass. Also report per-problem results. Do not mistake
   a noisy subset for evidence of equivalence or a production enable rule.
+
+## B2 — acquisition contract before gate or prices
+
+**Steering T4:** B1 `5ecb01fd1f70909cb81dbd74ced6631c74df19a6` approved
+for untimed admission only and forecast build. Keep UID primary. Adopt
+R-a(2) as a descriptive side-by-side underfilled breakdown, **no pooling**
+or extra sample. Adopt R-b: separate bare and scheduled sensitivity; the
+alternation in `tools/splitx/protocol.py:placement` gives 13 bare and 12
+scheduled problems. Review-6 R6–7 #13: symbols and UIDs do not necessarily
+mean distinct code. `graph/splitx/devices.json:text_clusters` has 25
+gfx942 bodies but only **28** local ones (pairs 4148/4132, 4127/4060,
+4061/4021). Also report a text-cluster sensitivity. None of the 11 prior
+release BF16 main instruction hashes in `devices.json:prior_local_bf16`
+matches this local frame (`tools/splitx/prepare.py:inventory`). Body hashes
+include any section padding before the next symbol; not a semantic proof.
+
+**R-c limit:** claim the **Equality library's own incumbent**, not a global
+default. Primary admission requires its USO1 top-1 on both arms. No
+production-wide UID check: the installed bare runtime lacks the UID lookup
+and USO exports (CPU dynamic-symbol check; not the pinned build). Other
+logic can claim the type, including `StreamK/gfx942_Cijk_Alik_Bljk_BBS_BH_UserArgs.yaml`
+and `Experimental/MLPNet/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_UserArgs.yaml`
+under the primary logic directory in `graph/splitx/plan.json:panels.gfx942.logic`
+(one level above Equality). Neither is enabled here. GridBased or other
+matching predicates may also affect a full build. This does not test
+dispatch prevalence, priority in a full product library or an experimental
+kernel. Demand `461c2e21081:notes/codex-demand.md` is still a service probe,
+not a GEMM panel.
+
+**How to run.** `tools/splitx/probe.cpp:Arm` uses the real heuristic
+(256 MiB cap) and GemmTuning; no packet edits or symbol parsing. The B1
+`post` string is the checked g2 member of the family, **not** the string
+to use for g4. `outputConversionKernelName` at
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:4960` rounds up
+to the next power of two and caps at globalSplitUPGR. Here the cap is 16:
+both VW4 members per target are verified in `devices.json:post_symbols`.
+`Packet::bind` checks and tags only matched pointers in an evidence copy;
+the actual launch is not modified. It checks every later launch against
+the raw bytes, function, grid and stream. `Problem::fill` uses an exact
+reference with complementary inner multipliers (product 2), reversing sign
+on the first `(K − 2^floor(log2 K))/2` terms; FP32 integer numerators
+stay below 2^24, final values `(1+i%7)(1+j%5)2^floor(log2 K)/512` are
+exact BF16. Two poison trials for this and each random duplicated axis
+(`Arm::gate`); timed code has no output validation, one untimed packet
+check per arm followed by the registered blocks (`timed`).
+
+Compile once per architecture with the matching build and headers:
+
+```sh
+hipcc --offload-arch="$arch" -O3 -std=c++20 -Wl,--export-dynamic \
+  -I "$source/projects/hipblaslt/library/include" -I /opt/rocm/include \
+  tools/splitx/probe.cpp -L "$build/library" -lhipblaslt -ldl -lcrypto \
+  -o "$HOME/pt-data/codex-splitx/probe-$arch"
+export PYTHONPATH=tools
+python3 -B -m splitx.prepare build
+python3 -B -m splitx.prepare gate --pin "$published_gate_code"
+python3 -B -m splitx.collect gate local
+```
+
+Use the exact same gfx942 executable and compiled images on both remote
+lanes. Stage the source paths from `devices.json:sources`, plan, device
+manifest and permit. Use `bare` or `scheduled` instead of `local`, latter
+only inside a single-GPU scheduled step. `tools/splitx/collect.py:run,acquire`
+take the lock per problem and preserve begin/end receipts, linked-library
+and object checks, UTC and failure state; only **prelaunch** busy can
+resume. `idle` uses the WSL driver fallback (smi can exit 0 despite driver
+unavailable) and refuses device users. No clock pinning. Repeat with
+`measure` only after staging the published gate, freeze and explicit
+approval. Receipt `freeze_sha256` is necessarily null at the untimed gate.
