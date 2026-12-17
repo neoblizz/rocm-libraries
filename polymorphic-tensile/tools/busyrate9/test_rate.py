@@ -4,8 +4,26 @@ import math
 
 import pytest
 
-from busyrate9 import acquire, gemm, meter, score
+from busyrate9 import acquire, gemm, meter, score, traffic
 from graph_origami.evidence import ROOT, parse
+
+
+def test_mixed_traffic_and_bounds():
+    profile = parse(traffic.TRAFFIC.read_bytes())
+    assert profile == traffic.replay(profile['receipt']['pin'])
+    samples = profile['stream_us']
+    for lane in traffic.LANES:
+        for row in samples:
+            assert traffic.interpolate(samples, lane, row['bytes']) == row[lane]['median']
+    midpoint = (samples[0]['bytes'] + samples[1]['bytes']) / 2
+    assert traffic.interpolate(samples, 'write', midpoint) == sum(row['write']['median'] for row in samples[:2]) / 2
+    for size in (0, samples[-1]['bytes'] + 1):
+        with pytest.raises(ValueError, match='outside probe support'):
+            traffic.interpolate(samples, 'reduce', size)
+    with pytest.raises(ValueError, match='mixed order'):
+        traffic.mixed(['MIX 0 76 1.0'])
+    with pytest.raises(ValueError, match='streaming sample'):
+        traffic.stream(['STREAM 0 65536 1 2 nan 4'])
 
 
 def test_confirmed_sample_required(monkeypatch):

@@ -464,3 +464,42 @@ measurement becomes a constant. The review-10 B replication agrees with R7.
   exposed GA2 attribution. A/B expose where to look, not magnitude inputs.
   No timing C before separate registration. Record disagreements, not
   just improvements. All these probes are calibration, never held out.
+
+## R10. Streaming while computing changes the power curve [measurement]
+
+`8460a4856fc:graph/busyrate9/traffic.json` froze the null and extractor;
+`orchestration/ledger/busyrate9-traffic.jsonl:1-6` is the complete GPU 7
+receipt (20:53:25–33 UTC pool clock, 8/10 zero-use polls including guards,
+before and after idle, M3000100, 750 W, ROCm 7.2.0). Reproduce with
+`PYTHONPATH=tools python3 -B -m busyrate9.traffic 8460a4856fcdc33de9a00902552bd0481385e39b`.
+Source: `graph/busyrate9/stream.json:mixed,stream_us,receipt`.
+
+| Groups | R2 GHz | Mixed GHz ± block SD | Cycles/group | Fixed-work change |
+|---:|---:|---:|---:|---:|
+| 76 | 2.08490 | 2.06558 ± .00243 | 1,176,505 | reference |
+| 152 | 2.06378 | 1.71431 ± .00656 | 1,176,560 | +20.49% |
+| 228 | 2.03228 | 1.43370 ± .01808 | 1,176,600 | +44.07% |
+| 304 | 1.85713 | 1.22307 ± .00722 | 1,176,562 | +68.88% |
+
+The **40.79% drop** at nearly constant stamped cycles rejects transferring
+the MFMA-only profile to this mix. Full-fill rate is near R6's 1.21 GHz
+split median. This is not proof all GEMMs operate there: no HBM transaction
+count, one card, one instruction mix and a longer kernel. The only new
+clock inputs are the four raw medians (profile SHA-256 `8a96059568b2…`).
+
+| FP32 MiB | Write µs | Reduce µs | Both µs | Median paired excess µs |
+|---:|---:|---:|---:|---:|
+| 4 | 2.50 | 2.72 | 7.12 | 1.84 |
+| 16 | 5.98 | 2.93 | 21.50 | 12.54 |
+| 64 | 15.78 | 27.67 | 56.77 | 13.37 |
+| 128 | 28.34 | 51.77 | 94.00 | 14.14 |
+| 256 | 52.78 | 97.49 | 165.15 | 14.75 |
+
+Paired excess is median(`both − write − reduce`), not a subtraction
+of medians. At 128 MiB, logical service rates including launch are
+4.74, 3.24 and 3.21 TB/s. Warm reduction can be **much** cheaper than
+consuming freshly written partials. Cache state, pipeline turnaround
+and cross-die traffic are hypotheses, not separate costs to sum.
+Check `both − write` as an incremental proxy, alongside a true main/helper
+event split. This profile's four-plane reduction and FP32 output are
+byte-matched controls, not all real helper variants.
