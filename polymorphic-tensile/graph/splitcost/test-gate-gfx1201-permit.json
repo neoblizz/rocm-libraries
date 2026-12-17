@@ -1,0 +1,37 @@
+{
+  "approvals": [
+    {
+      "approval_sha256": "52c093d57def8ccbebb00cd163bfc023364fa78d5e920c5623504b4581a5a381",
+      "issued_utc": "2026-12-17T12:16:03Z",
+      "lines_sha256": "2ec817d4ab0bc3005e61dbaf239d2527fe0aff7a8ec3e1d1a155afcf2f79ca78",
+      "pin": "d6719b7c22e9f6301c204bff254338840666afd1",
+      "step": "panel"
+    }
+  ],
+  "arch": "gfx1201",
+  "code_pin": "ca23f0d1bdbd136e910230214b37ca37dcdf5692",
+  "created_utc": "2026-12-17T12:18:55.538474+00:00",
+  "design": "d6719b7c22e9f6301c204bff254338840666afd1",
+  "inputs": {
+    "runtime.json": "00da53a976a59aa0541c1e695b9ee8dc58ef7f6c5645bd067741e47d44ffa1b8",
+    "screen.json": "1dc9b7a6898f5b56fd72643136186571c69d2588e98d1b27153c29d905a76ffc"
+  },
+  "plan_sha256": "eaabfc7b3b0391545655e51c6650c40085b0b80efafeebaa72ca4f9b9253e37a",
+  "schema": "splitcost/permit/1",
+  "sources": {
+    "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+    "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/splitcost/build.sh": "f4e071dbe745b03b91f2e7b2cffbc4b9ce10f988becc448cc5d23bb14d495f03",
+    "tools/splitcost/collect.py": "4d3b5767fc7f4ba62666fb029f57b97f7c368123d241f2d66fe552ec1510f7de",
+    "tools/splitcost/probe.patch": "aed4df4a10b687a3e481e6df54817ce4f965f9f8a7d267f799f4d81ed37724da",
+    "tools/splitcost/protocol.py": "5af6b01c7f8789b4de511c4ae7500bb10a6f9118b34bfad2438f03d44e552b8b",
+    "tools/splitcost/trace.py": "dcef92de2a1871853745757d3093fef3e333aa38ff901675af091ae5ce4c3c43",
+    "tools/splitx/clock.py": "c0a9af754dedb7e2cb3229c353883ae8745b7adc915b41d9120d078637bb0bdf",
+    "tools/splitx/collect.py": "109b2960a57bbf3281667168e80c490b37b7bd1583ac35c958a7b74adeac8442",
+    "tools/splitx/probe.cpp": "a3e78c8fddbd14bc077254820d38cf562b8bd679137e31e174727de0f0cd8db8",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/splitx/trace.py": "f8771c1efe9cb958bab7e590f8c7e9d9c326eb7bea61a7cf905c7881b1bd6934"
+  },
+  "stage": "test-gate"
+}
