@@ -25,6 +25,7 @@ from codex_mech_bounds import guard, limits, ratio_interval
 from codex_mech_sensitivity import diagnose
 import codex_mech_bridge as bridge
 import codex_mech_peer_sk as peer_sk
+import codex_mech_cross_score as cross_sk
 
 
 class Admission(unittest.TestCase):
@@ -309,6 +310,41 @@ class PeerDesign(unittest.TestCase):
         row['anchored_pct_at']['A']['2x_t_est_plus_t_fixed'] += .1
         with self.assertRaisesRegex(ValueError, 'anchor rule drift'):
             peer_sk.replay_controls(tile, row, self.params)
+
+    def test_peer_slot_gates(self):
+        plan = parse(cross_sk.source(cross_sk.PROBES, cross_sk.DESIGN))
+        results = parse(cross_sk.read(cross_sk.CELLS))
+        case, probe, row = self.cases['203'], plan[2], results[2]
+        self.assertEqual(cross_sk.admit(case, probe, row), [.0383, .5254])
+        for field in ('inc_index', 'inc_uid', 'sk3_index', 'sk3_uid', 'inc_valid', 'sk3_valid',
+                      'probe_reduction', 'probe_skTiles', 'probe_skSplit', 'GSU_inc'):
+            with self.assertRaises(ValueError):
+                cross_sk.admit(case, dict(probe, **{field: ''}), row)
+        for field, bad in [('retained', '0'), ('n_timings', '23'), ('n_expected', '12'), ('meas_pct', 'NaN'),
+                           ('base_us', '0'), ('min_pct', '-100'), ('sk_null_pct', '-.1'), ('prov', ''),
+                           ('sk3_uid', 'bad'), ('why', 'failed'), ('run', 'time2')]:
+            with self.assertRaises(ValueError):
+                cross_sk.admit(case, probe, dict(row, **{field: bad}))
+        with patch.object(cross_sk, 'source', return_value=b'incomplete'), self.assertRaisesRegex(ValueError, 'hash'):
+            cross_sk.read(cross_sk.CELLS)
+
+    def test_external_projection(self):
+        report = cross_sk.run(False)
+        self.assertEqual(report['peer_E']['E']['matched_p3'], [])
+        self.assertEqual(report['peer_E']['E_minus_K12']['rows'], 301)
+        self.assertEqual(set(report['excluded']), {'201', '202', '206', '210'})
+        self.assertEqual(report['both_clean_panels'], 'identical')
+        self.assertEqual(report['panels']['SP']['problems'], 6)
+        for method in ('A', 'B', 'zero'):
+            self.assertEqual(report['panels']['SP']['against'][method]['ours']['verdict'], 'unresolved')
+            self.assertEqual(report['panels']['S']['against'][method]['ours']['verdict'], 'win')
+        for row in report['edits'][0]['predictions']:
+            self.assertAlmostEqual(row['pred_anchored_pct'], sum(row['terms_pp'].values()))
+        params = Services(**report['constants'])
+        with self.assertRaisesRegex(ValueError, 'unfrozen price'):
+            cross_sk.price(dict(self.cases['203'], slope=.5), self.peer[203], self.params, params, 50., 0.)
+        with self.assertRaisesRegex(ValueError, 'admitted'):
+            cross_sk.price(self.cases['210'], self.peer[210], self.params, params, 50., 0.)
 
 
 class Structure(unittest.TestCase):

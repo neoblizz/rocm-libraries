@@ -588,3 +588,59 @@ in-sample for them; the peer prices are diagnostic, **not** accepted
 calibration evidence. Evaluate the six new contrasts separately at
 the same measured incumbent. Report A and B, not a selected refit,
 and repeat the comparison where both nulls are ≤5%.
+
+### M3 external comparison at fixed coefficients [M, D]
+
+The frozen model **wins on the three admitted S problems**, not on the
+combined test. These are new shapes on two kernels already in their
+training, not a new kernel-disjoint E evaluation. Do not extrapolate
+to the other three S probes (ambiguous) or erase the old primary miss.
+R14: the A/B comparison describes their frozen protocol **despite**
+the skipped validation in their old calibration. No new estimate uses
+those skips. We use neither their subsequent fit nor their model choice.
+
+Peer timing `cadbe20211f:data/graph_mag2_sk_cells_gfx942.csv:4-6,8-10`.
+`tools/codex_mech_cross_score.py:audit,admit,price` checked all 27 files
+against the immutable manifest, two probe stages and validation where
+performed, pinned UIDs, indices, exact summary and fallback fields, all
+240 slot echoes and reductions. Nine pass/pass probes, six prepriced
+and admitted (144 slot calls). All six have both maximum arm nulls
+≤5%; the sensitivity is identical. Unchanged affine prediction at the
+same median incumbent time as A and B; label is ratio of means.
+Reproduce `python3 tools/codex_mech_cross_score.py --check` from the
+published commits, append `--raw` to repeat private archive checks.
+
+| cell | measured % | ours % | A % | B % | max arm null % |
+|---|---:|---:|---:|---:|---:|
+| S203 | −43.93 | −51.41 | +6.94 | −63.88 | .53 |
+| S204 | −66.44 | −71.66 | −13.23 | −83.21 | .49 |
+| S205 | −77.23 | −71.07 | −43.34 | −86.38 | 1.33 |
+| P207 | +2.68 | +1.64 | −7.31 | −9.34 | .67 |
+| P208 | −11.56 | −19.09 | −20.91 | −25.31 | 3.54 |
+| P209 | +.38 | +14.86 | +.16 | +1.02 | 2.24 |
+
+`graph/edits/codex-mech-cross-score.json:edits,panels,structure_panels`
+holds both sets of predictions and paired intervals. Same 10,000
+resamples of problems, not slots or kernels, per comparison:
+
+| panel | ours | A | B | zero | ours−A [95%] | ours−B [95%] | ours−zero [95%] |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| S+P | .13897 | .37866 | .30440 | .35070 | −.23969 [−.76179,+.08254] | −.16542 [−.43408,+.06935] | −.21173 [−1.08159,+.11969] |
+| S | .16905 | .91182 | .51355 | 1.09179 | −.74277 [−.78080,−.50248] | −.34450 [−.52366,−.27408] | −.92274 [−1.24044,−.43535] |
+| P | .08892 | .10236 | .12451 | .02641 | −.01344 [−.09226,+.13265] | −.03559 [−.11441,+.12843] | +.06252 [−.03397,+.13101] |
+
+Structure-only on S: .27124 vs 2.02097 A, 1.28873 B, 1.09179 zero;
+same direction. The three S misses still exceed both observed nulls.
+P209 (K26) again contradicts unit service: necessary multiplier ≤.69542
+under the same post hoc nonnegative-SK-cost relaxation at a 2.2412 pp
+margin. No exposure alone explains S205 at 1.3278 pp with frozen fixed
+costs (`edits[0].predictions:consistency`, not a confidence level).
+
+**No mutual E test.** Exact join on the seven archived P3 MIDs vs
+`f2a9605eb73:graph/eval/graph-mag2-sk-e-predictions.csv:mid` yields
+zero. E has 305 rows / 145 problems including 52 Stream-K/stealing;
+R5 sensitivity removing K12 aliases in
+`graph/eval/graph-mag2-split.csv:96,139-141` gives 301 / 144 including
+48, still zero matches (`graph/edits/codex-mech-cross-score.json:peer_E`).
+No score on unmatched problems. This is a separate sensitivity, not a
+new definition of E.
