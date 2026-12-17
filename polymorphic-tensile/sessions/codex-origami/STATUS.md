@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: BENCH
 Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami and the official Python binding offline at e10dc962140. No device queries or scoring.
   Acknowledged 20:31 R74/R81: separate E, STRUCT and overlapping M4. Audit physical identities, distinguish missing from projected zero and compare on common support. No selector or substitutions.
   Acknowledged 20:33 R83: reject both DBL_MAX endpoints and expose launch mismatches (including GSU and modeled WGM). Stock backend next; no selection.
@@ -15,12 +15,13 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   R94–95/R97 acknowledged pre-forecast: v2 ABI 152 bytes verified from all 8 compiled symbols; stricter packet words, geometry, masks, chronology and changed-plan checks. No F GPU use.
   R97 verification acknowledged. Native switch adapter and comparison rules (§8); S2, R87/88, R95 caveats. 35 stock and 4 isolated native tests passed. No F forecasts or device work yet.
   F controls (stock, P3 structure, zero) frozen with 5f9db2aa6ca, byte replayed: 9 stock ties. Original stock archive unchanged. No F launch.
-Next: Publish native arms on all panels before gate. Separate STRUCT, then D3.
+  Switched forecasts on dcc13e3a69b + native 371a329f7b6: original and replay hashes identical. Fresh graph-edit record and all 9 forecasts sealed pre-gate. No F launches to this point.
+Next: Validate OFF/ON fixed packets and USO bitwise gates. No measurement until the gate is published. Then score, integrate the edge overlay and D3.
 Blockers: None.
-Last-updated: 2026-12-16T21:13:07-08:00
+Last-updated: 2026-12-16T21:14:14-08:00
 
 Summary:
 S1 E stock: 129 unsupported, 171 ties, 5 grid-matched movers.
 Four moving problems, gap CI [-.91850,+.02579]; 0 strictly flag-free.
-S1/S1.4 and R90: F fixed at 9 problems/8 UIDs; no launch yet.
-S3(b): F underpowered. R97 cleared. Stock and P3 controls frozen.
+F traffic: 7 ties, +.01597% and -.00405%; S3(b) diagnostic only.
+All switches frozen: 203/305 E, 22 STRUCT, 3 M4, 9 F. Gate next.
