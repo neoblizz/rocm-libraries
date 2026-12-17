@@ -244,3 +244,50 @@ resume. `idle` uses the WSL driver fallback (smi can exit 0 despite driver
 unavailable) and refuses device users. No clock pinning. Repeat with
 `measure` only after staging the published gate, freeze and explicit
 approval. Receipt `freeze_sha256` is necessarily null at the untimed gate.
+
+## B3 — pre-price support amendment request (no timings)
+
+**Request `APPROVED workspace <this commit>`** from steering for one
+corrected **untimed** gate on the eight gfx942 cases whose harness stopped
+at a workspace assertion **before any kernel dispatch**. No new UID, g,
+shape or forecasting rule. No repeat for a dispatched problem, a library
+support failure, a validation failure or an attempted timing. Keep the
+original support refusals in the denominator. `graph/splitx/initial.json`
+retains every original process, including the 12 that never dispatched.
+
+**Evidence, not performance.** Locked gate with `2e5294b14f5` (T4
+approved) on 13 bare + 12 scheduled. Of 25 primary cases, 13 complete
+both bitwise and product gates, four return status 3 on the split support
+path (indices 119, 83, 3, 35; quarantine, don't infer cause). Eight return
+success and an exact workspace **larger than B1's dense payload** (113,
+68, 49, 33, 59, 84, 32, 34). All nine full grids are among these 12 stops,
+so quietly dropping them would not test the registered question.
+`graph/edits/codex-splitx-workspace.json:rows` records per-row allocation,
+payload and outcome. All eight stopped in `tools/splitx/probe.cpp:Arm`
+after `SPACE 1` and before initialization/run, no `KERNEL` record. The
+code itself was invoked (`launched_utc` is a subprocess timestamp); this
+is **not** a busy retry. Without approval they stay refused.
+
+**Forced graph closure correction** to `req:SummationSplit->WORKSPACE`:
+for GA=2 here, capacity = `4 g T MT0 MT1`, not `4 g M N`; the latter
+describes the dense payload. Source:
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:6093` through
+`requiredWorkspaceSizeForSplitTiles` and `outputConversionCallArgs`.
+Exactly predicts all eight host sizes. Example index 59 needs 49,807,360
+bytes, not 47,316,992. All eight under the unchanged 256 MiB cap. Allocate
+the padded value on subsequent gates, confirm it byte for byte, and refuse
+above cap. No predicted change to arithmetic or traffic from reserving
+untouched padding. Price the actual split over clamp after the gate.
+
+**Parallel local:** first problem `gfx1201-144220c58593` actually
+dispatched. Though both gates passed (`END 6 0 6 6`, rc 0), the first
+collector rejected nonempty stderr. Retain that refusal, no second attempt.
+Before the **34 never attempted** local cases, recognize only the exact
+71-byte two-signal SharedSignalPool teardown warning from the first
+receipt, on WSL only, with rc 0 and all transcript checks still mandatory;
+retain those bytes and a diagnostic flag. Same known warning as
+`notes/graph-origami.md` §10; no claim of leak clearance. Apply the same
+workspace correction. R8 #15: there were no busy attempts during B2;
+bind every pair and ordinal, reject fake busy and enforce chronology
+before any further invocation and at reduction. R-c addendum acknowledged:
+Equality-only claim. **No estimates or measured performance yet.**

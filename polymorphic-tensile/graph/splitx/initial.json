@@ -1,0 +1,2357 @@
+{
+  "attempts": [
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "8192",
+          "16",
+          "1024",
+          "42",
+          "366141686101743392",
+          "8f0ff9a847acab573311c3dade085276a7178d1143a230f00941f7f7bd876596",
+          "Cijk_SB_PostGSU4_VW4",
+          "4",
+          "128",
+          "256",
+          "136",
+          "1275133953",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-809892f51f2e",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:31:07.322563+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "f2599b83c2c983944cfdb56d284f1a3d9c1e52e07f56a6dc011d6ae422b6246b",
+        "ended_utc": "2026-12-17T06:31:11.052190+00:00",
+        "launched_utc": "2026-12-17T06:31:09.108635+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 42 366141686101743392 8f0ff9a847acab573311c3dade085276a7178d1143a230f00941f7f7bd876596",
+          "BIND 0 42 366141686101743392 8f0ff9a847acab573311c3dade085276a7178d1143a230f00941f7f7bd876596",
+          "SPACE 0 0",
+          "PICK 1 42 366141686101743392 8f0ff9a847acab573311c3dade085276a7178d1143a230f00941f7f7bd876596",
+          "BIND 1 42 366141686101743392 8f0ff9a847acab573311c3dade085276a7178d1143a230f00941f7f7bd876596",
+          "SPACE 1 2097152",
+          "KERNEL 0 0 8f0ff9a847acab573311c3dade085276a7178d1143a230f00941f7f7bd876596 136 128 256",
+          "PACK 0 0 a3267a12304ca315f73e09cfbd96d860e517e11124c1ae90fdb9d3aa7677742b 1 1 1275133953 128 8192 16 1 1024 1 0 2 0 1024 0 1024 0 1065353216 0 3 0 3 0 8192 0 8192 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 131072 0 b6a43bf51661bd9e18683ee84e1a867dac56bc6a76723466447f161a16750485",
+          "GATE exact 0 1 131072 0 b6a43bf51661bd9e18683ee84e1a867dac56bc6a76723466447f161a16750485",
+          "KERNEL 1 0 8f0ff9a847acab573311c3dade085276a7178d1143a230f00941f7f7bd876596 136 512 256",
+          "PACK 1 0 1ea687b4a95bca1f3804570a056b4f78509ce9c3e228eedc1376416accfc2ad5 1 4 1275133953 512 8192 16 1 1024 1 0 2 0 1024 0 1024 0 1065353216 0 4 0 4 0 8192 131072 8192 131072 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 145ea08f6432797e785613ff70830a7dc09c1fd8a4da7164961d152c17add43e 96 128 256",
+          "PACK 1 1 6639739fea89bf3e767401632f72fc35e676ca4c3d66748cb266b037e8de4b42 3 0 4 0 3 0 1065353216 0 8192 0 8192 131072 8192 0 8192 16 1 4 0 0 0 0 0 0",
+          "GATE exact 1 0 131072 0 b6a43bf51661bd9e18683ee84e1a867dac56bc6a76723466447f161a16750485",
+          "GATE exact 1 1 131072 0 b6a43bf51661bd9e18683ee84e1a867dac56bc6a76723466447f161a16750485",
+          "GATE rows 0 0 131072 0 3b699dea9a98fc51e5ec8a70c15249748c209c28be2e940c8d5e6c697cf44e5a",
+          "GATE rows 0 1 131072 0 3b699dea9a98fc51e5ec8a70c15249748c209c28be2e940c8d5e6c697cf44e5a",
+          "GATE rows 1 0 131072 0 3b699dea9a98fc51e5ec8a70c15249748c209c28be2e940c8d5e6c697cf44e5a",
+          "GATE rows 1 1 131072 0 3b699dea9a98fc51e5ec8a70c15249748c209c28be2e940c8d5e6c697cf44e5a",
+          "GATE cols 0 0 131072 0 0425147ef6799852d738d19a1ba25e80eeec2667f31e523b533e7d93eb8197b4",
+          "GATE cols 0 1 131072 0 0425147ef6799852d738d19a1ba25e80eeec2667f31e523b533e7d93eb8197b4",
+          "GATE cols 1 0 131072 0 ef9fc20588188c61ac5040b4206adb052ed3119fd112f3574ffdc8b9365f0b41",
+          "GATE cols 1 1 131072 0 ef9fc20588188c61ac5040b4206adb052ed3119fd112f3574ffdc8b9365f0b41",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "0dfea84bcb374fd65e36c9b3a20e25b6889b90dab818f345cc70a546c9c640a5"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "7680",
+          "16",
+          "6144",
+          "95",
+          "366141686072785327",
+          "8e4ba7c22caa292fd9fd2fc08f6b6bed4886c4b40da6c06f70d39009ba9ce3f2",
+          "Cijk_SB_PostGSU4_VW4",
+          "4",
+          "120",
+          "256",
+          "136",
+          "1275133953",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-b9890ce84c35",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "scheduled",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:31:37.279586+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "begin_sha256": "343ad3ae72c16986b155878e0f8a766651713c661ff9181e592ef2333d945c39",
+        "ended_utc": "2026-12-17T06:31:42.235029+00:00",
+        "launched_utc": "2026-12-17T06:31:38.801794+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70253211 70253211 2100000",
+          "PICK 0 95 366141686072785327 8e4ba7c22caa292fd9fd2fc08f6b6bed4886c4b40da6c06f70d39009ba9ce3f2",
+          "BIND 0 95 366141686072785327 8e4ba7c22caa292fd9fd2fc08f6b6bed4886c4b40da6c06f70d39009ba9ce3f2",
+          "SPACE 0 0",
+          "PICK 1 95 366141686072785327 8e4ba7c22caa292fd9fd2fc08f6b6bed4886c4b40da6c06f70d39009ba9ce3f2",
+          "BIND 1 95 366141686072785327 8e4ba7c22caa292fd9fd2fc08f6b6bed4886c4b40da6c06f70d39009ba9ce3f2",
+          "SPACE 1 1966080",
+          "KERNEL 0 0 8e4ba7c22caa292fd9fd2fc08f6b6bed4886c4b40da6c06f70d39009ba9ce3f2 136 120 256",
+          "PACK 0 0 7fc81ea64b849bb8fd4e7410e3d184dcbd57a0826303f8ddeeb87b6642a941b4 1 1 1275133953 120 7680 16 1 6144 1 0 2 0 6144 0 6144 0 1065353216 0 3 0 3 0 7680 0 7680 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 122880 0 8621880bd7697b78cd12a8df5557c6ac3b609a078f8b5cdbcbc3dfdc550c52c6",
+          "GATE exact 0 1 122880 0 8621880bd7697b78cd12a8df5557c6ac3b609a078f8b5cdbcbc3dfdc550c52c6",
+          "KERNEL 1 0 8e4ba7c22caa292fd9fd2fc08f6b6bed4886c4b40da6c06f70d39009ba9ce3f2 136 480 256",
+          "PACK 1 0 1a7ea329feb557f8befb781b82237ae082e966449ef1d998a2505b3f8d4c7d7d 1 4 1275133953 480 7680 16 1 6144 1 0 2 0 6144 0 6144 0 1065353216 0 4 0 4 0 7680 122880 7680 122880 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 145ea08f6432797e785613ff70830a7dc09c1fd8a4da7164961d152c17add43e 96 120 256",
+          "PACK 1 1 8631cae9dd66bcea8b5b2914aeb315d53a4b6bc98930d72ab91084c9cd0ac19c 3 0 4 0 3 0 1065353216 0 7680 0 7680 122880 7680 0 7680 16 1 4 0 0 0 0 0 0",
+          "GATE exact 1 0 122880 0 8621880bd7697b78cd12a8df5557c6ac3b609a078f8b5cdbcbc3dfdc550c52c6",
+          "GATE exact 1 1 122880 0 8621880bd7697b78cd12a8df5557c6ac3b609a078f8b5cdbcbc3dfdc550c52c6",
+          "GATE rows 0 0 122880 0 1c80806a56680c3452e3e39564e7a9d14610a5a885c20d7e481b34580aeb57fd",
+          "GATE rows 0 1 122880 0 1c80806a56680c3452e3e39564e7a9d14610a5a885c20d7e481b34580aeb57fd",
+          "GATE rows 1 0 122880 0 1c80806a56680c3452e3e39564e7a9d14610a5a885c20d7e481b34580aeb57fd",
+          "GATE rows 1 1 122880 0 1c80806a56680c3452e3e39564e7a9d14610a5a885c20d7e481b34580aeb57fd",
+          "GATE cols 0 0 122880 0 c7c96499b53b44200b896115c8728259e54d10c513277a7b70ad5163461a195b",
+          "GATE cols 0 1 122880 0 c7c96499b53b44200b896115c8728259e54d10c513277a7b70ad5163461a195b",
+          "GATE cols 1 0 122880 0 3ffeddb791f844afe482b5dbdbe8ec376660c689e3b70d5f915c843ddaf99bd9",
+          "GATE cols 1 1 122880 0 3ffeddb791f844afe482b5dbdbe8ec376660c689e3b70d5f915c843ddaf99bd9",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "d8b5c77b5523f0480834d80b0293fdb6cd399a70b475a24563061595c58ae6e5"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "39296",
+          "16",
+          "6144",
+          "97",
+          "366141686064337751",
+          "d5eac0c24293f63a37baa2d733def8f6d71e6be1ba601b6e2beffc556fc72e80",
+          "Cijk_SB_PostGSU4_VW4",
+          "4",
+          "614",
+          "256",
+          "136",
+          "1275133953",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-d7ddea293bf6",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:31:32.412004+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "ba8286ca67732b9a4bf92ca9ec47778456b3e0ee15666359cc4dcc5d3727e8df",
+        "ended_utc": "2026-12-17T06:31:37.345127+00:00",
+        "launched_utc": "2026-12-17T06:31:34.167961+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 97 366141686064337751 d5eac0c24293f63a37baa2d733def8f6d71e6be1ba601b6e2beffc556fc72e80",
+          "BIND 0 97 366141686064337751 d5eac0c24293f63a37baa2d733def8f6d71e6be1ba601b6e2beffc556fc72e80",
+          "SPACE 0 0",
+          "PICK 1 97 366141686064337751 d5eac0c24293f63a37baa2d733def8f6d71e6be1ba601b6e2beffc556fc72e80",
+          "BIND 1 97 366141686064337751 d5eac0c24293f63a37baa2d733def8f6d71e6be1ba601b6e2beffc556fc72e80",
+          "SPACE 1 10059776",
+          "KERNEL 0 0 d5eac0c24293f63a37baa2d733def8f6d71e6be1ba601b6e2beffc556fc72e80 136 614 256",
+          "PACK 0 0 f15fdecd49b3fddd8df9d02fd1615edb3dbb7834dc9b639b9e0047bd4424123b 1 1 1275133953 614 39296 16 1 6144 1 0 2 0 6144 0 6144 0 1065353216 0 3 0 3 0 39296 0 39296 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 628736 0 7c791a710866000b9319498e425b1378ce753b75bbf02ea3bb49ba7516d6ca7b",
+          "GATE exact 0 1 628736 0 7c791a710866000b9319498e425b1378ce753b75bbf02ea3bb49ba7516d6ca7b",
+          "KERNEL 1 0 d5eac0c24293f63a37baa2d733def8f6d71e6be1ba601b6e2beffc556fc72e80 136 2456 256",
+          "PACK 1 0 1bf82b2aaa87c31391ecb90de12bdf4fdbbfe68935a4e3a2f57a316b1e061354 1 4 1275133953 2456 39296 16 1 6144 1 0 2 0 6144 0 6144 0 1065353216 0 4 0 4 0 39296 628736 39296 628736 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 145ea08f6432797e785613ff70830a7dc09c1fd8a4da7164961d152c17add43e 96 614 256",
+          "PACK 1 1 167ed41b8451f3183d9f51c6f4e614282223bd880d99ada5fb5158e3314190b4 3 0 4 0 3 0 1065353216 0 39296 0 39296 628736 39296 0 39296 16 1 4 0 0 0 0 0 0",
+          "GATE exact 1 0 628736 0 7c791a710866000b9319498e425b1378ce753b75bbf02ea3bb49ba7516d6ca7b",
+          "GATE exact 1 1 628736 0 7c791a710866000b9319498e425b1378ce753b75bbf02ea3bb49ba7516d6ca7b",
+          "GATE rows 0 0 628736 0 567724857302b9e42ea48e0b0a9defa30b2d5f38e1835eeafbbfddd5fbcde336",
+          "GATE rows 0 1 628736 0 567724857302b9e42ea48e0b0a9defa30b2d5f38e1835eeafbbfddd5fbcde336",
+          "GATE rows 1 0 628736 0 567724857302b9e42ea48e0b0a9defa30b2d5f38e1835eeafbbfddd5fbcde336",
+          "GATE rows 1 1 628736 0 567724857302b9e42ea48e0b0a9defa30b2d5f38e1835eeafbbfddd5fbcde336",
+          "GATE cols 0 0 628736 0 84e835248be0ac2dba704b3193842bc8f91b3c62b2a19eff4bba5d4d77095f6f",
+          "GATE cols 0 1 628736 0 84e835248be0ac2dba704b3193842bc8f91b3c62b2a19eff4bba5d4d77095f6f",
+          "GATE cols 1 0 628736 0 f04bd6a154eca3e2bb8a8212a5b0b8b244933352716d87aae218b78b297ecb12",
+          "GATE cols 1 1 628736 0 f04bd6a154eca3e2bb8a8212a5b0b8b244933352716d87aae218b78b297ecb12",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "f7f0deb28c146611b0a1ca6c1ce104741ee1ba0c028f420925afc7d6ab4a8ce3"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "1728",
+          "528",
+          "576",
+          "113",
+          "366141686062496893",
+          "aa4f06e31eedd5fcf5b633df53ddfdd257094f588380051a3da5357950e6aea6",
+          "Cijk_SB_PostGSU4_VW4",
+          "4",
+          "243",
+          "256",
+          "136",
+          "1275592708",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-f999c1c56044",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "scheduled",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:08.190585+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "begin_sha256": "bc4a53d3243909f2f3a2185acd47fa6b8d7afbbe11f82cc80062902cfe1c70ed",
+        "ended_utc": "2026-12-17T06:32:12.242954+00:00",
+        "launched_utc": "2026-12-17T06:32:09.709097+00:00",
+        "rc": 1,
+        "state": "rejected",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70253211 70253211 2100000",
+          "PICK 0 113 366141686062496893 aa4f06e31eedd5fcf5b633df53ddfdd257094f588380051a3da5357950e6aea6",
+          "BIND 0 113 366141686062496893 aa4f06e31eedd5fcf5b633df53ddfdd257094f588380051a3da5357950e6aea6",
+          "SPACE 0 0",
+          "PICK 1 113 366141686062496893 aa4f06e31eedd5fcf5b633df53ddfdd257094f588380051a3da5357950e6aea6",
+          "BIND 1 113 366141686062496893 aa4f06e31eedd5fcf5b633df53ddfdd257094f588380051a3da5357950e6aea6",
+          "SPACE 1 15925248",
+          "REJECT workspace"
+        ],
+        "stdout_sha256": "93908bf26992c2aac23b0851032581f15d530abfe0902d12762bff1a136ba820"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "3584",
+          "3584",
+          "3584",
+          "68",
+          "366141686088080747",
+          "4ed845a2b7adddc56cb39266563d92037f1fb2b5d4cfc1962b95039f933b9516",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "304",
+          "256",
+          "136",
+          "1275133960",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-121292702e52",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:31:37.490988+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "1b7660247993c5e7a6f0d8ddbd945850fb1252ab101ac2e00dfbd4220e8e6b24",
+        "ended_utc": "2026-12-17T06:31:40.934747+00:00",
+        "launched_utc": "2026-12-17T06:31:39.262947+00:00",
+        "rc": 1,
+        "state": "rejected",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 68 366141686088080747 4ed845a2b7adddc56cb39266563d92037f1fb2b5d4cfc1962b95039f933b9516",
+          "BIND 0 68 366141686088080747 4ed845a2b7adddc56cb39266563d92037f1fb2b5d4cfc1962b95039f933b9516",
+          "SPACE 0 0",
+          "PICK 1 68 366141686088080747 4ed845a2b7adddc56cb39266563d92037f1fb2b5d4cfc1962b95039f933b9516",
+          "BIND 1 68 366141686088080747 4ed845a2b7adddc56cb39266563d92037f1fb2b5d4cfc1962b95039f933b9516",
+          "SPACE 1 104595456",
+          "REJECT workspace"
+        ],
+        "stdout_sha256": "f593b479ccd8e3b8e0dc59ca59c8bb3491af9d6eb9198e290196718984300efa"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "8192",
+          "4096",
+          "1024",
+          "119",
+          "366141686071406741",
+          "7d0a6b36b1deba9ef961216ad09b1a9033247c2b2c67c8e603eccb9f49d68d69",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "608",
+          "256",
+          "136",
+          "1275592710",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-1d2b1f3a55b3",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "scheduled",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:12.351391+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "begin_sha256": "e115871cb00fbe8ad13790d7cc9c920579016bc7bc4169bae7e5816cbafd2b00",
+        "ended_utc": "2026-12-17T06:32:16.415489+00:00",
+        "launched_utc": "2026-12-17T06:32:13.858489+00:00",
+        "rc": 1,
+        "state": "rejected",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70253211 70253211 2100000",
+          "PICK 0 119 366141686071406741 7d0a6b36b1deba9ef961216ad09b1a9033247c2b2c67c8e603eccb9f49d68d69",
+          "BIND 0 119 366141686071406741 7d0a6b36b1deba9ef961216ad09b1a9033247c2b2c67c8e603eccb9f49d68d69",
+          "SPACE 0 0",
+          "PICK 1 119 366141686071406741 7d0a6b36b1deba9ef961216ad09b1a9033247c2b2c67c8e603eccb9f49d68d69",
+          "STATUS 3",
+          "REJECT hipBLASLt"
+        ],
+        "stdout_sha256": "c6f68229cdfd3d801a49230fc59bc862794b2e60c4cbf455cd71b686104607ac"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "8192",
+          "3584",
+          "8192",
+          "83",
+          "366141686087101907",
+          "b295ec8cc6589b535879151d59cad6672a1bd3e84384ba95bd43860ae3bb5f73",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "608",
+          "256",
+          "136",
+          "1275330576",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-4c8174915925",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:31:41.085354+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "c1b37ea43e5e7a21f32943a5f5184958262f9e945e372c6a5d3283ffd1b4c56e",
+        "ended_utc": "2026-12-17T06:31:44.441805+00:00",
+        "launched_utc": "2026-12-17T06:31:42.707675+00:00",
+        "rc": 1,
+        "state": "rejected",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 83 366141686087101907 b295ec8cc6589b535879151d59cad6672a1bd3e84384ba95bd43860ae3bb5f73",
+          "BIND 0 83 366141686087101907 b295ec8cc6589b535879151d59cad6672a1bd3e84384ba95bd43860ae3bb5f73",
+          "SPACE 0 0",
+          "PICK 1 83 366141686087101907 b295ec8cc6589b535879151d59cad6672a1bd3e84384ba95bd43860ae3bb5f73",
+          "STATUS 3",
+          "REJECT hipBLASLt"
+        ],
+        "stdout_sha256": "424c8f924708157cbb20de725a4e097b3fd85338d77e9459cd2ea9c09c1ccaca"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "3584",
+          "8192",
+          "8192",
+          "3",
+          "366141686111126456",
+          "622943bc31c2bc4d58b9f98e192d8fb1631eb8f61b48bff9ec5c449784904b3a",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "602",
+          "256",
+          "136",
+          "1275133992",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-754989a84cb8",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "scheduled",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:16.516422+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "begin_sha256": "05e83c95efab3053b78cb5548bb06f1ad6b0a72985f289eaeb0454272c99a0dc",
+        "ended_utc": "2026-12-17T06:32:20.584953+00:00",
+        "launched_utc": "2026-12-17T06:32:18.040005+00:00",
+        "rc": 1,
+        "state": "rejected",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70253211 70253211 2100000",
+          "PICK 0 3 366141686111126456 622943bc31c2bc4d58b9f98e192d8fb1631eb8f61b48bff9ec5c449784904b3a",
+          "BIND 0 3 366141686111126456 622943bc31c2bc4d58b9f98e192d8fb1631eb8f61b48bff9ec5c449784904b3a",
+          "SPACE 0 0",
+          "PICK 1 3 366141686111126456 622943bc31c2bc4d58b9f98e192d8fb1631eb8f61b48bff9ec5c449784904b3a",
+          "STATUS 3",
+          "REJECT hipBLASLt"
+        ],
+        "stdout_sha256": "28c10f88b240527333da6e4632f2a422ad3fc9abb381dce4258fc6a0b39a6214"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "2944",
+          "2944",
+          "2944",
+          "49",
+          "366141686101131625",
+          "19c6786a94ed0f8f004c45261c88af39885ea7c83f3fcebf9ec94e82358d0675",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "304",
+          "256",
+          "136",
+          "1275133953",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-76511c8f7e4b",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:31:44.590565+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "77ba97406932a6fc6f4a12d866572b865427216adfc51b548824cf057c0b4324",
+        "ended_utc": "2026-12-17T06:31:47.677519+00:00",
+        "launched_utc": "2026-12-17T06:31:45.960591+00:00",
+        "rc": 1,
+        "state": "rejected",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 49 366141686101131625 19c6786a94ed0f8f004c45261c88af39885ea7c83f3fcebf9ec94e82358d0675",
+          "BIND 0 49 366141686101131625 19c6786a94ed0f8f004c45261c88af39885ea7c83f3fcebf9ec94e82358d0675",
+          "SPACE 0 0",
+          "PICK 1 49 366141686101131625 19c6786a94ed0f8f004c45261c88af39885ea7c83f3fcebf9ec94e82358d0675",
+          "BIND 1 49 366141686101131625 19c6786a94ed0f8f004c45261c88af39885ea7c83f3fcebf9ec94e82358d0675",
+          "SPACE 1 74711040",
+          "REJECT workspace"
+        ],
+        "stdout_sha256": "4fc8ff30666a1799d0d48fc5355a7069450df9d557e832ecc2a754be0a9a60eb"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "4096",
+          "4096",
+          "4096",
+          "33",
+          "366141686108409458",
+          "76f49f6d8572ab04cb37164d9fcc5cbe78ec9da82c62633a0b8bcf7dc01ede5c",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "304",
+          "256",
+          "136",
+          "1275133953",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-95490de39e99",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "scheduled",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:20.686913+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "begin_sha256": "b0f3d7b9e3ebd92dc87eec31350e2849247675e1f8a7153def200e6919c8121b",
+        "ended_utc": "2026-12-17T06:32:24.853397+00:00",
+        "launched_utc": "2026-12-17T06:32:22.210287+00:00",
+        "rc": 1,
+        "state": "rejected",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70253211 70253211 2100000",
+          "PICK 0 33 366141686108409458 76f49f6d8572ab04cb37164d9fcc5cbe78ec9da82c62633a0b8bcf7dc01ede5c",
+          "BIND 0 33 366141686108409458 76f49f6d8572ab04cb37164d9fcc5cbe78ec9da82c62633a0b8bcf7dc01ede5c",
+          "SPACE 0 0",
+          "PICK 1 33 366141686108409458 76f49f6d8572ab04cb37164d9fcc5cbe78ec9da82c62633a0b8bcf7dc01ede5c",
+          "BIND 1 33 366141686108409458 76f49f6d8572ab04cb37164d9fcc5cbe78ec9da82c62633a0b8bcf7dc01ede5c",
+          "SPACE 1 139460608",
+          "REJECT workspace"
+        ],
+        "stdout_sha256": "aca5a2ac8035b6350628a07888f9b55be83af4633aa5fd95ff76020764713c9c"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "2432",
+          "2432",
+          "2432",
+          "59",
+          "366141686086584467",
+          "b8a42efa584cd42e981ed7ed4bd5783622615f7bd3468567a152450257a52cd7",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "304",
+          "256",
+          "136",
+          "1275133953",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-d5294d203a68",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:31:47.823258+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "401ee900211359eb5806313508f3c7e32638c8a111d6567b86a12a0f3ff73a3d",
+        "ended_utc": "2026-12-17T06:31:50.916621+00:00",
+        "launched_utc": "2026-12-17T06:31:49.214837+00:00",
+        "rc": 1,
+        "state": "rejected",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 59 366141686086584467 b8a42efa584cd42e981ed7ed4bd5783622615f7bd3468567a152450257a52cd7",
+          "BIND 0 59 366141686086584467 b8a42efa584cd42e981ed7ed4bd5783622615f7bd3468567a152450257a52cd7",
+          "SPACE 0 0",
+          "PICK 1 59 366141686086584467 b8a42efa584cd42e981ed7ed4bd5783622615f7bd3468567a152450257a52cd7",
+          "BIND 1 59 366141686086584467 b8a42efa584cd42e981ed7ed4bd5783622615f7bd3468567a152450257a52cd7",
+          "SPACE 1 49807360",
+          "REJECT workspace"
+        ],
+        "stdout_sha256": "3c66ad15f85d874f27143789f11f6b288ac3025653e2cfcf5119ffd1e5807e16"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "4000",
+          "8192",
+          "8192",
+          "35",
+          "366141686099317525",
+          "ff9cc11640099ddbf436a0f9b89cd191b2ed2052a185fdf0deb8dec6a22221d3",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "602",
+          "256",
+          "136",
+          "1275133960",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-fbeb410499e5",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "scheduled",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:24.954136+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "begin_sha256": "d5863612e12bbc42b7803a45a4e88c8cf497a66f1315c689e1f1d78b55e94476",
+        "ended_utc": "2026-12-17T06:32:29.062505+00:00",
+        "launched_utc": "2026-12-17T06:32:26.476158+00:00",
+        "rc": 1,
+        "state": "rejected",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70253211 70253211 2100000",
+          "PICK 0 35 366141686099317525 ff9cc11640099ddbf436a0f9b89cd191b2ed2052a185fdf0deb8dec6a22221d3",
+          "BIND 0 35 366141686099317525 ff9cc11640099ddbf436a0f9b89cd191b2ed2052a185fdf0deb8dec6a22221d3",
+          "SPACE 0 0",
+          "PICK 1 35 366141686099317525 ff9cc11640099ddbf436a0f9b89cd191b2ed2052a185fdf0deb8dec6a22221d3",
+          "STATUS 3",
+          "REJECT hipBLASLt"
+        ],
+        "stdout_sha256": "4f17b7d1d5a950f05565c41b24468f0dae0996d8550dd55a4711a5714e1a078a"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "4096",
+          "4096",
+          "8192",
+          "84",
+          "366141686077205390",
+          "24fc8a51e4f22b3dfc0818446dbcde7a5d9fe47e454cf964164ef65d09d05ba9",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "304",
+          "256",
+          "136",
+          "1275330576",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-fe68a1998b7a",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:31:51.061899+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "3002735d380aa49048c684e7aa5c00ecd3c572f24a293979c462ddb96f4cf90f",
+        "ended_utc": "2026-12-17T06:31:54.146676+00:00",
+        "launched_utc": "2026-12-17T06:31:52.472709+00:00",
+        "rc": 1,
+        "state": "rejected",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 84 366141686077205390 24fc8a51e4f22b3dfc0818446dbcde7a5d9fe47e454cf964164ef65d09d05ba9",
+          "BIND 0 84 366141686077205390 24fc8a51e4f22b3dfc0818446dbcde7a5d9fe47e454cf964164ef65d09d05ba9",
+          "SPACE 0 0",
+          "PICK 1 84 366141686077205390 24fc8a51e4f22b3dfc0818446dbcde7a5d9fe47e454cf964164ef65d09d05ba9",
+          "BIND 1 84 366141686077205390 24fc8a51e4f22b3dfc0818446dbcde7a5d9fe47e454cf964164ef65d09d05ba9",
+          "SPACE 1 139460608",
+          "REJECT workspace"
+        ],
+        "stdout_sha256": "89d56b68aa8c2d89c9db8a200284d963af055729ffe034cbf3827e0dc0ba303d"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "6144",
+          "384",
+          "3072",
+          "25",
+          "366141686104850164",
+          "668cb05215c1ffb307c9c93a9d08e6411a7f9fdccf2acd545018f045046411a0",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "256",
+          "256",
+          "136",
+          "1275133953",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-01b75552d7a7",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:31:54.294649+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "2fc2f7632744e80f4154103973edaeb3ec32fdcbb0f9e3e5c2fcb37aca8e2949",
+        "ended_utc": "2026-12-17T06:31:57.874967+00:00",
+        "launched_utc": "2026-12-17T06:31:55.708417+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 25 366141686104850164 668cb05215c1ffb307c9c93a9d08e6411a7f9fdccf2acd545018f045046411a0",
+          "BIND 0 25 366141686104850164 668cb05215c1ffb307c9c93a9d08e6411a7f9fdccf2acd545018f045046411a0",
+          "SPACE 0 0",
+          "PICK 1 25 366141686104850164 668cb05215c1ffb307c9c93a9d08e6411a7f9fdccf2acd545018f045046411a0",
+          "BIND 1 25 366141686104850164 668cb05215c1ffb307c9c93a9d08e6411a7f9fdccf2acd545018f045046411a0",
+          "SPACE 1 18874368",
+          "KERNEL 0 0 668cb05215c1ffb307c9c93a9d08e6411a7f9fdccf2acd545018f045046411a0 136 256 256",
+          "PACK 0 0 f06ebad3fdda36682a09f29c3138dd23ac0bd19be9ce5620bf7680f1c132989d 1 1 1275133953 256 6144 384 1 3072 1 0 2 0 3072 0 3072 0 1065353216 0 3 0 3 0 6144 0 6144 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 2359296 0 e20336b9d40359e1b77c015702e19ce25ec575d64247ebb08444743432fbe64d",
+          "GATE exact 0 1 2359296 0 e20336b9d40359e1b77c015702e19ce25ec575d64247ebb08444743432fbe64d",
+          "KERNEL 1 0 668cb05215c1ffb307c9c93a9d08e6411a7f9fdccf2acd545018f045046411a0 136 512 256",
+          "PACK 1 0 ce0e33bec983055ff60ccfb4bdb5b2a37e34d9333043948e1e6102c53ad39d22 1 2 1275133953 512 6144 384 1 3072 1 0 2 0 3072 0 3072 0 1065353216 0 4 0 4 0 6144 2359296 6144 2359296 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 5c11a520126a8c846f21ce26d8ad50bc4ad9b224c89782f94d848ed136f30b2b 96 2304 256",
+          "PACK 1 1 69e524b25f1f87ed79d50c3a3cbfcc5fb667988eb855cd5792eb31e753960f90 3 0 4 0 3 0 1065353216 0 6144 0 6144 2359296 6144 0 6144 384 1 2 0 0 0 0 0 0",
+          "GATE exact 1 0 2359296 0 e20336b9d40359e1b77c015702e19ce25ec575d64247ebb08444743432fbe64d",
+          "GATE exact 1 1 2359296 0 e20336b9d40359e1b77c015702e19ce25ec575d64247ebb08444743432fbe64d",
+          "GATE rows 0 0 2359296 0 84cddd16c5a4c671b90aab5cefed2d57b85e7a25433eba28c7b6529643244cb8",
+          "GATE rows 0 1 2359296 0 84cddd16c5a4c671b90aab5cefed2d57b85e7a25433eba28c7b6529643244cb8",
+          "GATE rows 1 0 2359296 0 84cddd16c5a4c671b90aab5cefed2d57b85e7a25433eba28c7b6529643244cb8",
+          "GATE rows 1 1 2359296 0 84cddd16c5a4c671b90aab5cefed2d57b85e7a25433eba28c7b6529643244cb8",
+          "GATE cols 0 0 2359296 0 fb5e1a76d9d1115f92823a50a558f55496062ef4e6f5fc5ab89824c531814a02",
+          "GATE cols 0 1 2359296 0 fb5e1a76d9d1115f92823a50a558f55496062ef4e6f5fc5ab89824c531814a02",
+          "GATE cols 1 0 2359296 0 1b46e6b88bb7f27c26fbef00f51b9512eb02ddefd2dab0b6a5790c5e6985f73e",
+          "GATE cols 1 1 2359296 0 1b46e6b88bb7f27c26fbef00f51b9512eb02ddefd2dab0b6a5790c5e6985f73e",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "a7cbd908c0692c9473373fc8faf2890ce3d131ffb3f6c3970d1f627ce707df54"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "1152",
+          "1152",
+          "1152",
+          "20",
+          "366141686109742522",
+          "0d243bda06d80cb2807e3da6b8016051b590e38683c1070e54194b484fbd6513",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "216",
+          "256",
+          "136",
+          "1275133953",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-02947e18cfc1",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "scheduled",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:29.162720+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "begin_sha256": "b296508fe35a9961db5c5b3183c6d3f1ab0f2fb100eee6c3bf12e885f21b90db",
+        "ended_utc": "2026-12-17T06:32:33.735830+00:00",
+        "launched_utc": "2026-12-17T06:32:30.689506+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70253211 70253211 2100000",
+          "PICK 0 20 366141686109742522 0d243bda06d80cb2807e3da6b8016051b590e38683c1070e54194b484fbd6513",
+          "BIND 0 20 366141686109742522 0d243bda06d80cb2807e3da6b8016051b590e38683c1070e54194b484fbd6513",
+          "SPACE 0 0",
+          "PICK 1 20 366141686109742522 0d243bda06d80cb2807e3da6b8016051b590e38683c1070e54194b484fbd6513",
+          "BIND 1 20 366141686109742522 0d243bda06d80cb2807e3da6b8016051b590e38683c1070e54194b484fbd6513",
+          "SPACE 1 10616832",
+          "KERNEL 0 0 0d243bda06d80cb2807e3da6b8016051b590e38683c1070e54194b484fbd6513 136 216 256",
+          "PACK 0 0 22791a4c5427e38c9e56cfd19dbe96c4259a3ab31f3081a2c176b0a9ad0a725f 1 1 1275133953 216 1152 1152 1 1152 1 0 2 0 1152 0 1152 0 1065353216 0 3 0 3 0 1152 0 1152 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 1327104 0 c995cc83ab14f6933d522e07cadeac6b2a78449b3843a9fc3dcbf026ea2cb9d0",
+          "GATE exact 0 1 1327104 0 c995cc83ab14f6933d522e07cadeac6b2a78449b3843a9fc3dcbf026ea2cb9d0",
+          "KERNEL 1 0 0d243bda06d80cb2807e3da6b8016051b590e38683c1070e54194b484fbd6513 136 432 256",
+          "PACK 1 0 9060dc577a59dd41ccf0b1cac547a960f3db4cbce3a404300e55ae64613bf2ab 1 2 1275133953 432 1152 1152 1 1152 1 0 2 0 1152 0 1152 0 1065353216 0 4 0 4 0 1152 1327104 1152 1327104 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 5c11a520126a8c846f21ce26d8ad50bc4ad9b224c89782f94d848ed136f30b2b 96 1296 256",
+          "PACK 1 1 afdf22a0695390b84272e625097a9b027df31c4e73c46c53385b37a0f058c80d 3 0 4 0 3 0 1065353216 0 1152 0 1152 1327104 1152 0 1152 1152 1 2 0 0 0 0 0 0",
+          "GATE exact 1 0 1327104 0 c995cc83ab14f6933d522e07cadeac6b2a78449b3843a9fc3dcbf026ea2cb9d0",
+          "GATE exact 1 1 1327104 0 c995cc83ab14f6933d522e07cadeac6b2a78449b3843a9fc3dcbf026ea2cb9d0",
+          "GATE rows 0 0 1327104 0 bcbb2ee42b169573f113cb5950a3c1c7eae4b91fab44f83a870599af61c9284c",
+          "GATE rows 0 1 1327104 0 bcbb2ee42b169573f113cb5950a3c1c7eae4b91fab44f83a870599af61c9284c",
+          "GATE rows 1 0 1327104 0 bcbb2ee42b169573f113cb5950a3c1c7eae4b91fab44f83a870599af61c9284c",
+          "GATE rows 1 1 1327104 0 bcbb2ee42b169573f113cb5950a3c1c7eae4b91fab44f83a870599af61c9284c",
+          "GATE cols 0 0 1327104 0 c2a5a9d3126f909b71271e0d9f50fd9ccfca2a781992aec3caca6f99d720342e",
+          "GATE cols 0 1 1327104 0 c2a5a9d3126f909b71271e0d9f50fd9ccfca2a781992aec3caca6f99d720342e",
+          "GATE cols 1 0 1327104 0 c2a5a9d3126f909b71271e0d9f50fd9ccfca2a781992aec3caca6f99d720342e",
+          "GATE cols 1 1 1327104 0 c2a5a9d3126f909b71271e0d9f50fd9ccfca2a781992aec3caca6f99d720342e",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "37db514e9e753043d58d2c5fdbba2558e8c97c7709c592de089fa16ee7147670"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "1920",
+          "1920",
+          "1920",
+          "48",
+          "366141686108155564",
+          "06794578c025397250b1626d1197862993e97c04c120d4d90990ff339c7560cc",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "300",
+          "256",
+          "136",
+          "1275133960",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-104748b4665b",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:31:58.020301+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "91bb6bf1d7115aefc270df49ef83193797b40f5317d97e75a1319d33d7e97c84",
+        "ended_utc": "2026-12-17T06:32:01.398158+00:00",
+        "launched_utc": "2026-12-17T06:31:59.450343+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 48 366141686108155564 06794578c025397250b1626d1197862993e97c04c120d4d90990ff339c7560cc",
+          "BIND 0 48 366141686108155564 06794578c025397250b1626d1197862993e97c04c120d4d90990ff339c7560cc",
+          "SPACE 0 0",
+          "PICK 1 48 366141686108155564 06794578c025397250b1626d1197862993e97c04c120d4d90990ff339c7560cc",
+          "BIND 1 48 366141686108155564 06794578c025397250b1626d1197862993e97c04c120d4d90990ff339c7560cc",
+          "SPACE 1 29491200",
+          "KERNEL 0 0 06794578c025397250b1626d1197862993e97c04c120d4d90990ff339c7560cc 136 300 256",
+          "PACK 0 0 788ee7fc7965419b3504417070be5d2bb4e7a0e5500730c1be697fe7cd01777e 1 1 1275133960 300 1920 1920 1 1920 1 0 2 0 1920 0 1920 0 1065353216 0 3 0 3 0 1920 0 1920 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 3686400 0 5e0b46604c37d60091d072f63dbbd4c00362974fe935e876d215663ce0ded3a8",
+          "GATE exact 0 1 3686400 0 5e0b46604c37d60091d072f63dbbd4c00362974fe935e876d215663ce0ded3a8",
+          "KERNEL 1 0 06794578c025397250b1626d1197862993e97c04c120d4d90990ff339c7560cc 136 600 256",
+          "PACK 1 0 2b8079cab67e334d933ece292861445689f137d2c52f4c938a28f0d96b90be70 1 2 1275133960 600 1920 1920 1 1920 1 0 2 0 1920 0 1920 0 1065353216 0 4 0 4 0 1920 3686400 1920 3686400 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 5c11a520126a8c846f21ce26d8ad50bc4ad9b224c89782f94d848ed136f30b2b 96 3600 256",
+          "PACK 1 1 cffc260f6a6147211bd6384449cf7bc8b9d30b7715e887705f67bce221a6ca6b 3 0 4 0 3 0 1065353216 0 1920 0 1920 3686400 1920 0 1920 1920 1 2 0 0 0 0 0 0",
+          "GATE exact 1 0 3686400 0 5e0b46604c37d60091d072f63dbbd4c00362974fe935e876d215663ce0ded3a8",
+          "GATE exact 1 1 3686400 0 5e0b46604c37d60091d072f63dbbd4c00362974fe935e876d215663ce0ded3a8",
+          "GATE rows 0 0 3686400 0 178a8fc1488f326b186fef314ea196b8fc570291d5a1af3d98fdf8f4a33427f9",
+          "GATE rows 0 1 3686400 0 178a8fc1488f326b186fef314ea196b8fc570291d5a1af3d98fdf8f4a33427f9",
+          "GATE rows 1 0 3686400 0 178a8fc1488f326b186fef314ea196b8fc570291d5a1af3d98fdf8f4a33427f9",
+          "GATE rows 1 1 3686400 0 178a8fc1488f326b186fef314ea196b8fc570291d5a1af3d98fdf8f4a33427f9",
+          "GATE cols 0 0 3686400 0 9c838f9d331590dde4058b18556fafc8caed9d249d07918e946853714e894a4e",
+          "GATE cols 0 1 3686400 0 9c838f9d331590dde4058b18556fafc8caed9d249d07918e946853714e894a4e",
+          "GATE cols 1 0 3686400 0 9c838f9d331590dde4058b18556fafc8caed9d249d07918e946853714e894a4e",
+          "GATE cols 1 1 3686400 0 9c838f9d331590dde4058b18556fafc8caed9d249d07918e946853714e894a4e",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "ab7cbf87d6efad2faae33122b45a4378469e4b27ca5a8280806d2e1f7e9d1d90"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "8192",
+          "2048",
+          "1024",
+          "116",
+          "366141686070909303",
+          "d83ecad7202394f4d5473c2a27d936e3d07dace08344ab782b5ec616d44d7ede",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "256",
+          "256",
+          "136",
+          "1275330655",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-1d6fd1e7dabe",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "scheduled",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:33.837736+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "begin_sha256": "41dab5151ced92228adb6f70165b7354629aece920d5efab41fedc575003467e",
+        "ended_utc": "2026-12-17T06:32:39.830732+00:00",
+        "launched_utc": "2026-12-17T06:32:35.360781+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70253211 70253211 2100000",
+          "PICK 0 116 366141686070909303 d83ecad7202394f4d5473c2a27d936e3d07dace08344ab782b5ec616d44d7ede",
+          "BIND 0 116 366141686070909303 d83ecad7202394f4d5473c2a27d936e3d07dace08344ab782b5ec616d44d7ede",
+          "SPACE 0 0",
+          "PICK 1 116 366141686070909303 d83ecad7202394f4d5473c2a27d936e3d07dace08344ab782b5ec616d44d7ede",
+          "BIND 1 116 366141686070909303 d83ecad7202394f4d5473c2a27d936e3d07dace08344ab782b5ec616d44d7ede",
+          "SPACE 1 134217728",
+          "KERNEL 0 0 d83ecad7202394f4d5473c2a27d936e3d07dace08344ab782b5ec616d44d7ede 136 256 256",
+          "PACK 0 0 5e8c4c494c7c7eca98cf359544fe8039554bbc4d107a6a32bd8446c25b30e6fb 1 1 1275330655 256 8192 2048 1 1024 1 0 2 0 1024 0 1024 0 1065353216 0 3 0 3 0 8192 0 8192 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 16777216 0 c2162ac018f1c7baabe0ea606acbfb2ec8b28b2dce511ece0a2adcaad3383b95",
+          "GATE exact 0 1 16777216 0 c2162ac018f1c7baabe0ea606acbfb2ec8b28b2dce511ece0a2adcaad3383b95",
+          "KERNEL 1 0 d83ecad7202394f4d5473c2a27d936e3d07dace08344ab782b5ec616d44d7ede 136 512 256",
+          "PACK 1 0 65852c59937de933b8c9d5fbf84d857bc661753efe573a0d4c594fd1ce898bf1 1 2 1275330655 512 8192 2048 1 1024 1 0 2 0 1024 0 1024 0 1065353216 0 4 0 4 0 8192 16777216 8192 16777216 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 5c11a520126a8c846f21ce26d8ad50bc4ad9b224c89782f94d848ed136f30b2b 96 16384 256",
+          "PACK 1 1 4efaa8ebb636f7fd390f2b63679c9910b8e6253be049191e5063a39bf3b2278a 3 0 4 0 3 0 1065353216 0 8192 0 8192 16777216 8192 0 8192 2048 1 2 0 0 0 0 0 0",
+          "GATE exact 1 0 16777216 0 c2162ac018f1c7baabe0ea606acbfb2ec8b28b2dce511ece0a2adcaad3383b95",
+          "GATE exact 1 1 16777216 0 c2162ac018f1c7baabe0ea606acbfb2ec8b28b2dce511ece0a2adcaad3383b95",
+          "GATE rows 0 0 16777216 0 4880c63a35c02cb7c201046b44bd3dec7192fbe556a92089120817dcc53edbbe",
+          "GATE rows 0 1 16777216 0 4880c63a35c02cb7c201046b44bd3dec7192fbe556a92089120817dcc53edbbe",
+          "GATE rows 1 0 16777216 0 4880c63a35c02cb7c201046b44bd3dec7192fbe556a92089120817dcc53edbbe",
+          "GATE rows 1 1 16777216 0 4880c63a35c02cb7c201046b44bd3dec7192fbe556a92089120817dcc53edbbe",
+          "GATE cols 0 0 16777216 0 0a59f7e1bc93c0c4e0073b30743eb3b1ff5f9487e95a51f243835970d727c154",
+          "GATE cols 0 1 16777216 0 0a59f7e1bc93c0c4e0073b30743eb3b1ff5f9487e95a51f243835970d727c154",
+          "GATE cols 1 0 16777216 0 00d3f03f7babf0f9e8f4c2879141e2d77a8069274369355a258731ae8f67765d",
+          "GATE cols 1 1 16777216 0 00d3f03f7babf0f9e8f4c2879141e2d77a8069274369355a258731ae8f67765d",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "22a256279b23e0876d97cadd6d815e93e5c10c314a6f0a35e8371faca1fab9fb"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "96",
+          "6144",
+          "1536",
+          "24",
+          "366141686107889724",
+          "46d6b13e562062eb44a1fe308c405bb94aa43b7916084b627ef65ff0395b8f3f",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "288",
+          "256",
+          "136",
+          "1275133960",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-23cef933fb75",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:01.545614+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "27154219c6985faf9efcf34c1034e07625b029e03eced9ba5ea52aadafb1a9b0",
+        "ended_utc": "2026-12-17T06:32:05.119874+00:00",
+        "launched_utc": "2026-12-17T06:32:02.961473+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 24 366141686107889724 46d6b13e562062eb44a1fe308c405bb94aa43b7916084b627ef65ff0395b8f3f",
+          "BIND 0 24 366141686107889724 46d6b13e562062eb44a1fe308c405bb94aa43b7916084b627ef65ff0395b8f3f",
+          "SPACE 0 0",
+          "PICK 1 24 366141686107889724 46d6b13e562062eb44a1fe308c405bb94aa43b7916084b627ef65ff0395b8f3f",
+          "BIND 1 24 366141686107889724 46d6b13e562062eb44a1fe308c405bb94aa43b7916084b627ef65ff0395b8f3f",
+          "SPACE 1 4718592",
+          "KERNEL 0 0 46d6b13e562062eb44a1fe308c405bb94aa43b7916084b627ef65ff0395b8f3f 136 288 256",
+          "PACK 0 0 7a2add66d8c7de9acadc3e7e172887e578a965b22680453e2d2cfb89ee755ba2 1 1 1275133960 288 96 6144 1 1536 1 0 2 0 1536 0 1536 0 1065353216 0 3 0 3 0 96 0 96 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 589824 0 cad46cdc3bf53a6e848d896e5f67ae9ca3f616e342f54a2da6aa8d63cc193cde",
+          "GATE exact 0 1 589824 0 cad46cdc3bf53a6e848d896e5f67ae9ca3f616e342f54a2da6aa8d63cc193cde",
+          "KERNEL 1 0 46d6b13e562062eb44a1fe308c405bb94aa43b7916084b627ef65ff0395b8f3f 136 576 256",
+          "PACK 1 0 9bae278811af6fd65b2f1c605f54b2274c1492aca9f205e111d4581fb60dc16c 1 2 1275133960 576 96 6144 1 1536 1 0 2 0 1536 0 1536 0 1065353216 0 4 0 4 0 96 589824 96 589824 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 5c11a520126a8c846f21ce26d8ad50bc4ad9b224c89782f94d848ed136f30b2b 96 576 256",
+          "PACK 1 1 2a20b79d3bc8ce0fd8a436111e5dd33279bd63dd65b9542e725970dde00392d7 3 0 4 0 3 0 1065353216 0 96 0 96 589824 96 0 96 6144 1 2 0 0 0 0 0 0",
+          "GATE exact 1 0 589824 0 cad46cdc3bf53a6e848d896e5f67ae9ca3f616e342f54a2da6aa8d63cc193cde",
+          "GATE exact 1 1 589824 0 cad46cdc3bf53a6e848d896e5f67ae9ca3f616e342f54a2da6aa8d63cc193cde",
+          "GATE rows 0 0 589824 0 f48e8d0f787f061502bd5830af49fbaed3282e4a4c00b24d3983ffcb55b2cabe",
+          "GATE rows 0 1 589824 0 f48e8d0f787f061502bd5830af49fbaed3282e4a4c00b24d3983ffcb55b2cabe",
+          "GATE rows 1 0 589824 0 e1706e5869dd7a681cf8398a3d8da6c0b1ac041dd1e9167cc44020a685bffc85",
+          "GATE rows 1 1 589824 0 e1706e5869dd7a681cf8398a3d8da6c0b1ac041dd1e9167cc44020a685bffc85",
+          "GATE cols 0 0 589824 0 eebb6ef0bdf360127b71a33a129f70d7092aad82a25913e494d254a14d0007ba",
+          "GATE cols 0 1 589824 0 eebb6ef0bdf360127b71a33a129f70d7092aad82a25913e494d254a14d0007ba",
+          "GATE cols 1 0 589824 0 eebb6ef0bdf360127b71a33a129f70d7092aad82a25913e494d254a14d0007ba",
+          "GATE cols 1 1 589824 0 eebb6ef0bdf360127b71a33a129f70d7092aad82a25913e494d254a14d0007ba",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "ff284691b24a11629d980bc1a11006eb857f97b32c99422d65f587c2d6b1449f"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "3968",
+          "3968",
+          "3968",
+          "32",
+          "366141686108471732",
+          "03b8e8ae65c3cfb98a7ff6ac034364fdc6eddf4e8df31ab07334324f441e97e9",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "294",
+          "256",
+          "136",
+          "1275133960",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-3395b1da98c5",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "scheduled",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:39.931012+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "begin_sha256": "c85761a328b4aaef9f590292599f1aab963a1f56640c8593bf89ce9842f36c31",
+        "ended_utc": "2026-12-17T06:32:44.059002+00:00",
+        "launched_utc": "2026-12-17T06:32:41.455180+00:00",
+        "rc": 1,
+        "state": "rejected",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70253211 70253211 2100000",
+          "PICK 0 32 366141686108471732 03b8e8ae65c3cfb98a7ff6ac034364fdc6eddf4e8df31ab07334324f441e97e9",
+          "BIND 0 32 366141686108471732 03b8e8ae65c3cfb98a7ff6ac034364fdc6eddf4e8df31ab07334324f441e97e9",
+          "SPACE 0 0",
+          "PICK 1 32 366141686108471732 03b8e8ae65c3cfb98a7ff6ac034364fdc6eddf4e8df31ab07334324f441e97e9",
+          "BIND 1 32 366141686108471732 03b8e8ae65c3cfb98a7ff6ac034364fdc6eddf4e8df31ab07334324f441e97e9",
+          "SPACE 1 130056192",
+          "REJECT workspace"
+        ],
+        "stdout_sha256": "34a55f5a14d8cd8c8854afa529df6a1eb747828b339a2772d53ad83d13ad75fa"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "8192",
+          "64",
+          "1024",
+          "50",
+          "366141686103345126",
+          "f5f91c785e26a3dd7a2adc01880a4ec06631c419eb91bcb69d2d90ae730b2c64",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "256",
+          "256",
+          "136",
+          "1275133953",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-372b6a7bf3d5",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:05.285461+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "d5e447c21df96897e9775b3e65ed2079afd93f0184b831b63d80307e975db7e9",
+        "ended_utc": "2026-12-17T06:32:09.323731+00:00",
+        "launched_utc": "2026-12-17T06:32:07.035783+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 50 366141686103345126 f5f91c785e26a3dd7a2adc01880a4ec06631c419eb91bcb69d2d90ae730b2c64",
+          "BIND 0 50 366141686103345126 f5f91c785e26a3dd7a2adc01880a4ec06631c419eb91bcb69d2d90ae730b2c64",
+          "SPACE 0 0",
+          "PICK 1 50 366141686103345126 f5f91c785e26a3dd7a2adc01880a4ec06631c419eb91bcb69d2d90ae730b2c64",
+          "BIND 1 50 366141686103345126 f5f91c785e26a3dd7a2adc01880a4ec06631c419eb91bcb69d2d90ae730b2c64",
+          "SPACE 1 4194304",
+          "KERNEL 0 0 f5f91c785e26a3dd7a2adc01880a4ec06631c419eb91bcb69d2d90ae730b2c64 136 256 256",
+          "PACK 0 0 52d3d7efe2187c78c674672792bd02bcb20483dec9ab25c664f333e32b148d2d 1 1 1275133953 256 8192 64 1 1024 1 0 2 0 1024 0 1024 0 1065353216 0 3 0 3 0 8192 0 8192 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 524288 0 e324a9d4a42f8b11d049e7b90fa8c1882609bac2dd8f8fca65686dddb6da7ad3",
+          "GATE exact 0 1 524288 0 e324a9d4a42f8b11d049e7b90fa8c1882609bac2dd8f8fca65686dddb6da7ad3",
+          "KERNEL 1 0 f5f91c785e26a3dd7a2adc01880a4ec06631c419eb91bcb69d2d90ae730b2c64 136 512 256",
+          "PACK 1 0 c95aae17ea43f64919feb39bb56355fdce3b9dc9ed5229ac36471415f26afed9 1 2 1275133953 512 8192 64 1 1024 1 0 2 0 1024 0 1024 0 1065353216 0 4 0 4 0 8192 524288 8192 524288 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 5c11a520126a8c846f21ce26d8ad50bc4ad9b224c89782f94d848ed136f30b2b 96 512 256",
+          "PACK 1 1 8fd2c9ed5d5f250e5c6dc576ba54805eedd488e438ffbe435f78007cb27b129e 3 0 4 0 3 0 1065353216 0 8192 0 8192 524288 8192 0 8192 64 1 2 0 0 0 0 0 0",
+          "GATE exact 1 0 524288 0 e324a9d4a42f8b11d049e7b90fa8c1882609bac2dd8f8fca65686dddb6da7ad3",
+          "GATE exact 1 1 524288 0 e324a9d4a42f8b11d049e7b90fa8c1882609bac2dd8f8fca65686dddb6da7ad3",
+          "GATE rows 0 0 524288 0 cd05416def91fa38bfe278650b0bf01fca77d156057576d992980c268d61d10b",
+          "GATE rows 0 1 524288 0 cd05416def91fa38bfe278650b0bf01fca77d156057576d992980c268d61d10b",
+          "GATE rows 1 0 524288 0 cd05416def91fa38bfe278650b0bf01fca77d156057576d992980c268d61d10b",
+          "GATE rows 1 1 524288 0 cd05416def91fa38bfe278650b0bf01fca77d156057576d992980c268d61d10b",
+          "GATE cols 0 0 524288 0 ad0a3b4457f39f9336ba9dcf311536ce0586f4ba8248f2c05a712d904bcb23d4",
+          "GATE cols 0 1 524288 0 ad0a3b4457f39f9336ba9dcf311536ce0586f4ba8248f2c05a712d904bcb23d4",
+          "GATE cols 1 0 524288 0 fbcd797a7e06ac3a9b05fff23c2bcac7efaa428547b5fdb133d660f349b7137c",
+          "GATE cols 1 1 524288 0 fbcd797a7e06ac3a9b05fff23c2bcac7efaa428547b5fdb133d660f349b7137c",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "6d4c145b3f84be5ce01be0adbd65d5ecc7281a79ae3ed0cc8dcce06a18465e6f"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "512",
+          "18432",
+          "2048",
+          "112",
+          "366141686062260666",
+          "97a9935f5ec406fe3e55c2863da5b6b135feb367325e314f42d2cdf2cf9767f9",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "288",
+          "256",
+          "136",
+          "1275592705",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-372ce94bbfed",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "scheduled",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:44.159779+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "begin_sha256": "b5318815247ab154a6974dbeefa6fd165d239ed8bfed13fd227df728c537a98d",
+        "ended_utc": "2026-12-17T06:32:49.731632+00:00",
+        "launched_utc": "2026-12-17T06:32:45.685409+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70253211 70253211 2100000",
+          "PICK 0 112 366141686062260666 97a9935f5ec406fe3e55c2863da5b6b135feb367325e314f42d2cdf2cf9767f9",
+          "BIND 0 112 366141686062260666 97a9935f5ec406fe3e55c2863da5b6b135feb367325e314f42d2cdf2cf9767f9",
+          "SPACE 0 0",
+          "PICK 1 112 366141686062260666 97a9935f5ec406fe3e55c2863da5b6b135feb367325e314f42d2cdf2cf9767f9",
+          "BIND 1 112 366141686062260666 97a9935f5ec406fe3e55c2863da5b6b135feb367325e314f42d2cdf2cf9767f9",
+          "SPACE 1 75497472",
+          "KERNEL 0 0 97a9935f5ec406fe3e55c2863da5b6b135feb367325e314f42d2cdf2cf9767f9 136 288 256",
+          "PACK 0 0 e80512826dd00ef55c0a70d21fa1577befe5a908d995915bb75b13fec034aa42 1 1 1275592705 288 512 18432 1 2048 1 0 2 0 2048 0 2048 0 1065353216 0 3 0 3 0 512 0 512 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 9437184 0 eddc393605169df1903b77b756248af9b8b119bace6525ef13c788eac097b29d",
+          "GATE exact 0 1 9437184 0 eddc393605169df1903b77b756248af9b8b119bace6525ef13c788eac097b29d",
+          "KERNEL 1 0 97a9935f5ec406fe3e55c2863da5b6b135feb367325e314f42d2cdf2cf9767f9 136 576 256",
+          "PACK 1 0 d5a1c3f1a1576764d916b8b0b24cd54a01f7e0fb77a37afcf3a569b2866c3c27 1 2 1275592705 576 512 18432 1 2048 1 0 2 0 2048 0 2048 0 1065353216 0 4 0 4 0 512 9437184 512 9437184 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 5c11a520126a8c846f21ce26d8ad50bc4ad9b224c89782f94d848ed136f30b2b 96 9216 256",
+          "PACK 1 1 a3b112e810b38ced5d526472155010e25feff0bc5fea57d3c6ca582ee294a5e9 3 0 4 0 3 0 1065353216 0 512 0 512 9437184 512 0 512 18432 1 2 0 0 0 0 0 0",
+          "GATE exact 1 0 9437184 0 eddc393605169df1903b77b756248af9b8b119bace6525ef13c788eac097b29d",
+          "GATE exact 1 1 9437184 0 eddc393605169df1903b77b756248af9b8b119bace6525ef13c788eac097b29d",
+          "GATE rows 0 0 9437184 0 4b0beef450668cfbb85c2e9ba187b6b89dea3e65265296e9df491ed7d392e572",
+          "GATE rows 0 1 9437184 0 4b0beef450668cfbb85c2e9ba187b6b89dea3e65265296e9df491ed7d392e572",
+          "GATE rows 1 0 9437184 0 02d94d449d64ea41582ee51d0c3fa3cf3f4d5fedb6aed4c5eadb53f15bbe6c86",
+          "GATE rows 1 1 9437184 0 02d94d449d64ea41582ee51d0c3fa3cf3f4d5fedb6aed4c5eadb53f15bbe6c86",
+          "GATE cols 0 0 9437184 0 d4a3cd578a3e49134df2d8a4058c5cf0c1d3bf5962b25236a8db4767e2cd3d0b",
+          "GATE cols 0 1 9437184 0 d4a3cd578a3e49134df2d8a4058c5cf0c1d3bf5962b25236a8db4767e2cd3d0b",
+          "GATE cols 1 0 9437184 0 d4a3cd578a3e49134df2d8a4058c5cf0c1d3bf5962b25236a8db4767e2cd3d0b",
+          "GATE cols 1 1 9437184 0 d4a3cd578a3e49134df2d8a4058c5cf0c1d3bf5962b25236a8db4767e2cd3d0b",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "87f52eb61df870310360e914e53779c6e701465732c224cab72223040a949d4b"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "384",
+          "6144",
+          "1536",
+          "22",
+          "366141686095428398",
+          "7d0aa66297ce374bdadba7a12306f82f896da8cd329c885e51d05841b6ef4d76",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "288",
+          "256",
+          "136",
+          "1275133960",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-381f6b69f663",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:09.489425+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "c6112ca57c195b78f0265707d90f2f885f0fa19437f81d864c96ed52b9705960",
+        "ended_utc": "2026-12-17T06:32:12.764276+00:00",
+        "launched_utc": "2026-12-17T06:32:10.953892+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 22 366141686095428398 7d0aa66297ce374bdadba7a12306f82f896da8cd329c885e51d05841b6ef4d76",
+          "BIND 0 22 366141686095428398 7d0aa66297ce374bdadba7a12306f82f896da8cd329c885e51d05841b6ef4d76",
+          "SPACE 0 0",
+          "PICK 1 22 366141686095428398 7d0aa66297ce374bdadba7a12306f82f896da8cd329c885e51d05841b6ef4d76",
+          "BIND 1 22 366141686095428398 7d0aa66297ce374bdadba7a12306f82f896da8cd329c885e51d05841b6ef4d76",
+          "SPACE 1 18874368",
+          "KERNEL 0 0 7d0aa66297ce374bdadba7a12306f82f896da8cd329c885e51d05841b6ef4d76 136 288 256",
+          "PACK 0 0 33a865c6cd5a8b89f92fe988373692c180f8eeb96787f9e29b03d1cb7d4dc4ae 1 1 1275133960 288 384 6144 1 1536 1 0 2 0 1536 0 1536 0 1065353216 0 3 0 3 0 384 0 384 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 2359296 0 53af3b967f201d5220a1917c0b0dff926b24296a83b87ebeb12b7580c6c150fd",
+          "GATE exact 0 1 2359296 0 53af3b967f201d5220a1917c0b0dff926b24296a83b87ebeb12b7580c6c150fd",
+          "KERNEL 1 0 7d0aa66297ce374bdadba7a12306f82f896da8cd329c885e51d05841b6ef4d76 136 576 256",
+          "PACK 1 0 8e1dd4c0997b2bf358a85c59fd05e1db95784ffd8425e04f37c1d732663f67fc 1 2 1275133960 576 384 6144 1 1536 1 0 2 0 1536 0 1536 0 1065353216 0 4 0 4 0 384 2359296 384 2359296 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 5c11a520126a8c846f21ce26d8ad50bc4ad9b224c89782f94d848ed136f30b2b 96 2304 256",
+          "PACK 1 1 aff5dc8239326ee57b1a759d62e2b8e2bb88274435ef71904b632b1d9536ee9f 3 0 4 0 3 0 1065353216 0 384 0 384 2359296 384 0 384 6144 1 2 0 0 0 0 0 0",
+          "GATE exact 1 0 2359296 0 53af3b967f201d5220a1917c0b0dff926b24296a83b87ebeb12b7580c6c150fd",
+          "GATE exact 1 1 2359296 0 53af3b967f201d5220a1917c0b0dff926b24296a83b87ebeb12b7580c6c150fd",
+          "GATE rows 0 0 2359296 0 cca4f31f83d04a5af34eabdf35c39d19e92d2ffdf89026d478e0fe67d540be28",
+          "GATE rows 0 1 2359296 0 cca4f31f83d04a5af34eabdf35c39d19e92d2ffdf89026d478e0fe67d540be28",
+          "GATE rows 1 0 2359296 0 05aeddecebd5e6d4f43a7e0bce3f89479f83c8f4432957b97e0c1d91a09e60f7",
+          "GATE rows 1 1 2359296 0 05aeddecebd5e6d4f43a7e0bce3f89479f83c8f4432957b97e0c1d91a09e60f7",
+          "GATE cols 0 0 2359296 0 625cf4c72367387c9d0f4190de63f884ccba08da6dd6cf851d05f529512db190",
+          "GATE cols 0 1 2359296 0 625cf4c72367387c9d0f4190de63f884ccba08da6dd6cf851d05f529512db190",
+          "GATE cols 1 0 2359296 0 d513e67aba74d121fd8fca1a422fb1d7f445574d8d6ab12e66e804ec4d2ef44b",
+          "GATE cols 1 1 2359296 0 d513e67aba74d121fd8fca1a422fb1d7f445574d8d6ab12e66e804ec4d2ef44b",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "9f02ccb36973219b76687f70f91cac48c79f4cc60f688353aa178b369b00525d"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "3328",
+          "3328",
+          "3328",
+          "34",
+          "366141686103841111",
+          "447f9aeb71459e1dd5ad84c2ca883e5cf7c7fab0fa4b5d8b4e967e4945d3db74",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "288",
+          "256",
+          "136",
+          "1275133953",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-3ac3b99b3b16",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "scheduled",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:49.838586+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "begin_sha256": "5596d3ad6d4c977089dcdeeb9a6640d297819f3e3524a62fb1b5034134776ef8",
+        "ended_utc": "2026-12-17T06:32:53.852416+00:00",
+        "launched_utc": "2026-12-17T06:32:51.350025+00:00",
+        "rc": 1,
+        "state": "rejected",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70253211 70253211 2100000",
+          "PICK 0 34 366141686103841111 447f9aeb71459e1dd5ad84c2ca883e5cf7c7fab0fa4b5d8b4e967e4945d3db74",
+          "BIND 0 34 366141686103841111 447f9aeb71459e1dd5ad84c2ca883e5cf7c7fab0fa4b5d8b4e967e4945d3db74",
+          "SPACE 0 0",
+          "PICK 1 34 366141686103841111 447f9aeb71459e1dd5ad84c2ca883e5cf7c7fab0fa4b5d8b4e967e4945d3db74",
+          "BIND 1 34 366141686103841111 447f9aeb71459e1dd5ad84c2ca883e5cf7c7fab0fa4b5d8b4e967e4945d3db74",
+          "SPACE 1 92012544",
+          "REJECT workspace"
+        ],
+        "stdout_sha256": "3ddfc82b30a2253dc485fb6acdf25b3895839b833625236a94b23bbd253a2d3d"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "3072",
+          "3072",
+          "3072",
+          "55",
+          "366141686099164976",
+          "9ed6a606eac8347a3f52da3d28fc561de2e723e70d53c1a608c3ab607d823483",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "288",
+          "256",
+          "136",
+          "1275133953",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-4493a7f922b7",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "bare",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:12.911437+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a9",
+          "sclk": "132Mhz"
+        },
+        "begin_sha256": "3e6243f7ead675557acc3f3e38d153c6fd3418468c97b7ffa40b1bea2b91b1f0",
+        "ended_utc": "2026-12-17T06:32:17.262733+00:00",
+        "launched_utc": "2026-12-17T06:32:14.612646+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70226015 70226015 2100000",
+          "PICK 0 55 366141686099164976 9ed6a606eac8347a3f52da3d28fc561de2e723e70d53c1a608c3ab607d823483",
+          "BIND 0 55 366141686099164976 9ed6a606eac8347a3f52da3d28fc561de2e723e70d53c1a608c3ab607d823483",
+          "SPACE 0 0",
+          "PICK 1 55 366141686099164976 9ed6a606eac8347a3f52da3d28fc561de2e723e70d53c1a608c3ab607d823483",
+          "BIND 1 55 366141686099164976 9ed6a606eac8347a3f52da3d28fc561de2e723e70d53c1a608c3ab607d823483",
+          "SPACE 1 75497472",
+          "KERNEL 0 0 9ed6a606eac8347a3f52da3d28fc561de2e723e70d53c1a608c3ab607d823483 136 288 256",
+          "PACK 0 0 ef62d7690ea5bc65194a8abddfc30c43e2752a518f11d860c4530cd1bd05eb1c 1 1 1275133953 288 3072 3072 1 3072 1 0 2 0 3072 0 3072 0 1065353216 0 3 0 3 0 3072 0 3072 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 9437184 0 656f0086f733aefbc232541d54f5c949f6cf59454adf437d54bb737a9e2fc4ca",
+          "GATE exact 0 1 9437184 0 656f0086f733aefbc232541d54f5c949f6cf59454adf437d54bb737a9e2fc4ca",
+          "KERNEL 1 0 9ed6a606eac8347a3f52da3d28fc561de2e723e70d53c1a608c3ab607d823483 136 576 256",
+          "PACK 1 0 c68acf8ec479c6a774467e91fa7fc686fbd463a065be5aa05b3932baa9afc7d4 1 2 1275133953 576 3072 3072 1 3072 1 0 2 0 3072 0 3072 0 1065353216 0 4 0 4 0 3072 9437184 3072 9437184 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 5c11a520126a8c846f21ce26d8ad50bc4ad9b224c89782f94d848ed136f30b2b 96 9216 256",
+          "PACK 1 1 38445f9dc3c7d644d722d6d96d46b4558d423a87003ba5e9f32c69013442d6de 3 0 4 0 3 0 1065353216 0 3072 0 3072 9437184 3072 0 3072 3072 1 2 0 0 0 0 0 0",
+          "GATE exact 1 0 9437184 0 656f0086f733aefbc232541d54f5c949f6cf59454adf437d54bb737a9e2fc4ca",
+          "GATE exact 1 1 9437184 0 656f0086f733aefbc232541d54f5c949f6cf59454adf437d54bb737a9e2fc4ca",
+          "GATE rows 0 0 9437184 0 87b3b2234e343e62345320c14687a2c0d5af8b86cc9b508923cfcbfedf5f2359",
+          "GATE rows 0 1 9437184 0 87b3b2234e343e62345320c14687a2c0d5af8b86cc9b508923cfcbfedf5f2359",
+          "GATE rows 1 0 9437184 0 a40af5cc53f160b9d7ad395fa6f10bc71f8e86855e45794c33e85e4ff68128e4",
+          "GATE rows 1 1 9437184 0 a40af5cc53f160b9d7ad395fa6f10bc71f8e86855e45794c33e85e4ff68128e4",
+          "GATE cols 0 0 9437184 0 c140236d95b63040e5b9c057dfb8a1b8919ca799c311a54f39f6b39867d94f17",
+          "GATE cols 0 1 9437184 0 c140236d95b63040e5b9c057dfb8a1b8919ca799c311a54f39f6b39867d94f17",
+          "GATE cols 1 0 9437184 0 8f04319366f1142bd09f3c174acb2b8e820738504e949afea276163cf9046b2b",
+          "GATE cols 1 1 9437184 0 8f04319366f1142bd09f3c174acb2b8e820738504e949afea276163cf9046b2b",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "6dc889d290c019702914ca5d4b9b1a28076f377a92bc41f920b35bc7fc8c2eb0"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx942",
+          "8192",
+          "1280",
+          "8192",
+          "82",
+          "366141686089158332",
+          "4c33998252f37e482d8a268314957de3ca7270bbae1887016d9eb8e259ab2e37",
+          "Cijk_SB_PostGSU2_VW4",
+          "2",
+          "256",
+          "256",
+          "136",
+          "1275133953",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx942-4753455ca454",
+        "image_sha256": "f2b51a8a0f77f987da8a32216a72a1ea5ad43579353c1c9364032c3f33d22a72",
+        "lane": "scheduled",
+        "library_manifest_sha256": "8d0a3af6d3826eceafed57bbbc9be9dba43a91133af0e4794e1f373eb44674a2",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:32:53.960414+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "before": {
+          "check": "smi+kfd",
+          "mclk": "900Mhz",
+          "model": "0x74a1",
+          "sclk": "131Mhz"
+        },
+        "begin_sha256": "e3ca0b1275674a795af90f7b177bd9c8ce901441ac20fe089ca02cf6751952ff",
+        "ended_utc": "2026-12-17T06:32:59.911133+00:00",
+        "launched_utc": "2026-12-17T06:32:55.483746+00:00",
+        "rc": 0,
+        "state": "complete",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": [
+          "DEVICE gfx942 304 70253211 70253211 2100000",
+          "PICK 0 82 366141686089158332 4c33998252f37e482d8a268314957de3ca7270bbae1887016d9eb8e259ab2e37",
+          "BIND 0 82 366141686089158332 4c33998252f37e482d8a268314957de3ca7270bbae1887016d9eb8e259ab2e37",
+          "SPACE 0 0",
+          "PICK 1 82 366141686089158332 4c33998252f37e482d8a268314957de3ca7270bbae1887016d9eb8e259ab2e37",
+          "BIND 1 82 366141686089158332 4c33998252f37e482d8a268314957de3ca7270bbae1887016d9eb8e259ab2e37",
+          "SPACE 1 83886080",
+          "KERNEL 0 0 4c33998252f37e482d8a268314957de3ca7270bbae1887016d9eb8e259ab2e37 136 256 256",
+          "PACK 0 0 960776a31ce8f33c7b4094cbcffae59562902bc502455400b030c23e576c3a75 1 1 1275133953 256 8192 1280 1 8192 1 0 2 0 8192 0 8192 0 1065353216 0 3 0 3 0 8192 0 8192 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 10485760 0 9e0dbe84053130807a4bb000bdcf435a7ac5b865d2f13ee6a8ffa90ebc627a92",
+          "GATE exact 0 1 10485760 0 9e0dbe84053130807a4bb000bdcf435a7ac5b865d2f13ee6a8ffa90ebc627a92",
+          "KERNEL 1 0 4c33998252f37e482d8a268314957de3ca7270bbae1887016d9eb8e259ab2e37 136 512 256",
+          "PACK 1 0 8fed25b91f771283604887719e4f979ed69fed84ed8cf5ee6cbfc0b69c3afbd0 1 2 1275133953 512 8192 1280 1 8192 1 0 2 0 8192 0 8192 0 1065353216 0 4 0 4 0 8192 10485760 8192 10485760 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 5c11a520126a8c846f21ce26d8ad50bc4ad9b224c89782f94d848ed136f30b2b 96 10240 256",
+          "PACK 1 1 4c659e3ab99e550504f9051cd4316e49e2bf14b4f5ca2b5a693210328d56e3c4 3 0 4 0 3 0 1065353216 0 8192 0 8192 10485760 8192 0 8192 1280 1 2 0 0 0 0 0 0",
+          "GATE exact 1 0 10485760 0 9e0dbe84053130807a4bb000bdcf435a7ac5b865d2f13ee6a8ffa90ebc627a92",
+          "GATE exact 1 1 10485760 0 9e0dbe84053130807a4bb000bdcf435a7ac5b865d2f13ee6a8ffa90ebc627a92",
+          "GATE rows 0 0 10485760 0 ef57be1346573950917449adaec36a355a39ca41f0c65cc0b579619d30e19886",
+          "GATE rows 0 1 10485760 0 ef57be1346573950917449adaec36a355a39ca41f0c65cc0b579619d30e19886",
+          "GATE rows 1 0 10485760 0 ef57be1346573950917449adaec36a355a39ca41f0c65cc0b579619d30e19886",
+          "GATE rows 1 1 10485760 0 ef57be1346573950917449adaec36a355a39ca41f0c65cc0b579619d30e19886",
+          "GATE cols 0 0 10485760 0 25a76061f5bb0c813d859b3150eca026ca3b656aa1612edf6e2b2bc662681dff",
+          "GATE cols 0 1 10485760 0 25a76061f5bb0c813d859b3150eca026ca3b656aa1612edf6e2b2bc662681dff",
+          "GATE cols 1 0 10485760 0 29ece44312a715bca298b6dbf03c7f05b3db47916f7d7a802be61b749055288a",
+          "GATE cols 1 1 10485760 0 29ece44312a715bca298b6dbf03c7f05b3db47916f7d7a802be61b749055288a",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "c34c4f85d2a64a08ddbebe901d70e4a73c6e7c90643f6e7c756a31a368c73030"
+      },
+      "stderr": ""
+    },
+    {
+      "begin": {
+        "args": [
+          "gate",
+          "gfx1201",
+          "448",
+          "128",
+          "2048",
+          "4025",
+          "366143570515556834",
+          "993b50f49159fcfc2730078037304bd731cd4ad86579cec3cecff0541d3e4fa9",
+          "Cijk_SB_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU4_VW4",
+          "4",
+          "56",
+          "128",
+          "208",
+          "134283272",
+          "-",
+          "-",
+          "-"
+        ],
+        "attempt": 0,
+        "id": "gfx1201-144220c58593",
+        "image_sha256": "80e56602f09bb400914b1e9f9040929de0a6a0aed4dc23e118dd6f2b20bd65e7",
+        "lane": "local",
+        "library_manifest_sha256": "d20e73db73e3a76a40b4d3acf6bba8806f704486d4378e40af76af3201adf9c1",
+        "permit": {
+          "approved": {
+            "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6"
+          },
+          "build_sha256": "986eda3a3241af88f1249c3904cb7aaf34aa4e900f96e31ec5f4fe439e380e56",
+          "code_pin": "2e5294b14f53838212f6df6cdb2334a0ccee27e2",
+          "freeze_sha256": null,
+          "gate_sha256": null,
+          "panel": "5ecb01fd1f70909cb81dbd74ced6631c74df19a6",
+          "plan_sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2",
+          "stage": "gate"
+        },
+        "sources": {
+          "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+          "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+          "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+          "tools/splitx/collect.py": "6baef90dc20649e79251123d2fbea8e0a62814fde3d8d4a09c7987b4a80d5bfb",
+          "tools/splitx/probe.cpp": "6933baa1b0c64b1e5c8fec36d97ab15f5e0f356cd486c22cfde42280c0649e4a",
+          "tools/splitx/protocol.py": "6405c3f5176403a1a1f6b9b0e77b49b8fbb8e05f404c9719d31483fd6bce0ccd"
+        },
+        "started_utc": "2026-12-17T06:31:34.302909+00:00"
+      },
+      "end": {
+        "after": {
+          "check": "smi+dxg+workloads",
+          "fallback": true,
+          "smi_rc": 0
+        },
+        "before": {
+          "check": "smi+dxg+workloads",
+          "fallback": true,
+          "smi_rc": 0
+        },
+        "begin_sha256": "c6376638068c8adf858676160d41cf0cbd8400c0627725586469d2176336d561",
+        "ended_utc": "2026-12-17T06:31:37.953479+00:00",
+        "launched_utc": "2026-12-17T06:31:35.724387+00:00",
+        "rc": 0,
+        "state": "rejected",
+        "stderr_sha256": "9d0fb13c4a7f5378224b5f82019a45ee7894bd2b2e836c98ac33d2093c94342d",
+        "stdout": [
+          "DEVICE gfx1201 32 70226015 70226015 2520000",
+          "PICK 0 4025 366143570515556834 993b50f49159fcfc2730078037304bd731cd4ad86579cec3cecff0541d3e4fa9",
+          "BIND 0 4025 366143570515556834 993b50f49159fcfc2730078037304bd731cd4ad86579cec3cecff0541d3e4fa9",
+          "SPACE 0 0",
+          "PICK 1 4025 366143570515556834 993b50f49159fcfc2730078037304bd731cd4ad86579cec3cecff0541d3e4fa9",
+          "BIND 1 4025 366143570515556834 993b50f49159fcfc2730078037304bd731cd4ad86579cec3cecff0541d3e4fa9",
+          "SPACE 1 917504",
+          "KERNEL 0 0 993b50f49159fcfc2730078037304bd731cd4ad86579cec3cecff0541d3e4fa9 208 56 128",
+          "PACK 0 0 19dfaafcff397003b71748006f2165eab2b31e32c6e404940f92632bea92b56c 1 1 134283272 56 448 128 1 2048 1 0 2 0 2048 0 2048 0 1065353216 0 3 0 3 0 448 0 448 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+          "GATE exact 0 0 57344 0 1e6c7d58a7efda4191fb1b6488bd445b1f0b4689f54904cb8e5d1cbdb7aa1412",
+          "GATE exact 0 1 57344 0 1e6c7d58a7efda4191fb1b6488bd445b1f0b4689f54904cb8e5d1cbdb7aa1412",
+          "KERNEL 1 0 993b50f49159fcfc2730078037304bd731cd4ad86579cec3cecff0541d3e4fa9 208 224 128",
+          "PACK 1 0 1987a145330dbabf2de8f1830e0ce4445acc92f14f2a00bf6a15c30ddf80547a 1 4 134283272 224 448 128 1 2048 1 0 2 0 2048 0 2048 0 1065353216 0 4 0 4 0 448 57344 448 57344 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+          "KERNEL 1 1 3b30f2b74bb9c613d828eb00c790386a777ea94b33219938361f2b035f188dbf 160 56 256",
+          "PACK 1 1 1cc768d7386bfd95b7ced97ecff2e490bb062efec4b2b55793d960c4ba07ae88 3 0 4 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 1065353216 0 0 0 0 448 0 448 57344 448 0 0 448 128 1 4 0 0 0 0 0 0",
+          "GATE exact 1 0 57344 0 1e6c7d58a7efda4191fb1b6488bd445b1f0b4689f54904cb8e5d1cbdb7aa1412",
+          "GATE exact 1 1 57344 0 1e6c7d58a7efda4191fb1b6488bd445b1f0b4689f54904cb8e5d1cbdb7aa1412",
+          "GATE rows 0 0 57344 0 968d122382e6dc964c6aa235cef726d4f1c1834cbe07d30d2847ded203ba3633",
+          "GATE rows 0 1 57344 0 968d122382e6dc964c6aa235cef726d4f1c1834cbe07d30d2847ded203ba3633",
+          "GATE rows 1 0 57344 0 968d122382e6dc964c6aa235cef726d4f1c1834cbe07d30d2847ded203ba3633",
+          "GATE rows 1 1 57344 0 968d122382e6dc964c6aa235cef726d4f1c1834cbe07d30d2847ded203ba3633",
+          "GATE cols 0 0 57344 0 ab0210eea560f2faced7d788534c5adf1c2d455dd962685d32024bb1651aa527",
+          "GATE cols 0 1 57344 0 ab0210eea560f2faced7d788534c5adf1c2d455dd962685d32024bb1651aa527",
+          "GATE cols 1 0 57344 0 616ad3054e1c4669a104a680eb5da42dd028bbcf3e89d6f6ab376b59d7584a73",
+          "GATE cols 1 1 57344 0 616ad3054e1c4669a104a680eb5da42dd028bbcf3e89d6f6ab376b59d7584a73",
+          "END 6 0 6 6"
+        ],
+        "stdout_sha256": "86f560addabe1bad6f72571b2c685644d39a4d36382ae30aff5ad8d350449603"
+      },
+      "stderr": "Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.\n"
+    }
+  ],
+  "schema": "polymorphic-tensile/splitx-attempts/1"
+}
