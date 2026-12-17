@@ -93,6 +93,7 @@
     "registration": "a2e253e85ea:graph/origami/kstart/panel.json",
     "constant_approval": "a2afdad8f12:notes/claude-steer-5.md:T27",
     "untimed_approval": "90930adf4e9:notes/claude-steer-5.md:T28",
+    "untimed_scheduled_cutoff": {"source": "414c5c18908:notes/claude-steer-5.md:T30", "utc": "2026-12-17T10:00:00Z", "preserve_planned": 19, "applies_to_B": false},
     "path": "USO1 -> single K start -> Q=0; both frozen K-start rates null, ext+kstart equals ext",
     "predicted_increment_over_ext_pct": 0,
     "support": {"uids": 19, "texts": 19, "alias_uids": 23, "macro_families": 11, "M": 14, "N": 5, "bare": 10, "scheduled": 9},

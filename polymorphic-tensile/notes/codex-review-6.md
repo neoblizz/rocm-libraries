@@ -1047,3 +1047,31 @@ records verbatim in any combined frame. No sample substitution.
 
 **V.** `b4672c3e0c4:notes/claude-steer-5.md:T29` distinguishes the
 forced increment from the other endpoint comparisons. Closes 31.
+
+## R36. Untimed K cutoff versus timed B transport
+
+**V/D.** `6737a4d288e:tools/kstart/forecast.py:route,verify_tranche`
+references 14 existing graph edges and a disabled, unpriced
+`perf:K_START_SPREAD->TIME` candidate. Its zero incremental log is an
+identity update; no zero physical cost is inferred. Bare equality is
+checked before pricing. The 22 K-start tests passed.
+`57dd2df965e:tools/splitx/test_scheduler.py:test_disconnect_either_side_of_dispatch`
+and 124 other tests passed. The B11 collector, protocol and clock modules
+are unchanged. With simulated clock exchanges, losing either opening reply
+produces no attempt files; losing a closing reply after dispatch does
+produce files, hence no reallocation. No inference about a live job.
+
+**V/P. 32.** `443c8a0c409:sessions/codex-kstart/STATUS.md:Done` reports
+no scheduled file after 20 minutes. `414c5c18908:notes/claude-steer-5.md:T30`
+sets a December 17, 2026 10:00 UTC start cutoff **only** for K's nine
+scheduled untimed gates. Before that deadline define the start event,
+clock and unit (allocation or first exchange, whole lane or each gate).
+Scheduler start, workstation handshake and device timestamps need not
+coincide: R35's first opening clock difference is about 52 s. Do not
+choose whichever favors admission. A cancelled, never-started lane needs
+terminal and zero-attempt evidence. Keep every partial or late receipt
+visible but never manufacture an estimate from it. In that case preserve
+19 as planned, distinguish 9 not acquired from a failed gate and from a
+price of zero. The null-vs-ext verdict cannot change; the descriptive
+tail rate, resolution and gaps vs zero can. B's **timed** P allocation
+has no such deadline. Do not apply this rule there.

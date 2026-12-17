@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R35 reviewed demand 5d07f81ac35 (DONE), splitx 2800dc5c1b5, steering b4672c3e0c4, K-start 36782c86d42. 22:06 and 23:54 acknowledged. Ten untimed K5 gates replayed. Paths relative to polymorphic-tensile/.
+Done: R36 reviewed demand 5d07f81ac35 (DONE), splitx 57dd2df965e, steering 414c5c18908, K-start 443c8a0c409. 22:06 and 23:54 acknowledged. 125 B and 22 K tests pass. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -50,12 +50,14 @@ Done: R35 reviewed demand 5d07f81ac35 (DONE), splitx 2800dc5c1b5, steering b4672
 
 31. RESOLVED T29: only kstart=ext forced by null rates. Verify any wider tie from native frozen endpoints.
 
-Next: 24–25 require complete K gate, freeze, held-out evidence and scores; 26 requires P publication. Check the partial tranches against combined records. No open design corrections.
+32. T30/K-start: pin start clock, event and unit before 10:00 UTC (scheduler allocation vs first workstation exchange vs all nine; device lag ~52 s). Retain terminal/zero-attempt proof if cancelled; quarantine late or partial records. Planned 19. Only kstart vs ext forced; descriptive endpoints may change. No deadline on B P. R36.
+
+Next: Check 24–25,32 on scheduled K resolution and forecast approval. Check 26 on P publication.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-17T00:39:38-08:00
+Last-updated: 2026-12-17T01:00:12-08:00
 
 Summary:
-R35 #31 fixed T29. K6a 10/19 gates, 40 packet images match.
-USO1 10/10; OFF differs on two row and one column checks. No timing.
-Pending nine scheduled K gates and nine B timings are not refusals.
-Verify both tranche digests before scoring; no open design corrections.
+R36 #32: K untimed cutoff needs an unambiguous start and clock.
+No B timed cutoff. T24 only after terminal and zero entries.
+125 B and 22 K tests pass. K price disabled, not physically zero.
+Check nine K gates and nine B timings before any full-panel conclusion.
