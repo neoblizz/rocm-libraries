@@ -19,7 +19,25 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R11",
+    "findings": "notes/codex-review-8.md:R1-R12",
+    "column_freeze": {
+      "cpu": "tools/codex_review_timing8.py",
+      "commit": "e0185f5936cde3a022deb5325022e218e4f48326",
+      "sha256": "31338cf2ed62da03e1178ae89a894cbce907e9805b32eab1e23f9ab528965606",
+      "authority": "aabf60fd0e1eda6386acd646adfde0a9bb72dbf4",
+      "path": "same GridBased FP16 TT/NT incumbent -> USO1 clamp or E1g re-aim with guarded SU -> static Origami",
+      "cases": 16, "stock_mapping_flags": 36,
+      "predicted_delta_pct": {"e1/off": 0, "e1/uso1": 0, "uso1/off": 0},
+      "measured_delta": null
+    },
+    "phase6_cap_sensitivity": {
+      "cpu": "tools/codex_review_bounds8.py --phase6 --keys",
+      "sha256": "13eca5293bd307c0912b3e1cd582f34332b01b8fbbdee2a929bd3527f8c59bc5",
+      "scope": "C16 BF16 gfx942 retrospective only. Not F2 probe data, not an H1 test.",
+      "path": "active CUs -> stock/peak L2 bandwidth -> bounds on C14 prices -> bounds on median C16 quotient",
+      "median_intervals": {"long4": [1.379526, 1.380019], "bridge2": [1.299855, 1.307870], "near2": [1.075919, 1.103221]},
+      "measured_delta": null
+    },
     "column_gates": {
       "cpu": "tools/codex_review_gates8.py --column 6eb689764c5 286ee3b3583",
       "raw": "6eb689764c55be90078dc32c0c59aad556ee264c",

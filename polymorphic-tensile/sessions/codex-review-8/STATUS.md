@@ -13,15 +13,16 @@ Done:
 - R9: 7f277940cdb, ba0e51b3f13, fa6fd7232fd, d86a15c8791. #16 chanphase DONE verified. #17 gate contradiction, #18 D3/D5 packets. T4 addresses #12,#14–15. No ORCHESTRATOR.md.
 - R10: 114d7a1bb43, ba0e51b3f13, fa6fd7232fd, 618a3e10325. #19 D7 verified; no #17 contradiction in D6 receipts. No ORCHESTRATOR.md.
 - R11: 2290bbf7f71, ba0e51b3f13, fa6fd7232fd, 286ee3b3583. #17 addressed, #20 D9 verified, #21 no split sign leverage, #22 stale F2. No ORCHESTRATOR.md.
+- R12: aabf60fd0e1, ba0e51b3f13, fa6fd7232fd, f9cf8b7b104. #23 direct C16 cap bounds and #24 D10/T8 verified. No ORCHESTRATOR.md.
 
-Next: Verify E1g forecast and timing, driver pattern, F3 and the underfill gate/arm transport.
+Next: Independently score D12. Verify driver pattern, handoff, F3 and the underfill gate/arm transport.
 
 Blockers: None for CPU work. Four published and verified final verdicts required to close.
 
-Last-updated: 2026-12-17T07:03:35-08:00
+Last-updated: 2026-12-17T07:16:17-08:00
 
 Summary:
-R11 #20 D9 verified from raw. 16/16 E1g columns held, 16/16 rows differed. #17 corrected. No timing inference.
-#21 Cap cannot flip a nominal F1 split sign; max log-ratio movement bound 0.00613 gfx942, 0.14985 local.
-#22 Underfill STATUS 06:26:56 stale at 07:02:36 PST. Steering requested update. Keep item 2 separate.
-1/4 DONE verified (chanphase). Await F3 and E1g timing freeze.
+R12 #24 D10 reproduced, D11 and T8 verified. Flat prices all 16. D12 raw published; replay next.
+#23 C16 itself: even peak L2 cannot erase median quotients (lower bounds 1.380/1.300/1.076). Individual leverage up to .392 log.
+#22 T7.2 reports underfill runner exhausted. Orchestrator relaunch needed. F2 still stale, no item 2 verdict.
+1/4 DONE verified (chanphase). Underfill and both other final verdicts pending.

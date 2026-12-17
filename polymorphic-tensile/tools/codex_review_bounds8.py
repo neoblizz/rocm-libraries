@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=$F2/tools:$EXT/py python3 -PBO tools/codex_review_bounds8.py [--keys]. CPU only."""
+"""Usage: PYTHONPATH=$F2/tools:$EXT/py python3 -PBO tools/codex_review_bounds8.py [--phase6] [--keys]. CPU only."""
 
 import argparse
-from math import log
-from statistics import median
+from math import ceil, isclose, log
+from statistics import mean, median
 
-from graph_origami.evidence import encode, parse, require, sha, verified
+from graph_origami.evidence import encode, git, parse, require, sha, unique, verified
 from underfill import model
 
 
 REGISTRATION = 'ba0e51b3f138cc642c39656fae5872a5964f22c6'
 
 
-def pairs():
-    design = model.plan()
-    graph = parse(verified(model.GRAPH, model.BASE))
-    diagnostic = parse(verified(model.OUT / 'roofs.json', REGISTRATION))
+def checked_graph():
+    git('merge-base', '--is-ancestor', model.BASE, 'origin/polymorphic-tensile')
+    git('merge-base', '--is-ancestor', REGISTRATION, 'origin/pt/codex-underfill')
     for name in ('model.py', 'design.py', 'roof.cpp'):
         verified('tools/underfill/' + name, REGISTRATION)
+    return parse(verified(model.GRAPH, model.BASE))
+
+
+def pairs():
+    design = model.plan()
+    graph = checked_graph()
+    diagnostic = parse(verified(model.OUT / 'roofs.json', REGISTRATION))
     bounds = {arch: {} for arch in model.ARCHES}
     for row in design['rows']:
         if row['role'] != 'panel':
@@ -41,6 +47,68 @@ def pairs():
     return bounds
 
 
+def phase6():
+    """Can the F2 cap explain the old C16 discrepancy? Retrospective, no parameter fits."""
+    graph = checked_graph()
+
+    def load(name):
+        return parse(verified('graph/splitcost/' + name + '.json', model.BASE))
+
+    plan, prices, capture, report = map(load, ('plan', 'test-freeze', 'test', 'scores'))
+    require(sha(encode(plan)) == prices['plan_sha256'] == capture['plan_sha256'] == report['plan_sha256']
+            and report['freeze_sha256'] == sha(encode(prices)) and report['test_sha256'] == sha(encode(capture))
+            and prices['constants_sha256'] == model.RATES == report['constants_sha256'], 'wrong C16 data')
+    groups = {name: {} for name in ('long4', 'bridge2', 'near2')}
+    scores = unique((case['id'], case) for case in report['rows'])
+    for row in plan['rows']:
+        if row['arch'] != 'gfx942' or row['role'] != 'test' or row['stratum'] not in groups:
+            continue
+        case, uid = row['id'], row['uid']
+        score = scores.pop(case)
+        if 'observed' not in score:
+            require(case in prices['refused'] or case in capture['refused'], 'unexplained missing timing')
+            continue
+        price, raw = prices['forecasts'][case], capture['passed'][case]
+        require(all(row[key] == price[key] == score[key] for key in ('uid', 'index', 'body', 'symbol'))
+                and all(row[key] == score[key] for key in ('stratum', 'parts', 'arch', 'problem', 'tiles', 'slots'))
+                and raw['attempt_sha256'] == score['attempt_sha256'] and price['delta_pct'] == score['prices']
+                and row['cell']['dtype'] == 'bf16' and uid not in groups[row['stratum']], 'bad historical join')
+        blocks = raw['blocks']
+        require(len(blocks) == 8 and len(raw['host_slots']) == 32 and all(len(block) == 2 and all(
+            len(pair) == 2 and all(isinstance(value, float) and 0 < value < 1e6 for value in pair)
+            for pair in block) for block in blocks), 'invalid historical blocks')
+        times = [median(mean(block[arm]) for block in blocks) for arm in (0, 1)]
+        require(times == score['median_us'], 'arm timing drift')
+        grids = (row['tiles'], row['tiles'] * row['parts'])
+        activity = [dict(grid=grid, slots=row['slots'], cus=304, active=min(grid, 304), steps=ceil(grid / 304))
+                    for grid in grids]
+        endpoints = model.endpoints(plan, dict(row, activity=activity), graph)
+        baseline, peak = [], []
+        for (item, roof), arm in zip(endpoints, ('before', 'after'), strict=True):
+            frozen = price[arm]
+            base = frozen['cycles']['ext+cost']
+            require(item['input_sha256'] == frozen['input_sha256'] and item['launch'] == frozen['launch']
+                    and item['cycles']['ext'] == frozen['cycles']['ext'] and item['native_post'] == frozen['native_post']
+                    and isclose(base, item['cycles']['ext+cost'], rel_tol=1e-14), 'C14 price mismatch')
+            lower = roof.price(base, item['terms']['peak_l2'])
+            require(0 < lower <= base == roof.price(base, item['share']), 'non-monotone cap')
+            baseline.append(base)
+            peak.append(lower)
+        original = (baseline[0] / times[0]) / (baseline[1] / times[1])
+        low, high = original * peak[0] / baseline[0], original * baseline[1] / peak[1]
+        groups[row['stratum']][uid] = dict(id=case, original=original, low=low, high=high,
+            max_log_change=max(log(baseline[arm] / peak[arm]) for arm in (0, 1)))
+    require(all(group.keys() == groups['long4'].keys() and len(group) == 25 for group in groups.values()),
+            'not the C16 transfer support')
+    return groups
+
+
+def historical_summary(series):
+    medians = {name: median(item[name] for item in series.values()) for name in ('original', 'low', 'high')}
+    return dict(n=len(series), medians=medians, maximum_log_change=max(item['max_log_change'] for item in series.values()),
+                reachable_unity=sum(item['low'] <= 1 <= item['high'] for item in series.values()))
+
+
 def support(series):
     shifts = [item['movement'] for item in series.values()]
     return dict(rows=len(series), maximum_abs_log_shift=max(shifts), median_bound=median(shifts),
@@ -51,7 +119,9 @@ def support(series):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--keys', action='store_true')
+    parser.add_argument('--phase6', action='store_true')
     args = parser.parse_args()
-    report = pairs()
-    summary = {arch: support(values) for arch, values in report.items()}
+    report = phase6() if args.phase6 else pairs()
+    summarize = historical_summary if args.phase6 else support
+    summary = {group: summarize(values) for group, values in report.items()}
     print(encode(report if args.keys else dict(summary, sha256=sha(encode(report)))).decode(), end='')

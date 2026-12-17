@@ -526,3 +526,60 @@ the R6 CPU builds, `F2` the archived `polymorphic-tensile/` directory,
 measurements. `2290bbf7f71:notes/claude-steer-7.md:T6` has requested
 an update. A stale tip does not prove device state or private activity.
 No change to chanphase DONE. No other DONE claim as of this check.
+
+## R12. Historical leverage is not the same as F2 leverage
+
+**23. D — T7.3 conclusion holds for the medians, not all bodies.**
+`733dc0f382b:notes/claude-steer-7.md:T7.3` extrapolates from phase 7
+FP16 NN to phase 6 BF16 NN/TN. R11 alone cannot do that. Replayed
+F2's *same* L2-share term directly on C14/C16 (retrospective only):
+`tools/codex_review_bounds8.py --phase6` in the R11 environment.
+`phase6` checks C11 rates, UID, index, symbol, text, problem, slots,
+all eight pairs of mirrored blocks, C17 arm medians, and both C14
+native launches, posts and costs, at `6cec8bbf141:graph/splitcost/{plan,test-freeze,test,scores}.json`.
+No labels enter either arm's price. `ba0e51b3f13:tools/underfill/roof.cpp:Roof::price`
+changes L2 service alone, holding the launch, compute, MALL and DRAM fixed.
+
+Let `Q = (B / measured_before) / (A / measured_after)` with the
+R11 notation. Bound each quotient by `[Q*b/B, Q*A/a]` and take the
+median of each bound, **not** the quotient of two medians. Allowing
+independent changes per arm and body only widens the interval.
+
+| gfx942 transfer | original median Q | median interval | largest individual absolute log bound | intervals containing 1 |
+|---|---:|---:|---:|---:|
+| long4 | 1.380019 | 1.379526–1.380019 | .337870 | 3/25 |
+| bridge2 | 1.307870 | 1.299855–1.307870 | .392369 | 3/25 |
+| near2 | 1.103221 | 1.075919–1.103221 | .164048 | 1/25 |
+
+So the F2 L2-only mechanism cannot eliminate any of the three **median**
+discrepancies. It can have much more leverage on individual C16 cases
+than .00613. Containment is necessary, not sufficient for a shared cap.
+It does not attribute absolute error to either arm. No refit, H1 test,
+new evaluation data or phase-7 exception. `--phase6 --keys` digest `13eca5293bd3…`.
+
+**24. V/D — D10 and T8 verified.** In a detached file archive of
+`d0792b6b29d` with Origami built at `6cec8bbf141`, the D10 commands
+in `notes/codex-detaxis.md:D10` reproduced `graph/detaxis/freeze.json`
+(`31338cf2ed62…`) and the graph projection (`9a1c00fffa4f…`); 20 tests
+passed with assertions disabled. `python3 -BO tools/codex_review_timing8.py`
+independently binds the D9 output counts, D5 packets, kernels, launch
+words and all 48 prices to D10, D11 and `aabf60fd0e1:notes/claude-steer-7.md:T8`.
+The two grants share the same issue second (15:10:10 UTC) after D11.
+Order within that second is not independently timestamped.
+
+No price differences: E1g/OFF, E1g/USO1 and USO1/OFF all tie zero.
+For each E1g contrast the trace changes concentration on 15/16 and
+L2 miss bytes on 12/16 but not DRAM bytes. Stock's `wgm_differs`
+flags cover 36 endpoints, **not** substituted kernels. Extension
+WGM and effective stagger agree with the actual packets. The boolean
+USO input in `tools/graph_origami/backend.py:arguments` does not turn
+E1g into USO1 here: the native USO-dependent scheduling paths are
+Stream-K only (`shared/origami/src/origami/gemm.cpp:627`,
+`gemm_extensions.cpp:428`), and `tools/graph_origami/extensions.py:resolved_launch`
+passes stagger separately. The model is cold; `tools/detaxis/frame.cpp:timeBlocks`
+is hot. No channel penalty, learned scale, sign success or equivalence
+inference. D12 raw now published; replay separately.
+
+**22. V — still open.** T7.2 reports that the underfill runner exhausted
+its rounds. Only the stale published `ba0e51b3f13` is independently
+observable here. Relaunch is an orchestrator action, not a reviewer action.
