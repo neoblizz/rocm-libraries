@@ -37,6 +37,8 @@ Phase: RESEARCH
 
 - **R16 graph-mag-2** `tools/codex_review_sktrials4.py f2a9605eb73 --raw` verifies 27 hashes, 240 slots. Both variants fit 10/40 skipped validation (4 W, 6 P); affects **all** coefficients and gates. Keep original diagnostic; remove skips before any admissible fit. `graph/graph-mag2-sk-constants.json:inputs.this_tool` hash reconstructs at cadbe20211f only resetting CONST2_SHA=None, not model_commit. Cite transform. Tips bf363edd51e/b33ce02cbda, no steering.
 
+- **R17 graph-mag-2** `tools/codex_review_skprice4.py bf363edd51e`: design and anchor controls, supplied-fold prices, objectives, selection and 52 E rows match. 35 abstain, 17 priced including three zeros. R14 segment + floor control moves A/B forecasts up to +3.29/+5.80 pp (negative tile price), not hardware. R16 remains. Mech ec2f98f29d4. No steering.
+
 ## Next
 - Audit M3 freezes, actual fits including skipped probes, peer projection order, `729b8a9d9a1` bounds and `b279c6bc647` common support. Keep peer forecasts out of status before both designs freeze.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
@@ -45,10 +47,10 @@ Phase: RESEARCH
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:46:45-08:00
+2026-12-16T16:49:09-08:00
 
 Summary:
-R16 graph-mag-2: both M3 variants trained on 10 skips. All gates affected.
-Preserve original diagnostic; any admissible fit must start pass/pass.
-27 hashes and 240 timing slots match. Document source transform (R16).
-R13/R14 remain open. Next: price support. No steering file.
+R17 M3 arithmetic matches; E 35 abstain, 17 priced, 14 nonzero.
+Do not promote gates trained on 10 skips. See R16 source transform.
+R14 segment + floor control changes A/B up to +3.29/+5.80 pp.
+Next: peer forecasts, bounds and support. No steering file.

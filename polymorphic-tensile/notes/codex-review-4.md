@@ -675,3 +675,32 @@ cuts. Compare both design variants and the peer's independent projection
 on the six common validated new cells (203–205,207–209), separately
 structural and at identical measured baseline. No post-outcome choice,
 no new fit; R0 uncertainty. Check zero ws increment and denominator.
+
+## R17 — arithmetic matches; an enabled gate need not move a price
+
+[R] `tools/codex_review_skprice4.py bf363edd51e` uses the frozen graph
+for structure and an independent `estimate` for time. Reproduces 30
+design structure prices and 180 anchor controls, including the old arm
+(`3ad736bf4c1:graph/edits/graph-mag2-sk-frozen.json:cells`), both full
+soft-L1 objectives and all 80 reported leave-one-problem-out fold price
+calculations from the supplied coefficients. Costs A/B = 203.4693/120.1086;
+LOPO .022191/.051695, so selection **A** follows the frozen rule, not
+training cost. No optimization run, no claim of unique coefficients or
+independent proof of which rows a solver saw. R16 still applies.
+
+[R] `transfer` verifies anchor, edit composition and 5 price fields × 52
+rows of `f2a9605eb73:graph/eval/graph-mag2-sk-e-predictions.csv:2` onward.
+35 abstentions (20 G, 15 W); **17 priced, 14 nonzero** (7 C, 5 S, 2 P).
+Two degraded C and one composed P are priced zero. The latter uses A
+(`anchor_A_us` in `graph/measurements.csv:tags`) not the measured Q time,
+and reports S/Q = (S/A)/(Q/A), not a subtraction of percentages. With
+`ws_probe_us=0` this is one, not evidence for free stealing. Do not
+collapse the three priced zeros into abstentions.
+
+[R] R14 `e7432f412e4` counterfactual, `controls`: changing the transfer
+floor alone moves 204/205 by +.023808/+.048816 pp (A), no others, none
+for B. Adding the segment correction gives changes up to +3.287573 pp
+(A) or +5.800502 pp (B), both on 201. Negative **design** tile prices
+make fewer segments predict *longer* time. This sign is not proof that
+bookkeeping itself accelerates a kernel. Conditional CPU controls only;
+complete arrays in `graph/edits/codex-review-4-schedule.json:m3_control`.

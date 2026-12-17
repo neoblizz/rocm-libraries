@@ -40,7 +40,17 @@
     "structural_replay": {"proxy_minus_conditional_transfers": [15,16,0,-16,-13,13,0,0,0,0], "proxy_minus_peak_segments": [1,1,0,0,0,1,1,1,1,1], "skipped_validation": [210]},
     "edit_ops": ["use realized peak segments instead of segment proxy", "count all stored parts for conversion and only nonowners for serial fixup"],
     "predicted_delta": {"path": "PackedIterationMode -> InteriorCuts -> PartialTraffic -> traffic floor; PackedIterationMode -> peak segments -> tile overhead", "unit": "percentage points of predicted relative time", "formula": "100 * (change of max(work envelope, traffic floor, compulsory floor) + tile_us * (peak - proxy)) / t_base at fixed coefficients, fixed fix and split terms"},
-    "measured_delta": null
+    "measured_delta": {
+      "kind": "CPU forecast difference only; no change to published measurements or coefficients",
+      "protocol": "e7432f412e4",
+      "source": "tools/codex_review_skprice4.py:controls",
+      "order": "201 through 210 inclusive; last cell unvalidated; not calibration data",
+      "A_structural_pp": [3.287573,2.772940,0,0.023808,0.048816,1.269988,2.303296,0.693646,1.779064,0.608498],
+      "B_structural_pp": [5.800502,3.740629,0,0,0,1.015174,2.557582,0.479547,1.649786,0.412446],
+      "A_traffic_only_pp": [0,0,0,0.023808,0.048816,0,0,0,0,0],
+      "B_traffic_only_pp": [0,0,0,0,0,0,0,0,0,0],
+      "kernel_latency_change_pct": null
+    }
   },
   "evidence": ["9b1cc2fa33a:projects/hipblaslt/tensilelite/src/StreamK.cpp:usePerTileSplit", "9b1cc2fa33a:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1093", "9b1cc2fa33a:projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:skAssignItersPerTile"]
 }
