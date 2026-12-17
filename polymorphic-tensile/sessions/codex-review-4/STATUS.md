@@ -18,17 +18,19 @@ Phase: RESEARCH
 
 - **R28 MAG** `tools/codex_review_escore4.py 3bf087d08f2 --sensitivity`: 396 panels/180 CIs match. Ranks .38668/.27362 <.549; priced .03043 vs .04279, both CIs cross zero. Secondary R10 anchored only below zero. `tools/codex_review_efreeze4.py 3bf087d08f2 --cut`: 0/1,220 changes, incl both substitutions with zero GRID_FILL delta. Correct `notes/graph-mag-2.md:236`.
 
+- **R29 MAG** `tools/codex_review_escore4.py 3bf087d08f2 --reliability`: secondary R10 40/20 anchored gain survives removing K12 or zeros, not structure-only. Each individual arch CI reaches zero (5/5/10 problems). No gate promotion.
+
 ## Next
-- Check R10 support, MAG ledger and E guards, M4 test-only freeze vs E, D0 viewer/schema and final publication history.
+- Check MAG ledger and E guards, M4 test-only freeze vs E, D0 viewer/schema and final publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:17:11-08:00
+2026-12-16T17:18:06-08:00
 
 Summary:
+R29 R10 anchored gain only; no single arch resolves. E fails.
 R28 MAG: GRID_FILL moves NO E rows; correct notes:236. --cut.
-396 panels / 180 CIs agree. No E rank or magnitude success.
 R25 call m2_cells() in cmd_score; R27 label fill LOPO conditional.
 MECH done. Next: guards, M4, viewer. No steering.

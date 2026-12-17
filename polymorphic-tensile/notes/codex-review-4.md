@@ -1099,3 +1099,34 @@ removing zero forecasts, and separating by arch; report every mask.
 Hold predictions fixed; separate any groups too small to resolve. Compare
 admitted versus abstained supports; never select a new gate. R26 faults
 and D0 audit follow. No new timings.
+
+## R29 — one bounded positive, conditional on an incumbent anchor
+
+[R] `tools/codex_review_escore4.py 3bf087d08f2 --reliability` uses
+the **same** INDICES/NONCUSTOM/FLOOR rule as
+`5fa30ac79d8:tools/graph_mag2_p3.py:cmd_score` (`R10_indexed_noncustom_floor`),
+then the R0 problem bootstrap. All 40 admitted labels have *measured*
+noise; 11 have a genuine zero price. Problem medians, with 95% paired
+gap intervals:
+
+| R10 | rows/prob | anchored / zero | interval | structure / zero | interval |
+|---|---:|---:|---:|---:|---:|
+| priced | 40/20 | .043915/.161250 | [−.244718,−.010445] | .099951/.161250 | [−.091203,+.024600] |
+| without peer K12 | 39/19 | .031557/.092818 | [−.187985,−.005520] | .031557/.092818 | [−.067529,+.024600] |
+| nonzero | 29/18 | .192479/.304871 | [−.314345,−.005523] | .314411/.304871 | [−.159334,+.082335] |
+| gfx1201 | 26/10 | .257083/.262606 | [−.191015,0] | same | same |
+| gfx942 | 5/5 | .056274/.229682 | [−.496242,0] | .168344/.229682 | [−.061338,+.103587] |
+| gfx950 | 9/5 | .020193/.078935 | [−.087457,0] | .024163/.078935 | [−.067529,+.117592] |
+| gate closed, test ungated | 106/39 | .012165/.010849 | [−.000839,+.011485] | .010983/.010849 | [−.002971,+.020914] |
+
+[D] Real conditional evidence for prioritizing **checks**, but no
+architecture alone resolves, no structure-only gain by interval, and
+multiple secondary cuts. Not the registered 102/68 test. This says
+nothing about per-kernel parity or bitwise guarantees.
+
+[D] Next challenge the E score and repeat-freeze paths on disposable
+copies. Distinguish altered **consumed data** (must fail) from damaged
+metadata (provenance risk even if numeric inputs stay fixed). Good
+control: exact regeneration under a new output path. Test overwritten
+digest sidecars, damaged split, label/base/floor, immutable SK/legacy
+prices, constants and graph version; no changes to published pins.

@@ -166,11 +166,31 @@ def independent(rows):
                 brief(label + '/' + arm, result)
 
 
+def reliability(rows):
+    eligible = [row for row in rows if row['indexed'] and row['floor']]
+    priced = [row for row in eligible if row['admitted']]
+    require(len(priced) == 40, 'R10 support')
+    cuts = dict(all=priced, peer=[row for row in priced if row['peer']],
+                nonzero=[row for row in priced if row['p3_gated_structure'] != 0],
+                abstained=[row for row in eligible if not row['admitted']])
+    for arch in sorted({row['arch'] for row in priced}):
+        cuts[arch] = [row for row in priced if row['arch'] == arch]
+    for label, subset in cuts.items():
+        print('R10', label, 'measured', sum(row['measured'] for row in subset), 'zeros',
+              sum(not row['p3_gated_structure'] for row in subset), 'arch', dict(Counter(row['arch'] for row in subset)))
+        for mode in MODES:
+            arm = ('p3_' if label == 'abstained' else 'p3_gated_priced_') + mode
+            brief(label + '/' + arm, bootstrap(contrasts(subset, arm)))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('graph')
     parser.add_argument('--sensitivity', action='store_true')
+    parser.add_argument('--reliability', action='store_true')
     options = parser.parse_args()
     table = verify(published('graph-mag-2', options.graph))
     if options.sensitivity:
         independent(table)
+    if options.reliability:
+        reliability(table)

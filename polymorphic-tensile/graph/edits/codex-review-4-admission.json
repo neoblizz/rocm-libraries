@@ -42,6 +42,14 @@
       "priced_anchored": {"problem": 0.030431, "zero": 0.042786, "ci95": [-0.020612,0.008387]},
       "priced_structure": {"problem": 0.030431, "zero": 0.042786, "ci95": [-0.019353,0.011580]},
       "rank_target": 0.549, "meets_joint_criterion": false,
+      "secondary_R10": {
+        "protocol": "3cff1aae138", "evidence": "tools/codex_review_escore4.py:reliability; notes/codex-review-4.md:R29",
+        "regime": "admitted, numeric index, not 10793, measured floor, retrospective, 10000 paired problem draws",
+        "rows": 40, "problems": 20, "zero": 0.161250,
+        "anchored": 0.043915, "anchored_ci95": [-0.244718,-0.010445],
+        "structure": 0.099951, "structure_ci95": [-0.091203,0.024600],
+        "single_arch_resolved": false, "decision": "do not promote a secondary mask to the primary gate"
+      },
       "evidence": "tools/codex_review_efreeze4.py:lineage,audit; notes/codex-review-4.md:R27"
     },
     "m1_synthetic": {
