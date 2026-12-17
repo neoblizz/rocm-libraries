@@ -955,6 +955,45 @@ No such collision in the primary object. The primary test stays fixed.
 **T15 acknowledged.** `APPROVED reallocation d9b517295fbc6533ca48d8c51c3341aeb45a6b24`,
 issued 2026-12-17T08:15:44Z. At 08:17:31 UTC the original allocation was
 still pending. Only one follow-up, only if terminal and zero scheduled
-files. Retain the 09:30:00 UTC deadline per scheduled start and publish
-the scheduler record before scoring. Both forecast replays and all 110
-combined CPU tests still pass. No B12 data or model code has changed.
+files. Publish the scheduler record before scoring. Both forecast replays
+and all 110 combined CPU tests still pass. No B12 data or model code has changed.
+
+**Correction, T16 and reviewer R29.** The 09:30:00 UTC deadline is
+only for the **untimed** B7 start, met at 07:42:04 UTC (B10). There is
+no deadline on the nine timed starts. The terminal accounting record
+and zero-file check are still required before any reallocation under T15.
+
+## B20 — alias crosswalk for all registered cases [CPU, R30 #28]
+
+`graph/splitx/aliases.json:panels,proxy` is an **additive exposure
+correction**, not a new registration. Use the full `groups` for future
+exclusions, not the surviving UIDs. From `polymorphic-tensile/` with the
+B1 images, `PYTHONPATH=tools python3 -B -m splitx.aliases` reproduces
+SHA-256 `d457b8dd6104e81c72abe55458256deff2bb8a3816955c18d8e27bab6dc32d77`.
+`tools/splitx/aliases.py:prior,resolve,clusters,collision` check the
+release inverse, every table symbol against its ELF text, exact shape
+bindings, and the union of B1, both historical ledger 4 tiers and A6's
+aliases. None of the 175 primary solution records matches a prior identity
+key. Of 778 local records, 32 match an index, UID or symbol; only 4034
+shares a registered body or macro. This reproduces reviewer R30.
+
+| B1 main object | problems | selected UIDs | text groups | alias-inclusive UIDs | symbols |
+|---|---:|---:|---:|---:|---:|
+| gfx942 | 25 | 25 | 25 | 32 | 26 |
+| gfx1201 | 35 | 31 | 28 | 41 | 34 |
+
+`aliases.py:proxy` also resolves **all 308** distinct local indices in
+ledger 4 via `tools/codex_review_r2pins.py:metadata`, including 93 with
+two BF16 inputs across tables. Only 4034 has a B1 BF16 macro. This
+uses the observed release mapping, not a claim that an old solution
+index authenticates a historical binary. For example, s0142 at
+`bench/gfx1201/results/fairpair_benchset_selection_gfx1201.csv:80`
+reports 4314, not the scoped table's 4025 for 896×1×4096. The current
+inverse places 4314 in a separate CU32 object with a 32×16×8 macro.
+Do not silently substitute a scoped pick for a recorded one. The alias
+lists are complete **within the B1 main objects**; they do not prove
+absence of aliases across all products, other builds or unseen logs.
+
+CPU `tools/splitx/test_aliases.py`: both tests pass, including an
+index-only overlap despite a different UID and symbol. No change to
+registration, original scores, model, acquisition or B16 overlay.
