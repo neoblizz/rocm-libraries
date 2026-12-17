@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_structure4.py MAG_REV [--diagnose] [--cycles] — receipt coverage and inverse invariants."""
+"""Usage: codex_review_structure4.py MAG_REV [--diagnose] [--cycles] [--cut] — graph and receipt checks."""
 
 import argparse
 from collections import Counter
@@ -171,7 +171,37 @@ def cycles(model, prices, graph, rows):
     return bool(missing)
 
 
-def check(target, diagnose, run_cycles=False):
+def queue_cut(model, prices, graph, rows):
+    edge_id = 'perf:QUEUE_ATOMIC->TIME'
+    original = graph.v2['edges']
+    cut = dict(graph.v2, edges=[edge for edge in original if edge['id'] != edge_id])
+    require(len(cut['edges']) + 1 == len(original), 'expected a single atomic edge')
+    touched, totals = Counter(), []
+    for row in rows:
+        if row['edit_id'] not in ('ws_SQ', 'p3_SQ'):
+            continue
+        base = cell_of(row, False)
+        reference = invoke(model, graph, prices, base, row['base_edit'])
+        queue = invoke(model, cut, prices, base, row['base_edit'])
+        forward = invoke(model, cut, prices, queue['edited'], row['edit'])
+        reverse = invoke(model, cut, prices, forward['edited'], 'remove_node(WorkQueueStealing)')
+        direct = invoke(model, cut, prices, base, row['base_edit'] + ';' + row['edit'])
+        for label, item in [('queue', queue), ('forward', forward), ('reverse', reverse), ('direct', direct)]:
+            require(not item['refusals'] and not item['structured']['partial'], 'unpriced queue transition')
+            require('QUEUE_ATOMIC' in item['cut_terms'], 'cut not registered')
+            if edge_id in item['structured']['mechanism_edge_ids']:
+                touched[label] += 1
+        near(queue['dlog'], reference['dlog'])
+        near(direct['dlog'], reference['dlog'])
+        near(forward['dlog'], 0.)
+        near(reverse['dlog'], 0.)
+        totals.append(abs(forward['delta_pct']))
+    require(len(totals) == 27, 'queue support')
+    print('queue cut', len(totals), 'max |incremental pp|', max(totals), 'cut ID still named', dict(touched))
+    return bool(touched)
+
+
+def check(target, diagnose, run_cycles=False, run_cut=False):
     rows = list(target.csv(LEDGER).values())
     require(len(rows) == len({item['mid'] for item in rows}) == 1026, 'ledger')
     with graphs(target) as settings:
@@ -180,7 +210,8 @@ def check(target, diagnose, run_cycles=False):
         failed = inverse(model, prices, current, rows)
         stale = split(model, target, current, rebuilt)
         broken = run_cycles and cycles(model, prices, current, rows)
-        require(diagnose or not (missing or failed or stale or broken), 'incomplete receipt coverage')
+        removed = run_cut and queue_cut(model, prices, current, rows)
+        require(diagnose or not (missing or failed or stale or broken or removed), 'incomplete receipt coverage')
 
 
 if __name__ == '__main__':
@@ -188,5 +219,6 @@ if __name__ == '__main__':
     parser.add_argument('graph')
     parser.add_argument('--diagnose', action='store_true')
     parser.add_argument('--cycles', action='store_true', help='also check structural queue inverse and direct path prices')
+    parser.add_argument('--cut', action='store_true', help='remove only the atomic edge to TIME')
     options = parser.parse_args()
-    check(published('graph-mag-2', options.graph), options.diagnose, options.cycles)
+    check(published('graph-mag-2', options.graph), options.diagnose, options.cycles, options.cut)

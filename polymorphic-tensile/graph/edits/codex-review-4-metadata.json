@@ -25,6 +25,7 @@
     "missing_queue_provenance": 27, "queue_toggles": 54, "unmarked_inverse_kring": 2,
     "cycles": {"protocol": "80e28e2f211", "snapshot": "7b4a6a37990", "structural_only": true, "predicted_log_residual": 0, "identities": 54, "max_abs_log_residual": 6.94e-18, "incomplete": 0, "missing_queue_forward_and_inverse": [27,27], "evidence": "tools/codex_review_structure4.py:cycles; notes/codex-review-4.md:R44"},
     "viewer_faults": {"protocol": "ba8828f465b", "snapshot": "7b4a6a37990", "faults": 7, "admitted": ["duplicate-digest"], "evidence": "tools/codex_review_d0build4.py:faults,guard; notes/codex-review-4.md:R42"},
+    "edge_cut": {"protocol": "a8ffc1e59f3", "snapshot": "7b4a6a37990", "op": "remove perf:QUEUE_ATOMIC->TIME", "predicted_increment_pct": 0, "actual_max_abs_increment_pct": 0, "direct_cases": 27, "stale_links": 27, "evidence": "tools/codex_review_structure4.py:queue_cut; notes/codex-review-4.md:R45"},
     "direct_viewer": {"snapshot": "b2da5746e1c", "matched_cases": 1027, "menus": 2092, "recovery_ratios": 16110, "browser_offline": true, "live_rebuild_verified": false, "evidence": "tools/codex_review_d0build4.py:exercise; notes/codex-review-4.md:R35"},
     "overlay_witness": {
       "cell": "m2-f16-2048x128x11008", "edit": "USO=1 and g=2 vs shipped at fixed p3 constants",

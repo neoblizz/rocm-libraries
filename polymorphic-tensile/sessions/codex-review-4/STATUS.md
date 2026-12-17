@@ -19,17 +19,19 @@ Phase: RESEARCH
 
 - **R44 MAG** `tools/codex_review_structure4.py 7b4a6a37990 --cycles --diagnose`: all 54 structural log identities hold; 27 forward and 27 reverse incremental receipts omit queue provenance. Keep prices unchanged in fix.
 
+- **R45 MAG** `tools/codex_review_structure4.py 7b4a6a37990 --cycles --cut --diagnose`: removing QUEUE_ATOMIC→TIME nulls all 27 incremental prices as expected; all 27 direct S/A still link the removed edge. Separate cut from live IDs in `_structured`.
+
 ## Next
-- Check queue edge cut, D0 follow-ups, final tips and publication history.
+- Archived CPU regression suites, D0 follow-ups, final tips and publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:49:04-08:00
+2026-12-16T17:50:19-08:00
 
 Summary:
 R42 MAG: duplicate filename in evidence.sha256 passes.
 D0 also check R30/32 stale overlay, QUEUE + KRing inverse.
 R40 line 587 rank .687 mixed NOT tier; .595 non-SK.
-R44 preserve queue prices (54 identities). No steering.
+R45 cut QUEUE_ATOMIC ID still linked 27/27. No steering.

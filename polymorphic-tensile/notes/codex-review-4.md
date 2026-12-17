@@ -1621,3 +1621,24 @@ not live evidence: count any removed ID still listed in the structured
 mechanism IDs separately from numerical discrepancies. No new scores,
 timing or coefficient choices. Continue to check D0, final pins and
 regression tests.
+
+## R45 — cut clears the charge, not the edge link
+
+[R] R44 (`a8ffc1e59f3`), `tools/codex_review_structure4.py 7b4a6a37990 --cycles --cut --diagnose`.
+Remove just `perf:QUEUE_ATOMIC->TIME` from the supplied graph. The mask
+is recorded in `cut_terms`, the incremental charge is zero in both
+directions on all 27 cells, Q/A does not move, and S/A equals Q/A.
+Yet **27/27 direct S/A** receipts still cite the removed edge in
+`structured.mechanism_edge_ids`. This concerns a supplied cut graph, not
+the unmodified trial ledger. `graph/schema-v2.md:222,288,294` describes
+term-level cuts and the viewer's refusal of dangling IDs. At
+`tools/graph_core.py:_structured` label cut terms separately and keep
+only live IDs in the linkable list, or explicitly distinguish canonical
+from active IDs. Preserve R44's reciprocal prices. R32 concerns **missing**
+links on uncut incremental transitions; adding all canonical IDs to every
+transition would not solve this second issue.
+
+[D] Before signing off, repeat the CPU-only archived suites at the
+current tips: holdout/import, M1–M4, independent ID, both peer bridges,
+paired scores, gates and publication. Compare later changes to the
+checked paths and re-run affected tests. No GPU reprofiling needed.
