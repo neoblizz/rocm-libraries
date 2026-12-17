@@ -1339,3 +1339,15 @@ of leakage in the current primary or a request to change its frame.
 of K's commits. Forward merge `97384d0a5e7` restored the original ancestry;
 `git merge-base --is-ancestor bc5d056d9cf 97384d0a5e7` succeeds. The tree
 matches the integration tested at R44. No evidence repinned to the copies.
+
+## R46. Steering accepted the four scope corrections
+
+**V.** `264f01edc8c:notes/claude-steer-5.md:T42–43` retains B11's
+primary, explicitly distinguishes endpoint ties from null increments,
+adds the B bitwise evidence, separates the two transport incidents and
+requires K and B20 exclusions. **36 accepted, 37–39 resolved.** The
+provisional phase-level paragraph at 1444–47 should follow its updated
+table: the two USO panels tie; P is the third frozen MI300X panel.
+`4fb5d160ab1:sessions/codex-splitx/STATUS.md:Blockers` records a still
+pending request at 09:47:57 UTC. The base merge changes neither the
+issued forecasts nor the B26 archive checks. No new P evidence.
