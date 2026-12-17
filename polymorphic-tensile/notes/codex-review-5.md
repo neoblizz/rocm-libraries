@@ -440,3 +440,49 @@ this publication. They do not certify access to private archives.
   (`data/feature_enable_p3_fingerprint_measured.csv:2–4`,
   `handoff/feature-enable-p3-work-stealing.md:52–105`). Do not assign
   static wins to stealing or include a missing cell as a pass.
+
+## R81 — scope change, 2026-12-16 20:25 PST [P]
+
+Steering acknowledged. Merged `e10dc962140` via `00644c8ab77`.
+`orchestration/specs/graph-origami.md:Scope and roles`,
+`orchestration/specs/codex-origami{,-ext}.md` and
+`notes/decisions.md:2026-12-16 20:22–20:25` supersede reference-only
+Origami. `pt/graph-reuse` now steers, not the implementing branch. Keep
+the handoff review. R71/R78 are controls on any **new** proposal claim,
+not a demand for a structural redesign or an abandoned test. R74 remains
+a constraint on the new evaluation. No new backend or extension tip was
+available when registering this review.
+
+**Scope of the check** (`graph/edits/codex-review-5-origami.json`).
+Stock model first. Change **only the weights** of performance and
+substitution edges. For the same incumbent, verify edit closure before
+mapping, before/after parameters, time units and denominators. No
+selection, internal reoptimization, defaults masquerading as measured
+configurations, substitution or outcome-dependent eligibility. A missing
+mechanism is not a measured zero. Preserve unsupported, projected, gated,
+zero-price and genuinely changed cases separately, including by family.
+Compare all models on common support and report the size lost. Check
+that cutting an extension restores stock. Require versioned source,
+frozen predictions, executable model and mapping **before** scoring;
+earlier measurements remain retrospective. Do not credit an updated
+design after seeing results as the initial test.
+
+**Leakage and metrics.** Apply the opening contract to stock, switched
+extensions and the previous graph, alongside each registered metric.
+Inspect whole-kernel keys, aliases, pre-exposed design data, contributors
+to constants including rejected attempts, and leave-one-case-study-out
+coverage. Predicted or measured ratios require positive finite times.
+For the reviewer sign check: use only measured `abs(delta_pct) > floor_pp`
+with a valid per-case floor, score predicted ties as not correct, show
+abstention separately, and cluster by physical problem. Do not infer
+magnitude resolution from direction alone. A pooled rank, large family
+contrast or one dependent block per arm does not establish generalization.
+
+**Mechanism evidence.** For each extension require frozen quantities,
+independent sources (public specifications or disjoint microbenchmarks),
+per-architecture counter semantics, units and aggregation, matched
+UID/index/dispatch/shape/launch counts and complete validation. Keep
+ratios of sums distinct from means of rates. Require numerator and
+denominator, normalization, exposure and uncertainty; distinguish an
+unsupported event or failed profiler from zero or agreement. A timing or
+an unrelated archived run is not a counter check. Review is CPU only.

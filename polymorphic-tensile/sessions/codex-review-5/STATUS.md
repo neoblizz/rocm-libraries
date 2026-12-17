@@ -13,18 +13,19 @@ Phase: RESEARCH
 - R78 (open, graph): tools/codex_review_menu5.py 584fc066983 9f63c601e59. 6/8 eligible template strings already on graph edges. Separate lookup from discovery. final_action conflates shift-only V with WGM1+shift P despite distinct packet words. Match settings or unpriced miss.
 - R79 resolved: tools/codex_review_receipts5.py 9f63c601e59 --witness reproduced truncated batchOffsetB and 3+5 header. At 13aa4eeb6f3 strict mode rejects 13/13 faults; 30/30 unchanged receipts pass. Native handoff 5/5 tests including both ABI layouts.
 - R80 (11496675920): R76/R77 notes resolved, R72 accepted in note. 18 host calls, 8+7+14 CPU tests and four remap/split replays pass. Column null SD from 39/57 nonempty controls; six static picks, zero production stealing wins. R73 and R72 graph copy pending.
+- R81: acknowledged ORCHESTRATOR.md 2026-12-16 20:25 PST. Merged e10dc962140, read graph-origami including Scope and roles. Review now includes codex-origami, codex-origami-ext and graph-reuse as steering, alongside handoff. Origami prices only, no selection or structural changes. Registered audit in graph/edits/codex-review-5-origami.json. R71/R78 conditional on claims under new scope.
 
 ## Next
-- Re-fetch each round. Check ID vs E and chronology before scoring; review patch contents, test coverage and evidence bindings. Close findings against published revisions.
+- Check the four target tips and steering each round. Append dated findings to the designated target steering files. Audit stock first, disjointness, closure, provenance, counters, noise, frozen scores and handoff catalogue.
 
 ## Blockers
-- None for review. Both targets must finish before final verdict.
+- No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T20:25:49-08:00
+2026-12-16T20:28:26-08:00
 
 Summary:
-R79 fixed at 13aa4eeb6f3: 13/13 corruptions rejected, native checks green.
-Handoff: verify pattern evidence, active generator and index when published.
-Graph 584fc066983: R71/R74/R78 isolate menus; no split on E; WGM alias.
-Awaiting both completions. CPU only, no steering.
+R81: 20:25 steering acknowledged. Merged e10dc962140. Origami weights only.
+Stock first, frozen matching support, no selector or evaluation fitting.
+R74: E lacks local split edits. R71/R78 conditional on proposal claims.
+R79 fixed at 13aa4eeb6f3; catalogue check pending. Reviewer CPU only.

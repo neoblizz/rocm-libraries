@@ -1,0 +1,39 @@
+{
+  "id": "codex-review-5.origami",
+  "role": "review constraint on analytical pricing, no mutation of canonical structure or dispatch",
+  "base": "e10dc962140",
+  "baseline": {
+    "shared/origami": "91bfe996544b72b842a65f42cbd88fe2457da146",
+    "graph/graph-v2.json": "8ba8fdb9feae63dd28459ce6c3954ae002d74b48",
+    "graph/param-graph.json": "4eb6d651ae388170937b403825d9cc2ca2ea47fb",
+    "tools/graph_core.py": "3aac1080fb7ba9e2ffd3eafc89120575b4204f14",
+    "graph/measurements.csv": "2cfb38048939d80d5acb85d7c5916b4e02aa0b3e"
+  },
+  "edit_ops": [
+    {"op": "rewire_weight", "edge_kinds": ["performance", "substitution"], "function": "stock or switched extension: difference of times for one incumbent"},
+    {"op": "add_review_gate", "condition": "fixed closure; evidence hygiene and counter agreement separate from timing"}
+  ],
+  "nodes": ["Incumbent", "Closure", "BackendInputs", "AnalyticalTime", "FrozenDelta", "CounterEvidence", "PredeclaredSupport"],
+  "edges": [
+    {"from": "Incumbent", "to": "Closure", "constraint": "same incumbent; fixed structural graph"},
+    {"from": "Closure", "to": "BackendInputs", "constraint": "only forced fields change; no kernel choice"},
+    {"from": "BackendInputs", "to": "AnalyticalTime", "constraint": "no coefficients from evaluation data"},
+    {"from": "AnalyticalTime", "to": "FrozenDelta", "unit": "same time unit before and after; ratio minus one for relative latency"},
+    {"from": "FrozenDelta", "to": "PredeclaredSupport", "constraint": "freeze before scoring; identify retrospective data"},
+    {"from": "CounterEvidence", "to": "PredeclaredSupport", "constraint": "matched launch and units for each mechanism, independent of calibration"}
+  ],
+  "regime": "Existing E and external cases, separate studies and architectures, only records with compatible baselines",
+  "predicted_delta": {
+    "path": "Incumbent -> Closure -> BackendInputs -> AnalyticalTime -> FrozenDelta",
+    "structural_changes": 0,
+    "kernel_substitutions": 0,
+    "off_switch_minus_stock_pp": 0,
+    "identical_input_time_delta": 0,
+    "accepted_invalid_records": 0,
+    "same_model_prediction_changes_after_outcome_removal": 0,
+    "latency_change_caused_by_review_pct": 0,
+    "held_out_improvement": "not assumed; test vs ratio one"
+  },
+  "measured_delta": null,
+  "evidence": ["notes/codex-review-5.md:R81", "e10dc962140:polymorphic-tensile/orchestration/specs/graph-origami.md:Scope and roles"]
+}
