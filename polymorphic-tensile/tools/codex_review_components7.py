@@ -95,7 +95,7 @@ def collect(role, at, freeze_pin, authorities):
             else:
                 passed[case] = measured(plan['panels'][arch], row, item, gate['passed'][case])
     summary = dict(role=role, stage=role, plan_sha256=frozen['plan_sha256'], passed=passed, refused=refused,
-                   attempts_sha256=sha(encode(raw)), permit_pin=','.join(publication for publication, _ in authorities.values()),
+                   attempts_sha256=sha(encode(raw)), permit_pin=','.join(dict.fromkeys(pin for pin, _ in authorities.values())),
                    permit_sha256={arch: sha(encode(permit)) for arch, permit in permits.items()})
     require(not list(records) and passed and set(frozen['forecasts']) == passed.keys() | refused.keys()
             and encode(summary) == encode(document(at, role)), 'coverage or archive mismatch')
@@ -199,6 +199,13 @@ def probe_authorizations():
     steps = [('probe', DESIGN, T0), ('supplement', revision(S1), '2026-12-17T12:23:27Z')]
     return {LOCAL: (revision('cc190899476'), steps + [('acquisition', revision(PROBE), '2026-12-17T12:29:11Z')]),
             PRIMARY: (revision('9bde59ab650'), steps + [('acquisition', revision('bb6f1d2afab'), '2026-12-17T12:30:48Z')])}
+
+
+def test_authorizations():
+    steps = [('panel', DESIGN, T0), ('supplement', revision(S1), '2026-12-17T12:23:27Z'),
+             ('constants', revision('b04e7717bee'), '2026-12-17T12:38:31Z'),
+             ('freeze', revision('b34ec47cc06'), '2026-12-17T12:46:03Z')]
+    return {arch: (revision('8134bd85bca'), steps) for arch in (LOCAL, PRIMARY)}
 
 
 def probe(at, constants=None):

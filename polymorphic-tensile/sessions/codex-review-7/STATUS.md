@@ -12,17 +12,18 @@ Done:
 - R8: 120f30537d7, 9bde59ab650, c9a6d5478c4. #8 resolved. T4 corroborates decisions; #14–15 attribution. No ORCHESTRATOR.md.
 - R9: 120f30537d7, b04e7717bee, 82f65b6eb6f. #12 probe replay, #14–17 scope, constants and U8 verified. No ORCHESTRATOR.md.
 - R10: ed8c568e724, b34ec47cc06, 9d9b5f0e233. #18 lane and C14 verified; #19 U10 reproduced. No ORCHESTRATOR.md.
+- R11: 3d99e291516, 1736bbe7456, c3d22fdd7f1. #5,18 U11 and T8 permits verified. #20 service assumption. No ORCHESTRATOR.md.
 
 Next:
-- Check held-out timing permits and submissions, U10 amended remote gates, 2×2 design and scores.
+- Check held-out timing records and scores, 2×2 identification and registration.
 
 Blockers:
 - None for CPU review. No phase-6 scores or DONE claims to verify yet.
 
-Last-updated: 2026-12-17T04:46:08-08:00
+Last-updated: 2026-12-17T04:50:00-08:00
 
 Summary:
-R10 C14 verified: 142/142 numerical forecasts, 9 explicit refusals, no rates changed, 7 + 9 extrapolated retained.
-#18 Lane change touches 40 unseen split IDs only. Both probe permit pushes preceded the first brackets.
-#19 U10 240 slots verified: local ext ties zero, gap 0 [−.040964,0]. Six keys exposed, no calibration credit.
-No held-out timings yet at these pins. Verified DONE 0/3.
+R11 #18 U11 full gate replay: 32/32 USO1 clean, OFF 28 columns only. T8 split permits match C14.
+#20 C Σp² means average load, not slowest channel. Pin address phases, XCD placement and request set before counters.
+Require nonempty informative contrast; aggregate totals alone cannot verify transient contention.
+No held-out timing receipts at these pins. Verified DONE 0/3.

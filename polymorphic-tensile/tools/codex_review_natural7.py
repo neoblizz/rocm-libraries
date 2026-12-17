@@ -15,6 +15,11 @@ from codex_review_usotail7 import DESIGN, DIRECTORY, LOCAL, PRIMARY, blob, encod
 PROBE = '221454f1dc9'
 LOCAL_FULL = '1e8bef89d97'
 DRIVER = 'eee1d016724'
+MOVED = '9d9b5f0e233'
+DEVICE = dict(count=1, lane='bare', match='SMI bus == HIP bus', ordinal=0, physical='1',
+              runtime='36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d')
+SINGLE = 'SINGLE 1 BUS_MATCH 1\n'
+FIELDS = ('id', 'arch', 'uid', 'index', 'symbol', 'body', 'macro', 'problem', 'lane')
 COMMON = ('orchestration/gpu-lock.sh', 'bench/gfx1201/gpu_busy_check.sh', 'tools/demand/guard.py',
           'tools/graph_origami/evidence.py', 'tools/graph_origami/fresh_probe.cpp', 'tools/kstart/worker.py',
           'tools/kstart/acquire.py', 'tools/kstart/frame.py', 'tools/splitx/collect.py', 'tools/splitx/protocol.py',
@@ -108,10 +113,11 @@ def gates(stdout, command):
     return signature, differences, list(lines)
 
 
-def natural(name, published, full_release=False):
+def natural(name, published, full_release=False, segment=None):
     at = revision(published)
     plan = data(DESIGN, name)
-    driver = revision(PROBE if full_release else DRIVER)
+    moved = segment == 'remainder'
+    driver = revision(MOVED if moved else PROBE if full_release else DRIVER)
     step = name + '-gate'
     sources = {path: sha(blob(driver, path)) for path in (*COMMON, DIRECTORY + name + '.json')}
     require(sources[DIRECTORY + name + '.json'] == sha(encode(plan)), 'plan drift')
@@ -149,12 +155,31 @@ def natural(name, published, full_release=False):
         records.insert(3, busy)
     else:
         raw = data(at, step + '-raw')
+        rows = plan['rows']
+        if name == 'panel':
+            require(set(raw) == {'initial', 'remainder'} and segment in raw, 'incomplete lanes')
+            rows = [dict(row, lane='bare') for row in rows if row['lane'] == ('scheduled' if moved else 'bare')]
+            require(len(rows) == len(raw[segment]['attempts']) == 16, 'wrong panel coverage')
+            if moved:
+                change = data(driver, 'remainder')
+                require(change == data(at, 'remainder') and change['approval'] == DESIGN and change['decision'] == 'T5'
+                        and change['plan_sha256'] == sha(encode(plan)) and change['allocation'] == DEVICE
+                        and change['rows'] == [{key: row[key] for key in FIELDS} for row in rows]
+                        and plan['runtime'] == DEVICE['runtime'], 'not just the scheduled remainder')
+                initial = raw['initial']['attempts'][-1]['closing']
+                require(boundary(initial)[2] < commit_time(driver)
+                        and boundary(initial)[1] < boundary(raw[segment]['attempts'][0]['begin']['opening'])[1], 'lane order')
+                for path in ('tools/usotail/service.py', 'tools/usotail/bare.py', 'tools/usotail/attest.patch',
+                             DIRECTORY + 'remainder.json'):
+                    sources[path] = sha(blob(driver, path))
+                plan.update(binary=change['binary'], compiled=change['compiled'])
+            raw = raw[segment]
         require(set(raw) == {'registration', 'attempts'} and raw['registration'] == driver, 'driver mismatch')
-        records, rows = raw['attempts'], plan['rows']
+        records = raw['attempts']
     lower = max(commit_time(driver), datetime.fromisoformat(date.replace('Z', '+00:00')).timestamp())
     previous, outcomes, errors = {}, Counter(), Counter()
     for row, item in zip(rows, records, strict=True):
-        key = {field: row[field] for field in ('id', 'arch', 'uid', 'index', 'symbol', 'body', 'macro', 'problem', 'lane')}
+        key = {field: row[field] for field in FIELDS}
         launch = packets(row, plan['kernels'][row['uid']])
         permit = dict(checked=item['begin']['pins']['approval']['checked'], permits={'panel': decision('panel', approved, date)})
         expected = dict(step=step, registration=driver, path='OFF-heuristic/same-function/packet-replay', key=key,
@@ -162,6 +187,8 @@ def natural(name, published, full_release=False):
                         runtime=plan['runtime'], release_sha256=sha(encode(plan['release'])), command=['gate', *launch, '-'])
         if full_release:
             expected['staging'] = 'local-full'
+        if moved:
+            expected.update(amendment='remainder', allocation=DEVICE, argv=['./frame', *expected['command']])
         lane = row['lane']
         previous[lane] = envelope(item, expected, previous.get(lane, (lower, 0)), commit_time(at) + 1,
                                   failed['diagnostic'] if refusal else None)
@@ -173,9 +200,12 @@ def natural(name, published, full_release=False):
                     'not the pre-pick refusal')
         elif end['outcome'] != 'busy':
             require(end['outcome'] == 'complete' and end['status'] == 0, 'unreviewed failure')
-            _, flags, tail = gates(item['stdout'], launch)
+            require(not moved or item['stdout'].startswith(SINGLE), 'no single-device check')
+            _, flags, tail = gates(item['stdout'][len(SINGLE) if moved else 0:], launch)
             require(tail == ['END'], 'unexpected timing')
             errors.update({key: int(value > 0) for key, value in flags.items()})
+    if name == 'panel':
+        require(outcomes == {'complete': 16}, 'incomplete panel')
     return dict(outcomes=outcomes, violations=errors)
 
 
@@ -240,7 +270,7 @@ if __name__ == '__main__':
     summary = dict(pre_pick=natural('local', PROBE), probe=natural('probe', PROBE),
                    local=natural('local', LOCAL_FULL, True))
     if args.panel:
-        summary['panel'] = natural('panel', args.panel)
+        summary['panel'] = {label: natural('panel', args.panel, segment=label) for label in ('initial', 'remainder')}
     if args.hot:
         summary['local_hot'] = local_scores()
     print(encode(summary).decode(), end='')

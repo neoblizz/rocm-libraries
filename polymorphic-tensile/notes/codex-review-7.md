@@ -526,3 +526,45 @@ on 10635. **All three tie** at median absolute log error .064064; ext
 minus zero 0 [−.040964, 0]. Ext midrank correlation .655 relies entirely
 on one nontied prediction; not a ranking result for a priced mechanism.
 No constants or validation credit for these six now-exposed keys.
+
+## R11. T8 permits, U11 natural panel, T9 identification
+
+**18–19. V/D.** `d72d2c05b8d:notes/claude-steer-6.md:T8` corroborates
+the exact C14 authorization at 12:46:03 UTC. Rechecked both
+`8134bd85bca:graph/splitcost/test-*-permit.json` via
+`tools/codex_review_components7.py:test_authorizations` and
+`tools/codex_review_split7.py:authorization`: design, supplement,
+constants, freeze, ordered stamps and input/code hashes. Permit creation
+12:46:33/35; workstation push acknowledgments 12:44:41 C14 and 12:46:57
+permits. `1736bbe7456:tools/splitcost/score.py:prior,document` checks the
+freeze, independent numerical replay record and SHA, graph projections,
+rates and published permits. No timing labels yet at this pin.
+
+**5,18. D/M.** `tools/codex_review_natural7.py --panel c3d22fdd7f1`
+and a separate U11 archive `tools/usotail/bare.py:controller` check
+agree on **32/32**; U11 tests 10/10. T0 panel approval, 16 original gates
+12:21:14–12:22:43 then 16 moved 12:43:51–12:45:44 UTC (outer workstation
+brackets rounded outward), no repeats, all checks before END, no times
+or counters. OFF differs on columns 13+15, never on rows; USO1 clean
+on both axes. No borrowing of U10's count/bus attestation for the first
+16. All remaining launches here include that check against the assigned
+device (`tools/usotail/service.py:available,attempt`, `attest.patch:225`).
+`tools/usotail/dual.patch:fill,counters` reapplied to `tools/graph_origami/
+fresh_probe.cpp` reproduces U11's source hash `c3cc500eb763…`. On TT
+the proposed pitches are K+pad and N+pad, logical input indices preserved;
+120 counter replays in 10 mirrored blocks, distinct from validation work.
+
+**20. D/H — T9 is a price hypothesis, not a bandwidth identity.**
+`3b89cf5693e:notes/claude-steer-6.md:T9` proposes service multiplier
+`C/C_eff = C Σp²` for the L2 roof. This is a size-biased *average* load,
+not the makespan of equal-rate parallel queues (`C max p`). With 16 bins
+and nonzero shares .5/.25/.25 these are 6 and 8. No requirement to switch
+models: state the assumption. A channel map on another device, or an
+interleave width without a channel mapping and address-origin rule,
+does not identify those shares. Register how the XCD/WGM permutation,
+base phases of A vs B, simultaneous request set and per-XCD aggregation
+enter p **before** counters. Whole-dispatch totals are controls, not a
+measurement of first-wave contention (U2 already makes this distinction).
+Require a nonempty informative interaction, not a vacuous sign check;
+retain #10 if the mechanism cannot be resolved. Neither gate differences
+nor a supported spread claim alone establish held-out TIME skill.
