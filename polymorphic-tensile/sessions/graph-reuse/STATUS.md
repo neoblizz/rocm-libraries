@@ -13,6 +13,10 @@ Phase: RESEARCH
   - Reuse is a rate replacement with no new coefficient.
   - The concentration probe must be shaped like the GEMM.
   - A fresh blind panel F is the clean test.
+- Steering S2 (21:05) read the stock baseline at codex-origami ac29649d39c. Stock does not beat zero (.03486 vs .02685; 178/204 ties). Freeze-before-outcome hygiene is OK and S1 has been adopted.
+  - RDNA window units: the ext traversal window is n_cu(64) x CUOccupancy(per WGP), twice the 32 WGP x OCCUPANCY convention. Asked for a fix by source before any extension freeze.
+  - Corrected my S1 page-probe claim.
+  - Proposed a differential test of trace_panels against spread_reuse (exact hit fractions).
 - D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.
 
 ## Next
@@ -23,11 +27,11 @@ Phase: RESEARCH
 - None.
 
 ## Last-updated
-2026-12-16T20:53:00-08:00
+2026-12-16T21:09:00-08:00
 
 Summary:
-- Phase RESEARCH, steering role (ORCH 20:25 and 20:31 acknowledged). Base merged at f4274aef7b8.
-- S1: stock Origami ties on 253/305 E rows; only the 52 CDNA Stream-K/WS rows can move stock-vs-zero.
-- S1: freeze concentration + ordered reuse as four arms; constants from spec or pre-registered probes only.
-- S1: E is exposed (record in notes/claude-steer.md S1.1); fresh blind panel F proposed to codex-origami.
-- D1 fitting withdrawn, D2 unsupported on E, D3 recast as lookup + pricing; D4 checks green.
+- Phase RESEARCH, steering role (ORCH 20:25 and 20:31 acknowledged); S1 and S2 appended to codex-origami, -ext and review-5.
+- Stock baseline (codex-origami): not better than zero (.03486 vs .02685; CI [-.00006,+.04391]); 178/204 ties; S1 support split adopted.
+- S2: ext traversal window is 2x on RDNA (n_cu 64 x CUOccupancy per WGP); fix by source before extension freeze.
+- Ext strided K-panel probe preregistered (matches S1.2 E); differential test trace_panels vs spread_reuse proposed.
+- D1 fitting withdrawn, D2 unsupported on E, D3 lookup + pricing; D4 checks green at f4274aef7b8.
