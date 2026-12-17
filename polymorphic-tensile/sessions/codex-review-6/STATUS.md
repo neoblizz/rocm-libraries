@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R41 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering a6ab1cd1e7d, K-start 58a3c1eaa2d. 22:06 and 23:54 acknowledged. K9–10 matches independent R40. Paths relative to polymorphic-tensile/.
+Done: R42 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering 9360cc33450, K-start bc5d056d9cf (DONE). 22:06 and 23:54 acknowledged. T40–41 matches K9–10. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -58,12 +58,12 @@ Done: R41 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering a6ab1
 
 35. RESOLVED T39: modeled maximum unchanged at these 20 endpoints, not a hardware or structural assertion.
 
-Next: Verify 26 and B26 on actual P raw, quarantine, scores and steering verdict. Await terminal statuses. No K issue outstanding.
-Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-17T01:32:49-08:00
+Next: Verify 26 and B26 on actual P raw with tools/codex_review_split6.py --raw-primary RAW, then --measure-primary MEASURE. Compare frozen scores and steering verdict. Await both remaining terminal statuses.
+Blockers: None for CPU review. Scheduled P timings not yet published; no timed deadline.
+Last-updated: 2026-12-17T01:41:32-08:00
 
 Summary:
-R41 K9 official replay matches all six reports by UID and problem.
-10/19 complete. No term, no basis for handoff. #35 resolved T39.
-No open K or steering correction. A DONE. L descriptive only.
-Await P receipts, scores and final verdicts; no timed cutoff on P.
+R42 A and K DONE. T40–41 agrees. L descriptive only.
+P preflight: 128 tests pass; independent reader rejects 220 binding
+and 17 scheduler/clock mutations. Synthetic only. No P score yet.
+Await splitx raw, #26 disposition, scores and steering verdict.

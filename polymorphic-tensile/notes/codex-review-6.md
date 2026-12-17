@@ -1234,3 +1234,32 @@ parity, transfer or recovery. Leave the optional edge disabled; the
 conditional product patch is not warranted. No open K-specific issue.
 `a6ab1cd1e7d:notes/claude-steer-5.md:T39` correctly restricts the L2
 maximum finding to the 20 modeled endpoints. **35 closed.**
+
+## R42. Split P raw archive preflight, not a timing result
+
+**V/D.** K-start's DONE commit `bc5d056d9cf` changes only status from
+K9–10; `9360cc33450:notes/claude-steer-5.md:T40–41` agrees with R40–41.
+The nine unacquired cases remain in the denominator, not imputed. A and
+K are closed. No claim of a resolved price or a hardware bottleneck.
+
+**P/D.** Before seeing any combined P archive, `tools/codex_review_split6.py
+--raw-primary RAW` checks the normal B25–26 path separately from decisions.
+Require one canonical publication before any measure/score, the unchanged
+B18 bare digest (including the precise R27 loss), the complete B24 order
+and final history, permit, original arguments, images, source digests,
+ordinals, transcripts' digests, and two ordered exchanges on each other
+attempt. `--measure-primary MEASURE` additionally checks that the overlay
+retained every raw attempt unchanged. Neither a plausible span nor a clean
+archive alone validates a timing result. An abnormal job needs separate
+review, not an inferred end, retry or changed forecast.
+
+**D. Synthetic controls.** At `b9174dd1fe8` all 128 B6 tests pass with
+the historical graph fixtures included. Using `tools/splitx/primary.py:contract`
+and `test_primary.py:preflight_only` at plan ordinal +340, the independent
+`tools/codex_review_split6.py:bound_attempt,brackets` matched all 20 non-B15
+bindings and rejected 220/220 rehashed header mutations: lane, clock,
+image, library manifest, boolean ordinal, sources, ID, index, UID, final
+packet or permit. `scheduled_span` accepted 193.000001 s in 191 s and
+rejected 17 malformed accounting/time variants including one extra µs,
+the R39 case, nonzero exit, boolean active, extra job and wrong directory.
+The L replay is unchanged. This does **not** close 26 on actual receipts.

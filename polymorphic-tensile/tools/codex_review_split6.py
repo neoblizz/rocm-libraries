@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_split6.py [--measure L_COMMIT [--aliases LOCAL_DIR PRIMARY_DIR]] [--measure-primary P_COMMIT]."""
+"""Usage: tools/codex_review_split6.py [--measure L_COMMIT [--aliases LOCAL_DIR PRIMARY_DIR]] [--raw-primary RAW] [--measure-primary P]."""
 
 import argparse
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from math import ceil, isfinite
 from pathlib import Path
 import re
@@ -381,6 +381,7 @@ def brackets(entry, previous, until):
     lower = max(previous, created)
     first, last = end['clock_brackets']
     for bracket in (first, last):
+        require(set(bracket) == {'workstation_start', 'workstation_end', 'device_node'}, 'unknown clock field')
         left, right = stamp(bracket['workstation_start']), stamp(bracket['workstation_end'])
         require(lower < left <= right < until and right - left < 15, 'workstation clock not bracketed')
         if head['lane'] == 'local':
@@ -479,6 +480,87 @@ def reallocation():
     return sha(raw)
 
 
+def scheduled_span(first, last, prior, final):
+    old, queued = prior['jobs']
+    _, job = final['jobs']
+    start, end, checked = job['started_utc'], job['ended_utc'], final['checked_utc']
+    for value in (start, end, checked):
+        require(datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ').isoformat() + 'Z' == value, 'scheduler time')
+    completed = queued | dict(state='COMPLETED', started_utc=start, ended_utc=end, exit_code='0:0')
+    expected = prior | dict(active=0, entries=18, jobs=[old, completed], checked_utc=checked)
+    require(encode(expected) == encode(final) and prior['checked_utc'] <= start <= end <= checked,
+            'unrecognized final scheduled history')
+    stamp(first)
+    stamp(last)
+    span = datetime.fromisoformat(last) - datetime.fromisoformat(first)
+    duration = datetime.fromisoformat(end) - datetime.fromisoformat(start)
+    tick = timedelta(microseconds=1)
+    require(0 < span // tick <= duration // tick + 2000001, 'impossible job span')
+    return dict(scheduler=duration // tick, workstation_lower=span // tick, tolerance=2000001)
+
+
+def bound_attempt(entry, number, row, capture, original, permit, build, published):
+    head, end = entry['begin'], entry['end']
+    arch, lane = row['arch'], capture['lane']
+    args = ['measure', *original['begin']['args'][1:14], *capture['packets'], str(capture['workspace'])]
+    expected = dict(id=row['id'], permit=permit, lane=lane, args=args, sources=build['sources'], attempt=number,
+                    image_sha256=build['executables'][arch], library_manifest_sha256=build['artifacts'][arch],
+                    clock='workstation' if arch == LOCAL else 'compute', started_utc=head['started_utc'])
+    require(encode(head) == encode(expected) and set(entry) == {'begin', 'end', 'stderr'}
+            and set(end) == {'state', 'launched_utc', 'ended_utc', 'begin_sha256', 'rc', 'before', 'after',
+                             'stdout', 'stdout_sha256', 'stderr_sha256', 'clock_brackets'}, 'attempt binding')
+    require(isinstance(end['stdout'], list) and all('\n' not in line and '\r' not in line for line in end['stdout']),
+            'malformed transcript')
+    envelope(entry, row, permit['code_pin'], published)
+
+
+def primary_raw(pin, receipts, measured=None):
+    pin = git('rev-parse', pin)
+    git('merge-base', '--is-ancestor', REALLOCATED, pin)
+    git('merge-base', '--is-ancestor', pin, 'origin/pt/codex-splitx')
+    path = 'polymorphic-tensile/' + PRIMARY
+    require(git('log', '--format=%H', REALLOCATED + '..' + pin, '--', path + 'raw.json') == pin
+            and not git('log', '-1', '--format=%H', REALLOCATED + '..' + pin, '--',
+                        path + 'measure.json', path + 'scores.json'), 'raw must be a separate first publication')
+    raw = blob(pin, PRIMARY + 'raw.json')
+    document = parse(raw)
+    attempts = document['attempts']
+    if measured is not None:
+        git('merge-base', '--is-ancestor', pin, measured)
+        require(pin != git('rev-parse', measured) and raw == blob(measured, PRIMARY + 'raw.json')
+                and encode(attempts) == encode(parse(blob(measured, PRIMARY + 'measure.json'))['attempts']),
+                'overlay did not preserve raw attempts')
+    request = parse(blob(REALLOCATED, PRIMARY + 'reallocation.json'))
+    permit, gate_doc, _, build = approval(PRIMARY, PERMIT_P, FREEZE_P, ISSUED_P)
+    frame = parse(blob(SPLIT, PREFIX + 'plan.json'))
+    allowed = {row['id']: row for row in frame['rows'] if row['arch'] == REMOTE and row['id'] in gate_doc['passed']}
+    entries = unique((entry['begin']['id'], entry) for entry in attempts)
+    require(list(entries) == sorted(allowed) and len(entries) == 21 and sha(encode(entries[LOST])) == LOST_SHA,
+            'wrong raw support')
+    bare = [sha(encode(entries[key])) for key in entries if gate_doc['passed'][key]['lane'] == 'bare']
+    require(len(bare) == 12 and sha(encode(sorted(bare))) == BARE_SHA, 'changed B18 bare tranche')
+    wall = dict(bare=transport(), scheduled=datetime.fromisoformat(request['issued_utc']).timestamp())
+    device = dict(bare=stamp(entries[LOST]['end']['ended_utc']), scheduled=0)
+    until = commit_time(pin) + 1
+    for case, row in allowed.items():
+        if case == LOST:
+            continue
+        capture, entry = gate_doc['passed'][case], entries[case]
+        lane = capture['lane']
+        bound_attempt(entry, 0, row, capture, receipts[case], permit, build, pin)
+        require(not entry['stderr'] and device[lane] < stamp(entry['begin']['started_utc']), 'diagnostic or overlap')
+        device[lane] = stamp(entry['end']['ended_utc'])
+        wall[lane] = brackets(entry, wall[lane], until)
+    ordered = [entries[key] for key in request['scheduled_order']]
+    span = scheduled_span(ordered[0]['end']['clock_brackets'][0]['workstation_end'],
+                          ordered[-1]['end']['clock_brackets'][1]['workstation_start'],
+                          request['submitted'], document['accounting'])
+    require(raw == encode(dict(schema='polymorphic-tensile/splitx-raw/1', reallocation_pin=REALLOCATED,
+                               reallocation_sha256=reallocation(), accounting=document['accounting'],
+                               attempts=attempts, elapsed_us=span)), 'unbound raw archive or duration mismatch')
+    return dict(pin=pin, sha256=sha(raw), attempts=len(entries), elapsed_us=span)
+
+
 def measured_row(frame, row, capture, original, attempt, accepted):
     head, end = attempt['begin'], attempt['end']
     lines = end['stdout']
@@ -519,8 +601,9 @@ def timing(pin, receipts, *, prefix=PREFIX, permit_pin=PERMIT_L, freeze_pin=FREE
         git('merge-base', '--is-ancestor', REALLOCATED, pin)
         lost_attempt(receipts)
         refusal(data, grouped, pin)
-        bare = [sha(encode(entry)) for entry in data['attempts'] if entry['begin']['lane'] == 'bare']
-        require(len(bare) == 12 and sha(encode(sorted(bare))) == BARE_SHA, 'changed B18 bare tranche')
+        raw_pin = git('log', '-1', '--format=%H', pin, '--', 'polymorphic-tensile/' + PRIMARY + 'raw.json')
+        require(raw_pin, 'no prior raw publication')
+        primary_raw(raw_pin, receipts, pin)
         git('merge-base', '--is-ancestor', RESUME, pin)
         times['bare'] = max(commit_time(RESUME), transport())
     rows = []
@@ -530,15 +613,9 @@ def timing(pin, receipts, *, prefix=PREFIX, permit_pin=PERMIT_L, freeze_pin=FREE
             continue
         capture = gate_doc['passed'][case]
         original, prediction = receipts[case], frozen['forecasts'][case]
-        expected = ['measure', *original['begin']['args'][1:14], *capture['packets'], str(capture['workspace'])]
         lane = capture['lane']
         for number, entry in enumerate(grouped[case]):
-            head = entry['begin']
-            require(head['permit'] == permit and head['lane'] == lane and head['args'] == expected
-                    and head['sources'] == build['sources'] and head['image_sha256'] == build['executables'][arch]
-                    and head['library_manifest_sha256'] == build['artifacts'][arch]
-                    and encode(head['attempt']) == encode(number), 'invalid binding, lane or attempt')
-            envelope(entry, row, freeze_pin, pin)
+            bound_attempt(entry, number, row, capture, original, permit, build, pin)
             times[lane] = brackets(entry, times.get(lane, commit_time(permit_pin)), commit_time(pin) + 1)
             state = entry['end']['state']
             require((state == 'busy') == (number + 1 < len(grouped[case])), 'retry after dispatch or missing end')
@@ -607,6 +684,7 @@ if __name__ == '__main__':
     parser.add_argument('--measure')
     parser.add_argument('--aliases', type=Path, nargs=2, metavar=('LOCAL_DIR', 'PRIMARY_DIR'))
     parser.add_argument('--primary', default=FREEZE_P)
+    parser.add_argument('--raw-primary')
     parser.add_argument('--measure-primary')
     args = parser.parse_args()
     if args.aliases and not args.measure:
@@ -621,6 +699,8 @@ if __name__ == '__main__':
     audit['interruption'] = lost_attempt(original)
     transport()
     audit['reallocation_sha256'] = reallocation()
+    if args.raw_primary:
+        audit['raw_primary'] = primary_raw(args.raw_primary, original)
     if args.measure:
         observations, support = timing(args.measure, original)
         audit['measured'] = dict(**support, **summary(observations))
