@@ -69,3 +69,55 @@ validate; if unavailable, keep the edge unpriced. The installed ROCm SDK
 counter definitions (`counter_defs.yaml:GRBM_COUNT,GRBM_GUI_ACTIVE`) and
 the CPU graph alone provide no such readings. No hardware rate inferred
 from board snapshots or timing labels; no evaluation-set fit.
+
+## S1. CPU registration, no GPU labels
+
+Run from `polymorphic-tensile/` with `PYTHONPATH=tools` and `python3 -B`.
+`tools/split8/screen.py:inventory,exact_keys` crosswalk the two D3 releases
+(`tools/detaxis/build.sh:devices`, D3 image hashes) and the two additional
+BF16 GridBased families (`tools/split8/devices.sh NEW_DIRECTORY GENERATOR_BUILD`)
+to source at `4f37c8e01cc`. Recompute with `python3 -B -m split8.screen`;
+`--write` creates, never replaces. This reads the actual shipped-logic
+YAML, the serialized table and UID inverse and the main ELF function
+bytes and ABI (`tools/usotail/registry.py:object_table`). Identity is
+release scoped. A top-1 miss will not be repaired by forcing a kernel.
+
+**Disjointness.** `screen.py:exclusions,block_panel,source_uids,admit`
+and `tools/detaxis/registry.py:expand`: ledger 7 revision 2 (both tiers,
+including registered but never timed), F1 source and run keys, D3 and
+column, then all 1,568 wave-1 shapes. Exclude both the nominal source
+UID and typed macro, and the actual device pick, including skips. Join
+the latter by (device release, index) and check UID and typed macro. The
+wave has **842** distinct picks, not just the 803 with a valid gate
+(review-9 S0); even the 58 without a pick exclude their shapes. Close
+the UID/symbol/body alias sets on all three releases. Phase 7's channel
+reader was not a GEMM panel (`notes/codex-chanphase.md:P0,P13`). Hashes
+and counts: `graph/split8/plan.json:history`. The steer-7 `admit` result
+is zero hard/soft hits or warnings. Sixteen informational untyped tiles
+are not typed-macro matches (`tools/steer7/exposure_ledger.py:check`).
+
+**Frame.** `screen.py:compatible,candidate,select` finds 7,930 source
+keys on 226 eligible bodies. Greedily balance dtype/layout, then relative
+grid fill, natural split, size class and typed macro, with stable hash
+tie-break; cap at 64 per dtype/layout and three per macro. Keep unique
+UID, symbol, main text, problem and even numeric index within this panel.
+The last restriction avoids a cross-release index collision; it is not
+a claim that a number identifies a kernel across builds. The result
+(`plan.json:rows,kernels`) is **177** candidates / **94** typed macros:
+
+| dtype | NT | TT | total |
+|---|---:|---:|---:|
+| BF16 | 60 | 49 | 109 |
+| FP16 | 38 | 30 | 68 |
+
+There are 28/8/7 medium and 50/40/44 large (long/mid/short K, cut at
+512 and 4096, like `orchestration/libsample/sample_logic.py:size_class`).
+No NN/TN or small-class inference. All use auto GSU, GSUC=1 and RR=1.
+`natural` is the analytical setting from `ContractionSolution.cpp:calculateAutoGSU`
+on this batch-one GA2 frame, not a measured dispatch. In 94 cases B adds
+g=2 to an unsplit reference. In 35/48 cases B restores natural g=2/4
+relative to the forced-unsplit A. One Equality and 176 GridBased cases;
+the latter use the same zero bias in both arms, not a new epilogue choice.
+The graph prices a warm fixed launch, not bias or host overhead separately.
+Same per-case USO1, FP32 compute, alpha 1, beta 0. No assembly edit or
+pattern database; add an existing helper and repack the same main text.
