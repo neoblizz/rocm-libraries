@@ -1911,3 +1911,59 @@ present in the diff `cbc30b578f0..0cb92e8c984`. R0/R46 apply.
   short minus long only within complete pairs. Resampling problems is
   not resampling independent releases; diagnostics do not change the
   preregistered gate. No alternative knob, ID estimator or winner search.
+
+## R54 — independent panel and denominator replay
+
+[R] Protocol `b42873bb974`. Run `tools/codex_review_struct_panel4.py
+0cb92e8c984 --guards` (`registration,release,exclude,geometry,controls,guards`).
+From `056a9856db3` the immutable panel precedes the immutable topology
+receipt (`29b3a5e09e4` → `0cb92e8c984`). All 15 decimal UIDs reverse
+to their own local indices, symbol SHA and launch metadata. 15 distinct
+tiles with DU, f16 TN, WGM8, static grid, SU32, GA2. Of 25 ID/test
+problem keys, zero matches to MAG (R47, including rejected probes and
+253 E rows on 117 local problems), zero to 863 rows on 174 local
+problems in `cbc30b578f0:graph/measurements.csv`. There are 192
+non-numeric pins in the latter; this is a shape check, not proof of
+every historical kernel. R50 identity result unchanged.
+
+| test scope | problems | independent pin keys | initial groups and intervention |
+|---|---:|---:|---|
+| cap | 6 | 2 | 128 or 64, three each; two N tiles |
+| under | 10 | 6 | 8 (three pairs) or 40 (four singles), g2 |
+| full | 6 | 6 | 64 or 128, three g2 and three g8 |
+
+[D] 10431, 10495 and 10501 cross under/full. 10642 crosses the two under
+subgroups. Not a leak into ID: IC uses 10580 (192 groups); IF, IU use
+10450 (64, 16). But 22 problems are only 11 test pins. Don't interpret
+the six cap contrasts as six observations of transfer to a new kernel.
+
+[V/R] `34a55cd11db:tools/graph_core.py:effective_su,e1_start_count,apply_edit`:
+all 30 cases have ≥32 usable shifted K steps before the edit. Cap: driver
+N→M is **common** to both arms; 2→32 distinct stagger starts for C,
+then 32→2 for F. E1 returns 2 for those ten cases and no proposal
+elsewhere. Neither new cap pin nor IC qualifies for the automatic
+handoff (`c2208e89851:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:useTwoTileColumnBand`,
+UID 366143595390346780 only). Split: both arms have zero stagger and a
+single stagger start; g independent split starts are a separate effect.
+Full M/N/K tiles except the design controls D4–5 (partial N). None of
+this is proof of a subsequently loaded packet or a bitwise claim.
+
+[R] The graph's direct edit of the reference agrees with the ratio of
+the two shipped-relative prices on all 30 cases in **both** topologies.
+Exactly 13 prices change on restoring GRID_FILL, all underfilled:
+IU, ten tests, D4–5. D4 is −47.789463% vs shipped, +0.014697% clamp
+vs shipped, −47.797135% vs clamp. `tools/codex_review_pub4.py --active
+--history --strict --records --tips 93b9a4c7398 0cb92e8c984 b42873bb974`
+binds all eight topology inputs at their respective origins. Rebuilding
+the control does not count as testing a structural repair on hardware.
+
+[R/D] `0cb92e8c984:tools/codex_struct/panel.py:read_pins` uses the
+panel itself as pin input in the git-only table check. Of 12 damaged
+panels, it **accepts six**: empty UID, foreign unique UID, altered symbol
+digest, zero occupancy, changed shift and boolean waves. `--release`
+and `tools/codex_struct/topology.py:binding` each refuse all 12. This is
+not a forecast bypass or evidence of corruption in the original panel.
+Keep the frozen registration immutable. Use `binding`, not bare
+`read_pins`, in all measurement and score paths. Document this difference
+in the git-only invocation; the default check alone is not an identity
+gate.

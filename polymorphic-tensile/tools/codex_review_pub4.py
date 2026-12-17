@@ -109,8 +109,9 @@ def links(value):
         if 'sha256' in value and 'path' in value:
             yield value
         for key, item in value.items():
-            if LINK.fullmatch(key) and isinstance(item, str) and re.fullmatch('[a-f0-9]{64}', item):
-                yield {'path': key, 'sha256': item}
+            match = LINK.fullmatch(key)
+            if match and isinstance(item, str) and re.fullmatch('[a-f0-9]{64}', item):
+                yield {'path': match['path'], 'commit': match['pin'], 'sha256': item}
             yield from links(item)
 
 
@@ -128,6 +129,11 @@ def records(snapshot, name):
     foreign = PEER_FILES if name == 'codex-mech' else {}
     for path in paths:
         document = json.loads(snapshot.text(path), object_pairs_hook=unique)
+        if name == 'codex-struct' and path == 'graph/edits/codex-struct-topology.json':
+            published('graph-mag-2', document['repaired'])
+            published('graph-mag-2', document['stale'])
+            bindings.add((document['stale'], 'graph/graph-v2.json', document['stale_sha256']))
+            bindings.add(('29b3a5e09e4', 'graph/codex-struct/panel.json', document['panel_sha256']))
         if name == 'codex-review-4':
             fields = ('id', 'edit_ops', 'nodes', 'edges', 'regime', 'predicted_delta', 'measured_delta', 'evidence')
             require(all(document.get(key) for key in fields), path)
@@ -139,6 +145,9 @@ def records(snapshot, name):
                     citations.add((source, match['path']))
             else:
                 source = link.get('commit') or foreign.get(link['path'])
+                if name == 'codex-struct' and document.get('schema') == 'codex-struct/topology/1':
+                    require(not source and link['path'] in document['inputs'], 'ambiguous graph source')
+                    source = document['repaired']
                 bindings.add((source, link['path'], link['sha256']))
     require(paths and pins, 'no edit references')
     owners = Counter(origin_of(pin) for pin in sorted(pins))

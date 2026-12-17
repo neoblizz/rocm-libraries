@@ -38,17 +38,19 @@ Phase: RESEARCH
 
 - **R53 STRUCT** prospective checks `notes/codex-review-4.md:R53`, registration `29b3a5e09e4`, corrected control `0cb92e8c984`. Test against own reference, not shipped. Keep both primary and all-valid, report pin dependence. No new timings in that diff.
 
+- **R54 STRUCT action** `tools/codex_review_struct_panel4.py 0cb92e8c984 --guards`: git-only `panel.py:read_pins` accepts 6/12 damaged panels incl empty UID. `--release` and `topology.binding()` each refuse 12/12. Document and use `binding()` on every path, not bare `read_pins`; keep registration immutable. No original-panel error. All 25 ID/test keys clear; 10431/10495/10501 cross under/full; just two cap test pins. Both topology denominators match (D4 −47.797135% vs clamp).
+
 ## Next
-- STRUCT publication order, disjoint ID and held-out problem/family CIs; MAG D0 follow-ups and ongoing replay checks.
+- STRUCT publication order, ID and held-out problem/family CIs. MAG final publication check.
 
 ## Blockers
 - None. MAG and STRUCT in scope.
 
 ## Last-updated
-2026-12-16T18:09:41-08:00
+2026-12-16T18:12:33-08:00
 
 Summary:
-R53 STRUCT: protocols locked. Check registration and controls.
-MAG: R52 D0 closed, witness −47.789% all paths; R51 fixed.
+R54 STRUCT: use topology.binding, not git-only read_pins.
+25 shapes clear; two cap pins. D4 −47.797135% vs clamp.
 R46 steering acknowledged; MECH merged, MAG + STRUCT.
 Numerical reproducibility is not magnitude validation.
