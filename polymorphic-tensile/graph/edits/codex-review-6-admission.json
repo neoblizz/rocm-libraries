@@ -1,0 +1,21 @@
+{
+  "schema": "codex-review-6/evidence-audit/1",
+  "scope": "CPU review only; not a calibration point, dispatch policy or product change",
+  "edit_ops": ["require an evidence gate on measured performance edges; keep every frozen price"],
+  "nodes": ["StaggerU", "K_START_SPREAD", "CONCENTRATION_SERVICE", "SummationSplit", "GRID_FILL", "TIME"],
+  "edges": ["K_START_SPREAD -> CONCENTRATION_SERVICE -> TIME", "SummationSplit -> GRID_FILL -> TIME"],
+  "regime": {
+    "demand": "gfx942 primary, same incumbent, registered probe only for new constants",
+    "split": "gfx942 primary; separate gfx1201 replication; fixed uniform order and one structural split per problem",
+    "exclusions": "prior UID, compiled symbol, unresolved identity proxies and cross-panel overlap",
+    "required": ["approval and registration", "mapping and packet", "committed forecasts before timing", "validated complete repeats", "paired scores against zero by problem and UID"]
+  },
+  "predicted_delta": {
+    "graph_path": "frozen Origami(after) - Origami(before) -> identity and completeness gate -> same quoted weight or no evidence",
+    "admitted_price_change_log": 0,
+    "invalid_record": null,
+    "interpretation": "The audit changes no latency estimate. A refused observation never becomes a zero delta."
+  },
+  "measured_delta": null,
+  "evidence": ["f117d96005a:orchestration/specs/graph-predict-5.md", "tools/codex_review_history6.py:history"]
+}

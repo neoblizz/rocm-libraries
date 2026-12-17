@@ -1,0 +1,71 @@
+# Phase 5: can a frozen graph weight price an unseen incumbent?
+
+Paths are relative to `polymorphic-tensile/` unless prefixed by `projects/` or
+`shared/`. **V** = verified in committed code or data, **D** = derived on CPU,
+**P** = prospective rule. No new GPU measurements by this reviewer.
+
+## R1–R3. Before timing
+
+**P.** `f117d96005a:orchestration/specs/graph-predict-5.md:targets and tracks`
+requires primary gfx942 panels and separate gfx1201 split replication. Count
+only the same-incumbent estimate on the registered support. Keep failures in
+the attempted denominator, ties distinct from missing and the two GPU
+architectures separate. A price published before the outcome join alone is
+not a prospective result. Look for UTC acquisition bounds after registration,
+approval and price freeze, immutable source/plan/image bytes, and a complete
+sequence of validated slots. Do not infer launch switches from the name.
+`graph/edits/codex-review-6-admission.json` records this as an evidence gate,
+not an optimization or a fifth model.
+
+**V.** Demand `3b6cbf59381:notes/codex-demand.md:3` withdraws the local A1
+design before any reported timing. Split `408843c2b43:tools/splitx/replay.py:replay`
+checks the old 16 STRUCT split prices, not prospective observations.
+Steering `b37c39d5f8c:notes/claude-steer-5.md:T1.2` redirects both tracks.
+
+**D.** Run `tools/codex_review_history6.py --keys` for the conservative
+exposure list. Adding `--release <original gfx1201 release directory>`
+verifies the UID reverse table and aliases; this passed locally. Historical
+sources at `f117d96005a`: `graph/measurements.csv`,
+`graph/eval/graph-mag2-{split.csv,sets.json}` including every group,
+`graph/codex-struct/panel.json`, `graph/origami/{panel,fresh}.json` and
+the `data/` sources in `tools/codex_review_history6.py:remote`.
+
+| track | problem keys | macro keys | UID keys | symbol digests | release indices |
+|---|---:|---:|---:|---:|---:|
+| gfx942 | 85 | 45 | 92 | 108 | not portable |
+| gfx1201 | 327 | 108 | 107 | 94 | 97 |
+
+* `prior,local`: the original F exclusions contain 89 indices, **not** 91
+  as stated at `efdd8bc1be5:notes/claude-steer-5.md:115`. Add the eight F
+  kernels, not its three duplicate-problem candidates that did not run. The
+  107 keys retain the prior cross-architecture UID denylist; **97** resolve
+  to these local indices. Unindexed local history spans 58 macro keys. No
+  claim about unknown physical identities beyond the available proxies.
+* `remote,counter_aliases`: recover all 45 shipped P2 source UIDs, even for
+  abandoned plans. Include recorded edit identities too. Cross-check against
+  the reviewed demand tree `3b6cbf59381:graph/origami/counter-{pins,layout,identity}.json`:
+  all nine phase-four gfx942 attempts fall within the UID union. Their
+  symbols add two more digests. This checks identities, not counter validity.
+  Do not compare indices across builds. Additional exclusions versus a
+  narrower frame are not themselves evidence of a leak.
+
+**V/D. Steering checker (corrections 6–7).** At `f99657849b0`,
+`tools/steer5/exposure_ledger.py:279` trusts a schema string and loose
+JSON parsing. On temporary copies of `graph/steer5/exposure-ledger.json`,
+`check` returns 1 on the known UID `0uR2vufj0wCw` but 0 after deleting
+`keys.hard.uid`'s contents. With a pristine ledger it returns 0 for each of
+these one-candidate arrays, including the duplicate-key bypass:
+
+```json
+[{"arch":"gfx942","uid":"0uR2vufj0wCw","uid":"0uZZZZZZZZZ1"}]
+[{"arch":"gfx942","uid":null,"problem":"x","index":false}]
+[{"symbol":"nonsense"}]
+[{"uid":"0uzzzzzzzzzzz"}]
+```
+
+`exposure_ledger.py:192,210,247` omits the group problem keys and adds only
+counter incumbents explicitly. All 30 `phase2-streamk` and 10 `m3` problems
+are outside `keys.hard.problem`; check `graph/eval/graph-mag2-sets.json:groups`
+cells 101 and 201. The prior release symbol set passes on gfx1201; none of
+the 108 gfx942 symbols above is hard. A soft match can still exit zero.
+These are faults in a screen, not evidence of overlap in a timed panel.
