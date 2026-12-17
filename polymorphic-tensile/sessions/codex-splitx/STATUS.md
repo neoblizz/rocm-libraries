@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T9–11, R22 acknowledged. B10 gate P complete: four scheduled passes at 07:42 UTC, 21/25 primary UIDs. B9 local receipts d04d7e9ee1e, replay and independent reduction agree.
-Next: Publish L score. Run splitx.forecast --track P --gate this commit, publish, request dated approval. Preserve all 50 L forecasts.
-Blockers: No gfx942 timing until separate P freeze is approved and permit published. No outstanding queued gate.
-Last-updated: 2026-12-16T23:45:24-08:00
+Done: T9–11 and review-6 R22 acknowledged. B11 freeze P (this commit), gate 4fdb3c77844: 21/25 primary UIDs, four additions, all 50 L forecasts unchanged. Replay matched.
+Next: Request dated APPROVED freeze for B11. Publish L score and independent check. Publish P permit before any timed batches.
+Blockers: No gfx942 timing until separate P freeze approval and permit. No queued gate.
+Last-updated: 2026-12-16T23:47:20-08:00
 
 Summary:
-B10 primary gate in time: 21/25 passed, no late tranche.
-L 29 accepted, 26 UIDs, 25 texts. Publish scores next.
-P needs 4 new prices and its own approval before timing.
-No new device calls, substitutions or retries.
+B11 requests APPROVED freeze <this SHA> plus issued UTC for gfx942.
+P a9675e2b: 4 under, 12 near, 5 full priced, 4 support refusals.
+No primary timing yet. Keep 12 bare and 9 scheduled assignments.
+L 29/35 complete, UID gap −.0691 [−.1243,+.0770] descriptive.

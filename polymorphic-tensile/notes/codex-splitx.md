@@ -635,3 +635,33 @@ four B4 refusals. T9–11 and review-6 R22: **21/25** primary UIDs and
 bodies eligible (under 4/4, near 12/12, full 5/9; bare 12/13, scheduled
 9/12). Only the four newly admitted problems need prices. L's timing
 authority does not cover any of them or the original 17.
+
+## B11 — freeze P [predictions only, before any primary timing]
+
+**Request `APPROVED freeze <full SHA of this commit>` followed by
+`issued <UTC>` for the 21 eligible gfx942 cases only.** T9–11, R22:
+the four B10 passes were the only new forecasts. No timing on silence.
+No primary timing until the dated permit is also published.
+
+`graph/splitx/primary/freeze.json` SHA-256
+`a9675e2ba9fa55f09aa2d89177d5407816eb2995cd9f2ba52208e64bf69548b4`,
+`graph/edits/codex-splitx-primary.json:rows`. B6 extension environment,
+`splitx.forecast --track P --gate 4fdb3c7784457d51403c7eebdc99eca467a6f3f7`:
+byte replay agrees. `tools/splitx/forecast.py:document,additions` uses
+the L model `382475790f9`, including the frozen score code, constants,
+16/16 STRUCT replay, ledger 4 and A6 checks. All **50/50** original
+forecast objects and all six refusals equal L's. Only the four previously
+pending scheduled IDs were added. The prior, gate, support and timing
+track are explicit; no change to the B1 decision rule or to either lane.
+
+Predicted median percent latency change by primary problem, relative to
+the USO1 clamp. Stock and zero both give 0 on all 21; stock does not model
+this schedule. Two combined predictions favor splitting, both underfilled.
+Each gate pass is one distinct UID and text. MDE as in B1, in log units.
+
+| gfx942 | passed / registered | MDE | fixup | all | P3 | rounds |
+|---|---:|---:|---:|---:|---:|---:|
+| overall | 21 / 25 | .277 | +20.85 | +20.85 | −1.09 | 0 |
+| under | 4 / 4 | .635 | +21.40 | +1.36 | −36.20 | −50 |
+| near | 12 / 12 | .366 | +30.51 | +31.20 | −1.18 | 0 |
+| full | 5 / 9 | .568 | +19.58 | +19.58 | +4.40 | 0 |
