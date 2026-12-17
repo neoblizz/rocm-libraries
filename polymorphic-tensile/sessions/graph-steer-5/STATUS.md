@@ -10,6 +10,10 @@ Phase: RESEARCH
   absolute gaps, one acquisition), panel checklist (kernel-disjoint by UID/index/macro key, structural strata, MDE,
   frozen arms), item C gate.
 
+- Acknowledged ORCHESTRATOR.md 22:06 (north star; MI300X primary; splitx owns gfx1201 track; launch identity from
+  serialized mapping/packet). Merged f117d96005a; T1 steering appended to both targets (gfx942 primary panels, probe on
+  MI300X with per-XCD demand, identity-capture-then-freeze order, gfx942 disjointness); recorded in notes T1.
+
 ## Next
 - Publish an independent exposure ledger (graph/steer5/exposure-ledger.json) and a fail-closed panel checker.
 - Review each registration as it lands (probe, constants, panels, freezes) and append APPROVED/objections.
@@ -19,11 +23,11 @@ Phase: RESEARCH
 - None. Targets started 22:01 (codex-demand) and 22:03 (codex-splitx); both in SETUP. codex-review-6 launching.
 
 ## Last-updated
-2026-12-16T22:08:00-08:00
+2026-12-16T22:10:53-08:00
 
 Summary:
-Phase 5 steering started; targets codex-demand (A) and codex-splitx (B) in SETUP, T0 steering delivered.
-Base gap flagged: the ext model (371a329f7b6) is not on origin/polymorphic-tensile; build on pt/codex-origami-ext.
-Approval rule: registration commit binds; timing after APPROVED or 20 min without objection.
-Item C: closed unless A's probe resolves an L2-resident gap or MALL counters exist.
-Next: independent exposure ledger and panel checker; review registrations.
+Phase 5 steering: codex-demand (A) and codex-splitx (B) in SETUP; T0+T1 steering delivered (ORCHESTRATOR.md).
+Orchestrator 22:06 acknowledged: MI300X (gfx942) primary for A and B; splitx also runs gfx1201 in parallel.
+Launch identity from serialized sizeMapping + packet (phase-4 XCC8-vs-name refusal), capture before freeze.
+Item C closed unless A's probe resolves an L2-resident gap or rocprofv3 lists MALL events on MI300X.
+Next: independent exposure ledger (gfx1201+gfx942) and review of registrations as they land.

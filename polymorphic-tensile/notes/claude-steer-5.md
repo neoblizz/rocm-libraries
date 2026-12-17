@@ -123,3 +123,66 @@ The following are exposed. They cannot be held-out data or a source of constants
 E has 87 rows with unknown incumbents (`graph/origami/panel.json:refusals`). So UID-only
 disjointness is not enough: macro keys and problem keys must be excluded too, as the graph-mag2
 rule already says (`graph/eval/graph-mag2-sets.json:rule`).
+
+## 2026-12-16 22:10 PST - T1: north star and MI300X primary (orchestrator 22:06)
+
+### T1.0 Directive received [R]
+
+`sessions/graph-steer-5/ORCHESTRATOR.md` (22:06) and `f117d96005a` (the north star at the top of
+`orchestration/specs/_common.md`, and `notes/decisions.md` 21:59-22:06) say:
+* MI300X (gfx942) is the primary target.
+* codex-demand runs its held-out panel on MI300X incumbents.
+* codex-splitx owns the parallel gfx1201 track (local timing, `gpu-lock.sh`, Origami's analytical
+  gfx1201 path) and also runs its split panel on MI300X as the primary result.
+* Counters run only on remote machines.
+* The phase-4 "MI300X primary refused" was an evidence-validation refusal, not Slurm or policy.
+  The serialized `sizeMapping` carried XCC8 while the forecast assumed XCC1 from the kernel name.
+  Launch identity must come from the actual serialized mapping and packet.
+
+Merged `f117d96005a` into pt/graph-steer-5 at `f39697e2c76`.
+
+### T1.1 Verified source facts behind the T1 steering [V]
+
+* USO on gfx942.
+  * `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/handle.cpp:121-128` sets
+    `uniform_summation_order = 0` for gfx11, gfx120* and gfx942. The comment says uniform
+    summation order disables StaggerU on every arch, and that RDNA is slower with it.
+  * The handle default is 1 (`.../src/include/handle.h:165`).
+  * So enabling USO1 on a gfx942 incumbent is a supported setting whose cost is the product
+    question.
+* WGMXCC. `T/src/ContractionSolution.cpp:1563-1566` takes WGMXCC from
+  `sizeMapping.workGroupMappingXCC`, or NUM_XCD when that is -1. Explicit runtime values override
+  it at `:1576-1583`. The kernel-name token is not read here.
+* The phase-4 refusal record:
+  * `origin/pt/codex-origami-ext:notes/codex-origami-ext.md`, "Primary MI300X frame refused";
+  * bytes `08 00 01 4c` expected against `08 00 08 4c` actual (internalArgs1), on 942:22 and
+    942:3.
+* CDNA concentration. The phase-4 excesses are gfx1201-only, and CDNA is zero by exclusion (ext
+  note, "S1 result"). A gfx942 demand term therefore needs a gfx942 probe.
+
+### T1.2 Steering decisions [D]
+
+1. **Item A.**
+   * Primary panel on gfx942 with USO1 as the primary edit.
+   * The demand x pitch x arithmetic probe moves to an allowed MI300X machine. Additions:
+     * XCC_ID recorded per workgroup;
+     * demand defined per XCD;
+     * footprints at per-XCD L2, MALL and HBM;
+     * the clock measured in-kernel;
+     * counters in a separate pass.
+   * A pitch null on gfx942 (address hashing) is a legitimate result.
+   * On gfx942 "ext" carries no concentration price, so the comparison that tests the new term is
+     ext against ext+demand on identical support.
+2. **Item B.**
+   * Two panels under one frozen design: gfx942 primary (at least 16 UIDs, at most 2 problems per
+     UID) and gfx1201 parallel. Reported separately, never pooled.
+   * USO1 split against clamp on both.
+   * Eligibility from the serialized solution.
+   * g from a structural fill rule against 304 CUs x occupancy on gfx942.
+3. **Launch identity, both items.** Capture identity without timing, then freeze from the captured
+   identity, then time, then check the timed packets equal the captured ones. A mismatch is a
+   refusal.
+4. **Item C** stays closed. On MI300X, if `rocprofv3` lists MALL events, the counter branch of the
+   gate is met and I will decide C on it. Otherwise the probe's per-XCD L2-resident cells decide.
+
+All four are appended to the targets' ORCHESTRATOR.md as T1 (22:10).
