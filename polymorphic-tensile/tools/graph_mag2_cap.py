@@ -60,6 +60,8 @@ RECORD = os.path.join(gc.GRAPH_DIR, "edits", "graph-mag2-m4-cap.json")
 HARNESS = os.path.join(PT, "bench", "gfx1201", "uso_col_parity_ab.sh")
 
 FROZEN_SHA = "7341bed1ff15da6da2ba68820e9450bf82ef944dbd49ae50efe1ad2dbe678922"   # the M4 freeze commit
+# R38: the raw manifest as first published with the measurements (78550a77c99)
+MANIFEST_SHA = "eb0d553be8a3071d32704138357d40df694c068e2a5134010d81cf790c82ce68"
 
 SCHEMA = "polymorphic-tensile/graph-mag2-m4-frozen/1"
 SOLUTION = "10555"
@@ -586,14 +588,26 @@ def cmd_reduce(a):
     return 0
 
 
-def manifest_sha(name):
+def manifest_entries():
+    """The pinned raw manifest (R38): its bytes equal the first publication's, each file once."""
+    if sha256(MANIFEST) != MANIFEST_SHA:
+        raise Refused("the raw manifest is not the pinned 78550a77c99 file")
+    out = {}
     for ln in open(MANIFEST):
         if ln.startswith("#"):
             continue
-        h, f = ln.rstrip("\n").split("  ", 1)
-        if f == name:
-            return h
-    raise Refused(f"raw manifest has no {name}")
+        m = re.fullmatch(r"([0-9a-f]{64})  (\S+)\n", ln)
+        if not m or m.group(2) in out:
+            raise Refused(f"raw manifest: malformed or duplicate line {ln[:80]!r}")
+        out[m.group(2)] = m.group(1)
+    return out
+
+
+def manifest_sha(name):
+    got = manifest_entries().get(name)
+    if got is None:
+        raise Refused(f"raw manifest has no {name}")
+    return got
 
 
 def load_reduced():
@@ -627,6 +641,8 @@ def load_reduced():
         raise Refused("the committed gate table is not the reduction of the committed gate files")
     gate = read_csv(GATE, GATE_COLS, "M4 gate table")
     full = all(len(reps[c["name"]]) == REPEATS for c in cells)
+    if not full:      # R38: the archived evidence must hold every repeat, or no claim is made
+        raise Refused("the archived M4 timing does not hold all four complete repeats per cell")
     return rows, gate, full
 
 

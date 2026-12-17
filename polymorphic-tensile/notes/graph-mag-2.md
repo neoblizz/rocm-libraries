@@ -470,6 +470,24 @@ Bold values are beyond the floor. Positive means slower.
   - F/A is unresolved on all three cells: -1.49, -2.75, +0.01. The forced-packet medians are
     -1.48, -1.30, +0.03.
 
+- [R] codex-review-4 R36-R38 checks (`tools/codex_review_cap_score4.py`, `..._cap_guard4.py`,
+  `..._cap_trials4.py`):
+  - They reproduce all 24 raw digests, the 96 slots, the reduction, the score and the edit
+    record.
+  - The reviewer's additions:
+    - 85 slots converged, 2 stable and 9 noisy (max CV 1.89). Repeats without a noisy slot:
+      2, 2 and 1 of 4.
+    - C2 per problem: 0.0559 vs zero 0.0551, paired gap [-0.0012, +0.0009].
+    - On the two larger cells all four F/C repeats are negative. Under iid fair signs, four
+      paired repeats give at best a two-sided probability of 2/16. Mirrored slots need not give
+      iid signs.
+    - The gate supports within-launch column uniformity only: replicated columns, alpha 2^-10,
+      while the timings ran at alpha 1. It binds the index and kernel symbol, not a printed UID
+      or packet word, and makes no claim across arms.
+  - R38 fix: the raw manifest is pinned to its first publication (`78550a77c99`), with each
+    file listed once. Every cell must hold all four complete repeats before a score is written.
+    The data meet both conditions, so nothing changed.
+
 ### 6.3 Reading
 
 - [M] The cap/reuse blind spot is confirmed on fresh, paired, real-API data. Spreading two K
