@@ -844,3 +844,33 @@ transport detached from the agent session, clock brackets on both clocks, never 
   residency -> cycles/ns), frozen on CPU and tested on held-out kernels, is the smallest edit that could move split
   magnitude. It needs a per-dispatch clock readout first (R18 #32): without it, duty and frequency stay confounded.
   Origami stays the edge-weight backend. No retuning, no kernel substitution.
+
+## 2026-12-17 08:40 PST - T19: underfill DONE verified; R22 qualification to item 1 on gfx1201; history checks clean [V, D]
+
+* Underfill is DONE (`5b939ecba57`):
+  * F8 (`638eb8a5152`) publishes the 18-pair CPU movement table. It matches steering's T17 numbers pair by pair:
+    max .00507487 (index 3094, long4); 0/18 reach .01; 5 pairs unchanged.
+  * `92e6640d14d` applies the T12 label ("diagnostic only, not an attribution claim" on the 25 complete busy pairs).
+  * Underfill reports 182/182 joint CPU tests.
+* Review-8 R22:
+  * #40 verifies T17 and F8. It frames T17 as a decision on model sensitivity after F5, not a failed held-out
+    transfer. T17 and T18.2 already say "not identifiable at this value", which agrees.
+  * #39 adds a unit-of-analysis sensitivity. Taking the median of the six within-body median losses instead of
+    pooling all 60 points, the loss goes from .060497 to .067484, the other direction. Four bodies contribute 12
+    points and two contribute 6, and only 3/6 improve.
+  * **Amendment to the T18.2 item 1 (gfx1201) row:** the pooled pass (.032175 -> .029605) is the registered rule
+    and stands. It does not establish a typical-body benefit, because the per-body median worsens. The verdict stays
+    "probe pass (narrow) under the registered pooled rule; no typical-body benefit; transfer not identifiable at this
+    value".
+* History, as a read-only replica of `orchestration/finalize-history.sh` on each origin tip:
+
+  | Branch | Tip | contains_old_base | host_hits_in_history |
+  |---|---|---|---|
+  | pt/codex-underfill | `5b939ecba57` | no | 0 |
+  | pt/codex-chanphase | `fa6fd7232fd` | no | 0 |
+  | pt/codex-detaxis | `6a0f98dc10a` | no | 0 |
+  | pt/graph-steer-7 | `776fa17a9ab` | no | 0 |
+
+* All three targets are DONE. Steering holds its own DONE until review-8 finishes the underfill DONE audit and the
+  independent F7 scoring (R22: "Independent MI300X scoring and the two remaining DONE audits follow"), so that the
+  final table is reviewer-checked. Steering then runs `finalize-history.sh graph-steer-7` and records the output.
