@@ -21,6 +21,8 @@ from codex_mech_replay import index, number, parse, pinned
 from codex_mech_panel import build, stream_panel
 from codex_mech_forecast import FROZEN, document, forecast
 from codex_mech_score import joined, loss, measured, paired, panels, summarize
+from codex_mech_bounds import guard, limits, ratio_interval
+from codex_mech_sensitivity import diagnose
 
 
 class Admission(unittest.TestCase):
@@ -212,6 +214,36 @@ class Statistics(unittest.TestCase):
             with self.assertRaises(ValueError):
                 loss(value, 0)
         self.assertAlmostEqual(loss(100, 0), loss(-50, 0))
+
+
+class Diagnostics(unittest.TestCase):
+    def test_fixed_frames(self):
+        report = diagnose()['panels']
+        self.assertEqual(report['split']['contrasts'], report['split-direct']['contrasts'])
+        for panel, excluded in [('SP', 'stream/130/sk3/inc'), ('WC', 'stream/121/sk3/inc')]:
+            self.assertEqual(set(report[panel]['keys']) - set(report[panel + '-both']['keys']), {excluded})
+        self.assertEqual(len(report['SP']['without_kernel']), 4)
+        self.assertGreater(report['SP']['gap_range'][0], 0)
+
+    def test_halfspaces(self):
+        self.assertEqual(ratio_interval((1, 1), (1, 0), 1.25, 1.5), [.25, .5])
+        self.assertEqual(ratio_interval((2, -1), (1, 0), 1.25, 1.5), [.5, .75])
+        self.assertIsNone(ratio_interval((1, 2), (1, 2), 1.1, 2))
+        with self.assertRaises(ValueError):
+            ratio_interval((1, 1), (1, -1), 0, 1)
+
+    def test_guard_witnesses(self):
+        result = guard(limits())
+        self.assertEqual([row['cell'] for row in result['predictions']], ['116', '117'])
+        self.assertEqual([row['cell'] for row in result['zero_cut_controls']], ['104'])
+        for row in result['predictions']:
+            case = row['consistency']
+            self.assertLess(case['observed_pct'] + case['margin_pp'], case['min_pct_without_sk_charges'])
+            self.assertTrue(0 < case['necessary_partial_ratio_cap'] < .5)
+            self.assertIsNone(case['exposure_interval'])
+        for edge in result['overlay']['edges']:
+            self.assertEqual(edge['magnitude']['form'], 'unpriced')
+            self.assertEqual(edge['confidence'], 'unrated')
 
 
 class Structure(unittest.TestCase):
