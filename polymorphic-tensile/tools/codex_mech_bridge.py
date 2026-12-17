@@ -2,7 +2,9 @@
 """Usage: python3 tools/codex_mech_bridge.py [--check]  # graph-core closure and keyed comparison plan."""
 
 import argparse
-from dataclasses import replace
+from dataclasses import asdict, replace
+from functools import cache
+from hashlib import sha256
 import json
 from math import isclose
 from pathlib import Path
@@ -39,7 +41,7 @@ def merge(doc, overlay):
                     'incomplete graph price')
 
 
-def projection(guard=False, cut=False):
+def document(guard, cut):
     graph = json.loads(source('graph/graph-v2.json'))
     frozen = json.loads(pinned('graph/edits/codex-mech-frozen.json', FREEZE))
     merge(graph, frozen['overlay'])
@@ -47,6 +49,11 @@ def projection(guard=False, cut=False):
         merge(graph, json.loads(pinned('graph/edits/codex-mech-guard.json', DIAGNOSTIC))['overlay'])
     if cut:
         graph['edges'] = [edge for edge in graph['edges'] if edge['id'] != IDLE]
+    return graph
+
+
+def projection(guard=False, cut=False):
+    graph = document(guard, cut)
     with tempfile.TemporaryDirectory() as directory:
         primary = Path(directory) / 'graph-v2.json'
         legacy = Path(directory) / 'param-graph.json'
@@ -56,6 +63,24 @@ def projection(guard=False, cut=False):
     for edge in result.v2['edges']:
         require(edge['src'] in result.nodes and edge['dst'] in result.nodes, 'unresolved endpoint')
     return result
+
+
+def fingerprint(value):
+    return sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).digest()
+
+
+@cache
+def seals():
+    """Only these pinned trials, services and normalized graph views are implemented by price()."""
+    trials = frozenset(fingerprint(row) for row in scored().values())
+    params = json.loads(pinned('graph/edits/codex-mech-frozen.json', FREEZE))['constants']
+    views = set()
+    for guard in (False, True):
+        for cut in (False, True):
+            view = document(guard, cut)
+            view['edges'] = [core._internal(edge) for edge in view['edges']]
+            views.add(fingerprint(view))
+    return trials, fingerprint(params), frozenset(views)
 
 
 def closure(graph, row):
@@ -79,7 +104,11 @@ def closure(graph, row):
 
 
 def price(graph, row, params):
-    """Session projection only: canonical edit semantics, frozen services, no default core price."""
+    """Sealed replay, not a generic predictor. Unknown evidence or edge semantics must not be priced."""
+    trials, constants, views = seals()
+    require(fingerprint(row) in trials, 'unverified trial binding')
+    require(fingerprint(graph.v2) in views, 'invalid partial-service replacement or changed graph definition')
+    require(type(params) is Services and fingerprint(asdict(params)) == constants, 'unverified service parameters')
     closure(graph, row)
     inputs = {key: row[key] for key in ('key', 'cohort', 'arm', 'reference', 'arch', 'kernel', 'tile',
                                        'regime', 'edit', 'base_edit')}

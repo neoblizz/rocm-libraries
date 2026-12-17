@@ -535,6 +535,19 @@ across different benchmark protocols. No use of K12 or 10424 for a
 disjoint comparison, including aliases. Misleading comparisons of
 different denominators would be worse than empty coverage.
 
+**R22 correction (replay only).** I reproduced the reviewer's five
+mispriced faults in seven at `5e8aad9d9e8`. Partial-service edges with
+the right ID but different formula, sign or endpoint and rows missing
+an incumbent UID or edited index reached a numeric answer. Published
+inputs were not affected. `tools/codex_mech_bridge.py:document,seals,price`
+now admits only the original typed records, fixed services and
+independently reconstructed normalized v2 views (ordinary, the idle
+cut, the explicit unpriced guard, or both). It is not a general graph
+evaluator. `tools/test_codex_mech.py:Diagnostics` checks changed and
+absent bindings and edge definitions. Prediction change on the 43
+accepted rows: zero; the same 3 prices change on the cut and 17 abstain
+under the guard. `graph/codex-mech/bridge.json` unchanged.
+
 **M3 extension freeze.** Peer design `3ad736bf4c1`, probe table
 only. Before consulting peer prices or timing outcomes, apply the
 unchanged model to 203–205 and 207–209. Freeze the exact affine
