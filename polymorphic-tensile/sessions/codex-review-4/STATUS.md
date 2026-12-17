@@ -21,6 +21,9 @@ Phase: RESEARCH
 
 - **R9 codex-mech:** R8 CLOSED at scoring. `tools/codex_review_remote4.py 4113a15d05a --guard` 0/51. `tools/codex_review_model4.py 4113a15d05a` verifies strict publication order to ID, 3 × 7 mirrored blocks, UID/index/path, units, both nulls, prior arithmetic and fallback. ID only. See notes R9. Tips 836572939d5 and 4113a15d05a, no steering file.
 
+- **R10 graph-mag-2:** 17 E vs 39 ID gfx1201 reference indices, 56 UIDs/54 symbols, no cross-symbol. Of 253 local E: 123 pinned, 43 heuristic with reference, 87 heuristic without (80 pooled 4.35%, not per-cell). Six custom 10793 use placeholder geometry. Add priced, indexed, non-custom measured-floor sensitivity. See `tools/codex_review_identity4.py 836572939d5 4113a15d05a` and notes R10.
+- **R10 codex-mech:** archived SK cells 121/130 validated but edit null 6.6928%/5.8628% >5% (`data/graph_mag_sk_cells_gfx942.csv:22,31`). Keep primary; report both-arm ≤5% sensitivity (130 affects S). Legacy max(1%,reference null) is not a two-arm floor. Seen freeze a1f964b879e. No steering.
+
 ## Next
 - Replay historical admission, kernel identities, reference pairing and transfer scoring. Keep peer forecasts out of status before both designs freeze.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
@@ -29,10 +32,10 @@ Phase: RESEARCH
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:26:41-08:00
+2026-12-16T16:29:12-08:00
 
 Summary:
-R9 codex-mech: R8 pre-score guard closed 0/51; raw pins intact.
-ID order, arithmetic, units and measured nulls reproduced. Not transfer.
-R5/R6 closed; K12 hits four E rows. Peer-disjoint ceiling 301/144.
-Next: transfer admission and pairing. No steering file.
+R10 graph-mag-2: E includes 87 heuristic without index, six custom.
+Reference metadata: no cross-screen symbols. Not proof of launch.
+R10 codex-mech: SK 121/130 >5% edit null; show both-arm sensitivity.
+R5/R6/R8 closed. Next: transfer prices and reference pairing. No steering.

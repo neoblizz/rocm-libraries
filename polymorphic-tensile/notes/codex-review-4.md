@@ -377,3 +377,57 @@ negative handoff diagnostic is rejected under the predeclared rule and
 the original fallback survives. Keep fitted and incumbent-anchored
 contrasts distinct from the prospective prior. These two kernels alone
 cannot establish generalization, performance parity or a USO guarantee.
+
+## R10 — index aliases and repeatability in the back-tests
+
+[R] `tools/codex_review_identity4.py 836572939d5 4113a15d05a` uses the
+read-only local reference metadata, not a device. `resolve` pins eight
+compressed tables including the direct and reverse maps; R's two maps
+and TN table also agree with `graph/codex-mech/gate.txt:5,9–10`. Each
+of the 56 indices round-trips through the UID map. Only **54 distinct
+symbols**: 10425/10653 and 10447/10613 are aliases, both pairs on the
+excluded side. No symbol shared between the 17 mapped E and 39 earlier
+ID incl. service indices. All 115 `graph_mag_{,split_}probe_gfx1201.csv`
+kernel names and macro shapes agree with their own indices. R's integer
+UID encodes as `0uR2wNKBRGvK`; all seven split receipts agree with the
+reference (`graph/codex-mech/replay.json:split`).
+
+[V/R] Of 253 gfx1201 E rows, 123 say pinned and 43 more have a heuristic
+reference index. These are **reference** lookups, not proof of which
+binary actually ran in the historical experiments. Type, transposes and
+160 macro shapes agree. The other six are 10793 `wvSplitK`: synthetic
+1×1×1, stagger absent (`tools/graph_core_ingest.py:src_uso_perf`), not
+evidence that a new camping cost is accurate. The other 87 rows lack an
+index and are all heuristic. Of these 80 come from `e2_shapes_gfx1201.csv`
+with a pooled 4.35% SD, **not** a per-cell noise floor
+(`tools/graph_core_ingest.py:264,src_e2`). Do not promote this proxy.
+
+[R] Re-used round 3's readers unchanged, with archived raw logs:
+
+```
+tools/codex_review_tierraw.py 2692906ac14 --times
+tools/codex_review_sktime3.py 2692906ac14 --published
+```
+
+`2692906ac14` is the graph-mag tip merged into `9b1cc2fa33a`; identical
+split and SK source blobs (`git diff` on `data/graph_mag_{split,sk}*`).
+Use this pre-merge tip, not the merge: `tools/codex_review_pub3.py:introduced`
+rejects the extra merge record. Split: 35 probe calls, 329 archived timing
+slots read, one truncated repeat quarantined, six complete problems with
+288 calls (seven noisy); 6144×128×10752 exceeds 3% null, leaving five
+(`data/graph_mag_split_cells_gfx1201.csv:18,22`). Stream: all 720 timing
+echoes and 630 saved fields match. Only 21 have pass/pass validation at
+probe. Importantly **121 and 130** have edit nulls 6.6928% and 5.8628%,
+not their reported floors 4.4271% and 1% (`data/graph_mag_sk_cells_gfx942.csv:22,31`).
+The legacy floor uses max(1%, reference null), not both arms
+(`tools/codex_review_sktime3.py:reduce_cell`). The source retention rule
+does not imply that both arms have ≤5% noise.
+
+[D] Keep each declared scoreboard. Additional R0 diagnostics on fixed
+predictions: show E without missing indices, synthetic custom geometry and
+non-same-kernel/unpriced edits, then restrict to measured floors. On the
+archive compare S+P with **both** trial-arm nulls ≤5%, and compare the
+published split ratio against same-repeat ratios directly reconstructed
+from slots (median across four repeats). Use the independent paired
+interval, plus leave-one-kernel-out point ranges where multiple reference
+kernels exist. No re-estimation, new primary endpoint or automatic enable.

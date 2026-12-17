@@ -53,6 +53,13 @@
     "holdout": {
       "revision": "ebf1d9b8718", "eligible": 305, "problems": 145,
       "unresolved_indices": 87, "LOCO_control_exposed": 28,
+      "reference_screen": {
+        "resolution": "local gfx1201 metadata only; not proof of historical dispatch",
+        "mapped_e_rows": 166, "mapped_e_indices": 17, "prior_id_indices": 39,
+        "distinct_uids": 56, "symbols": 54, "symbol_overlap": 0,
+        "custom_geometry_rows": 6, "unresolved_pooled_sd_rows": 80,
+        "evidence": "tools/codex_review_identity4.py:audit; notes/codex-review-4.md:R10"
+      },
       "peer_K12_overlap": 4, "conditional_peer_disjoint_max_rows": 301,
       "synthetic_changed_admissions_or_regenerations": 5, "faults": 6,
       "evidence": "tools/codex_review_holdout4.py:holdout,exposure,gate; notes/codex-review-4.md:R5"
