@@ -359,7 +359,7 @@ Using max(SD, mirror) leaves 43/43 directions, 40/43 (93.0%) sizes,
 and 0/40 ext sizes within that larger floor. The three not clearing two
 SDs are `s8-0b814832018fd29f`, `s8-82c6cbb599255551` and `s8-64fcbdd1550360b8`.
 All 43 exceed one SD (human review per `projects/hipblaslt/harness/PROFILING.md`,
-not a release gate). Max host/event .2372, no slot ≥1; host enqueue is
+not a release gate). Max host/event .2371, no slot ≥1; host enqueue is
 not a clock check (`tools/splitx/probe.cpp:timed`).
 
 **Descriptive cuts, not additional tests.** `scores.json:descriptive.strata.natural`
@@ -430,3 +430,38 @@ export PYTHONPATH=tools OPENBLAS_NUM_THREADS=1 HIP_VISIBLE_DEVICES=-1
 python3 -B -m split8.replay
 python3 -B -m split8.score
 ```
+
+## S7. Reproduction and tests (CPU only)
+
+Replayed S1 (`split8.screen`), S2 (`split8.protocol` with the original
+531 packets), S3 (`split8.wave2`), both native builds' S4 forecasts
+(`split8.freeze`), actual exposure and raw archive (`split8.peer`,
+`split8.archive`) and S6 (`split8.score`). All reproduced byte for byte.
+The prediction and acquisition commits remain `a281a3b5082` and
+`776601a9376`; the score and edit were published at `8f2dc320ed3`.
+
+`tools/split8/test_replay.py:test_independent_slot_and_cycle_reduction`
+recomputes the ratios, mirrors, SDs, signs, rank and paired bootstrap
+directly from 1,376 event slots and endpoint cycle pairs. It does not
+call the scorer to derive the reference. The initial cross-check assumed
+all prices were distinct; `s8-ed216374c9fc5329` and `s8-4655dda1cc2fbd60`
+tie at +79.0850648845%. Correcting that assumption and assigning average
+ranks reproduced ρ .962056859, also checked with SciPy. No change to the
+frozen rule, primary result or score bytes. The other checks include
+missing and repeated launches, work on a refused shard, changed clocks or
+cap, bad rehashed packet/gate/slot transcripts and post-hoc price edits.
+
+```sh
+# Same exports as S6. 44 passed: 19 split8, 25 splitx.
+python3 -B -m pytest -q -p no:cacheprovider tools/split8/test_replay.py tools/splitx/test_splitx_score.py
+ruff check --no-cache tools/split8/{replay,score,test_replay}.py
+```
+
+The separate legacy `tools/graph_origami/test_score.py` run in the
+current checkout had 12 passes and **one failed historical prerequisite**:
+`test_loco_is_invariant_without_other_study` calls `tools/graph_origami/freeze.py:inputs`
+which requires the `e10dc962140` graph, blob `8ba8fdb9`. The current graph
+is `d9aa2102`, unchanged from `origin/polymorphic-tensile` at `cc9208a86bb`.
+That same test passed unmodified in a private export with its pinned graph
+and stock binding. No check disabled or shared graph edited. Ruff and
+`git diff --check` passed; `pre-commit` is not installed.

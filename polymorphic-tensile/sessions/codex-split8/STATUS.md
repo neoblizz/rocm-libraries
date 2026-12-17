@@ -1,8 +1,8 @@
 Phase: WRITEUP
-Done: S0–S6. Review-9 S0/PRE-DECODE and steer-8 S1–S3 acknowledged. 57 disjoint forecasts, CPU and raw replay, 43 gated pairs, scores 0d6ea8ed, measured edit 6ec4a145, ptq ledger.
-Next: Independent statistical and rejection tests; verify current base and history before finalizing.
+Done: S0–S7. Review-9 S0/PRE-DECODE and steer-8 S1–S4 acknowledged (pool released before wave 3). 43 verified pairs, scores 0d6ea8ed, measured edit 6ec4a145, ptq ledger. 44 tests pass; legacy LOCO needs its pinned graph, passed on that export.
+Next: Finalize history and check the current base and remote tip.
 Blockers: None. GPU 0,6 admission guard stopped 14/57, no launches or retries. Clocks sampled, not pinned; no rate price.
-Last-updated: 2026-12-17T10:50:19-08:00
+Last-updated: 2026-12-17T10:54:16-08:00
 
 Summary:
 Primary: ext .33955 beats zero .61701, gap −.27746 [−.40435, −.15811] on 43/57.
