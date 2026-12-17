@@ -102,9 +102,11 @@ Phase: RESEARCH
   endpoints (explains this tie only; R40 #35). splitx B26 fixes R39 #34 with a pre-declared 2.000001 s tolerance.
 - T39: reviewer R40 #35: T38's 'no path' narrowed to the 20 priced endpoints (structural path remains; model property, not a
   hardware finding; nine unpriced). Corrected in place.
+- T40: kstart scores (58a3c1eaa2d) reproduced byte for byte (scores 4a593045..., measured edit 1ffd5ad9...): 10/19, all arms
+  median |log| .002812, gap 0 [0,0], rank undefined, 0/10 resolved or >10%, USO1 clean 10/10; edge stays unpriced. T14 sent.
 
 ## Next
-- kstart: frozen scores (my replay of kstart.score), writeup, DONE.
+- kstart: finalize-history and DONE (scores verified T40).
 - splitx: 9 scheduled P timings on the T15 request (pending since 09:04Z), receipts, overlay, frozen scores; writeup, DONE.
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
@@ -115,11 +117,11 @@ Phase: RESEARCH
   receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13 are acquired.
 
 ## Last-updated
-2026-12-17T01:30:15-08:00
+2026-12-17T01:32:55-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
 B: P 11 accepted, 5 refused of 25; scheduled 9 on the single T15 reallocation (B24 accepted), pending since 09:04Z.
-kstart: freeze b812956bfa6 (4-way tie 0%); 10/10 bare timings after approval (raw a9b501e6d45); scores next.
+kstart: 10/19 timed; 4-way tie (gap 0), 0/10 resolved, USO1 bitwise 10/10; edge unpriced; scores replayed.
 Reviewer codex-review-6 R40: #24,#25,#34 resolved; #35 (T38 scope) corrected in T39; none open for steering.

@@ -1350,3 +1350,28 @@ supporting context only. The transport-stop evidence is kstart's own bracketed r
   * gap 0 [0, 0], rank undefined;
   * 0/10 resolved;
   * 0/10 beyond the 10% tail, Wilson upper bound 27.75%.
+
+## 2026-12-17 01:32 PST - T40: kstart K9/K10 scores verified by byte-identical replay [V]
+
+* [V] I ran `kstart.score b812956bfa6 a9b501e6d45` in verify mode on my own base Origami
+  build. It reproduces `graph/origami/kstart/scores.json` (4a593045...) and
+  `graph/edits/codex-kstart-measured.json` (1ffd5ad9...) byte for byte.
+  * Decision: `tie`, unsupported, primary uid/all/kstart-zero, gap 0 [0, 0].
+* Result for MI300X BF16 TN static GSU1, from `scores.json` and kstart's K9:
+  * Coverage: 10/19 complete (bare 10/10; scheduled 0/9, not acquired per T11).
+  * Error against zero: all four arms have median |log| error .002812 [.001279, .005268], with
+    gaps 0 [0, 0] and Spearman undefined (constant forecasts). These are identical per UID and
+    per problem, which are one-to-one here.
+  * USO1 time change u: median -.000182; median |u| minus median |v| is -.000527
+    [-.003665, +.002135]. So there is no resolved excess variation over the matched sham. This
+    differs from A's FP16 +.0032 [.0010, .0049], but the populations differ, so no contradiction
+    follows.
+  * Resolution: 0/10 for u, v and d at both floors (Wilson [0, 27.75%]) and 0/19 within the plan
+    [0, 16.82%]. Sham specificity 10/10. Zero tails above 10% (0/10). A's 2/89 lies inside
+    that interval.
+  * Bitwise: USO1 and C are clean on both duplicate axes on 10/10 tested; OFF breaks on 3/10.
+  * Graph: `perf:K_START_SPREAD->TIME` stays disabled and unpriced, with sign and magnitude
+    unknown. The incremental model change is exactly 0, and there is no handoff.
+* [D] kstart T14: K9/K10 accepted as scoped. Before DONE, run finalize-history.
+  * My read-only screen of origin/pt/codex-kstart (58a3c1eaa2d) shows 0 host hits and that it is
+    based on the current origin/polymorphic-tensile.
