@@ -439,3 +439,50 @@ integration commit. The coordinated planner default is now `logic-row-v1`
 (`polymorphic-tensile/phase13/CONTRACT.md`, 12:30 merge log). The combined
 CPU suite passed 136 tests, four real-input cases passed separately, and
 the native CLI row handoff and 43 existing tuning-store tests passed again.
+
+## E2: device application, not prediction accuracy (December 18, 2026)
+
+**CPU evidence, before any device access.** Copied the E1c host source
+archive tree to private storage. Under `ptpool.sh nogpu`, compared each
+file below to `git show e08c461685e:<path>` by SHA-256, required all six
+matches, applied just `git diff --binary e08c461685e 04ea93860a3 --
+projects/hipblaslt/library`, then repeated the check against the product.
+All paths below are relative to `projects/hipblaslt/library/src/amd_detail/rocblaslt/src`.
+
+| File | E1c source = base | After = product |
+|---|---|---|
+| `TuningCacheStore.cpp` | `1059c1b494f79eec3b0243de9acfaec924214b59f5ad6daaa453ab6154efd9ed` | `28ab07dd8fe3097f4272f35586ebb1393ffecc0302b8372a7447c403951b8b60` |
+| `UserDrivenTuningParser.cpp` | `cbeda2cc62c57d55d7d734e292c1866e910aaf164deaa98ed616609d3420316a` | `c637f259c897d41392f5c7e9eb30951e20ec6edadb5352827461833846ae1b8a` |
+| `include/TuningCacheStore.hpp` | `a59d47a5bacdfcc86212d2c277199cba14828d1ac6baf39bdaa9d950eda5805a` | `3738f60af0b09f863078b4f7f77da75029848ad8b218a866035f7f9494f07905` |
+| `include/UserDrivenTuningParser.hpp` | `3509840628744cb81728cf80e2fc432e2853420acd6c2d2878ea5ddb45c63050` | `5f5eb5f8c2876fa13bd9d4673e76b4018d9128bd81cfbd6cc772f936d8e90a0c` |
+| `rocblaslt_auxiliary.cpp` | `25beb43c369921c883766fb14aef59d31ec76a3e5a9e61144d665f989a83120c` | `de3ac822434d4bb80786d05596d632fbafb254183887403cb0f91a467800801e` |
+| `tensile_host.cpp` | `b32ced22cf2bf9b7ce9811e9280ca86b7c8849afb7eaab98864a91c8fda2ea3c` | `5e3d30df42e00439a4e035a8cc8de4e2c5c38f6deae8becd4fa8bea01da20d83` |
+
+Fresh Ninja Release configure with the E1c cache's compilers, gfx942,
+client on, generator off, private install prefix and private copy of the
+same ROCm CMake source. `cmake --build build --target hipblaslt
+hipblaslt-bench --parallel 32` passed. Private `evidence/configure.json`
+contains the complete argv, `CMakeCache.txt` SHA-256
+`f9a0dca6066ff917e01d482c9c062566fe5d0265343dd050365e19ac26576b78`.
+Set `PROJECT_VERSION_TWEAK:STRING=04ea93860a35e57605fb60f92697ee9f7d7e639f`
+and checked the generated `hipblaslt-version.h` for that full value.
+This is the patch identity, not a claim that the entire archive is a Git
+checkout. Both cache fields `git_sha` and `git_version` must carry it
+(`projects/hipblaslt/CMakeLists.txt:43`, `UserDrivenTuningParser.cpp:currentBuildStamp`,
+`TuningCacheStore.cpp:sameOverlayBuild`, `optgraph/overlay.py:overlay_rows`).
+No new assembly: test dispatch against E1c's original code objects, not
+assembly A/B. Harness database unset; pattern check skipped.
+
+**Steering amendment A1.** Before any E2 launch, restrict the exposed
+E1c winners to keys accepted by unmodified `04ea93860a3`'s
+`optgraph/bench.py:check_key`. It does not support FNUZ outputs. Use the
+public C++ `GemmInstance::initialize` overload without `GemmTuning`
+(`library/src/amd_detail/hipblaslt-ext.cpp:959`); the stock client passes
+a tuning object even at defaults (`clients/common/include/testing_matmul.hpp:6744`),
+which takes priority at `tensile_host.cpp:7865`. The C `hipblasLtMatmul`
+path lacks that approval: `rocblaslt_auxiliary.cpp:problem_override_from_file`
+does not call `setGemmTuningOverlay`, unlike `rocblaslt_algo_get_heuristic_cpp`.
+The selected cases need real launch geometry in addition to identity:
+both arms can have the same single symbol. Evidence anchor:
+`ba0e25cf448:polymorphic-tensile/graph/codex-sweep12p/e1b-freeze.json`,
+`rows[i].witness[arm].stages[].launch`. No device verdict yet.

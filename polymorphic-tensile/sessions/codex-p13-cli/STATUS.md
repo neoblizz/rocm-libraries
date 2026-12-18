@@ -1,6 +1,9 @@
-Phase: DONE
+Phase: E2
 
 Done:
+- E2 ACK steering 12:43, amendment A1 12:47 and R249–252. No product changes in E2. Restrict selection by full key admission; use a C++ no-tuning consumer plus real launch geometry. No FNUZ output extension in this experiment.
+- Verified 6/6 originals against e08c461685e and 6/6 patched against 04ea93860a3. Fresh masked pool host and bench build passed (-j32, 127 GiB free after); full product SHA stamped. Evidence copied privately.
+- E2 relaunch only. ACK R244–248: Track C closed at 36f5ee448a7; R228 device evidence still needed. Product stays pinned at 04ea93860a3; merge-only history on pt/p13-cli.
 - M1: all six commands, three verifier interfaces and CPU fixtures integrated. ACK 11:07 disk rule, 11:14/11:43 C++ extension and merge-only history. No rebase or force-push after steering's correction.
 - ACK 11:19–11:55 and R178–215: E1b gave no verdict. Product gate and parser fixes passed. Steering alone owns timing and scoring; Track C ran no GPU jobs and touched no pool data.
 - E1c pin a205a691ac77e394029e62d8a9ee1f0b69e5e0e5 only. Roster fe5e70356a0ddb2265400043fe3a2db4bc9d19614df1e2d3f26b158a2999444e; 2,720 argv JSONL 183ad5600a028240c8e10187829fa14a5752798937305ca1334b554950766fdc. ACK R223–225 and 12:18:03 D37 launch. The loader inventory is newly pinned by E1c.
@@ -18,16 +21,17 @@ Done:
 - Final combined CPU suite 136 passed, real integration 4 passed, native handoff and existing 43/43 cache tests passed. Removed own build trees.
 
 Next:
+- E2: freeze full-key A1 selection, plan and price exact incumbents, pin dispatch observer and public consumer, then post prereg commit for review-13. No GPU use before a written steering relay.
 - Merge candidate c3cec637697: integrated by steering via 32740984a21 (R233). No product changes pending.
 - None for Track C. ACK R237–239: final integration review passed at 04ea93860a3, including identical gfx942 dry runs and no mock delivery.
 
 Blockers:
-- None. GPU deployment validation remains a separate nightly item, outside today's scope.
+- No build blocker. Device steps gated by steering after review-13. Symbols alone cannot distinguish the A1 arms; check real geometry.
 
-Last-updated: 2026-12-18T12:33:15-08:00
+Last-updated: 2026-12-18T12:49:18-08:00
 
 Summary:
-DONE. ACK R237–239: integrated 04ea93860a3, history clean, builds removed.
-136 masked + 4 integrated + 43 cache tests and native handoff passed.
-Six CLI commands, default-off C++ delivery, no retuning or mock delivery.
-D37 PASS 265/272 at a205a691ac7; exposed sign check only, not GPU overlay proof.
+E2 ACK 12:43 and A1, R249–252. 6/6 hashes both sides, masked build OK.
+No product change. Next: full keys, public C++ launch geometry, preregistration.
+No GPU use until review-13 verdict relayed by steering.
+Merge-only pt/p13-cli; no retuning, substitutions or retries.
