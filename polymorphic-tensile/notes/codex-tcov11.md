@@ -1243,3 +1243,16 @@ comparisons against E83 `graph/eval11/l13-score.json` `f39f4f675a43…`.
 `graph/edits/codex-tcov11-l13-observed.json:measured_delta` `715f9d10adcc…`.
 **To eval11:** T2c.7 release is `32fc8d9e9ff` on origin. Use that
 revision with `plain.py` for E84, not the earlier prospective draft.
+
+## Interim reconciliation [through E83, not an L14 estimate]
+
+`cpu python3 -B -m tcov11.reconcile --preview` under D22a,
+`tools/tcov11/reconcile.py:released,withdrawn,measured,counts`:
+all 210 source files, **33** new serialized tables / **289,111** keys,
+31 public proofs on 26 files. 521 registrations = **437** timed in
+six files (L11 and L13) + 84 permanently retired (L12). The E73
+screen's 179 are not supply: subtract 32 bound failures to get a
+retrospective upper bound of 147, *before* E73 exclusions. The
+remaining singleton at the E82 cut includes none of the 84. The
+final table will report source, release, predicate, proof, exclusion
+and observed counts separately. 38 masked module tests, Ruff clean.

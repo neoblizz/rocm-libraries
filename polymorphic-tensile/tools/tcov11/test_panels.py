@@ -95,3 +95,32 @@ def test_selector_checks_identity_and_both_endpoints():
     assert preflight.check(frame, refused, ['case'])['refused'] == ['case']
     with pytest.raises(ValueError, match='missed E75'):
         preflight.check(frame, positive, ['case'])
+
+
+def test_coverage_does_not_impute_withdrawn_timings_or_drop_zero_key_cells():
+    from tcov11 import reconcile
+
+    item = dict(keys=5, solutions=3, initial_legal=0, extension='x4e', scheduled=4, proofs=1,
+                withdrawn=2, predicate_refused=1, illegal_registered=1, timed=0)
+    reconcile.screened(item, 'L12', dict(eligible=3, bound_size_multiple=1, exposed=1))
+    totals = reconcile.counts([item])
+    assert totals['registered'] == totals['withdrawn'] == 2
+    assert totals['timed'] == totals['timed_files'] == 0
+    assert totals['eligible'] == 3 and totals['illegal_registered'] == 1
+    with pytest.raises(ValueError, match='incomplete key screen'):
+        reconcile.screened(item, 'L12', dict(eligible=4))
+    with pytest.raises(ValueError, match='incomplete key screen'):
+        reconcile.screened(item, 'L12', dict(eligible=-1, exposed=6))
+    reconcile.screened(item, 'L12', dict(exposed=5))
+    assert item['eligible'] == 0
+
+
+def test_joint_registration_overlap_even_if_link_extent_changes():
+    from collections import defaultdict
+    from tcov11 import reconcile
+
+    seen = defaultdict(set)
+    rows = parse((census.OUT / 'x4pa-plan.json').read_bytes())['rows']
+    reconcile.include(rows[0], seen)
+    with pytest.raises(ValueError, match='overlap: code'):
+        reconcile.include(dict(rows[1], code=rows[0]['code']), seen)
