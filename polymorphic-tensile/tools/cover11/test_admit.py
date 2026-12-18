@@ -45,3 +45,13 @@ def test_x2_primaries_have_separate_seeds_and_no_pressure(group, seed):
     assert admit.primary(group, None) == dict(seed=seed, draws=10000, GA3=['Fp', 'zero'])
     with pytest.raises(ValueError, match='no pressure calibration'):
         admit.primary(group, dict(primary='Fp8', profile='graph/cover11/fp8-array-rates.json'))
+
+
+def test_gradient_does_not_rewrite_earlier_exposure_sets_or_transfer_an_fp8_profile():
+    assert admit.proof_set('L3') == ('x1',)
+    for group in ('L4', 'L5', 'L6'):
+        assert set(admit.proof_set(group)) == {'x1', 'x2i', 'x2v'}
+    assert set(admit.proof_set('L7')) == {'x1', 'x2v', 'x2i', 'x2g'}
+    assert admit.primary('L7', None) == dict(seed=11007, draws=10000, GA2=['F2+GA3', 'Fp'])
+    with pytest.raises(ValueError, match='no new pressure'):
+        admit.primary('L7', dict(primary='Fp8'))

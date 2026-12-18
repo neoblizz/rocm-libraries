@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/cover11/cpu.sh python3 -m cover11.admit {L3,L4,L5,L6} EVALUATOR_GATE_COMMIT [--write]."""
+"""Usage: tools/cover11/cpu.sh python3 -m cover11.admit {L3,L4,L5,L6,L7} EVALUATOR_GATE_COMMIT [--write]."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -21,10 +21,13 @@ from perfwave9.trace import metadata
 
 HISTORY = 'c5ca8bf2ddae8acd1c26e46321e298862b2a8b90177fd2e36c2c689f625ef940'
 FIRST = 'f702986ac7c1205d57e185281543be81524d7882e963f7a2cf0476b982a9d5c3'
-EXTENSIONS = {'L3': 'x1', 'L4': 'x1', 'L5': 'x2v', 'L6': 'x2i'}
+EXTENSIONS = {'L3': 'x1', 'L4': 'x1', 'L5': 'x2v', 'L6': 'x2i', 'L7': 'x2g'}
 DEFINITION = 'd711bbb93e656cee7690b894b5cb04f84e202727'
 SECONDARY = 'e5dd3c8d66456fb98c03d527994c800cb6c139de'
 WAVE = '8e5efbf466e9b4bff7621bff256de0ed9e5f4d12'
+GRAD_RELEASE = 'c9ac5a9fdf8fba8ab39114cff83ca56fcefa7115'
+GRADIENT = 'd90d1e612caa13cf11b6d270876f003536d1dde2'
+DISCLOSURE = 'b05982c6137e70973a2b60c4a26848ababe3a61f'
 FILES = ('plan.json', 'kernels.json', 'screen.json', 'packets.tsv', 'jobs.json', 'gate.json')
 
 
@@ -36,6 +39,15 @@ def replicas(rows, group):
     return sorted(case for cell in strata.values() for _, case in sorted(cell)[:max(2, ceil(len(cell) / 10))])
 
 
+def proof_set(group):
+    if group == 'L3':
+        return ('x1',)
+    if group in ('L4', 'L5', 'L6'):
+        return ('x1', 'x2i', 'x2v')
+    require(group == 'L7', 'unknown proof wave')
+    return ('x1', 'x2g', 'x2i', 'x2v')
+
+
 def exclusions(frame):
     group = frame['cohort']
     target = EXTENSIONS[group]
@@ -43,8 +55,11 @@ def exclusions(frame):
     git('merge-base', '--is-ancestor', revision, 'origin/pt/codex-cover11')
     source = sha(verified(census.OUTPUT, revision))
     signatures, reports, proofs = {}, {}, {}
-    for extension in (['x1'] if group == 'L3' else sorted(set(EXTENSIONS.values()))):
+    for extension in proof_set(group):
         raw = verified(census.OUT / (extension + '-exclusions.json'), revision)
+        if group == 'L7':
+            require(raw == verified(census.OUT / (extension + '-exclusions.json'), GRAD_RELEASE),
+                    'changed C39 proof release')
         report = parse(raw)
         require(report['extension'] == extension and report['source'] == source == frame['census_sha256'],
                 'wrong coverage ledger')
@@ -62,7 +77,7 @@ def exclusions(frame):
             and ledger['proof_rows'] == sum(len(report['proofs']) for report in reports.values()),
             'wrong exposure set')
     if group != 'L3':
-        require(revision == WAVE and ledger['proof_ledgers'] == signatures, 'incomplete joint exclusions')
+        require(ledger['proof_ledgers'] == signatures, 'incomplete joint exclusions')
     return reports, signatures
 
 
@@ -88,8 +103,17 @@ def history(revision, reports, frame, registration):
             require(all(audit['peer_sha256'][name + '.json'] == digest for name, digest in digests.items()),
                     'changed L3 exposure')
         else:
-            require(earlier['cover_revision'] == WAVE
-                    and earlier['history']['proof_ledgers'] == frame['history']['proof_ledgers'], 'mixed proof waves')
+            ledgers = {name: frame['history']['proof_ledgers'][name] for name in proof_set(group)}
+            require(earlier['cover_revision'] == WAVE and earlier['history']['proof_ledgers'] == ledgers,
+                    'mixed proof waves')
+        if frame['cohort'] == 'L7':
+            prior = parse(verified(census.OUT / (group.lower() + '-admission.json'), GRAD_RELEASE))
+            for slot in ('plan.json', 'gate.json'):
+                original = sha(blob(prefix + slot, DISCLOSURE))
+                require(original == prior['peer_sha256'][slot] == sha(blob(prefix + slot, revision)),
+                        'changed prior registration or gate')
+                if slot == 'gate.json' and 'gate' in expected:
+                    digests['gate'] = original
         require(earlier['cohort'] == group and expected == digests and raw == blob(prefix + 'plan.json', revision),
                 'changed predecessor exposure')
         incumbents.extend(earlier['rows'])
@@ -102,6 +126,9 @@ def history(revision, reports, frame, registration):
 
 
 def primary(group, calibration):
+    if group == 'L7':
+        require(calibration is None, 'no new pressure calibration on L7')
+        return dict(seed=11007, draws=10000, GA2=['F2+GA3', 'Fp'])
     if group in ('L3', 'L5', 'L6'):
         require(calibration is None, 'no pressure calibration on ' + group)
         return dict(seed=11000 + int(group[1:]), draws=10000, GA3=['Fp', 'zero'])
@@ -202,7 +229,13 @@ def registration(group, peer):
     require(frame['primary'] == primary(group, frame.get('calibration')) and frame['edit'] == 'gsu_strict'
             and frame['abi'] == wire.abi(frame) and wire.extension(frame) == EXTENSIONS[group]
             and frame['seed'] == 9421100 + int(group[1:]), 'wrong typed split contract')
-    if group != 'L3':
+    if group == 'L7':
+        require(frame['extension'] == 'x2g' and frame['forecasts'] == {'codex-cover11': 'all'}
+                and frame['cover_revision'] in (GRAD_RELEASE, GRADIENT)
+                and all((row['ga'], row['natural'], row['parts']) == (2, 1, 2) for row in frame['rows']),
+                'not the D18 gradient contract')
+        git('merge-base', '--is-ancestor', DISCLOSURE, revision)
+    elif group != 'L3':
         require(frame['extension'] == EXTENSIONS[group] and frame['forecasts'] == {'codex-cover11': 'all'}
                 and frame['cover_revision'] == WAVE and frame['prerequisite']['secondary_definition'] == SECONDARY,
                 'not the joint registration')

@@ -1422,3 +1422,47 @@ be slower: they start from *different incumbents*, never paired inverses.
 
 These are changes to protected split launches, not gains over alternate
 kernels or evidence that a different method should be picked per case.
+
+## C42. D18 accepted; L7 publication protocol [before registration]
+
+**Claim.** S12 at `3cd109a4b93:notes/claude-steer-11.md` approved
+C29/C40. On **all** registered fresh X2g GA2 1→2 rows, frozen F2+GA3
+has lower median absolute log error than Fp (upper paired 95% endpoint
+< 0, 10,000 body draws, seed 11007). This is confirmatory, unlike the
+GA2 secondaries in C41. No GA3 trial. Secondaries versus F0 and zero.
+
+**Command and done.** The interface is C39 `c9ac5a9fdf8`; the price
+is C40 `d90d1e612ca:tools/cover11/gradient.py:prices,project`. Check
+`Fp == F2` **not** `Fp == F0` for this panel. Require C37's ABI,
+two-output gates throughout and C28-style UID/symbol/body/problem
+closure over the four releases plus L (121,863 entries). Recheck prior
+registrations **and** gate bytes against E29 and their original admission
+records. `tools/cover11/admit.py:proof_set,history,primary,registration`
+keeps the three earlier waves distinct. No new calibration. 69 masked
+tests passed. Reconcile the wire to the actual evaluator registration
+before admission, without changing the price or any eligibility rule.
+Use this checkpoint and the final evaluator gate, then the separate
+admission commit as model pin:
+
+```sh
+tools/cover11/cpu.sh python3 -B -m cover11.admit L7 GATE_PIN --write
+tools/cover11/cpu.sh python3 -B -m cover11.footprint L7 --write --ledger
+# Push admission and footprint before pricing.
+tools/cover11/cpu.sh python3 -B -m cover11.forecast L7 --write
+orchestration/bin/ptq freeze graph/cover11/held-l7.json
+# Push the registry, vector, graph record and bills within registration +45 min.
+orchestration/bin/ptq check-frozen graph/cover11/held-l7.json
+tools/cover11/cpu.sh tools/cover11/replay.sh L7
+# Only on P7 public disclosure:
+tools/cover11/cpu.sh python3 -B -m cover11.results L7 SCORE_PIN --write --ledger
+```
+
+**Resolution denominator check.** On E29 GA3 first passes S12's counts
+use `abs(observed) > floor_pp` alone. `tools/eval10/score.py:resolution,audit_method`
+also requires confirmation for small effects when computing `resolved`.
+Replaying both on the same `b05982c6137:graph/eval11/l{4,5,6}-labels.jsonl`
+via `tools/cover11/results.py:load,bind` gives method/always-slower/total:
+L4 Fp8 923/917/992 vs 913/909/975 with confirmation; L5 Fp 1,411/1,422/1,478
+vs 1,405/1,417/1,466; L6 Fp 1,342/1,350/1,391 vs 1,336/1,345/1,385.
+C41 retains the registered definition. Neither denominator makes the
+gain calls reliable. This distinction does not affect the primary error.

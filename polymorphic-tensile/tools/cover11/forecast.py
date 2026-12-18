@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/cover11/cpu.sh python3 -m cover11.forecast --check | {L3,L4,L5,L6} [--write]. No timing labels."""
+"""Usage: tools/cover11/cpu.sh python3 -m cover11.forecast --check | {L3,L4,L5,L6,L7} [--write]. No timing labels."""
 
 import argparse
 from collections import Counter
@@ -37,6 +37,9 @@ def graph_paths(previous, methods, group='L3'):
     paths['Fp'] = 'No FNUZ pressure profile -> frozen F0 base clocks and native reduction -> TIME'
     if group == 'L6':
         paths['Fp'] = 'No i8 pressure profile -> frozen F0 base clocks and native reduction -> TIME'
+    if group == 'L7':
+        paths['Fp'] = previous['graph_paths']['Fp']
+        paths['F2'] = 'Different BF16 B-gradient helper -> native post -> F2 = Fp before refill'
     paths['Fp-reuse'] = 'L2_MISS_BYTES / padded FNUZ FLOPs -> frozen phase-9 profiles -> compute -> overlap -> TIME'
     paths['Fp8'] = 'Same pressure as Fp-reuse -> exposed FP8 array profiles -> compute -> overlap -> TIME'
     paths['zero'] = 'No-change comparator; no clock, traffic or refill claim'
@@ -142,7 +145,7 @@ def document(group, pin, model):
     admission = parse(proof)
     frame, packets, binding = material(group, admission)
     wrappers = {name: sha(verified(TOOLS / name, pin)) for name in SOURCES}
-    if group in ('L5', 'L6'):
+    if group in ('L5', 'L6', 'L7'):
         wrappers['secondary.py'] = sha(verified(TOOLS / 'secondary.py', admit.SECONDARY))
         require(wrappers['secondary.py'] == sha(verified(TOOLS / 'secondary.py', pin)), 'changed E16 definition')
     operations = [operation for operation in previous['ops'] if operation.get('name') != 'Fp+M']
@@ -151,7 +154,15 @@ def document(group, pin, model):
     rates = calibration(frame, pin)
     comparisons = ['GA2: F2+GA3 minus F0 and zero', 'Spearman', 'resolution', 'direction',
                    'A/B/D', 'output width', 'layout', 'macro area', 'size']
-    if group in ('L5', 'L6'):
+    if group == 'L7':
+        from cover11 import gradient
+
+        wrappers['gradient.py'] = sha(verified(TOOLS / 'gradient.py', admit.GRADIENT))
+        require(wrappers['gradient.py'] == sha(verified(TOOLS / 'gradient.py', pin)), 'changed D18 price')
+        operations[-1]['edit'] = 'BF16 B-gradient, same USO1 incumbent; GA2 1 to 2 including native post and bias scratch'
+        methods = secondary.METHODS
+        rows, components = gradient.prices(frame, packets, parent, profile)
+    elif group in ('L5', 'L6'):
         methods = secondary.METHODS
         comparisons.append('GA2 overall and 1->2: F2+GA3 minus Fp, F0 and zero')
         rows, components = secondary.prices(frame, packets, parent, profile)
@@ -182,6 +193,8 @@ def document(group, pin, model):
                   inherited=previous['inherited'], wrapper=wrappers, refill=profile, disjoint_sha256=sha(proof),
                   coverage=admission['checks'], components_sha256=sha(components), rows=rows,
                   fallback=Counter(row['native_fallback'] or 'inline' for row in rows.values()))
+    if group == 'L7':
+        result['regime'] = 'MI300X gfx942 304 CU 750 W; BF16 NT B-gradient, GA2 1 to 2 only, protected ST, same incumbent'
     return result, components
 
 

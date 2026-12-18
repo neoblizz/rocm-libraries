@@ -8,6 +8,13 @@ from graph_origami.evidence import parse, sha
 from perfwave9.panel import compact
 
 
+def test_bf16_gradient_points_to_the_parent_pressure_clock_not_the_fallback():
+    previous = parse(replicate.HELD.read_bytes())
+    paths = forecast.graph_paths(previous, secondary.METHODS, 'L7')
+    assert paths['Fp'] == previous['graph_paths']['Fp'] and 'native post' in paths['F2']
+    assert 'F2 = Fp' in paths['F2'] and 'Fp8' not in paths and 'Fp-reuse' not in paths
+
+
 def test_prediction_record_selects_method_not_incumbent():
     previous = parse(replicate.HELD.read_bytes())
     paths = forecast.graph_paths(previous, price.METHODS)

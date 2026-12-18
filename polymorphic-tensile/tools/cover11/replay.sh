@@ -2,7 +2,7 @@
 # Usage: tools/cover11/cpu.sh tools/cover11/replay.sh L3 (from polymorphic-tensile/).
 set -euo pipefail
 test /dev/dxg -ef /dev/null
-[[ $1 =~ ^L[3-6]$ ]]
+[[ $1 =~ ^L[3-7]$ ]]
 base=$PWD
 artifact="graph/cover11/held-${1,,}.json"
 pin=$(git log --format=%H --diff-filter=A -- "$artifact")
