@@ -2060,3 +2060,72 @@ budgets, not a zero-shot switch. Half-budget GA2 capture alone cannot
 distinguish P1 from sorting by output area. Preregister the queue,
 cost unit, budget, ties, weighting, baseline and verification rule
 before a disjoint test. R128–131 sent to steering and affected sessions.
+
+## R132 — D29b cannot pass on the residual X3f shard alone
+
+`b2f41c87c93:notes/claude-steer-12.md:S35` pushed 09:07:30 PST.
+Relayed before the timing release: “timing starts after this push”
+would include S05, whereas “S06 and any later” excludes it. Require
+the explicit group rule before interpreting a result. Count all
+eligible non-null additions including unresolved, not just resolved
+ones. Use one 15:00 cut per binding; `tools/steer12/screen_test.py:additions`
+does not enforce the cutoff, grouping, uniqueness or n≥300 itself.
+This estimates the incidence of **resolved** gains, not the probability
+of an actual speedup on an unresolved row.
+
+`screen_test.py:upper` at zero gains gives 1−.025^(1/n). Even 0/363
+has upper .0101107. The first possible pass is 0/368 (.0099741),
+not 0/300. At n=886 the boundary is 3 (.0098632) vs 4 (.0115187).
+Do not combine inv03 with the S06 binding to achieve a pass.
+
+`97210f69b24:notes/claude-steer-12.md:S36` pushed 09:09:29 PST
+accepts R131 and adds D29c, 20% P1 minus area paired share on SG2,
+seed 12009; D29 remains half vs .5, seed 12008. `screen_test.py:main,shares`
+uses plan order for point ties if labels are ordered but **sample order**
+for bootstrap ties. Verify explicit P1 (not implicit `predicted_delta`),
+order and whole roster externally. Report how many draws contain no
+gains: those are dropped and an entirely empty distribution would index
+an empty list, not support a pass. S36 should cite R131 for ranking and
+R130 for native post (708 unprofiled outputs and 346 different helpers).
+GA2 at 10% is 57 vs area 43–44, so not uniformly worse either.
+
+## R133 — S05/S06 admitted and priced; S08 only registered
+
+`tools/review12_snapshot.sh 75230d911d7 env PYTHONPATH=tools:tools/demand python3 -BP "$PWD/tools/review12_slurm.py" gate S05 S06`
+after routing ABI3f/3s checks through the C20 stash per
+`tools/sweep12s/transport.py:check_x3`. Both M3000108, eight distinct
+HIP/SMI buses each, 1002:74a1:00 and positive clocks, SPX/NPS1, 750 W.
+S05 job 624118 `14a0bb2007a8`, 12 exact pairs in 11 batches, 5 clock
+samples, 552.869 s push margin, lanes 0–3 once and 4–7 twice. S06
+624117 `85bc8a311d1b`, 886 pairs, 131 batches, 97 samples, 707.881 s.
+No timings in either gate.
+
+`python3 -B tools/review12_release.py 164689017dd S05` and `S06`
+match 09:10:22 PST price freezes `307a33762701` and `c4446407e803`.
+Two and 90 planned repeats. S06 13/212 GA3 D19 long and 674 GA2 D28
+candidates. `80ec3c5f16c` pushed 09:10:36 PST; both `sNN-timed-freeze.json`
+SHA256s `f5573fa1bebe`, `2418d4fb9d36` match `orchestration/ledger/frozen.json`,
+plan, prices, gate and unchanged binding `ae9e5ea847de`. Require live
+timed receipts, 60 s margins, seals and reveals before any credit.
+
+Append `S08@a3917296cf5 BOUND@75230d911d7` to R128. Seed 12208,
+425 → 160 exact X3f pairs, closure `0b961ab8a58c`; 49 leads, 49
+problems and 42 components, matching bound 42. S07+S08+residual
+now at most 362 X3f pairs before gates.
+
+## R134 — G2 sealed; exposed SG negative control reproduced
+
+`9a5a755d7c1` origin push 09:06:18 PST, edit `2c0b304ce386`.
+`tools/sign12/pricing.py:Premium,schedule,apply,calculate` uses R122's
+G1b table, not G1a or an exposed adjustment. On support S becomes
+S−R+2100H; T unchanged. Outside, keep P1. `73bfbe71b1e:notes/codex-sweep12p.md`
+accepts the distinct SG2 contract: 1,000 ordered rows, always-slower
+primary and direct paired net vs P1, not a numbered sweep or D19 input.
+
+Masked snapshot `bb4a3646827`: `ptq check-frozen graph/edits/codex-sign12-sign.json`,
+21 `tools/sign12` tests passed. `tools/cover11/cpu.sh python3 -B -m sign12.sg_replay`
+reproduces `graph/codex-sign12/sg-replay.json` `5acb2d5594ce` exactly.
+On 567 **exposed SG** removals: 337 active; 7 wins, 10 losses and 3
+unresolved calls removed, two losses kept, no new calls. +3 vs P1
+still −2 vs always slower; median absolute log error **worse** by
+.072208. No held-out SG2 result. R132–134 sent to steering and peers.

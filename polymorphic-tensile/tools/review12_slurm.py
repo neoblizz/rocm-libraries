@@ -89,6 +89,8 @@ def audit(group, kind):
     devices(folder, plan)
     for name, digest in plan['files'].items():
         source = DATA if name.startswith('stage/') else transport.STASH
+        if name.startswith(('d21/abi3f/', 'd21/abi3s/')):
+            source = DATA / 'c20'
         require(sha((source / name).read_bytes()) == digest, 'staged input drift: ' + name)
     packets = verified(path(group, 'packets.tsv'), pin)
     require(sha(packets) == plan['files'][f'stage/{group}/packets.tsv'], 'packet drift')
