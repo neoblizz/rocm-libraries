@@ -2411,3 +2411,36 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 - Deadlines: "not feasible" by 14:30; candidate by 15:30.
 - The FNUZ verifier extension follows R255's answer. Its owner is Track C, after E2's preregistration is gated.
 - If either change misses review by about 17:30, it stays a candidate on its track branch, and the EOD product remains `04ea93860a3` plus documentation.
+
+## 2026-12-18 13:12 PST - S67: R256 splits the blockers; Track B relaunched to price auto-split edits; Track C takes the FNUZ admission after E2's preregistration [V, D]
+
+**R256 [V, review-13; confirmed with the masked CLI].**
+- All 80 FNUZ-output GA2 removal wins are also `GlobalSplitU: -1` in the exact incumbent.
+- Across the 113 timing-rule wins, the fixes needed are:
+  - 80 need both fixes, auto-split planning and FNUZ admission;
+  - 32 need only the auto-split fix (31 GA3 removals and the admitted addition, row 21);
+  - one, row 87 (an FNUZ addition on an explicit GSU 1 Equality incumbent), needs only the FNUZ fix plus the addition opt-in. The stock CLI already plans its GSU 1->2 edit.
+- Descriptive, not a claim: every timing-rule *removal* win on E1c's exposed roster sits on an automatic-split incumbent, where `calculateAutoGSU` chose split 2 and split 1 measured faster. The base rate of automatic splits among all removal candidates has not been counted, so no mechanism is claimed [H].
+
+**Track B relaunched at 13:09:57 [D]** (spec `orchestration/specs/codex-p13-origami-autogsu.md`).
+- Track A's design note (13:06): at `04ea93860a3`, `edit_delta/score.py.in:check_derived_changes,incumbent` refuse an edit whose `from` differs from the raw `-1`, or that carries an unknown derivation. The new auto-split edits would be queued but unpriced, leaving no predicted delta before measurement for 112 of the 113 wins.
+- B's change:
+  - accept exactly `derived_changes.AutoGSU = [-1, from]`, with `WorkspaceCheck` changing only the requested split;
+  - price from base `GlobalSplitU = from`;
+  - do not recompute `calculateAutoGSU`; Track A owns TensileLite semantics, and B checks consistency only;
+  - keep every other refusal.
+
+**Track C's FNUZ admission (13:05:14) [D].**
+- This is a separate gated candidate, started after the E2 preregistration is posted.
+- Scope:
+  - encode FNUZ outputs exactly as the tuning cache does;
+  - FNUZ bias, aux and scale defaults from the client sources;
+  - echo checks;
+  - a read-only replay of every E1c FNUZ row's raw logs through the stricter parser;
+  - a native overlay test with an FNUZ-output key.
+- "Not feasible" by 14:30; candidate by 15:30.
+
+**Schedule.**
+- Three product candidates (A, B, C-FNUZ) are due by 15:30. Each needs a review-13 MERGE OK; anything not reviewed by 17:30 stays on its track branch.
+- E2 continues independently on the library patch at `04ea93860a3`.
+- A stretch option for after integration: if the fixes land by about 15:30, a preregistered, kernel-disjoint product run on the pool would be the first product-level held-out test. It would freeze plan and predictions before timing. This is undecided [D pending].
