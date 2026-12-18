@@ -188,3 +188,32 @@ hashes, PICK/BIND, SPACE, PACK, GATE, calls and end markers against
 750 W caps, consistent SKU array, clocks present at boundaries and idle
 exit receipts. They do not require S and T outputs to match each other.
 R8–R12 sent to steering. No open-panel outcomes in this review.
+
+## R13 — publication before the EA supplement; correct idle wording
+
+The remote-tracking reflog for d41ffb900e6 records a fetch by 20:22:49
+PST. `traffic-part01-1:result/start.json` carries that revision and
+04:22:14.659 UTC Dec 18 pool time. The three brackets in
+`b7d030a9b55:graph/add11/pool-clock.tsv` all give a local lead ≥52.205 s.
+Using that offset puts start at 20:23:06.864 PST or later, over 17 s
+after the fetch. My periodic observer alone (20:23:13) would not prove
+it. This is a cross-clock estimate assuming stable skew, supported by
+the staged commit, not a new timestamp. S5 in 233a682bd1f:notes/claude-steer-11.md
+should say first **sampled** busy, not first work at 20:24: the pilot
+started about 20:21:22 (R8). One-minute sampling misses short runs.
+
+## R14 — gfx1260 target is a resource mock, not priced hardware
+
+Verified 28664e5d8eb:handoff/origami-gfx1260/*.patch on a separate
+`git archive 268675db651 shared/origami`. Applied all three patches
+with whitespace errors fatal. Device hidden throughout. With the CMake
+flags from `tools/cpu11/replay.sh:gfx1260` (specifically
+ORIGAMI_BUILD_TESTING=ON; my first configuration with BUILD_TESTS
+found no tests and does not count), 31 assertions in 2 target tests,
+255/255 CTest with `--no-tests=error`. The compiled `tools/cpu11/mock.cpp`
+on input `32 128 229376 1020 8 1` returned four waves, 229376 bytes,
+55/55 distinct in-range coordinates; fake device pricing refused. LLVM
+`AMDGPUBaseInfo.cpp:1240,1417` distinguishes mode-limited allocation and
+architectural VGPR addresses. Do not advertise target launchability.
+R13–R14 sent. History scan `tools/review9_history.sh` clean at 2aa8f7a9d60,
+d41ffb900e6, 5a2de7075d4, 28664e5d8eb, 233a682bd1f and 0331d7d7d5f.
