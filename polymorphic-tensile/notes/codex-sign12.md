@@ -695,3 +695,105 @@ The absolute final term is <.003 on these 38 errors. **Hypothesis**:
 study the *relative* K-loop/overlap cost next, not another multiplier
 on the join. Absolute errors do not identify the cause or exclude
 missing waits masked by overcharges elsewhere. G1a remains refused.
+
+### G3b. SG2 held-out verdict — reject the join replacement
+
+**No sign win. Magnitude significantly worse.** On the 1,000 fresh
+scalar FNUZ GA3 removals the edge **never added a gain call**. It
+cancelled 21 wins, 23 losses and 5 unresolved calls. The small positive
+point contrast with P1 is not evidence of improvement. No post-reveal
+change to support, price, thresholds, fallback or model. ACK R142–147.
+
+**Primary, all rows.** Seed 12006, 10,000 paired body draws in the
+original order. 70 resolved faster, 905 slower, 25 unresolved. W/L/U
+are outcomes **among gain calls**, net is W−L. Both forecasts had zero
+exact zeros so strict and binary hits happened to agree.
+
+| Method | calls | W/L/U | net vs slower | hits / 975 | precision | recall |
+|---|---:|---:|---:|---:|---:|---:|
+| always slower | 0 | 0/0/0 | 0 | 905 | undefined | 0/70 |
+| P1 | 58 | 23/27/8 | −4 | 901 | 23/58 | 23/70 |
+| P1+S | 9 | 2/4/3 | **−2** | 903 | **2/9** | **2/70** |
+
+* **All three gates failed.** Signed contribution **−.002** per body
+  [−.007, +.003]; lower bound not positive. Precision .2222 < .51,
+  recall .0286 < .16. Also **2/9 < 73/144**, **2/70 < 73/448**.
+  P1 was below historical precision, 23/58 < 73/144, but above
+  historical recall, 23/70 > 73/448. The reference population differs.
+* **Paired P1+S minus P1**: **+2 hits [−11, +15]**, mean **+.002**
+  [−.011, +.015]. Inconclusive. This is not the −2 vs always slower.
+* **Magnitude**: median absolute natural-log error **.105894 → .174529**,
+  difference **+.068635 [+.050052, +.082434]**, worse. Median predicted
+  time change **+41.71% → +78.44%**, measured median **+49.75%**.
+  These are separate medians, not a workload-weighted latency change.
+
+**What changed [descriptive].** Every firing lowered S (median
+−12,378 reference cycles; range −32,410 to −2,192); no T changed.
+All 49 cancellations were on the 573 active rows. Of 427 fallbacks,
+253 lack the four-wave LSU4 suffix, 174 exceed payload support. They
+retained every P1 bit, including six calls and **no wins**. Both P1+S
+wins were inherited active calls. The edge did not discover a win.
+
+| Group | n | active | gains | P1 W/L/U → P1+S W/L/U | net change vs P1 | error change |
+|---|---:|---:|---:|---:|---:|---:|
+| active | 573 | 573 | 63 | 23/24/5 → 2/1/0 | +2 | +.16345 |
+| fallback | 427 | 0 | 7 | 0/3/3 → 0/3/3 | 0 | 0 |
+| g=2 | 405 | 181 | 68 | 21/9/5 → 2/3/3 | **−13** | +.03060 |
+| g=4 | 365 | 209 | 2 | 2/17/3 → 0/1/0 | **+14** | +.10266 |
+| g=8 | 230 | 183 | 0 | 0/1/0 → 0/0/0 | **+1** | +.11696 |
+
+At g=8 no recall is defined. The loss at fixed2 offsets most of the
+improvement on election. Magnitude got worse in **every** split.
+27/36 files contain a gain. P1+S called in eight files and won in two;
+P1 called in 24 and won in 14. File-level net change vs P1 was positive
+in 12 files, zero in 15 and negative in nine. No file or split gate.
+
+**Held-out envelope diagnostic.** Same G2c inequality, no refit. None
+of the **47** P1 misses can flip: seven stay on P1; the 40 active
+misses exceed even the same-g,D maximum by at least **+.328 µs**
+(median **+.898**). Among P1's 23 wins at most **seven** could remain
+inside the measured envelope. Four losses and three unresolved calls
+are forced. Thus **precision ≤7/14=.50, recall ≤7/70=.10** for *any*
+convex mixture at fixed g,D with those other bills and that support.
+Neither can pass. These upper bounds are **not** the achieved results,
+or a bound on unmeasured mechanisms. The synthetic subserial effect
+replicated on both calibration lanes; its transfer to GEMM as a
+replacement for the complete inline increment failed.
+
+**Reproduction and provenance [verified].** Only sweep12p timed SG2,
+on the primary eight-lane MI300X node, M3000100, gfx942, 304 CUs,
+750 W on every device, ROCm 7.2, 2.1 GHz reference. Before/after
+clock readings, **not** in-kernel clock estimates, are in
+`graph/codex-sign12/outcome.json:timing`. `952f611dd35:notes/codex-sweep12p.md:SG2`
+and `7184d9e88af:graph/codex-sweep12p/sg2-*`: D18, 1,000 admitted
+pairs, 100 repeats, eight PCI witnesses, 106 blind batches. Gate
+`85ff65bbe346…`. Independent release `4faf6b92dd5` (`7c675cbb81bd…`)
+pushed 09:24:00 PST. D13 pre-clock margin **129.364 s**, first batch
+bracket 09:26:18.059–18.245. D17 label commitment `1c7cbc44570`
+(`87dca06ad475…`) pushed 09:28:13; reveal and score `7184d9e88af`
+(`ebb4bbe46522…`). No other node, repeat-as-first or extra timing.
+
+```
+tools/cover11/cpu.sh python3 -B -m sign12.outcome 7184d9e88af
+```
+
+`tools/sign12/outcome.py:disclosure,timing,replay,agree` regenerated
+all canonical labels, G2 `1eb8190c6caa…` and the separate original
+P1/F0 call `b9e8288f1c3b…`. Primary, paired integer difference and
+interval, secondary, all split and file signs match the evaluator.
+The original frozen `tools/sign12/cpu.sh score PLAN RELEASE LABELS`
+also reproduced the score byte for byte. Files under `graph/codex-sign12/`:
+
+* `sg2-score.json` (`adc767b3d078…`): all gates, exact comparisons,
+  required paired contrast, magnitude, `descriptive.natural,logic_file`.
+* `sg2-deltas.jsonl` (`0c0a01d81186…`): one ordered record per body,
+  G2 triple, both endpoint bills, R and H or abstention, first-pass
+  measured change and resolution. F0 remains in the independent release.
+* `outcome.json` (`81fe43ac8cd4…`): immutable edit's measured companion,
+  support, calls and envelope. The seal at `9a5a755d7c1` still has its
+  original digest and points here. No adoption, no kernel change.
+
+Masked final smoke passed 47 suites / 1,730 tests, 0 failed (179 s).
+The sign12 suite passed 33 tests. Before disclosure, the four-key replay
+also matched the exposed SG controls on all 567 GA3 removals. Old SG
+and SG2 are not pooled. No inference about GA2, additions or gfx1260.
