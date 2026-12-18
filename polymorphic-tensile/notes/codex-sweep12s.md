@@ -232,3 +232,35 @@ Initial S01 pre-submit SSH failed under a root-mapped mask, no job.
 Use `1d366501400:tools/sweep12p/mask.sh` preserving caller identity,
 dxg null mount, then S2 commands with `s12-inv05/0`. S01 gate
 624098 started 08:04:02, S02 gate 624099 queued back-to-back.
+
+## S10 — S01 reveal, handback and node scope
+
+S6 released the last unclaimed 8–f files at 07:42:09 (`c5ddf39cd5f`).
+The 07:55 steering authorization specifically returned C9's Slurm shard
+for S02 (published 08:00:34) and explicitly authorized the alternate
+partition **without** waiting for inv03. Inv04/05 are the new `ae9e5ea847de…`
+node, not conditional inv02 `2904c10d8f15…`. Both inv03 tasks remained
+pending at 08:16:54; keep queued, superseding S8's cancellation plan.
+Pool `2bf65682cc2:notes/codex-sweep12p.md` (R69–76 ACK, pushed 08:07:08)
+then explicitly returned **all unclaimed 8–f rows** to Slurm. Resume
+S01's X1 draw only under fresh D18 closure. Post-P14 preflight at 08:17
+(`tools/sweep12s/supply.py:supply`): 3,666 X1, 368 X3f components and
+one structural X4p, zero uncovered. No joint matching implied.
+
+Gates 624098 and 624099 completed 0:0 at 08:05:41 and 08:07:08
+(second start 08:05:43), 1,200/1,200 each. S01 is the **first D19**
+release with both arms. Prices `50689a9790e`, timed freeze `d04fff7228d`
+pushed 08:08:04; 624100 08:09:15–08:11:27 completed 0:0. Worker start
+72.246 s after push. Seal `59bb3600300` pushed 08:13:51, labels
+`a95b91f21cbb…`. Masked `python3 -B -m sweep12s.replay S01 reveal --write`
+then `python3 -B -m sweep12s.score S01 --write` (`s01-trace.json`,
+`s01-score.json:all,magnitude,D19,logic_file,stratum` under `graph/codex-sweep12s`).
+
+**Measured S01**, seed 12201: P1 − zero −.28066 [−.30501, −.25249],
+pass. Median errors P1 .18548, F0 .20286, zero .46615. Strict hits
+1,120 (always-slower 1,125), all-call precision 15/37, recall 15/62;
+better magnitude does not establish useful gain selection. D19 batch
+n=16, F2+GA3 − Fp8 −.04121 [−.09082, +.04674], descriptive only.
+1,200 first passes, 45 previously covered files; eval12 union 21,571,
+143/859. Active sample window 08:09:32–08:11:26 PST: mean busy 19.32%,
+idle 15.57% (1,824 device samples), not continuous node utilization.

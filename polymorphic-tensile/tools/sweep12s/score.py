@@ -22,6 +22,12 @@ def revealed():
                   key=lambda group: int(group[1:]))
 
 
+def d19_long(row, price):
+    return (row['wire'] == 'x1' and row['scale_ab'] == 'Scalar' and
+            {row['cell']['dtype'], row['cell']['dtypeB']} <= {'fp8', 'bf8'} and
+            (row['ga'], row['natural'], row['parts']) == (3, 1, 2) and price['cycles']['S']['F0'] >= 262144)
+
+
 def joined(group):
     frame = read(group, 'plan')
     prices = read(group, 'prices')
@@ -36,9 +42,7 @@ def joined(group):
         require(row['id'] == label['case'] and all(row[key] == label[key] for key in
                 ('uid', 'body', 'symbol', 'logic_file', 'problem', 'ga', 'natural', 'parts')), 'first pass mismatch')
         price = prices['rows'][row['id']]
-        long = (row['wire'] == 'x1' and row['scale_ab'] == 'Scalar' and row['ga'] == 3 and
-                row['natural'] == 1 and row['parts'] == 2 and price['cycles']['S']['F0'] >= 262144)
-        rows.append(dict(label, stratum=row['stratum'], long=long,
+        rows.append(dict(label, stratum=row['stratum'], long=d19_long(row, price),
                          predicted_pct=dict(price['delta_pct'], P1=price['predicted_delta'])))
     return frame, rows, trace
 
