@@ -6,7 +6,7 @@ import subprocess
 
 from eval10 import panel
 from eval11 import registry, release
-from graph_origami.evidence import ROOT, encode, parse, publish, require, sha, unique, verified
+from graph_origami.evidence import ROOT, encode, parse, publish, require, sha, verified
 from model12 import pricing
 from perfwave9.panel import compact
 
@@ -49,7 +49,7 @@ def legacy_pa(frame, packets, reference):
     rows, components = forecast.calculate(additions, images, reasons, reference['rates'])
     require(sha(components) == reference['components_sha256'] and rows.keys() == reference['rows'].keys(),
             'PA coverage or components changed')
-    return rows
+    return rows, forecast.METHODS
 
 
 def static(group):
@@ -61,7 +61,7 @@ def static(group):
     expected = release.project(frame, proof['plan_sha256'], sha(raw), documents,
                                sha(compact({case: sha(compact(pair)) for case, pair in packets.items()})))
     require(expected == receipt['rows'], 'evaluator projection drift')
-    legacy = legacy_pa(frame, packets, documents[release.ADD]) if group in ('A', 'L3') else {}
+    legacy, methods = legacy_pa(frame, packets, documents[release.ADD]) if group in ('A', 'L3') else ({}, [])
     batch_one = [row for row in frame['rows'] if row['cell']['batch'] == 1]
     subset = {row['id']: packets[row['id']] for row in batch_one}
     computed = {case: result for case, result, _, _ in pricing.calculate(
@@ -87,13 +87,16 @@ def static(group):
                 continue
             old = document['rows'][case]
             require(old['packets_sha256'] == sha(compact(packets[case])), 'pair drift')
-            for index, method in enumerate(document['methods'][:-1]):
+            for index, method in enumerate(document['methods']):
+                use_legacy = method == 'PA' or case not in computed
+                source = legacy[case] if use_legacy else computed[case]
+                slot = methods.index(method) if use_legacy else method
+                deltas = source['delta_pct']['gsu_strict']['edit'] if use_legacy else source['delta_pct']
+                require(deltas[slot] == expected[case][method], f'{case} {method}: delta drift')
+                if method == 'zero':
+                    continue
                 for arm in 'ST':
-                    if method == 'PA' or case not in computed:
-                        actual = legacy[case]['cycles'][arm][documents[release.ADD]['methods'].index(method)
-                                                            if group == 'A' else 4]
-                    else:
-                        actual = computed[case]['cycles'][arm][method]
+                    actual = source['cycles'][arm][slot]
                     require(actual == old['cycles'][arm][index], f'{case} {arm} {method}: endpoint drift')
                 matched[method] += 1
     proof.update(matched=matched, defaults=defaults, new_unregistered_transfers=transfers,

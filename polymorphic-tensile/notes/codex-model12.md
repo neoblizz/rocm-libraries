@@ -228,3 +228,35 @@ disk ≥4 GiB checked before chunk), `tools/model12/pool.sh fetch TAG`,
 `tools/model12/cpu.sh ga4` (mask, K4 identity and isolation checks).
 The hardware contract and model freeze are separate. Only eval12
 registers, gates, forecasts and times fresh cases, after the model freeze.
+
+## M4. Regression receipt and steering ACK
+
+**Verified CPU replay, not accuracy.** `tools/model12/cpu.sh replay --write`
+reproduced the phase-11 released projections and registered ST endpoints
+without tolerance: **13,595 rows**. See
+`graph/edits/codex-model12-regression.json:evidence` for plan, packet,
+peer-price and projection digests, per-method counts and P1 output hashes.
+`tools/model12/replay.py:history,static,legacy_pa,retired` bind A and L3–L9,
+L11, L13, L14 (13,014 static pairs) through `tools/eval11/release.py:project`.
+L12 withdrew 84 before timing; zero rows enter. L15 (168 parallel, 88 tree)
+and GF (229) are separate controls (`tools/model12/product_replay.py:stream,gf`),
+as are W's 96 cases (`tools/model12/w_replay.py:check`). Reproduce without
+`--write`; `tools/model12/cpu.sh smoke` passed 44 suites, 1,557 tests
+in 117 s. These are masked workstation CPU results, not GPU timings.
+
+* New default counts on 12,998 in-scope static pairs: **5,483 Fp8,
+  2,405 Fp, 3,159 F0 and 1,951 F2+GA3** (384 L7, 1,567 L8). Sixteen A
+  rows with batch >1 replayed **only** as legacy controls.
+* An exact old Fp8 comparison is **not possible** on the 4,078 new Fp8
+  transfers (1,000 L3, 1,486 L5, 1,592 L9). Those old arms and their
+  deltas reproduce, but the new transfer has no historical Fp8 vector.
+  The legacy PA comparator is not adopted. No fresh label read or score.
+
+**ACK S6 and review-13 R9–R12.** Parallel only. No K2-tree: zero-hint
+tree grids reach 152 whereas the fixed M3 probe support ends at 76
+(`tools/sk11/project.py:source`, `rows[id].tiles` in the bound K4 trace).
+This would require extending the contract or extrapolating; do neither.
+Probe grid 1–76, exact widths and groups, no extrapolation; an overlap
+floor is a hypothesis, **not** a universal physical bound. One tranche
+on lanes 0,1; **no further GPU work queued by model12** after the probes.
+Release both lanes immediately. All remaining work here is CPU-only.

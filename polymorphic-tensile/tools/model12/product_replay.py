@@ -5,7 +5,7 @@ import sys
 
 from eval10 import panel
 from eval11 import release
-from graph_origami.evidence import parse, require, sha
+from graph_origami.evidence import require, sha
 from model12.replay import artifact, history
 from perfwave9.panel import compact
 
