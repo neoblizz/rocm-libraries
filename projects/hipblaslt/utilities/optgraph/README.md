@@ -229,7 +229,8 @@ in `shared/origami/README.md`. With those on the import and executable paths:
 OPTGRAPH_SCORER="$SCORER" python -m pytest -q optgraph/tests/real_logic.py
 ```
 
-It runs two fresh CLI processes with different hash seeds over a shipped gfx942
+For both the planner default and explicit `logic-row-v1`, the test replays a
+saved report and runs fresh CLI processes with different hash seeds over a shipped gfx942
 logic file, compares report bytes and checks the error reports for invalid YAML.
 
 For the C++ store tests, use a fresh build directory (`$BUILD`) and the ROCm

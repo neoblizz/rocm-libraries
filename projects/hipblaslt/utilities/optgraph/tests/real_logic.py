@@ -36,7 +36,8 @@ def cli(*args, seed="13"):
     )
 
 
-def test_gfx942_planner_scorer_and_cli(tmp_path):
+@pytest.mark.parametrize("scheme", [None, "logic-row-v1"])
+def test_gfx942_planner_scorer_and_cli(tmp_path, scheme):
     cache = tmp_path / "never.csv"
     args = [
         "run",
@@ -49,6 +50,8 @@ def test_gfx942_planner_scorer_and_cli(tmp_path):
         "--overlay",
         str(cache),
     ]
+    if scheme:
+        args += ["--edit-id-scheme", scheme]
     first, second = (cli(*args, seed=seed) for seed in ("13", "37"))
     assert first.returncode == second.returncode == 0, first.stderr
     report = decode(first.stdout)
@@ -57,6 +60,12 @@ def test_gfx942_planner_scorer_and_cli(tmp_path):
     assert report["score_provenance"]["input_sha256"] == report["inputs"]["plan"]
     assert report["score_provenance"]["hardware"]["arch"] == "gfx942"
     assert report["score_provenance"]["tensilelite_git"] == report["source"]["tensilelite_git"]
+    if scheme:
+        assert (
+            report["source"]["edit_id_scheme"]
+            == report["score_provenance"]["edit_id_scheme"]
+            == scheme
+        )
     assert report["arch"] == "gfx942" and len(report["candidates"]) == 4
     assert [row["edit_id"] for row in report["previews"]] == report["ranking"]
     assert len(report["ranking"]) == 3
@@ -65,6 +74,10 @@ def test_gfx942_planner_scorer_and_cli(tmp_path):
         assert row["expected_validation"] == "unvalidated"
         assert {score["backend"] for score in row["scores"]} == {"origami-analytical", "formocast"}
     assert report["verification"] == report["emitted"] == []
+    saved = tmp_path / "verified.json"
+    saved.write_bytes(first.stdout)
+    replay = cli("emit", "--report", str(saved), "--dry-run", "--overlay", str(cache))
+    assert replay.returncode == 0 and replay.stdout == first.stdout
     assert not cache.exists()
 
 

@@ -353,3 +353,15 @@ transposed case. The real integration with `30d00df08cd` also checked B's
 scorer input hash, architecture and planner revision. This did not access
 the pool or change the frozen D37 verifier. Its preflight's loader inventory
 is newly pinned, not evidence of identity to an entire earlier loader set.
+
+## Integrated scorer and cache regressions
+
+**Verified on CPU after merging `2593c1b45b4`.** The actual planner and
+rebuilt scorer now both support the stable IDs. The four cases in
+`projects/hipblaslt/utilities/optgraph/tests/real_logic.py` passed: planner
+default and explicit `logic-row-v1` on the real gfx942 file, plus two bad
+inputs. Each valid case required byte-identical outputs across hash seeds and
+`emit --dry-run` replay, four candidates, three previews and zero deliveries.
+All 43 existing CPU tests in `projects/hipblaslt/clients/tests/src/tuning_store_test.cpp`
+passed against the same targeted tuning-store archive, using a private
+`de_DE.UTF-8` locale under the build directory for the comma-decimal test.
