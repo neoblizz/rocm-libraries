@@ -24,7 +24,9 @@ P1 = '671aebfb541c9d06cd49a7b6486f2d839fb74770'
 EDIT = 'polymorphic-tensile/graph/edits/codex-model12-p1.json'
 POLICY = 'graph/pricing/mi300x.json'
 ARCHIVE = ['tools', 'graph/graph-v2.json', 'graph/origami', 'graph/busyrate9', 'graph/ga3-10/refill.json',
-           'graph/cover11/fp8-array-rates.json', 'graph/eval11/l4-plan.json', POLICY]
+           'graph/cover11/fp8-array-rates.json', 'graph/eval11/l4-plan.json', 'graph/eval10/l-census.json',
+           'graph/cover11/census.json', 'graph/codex-tcov11/residual-census.json',
+           'graph/codex-tcov11/mixed-dense.json', POLICY]
 
 
 def publication(file):
@@ -84,6 +86,12 @@ def archive(pin, names):
         with subprocess.Popen(['git', 'archive', pin, '--', *files], cwd=ROOT.parent, stdout=subprocess.PIPE) as source:
             subprocess.run(['tar', '-x', '-C', directory], stdin=source.stdout, check=True)
             require(source.wait() == 0, 'incomplete builder export')
+        logic = parse((root / 'graph/eval10/l-census.json').read_bytes())['base']
+        require(logic.startswith('projects/hipblaslt/') and git('rev-parse', 'HEAD:' + logic) ==
+                git('rev-parse', pin + ':' + logic), 'different gfx942 logic tree')
+        target = root.parent / logic
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.symlink_to(ROOT.parent / logic, target_is_directory=True)
         env = dict(os.environ, GIT_DIR=git('rev-parse', '--absolute-git-dir'), GIT_WORK_TREE=directory,
                    GIT_OPTIONAL_LOCKS='0', PYTHONDONTWRITEBYTECODE='1')
         yield root, env

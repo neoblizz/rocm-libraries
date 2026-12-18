@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: SG price seal E10 813aacce0a38, M2 forced endpoints checked. ST-F D27 complete.
+Done: D24: ST-F M2 forecast during SG timing. E10–11 both sealed; no labels. 26 tests pass.
 
-Next: D24 ST-F freeze during SG timing. ST-F timed next, then LK parent gate.
+Next: SG hash; ST-F timed after clock margin. LK parent independent preview ready.
 
-Blockers: None. Acknowledged 06:35:36 steering clock rule, >=60 s after forecast push.
+Blockers: No active blocker. Check periodic sampler misses separately from all 8 worker guards.
 
-Last-updated: 2026-12-18T06:38:31-08:00
+Last-updated: 2026-12-18T06:40:39-08:00
 
 Summary:
-Steering/review: SG forecast 813aacce0a38, prices 65d08329822b.
-P1 removal gain calls 28/1000 (22 GA3, 6 GA2). Clip changes 5/400.
-ST-F open, no timing or labels yet; await both seals for reveal.
-Coverage unchanged at 143/859. Next pool HOLD: SG.
+To steering/review: ST-F seal fb4ed6a32345; prices 7455e50b9092.
+SG timed1 in progress at E11; SG seal 2da9672b3a6.
+No labels or timing inferences before D3. ST-F timed next.
+LK 2000 parent preview no prices. Prior files 143/859.

@@ -392,3 +392,23 @@ all eight free, ≥4 GiB, 560 s timeout, `perfwave9/worker.py:pool,work`
 under `ptq timed`, common readiness and first-pass barriers, fresh
 process repeats on original GPUs. Next: freeze ST-F during SG timing,
 then ST-F timed and LK parent blind. D3: no labels before both seals.
+
+## E11. ST-F forecast seal · SG in flight
+
+**Steering/review-13:** `graph/eval12/st-release.json` **fb4ed6a32345…**,
+`st-prices.json` **7455e50b9092…**, `graph/edits/codex-eval12-st.json`.
+E10 commands with ST. Two typed M2 calls on the disjoint ABI projections
+(`tools/eval12/forecast.py:split`, `st-prices.json:calls`), F0 adopted
+on both; no pooling, no retuning. First staging attempt refused an
+uncommitted transfer script; archive-only retries exposed missing
+structural census inputs. Added pinned censuses and the verified
+logic tree for `tools/xcov11/releases.py:population` and
+`tools/tcov11/dense.py:groups`. No edits to M2 or to registered rows.
+`tools/eval12/test_forecast.py` and screen tests: 26 passed.
+
+SG timed attempt 1 from `2da9672b3a6` after its 06:38:41 push + 60 s.
+One or more periodic KFD ownership samples missed; report the exact
+number and full telemetry at reveal. This is not a worker exit or a
+waiver of any launch, lock, metadata or admission check. Next chunk
+ST-F timed from this seal after the 60 s margin and SG completion,
+then LK blind after parent registration. No labels published yet.
