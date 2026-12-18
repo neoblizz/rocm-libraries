@@ -195,7 +195,7 @@ def test_inconsistent_or_missing_score():
 )
 def test_mock_decision(elapsed, bitwise, decision):
     case = samples(elapsed, bitwise)
-    case["pairs_us"][0]["T"] = 900
+    case["pairs_us"][0]["T"] += 0.5
     record = MockVerifier(dict(schema="optgraph.mock/1", cases={edit(1)["id"]: case})).verify(
         edit(1)
     )
@@ -203,6 +203,16 @@ def test_mock_decision(elapsed, bitwise, decision):
     assert record["t_median_us"] == elapsed
     assert record["ln_ratio"] == math.log(elapsed / 100)
     assert record["sd_log"]["T"] > 0
+
+
+@pytest.mark.parametrize("arm", ["S", "T"])
+def test_noisy_median_not_a_win(arm):
+    case = samples(97)
+    case["pairs_us"][0][arm] = 900
+    record = MockVerifier(dict(schema="optgraph.mock/1", cases={}, default=case)).verify(edit(1))
+    assert record["ln_ratio"] == math.log(97 / 100)
+    assert record["dispersion_log"] > abs(record["ln_ratio"])
+    assert record["decision"] == "unresolved"
 
 
 def test_reproducible_dry_run_and_previews_only(tmp_path):
@@ -282,6 +292,8 @@ def test_exit_codes(tmp_path, capsys):
     args = inputs(tmp_path, edit(1))
     assert main(["run", *args, "--verifier", "compile-bench"]) == 4
     assert main(["run", *args, "--verifier", "mock"]) == 3
+    for invalid in ("0", "-1", "100", "nan"):
+        assert main(["run", *args, "--dry-run", "--noise-floor-pct", invalid]) == 2
     assert main(["run", *args, "--dry-run", "--verifier", "bench"]) == 2
     assert main(["run", *args]) == 2
     assert main(["run", *inputs(tmp_path, edit(2, 1, 2)), "--dry-run"]) == 3

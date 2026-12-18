@@ -167,7 +167,8 @@ def test_fresh_pairs_median_identity_and_no_path(monkeypatch):
     record = BenchVerifier(manifest, executable=sys.executable).verify(proposal)
     assert len(calls) == 10 and ["--splitk" in call for call in calls] == [False, True] * 5
     assert [call[1:] for call in calls] == [call[1:] for call in record["argv"]]
-    assert record["decision"] == "win" and record["bitwise_ok"] is None
+    assert record["decision"] == "unresolved" and record["bitwise_ok"] is None
+    assert record["dispersion_log"] == math.hypot(*record["sd_log"].values())
     assert record["ln_ratio"] == math.log(9 / 10) and record["s_median_us"] == 10
     assert sys.executable.encode() not in encode(record)
     assert record["binary_sha256"] == sha256(Path(sys.executable).read_bytes())
@@ -452,17 +453,22 @@ def test_resume_binds_binary_and_manifest(tmp_path, monkeypatch):
     assert len(calls) == 10
 
 
-@pytest.mark.parametrize("elapsed,exit_code", [(9, 0), (10, 3), (11, 3), (None, 4)])
+@pytest.mark.parametrize(
+    "elapsed,exit_code", [(9, 0), (10, 3), (11, 3), (None, 4), ([9.8, 30, 2, 9.8, 9.8], 3)]
+)
 def test_only_measured_winners_ship(tmp_path, monkeypatch, elapsed, exit_code):
     proposal, manifest = bench_case()
     config = tmp_path / "bench.json"
     config.write_bytes(encode(manifest))
     overlay = tmp_path / "overlay.csv"
+    edited = iter(elapsed if isinstance(elapsed, list) else [elapsed] * 5)
 
     def run(command, **kwargs):
         if elapsed is None:
             raise subprocess.TimeoutExpired(command, 10)
-        return SimpleNamespace(stdout=printed(command, elapsed if "--splitk" in command else 10))
+        return SimpleNamespace(
+            stdout=printed(command, next(edited) if "--splitk" in command else 10)
+        )
 
     monkeypatch.setattr(subprocess, "run", run)
     assert (
@@ -535,6 +541,8 @@ def test_cli_bench_and_cache(tmp_path, monkeypatch):
     replay = tmp_path / "again.csv"
     assert main(["emit", "--report", str(report_path), "--overlay", str(replay)]) == 0
     assert replay.read_bytes() == overlay.read_bytes()
+    assert main(["emit", "--report", str(report_path), "--overlay", str(replay)]) == 2
+    assert replay.read_bytes() == overlay.read_bytes()
     replay.unlink()
     assert main(["emit", "--dry-run", "--report", str(report_path), "--overlay", str(replay)]) == 0
     assert not replay.exists()
@@ -547,6 +555,8 @@ def test_cli_bench_and_cache(tmp_path, monkeypatch):
         (("verification", 0, "solution_uid"), "0uOther"),
         (("verification", 0, "solution_name"), "another"),
         (("verification", 0, "t_median_us"), 2),
+        (("verification", 0, "dispersion_log"), 0.5),
+        (("noise_floor_pct",), 0),
     ):
         changed = deepcopy(report)
         parent = changed
@@ -556,3 +566,86 @@ def test_cli_bench_and_cache(tmp_path, monkeypatch):
         report_path.write_bytes(encode(changed))
         assert main(["emit", "--report", str(report_path), "--overlay", str(replay)]) == 5
         assert not replay.exists()
+
+
+def test_complete_lane_delivery_and_replay(tmp_path, monkeypatch):
+    removal, manifest = bench_case()
+    mapping = canonical(dict(removal, param="WorkGroupMapping", direction="change", to=2))
+    manifest["cases"][mapping["id"]] = manifest["cases"][removal["id"]]
+    manifest["plan_sha256"] = sha256(encode(documents(mapping, removal)[0]))
+    config = tmp_path / "bench.json"
+    config.write_bytes(encode(manifest))
+    args = [
+        "run",
+        *inputs(tmp_path, mapping, removal),
+        "--verifier",
+        "bench",
+        "--bench-input",
+        str(config),
+        "--bench",
+        sys.executable,
+        "--checkpoint-dir",
+        str(tmp_path / "slots"),
+    ]
+    paths = [tmp_path / f"worker{idx}.json" for idx in range(3)]
+    overlay = tmp_path / "cache.csv"
+    merged = tmp_path / "merged.json"
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        elapsed = 8 if "--wgm" in command else (9 if "--splitk" in command else 10)
+        return SimpleNamespace(stdout=printed(command, elapsed))
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert main([*args, "--lane", "0/3", "--overlay", str(overlay)]) == 2
+    assert not calls and not overlay.exists()
+    for index, path in enumerate(paths):
+        expected = 3 if index == 2 else 0
+        assert main([*args, "--lane", f"{index}/3", "--output", str(path)]) == expected
+        assert not decode(path.read_bytes())["emitted"]
+
+    def emit(*reports):
+        sources = [item for path in reports for item in ("--report", str(path))]
+        return main(["emit", *sources, "--output", str(merged), "--overlay", str(overlay)])
+
+    for selection in (paths[:1], paths[:2], [paths[0], paths[1], paths[0]]):
+        assert emit(*selection) == 5 and not overlay.exists()
+    assert emit(*reversed(paths)) == 0
+    original = merged.read_bytes()
+    cache = overlay.read_bytes()
+    report = decode(original)
+    assert [item["edit_id"] for item in report["verification"]] == report["ranking"]
+    assert len(report["emitted"]) == 1
+    winner = report["emitted"][0]
+    assert winner["gsu"] == 1 and winner["wgm"] is None and winner["us"] == 9
+    for selection in (paths, [merged]):
+        overlay.unlink()
+        assert emit(*selection) == 0
+        assert merged.read_bytes() == original and overlay.read_bytes() == cache
+    assert len(calls) == 20
+
+    overlay.unlink()
+    second = decode(paths[1].read_bytes())
+    changed = deepcopy(second)
+    changed["noise_floor_pct"] = 2
+    paths[1].write_bytes(encode(changed))
+    assert emit(*paths) == 5 and not overlay.exists()
+    second["verification"][0]["solution_uid"] = "0uOther"
+    paths[1].write_bytes(encode(second))
+    assert emit(*paths) == 5 and not overlay.exists()
+
+
+def test_atomic_cache_failure_leaves_no_destination(tmp_path, monkeypatch):
+    from ..overlay import write_overlay
+
+    destination = tmp_path / "new.csv"
+
+    def fail(_):
+        assert not destination.exists()
+        raise OSError("write failure")
+
+    monkeypatch.setattr("os.fsync", fail)
+    with pytest.raises(OSError, match="write failure"):
+        write_overlay(destination, [])
+    assert not list(tmp_path.iterdir())

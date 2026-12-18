@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 
 import yaml
@@ -57,6 +58,8 @@ def parse_logic(data):
 
 
 def load_logic(source, root, arch):
+    if not re.fullmatch(r"[0-9a-f]{40}", source["tensilelite_git"]):
+        raise ValueError("invalid tensilelite_git")
     relative = Path(source["logic_file"])
     path = (root / relative).resolve()
     if (
@@ -160,7 +163,7 @@ def incumbent(edit, logic):
     return {**solution, "_GlobalAccumulation": accumulation}
 
 
-def scores(document, root, backend):
+def scores(document, root, backend, input_sha256):
     arch = document["arch"]
     edits = document["edits"]
     if not isinstance(edits, list) or not isinstance(arch, str):
@@ -168,6 +171,19 @@ def scores(document, root, backend):
     metadata = native.backends()
     names = sorted(metadata) if backend == "all" else [backend]
     logic = load_logic(document["source"], root, arch)
+    try:
+        hardware = native.hardware_profile(arch)
+    except ValueError:
+        hardware = {"arch": arch, "supported": False}
+    provenance = {
+        "input_sha256": input_sha256,
+        "logic_sha256": document["source"]["logic_sha256"],
+        "tensilelite_git": document["source"]["tensilelite_git"],
+        "origami_source_hash": "@ORIGAMI_SOURCE_HASH@",
+        "scorer_source_hash": "sha256:@_edit_delta_hash@",
+        "hardware": hardware,
+        "requested_backends": names,
+    }
     results, seen = [], set()
     for edit in edits:
         identity = edit["id"]
@@ -203,7 +219,12 @@ def scores(document, root, backend):
                     predicted_delta_pct=None,
                 )
             results.append(dict(edit_id=identity, backend=name, **result))
-    return {"schema": "optgraph.scores/1", "backends": metadata, "scores": results}
+    return {
+        "schema": "optgraph.scores/1",
+        "backends": metadata,
+        "provenance": provenance,
+        "scores": results,
+    }
 
 
 def main():
@@ -225,7 +246,9 @@ def main():
             return 5
         if any(key.startswith("ANALYTICAL_GEMM_") for key in os.environ):
             raise ValueError("remove ANALYTICAL_GEMM_* overrides before scoring")
-        result = scores(document, args.repo_root.resolve(), args.backend)
+        result = scores(
+            document, args.repo_root.resolve(), args.backend, hashlib.sha256(data).hexdigest()
+        )
         output = encode(result)
         if args.output:
             args.output.write_bytes(output)

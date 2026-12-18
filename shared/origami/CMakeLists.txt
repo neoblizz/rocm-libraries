@@ -259,7 +259,7 @@ endif()
 
 target_link_libraries(origami PRIVATE hip::host)
 
-if(ORIGAMI_ENABLE_OLC)
+if(ORIGAMI_ENABLE_OLC OR ORIGAMI_BUILD_EDIT_DELTA_CLI)
     # Stamp of the latency-model sources. An OLC model (nn/olc) carries the stamp of the
     # sources it was trained against; a load reports whether this build's differ (provenance,
     # not a check). The nn/ backends, OLC included, are excluded so the stamp tracks only the

@@ -85,7 +85,9 @@ namespace TensileLite
                && pciRevision.rfind("0x", 0) == 0 && hex(pciRevision.substr(2), 2)
                && std::isfinite(powerCapW) && powerCapW > 0 && bitwiseOk.value_or(true)
                && std::isfinite(baselineUs) && baselineUs > 0 && std::isfinite(editedUs)
-               && editedUs > 0 && noiseFloorPct >= 0 && noiseFloorPct < 100
+               && editedUs > 0 && noiseFloorPct > 0 && noiseFloorPct < 100
+               && std::isfinite(dispersionLog) && dispersionLog >= 0 && editedUs / baselineUs > 0
+               && -std::log(editedUs / baselineUs) > dispersionLog
                && 100 * (baselineUs - editedUs) > noiseFloorPct * baselineUs;
     }
 
@@ -347,6 +349,7 @@ namespace TensileLite
             edit->baselineUs    = number("s_median_us");
             edit->editedUs      = number("t_median_us");
             edit->noiseFloorPct = number("noise_floor_pct");
+            edit->dispersionLog = number("dispersion_log");
             if(str(row, "bitwise_ok") == "1")
                 edit->bitwiseOk = true;
             else if(str(row, "bitwise_ok") != "null")
@@ -770,6 +773,7 @@ namespace TensileLite
             column("s_median_us", edit->baselineUs);
             column("t_median_us", edit->editedUs);
             column("noise_floor_pct", edit->noiseFloorPct);
+            column("dispersion_log", edit->dispersionLog);
             column("bitwise_ok", edit->bitwiseOk ? "1" : "null");
             column("git_sha", edit->gitSha);
             column("gpu_sku", edit->gpuSku);
