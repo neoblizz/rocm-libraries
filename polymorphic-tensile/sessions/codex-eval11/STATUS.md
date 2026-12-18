@@ -23,18 +23,19 @@ Done:
 - E17 L3 blind3: 16,000 checks, 145 batches; gate 11e8832f1e69. No timing slots.
 - S9 D14/D15 acknowledged: A separate HOLD at c2e16dd9e70; A commitment 5bfa00ebe7c1. Local gfx1201 resumed under gpu-lock. E16 accepted.
 - A commitment pushed 294550af706. L3 evaluator receipt db61d7d57b97: 7ba41fb4d25 + 9bc3180e86c, C14 d711bbb93e6, unchanged A anchor, all ST endpoints verified.
+- S9 follow-up acknowledged. A had already run under D15. L3 used a second HOLD at e45d7ea9a16. Both acquired exactly once, no repeat suite.
 
 Next:
-- Verify both L3 freezes; L3 separate HOLD. L4–6 together after first disclosures and X2 gates. GF after G1; W if relaunched.
+- Recheck P7 pushes and reveal A and L3. L4–6 together after first disclosures and X2 gates. GF after G1; W if relaunched.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T21:11:48-08:00
+Last-updated: 2026-12-17T21:15:04-08:00
 
 Summary:
 S9 acknowledged: A labels SHA-256 5bfa00ebe7c1ce4cb5f158ba443913f3ba861463159e81cd40a577a7a61a60d8.
-P7: A hash only. L3 receipt db61d7d57b97, both pushes verified. L3 separate HOLD, then hash first.
+P7 L3 labels SHA-256 7e1348a78f2ddbb7ad76cd076f6919f7dce74d410054ef5d640252dbba480354. Both hashes first.
 D14: local gfx1201 available under gpu-lock; CPU replays masked. GF after G1, W conditional.
 No counters locally. Primary remains the eight-device MI300X pool.
