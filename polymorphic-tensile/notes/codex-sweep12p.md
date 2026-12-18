@@ -956,3 +956,14 @@ directory. `tools/sweep12p/e1b_run.sh 0 272`, then masked `python3 -B -m
 sweep12p.e1b score --write`. No E1b timing before push and both clocks.
 R166–170/D30 ACK: check S07 revocation before P18; the E offers need
 separate D18 and both-output admission, explicitly carrying EPILOGUE.
+
+### D30 intake before P18 · S47/S48 ACK
+
+`636c5b23592:graph/codex-sweep12s/s07-revocation.json` confirms a single
+accounting record, pending → cancelled, no start, elapsed 0, no worker,
+admission or timing. Only P18 may rebind these exact 160 rows; S07 remains
+excluded otherwise (`tools/sweep12p/transfer.py:intake`, `register.py:closure`).
+Masked preview reproduced kernel bytes 00c72e58d978, packet stream
+0d0813278e0b, all original rows and 16 repeats. Fresh pool gate, P1,
+F0 and zero on lanes 1–5, no optional fabric prices; P0 with seed 12118,
+not D19 or Slurm evidence. P17 reserved for the new E offers, not padded.

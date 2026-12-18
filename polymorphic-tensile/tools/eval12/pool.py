@@ -38,6 +38,8 @@ def lanes(group):
 
 
 def timed_lanes(group):
+    if group == 'P18':
+        return [1, 2, 3, 4, 5]
     if group == 'P16':
         frame = gate.read(path(group, 'plan.json'))
         require(frame['cohort'] == group and len(frame['rows']) == 1 and frame['contract']['singleton']

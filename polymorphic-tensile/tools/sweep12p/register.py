@@ -9,7 +9,7 @@ from eval12 import history, plan, pool, preflight, screen, sg2
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save, uid_number
 from sk11 import fresh
-from sweep12p import b1, equality, joint, physical, preflight as x2, x3eq
+from sweep12p import b1, equality, joint, physical, preflight as x2, transfer, x3eq
 
 
 CONTRACT = dict(scope='P1 protected batch-one GSU edits; pool only; SHA256(logic_file)[0] in 0..7',
@@ -34,6 +34,9 @@ def contract(group):
         terms['scope'] = 'P1 protected batch-one GSU edits; pool only; 0..7 after S02 handback'
     if group == 'P15':
         terms['scope'] = 'C20 packed X3 Equality, 0..7, GA2 1->2, P1 F0 vs zero, pool only'
+    if group == 'P18':
+        terms.update(scope='D30 exact revoked S07 transfer, 160 X3f GA2 additions on pool lanes 1–5',
+                     source='S07 no Slurm dispatch; no D28b, D29b or D19 evidence')
     if group == 'P16':
         terms.update(scope='B1 full FNUZ Equality, digit 3, GA2 1->2, P1 F0 vs zero; pool lane 0 only',
                      singleton=True, primary='descriptive point only: first-pass absolute log error P1 minus zero',
@@ -68,6 +71,10 @@ def closure(group, recheck=()):
                 require(data == (ROOT.parent / name).read_bytes(), 'changed registration')
                 continue
             frame = parse(data)
+            if group == 'P18' and ref == PEER and name == transfer.ROOT + 'plan.json':
+                source, proof['D30'] = transfer.intake(pin)
+                require(frame == source, 'not exact S07')
+                continue
             fresh.include(blocked, frame['rows'])
             proof['plans'][name] = sha(data)
     require(recheck or not pool.path(group, 'plan.json').exists(), 'already registered')
@@ -84,7 +91,11 @@ def check(groups, write):
     if 'SG2' in plans:
         from sweep12p.sign import reserve
         require(groups == ['SG2'] and rows == reserve(), 'changed SG2 population')
-    require(all(row['logic_file'] in files and (group == 'SG2' or int(group[1:]) < 11 or owns(row))
+    if 'P18' in plans:
+        source, _ = transfer.intake(proof['tips'][PEER])
+        require(groups == ['P18'] and rows == source['rows'] and parse(plans['P18'])['replicate'] == source['replicate'],
+                'P18 must contain only the complete transfer')
+    require(all(row['logic_file'] in files and (group in ('SG2', 'P18') or int(group[1:]) < 11 or owns(row))
                 for group, raw in plans.items() for row in parse(raw)['rows']),
             'partition drift')
     proof.update(joint=history.check(rows, blocked, entries), n=len(rows),
@@ -169,6 +180,21 @@ def register(group, write):
     seed = 12100 + int(group[1:])
     blocked, entries, manifests, proof = closure(group)
     base = verified(history.OUT / 'mi300x-coverage.json', 'HEAD')
+    if group == 'P18':
+        original, record = transfer.intake(proof['tips'][PEER])
+        require(record == proof['D30'], 'missing D30 release')
+        selected = original['rows']
+        proof.update(coverage=sha(base), remaining={}, ordered_ids=sha(compact([row['id'] for row in selected])),
+                     rule='S07 exact D30 transfer; no substitutions; fresh pool gate and prices')
+        plan.EXTENSIONS[group] = ['x3f']
+        plan.CONTRACTS[group] = contract(group)
+        screen.SEEDS[group] = seed
+        result = plan.register(group, [], write, (blocked, entries, manifests, proof, selected))
+        for suffix, data in result.items():
+            if write:
+                save(pool.path(group, suffix), data, True)
+            print(suffix, len(data), sha(data))
+        return
     covered = parse(base)['files']
     _, rows = preflight.load('x1', 'd27')
     leads = [row for row in rows if sha(row['logic_file'].encode())[0] in DIGITS and fresh.fresh(row, blocked)]

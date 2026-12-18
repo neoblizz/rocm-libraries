@@ -145,6 +145,11 @@ def materials(group, previous, selection=None):
     if group == 'SG2':
         frame['forecast'] = proof['G2']
         frame['primary']['sign'] = frame['contract']['primary']
+    if group == 'P18':
+        from sweep12p import transfer
+        parent, _ = transfer.intake(proof['tips']['origin/pt/codex-sweep12s'])
+        require(rows == parent['rows'] and frame['kernels_sha256'] == parent['kernels_sha256'], 'different S07 rows')
+        frame.update(replicate=parent['replicate'], repeat_rule='D30 unchanged S07 hash replicas')
     return frame, kernels, evidence
 
 
@@ -224,6 +229,8 @@ def register(group, previous, remote, selection=None):
         place(jobs, frame['extensions'])
     require(jobs.keys() == {row['id'] for row in frame['rows']}, 'incomplete jobs')
     frame['packets_sha256'] = sha(stream)
+    if group == 'P18':
+        require(frame['packets_sha256'] == frame['history']['D30']['packets_sha256'], 'D30 packet drift')
     config = dict(schema='eval12/jobs/1', builds=builds, jobs=jobs, replicate=frame['replicate'],
                   plan_sha256=sha(compact(frame)), packets_sha256=sha(stream),
                   blocks=protocol.BLOCKS, warm=protocol.WARM, hot=protocol.HOT)

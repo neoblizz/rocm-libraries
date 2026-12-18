@@ -13,7 +13,7 @@ if [[ $1 == timed ]]; then
     [[ $stamp =~ ^[0-9]+$ ]]
     delay=$((stamp + 62 - $(date +%s)))
     if ((delay > 0)); then sleep "$delay"; fi
-    if [[ $2 == SG2 ]]; then
+    if [[ $2 == SG2 || $2 == P18 || $2 == P17 ]]; then
         clock=$("${remote[@]}" 'date +%s')
         delay=$((stamp + 62 - clock))
         if ((delay > 0)); then sleep "$delay"; fi
