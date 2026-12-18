@@ -1,0 +1,1308 @@
+{
+  "calibration_and_controls": {
+    "E": 506,
+    "F": 132,
+    "G": 756,
+    "L": 1000,
+    "L2": 2000,
+    "P3 exposed": 2648,
+    "busyrate9/calibration": 43,
+    "ga3-10/attribution-jobs": 528,
+    "ga3-10/clock-jobs": 162,
+    "history": 21395,
+    "perfwave9/inline-plan": 883
+  },
+  "compiled_aliases": 172011,
+  "counts": {
+    "body": 54752,
+    "code": 53023,
+    "symbol": 55669,
+    "uid": 112952
+  },
+  "identity_sha256": "de43f6982c475973277284a051c54a06d9e3e0d05306fb4996190f089fb166fb",
+  "registered": {
+    "body": 52496,
+    "code": 50769,
+    "symbol": 53354,
+    "uid": 109781
+  },
+  "reservations": {
+    "e4": 5021,
+    "e8": 1000,
+    "through_e4": "5caa7be13679a7503a562faba5260e418deb444b9a9d6800b0f2b22e883ce2eb",
+    "through_e8": "1e8635cb9ac26850e8200605c2b135abd0f95cfc6cfadebb76ce1a15e112598f"
+  },
+  "schema": "e3/exclusions/1",
+  "sources": [
+    {
+      "path": "polymorphic-tensile/graph/eval11/history.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "UID, symbol and body through phase 10",
+      "sha256": "c5ca8bf2ddae8acd1c26e46321e298862b2a8b90177fd2e36c2c689f625ef940"
+    },
+    {
+      "path": "polymorphic-tensile/graph/detaxis/axis.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "2c54883679f7856a8959b72deb2ccbb4f0789b4d37c8e9f2f00b989954465037"
+    },
+    {
+      "path": "polymorphic-tensile/graph/detaxis/column.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "51800b9ecf8b6be79393575bec4b1408c74af2d287530b281f58e3e30c38c80f"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval10/f-plan.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "4d77ad449ad4261c356f0c9d05ceec95fb43efda1676af2f53f10810edb2a33c"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval10/g-plan.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "0d18144c327e14ece19a30585dc3e2d54aa8bfe58b648c4cb1e60e84cb6bbcb2"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval10/l-plan.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "235a70a8a4e8c5b1511a22d079b28b75eecc1b91519cb2291d486eb82223733d"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval10/l2-kernels.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "1220f8c61a7171c0112c38507bf6c72f5023ee0e88c78d578b4d7712a8d98231"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval10/l2-plan.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "81523268f90701c98f68f8b731122a33fdf1776ddf9636a51d70aa3d2ccec68a"
+    },
+    {
+      "path": "polymorphic-tensile/graph/perfwave9/c-plan.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "5119dbe89424cbffa8deda20cef269835009e123b81b55f58ab5ca63bd70b0f6"
+    },
+    {
+      "path": "polymorphic-tensile/graph/perfwave9/d-plan.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "2b0b16f56577dfeacc035d75bde8c049da6f62a7d488a4849e7757a2211207c4"
+    },
+    {
+      "path": "polymorphic-tensile/graph/perfwave9/e-plan.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "c70dd922bd589a06d4fa94303a17cffb2283715837ce602fe11ebce1cbe15cdc"
+    },
+    {
+      "path": "polymorphic-tensile/graph/perfwave9/inline-plan.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "d94828b5cb23f90a305c112c1d5da9d936a489ef9f65d676c133872a29161802"
+    },
+    {
+      "path": "polymorphic-tensile/graph/perfwave9/plan.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "40e4e0d3abaad6a0a6e5247bfed13d9a602661bc172eeb8f5939bd4edf51bcd7"
+    },
+    {
+      "path": "polymorphic-tensile/graph/perfwave9/sk-registry.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "4d050d4b08f3dcbdfccd56e0cb8bbbf77d679f17c415fc75faa260cf3d1282dc"
+    },
+    {
+      "path": "polymorphic-tensile/graph/split8/plan.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "0d57e01b7504d7d50aba864630cda2ecc51ee51d16c5348cb912b43aa8e467a0"
+    },
+    {
+      "path": "polymorphic-tensile/graph/steer5/exposure-ledger.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "c54c647960987de8ee4b6756f6de14ab10080c617820358c22711e86e1739438"
+    },
+    {
+      "path": "polymorphic-tensile/graph/steer6/exposure-ledger.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "918d7ca3d7fe882b29ee4d1af05832c091ccc0d086a4a03a7d2035dcba0780cc"
+    },
+    {
+      "path": "polymorphic-tensile/graph/steer7/exposure-ledger.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "55a3897b33e23a0090f60c2a351c6f4a2b7511f9017acfda289c617033d38e3b"
+    },
+    {
+      "path": "polymorphic-tensile/graph/underfill/plan.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "9183cf421ba7941ab1e7960c03a615d7584e41a7505e138f882aa97ddd0f4793"
+    },
+    {
+      "path": "polymorphic-tensile/orchestration/ledger/libsample_mi300x_wave1.jsonl",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "5a4afc8cfcdf4e233572c5420f2f95ed0cb7591e42123b764e5de00609b52a22"
+    },
+    {
+      "path": "polymorphic-tensile/orchestration/ledger/libsample_mi300x_wave2.jsonl",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "6bdeed3a57d5e9ce764ea0aba929411779ad0dbb597c8d27ab87911995355f14"
+    },
+    {
+      "path": "polymorphic-tensile/orchestration/ledger/libsample_mi300x_wave3.jsonl",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "467920d76efae8851a3086a9916b9f7952bfabf12843243cde3812b2ebafc33e"
+    },
+    {
+      "path": "polymorphic-tensile/orchestration/libsample/wave2/sample.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "97112501ba1f6258202e9b8a50622bca71f2d137e53a7c242e3b998288590be9"
+    },
+    {
+      "path": "polymorphic-tensile/orchestration/libsample/wave3/sample.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "historical exposure in eval11 registry",
+      "sha256": "a8a91790294e7747a7254995dd22b95115e36bb6bab3989e4c4f6a25b7f33bf6"
+    },
+    {
+      "path": "polymorphic-tensile/tools/perfwave9/panel.py",
+      "receipts": {
+        "smoke2_out.jsonl": "a2bd3e04ae7355fccc1f7c8d4d782736fbe0c7fb2b409ad08cbfec0d7ea054d0",
+        "smoke_out.jsonl": "85500f1b08c0c5a2f2f48c9b7693d5dcb30d3eb4a625334003cc4601501adc83"
+      },
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "SMOKE: two prior four-UID rosters",
+      "sha256": "292ee6294fa376f99ea362d755d16601fce404bd585d362c7451850843556452"
+    },
+    {
+      "path": "polymorphic-tensile/graph/busyrate9/calibration.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "calibration: 43 rows",
+      "sha256": "345cd7e3de8d1300cb304d1e654908f0dd41d7c610e4e44b43ca547c95f95b33"
+    },
+    {
+      "path": "polymorphic-tensile/graph/perfwave9/inline-plan.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "calibration: 883 rows",
+      "sha256": "d94828b5cb23f90a305c112c1d5da9d936a489ef9f65d676c133872a29161802"
+    },
+    {
+      "path": "polymorphic-tensile/graph/ga3-10/attribution-jobs.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "calibration: 528 rows",
+      "sha256": "db7ffbfcd70c125219a93cb7153668034118a0681aa7a98342dcfb9ad0e2d4ed"
+    },
+    {
+      "path": "polymorphic-tensile/graph/ga3-10/clock-jobs.json",
+      "ref": "268675db651c93441d66d8cce1babe4f32e12e74",
+      "role": "calibration: 162 rows",
+      "sha256": "817485b5f731b7e3a4ef06d46124a77499512bf7169bac752c88dbca1872739f"
+    },
+    {
+      "path": "polymorphic-tensile/graph/add11/traffic-jobs.json",
+      "ref": "e3ea9f4f04ec3a6029123b890d1e1e0904090a36",
+      "role": "P3: 2648 prior additions",
+      "sha256": "e9f7644aadee9c87d1537b67d321a0b92057c02dc710fdbc8cd5e660778a895f"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/a-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 310,
+      "sha256": "f702986ac7c1205d57e185281543be81524d7882e963f7a2cf0476b982a9d5c3"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/l3-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 2000,
+      "sha256": "21fd77d84edec3bfe9badce363fb77949381e2bc079d373e55aaf56de5b1fec6"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/l4-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 2000,
+      "sha256": "da8cab756d9cab27f9ded427c4baaf202e4d0d47920b6ee31dda1cc84abbff32"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/l5-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 2000,
+      "sha256": "9e8030bbe988d259d9611a49af52179755f63d6f61d6bf866a0a265cee6691c9"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/l6-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 1893,
+      "sha256": "b0b8b3ae1370c261bd88e36976f7c02e7138736b8a4f73953d6063e7081490cf"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/l7-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 384,
+      "sha256": "ec122f7f2ac8c8da748ec1af6673c7c6292b5f7bca1ada4994aae9b11dd57865"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/l8-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 2000,
+      "sha256": "2740f15bfdf62388ea36dee47ef67e0450793abceffa433830bb3c3ab98b2b55"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/l9-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 1927,
+      "sha256": "eea15c46ce9cebedf0c7037184f53722799125b105df8b7ebbf569676a2db78e"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/l11-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 405,
+      "sha256": "c1789209e270538fdacd6b3dea6d2dff37112b867516c3a22359a7d77976e71b"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/l12-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 84,
+      "sha256": "f4ab7b41f5b8d9984d6f58fb58ea76e688a95c920ea945cefed34d5a988702de"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/l13-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 32,
+      "sha256": "abdab6ca698097bf407e5e80fea3a7db8a8378d3467197c0ab0d879187a4acf7"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/l14-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 63,
+      "sha256": "9f7cc47d5964e9eb31b3fef23337d3bb9385dbb9077b6e05ec46e6b56854b037"
+    },
+    {
+      "path": "polymorphic-tensile/graph/cover11/x1-exclusions.json",
+      "ref": "c9ac5a9fdf8fba8ab39114cff83ca56fcefa7115",
+      "role": "ABI proof and trimmed bodies",
+      "sha256": "3d9a3d8d7ed90c15ab33b05424f136477d65e262b250d2e9109ff5f3ef5ca20c"
+    },
+    {
+      "path": "polymorphic-tensile/graph/cover11/x2g-exclusions.json",
+      "ref": "c9ac5a9fdf8fba8ab39114cff83ca56fcefa7115",
+      "role": "ABI proof and trimmed bodies",
+      "sha256": "6a3a7ca35a710260d9cb22f6046f6d164a801f2c7fa416180e884138f7d9bbee"
+    },
+    {
+      "path": "polymorphic-tensile/graph/cover11/x2i-exclusions.json",
+      "ref": "c9ac5a9fdf8fba8ab39114cff83ca56fcefa7115",
+      "role": "ABI proof and trimmed bodies",
+      "sha256": "08e62d1571c9a20b35a6388170ae55c1fe8bb4680e4b02e27e2d9cc3de27b98b"
+    },
+    {
+      "path": "polymorphic-tensile/graph/cover11/x2v-exclusions.json",
+      "ref": "c9ac5a9fdf8fba8ab39114cff83ca56fcefa7115",
+      "role": "ABI proof and trimmed bodies",
+      "sha256": "cd0ee4621edf81ca8ebc1e5e71609e38a6b35625bca46eac17cf743ccc55f0fa"
+    },
+    {
+      "path": "polymorphic-tensile/graph/xcov11/x3f-exclusions.json",
+      "ref": "43385b99a053c0e9f1c13c03601c793737ab3251",
+      "role": "ABI proof and trimmed bodies",
+      "sha256": "d3cdeec8d328b63a0b63986dea01cdc55cf54785d30adeaa35c429716166f274"
+    },
+    {
+      "path": "polymorphic-tensile/graph/xcov11/x3s-exclusions.json",
+      "ref": "43385b99a053c0e9f1c13c03601c793737ab3251",
+      "role": "ABI proof and trimmed bodies",
+      "sha256": "a1f6848e89019801ada70741586ef80813e92a18b544c9fac79339b9deb26a32"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-tcov11/x4e-exclusions.json",
+      "ref": "32fc8d9e9ff81598f1eef4822aa20f5e773bc2c8",
+      "role": "ABI proof and trimmed bodies",
+      "sha256": "7a297854b6b98500243662c7394715b1882bee5f7cb6cef06597f76afa9290b0"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-tcov11/x4m-exclusions.json",
+      "ref": "32fc8d9e9ff81598f1eef4822aa20f5e773bc2c8",
+      "role": "ABI proof and trimmed bodies",
+      "sha256": "902dc4dcc959adf4e99a7bb9503fb864562bccc6ff7341cd6aab836056d76d5e"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-tcov11/x4p-exclusions.json",
+      "ref": "32fc8d9e9ff81598f1eef4822aa20f5e773bc2c8",
+      "role": "ABI proof and trimmed bodies",
+      "sha256": "32ceea4a248339abd6c94a3bc8060ba3dc1699d9c3f1758e31b9f7296b3b8d2a"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-tcov11/x4t-exclusions.json",
+      "ref": "32fc8d9e9ff81598f1eef4822aa20f5e773bc2c8",
+      "role": "ABI proof and trimmed bodies",
+      "sha256": "1e4f1e8af33050406b03891adb9d88ae3acb894251c873c9c9dd549a47e97a4d"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-tcov11/x4v-exclusions.json",
+      "ref": "32fc8d9e9ff81598f1eef4822aa20f5e773bc2c8",
+      "role": "ABI proof and trimmed bodies",
+      "sha256": "f597a0ecae0f0322a19eb22e6acb1add4b3eaf1152b8f8513a34110ae6398b06"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/gf-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 229,
+      "sha256": "1d3a4b2c45a2ee432cdfb3ef54c4cd2d28ba19e8a17d6b2fadeb37754fd9bf6e"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/w-plan.json",
+      "ref": "91274cfb63f9dbdcfe405ac3b20970e1aeab9995",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 96,
+      "sha256": "637714872acbf7ec098f66c3fcf6a9b06316f74f9d83ed56fe465ee8b955c29d"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval11/l15-plan.json",
+      "ref": "972265e34ed276bd0812d52f929017e0c40d5cab",
+      "role": "phase 11 / P1 replay panel; include L12 even though withdrawn",
+      "rows": 256,
+      "sha256": "3221aadd940d145083ef1422a7f6e2a604c335abbca8ad04ce0100e3e54051b3"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval12/history.json",
+      "receipts": {
+        "catalog.json": "80970d0fbb08fa3f3be3ce3364c3ccd80b5c33ca39d1533591e8c1b74930b165"
+      },
+      "ref": "e08c461685eb8e25ddf893994ca225fd072077bc",
+      "role": "checked post-L15 identity closure",
+      "sha256": "f7f8f26486e9141e566eaa63353789ae4c01f4fdf97aeee30b54899618574c3d"
+    },
+    {
+      "path": "polymorphic-tensile/graph/sk11/exposed.json",
+      "ref": "972265e34ed276bd0812d52f929017e0c40d5cab",
+      "role": "SK proof attempts",
+      "sha256": "c33ea380b27dbbebc4d67f0da1c1e31b0ee0fb9f6aa4d3d0c12e3f24ca6b1b45"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval12/reservations.json",
+      "receipts": {
+        "reserve-K2.json": "c1ffbd8c71a3d6e4171b66990c4a0d677889eb0ba4e9d0d16b5ddd792574152d",
+        "reserve-clip2.json": "0f07c57492e6c32a6b3b799d1a26d10b9770093c1c5b0cd1114f45eb6526d91b",
+        "reserve-clip3.json": "ec99d7708d15fe2dd28c406052a3205bec89584a671716bbb4a3daa60f3837f2",
+        "reserve-mixed.json": "a053cd602375aa73c48a05c0e0002ef59c244bd3b9cd86e3464143edaab79f26",
+        "reserve-native.json": "8630c307277b242b554188c2c719d751f6355b00609fa0f36cb079fb9f132468",
+        "reserve-non_fp8.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "reserve-packed.json": "3e2b0969876e9c0e6c935be94d605493d9c46a4b923ba30c857fe4e6ec54032e",
+        "reserve-parent.json": "bc0e2aec497c16ef90d4afaabb359f1daf188fdc873612b44391d8f8ad5fff5e",
+        "reserve-removals.json": "d71b42b7b06ebc4c5e2eba9fee96330ee46c0a070bb04f48efabffbc7d367829",
+        "reserve-scalar.json": "8883efcc9137fb60ef05afa6ba9f57c19449654df2a5574997545e0a455172f0"
+      },
+      "ref": "51fc449bce9142e60dc9e8062a6a53f8f884197f",
+      "role": "all E4 parents, even unused",
+      "sha256": "299896fa2326478e4879c0752f7461793b66cb723296153b0ff06ab0f1ed3abf"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval12/sg2-reserve.json",
+      "receipts": {
+        "reserve-sg2.json": "3208e0d27d24c2f5f0f8605e7d192f6a2f86fc406bb3ecbf33d7ea28fa9a7b73"
+      },
+      "ref": "51fc449bce9142e60dc9e8062a6a53f8f884197f",
+      "role": "all SG2 parents including unused",
+      "sha256": "674f2707d614e8e66dc053d34450e2c77bc19fc5e2bc6a52ea3f3d9a923219f9"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval12/fb-plan.json",
+      "ref": "51fc449bce9142e60dc9e8062a6a53f8f884197f",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1024,
+      "sha256": "1eda6c93be1536a0591d8083ddcb90b3f8fea6eca2ce67c5124be9beec1ea3ae"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval12/k2-plan.json",
+      "ref": "51fc449bce9142e60dc9e8062a6a53f8f884197f",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 32,
+      "sha256": "43ad3c64e6cb18bfe6fa57a933744c4d4f5a611e3750995efd31ebe2c2202b27"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval12/lk-plan.json",
+      "ref": "51fc449bce9142e60dc9e8062a6a53f8f884197f",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 2000,
+      "sha256": "1903f83b08ae0bf9f51d561ff435f6ee317b9b7bfe470d58824f16001918a423"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval12/sg-plan.json",
+      "ref": "51fc449bce9142e60dc9e8062a6a53f8f884197f",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1400,
+      "sha256": "736967f1e71d1d3b058e2bb976402a11ce2ccbf8f30f1845d900d4dc98120862"
+    },
+    {
+      "path": "polymorphic-tensile/graph/eval12/st-plan.json",
+      "ref": "51fc449bce9142e60dc9e8062a6a53f8f884197f",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 53,
+      "sha256": "39609215e8f1e82577028b32c8f2d6341471410eac9929cec14b2210b31bbbab"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-cov12/eqf-plan.json",
+      "ref": "4b0f1521db4bc789ff26b44cfe8d6a771618e6c0",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1,
+      "sha256": "3d680fcbf8dafed991490a1cc05a47cc52adcf8f18436cc04320fb146afaf904"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-cov12/eqs-plan.json",
+      "ref": "4b0f1521db4bc789ff26b44cfe8d6a771618e6c0",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 6,
+      "sha256": "db45f37ef015e30f69a576736c1ee753747c6912caab7289ffa72d6e955b432e"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-cov12b/b1ab-plan.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1,
+      "sha256": "404665af41f0f4020658cd684ff716ea6a83cfba9a80e5273ccd95d4431d83c4"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-cov12b/b6e-plan.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 2,
+      "sha256": "8fb709cd5577ac8f238d925d3d9709ba98fdd13be3034e6936ed0986e6d505ee"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-cov12b/b9g-plan.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1,
+      "sha256": "75b3ff4e1dc856721b515b48ee8a16f24e29d37967e5eff20611ad0999a9d1ad"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p01-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1200,
+      "sha256": "f4d35514793debab723be38254dc6a100af88a8bb28252e6b422e04f89ddadb6"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p02-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1200,
+      "sha256": "4be75235c3940eb4aa8c57ffb803c33f0dacbc280c8f5c088c5401ec382715d6"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p03-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1200,
+      "sha256": "92565f3353d58251c6ff457b3de734c6d30febafd0ce00aa8c8865d1e7c1a5f5"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p04-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 2050,
+      "sha256": "1bc4bc820049432b770bf2d194ab1ead3230b2bb444b9383e45bb70a54e5c76f"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p05-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1412,
+      "sha256": "cca5900880cefc6612825b3dde844716699efd38cc44d56f88f978ff55c170ef"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p06-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 2050,
+      "sha256": "c881751444a204ba280f5f151e796e9a8199c973f30ac7dee7c3d0583a6434c1"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p07-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1304,
+      "sha256": "2cedd965ae5853130d076ad0f2b18cdef606282958dae657314142a185fb12a3"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p08-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1683,
+      "sha256": "48eea5df5fb07b7592d5f2b3523fba179a114ace2efaa6310bec62457353aa83"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p09-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1024,
+      "sha256": "ebd43547b089bed9a3d9e00153591b95992db52e0d2c972ee91aead892e17b11"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p10-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1024,
+      "sha256": "e1eb14409a9fa751031f434d58026db07c9b5246ea857babf04991b7a3c058b9"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p11-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 755,
+      "sha256": "2b9bd5c95fe56209b16839b975db151769865bd9b14e874c9493be1ba0d0c6b6"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p12-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 298,
+      "sha256": "96bcb786c34c8ac6aade90ec48294e71b079f140cbeeb55a97b61c60a18878d5"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p13-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 160,
+      "sha256": "87f3616fbd867b53f7befa31d3caaf42c2c03702b98875a38fb0f4d100d77a09"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p14-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 81,
+      "sha256": "b3c032e901b712f7b2dd973d724963abd75e21a9e26a04ba3182e57796762d62"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p15-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 16,
+      "sha256": "cadf5c97ca9f2dcb2cbfe1bc35ed162fda70499515ba6a0a695ae5db21566340"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p16-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1,
+      "sha256": "8601d310fabd772a22bc508b6f33edebf44363b0121b7284b5a25983c7e19d63"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p17-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 3,
+      "sha256": "810d65ba6f618bceb0037c2e6d06ded1338964d5ea189be14aa443002421dfa6"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/p18-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 160,
+      "sha256": "3f8eeda0bb942126a6a301874ef12093bbf4b3a3155c202a95d98baed33cd00e"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/sg2-plan.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1000,
+      "sha256": "e5bb9da38d25cb873ceec97554cf62171ab7696d46bb6bf23b5f683cf2b6c1ed"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12s/s01-plan.json",
+      "ref": "cde917b2e15b2f7dd7f8ae77917be57839fd2436",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1200,
+      "sha256": "a2314de47f2effce0e084a84fefc3a4f0f071def725e43ea5f1357c6ebf1fee2"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12s/s02-plan.json",
+      "ref": "cde917b2e15b2f7dd7f8ae77917be57839fd2436",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1200,
+      "sha256": "c82695318b424dd1b61a0ac75216eda3eb22e3cf4f0aaa358dd1bbbb401fdc91"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12s/s03-plan.json",
+      "ref": "cde917b2e15b2f7dd7f8ae77917be57839fd2436",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1200,
+      "sha256": "a2601c576e19ebf72dcf150fef93fbbe0664d7d88b9c74f20cbe2049a5ef3330"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12s/s04-plan.json",
+      "ref": "cde917b2e15b2f7dd7f8ae77917be57839fd2436",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 1200,
+      "sha256": "1103d790a231511ccf736392bc072cf5ec82408933b9b6bdc700b98008abc5f0"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12s/s05-plan.json",
+      "ref": "cde917b2e15b2f7dd7f8ae77917be57839fd2436",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 12,
+      "sha256": "d8c12255d553f1899905d5ec026e2383e2727e31c10fbea9eb00317292b1b3cc"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12s/s06-plan.json",
+      "ref": "cde917b2e15b2f7dd7f8ae77917be57839fd2436",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 886,
+      "sha256": "c4a0cd62fecb142f497b772ec4e5de1cabd272be7e5a83832764aa73e4ecd4b9"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12s/s07-plan.json",
+      "ref": "cde917b2e15b2f7dd7f8ae77917be57839fd2436",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 160,
+      "sha256": "69ff087cb03f487a0111befacfdcb7cba1feaf0b514d30e954a85074df33d4ec"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12s/s08-plan.json",
+      "ref": "cde917b2e15b2f7dd7f8ae77917be57839fd2436",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 160,
+      "sha256": "122eb24b8cce48cca10972e0e4b843310973555fc4563aaa4a71123cbc8344f5"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12s/s09-plan.json",
+      "ref": "cde917b2e15b2f7dd7f8ae77917be57839fd2436",
+      "role": "full registered panel, including controls and refusals",
+      "rows": 42,
+      "sha256": "a29738876ebcbcc6ac12b15b857523c1a9ccd5289c3786357da8546960e7cda2"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/e1-sample.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "E1 replay of P01-P16 identities",
+      "sha256": "bfb71f5245a02389d1e0d3d0d79f90af93bd533cf012c6773fcf7640c73ed465"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/e1-freeze.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "same 272 E1 cases",
+      "sha256": "c3f696fbf30f728338ec7353d9867b49cfeeef95db9fd020b64dcf711727e04c"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-sweep12p/e1b-freeze.json",
+      "ref": "ba0e25cf448c3aa1af70c90f481b0c35ced12801",
+      "role": "same 272 E1 cases",
+      "sha256": "5a4023d3e994ab6e321b895ed6e994237e86f41995c1503fdd382c711b3b1e56"
+    },
+    {
+      "path": "polymorphic-tensile/graph/claude-steer-12/e1c-freeze.json",
+      "ref": "56fa9f74a38026f2c203cbb70610f379888d4bbd",
+      "role": "E1b roster replay",
+      "sha256": "fc4afff1012e95417350a989b587a88d6ab12222a9f6d8cf6b6d26d9feb3979e"
+    },
+    {
+      "path": "polymorphic-tensile/sessions/codex-p13-cli/e2-freeze.json",
+      "ref": "d527b172fe9b8276af716a2275acda6bbbab7824",
+      "role": "E2 subset of E1",
+      "sha256": "a3a22754d1d02d1b20562c466b274798e00e8cf560124e0b7eb912d3340183d8"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-cov12/joint.json",
+      "ref": "69a7fcfa22e708487be0c141fb78110ffb8fd28b",
+      "role": "C19 combined catalog and bridge check",
+      "sha256": "3b7c0e644980d62fae54c4f1f032fba7871a2a1d0df06d25187ccb1da0f220c8"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-cov12/eq-aliases.json",
+      "ref": "69a7fcfa22e708487be0c141fb78110ffb8fd28b",
+      "role": "C19 compiled aliases",
+      "sha256": "cd85613f0ffe2b541872244ef6325fd09f958eeb0e83e2b5f62e3abea6262e1d"
+    },
+    {
+      "path": "polymorphic-tensile/graph/codex-cov12/b0-aliases.json",
+      "ref": "69a7fcfa22e708487be0c141fb78110ffb8fd28b",
+      "role": "C19 compiled aliases",
+      "sha256": "8778d52f570a58d4b84c3499959252f900b6be1c2f9dce602be92fce77ad2696"
+    },
+    {
+      "explicit_uids": 0,
+      "path": "polymorphic-tensile/graph/edits/codex-model12-p1.json",
+      "ref": "e08c461685eb8e25ddf893994ca225fd072077bc",
+      "role": "P1 rule provenance, not a second fit",
+      "sha256": "059c5a0281185af1fa9f212c5767b706d659a3096b72ccd246c65595069541a1"
+    },
+    {
+      "explicit_uids": 0,
+      "path": "polymorphic-tensile/tools/model12/replay.py",
+      "ref": "e08c461685eb8e25ddf893994ca225fd072077bc",
+      "role": "PANELS: P1 phase-11 regression roster",
+      "sha256": "bd375c4b2615aa3ee06894e4e39f952c267087e27b3bfdabab77b62d7a1f405b"
+    },
+    {
+      "explicit_uids": 0,
+      "path": "polymorphic-tensile/graph/edits/codex-model12-calibration.json",
+      "ref": "e08c461685eb8e25ddf893994ca225fd072077bc",
+      "role": "K2 synthetic service calibration",
+      "sha256": "e94eeea119107b045c479f0db1145c33a081d9dc04e623038b756fab648c909c"
+    },
+    {
+      "explicit_uids": 0,
+      "path": "polymorphic-tensile/graph/fabric12/calibration.json",
+      "ref": "e08c461685eb8e25ddf893994ca225fd072077bc",
+      "role": "fabric probe calibration",
+      "sha256": "f60fb6878ff16ce3a6ca0b4a557646c4802b9a61ee45fa716bba3e4db0e4a971"
+    },
+    {
+      "explicit_uids": 0,
+      "path": "polymorphic-tensile/graph/eval10/c-calibration.json",
+      "ref": "e08c461685eb8e25ddf893994ca225fd072077bc",
+      "role": "C calibration; prior C plan",
+      "sha256": "7fde54bc9fca95f8e1bfdc67e2826b870d2443761ae3b43b8dd7f94c1686c789"
+    },
+    {
+      "explicit_uids": 57,
+      "path": "polymorphic-tensile/graph/splitcost/plan.json",
+      "ref": "e08c461685eb8e25ddf893994ca225fd072077bc",
+      "role": "split cost controls",
+      "sha256": "eaabfc7b3b0391545655e51c6650c40085b0b80efafeebaa72ca4f9b9253e37a"
+    },
+    {
+      "explicit_uids": 56,
+      "path": "polymorphic-tensile/graph/splitx/plan.json",
+      "ref": "e08c461685eb8e25ddf893994ca225fd072077bc",
+      "role": "split cross-check",
+      "sha256": "b730e78f39c8106989d5b6ef851de0c91112c3e27fb806167236802d41bc5af2"
+    },
+    {
+      "explicit_uids": 0,
+      "path": "polymorphic-tensile/orchestration/ledger/split8-gfx942.jsonl",
+      "ref": "e08c461685eb8e25ddf893994ca225fd072077bc",
+      "role": "split8 ledger",
+      "sha256": "272e2039a8ca3f2b3129c32ce6d74b028b4ce009a7019e5df661212731831df3"
+    },
+    {
+      "path": "shared/origami/src/simulator/tensilelite/formocast.cpp",
+      "ref": "e08c461685eb8e25ddf893994ca225fd072077bc",
+      "role": "upstream simulator source; no fit roster supplied",
+      "sha256": "82996722495f85cc8c9da1a054bbc36d8079d1065f70e172147f1088078bd27d"
+    },
+    {
+      "path": "shared/origami/src/simulator/tensilelite/formocast_simulator.cpp",
+      "ref": "e08c461685eb8e25ddf893994ca225fd072077bc",
+      "role": "upstream simulator source; no fit roster supplied",
+      "sha256": "bf57817f6ea769bd42c52e138e9794b1531560a218b65b653265058d9cda915a"
+    },
+    {
+      "path": "shared/origami/src/simulator/tensilelite/formocast.cpp",
+      "ref": "1c10e07a1b34e322edf1fae429587e9363932407",
+      "role": "upstream revision, not an exposure certificate",
+      "sha256": "ff0ca2c23ff563031f5b8229b21ebf5ca705f45b5d903b66ae9e37b7b7691072"
+    },
+    {
+      "path": "shared/origami/src/simulator/tensilelite/formocast.cpp",
+      "ref": "682722c5151fba75cbc49da02154f47f8c2a79bf",
+      "role": "upstream revision, not an exposure certificate",
+      "sha256": "d2f838ec7a075c7baadda9584f4cfdfa30aacb5aea236a5b2d9eb8d0b2f1fca2"
+    },
+    {
+      "path": "shared/origami/src/simulator/tensilelite/formocast.cpp",
+      "ref": "54eb303c3aed9a8ab495e8731473631b680e8005",
+      "role": "upstream revision, not an exposure certificate",
+      "sha256": "82996722495f85cc8c9da1a054bbc36d8079d1065f70e172147f1088078bd27d"
+    },
+    {
+      "extra": {
+        "body": 607,
+        "code": 607,
+        "symbol": 607,
+        "uid": 632
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12/b0-aliases.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "8778d52f570a58d4b84c3499959252f900b6be1c2f9dce602be92fce77ad2696"
+    },
+    {
+      "extra": {
+        "body": 143,
+        "code": 143,
+        "symbol": 146,
+        "uid": 166
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12/eq-aliases.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "cd85613f0ffe2b541872244ef6325fd09f958eeb0e83e2b5f62e3abea6262e1d"
+    },
+    {
+      "extra": {
+        "body": 14,
+        "code": 14,
+        "symbol": 14,
+        "uid": 16
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12/freesize-accounting.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "a60a61ec89567d401ce960fc5d556990c7d0ff9c9870e4d740c95d674ba53547"
+    },
+    {
+      "extra": {
+        "uid": 16
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12/freesize-ranking.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "53f047faabd28e79e9d7c207250a818ec39e76fb28b845ec6ecfb4cbbfb0ebdb"
+    },
+    {
+      "extra": {
+        "uid": 5
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12/supply-auxiliary.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "37c7e35745ce46bf601251a6111d4ce58ff1cc3589c9c4111fee5ba1278c927c"
+    },
+    {
+      "extra": {
+        "body": 47,
+        "code": 47,
+        "symbol": 47,
+        "uid": 49
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12/supply-indexed.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "94cac8e6f0d777fd618ba8f692b08e5af688272a7496e3bd853fd1792dd5d672"
+    },
+    {
+      "extra": {
+        "body": 8,
+        "code": 8,
+        "symbol": 8,
+        "uid": 8
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12/x1f-s.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "d05600b50a454c2bb1a535a7b8c4c7d3e7807d5fb29971f7df648f00e453036c"
+    },
+    {
+      "extra": {
+        "body": 28,
+        "uid": 29
+      },
+      "path": "polymorphic-tensile/graph/codex-tcov11/epilogue-dense.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "5046c5a5ff07b73aeddeeb62da534a78d2b61dd77f1a07487df764f05f0c702d"
+    },
+    {
+      "extra": {
+        "body": 43,
+        "code": 4,
+        "uid": 44
+      },
+      "path": "polymorphic-tensile/graph/codex-tcov11/equality-dense.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "a4361cf624850f279fe539e655e33afd368523150405f888fa279012b4d3c7fb"
+    },
+    {
+      "extra": {
+        "body": 43,
+        "code": 4,
+        "uid": 44
+      },
+      "path": "polymorphic-tensile/graph/codex-tcov11/equality-serialized.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "292493bb202a33cb931a7c497da6050c120b3f422537fade805a1708b3ab5ab3"
+    },
+    {
+      "extra": {
+        "body": 30,
+        "uid": 30
+      },
+      "path": "polymorphic-tensile/graph/codex-tcov11/mixed-dense.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "244f678f5cc1bc45e7cb9cdc6fd606af6debc02ec67df8c2d827ddca9a6bc3bb"
+    },
+    {
+      "extra": {
+        "body": 30,
+        "uid": 30
+      },
+      "path": "polymorphic-tensile/graph/codex-tcov11/mixed-serialized.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "19510efeaeb44ab707f6cdae73b8f847478bf477aafbf1b2ac4a7ee369bb2fb1"
+    },
+    {
+      "extra": {
+        "body": 1,
+        "symbol": 1,
+        "uid": 1
+      },
+      "path": "polymorphic-tensile/graph/codex-tcov11/residual-census.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "78c80edb85d16e72a624edfecfc5f3f65b2bc9032fc90aa566c667adcdb9fca4"
+    },
+    {
+      "extra": {
+        "body": 5,
+        "code": 4,
+        "uid": 5
+      },
+      "path": "polymorphic-tensile/graph/codex-tcov11/side-dense.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "363e0453db7a5bdb2eab6370ce4ee2033fc5e7aaf6ecb53b7295fb1ac2b449d1"
+    },
+    {
+      "extra": {
+        "body": 9,
+        "uid": 10
+      },
+      "path": "polymorphic-tensile/graph/codex-tcov11/x4p-screen.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "0ecb6aeda71ab32e0b8bca5ab593ba7e41057464a2873545da2b14e2e54175c9"
+    },
+    {
+      "extra": {
+        "symbol": 1,
+        "uid": 6
+      },
+      "path": "polymorphic-tensile/graph/edits/codex-tcov11-l12-refused.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "c5919609a1033fae4770951e70b59ff2da81487bb02f17970272eb2e2a8b54e8"
+    },
+    {
+      "extra": {
+        "uid": 1019
+      },
+      "path": "polymorphic-tensile/graph/eval10/l-census.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "eae17b5b0b29272c542c3b98432d4c41208170c4fe94975b41b595d2287bbd55"
+    },
+    {
+      "extra": {
+        "uid": 208
+      },
+      "path": "polymorphic-tensile/graph/eval10/l-screen.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "9f2379c82552476178dcd56789e2c0c20f306bf163e698ae59b65a92eb55d421"
+    },
+    {
+      "extra": {
+        "uid": 234
+      },
+      "path": "polymorphic-tensile/graph/eval10/l2-screen.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "f21fa1ffd986e87fed6eecbf88d7cff49169f795afd2b76c4c0d6b9771c64f36"
+    },
+    {
+      "extra": {
+        "symbol": 1,
+        "uid": 1
+      },
+      "path": "polymorphic-tensile/graph/eval11/l12-refusal.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "43499303acc54c33321b6178d81ee32efdb562a291f0b9a451c73c71cf9df88f"
+    },
+    {
+      "extra": {
+        "symbol": 2,
+        "uid": 2
+      },
+      "path": "polymorphic-tensile/graph/sk11/binding.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "85481d93efd0829d64e0f67e899d092c1761f79f22b1e60fff31699f81f5ab49"
+    },
+    {
+      "extra": {
+        "body": 461,
+        "code": 461,
+        "symbol": 468,
+        "uid": 469
+      },
+      "path": "polymorphic-tensile/graph/sk11/l15-supply.json",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "45e4f9bd2652f76ff54f8c4a0423ff00d11b7edf4953492b1e915bf34824a971"
+    },
+    {
+      "extra": {
+        "uid": 1
+      },
+      "path": "polymorphic-tensile/notes/codex-eval11.md",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "0e9d8f7d49d317ea3cd71637115d8239968f08edadb11f9a83e32a4b7cad2e8d"
+    },
+    {
+      "extra": {
+        "uid": 5
+      },
+      "path": "polymorphic-tensile/notes/codex-p13-tensile.md",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "d3305fbf785a9a2afb1f9994a70c654bda1ec6997df627a566b8d2d76d49d26d"
+    },
+    {
+      "extra": {
+        "uid": 1
+      },
+      "path": "polymorphic-tensile/notes/codex-review-12.md",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "6c8fc6d03bd64d0f929095bb163b231be7c60e69936ec0feca957f079f9cbf94"
+    },
+    {
+      "extra": {
+        "uid": 2
+      },
+      "path": "polymorphic-tensile/notes/codex-sk11.md",
+      "ref": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "4f9f04448d7303d238bbb305ed4e8395887a0ef3d766733ea71fc28dc06ebd65"
+    },
+    {
+      "extra": {
+        "body": 3,
+        "code": 3,
+        "symbol": 3,
+        "uid": 3
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/b9-screen.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "4945a4d2caada34cc226c8a45b7662a2ae19dbd4cfe5ee0ee0d783fa01ad1557"
+    },
+    {
+      "extra": {
+        "body": 10,
+        "code": 10,
+        "symbol": 10,
+        "uid": 388
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/outputs.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "ac90830bf06c20d64162952852b835e52e018bce4ae0a6742a4befd91f921983"
+    },
+    {
+      "extra": {
+        "uid": 388
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/phase13.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "d915b1c143b6f0d69be8ad9700511a0eb7d52438917256befe6cc09a40b818e4"
+    },
+    {
+      "extra": {
+        "uid": 12
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-X3_additional_output.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "88fff02a33fad61b19ce11cb81c2d16e96e129e2e68fad7ab2a2248adebf1497"
+    },
+    {
+      "extra": {
+        "uid": 35
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-auxiliary_E.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "a949c8ba8a9a56cc8d536f0d8da8cd39f1a801d6a8fc9f3fbfe6125f2cf24a58"
+    },
+    {
+      "extra": {
+        "uid": 8
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-fp8_E.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "dc07f09c2b89af19d5e2652970fb645efcce0c5b8780755dd79e184ce925d92d"
+    },
+    {
+      "extra": {
+        "uid": 253
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-fp8_amax.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "dbd1376c11a14612f143b2a497054f8b442f5923782af105ce67afa8ec8c93b7"
+    },
+    {
+      "extra": {
+        "uid": 42
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-fp8_gradient_B.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "1b53b9a63ddcbde50b050aaa8569920600a13890f0c947265bdaf99406a208c8"
+    },
+    {
+      "extra": {
+        "uid": 10
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-gradient_A.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "e608e912682415c05e52afb2bfd58046139224e5989d7d56a6fdfaa1713af8ef"
+    },
+    {
+      "extra": {
+        "body": 1,
+        "code": 1,
+        "symbol": 1,
+        "uid": 16
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-gradient_B-odd.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "e3dccbb978f6c4335a27b85ce26609d7838f00b90f66c023d5cca6282cee2d9e"
+    },
+    {
+      "extra": {
+        "uid": 16
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-gradient_B.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "2416a1ad56dff02b07c0fbf10b81b56de40912a358d166217b7528e5ddee7729"
+    },
+    {
+      "extra": {
+        "uid": 12
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-gradient_D.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "6efbf8a98d1cf8d940eac41c300222baa9adc273530657e1df60aed947de94a4"
+    },
+    {
+      "extra": {
+        "body": 1,
+        "code": 1,
+        "symbol": 1,
+        "uid": 13
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-unreleased_allocation_bound.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "59b9f93a6b7253e187a3454daadc500ef7983f3f7633d7b6ed44e842851be79f"
+    },
+    {
+      "extra": {
+        "uid": 2
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-unreleased_bias_type.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "34eddf9d4ab89181c0bdf0b2d0b40a3c138dd877c509a3e79328283afb1ebc59"
+    },
+    {
+      "extra": {
+        "uid": 77
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-unreleased_matrix_or_workgroup.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "f13e453274aba5c5295ff24d502cd252e0c4203d1fd4a8332fa9ee07b15b29eb"
+    },
+    {
+      "extra": {
+        "uid": 100
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-unreleased_multiple_key_guards.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "cb0cd67ea5fc68b157d8dd1984b87cbb210540d1aa0887e4020d28170f86cfa0"
+    },
+    {
+      "extra": {
+        "uid": 1
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-unreleased_outside_X1_batch.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "a14d9286c5ca57114eadb9461655be0c555b7073b8a32e13995a886da89e46e7"
+    },
+    {
+      "extra": {
+        "uid": 34
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-unreleased_split_schedule.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "c35885e952253763728f2c869a211852648ed5913ef709aaced1f86497aba680"
+    },
+    {
+      "extra": {
+        "uid": 1
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/supply-unreleased_unsupported_schedule.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "c23652a4bbafaf2a867e9f609a3d7d9545208f55c877f621c7729e4b1734a0b2"
+    },
+    {
+      "extra": {
+        "body": 4,
+        "code": 4,
+        "symbol": 4,
+        "uid": 228
+      },
+      "path": "polymorphic-tensile/graph/codex-cov12b/unreleased.json",
+      "ref": "017cfbd206dc4cabdd5725b98b0b34d3c50ef743",
+      "role": "supplemental identity match, including unused supply",
+      "sha256": "720ff97337526e06c0362ebe0d94cf10ccb8adbebb09560bf70c3e7e549b6766"
+    }
+  ],
+  "supplemental": {
+    "additional": {
+      "body": 1368,
+      "code": 1281,
+      "symbol": 1291,
+      "uid": 2362
+    },
+    "blobs": 2469,
+    "inventory_sha256": "28e77826c2e4626bc8950532a9bc394fbaadb0b5e31d32442b0c7ecd280918d1"
+  },
+  "upstream_fit_disjoint": null
+}

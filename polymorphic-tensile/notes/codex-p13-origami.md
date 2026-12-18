@@ -57,8 +57,8 @@ for rounds, K loops and overhead. Accuracy: **unmeasured in phase 12**.
 GSU > 1 (`formocast_simulator.cpp:209,220`). B-3 (`6cd15ff6f78`, R216)
 refuses any other split method on either side. A null `_GlobalAccumulation`
 does not license guessing a reduction (`T/tensilelite/SolutionStructs/Solution.py:3092,3106,3515`).
-`O/edit_delta/score.py.in:check_derived_changes` accepts no derived change
-or just a `WorkspaceCheck` split multiplier change. An accumulation
+For explicit splits `O/edit_delta/score.py.in:check_derived_changes` accepts
+no derived change or just a `WorkspaceCheck` split multiplier change. An accumulation
 transition or other derived field requires a different descriptor.
 
 **Safety.** `O/edit_delta/edit_delta.cpp:validate,simulation` checks the
@@ -245,3 +245,57 @@ beyond the contract, including resident workers and reduction
 (`O/include/origami/gemm_extensions.hpp:mechanisms_t`). The recommendation
 in `polymorphic-tensile/handoff/origami-mechanisms.md:Recommendation` is
 to keep stock defaults.
+
+## Automatic split reader (4539530d2a8, R260)
+
+**Verified in source.** For a `GlobalSplitU` edit on a raw `-1` incumbent,
+`O/edit_delta/score.py.in:check_derived_changes,incumbent` requires exactly
+`AutoGSU: [-1, from]` and `WorkspaceCheck: [[a,b,from],[a,b,to]]` with
+integer evidence and positive, distinct endpoints. The planner owns
+`T/src/ContractionSolution.cpp:calculateAutoGSU`; the reader does not
+recompute it. It writes `from` into a private solution copy, never into
+the shared logic table. `O/edit_delta/bindings.cpp:make_config,score_edit`
+then follows the existing `GlobalSplitU → split grid → K loops + reduction`
+graph path. No other solution, workspace coefficients or reduction method
+change. Stock estimation still abstains. `C/ranking.py:rank` labels the
+Formocast time delta **unvalidated**.
+
+**Masked CPU regression.** The new `O/tests/test_edit_delta_cli.py:ScoreContract`
+removal and addition cases failed as `unsupported` on the original reader
+at `04ea93860a3`. With `4539530d2a8` both matched the equivalent explicit
+scores, except for IDs. Inconsistent closures returned two unsupported
+rows with null numbers per request. Release 261/261 CTests, 129 A/C pytest
+cases and four `C/tests/real_logic.py` cases passed. No assembly or device
+changes. Replaying 72 saved Equality plans produced 17,422 byte-identical
+score rows, including all prior refusals.
+
+**Explicit M3 comparison.** Repeated the BBS command above at clean
+`4539530d2a8`, seeds 13 and 37. Full reports matched within each build.
+The new report SHA-256 was
+`cbc21e7b03b4f6959daa15ec94a46935c8c03b15b2176b12fb9df9a4fb577bdc`.
+The canonical `candidates` array had identical SHA-256
+`67192784be37c1876fe08b7c20fe7d12ff2b129b708828985e4e2e49859e3adb`
+with either reader. **Cross-build** reports differed only in the required
+`scorer_source_hash` and its dependent `inputs.scores` and `proof_sha256`
+(`O/edit_delta/cli.cmake:_edit_delta_hash`, `C/__main__.py:score_edits,verify`).
+Both reports passed `C/__main__.py:load_report`. No provenance was frozen
+to make different source trees appear identical.
+
+**R260 follow-up, masked CPU.** From `d527b172fe9:polymorphic-tensile/sessions/codex-p13-cli/e2-freeze.json:rows`
+and `e2_prepare.py:restrict(stock=True)` reconstructed the eight one-key
+inputs. Checked the original file, slot, exact row and solution hashes.
+Only the exact reference was rebased to slot zero. Each retained its
+original `GlobalSplitU: -1`. The old planner at `6e120910c26` reported
+eight unresolved splits. On a clean detached snapshot of `d8f0a96013f`
+(`T/tensilelite/OptGraph/enumerate.py:_plan,enumerate_edits`), the live
+CLI and a separate plan → score → saved-input replay agreed byte for
+byte on each key, including seeds 13/37. All eight led with a legal GSU
+2 → 1 removal, `AutoGSU: [-1,2]`, `WorkspaceCheck: [[4,0,2],[4,0,1]]`.
+The original reader priced none of those requests. The new reader priced
+all eight. Each Formocast delta equaled its frozen E2 control exactly;
+in lane order, rounded percentages were −3.1475, −8.9596, −14.6145,
+−10.9603, −4.5551, −11.8836, −8.8995, −7.0917. All stock estimates
+abstained. Concatenated report SHA-256 in lane order:
+`85d60598bdf1531e6328579e1accc52d91e1ca9633f84a54de42b1e5c1032d75`.
+These are exposed fixture predictions, not timings or held-out evidence.
+No verification or delivery occurred.
