@@ -1,0 +1,81 @@
+# GA2 additions: is output traffic already paid for?
+
+## F0. Claim and commands offered to steering, before experiments
+
+ACK 06:19 PST December 18, 2026, `c0abdd81c2a:notes/claude-steer-12.md:S1
+D2.5,D3,D4,D6`, `671aebfb541:notes/codex-model12.md:M2`. Paths below
+start in `polymorphic-tensile/` unless marked `shared/`. Builder only.
+No phase-12 labels, scores, measured GEMM clocks or new GEMM timings.
+
+**Sign [hypothesis; exposed].** In T19 L7A, L8A, L9A (384, 1,567, 105
+revealed GA2 1→2 bodies), take paired TCC EA requests **outside main
+reads**. In each valid R visit use
+`Q = W(T main) − W(S main) + R(T post) + W(T post)`, not the difference
+of two medians. Use the six-visit median per million padded operations.
+Expect positive median Q and positive Spearman ρ against **observed
+minus F2+GA3 log(T/S)**. Report 10,000 paired body draws with reranking,
+seed 11114, 2.5/97.5 percentiles separately per panel; require both lower
+bounds positive on **L8** for the positive-edge premise on native Float.
+Check total, main reads, main writes, helper alone and calibrated R/W bytes;
+show missing support and split L9 by type. No pooled coefficient or causal
+claim. L13 has no T19 pass (`tools/attr11/suite19.py:PANELS`); do not
+manufacture a count. Sources: `notes/codex-attr11.md:T5,T14,T19,T21–25`,
+`notes/codex-review-12.md:R128,R136,R151`, `graph/attr11/hypotheses.json:ranked[2]`.
+Command: `tools/fabric12/cpu.sh sign --raw --write`; public replay `tools/fabric12/cpu.sh sign`.
+
+**One edge [hypothesis].** A joint output-service floor, not an extra post
+or a tax on every request. Price the same strict static S and T via
+`tools/model12/pricing.py:bind,calculate` at `671aebfb541` and retain both
+the profiled and native-fallback branches. Let `E` be Origami's weighted
+main epilogue over all rounds, `I` F2's *incremental* store floor (zero
+on fallback), `H` the **active** post (profiled replacement or native,
+never both), in reference cycles. `tools/add11/adapter.py:breakdown`,
+`tools/busyrate9/reduction.cpp:service`, `tools/ga3_10/forecast.py:native_post`.
+
+```text
+paid = E_T + I_T + H_T − E_S
+Qhat = 2 ceil(4MN/64) + 2 ceil(4MN/128)
+gap  = max(0, launch + rate × Qhat − paid)
+S' = S_F2+GA3;   T' = T_F2+GA3 + gap
+delta_cycles = T' − S';   delta_pct = 100 × (T'/S' − 1)
+```
+
+`Qhat` is a coalesced **proxy** for the measured bundle, not its sign
+test. Two packed FP32 planes written and read, with equal packed final-D
+stores at S and T cancelling. Full write/read widths (64/128 B) are
+hypotheses to check, not universal EA widths or HBM counts
+(`tools/attr11/physics.py:fabric`). This floor reuses the Origami post
+launch, 3,520 cycles (`596d61bbfae:shared/origami/include/origami/heuristics.hpp:POSTGSU_KERNEL_LAUNCH_OVERHEAD`).
+Leave the compute clock, refill, structural graph and all P1 prices intact.
+An inactive floor changes nothing, even for a predicted gain.
+
+**One independent calibration [proposed].** On an idle locked MI300X
+builder lane (0–3, 750 W), compare a synthetic coalesced FP32 direct store
+with two FP32 planes followed by a vector-four read/add/store. No GEMM,
+logic file, symbol-derived launch or exposed body. At 2²⁴ elements use
+`rate = (2100 × median paired unprofiled Δµs − 3520) / median paired Q`
+from repeated event blocks and a separate simultaneous R counter pass.
+This is the entire bundle's throughput at that mix, not the marginal
+price of an arbitrary EA access. Require positive numerator and demand,
+exact outputs and valid geometry. Report 2²² as a size-transfer check
+only; never select a rate using it. No constant from T19, no fitting.
+Freeze both probe predictions, commands, counts and hashes via `ptq`
+before staging. Proposed commands: `tools/fabric12/cpu.sh probe --write`,
+`orchestration/bin/ptq freeze graph/edits/codex-fabric12-probe.json`,
+commit, push, `ptq check-frozen`, `tools/fabric12/pool.sh stage`, then
+`tools/fabric12/pool.sh run` (locked `ptq timed`, HOLD and disk checks,
+≤10 minutes); `tools/fabric12/cpu.sh calibrate --write`.
+Queue: independent direct/chain control and timing, then EA validation on
+the same lane. No fresh GEMM captures requested. Yield to evaluator HOLD.
+
+**Freeze and handoff.** `tools/fabric12/cpu.sh test`, `... replay --write`
+(exposed only, descriptive, compare old prices exactly), `... smoke` under
+the device mask; freeze `graph/edits/codex-fabric12-fabric.json` with
+inputs and hashes. Target 11:30 PST. To eval12: after the freeze and your
+D27 gate, use `tools/fabric12/cpu.sh pricing PLAN KERNELS PACKETS --power-cap-w 750 --cus 304`
+with the P1 pin. Same rows as P1 plus `rows[id].cycles.{S,T}["F2+GA3+fabric"]`,
+`rows[id].delta_pct["F2+GA3+fabric"]` and a component audit. Propose X3f
+primary, X1 separate descriptive transfer if available (`0276921fb1e:notes/codex-eval12.md:E2`).
+Only eval12 freezes predictions for fresh FB (12004) and tests paired
+median absolute log error, new minus F2+GA3, upper 95% endpoint < 0,
+F0 and zero as controls. No adoption, selection or kernel change here.
