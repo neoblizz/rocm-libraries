@@ -130,3 +130,53 @@ Eight `orchestration/ptpool.sh run` children; all exited 0. CPU replay only:
 `python3 -B -m eval10.gate audit "$HOME/pt-data/codex-eval10/blind2"`.
 The exact 506 primaries and 52 replicas still need an independent published
 forecast and a release receipt **and** all gates again at measurement.
+
+## E4. Round 3 registration: Panel F [CPU only, no prices or labels]
+
+**132 exact GA2 incumbents**, not 200. `graph/eval10/f-plan.json` SHA-256
+`4d77ad449ad4261c356f0c9d05ceec95fb43efda1676af2f53f10810edb2a33c`.
+No replacement on refusal. Same S → T edit. `tools/eval10/strata.py:history`
+replays the C draw and the D and E exclusions, verifies P20 is contained in
+A/B/C and closes aliases again (`tools/detaxis/registry.py:expand`). From
+11,677 UIDs / 6,342 problems through C to **13,275 UIDs / 7,888 symbols /
+7,106 main texts / 7,034 problems** through E. Match excludes on all four;
+the exposure proof and source hashes are in `f-plan.json:history,releases`.
+All 20,505 scoped records screened: 10,921 exposed, 75 non-static, 14
+unsupported, 9,111 non-GA2, 384 eligible before shape restrictions.
+
+| Disjoint stratum | Eligible exact keys | Bodies | Problems | Registered | New macro rows |
+|---|---:|---:|---:|---:|---:|
+| Batch > 1, 1 → 2 | 105 | 27 | 40 | 20 | 4 |
+| Batch > 1, g > 1 → 1 | 0 | 0 | 0 | 0 | 0 |
+| Batch 1, max dim > 65,536, 1 → 2 | 4,994 | 139 | 2,190 | 91 | 9 |
+| Batch 1, max dim > 65,536, 2 → 1 | 402 | 27 | 187 | 21 | 4 |
+| Unique, combined | 5,501 | 156 | 2,417 | 132 | 17 |
+
+`strata.py:candidate,match,draw`: batch takes priority over dimension.
+The first CPU screen using C's small allocation and alignment caps gave
+only 43, all g=1. Before any launch, use all exact keys within actual
+probe constraints: ≤128 MiB **logical** split workspace, ≤256 MiB padded
+preference, ≤2³²−256 elements per input (including batch and headroom for
+the fill grid), even K ≤65,536 and ≥2 DU, splits ≤8. See
+`projects/hipblaslt/tensilelite/include/Tensile/ContractionTaskPredicates.hpp:WorkspaceCheck::operator()`
+and `tools/steer8/regime.py:auto_gsu`. The 36 singleton M or N problems
+have a vacuous identical-axis test on that side only. There are five new
+typed macros, not 132. No change to E's population or estimand.
+
+**Exhaustion certificate.** Each eligible UID and symbol maps to one body.
+Maximize cardinality of a body × problem matching, then count of split
+removals, then batch count, then sum of seeded 16-bit hashes. Each priority
+outweighs all possible lower terms. `scipy.optimize.linear_sum_assignment`
+on the full matrix, zero weight on missing edges. No substitution: an
+edge here is one exact shipped problem paired with its own tuned kernel,
+not a choice among kernels at dispatch. Reproduce as in E2, with
+`python3 -B -m eval10.strata` under the S2 private device mask. No GPU.
+
+**Decision, prior to F gates.** Follow steering `2b858d0005d:notes/claude-steer-10.md:S1.1`:
+E must be settled by 20:30 PST but its outcome does not choose F. Require
+steering and peer freeze before E labels; no gfx950 work. Request
+`graph/ga3-10/held-f.json`, E2 format with methods stock/ext/F0/Fp/F1/F2/zero.
+Primary F2 minus F0, E1 procedure with seed **10031**. Fp minus F0 and
+F2 minus Fp secondary. Replicas by E1 with salt `pw10-F-replicate:` per
+stratum × split direction. Report both split cells and all nonempty strata;
+empty cells have no evidence and cannot pass. No repetition pooling.

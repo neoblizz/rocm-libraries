@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from eval10 import gate, panel
+from eval10 import gate, panel, strata
 from perfwave9 import worker
 from perfwave9.trace import decode
 
@@ -61,3 +61,32 @@ def test_all_locks_before_any_dispatch(tmp_path, monkeypatch):
     monkeypatch.setattr(gate.time, 'sleep', lambda delay: (tmp_path / 'abort').touch())
     with pytest.raises(ValueError, match='not all eight'):
         gate.barrier(tmp_path, 0)
+
+
+def test_strata_disjoint_and_exact():
+    frame = gate.read(strata.REGISTRATION)
+    rows = frame['rows']
+    previous = panel.plan()['rows'] + [row for group in ('AB', 'C', 'D')
+                                       for row in gate.read(panel.PATH.with_name(
+                                           ('plan' if group == 'AB' else group.lower() + '-plan') + '.json'))['rows']]
+    for field in strata.IDENTITY:
+        keys = {strata.token(row, field) for row in rows}
+        assert len(keys) == 132 and keys.isdisjoint(strata.token(row, field) for row in previous)
+    assert [frame['supply'][group]['selected'] for group in ('batch/g1', 'batch/g>1', 'large/g1', 'large/g>1')] == [
+        20, 0, 91, 21]
+    for row in rows:
+        shape = [row['cell'][key] for key in ('M', 'N', 'batch', 'K')]
+        assert strata.stratum(shape) == row['stratum']
+        blocked = {'problem': set(), 'macro': set() if row['novel_macro'] else {row['macro']}}
+        assert strata.candidate(shape, frame['kernels'][row['uid']], blocked) == ('eligible', row)
+
+
+def test_match_finds_augmenting_path_before_tiebreaks():
+    def edge(body, problem, suffix):
+        return dict(body=body, uid='0u' + body, symbol=body, problem=problem, id=suffix,
+                    stratum='large', natural=1)
+
+    options = [edge('A', 'a', 'ffff'), edge('A', 'b', '0002'), edge('B', 'a', '0001')]
+    assert strata.match(options) == strata.match(options[::-1]) == options[:0:-1]
+    with pytest.raises(ValueError, match='ambiguous symbol'):
+        strata.match([*options, dict(options[2], symbol='A')])
