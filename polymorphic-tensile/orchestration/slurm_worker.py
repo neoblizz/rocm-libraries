@@ -12,6 +12,8 @@ import sys
 
 RADEON = 'AMD Radeon RX 9070 XT'
 GENERIC = 'AMD Radeon Graphics'
+P5 = dict(vendor='0x1002', device='0x75a3', revision='0x00', vram_gib=288, global_pool_kib=301973504,
+          power_cap_w=1400, cu=256, arch='gfx950', compute_mode='SPX', memory_mode='NPS1')
 D25D = dict(source='libdrm-2.4.128/data/amdgpu.ids:591',
             ids_sha256='392124cc7a41fefc6493c598b8b18b2b0e48874f7311a3341e560e02d696ceb0',
             vendor='0x1002', device='0x7550', revision='0xc0', product=RADEON, fallback=GENERIC,
@@ -58,7 +60,7 @@ def idle(use, pids, allocated):
     return bool(owners) and all(re.fullmatch(r'PID \d+ is using 0 DRM device\(s\)', line) for line in owners)
 
 
-def devices(info, smi, partitions):
+def devices(info, smi, partitions, pci_only=False):
     def field(text, pattern, convert=str):
         match = re.search(pattern, text, re.M | re.I)
         return convert(match.group(1)) if match else None
@@ -70,7 +72,7 @@ def devices(info, smi, partitions):
             result.append(dict(arch=arch, product=field(agent, r'^\s*Marketing Name:\s+([^\n]+)'),
                                cu=field(agent, r'^\s*Compute Unit:\s+(\d+)', int),
                                max_mhz=field(agent, r'^\s*Max Clock Freq\. \(MHz\):\s+(\d+)', int)))
-            if arch == 'gfx942' or (result[-1]['product'] or '').strip() == GENERIC:
+            if pci_only or arch == 'gfx942' or (result[-1]['product'] or '').strip() == GENERIC:
                 heap = field(agent, r'Segment:\s+GLOBAL; FLAGS: COARSE GRAINED\s+Size:\s+(\d+)\(0x[0-9a-f]+\) KB', int)
                 if heap is not None:
                     result[-1]['global_pool_kib'] = heap
@@ -142,12 +144,17 @@ def binding(record, bus, driver, identities):
         if not condition:
             raise ValueError('admission: ' + why)
 
+    pci_only = record.get('pci_only', False)
     rdna = record['device'] == 'gfx1201'
-    require(rdna or record['device'] == 'mi300x', 'inventory only')
-    require(record['idle'] and record['matches'] and record['rocm'] == '7.1.0', 'idle, device or ROCm')
+    transfer = pci_only and record['device'] == 'mi355x'
+    require(rdna or transfer or record['device'] == 'mi300x', 'inventory only')
+    rule = P5 if transfer else D25D if rdna else D21B
+    require(record['idle'] and record['matches'] and record['rocm'] == ('7.2.0' if transfer else '7.1.0'),
+            'idle, device or ROCm')
     cards, agents = record['cards'], record['agents']
     assigned = record['gpus'].split(',')
-    require(assigned == list(map(str, range(len(assigned)))) and len(agents) == len(assigned) == len(identities)
+    require((len(assigned) == 1 if transfer else assigned == list(map(str, range(len(assigned)))))
+            and len(agents) == len(assigned) == len(identities)
             and set(cards) == set(assigned), 'incomplete or noncontiguous allocation')
     buses = re.findall(r'GPU\[(\d+)\]\s*:\s*PCI Bus:\s*([\da-f]{4}:[\da-f]{2}:[\da-f]{2}\.\d)\s*$', bus, re.I | re.M)
     indices = {address.lower(): gpu for gpu, address in buses}
@@ -156,26 +163,31 @@ def binding(record, bus, driver, identities):
     version = re.search(r'^Driver version:\s*(\S+)', driver, re.M)
     require(version and re.fullmatch('[0-9][0-9a-zA-Z.+_-]+', version[1]), 'driver report')
     maximum = agents[0]['max_mhz']
-    require(maximum and maximum > 0 and all(agent['max_mhz'] == maximum and agent['cu'] == (64 if rdna else 304)
-            and agent['arch'] == ('gfx1201' if rdna else 'gfx942') for agent in agents), 'arch, CU count or clock')
+    require(maximum and maximum > 0 and all(agent['max_mhz'] == maximum and agent['cu'] == rule['cu']
+            and agent['arch'] == rule['arch'] for agent in agents), 'arch, CU count or clock')
     result = dict(node_sha256=record['node_sha256'], device=record['device'], rocm=record['rocm'],
                   driver=version[1], cu=agents[0]['cu'], max_mhz=maximum, devices={})
     require(re.fullmatch('[0-9a-f]{64}', result['node_sha256']), 'node')
     cdna = d21b(record)
+    require(not pci_only or rdna or transfer or cdna, 'D21b mandatory')
     historical = record['node_sha256'] == D21B['node_sha256']
     if cdna:
         require(1 <= len(assigned) <= 8 and (not historical or len(assigned) == 8), 'partial B30 allocation')
         witness_rule = dict(D21B, node_sha256=record['node_sha256'], smi0_bus_sha256=D21B['smi0_bus_sha256']
                             if historical else None)
+        if pci_only:
+            for key in ('product', 'fallback'):
+                del witness_rule[key]
         result.update(d21b=witness_rule, excluded={})
     previous = None
     for logical, identity in enumerate(identities):
         address = identity['bus']
         physical = indices[address]
         card = cards[physical]
-        require(identity['runtime'] // 100000 == 701 and identity['driver'] > 0, 'HIP version')
-        product = identity['product']
-        require(all(agent['product'] and agent['product'].strip() == product for agent in agents), 'product disagreement')
+        require(identity['runtime'] // 100000 == (702 if transfer else 701) and identity['driver'] > 0, 'HIP version')
+        product = identity.get('product')
+        if not pci_only:
+            require(all(agent['product'] and agent['product'].strip() == product for agent in agents), 'product disagreement')
         bus_hash = hashlib.sha256(address.encode()).hexdigest()
         if cdna:
             missing = excluded(physical, card, bus_hash, historical)
@@ -184,25 +196,29 @@ def binding(record, bus, driver, identities):
                 continue
             require(all(card[key] == D21B[key] for key in ('sku', 'compute_mode', 'memory_mode', 'power_cap_w')),
                     'D21b SKU, mode or power cap')
-            require(product in (GENERIC, D21B['product']), 'D21b product')
-        need_proof = ((rdna or cdna) and product == GENERIC) or (cdna and record.get('d21c'))
+            require(pci_only or product in (GENERIC, D21B['product']), 'D21b product')
+        need_proof = pci_only or ((rdna or cdna) and product == GENERIC) or (cdna and record.get('d21c'))
         if need_proof:
-            rule = D25D if rdna else D21B
             require(all(agent.get('global_pool_kib') == rule['global_pool_kib'] for agent in agents)
                     and card['power_cap_w'] == rule['power_cap_w'], 'VRAM pool or power cap')
             witness = dict(identity.get('pci', {}), global_pool_kib=agents[0]['global_pool_kib'])
             require(witnessed(witness, rule), 'PCI or VRAM witness')
         else:
             require(product == RADEON if rdna else 'MI300X' in product, 'product')
-        require(card['sku'] and re.fullmatch(r'[A-Za-z0-9-]+', card['sku']) and
-                card['sku'].upper() not in ('UNKNOWN', 'NA', 'N-A', 'NOT', 'NONE') and
+        require(((transfer and card['sku'] in (None, 'N/A')) or (card['sku'] and re.fullmatch(r'[A-Za-z0-9-]+', card['sku'])
+                and card['sku'].upper() not in ('UNKNOWN', 'NA', 'N-A', 'NOT', 'NONE'))) and
                 all((card[name] or 0) > 0 for name in ('power_cap_w', 'sclk_mhz', 'mclk_mhz')), 'SKU, cap or clocks')
+        require(not transfer or all(card[key] == P5[key] for key in ('compute_mode', 'memory_mode')), 'P5 mode')
         require(rdna or (card['compute_mode'] == 'SPX' and card['memory_mode'] in ('NPS1', 'NPS2', 'NPS4', 'NPS8')),
                 'compute or memory partition')
         fixed = {key: card[key] for key in ('sku', 'power_cap_w', 'compute_mode', 'memory_mode')}
-        fixed.update({key: identity[key] for key in ('product', 'runtime', 'driver')})
-        if need_proof:
+        fixed.update({key: identity[key] for key in ('runtime', 'driver')})
+        if pci_only:
+            fixed.update(pci=witness)
+        elif need_proof:
             fixed.update(product=rule['product'], reported_product=product, product_witness=witness)
+        else:
+            fixed.update(product=product)
         require(previous is None or fixed == previous, 'mixed hardware')
         previous = fixed.copy()
         fixed.update(smi=physical, bus_sha256=bus_hash)
@@ -219,7 +235,7 @@ def admit(record):
         if not raw:
             raise ValueError('unverified HIP device')
         identity = json.loads(raw)
-        if d21b(record) or (record['device'] == 'gfx1201' and identity['product'] == GENERIC):
+        if record.get('pci_only') or d21b(record) or (record['device'] == 'gfx1201' and identity['product'] == GENERIC):
             identity['pci'] = pci_fields(identity['bus'])
             Path(f'pci{index}.json').write_text(json.dumps(identity['pci'], sort_keys=True) + '\n')
         identities.append(identity)
@@ -313,21 +329,30 @@ def inventory(device):
     use = probe('use', 'rocm-smi', '--showuse')
     pids = probe('pids', 'rocm-smi', '--showpidgpus')
     version = Path(os.environ['ROCM_PATH']) / '.info/version'
-    record = dict(id=os.environ['SLURM_JOB_ID'], device=device, idle=idle(use, pids, os.environ['SLURM_JOB_GPUS']),
-                  gpus=os.environ.get('SLURM_JOB_GPUS'), rocm=version.read_text().strip() if version.exists() else None)
+    pci_only = os.getenv('PT_SLURM_CAMPAIGN') == 'codex-burst12'
+    assigned = os.environ['SLURM_JOB_GPUS']
+    if device == 'mi355x':
+        visible = re.findall(r'GPU\[(\d+)\]\s*:\s*GPU use \(%\):', use)
+        if not pci_only or not assigned.isdigit() or len(visible) != 1:
+            raise ValueError('one reserved and one visible GPU required')
+        assigned = visible[0]
+    record = dict(id=os.environ['SLURM_JOB_ID'], device=device, idle=idle(use, pids, assigned),
+                  gpus=assigned, rocm=version.read_text().strip() if version.exists() else None)
+    if pci_only:
+        record['pci_only'] = True
     probe('tools', 'bash', '-c', '''for tool in hipcc cmake ninja g++ python3 pip patch ld.lld; do
         command -v "$tool" && "$tool" --version | head -2; done
         ls -d /opt/rocm*; cat /etc/os-release; free -g; df -h . /tmp''')
     if record['idle']:
         agents, cards = devices(probe('info', 'rocminfo'),
                                 probe('cards', 'rocm-smi', '--showproductname', '--showmaxpower', '-c'),
-                                probe('mode', 'rocm-smi', '--showcomputepartition', '--showmemorypartition'))
+                                probe('mode', 'rocm-smi', '--showcomputepartition', '--showmemorypartition'), pci_only)
         record.update(agents=agents, cards=cards)
         probe('bus', 'rocm-smi', '--showbus')
         probe('driver', 'rocm-smi', '--showdriverversion')
-        expected = 'gfx1201' if device == 'gfx1201' else 'gfx942'
+        expected = 'gfx1201' if device == 'gfx1201' else 'gfx950' if device == 'mi355x' else 'gfx942'
         record['matches'] = bool(agents and all(agent['arch'] == expected and agent['cu'] and
-                                 (device == 'gfx1201' or device.upper() in (agent['product'] or '').upper()
+                                 (pci_only or device == 'gfx1201' or device.upper() in (agent['product'] or '').upper()
                                   or (device == 'mi300x' and (agent['product'] or '').strip() == GENERIC))
                                  for agent in agents))
     return record
@@ -353,11 +378,13 @@ def main(device, tag, *command):
             if not record.get('matches'):
                 sys.exit('busy, missing telemetry or wrong device')
         if not command:
+            if record.get('pci_only'):
+                admit(record)
             counters = probe('available', 'rocprofv3', '--list-avail')
             names = sorted(set(re.findall(r'^Counter_Name\s*:\s*(\S+)', counters, re.M)))
             record.update(counters=len(names), inventory_sha256=hashlib.sha256(Path('available').read_bytes()).hexdigest())
             Path('counters').write_text(''.join(name + '\n' for name in names))
-            if device == 'mi300x' and record['rocm'] == '7.1.0':
+            if not record.get('pci_only') and device == 'mi300x' and record['rocm'] == '7.1.0':
                 admit(record)
             return 0 if names else 3
         os.environ['PT_JOB_DIR'] = os.getcwd()

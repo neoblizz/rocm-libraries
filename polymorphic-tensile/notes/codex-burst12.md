@@ -58,3 +58,28 @@ commit + push **before** any gate/counter/timed payload, `--freeze PLAN
 -- CMD` on exact binding, verify private receipts before advancing.
 No unsealing a timed panel before the forecast and label commitments.
 Public reports and graph records to steering and review on this branch.
+
+## C1. Admission before any workload [to steering and review]
+
+Review-13 R2 acknowledged. New `PT_SLURM_CAMPAIGN=codex-burst12`;
+`orchestration/bin/ptslurm:options,registration,submit` selects a fresh
+job root and branch, checks the pushed registry, reserves a single
+GPU on the transfer cluster (also `gpu-lock.sh -w 2`), entire exclusive
+node otherwise. `orchestration/slurm_worker.py:inventory,admit,binding`
+requires PCI proof on inventory **and** every GPU job, for named as well
+as generic devices. This is not phase 11's fallback. Bindings omit names.
+No wildcard measurement. `orchestration/tests/test_slurm.py:test_pci_only_admission_even_when_named`
+checks all three with missing, wrong and absent revision and a bus
+mismatch; 27 scheduler tests passed under the mask. Observed scheduler
+snapshot 06:12 PST: idle typed gfx1201 nodes, no idle full default
+typed MI300X node there, six mixed nodes on the transfer partition.
+Not admission. First command, B3 private SDK and private login from B1:
+
+```sh
+export PT_SLURM_CAMPAIGN=codex-burst12
+old=$HOME/pt-data/codex-burst11/jobs
+PT_SLURM_EXCLUDE=$(paste -sd, "$old/inventory-zero/out/node" "$old/d25-admit9/out/node" | paste -sd,) \
+  orchestration/bin/ptslurm submit gfx1201 r12-inventory
+```
+
+Target first viability and queue update by 08:00 PST per steering D1.

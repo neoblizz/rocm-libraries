@@ -1,8 +1,8 @@
-Phase: SETUP
-Done: Located S51, B0–51 handoffs, P6.2 frame and private transport. No submissions yet.
-Next: Confirm scope with steering; inspect capacity and verify reusable inputs; seal cost and job contracts.
+Phase: BUILD
+Done: C0 published; R2 acknowledged: native, D21c and transfer PCI-only gates (27 tests passed).
+Next: C1 independent gfx1201 inventory; counter viability and queues to steering by 08:00 PST.
 Blockers: None identified. No hardware admitted. Workstation CPU only.
-Last-updated: 2026-12-18T06:12:13-08:00
+Last-updated: 2026-12-18T06:16:58-08:00
 
 Summary:
 P6: second native gfx1201, exposed viability and gated W replication plus other WGM values.
