@@ -18,12 +18,19 @@ python -m tensilelite.OptGraph "$logic/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_
 The Python entry point is `tensilelite.OptGraph.enumerate_edits(logic_file) -> dict`.
 `dumps(plan)` returns sorted, two-space JSON with a final LF. Run from an in-tree
 Git checkout: `source` records the relative path, YAML SHA-256 and checkout HEAD.
+`source.tensilelite_dirty` is true for staged, unstaged or non-ignored untracked
+changes in that checkout. Only the flag is recorded, not the changed paths.
+Keep generated plans outside the tree for reproducible clean-checkout reports.
+Missing Git provenance is an input error (CLI exit 2).
 An edit ID hashes that row without `id`, encoded by `dumps` as UTF-8.
 `exact_index` is the zero-based file row; `solution_index` is the **YAML-local**
 slot referenced by that row. As in `MatchingLibrary.FromOriginalState`, this is
 positional: a duplicated `SolutionIndex` label cannot overwrite another slot.
 Invalid slots and non-integer dimensions are input errors. An exact row with
 a zero or negative extent retains its identity in `unresolved`, without an edit.
+`source.library_type` preserves the declared matching mode, not the directory
+name. A `GridBased` table row is an anchor, not proof that the runtime will
+dispatch that slot for the given shape.
 Stored names are preferred, with TensileLite naming as a fallback.
 An installed library can renumber solutions and regenerate names. Confirm the
 installed index and symbol before verification; never launch on a file index alone.
@@ -35,6 +42,9 @@ Only custom-WGM-capable kernels get a WGM change: remove mapping (1) or, from 1,
 restore the generator default. `--wgm N` or `wgm=N` requests a single alternative
 instead; an unchanged, automatic or packed mapping is not a candidate. A positive
 runtime-support flag does not replace the separate `legal` or device checks.
+`source.legality_scope` is `generator_only`: `legal` means the edited solution
+passed derivation without normalizing the requested value. It does not evaluate
+runtime predicates such as `GlobalSplitUCheckMinK` or `WorkspaceCheck`.
 
 `equivalence` groups solution IDs, not edit IDs. `active_signature` on the plan
 identifies the **incumbent**. `code_objects={index: path}` supplies explicit

@@ -14,7 +14,7 @@ from ..LibraryIO import LibraryLogic
 from ..SolutionStructs.Naming import getKernelNameMin, getSolutionNameMin
 from ..SolutionStructs.Solution import Solution
 from .equivalence import Dominance, Fingerprint, equivalence_groups
-from .logic import load_logic
+from .logic import _load_with_type, load_logic
 from .oracle import Oracle, UnsupportedIncumbent, digest
 
 
@@ -27,13 +27,28 @@ def _sha256(path: Path) -> str:
 
 
 def _source(path: Path) -> dict:
-    root, revision = subprocess.check_output(
-        ["git", "rev-parse", "--show-toplevel", "HEAD"], cwd=Path(__file__).parent, text=True
-    ).splitlines()
+    try:
+        root, revision = subprocess.check_output(
+            ["git", "rev-parse", "--show-toplevel", "HEAD"],
+            cwd=Path(__file__).parent,
+            text=True,
+            stderr=subprocess.PIPE,
+        ).splitlines()
+        status = subprocess.check_output(
+            ["git", "--no-optional-locks", "status", "--porcelain", "--untracked-files=normal"],
+            cwd=root,
+            stderr=subprocess.PIPE,
+        )
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise ValueError("OptGraph requires a Git checkout with a committed HEAD") from error
+    if not path.is_relative_to(root):
+        raise ValueError("Logic file must be inside the TensileLite Git checkout")
     return {
         "logic_file": path.relative_to(root).as_posix(),
         "logic_sha256": _sha256(path),
         "tensilelite_git": revision,
+        "tensilelite_dirty": bool(status),
+        "legality_scope": "generator_only",
     }
 
 
@@ -133,7 +148,7 @@ def enumerate_edits(
         raise ValueError("A bench WGM override must be in 1..255")
     path = Path(logic_file).resolve()
     source = _source(path)
-    logic = load_logic(path)
+    logic, source["library_type"] = _load_with_type(path)
     plans = {}
     fingerprints = []
     selected = {selection[0] for _, selection in logic.exactLogic or []}

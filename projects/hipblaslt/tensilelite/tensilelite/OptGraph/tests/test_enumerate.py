@@ -4,6 +4,7 @@
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from copy import deepcopy
 from pathlib import Path
@@ -20,7 +21,7 @@ from .. import (
     solution_fingerprints,
 )
 from ..__main__ import main
-from ..enumerate import _candidates
+from ..enumerate import _candidates, _source
 
 
 def test_exact_edits_contract(logic_file, incumbents):
@@ -35,6 +36,9 @@ def test_exact_edits_contract(logic_file, incumbents):
     assert source["logic_file"] == logic_file.relative_to(root).as_posix()
     assert source["logic_sha256"] == hashlib.sha256(logic_file.read_bytes()).hexdigest()
     assert re.fullmatch("[0-9a-f]{40}", source["tensilelite_git"])
+    assert type(source["tensilelite_dirty"]) is bool
+    assert source["library_type"] == "Equality"
+    assert source["legality_scope"] == "generator_only"
     edits = plan["edits"]
     assert len({row["id"] for row in edits}) == 4
     assert [(row["param"], row["from"], row["to"], row["direction"]) for row in edits] == [
@@ -66,10 +70,37 @@ def test_exact_edits_contract(logic_file, incumbents):
 def test_auto_gsu_is_not_an_addition(logic_file):
     auto = logic_file.with_name("aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_UserArgs.yaml")
     plan = enumerate_edits(auto)
+    assert plan["source"]["library_type"] == "GridBased"
     assert [row["solution_index"] for row in plan["unresolved"]] == [0, 2, 1]
     for entry in plan["unresolved"]:
         assert "calculateAutoGSU" in entry["reasons"]["GlobalSplitU"]
     assert [row["param"] for row in plan["edits"]] == ["WorkGroupMapping"] * 3
+
+
+@pytest.mark.parametrize("status", ["", " M modified.py\n", "A  added.py\n", "?? untracked.py\n"])
+def test_source_records_dirty_flag_not_file_names(logic_file, monkeypatch, status):
+    check_output = subprocess.check_output
+
+    def git_output(command, **kwargs):
+        if "status" in command:
+            return status
+        return check_output(command, **kwargs)
+
+    monkeypatch.setattr(subprocess, "check_output", git_output)
+    source = _source(logic_file)
+    assert source["tensilelite_dirty"] is bool(status)
+    assert ".py" not in dumps(source)
+
+
+def test_cli_outside_git_fails_with_input_error(logic_file, tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "missing"))
+    monkeypatch.setattr(sys, "argv", ["OptGraph", str(logic_file)])
+    with pytest.raises(SystemExit) as failure:
+        main()
+    assert failure.value.code == 2
+    output = capsys.readouterr()
+    assert not output.out and "Git checkout" in output.err
+    assert "Traceback" not in output.err and str(tmp_path) not in output.err
 
 
 def test_zero_extent_preserves_row_without_an_edit(logic_file, monkeypatch):
@@ -198,6 +229,9 @@ def test_reject_wrong_architecture_or_problem_order(tmp_path):
         "ArchitectureName: gfx942\nIndexOrder: [0, 1, 2, 3]\nExactLogic: [[[2, 4, 1, 8], [0, 1.0]]]\n"
     )
     with pytest.raises(ValueError, match="IndexOrder"):
+        load_logic(path)
+    path.write_text("ArchitectureName: gfx942\nSolutions: []\nLibraryType: Matching\n")
+    with pytest.raises(ValueError, match="matching distance"):
         load_logic(path)
 
 
