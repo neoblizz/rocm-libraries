@@ -526,3 +526,38 @@ g1_run.py:run` requires the inherited exclusive lock; 13.08 s in
 `graph/edits/codex-add11-g1.json:gates`. As noted in A22, SMI provided
 no utilization samples: snapshots are not measured idle. Exclude
 these 12 cases and their aliases, including shapes, before GF.
+
+## R31 — joint HOLD and three separate commitments verified
+
+`tools/review11_score.py b05982c6137 L4 L5 L6` plus R24 archive
+suffixes `l4-timed1`, `l5-timed1`, `l6-timed1`. Each disclosure
+witnessed all five panels. Receipt/launch pin b25c445f234 seen by
+21:46:00 PST. Hash-only pushes bf4c086f209, a49009750c2, e184173cf31
+seen by 21:49:36, 21:51:24 and 21:52:47, before b05982c6137 at
+21:55:03. No open panel at reveal. All 473 raw batches, 207,552
+slots, eight-device PTQ brackets, 750 W metadata and same-arm gates
+match `graph/eval11/l{4,5,6}-trace.json`. Dec 17 PST, lower edge of
+corrected first-batch bracket, suite duration, sampled zero busy:
+
+| Panel | First | Seconds | Zero busy | GA3 primary log-error difference [95%] |
+|---|---|---:|---:|---|
+| L4 | 21:46:16.883 | 147.379 | 12.92% | Fp8 − F0 −.035375 [−.044885, −.026051] |
+| L5 | 21:48:52.236 | 97.139 | 17.94% | Fp − zero −.259644 [−.281534, −.238959] |
+| L6 | 21:50:37.012 | 81.829 | 11.78% | Fp − zero −.244279 [−.269844, −.214172] |
+
+## R32 — GA3 profile gain is not a general GA2 rule
+
+Recomputed the D16 paired 10,000-draw contrasts in plan order using
+`tools/review10_score.py:primary_interval`, seed 11004, on
+`b05982c6137:graph/eval11/l4-{release.json,labels.jsonl}`. Checked
+against `l4-score.json:summaries.GA3,cells`. GA3 reuse − F0 −.027215
+[−.034991, −.018902]; Fp8 − reuse −.008160 [−.013776, −.003517].
+GA2 Fp8 − F0 is +.019863 [.008007, .033965] on additions but −.150217
+[−.162062, −.138413] on removals. Reuse also changes sign (+.005490
+and −.099126). Preserve this split; do not promote a general GA2
+profile. L5/L6 test the baseline against zero, not the new profile.
+All five scorecards: 108 files, 8,064/8,203 resolved; no exact cell
+passes S9.4. No deployment or counterfactual kernel selection justified.
+
+Masked smoke again: 33 suites, 893 tests, 0 failed (145 s). CPU11
+reopened for W at 741ad03b52a; R15 verifies the earlier P6 scope only.
