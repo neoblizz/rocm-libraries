@@ -110,10 +110,7 @@ def enumerate_edits(
     plans = {}
     fingerprints = []
     object_hashes = {}
-    for solution in logic.solutions:
-        index = solution["SolutionIndex"]
-        if index in plans:
-            raise ValueError(f"Ambiguous SolutionIndex {index}")
+    for index, solution in enumerate(logic.solutions):
         uid = str(solution.get("SolutionUID") or f"{source['logic_sha256']}:{index}")
         signature, requests, unresolved = _plan(solution, wgm)
         object_hash = None

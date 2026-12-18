@@ -20,7 +20,9 @@ The Python entry point is `tensilelite.OptGraph.enumerate_edits(logic_file) -> d
 Git checkout: `source` records the relative path, YAML SHA-256 and checkout HEAD.
 An edit ID hashes that row without `id`, encoded by `dumps` as UTF-8.
 `exact_index` is the zero-based file row; `solution_index` is the **YAML-local**
-incumbent. Stored names are preferred, with TensileLite naming as a fallback.
+slot referenced by that row. As in `MatchingLibrary.FromOriginalState`, this is
+positional: a duplicated `SolutionIndex` label cannot overwrite another slot.
+Stored names are preferred, with TensileLite naming as a fallback.
 An installed library can renumber solutions and regenerate names. Confirm the
 installed index and symbol before verification; never launch on a file index alone.
 
