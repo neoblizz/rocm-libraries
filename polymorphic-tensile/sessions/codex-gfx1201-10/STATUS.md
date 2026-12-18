@@ -20,17 +20,18 @@ Done
 - S8 at 29175e025ed: repeat scores and handoff pushed. WGM gates finished 17:39:47 PST. All 264 natural and edited packets verified, only byte 8 differs. All 1,056 fill pairs and 51 snapshots matched. 17 clean chunks, no WGM timings. Sealed the 264 primary + 89 replica packet jobs, forecasts and primary rule. Both draws, closure and 14 TDM checks reproduced.
 - WGM release f4bd05ae473 pushed by 17:40:14 PST before timing. Preflight 0/353. Starting ordered batches under gpu-lock.
 - WGM first timed launch 17:40:31 PST; 96/264 primaries sealed and replayed under S8. Confirmation cross-check matches all 1,428 comparisons. Local-only pt/handoff-origami-serial-l2 contains three verified product patches at 7bf266b35c7.
+- WGM all-primary barrier 18:01:57 PST. Replayed 264/264, 22 logged postchecks, matched 264 raw transcript and 66 snapshot hashes. 28,512 checked event slots before replicas. No partial scoring.
 
 Next
-- Finish WGM primaries then 89 replicas; verify and score by 19:45. Complete notes, handoff, smoke and history checks by 21:30.
+- Finish 89 hash replicas. Verify and score the full WGM release by 19:45. Complete notes, handoff, smoke and history checks by 21:30.
 
 Blockers
 - None identified.
 
-Last-updated: 2026-12-17T17:48:55-08:00
+Last-updated: 2026-12-17T18:01:59-08:00
 
 Summary:
 Released 9c353c5bb32; 264 primaries + 92 replicas passed (S1/S2/R4/R10).
 No primary win: .014692 vs .015069 zero, 95% gap includes 0. No S9.4 edit.
 15/21 proposed recoveries inside between-run floor; not two-axis qualification.
-S8 repeat 22→23, 14 clear twice. WGM f4bd05ae473: 96 primaries sealed.
+S8 repeat 22→23, 14 clear twice. WGM 264 primaries done, replicas next.
