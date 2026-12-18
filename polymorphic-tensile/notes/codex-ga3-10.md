@@ -611,3 +611,52 @@ graph/ga3-10/held-g.json`. No access to G timings or labels. SHA-256
 admission and unmodified component bills. Checked all 756 contrasts,
 both increments on all 1,512 endpoints, and identical E adapter and
 refill objects. The extra Fp+M slot immediately precedes zero.
+
+## 13. F held-out result [GA2, S9 and S12]
+
+**Primary failed.** On all 132 strict edits F2 minus F0 **+.02512
+[+.00892, +.04695]**. F2+M minus F2 **−.00471 [−.01724, +.01003]**:
+inconclusive. D's improvement does not transfer to these strata. No
+retuning or selection. `graph/edits/codex-ga3-10-f.json:tests`,
+`graph/ga3-10/f-observed.jsonl`. Same statistic as §11, seed 10031.
+
+|S→T|n|Observed %|F0|Fp|F1|F2|F2+M|F2 vs F0|F2+M vs F2|
+|---|---:|---:|---:|---:|---:|---:|---:|---|---|
+|All|132|+17.71|.11478|.12650|.12189|.13990|.13519|+.02512 [.00892,.04695]|−.00471 [−.01724,.01003]|
+|Batch 1→2|20|+70.99|.14624|.20002|.14624|.20002|.16587|+.05378 [−.00293,.12736]|−.03414 [−.05031,.00317]|
+|Batch removal|0|–|–|–|–|–|–|no test|no test|
+|Large 1→2|91|+16.45|.09570|.11397|.10789|.12538|.12451|+.02968 [.00666,.05322]|−.00087 [−.02063,.01073]|
+|Large 2→1|21|+2.85|.21639|.18418|.21013|.16959|.16959|−.04680 [−.18912,−.01210]|0 by construction|
+
+**S12 restricted, defined from predictions before labels.** 84 adds
+(11 batch, 73 large), .13470 → .12734, **−.00736 [−.02603, +.01085]**.
+Only 27 errors fell; 57 rose. This statistic compares medians, not the
+median of paired differences. M not exercised on removals. Overall Fp
+minus F0 **+.01171 [+.00141, +.03424]**: neither the E clock result nor
+the refill gain transfers here. On removals alone F2 improves on F0
+but still loses to predicting zero (.03330).
+
+**Coverage, not an exclusion rule.** Strict stock: **131**, .16390.
+The full reference slot including §8's conditional batch: .16402,
+same as zero. Ext .11607. In `tests.diagnostic`, 82 with R17 helper
+coverage give F2 minus F0 **+.04146 [+.01589, +.06340]**. On the 50
+native-post fallbacks (including every batch), F1=F0 and F2=Fp,
+**−.00093 [−.00339, +.03363]**. Hence removing fallbacks would not
+rescue the primary. No replacement or post-label coefficient change.
+
+**Prediction and decision.** 118 resolved; always slower hits 117.
+F0/Fp/F1/F2/F2+M hit 111/110/112/110/111 with **0** resolved gains
+among 9/10/8/10/9 calls (8/9/7/9/9 above two floors). F2 per populated
+cell: 20/20, 80/87, 10/11 signs, 0/0, 0/10, 0/0 gains. Of F2's ten
+calls seven regressed and three were unresolved. Median between-run
+drift .843 pp, within-run SD 3.031 pp, combined floor 1.299 pp. None
+of the 14 effects below 3% resolved twice. No S9.4 cell; leave off.
+
+**Replay.** After G publication `31ce5fd7317` (17:47:41 PST),
+`PYTHONPATH=tools python3 -B -m ga3_10.score F 7c0711a7c9a` verified
+132+15 public slot pairs, labels, unchanged fingerprints, intervals and
+score summaries as in §11. `96010590473` receipt pushed 17:30:50,
+earliest dispatch 17:31:02.597–.825. Same eight locked MI300X and
+configuration as E, 28.998 s / 18.46% idle (ptq 30.61 s / 15.35%).
+Metadata and clocks `7c0711a7c9a:graph/eval10/f-trace.json:start.before,end.after,ledger`.
+No-write replay byte-identical. 34 focused tests and Ruff passed.
