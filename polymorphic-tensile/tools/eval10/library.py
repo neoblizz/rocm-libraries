@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.library [--index] [--write]
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.library [--panel L|L2] [--index] [--write]
 
-Panel L. Screen all compatible tables, then draw disjoint exact incumbents.
+Screen all compatible tables, then draw disjoint exact incumbents.
 """
 
 import argparse
@@ -27,6 +27,7 @@ CENSUS = 'eae17b5b0b29272c542c3b98432d4c41208170c4fe94975b41b595d2287bbd55'
 SEED, LIMIT = 9421019, 1000
 REGISTRATION = panel.OUT / 'l-plan.json'
 SCREEN = panel.OUT / 'l-screen.json'
+L2_LIMIT = 2000
 
 
 def source(job):
@@ -61,6 +62,19 @@ def history():
         proof[label + '_sha256'] = sha(encode({key: sorted(values) for key, values in blocked.items()}))
     require(all(token(row, field) in blocked[field] for row in previous for field in IDENTITY), 'prior exposure gap')
     return kernels, blocked, proof, releases
+
+
+def after_l(kernels, blocked, proof, releases):
+    prior = panel.plan('L')
+    require(proof == prior['history'] and releases == prior['releases'], 'history before L changed')
+    for row in prior['rows']:
+        for field in (*IDENTITY, 'macro'):
+            blocked[field].add(token(row, field))
+    expand(list(kernels.values()), blocked)
+    proof['sha256'][str(REGISTRATION.relative_to(ROOT))] = panel.L_PLAN
+    proof['including_l'] = {key: len(values) for key, values in blocked.items()}
+    proof['including_l_sha256'] = sha(encode({key: sorted(values) for key, values in blocked.items()}))
+    return prior
 
 
 def modes(path):
@@ -183,11 +197,61 @@ def choose(options, limit=LIMIT):
     return picks
 
 
-def draw():
+def next_incumbents(options, prior, limit=L2_LIMIT):
+    """Fill the least covered direction, then file × stratum, using only prior identities and counts."""
+    directions = Counter(map(panel.category, prior))
+    cells = Counter((row['logic_file'], row['stratum']) for row in prior)
+    queues = defaultdict(list)
+    for key, rows in options.items():
+        for row in rows:
+            queues[panel.category(row), key].append(row)
+    for queue in queues.values():
+        queue.sort(key=lambda row: row['id'], reverse=True)
+    chosen, seen = [], set()
+    while queues and len(chosen) < limit:
+        def priority(group):
+            direction, key = group
+            return directions[direction], cells[key], len(queues[group]), queues[group][-1]['id']
+
+        group = min(queues, key=priority)
+        row = queues[group].pop()
+        if not queues[group]:
+            del queues[group]
+        identity = {(field, token(row, field)) for field in IDENTITY}
+        if seen.isdisjoint(identity):
+            seen.update(identity)
+            chosen.append(row)
+            direction, key = group
+            directions[direction] += 1
+            cells[key] += 1
+    return chosen
+
+
+def census_delta(coverage, prior):
+    raw = verified(SCREEN, panel.L_PIN)
+    original = parse(raw)
+    require(sha(raw) == prior['screen_sha256'] and coverage['census_sha256'] == original['census_sha256']
+            and coverage['files'].keys() == original['files'].keys(), 'different L2 census')
+    for name, info in coverage['files'].items():
+        old = original['files'][name]
+        require(info['keys'] == old['keys'] and info['by_stratum'].keys() == old['by_stratum'].keys(), 'source drift')
+        info['selected_l'] = old['selected']
+        info['eligible_delta'] = {cell: counts.get('eligible', 0) - old['by_stratum'][cell].get('eligible', 0)
+                                  for cell, counts in info['by_stratum'].items()}
+        require(max(info['eligible_delta'].values()) <= 0, 'newly eligible L2 key')
+    coverage['delta_from_l'] = dict(
+        l_screen_sha256=sha(raw), source_files=0, source_keys=0,
+        reasons={key: coverage['reasons'].get(key, 0) - original['reasons'].get(key, 0)
+                 for key in coverage['reasons'].keys() | original['reasons'].keys()},
+        **{key: coverage[key] - original[key] for key in ('eligible_cells', 'selected_cells', 'selected_files', 'selected')})
+
+
+def draw(group='L'):
     raw = verified(census.OUTPUT, '44453664903')
     require(sha(raw) == CENSUS, 'different source census')
     expected = {path: item for path, item in parse(raw)['files'].items() if item['reason'] == 'check_serialized_release'}
     kernels, blocked, proof, releases = history()
+    prior = after_l(kernels, blocked, proof, releases) if group == 'L2' else None
     files, options, totals = {}, {}, Counter()
     for job in inventory.tables(RELEASES):
         release, _, prefix = job
@@ -199,13 +263,13 @@ def draw():
         for count in files[file]['by_stratum'].values():
             totals.update(count)
     require(files.keys() == expected.keys(), 'missing serialized tables')
-    rows = choose(options)
+    rows = next_incumbents(options, prior['rows']) if prior else choose(options)
     selected = Counter((row['logic_file'], row['stratum']) for row in rows)
     for file, info in files.items():
         info['selected'] = {cell: selected[file, cell] for cell in info['by_stratum']}
     for field in (*IDENTITY, 'id'):
         values = {token(row, field) for row in rows}
-        require(len(values) == len(rows) and values.isdisjoint(blocked.get(field, set())), 'L overlap: ' + field)
+        require(len(values) == len(rows) and values.isdisjoint(blocked.get(field, set())), group + ' overlap: ' + field)
     chosen = {row['uid']: kernels[row['release'], row['index']] for row in rows}
     for kernel in chosen.values():
         kernel.pop('aliases')
@@ -213,29 +277,47 @@ def draw():
                     scope='First exclusion reason per exact source key; candidate keys are not attempted launches.',
                     eligible_cells=len(options), selected_cells=len(selected), selected=len(rows),
                     selected_files=len({row['logic_file'] for row in rows}))
-    frame = dict(schema='eval10/library/1', cohort='L', seed=SEED, limit=LIMIT, history=proof, releases=releases,
+    if prior:
+        census_delta(coverage, prior)
+    frame = dict(schema='eval10/library/1', cohort=group, seed=SEED, limit=L2_LIMIT if prior else LIMIT,
+                 history=proof, releases=releases,
                  census_sha256=CENSUS, screen_sha256=sha(compact(coverage)),
-                 primary=dict(method='Fp', comparator='F0', seed=10034, draws=10000, population='all priced L rows'),
+                 primary=dict(method='Fp', comparator='F0', seed=10036 if prior else 10034, draws=10000,
+                              population=f'all priced {group} rows'),
                  secondary=['GA x direction', 'dtype', 'layout', 'size_class', 'macro_class'],
                  eligibility='Through G and Equality alias closure. Strict split on the serialized incumbent. '
                              'Retain all EqBias options; GridBased minimum hash per UID, stratum and direction. '
                              'Prioritize files then file x stratum; no substitution, no timed screening.',
                  limits=dict(allocation=LIMITS['allocation'], logical=strata.SPACE, padded=strata.PREFERENCE),
                  rows=rows, kernels=chosen)
+    if prior:
+        frame.update(schema='eval10/library/2', kernels_sha256=sha(compact(chosen)),
+                     eligibility='Through L and aliases. Same L screen and candidate hashes. Least covered GA x direction, '
+                                 'then file x stratum across L and current draw. No price or label input.',
+                     regularity=dict(population='1->2 only, plan order', method='Spearman with resampled midranks',
+                                     outcome='first-pass median_us[T] - median_us[S]',
+                                     predictor='workspace_bytes[T] - workspace_bytes[S]', alongside='median_us[S]',
+                                     seed=10036, draws=10000, confirm='workspace 2.5th percentile > 0.5'))
     return frame, coverage
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--panel', choices=('L', 'L2'), default='L')
     parser.add_argument('--index', action='store_true')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     if args.index:
         for job in inventory.tables(EXTRA):
             print(inventory.index_table(job, cache_root=DATA / 'l-index'))
-    frame, coverage = draw()
-    for path, content in ((SCREEN, coverage), (REGISTRATION, frame)):
+    frame, coverage = draw(args.panel)
+    records = {'screen': coverage, 'plan': frame}
+    if args.panel == 'L2':
+        records['kernels'] = frame.pop('kernels')
+    for name, content in records.items():
+        path = panel.OUT / f'{args.panel.lower()}-{name}.json'
         raw = compact(content)
+        require(len(raw) < 5_000_000, 'oversized publication')
         print(path.name, sha(raw), len(raw), flush=True)
         save(path, raw, args.write)
     print(coverage['reasons'], coverage['selected_files'], coverage['selected_cells'])

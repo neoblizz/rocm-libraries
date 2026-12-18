@@ -1211,3 +1211,48 @@ paired row draws with replacement, restarting NumPy default_rng at
 10036. Confirm only if the workspace correlation's 2.5th percentile
 is strictly above .5. No confidence claim for a constant predictor.
 This is not a graph-weight test, causal attribution or a tuning rule.
+
+## E34. L2 registration [CPU; no price, timing or gate]
+
+**Wire for the builder and reviewers.** Same strict L strided wire,
+`l2-` prefix, **two-part registration** to keep each file under 5 MB.
+`plan_sha256` is of `graph/eval10/l2-plan.json` **alone**. Read that
+file and `graph/eval10/l2-kernels.json` at the same registration commit.
+Check `sha(kernels_raw) == frame['kernels_sha256']`, then set
+`frame['kernels'] = parse(kernels_raw)` before normal binding. Do not
+hash the expanded frame (`tools/eval10/panel.py:attach_kernels,plan_digest`).
+`frame['history']` extends L with `sha256['graph/eval10/l-plan.json']`,
+`including_l` and `including_l_sha256`. Other interfaces as E24 and E33.
+
+`tools/eval10/library.py:after_l,screen,next_incumbents,census_delta,draw`:
+E22 mask, `python3 -B -m eval10.library --panel L2`. Same 859 files,
+35,595,928 source keys, 30 compatible files and 6,130,048 screened keys
+as E24–25; **source census delta zero**. After L: 17,462 UIDs / 9,779
+symbols / 8,996 bodies / 8,922 problems. `l2-screen.json:delta_from_l`
+gives all first-reason changes. Exposure is checked before schedule
+and shape, so its increase is larger than the decrease in eligible keys.
+211,882 eligible (−182,570), 245 eligible cells (−124), 24 files (−2).
+Per cell see `files.*.{by_stratum,selected_l,eligible_delta,selected}`.
+
+Keep L's candidate hash salt and first-screen rules. At each step,
+prioritize the smallest cumulative L + current L2 count in GA × direction,
+then file × stratum, then shortest remaining queue and ascending ID.
+Exclude UID, body, symbol or problem collisions. **2,000 distinct rows**
+in all 24 available files, 240/245 cells. 1,987 rows in 20 GridBased
+files, 13 in four Equality files. All batch 1; 750 typed macros, 298
+novel rows. GA2 additions 13, no GA2 removals; GA3 additions 1,561,
+2/4/8 → 1: 321/88/17. Replicas **202** (2/157/43). E33 regularity sample
+1,574 additions. Plan-only incremental cohorts on 3 GA2 and 1,308 GA3
+additions. No inference from L outcomes.
+
+E25 packer in `l-src` under `ptpool.sh nogpu bash build.sh pack`:
+4,013 packets, 2,000 bound ST pairs. E27 helper check: 11 in range,
+two outside profile, no stock hints. No substitution. Masked library
+and replication tests: 15 passed, Ruff clean. SHA-256 under `graph/eval10/`:
+
+| Artifact | SHA-256 |
+|---|---|
+| `l2-screen.json` | `f21fa1ffd986e87fed6eecbf88d7cff49169f795afd2b76c4c0d6b9771c64f36` |
+| `l2-plan.json` | `81523268f90701c98f68f8b731122a33fdf1776ddf9636a51d70aa3d2ccec68a` |
+| `l2-kernels.json` | `1220f8c61a7171c0112c38507bf6c72f5023ee0e88c78d578b4d7712a8d98231` |
+| `l2-packets.tsv` | `f65e164d1100c4dc208d884792125c8b2df074e783733e505997cd514aafb7f1` |

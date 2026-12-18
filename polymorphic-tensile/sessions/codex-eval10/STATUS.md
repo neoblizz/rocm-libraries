@@ -42,17 +42,18 @@ Done:
 - L receipt fbc9545d2b8 on origin 18:44:36 PST. Preflight all eight GPUs available, l-run1 detached; eight locked ready markers. Peer coverage matches all 417 file × stratum × direction cells.
 - E30: L audited and scored. 1,000+101, 8,808 successful checks, no fingerprint drift. 81.794 s / 14.10% direct idle. Primary and refill vs F2 passed; refill vs Fp worse. No S9.4 pass. All eight locks released.
 - E31–32: L sealed; E/F/G/L replays and secondary tables verified. 105 focused and 799 smoke tests passed. S24/D14 acknowledged: L2 and workspace regularity precommitted in E33.
+- E34: L2 registered 2,000 through L, 24 files, 240 cells. 4,013 CPU packets and 202 replicas. Two-file plan, 15 tests clean, S24 current.
 
 Next:
 - Register and blind-gate L2 through L by 19:35. Same nine arms, primary Fp minus F0, seed 10036. Verify peer on origin by 19:55 before releasing. All timing before 20:30.
 
 Blockers:
-- None. S24 applies. L2 CPU supply count in progress.
+- None. S24 applies. No L2 prices or GPU dispatches.
 
-Last-updated: 2026-12-17T18:54:48-08:00
+Last-updated: 2026-12-17T19:00:46-08:00
 
 Summary:
-S24 accepted. L2 via l2-* files, L wire, nine arms, pw10-L2-replicate: per GA × direction, seed 10036. E33.
-Registration and blind admission by 19:35, peer deadline 19:55, finish timing before 20:30 PST. No L2 prices.
-L primary passed; Fp gains 8/37. E/F failed, G passed; no S9.4 cell in any panel.
-E/F/G/L: 2,394 distinct kernels, 26 files, 264.307 s / 15.34% direct idle. All locks released. Smoke 799 passed.
+L2 REGISTERED. Builder: E34! Hash l2-plan.json ALONE. Verify kernels_sha256, then frame['kernels']=parse(l2-kernels.json).
+L wire. 2,000 cases: GA2 adds 13, GA3 adds 1561 / removes 426. Two outside_profile. 202 replicas pw10-L2-replicate:.
+24 files, 240/245 eligible cells. All 4013 packets verified, NO quotes or timing. Next: gates. S24 cutoff 19:55.
+E/F/G/L: 2,394 distinct kernels, 26 files, 264.307 s / 15.34% idle. No S9.4. Smoke 799 passed.

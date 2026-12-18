@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.panel inputs|jobs [--panel E|F|G|L] [--write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.panel inputs|jobs [--panel E|F|G|L|L2] [--write]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -27,6 +27,8 @@ G_PIN = '6f3734fd3325174fcf9c53cae972cee9b16338e6'
 G_PLAN = '0d18144c327e14ece19a30585dc3e2d54aa8bfe58b648c4cb1e60e84cb6bbcb2'
 L_PIN = 'bc6bb46321dd8fc9aaf0a3a2bf502593f9f3a88b'
 L_PLAN = '235a70a8a4e8c5b1511a22d079b28b75eecc1b91519cb2291d486eb82223733d'
+L2_KERNELS = OUT / 'l2-kernels.json'
+LIBRARY = ('L', 'L2')
 REGISTRATIONS = {'E': (PATH, PIN, PLAN), 'F': (OUT / 'f-plan.json', F_PIN, F_PLAN),
                  'G': (OUT / 'g-plan.json', G_PIN, G_PLAN), 'L': (OUT / 'l-plan.json', L_PIN, L_PLAN)}
 
@@ -35,7 +37,23 @@ def plan(group='E'):
     path, pin, digest = REGISTRATIONS[group]
     raw = verified(path, pin)
     require(sha(raw) == digest, 'changed registration')
-    return parse(raw)
+    frame = parse(raw)
+    if group == 'L2':
+        attach_kernels(frame, verified(L2_KERNELS, pin))
+    return frame
+
+
+def attach_kernels(frame, raw):
+    require('kernels' not in frame and sha(raw) == frame['kernels_sha256'], 'kernel directory drift')
+    frame['kernels'] = parse(raw)
+    require(frame['kernels'].keys() == {row['uid'] for row in frame['rows']}, 'incomplete kernel directory')
+
+
+def plan_digest(frame):
+    if frame['cohort'] == 'L2':
+        require(sha(compact(frame['kernels'])) == frame['kernels_sha256'], 'kernel directory drift')
+        return sha(compact({key: value for key, value in frame.items() if key != 'kernels'}))
+    return sha(compact(frame))
 
 
 def strict(row, kernel):
@@ -47,7 +65,7 @@ def strict(row, kernel):
 
 
 def pack_input(frame):
-    return ('\n'.join(inputs(frame, resolve=strict, strided=frame['cohort'] in ('F', 'L'))) + '\n').encode()
+    return ('\n'.join(inputs(frame, resolve=strict, strided=frame['cohort'] in ('F', *LIBRARY))) + '\n').encode()
 
 
 def category(row):
@@ -70,7 +88,7 @@ def replicas(rows, cohort='E'):
 
 def price_coverage(frame, forecast_sha256, priced, fallbacks, unpriced):
     cases = {row['id'] for row in frame['rows']}
-    require(frame['cohort'] == 'L' and len(cases) == len(frame['rows']) and not set(priced).intersection(unpriced)
+    require(frame['cohort'] in LIBRARY and len(cases) == len(frame['rows']) and not set(priced).intersection(unpriced)
             and set(priced).union(unpriced) == cases and fallbacks.keys() <= cases
             and all(isinstance(reason, str) and reason.strip() for reason in unpriced.values()),
             'missing or ambiguous pricing disposition')
@@ -81,7 +99,7 @@ def price_coverage(frame, forecast_sha256, priced, fallbacks, unpriced):
         rows[case] = dict(uid=row['uid'], logic_file=row['logic_file'], cell=category(row),
                           stratum=row['band'] + '/' + row['stratum'], natural=row['natural'], parts=row['parts'],
                           priced=case in priced, unpriced_reason=unpriced.get(case), native_fallback=fallbacks.get(case))
-    return dict(schema='eval10/library-coverage/1', plan_sha256=sha(compact(frame)), forecast_sha256=forecast_sha256,
+    return dict(schema='eval10/library-coverage/1', plan_sha256=plan_digest(frame), forecast_sha256=forecast_sha256,
                 census_sha256=frame['census_sha256'], screen_sha256=frame['screen_sha256'],
                 stratum='input/output/layout/macro_class/size_class (maxMN/K)',
                 summary=dict(sampled=len(cases), priced=len(priced), unpriced=len(unpriced),
@@ -100,7 +118,7 @@ def strided_build(frame, text, build):
         require(checks[0] == sha((root / 'pack.cpp').read_bytes()) and checks[3] == sha((root / 'probe.cpp').read_bytes())
                 and checks[2] == build['libraries']['tensilelite/libtensilelite-host.so'] and checks[5] == build['hip'],
                 'batch generator or host drift')
-    if frame['cohort'] == 'L':
+    if frame['cohort'] in LIBRARY:
         from eval10.library import RELEASES
         build.update(helpers=helpers(frame, text, releases=RELEASES), probe_inputs=True)
     else:
@@ -111,8 +129,8 @@ def strided_build(frame, text, build):
 def jobs(frame, text):
     group = frame['cohort']
     _, pin, digest = REGISTRATIONS[group]
-    require(sha(compact(frame)) == digest, 'wrong registration')
-    strided = group in ('F', 'L')
+    require(plan_digest(frame) == digest, 'wrong registration')
+    strided = group in ('F', *LIBRARY)
     packets = bind(frame, text, resolve=strict)
     images = {row['release']: frame['releases'][row['release']]['images'] for row in frame['rows']}
     build = receipt('', text, images)
@@ -124,7 +142,7 @@ def jobs(frame, text):
         case, cell = row['id'], row['cell']
         arms = packets[case]
         _, pairs = comparisons(arms, {'gsu_strict': 'STU'})
-        modes = (2, 3) if group == 'L' else (2,) if group == 'F' else (3,)
+        modes = (2, 3) if group in LIBRARY else (2,) if group == 'F' else (3,)
         require(pairs == ['ST'] and row['ga'] in modes
                 and all(len(arm['launches']) == 1 + int(row['ga'] == 2 and arm['gsu'] > 1) for arm in arms.values()),
                 'wrong physical contrast')
