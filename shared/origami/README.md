@@ -21,8 +21,8 @@ cmake --install build --prefix /path/to/install
 
 `ORIGAMI_BUILD_SHARED_LIBS` defaults to `ON`. Explicit static consumers remain
 supported. `ORIGAMI_BUILD_TESTING` defaults to `OFF`, and
-`ORIGAMI_ENABLE_FETCH` controls dependency fetching. The native build has no
-Python options and installs no Python package.
+`ORIGAMI_ENABLE_FETCH` controls dependency fetching. The native library needs
+no Python installation. Only the optional JSON adapter below needs Python.
 
 ### Optional incumbent edit scores
 
@@ -61,6 +61,39 @@ latencies are frozen CPU reference medians, not run-time measurements or
 GPU predictions. To measure locally, run `origami-tests '[edit_delta][latency]'`
 in a Release test build (101 calls after warm-up, gfx942 BF16 2048×512×1024,
 128×128×32 tile, GSU 4 to 1).
+
+#### JSON adapter
+
+The optional build-tree command uses Python 3.9+ with development headers,
+nanobind and PyYAML. It does not require the separate Origami Python package,
+TensileLite, a hipBLASLt build, or a visible GPU. From the repository root:
+
+```sh
+cmake -S shared/origami -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH=/opt/rocm -DPython_EXECUTABLE="$(command -v python3)" \
+  -DORIGAMI_BUILD_EDIT_DELTA_CLI=ON -DORIGAMI_BUILD_TESTING=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+build/origami-score --repo-root . < edits.json > scores.json
+```
+
+The CLI implies `ORIGAMI_ENABLE_EDIT_DELTA`. It reads `optgraph.edits/1`
+and writes `optgraph.scores/1`. Use `--input FILE` / `--output FILE` instead
+of redirection, or `--backend formocast` / `--backend origami-analytical`
+to request one model instead of both. It reports backend metadata even for
+an empty edit list. Output rows follow input order, then backend name.
+
+The edit document is not a kernel recipe. `source.logic_file` must point
+inside `--repo-root` (default: current directory) to the hash-matched
+TensileLite YAML. The adapter checks `ExactLogic`, solution index, names
+and original value before applying one edit. It supports dictionary-format
+dense grid logic and offline gfx942, gfx950 and gfx1201 profiles. Unknown
+occupancy uses the host's floor of one. For YAML without assembly-derived
+loop clocks, the simulator input uses `gemm::compute_mt_compute_latency`;
+`detail` records this approximation. Unresolved automatic GSU is unsupported.
+For non-`ok` rows the three numeric fields are `null`, never a predicted tie.
+Exit 2 denotes invalid input or source, 5 a schema mismatch. No score or
+status authorizes applying an edit.
 
 ## API example
 
