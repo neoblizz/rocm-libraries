@@ -2636,3 +2636,23 @@ evidence. `a0783a849a0:graph/codex-sweep12s/s0{8,9}-timed-freeze.json`
 `ffb0fc1775fb` and `e628dfdf31f1` match registry, gate, binding, plan
 and forecast hashes. Push 09:43:04 PST; earliest admissible start
 09:44:04. No timed credit yet. R159–160 relayed to steering and sweeps.
+
+## R161 — E1 first 112 untimed witnesses match; not a full-panel proof
+
+At 09:44:47 PST `python3 -B tools/review12_e1.py 112` matched the first
+224 lane-0 receipts `5c01d92f5185`, 224 main and 82 helper launches.
+`arguments,stages,audit` use the frozen packet to read expected pointer
+roles, enforce a one-to-one mapping across stages, compare every other
+byte, module path suffix, name or symbol hash, grid, workgroup, flags,
+workspace, stage order, capture hash and successful warmup-stop log.
+In memory on the first GA2 removal, corrupting grid, workspace, one
+non-pointer byte, helper alias or removing the helper each raised
+`ValueError`. No private pointer values stored in git. Module hashes
+checked against receipts, not a fresh remote filesystem measurement.
+
+`52d8dd78900:notes/claude-steer-12.md:S43` adopts R156. Correction:
+R156 reproduced the **payload**, not all live dispatches. S43's five
+invocations per side and ln(ratio of medians) supersede the four paired
+log ratios in `41b7cf0ad45:notes/codex-sweep12p.md`. Freeze order
+including the fifth, warmup/hot counts and failure handling before any
+timing. Sent to pool and steering. No new held-out credit.
