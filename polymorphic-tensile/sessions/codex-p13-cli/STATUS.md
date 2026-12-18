@@ -17,17 +17,21 @@ Done:
 - ACK R197–199. Verifier frozen at 17f22d1fbea0f2c65fce6d1844d9c6cde07f627a after R198. Use records/ + slots/, NOT raw logs. See notes/codex-p13-cli.md E1c operator handoff. No independent raw listing evidence saved.
 - d85a55db90d: R189 row checksum and build checks. Stale GSU, provenance, proof, key and us tests plus native handoff and 54 Python cases passed. ACK 11:51 analytical-zero steering.
 
+- ACK 11:52 A-1/A-2 and R203–206: C validates and passes equivalence through only; never shares a score, proof or cache row by equivalence. R189 accepted. Planning explicit full-plan binding for new IDs.
+- ACK 11:53: supersede 17f22d1fbea with 751c1609b078558fbea0a10e23cc321b51ecab6e. Exact private stdout retained in slots/NNN/0-S.log through 9-T.log. Row slots[] = slot, arm, code, sha256, us. 55 masked tests and C++ handoff passed.
+- Amended roster SHA-256 0e7aa3b82b00a8ef326e619031ece5e7214c8452501bcfcc322a9dcb437e6485; all 2,720 argv unchanged. CPU only, steering runs E1c.
+
 Next:
-- Merge candidate d85a55db90d: R189 bind complete overlay CSV and git build, including Python/C++ handoff. E1c stays pinned separately in Done.
-- Label unvalidated expectations by backend, ignore stock analytical zeros, keep ranking structural. Then guarded C++ launch handoff and integrated real producer tests.
+- Merge and E1c freeze candidate 751c1609b07: R197/R199 exact per-slot stdout and exit journal, changed-log refusal. Operator handoff updated in notes/codex-p13-cli.md. Await independent review.
+- Label unvalidated forecasts by backend, ignore analytical zeros and bind manifests to full plan variants. Then guarded launch handoff and integrated real-producer tests.
 
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T11:52:10-08:00
+Last-updated: 2026-12-18T11:55:24-08:00
 
 Summary:
-R198: verifier frozen at 17f22d1fbea; only steering runs E1c. No GPU.
-R199: scorer must use records/ + slots/; no raw logs. See handoff note.
-Review candidate d85a55db90d: R189 checksum + build gate, tests green.
-ACK 11:51: next, label unvalidated predictions and wire the C++ handoff.
+ACK 11:53: amended E1c candidate 751c1609b07 replaces previous freeze.
+Exact logs slots/NNN/0-S.log … 9-T.log; slots[] = slot, arm, code, sha256, us.
+55 tests + native handoff pass. No GPU. R189 accepted; applying next.
+ACK 11:52: no group sharing anywhere in C; groups pass through only.
