@@ -752,3 +752,24 @@ interval rules out zero. No combined calculation before 15:00.
 Sample windows PST: 09:54:29.486–55.137, 416 device samples, 22.85%
 busy / 51.20% idle; 09:55:10.509–27.104, 272, 11.25% / 63.24%.
 No duty extrapolation across the gap. No speedup policy established.
+
+## S35 — final Slurm reconciliation and measurement scope
+
+After `208b7a99147`, masked `python3 -B -m sweep12s.account --final`
+at 09:57:37 PST produced `graph/codex-sweep12s/slurm.json`
+`bade73f1f7a8…`. Both live queues clear. 23 arrays, 28 tasks: 21
+completed (five discovery tasks plus eight gates and eight timings),
+six discovery failures (S1/S5/S9), one unstarted cancellation (S33).
+No unaccounted task. `tools/sweep12s/account.py:check_receipt`
+checks S07 terminal end against the revocation; `transport.py:prepare`
+refuses new work on the revoked registration. Masked tests S27 command
+73 passed; `tools/model12/cpu.sh smoke` 47 suites / 1,715 passed in
+220 s. No more live Slurm work.
+
+`coverage.json` `75ac3b59b33a…`: 5,900 fresh first passes in 50 files
+(47 GridBased, three Equality), 26,271 with Eval12 in 146/859 files.
+Only S05 added files. This is **not** the union with the pool sweep.
+All eight batch P1 − zero intervals exclude zero on the favorable side;
+the separate `sNN-score.json:all.methods.P1.signs` counts total just
+17 wins in 129 gain calls. Better magnitude is not a deployment rule.
+The three decisive secondaries are still pending S11's 15:00 pin.
