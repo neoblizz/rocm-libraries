@@ -2,11 +2,11 @@ Phase: BENCH
 
 Done: S01–S04 revealed after published seals. D18, D19/R50, R57, 07:55 alternate authorization, R69–110, 08:11 publication and 08:34 locked C19 rule applied.
 
-Next: S05/06 timing 624147/624148 submitted after D13; S08 gate 624141. Fetch/replay when terminal. D19+D28 and optional D28b at 15:00 PST. D29b steering only, R132–133 ACK.
+Next: Fetch S05/06 timing 624147/624148, S07/08/09 gates 68908490/624141/624149 (S26). Replay and seal before reveal. D19/D28/D28b pin 15:00 PST, D29b steering only. R132–133 ACK.
 
 Blockers: S07 Priority on M3000100 inv03 (estimate Dec 19); no duplicate/resubmit per 09:07 steering; report not run if not started by 14:45. D21 priority.
 
-Last-updated: 2026-12-18T09:12:55-08:00
+Last-updated: 2026-12-18T09:13:26-08:00
 
 Summary:
 S05/06 timing submitted. S09 d797310a299: X1 and GridBased X3f EXHAUSTED. No fresh D27-bound leads remain.

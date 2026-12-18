@@ -573,3 +573,13 @@ Only a structural X4p census lead remains, not a priceable or admitted
 offer. No padding. S07–09 are independent registrations (160/160/42);
 do not move S07 between queues. S05/06 timing and S08 gate were still
 pending at 09:12:14. Figures here are exposure counts only.
+
+S09 gate submission under lock through sbatch, S13 order `970d3245657`,
+`73bfbe71b1e`, `4b0f1521db4`, `6806f237f6a`, `51fc449bce9`;
+`0b961ab8a58c…`, 42 distinct components, zero hits. 624149 pending
+at 09:13:11 PST, as were 624141, 624147 and 624148. For subsequent
+fetches: `sweep12s.transport SNN timed s12-inv05/0 --fetch` for S05/06;
+`gate s12-inv05/0 --fetch` S08/09; `gate s12-inv03/0 --fetch` S07
+(different queue). Use S9 mask and the corresponding untracked host.
+Preserve per-job seal → push → reveal, no result or label inference
+from queue transitions. Reclose under lock before each further timing.
