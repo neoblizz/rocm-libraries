@@ -14,6 +14,19 @@ from review9_clock import blob, require, sha
 FIELDS = ('uid', 'symbol', 'body', 'code', 'problem')
 
 
+def coverage(row):
+    recipe = row['recipe']
+    size = recipe['size']
+    height, width, _ = size['macroTile']
+    rows, cols, _, depth = row['shape']
+    require(not size['hasTemporalHint'] and recipe['transA'] + recipe['transB'] == row['layout'], 'hint encoding')
+    if not (size['nonTemporalA'] or size['nonTemporalB']):
+        return 'zero-hint'
+    narrow = ((rows <= 2 * height and recipe['transB'] == 'N' and cols // rows > 5) or
+              (cols <= 2 * width and recipe['transA'] == 'T' and rows // cols > 5))
+    return 'hint-exception' if narrow and depth % 16 == size['depthU'] % 16 == 0 else 'refused'
+
+
 def check(row):
     size = row['recipe']['size']
     rows, cols, batch, depth = row['shape']
@@ -84,6 +97,10 @@ def audit(pin='f254b91fa7c'):
         chosen.append(row)
     require(chosen == sample['rows'] and len(chosen) == len(dispatch['jobs']) == 64 and len(cells) == 8, 'draw')
     print('GA4', len(rows), report['distinct']['all'], 'exposed', len(chosen), sha(exposed))
+    print('hint rule', Counter(map(coverage, rows)), Counter((row['kind'], coverage(row)) for row in chosen))
+    remaining = [row for row in rows if coverage(row) == 'zero-hint' and
+                 used.isdisjoint(row[field] for field in FIELDS)]
+    print('after exposed only', len(remaining), {field: len({row[field] for row in remaining}) for field in FIELDS})
 
 
 if __name__ == '__main__':

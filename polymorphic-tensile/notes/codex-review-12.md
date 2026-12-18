@@ -1214,3 +1214,19 @@ worker, node, HIP 0, jobs, ordered cases, registration and qualification.
 Rehashed both R77 gate artifacts, R74 price and E95 release. Exact four
 first and four repeat commands, deadline 05:00 PST. Verify actual times
 and both revision fields on receipts; no timed values read here.
+
+## R82 — K4 abstentions reproduce; 34 finite is not the L15 domain
+
+`python3 -B tools/review11_sk.py 1b5d4d558a3` independently applied
+`shared/origami/src/origami/gemm.cpp:is_config_feasible` to the R78
+Double packets with the default availability flags in
+`shared/origami/include/origami/types.hpp:639`. Of 3,093 pairs,
+1,241 fail the hint rule, 800 hinted pairs escape it and 1,052
+are zero-hint. On the 64 controls, 30 refusals (13 tree, 17 parallel)
+leave **only 19** matching `tools/eval10/library.py:99` (12 tree,
+seven parallel). Freeze all 64 before timing, never subtract a sentinel,
+compare against zero on identical support and separate the 19 descriptively.
+Do not treat an aggregate on 34 as validation for the zero-hint domain.
+Direct exclusion on R78's five axes alone leaves 967 zero-hint pairs,
+940 distinct bodies and **375 problems at most** before prior closure.
+This checks the structural rule, not yet a frozen F0 implementation.
