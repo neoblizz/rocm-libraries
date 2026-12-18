@@ -598,3 +598,38 @@ removal cells. GA3 additions vary, including the small positive L6 value
 which changes sign under bytes. The sign contrast across GA2 directions
 is a reason to keep the two mechanisms separate, not evidence of a
 universal positive traffic penalty.
+
+## T15. L6 clock support and actual lane use [measured, exposed]
+
+**00:36 PST steering acknowledged.** The pool was not continuously
+idle since 00:26. The L6 C queue ran on **all eight** lanes in each of
+five chunks. Pool timestamps span 08:26:05–08:34:58 UTC December 18;
+local controller 00:26:57–00:35:57 PST. Do not match these clocks more
+precisely. 468.28 s in successful chunks, 3,746 lane-seconds, mean use
+5.07%, zero-use 10.76% of 36,392 lane samples. The low mean is not an
+admission test. `graph/attr11/runs.jsonl:49–53` gives individual GPU IDs,
+start and end, line 54 the first L3 C chunk already running at the
+steering update. Continued under five minutes with HOLD checks, no
+overflow. `tools/attr11/accounting.py:utilization`.
+
+**Clock levels and changes.** F0 is closer than nominal at the level,
+but its median change is negative on both additions and too small on
+removals. **92/1,893** matched pairs, 87 all-six. One of 40 instrument
+sets failed the offset/busy control; exclude its 56 cases without
+replacement. 1,837 service profiles, 1,821 all-six. Medians of paired
+log changes need not have the sign of a ratio of marginal medians.
+
+| L6 cell | S / T / pairs / all six | Measured S→T | F0 S→T | Median measured / F0 change | Change ρ | Level error nominal / F0 |
+|---|---|---|---|---|---:|---|
+| GA2 add | 19 / 25 / 19 / 15 | 1.457→1.453 | 1.949→1.857 | +.012 / −.048 | .469 | .367 / .269 |
+| GA2 remove | 19 / 29 / 19 / 19 | 1.473→1.845 | 1.908→2.067 | +.240 / +.080 | .260 | .233 / .185 |
+| GA3 add | 48 / 100 / 48 / 47 | 1.377→1.413 | 1.901→1.857 | +.016 / −.023 | .377 | .413 / .296 |
+| GA3 remove | 6 / 49 / 6 / 6 | 1.442→1.809 | 1.949→2.070 | +.235 / +.060 | .116 | .260 / .215 |
+
+**Signs.** Of 39 GA3 removal wins, 36 have profiles and 27 still win
+there. All 27 save work without improved service, and none has a
+calibrated clock split. Only 16/26 with valid R see fewer EA requests.
+Median work −.664 vs −.486 and service +.610 vs +1.032 on profiled
+original wins vs losses. The one GA3 addition win disagrees with its
+profile. No GA2 wins. Sources `graph/attr11/l6-{clocks,mechanisms}.jsonl:1–4`,
+`l6-c.jsonl:1–1893` and `tools/attr11/report.py:confirmed_wins`.
