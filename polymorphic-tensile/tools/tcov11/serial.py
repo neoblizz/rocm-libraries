@@ -26,8 +26,10 @@ MI_K = {'Half': 16, 'BFloat16': 16, 'XFloat32': 8, 'Double': 4, 'Int8': 32, 'Flo
 
 def bind(raw, matcher, records, family, layout):
     """Bind every raw key and solution. Duplicate source indices are not permission to use the last record."""
-    require(matcher['predicate']['type'] == family + 'Matching', 'changed matching rule')
     document = yaml.load(raw, Loader=yaml.CSafeLoader)
+    selector = document.get('LibraryType', family)
+    require(selector in ('Equality', 'GridBased') and matcher['predicate']['type'] == selector + 'Matching'
+            and matcher['library'].get('distance', selector) == selector, 'changed matching rule')
     entries = [document['DefaultSolution'] | entry for entry in document['Solutions']]
     states = unique((entry['SolutionUID'], entry) for entry in entries)
     require(states.keys() == {uid_string(item['solutionUid']) for item in records.values()}
@@ -105,6 +107,8 @@ def read(job, group):
                   storage=[problem['aType'], problem['bType']], inputs=[problem['computeInputTypeA'],
                   problem['computeInputTypeB']], dest=problem['dType'], solutions=len(items), symbols=len(bodies),
                   keys=len(choices), class_name=entry['class_name'])
+    if matcher['library']['distance'] != entry['family']:
+        header['selector'] = matcher['library']['distance']
     return header, items, choices
 
 

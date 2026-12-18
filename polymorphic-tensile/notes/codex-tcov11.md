@@ -556,3 +556,41 @@ Check Double workspace/ISA and complex and grouped guard boundaries
 from source. No complete library build, guessed tariffs, intervention
 on the user's GPU, or panel labels. Report counts separately from
 priced keys. For new ABI experiments require another proof contract.
+
+## T2c.1. Small dense tables [CPU verified; no new exposures]
+
+E1.3 commands through L8, X3s and all three pending X4 plans. In
+`graph/codex-tcov11/{epilogue,converted,integer}-dense.json:files,cut,modes`:
+
+| Target | SHA-256 prefix | Files | Entries | Keys | Fresh before wire |
+|---|---|---:|---:|---:|---:|
+| Epilogue | 5046c5a5ff07 | 13 | 911 | 1,092 | 117 in 9 files |
+| Half stored, FNUZ compute | b61e0ab76129 | 12 | 76 | 132 | 0 |
+| i8 destination | e9142b6eda27 | 4 | 20 | 20 | 0 |
+
+`tools/tcov11/serial.py:bind,read` checks the source `LibraryType`,
+not just the folder: the three-key XF32 TT table in Equality actually
+serializes GridBased and all three fail allocation. The nine positive
+tables are Equality with no bias, 136/156-byte mains (GA2/3), 104
+distinct padded and unpadded bodies and 105 problems. **44 GA2**
+additions, **73 GA3** (62 additions, 11 removals). Not X3f. Converted:
+132 matrix/workgroup refusals. Integer: six matrix/workgroup, 14
+exposed problem. `tools/cover11/inventory.py:schedule` limits workgroups
+to 128/256 even though `tools/perfwave9/panel.py:supported` permits
+64/512 too. Next `tcov11.boundaries` separates the exact instruction
+and workgroup checks from remaining constraints on converted, integer
+and side tables, **not** an admission under a relaxed guard. Also
+check problem exposure separately. 22 masked tests and Ruff clean.
+
+**Conditional X4p claim/command to steering and eval11.** After E1
+and mixed, test the plain ABI for BF16, Half and XF32 with serialized
+MAC identity (including XFloat32), E0 control, S/T 8 checks per case
+and the same native price ladder as X3f, not its storage mapping.
+`tcov11.dense epilogue`, `tcov11.mixed plan|jobs x4pa`, separate
+`tcov11.plain` tariff reusing `tools/ga3_10/forecast.py:factorial,native_post`
+and `tools/busyrate9/reduction.py:price`. No new clock. Proposed L14
+(9421114/11014) GA3 Fp − zero, GA2 F2+GA3 − F0 and − zero, paired
+as T1, if proofs, prices and fresh closure permit. Not a registration
+request. E52 L11 preview acknowledged, no labels. Post-reveal only:
+`tcov11.results L11 REVEAL_PIN --write --ledger` will check the hashes,
+P7 chronology, prediction projection, primary and paired contrasts.

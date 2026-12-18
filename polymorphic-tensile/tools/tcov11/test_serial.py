@@ -32,6 +32,19 @@ def test_selector_only_control_preserves_input_solution_and_exact_choice():
         equality.change_selector(control, 'Equality', 'Range')
 
 
+def test_source_selector_wins_over_folder_but_cannot_disagree_with_serialization():
+    shape = [32, 64, 1, 256]
+    raw = yaml.safe_dump(dict(LibraryType='GridBased', DefaultSolution={}, Solutions=[dict(SolutionIndex=0,
+                         SolutionUID='0uA')], ExactLogic=[[shape, [0, 1.]]])).encode()
+    matcher = dict(predicate=dict(type='GridBasedMatching'),
+                   library=dict(distance='GridBased', table=[dict(key=shape, index=1)]))
+    records = {1: dict(libraryLogicIndex=0, solutionUid=10)}
+    assert serial.bind(raw, matcher, records, 'Equality', 'TT')[1] == [(tuple(shape), 1, None)]
+    matcher['library']['distance'] = 'Equality'
+    with pytest.raises(ValueError, match='matching rule'):
+        serial.bind(raw, matcher, records, 'Equality', 'TT')
+
+
 def test_nonunique_logic_indices_do_not_leak_through_selectable_uid():
     raw = yaml.safe_dump(dict(DefaultSolution={}, Solutions=[dict(SolutionIndex=0, SolutionUID='0uA'),
                          dict(SolutionIndex=0, SolutionUID='0uB')], ExactLogic=[[[32, 32, 1, 256], [0, 1.]]])).encode()
