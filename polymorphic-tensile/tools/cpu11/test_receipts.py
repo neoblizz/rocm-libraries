@@ -62,3 +62,21 @@ class ReceiptsTest(unittest.TestCase):
         for change in (dict(start=times[1]), dict(end=times[2]), dict(receipt_sha256='missing')):
             with self.assertRaisesRegex(ValueError, 'process'):
                 receipts.boundaries([first, dict(last, **change)], begin, end)
+
+    def test_timed_submission_head_does_not_replace_freeze(self):
+        seal = dict(commit=receipts.B34, prediction='timed', sha256=sha(b'timed'))
+        submitted = dict(seal, submitted_from='d' * 40)
+        meta = dict(prior=submitted, tag='wh-first-01', start='2026-12-18T01:45:00-08:00')
+        with (patch.object(receipts, 'git', return_value='0'), patch.object(receipts, 'sealed') as check,
+              patch.object(receipts.venue, 'committed', return_value=0) as committed):
+            check.return_value = None, seal, None
+            self.assertEqual(receipts.prior_for(meta, seal, 'tip'), submitted)
+            committed.return_value = receipts.stamp(meta['start']) + 1
+            with self.assertRaisesRegex(ValueError, 'late'):
+                receipts.prior_for(meta, seal, 'tip')
+            committed.return_value = 0
+            check.return_value = None, dict(seal, sha256=sha(b'new')), None
+            with self.assertRaisesRegex(ValueError, 'timing command'):
+                receipts.prior_for(meta, seal, 'tip')
+            with self.assertRaisesRegex(ValueError, 'B34'):
+                receipts.prior_for(dict(meta, prior=dict(submitted, commit=submitted['submitted_from'])), seal, 'tip')

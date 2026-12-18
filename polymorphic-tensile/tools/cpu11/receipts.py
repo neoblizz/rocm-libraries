@@ -1,5 +1,7 @@
 """Usage: tools/gfx1201_10/cpu.sh -m cpu11.receipts. Public W gates and evaluator release only."""
 
+import re
+
 from cpu11 import acquisition, exposure, heldout, supply, venue, wire, witness
 from cpu11.qualification import BURST, digest, sealed, stamp
 from graph_origami.evidence import encode, git, parse, require, sha
@@ -8,6 +10,7 @@ from perfwave9.panel import compact
 
 B30 = 'ce07ae851924bbc8139e614822b1ea5253e23271'
 B31 = 'fb9c84bc1b0bbfa2490d70a01e430bfa89ca448c'
+B34 = 'd5bff977b4763ba897a4c351a1952ab75cd7ead5'
 E94 = '43178fa8b1a81d7f394b64df036174b369b71aa2'
 E95 = '40597fc501a688216d7776d98bb0cbb5cd96e835'
 LEDGER = 'orchestration/ledger/ledger.jsonl'
@@ -33,8 +36,18 @@ def decode(case, proof, row, binding, phase):
                          stdout=sha(output), stderr=sha(diagnostic), header=sha(header))
 
 
-def prior_for(meta, prior):
+def prior_for(meta, prior, tip=None):
     """Only the last gate was submitted at a child of the instrument commit. No alias for timed jobs."""
+    if prior['commit'] == B34:
+        head = meta['prior']['submitted_from']
+        require(re.fullmatch('[0-9a-f]{40}', head) and meta['prior'] == dict(prior, submitted_from=head),
+                'different B34 freeze or submission')
+        git('merge-base', '--is-ancestor', B34, head)
+        git('merge-base', '--is-ancestor', head, tip)
+        _, record, _ = sealed(head, 'graph/burst11/wh-timed.json')
+        require(record['sha256'] == prior['sha256'] and venue.committed(head) <= stamp(meta['start']),
+                'different or late timing command')
+        return meta['prior']
     if meta['tag'] != 'wh-gate-04':
         return prior
     require(meta['job'] == '68905874' and prior['commit'] == acquisition.B29 and
@@ -78,7 +91,7 @@ def trace(source, frame, tip, kind, prior, earliest):
     jobs, receipts = {}, set()
     previous = earliest
     for (tag, argv, group), meta in zip(batches, chunks, strict=True):
-        submitted = prior_for(meta, prior)
+        submitted = prior_for(meta, prior, tip)
         pair = exposure.ledger(tip, tag, submitted, source.commands['binding'], kind)
         raw = b''.join(line for line in ledger if tag.encode() in line and parse(line).get('tag') == tag)
         require(all(pair[key] == meta[key] for key in ('job', 'prior', 'cards', 'start', 'end')) and
@@ -138,6 +151,33 @@ def release(source):
                          headers_sha256=headers)
 
 
+def files(runner):
+    additions = {f"jobs/{job['tag']}/receipt.json": job['hashes']['receipt.json'] for job in runner['jobs']}
+    for key, process in runner['processes'].items():
+        for stream in ('stdout', 'stderr'):
+            additions[f"jobs/{process['tag']}/gate/{key}.{stream}"] = process[stream]
+    return additions
+
+
+def timing(source, admission):
+    """Verify the only proposed timed command without opening any timed receipt."""
+    git('merge-base', '--is-ancestor', B31, B34)
+    git('merge-base', '--is-ancestor', B34, BURST)
+    plan, prior, when = sealed(B34, 'graph/burst11/wh-timed.json')
+    acquisition.schedule(source.plan, plan, 'timed')
+    runner = parse(supply.blob(B31, 'graph/burst11/wh-gates.json'))
+    require(plan['files'] == {**source.commands['files'], **files(runner)} and
+            plan['worker_sha256'] == source.commands['worker_sha256'] and
+            plan['gates_sha256'] == admission['runner_gates_sha256'] and
+            plan['evaluator_gates_sha256'] == admission['gate_sha256'], 'different B34 kit or untimed gate')
+    require(plan['forecast'] == dict(revision=acquisition.W3C, sha256=source.evidence['forecast']['sha256']) and
+            plan['release'] == dict(revision=E95, sha256=admission['release']['sha256']) and
+            venue.committed(E95) <= when <= venue.committed(B34) < stamp(venue.COMPLETION), 'B34 authority or chronology')
+    return prior
+
+
 if __name__ == '__main__':
-    rows, evidence = release(acquisition.preflight())
+    source = acquisition.preflight()
+    rows, evidence = release(source)
     print('W untimed gates:', len(rows), 'release evidence:', sha(encode(evidence)))
+    print('W timed command only:', timing(source, evidence)['sha256'])

@@ -1735,3 +1735,30 @@ E88 and E91. Last gate ended 01:20:55 PST; E95 observed on origin
 Still require a separate, pushed timed seal and public evaluator
 disclosure. Tests `C/test_receipts.py:ReceiptsTest` use the exposed
 gate and synthetic events only.
+
+### W3g. One timed command, two arithmetic checks [no observations]
+
+**Verified command, not execution.** `C/receipts.py:timing,files` via
+the W3f command checked `d5bff977b47:graph/burst11/wh-timed.json`
+ptq `3db8db431afb…`. Exact B29 kit plus four gate receipts and all
+192 gate stdout/stderr hashes, E95 and W3c. Tags `wh-first-01…04`,
+then `wh-repeat-01…04`, same E88 commands in groups of 24. B34
+`orchestration/bin/ptslurm:worker_source,registration` takes the E88
+worker bytes from B29. `prior.commit` must stay B34, with actual
+submitter HEAD recorded separately in `submitted_from`. The final
+transport digest from `tools/burst11/w_events.py:check` is an ordered
+hash of raw transcript hashes, not an evaluator label commitment.
+
+**Arithmetic.** E95 `tools/eval11/shadow_score.py:observer,evaluate`
+loads W3c itself; calling the same scorer twice is not independent
+evidence about the formula. `C/crosscheck.py:centers,observation,primary`
+therefore also checks W3 without using that scheduler or scorer for
+the reference calculation. Use independent matrix indexing from the
+initial wire permutation, mirror columns `i,11-i` in a 12×12 log
+matrix, check every first/repeat median and within floor. For the
+primary use only the first B/N, average sorted loss positions 48 and
+49 (one-based) for each resample, subtract the corresponding reference
+median, sort the 10,000 differences, interpolate at .025 and .975.
+Require agreement to 1e−13 log, **not** a tolerance for passing the
+test. No new prediction or selection. Synthetic checks only until P7
+disclosure: `tools/gfx1201_10/cpu.sh -m unittest cpu11.test_crosscheck`.
