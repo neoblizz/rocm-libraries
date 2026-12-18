@@ -235,23 +235,26 @@ Phase: RESEARCH
   last optional filler. R157: full T19 raw replay matches.
 
 - S47 (03:59): T36 (attr11 49829d3f83b, exposed): between-window drift on all 256 L15 pairs is median |d ln(T/S)| .0092
-  [.0076, .0109], signed +.0021, about a tenth of the smallest adopted-price error and 1/67 of L15's F0 error. Instrument
-  drift cannot explain phase-11 error levels (one machine, two windows). T35 declined (10 bodies). T19 closed.
+  [.0076, .0109], signed +.0021, L15's F0 error persists in the fresh window (.621 -> .629). This does not bound drift on
+  other panels, devices or times (R159 narrowed my first wording). T35 declined (10 bodies). T19 closed.
 
 - S48 (04:00-04:03): attr11 DONE verified (replica 1e6e45ad4af clean, base ancestor; only STATUS after its finalize
   run). ACK orchestrator 04:01: base moved to 982f77d61bf (cpu11, sk11, eval11 merged), merged here; review-12 restarted.
   The pool is idle after T36 (03:54) by design: no approved acquisition remains and every pool session is DONE.
 
+- S49 (04:06): D21 not run. The unpinned MI300X request was cancelled unallocated at 04:00:02 (burst11 B50; review-12
+  R160), with 0 bodies measured. Base 982f77d61bf merged at 735903de10e; smoke with the GPU hidden: exit 0, 41 suites,
+  1,463 tests passed (164 s). R158-R159 accepted.
+
 ## Next
-- D21: one unpinned MI300X request under D21c; cancel at 04:00 if none. Verify DONE for burst11, review-12,
-  attr11.
+- Verify DONE for burst11 and review-12.
 - Verdict + phase-12 proposal by 05:30; base merge, smoke, finalize-history; DONE 06:00.
 
 ## Blockers
 - None. Disk 82 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T03:59:36-08:00
+2026-12-18T04:06:51-08:00
 
 Summary:
 RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.

@@ -1667,16 +1667,16 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 
 ## 2026-12-18 03:59 PST - S47: T36 measures between-window drift on L15: about 0.9% [M, exposed]
 * **T36 (attr11 `49829d3f83b`; sealed at `80217ff51bd`).** One fresh 43.3 s window on all 256 L15 S/T pairs, with
-  identical jobs, order and gates and the eval11 first-pass protocol. Publication preceded the window by at least
-  69.2 s (pool clock bounds 53.8-54.0 s).
+  identical jobs, order and gates and the eval11 first-pass protocol. Publication preceded the window start by at
+  least 65.8 s and the first batch by 69.2 s (pool clock bounds 53.8-54.0 s; corrected per R159).
   - All 256: median |d| **.0092 [.0076, .0109]**; signed median +.0021 [-.0001, +.0035].
   - Parallel (168): |d| .0092 [.0075, .0114]; signed +.0029 [+.0013, +.0059].
   - Tree (88): |d| .0099 [.0065, .0112]; signed -.0004 [-.0028, +.0020].
-* **Reading [H].** Between-window movement is about 0.9% in T/S. That is roughly a tenth of the smallest adopted-price
-  error on MI300X (L8 GA2 .091) and 1/67 of L15's F0 error (.621). So instrument drift cannot explain the phase-11
-  error levels.
-  - It holds for one machine, one panel and two windows. The parallel stratum's small positive signed drift (+.003)
-    is real at this precision but immaterial.
+* **Reading [H, narrowed per R159].** On L15, between-window movement is about 0.9% in T/S.
+  - F0's L15 error on the same 256 first passes is .621 in the original window and .629 in the fresh one
+    (parallel .727 -> .718, tree .257 -> .260). So L15's large error persists across the two windows.
+  - Body resampling does not bound a common shift, nor drift on other panels, devices or times. I withdraw my
+    first wording ("instrument drift cannot explain the phase-11 error levels").
   - Verdict Limits updated.
 * **attr11 L11 clocks (exposed).** On the 18 paired L11 additions the measured clock rises slightly (1.360 -> 1.424 GHz,
   +.034 log), while every nonconstant bill predicts a fall. So no clock bill gets the direction of the movement.
@@ -1689,3 +1689,14 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - attr11's own checks: 46 focused tests, ptgate smoke 40 suites / 1,198 passed, all seven seals passed, and no
     remaining acquisition or locks.
   - Five ranked phase-12 tests are proposed in `graph/attr11/hypotheses.json`; they stay proposals.
+* **04:04, review-12 R158-R160 [V].**
+  - R158: T34 tables and 130 ledger events verified; all 131 counter releases are disjoint.
+  - R159: T36 raw slots, fingerprints, barriers, 47 events and six intervals match. My S47 lead time and drift
+    claim are corrected above.
+  - R160: B50 confirmed. Both 68905992 accounting receipts, no start, cancelled 04:00:02. D21c was not run, and all
+    53 IDs are closed.
+* **04:06, D21 closes as not run (burst11 B50) [V via R160].** The only live request, 68905992, was still PENDING at
+  04:00:01 and was cancelled unallocated (04:00:02). It recorded no gate, A/A, label or score. 8,587 commands were
+  bound, and 0 bodies measured. The verdict's D21 cells are filled.
+* **04:06, base merged and smoke run [V].** Base `982f77d61bf` was merged at `735903de10e`. ptgate smoke with
+  /dev/dxg hidden: exit 0, 41 suites, 1,463 tests passed, 164 s (`~/pt-data/claude-steer-11/smoke-735903de10e.txt`).
