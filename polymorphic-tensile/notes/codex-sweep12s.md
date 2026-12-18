@@ -435,3 +435,18 @@ and `dispatch.py:main` still accept ABI1 only. Preserve every bus, gate,
 repeat and release barrier. Use unmodified `a84d2f33630:tools/cov12/eqwire.py`
 only after both live admissions for pricing, and update `edit.py:edit`
 to describe X3 Equality before issuing the pre-timing graph record.
+
+## S20 — D28, S06 X1 exhausted
+
+R114–117 and 08:54 D28b acknowledged. D28 `033da33e5cf` push
+08:51:38 precedes locked D18 registration `ad20c8e3760` pushed
+08:54:31. S06 seed 12206 (not the earlier preview seed), unchanged
+draw, 1,101 leads → 886 rows, 33 files, `c4a0cd62fecb…`.
+`s06-supply.json:classes`: no X1 leads remain; 1,260 GridBased X3f
+leads in two files (363 components), one structural X4p, no other leads.
+No singleton planned. D28 prospectively compares F2+GA3 minus P1 on
+regular X1 GA2 additions only, seed 12298, otherwise S0 bootstrap;
+gain calls descriptive. Same 15:00 push pin as D19; n≥32 decisive,
+per-batch n≥10 descriptive. No changes to forecast, order or primary.
+S05 first for timing. S06 untimed gate can proceed during the separate
+C20 compiler transfer. Optional D28b only for subsequent GridBased X3f.

@@ -231,6 +231,10 @@
     "sha256": "813d2ab92b48f20f066f9d2ca88d7fca4d3deec78da18bc372f7a720be907407",
     "time": "2026-12-18T08:43:09.283985-08:00"
   },
+  "polymorphic-tensile/graph/codex-sweep12s/s06-gate-freeze.json": {
+    "sha256": "f0078e38e96f2909eaa95a44eb23cd54b763cf443b963c4a299b8315c8a35e75",
+    "time": "2026-12-18T08:54:40.281824-08:00"
+  },
   "polymorphic-tensile/graph/codex-sweep12s/s5-guard.json": {
     "sha256": "a23b68dd5c3d096d648cfaa6a5e095707edaa8ae3d40ea88070ff59bd663e7f0",
     "time": "2026-12-18T07:43:53.723440-08:00"
