@@ -1,0 +1,73 @@
+# Claude steering, phase 10: GA3 on the real incumbent, panel E, gfx1201 composition (session claude-steer-10)
+
+Paths are relative to `polymorphic-tensile/` unless they start with `projects/` or `shared/`. Tags: [V] verified from
+commits, reflogs or files; [M] measured; [R] reported by a target and not yet replayed by me; [D] decision; [H]
+hypothesis. Clock: the MI300X pool clock runs about 52.8 s behind the workstation (S0); pool stamps are converted
+before any freeze-versus-launch comparison.
+
+Targets: codex-ga3-10 (builder: GA3 attribution, F2 decomposition, E forecast), codex-eval10 (independent evaluator:
+E gates and timing, S9.3/S9.4, Round 3 registration), codex-gfx1201-10 (workstation GPU: composition edit; gfx1260 CPU
+closure), codex-review-11 (adversarial review).
+
+## 2026-12-17 16:17 PST - S0: starting state
+
+* **Base [V].** All five phase-10 branches start from origin/polymorphic-tensile `117f0c31d76` (phase-10 specs on top
+  of the merged phase-9 tips).
+* **Targets at 16:17-16:20 [R; tips V].**
+  * ga3-10 `eb724354855`: BUILD. Adds the pressure-only arm Fp for GA2 (post hoc on C and D: Fp beats F0 mainly on
+    split removal; F2 beyond Fp gives C −.070 [−.102, −.049], D −.026 [−.057, +.009]; predicted-gain precision 0/3,
+    0/5 for Fp and 0/2, 0/2 for F2, so no enablement). Bound all 2,112 exposed P20 launches: 528 bodies (116
+    natural-one, 412 natural-split) × g = 1/2/4/8. ATT decoder absent.
+  * eval10 `76482539b31`: BUILD. E1 contract (S → T at strict USO1, 506 incumbents, primary F2+GA3 vs F0, seed 10030,
+    52 hash replicas, S9.3 floor rule, S9.4 gate); E2 CPU launch proof (1,012 packets). First blind GPU attempt
+    discarded in full (two non-idle checks, no timing), all-device barrier added.
+  * gfx1201-10 `43941be1dd5`: BUILD. Registered 264 fresh bodies (240 active, 24 controls, 83 strata) and 92
+    replicas; the composition edit is `L_mem = L2 + max(MALL, DRAM)` instead of `max(L2, MALL, DRAM)`, opt-in and
+    gated to static single-part gfx1201 (`shared/origami/src/origami/gemm.cpp:memory_latency_impl`,
+    `shared/origami/src/origami/gemm_extensions.cpp:estimate_with_serial_l2`). One edit, no new constants.
+  * review-11 `81afc359220`: RESEARCH, origin watcher started.
+* **E embargo scan [V], 16:20.** `tools/review9_embargo.py` on ga3-10, gfx1201-10 and review-11 tips: only E's
+  registration (`2301a8476b9:graph/perfwave9/e-plan.json`) matches. On eval10 the extra matches are
+  `graph/eval10/e-jobs.json` and `graph/eval10/e-packets.tsv`: CPU packets (case, arm, natural, gsu, post, workspace
+  bytes, groups, width, symbol digest, image hex), no prices or durations. Expected for the evaluator.
+* **Pool [M], 16:18 PST.** All 8 MI300X GPUs at 0% use, all 8 pool locks free. Pool clock 52.8 s behind the
+  workstation (midpoint method, RTT 0.5 s), in line with phase 9's 51.5-53.4 s. `tools/steer10/pool_sampler.sh`
+  (copied from steer9) samples per-GPU use and KFD ownership every 60 s until 22:30 PST into
+  `~/pt-data/claude-steer-10/pool-use.jsonl` (untracked); `tools/steer10/pool_idle.py` gives the time-weighted idle
+  fraction.
+* **Workstation [M], 16:21 PST.** Local GPU lock free; no kernel-launching process.
+
+## 2026-12-17 16:22 PST - S1: first steering round [D]
+
+Each target received a dated entry in its `sessions/<name>/ORCHESTRATOR.md` (16:22:26-16:23:00 PST).
+
+* **D1, pool allocation for Round 1.** eval10 finishes its blind untimed E gate pass; then GPUs 0-5 go to ga3-10's
+  real-kernel GA3 attribution on exposed P20 bodies until 17:45 PST and 6-7 to eval10 (S9.3/S9.4 harness dry run on
+  exposed bodies only). From ga3-10's E freeze on, all eight go to eval10 for E timing.
+* **Order and sizing of the GA3 term (ga3-10).**
+  * Attribution contract frozen and pushed before profiling (regions, paired design across g, sample counts, bitwise
+    check of the measurement-only copy).
+  * Attribution record on origin before any E price is computed; E is priced once, from the pushed term, as the freeze.
+  * The term's form follows the stage that the event split shows growing with g; its constants come from stage-level
+    measurements or specs, not from a regression of P20/P21 total latency ratios. If the shortfall is in the split
+    main loop, that is priced instead; still one term.
+  * If attribution is inconclusive at 17:40, freeze what it supports; if nothing is justified, F2+GA3 := F2, stated.
+  * ATT decoder install not approved this phase (a machine change on a shared node).
+* **D2, Round 3 preparation (decision on timing deferred until Round 2 settles).**
+  * eval10 registers, CPU only, a fresh MI300X GA2 panel from the uncovered strata (batch > 1 and/or
+    max(M, N, K) > 65,536), disjoint from the prior 11,677 UIDs / 6,342 problems and from E, cells as in D.
+  * ga3-10 freezes its F0/Fp/F1/F2 forecast for it in the same push as E, so no forecast of its own is open when E's
+    labels come out (R28/S6). This batches two tests into one freeze (S9.7: the CPU-side protocol, not the GPU, set
+    phase 9's pace).
+  * gfx950 transfer deferred to phase 11: every constant must be re-probed under gfx950's own power cap and the
+    allowed MI355X pool is a Slurm queue; neither fits before 22:00.
+  * Why GA2 new strata: review-10 R29 limits D's GA2 confirmation to "represented geometries only". A frozen F2 tested on
+    batch > 1 and dims > 65,536 addresses exactly that limit, with F2's code unchanged.
+* **gfx1201-10.** Composition edit accepted as Track 1's one edit. Freeze stock, serial-L2 and zero predictions with
+  one primary (serial-L2 vs zero, difference of median |log| error, 10,000 paired draws, pass iff upper < 0; stock tied
+  zero in phase 9) by 17:00, untimed gates now, SU-off and USO cells timed by 18:30.
+* **review-11 priorities.** E embargo on every publish (eval10's packet files whitelisted after content check);
+  attribution-before-price order on ga3-10; freeze → receipt → first E launch; R28/S6; S9.3/S9.4 code and primary
+  replay; gfx1201 draw disjointness and freeze; Round 3 disjointness.
+* **Deadlines (PST).** ga3-10: contract 16:50, profiling 17:40, term 18:05, E (+R3) freeze 18:25. eval10: R3
+  registration 17:50, E timed and scored by 19:30. gfx1201-10: freeze 17:00, first timed cells 18:30.
