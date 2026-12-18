@@ -19,7 +19,13 @@ case $1 in
       [[ $PT_SLURM_NODE =~ ^[a-zA-Z0-9_.-]+$ ]]
       flags="--array=0 --nodelist=$PT_SLURM_NODE"
     fi
-    "${remote[@]}" "cd $root && sbatch --parsable --exclusive $flags --nodes=1 --ntasks=1 --no-requeue --time=00:03:00 --mem=0 --output=%a.log --job-name=pt-$2 --cpus-per-task=2 --gres=gpu:gfx942-mi300x:8" <<'BATCH' | tee "$HOME/$root/id"
+    resource=gfx942-mi300x
+    if [[ ${PT_SLURM_ALTERNATE:-0} == 1 ]]; then
+      [[ -n ${PT_SLURM_NODE:-} && $2 == s12-inv0[4-9] ]]
+      resource=mi300
+      flags="--array=0-1 --nodelist=$PT_SLURM_NODE --partition=mi300x"
+    fi
+    "${remote[@]}" "cd $root && sbatch --parsable --exclusive $flags --nodes=1 --ntasks=1 --no-requeue --time=00:03:00 --mem=0 --output=%a.log --job-name=pt-$2 --cpus-per-task=2 --gres=gpu:$resource:8" <<'BATCH' | tee "$HOME/$root/id"
 #!/bin/bash
 set -euo pipefail
 umask 077
@@ -30,6 +36,8 @@ trap 'printf "%s\n" "$?" > result.tmp; mv result.tmp result' EXIT
 printf '%s\n' "$SLURMD_NODENAME" > node
 export PT_CPU_ONLY=0 PT_SLURM_CAMPAIGN=codex-burst12 LC_ALL=C
 export ROCM_PATH="$HOME/pt-data/codex-burst11/sdk/opt/rocm-7.1.0"
+if [[ $SLURM_JOB_NAME == pt-s12-inv0[4-9] ]]; then export ROCM_PATH="$HOME/pt-data/codex-sweep12s/sdk"; fi
+if [[ $SLURM_JOB_NAME == pt-s12-inv04 ]]; then export ROCM_PATH=/opt/rocm; fi
 export PATH="$ROCM_PATH/bin:$ROCM_PATH/llvm/bin:$PATH"
 export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/llvm/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 if [[ ${SLURM_JOB_NAME} != pt-s12-inv01 ]]; then
