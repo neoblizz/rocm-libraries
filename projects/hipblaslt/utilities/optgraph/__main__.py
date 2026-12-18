@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from .bench import BenchVerifier
+from .checkpoint import Paused
 from .contracts import (
     SchemaError,
     decode,
@@ -77,6 +78,13 @@ def arguments(argv):
         if name == "rank":
             continue
         stage.add_argument("--limit", type=int, help="verify only the first N queued edits")
+        stage.add_argument("--lane", default="0/1", help="zero-based queue partition, e.g. 2/8")
+        stage.add_argument(
+            "--checkpoint-dir", type=Path, help="persistent bench receipts (required for bench)"
+        )
+        stage.add_argument(
+            "--hold-file", type=Path, help="pause before the next bench slot while present"
+        )
         stage.add_argument("--verifier", choices=("bench", "mock", "compile-bench"))
         stage.add_argument(
             "--mock-fixture", type=Path, default=Path(__file__).with_name("mock.json")
@@ -134,12 +142,25 @@ def verify(args, report):
     if args.dry_run and args.verifier not in (None, "mock"):
         raise ValueError("--dry-run requires the mock verifier")
     edits = {row["edit"]["id"]: row["edit"] for row in report["candidates"]}
-    queued = [edits[identifier] for identifier in report["ranking"][: args.limit]]
+    try:
+        lane, count = map(int, args.lane.split("/"))
+        if not 0 <= lane < count:
+            raise ValueError
+    except ValueError:
+        raise ValueError("--lane must be a zero-based index/count") from None
+    report["lane"] = dict(index=lane, count=count)
+    queued = [edits[identifier] for identifier in report["ranking"][: args.limit][lane::count]]
     if args.verifier == "bench":
-        if not args.bench_input:
-            raise ValueError("bench requires --bench-input")
+        if not args.bench_input or not args.checkpoint_dir:
+            raise ValueError("bench requires --bench-input and --checkpoint-dir")
         manifest = read_input(args.bench_input, report["inputs"], "bench")
-        verifier = BenchVerifier(manifest, args.noise_floor_pct, args.bench)
+        verifier = BenchVerifier(
+            manifest,
+            args.noise_floor_pct,
+            args.bench,
+            checkpoint_dir=args.checkpoint_dir,
+            hold_file=args.hold_file,
+        )
         for edit in queued:
             case = verifier.cases.get(edit["id"])
             if case is not None:
@@ -262,6 +283,8 @@ def main(argv=None):
         report, payload = execute(args)
         if args.output:
             args.output.write_bytes(encode(payload))
+    except Paused as error:
+        report = dict(schema="optgraph.report/1", exit_code=4, error=str(error))
     except SchemaError as error:
         report = dict(schema="optgraph.report/1", exit_code=5, error=str(error))
     except (OSError, ImportError, subprocess.SubprocessError, json.JSONDecodeError) as error:

@@ -44,7 +44,7 @@ previews, not evidence.** They cannot be written to a deployable cache. The
 
 ## Indexed bench verifier
 
-Only an explicit `--verifier bench --bench-input FILE` can launch the bench. Use
+Only an explicit `--verifier bench --bench-input FILE --checkpoint-dir DIR` can launch the bench. Use
 an exclusively reserved device and an already validated incumbent. This tool
 does not reserve hardware. The manifest (`optgraph.bench/1`) supplies `provenance`
 and `cases[edit_id] = {"solution_uid": "0u...", "key": {...}}`. Record the library
@@ -56,6 +56,26 @@ Do not infer it from M, N and K. The supported profile is dense, strided,
 real-valued, alpha 1, beta 0, C = D, FP32 compute, optional FP32 bias and scalar
 scales. Capture the index, kernel name and UID for the installed library, not a
 different build. Missing identities and ambiguous results fail closed.
+
+`bench.py:parse_timing` requires a single `[0]:` row, the exact index and
+canonical solution UID. It trims outer whitespace and splits the kernel listing
+on semicolons, preserving internal spaces. The first symbol must exactly match
+the expected kernel. With a frozen launch witness the entire ordered sequence
+of symbol digests must match instead. `solution_identity` removes only a terminal
+` (Custom tuning: GSU: N)` or ` (Custom tuning: WGM: N)` consistent with the
+command. When matching by solution name, the remaining name must match exactly.
+See `tensile_host.cpp:getKernelNameFromData,getSolutionNameFromData` and
+`clients/common/include/argument_model.hpp:log_solution_identity`. Private bench
+output is never copied into a report or checkpoint.
+
+`--lane I/N` partitions the ordered queue by zero-based position modulo N, after
+`--limit`. For eight reserved GPUs launch eight workers, `--lane 0/8` through
+`--lane 7/8`, each inside its own device lock with a single visible GPU and a
+separate report. `--hold-file PATH` pauses before the next invocation while the
+file exists (exit 4). Use the same arguments and checkpoint directory to resume.
+Each edit has an exclusive file lock and atomically replaced receipt after each
+S or T slot. Completed slots and terminal refusals are not rerun. A different
+command, device record, noise floor, key or witness invalidates the receipt.
 
 The timing reference is revision `ba0e25cf448` of `pt/codex-sweep12p`, under
 `polymorphic-tensile/`: `graph/codex-sweep12p/e1b-freeze.json` (`pilot`, `order`,

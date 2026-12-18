@@ -5,7 +5,7 @@
 
 import re
 
-from .bench import SCALES, TYPES, WORKSPACE, bench_argv
+from .bench import SCALES, TYPES, WORKSPACE, bench_argv, valid_uid
 from .contracts import document, encode, fields, require, sha256
 from .verify import MOCK_DEVICE, REPEATS, measure, result, validate_provenance
 
@@ -77,7 +77,7 @@ def check_key(key, arch, edit):
     ):
         require(key[name] == 0, f"unsupported {name}")
     for name in ("kernel_name", "solution_name"):
-        require(re.fullmatch(r"[A-Za-z0-9_.+-]*", edit[name]), f"invalid {name}")
+        require(re.fullmatch(r"[A-Za-z0-9_.+ -]*", edit[name]), f"invalid {name}")
     require(edit["kernel_name"], "missing kernel name")
 
 
@@ -101,7 +101,8 @@ def checked_win(record, edit, arch):
     else:
         require(record["verifier"] == "bench", "unsupported verifier")
         validate_provenance(device)
-        fields(record, "key")
+        fields(record, "key solution_uid")
+        require(valid_uid(record["solution_uid"]), "invalid solution UID")
         check_key(record["key"], arch, edit)
         require(
             record["argv"] == bench_argv(edit, record["key"]) * REPEATS, "bench command mismatch"
@@ -123,11 +124,16 @@ def overlay_rows(report):
     edits = {candidate["edit"]["id"]: candidate["edit"] for candidate in report["candidates"]}
     rows, served = [], set()
     records = report["verification"]
+    lane = report.get("lane", dict(index=0, count=1))
+    fields(lane, "index count")
+    index, count = lane["index"], lane["count"]
+    require(type(index) is int and type(count) is int and 0 <= index < count, "invalid lane")
+    queue = report["ranking"][index::count]
     require(
-        isinstance(records, list) and len(records) <= len(report["ranking"]),
+        isinstance(records, list) and len(records) <= len(queue),
         "invalid verification list",
     )
-    for identifier, record in zip(report["ranking"], records):
+    for identifier, record in zip(queue, records):
         edit = edits[identifier]
         if not checked_win(record, edit, report["arch"]):
             continue

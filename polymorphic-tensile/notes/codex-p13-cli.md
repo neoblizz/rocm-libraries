@@ -34,3 +34,24 @@ Track C's scope to the heuristic override path and, if necessary, `makeArgument`
 without explicit tuning passes null to argument creation. Heuristic validation alone
 cannot override the reset at launch. The library should never mutate a shared
 solution or select a different one to apply an edit.
+
+## Bench listing and interruption checks (11:19 steering)
+
+**Relayed evidence, not our measurements.** `pt/codex-sweep12p` revision
+`ba0e25cf448`, `polymorphic-tensile/notes/codex-sweep12p.md` section
+“E1b terminal D32 stop”: 184 complete pairs, 1,840 zero slot exits, 184 scorer
+refusals. A whitespace rule rejected all T solution annotations and many joined
+kernel lists. Exit 141 interrupted the run; SIGPIPE is a hypothesis only.
+**No sign verdict.** Do not rescore that prefix as a new experiment.
+
+**Implementation and CPU evidence.** `L/tensile_host.cpp:getKernelNameFromData,getSolutionNameFromData`
+join launch names with semicolons and append custom tuning annotations. In
+`projects/hipblaslt/utilities/optgraph/`, `bench.py:parse_timing,solution_identity`
+preserve spaces, check a matching terminal annotation, require one index and UID
+and match the main kernel or the full ordered symbol witness. `checkpoint.py:checkpoint`
+and `bench.py:BenchVerifier.run_pair` persist each completed slot and terminal
+refusal. `__main__.py:verify` partitions a queue deterministically across lanes.
+Synthetic full listings, pause after three invocations, restart, changed inputs,
+no retry on refusal and eight disjoint lanes are covered by `tests/test_bench.py`
+and `tests/test_cli.py:test_eight_lanes_partition_without_substitution` (28 CPU
+tests passed, including the M1 suite). No GPU work or access to private logs.

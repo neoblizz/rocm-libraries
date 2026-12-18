@@ -233,3 +233,15 @@ def test_exit_codes(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["exit_code"] == 5
     Path(args[1]).write_text("{")
     assert main(["rank", *args]) == 2
+
+
+def test_eight_lanes_partition_without_substitution(tmp_path, capsys):
+    rows = [edit(number) for number in range(19)]
+    args = inputs(tmp_path, *rows)
+    for lane in range(8):
+        assert main(["run", *args, "--dry-run", "--json", "--lane", f"{lane}/8"]) == 0
+        report = json.loads(capsys.readouterr().out)
+        assert [row["edit_id"] for row in report["verification"]] == [
+            row["id"] for row in rows[lane::8]
+        ]
+    assert main(["run", *args, "--dry-run", "--lane", "8/8"]) == 2

@@ -7,8 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from ..bench import BenchVerifier, bench_argv
-from ..contracts import SchemaError, encode
+from ..bench import BenchVerifier, bench_argv, parse_timing
+from ..checkpoint import Paused
+from ..contracts import SchemaError, encode, sha256
 from ..overlay import KEY_COLUMNS
 from .test_cli import edit
 
@@ -79,17 +80,31 @@ def printed(command, elapsed):
         us=elapsed,
     )
     row["hipblaslt-Gflops"] = 2 * 2 * 5888 * 32768 / (elapsed * 1000)
+    row.update(
+        lda=2,
+        ldb=32768,
+        ldc=2,
+        ldd=2,
+        stride_a=65536,
+        stride_b=192937984,
+        stride_c=11776,
+        stride_d=11776,
+    )
+    annotation = ""
     if "--splitk" in command:
         row["splitK"] = command[command.index("--splitk") + 1]
+        annotation = f" (Custom tuning: GSU: {row['splitK']})"
     if "--wgm" in command:
         row["wgm"] = command[command.index("--wgm") + 1]
+        annotation = f" (Custom tuning: WGM: {row['wgm']})"
     return (
         "[0]:"
         + ",".join(row)
         + "\n    "
         + ",".join(map(str, row.values()))
         + "\n    --Solution index: 2219\n    --Solution UID: 0uExample\n"
-        "    --Solution name: incumbent\n    --kernel name: kernel\n"
+        f"    --Solution name:  incumbent with spaces{annotation}\n"
+        "    --kernel name: kernel; reduction helper\n"
     )
 
 
@@ -169,3 +184,80 @@ def test_provenance_is_an_allowlist():
     manifest["provenance"]["extra"] = "reject"
     with pytest.raises(SchemaError):
         BenchVerifier(manifest)
+
+
+def test_complete_listing_normalizes_suffix_but_not_a_different_symbol():
+    proposal, manifest = bench_case()
+    baseline, changed = bench_argv(proposal, manifest["cases"][proposal["id"]]["key"])
+    output = printed(changed, 9)
+    assert (
+        parse_timing(output, changed, "", "0uExample", solution_name="incumbent with spaces") == 9
+    )
+    assert (
+        parse_timing(
+            output,
+            changed,
+            "",
+            "0uExample",
+            stage_digests=[sha256(b"kernel"), sha256(b"reduction helper")],
+        )
+        == 9
+    )
+    for malformed in (
+        output.replace("GSU: 1", "GSU: 2"),
+        output.replace("2219", "2218"),
+        output.replace("kernel;", "other;"),
+        output.replace("; reduction", "; ; reduction"),
+        output + "    --Solution index: 2219\n",
+        output.replace("GSU:", "GSU?"),
+    ):
+        with pytest.raises(SchemaError):
+            parse_timing(malformed, changed, "kernel", "0uExample")
+    with pytest.raises(SchemaError):
+        parse_timing(output, baseline, "kernel", "0uExample")
+    assert (
+        parse_timing(
+            printed(baseline, 10).replace("; reduction helper", ""), baseline, "kernel", "0uExample"
+        )
+        == 10
+    )
+
+
+def test_resume_preserves_slots_and_rejects_changed_inputs(tmp_path, monkeypatch):
+    proposal, manifest = bench_case()
+    calls = []
+    hold = tmp_path / "hold"
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if len(calls) == 3:
+            hold.touch()
+        return SimpleNamespace(stdout=printed(command, 9 if "--splitk" in command else 10))
+
+    monkeypatch.setattr(subprocess, "run", run)
+    verifier = BenchVerifier(manifest, checkpoint_dir=tmp_path, hold_file=hold)
+    with pytest.raises(Paused):
+        verifier.verify(proposal)
+    assert len(calls) == 3
+    hold.unlink()
+    complete = BenchVerifier(manifest, checkpoint_dir=tmp_path).verify(proposal)
+    assert complete["decision"] == "win" and calls == complete["argv"]
+    assert verifier.verify(proposal) == complete and len(calls) == 10
+    with pytest.raises(SchemaError):
+        verifier.verify(dict(proposal, to=3))
+    assert len(calls) == 10
+
+
+def test_failed_slot_is_terminal_on_resume(tmp_path, monkeypatch):
+    proposal, manifest = bench_case()
+    calls = []
+
+    def fail(command, **kwargs):
+        calls.append(command)
+        raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(subprocess, "run", fail)
+    verifier = BenchVerifier(manifest, checkpoint_dir=tmp_path)
+    first = verifier.verify(proposal)
+    assert first["decision"] == "error" and verifier.verify(proposal) == first
+    assert len(calls) == 1

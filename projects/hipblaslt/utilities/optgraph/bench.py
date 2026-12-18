@@ -8,7 +8,8 @@ import os
 import re
 import subprocess
 
-from .contracts import SchemaError, document, fields, require
+from .checkpoint import Paused, checkpoint
+from .contracts import SchemaError, document, fields, require, sha256
 from .verify import REPEATS, measure, result, validate_provenance
 
 WORKSPACE = 256 * 1024 * 1024
@@ -71,7 +72,31 @@ def bench_argv(edit, key):
     return [base + TIMING, base + override + TIMING]
 
 
-def parse_timing(output, command, kernel_name, uid):
+def valid_uid(uid):
+    if not isinstance(uid, str) or not re.fullmatch(r"0u[1-9A-Za-z][0-9A-Za-z]{0,10}", uid):
+        return False
+    alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+    number = 0
+    for digit in uid[2:]:
+        number = number * 62 + alphabet.index(digit)
+    return number < 2**64
+
+
+def solution_identity(listing, splitk, wgm):
+    """Remove only getSolutionNameFromData's terminal, argument-consistent annotation."""
+    name, marker, suffix = listing.partition(" (Custom tuning: ")
+    if marker:
+        expected = []
+        if splitk != "0":
+            expected.append(f"GSU: {splitk}")
+        if wgm != "0":
+            expected.append(f"WGM: {wgm}")
+        require(expected and suffix == ", ".join(expected) + ")", "custom tuning mismatch")
+    require(name.strip() and "Custom tuning:" not in name, "invalid solution name")
+    return name.strip()
+
+
+def parse_timing(output, command, kernel_name, uid, *, solution_name="", stage_digests=None):
     """Reject ambiguous, failed, wrong-kernel and wrong-problem output, even at exit 0."""
 
     def option(flag, default=None):
@@ -92,7 +117,7 @@ def parse_timing(output, command, kernel_name, uid):
         if position in (index, index + 1):
             continue
         match = re.fullmatch(
-            r"\s*--(Solution index|Solution UID|Solution name|kernel name):\s*(\S+)\s*", line
+            r"\s*--(Solution index|Solution UID|Solution name|kernel name):\s*(\S.*?)\s*", line
         )
         if match:
             name, value = match.groups()
@@ -110,11 +135,25 @@ def parse_timing(output, command, kernel_name, uid):
             )
     require(
         identities.get("Solution index") == option("--solution_index")
-        and identities.get("kernel name") == kernel_name
+        and valid_uid(uid)
         and identities.get("Solution UID") == uid
-        and "Solution name" in identities,
+        and "Solution name" in identities
+        and "kernel name" in identities,
         "solution identity mismatch",
     )
+    name = solution_identity(
+        identities["Solution name"], option("--splitk", "0"), option("--wgm", "0")
+    )
+    stages = [stage.strip() for stage in identities["kernel name"].split(";")]
+    require(all(stages), "invalid kernel listing")
+    if stage_digests is not None:
+        require(
+            [sha256(stage.encode()) for stage in stages] == stage_digests, "launch symbol mismatch"
+        )
+    elif kernel_name:
+        require(stages[0] == kernel_name, "kernel name mismatch")
+    else:
+        require(solution_name and name == solution_name, "solution name mismatch")
     expected = {name: option("--" + name) for name in ("transA", "transB", "batch_count", *TYPES)}
     expected.update({name: option("-" + name) for name in ("m", "n", "k")})
     expected.update(
@@ -139,7 +178,15 @@ def parse_timing(output, command, kernel_name, uid):
 
 
 class BenchVerifier:
-    def __init__(self, manifest, noise_floor_pct=1.0, executable="hipblaslt-bench"):
+    def __init__(
+        self,
+        manifest,
+        noise_floor_pct=1.0,
+        executable="hipblaslt-bench",
+        *,
+        checkpoint_dir=None,
+        hold_file=None,
+    ):
         document(manifest, "bench", "provenance cases")
         validate_provenance(manifest["provenance"])
         self.device = manifest["provenance"]
@@ -147,6 +194,8 @@ class BenchVerifier:
         require(isinstance(self.cases, dict), "invalid bench cases")
         self.floor = noise_floor_pct
         self.executable = executable
+        self.checkpoint_dir = checkpoint_dir
+        self.hold_file = hold_file
 
     def verify(self, edit):
         record = result(edit, "bench", self.device, self.floor)
@@ -154,25 +203,35 @@ class BenchVerifier:
         if case is None:
             return dict(record, detail="no bench case for edit")
         fields(case, "key solution_uid")
-        if (
-            not edit["kernel_name"]
-            or not isinstance(case["solution_uid"], str)
-            or not re.fullmatch(r"0u[1-9A-Za-z][0-9A-Za-z]{0,10}", case["solution_uid"])
-        ):
+        if not edit["kernel_name"] or not valid_uid(case["solution_uid"]):
             return dict(record, detail="missing loaded kernel identity")
         commands = bench_argv(edit, case["key"])
         record.update(key=case["key"], solution_uid=case["solution_uid"])
+        return self.run_pair(record, commands, kernel_name=edit["kernel_name"])
+
+    def run_pair(self, record, commands, *, kernel_name="", stage_digests=None, environment=None):
+        """Run a fixed pair, optionally checking every symbol against untimed launch witnesses."""
+        require(
+            len(commands) == 2 and valid_uid(record["solution_uid"]), "invalid paired benchmark"
+        )
+        require(kernel_name or stage_digests, "missing launch identity")
+        binding = dict(
+            record=record, commands=commands, kernel_name=kernel_name, stages=stage_digests
+        )
         env = {
             name: value
-            for name, value in os.environ.items()
+            for name, value in (os.environ if environment is None else environment).items()
             if not name.startswith("HIPBLASLT_TUNING_")
         }
-        pairs = []
-        try:
-            for _ in range(REPEATS):
-                pair = {}
-                for arm, command in zip("ST", commands):
-                    record["argv"].append(command)
+        with checkpoint(self.checkpoint_dir, record["edit_id"], binding) as (state, save):
+            samples = state["samples"]
+            for slot in range(len(samples), 2 * REPEATS):
+                if state["failure"]:
+                    break
+                if self.hold_file is not None and self.hold_file.exists():
+                    raise Paused("benchmark on hold")
+                command = commands[slot % 2]
+                try:
                     output = subprocess.run(
                         [self.executable, *command[1:]],
                         env=env,
@@ -182,12 +241,33 @@ class BenchVerifier:
                         stderr=subprocess.STDOUT,
                         text=True,
                     ).stdout
-                    pair[arm] = parse_timing(
-                        output, command, edit["kernel_name"], case["solution_uid"]
+                    samples.append(
+                        parse_timing(
+                            output,
+                            command,
+                            kernel_name,
+                            record["solution_uid"],
+                            stage_digests=(
+                                None if stage_digests is None else stage_digests["ST"[slot % 2]]
+                            ),
+                        )
                     )
-                pairs.append(pair)
-            return measure(record, pairs)
-        except (OSError, subprocess.SubprocessError, ValueError, KeyError, OverflowError) as error:
-            return dict(
-                record, detail=str(error) if isinstance(error, SchemaError) else "bench call failed"
+                except (
+                    OSError,
+                    subprocess.SubprocessError,
+                    ValueError,
+                    KeyError,
+                    OverflowError,
+                ) as error:
+                    state["failure"] = (
+                        str(error) if isinstance(error, SchemaError) else "bench call failed"
+                    )
+                save()
+            attempted = len(samples) + int(bool(state["failure"]))
+            record = dict(record, argv=(commands * REPEATS)[:attempted])
+            if state["failure"]:
+                return dict(record, detail=state["failure"])
+            return measure(
+                record,
+                [dict(S=base, T=edited) for base, edited in zip(samples[::2], samples[1::2])],
             )
