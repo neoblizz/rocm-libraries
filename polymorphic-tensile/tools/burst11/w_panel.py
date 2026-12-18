@@ -28,15 +28,20 @@ def jobs_digest(jobs):
     return hashlib.sha256(compact.encode()).hexdigest()
 
 
-def chunks(cases, kind):
-    require(len(cases) == len(set(cases)) == SIZE and all(re.fullmatch('w11-[a-f0-9]{16}', case) for case in cases),
+def chunks(cases, kind, panel=None):
+    require(panel in (None, 'w', 'v'), 'unknown replication')
+    size = len(cases)
+    chunk = 48 if panel else CHUNK
+    prefix = 'r12-' + panel if panel else 'wh'
+    require((0 < size <= 48 if panel == 'v' else size == SIZE) and size == len(set(cases))
+            and all(re.fullmatch('w11-[a-f0-9]{16}', case) for case in cases),
             'wrong W roster')
     for phase in PHASES[kind]:
-        for start in range(0, SIZE, CHUNK):
-            number = f'{start // CHUNK + 1:02d}'
-            tag = f'wh-{phase}-{number}'
+        for start in range(0, size, chunk):
+            number = f'{start // chunk + 1:02d}'
+            tag = f'{prefix}-{phase}-{number}'
             command = ['python3', '-B', '../../stage/w_panel.py', phase, number]
-            yield tag, command, cases[start:start + CHUNK]
+            yield tag, command, cases[start:start + chunk]
 
 
 def barrier(folder, earlier, frozen):
@@ -55,17 +60,28 @@ def main(phase, number):
     start = json.loads(event)
     kind = plan['kind']
     binding = plan['binding']
+    panel = plan.get('replication')
+    if panel:
+        card = binding['devices']['0']
+        require(binding['device'] == 'gfx1201' and binding['cu'] == 64 and card['power_cap_w'] == 304 and
+                card['pci']['device'] == '0x7550' and card['pci']['revision'] == '0xc0' and
+                binding['node_sha256'] == read(base / 'jobs/r12-timed/receipt.json')['binding']['node_sha256']
+                and binding == read(base / 'jobs/r12-timed/receipt.json')['binding'], 'not the qualified device')
+    else:
+        require(binding['node_sha256'] == NODE, 'original W node')
+    prefix = 'r12-' + panel if panel else 'wh'
     require(plan['ordinals'] == ['0'] and start['kind'] == kind + '-start' and start['gpu'] == '0' and
             start['sha256'] == prior['sha256'] == sha(here / 'freeze.json') and binding == start['binding'] and
-            binding['node_sha256'] == NODE and start['tag'] == here.name == f'wh-{phase}-{number}', 'wrong W job')
+            start['tag'] == here.name == f'{prefix}-{phase}-{number}', 'wrong W job')
     if kind == 'timed':
         require(os.environ['PT_PERFWAVE_FROZEN'] == prior['sha256'] and plan['forecast'] and plan['release']
                 and plan['gates_sha256'], 'missing timed release')
-    roster = read(base / 'stage/w-jobs.json')
-    require(jobs_digest(roster) == plan['jobs_sha256'] == JOBS, 'changed E56 job list')
+    roster = read(base / ('stage/v-jobs.json' if panel == 'v' else 'stage/w-jobs.json'))
+    require(jobs_digest(roster) == plan['jobs_sha256'] and (panel == 'v' or plan['jobs_sha256'] == JOBS),
+            'changed job list')
     indexed = {job['id']: job for job in roster}
     require(list(indexed) == plan['cases'], 'W case order')
-    batches = list(chunks(plan['cases'], kind))
+    batches = list(chunks(plan['cases'], kind, panel))
     require(plan['commands'] == {tag: command for tag, command, _ in batches}, 'wrong W schedule')
     tags = [tag for tag, _, _ in batches]
     current = tags.index(here.name)
@@ -85,8 +101,8 @@ def main(phase, number):
     Path(phase).mkdir()
     with TemporaryDirectory(dir=base) as directory:
         work = Path(directory)
-        (work / 'pt9events').symlink_to(kit / 'pt9events')
-        for image in {row['image'] for row in roster}:
+        (work / 'pt9events').symlink_to(base / 'variant/pt9events' if panel == 'v' else kit / 'pt9events')
+        for image in {row['image'] for row in roster if panel != 'v'}:
             name = image + '.hsaco'
             require(plan['files']['w-images/' + name] == image, 'image not frozen')
             (work / name).symlink_to(base / 'w-images' / name)
