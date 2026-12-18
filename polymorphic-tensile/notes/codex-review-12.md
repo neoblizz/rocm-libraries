@@ -1062,3 +1062,28 @@ ten batches, zero timing slots, four repeats scheduled. Forecast
 00:49:10 PST; all five deltas verified. Distinguish mixed Half MAC
 from native FNUZ: do not require Fp=F0 based on A storage alone.
 D27a cancelled the singleton redraw; X4p L14 is a different question.
+
+## R71 — L13 comparison does not clear its registered threshold
+
+R67 prior walk through `927b0ae0449` including all L12 identities:
+32/32 disjoint direct picks. `tools/review11_score.py 573ea59afee
+L13:<raw>` checked all P7 witnesses including the frozen L12
+withdrawal. `d4589cf8c94` pushed at 00:50:18, first lower bound
+00:50:32.762 PST; seal `0ed18c998ea`, 23 batches, 32 first plus
+four repeats, 26 resolved. F2+GA3 − F0 −0.007554 [−0.026836,
++0.004537]. Against zero −0.024598 [−0.109707, +0.058967].
+Neither comparison passes; rank .8459 is not a substitute.
+
+## R72 — D25d allocation, X4p exposure and S25 scope
+
+Compared raw admission `e04d6cc12027` with `fb0480b4019` and
+`dd1d1714494:graph/burst11/d25-gate.json:binding`. First allocation
+under D25d equals the old no-payload index 6 and differs from B8.
+Both per-bus receipts show 1002:7550:C0, 17,095,983,104 bytes, 304 W,
+runtime 70125424. Identity only, not a resolution trial.
+
+`tools/review11_packets.py 32fc8d9e9ff x4pa x4paproof` verified 104
+checks, 13 controls, 34 packets, no slots. S25 adds Stream-K per
+`3bc7bfbdf41:orchestration/specs/codex-sk11.md`; require live top-one
+identity at ample workspace, unchanged UID and main at zero, no
+unresolved static pricing, and a separate exposure ledger before L15.
