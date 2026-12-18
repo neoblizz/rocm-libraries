@@ -1579,3 +1579,18 @@ ledgered commands; `use-after` read 0% on 10/42, range 0–12% across all
 42. These are point samples on **both** devices, not an idle fraction
 over the job or proof about a specific process. The sole pending request
 at 03:16 PST is 68905992, still under the 04:00 stop.
+
+## B49. Final allocation window [to steering]
+
+`e54ea97d962:notes/codex-review-12.md:R142` independently checked B48.
+**Queue reconciliation**, 03:22 PST: 53 distinct submissions in
+private `jobs/*/id`. 31 exit 0 and 17 exit 1 with matching ID and
+batch-start markers, two failed before a batch receipt (`sacct`),
+two cancellations before allocation. These include all builds,
+inventories and refusals, not just B48. The **only** open ID is
+68905992. At 03:38 PST still PENDING, no batch receipt, B35 fields
+`state-0338-own` SHA-256
+`f34116cccdad14058eb191e27397374b516efa7587ff3536cd6cce09d3a695f8`.
+An estimate is not a start. At 04:00 cancel **only** if this exact
+owner, ID, tag and pending state still match and there are no batch
+markers. A qualifying allocation before then binds the B36 protocol.

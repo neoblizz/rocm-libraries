@@ -50,6 +50,7 @@ Done:
 - B46: SQ 68906345 wave sums matched geometry on 6,080 GEMMs but VALU silent, group refused. Last B39 group w-size 68906367 submitted.
 - B47: Size group 68906367 silent. W2 complete, 24,320 joined GEMMs; no score for any group. All public per-stream digests reproduced.
 - B48: R129 W2 confirmed. All 21 ledgered jobs matched accounting and private proofs. Max allocation 160 s; queue median 4 s, max 1,733 s. History precheck clean at d8e51062dae.
+- B49: R142 verified B48. Reconciled all 53 submission IDs; only 68905992 open at 03:38 PST. No D21 payload.
 
 Next:
 - D21c first qualifying MI300X, 04:00 allocation cutoff and 05:00 receipts. Then final graph, evidence and history checks.
@@ -57,10 +58,10 @@ Next:
 Blockers:
 - MI300X D21c 68905992 needs a qualifying inventory. No MI325X CU inventory this phase. GF terminal.
 
-Last-updated: 2026-12-18T03:16:46-08:00
+Last-updated: 2026-12-18T03:39:48-08:00
 
 Summary:
-D21c unpinned 68905992 pending. No D21 timing yet.
+D21c unpinned 68905992 pending at 03:38. All 52 other jobs closed.
 MI325X 68905261 failed without a batch receipt. No CU inventory.
 W transport B40 independently matched. Eval11 owns E98/E99. B48 all receipts verified.
 04:00 MI stop; receipts due 05:00. B47 W2 done: only waves live, no contrasts.
