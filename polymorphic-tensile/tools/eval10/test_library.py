@@ -214,13 +214,19 @@ def test_l_frozen_compositions_include_the_fixed_prices_alongside_mover_sensitiv
     assert score.library_refills([])['key_secondary']['status'] == 'no observations'
 
 
-def test_public_l_coverage_binds_all_quotes_and_native_service_reasons():
-    frame = panel.plan('L')
-    receipt = gate.read(timed.path('L', 'release.json'))
-    summary = report.coverage(frame, receipt, timed.ARCHIVED['L'])
-    assert summary['priced'] == summary['sampled'] == 1000 and not summary['unpriced']
-    assert summary['priced_files'] == summary['sampled_files'] == 26
-    assert summary['native_fallback'] == {'different_helper': 8, 'outside_profile': 4}
+@pytest.mark.parametrize('group,count,files,fallbacks,pressure_counts,refill_counts', [
+    ('L', 1000, 26, {'different_helper': 8, 'outside_profile': 4},
+     {'GA2/g1': 11, 'GA3/g1': 213, 'GA3/g>1': 179}, {'GA2/g1': 37, 'GA3/g1': 437}),
+    ('L2', 2000, 24, {'outside_profile': 2},
+     {'GA2/g1': 2, 'GA3/g1': 664, 'GA3/g>1': 150}, {'GA2/g1': 3, 'GA3/g1': 1308})])
+def test_public_l_coverage_binds_all_quotes_and_native_service_reasons(
+        group, count, files, fallbacks, pressure_counts, refill_counts):
+    frame = panel.plan(group)
+    receipt = gate.read(timed.path(group, 'release.json'))
+    summary = report.coverage(frame, receipt, timed.ARCHIVED[group])
+    assert summary['priced'] == summary['sampled'] == count and not summary['unpriced']
+    assert summary['priced_files'] == summary['sampled_files'] == files
+    assert summary['native_fallback'] == fallbacks
     assert set(receipt['native_fallback']) == receipt['fallback_reasons'].keys()
     pressure, refill = Counter(), Counter()
     for row in frame['rows']:
@@ -233,8 +239,8 @@ def test_public_l_coverage_binds_all_quotes_and_native_service_reasons():
             pressure[panel.category(row)] += 1
         if values['Fp+M'] != values['Fp']:
             refill[panel.category(row)] += 1
-    assert pressure == {'GA2/g1': 11, 'GA3/g1': 213, 'GA3/g>1': 179}
-    assert refill == receipt['changed'] == {'GA2/g1': 37, 'GA3/g1': 437}
+    assert pressure == pressure_counts
+    assert refill == receipt['changed'] == refill_counts
     receipt['fallback_reasons'].popitem()
     with pytest.raises(ValueError, match='coverage drift'):
-        report.coverage(frame, receipt, timed.ARCHIVED['L'])
+        report.coverage(frame, receipt, timed.ARCHIVED[group])

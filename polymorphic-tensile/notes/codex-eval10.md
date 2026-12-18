@@ -11,9 +11,23 @@ gain, .18555 → .14911, but only 8/37 predicted wins resolved as wins.
 L2 replicated this distinction on another 2,000: .23463 → .21210, just
 5/28 wins. **No method qualified in any cell.** Across E/F/G/L/L2 we
 tested 4,394 distinct incumbents from 26 logic files. See E19–E22 for
-the earlier decisions, E23–E31 for L and E33–E37 for L2. The association
+the earlier decisions, E23–E31 for L and E33–E38 for L2. The association
 between added time and added workspace on L2 is descriptive, not an
 independent prediction of speedup.
+
+**Reading the five tests.** Each row below is a separate prespecified
+contrast against F0, in median absolute log-error units, not a speedup.
+G excludes its 256 forced-split secondary observations. Signs are hits
+among resolved edits; gains are resolved wins among all predicted gains,
+including unresolved calls. Sources: `graph/eval10/{e,f,g,l,l2}-score.json:inference,summaries`.
+
+| Panel | n | Arm | Difference [95%] | Signs | Always slower | Gains | Magnitude |
+|---|---:|---|---:|---:|---:|---:|---|
+| E | 506 | F2+GA3 | +.05185 [+.03273, +.06724] | 491/499 | 495/499 | 1/9 | Fail |
+| F | 132 | F2 | +.02512 [+.00892, +.04695] | 110/118 | 117/118 | 0/10 | Fail |
+| G | 500 | Fp | −.06138 [−.07274, −.04649] | 477/485 | 475/485 | 5/14 | Pass |
+| L | 1000 | Fp | −.03644 [−.04570, −.02673] | 950/983 | 963/983 | 8/37 | Pass |
+| L2 | 2000 | Fp | −.02252 [−.02726, −.01649] | 1953/1986 | 1969/1986 | 5/28 | Pass |
 
 ## E1. Contract before launch, December 17, 2026 [decision]
 
@@ -1389,3 +1403,138 @@ prediction or performance results.
 | `graph/eval10/l2-labels.jsonl` | `7df487faafbd82bd43ee0ad6863c4585bb64a78eaf759a4a6226f2fc2d7de2dd` |
 | `graph/eval10/l2-score.json` | `7852ee766f904c6a6a427291042f66a65c1f1eedeca77ce08a2dad64a012134a` |
 | `graph/edits/codex-eval10-l2.json` | `e6d27e5145e68d0a4884f883637644607e2b2114e2bb15848b0df29215c35e8a` |
+
+## E38. L2 decision tables and scope [measured unless noted]
+
+`e34b4db03e0:graph/eval10/l2-score.json:summaries.all.methods`, E20
+definitions. Fp has the smallest median absolute log error. Fp+M ranks
+the deltas slightly better, but its larger error and the same low gain
+precision do not support adding the charge to Fp.
+
+| Arm | Error | ρ | Signs | Gains | >2 floors |
+|---|---:|---:|---:|---:|---:|
+| stock | .45048 | — | 0/1986 | — | — |
+| ext | .26709 | .8450 | 1956/1986 | 5/25 | 5/22 |
+| F0 | .23463 | .8525 | 1955/1986 | 5/26 | 5/23 |
+| Fp | .21210 | .8615 | 1953/1986 | 5/28 | 5/24 |
+| F1 | .26874 | .5585 | 1919/1986 | 1/55 | 1/51 |
+| F2 | .27054 | .5646 | 1918/1986 | 1/56 | 1/51 |
+| F2+GA3 | .23846 | .6609 | 1919/1986 | 1/55 | 1/51 |
+| Fp+M | .22939 | .8698 | 1953/1986 | 5/28 | 5/24 |
+| zero | .45048 | — | 0/1986 | — | — |
+
+**Decision cells.** `l2-score.json:cells.*.methods`. Only **17** resolved
+wins among 1,986 resolved edits: two GA3 additions and 15 GA3 removals.
+Fp made fewer than 20 gain calls in every cell. Only F1, F2 and F2+GA3
+on GA3 additions reached 20 calls, with **1/55, 1/55, 1/54** respectively.
+This is why strong sign accuracy is not enough to turn on an edit.
+
+| Cell | n | Median measured Δ % | Fp signs | Fp gains | Always slower signs | Max calls | S9.4 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| GA2 1 → 2 | 13 | +95.75 | 13/13 | — | 13/13 | 0 | No |
+| GA2 g → 1 | 0 | — | — | — | — | 0 | No data |
+| GA3 1 → 2 | 1561 | +71.19 | 1539/1556 | 1/18 | 1554/1556 | 55 | No |
+| GA3 g → 1 | 426 | +44.44 | 401/417 | 4/10 | 402/417 | 10 | No |
+
+**Refill.** `l2-score.json:cells.*.{key_secondary,composition_secondary,restricted}`.
+On all GA3 additions, M changes F2 error by −.06653 [−.07419, −.05291]
+but Fp error by +.02557 [+.02006, +.03428]. On the 1,308 movers, these
+are −.08203 [−.09227, −.06750] and +.02810 [+.02144, +.03807]. On all
+13 GA2 additions both intervals reach zero: −.02425 [−.11379, 0] and
+−.01879 [−.11812, 0]. Just **three** changed prices, with −.09120
+[−.19815, −.05614] and −.16225 [−.24333, −.16060] on those three only.
+Do not generalize from that subset. Every GA2 edit slowed down.
+
+**Marginals.** `l2-score.json:strata.*`, E28 protocol. Δ is median
+measured latency change, not error. Each axis covers the same 2,000
+incumbents. Unadjusted secondaries, not additional S9.4 cells. All
+five Fp gain hits are bf16/f32 (5/8); neither support nor precision
+would suffice even ignoring the post hoc choice of this slice.
+`l2-release.json:rows` has 459 changed bf16, 357 changed f16 and no
+changed f32 prices for Fp versus F0.
+
+| Axis | Stratum | n | Δ % | Fp − F0 [95%] | Fp signs | Fp gains |
+|---|---|---:|---:|---:|---:|---:|
+| Input | bf16 | 746 | +64.62 | −.03935 [−.05537, −.02847] | 723/739 | 5/15 |
+| Input | f16 | 562 | +75.71 | −.06178 [−.08526, −.03438] | 547/558 | 0/7 |
+| Input | f32 | 692 | +47.44 | 0 [0, 0] | 683/689 | 0/6 |
+| Input/output | bf16/bf16 | 342 | +60.87 | −.04111 [−.06149, −.02272] | 329/339 | 0/7 |
+| Input/output | bf16/f32 | 404 | +67.78 | −.03564 [−.06388, −.02148] | 394/400 | 5/8 |
+| Input/output | f16/f16 | 223 | +84.27 | −.08942 [−.11879, −.03305] | 218/222 | 0/3 |
+| Input/output | f16/f32 | 339 | +69.43 | −.04376 [−.07617, −.02742] | 329/336 | 0/4 |
+| Input/output | f32/f32 | 692 | +47.44 | 0 [0, 0] | 683/689 | 0/6 |
+| Layout | NN | 572 | +80.44 | −.07466 [−.09388, −.04055] | 569/572 | 1/4 |
+| Layout | NT | 407 | +43.03 | +.00129 [−.00224, +.00457] | 379/400 | 3/14 |
+| Layout | TN | 579 | +81.20 | −.04411 [−.06942, −.02824] | 576/577 | 1/2 |
+| Layout | TT | 442 | +49.36 | −.01753 [−.02898, −.00790] | 429/437 | 0/8 |
+| Tile | large | 1116 | +62.47 | −.04265 [−.07177, −.02912] | 1114/1115 | 0/1 |
+| Tile | medium | 439 | +67.04 | −.00922 [−.02256, −.00158] | 426/437 | 2/12 |
+| Tile | small | 445 | +46.36 | +.00257 [−.00275, +.00889] | 413/434 | 3/15 |
+| Size | large/longK | 285 | +37.25 | −.01558 [−.02829, −.00629] | 279/283 | 1/2 |
+| Size | large/midK | 639 | +38.11 | −.04549 [−.05507, −.03213] | 612/633 | 1/16 |
+| Size | large/shortK | 558 | +140.09 | −.01835 [−.03763, −.00250] | 557/558 | 0/1 |
+| Size | medium/longK | 164 | +49.22 | −.00746 [−.01491, −.00158] | 164/164 | — |
+| Size | medium/midK | 147 | +53.26 | −.02662 [−.05097, −.00563] | 134/141 | 3/9 |
+| Size | medium/shortK | 206 | +158.17 | 0 [0, 0] | 206/206 | — |
+| Size | small/longK | 0 | — | — | — | — |
+| Size | small/midK | 0 | — | — | — | — |
+| Size | small/shortK | 1 | +60.54 | 0 [0, 0] | 1/1 | — |
+
+**Scope.** `l2-score.json:summaries`, `l2-labels.jsonl:family,cell`.
+GridBased (1,987) Fp vs F0 errors .21125 vs .23331, gains 5/28.
+Equality (13) .44186 vs .44186 and no gain calls. Equality is not
+identical to GA2: 12 of its rows are GA2 and one is GA3; one GridBased
+row is GA2. Novel typed macros (298) .23254 vs .23818, gains 0/2.
+On the additions in E37 the median added time was **27.61 µs** (IQR
+11.35–47.78), median base time 32.04 µs and median added requirement
+50 MiB. These medians are separate, not the median percentage change.
+L2 adds depth, not new files: across `l-coverage.json:rows` and
+`l2-coverage.json:rows`, the union stays **367 file × stratum** but
+grows from **417 to 459** if GA × direction is included. E31's limits
+on external validity apply; this is neither a library-wide estimate
+nor evidence of a portable workspace penalty.
+
+## E39. Seal, cross-checks and handoff [verified]
+
+`e34b4db03e0` published at **19:21:20 PST**, after the entire L2
+session. `tools/eval10/timed.py:ARCHIVED,stage` and `release.py:issue`
+now pin all five measurement snapshots and refuse to stage or reissue
+any of them. Replay E22 with `for panel in E F G L L2` in both loops;
+add `l-blind1 --panel L` and `l2-blind1 --panel L2` to the blind audits
+using the same private data root. All five ptq receipts, blind admissions,
+private transcript audits, public labels, scores and graph edits matched.
+`eval10.refill` (S12) and `eval10.score C` (exposed) matched too. Do not
+use `--write` or dispatch any of these panels again.
+
+* Independently reduced the 70,464 L2 event slots in
+  `graph/eval10/l2-trace.json:{rows,replicates}.*.pairs.ST[0]` using
+  E32's alternate calculation. All 2,202 ratios and arm medians matched.
+  The first repeat was 103 ms after the last primary **batch**, 101 ms
+  after the last **marker** (`tools/perfwave9/worker.py:work`,
+  `tools/eval10/audit.py:barriers`). The two clocks are not mixed.
+* The paired primary bootstrap from these ratios and the frozen prices
+  reproduced the point and both interval limits within 1e−12. For E33,
+  independently took bytes from the S/T main packets, formed Δµs from
+  the arm medians and reranked via bootstrap multiplicities. For each
+  distinct value with count c and cumulative count C in a draw of n,
+  its doubled centered rank is `2*C - c - n`. Pearson correlation of
+  these ranks weighted by row multiplicity reproduced both ρ values and
+  all four interval limits within 1e−12. E38's nine methods, four cells
+  and 24 marginal rows checked against the score. Independent replays:
+  `36b40ef1204:notes/codex-review-11.md:R35–36`,
+  `58057681859:notes/claude-steer-10.md:S25` and
+  `e6a6819eca1:notes/codex-ga3-10.md:§22`.
+* Recomputed the leave-one-UID-out resolution, sign hits and both gain
+  counts across all five panels from `graph/eval10/*-labels.jsonl`.
+  Of all exact cell × method tests, only six reach 20 predictions of
+  gains: E31 and E38's three each, at most **1/54** precision. No S9.4
+  pass. Use Fp for offline magnitude estimates in the tested GA3 regime,
+  **not** to enable additions or removals. No structural graph change,
+  product patch, selection, retuning or new fitted weight.
+* `tools/eval10/test_replay.py:test_measured_denominators_have_one_label_per_body_and_no_replica_pooling`
+  verifies 4,394 distinct IDs, UIDs, symbols, bodies and problems from
+  20 GridBased and six Equality files. Across the five `*-trace.json`
+  files, 447 separate repeats, 362 batches, 38,728 successful timed-suite
+  pattern checks. E3 limitations apply. These counts exclude any timing
+  by other sessions. E22 mask: **115 focused tests** and **809 smoke tests
+  in 31 suites (100 s)** passed. Ruff, shell syntax and diff checks clean.

@@ -34,7 +34,7 @@ def test_s12_rejects_price_change_without_a_cohort_change():
 
 def test_graph_edits_reference_existing_ids_and_published_evidence():
     graph = gate.read(ROOT / 'graph/graph-v2.json')
-    for suffix in ('e', 'f', 'g', 'l', 's12'):
+    for suffix in ('e', 'f', 'g', 'l', 'l2', 's12'):
         edit = gate.read(ROOT / f'graph/edits/codex-eval10-{suffix}.json')
         assert not edit['structural_changes']
         for field in ('nodes', 'edges'):
@@ -49,6 +49,7 @@ def test_graph_edits_reference_existing_ids_and_published_evidence():
 
 def test_measured_denominators_have_one_label_per_body_and_no_replica_pooling():
     seen = {field: set() for field in ('case', 'body', 'uid', 'problem')}
+    symbols = set()
     files = set()
     for group, pin in timed.ARCHIVED.items():
         frame = panel.plan(group)
@@ -62,6 +63,28 @@ def test_measured_denominators_have_one_label_per_body_and_no_replica_pooling():
             values = {row[field] for row in labels}
             assert len(values) == len(labels) and previous.isdisjoint(values)
             previous.update(values)
-        for row in frame['rows']:
+        for row, label in zip(frame['rows'], labels, strict=True):
+            assert all(row[field] == label[field] for field in ('body', 'uid', 'problem'))
+            assert row['symbol'] not in symbols
+            symbols.add(row['symbol'])
             files.add((row['release'] == 'EqBias', frame['kernels'][row['uid']]['filename']))
-    assert len(seen['uid']) == 2394 and len(files) == 26
+    assert len(seen['uid']) == len(symbols) == 4394 and len(files) == 26
+
+
+def test_l2_descriptive_only_uses_first_pass_time_differences_on_all_additions():
+    labels = [parse(line) for line in timed.path('L2', 'labels.jsonl').read_bytes().splitlines()]
+    additions = [row for row in labels if row['natural'] == 1]
+    result = gate.read(timed.path('L2', 'score.json'))
+    edit = gate.read(ROOT / 'graph/edits/codex-eval10-l2.json')
+    check = result['regularity']
+    assert edit['measured_delta']['descriptive_only'] == check
+    assert edit['measured_delta']['primary'] == result['inference']
+    assert check['n'] == len(additions) == 1574 and result['inference']['n'] == len(labels) == 2000
+    assert check['seed'] == result['inference']['seed'] == 10036
+    before, after = zip(*(row['first']['median_us'] for row in additions))
+    delta = [edited - base for base, edited in zip(before, after)]
+    sizes = [row['workspace_bytes'][1] - row['workspace_bytes'][0] for row in additions]
+    for field, observed in [('added_workspace_bytes', sizes), ('base_us', before)]:
+        assert check[field]['rho'] == pytest.approx(score.spearman(delta, observed), abs=1e-12)
+        assert check[field]['defined_draws'] == check['draws'] == 10000
+    assert check['confirmed'] == (check['added_workspace_bytes']['interval95'][0] > .5)

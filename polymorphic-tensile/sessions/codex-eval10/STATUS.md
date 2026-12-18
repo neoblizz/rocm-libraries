@@ -48,17 +48,18 @@ Done:
 - E36: Verified 8d626dcf891 on origin at 19:13:10 and 19:13:38, pushed 19:11:59 PST. 2,000 priced, all 4,000 bills and 276 strata checked. Receipt 6276a08c3dbf… frozen. 112 tests passed. S24 current.
 - L2 receipt d2cd32de53a on origin at 19:14:34 PST, reverified at stage 19:16:18. Eight locked ready markers. All workspace requirements match serialized packets, 964 additions padded. Eight replication tests passed.
 - E37: L2 complete by 19:19:31.592 PST. 2,000 first passes, 202 repeats, 17,616 pattern checks, no fingerprint drift or drops. All locks released. Audit and scores replayed. Primary passed, no S9.4. S24 descriptive regularity confirmed.
+- E38–39: L2 results e34b4db03e0 on origin 19:21:20 PST, archived at d2cd32de53a. Five public and private replays, 70,464 L2 slots and both bootstrap calculations cross-checked. 115 focused and 809 smoke tests passed. S24 current.
 
 Next:
-- Seal the L2 receipt, verify secondary tables, replay the five archives, run smoke and finalize history. No relaunch.
+- Verify pushed archive, current base and clean history; record finalization. No relaunch or further measurement.
 
 Blockers:
 - None. S24 current.
 
-Last-updated: 2026-12-17T19:21:15-08:00
+Last-updated: 2026-12-17T19:26:14-08:00
 
 Summary:
 L2 PASS Fp−F0 −.022524 [−.027265,−.016489] on 2,000, 24 files; GA3 adds/removals pass, GA2 adds tie. No S9.4.
 Fp signs 1953/1986 vs always slower 1969. Gains 5/28. M helps F2, hurts Fp. Keep original split.
 1,574 adds: ρ(Δµs,Δbytes) .90189 [.89127,.91123] confirmed; vs base .60036 [.56794,.63254]. Descriptive only.
-L2 179.198 s / 13.29% idle. E/F/G/L/L2: 4,394 distinct kernels, 26 files, 443.505 s / 14.51% idle. Pool free.
+L2 179.198 s / 13.29% idle. E/F/G/L/L2: 4,394 distinct kernels, 26 files, 443.505 s / 14.51% idle. Smoke 809 passed.
