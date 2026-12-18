@@ -280,3 +280,22 @@ with either reader. **Cross-build** reports differed only in the required
 (`O/edit_delta/cli.cmake:_edit_delta_hash`, `C/__main__.py:score_edits,verify`).
 Both reports passed `C/__main__.py:load_report`. No provenance was frozen
 to make different source trees appear identical.
+
+**R260 follow-up, masked CPU.** From `d527b172fe9:polymorphic-tensile/sessions/codex-p13-cli/e2-freeze.json:rows`
+and `e2_prepare.py:restrict(stock=True)` reconstructed the eight one-key
+inputs. Checked the original file, slot, exact row and solution hashes.
+Only the exact reference was rebased to slot zero. Each retained its
+original `GlobalSplitU: -1`. The old planner at `6e120910c26` reported
+eight unresolved splits. On a clean detached snapshot of `d8f0a96013f`
+(`T/tensilelite/OptGraph/enumerate.py:_plan,enumerate_edits`), the live
+CLI and a separate plan → score → saved-input replay agreed byte for
+byte on each key, including seeds 13/37. All eight led with a legal GSU
+2 → 1 removal, `AutoGSU: [-1,2]`, `WorkspaceCheck: [[4,0,2],[4,0,1]]`.
+The original reader priced none of those requests. The new reader priced
+all eight. Each Formocast delta equaled its frozen E2 control exactly;
+in lane order, rounded percentages were −3.1475, −8.9596, −14.6145,
+−10.9603, −4.5551, −11.8836, −8.8995, −7.0917. All stock estimates
+abstained. Concatenated report SHA-256 in lane order:
+`85d60598bdf1531e6328579e1accc52d91e1ca9633f84a54de42b1e5c1032d75`.
+These are exposed fixture predictions, not timings or held-out evidence.
+No verification or delivery occurred.

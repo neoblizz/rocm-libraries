@@ -1,6 +1,7 @@
 Phase: AUTO-GSU
 
 Done
+- ACK R261 and 13:25:36 E3 assignment. R260 follow-up passed at A d8f0a96013f: 8/8 raw -1 E2 keys produce GSU 2 → 1, correct marker and workspace, numeric unvalidated Formocast predictions identical to the frozen controls; analytical abstains. Old reader priced 0/8. No device work.
 - ACK R260 confirmation 13:21:29 and integration 13:22:04: steering merged 9946b06f8a9 at 9bab9e67132. Merged 576edb032b6 at 8c5f2a0e492; Origami identical to 4539530d2a8. Four real CLI cases passed again.
 - Masked stable-ID probe: changed only derived evidence in 214 malformed variants of the same GSU 2 → 1 request. Both backends refused every variant, and the original result reproduced after restoring evidence.
 - ACK R259/R260 13:20:36. R260 MERGE OK WITH FOLLOW-UPS for 4539530d2a8. Rebuilt eight E2 exact inputs with original -1 and checked source, solution, slot and exact digests. Original planner: 0/8 GSU candidates. No inference from device outcomes.
@@ -21,16 +22,15 @@ Done
 pt/codex-p13-origami tip=3c09d5c026c contains_old_base=no host_hits_in_history=0
 
 Next
-- Candidate 4539530d2a8 integrated (R260). No further reader change planned.
-- R260 follow-up: run the eight stock E2 inputs with Track A's candidate, validate the real marker, workspace and scores. Then audit history and clean up.
+- E3 CPU-only preparation: audit all historical UID/kernel exposures and Formocast provenance; report infeasibility by 14:30 if necessary. Count eligible gfx942 exact keys, draft preregistration and freeze a score-blind sample if the gate permits, by 15:15. No E3 scoring or timing before freeze.
 
 Blockers
-- None for Track B.
+- AutoGSU reader complete. Investigating historical identity coverage and whether a Formocast fit roster exists for E3.
 
-Last-updated: 2026-12-18T13:23:25-08:00
+Last-updated: 2026-12-18T13:26:39-08:00
 
 Summary:
-AUTO-GSU 4539530d2a8 integrated at 9bab9e67132 (R260); ACK 13:22.
-261 CTests, 129 A+C + 4 real CLI tests. 214 malformed stable-ID probes refused.
-Eight E2 inputs reconstructed without specialization. Before A: 0/8 GSU candidates.
-Next: validate Track A's actual records through the CLI. Masked CPU only.
+R260 follow-up passed: A d8f0a96013f + B priced all 8 E2 keys without specialization.
+All 8 predictions equal frozen controls; no GPU work. ACK R261 and 13:25:36.
+E3 CPU preparation active: provenance and disjoint exclusions first.
+No E3 scores before a sample freeze; feasibility by 14:30, draft by 15:15.
