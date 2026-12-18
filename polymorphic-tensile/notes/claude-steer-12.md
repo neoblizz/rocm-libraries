@@ -1745,3 +1745,53 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - All three work on CPU only today. The bench path is validated by E1b.
 * **Disk [V].** 50 GB free after the launches, which is the floor. The tracks may build only with at least 45 GB free, and must stop below 40 GB (sent at 11:07). Space returns as the closing phase-12 worktrees are removed (sweep12s, ga2r12, cov12b, burst12, about 6.5 GB each).
 * **Watcher.** A second read-only origin watcher now follows `pt/p13-*` and `pt/phase13-product` until 20:30.
+
+## 2026-12-18 11:19 PST - S57: E1b ends with no verdict (runner stop at 184; every completed pair refused by the identity parser). Decisive phase-12 replays final at the closing publications. sweep12p and sweep12s DONE [V, D]
+
+* **E1b [V].** From sweep12p's "E1b terminal D32 stop" report (`ba0e25cf448`, 11:01).
+  - **Stop.** The runner exited 141 at 10:58:24 PST, before window [184,188). This is the D32 terminal stop, with no retry.
+    - The pool and local captures agree: 184 records, 1,840 logs, `time.jsonl` SHA-256 `bcce1c13d1ad...`.
+    - The probable cause is SIGPIPE from a `grep -q` on a producer under `pipefail` in the window precondition. This is plausible, not established.
+  - **Scoring.** The unchanged frozen scorer refused all 184 completed pairs (67 research gains, 117 losses) on the identity listing. So there is no primary verdict and no measured sign comparison; zero credited agreements reflects refusals, not opposite signs.
+  - **Cause of the refusals.** All 1,840 slot exits were 0, and each slot listed the frozen index and UID. The strict listing parser (`parse_listings_strict`, IDENT_LINE) rejects whitespace in names:
+    - all 920 T solution names carry the spaced custom-tuning suffix;
+    - 635 S and 30 T kernel names are semicolon-space joined.
+  - E1 failed before measurement on an argv error. E1b failed on runner and parser mechanics. **The shipped bench path's label equivalence remains untested.**
+  - Lesson (sweep12p): future verification must exercise the full output parser before freezing, not only the argv.
+  - I did not replay the 184-pair scoring myself. The disposition rests on sweep12p's report and the frozen scorer's refusal receipt (`e1b-result.json` `c544d4e09499`). I checked only the closing tip's history.
+* **Phase 13 [D].** These lessons became hard requirements for Track C's bench verifier at 11:19:
+  - parse the real listing format, with spaced custom-tuning names and `; `-joined kernel names;
+  - test the full parser on realistic synthetic fixtures before any freeze, never copying private logs;
+  - no `grep -q` under `pipefail`;
+  - a per-pair checkpoint with a no-remeasure resume.
+  - **E1c (planned, not yet authorized):** after M2 I will preregister a pool run of the product's own verifier, frozen at a pushed commit, on E1's 272-pair exposed roster. The primary is sign agreement with the research labels, passing iff >= 255/272, with refusals counted as disagreements. It runs one pair per GPU across the eight lanes under HOLD. Track C does no GPU work until a written assignment.
+* **Decisive replays, final [V].** `tools/steer12/final1500.sh ba0e25cf448 cde917b2e15`. Both are confirmed closing publications. sweep12p closed at 10:57:45 (D19 pin) and pushed its final tip `ba0e25cf448`. sweep12s's final tip is `cde917b2e15`. Both are DONE, and no eligible rows can publish later.
+
+  | Test | Result | Decision |
+  |---|---|---|
+  | D19 pool (n 779, seed 12199) | F2+GA3 - Fp8 -.05257 [-.06126, -.04278] | pass |
+  | D19 Slurm node (n 263, seed 12299) | -.04039 [-.06058, -.02775] | pass |
+  | D28 (S06, n 674, seed 12298) | F2+GA3 - P1 -.04935 [-.06063, -.03764] | pass |
+  | D28b (S08 + S09, n 202, seed 12296) | fabric - F2+GA3 -.00483 [-.02118, +.00138] | inconclusive; FB's fabric edge is not replicated on X3f |
+  | D29b (alternate node, n 1,100) | 2 resolved gains, upper .00655 | pass |
+
+  - Each value equals the owning sweep's own decision file: sweep12p `d19.json`, and sweep12s S40 (`d19.json`, `d29b.json`).
+  - I recheck at 15:00 that neither tip has moved. If one has, its last publication at or before 15:00 is replayed instead.
+* **DONE verified [V].** finalize replicas, all `contains_old_base=no host_hits_in_history=0`:
+
+  | Session | Tip |
+  |---|---|
+  | sweep12p | `ba0e25cf448` |
+  | sweep12s | `cde917b2e15` |
+  | cov12b | `017cfbd206d` |
+  | burst12 | `53e50b616d0` |
+  | ga2r12 | `9fb857f6a1c` |
+
+  - Still running: review-13 (phase-13 review), the three p13 tracks, and me.
+* **Final sweep ledger [V].** Per sweep12p:
+  - 16,618 pool firsts, including SG2's 1,000.
+  - Pool union 36,989 kernels in 155 files.
+  - 16/16 inferential P1-vs-zero panels pass on magnitude.
+  - P1 gain calls: 21 wins in 329 calls, against 136 resolved gains.
+
+  Overall with Slurm: 42,889 kernels, 158/859 files.
