@@ -2,9 +2,10 @@
 """Usage: tools/tcov11/disk.py tools/cover11/cpu.sh python3 -B -m tcov11.tariff x4ma [--write]."""
 
 import argparse
+from unittest.mock import patch
 
 from busyrate9 import held, neighbors, reduction
-from cover11 import forecast as typed, price as fnuz
+from cover11 import forecast as typed, price as fnuz, secondary
 from ga3_10 import forecast, frontier, replicate
 from graph_origami import backend
 from graph_origami.evidence import GRAPH, ROOT, parse, require, sha, verified
@@ -50,7 +51,7 @@ def prices(frame, packets, model, profile):
         methods = typed.project_f2(rows, details, fnuz.methods('L4', rates))
         require(methods == price.METHODS, 'wrong L4 arms')
         return rows, details
-    require(name == 'x4m', 'unsupported tariff')
+    require(name in ('x4m', 'x4v'), 'unsupported tariff')
     inputs = [(row, frame['kernels'][row['uid']]['recipe'], packets[row['id']]) for row in frame['rows']]
     controls = forecast.references(model, inputs)
     graph = parse((ROOT / GRAPH).read_bytes())
@@ -65,7 +66,14 @@ def prices(frame, packets, model, profile):
         require(fallback == 'different_helper', 'unverified native service')
         cycles, bills = {}, {}
         for arm, endpoint in arms.items():
-            cycles[arm], bills[arm] = half_post(row, kernel, endpoint, graph, controls[case][arm], profile['refill_us'])
+            if name == 'x4v':
+                require(row['scale_ab'] == 'Vector' and not row['scale_cd'] and row['out'] == 'bf16'
+                        and secondary.METHODS == METHODS, 'wrong outer-scale proof')
+                with patch.object(secondary, 'check_cell', fnuz.check_cell):
+                    cycles[arm], bills[arm] = secondary.endpoint(row, kernel, endpoint, graph, controls[case][arm],
+                                                                 profile['refill_us'])
+            else:
+                cycles[arm], bills[arm] = half_post(row, kernel, endpoint, graph, controls[case][arm], profile['refill_us'])
         vector = fnuz.deltas(cycles)
         require(len(vector) == len(METHODS) and vector[1] == vector[2] and vector[-1] == 0., 'arm order')
         details.append(compact(dict(case=case, arms=bills)))
@@ -80,6 +88,8 @@ def prices(frame, packets, model, profile):
 def paths(previous, name):
     if name == 'x4e':
         return typed.graph_paths(previous, price.METHODS, 'L4')
+    if name == 'x4v':
+        return typed.graph_paths(previous, METHODS, 'L5')
     result = typed.graph_paths(previous, METHODS, 'L7')
     result['Fp'] = 'Unequal A/B storage -> L2 miss bytes / padded Half MAC FLOPs -> phase-9 clock -> TIME'
     result['F2'] = 'Unprofiled host helper -> keep native GA2 PostGSU -> F2 = Fp before refill'
@@ -103,7 +113,7 @@ def rehearsal(tag):
                 regime='gfx942 USO1; ' + ('mixed Half/F8 and F8/Half, Half MAC' if name == 'x4m' else 'FNUZ Equality'),
                 ops=[dict(op='bind serialized storage, MAC pair, epilogue and exact incumbent'),
                      dict(op='edit resolved split only; retain native unprofiled helper service')], structural_changes=[],
-                nodes=graph['nodes'], edges=graph['edges'], methods=METHODS if name == 'x4m' else price.METHODS,
+                nodes=graph['nodes'], edges=graph['edges'], methods=price.METHODS if name == 'x4e' else METHODS,
                 paths=paths(previous, name), predicted_delta=rows, measured_delta=None,
                 evidence=dict(inputs={key: sha(value) for key, value in raw.items()}, components=sha(details),
                               graph=previous['graph_sha256'], constants=previous['constants_sha256'], parent=typed.PRIOR))
@@ -111,7 +121,7 @@ def rehearsal(tag):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('tag', choices=['x4ma', 'x4ea'])
+    parser.add_argument('tag', choices=['x4ma', 'x4ea', 'x4va'])
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     result = rehearsal(args.tag)

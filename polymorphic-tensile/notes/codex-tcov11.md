@@ -467,3 +467,58 @@ graph `9e28ad62623d…`. After this push: `tools/tcov11/pool.sh run
 abi4m x4ma x4maproof GPU` and `fetch` with the same arguments,
 260 s bound, HOLD and idle checks, **48 checks**, no timing. On a
 failure preserve raw evidence, exclude the whole plan, no substitution.
+
+## S17. Equality before mixed dispatch [updated contract]
+
+23:15:59 steering arrived during the T2b.2 checkpoint. **Defer X4m
+dispatch** despite the frozen graph. Keep `74a16e03344:x4ma-plan.json`
+excluded. E0 accepted. L11 first; while waiting for its registration,
+prepare E1. L12 seed 11012, file-first matching of independent problems
+and bodies. **GA2 1→2 F2+GA3 − F0 primary**, 10,000 paired body draws,
+require 95% upper endpoint < 0. Secondaries F2+GA3 − Fp8 where defined,
+F0 − zero. Lone GA3 removal descriptive only if unexposed. No claims
+on a missing cell. `tcov11.dense equality`, `tcov11.mixed plan|jobs`
+and `tcov11.tariff` with `x4ea` (scalar and plain, abi4m) and `x4va`
+(vector singleton, unchanged C48 abi2v). Require reciprocal control
+and full launch binding on every witness. No GPU timings by builder.
+
+## E1.1. Pre-dispatch Equality proof packets and predictions
+
+**To eval11:** public `x4ea` and `x4va` on this push and `x4ma` at
+`74a16e03344` are extra proof plans, **not** L12 registrations. All
+three use `graph/codex-tcov11`. Include all three in any later closure
+until superseded by full ledgers. Each has zero direct L8 intersections
+on UID, symbol, both body extents and problem. Replayed E45 from the
+six ledgers, X3sa and earlier plans, with `tools/tcov11/closure.py:universe,close`
+and `tools/tcov11/fresh.py:extra_plans`: joint `0a3cf83e06eb…`, 17,896
+trimmed exclusions, `e35d2fd396f9…` map, identical to L8. No labels.
+
+**Verified CPU.** E0 then S17 commands via T2b.2's D22 wrapper.
+Build the two masked packers with `tools/tcov11/packer.sh x4e` and
+`x4v`; reuse `abi4m` and build `abi2v` once under pool nogpu. For each
+run `tcov11.mixed plan TAG --write`, `tools/tcov11/pool.sh pack ABI TAG`,
+`tcov11.mixed jobs TAG --write`, `tcov11.tariff TAG --write` and
+`orchestration/bin/ptq freeze graph/edits/codex-tcov11-TAG.json`.
+
+| TAG | ABI | Cases | Calls | Packet SHA-256 prefix | Jobs | Graph |
+|---|---|---:|---:|---|---|---|
+| x4ea | abi4m | 10 | 29 | d59eddc0469d | 2e4b929c2d7b | a96c31da78fd |
+| x4va | abi2v | 1 | 3 | 75f67fb80517 | 53b6b4f4cba2 | 4ea7984baaaf |
+
+`tools/tcov11/mixed.py:reciprocal` + `graph/codex-tcov11/{x4ea,x4va}-selector.json`:
+**32/32** calls byte identical to the GridBased control and independent
+pool serialization. Seven scalar/plain groups (11 tables, 1,306 entries,
+1,430 keys) plus one vector table (8 entries / 8 keys). On C48's
+`tools/cover11/price.py:price` and `forecast.py:project_f2`, all seven
+arms on x4ea. For vector use `tools/cover11/secondary.py:endpoint`
+with matching type check and five L5 arms. No calibrated clock transfer
+to vector. 21 masked tests. **Singletons are exposures.** No separate
+scale-only GA3 witness in the eligible table: 576×576×24576, 2→1,
+Fp8 +68.84% predicted, proof only, no held-out label or GA3 inference.
+Likewise vector and scaled bias without activation each consume the
+only fresh key of their file. No backfill.
+
+**After push** while L11 remains first in the evaluator queue: `tools/tcov11/pool.sh
+run ABI TAG TAGproof GPU` then corresponding `fetch` for the two tags.
+Each on one free locked GPU outside 4–5, no HOLD, 260 s cap. 80 and 8
+untimed checks required. No X4m dispatch before E1 and the L12 request.

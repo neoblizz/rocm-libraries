@@ -72,3 +72,25 @@ def test_invalid_postgsu_words_and_missing_or_foreign_helper_rejected():
         with pytest.raises(ValueError, match='helper'):
             schedule.helpers(frame, swapped, releases=folders)
     assert len(protocol.packets(stream)) == 18
+
+
+@pytest.mark.parametrize(('tag', 'count', 'calls'), [('x4ea', 10, 29), ('x4va', 1, 3)])
+def test_reciprocal_controls_bind_each_equality_arm_and_only_that_arm(tag, count, calls):
+    frame = parse((census.OUT / (tag + '-plan.json')).read_bytes())
+    stream = (census.OUT / (tag + '-packets.tsv')).read_text()
+    controls = parse((census.OUT / (tag + '-selector.json')).read_bytes())
+    packets = mixed.bind(frame, stream)
+    assert len(packets) == count and len(protocol.packets(stream)) == calls
+    assert controls.keys() == packets.keys()
+    for row in frame['rows']:
+        case = row['id']
+        control = controls[case]
+        assert control['source'] != control['control'] and control['family'] == 'Equality'
+        assert control['both'] == sha(''.join(line for line in stream.splitlines(True) if line.split()[0] == case).encode())
+        assert len(packets[case]['S']['launches']) == 1
+        assert len(packets[case]['T']['launches']) == (2 if row['ga'] == 2 else 1)
+        assert packets[case]['S']['gsu'] == row['natural'] != row['parts'] == packets[case]['T']['gsu']
+    row = frame['rows'][0]
+    row['logic_file'] = row['logic_file'].replace('Equality', 'GridBased')
+    with pytest.raises(ValueError, match='incumbent'):
+        mixed.bind(frame, stream)

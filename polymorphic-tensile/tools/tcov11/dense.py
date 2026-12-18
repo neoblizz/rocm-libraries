@@ -33,19 +33,21 @@ def screen(target):
 @lru_cache(maxsize=None)
 def groups(extension):
     target = TARGETS[extension]
-    eligible = {item['release'] for path, item in screen(target).items() if item['fresh']
+    files = screen(target)
+    eligible = {item['release'] for path, item in files.items() if item['fresh']
                 and ('_SABV_' in path) == (extension == 'x4v')}
     records = parse(census.OUTPUT.read_bytes())['files']
+    residual = parse(census.RESIDUAL.read_bytes())['files']
     groups = {}
-    for name, group in sources.groups(target).items():
+    for path, item in files.items():
+        name = item['release']
         if name not in eligible:
             continue
-        groups[name] = {}
-        for layout, entry in group.items():
-            stored = records[entry['path']]
-            require(all(stored[field] == entry[field] for field in ('family', 'dtype', 'layout', 'solutions', 'keys')),
-                    'census drift')
-            groups[name][layout] = dict(entry, **stored)
+        stored, entry = records[path], residual[path]
+        group = groups.setdefault(name, {})
+        require(all(stored[field] == entry[field] for field in ('family', 'dtype', 'layout', 'solutions', 'keys'))
+                and item['source'] == entry['source'] and stored['layout'] not in group, 'census drift')
+        group[stored['layout']] = dict(entry, path=path, **stored)
     require(groups.keys() == eligible and groups, 'empty or missing extension')
     return groups
 
