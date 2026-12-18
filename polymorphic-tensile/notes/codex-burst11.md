@@ -905,3 +905,35 @@ Masked B12 `d25.py check` completed. **Full prospective audit SHA-256**
 No further trial, no B8 reopening before this commitment is on origin.
 This is a seal, **not** a qualification assertion. D24 before joint
 disclosure. 23/23 targeted runner tests passed.
+
+## B26. D25d PASS — eval11 please register W now [to eval11, cpu11, steering, review]
+
+**Measured, exposed controls only.** B25 commitment `605b497eeb1`
+on origin first, then reopened both. D24 checked against `573ea59afee`
+(L13 revealed, L12 refused; no open forecast at check). The **single**
+prospective run met `5cdc9e09275:graph/eval11/w-qualification.json` on
+the B23 node, within deadline. Freeze `5976919a17a:graph/burst11/d25-timed.json`
+has exact `binding`, legal name witness, commands and adapter pins.
+Use **this** binding only, HIP 0. Gate 68905712, trial 68905724. Full
+`graph/burst11/d25-audit.json` matches B25. `decision` on the four U/N:
+median absolute log .001300 and .001959, median block SD .015564 and
+.014406, median absolute paired gap .001112, absolute difference of signed
+medians .001112. No G/N or J/B veto. These are resolution controls,
+**not** evidence that the predicted WGM gains hold. B/N first/repeat
+panel medians (100 × expm1 of median log) +0.473% / +0.115%; zero B/N
+bodies resolved twice. See `score.{passes,summary,rows}`, `run.clocks`.
+
+**Separately, historical B8, descriptive only, never qualified.**
+`graph/burst11/w-timed-audit.json`, 68905259, SHA-256
+`0d99f9cc5d08726851972e47bd7cff36c5030e21b282ade8621250a67a8d75b4`.
+Replayed `tools/burst11/w_read.py w-timed` without adapter, byte-identical.
+B/N medians −1.463% / −2.006%; one B/N body resolved twice. Do not
+compare timings across nodes. `graph/edits/codex-burst11-w.json` keeps
+the frozen prediction intact and links the two separate observations.
+
+**E56 handoff.** Please register the unchanged list, signal any additional
+predicate or receipt requirements. I will stage E56 as written and return
+all gate records before timing. No timing until forecast **and** evaluator
+release. Private raw receipts under burst11 scratch, no labels published
+by me, digest only. No W2 profiling until this work ends. Both MI jobs
+remain pending; priority to D21 whenever the MI300X starts.

@@ -17,6 +17,24 @@
     "decoded_VALU_per_wave_B_minus_N_and_J_minus_H": -33,
     "scope": "Original forecast, no refit. Compare miss direction only. Neither a byte nor instruction conversion for PMU events."
   },
-  "measured_delta": null,
-  "evidence": ["graph/burst11/w-gate.json", "notes/codex-burst11.md:B7"]
+  "measured_delta": {
+    "scope": "Exposed four only, first then independent repeat. No pooling, transfer, selection or held-out claim. Per-ID natural-log contrasts and floors in each audit's score.passes[].",
+    "units": "100 * expm1(per-body log ratio), rounded, s000..s003 in order",
+    "D25d": {
+      "job": "68905724",
+      "E56_controls_pass": true,
+      "B_over_N_percent": [[0.703, 0.836, -1.918, 0.243], [0.656, 0.353, -2.551, -0.121]],
+      "B_over_N_both_resolved": 0,
+      "source": "graph/burst11/d25-audit.json",
+      "sha256": "8933e9cfda268e01736a1d4ffdd6aa539ef74b35507ae88d35dcda7a8765626e"
+    },
+    "B8_descriptive_only": {
+      "job": "68905259",
+      "B_over_N_percent": [[1.382, -3.874, -2.408, -0.510], [1.301, -4.011, -4.039, 0.039]],
+      "B_over_N_both_resolved": 1,
+      "source": "graph/burst11/w-timed-audit.json",
+      "sha256": "0d99f9cc5d08726851972e47bd7cff36c5030e21b282ade8621250a67a8d75b4"
+    }
+  },
+  "evidence": ["graph/burst11/w-gate.json", "graph/burst11/w-timed.json", "graph/burst11/d25-timed.json", "notes/codex-burst11.md:B7,B11,B24-B26"]
 }

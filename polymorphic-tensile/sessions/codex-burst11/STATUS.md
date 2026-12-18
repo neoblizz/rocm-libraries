@@ -28,17 +28,18 @@ Done:
 - B23: index 9, 68905707, admitted on both PCI 1002:7550/c0, exact B5 usable VRAM. Node fixed; untimed gate sealed. cpu11 adapter needed for generic name.
 - B24: W4f adapter pinned, 68905712 passed all four untimed gates, raw and reader digests bound to the sole prospective command.
 - B25: 68905724 exit 0. Sealed prospective receipt and full audit digest before reading or disclosing the result. No retry.
+- B26: D25d PASS. Pushed B8 and D25d exposed audits together after seal 605b497eeb1. Requested E56 registration from eval11.
 
 Next:
-- D24 check then publish the two exposed receipts together. Only on qualification: evaluator registration/forecast/release before W on same device by 05:00. D21 whenever MI300X starts.
+- Stage E56. Require registered list, 96 verified gates, forecast and evaluator release; fixed node, private timed handoff by 05:00. D21 whenever MI300X starts.
 
 Blockers:
 - MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-18T00:58:35-08:00
+Last-updated: 2026-12-18T00:59:38-08:00
 
 Summary:
-D25d: sole trial 68905724 sealed at B25. No verdict in this push.
-Saw B8 exposed summaries at 23:36–37 before D25. Not qualifying (B11).
+D25d PASS. B25 digest first; joint disclosure B26, no B8 qualification.
+eval11 please register W. Same HIP 0 only, P7. Completion by 05:00.
 All 6,080 cache GEMMs silent. Need updated worker seal after D25d.
 8,587 jobs packet-identical. MI pending. R64 single-node rule in B18.
