@@ -272,6 +272,30 @@ def registration(group, peer):
     return frame, packets, evidence
 
 
+def gradient_supply(blocked):
+    """Count all eligible keys and distinct bodies without drawing or pricing a single one."""
+    job, = inventory.tables(['GradB'])
+    header, items, choices = inventory.load(job)
+    reasons = {index: inventory.schedule(item, blocked) for index, item in items.items()}
+    strata, seen = defaultdict(Counter), defaultdict(set)
+    for shape, index in choices:
+        rows, cols, _, depth = shape
+        tile = items[index]['recipe']['size']['macroTile']
+        cell = census.prior.macro_class(*tile[:2]) + '/' + census.size_class(rows, cols, depth)
+        reason = reasons[index]
+        if not reason:
+            reason, row = inventory.candidate(shape, items[index], blocked)
+            if row is not None:
+                require(reason == 'eligible' and (row['ga'], row['natural'], row['parts']) == (2, 1, 2),
+                        'non-D18 candidate')
+                for field in IDENTITY:
+                    seen[field].add(token(row, field))
+        strata[cell][reason] += 1
+    require(sum(sum(count.values()) for count in strata.values()) == header['keys'] == len(choices),
+            'incomplete gradient census')
+    return strata, {field: len(values) for field, values in seen.items()}
+
+
 def audit(group, peer):
     frame, packets, evidence = registration(group, peer)
     reports, signatures = exclusions(frame)
@@ -279,6 +303,12 @@ def audit(group, peer):
     blocked = history(evidence['peer'], reports, frame, evidence['registration'])
     checks = crosswalk(frame, reports, blocked, evidence['peer'])
     rows = frame['rows']
+    if group == 'L7':
+        strata, support = gradient_supply(blocked)
+        screen = parse(blob('graph/eval11/l7-screen.json', evidence['peer']))
+        directory, = screen['files'].values()
+        require(directory['by_stratum'] == strata and all(total >= len(rows) for total in support.values()),
+                'gradient exposure or eligibility differs from registered census')
     if group != 'L3':
         checks.update(proof_ledgers=signatures, predecessors=frame['history']['predecessors'])
     checks.update(proofs_sha256=signatures[EXTENSIONS[group]], files=len({row['logic_file'] for row in rows}),

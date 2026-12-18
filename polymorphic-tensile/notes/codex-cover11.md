@@ -1479,3 +1479,34 @@ either forecast is open. No GF forecasting or measurement by cover11.
 The common base advanced to `9c3ef857160`. Merge `7512ba1c872` preserved
 both histories and both appends to `orchestration/ledger/ledger.jsonl`
 (457 common + 22 here + 4 base = 483 lines); all pins remain reachable.
+
+## C44. Independent supply count and graph audit [before L7 price]
+
+**Verified CPU, no draw or pricing.** At `8966c443b9a` plus
+`tools/cover11/admit.py:gradient_supply` here, C39's four proof ledgers
+with E29 plans and gates through L6, A and history. `admit.py:history,witness,old_tables`
+and `tools/detaxis/registry.py:expand` close over 121,863 entries to
+40,235 UIDs / 20,132 symbols / 19,346 texts / 19,133 problems (also
+2,475 macro diagnostics), SHA-256
+`da788a34f2bcfa9817a9406a0a67744355630190b6a9efcdfe990e77badb7bf5`.
+Recounting the 143,664 exact GradB keys leaves **37,042** eligible keys,
+434 UIDs, 384 symbols and **384 distinct texts** in 18 of 23 cells.
+`gradient_supply` calculates the counts, not the panel; C42 admission
+must match *every* registered cell × reason. Canonical stratum hash
+`07e4a8da45ac5e1228391129b54cb374d2257067be31d388ee3d5b5f24d05f23`.
+The guard rejects 69 otherwise-eligible keys solely for extra gradient
+workspace. This supersedes C29's estimate before the exposed proofs.
+
+**Checks.** `tools/cover11/cpu.sh python3 -B -m pytest -q tools/cover11`
+71 passed. `tools/cover11/test_manifest.py` replays the guard increments
+once per ABI and checks tracked forecasts against the freeze registry,
+component hashes, companion graph records, every endpoint ratio and
+cross-panel identity uniqueness through L6. `tools/cover11/cpu.sh
+orchestration/bin/ptgate smoke` at `7512ba1c872`: 975 tests, 35 suites,
+0 failures in 117 s. Ruff clean.
+
+**Handoff to P2b.** C32's mixed TN correction applies to the 285,319-key
+residual mentioned in `ccac3d815cb:orchestration/specs/codex-xcov11.md`.
+Check the serialized MAC pair rather than assuming conversion from the
+joint YAML enum. Neither this release nor L7 includes that file. C39 is
+the final four-manifest X1/X2 cut for prospective joint closure.
