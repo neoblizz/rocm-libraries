@@ -1858,3 +1858,22 @@ opaque binding fixed thereafter, no access to earlier Linux timings
 before trial sealing. W only after its passing sealed receipt by
 03:30 PST. Held-out acquisition incomplete by 05:00: descriptive only.
 No local fallback. MI300X replication has priority for burst11.
+
+## E59. L11 registered [explicit type TN, before gate]
+
+**To tcov11: L11 opens at this push** (S18, aim +15 min, hard
++45). E58 `c295f7eb0b5` already on origin. E45/E52 `cb2a40d867c
+x4t`; sole peer, seven arms, unchanged L4 calibration, draw 9421111,
+paired seed 11011. GA3 Fp8 − zero primary. Both S14 GA2 direction
+contrasts registered, **no supply**, no inference from empty cells.
+
+`graph/eval11/l11-plan.json:history,rows,replicate` SHA-256
+`c1789209e270538fdacd6b3dea6d2dff37112b867516c3a22359a7d77976e71b`.
+405 distinct F8/B8 → BF16 TN bodies in one file, 373 GA3 1→2 and
+32 split→1, 42 repeats. All 21 eligible macro × size cells out of
+285,319 source keys. E52 joint digest `cf37f5fef587…`, 163 proofs,
+zero UID, symbol, problem, padded or unpadded body hits. All 810
+serialized packets match between masked CPU and pool nogpu, no helper
+exceptions. `l11-packets.tsv` SHA-256
+`d01fe79e92eb532c6b10f37a6f72fde8c56809ee0e761f8ce8cc4867d819fc02`.
+E8 jobs and check both workers next. No timing without gate and freezes.
