@@ -1,0 +1,1021 @@
+{
+  "definitions": "rocprofiler-sdk:\n  counters-schema-version: 1\n  counters:\n  - name: PT_DUTY\n    description: PT_DUTY\n    properties: []\n    definitions:\n    - architectures: [gfx942]\n      expression: reduce(SQ_BUSY_CU_CYCLES,sum)\n  - name: PT_SMEM\n    description: PT_SMEM\n    properties: []\n    definitions:\n    - architectures: [gfx942]\n      expression: reduce(SQ_INSTS_SMEM,sum)\n  - name: PT_MFMA\n    description: PT_MFMA\n    properties: []\n    definitions:\n    - architectures: [gfx942]\n      expression: reduce(SQ_INSTS_MFMA,sum)\n",
+  "edges": [
+    "split -> groups -> waves",
+    "split -> fixed consumer or election -> scalar memory work",
+    "split -> tile work and native reduction -> Origami Fp8 -> T/S"
+  ],
+  "edit_ops": [
+    "rewire GlobalSplitU g -> 1, strict USO, same kernel"
+  ],
+  "evidence": {
+    "SG": {
+      "commitment.json": "e4b55dd44e61abebf9418050c8932fc7e37521bf0923f46c1e4f34bc85282923",
+      "kernels.json": "203ebfa0975a83dd0c550ea62d9248e1245f616b17dbb80745bf3a904900b9f3",
+      "labels.jsonl": "b872a75c09fbf49971f2f2a31da971c1a59b9c559d93223e956b04ad091f57b4",
+      "packets.tsv": "906e5d5741f8ab49be4a90a6432902eb403a8396a4f8df2d036b2859e45f93a2",
+      "plan.json": "736967f1e71d1d3b058e2bb976402a11ce2ccbf8f30f1845d900d4dc98120862",
+      "release.json": "813aacce0a38ee5ccb3d0dba8b9b79b703bc57808383af17a4e099728ee43098"
+    },
+    "decision": "notes/codex-sign12.md:G1a",
+    "instrument": "73c5df7cbdaeeafffbcc05d03e96f03529a4d0d9",
+    "pin": "025c04005f2c2f65447cef3e850ebe3eee632cc4",
+    "sources": {
+      "eval12/pool.py": "7af694eac8eb1d14e8dcff84db66b8afc1f79caa9623ae7edbfb892ea0bf9205",
+      "sweep12p/counters.py": "a716a368c09d26e7ff286ac60107230f29f9cdefc982730266c3609d93873b89",
+      "sweep12p/dispatch.py": "525760ec85b3e6f12c0b4174cbc9ba56680d4f4e19a005bf913bea93d902f541",
+      "sweep12p/filler.py": "2b2c28c12867b008d75c1856c46170ad1d1f7e6d41d8386f2931524d0a5d5506"
+    }
+  },
+  "groups": [
+    "C",
+    "R"
+  ],
+  "lanes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "measured_delta": null,
+  "metrics": {
+    "C": [
+      "SQ_WAVES_sum",
+      "PT_DUTY",
+      "PT_SMEM",
+      "PT_MFMA"
+    ],
+    "R": [
+      "SQ_WAVES_sum",
+      "TCP_TOTAL_READ_sum",
+      "TCP_TOTAL_WRITE_sum",
+      "TCP_TCC_READ_REQ_sum",
+      "TCP_TCC_WRITE_REQ_sum",
+      "TCC_EA0_RDREQ_sum",
+      "TCC_BUBBLE_sum",
+      "TCC_EA0_RDREQ_32B_sum",
+      "TCC_EA0_WRREQ_sum"
+    ]
+  },
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "LOCAL_SPLIT_U",
+    "TICKET",
+    "BUSY_CU_CYCLES",
+    "TIME"
+  ],
+  "offsets": [
+    0,
+    32,
+    64
+  ],
+  "panels": {
+    "SG": {
+      "cases": [
+        "pw12-da4edd8bd297a1a3",
+        "pw12-01a71c7d90d90ba3",
+        "pw12-116a37ad2eb64aaa",
+        "pw12-dffc22bcb447103a",
+        "pw12-22072046ae66f046",
+        "pw12-fd3aaf4d6bdd4aac",
+        "pw12-032388c94e87c96d",
+        "pw12-7305c71f68d66f79",
+        "pw12-ca57f9acfa9500c9",
+        "pw12-c2d2d99dbcfa8640",
+        "pw12-b23162206a5e3393",
+        "pw12-1eb70dacdbc6c389",
+        "pw12-2a6b159184116118",
+        "pw12-f686dada7cb9a833",
+        "pw12-737404c0f4a5d102",
+        "pw12-a9a975ecc507d5c7",
+        "pw12-4f96b221fb4a5105",
+        "pw12-a56996a6abb9bb49",
+        "pw12-4f95b34ea52c3a29",
+        "pw12-03c4d7c07dd7da1a",
+        "pw12-0ea3ecb63ca560c1",
+        "pw12-847535a81ee7f32d",
+        "pw12-6c601f92d2dafb4d",
+        "pw12-e00abe96c35e7f23",
+        "pw12-c8208bf13e817474",
+        "pw12-4c40dd3ac0b3bf31",
+        "pw12-83b791cd1723951f",
+        "pw12-30791830183a8f92",
+        "pw12-78af2065a4524491",
+        "pw12-6a672c45654cd2af",
+        "pw12-b6b9494abf608d0f",
+        "pw12-9cce259d7c517a74",
+        "pw12-7e41e10e4a839329",
+        "pw12-1f516a9b1fdfe967",
+        "pw12-eba7d94b8a963c6c",
+        "pw12-41535337a34fb606",
+        "pw12-db562750d5a6d6d1",
+        "pw12-7db2ef223cdeec82",
+        "pw12-e2934e9dd30dd01d",
+        "pw12-36c4bc907166e5db",
+        "pw12-d5235716f82011a6",
+        "pw12-d1a55691383d5f1d",
+        "pw12-4764bdccae1ba7bd",
+        "pw12-138532da57cca478",
+        "pw12-2ec1fdf86efe4145",
+        "pw12-66493168279c5e09",
+        "pw12-5536284e8259f289",
+        "pw12-79ecc495d77a23f5",
+        "pw12-8d81796e93229f12",
+        "pw12-57310342a3bf2856",
+        "pw12-92416f2f4460b8e2",
+        "pw12-51489f15c05c29e2",
+        "pw12-c94336da9e631bb3",
+        "pw12-bb0d6efdf88bef73",
+        "pw12-fd19b68ca7d2b11e",
+        "pw12-b6e9681b41692275",
+        "pw12-51947dca0633a1fd",
+        "pw12-a271a5bae09c8f21",
+        "pw12-7351e98656448d37",
+        "pw12-18e7ede466fec52d",
+        "pw12-60bc4465cf8de9bf",
+        "pw12-278fe49fb598f2b4",
+        "pw12-0aa3fc50d3707341",
+        "pw12-dada95cff167846d",
+        "pw12-a3527a100ee735c1",
+        "pw12-8df115f932839fe9",
+        "pw12-18cede7480c485b6",
+        "pw12-ee433694219c0be0",
+        "pw12-c7b1c9cf398fdf35",
+        "pw12-030b7e0228ac5160",
+        "pw12-f44beaec63fda805",
+        "pw12-88cc83f47a5e6aaa",
+        "pw12-48cbbc5b1308a7fd",
+        "pw12-72c90c162f43b983",
+        "pw12-d020b14be7bf4eb1",
+        "pw12-83e284a6d6f6e6c3",
+        "pw12-859f915273ec9530",
+        "pw12-800d99f07c7be5f0",
+        "pw12-a87e5465180f9844",
+        "pw12-53a816e98cc1d41d",
+        "pw12-62d0f4e417dbc378",
+        "pw12-c28fe5b39655a928",
+        "pw12-8f0d750c9edca10e",
+        "pw12-82efcb6b21cbfe4b"
+      ],
+      "gate": "5695926513d1e6d51461105744da9364bf381bf32625da8a736db2122859bca2",
+      "jobs": "47656a851eefb995ebd1e4973b3131cf08712b7cb7974b398e674c209160dd31",
+      "labels": "b872a75c09fbf49971f2f2a31da971c1a59b9c559d93223e956b04ad091f57b4"
+    }
+  },
+  "predicted_delta": {
+    "both": "MFMA T=S; on fixed2 wins median log(Q_T/Q_S)<0",
+    "fixed2": "Higher median excess SMEM per wave than g4 and than zero",
+    "rows": {
+      "pw12-01a71c7d90d90ba3": {
+        "P1_pct": 5.790247857519715,
+        "packet": "b6a3111613d085279db91d005abdfb753d7ea26db22ebec916a4aba47996b691",
+        "scheduled_mfma_each": 28672,
+        "split": 2,
+        "waves": {
+          "S": 896,
+          "T": 448
+        }
+      },
+      "pw12-030b7e0228ac5160": {
+        "P1_pct": 2.0096752399923146,
+        "packet": "fec8a9d424372087e60593e3862198171bdefbc9961b6eda3ba649b085a15c46",
+        "scheduled_mfma_each": 11776,
+        "split": 2,
+        "waves": {
+          "S": 736,
+          "T": 368
+        }
+      },
+      "pw12-032388c94e87c96d": {
+        "P1_pct": -2.4652613876983587,
+        "packet": "b14c9b5decfd1691c9df415e592a42bb0a8f48376d9c8b8e608a61a9a70d0bb4",
+        "scheduled_mfma_each": 49152,
+        "split": 2,
+        "waves": {
+          "S": 768,
+          "T": 384
+        }
+      },
+      "pw12-03c4d7c07dd7da1a": {
+        "P1_pct": 60.37258235002692,
+        "packet": "cb8f39c6a229ab457452249bec31123fd5bfe5497a0fc8cb51cae606ce8d815b",
+        "scheduled_mfma_each": 71680,
+        "split": 4,
+        "waves": {
+          "S": 1120,
+          "T": 280
+        }
+      },
+      "pw12-0aa3fc50d3707341": {
+        "P1_pct": 1.2188538266746152,
+        "packet": "ac9ad266bf8e8d3e7db56648868ec3f1fbda8210e8fa98a7dc68539466a3a0f8",
+        "scheduled_mfma_each": 11776,
+        "split": 2,
+        "waves": {
+          "S": 736,
+          "T": 368
+        }
+      },
+      "pw12-0ea3ecb63ca560c1": {
+        "P1_pct": 22.533845654510465,
+        "packet": "1c6a1c50d4b0fa00c76eb4a31694348fb21ce248f0e5152461f51246a6ed682b",
+        "scheduled_mfma_each": 17408,
+        "split": 4,
+        "waves": {
+          "S": 1088,
+          "T": 272
+        }
+      },
+      "pw12-116a37ad2eb64aaa": {
+        "P1_pct": 40.60668905824667,
+        "packet": "1c1cc69ae08ebd8eaecc2d3c1c19d8bcc6c48e79b34cbcfdd85bcbca49acfe2f",
+        "scheduled_mfma_each": 126976,
+        "split": 4,
+        "waves": {
+          "S": 992,
+          "T": 248
+        }
+      },
+      "pw12-138532da57cca478": {
+        "P1_pct": 9.829300585184896,
+        "packet": "92ca67476ac435c95505ab07438ec2064b922dd21a831be632ecb43a59113f7e",
+        "scheduled_mfma_each": 61440,
+        "split": 2,
+        "waves": {
+          "S": 960,
+          "T": 480
+        }
+      },
+      "pw12-18cede7480c485b6": {
+        "P1_pct": 5.190679132531706,
+        "packet": "084c16336e36bc423785163dfd2cc0285923155d14c54276d55c0cb7931309bf",
+        "scheduled_mfma_each": 143360,
+        "split": 2,
+        "waves": {
+          "S": 1120,
+          "T": 560
+        }
+      },
+      "pw12-18e7ede466fec52d": {
+        "P1_pct": 0.9355323127424375,
+        "packet": "4c964431372a93e38d4908b4072b3246c91648a515fb80dd5ec7677f6e2fad3b",
+        "scheduled_mfma_each": 17408,
+        "split": 2,
+        "waves": {
+          "S": 1088,
+          "T": 544
+        }
+      },
+      "pw12-1eb70dacdbc6c389": {
+        "P1_pct": 6.525739748869119,
+        "packet": "afd382a5a7aebf4f37fdaf80b1aa07d6a9cbed7adbfc20dd582aadc8b739a193",
+        "scheduled_mfma_each": 19456,
+        "split": 2,
+        "waves": {
+          "S": 1216,
+          "T": 608
+        }
+      },
+      "pw12-1f516a9b1fdfe967": {
+        "P1_pct": -10.000416644295152,
+        "packet": "34c2435d93fdd4bb87c09f8566457f656f0a9c6efb288f15bc5d3b3c9b8e4042",
+        "scheduled_mfma_each": 1536,
+        "split": 2,
+        "waves": {
+          "S": 192,
+          "T": 96
+        }
+      },
+      "pw12-22072046ae66f046": {
+        "P1_pct": -10.341950151938327,
+        "packet": "4a49c4870714e1123cd23198a7daa242baabedd0be10166e7cf5234fe6df3b73",
+        "scheduled_mfma_each": 9728,
+        "split": 4,
+        "waves": {
+          "S": 1216,
+          "T": 304
+        }
+      },
+      "pw12-278fe49fb598f2b4": {
+        "P1_pct": 6.475889206770025,
+        "packet": "094502e727bb959f0adbbbc49590848893775d573e9a9c6e321d2757362b1ad0",
+        "scheduled_mfma_each": 26624,
+        "split": 2,
+        "waves": {
+          "S": 832,
+          "T": 416
+        }
+      },
+      "pw12-2a6b159184116118": {
+        "P1_pct": 39.81725522549782,
+        "packet": "19daa60c40061916f85f910eb511b50259ab089cb74ce79272d0c0f21c45002d",
+        "scheduled_mfma_each": 66560,
+        "split": 4,
+        "waves": {
+          "S": 1040,
+          "T": 260
+        }
+      },
+      "pw12-2ec1fdf86efe4145": {
+        "P1_pct": 15.755619293416334,
+        "packet": "d300281e969da998cc73f148d0cff383da86471eba4c60a0d771d2e36953988d",
+        "scheduled_mfma_each": 32000,
+        "split": 2,
+        "waves": {
+          "S": 1000,
+          "T": 500
+        }
+      },
+      "pw12-30791830183a8f92": {
+        "P1_pct": -16.09675260812583,
+        "packet": "5cc5764b6f4328293f734ace5f53ff7a172ece4d47d9d031b43854cd0f152817",
+        "scheduled_mfma_each": 9728,
+        "split": 4,
+        "waves": {
+          "S": 1216,
+          "T": 304
+        }
+      },
+      "pw12-36c4bc907166e5db": {
+        "P1_pct": 22.20184778044154,
+        "packet": "d4d8b1fbff795fef5bff175e889d2ffcfc4d9e4dc8a5082f8f8abbbf6e0ddac7",
+        "scheduled_mfma_each": 19456,
+        "split": 4,
+        "waves": {
+          "S": 1216,
+          "T": 304
+        }
+      },
+      "pw12-41535337a34fb606": {
+        "P1_pct": 15.605217605262855,
+        "packet": "d8fcecb03d307d3a94bee5aed3acd5079368d55d835ec2cd4afbd565ff529f2a",
+        "scheduled_mfma_each": 76800,
+        "split": 2,
+        "waves": {
+          "S": 1200,
+          "T": 600
+        }
+      },
+      "pw12-4764bdccae1ba7bd": {
+        "P1_pct": -11.442380924104423,
+        "packet": "b06440ab72d664094ace75f3ee2d43125c5f95be63d8cc555e21e76938afbb87",
+        "scheduled_mfma_each": 4608,
+        "split": 4,
+        "waves": {
+          "S": 1152,
+          "T": 288
+        }
+      },
+      "pw12-48cbbc5b1308a7fd": {
+        "P1_pct": 25.229931510015845,
+        "packet": "7886971a7c8b58a8fe5f5b28e37b73714e7d0cf917e98a1c1cdcc4f56b4ad06b",
+        "scheduled_mfma_each": 38912,
+        "split": 4,
+        "waves": {
+          "S": 1216,
+          "T": 304
+        }
+      },
+      "pw12-4c40dd3ac0b3bf31": {
+        "P1_pct": -0.3983556741540051,
+        "packet": "92fdaef09ae09c1bba5ea1171fd4ff97508e14ff89c1d87305b253800162a896",
+        "scheduled_mfma_each": 32768,
+        "split": 2,
+        "waves": {
+          "S": 1024,
+          "T": 512
+        }
+      },
+      "pw12-4f95b34ea52c3a29": {
+        "P1_pct": 0.08893706418120484,
+        "packet": "bdb1f1b310ca0b5cf210515242dd634cc9b8d3d100722b99987ddb74a7f37408",
+        "scheduled_mfma_each": 17408,
+        "split": 4,
+        "waves": {
+          "S": 1088,
+          "T": 272
+        }
+      },
+      "pw12-4f96b221fb4a5105": {
+        "P1_pct": 41.980481476640776,
+        "packet": "f2a32976d13d4c23f653c2bcaadcd92727f45ad35b9afcac209c944549feedcc",
+        "scheduled_mfma_each": 110592,
+        "split": 4,
+        "waves": {
+          "S": 1152,
+          "T": 288
+        }
+      },
+      "pw12-51489f15c05c29e2": {
+        "P1_pct": 14.281424701282441,
+        "packet": "1f9b4f35fe5082d633559b3c20a9a3ee3f275b465bbb96097d4295442d380a4d",
+        "scheduled_mfma_each": 110592,
+        "split": 2,
+        "waves": {
+          "S": 864,
+          "T": 432
+        }
+      },
+      "pw12-51947dca0633a1fd": {
+        "P1_pct": 5.316797032077081,
+        "packet": "c0807756718ae46709aa60b2a19a12e929a448f76e282198490947c07ef0a659",
+        "scheduled_mfma_each": 30720,
+        "split": 2,
+        "waves": {
+          "S": 960,
+          "T": 480
+        }
+      },
+      "pw12-53a816e98cc1d41d": {
+        "P1_pct": 13.046508359307897,
+        "packet": "2565080c99e1e7b94582755b66ab525190d74414415177434e410aa9ebd36335",
+        "scheduled_mfma_each": 45056,
+        "split": 2,
+        "waves": {
+          "S": 704,
+          "T": 352
+        }
+      },
+      "pw12-5536284e8259f289": {
+        "P1_pct": -1.8727715755720853,
+        "packet": "256ac25352d7c2ad97d5a3e46ebcf4f30a864d05d056416f849ed0e75dba4d3f",
+        "scheduled_mfma_each": 15360,
+        "split": 2,
+        "waves": {
+          "S": 960,
+          "T": 480
+        }
+      },
+      "pw12-57310342a3bf2856": {
+        "P1_pct": 11.80144857110077,
+        "packet": "397240f54bc299491f6582e0ea2f8a02c612177e55560dba5897fa17362c9f0f",
+        "scheduled_mfma_each": 128000,
+        "split": 2,
+        "waves": {
+          "S": 1000,
+          "T": 500
+        }
+      },
+      "pw12-60bc4465cf8de9bf": {
+        "P1_pct": 7.206292678358328,
+        "packet": "b3632ae3b55c174b110163a33982df3c5b1ce2bacc724f15bb234324b52633a2",
+        "scheduled_mfma_each": 15872,
+        "split": 4,
+        "waves": {
+          "S": 992,
+          "T": 248
+        }
+      },
+      "pw12-62d0f4e417dbc378": {
+        "P1_pct": -12.682281092464965,
+        "packet": "c43f1e3c60db19fe91de44b12cc9394b8db00f75b1cf15bcbfa54a7a169cd3ac",
+        "scheduled_mfma_each": 19456,
+        "split": 4,
+        "waves": {
+          "S": 1216,
+          "T": 304
+        }
+      },
+      "pw12-66493168279c5e09": {
+        "P1_pct": -1.5227514605915426,
+        "packet": "e9ca978eafe1db2ea75ab5914a84639f8c4518c613b68219784d6e564937576a",
+        "scheduled_mfma_each": 3584,
+        "split": 2,
+        "waves": {
+          "S": 448,
+          "T": 224
+        }
+      },
+      "pw12-6a672c45654cd2af": {
+        "P1_pct": 6.570336800442234,
+        "packet": "91ef248d7d66008c17af9ee55cd5075bb5545679dfe893a7a9164188b153dbe9",
+        "scheduled_mfma_each": 26624,
+        "split": 2,
+        "waves": {
+          "S": 832,
+          "T": 416
+        }
+      },
+      "pw12-6c601f92d2dafb4d": {
+        "P1_pct": -7.3536241324411495,
+        "packet": "3e6e40aab5e034a769e2cfb4e2160bd7e2b57562cf78c775dece98915ddb672b",
+        "scheduled_mfma_each": 16384,
+        "split": 4,
+        "waves": {
+          "S": 1024,
+          "T": 256
+        }
+      },
+      "pw12-72c90c162f43b983": {
+        "P1_pct": -4.034480809088659,
+        "packet": "474152a6bc96dc250a98d04f1d7e326683518862141fc7e73c52206dd1e7c569",
+        "scheduled_mfma_each": 9216,
+        "split": 4,
+        "waves": {
+          "S": 1152,
+          "T": 288
+        }
+      },
+      "pw12-7305c71f68d66f79": {
+        "P1_pct": 1.3691608581808623,
+        "packet": "434b25d4ad081fbfb93f3fc42febfd3948908cf1767fcecd50b70fcb424a8da4",
+        "scheduled_mfma_each": 14592,
+        "split": 2,
+        "waves": {
+          "S": 912,
+          "T": 456
+        }
+      },
+      "pw12-7351e98656448d37": {
+        "P1_pct": 7.503891711407573,
+        "packet": "b45391696fd4bae630545acde99c1239321501949ce9e60005a328505ec66384",
+        "scheduled_mfma_each": 18432,
+        "split": 4,
+        "waves": {
+          "S": 1152,
+          "T": 288
+        }
+      },
+      "pw12-737404c0f4a5d102": {
+        "P1_pct": 12.916644873705119,
+        "packet": "57ab2591109d320bfa5b468f7421e548a638c28f4d6c88e10f6321b4fc07f3d2",
+        "scheduled_mfma_each": 64000,
+        "split": 2,
+        "waves": {
+          "S": 1000,
+          "T": 500
+        }
+      },
+      "pw12-78af2065a4524491": {
+        "P1_pct": 0.41254826239687237,
+        "packet": "c6aa725af8428f3a5afb8d9324fe43fe94065efb2e086166689a74c31b458539",
+        "scheduled_mfma_each": 15872,
+        "split": 4,
+        "waves": {
+          "S": 992,
+          "T": 248
+        }
+      },
+      "pw12-79ecc495d77a23f5": {
+        "P1_pct": 47.6635940392572,
+        "packet": "c90d02aa35c3e4148b8a369bf739cde34a8baf5383addd51cd29f03a30e528e6",
+        "scheduled_mfma_each": 115200,
+        "split": 4,
+        "waves": {
+          "S": 1200,
+          "T": 300
+        }
+      },
+      "pw12-7db2ef223cdeec82": {
+        "P1_pct": 14.720690991476948,
+        "packet": "93eb3dc4d00c50ce588a5f4a6ac83ceb27996753ad689ffae0a954e5660fe37b",
+        "scheduled_mfma_each": 32768,
+        "split": 4,
+        "waves": {
+          "S": 1024,
+          "T": 256
+        }
+      },
+      "pw12-7e41e10e4a839329": {
+        "P1_pct": 1.2617925497611981,
+        "packet": "c0e37ee9cce089c4f5ddf222c28376a89fb726e4daca5750cc9752bc7c4386e0",
+        "scheduled_mfma_each": 17408,
+        "split": 4,
+        "waves": {
+          "S": 1088,
+          "T": 272
+        }
+      },
+      "pw12-800d99f07c7be5f0": {
+        "P1_pct": 12.443304350456842,
+        "packet": "2e5d03832478446ccc405dd1d7c1668ea25d28810982a2a5b8ef41f717eb5121",
+        "scheduled_mfma_each": 116736,
+        "split": 2,
+        "waves": {
+          "S": 912,
+          "T": 456
+        }
+      },
+      "pw12-82efcb6b21cbfe4b": {
+        "P1_pct": 14.062607442623044,
+        "packet": "e9d37346272ee60e9fcdf0ff35b3800e1665c78fe8aa8f521bf459d02d9990a1",
+        "scheduled_mfma_each": 107520,
+        "split": 2,
+        "waves": {
+          "S": 840,
+          "T": 420
+        }
+      },
+      "pw12-83b791cd1723951f": {
+        "P1_pct": 32.48702737167497,
+        "packet": "80c6e9a37ce313519875538624c35d0d8840266e3f0f36440d6b846e5dc89559",
+        "scheduled_mfma_each": 16896,
+        "split": 4,
+        "waves": {
+          "S": 1056,
+          "T": 264
+        }
+      },
+      "pw12-83e284a6d6f6e6c3": {
+        "P1_pct": 19.22390259672879,
+        "packet": "f5e13062239fe945f2a9917f6ee65f56923f22f698591c97a5f67ec583b48dec",
+        "scheduled_mfma_each": 27648,
+        "split": 2,
+        "waves": {
+          "S": 864,
+          "T": 432
+        }
+      },
+      "pw12-847535a81ee7f32d": {
+        "P1_pct": 42.147751422113735,
+        "packet": "e4be5c649c6df2018d5693c116e12e6cca8d41b41faa236681439aecc3136aa1",
+        "scheduled_mfma_each": 110592,
+        "split": 4,
+        "waves": {
+          "S": 1152,
+          "T": 288
+        }
+      },
+      "pw12-859f915273ec9530": {
+        "P1_pct": -7.155728718146415,
+        "packet": "5a07bbd036c6ad8339f473b9a6971112547691e1289c7c4ca048767a34454b00",
+        "scheduled_mfma_each": 16640,
+        "split": 4,
+        "waves": {
+          "S": 1040,
+          "T": 260
+        }
+      },
+      "pw12-88cc83f47a5e6aaa": {
+        "P1_pct": 14.278299610030754,
+        "packet": "ee58b4eace7b7eee5884c4f3ebf7987845b0fae61511e117ca342bba30c1f892",
+        "scheduled_mfma_each": 112640,
+        "split": 2,
+        "waves": {
+          "S": 880,
+          "T": 440
+        }
+      },
+      "pw12-8d81796e93229f12": {
+        "P1_pct": 32.3484077335465,
+        "packet": "f3944bb6c43babbff79d55059643670ed8dd040f8fb72bce31127b7f54b736d9",
+        "scheduled_mfma_each": 17664,
+        "split": 4,
+        "waves": {
+          "S": 1104,
+          "T": 276
+        }
+      },
+      "pw12-8df115f932839fe9": {
+        "P1_pct": 13.34503411274708,
+        "packet": "06cb659a7100e638ea043437f57a31dd6246394062d719c634645ec16eb013fb",
+        "scheduled_mfma_each": 51200,
+        "split": 2,
+        "waves": {
+          "S": 800,
+          "T": 400
+        }
+      },
+      "pw12-8f0d750c9edca10e": {
+        "P1_pct": 0.6298282338127459,
+        "packet": "cae4fe76423a5174128ae17f5ca8a4039ff90842751496cc9d8ce1698d8bdf78",
+        "scheduled_mfma_each": 19456,
+        "split": 4,
+        "waves": {
+          "S": 1216,
+          "T": 304
+        }
+      },
+      "pw12-92416f2f4460b8e2": {
+        "P1_pct": 40.552107216564615,
+        "packet": "7c80c43b464f7fba3696fd2ba302d9fd6d63bd841ae6a80583969442fb0f697f",
+        "scheduled_mfma_each": 36864,
+        "split": 4,
+        "waves": {
+          "S": 1152,
+          "T": 288
+        }
+      },
+      "pw12-9cce259d7c517a74": {
+        "P1_pct": 0.8826454181880772,
+        "packet": "63558c320431d70c4daea5c43ef3504629abf3d394e9f39440d4d40af117dc0c",
+        "scheduled_mfma_each": 18432,
+        "split": 2,
+        "waves": {
+          "S": 1152,
+          "T": 576
+        }
+      },
+      "pw12-a271a5bae09c8f21": {
+        "P1_pct": -8.095828825227503,
+        "packet": "e6c329dd777029fae881d4b3876b35da8504155c08c1df75a6b54c3f06627b58",
+        "scheduled_mfma_each": 4352,
+        "split": 4,
+        "waves": {
+          "S": 1088,
+          "T": 272
+        }
+      },
+      "pw12-a3527a100ee735c1": {
+        "P1_pct": 18.22475439738984,
+        "packet": "e09f2ccf6bdbf896bd17878f529722b6b946da538707c1110795b175e73467b7",
+        "scheduled_mfma_each": 35328,
+        "split": 2,
+        "waves": {
+          "S": 1104,
+          "T": 552
+        }
+      },
+      "pw12-a56996a6abb9bb49": {
+        "P1_pct": 2.270080745391101,
+        "packet": "2cd2c2389f13489f0604c4bf9e016b1317f0b7b2056b8ec0ba5ec775a0e10f35",
+        "scheduled_mfma_each": 17408,
+        "split": 4,
+        "waves": {
+          "S": 1088,
+          "T": 272
+        }
+      },
+      "pw12-a87e5465180f9844": {
+        "P1_pct": 40.91682695036227,
+        "packet": "ee0ec985ddb59a13920d2e9c92e9121773315c9a5fb6332183570fb2da4619f1",
+        "scheduled_mfma_each": 34816,
+        "split": 4,
+        "waves": {
+          "S": 1088,
+          "T": 272
+        }
+      },
+      "pw12-a9a975ecc507d5c7": {
+        "P1_pct": -13.334646221766612,
+        "packet": "7a61bc95bb293635424dc515ebb13dc288e02a84d7ec4ef1b72c5835f44f2130",
+        "scheduled_mfma_each": 9216,
+        "split": 4,
+        "waves": {
+          "S": 1152,
+          "T": 288
+        }
+      },
+      "pw12-b23162206a5e3393": {
+        "P1_pct": -1.714589291791313,
+        "packet": "9f3758b6f4845d1f36438909f66264b108e88e9ceafb1efa6675228e0b277ac6",
+        "scheduled_mfma_each": 14848,
+        "split": 2,
+        "waves": {
+          "S": 928,
+          "T": 464
+        }
+      },
+      "pw12-b6b9494abf608d0f": {
+        "P1_pct": 12.544358940539112,
+        "packet": "0fecd3ee59f19508e156c3b4a92499af7ab4714fae94eccbbbc2edc31b0f6b14",
+        "scheduled_mfma_each": 33280,
+        "split": 2,
+        "waves": {
+          "S": 1040,
+          "T": 520
+        }
+      },
+      "pw12-b6e9681b41692275": {
+        "P1_pct": 10.212727621145001,
+        "packet": "1248a34236381f6e187a5a64e0efa027970cad029581be42a306f6a79342f273",
+        "scheduled_mfma_each": 58368,
+        "split": 2,
+        "waves": {
+          "S": 912,
+          "T": 456
+        }
+      },
+      "pw12-bb0d6efdf88bef73": {
+        "P1_pct": -7.9738213259564645,
+        "packet": "b4a455f71d948f63a18f4e7116623f91b81637f3c450298440b2b01c5ae4070f",
+        "scheduled_mfma_each": 19200,
+        "split": 4,
+        "waves": {
+          "S": 1200,
+          "T": 300
+        }
+      },
+      "pw12-c28fe5b39655a928": {
+        "P1_pct": -0.619142409948692,
+        "packet": "c13c675b9fc781a0e4689df2110ad7620225bea3d25efe2e5bf20a9cb3943419",
+        "scheduled_mfma_each": 40960,
+        "split": 2,
+        "waves": {
+          "S": 640,
+          "T": 320
+        }
+      },
+      "pw12-c2d2d99dbcfa8640": {
+        "P1_pct": 13.069799205860843,
+        "packet": "2069d7e34f206a268b17dd63d49bfd2356fca5a8eeabeea2bbf589527e415e6f",
+        "scheduled_mfma_each": 29440,
+        "split": 2,
+        "waves": {
+          "S": 920,
+          "T": 460
+        }
+      },
+      "pw12-c7b1c9cf398fdf35": {
+        "P1_pct": 41.45737023869906,
+        "packet": "a574537ff31619829631cc8854743acff822483e7f3b9b128d5025ed3e9bffe7",
+        "scheduled_mfma_each": 17920,
+        "split": 4,
+        "waves": {
+          "S": 1120,
+          "T": 280
+        }
+      },
+      "pw12-c8208bf13e817474": {
+        "P1_pct": 49.019237572780064,
+        "packet": "d20bce0aee376feb2c007d3e46087f61272e233d353b4ea8556b31b63475a76c",
+        "scheduled_mfma_each": 35840,
+        "split": 4,
+        "waves": {
+          "S": 1120,
+          "T": 280
+        }
+      },
+      "pw12-c94336da9e631bb3": {
+        "P1_pct": 1.813668998967044,
+        "packet": "13d25a3ee669acba45e117e0056dce6c291533dae6792512a509b6c04d5e973d",
+        "scheduled_mfma_each": 18432,
+        "split": 4,
+        "waves": {
+          "S": 1152,
+          "T": 288
+        }
+      },
+      "pw12-ca57f9acfa9500c9": {
+        "P1_pct": 53.54455449174298,
+        "packet": "e29aa5dc1aa80ecda89b8b1403dbe1a1f189102b73ba537cdb0fc65746ceeef2",
+        "scheduled_mfma_each": 129024,
+        "split": 4,
+        "waves": {
+          "S": 1008,
+          "T": 252
+        }
+      },
+      "pw12-d020b14be7bf4eb1": {
+        "P1_pct": 13.39224357015636,
+        "packet": "88213f6564849eda963b90ab698db7373c5a81992fc8a9f393286ac66f688651",
+        "scheduled_mfma_each": 27648,
+        "split": 2,
+        "waves": {
+          "S": 864,
+          "T": 432
+        }
+      },
+      "pw12-d1a55691383d5f1d": {
+        "P1_pct": -7.027498088781703,
+        "packet": "1b8604cfa8d733faafbd832c7395dbaeb6d7796537241fb2fef00c08ca59b476",
+        "scheduled_mfma_each": 17408,
+        "split": 4,
+        "waves": {
+          "S": 1088,
+          "T": 272
+        }
+      },
+      "pw12-d5235716f82011a6": {
+        "P1_pct": 43.09304456789762,
+        "packet": "4f51f3b6cbe48be5ab3fe9dac4e1b97a922555d79f605e880907161709c20109",
+        "scheduled_mfma_each": 99840,
+        "split": 4,
+        "waves": {
+          "S": 1040,
+          "T": 260
+        }
+      },
+      "pw12-da4edd8bd297a1a3": {
+        "P1_pct": 12.98310767764066,
+        "packet": "1ecf88c8496728f3e5aa85c81a1b7728237207ecabee24af007b80adceb88db9",
+        "scheduled_mfma_each": 117760,
+        "split": 2,
+        "waves": {
+          "S": 920,
+          "T": 460
+        }
+      },
+      "pw12-dada95cff167846d": {
+        "P1_pct": 3.7255092779633348,
+        "packet": "81530a75e8af3a97271dd7a238068f299b0d465c3bc569dfac82dd8be7473427",
+        "scheduled_mfma_each": 13440,
+        "split": 2,
+        "waves": {
+          "S": 840,
+          "T": 420
+        }
+      },
+      "pw12-db562750d5a6d6d1": {
+        "P1_pct": 54.5002090595117,
+        "packet": "1f28caef672a9bf65229cd261b01626e72124678b55f075385d89de6b7f3c1cd",
+        "scheduled_mfma_each": 129024,
+        "split": 4,
+        "waves": {
+          "S": 1008,
+          "T": 252
+        }
+      },
+      "pw12-dffc22bcb447103a": {
+        "P1_pct": 3.622704090213036,
+        "packet": "b81ff1b529dcf6826e9a30700afeab8021fbc077faefd71f87a0f39f78066733",
+        "scheduled_mfma_each": 13824,
+        "split": 2,
+        "waves": {
+          "S": 864,
+          "T": 432
+        }
+      },
+      "pw12-e00abe96c35e7f23": {
+        "P1_pct": 9.704275011768516,
+        "packet": "41a5aafba43d3b8a7e0841f7cdc2b3e791e9fd9c23735bf1e1c829113c4be0eb",
+        "scheduled_mfma_each": 107520,
+        "split": 2,
+        "waves": {
+          "S": 840,
+          "T": 420
+        }
+      },
+      "pw12-e2934e9dd30dd01d": {
+        "P1_pct": 2.301916018281802,
+        "packet": "8a7dbd3dcbbcb5c9b0a27fc34421ea6c963488ad4ea9758b345b0159efb3414b",
+        "scheduled_mfma_each": 8704,
+        "split": 2,
+        "waves": {
+          "S": 544,
+          "T": 272
+        }
+      },
+      "pw12-eba7d94b8a963c6c": {
+        "P1_pct": 6.278394594359216,
+        "packet": "c21706baaaaeefa9e72625a941a8507b3bf01d505958c111402812956f571a33",
+        "scheduled_mfma_each": 28672,
+        "split": 2,
+        "waves": {
+          "S": 896,
+          "T": 448
+        }
+      },
+      "pw12-ee433694219c0be0": {
+        "P1_pct": 26.84914266616638,
+        "packet": "ada1080c7d49a95d1b78c1fed5c7d1bd6790d1567d2e20fe49d307d02e064a0e",
+        "scheduled_mfma_each": 32256,
+        "split": 4,
+        "waves": {
+          "S": 1008,
+          "T": 252
+        }
+      },
+      "pw12-f44beaec63fda805": {
+        "P1_pct": 22.37647818242292,
+        "packet": "6eaef3293de475541ee2171462a5f2a95ecf485588455edfcb47ced886c35389",
+        "scheduled_mfma_each": 34816,
+        "split": 4,
+        "waves": {
+          "S": 1088,
+          "T": 272
+        }
+      },
+      "pw12-f686dada7cb9a833": {
+        "P1_pct": -10.066365436335245,
+        "packet": "0aee66e405263cbc60a3557db5679f91a2c6b3e135ad5032fc1d9e2439e8af8f",
+        "scheduled_mfma_each": 3456,
+        "split": 2,
+        "waves": {
+          "S": 432,
+          "T": 216
+        }
+      },
+      "pw12-fd19b68ca7d2b11e": {
+        "P1_pct": 49.3431021782277,
+        "packet": "c6527e8a9740fee68c45c0faf132b5f2965c22eee4d678ba4f0c141288d79929",
+        "scheduled_mfma_each": 33280,
+        "split": 4,
+        "waves": {
+          "S": 1040,
+          "T": 260
+        }
+      },
+      "pw12-fd3aaf4d6bdd4aac": {
+        "P1_pct": 40.826561484693435,
+        "packet": "41f8cdb7459ea03adda0132acad35b12f0a2270986fb06f5a2d2f639c69c9cdb",
+        "scheduled_mfma_each": 35328,
+        "split": 4,
+        "waves": {
+          "S": 1104,
+          "T": 276
+        }
+      }
+    },
+    "traffic": "On fixed2 wins median EA read requests T-S<0 if saves external traffic",
+    "units": "100*(Fp8 T/Fp8 S-1); negative is faster"
+  },
+  "regime": "Exposed SG, static GA3, g=2 or 4, four K trips per split, LSU4, gfx942 304 CU 750 W",
+  "schema": "sign12/sg-counters/1",
+  "timeout_seconds": 120
+}
