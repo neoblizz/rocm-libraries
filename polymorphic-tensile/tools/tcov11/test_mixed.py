@@ -1,0 +1,74 @@
+"""Usage: tools/tcov11/disk.py tools/cover11/cpu.sh python3 -B -m pytest -q tools/tcov11/test_mixed.py."""
+
+import pytest
+
+from graph_origami.evidence import parse, sha
+from perfwave9 import protocol, schedule
+from perfwave9.panel import compact
+from tcov11 import census, dense, mixed
+
+
+def plan():
+    frame = parse((census.OUT / 'x4ma-plan.json').read_bytes())
+    stream = (census.OUT / 'x4ma-packets.tsv').read_text()
+    return frame, stream
+
+
+def test_mixed_reproduces_both_orientations_and_unscaled_helper():
+    frame, stream = plan()
+    controls = parse((census.OUT / 'x4ma-selector.json').read_bytes())
+    jobs = parse((census.OUT / 'x4ma-jobs.json').read_bytes())
+    packets = mixed.bind(frame, stream)
+    assert len(packets) == 6 and packets.keys() == controls.keys() == jobs['jobs'].keys()
+    assert {row['cell']['dtype'] for row in frame['rows']} == {'fp8', 'f16'}
+    assert jobs['plan_sha256'] == sha(compact(frame)) and jobs['build']['packets_sha256'] == sha(stream.encode())
+    assert jobs['build']['input_sha256'] == sha(mixed.pack_input(frame))
+    for row in frame['rows']:
+        case = row['id']
+        assert row['ga'] == 2 and row['natural'] == 1 and row['parts'] == 2
+        assert [len(call['raw']) * 4 for call in packets[case]['T']['launches']] == (
+            [136, 96] if row['epilogue'] == 'plain' else [188, 144])
+        assert mixed.command(row, packets[case], ['ST']) == jobs['jobs'][case]['command']
+        assert controls[case]['both'] == sha(''.join(line for line in stream.splitlines(True)
+                                                 if line.split()[0] == case).encode())
+
+
+@pytest.mark.parametrize('alter', ['storage', 'mac', 'bias', 'mode', 'uid', 'code', 'gsu', 'ambiguous'])
+def test_launch_is_not_inferred_from_name_or_packet_size(alter):
+    frame, stream = plan()
+    row = frame['rows'][0]
+    kernel = frame['kernels'][row['uid']]
+    if alter == 'storage':
+        row['cell']['dtypeB'] = row['cell']['dtype']
+    if alter == 'mac':
+        kernel['compute_inputs'][0] = 'Float8_fnuz'
+    if alter == 'bias':
+        kernel['bias'] = row['bias'] = 1
+    if alter == 'mode':
+        row['epilogue'] = 'full'
+    if alter == 'uid':
+        kernel['recipe']['uid'] = '0uA'
+    if alter == 'code':
+        row['code'] = '0' * 64
+    if alter == 'gsu':
+        row['parts'] = 4
+    if alter == 'ambiguous':
+        kernel['refused'].append([[row['cell'][key] for key in ('M', 'N', 'batch', 'K')], 'ambiguous_logic_index'])
+    with pytest.raises(ValueError):
+        mixed.bind(frame, stream)
+
+
+def test_invalid_postgsu_words_and_missing_or_foreign_helper_rejected():
+    frame, stream = plan()
+    post = next(line for line in stream.splitlines() if line.split()[4] == '1')
+    wrong = post[:-2] + 'ff'
+    with pytest.raises(ValueError, match='PostGSU'):
+        mixed.bind(frame, stream.replace(post, wrong))
+    with pytest.raises(ValueError, match='geometry'):
+        mixed.bind(frame, stream.replace(post + '\n', ''))
+    folders = {name: dense.folder(name) for name in frame['releases']}
+    if all(path.exists() for path in folders.values()):
+        swapped = stream.replace(post.split()[8], 'unregistered_helper')
+        with pytest.raises(ValueError, match='helper'):
+            schedule.helpers(frame, swapped, releases=folders)
+    assert len(protocol.packets(stream)) == 18

@@ -12,7 +12,7 @@ for field in "$abi" "$tag" "$name"; do [[ $field =~ ^[a-z][a-z0-9]+$ ]]; done
 [[ $gpu =~ ^[0-7]$ ]]
 case $1 in
   build)
-    tools/cover11/prepare.sh "$data/$abi-src" "$abi"
+    tools/tcov11/prepare.sh "$data/$abi-src" "$abi"
     "${ssh_cmd[@]}" "test ! -e '$base/$abi' && mkdir -p '$base/$abi/inputs'"
     "${copy[@]}" "$data/$abi-src/" "$PT_POOL_HOST:$base/$abi/"
     "${copy[@]}" orchestration/ptpool.sh "$PT_POOL_HOST:$base/"

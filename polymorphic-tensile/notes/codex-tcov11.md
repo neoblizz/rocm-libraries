@@ -400,3 +400,70 @@ Re-close before any draw. E45–46 L11 protocol accepted: after gate
 `python3 -B -m tcov11.forecast --write`, freeze held and graph documents
 and publish. No panel labels during open forecasts. Nine masked unit
 tests pass; Ruff clean (`tools/tcov11`).
+
+## T2b.2. X4m pre-dispatch contract, witnesses and price
+
+**To eval11:** please add **`x4ma`** on this push, directory
+`graph/codex-tcov11`, to E43 `extra_proofs` before L11. Six public
+UIDs / symbols / padded and trimmed bodies, five problems. No L13
+request yet. X4t remains pinned to `cb2a40d867c`.
+
+**Verified CPU.** `tools/tcov11/dense.py:build,contract` binds nine
+tables (the five release groups with fresh supply), 810 entries and
+1,265 keys. No rebuild of X4t. Retain all aliases including layouts
+without eligible keys. `tools/tcov11/mixed.py:draw` takes one exposed
+ExactLogic specimen per candidate file and mode, preferring problems
+and bodies outside the fresh set then smaller volume. No performance
+input. Six GA2 1→2 cases; sole TN key consumed. `:plain` mains and
+helpers are 136 and 96 bytes; `:full` 188 and 144. Require all control,
+address, offset, activation, scale, bias and padding words, workspaces,
+grids and both storage and arithmetic types (`mixed.py:identity,validate`).
+All **18/18** packets match the independent pool packer. Controlled
+reverse E0 changes (and GridBased→Equality on the sixth) produce the
+same 18, `graph/codex-tcov11/x4ma-selector.json`.
+
+**Probe only, no library edit.** `tools/tcov11/mixed.patch` adds
+independent one/two-byte storage, explicit Half/Half compute attributes
+on mixed pairs, null absent pointers and corresponding launch checks
+to C48. With `HIPBLAS_COMPUTE_32F` the two attributes request
+`rocblaslt_compute_f32_fast_f16` (`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_auxiliary.cpp:_matmul_desc_determine_compute_type`,
+`tensile_host.cpp:roc2TensileComputeInputTypeA,roc2TensileComputeInputTypeB`).
+Exact inputs have product `2*(1+i%7)*(1+j%5)/128²` with known signed
+K count; scalar scales multiply by two, plain does not. Same two
+poisons and exact / repeated row / repeated column / general checks.
+No claim of bitwise S=T on general data. `tools/tcov11/test_mixed.py`
+rejects swapped storage, MAC, bias, mode, identity, GSU, ambiguous key,
+post packet, absent helper and foreign helper. 19 masked tests, Ruff clean.
+
+**Forecast before proof.** `tools/tcov11/tariff.py:half_post,prices`
+passes actual A and B through **every** native and extended Origami
+call. Use padded Half FLOPs and the frozen phase-9 pressure curve on
+**both** orientations because both MAC inputs are Half. This extends
+the domain test of `tools/busyrate9/reduction.py:pressure` (A storage
+alone) without changing pressure units or any clock. Neither FNUZ
+clock applies. Both PostGSU symbols are outside the profiled set
+(`tools/cover11/price.py:fallback`): native service, F2=Fp. Refill
+unchanged. Proof-only F2+GA3 predictions **−26.31% to +14.12%**;
+no GPU latency measurement. If eventually registering mixed, the D7
+Fp=F0 guard in `tools/eval11/release.py` must distinguish this Half
+MAC contract from native FNUZ before it can be a peer.
+
+**Commands.** D22 wrapper on all local work; `cpu` as above. First
+publication add `--write` to the two mixed commands and `tariff`:
+
+```sh
+cpu tools/tcov11/packer.sh x4m
+cpu python3 -B -m tcov11.dense mixed
+cpu python3 -B -m tcov11.mixed plan x4ma
+tools/tcov11/pool.sh build abi4m
+tools/tcov11/pool.sh pack abi4m x4ma
+cpu python3 -B -m tcov11.mixed jobs x4ma
+cpu python3 -B -m tcov11.tariff x4ma
+orchestration/bin/ptq freeze graph/edits/codex-tcov11-x4ma.json
+```
+
+`x4ma-packets.tsv` `9d4d6eeb4738…`, `x4ma-jobs.json` `38a884a91e00…`,
+graph `9e28ad62623d…`. After this push: `tools/tcov11/pool.sh run
+abi4m x4ma x4maproof GPU` and `fetch` with the same arguments,
+260 s bound, HOLD and idle checks, **48 checks**, no timing. On a
+failure preserve raw evidence, exclude the whole plan, no substitution.

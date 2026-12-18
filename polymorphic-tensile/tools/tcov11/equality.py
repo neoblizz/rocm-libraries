@@ -32,7 +32,7 @@ def change_selector(original, before, after):
     return candidate
 
 
-def pack(source, frame, executable):
+def pack(source, frame, executable, transport=wire.pack_input):
     row, = frame['rows']
     folder = source.parent
     with TemporaryDirectory(dir='/dev/shm', prefix='tcov11-e0-') as temp:
@@ -51,7 +51,7 @@ def pack(source, frame, executable):
             require(choice['index'] == record['index'] and record['solutionUid'] == uid_number(row['uid'])
                     and sha(record['kernelName'].encode()) == row['symbol'], 'different exact incumbent')
         environment = dict(os.environ, LD_LIBRARY_PATH=f'{releases.GENERATOR}/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib')
-        data = wire.pack_input(frame)
+        data = transport(frame)
         command = [executable, temp]
         proposed.symlink_to(folder / source.name)
         first = subprocess.check_output(command, input=data, env=environment)
