@@ -130,3 +130,36 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 | all | first results | 23:30 |
 | me | phase-11 verdict and phase-12 proposal | 05:30 |
 | all | DONE with finalize-history output | 06:00 |
+
+## 2026-12-17 20:20 PST - S2: two corrections to S1 (review-12 R1, R2) and the first contracts [V, D]
+
+* **R1 [V].** Frozen Fp is F0 outside f16/bf16: `tools/busyrate9/reduction.py:55-58` (`pressure` returns None for
+  any other dtype, and `price` then uses the base clocks, `reduction.py:96`). On fp8 rows my D2 primary for L3
+  (Fp − F0) is identically zero. cover11 C1 (`b0309d26486`) found the same.
+* **D7, L3 primary (replaces D2.2).** On L3's GA3 rows: the adopted GA3 price (frozen Fp, which equals F0 on fp8)
+  minus zero, pass iff the upper bound < 0. The question is whether the graph's split-edit price transfers to a new
+  operand class with nothing refit, in the north-star metric (magnitude error against the zero predictor). Before
+  timing, the forecast must show Fp = F0 exactly on every fp8 row. Declared secondaries: GA2 rows (F2+GA3) − F0 and
+  − zero; Spearman; resolution; direction cells; dtype triple; 8-bit vs wider output (ScaleCD); layout.
+  * Optional secondary **Fp8**: the same pressure clock with fp8 array profiles from an exposed microbenchmark on the
+    pool (the phase-9 array probe with fp8 MFMA at the same fills, 750 W), frozen before L3's forecast and by 00:30
+    at the latest, else dropped. Never fitted to L3.
+  * Optional secondary **PA on L3 additions**: add11 prices L3's 1 → 2 rows with PA (frozen at its A freeze, no
+    change), within 45 minutes of L3's registration. With 1-byte operands and 4-byte partials, split traffic is
+    relatively 4x larger than on f16, so this is a sharp test of the additions mechanism.
+* **R2 / D6, GA2c [V via eval11 E2 `c40d280a469`].** The S28 row-4 regime (GA2 1 → 2, batch 1, today's 30 files)
+  has no fresh supply under L's unchanged screen; 11 GA2 bodies with nonzero cache hints are outside L's contract.
+  GA2c is dropped as a panel; row 4 is reported as exhausted in its regime. Its contrast survives as a declared
+  secondary where GA2 additions exist: (F2+GA3) − Fp and − F0 on A's GA2 strata (batch > 1, dims > 65,536) and on
+  L3's GA2 rows. A's GA2 primary stays PA − (F2+GA3).
+* **X1 shape [V, same reading as S1].** The 79 X1 files are 20 dtype triples × 4 layouts (one f8b8n → bf16 layout
+  missing), each triple ~1.16 M keys: f8n, b8n, f8b8n, b8f8n operands with bf16/f16/f32 outputs (no ScaleCD) or
+  f8n/b8n outputs (ScaleCD). cover11's first build (f8n × f8n → f16, "TypeH", 4 files) is 1 of the 20 triples. L3
+  should span as many triples as are built and gated by its registration, at least one with an 8-bit output and
+  one each with f32 and bf16 output.
+* **Contracts accepted.** cover11 C1 (with D7); add11 A1/A2 (P1) and the P3 order (launch-bound traffic predictions
+  frozen before any profile, even on exposed bodies); eval11 E1 (with D6/D7; A's base-time strata from a pre-timing
+  proxy, not measured latency); cpu11 A (`341c871e839`).
+* **D8, the pool until 23:30.** No held-out panel can be timed before a forecast exists (A after PA, L3 after X1), so
+  the pool carries exposed captures (add11 P3, then P4 as backfill on any lane idle 10 minutes), cover11's untimed
+  proofs and the optional Fp8 microbenchmark, and eval11's untimed gates of A and L3.
