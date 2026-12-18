@@ -2127,3 +2127,14 @@ the resulting registration and verify `eval11.jobs bind L12 --draft`.
 alias entries, 22,268 trimmed exclusions. Joint `c5998950ff57…`;
 zero UID, symbol, problem, padded or unpadded body hits. Next E8 jobs
 and E67 certificate in registration order with L12 appended.
+
+## E74. L12 jobs and certificate [before checks]
+
+`5f78672d6fa` pushed 00:24:04 PST December 18. Aim 00:39:04, hard
+forecast deadline 01:09:04. `graph/eval11/l12-jobs.json` SHA-256
+`be6d361db96192e35e4969215ea03344ff934928ff743928605c780ee54c4258`.
+E67 plus L12, `l12-disjoint.json` `0d9faffd3396…`: all 35 L12 checks
+empty, 345 empty overall. Five retrospective comparisons, still only
+E60's **four** problems: both the plans and the complete ledgers for
+X4ma and X4ea appear. `tools/eval11/transfer.sh launch blind L12 1`
+on free 4–5, then E8 fetch and audit. No timing authority.
