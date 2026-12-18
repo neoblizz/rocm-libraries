@@ -1,5 +1,13 @@
 # Phase 13 A: live TensileLite graph edits
 
+**Correction, 11:52 review.** Do not use any pre-A-1 signature count below
+for deduplication, kernel identity, launch selection or reuse of predictions.
+At `c0443443c4b`, `tensilelite/OptGraph/oracle.py:_signature` intersected
+reads with the parameter registry. That drops read geometry like `MIWaveTile`
+and unseen codegen parameters. The 3,769 Equality buckets and 273,764 corpus
+buckets are historical counts of this lossy projection, not equivalence classes.
+File, UID, row and independent legality counts do not depend on this projection.
+
 ## Source checks, December 18, 2026
 
 Baseline `bc8f6349532`. Paths below are relative to `projects/hipblaslt/tensilelite/`
@@ -98,7 +106,7 @@ the solution or file default. Check unique IDs, non-noops and exact-row coverage
 (edits union unresolved). All 72 files passed after the fix. This is a directory
 count: the MX auto fixture under Equality declares `GridBased` at line 759.
 
-- 3,929 solutions, 3,769 within-file active groups, 5,297 exact rows.
+- 3,929 solutions, 3,769 **unsafe pre-A-1 buckets**, 5,297 exact rows.
 - 8,711 edits (442 removals, 2,974 additions, 5,295 WGM). No failed generator
   verdicts on emitted rows in this subset. This is **not** device verification.
 - 1,881 rows with unresolved fields: 1,877 auto and two zero splits plus two
@@ -164,7 +172,7 @@ failed before the change. `tensilelite/OptGraph/enumerate.py:_candidates` now
 calls `InternalArgsSupport.FromOriginalState` directly. Both flag cases and all
 20 OptGraph tests pass. This does not change fingerprinting or generator code.
 
-## Shipped-library fingerprint census (CPU)
+## Shipped-library fingerprint census (CPU, pre-A-1; unsafe for deduplication)
 
 **Measured coverage, not dispatch or performance.** Ran
 `tensilelite/OptGraph/enumerate.py:solution_fingerprints` for the 679 YAMLs in
@@ -175,7 +183,7 @@ stored `SolutionUID` column in file order. No file failed to load. The 31 files
 with loader warnings all declare `MinimumRequiredVersion: 4.33.0` rather than
 5.0.0 (`tensilelite/LibraryIO.py:parseLibraryLogicData`).
 
-| Directory | Files | Distinct stored UIDs | Unsupported | Active signatures |
+| Directory | Files | Distinct stored UIDs | Unsupported | Lossy buckets |
 | --- | ---: | ---: | ---: | ---: |
 | gfx942 | 679 | 268,395 | 82 | 208,238 |
 | gfx942_20cu | 32 | 16,092 | 0 | 10,973 |
