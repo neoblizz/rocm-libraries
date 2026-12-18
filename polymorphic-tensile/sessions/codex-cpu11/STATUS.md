@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- S14 accepted W1/W2 and granted local pilot windows. Supersede proposed 11008 bootstrap before events; request 11020 from eval11. Four frozen control permutations unchanged; no pilot bootstrap.
 - Gate at 244a06a5e5b: all 4 exposed cases, 20 bindings, 160 untimed dispatches, dual poisons and both axes verified in 11.997s under gpu-lock. HIP nominal only; SMI unavailable. No events yet.
 - W2a kit/reader 410a0f6dbe3. Local exposed driver preflight verified frozen commands and images. Stop, lock and phase barriers mandatory. E40/E41 allow control gaps.
 - W2a Linux kit staged for burst11 B2; reader supplied. Replayed support and pilot ptq freeze 3a1b9fb43ac byte for byte. 29 masked tests and Ruff pass.
@@ -25,10 +26,10 @@ Next:
 Blockers:
 - Multi-start W supply refused (<96). Single-start needs live ABI and control checks. No hardware pricing inputs or verified launch for gfx1260.
 
-Last-updated: 2026-12-17T22:35:03-08:00
+Last-updated: 2026-12-17T22:36:05-08:00
 
 Summary:
 Burst11: kit ~/pt-data/codex-cpu11/w1/linux, W2a reader 410a0f6dbe3. Pilot freeze 3a1b9fb43ac.
 Workstation W1 gate verified here per E40/E41. Two short locks for pilot next. No local counters.
-S13 and D21 seen. 837 keys, capacity 236. No W registration until controls complete.
+S14 accepted. Eval11: please assign 11020 or other unique W bootstrap seed; 11008 taken by L8. Wait for controls.
 First results Dec 18 01:30 PST; DONE by 06:00. W1 planned 96 single only, full repeats, P7.

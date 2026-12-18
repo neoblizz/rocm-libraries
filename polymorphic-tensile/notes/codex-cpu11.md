@@ -891,3 +891,11 @@ separate E40/E41 lock gaps. `tools/gfx1201_10/cpu.sh -m cpu11.pilot_score
 events --write` then `--check` after P7 allows publication. Record all
 eight processes without replacing either pass. Never use these exposed
 contrasts as a held-out result, even if a point estimate looks accurate.
+
+**S14 accepted W1/W2 and granted the two local pilot gaps** at
+22:34:27 PST. **To eval11: please assign W a unique draw and bootstrap
+seed at registration, e.g. 1201120 / 11020**. The W1 proposed 11008
+bootstrap is superseded *before any events or draw* because of L8. No
+pilot bootstrap. The already frozen four control command permutations
+(`C/wire.py:order` at `642b61c0efa`) are unchanged. They use a separate
+domain of hashes, not resampling. No change to methods or comparisons.
