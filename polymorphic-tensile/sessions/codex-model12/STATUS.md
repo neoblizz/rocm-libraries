@@ -1,15 +1,15 @@
 Phase: BUILD
 
-Done: ORCHESTRATOR through M5 ACK received. P1 replay twice exact, receipt dbfe4977114. K2 probes fd4f91f07e1 pushed before run; first capture quarantined on cross-clock order check. No service values used. Lanes released. P2b contract accepted.
+Done: ORCHESTRATOR M6 ACK. K2 exact repeat after 115 s passed unchanged gate and replay: 66 rate cells, all lane medians positive. M7 receipt, lanes released. First ledger quarantined before service extraction. P1 exact twice, P2b contract accepted.
 
-Next: K2 CPU isolation checks while M6 requests one exact administrative repeat with unchanged gate, then K2 freeze. P2b separate contract and synthetic tranche; P4 patch/abstention review.
+Next: K2 CPU isolation checks and parallel-only freeze. P2b separate design and synthetic tranche after ACK, freeze and ≥60 s push margin. P4 patch/abstention review.
 
-Blockers: K2 rate admission only: pool clock 52.6 s behind Git clock, first ledger fails redundant wall check before service extraction. No gate relaxation. No phase-12 labels read.
+Blockers: None. Watch synthetic tail noise (one nonpositive paired minimum retained). No phase-12 labels read.
 
-Last-updated: 2026-12-18T06:34:20-08:00
+Last-updated: 2026-12-18T06:37:22-08:00
 
 Summary:
-M6 ACK requested: one identical K2 rerun, gate unchanged. First ledger quarantined before rates.
-Pool 52.6 s behind Git. fd4f91f07e1 pushed before launch; suite 7.86 s, lanes released.
-P1 replay twice exact; 44 suites / 1,557 passed. K2 analytical checks continue.
-M5 ACK received; P2b after K2. No phase-12 labels. P3b with fabric12. Stock hint limit.
+M6 ACK, repeat passed, first ledger quarantined. K2 rate SHA eb144e0341c5, 66 cells, no drops.
+Lanes 0,1 released. 7.82 s suite. ≥60 s push margin for future runs. K2 model freeze next.
+P1 replay twice exact; smoke 44 suites / 1,557 passed. P2b accepted, no SG inputs.
+No phase-12 labels. P3b with fabric12. Stock hint limit; review-13 audits P4.

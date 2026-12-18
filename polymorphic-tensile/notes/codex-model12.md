@@ -329,3 +329,43 @@ past the pushed commit. No probe changes, no relaxation, no combination,
 no second try on a bad service result. Preserve the first raw ledger in
 the session data directory. Next eligible work: P2b synthetic chunk after
 separate seal. Meanwhile K2 CPU isolation checks continue.
+
+## M7. K2 service calibration (synthetic measurements only)
+
+**M6 ACK received.** `k2probe1` remains quarantined, SHA-256
+`8abf3c63be6f038950823559f252a5dbcd0c1551ede2f9126f63d56e34693209`;
+only metadata/order checked, no service extraction. No timestamp adjustment.
+One authorized repeat on MI300X, `tools/model12/pool.sh run k2probe2 0,1`,
+after checking HOLD, disk, idle and that the pool wall clock had passed
+the push (115 s elapsed locally). Measurement snapshot `bec9cfe8a5e`
+is the M6 documentation commit, **same** seal `fd4f91f07e1`, plan, code,
+estimator, binary and admission tests. No more K2 probe runs. Use a
+minimum 60 s push-to-pool margin for every later frozen run, plus a
+direct pool-time check.
+
+**Measured.** `orchestration/ledger/model12-probe.jsonl:1–22` (the repeat
+only; SHA-256 `0fbfe90014d5…`) binds six captures, both pre/post device
+checks and all 21,600 hot intervals. 750 W, M3000100, 304 CUs, ROCm 7.2.0;
+clock snapshots in `graph/edits/codex-model12-calibration.json:receipt.hardware`.
+All 8 devices free before and after; `ptq scoreboard` reported 61.92%
+pool idle over the 7.82 s suite (39.0% each selected lane; nine samples).
+The wider admission window took 10.39 s. Both locks released. Reproduce:
+`tools/cover11/cpu.sh python3 -B -m model12.calibration bec9cfe8a5e52794161338afe7e866a85215b4cf`.
+Service SHA-256 `eb144e0341c5…` and evidence `e94eeea11910…` reproduced.
+
+| Independent primitive | knots | measured cycles (min–max across knots) | median within-lane MAD / median | max lane difference / center | max SD / median |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| MFMA per wave | 12 | 31.987–32.122 | 0.33% | 0.48% | 51.63% |
+| staged byte per WG | 12 | 0.0889–0.5650 | 0.29% | 0.42% | 164.30% |
+| reduction dispatch | 42 | 11,366–863,255 | 0.99% | 3.59% | 11.32% |
+
+Source: `graph/model12/service.json:rates` and
+`graph/edits/codex-model12-calibration.json:measured_delta` via
+`tools/model12/calibration.py:lane,estimate`. **High tail noise**: one
+matrix lane-cell had a nonpositive minimum paired slope. All event
+intervals and all lane medians positive; no visit dropped. The medians
+across cells of the paired changes were +232.4% MFMA and +288.9% stage
+(steady limit +300%); helper +24.4% / +249.1% for 4→16 / 76 planes
+(streaming limits +240% / +1,440%). These limits do **not** characterize
+fixed-cost short launches. Keep every measured knot, as registered. This
+supports an independent estimator, not transfer accuracy on any GEMM.
