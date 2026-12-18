@@ -602,3 +602,53 @@ TypeFFR TN indices, 3819 and 3826, at the XCC-group guard (serialized
 `workGroupMappingXCCGroup=304`, not the required −1). They serve 3 and 5
 keys respectively. They remain in serialized coverage, not in the L3
 eligible population. No selection of replacements.
+
+## C16. X1 closed: 20 scalar FNUZ triples, before held-out registration
+
+**Verified CPU.** `tools/cover11/cpu.sh python3 -B -m cover11.coverage --jobs 3`
+replays `graph/cover11/x1-exclusions.json` (SHA-256
+`3d9a3d8d7ed90c15ab33b05424f136477d65e262b250d2e9109ff5f3ef5ca20c`;
+initially `--write --ledger`, kind `cover11-x1-coverage`). The source and
+serialized screen gains 79 files, 85,844 solution entries, 23,006,415 keys,
+1,937 file × cells. **Combined: 109 of 859 files, 107,445 solution entries,
+29,136,463 keys.** This is not executable or forecast coverage. Among the
+new tables, 85,842 solutions mapping 23,006,407 keys pass the schedule
+screen (C15), before shape, resource, history and gate checks. There are
+85,844 distinct UIDs but only 41,343 distinct texts in X1. No multiplication
+of the number of independent samples by the number of aliases or keys.
+
+**Measured correctness only.** `graph/cover11/x1{a,b,c,d,e}-gate.json:rows`,
+last proof at `1336bed10d5`, 301 bound packets, 116 distinct exposed texts
+(69 GA2, 47 GA3), all 79 files touched. All 928 endpoint checks passed;
+no timings. `tools/cover11/coverage.py:close,proofs` gives 208 UID exclusions
+after closure, 116 symbols, 116 texts, 6 problem signatures. Union with
+history and re-close across the combined libraries before L3. This proves
+the exposed ABI examples, not general correctness on 23 million keys.
+
+`tools/cover11/cpu.sh python3 -B -m cover11.report x1` reproduces
+`graph/edits/codex-cover11-x1-interface.json` and this table. Each triple
+had **zero** admitted files/entries at C2. `tools/cover11/cpu.sh
+orchestration/bin/ptgate smoke` passed 924 tests across 34 suites.
+
+| Release | A/B/D | Files | Solutions | Exact keys | GA2/GA3 solutions | GA2/GA3 proofs |
+|---|---|---:|---:|---:|---:|---:|
+| TypeBBB | b8n/b8n/b8n | 4 | 4,369 | 1,164,578 | 4,369/0 | 4/0 |
+| TypeBBF | b8n/b8n/f8n | 4 | 4,369 | 1,164,578 | 4,369/0 | 4/0 |
+| TypeBBH | b8n/b8n/f16 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
+| TypeBBR | b8n/b8n/bf16 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
+| TypeBBS | b8n/b8n/f32 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
+| TypeBFB | b8n/f8n/b8n | 4 | 4,369 | 1,164,578 | 4,369/0 | 4/0 |
+| TypeBFF | b8n/f8n/f8n | 4 | 4,369 | 1,164,578 | 4,369/0 | 4/0 |
+| TypeBFH | b8n/f8n/f16 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
+| TypeBFR | b8n/f8n/bf16 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
+| TypeBFS | b8n/f8n/f32 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
+| TypeFBB | f8n/b8n/b8n | 4 | 4,369 | 1,164,578 | 4,369/0 | 4/0 |
+| TypeFBF | f8n/b8n/f8n | 4 | 4,369 | 1,164,578 | 4,369/0 | 4/0 |
+| TypeFBH | f8n/b8n/f16 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
+| TypeFBR | f8n/b8n/bf16 | 3 | 3,370 | 879,268 | 1,429/1,941 | 3/3 |
+| TypeFBS | f8n/b8n/f32 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
+| TypeFFB | f8n/f8n/b8n | 4 | 4,369 | 1,164,578 | 4,369/0 | 4/0 |
+| TypeFFF | f8n/f8n/f8n | 4 | 4,369 | 1,164,579 | 4,369/0 | 4/0 |
+| TypeFFR | f8n/f8n/bf16 | 4 | 3,832 | 1,164,742 | 1,440/2,390 | 4/4 |
+| TypeFFS | f8n/f8n/f32 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
+| TypeH | f8n/f8n/f16 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
