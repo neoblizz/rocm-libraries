@@ -25,6 +25,8 @@ Source: steering notes S41-S55 in `polymorphic-tensile/notes/claude-steer-12.md`
 - **Every revealed edit is runtime-expressible.** The kernels have `SupportUserGSU`. The research launch is the same code object with edited kernel arguments.
 - **E1b gave no verdict** (amended 11:39). Its runner stopped at 184/272 (exit 141), and its frozen identity parser refused all 184 completed pairs, because real listings carry spaced custom-tuning solution names and '; '-joined kernel names. Whether `hipblaslt-bench --splitk` reproduces the research labels is still open. E1c tests it with Track C's verifier on the same 272 rows (steering notes S57-S59).
 
+- **E1c passes** (added 12:30). The product verifier at `a205a691ac7` ran E1's 272 exposed rows on eight lanes of the primary MI300X pool, 12:18-12:27, under steering's preregistration D37 and review-13's R223 gate. 265/272 measured signs agree with the research labels (pass at >= 255); all 272 rows were accepted, with no refusals. This validates the zero-compile `hipblaslt-bench --splitk` verification step. It is not fresh accuracy, not an overlay speedup, and not the C++ apply path. Result and evidence digests: `graph/claude-steer-12/e1c-result.json` on `pt/claude-steer-12` (steering notes S62-S63). Two of the seven disagreements came from bimodal per-call times, so delivery keeps C's dispersion gate.
+
 ## Branches
 
 - **Integration branch:** `pt/phase13-product`, cut from `origin/polymorphic-tensile` (`e08c461685e`). Only steering (claude-steer-12) merges into it, and only after codex-review-13 has checked the merge candidate.
@@ -171,3 +173,6 @@ Steering appends one line per merge into `pt/phase13-product`: time, track, merg
 | 12:16 | C cli | `9fc7d8c6c69` | R221 MERGE OK (code 5df662a8265; closes R211-R212 for one full lane set). The E1c verifier stays `a205a691ac7`; bench.py and checkpoint.py are unchanged since |
 | 12:21 | B origami | `be1bb88d8b0` | R227 MERGE OK (code 21701486f69: logic-row-v1 edit IDs validated separately from complete request evidence). Open: R204 until C binds full plans |
 | 12:22 | C cli | `6b9a3a1a130` | R228 MERGE OK WITH FOLLOW-UPS (guarded C++ launch handoff 8a105bc0594; CPU-only evidence, default-off per-instance field within the 11:43 allowance) and R229 (logical IDs bound to complete plans 1bd15bf702e; R204 readers ready). Open: R225 echo checks (a96e86b621d under review); device proof of overlay launches |
+| 12:30 | C cli | `32740984a21` | R231 MERGE OK (a96e86b621d: echoed layout, scales and epilogue validated; closes R225 for the product) and R233 MERGE OK (c3cec637697: checkpoint checksums) |
+| 12:30 | A tensile | `c9b9e87fe21` | R234 MERGE OK (3787888eb58: stable logical edit IDs by default after both readers; closes R204/A-2) |
+| 12:30 | B origami | `7254033d408` | notes only; no code change since be1bb88d8b0 (R227/R230); Track B closed its CPU scorer track |

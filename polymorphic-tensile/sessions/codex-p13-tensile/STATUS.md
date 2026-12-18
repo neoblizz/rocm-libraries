@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: WRITEUP
 
 Done:
 - Track A on pt/p13-tensile (integration base bc8f6349532). Read component guidance; no newer develop changes in scope.
@@ -25,18 +25,26 @@ Done:
 - ACK 12:07 R218: 6d573c3dcfd MERGE OK. Reconciled counts: two within-file pairs plus one across files. All 3,927 controls matched loaded state. 186 untouched/on/off comparisons matched after proxy fixes.
 - A-2 e9f0d7c6602 opt-in ready: 0/4 IDs changed on binding, 4/4 legacy IDs changed. Both plan hashes changed. Current B/C refuse new IDs so retained legacy default pending their updates. See notes for canonical vector.
 - A+C 100 passed, adjacent suite 840 passed plus one expected failure, B adapter 15 passed. Product 0862701f84d M3 repeated identically: 72a440e670ed…, four stock abstentions, four OK Formocast scores, three previews, no verification or emission.
+- ACK R220 (48535b15f1e MERGE OK), R222 (e9f0d7c6602 MERGE OK WITH FOLLOW-UPS as opt-in only). ACK 12:18 E1c pool exclusion: no pool, HOLD or other-session data access. Only CPU work here.
+- A-1 census complete: 378,594 supported, 375,170 groups. Zero mixed kernel names or CU counts; 1,600 groups have different stored solution labels. Checking all 5,512 grouped controls against full states and prepared symbols.
+- CPU-only object checks: three Equality pairs built separately all match both assembly and main objects within each pair. Two-kernel BBS matched untouched bc8f6349532 on assembly, main .co and metadata. Helper .hsaco text matched but HIP CUID metadata differed. No timings or launches.
+- ACK R226–229. Merged product 30d00df08cd (includes A at 9f5a0c346e7), then 2593c1b45b4 (B logical ID reader). M3 on exact 30d00df08cd repeated identically (53faa06c747e…); 16 B adapter tests passed.
+- 397909412f6 fixes missing-symbol fallback on a private prepared kernel. 106 A+C passed. 7,748/7,748 match native naming over 60 files; zero prepared-name differences in all 2,088 non-singleton groups. Checked full-state differences in notes.
+- ACK 12:24 R232. Merged ed8b45d3883 with both reviewed readers. Before switching, verified BBS same IDs with/without real object bindings; C accepted matching scores and rejected stale scores with exit 5. All three residual sample pairs matched main assembly and ELF. The real unnamed fixture now matches its built symbol.
+- A-2 default 3787888eb58: 109 A+C passed, three separate real-logic tests passed, B adapter 18 passed. Default BBS reports identical on seeds 13/37 (558f436f88c6…), legacy input still accepted, no verification or delivery.
+- ACK 12:27 R234 MERGE OK, R204 closed. 48 OptGraph tests, 96.01% package statement/branch coverage. Both readers validated all 72 Equality-directory plans, 8,711 distinct logical IDs and 17,422 scores (5,735 Formocast OK; others unsupported, no errors).
 
 Next:
-- Merge candidate e9f0d7c6602: safe opt-in A-2 migration (legacy by default), includes A-1 6d573c3dcfd, A-4 6f18ac3f1ac and A-5 48535b15f1e.
-- Switch default when B+C accept logic-row-v1 and bind full plans separately. Finish signature census and integrated rerun.
+- Merge candidate 3787888eb58 (R234 MERGE OK): default logic-row-v1 and explicit legacy after both readers; includes 397909412f6 fixing fallback kernel names. Only notes/status since.
+- Recheck integrated default M3 after review, clean own build artifacts and finalize history.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T12:11:31-08:00
+Last-updated: 2026-12-18T12:28:42-08:00
 
 Summary:
-Review e9f0d7c6602: A-1/A-4/A-5 plus A-2 opt-in, 100 masked A+C tests passed.
-Steering: please relay ID migration to B+C; both still refuse stable IDs on 0862701f84d.
-source.edit_id_scheme=logic-row-v1: canonical SHA256 of logic_sha256 from source,
-exact_index, solution_index, param, from, to. No marker = legacy. Vector in notes.
+Steering: 3787888eb58 cleared R234; ready to integrate. R204 default gate closed.
+72 Equality plans: 8,711 distinct logical IDs; 17,422 scores validated, no score errors.
+109 A+C plus 3 real-logic and 18 B adapter tests passed. 96.01% OptGraph coverage.
+Next: integrated default replay and final history gate. No GPU or cache activity.
