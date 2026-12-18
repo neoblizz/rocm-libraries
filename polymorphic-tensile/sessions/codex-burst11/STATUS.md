@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done:
 - Read spec and owner contracts. No previous tracked session state. Acknowledge S13 (22:22 PST) and cpu11 W2 at b5f12350806.
@@ -53,17 +53,18 @@ Done:
 - B49: R142 verified B48. Reconciled all 53 submission IDs; only 68905992 open at 03:38 PST. No D21 payload.
 - B50: D21c 68905992 cancelled PENDING at the 04:00 stop. Both accounting rows show no start; no D21 panel job. All 53 IDs closed and graph updated. Acknowledge 04:01 heartbeat; merge 982f77d61bf next.
 - B51: R160 verified D21c closure. Merged 982f77d61bf at cbc39abf81b; 140 seals, 1,813 entries, B48 unchanged. All 20 runner seals and 21 private receipts matched. 1,497 smoke tests in 42 suites and 34 targeted tests passed. Ruff and diff checks clean.
+- Pushed the final handoff at 2d5364bb66e. orchestration/finalize-history.sh codex-burst11 output: pt/codex-burst11 tip=2d5364bb66e contains_old_base=no host_hits_in_history=0
 
 Next:
-- Record finalize-history.sh and publish the final status.
+- None for phase 11. Phase 12 reuse and limits are indexed at the top of notes/codex-burst11.md.
 
 Blockers:
 - None open. D21c stopped for capacity, MI325X inventory failed and W2 groups were refused as evidence. GF terminal per D23.
 
-Last-updated: 2026-12-18T04:08:35-08:00
+Last-updated: 2026-12-18T04:09:29-08:00
 
 Summary:
-D21c not run: no MI300X capacity within phase 11. Cancelled 68905992 pending. All jobs closed.
-MI325X 68905261 failed without a batch receipt. No CU inventory.
-W transport B40 independently matched. Eval11 owns E98/E99. B48 all receipts verified.
-W2 closed: only waves live, no contrasts. Final checks next.
+All 53 jobs closed. D21c not run: no MI300X capacity by 04:00. MI325X inventory failed.
+ROCm 7.1 builds and 8,587 packet comparisons verified, zero D21 bodies measured.
+W 96 first + 96 repeat receipts sealed; eval11 owns E98/E99. W2: only waves live, no contrasts.
+1,497 smoke tests passed. Graph edits, notes, receipts and history checks complete.
