@@ -32,19 +32,26 @@ if [ ! -d "$WT" ]; then
   git -C "$WT" sparse-checkout set --cone "${DIRS[@]}"
   git -C "$WT" checkout -q "$BR"
 fi
+if [ "$AGENT" != codex ]; then
+  python3 -I "$WT/polymorphic-tensile/.claude/hooks/guard.py" check || {
+    echo 'Claude launch requires project hooks and owner patterns; see notes/codex-harness12.md' >&2
+    exit 1
+  }
+fi
 mkdir -p "$WT/polymorphic-tensile/sessions/$NAME"
 PROMPT_FILE="$WT/polymorphic-tensile/sessions/$NAME/PROMPT.md"
 { cat "$HERE/specs/_common.md"; echo; echo "---"; echo; sed "s/@NAME@/$NAME/g" "$SPEC"; } | sed "s/@NAME@/$NAME/g" > "$PROMPT_FILE"
 rm -f "$WT/polymorphic-tensile/sessions/$NAME/STOP"
 cat > "$LOGS/$NAME.run.sh" <<EOF
 #!/usr/bin/env bash
-cd "$WT"
+cd "$WT" || exit 1
 [ -r "\$HOME/.config/llm-gateway/env.sh" ] && . "\$HOME/.config/llm-gateway/env.sh"
 export PT_SESSION="$NAME"
 SD="$WT/polymorphic-tensile/sessions/$NAME"
 CLAUDE="\$HOME/.local/bin/claude"
 CODEX="\$HOME/.local/bin/codex"
 AGENT="$AGENT"
+if [ "\$AGENT" != codex ]; then cd "$WT/polymorphic-tensile" || exit 1; fi
 run_claude_first() { "\$CLAUDE" -p --model '$MODEL' --effort $EFFORT --dangerously-skip-permissions --output-format stream-json --verbose < "$PROMPT_FILE" >> "$LOGS/$NAME.jsonl" 2>> "$LOGS/$NAME.runner.log"; }
 run_codex() { # fresh codex exec each round: the gateway rejects resumed sessions (encrypted reasoning content)
   local pf="\$1"
@@ -58,7 +65,7 @@ while [ \$round -lt $MAX_ROUNDS ]; do
   if python3 "$HERE/phase-done.sh" "\$SD/STATUS.md"; then echo "[\$(date -Is)] phase DONE/BLOCKED" >> "$LOGS/$NAME.runner.log"; break; fi
   round=\$((round+1)); sleep 20
   echo "[\$(date -Is)] round \$round (continue) start" >> "$LOGS/$NAME.runner.log"
-  CONT="Continue the task from your spec (polymorphic-tensile/sessions/$NAME/PROMPT.md). Re-read STATUS.md and sessions/$NAME/ORCHESTRATOR.md if present, do the next steps, keep STATUS.md current, commit and push. If all deliverables meet the done criteria set Phase: DONE; if truly blocked set Phase: BLOCKED with the reason."
+  CONT="Continue from \$SD/PROMPT.md. Re-read \$SD/STATUS.md and \$SD/ORCHESTRATOR.md if present, do the next steps, keep status current, commit and push. Mark DONE only after verification and delivery; report a true blocker with its reason."
   if [ "$AGENT" = codex ]; then
     printf '%s\n\n%s\n' "You are continuing an unattended session. Your spec is polymorphic-tensile/sessions/$NAME/PROMPT.md; your durable state is polymorphic-tensile/sessions/$NAME/STATUS.md, notes/ and git history. Do not rely on memory of earlier rounds." "\$CONT" > "$LOGS/$NAME.cont.md"
     run_codex "$LOGS/$NAME.cont.md"

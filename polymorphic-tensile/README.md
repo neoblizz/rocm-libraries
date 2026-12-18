@@ -62,7 +62,7 @@ Sparse checkout includes: projects/hipblaslt, projects/hipblas-common, shared, c
 
 - README.md: this file.
 - AGENTS.md: working conventions for coding agents (Claude Code, Codex, etc.).
-- CLAUDE.md: same content as AGENTS.md.
+- CLAUDE.md: Claude session entry point; see `notes/codex-harness12.md` for guardrail setup.
 - notes/: research notes, parameter surveys, experiment logs.
 
 ## Status

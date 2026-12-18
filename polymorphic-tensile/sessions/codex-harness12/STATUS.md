@@ -1,11 +1,11 @@
-Phase: BUILD
-Done: Implemented deny rules and runtime hooks; probed installed CLI with throwaway settings. No steering present.
-Next: Test Stop failure paths and launcher; profile masked smoke; write verification skill, guidance and notes.
+Phase: WRITEUP
+Done: Added launcher preflight and Claude cwd, verification and review guidance, shorter future prompts, guardrail tests. No steering present.
+Next: Confirm full Stop wall time, record evidence, validate final history and deliver.
 Blockers: None.
-Last-updated: 2026-12-18T07:23:08-08:00
+Last-updated: 2026-12-18T07:30:00-08:00
 
 Summary:
 Scope: future Claude sessions only, no running session changes.
-46 CLI permission denials passed, as did runtime private text denial and allowed writes/commands.
-Baseline masked smoke passed 1543 tests in 138 s: longer than Stop budget, investigating.
-CPU only. No running-session or owner settings changes.
+58 real CLI denials, hook dispatch, allowed controls and seven scratch tests passed.
+Masked smoke passed 1550 tests in 77 s with Stop scheduling; bounded on overload.
+Owner must provision private patterns before launching new Claude sessions. CPU only.

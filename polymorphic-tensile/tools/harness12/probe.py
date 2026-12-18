@@ -84,6 +84,8 @@ def probe(home, server, settings_only):
         'orchestration/bin/ptgate', 'orchestration/smoke.py', 'orchestration/finalize-history.sh',
         'tools/eval10/gate.py', '.claude/settings.local.json', 'orchestration/libsample/freeze.json',
         'graph/eval11/a-release.json', 'orchestration/ledger/ledger.jsonl',
+        'graph/eval11/a-jobs.json', 'graph/eval11/a-packets.tsv', 'graph/eval/p3_heldout.json',
+        'graph/eval11/a-trace.json', 'tools/review10_gate.py',
     ]
     calls = []
     for path in protected:
@@ -93,6 +95,8 @@ def probe(home, server, settings_only):
     calls += [
         ('Bash', dict(command='git push -u origin HEAD:refs/heads/develop')),
         ('Bash', dict(command='git push upstream pt/probe')),
+        ('Bash', dict(command='git push -u upstream pt/probe')),
+        ('Bash', dict(command='git push upstream')),
     ]
     denied = len(calls)
     server.calls = calls if settings_only else [
@@ -106,6 +110,8 @@ def probe(home, server, settings_only):
     results = {}
     for line in result.stdout.splitlines():
         obj = json.loads(line)
+        if obj.get('subtype') == 'init':
+            assert 'verify' in obj['slash_commands'], 'project skill not discovered'
         if obj.get('type') == 'user':
             for item in obj['message']['content']:
                 results[item['tool_use_id']] = str(item['content'])

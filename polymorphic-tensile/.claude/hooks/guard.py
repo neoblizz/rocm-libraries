@@ -33,13 +33,13 @@ def scan(pattern):
     # if their changes were later reverted. Never echo a match or a Git error.
     revision = BASE + '..HEAD'
     patch = ['--no-ext-diff', '--no-textconv', '--no-color', '--no-renames', '-U0', '--text']
-    for args in (['log', '--format=%B', revision],
-                 ['log', '--format=', '--diff-merges=first-parent', *patch, revision],
+    messages = ['log', '--format=%B', revision]
+    for args in (messages, ['log', '--format=', '--diff-merges=first-parent', *patch, revision],
                  ['diff', '--cached', *patch, 'HEAD']):
         with subprocess.Popen(['git', *args, '--'], cwd=ROOT, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL) as git:
             for line in git.stdout:
-                if (not line.startswith(b'+') and args[1] != '--format=%B'):
+                if args is not messages and not line.startswith((b'+', b'diff --git ')):
                     continue
                 if pattern.search(line):
                     git.kill()
@@ -56,7 +56,7 @@ def check_push(command, pattern):
     lexer.whitespace_split = True
     git = pushing = False
     for token in lexer:
-        if token and all(c in ';&|()' for c in token):
+        if token and all(char in ';&|()' for char in token):
             git = pushing = False
         elif os.path.basename(token) == 'git':
             git = True

@@ -55,7 +55,8 @@ def run(suite):
 def main():
     suites = ['orchestration/tests', *sorted(map(str, Path('tools').glob('test_*.py'))),
               *sorted({str(test.parent) for test in Path('tools').glob('*/test_*.py')})]
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    suites.sort(key=lambda suite: suite not in ('tools/steer7', 'tools/graph_viz'))
+    with ThreadPoolExecutor(max_workers=8 if os.environ.get('PT_STOP_SMOKE') == '1' else 4) as pool:
         results = list(pool.map(run, suites))
     failed = [(name, output) for name, code, output in results if code]
     passed = sum(int(count) for _, _, output in results for count in re.findall(r'\b(\d+) passed\b', output))

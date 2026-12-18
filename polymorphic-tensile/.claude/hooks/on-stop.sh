@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usage: PT_SESSION=NAME .claude/hooks/on-stop.sh < stop-event.json
 set -uo pipefail
+SECONDS=0
 cd "$(dirname "$(realpath "$0")")/../.." || exit 2
 session=${PT_SESSION:-}
 if [[ -z $session ]]; then
@@ -16,7 +17,7 @@ failure=''
 if ! timeout -k 1 12 python3 -I .claude/hooks/guard.py scan >/dev/null 2>&1; then
   failure='private text or incomplete scan; run guard.py scan'
 # A private PID namespace also reaps nested timeouts and pytest on deadline.
-elif ! timeout -k 2 98 unshare -rm --pid --fork --kill-child sh -c \
+elif (( SECONDS >= 114 )) || ! PT_STOP_SMOKE=1 timeout -k 2 "$((115-SECONDS))" unshare -rm --pid --fork --kill-child sh -c \
   'mount --bind /dev/null /dev/dxg && exec orchestration/bin/ptgate smoke' >/dev/null 2>&1; then
   failure='masked ptgate smoke failed or timed out; see /verify'
 fi
