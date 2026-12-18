@@ -167,7 +167,8 @@ def test_fresh_pairs_median_identity_and_no_path(monkeypatch):
     record = BenchVerifier(manifest, executable=sys.executable).verify(proposal)
     assert len(calls) == 10 and ["--splitk" in call for call in calls] == [False, True] * 5
     assert [call[1:] for call in calls] == [call[1:] for call in record["argv"]]
-    assert record["decision"] == "win" and record["bitwise_ok"] is None
+    assert record["decision"] == "unresolved" and record["bitwise_ok"] is None
+    assert record["dispersion_log"] == math.hypot(*record["sd_log"].values())
     assert record["ln_ratio"] == math.log(9 / 10) and record["s_median_us"] == 10
     assert sys.executable.encode() not in encode(record)
     assert record["binary_sha256"] == sha256(Path(sys.executable).read_bytes())
@@ -452,17 +453,22 @@ def test_resume_binds_binary_and_manifest(tmp_path, monkeypatch):
     assert len(calls) == 10
 
 
-@pytest.mark.parametrize("elapsed,exit_code", [(9, 0), (10, 3), (11, 3), (None, 4)])
+@pytest.mark.parametrize(
+    "elapsed,exit_code", [(9, 0), (10, 3), (11, 3), (None, 4), ([9.8, 30, 2, 9.8, 9.8], 3)]
+)
 def test_only_measured_winners_ship(tmp_path, monkeypatch, elapsed, exit_code):
     proposal, manifest = bench_case()
     config = tmp_path / "bench.json"
     config.write_bytes(encode(manifest))
     overlay = tmp_path / "overlay.csv"
+    edited = iter(elapsed if isinstance(elapsed, list) else [elapsed] * 5)
 
     def run(command, **kwargs):
         if elapsed is None:
             raise subprocess.TimeoutExpired(command, 10)
-        return SimpleNamespace(stdout=printed(command, elapsed if "--splitk" in command else 10))
+        return SimpleNamespace(
+            stdout=printed(command, next(edited) if "--splitk" in command else 10)
+        )
 
     monkeypatch.setattr(subprocess, "run", run)
     assert (
@@ -547,6 +553,8 @@ def test_cli_bench_and_cache(tmp_path, monkeypatch):
         (("verification", 0, "solution_uid"), "0uOther"),
         (("verification", 0, "solution_name"), "another"),
         (("verification", 0, "t_median_us"), 2),
+        (("verification", 0, "dispersion_log"), 0.5),
+        (("noise_floor_pct",), 0),
     ):
         changed = deepcopy(report)
         parent = changed

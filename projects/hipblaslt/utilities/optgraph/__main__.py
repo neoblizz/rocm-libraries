@@ -141,8 +141,8 @@ def score_edits(args, hashes, plan):
 def verify(args, report):
     if args.limit is not None and args.limit < 1:
         raise ValueError("--limit must be positive")
-    if not finite(args.noise_floor_pct) or not 0 <= args.noise_floor_pct < 100:
-        raise ValueError("--noise-floor-pct must be in [0, 100)")
+    if not finite(args.noise_floor_pct) or not 0 < args.noise_floor_pct < 100:
+        raise ValueError("--noise-floor-pct must be in (0, 100)")
     if args.dry_run and args.verifier not in (None, "mock"):
         raise ValueError("--dry-run requires the mock verifier")
     edits = {row["edit"]["id"]: row["edit"] for row in report["candidates"]}
@@ -154,6 +154,7 @@ def verify(args, report):
         raise ValueError("--lane must be a zero-based index/count") from None
     report["lane"] = dict(index=lane, count=count)
     report["limit"] = args.limit
+    report["noise_floor_pct"] = args.noise_floor_pct
     queued = [edits[identifier] for identifier in report["ranking"][: args.limit][lane::count]]
     if args.verifier == "bench":
         if not args.bench_input or not args.checkpoint_dir:

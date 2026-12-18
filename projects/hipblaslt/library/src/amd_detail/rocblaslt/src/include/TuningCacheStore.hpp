@@ -434,6 +434,7 @@ namespace TensileLite
         double              baselineUs    = 0;
         double              editedUs      = 0;
         double              noiseFloorPct = 0;
+        double              dispersionLog = -1;
         std::optional<bool> bitwiseOk;
         std::string         gitSha;
         std::string         gpuSku;

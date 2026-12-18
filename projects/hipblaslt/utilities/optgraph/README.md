@@ -115,8 +115,11 @@ and a ten-second timeout per call. Do not give the timer switch a value.
 
 Report the medians of the five printed per-call microsecond values per arm,
 `ln(median(T)/median(S))`, and descriptive sample SDs of ln(us). The delivery
-policy additionally requires the median latency reduction to exceed
-`--noise-floor-pct` (default 1% of S). A known bitwise failure cannot win;
+policy requires the median latency reduction to exceed `--noise-floor-pct`
+(default 1% of S, strictly positive) **and** `-ln(T/S)` to exceed
+`dispersion_log = hypot(sd_log[S], sd_log[T])`. This is a conservative
+sample-dependent guard, not a confidence interval. The raw log ratio remains
+available even when the gain is unresolved. A known bitwise failure cannot win;
 indexed timing alone leaves `bitwise_ok` null, not true. `--overlay NEW.csv` on
 `run` or `emit` writes only verified bench wins, one per full key, never combining
 edits from different checks. Existing files are not overwritten.

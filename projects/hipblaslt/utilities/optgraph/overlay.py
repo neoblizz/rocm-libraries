@@ -6,7 +6,7 @@
 import re
 
 from .bench import KEY_COLUMNS, WORKSPACE, bench_argv, check_case
-from .contracts import document, encode, fields, is_hex, require, sha256
+from .contracts import document, encode, fields, finite, is_hex, require, sha256
 from .verify import REPEATS, measure, result, validate_provenance
 
 
@@ -36,13 +36,14 @@ def checked_win(record, edit, report, context):
         return False
     fields(
         record,
-        "pairs_us sd_log binary_sha256 manifest_sha256 library_manifest_sha256 context_sha256",
+        "pairs_us sd_log dispersion_log binary_sha256 manifest_sha256 library_manifest_sha256 context_sha256",
     )
     require(record["verifier"] == "bench", "unsupported verifier")
     inputs = report["inputs"]
     fields(inputs, "bench bench_binary manifest library_manifest")
     require(
         record["context_sha256"] == context
+        and record["noise_floor_pct"] == report["noise_floor_pct"]
         and record["binary_sha256"] == inputs["bench_binary"]
         and record["library_manifest_sha256"] == inputs["library_manifest"]
         and record["manifest_sha256"] == inputs["manifest"],
@@ -82,7 +83,9 @@ def row_checksum(row):
 
 def overlay_rows(report):
     """First verified win per full key. Never compose two independently measured edits."""
-    fields(report, "previews proof_sha256")
+    fields(report, "previews proof_sha256 noise_floor_pct")
+    floor = report["noise_floor_pct"]
+    require(finite(floor) and 0 < floor < 100, "invalid delivery noise floor")
     fields(report["inputs"], "logic edits scores plan")
     require(all(is_hex(value) for value in report["inputs"].values()), "invalid input digest")
     require(report["inputs"]["logic"] == report["source"]["logic_sha256"], "source mismatch")
@@ -137,7 +140,13 @@ def overlay_rows(report):
                 "verifier": record["verifier"],
                 **{
                     name: record[name]
-                    for name in ("s_median_us", "t_median_us", "noise_floor_pct", "bitwise_ok")
+                    for name in (
+                        "s_median_us",
+                        "t_median_us",
+                        "noise_floor_pct",
+                        "dispersion_log",
+                        "bitwise_ok",
+                    )
                 },
                 **record["provenance"],
             }
@@ -165,6 +174,7 @@ def cache_bytes(rows):
         "s_median_us",
         "t_median_us",
         "noise_floor_pct",
+        "dispersion_log",
         "bitwise_ok",
         "git_sha",
         "gpu_sku",

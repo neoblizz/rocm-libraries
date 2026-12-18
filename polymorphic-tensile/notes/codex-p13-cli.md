@@ -259,3 +259,17 @@ optional inputs. Equivalence is reported, never used to share work. The new
 `tests/real_logic.py` ran the real producers with two hash seeds (13 and 37):
 byte-identical JSON, three previews, no delivery. Both bad-input cases also
 passed. The test command is in `README.md` under CPU tests.
+
+## Product delivery guards (after the E1c pin)
+
+**Policy, not a measured accuracy claim.** E1c uses the pinned verifier
+`a205a691ac77e394029e62d8a9ee1f0b69e5e0e5` and the sign of the raw log ratio.
+For deployment `projects/hipblaslt/utilities/optgraph/__main__.py:verify`
+requires a strictly positive floor. `verify.py:measure` additionally requires
+the absolute log change to clear the root sum of squared sample SDs of log
+latency. This rejects a median gain with unstable samples, not a formal
+confidence test. `overlay.py:checked_win,overlay_rows` recompute this before
+emission and bind the policy to the verification. `L/TuningCacheStore.cpp:TuningOverlay::valid`
+checks both margins on load. `tests/test_bench.py:test_only_measured_winners_ship`
+rejects S=10 and T=[9.8,30,2,9.8,9.8] on CPU; `tests/overlay_test.cpp:testStore`
+rejects zero floors and excessive dispersion. These are synthetic tests.
