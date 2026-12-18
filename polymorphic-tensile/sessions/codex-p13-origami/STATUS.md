@@ -1,6 +1,8 @@
 Phase: AUTO-GSU
 
 Done
+- ACK R260 confirmation 13:21:29 and integration 13:22:04: steering merged 9946b06f8a9 at 9bab9e67132. Merged 576edb032b6 at 8c5f2a0e492; Origami identical to 4539530d2a8. Four real CLI cases passed again.
+- Masked stable-ID probe: changed only derived evidence in 214 malformed variants of the same GSU 2 → 1 request. Both backends refused every variant, and the original result reproduced after restoring evidence.
 - ACK R259/R260 13:20:36. R260 MERGE OK WITH FOLLOW-UPS for 4539530d2a8. Rebuilt eight E2 exact inputs with original -1 and checked source, solution, slot and exact digests. Original planner: 0/8 GSU candidates. No inference from device outcomes.
 - Compared original and new readers on 72 gfx942 Equality plans. All 17,422 score rows byte-identical (including existing refusals); only the adapter source stamp changes in each scores document.
 - AUTO-GSU candidate 4539530d2a8 pushed. The new valid addition and removal tests failed before the change, then matched their explicit endpoints exactly. Invalid evidence returns unsupported with null numbers on both backends.
@@ -19,16 +21,16 @@ Done
 pt/codex-p13-origami tip=3c09d5c026c contains_old_base=no host_hits_in_history=0
 
 Next
-- Merge candidate 4539530d2a8 (R260 MERGE OK WITH FOLLOW-UPS): validate AutoGSU + WorkspaceCheck on raw -1, price on a private incumbent copy. Steering merges.
+- Candidate 4539530d2a8 integrated (R260). No further reader change planned.
 - R260 follow-up: run the eight stock E2 inputs with Track A's candidate, validate the real marker, workspace and scores. Then audit history and clean up.
 
 Blockers
 - None for Track B.
 
-Last-updated: 2026-12-18T13:21:37-08:00
+Last-updated: 2026-12-18T13:23:25-08:00
 
 Summary:
-AUTO-GSU candidate 4539530d2a8: R260 MERGE OK WITH FOLLOW-UPS.
-261 CTests, 129 A+C + 4 real CLI tests. All 17,422 replay scores unchanged.
+AUTO-GSU 4539530d2a8 integrated at 9bab9e67132 (R260); ACK 13:22.
+261 CTests, 129 A+C + 4 real CLI tests. 214 malformed stable-ID probes refused.
 Eight E2 inputs reconstructed without specialization. Before A: 0/8 GSU candidates.
 Next: validate Track A's actual records through the CLI. Masked CPU only.
