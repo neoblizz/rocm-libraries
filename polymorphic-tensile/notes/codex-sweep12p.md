@@ -439,3 +439,8 @@ P03–08 arm sets. `--cut` remains guarded until 15:00 PST on December 18.
 
 P1 freeze 38dfb4c189c9, prices 17e6b8b2f4f2; 19 gain calls, 249 GA3 addition bills. Not yet timed.
 Next: P09 then P10 timing, P11 C9 next.
+
+## P10 gate · 08:06:41 PST
+
+Gate 90bad30eb213: 1024 pairs admitted in 160 batches; 8 PCI witnesses. No timed slots.
+Next: P09 and P10 C9 forecasts, P11 X1-F next.
