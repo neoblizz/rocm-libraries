@@ -1,15 +1,15 @@
-Phase: BENCH
+Phase: BUILD
 
-Done: ORCHESTRATOR S1/S2/S6/S10 and review R3/R4, R9–R12 ACK. P1/LK 671aebfb541, receipt dbfe4977114 accepted. P3a probe build/ISA verified (nogpu); 22 tests passed. M5 accepts D12 proposal conditionally.
+Done: ORCHESTRATOR through M5 ACK received. P1 replay twice exact, receipt dbfe4977114. K2 probes fd4f91f07e1 pushed before run; first capture quarantined on cross-clock order check. No service values used. Lanes released. P2b contract accepted.
 
-Next: Seal P3a calibration, one K2 probe tranche on lanes 0,1, then K2 parallel-only model freeze. P2b independent synthetic split-service tranche only after separate seal; P4 patch/abstention review.
+Next: K2 CPU isolation checks while M6 requests one exact administrative repeat with unchanged gate, then K2 freeze. P2b separate contract and synthetic tranche; P4 patch/abstention review.
 
-Blockers: None. Evaluator owns D27, per-panel seals and scoring; no phase-12 labels read.
+Blockers: K2 rate admission only: pool clock 52.6 s behind Git clock, first ledger fails redundant wall check before service extraction. No gate relaxation. No phase-12 labels read.
 
-Last-updated: 2026-12-18T06:32:15-08:00
+Last-updated: 2026-12-18T06:34:20-08:00
 
 Summary:
-S10 D12 ACK. M5 P2b claim/command offered (after K2); no SG input, deadline 11:30.
-P1/LK 671aebfb541 accepted; exact replay 13,595; masked smoke 44 suites / 1,557 passed.
-P3a synthetic-only prediction f05eba72d34a; 22 tests passed. One tranche on 0,1 then release.
-No phase-12 labels. P3b with fabric12. Stock hint limit; review-13 audits P4.
+M6 ACK requested: one identical K2 rerun, gate unchanged. First ledger quarantined before rates.
+Pool 52.6 s behind Git. fd4f91f07e1 pushed before launch; suite 7.86 s, lanes released.
+P1 replay twice exact; 44 suites / 1,557 passed. K2 analytical checks continue.
+M5 ACK received; P2b after K2. No phase-12 labels. P3b with fabric12. Stock hint limit.

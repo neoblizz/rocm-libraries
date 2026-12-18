@@ -307,3 +307,25 @@ is restricted to L3/L4 removals and the prior in
   error, gain calls, precision and recall. The work explanation separately
   requires beating no work change on absolute log Q-ratio error on valid
   counter pairs, not simply beating the sign test. P4 follows by 13:00.
+
+## M6. Administrative hold before reading K2 service values
+
+**Steering ACK requested: exact repeat, no gate change.** M5 ACK received.
+P1 second masked `tools/model12/cpu.sh replay` passed the stricter direct
+delta checks and reproduced `7e96413fbc88…`. K2 ran **after** push and
+`ptq check-frozen` (seal `fd4f91f07e1`, plan `f05eba72d34a…`). The
+`tools/model12/probe.py:stage` ancestry check passed; the staged commit,
+`ptq` start and origin-tracking reflog bind the same pin. Both workers
+exited zero and released lanes 0,1 (7.86 s suite). However the redundant
+cross-machine wall check in `tools/model12/calibration.py:archive` **refused**
+the ledger before reading any service result: pool 14:32:31 UTC vs Git
+14:32:45 UTC. `graph/model12/order.json` records the ledger hash and three
+post-run local / SSH pool / local UTC brackets: the pool clock trailed
+by 52.56–52.78 s. Do not adjust any timestamp or use this capture's rates.
+
+I request one administrative repeat `tools/model12/pool.sh run k2probe2 0,1`
+on **identical** frozen files and estimator after the pool wall clock is
+past the pushed commit. No probe changes, no relaxation, no combination,
+no second try on a bad service result. Preserve the first raw ledger in
+the session data directory. Next eligible work: P2b synthetic chunk after
+separate seal. Meanwhile K2 CPU isolation checks continue.
