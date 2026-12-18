@@ -1124,3 +1124,18 @@ the R67 withdrawal and W forecast before disclosure. 23 batches,
 −0.236336], 53/54 resolved, rank .9407. On the 52 XF32 bodies Fp
 equals F0. Nine GA2 additions are secondary, not a powered primary.
 Total verified on the primary MI300X: **13,014** disjoint first passes.
+
+## R76 — tcov11 DONE verified at 6912c3336d8
+
+Rehashed all 27 evidence objects of `graph/codex-tcov11/residual-outcomes.json`
+(`8d9aed1aed2a`) and all 11 additions to `orchestration/ledger/frozen.json`
+against `18690473d08`. Joined the five `x4*-exclusions.json:releases`
+to `residual-census.json:files` by full path and source hash, not
+basename (31 distinct basenames for 33 tables). Of 210 files / 343,620
+keys, 289,111 keys newly serialized; 31 controls, 248 S/T checks and
+no failures in `x4*a-gate.json:rows`. The three `held-l*.json` ID sets
+match `graph/edits/codex-tcov11-l*-observed.json:measured_delta.by_case`:
+405 + 32 + 63 = 500 in 12 files. Keep all 84 L12 exclusions, no
+inference for X4e. Only STATUS changed after finalization; current
+base is an ancestor and `tools/review9_history.sh codex-tcov11` clean.
+38 focused and 1,088 smoke tests are the builder's attestation.
