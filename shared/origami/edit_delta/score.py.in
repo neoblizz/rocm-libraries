@@ -21,6 +21,13 @@ def encode(document):
     return (text + "\n").encode("utf-8")
 
 
+def unique_keys(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return obj
+
+
 def load_logic(source, root, arch):
     relative = Path(source["logic_file"])
     path = (root / relative).resolve()
@@ -37,7 +44,8 @@ def load_logic(source, root, arch):
     logic = yaml.load(data, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     if logic["ArchitectureName"].split(":")[0] != arch:
         raise ValueError("architecture mismatch")
-    if logic["IndexOrder"] != [2, 3, 0, 1]:
+    rows = logic.get("ExactLogic") or []
+    if rows and logic["IndexOrder"] != [2, 3, 0, 1]:
         raise ValueError("expected M, N, batch, K exact logic")
     defaults = logic.get("DefaultSolution", {})
     solutions = []
@@ -49,7 +57,7 @@ def load_logic(source, root, arch):
         solution["CUCount"] = solution.get("CUCount") or logic.get("CUCount")
         solutions.append(solution)
     exact = {}
-    for ordinal, (size, winner) in enumerate(logic["ExactLogic"]):
+    for ordinal, (size, winner) in enumerate(rows):
         exact.setdefault((*size[:4], winner[0]), set()).add(ordinal)
     return logic["ProblemType"], solutions, exact
 
@@ -85,6 +93,7 @@ def incumbent(edit, logic):
     if (
         problem_type.get("Sparse")
         or problem_type.get("GroupedGemm")
+        or solution.get("WaveSplitK")
         or solution.get("SpaceFillingAlgo")
         or solution.get("ClusterDim", [1, 1]) != [1, 1]
     ):
@@ -100,7 +109,7 @@ def scores(document, root, backend):
         raise ValueError("invalid edits document")
     metadata = native.backends()
     names = sorted(metadata) if backend == "all" else [backend]
-    logic = load_logic(document["source"], root, arch) if edits else None
+    logic = load_logic(document["source"], root, arch)
     results, seen = [], set()
     for edit in edits:
         identity = edit["id"]
@@ -147,7 +156,7 @@ def main():
     args = parser.parse_args()
     try:
         data = args.input.read_bytes() if args.input else sys.stdin.buffer.read()
-        document = json.loads(data.decode("utf-8"))
+        document = json.loads(data.decode("utf-8"), object_pairs_hook=unique_keys)
         if not isinstance(document, dict) or document.get("schema") != "optgraph.edits/1":
             print("expected optgraph.edits/1", file=sys.stderr)
             return 5

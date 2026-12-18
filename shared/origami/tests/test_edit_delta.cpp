@@ -97,6 +97,13 @@ TEST_CASE("Edit delta: reject invalid or substituted launches before scoring", "
     base.tensile().workgroup_mapping_xcc_group = edited.tensile().workgroup_mapping_xcc_group = -2;
   }
   SECTION("invalid wave count") { base.tensile().wave_num = edited.tensile().wave_num = 0; }
+  SECTION("wave32 on gfx942") {
+    base.tensile().wavefront_size = edited.tensile().wavefront_size = 32;
+  }
+  SECTION("inconsistent wave group") {
+    base.tensile().wave_group_m = edited.tensile().wave_group_m = 1;
+    base.tensile().wave_group_n = edited.tensile().wave_group_n = 1;
+  }
   SECTION("oversized wave group") {
     base.tensile().wave_group_m = edited.tensile().wave_group_m = 33;
   }

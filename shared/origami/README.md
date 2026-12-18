@@ -81,7 +81,8 @@ The CLI implies `ORIGAMI_ENABLE_EDIT_DELTA`. It reads `optgraph.edits/1`
 and writes `optgraph.scores/1`. Use `--input FILE` / `--output FILE` instead
 of redirection, or `--backend formocast` / `--backend origami-analytical`
 to request one model instead of both. It reports backend metadata even for
-an empty edit list. Output rows follow input order, then backend name.
+an empty edit list, after checking its source. Duplicate JSON keys are
+invalid. Output rows follow input order, then backend name.
 
 The edit document is not a kernel recipe. `source.logic_file` must point
 inside `--repo-root` (default: current directory) to the hash-matched
@@ -101,11 +102,13 @@ status authorizes applying an edit.
 
 The scorer bounds descriptors before entering either model. It accepts
 positive byte-addressable operands, known matrix instructions, unit clusters,
-32- or 64-lane waves, at most 1024 threads per workgroup and at most 2²²
+whole waves (64 lanes on gfx942 and gfx950, 32 or 64 on gfx1201), at most
+1024 threads per workgroup and at most 2²²
 workgroups per endpoint. These are scorer limits, not device limits. In
 particular, Formocast allocates scratch arrays proportional to the split grid
 and uses its own full-device CU count. A partial-device budget is unsupported
-by that model.
+by that model. The wave count must equal the product of `MIWaveGroup`'s
+two dimensions and `LocalSplitU`. WaveSplitK is not modeled.
 
 ## API example
 

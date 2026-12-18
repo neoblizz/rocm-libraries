@@ -101,11 +101,13 @@ config_t make_config(const nb::dict& solution, const nb::dict& type) {
   params.workgroup_mapping_xcc_group    = field(solution, "WorkGroupMappingXCCGroup", -1);
   params.local_split_u                  = field(solution, "LocalSplitU", 1);
   params.wavefront_size                 = nb::cast<int>(solution["WavefrontSize"]);
-  if (params.wavefront_size <= 0) throw nb::value_error("invalid wavefront size");
-  params.wave_num             = nb::cast<size_t>(solution["NumThreads"]) / params.wavefront_size;
-  params.wave_group_m         = nb::cast<int>(solution["MIWaveGroup"][0]);
-  params.wave_group_n         = nb::cast<int>(solution["MIWaveGroup"][1]);
-  params.prefetch_global_read = nb::cast<int>(solution["PrefetchGlobalRead"]);
+  const auto threads                    = nb::cast<size_t>(solution["NumThreads"]);
+  if (params.wavefront_size <= 0 || threads % params.wavefront_size)
+    throw nb::value_error("expected whole wavefronts per workgroup");
+  params.wave_num                  = threads / params.wavefront_size;
+  params.wave_group_m              = nb::cast<int>(solution["MIWaveGroup"][0]);
+  params.wave_group_n              = nb::cast<int>(solution["MIWaveGroup"][1]);
+  params.prefetch_global_read      = nb::cast<int>(solution["PrefetchGlobalRead"]);
   params.math_clocks_unrolled_loop = field(solution, "MathClocksUnrolledLoop");
   params.direct_to_vgpr_a          = field(solution, "DirectToVgprA");
   params.direct_to_vgpr_b          = field(solution, "DirectToVgprB");
