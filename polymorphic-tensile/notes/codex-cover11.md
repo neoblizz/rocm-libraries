@@ -359,3 +359,24 @@ and per-extension pre-timing commitments as X1. Target admission by 04:00
 PST on December 18, not acceptance of an unmodeled helper. This contract
 does not authorize any timings. Request separate L-style panels for each
 successfully gated extension from eval11.
+
+## C10. X1c and held-out admission contract [before dispatch]
+
+**Claim / command / done.** X1c per C6. 25 exposed bodies, 16 files,
+13 GA2 and 12 GA3. All 63 normalized packets agree. Jobs SHA-256
+`33f4ac399508b7216cca686a51e720a151fe84c4c4159e22d80b85c72c07aa0f`.
+Expect 200 checks. CPU rehearsal SHA-256 `2d035517af19…`. No timing.
+
+**L3.** At this commit plus the final X1 proof manifest and eval11's gate
+commit, `tools/cover11/cpu.sh python3 -m cover11.admit L3 GATE_SHA --write`.
+Before any L3 prediction, require the original raw plan, kernel directory,
+repeat IDs, jobs, packets and blind gate. Repack independently with the
+device hidden; verify accepted jobs byte-for-byte. Check source → exact
+index → serialized launch and re-close the union of the historical
+exclusion registry (`c5ca8bf2ddae…`), A (`f702986ac7c1…`) and X1 proofs.
+Fail on missing rows or any repeated/seen UID, symbol, ELF body or problem.
+Commit the resulting `graph/cover11/l3-admission.json` before publication.
+`tools/cover11/admit.py:history,replicas,registration,crosswalk,witness`;
+matching evaluator pins in `5a2de7075d4:tools/eval11/registry.py:history,plan`.
+24 tests passed. The code expects E1's wire; reconcile any *format* changes
+before price publication without relaxing the checks.
