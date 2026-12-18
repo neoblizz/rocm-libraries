@@ -1,0 +1,497 @@
+[
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xfp8",
+   "scaleAB=Scalar",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 47,
+  "keys": 13689790
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xfp8",
+   "scaleAB=Scalar",
+   "scaleCD=True",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 32,
+  "keys": 9316625
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xfp8",
+   "scaleAB=Vector",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 5,
+  "keys": 1450691
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "i8/i32",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=False",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 4,
+  "keys": 1164578
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xfp8",
+   "scaleAB=Scalar",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=True",
+   "GridBased"
+  ],
+  "files": 1,
+  "keys": 285319
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "complex",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=False",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 18,
+  "keys": 41913
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "f64/f64",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=False",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 4,
+  "keys": 11413
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xf16-mixed",
+   "scaleAB=Scalar",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 8,
+  "keys": 1027
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xfp8",
+   "scaleAB=Scalar",
+   "scaleCD=True",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=False",
+   "Equality"
+  ],
+  "files": 3,
+  "keys": 678
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xfp8",
+   "scaleAB=Scalar",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=False",
+   "Equality"
+  ],
+  "files": 8,
+  "keys": 466
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xfp8",
+   "scaleAB=Scalar",
+   "scaleCD=True",
+   "amax=True",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 32,
+  "keys": 320
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xfp8",
+   "scaleAB=Scalar",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=False",
+   "conv=False",
+   "Equality"
+  ],
+  "files": 6,
+  "keys": 271
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xfp8",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=False",
+   "conv=False",
+   "Equality"
+  ],
+  "files": 10,
+  "keys": 119
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xf16-mixed",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=False",
+   "conv=False",
+   "Equality"
+  ],
+  "files": 3,
+  "keys": 76
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xf16-mixed",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=False",
+   "conv=True",
+   "Equality"
+  ],
+  "files": 2,
+  "keys": 75
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xfp8",
+   "scaleAB=Scalar",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=True",
+   "fullepi=False",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 18,
+  "keys": 71
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xf16-mixed",
+   "scaleAB=Scalar",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=False",
+   "conv=False",
+   "Equality"
+  ],
+  "files": 1,
+  "keys": 67
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xf16-mixed",
+   "scaleAB=Scalar",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=False",
+   "conv=True",
+   "Equality"
+  ],
+  "files": 1,
+  "keys": 65
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xf16-mixed",
+   "scaleAB=Scalar",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=True",
+   "GridBased"
+  ],
+  "files": 8,
+  "keys": 56
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xf16-mixed",
+   "scaleAB=Scalar",
+   "scaleCD=True",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=True",
+   "GridBased"
+  ],
+  "files": 4,
+  "keys": 24
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xf16-mixed",
+   "scaleAB=Scalar",
+   "scaleCD=True",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 4,
+  "keys": 24
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "i8/i8",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=False",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 4,
+  "keys": 20
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xf16-mixed",
+   "scaleAB=Scalar",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=True",
+   "Equality"
+  ],
+  "files": 1,
+  "keys": 10
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xfp8",
+   "scaleAB=Vector",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=False",
+   "fullepi=True",
+   "conv=False",
+   "Equality"
+  ],
+  "files": 1,
+  "keys": 8
+ },
+ {
+  "group": [
+   "input_or_output_type",
+   "fp8xfp8",
+   "scaleAB=Scalar",
+   "scaleCD=True",
+   "amax=True",
+   "E/grad=True",
+   "fullepi=True",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 1,
+  "keys": 6
+ },
+ {
+  "group": [
+   "scale_aux_amax_or_gradient",
+   "bf16/bf16",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=True",
+   "fullepi=False",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 1,
+  "keys": 143664
+ },
+ {
+  "group": [
+   "scale_aux_amax_or_gradient",
+   "f16/f16",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=True",
+   "fullepi=True",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 12,
+  "keys": 49
+ },
+ {
+  "group": [
+   "scale_aux_amax_or_gradient",
+   "f16/f16",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=True",
+   "fullepi=False",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 8,
+  "keys": 24
+ },
+ {
+  "group": [
+   "scale_aux_amax_or_gradient",
+   "bf16/bf16",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=True",
+   "fullepi=True",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 5,
+  "keys": 21
+ },
+ {
+  "group": [
+   "scale_aux_amax_or_gradient",
+   "bf16/f32",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=True",
+   "fullepi=True",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 4,
+  "keys": 17
+ },
+ {
+  "group": [
+   "scale_aux_amax_or_gradient",
+   "f16/f32",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=True",
+   "fullepi=True",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 4,
+  "keys": 17
+ },
+ {
+  "group": [
+   "scale_aux_amax_or_gradient",
+   "bf16/f32",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=True",
+   "fullepi=False",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 1,
+  "keys": 6
+ },
+ {
+  "group": [
+   "scale_aux_amax_or_gradient",
+   "f16/f32",
+   "scaleAB=-",
+   "scaleCD=False",
+   "amax=False",
+   "E/grad=True",
+   "fullepi=False",
+   "conv=False",
+   "GridBased"
+  ],
+  "files": 1,
+  "keys": 6
+ }
+]
