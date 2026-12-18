@@ -1,0 +1,37 @@
+{
+  "binding": {
+    "bus_sha256": "ca68a4e272b07a22620b9d88131b6136190abb9929841d29aface8379af587d8",
+    "compute_mode": "SPX",
+    "cu": 256,
+    "device": "gfx950",
+    "driver": "6.16.13",
+    "hip": {
+      "driver": 70226015,
+      "product": "AMD Instinct MI355X",
+      "runtime": 70226015
+    },
+    "hip_sha256": "3e75825df52d1e1883c3cbafc645cc5885bea31bd635572d105339eb1b825106",
+    "max_mhz": 2400,
+    "memory_mode": "NPS1",
+    "node_sha256": "793252493af4e0b0f51fef8d52a6cd301a968e373a3508c693b5e30bc6228be3",
+    "pci_chip_id": "0x75a3",
+    "power_cap_w": 1400.0,
+    "rocm": "7.2.0",
+    "sku": null
+  },
+  "counter_collection_tested": false,
+  "end": "2026-12-18T08:09:13.346536+00:00",
+  "gate": "inventory only; Q1 timing requires a known board SKU",
+  "idle": true,
+  "inventory_sha256": "dea1b6904cdc066a2373433d54156c1b33363139f9976c1c9527ad962ea73538",
+  "mclk_mhz": 2000.0,
+  "pci_match": true,
+  "raw_sha256": "51cb674610eab176eb350cde4669dfd1d25ac2067bcbff9b49188de7a7685fb1",
+  "rocprofv3_version": "1.1.0",
+  "schema": "gfx950-11/inventory/1",
+  "sclk_mhz": 94.0,
+  "sku_unavailable": true,
+  "start": "2026-12-18T08:09:11.401584+00:00",
+  "timing_admitted": false,
+  "worker_sha256": "af6c9ec8d8e0316e7c583dbcfbe3c9594ad045a1793bb683739b85126d7188f9"
+}

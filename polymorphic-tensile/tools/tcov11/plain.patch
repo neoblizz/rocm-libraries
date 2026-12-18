@@ -1,0 +1,89 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -62,18 +62,15 @@
+         using Data = rocisa::DataType;
+         const auto& abi = solution->problemType;
+-        const auto left = format(dtype.substr(0, 3));
+-        const auto right = format(dtype.substr(4, 3));
+-        const auto epilogue = dtype.substr(8);
+-        const bool scaled = epilogue != "plain";
+-        const bool bias = epilogue == "full" || epilogue == "bias";
+-        const bool mixed = left == Data::Half || right == Data::Half;
++        const auto left = format(dtype);
++        const auto right = left;
++        constexpr bool scaled = false;
++        constexpr bool bias = false;
+         const auto output = format(dest);
+-        const bool cd = dest == "fp8" || dest == "bf8";
+-        if(dtype.at(3) != '+' || dtype.at(7) != ':' || (!bias && scaled && epilogue != "ab")
++        constexpr bool cd = false;
++        if((dtype != "f16" && dtype != "bf16" && dtype != "f32") || dtype != dest
+            || left != abi.aType || right != abi.bType || output != abi.cType || output != abi.dType
+-           || abi.useScaleAB != (scaled ? "Scalar" : "") || abi.useScaleCD != cd
+-           || abi.useBias != int(bias) || abi.useScaleAlphaVec != int(epilogue == "full")
+-           || abi.computeInputTypeA != (mixed ? Data::Half : left)
+-           || abi.computeInputTypeB != (mixed ? Data::Half : right))
++           || abi.useScaleAB != "" || abi.useScaleCD || abi.useBias || abi.useScaleAlphaVec
++           || abi.computeInputTypeA != left || abi.computeInputTypeB != right
++           || abi.f32XdlMathOp != (dtype == "f32" ? Data::XFloat32 : Data::Float))
+             throw std::runtime_error("wrong serialized storage, MAC or epilogue");
+         bool transA = layout[0] == 'T', transB = layout[1] == 'T';
+@@ -83,4 +80,5 @@
+         problem.setComputeInputTypeA(abi.computeInputTypeA);
+         problem.setComputeInputTypeB(abi.computeInputTypeB);
++        problem.setF32XdlMathOp(abi.f32XdlMathOp);
+         problem.setAlphaType(Data::Float);
+         problem.setBetaType(Data::Float);
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -146,6 +146,6 @@
+         value = sample((repeated ? inner : depth * tile + inner) ^ (first ? 13579U : 24680U)
+                            ^ (instance * 0x9e3779b9U), type);
+-    if(narrow(type))
+-        static_cast<uint8_t*>(target)[pos] = value;
++    if(type == FLOAT)
++        static_cast<uint32_t*>(target)[pos] = value;
+     else
+         static_cast<uint16_t*>(target)[pos] = value;
+@@ -216,6 +216,6 @@
+         : rows(height), cols(width), depth(inner), batch(count), transA(layout.at(0) == 'T'), transB(layout.at(1) == 'T'),
+           full(epilogue == "full"), inputType(inType), rightType(secondType), outputType(outType),
+-          left(size_t(rows) * depth * batch * (narrow(inType) ? 1 : 2)),
+-          right(size_t(cols) * depth * batch * (narrow(secondType) ? 1 : 2)),
++          left(size_t(rows) * depth * batch * (inType == FLOAT ? 4 : 2)),
++          right(size_t(cols) * depth * batch * (secondType == FLOAT ? 4 : 2)),
+           output((narrow(outType) ? 1ULL : outType == FLOAT ? 4ULL : 2ULL) * rows * cols * batch),
+           workspace(bytes), bias(full || epilogue == "bias" ? sizeof(float) * rows : 0),
+@@ -224,9 +224,6 @@
+     {
+         require(rows && cols && depth && !(depth % 2) && bytes <= (256ULL << 20), "plan");
+-        require((narrow(inType) && narrow(secondType)) ||
+-                    (((inType == HALF && secondType == FP8) || (inType == FP8 && secondType == HALF))
+-                     && outType == HALF), "operand pair");
+-        require((full || epilogue == "bias" || epilogue == "plain" || epilogue == "ab")
+-                    && (!narrow(outType) || full), "epilogue");
++        require(!narrow(inType) && inType == secondType && inType == outType, "plain operand pair");
++        require(epilogue == "plain", "epilogue");
+         const float scales[]{4.f, 0.5f, 1.f, 0.25f};
+         unsigned index = 0;
+@@ -407,11 +404,4 @@
+         const auto compute = problem.inputType == FLOAT ? HIPBLAS_COMPUTE_32F_FAST_TF32 : HIPBLAS_COMPUTE_32F;
+         check(hipblasLtMatmulDescCreate(&desc, compute, HIP_R_32F));
+-        if(problem.inputType == HALF || problem.rightType == HALF)
+-        {
+-            const auto mac = HIP_R_16F;
+-            for(auto attr : {HIPBLASLT_MATMUL_DESC_COMPUTE_INPUT_TYPE_A_EXT,
+-                             HIPBLASLT_MATMUL_DESC_COMPUTE_INPUT_TYPE_B_EXT})
+-                check(hipblasLtMatmulDescSetAttribute(desc, attr, &mac, sizeof(mac)));
+-        }
+         hipblasOperation_t opA = problem.transA ? HIPBLAS_OP_T : HIPBLAS_OP_N;
+         hipblasOperation_t opB = problem.transB ? HIPBLAS_OP_T : HIPBLAS_OP_N;
+@@ -620,7 +610,5 @@
+             space = std::max(space, config.space);
+         }
+-        require(dtype.size() > 8 && dtype[3] == '+' && dtype[7] == ':', "ordered operand pair");
+-        Problem problem(rows, cols, depth, batch, layout, format(dtype.substr(0, 3)), format(dtype.substr(4, 3)),
+-                        format(dest), space, dtype.substr(8));
++        Problem problem(rows, cols, depth, batch, layout, format(dtype), format(dtype), format(dest), space, "plain");
+         std::map<char, std::unique_ptr<Arm>> arms;
+         for(auto& config : configs)
