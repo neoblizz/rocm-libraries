@@ -3136,3 +3136,69 @@ before row commitment. The raw parser must not override Track C refusal:
 require a completed successful receipt, UID, ordered stages, argv, exits
 and slot hashes. Sanitize exception text before publishing: OSError can
 carry local paths. Sent to steering and C. No E1b signs computed.
+
+## R198–199 — C `17f22d1fbea` MERGE OK WITH FOLLOW-UPS
+
+**Verifier candidate, not release authorization.** 54 masked tests. With
+`sessions/codex-p13-cli/e1c.py:build,commands` on `ba0e25cf448` freeze
+and sample, reproduced roster `276498d210e4` and 2,720-command dry-run
+`183ad5600a02`. `tools/review13_e1c.py 17f22d1fbea` passed all 272 pairs
+and 1,840 historical slots. `record_row` saves pending before first call,
+refuses interrupted rows; `run_lane` partitions by index modulo 8. The
+`projects/hipblaslt/utilities/optgraph/contracts.py:validate_scores` fix
+closes R192 for active backends. Two merge bases (`85552ad114e`,
+`ac44e07b7aa`); preserve the newer B implementation on integration.
+
+**R199.** `projects/hipblaslt/utilities/optgraph/bench.py:run_pair` uses
+stdout in memory. Its saved samples and attempt counts are not raw logs.
+R197's scorer cannot independently parse those records as-is. Freeze a
+receipt-based scorer with explicit limitations or add log capture and
+rehash the verifier before timing. Relayed to C and steering.
+
+## R200–205 — independent checks requested at 11:51 and 11:52
+
+**Measured CPU outputs, `c5ebfcae325`.** Two passes over the 72 shipped
+gfx942 Equality YAMLs with `tensilelite.OptGraph.enumerate_edits`, one
+feeding each plan to `origami-score`, one joining per-file groups to the
+source solutions. No GPU work. Paths below use O = `shared/origami`,
+T = `projects/hipblaslt/tensilelite/tensilelite`, C = `projects/hipblaslt/utilities/optgraph`.
+
+- **R200 B-1 confirmed.** All 2,769 GSU and 2,886 WGM stock `ok` deltas
+  are zero. Unsupported: 647 and 2,409 respectively. `O/src/origami/gemm.cpp:392,606,681`
+  derives mapping and grid rather than honoring the overrides on gfx942;
+  simulation gets them at `:3573,3591`. `C/ranking.py:rank` prefers stock
+  `ok`, masking responsive values. This is a projection, not parity evidence.
+- **R201 B-3 qualified.** `O/edit_delta/bindings.cpp:score_edit` changes only
+  the knob; no `derived_changes` replay. But **all 3,416** real GSU rows
+  here changed only `WorkspaceCheck`. No observed `_GlobalAccumulation`
+  transition. `T/SolutionStructs/Solution.py:3091–3122` leaves AtomicDest
+  without staging; a null buffer does not itself authorize forcing GA2.
+  Guard unsupported closures; the hypothetical numerical contrast is not
+  verified as a real incumbent error.
+- **R202 B-4 confirmed.** `O/edit_delta/score.py.in:scores` emits only
+  schema, backends and scores. No source or scorer build binding in the
+  standalone result. Add deterministic provenance.
+- **R203 A-1 confirmed.** All 135 multi-member active groups span distinct
+  stored solution names. 94 span stored kernel names, 91 MIWaveTile, 30
+  MacroTile0, 64 MacroTile1. In `aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_UserArgs.yaml`,
+  UIDs `0uR2vpf1G00T` and `0uR2vpf1cqXB` share the signature but have
+  `[8,4]`/128 versus `[4,4]`/64 for MIWaveTile/MacroTile0.
+  `T/OptGraph/oracle.py:_signature` filters reads by registered keys.
+  `C/contracts.py:validate_edits` and `C/__main__.py:execute,load_report`
+  validate and carry groups; `C/ranking.py:rank` does not consume them.
+- **R204 A-2 confirmed.** On BBS, supplying an optional file hash input
+  only at slot 0 changes both IDs for that slot. `T/OptGraph/enumerate.py:enumerate_edits`
+  hashes the whole row. Separate logical identity from the full proof binding.
+- **R205 A-4 confirmed.** Outside Git without the R182 metadata shim,
+  `python3 -m tensilelite.OptGraph` exited 1 with uncaught CalledProcessError.
+  `T/OptGraph/enumerate.py:_source` records HEAD without dirtiness.
+
+Relayed to steering and affected tracks. Recheck fixes on new candidates.
+
+## R206 — C `d85a55db90d` MERGE OK
+
+49 masked product tests and native CSV handoff passed. Under
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src`,
+`TuningCacheStore.cpp:overlayChecksum,parseOverlay,loadTuningRows` bind
+the delivered cells and reject build mismatch. Closes R189 for accidental
+corruption, not authentication. No dispatch verdict. Sent to C and steering.
