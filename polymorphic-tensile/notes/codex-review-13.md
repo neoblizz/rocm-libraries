@@ -3097,3 +3097,30 @@ kernel name only with a matching stored UID, solution name, source, exact
 ordinal, slot, starting value and shape. This identifies a descriptor for
 scoring, not the loaded kernel. No default path changes. Masked Release
 259/259 passed; R190 BBS scores byte-identical. Relayed to B and steering.
+
+## R194–196 — integrated dry runs and next A candidate
+
+**R194** `2ba624f2c61` → `995aaa9f764` and **R196** `96257de5bfb` →
+`c5ebfcae325`: **MERGE OK WITH FOLLOW-UPS** for the interim verifier and
+reader. R189 before apply, R192 on supplied scores. Each archived tip
+passed A+C pytest together (68/68), B Release CTest (259/259) and the
+native `utilities/optgraph/tests/overlay_test.cpp:testCliRow` Python CSV
+handoff. `85552ad114e:polymorphic-tensile/phase13/CONTRACT.md:Ownership`
+permits a private per-instance field, not public ABI or global state.
+
+**Early M3 reproduction.** In each merged archive, using R182 archive
+provenance, ran `python3 -m optgraph run --logic <R182 BBS YAML> --scorer
+<build>/origami-score --dry-run --json` twice in masked processes with
+hash seeds 13 and 37. `cmp` equal within each tip; SHA-256, respectively:
+
+- `e9ff316339a5901a5813a097777a1644158a34c1305f64f1df61cad92cd2929e`
+- `a65ed3fd5a609333e5f724cf14b2e2288eec738c5bea7c5a359a1233a27efda6`
+
+Both exit 0, four candidates, three previews, no verified or emitted rows.
+The source SHA changes across tips. Recheck the final tip. Relayed to all.
+
+**R195** A `54f11f019e3` **MERGE OK**, 27 masked tests. Under
+`projects/hipblaslt/tensilelite/tensilelite/OptGraph`, `logic.py:load_logic`
+rejects boolean indices before Python can treat True as slot 1, and
+`enumerate.py:enumerate_edits` retains zero extents as unresolved without
+passing them to C. Relayed to A and steering.
