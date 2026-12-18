@@ -639,3 +639,8 @@ freeze, D13, first passes, pushed commitment and D17 reveal.
 
 D18 plan cadf5c97ca9f, seed 12115, 16 in 4 files. Screen 6457dfa02d92: 16 components, no collisions. Remaining component upper bounds: x1 0 (d27), x1f 0 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 0 (d27), x3s 0 (d27), x4m 0 (d27), x4p 0 (census), x4t 0 (census).
 Next: R101–104 ACK. C20 P15 live gate next; B1AB excluded.
+
+## P15 gate · 08:42:34 PST
+
+Gate 6b388d5bb499: 16 pairs admitted in 13 batches; 8 PCI witnesses. No timed slots.
+Next: P15 C20 gate verified; price with the frozen Equality adapter.

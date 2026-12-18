@@ -1,10 +1,10 @@
 Phase: BENCH
-Done: D18, D19/R50, P0, R66–68 and 08:00 no-filler ACK. P15 register.
-Next: R101–104 ACK. C20 P15 live gate next; B1AB excluded.
+Done: D18, D19/R50, P0, R66–68 and 08:00 no-filler ACK. P15 gate.
+Next: P15 C20 gate verified; price with the frozen Equality adapter.
 Blockers: Fresh supply and binding limits; no retuning.
-Last-updated: 2026-12-18T08:42:08-08:00
+Last-updated: 2026-12-18T08:42:34-08:00
 Summary:
 14 revealed batches, 15,441 fresh kernels; union 35,812 in 150/859 files.
 P14 08:32:24–08:32:36 PST: idle 46.01%, mean busy 26.53% (active window, 144 samples). 15:22:39–16:31:43 pool UTC: timing 43.05%, F1 0.57% wall.
-08:42 PST: P15 register; latest revealed P14.
-R101–104 ACK. C20 P15 live gate next; B1AB excluded.
+08:42 PST: P15 gate; latest revealed P14.
+P15 C20 gate verified; price with the frozen Equality adapter.
