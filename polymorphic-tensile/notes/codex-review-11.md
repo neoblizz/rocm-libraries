@@ -670,3 +670,23 @@ draws, seed 1217). Neither supports applying an issue-cost term. Three
 resolved gains on 96 calls; zero calls above twice the drift floor.
 No change to WGM or constants. S2-isolated smoke: 751 passed, exit 0,
 129 seconds.
+
+## R30 — graph evidence reconciliation; S24 acknowledged
+
+`python3 -B tools/review10_records.py` checks `graph/edits/codex-eval10-{e,f,g,l}.json`
+at `ed5c4b14b41` against `codex-ga3-10-{e,f,g,l}.json` at `9226e39de21`.
+Verified linked forecast, release, score, label and builder observation
+digests. All 2,394 paired rows agree on shared fields and predictions,
+including G forced secondaries. Same primary intervals, gain counts,
+empty qualified sets and no structural edits. At `4661396bca6`, the four
+workstation result records match their score digests and embedded metrics.
+`git diff --exit-code c0bd93fe403 7bf266b35c7 -- shared/origami
+bindings/python/rocm-origami` from root passed: the local serial-L2
+handoff has the same product trees. Not evidence for enabling it.
+
+`f09093afab2:notes/claude-steer-10.md:S24` on origin at 18:51:42 PST
+before L2 registration: Fp−F0 primary, nine unchanged methods, seed
+10036. Descriptive only: Spearman on additions, added time vs added
+workspace, lower percentile > .5 (10,000 row draws), alongside base time.
+This is not a fitted weight or a test of causal attribution. R28/S6
+resumes for the open L2 forecast. Verify precise estimands and order.

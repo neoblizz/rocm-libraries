@@ -33,10 +33,12 @@ def problem(row):
 def prior(plan, data, lane):
     blocked = set()
     extra = {}
-    if lane in ('g', 'l'):
+    if lane in ('g', 'l', 'l2'):
         extra['graph/eval10/f-plan.json'] = '26faa6a8a63'
-        if lane == 'l':
+        if lane in ('l', 'l2'):
             extra['graph/eval10/g-plan.json'] = '6f3734fd332'
+        if lane == 'l2':
+            extra['graph/eval10/l-plan.json'] = 'bc6bb46321d'
         for name, pin in extra.items():
             raw = subprocess.check_output(['git', 'show', pin + ':polymorphic-tensile/' + name])
             require(digest(raw) == plan['history']['sha256'][name], name)
@@ -147,7 +149,7 @@ def inspect_plan(raw, lane, data=Path.home() / 'pt-data'):
         targets[row['release'], plan['kernels'][row['uid']]['table']].append(row)
     count = 0
     releases = dict(RELEASES)
-    if lane == 'l':
+    if lane in ('l', 'l2'):
         releases['EqBias'] = 'codex-eval10/eqbias'
     for release, directory in releases.items():
         folder = data / directory / 'Tensile/library/gfx942'
