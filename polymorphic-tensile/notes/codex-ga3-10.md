@@ -660,3 +660,77 @@ earliest dispatch 17:31:02.597–.825. Same eight locked MI300X and
 configuration as E, 28.998 s / 18.46% idle (ptq 30.61 s / 15.35%).
 Metadata and clocks `7c0711a7c9a:graph/eval10/f-trace.json:start.before,end.after,ledger`.
 No-write replay byte-identical. 34 focused tests and Ruff passed.
+
+## 14. G confirmation [GA3, S13/D11]
+
+**Confirmed, magnitude only.** On the 500 E-like edits Fp minus F0
+**−.061385 [−.072743, −.046488]**. Individual errors decreased for
+284, were unchanged for 153 and increased for 63. All four primary
+cells favor Fp. The pressure profile keeps native reduction: replacing
+it at the same clocks (F2 minus Fp) costs +.07279 [.05079, .08462].
+No model qualifies for enablement. This new result does not change the
+failed primaries on E and F, or establish transfer to a new device.
+
+`graph/edits/codex-ga3-10-g.json:tests`, `graph/ga3-10/g-observed.jsonl`.
+First-pass observations, median absolute log errors, differences of
+medians, percentile 95% intervals on 10,000 paired body draws, seed
+10032. The last two cells are **not** in the primary population.
+
+|S→T|n|Observed %|F0|Fp|F1|F2|F2+GA3|Fp+M|Fp vs F0|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+|E-like|500|+48.73|.19578|.13440|.29807|.20718|.20587|.14092|−.06138 [−.07274,−.04649]|
+|1→2|128|+10.29|.12646|.10946|.05377|.04449|.04249|.12081|−.01700 [−.03537,−.00647]|
+|2→1|128|+34.18|.13513|.08042|.21912|.10967|.10967|.08042|−.05471 [−.09038,−.02471]|
+|4→1|128|+102.02|.41481|.18855|.49879|.26319|.26319|.18855|−.22626 [−.25803,−.19291]|
+|8→1|116|+298.66|.36472|.21502|.52193|.40154|.40154|.21502|−.14970 [−.19001,−.09516]|
+|Forced 1→4|128|+162.33|.23680|.19424|.62883|.63186|.40589|.24703|−.04255 [−.05445,−.00043]|
+|Forced 1→8|128|+191.71|.77089|.73311|.68000|.67742|.42593|.79442|−.03778 [−.09237,−.01077]|
+
+**Key secondaries, price movers only.** Natural removals: M not
+exercised (0 by construction). Identical support and identical extra
+cycles for each pair of arms. The two forced cells use *different*
+incumbents. Do not subtract them as a 4→8 experiment.
+
+|S→T|n|F2+GA3 vs F2|Fewer errors¹|Fp+M vs Fp|Fewer errors¹|
+|---|---:|---|---:|---|---:|
+|1→2|113|−.00453 [−.00750,+.00106]|84|+.00914 [+.00302,+.01962]|4|
+|1→4|128|−.22597 [−.25577,−.15574]|127|+.05279 [+.01712,+.08461]|23|
+|1→8|128|−.25149 [−.33234,−.17278]|128|+.06131 [+.04135,+.08427]|6|
+
+¹ Bodies with smaller absolute log error. No ties. **Not a universal
+additive cost.** Before M, the median signed split error on forced 4
+and 8 is −.63186 and −.67742 for F2, but **+.16611 and +.73311** for
+Fp. A positive charge reduces the deficit on F2 while aggravating
+Fp's overestimate. This is evidence for a correction *conditional on
+the service bill*, not proof of what part of the native bill pays for
+refills. No add-on for Fp. F2+GA3 still loses to F0 on forced 4.
+
+|E-like 500|Error|Signs / 485 resolved|Resolved gains / predicted|Above two floors|
+|---|---:|---:|---:|---:|
+|Stock and zero (each)|.39695|0|0/0|0/0|
+|Ext|.22373|473|2/12|2/11|
+|F0|.19578|473|2/12|2/11|
+|Fp|.13440|477|5/14|3/12|
+|F1|.29807|474|1/8|1/8|
+|F2|.20718|475|2/10|2/9|
+|F2+GA3|.20587|475|2/10|2/9|
+|Fp+M|.14092|477|5/14|3/12|
+
+Always slower hits **475/485**. Of 14 Fp gain calls, five won, three
+lost and six were unresolved. In cell order excluding the pooled row:
+121/121, 114/121, 127/127, 115/116, 123/128, 128/128 sign hits;
+2/6, 3/6, 0/1, 0/1, 0/4, 0/0 gains. **No S9.4 cell.** One G drift
+sample (77 repeats; leave out own UID); median drift .707 pp, within-run
+SD 4.078 pp, combined floor 2.213 pp across 756. None of the 13 small
+effects resolved twice. No exclusions or pooling of repeat labels.
+
+**Replay.** G verified at 17:48:11 PST, receipt `36450bb0f45` pushed
+17:49:28, first dispatch 17:50:18.013–.220. Same eight locked MI300X,
+750 W, M3000100, HIP 70226015, 93.508 s / 14.28% sampled idle (ptq
+95.14 s / 6.59%). Clocks and metadata `27330ac1f6a:graph/eval10/g-trace.json:start.before,end.after,ledger`.
+`PYTHONPATH=tools python3 -B -m ga3_10.score G 27330ac1f6a` replays
+756+77 public ST pairs with unchanged gate fingerprints. The first-pass
+and repeat labels, per-cell gains, signs, error and paired intervals
+match the evaluator. `tools/ga3_10/released.py:confirmation,composition,observations`,
+`score.py:populations,confirm_score`. No repricing. E/F/G no-write
+replays reproduced all six files. 36 focused tests and Ruff passed.

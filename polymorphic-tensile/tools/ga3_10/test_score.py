@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from ga3_10 import released, score, support
+from ga3_10 import confirm, released, score, support
 from graph_origami.evidence import parse
 
 
@@ -54,3 +54,36 @@ def test_structural_zero_for_all_removals_and_hash_replica_counts():
         assert sum(item['affected'] for item in cells.values()) == count
         assert all(not item['affected'] for key, item in cells.items() if not key.endswith('/g1'))
         assert not any(item['s94_enough_calls'] for item in cells.values())
+
+
+def test_confirmation_keeps_forced_cells_separate_and_preserves_order():
+    frame, held, bills = released.confirmation()
+    assert len(confirm.replicas(frame['rows'])) == 77
+    records = []
+    for row in frame['rows']:
+        case = row['id']
+        price = held['rows'][case]
+        term = support.activation(row, frame['kernels'][row['uid']]['recipe'], price, bills[case])
+        delta = dict(zip(confirm.METHODS, price['delta_pct']['gsu_strict']['edit'], strict=True))
+        released.composition(price, bills[case], delta, term['extra'] > 0)
+        records.append(dict(row, cell=confirm.category(row), extra=term['extra']))
+    primary, movers = score.populations(records)
+    assert [item['id'] for item in primary] == [row['id'] for row in frame['rows'] if row['stratum'] == 'primary']
+    assert [len(movers[key]) for key in ('primary', 'forced4', 'forced8')] == [113, 128, 128]
+    assert all(item['natural'] == 1 and item['parts'] == 2 for item in movers['primary'])
+    with pytest.raises(ValueError, match='intervention'):
+        score.populations([dict(movers['forced4'][0], cell='GA3/g1'), *records])
+    with pytest.raises(ValueError, match='population'):
+        score.populations(primary)
+
+
+def test_confirmation_rejects_composition_drift_even_with_identical_support():
+    price = dict(cycles={arm: [1., 1., 1., 12., 1., 10., 13., 15.] for arm in 'ST'})
+    arms = {arm: dict(f2=dict(original=12., total=10.), refill=dict(cycles=3.)) for arm in 'ST'}
+    delta = {'Fp+M': 0., 'Fp': 0.}
+    released.composition(price, arms, delta, False)
+    with pytest.raises(ValueError, match='mover'):
+        released.composition(price, arms, delta, True)
+    price['cycles']['S'][-1] = 14.
+    with pytest.raises(ValueError, match='same additive'):
+        released.composition(price, arms, delta, False)

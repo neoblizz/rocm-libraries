@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m ga3_10.score E|F LABEL_COMMIT [--write]. No pricing or GPU access."""
+"""Usage: PYTHONPATH=tools python3 -B -m ga3_10.score E|F|G LABEL_COMMIT [--write]. No pricing or GPU access."""
 
 import argparse
 from statistics import median
 
 import numpy as np
 
-from ga3_10 import forecast, released, support
+from ga3_10 import confirm, forecast, released, support
 from ga3_10.frame import OUT
 from graph_origami.evidence import ROOT, encode, parse, publish, require, sha, verified
 from perfwave9.panel import compact
@@ -84,7 +84,66 @@ def same_interval(computed, peer):
     require(all(computed[key] == peer[key] for key in ('difference', 'interval95')), 'paired interval disagreement')
 
 
+def populations(rows):
+    primary, movers = [], {key: [] for key in released.G_SUPPORT}
+    for row in rows:
+        natural, parts = row['natural'], row['parts']
+        forced = natural == 1 and parts in (4, 8)
+        require(row['cell'] == ('GA3/forced' + str(parts) if forced else 'GA3/g' + str(natural))
+                and (forced or parts == (2 if natural == 1 else 1)), 'G intervention drift')
+        if not forced:
+            primary.append(row)
+        if row['extra']:
+            require(natural == 1, 'M should not move a removal')
+            movers['forced' + str(parts) if forced else 'primary'].append(row)
+    require(len(primary) == 500 and {key: len(items) for key, items in movers.items()} == released.G_SUPPORT,
+            'wrong primary or restricted population')
+    return primary, movers
+
+
+def confirm_score(rows, peer):
+    primary, movers = populations(rows)
+    methods, seed = confirm.METHODS, confirm.SEED
+    test = 'Fp minus F0'
+    secondaries = [('F2+GA3', 'F2'), ('Fp+M', 'Fp')]
+    comparisons = [(name, 'F0') for name in methods if name != 'F0'] + [('F2', 'Fp'), ('F2', 'F1'), *secondaries]
+    overall = summary(primary, methods, seed, comparisons)
+    agree(overall, peer['summaries']['primary'])
+    require(peer['inference']['n'] == len(primary) and peer['inference']['contrast'] == test
+            and peer['inference']['seed'] == seed and peer['inference']['draws'] == 10000, 'different G primary')
+    same_interval(overall['paired'][test], peer['inference'])
+    for key, value in overall['paired'].items():
+        same_interval(value, peer['contrasts'][key])
+    restricted = {key: summary(items, methods, seed, secondaries) for key, items in movers.items()}
+    cells = {}
+    for cell, count in confirm.CELLS.items():
+        selected = [row for row in rows if row['cell'] == cell]
+        other = peer['cells'][cell]
+        require(len(selected) == other['n'] == count, 'wrong G cell')
+        stats = summary(selected, methods, seed, comparisons, exact=True)
+        agree(stats, other)
+        same_interval(stats['paired'][test], other['primary_contrast'])
+        key = 'primary' if cell == 'GA3/g1' else cell.split('/')[1]
+        audit = other['key_secondary']
+        require(audit['changed'] == stats['affected'], 'different refill support')
+        if stats['affected']:
+            for name, pair in zip(('refill', 'composition'), secondaries, strict=True):
+                item = restricted[key]['paired'][' minus '.join(pair)]
+                same_interval(item, audit[name])
+                if key == 'primary':
+                    same_interval(item, peer['key_secondary'][name])
+        else:
+            require(all(audit[name]['difference'] is None for name in ('refill', 'composition')), 'spurious test')
+            stats['status'] = 'M not exercised (0 by construction)'
+        cells[cell] = stats
+    return dict(primary=test, population='E-like 500 only; forced additions separate; 77 repeats for one drift floor',
+                key_secondary=[' minus '.join(pair) for pair in secondaries], seed=seed, draws=10000,
+                overall=overall, cells=cells, restricted=restricted)
+
+
 def analyze(group, rows, peer):
+    if group == 'G':
+        return confirm_score(rows, peer)
     methods, seed = forecast.methods(group), forecast.SEEDS[group]
     primary = (forecast.primary(group)['method'], 'F0')
     secondary = (forecast.NEW[group], 'F2')
@@ -122,8 +181,6 @@ def analyze(group, rows, peer):
 
 
 def record(group, rows, source, results, observed, digest):
-    contract = parse(verified(forecast.RECORD, support.FREEZE))
-    formulas = contract['panels'][group]
     pressure = [row['drift_log'] for row in rows if row['drift_log'] is not None]
     small = [row for row in rows if abs(row['observed']) < 3]
     noise = dict(repeats=len(pressure), median_drift_pp=100 * float(np.expm1(median(pressure))),
@@ -132,10 +189,24 @@ def record(group, rows, source, results, observed, digest):
     decisions = {cell: {name: measure['qualified'] for name, measure in stats.get('methods', {}).items()
                         if measure['qualified']} for cell, stats in results['cells'].items()}
     full = results['overall']['paired']
+    measured = dict(file=observed.relative_to(ROOT).as_posix(), sha256=digest, key='observed',
+                    metric='100*(T/S-1), median block ratio, positive slower; first passes in plan order')
+    if group == 'G':
+        contract = parse(verified(confirm.EDIT, released.G_FREEZE))
+        source['contract'] = contract['evidence']
+        increment = {key: {name: item['upper_below_zero'] for name, item in stats['paired'].items()}
+                     for key, stats in results['restricted'].items()}
+        return dict(contract, schema='ga3-10/confirmation-measured/1', panel=group, status='held-out; scored',
+                    measured_delta=measured, evidence=source, tests=results, noise=noise, qualified=decisions,
+                    verdict=dict(primary=full[results['primary']]['upper_below_zero'], key_secondary=increment,
+                                 enable=any(decisions.values())),
+                    interpretation='Fp vs F0 is a magnitude test. M comparisons only on price movers per intervention. '
+                                   'No pooling of forced cells; no selection or dispatch change.')
+    contract = parse(verified(forecast.RECORD, support.FREEZE))
+    formulas = contract['panels'][group]
     return dict(schema='ga3-10/held-measured/1', panel=group, regime=contract['regime'],
                 nodes=contract['nodes'], edges=contract['edges'], ops=contract['ops'], structural_changes=[],
-                predicted_delta=formulas, measured_delta=dict(file=observed.relative_to(ROOT).as_posix(), sha256=digest,
-                key='observed', metric='100*(T/S-1), median block ratio, positive slower; first passes in plan order'),
+                predicted_delta=formulas, measured_delta=measured,
                 noise=noise, tests=results, sensitivity=contract['sensitivity'],
                 evidence=source, gate=contract['gate'], qualified=decisions,
                 verdict=dict(primary=full[results['primary']]['upper_below_zero'],
@@ -154,6 +225,11 @@ def score(group, revision, write):
     publish(observed, raw, write)
     publish(ROOT / f'graph/edits/codex-ga3-10-{group.lower()}.json', encode(result), write)
     print(group, result['verdict'], result['noise'])
+    if group == 'G':
+        print(results['primary'], results['overall']['paired'][results['primary']])
+        for population, item in results['restricted'].items():
+            print(population, item['n'], item['paired'])
+        return
     for key in ('primary', 'key_secondary'):
         print(results[key], results['overall']['paired'][results[key]])
     print('S12', results['restricted']['paired'])
@@ -161,7 +237,7 @@ def score(group, revision, write):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('group', choices=support.CELLS)
+    parser.add_argument('group', choices=[*support.CELLS, 'G'])
     parser.add_argument('revision')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()

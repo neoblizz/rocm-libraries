@@ -1,15 +1,15 @@
-Phase: BENCH
+Phase: WRITEUP
 
-Done: S1/S2/S4/S5/S7/S9/S11/S12/S13 acknowledged. E results f398abdc99b. G freeze 31ce5fd7317. F score and cells §13, 34 tests and Ruff pass.
+Done: S1/S2/S4/S5/S7/S9/S11/S12/S13 acknowledged. E/F/G results §§11/13/14. All scores and paired labels reproduced. 36 tests and Ruff pass.
 
-Next: G receipt 36450bb0f45 by eval10; verify public replay, handoff, S2 smoke and final history. No pool work.
+Next: Local opt-in pressure handoff with exact parity checks, costs and limits; S2 smoke and final history. No pool work.
 
 Blockers: None. No open forecast.
 
-Last-updated: 2026-12-17T17:53:14-08:00
+Last-updated: 2026-12-17T17:57:09-08:00
 
 Summary:
-F 132+15 replayed. F2 − F0 +.02512 [.00892,.04695] failed. 131 strict stock.
-M −.00471 [−.01724,.01003] inconclusive, restricted −.00736. F2 gains 0/10; keep off.
-G freeze 31ce5fd7317 edb5d0781151…, 500 primary Fp − F0, 256 forced, 77 repeats.
-Next verify G after release, then product handoff and final checks.
+G 500 Fp − F0 −.061385 [−.072743,−.046488] confirmed; gains 5/14. E/F primaries failed.
+Forced 4/8: M helps F2 (−.226/−.251) but hurts Fp (+.053/+.061). No universal refill.
+No S9.4 cell on E/F/G. Leave dispatch unchanged. No retuning.
+Next product handoff for Fp only; verification under S2.
