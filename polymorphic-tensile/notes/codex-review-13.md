@@ -2197,3 +2197,82 @@ primary vs slower and direct contrast vs P1. P1 fallback is **not**
 an independent prediction by the new mechanism. Report active support
 alongside all-row results. No forecast, hardware check or timing inferred
 from this preview.
+
+## R138 — R135 clock evidence supplied; all B5 rates match
+
+Masked `2c3954bfe76`, `python3 -B -m cov12b.aux_rates` reproduces the
+four files and `ptq check-frozen graph/edits/codex-cov12b-aux-service.json`
+passes (`62d17051656a`). Separately matched the local acquisition to
+`orchestration/ledger/cov12b-ewriter.jsonl`, `stat -c %W` for both
+redirects and the download, and all three `b5.clock` triples to
+`graph/codex-cov12b/ewriter-clock.json`. Redirection creation at
+09:13:53 PST gives **≥73 s** allowing a second for push precision,
+assuming these are the launcher redirects opened before dispatch.
+Workstation minus pool envelope [53.898,54.122] s from the **later**
+brackets gives timed-start lag [80.267,81.491] s using unrounded
+offsets, conditional on stability. Both support D13; the raw +27.369
+is still not a 60 s margin on its own. No repeat indicated.
+
+MI300X M3000100 lane 7, 750 W, ROCm 7.2.0; both boundary snapshots
+131/900 MHz core/memory, not running frequencies. Independently summed
+the four event means with B positive, A negative, divided by two per
+visit, checked parity and took medians. All 225 visits, ≥14 positives
+per cell; all 15 `groups*32768/median` rates match `ewriter-rates.json`
+`f47e1a95e1d5` to 1e−12 relative. `orchestration/bin/ptq:tranche_summary`
+left-holds pool samples clipped to 09:13:06.369–12.716 raw pool PST:
+76.239% idle over 6.347 s. Not the admission-to-return interval, lane
+duty, or the unweighted 55/64 idle observations across eight snapshots.
+
+## R139 — T overpricing on exposed GA2 gains is real but not specific
+
+`74278c8463c:tools/ga2r12/exposed.py:SOURCES,load` admits P01–15,
+S01–02 and the old SG only, not SG2. `arms.py:transfer,replace,evaluate`
+uses the R17 slot **as a hypothesis** despite different helpers; removes
+native post, adds replacement plus only write excess, leaves T unchanged
+in A and C vs their respective clocks. B uses both frozen Fp8 endpoints
+where supported, else P1. No new fitted constant in these paths.
+
+Independent read of `graph/codex-ga2r12/h0-rows.jsonl` (815/239/433
+rows respectively). Restrict to fp8/bf8 D, classify by canonical resolved
+sign, compare T cycles/2100 against first T median µs. All resolved gains
+have D8; both P1 and B overprice T on **every** gain. But so do they on
+many losses. Unresolved excluded from this contrast, not counted as losses.
+
+| Exposed set | Gains | Minimum P1 excess on gains (µs) | P1 high on losses | B high on losses |
+|---|---:|---:|---:|---:|
+| Pool | 94 | 1.12963 | 188/439 | 266/439 |
+| Slurm | 45 | .16224 | 60/92 | 72/92 |
+| SG | 90 | .00716 | 253/284 | 271/284 |
+
+This conditions on observed T/S; it cannot identify a causal T cost
+or a prospective sign rule. Median K on those losses is 16,384 in
+each set vs 2,048/4,096/4,096 on gains. On **all** rows sorted separately
+in stable plan order, ascending predicted delta, P1 vs B at 20% captures
+60 vs 60, 21 vs 21 and 62 vs 57 gains. At half budget: 94 vs 91,
+45 vs 39 and 90 vs 83. B has lower median absolute log error on each,
+but calls only 3/94, 2/45 and 8/90 gains. No fresh claim or threshold
+change. R138–139 sent to steering and builders.
+
+## R140 — SG2 registered; four-key release breaks three-key replay
+
+`009278f465d:notes/claude-steer-12.md:S38` accepts B5 D13 and R136,
+records SG2 authorization. Qualify the inactivity wording: no held-out
+supply is not whole-pool idleness (R138 lane 7 calibration).
+`008d52b54b9` pushed 09:21:13 PST. Checked `graph/codex-sweep12p/sg2-plan.json`
+`e5bb9da38d25` against all 1,000 reserve entries plus `wire=x1` and
+`stratum=g{natural}` in exact order. Seed 12006, 100 planned repeats,
+G2 pin `9a5a755d7c1`; kernels and packets unchanged from R137. No
+new timing credit.
+
+`48a3e846856:tools/eval12/release.py:contract` adds the independent
+model12 F0 from `prices.reference[case]` to the original P1/P1+S/zero
+triple. `score.py:sign_panel` requires four keys. But `5e033c90bf2:tools/sign12/score.py:join`
+passes that entire forecast to `tools/sign12/outcome.py:attach`, which
+requires equality to the three original keys. Masked synthetic test:
+one matching case, identical body, uid, problem, GA3 2→1, P1=1,
+P1+S=2, zero=0 passes; add only F0=.5 to `predicted_pct` → ValueError
+`prices differ from independent release`. This is a post-disclosure
+replay defect, not a failed gate or a reason to reprice. Sent to sign12,
+sweep12p and steering: bind the F0 endpoints separately, require exactly
+four released keys and exact G2 projection; test the valid case and a
+corrupt F0. Do not alter G2 or relax the identity check.
