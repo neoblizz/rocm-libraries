@@ -10,7 +10,7 @@ import subprocess
 from eval10 import panel, score
 from eval12.forecast import P1, packets_for
 from eval12.score import signs
-from ga2r12 import arms
+from ga2r12 import arms, pricing as forward
 from ga3_10.frontier import CYCLES_PER_US
 from graph_origami.evidence import ROOT, parse, require, sha, unique, verified
 from model12 import pricing
@@ -98,6 +98,10 @@ def replay(site, batch):
                     and label['launches'] == [2, 1] and label['workspace_bytes'] == [
                         packets[case][arm]['launches'][0]['space'] for arm in 'ST'], 'price or launch drift')
             estimate = arms.evaluate(row, frame['kernels'][row['uid']], packets[case], price, bills, controls['S'])
+            projection, reason = forward.clock_projection(child, row, packets[case], fresh)
+            require(reason == estimate['clock_abstain'] and (reason == 'not_two_fnuz' or (
+                    projection['cycles'] == estimate['cycles']['B']
+                    and projection['predicted_pct'] == estimate['predicted_pct']['B'])), 'clock projection drift')
             first = label['first']['median_us']
             require(len(first) == 2 and all(isfinite(value) and value > 0 for value in first), 'invalid first medians')
             cell = row['cell']

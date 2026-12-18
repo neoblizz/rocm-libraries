@@ -129,6 +129,27 @@ undercharge of S on losses, without correcting T on gains. In regular
 X1 both absolute arm biases can get worse while the ratio improves.
 `graph/edits/codex-ga2r12-h0.json:measured_delta.sites.*.{gains,slower}`.
 
+**Mechanism in the bills [exposed].** For P1 and B write
+`T−S = (T−(S−P))−P`, `P = native_post`. The first term is the
+modeled main-path penalty; the second is the explicit S post credit.
+On the 94 pool gains the median S main / post / T are **9.316 / 1.768 /
+13.158 µs** (P1) and **9.342 / 1.768 / 13.171** (B). The rowwise
+main penalty is **+3.363→+3.339 µs**, still above the credit; the
+net is **+1.492→+1.442 µs**. On 45 Slurm gains the main penalty is
+**+3.865→+3.849 µs**, post 1.768, net **+2.090→+2.075 µs**.
+These are separate column medians, not measured splits of S.
+
+The price moves little despite a large change in the **modeled**
+effective clock (pool gains, S **2.005→1.420**, T **2.073→1.834 GHz**).
+The mechanism scales only arithmetic **before** overlap, not every
+cycle. That explains why dividing the whole duration by the new clock
+would give a different answer; it does not identify the limiting
+instruction on the device. Sources: `graph/codex-ga2r12/h0-rows.jsonl:
+cycles,ghz,native_post,observed,resolved` (divide cycles by 2,100),
+`tools/add11/components.cpp:compute_parallel_reduction_latency` call,
+`tools/busyrate9/held.py:price` and `handoff/origami-mechanisms/
+0001-static-compute-clock.patch:compute_clock,tile_latency_impl`.
+
 ### Magnitude and sign [exposed, canonical observed]
 
 Score `|ln(pred T/S) − ln(1+first.observed/100)|` on **all** pairs,
@@ -415,3 +436,20 @@ hashes and identical selections. 37 tests passed, including transitive
 aliases, insufficient supply, exact threshold equality, failed sign
 despite better magnitude, label corruption and unresolved calls. No
 phase-13 panel was read or drawn.
+
+**R154–155 ACK.** `trial.join` consumes audited inputs. It cannot
+prove D27 eligibility, catalog completeness, USO, allocation class,
+disjointness or disclosure chronology. These require the independent
+stock-selector, alias, packet, four-pattern and push witnesses above.
+`tools/ga2r12/pricing.py:clock_projection` takes only one bound row,
+its kernel directory, the exact S/T packet pair and the P1 quote.
+It checks the active X1 native-post assumptions and projects the same
+two Fp8 bills used in H0. Other regimes abstain; corrupt launches or
+inconsistent prices are errors. This is the common component of B and
+on-clock C, **not** the H2 decision.
+
+The H0 masked replay with this check passed at 09:47:49 PST: identical
+Fp8 endpoints and percentages on **1,486/1,486** X1 pairs, explicit
+abstention on x4p. 43 masked unit tests, including three wrong grids,
+changed price, changed digest and direction checks; masked smoke passed
+47 suites / 1,740 tests in 131 s. This is CPU reproducibility only.
