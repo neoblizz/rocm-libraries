@@ -105,9 +105,14 @@ Phase: RESEARCH
   2/235). L11 registered (3c1d06724e8, 405 explicit-type TN); my check: 0 kernel-identity hits. W protocol converged
   on D25c (gate 5cdc9e09275, untouched-node freeze 275fb104f7e). Coverage 10,587 timed incumbents, 119/859 files.
 
+- S21 (00:00): L11 revealed (eval11 afd09006678), my replay exact: Fp8 - zero -.42679 [-.46632,-.36669] PASS (405
+  explicit F8/B8 -> BF16 TN GA3, one new file; Fp8 .160 vs F0 .255, Spearman .901). Launched codex-gfx950-11 (P5
+  groundwork, CPU first, no held-out timing; MI355X cluster had no idle node). add11 DONE verified (fe2922b85f7). W:
+  three untouched gfx1201 allocations refused on identity before any payload (D25c).
+
 ## Next
-- L11 (tcov11 X4t), L9 (xcov11 X3s), L12 (Equality): registration -> my disjointness checks -> forecasts -> suites
-  -> replays. W: E49 registration with the Linux venue and gate -> gate on exposed controls -> timing only if it passes.
+- L9 (xcov11 X3s), L12 (Equality): registration -> my disjointness checks -> forecasts -> suites -> replays.
+- codex-gfx950-11: census by 01:30, claims before cluster jobs; DONE by 05:30. W: E49 registration with the Linux venue and gate -> gate on exposed controls -> timing only if it passes.
 - D21 replication receipts (burst11, when the second cluster's MI300X node starts); attr11 atlas. Pool idle well under 50%.
 - Verdict + phase-12 proposal by 05:30; finalize-history; DONE 06:00.
 
@@ -115,10 +120,10 @@ Phase: RESEARCH
 - None. Disk recovered to 72 GB free at 23:50 (cleanup by the orchestrator/user; was full at 22:37). D22 headroom rule stays.
 
 ## Last-updated
-2026-12-17T23:50:06-08:00
+2026-12-18T00:00:02-08:00
 
 Summary:
-RESEARCH/steering. Replays: L3 PASS (-.181 vs zero), L4 PASS (Fp8 vs F0 -.035), L5/L6 PASS, L7 PASS (F2+GA3 vs Fp -.068), L8 PASS (-.232 vs zero; GA2 F2+GA3 vs F0 -.127); A FAIL x2; GF descriptive.
-Kernels covered phase 11: 10,587 timed held-out MI300X incumbents from 113 files; logic files 119/859 cumulative (phase 10: 26). L11 registered (405), L9/L12 next.
-Pool idle 17% since 23:15, 23% since 22:36 (56% since 19:57; phase 10: 89.5%). Disk 72 GB free. W only via a one-shot gated Linux gfx1201 trial (D25c).
-Limits: signs no better than "always slower" (GA2 additions: 2/235 predicted gains real); counters do not support the pressure clock's mechanism. Verdict 05:30.
+RESEARCH/steering. Replays: L3/L5/L6 PASS vs zero, L4 PASS (Fp8 vs F0 -.035), L7 PASS (F2+GA3 vs Fp -.068), L8 PASS (-.232; GA2 F2+GA3 vs F0 -.127), L11 PASS (Fp8 vs zero -.427); A FAIL x2; GF descriptive.
+Kernels covered phase 11: 10,992 timed held-out MI300X incumbents from 114 files; logic files 120/859 cumulative (phase 10: 26). L9/L12 next; gfx950 groundwork launched.
+Pool idle 17% since 23:15, 23% since 22:36 (56% since 19:57; phase 10: 89.5%). Disk 66 GB free. W only via a one-shot gated Linux gfx1201 trial (D25c).
+Limits: signs no better than "always slower" (wins are removals); counters do not support the pressure clock's mechanism; no new-device transfer yet. Verdict 05:30.

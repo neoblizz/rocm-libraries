@@ -30,6 +30,8 @@ def main():
         name, _, spec = item.partition('=')
         d = load(spec)
         for cell, s in sorted(d['summaries'].items()):
+            if 'methods' not in s:  # empty cell (e.g. no GA2 rows): the scorecard records only n and a reason
+                continue
             methods = a.methods.split(',') if a.methods else sorted(s['methods'])
             for m in methods:
                 v = s['methods'].get(m)

@@ -837,3 +837,34 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   the base. Its net diff against the base is only its own 11 files. No rewrite; told to use fetch + merge from now on.
 * **Coverage [M, `tools/steer11/coverage.py`].** 10,587 timed held-out MI300X incumbents in phase 11 from 113
   files; gfx942 logic files covered by held-out timing, cumulative: **119 of 859** (phase 10: 26).
+
+## 2026-12-17 00:00 PST - S21: L11 passes (Fp8 on explicit F8/B8 -> BF16); codex-gfx950-11 launched for P5 groundwork; W guard refusals [V, D, M]
+
+* **L11 result [V, my replay of `afd09006678`, exact to eval11's scorecard].** 405 explicit F8/B8 -> BF16 TN GA3
+  incumbents from one new file, priced by tcov11's seven-arm forecast `08f1a4d15bf`. Chronology: forecast on origin
+  23:53:50, evaluator receipt 23:55:34, label digest `c1ed7431438` before disclosure.
+  - Primary, Fp8 - zero: **-.42679 [-.46632, -.36669], pass**.
+  - Median errors: Fp8 .160, Fp-reuse .201, F2+GA3 .211, F0 .255, zero .587. Spearman, Fp8: .901 [.875, .920].
+  - Descriptive only (not registered for L11), the same contrasts as L4's: Fp8 - F0 -.095 [-.112, -.080] and
+    Fp8 - Fp-reuse -.041 [-.055, -.025]. The fp8 clock profile measured on exposed microbenchmarks again beats F0
+    on a fresh class.
+  - 403 of 405 resolved; signs 398/403, equal to "always slower" (373 additions, 32 removals); median observed
+    +79.9%.
+* **Coverage [M].** 10,992 timed held-out MI300X incumbents in phase 11 from 114 files; cumulative gfx942 logic files
+  covered by held-out timing: **120 of 859**.
+* **P5 groundwork launched (23:55-23:58) [D].** GF's end left phase 11 without a new-device transfer test. P5 had been
+  deferred at S1 only on the condition that the pool be saturated, and the pool has been 77-91% busy since 23:15
+  (the remaining limit is CPU-side registration). The MI355X cluster had no idle node and 21 pending jobs at 23:57
+  (read-only query), so a scored gfx950 panel tonight is unlikely.
+  - `codex-gfx950-11` (spec `6fae235f86e`) does CPU-first groundwork: census of the 719 gfx950 logic files,
+    Origami's analytical gfx950 prices, one inventory job and a build on the cluster when slots open, and a
+    registration-ready phase-12 panel design.
+  - No held-out timing; every exposed kernel identity goes on a pushed list.
+  - add11 was DONE and could not take it: DONE verified, `fe2922b85f7`, no old base, 0 host hits; review-12 R58
+    agrees.
+  - Disk 72 -> 66 GB free.
+* **W qualification [V].** burst11 admits nodes strictly by identity. Three untouched allocations were refused before
+  any payload because HIP and rocminfo name their 64-CU, 304 W cards only "AMD Radeon Graphics". The guard never
+  infers the SKU from CU count. This follows D25c. If no untouched node identifies as the same SKU by 03:30, phase 11
+  has no W.
+* **Tool [V].** `tools/steer11/northstar.py` now skips empty scorecard cells (L11 has no GA2 rows).
