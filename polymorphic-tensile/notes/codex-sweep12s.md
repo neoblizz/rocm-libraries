@@ -795,3 +795,12 @@ P18 is the D30 transfer, not a new 0–7 draw or a Slurm batch. No
 change to our exclusions, measurements or secondary populations.
 At `83e6e79079e`, masked `tools/model12/cpu.sh smoke` passed 1,792
 tests across 49 suites in 167 s.
+
+## S38 — D30 count audit after P18 disclosure
+
+At pool tip `37a09eb9eb3`, `graph/codex-sweep12p/p18-labels.jsonl`
+matches `p18-commitment.json:labels_sha256` `cd25c573c7a4…` and all
+160 S07 cases in order on UID, body, problem, symbol and file. Each is
+credited only on the pool. `coverage.json:files` union of that tip and
+this branch has 158 files; S07 absent from our coverage panels. No
+pool observations enter the Slurm replications. D30 complete here.
