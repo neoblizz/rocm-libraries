@@ -153,3 +153,37 @@ rejected ordinal 63 (unsupported, not a tie). No actual gain or loss is
 inferred. Release 259/259 masked CTests passed, including duplicate labels,
 stale IDs, conflicting ordinals and UIDs. The earlier four-edit mock report
 was byte-identical after the change.
+
+## Review fixes and live-plan rehearsal (cb4209010c7)
+
+**Verified.** R183: `O/edit_delta/bindings.cpp:make_config` rejects partial
+waves before division. `O/edit_delta/edit_delta.cpp:validate` rejects wave32
+on CDNA and a wave count different from `MIWaveGroup[0] × MIWaveGroup[1] ×
+LocalSplitU`. Compare `O/include/origami/hardware.hpp:get_wavefront_size`
+and `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1524,1564,1568`.
+WaveSplitK is not represented, so the CLI refuses it. R184:
+`O/edit_delta/score.py.in:unique_keys,scores` rejects duplicate JSON keys
+at every level and checks the source even with no edits. The malformed
+cases are in `O/tests/test_edit_delta_cli.py:ScoreContract`. Release 259/259
+masked CTests passed. Pre-commit reported no applicable hooks; C++ and
+Python formatting and `git diff --check` passed separately.
+
+**Pre-merge CPU rehearsal, not the integration branch.** Used an existing
+CPU rocisa module, archived A `9bcf85fa511` (detached source revision),
+B `8608a3ec478`, archived C `8339d7a3cb0`. On the two-row BBS YAML above,
+`python3 -B -m optgraph run --logic <file> --scorer <build>/origami-score
+--dry-run --json` ran the actual planner, both models and mock verifier.
+Exit 0; four candidates, three queued, eight OK scores at the same deltas
+as the hand plan. Two runs with `PYTHONHASHSEED=17,82` produced identical
+report bytes (SHA-256 `79643f943e03743919b61ea21a4b24f89b23378541a4fdfe8d9b5a001c72826a`).
+
+**Coverage, not accuracy.** A's `tensilelite/OptGraph/enumerate.py:enumerate_edits`
+emitted 8,711 edits over the 72 files in the same gfx942 Equality directory.
+The CLI emitted all 17,422 rows with no errors. Stock returned 5,255 OK
+(231/442 removals), all zero deltas. Formocast returned 5,542 OK (251/442
+removals), 4,985 nonzero. The rest were unsupported, not predicted ties.
+All 3,929 solution descriptors met the new wave invariant, including 265
+with local splits. Replaying all 72 plans after R183/R184 gave the exact
+same score bytes. First-pass limitations include runtime-auto split,
+unrepresented MI, missing stored kernel names and launch refusals. No
+device times, empirical accuracy estimates or activation decisions here.
