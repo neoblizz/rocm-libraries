@@ -55,6 +55,17 @@ def test_missing_submission_freeze():
     assert 'PT_CPU_ONLY=0' in CLI['submit'](args, [])
 
 
+def test_startup_failure():
+    detect = CLI['startup_failure']
+    result = '812|pt-guard|FAILED|1:0|00:00:14|submit|start|end|node'
+    assert detect(result, '812', 'guard')
+    assert not detect('exit 1', '812', 'guard')
+    for unexpected in (result + '\n' + result, result.replace('1:0', '0:0'), result.replace('812', '815'),
+                       result.replace('pt-guard', 'pt-other'), result.replace('FAILED', 'COMPLETED')):
+        with pytest.raises(ValueError, match='scheduler receipt'):
+            detect(unexpected, '812', 'guard')
+
+
 def test_exclusion(monkeypatch):
     monkeypatch.setenv('PT_SLURM_EXCLUDE', 'excluded')
     assert '--exclude=excluded' in CLI['options']('gfx1201', 'qualification')

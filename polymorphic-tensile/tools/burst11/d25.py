@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import runpy
 
 from receipts import DATA, checked_job, git, parse, read, require, sha, stamp
 
@@ -27,17 +28,40 @@ def admission(index):
     return 'd25-admit' + (str(index) if index > 1 else '')
 
 
+def startup_failure(folder, tag):
+    job = (folder / 'id').read_text().strip()
+    accounting = (folder.parent / 'sacct').read_bytes()
+    fields = accounting.decode().strip()
+    startup = runpy.run_path(str(ROOT / 'orchestration/bin/ptslurm'))['startup_failure']
+    require(job.isdigit() and startup(fields, job, tag) and
+            {str(path.relative_to(folder)) for path in folder.rglob('*') if path.is_file()} ==
+            {'id', 'batch.sh', 'worker.py', 'orchestration/bin/ptq', 'prior.json', 'freeze.json'},
+            'not a failed batch startup')
+    node = fields.split('|')[-1]
+    return node, dict(tag=tag, job=job, refusal='FAILED before Q1; no batch start receipt',
+                      receipt_sha256=sha(accounting), batch_sha256=sha((folder / 'batch.sh').read_bytes()))
+
+
 def refused(index):
     result = {}
     for ordinal in range(1, index):
         tag = admission(ordinal)
         folder = DATA / 'jobs' / tag / 'out'
-        record = read(folder / 'receipt.json')
         prior = read(folder / 'prior.json')
         raw = (folder / 'freeze.json').read_bytes()
-        node = sha((folder / 'node').read_bytes().strip())
+        git('merge-base', '--is-ancestor', prior['commit'], 'origin/pt/codex-burst11')
         require(sha(raw) == prior['sha256'] and raw == git('show', prior['commit'] + ':' + prior['prediction'])
-                and parse(raw)['commands'] == {tag: ['true']} and record['node_sha256'] == node and node not in result
+                and parse(raw)['commands'] == {tag: ['true']} and parse(raw)['binding'].get('refused', {}) == result
+                and sha((folder / 'worker.py').read_bytes()) == parse(raw)['worker_sha256'], 'changed admission')
+        if not (folder / 'receipt.json').exists():
+            name, entry = startup_failure(folder, tag)
+            node = sha(name.encode())
+            require(node not in result and node != parse(raw)['binding']['exclude_sha256'], 'reused node')
+            result[node] = entry
+            continue
+        record = read(folder / 'receipt.json')
+        node = sha((folder / 'node').read_bytes().strip())
+        require(record['node_sha256'] == node and node not in result
                 and 'returncode' not in record and (folder / 'result').read_text() != '0\n'
                 and not (folder / 'orchestration/ledger/ledger.jsonl').exists(), 'not a prior guard refusal')
         products = sorted({item['product'].strip() for item in record['agents']})

@@ -555,3 +555,28 @@ digests in `graph/burst11/d25-admit3.json:binding.refused`. Index 3,
 same B13 guard-only procedure. B9 direct transfer finished 23:51:52,
 archive SHA-256 `816f399c9594fb0ab4a014b54408bebed49b6a09af25bbe4dbf2bb1abf49790c`.
 `pt-probes-prepare` 68905361 is masked, pinned to B8, not a D25 node.
+
+## B14. D25c, allocation versus admission
+
+**Observed.** 68905363 and 68905370: same preflight product refusal,
+no payload. 68905378 (`c4352337187`, December 17, 23:55 PST) is
+different: Slurm reports `FAILED`, 1:0 after 14 s. Its private job
+directory has only the six submission files, **no** job log, `started`,
+worker output, Q1 receipt, ledger or `result`. The `started` write
+precedes even the worker in `orchestration/bin/ptslurm:submit`. Only
+`true` was registered. No Q1 admission and no matmul on that allocation;
+**unknown hardware**, not a fifth generic product. The scheduler's
+opaque allocation identity agrees between the job's `sacct` and
+`scontrol` records. No diagnosis of why batch startup failed.
+
+**Continuation.** For this failure, `ptslurm:status,startup_failure,main`
+retains a private `sacct -XnP` receipt only for the exact own job number
+and name after the queue entry disappears without a start or result.
+`fetch` still fails. `tools/burst11/d25.py:startup_failure,refused`
+additionally require precisely the submission files, no worker data,
+the pushed no-op plan and the same prior refusal chain. Treat this as
+a refusal for lack of **any** Q1 telemetry, recording the scheduler
+receipt SHA, not a synthetic hardware receipt. Exclude that allocation
+also at index 6, by the scheduler-reported identity. No manual choice,
+no retry of a timed observation. All B12 thresholds and stops unchanged.
+Twelve targeted scheduler tests passed, including wrong-job negatives.

@@ -130,9 +130,25 @@ test "$(cat id)" = {job}
 if test -f result && test "$(cat started)" = {job}; then
     echo exit "$(cat result)"
 else
-    squeue --noheader --jobs={job} --user="$(id -un)" --name=pt-{tag} --format=%T
+    active=$(squeue --noheader --jobs={job} --user="$(id -un)" --name=pt-{tag} --format=%T || :)
+    if test -n "$active"; then
+        echo "$active"
+    elif ! test -e started && ! test -e result; then
+        sacct -XnP --user="$(id -un)" -j {job} --name=pt-{tag} \\
+            --format=JobID,Jobname,State,ExitCode,Elapsed,Submit,Start,End,NodeList
+    fi
 fi
 '''
+
+
+def startup_failure(result, job, tag):
+    if '|' not in result:
+        return False
+    fields = result.split('|')
+    check(len(fields) == 9 and fields[:3] == [job, 'pt-' + tag, 'FAILED'] and '\n' not in result
+          and re.fullmatch('[1-9][0-9]*:[0-9]+', fields[3])
+          and re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_.-]*', fields[-1]), 'unexpected scheduler receipt')
+    return True
 
 
 def import_ledger(directory, target, job):
@@ -185,11 +201,12 @@ def main(argv):
             (directory / 'id').write_text(result + '\n')
             print('pt-' + args.tag, 'submitted', result)
             return 0
-        check(re.fullmatch('exit [0-9]+|[A-Z_]+', result), 'missing job state; inspect private logs')
-        print('pt-' + args.tag, job, result)
+        failed = startup_failure(result, job, args.tag)
+        check(failed or re.fullmatch('exit [0-9]+|[A-Z_]+', result), 'missing job state; inspect private logs')
+        print('pt-' + args.tag, job, 'FAILED without start receipt' if failed else result)
         if args.action == 'status':
             return 0
-        check(result.startswith('exit '), 'job has not finished')
+        check(failed or result.startswith('exit '), 'job has not finished')
         target = directory / 'out'
         transfer = ['rsync', '-a', '-e', shlex.join(SSH), '--', f'{host}:{ROOT / args.tag}/', str(target) + '/']
         with subprocess.Popen(transfer, stdout=log, stderr=log) as process:
@@ -203,6 +220,11 @@ def main(argv):
                         process.terminate()
                         raise
             check(process.returncode == 0, 'failed receipt transfer')
+        if failed:
+            check((target / 'id').read_text().strip() == job and not (target / 'started').exists()
+                  and not (target / 'result').exists(), 'conflicting job receipts')
+            (directory / 'sacct').write_text(result + '\n')
+            return 1
         check(all((target / name).read_text().strip() == job for name in ('id', 'started')) and
               result == 'exit ' + (target / 'result').read_text().strip(), 'wrong job receipt')
         import_ledger(directory, target, job)
