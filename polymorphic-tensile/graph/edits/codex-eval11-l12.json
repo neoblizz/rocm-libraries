@@ -1,0 +1,14 @@
+{
+  "schema": "eval11/structural-refusal/1",
+  "architecture": "gfx942",
+  "regime": "L12: X4e, FNUZ Equality, static incumbent, GA2 1 to 2, strict USO1, batch 1",
+  "nodes": ["ExactLogic", "SerializedProblemPredicate", "BoundSizeMultiple", "LiveIncumbent", "GlobalSplitU", "TIME"],
+  "edges": ["req:ExactLogic->SerializedProblemPredicate", "req:BoundSizeMultiple->LiveIncumbent", "req:LiveIncumbent->GlobalSplitU"],
+  "ops": ["Validate the existing serialized size predicates before any performance edge. Do not substitute a top1 fallback."],
+  "structural_changes": [],
+  "condition": "For a single bound GEMM dimension, BoundSizeMultiple(-1,d) requires K % d == 0. This is necessary, not sufficient.",
+  "predicted_delta": null,
+  "measured_delta": null,
+  "reason": "No legal same-incumbent price on ten registered keys. Two live identity refusals; no held-out timing or subset inference.",
+  "evidence": ["graph/eval11/l12-plan.json", "graph/eval11/l12-refusal.json", "graph/eval11/l12-multiples.json", "tools/eval11/multiples.py:checks"]
+}

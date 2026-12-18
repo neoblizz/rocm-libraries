@@ -55,10 +55,8 @@ def resolve(case, first, repeat, drifts):
 def observations(frame, trace, prices, aliases=None):
     group, rows = frame['cohort'], frame['rows']
     methods = METHODS[group]
-    capture, repeats = trace['rows'], trace['replicates']
     cases = {row['id'] for row in rows}
-    require(len(cases) == len({row['body'] for row in rows}) == len({row['uid'] for row in rows}) == len(rows)
-            and prices.keys() == cases == capture.keys(), 'not one observation per registered body')
+    require(prices.keys() == cases, 'not one observation per registered body')
     if group == 'C':
         require(aliases and aliases.keys() == cases and set(aliases.values()) <= {'ST', 'AG'}, 'C aliases')
         selected = cohort_c.replicas(frame)
@@ -66,6 +64,22 @@ def observations(frame, trace, prices, aliases=None):
         require(aliases is None, 'no aliases on held-out panels')
         aliases = dict.fromkeys(cases, 'ST')
         selected = panel.replicas(rows, group)
+    labels = measurements(frame, trace, selected, aliases)
+    for label in labels:
+        values = prices[label['case']]
+        require(len(values) == len(methods) and all(finite(value) and value > -100 for value in values)
+                and values[-1] == 0, 'invalid price vector')
+        label['predicted_pct'] = dict(zip(methods, values))
+    return labels
+
+
+def measurements(frame, trace, selected, aliases):
+    """Read first-pass and replica observations independently of any forecast."""
+    group, rows = frame['cohort'], frame['rows']
+    capture, repeats = trace['rows'], trace['replicates']
+    cases = {row['id'] for row in rows}
+    require(len(cases) == len({row['body'] for row in rows}) == len({row['uid'] for row in rows}) == len(rows)
+            and aliases.keys() == cases == capture.keys(), 'not one observation per registered body')
     require(sorted(repeats) == selected, 'wrong hash replicas')
 
     def read(records, case):
@@ -81,13 +95,11 @@ def observations(frame, trace, prices, aliases=None):
     labels = []
     for row in rows:
         case = row['id']
-        first, second, values = primary[case], replicas.get(case), prices[case]
-        require(len(values) == len(methods) and all(finite(value) and value > -100 for value in values)
-                and values[-1] == 0, 'invalid price vector')
+        first, second = primary[case], replicas.get(case)
         labels.append(dict(case=case, uid=row['uid'], body=row['body'], novel_macro=row['novel_macro'],
                            cell=direction(row) if group == 'C' else panel.category(row), direction=direction(row),
                            natural=row['natural'], parts=row['parts'], gpu=capture[case]['gpu'], pair=aliases[case],
-                           predicted_pct=dict(zip(methods, values)), observed=first['observed'], first=first,
+                           observed=first['observed'], first=first,
                            repeat=second, drift_log=drifts.get(case), **resolve(case, first, second, drifts)))
     return labels
 
