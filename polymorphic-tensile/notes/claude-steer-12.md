@@ -1136,3 +1136,17 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Regular X1 GA2 additions in S01, S03 and S04: n = 2,205, median error F2+GA3 .130596 vs P1 .176793, difference -.046196 (my recomputation matches R117).
   - X1-F (S02, n = 837): +.002536.
   - Still no evidence for D28 until fresh rows decide.
+
+## 2026-12-18 09:01 PST - S32: codex-ga2r12 launched (GA2-removal mechanism, exposed only); cov12 DONE verified [D, V]
+
+* **Spawn [D].** I launched codex-ga2r12 at 08:58 (spec `orchestration/specs/codex-ga2r12.md`, `b40aab62303`; tmux `pt-codex-ga2r12`). Disk was 66 GB free before the launch.
+  - Rationale: GA2 removals are the largest sign hole (1,054 revealed rows, 139 resolved gains, 2 P1 calls), and the owner names GA2 gaps among the GPU priorities. No session owned this.
+  - No fresh GA2-removal supply remains this phase, so the session works on exposed rows only and ends in a frozen, preregistered phase-13 candidate or a documented decline. It runs no held-out test.
+  - Candidate structures:
+    - (a) the frozen F2 post-path service charged on the S side of removals (F2 and F2+GA3 equal F0 on removals today);
+    - (b) the frozen Fp8 clock on fp8/bf8 GA2 removals (Slurm exposed: .0868 vs F0 .2696 on 153 regular X1 rows);
+    - (c) both.
+  - Its constants come only from frozen arms or microbenchmarks on independent primitives, run on at most 2 pool GPUs. It is DONE by 15:30 so the verdict can cite it.
+* **Watcher [V].** Restarted with codex-ga2r12 added and codex-cov12 dropped (it is DONE). The watcher resumes from its observed-tips file.
+* **cov12 DONE [V].** Phase DONE at `4b0f1521db4`. My finalize replica gives `contains_old_base=no host_hits_in_history=0`. review-13 R114-R116 verified 30 freezes and masked smoke 47 suites / 1,741 passed.
+* review-13 R117 is accepted (S31). R113's singleton rule is applied by sweep12p as P16: one B3 first plus one repeat, a descriptive point, no inference.
