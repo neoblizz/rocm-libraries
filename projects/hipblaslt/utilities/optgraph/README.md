@@ -188,6 +188,24 @@ there is room for it. The private copy prevents WGM leaking into later calls;
 `getSolutionNameFromData` reads the instance, so its suffix is **not** a
 receipt for the heuristic overlay. The bench verifier uses explicit tuning.
 
+### Plan and score provenance
+
+An unmarked edit ID is the SHA-256 of the complete canonical edit without
+`id`. With `source.edit_id_scheme=logic-row-v1` it covers `logic_sha256`,
+`exact_index`, `solution_index`, `param`, `from`, and `to` instead. Other
+markers are rejected. With compatible planner and scorer versions, use
+`--edit-id-scheme logic-row-v1` with `--logic`; `--edits` reads the marker
+from its source. An ID alone is **never** a verification or cache key.
+
+Reports retain `score_provenance` when the scorer supplies it. Logical IDs
+require it. The CLI checks the scorer input digest against the original
+file or canonical planner bytes, compares the planner revision, logic hash,
+ID scheme, architecture and backend coverage, and checks both source stamp
+formats. These are consistency checks, not an attestation of the scorer
+binary. The bench manifest and replayed report each require the complete
+canonical plan hash even if IDs stay unchanged. Legacy fixture scores without
+provenance work only with full-edit IDs.
+
 ## CPU tests
 
 ```sh

@@ -109,10 +109,10 @@ def check_key(key, arch, edit):
         require(key[name] == 0, f"unsupported {name}")
 
 
-def check_case(case, arch, edit):
+def check_case(case, arch, edit, source=None):
     """A loaded identity is not the file-local solution index or a guessed symbol."""
     fields(case, "key solution_uid solution_index kernel_name solution_name")
-    require(edit["id"] == edit_id(edit), "noncanonical edit")
+    require(edit["id"] == edit_id(edit, source), "noncanonical edit")
     require(valid_uid(case["solution_uid"]), "invalid loaded solution UID")
     index = case["solution_index"]
     require(type(index) is int and 0 <= index < 2**31, "invalid loaded solution index")
@@ -339,6 +339,7 @@ class BenchVerifier:
         executable="hipblaslt-bench",
         *,
         arch=None,
+        source=None,
         context_sha256=None,
         checkpoint_dir=None,
         hold_file=None,
@@ -351,6 +352,7 @@ class BenchVerifier:
         self.cases = manifest["cases"]
         require(isinstance(self.cases, dict), "invalid bench cases")
         self.arch = arch
+        self.source = source
         self.context_sha256 = context_sha256
         self.manifest_sha256 = sha256(encode(manifest))
         self.floor = noise_floor_pct
@@ -368,7 +370,7 @@ class BenchVerifier:
             fields(case, "key")
             fields(case["key"], "gcnArchName")
             arch = self.arch or str(case["key"]["gcnArchName"]).partition(":")[0]
-            check_case(case, arch, edit)
+            check_case(case, arch, edit, self.source)
         return case
 
     def verify(self, edit):

@@ -55,7 +55,7 @@ def checked_win(record, edit, report, context):
     device = record["provenance"]
     validate_provenance(device)
     require(sha256(encode(device)) == inputs["device"], "different verification device")
-    check_case(record, report["arch"], edit)
+    check_case(record, report["arch"], edit, report["source"])
     commands = bench_argv(edit, record["key"], solution_index=record["solution_index"])
     require(record["argv"] == commands * REPEATS, "bench command mismatch")
     expected = measure(

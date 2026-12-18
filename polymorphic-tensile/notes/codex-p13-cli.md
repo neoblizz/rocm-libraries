@@ -321,3 +321,18 @@ unsupported GSU/WGM, unset and reset, short workspace, key, profile and kernel
 mismatches and a synthetic CLI row. This is not an execution, numerical or
 performance verdict. A later GPU integration test must inspect packed arguments
 or launch stages on the heuristic path; E1c tests explicit indexed tuning only.
+
+## Producer binding (R219, R222)
+
+**Verified with synthetic CPU inputs.** The consumer follows
+`projects/hipblaslt/tensilelite/tensilelite/OptGraph/enumerate.py:_logical_id`
+at `e9f0d7c6602` and `shared/origami/edit_delta/score.py.in:scores` at
+`4440d551631` plus the logical marker. In `projects/hipblaslt/utilities/optgraph/`,
+`contracts.py:edit_id,validate_score_context` reject unknown schemes and
+require complete input binding for logical IDs, including requested backends.
+`__main__.py:score_edits,load_report` retain scorer provenance and reconstruct
+the full plan on replay. `tests/test_cli.py:test_logical_ids_and_score_binding`
+and `tests/test_bench.py:test_logical_id_cannot_reuse_proof_after_evidence_change`
+hold the logical ID fixed but invalidate stale scores, manifests, reports and
+receipts. `0862701f84d` still uses the legacy scheme; its actual integrated
+dry run passed. The opt-in producer pair still needs integration replay.
