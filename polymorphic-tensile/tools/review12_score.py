@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_score.py REVEAL_REV SG ST [K2 LK] (public blobs only)."""
+"""Usage: python3 -B tools/review12_score.py REVEAL_REV SG ST [K2 LK FB] (public blobs only)."""
 
 import json
 from math import expm1, isclose, log1p
@@ -119,6 +119,9 @@ def audit(revision, *panels):
         elif panel == 'LK':
             for stratum, key in (('long', 'primary'), ('short', 'secondary')):
                 verify([row for row in rows if row['stratum'] == stratum], seed, score[key], 'F2+GA3', 'Fp8')
+        elif panel == 'FB':
+            require(len(rows) == 1024, 'FB must include every registered row')
+            verify(rows, seed, score['primary'], 'F2+GA3+fabric', 'F2+GA3')
         else:
             raise ValueError('unrecognized panel')
 

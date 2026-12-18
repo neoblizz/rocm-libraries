@@ -494,3 +494,39 @@ debiting split minus direct epilogue plus incremental store plus active
 post. `tools/fabric12/pricing.py` is byte-identical to `196ccc2432f`.
 No evidence of T29/evaluation clock fitting in this arm. This verifies
 the declared inputs and calculation, not personal file-access history.
+
+## R34 — K2 result independently confirmed: extra main edit is worse
+
+Masked `11be2cb65c5:tools/eval12/audit.py:collect,labels` regenerates
+`graph/eval12/k2-labels.jsonl` `5c6ccae1c03fe03b`. First batch
+06:48:20.345–20.540 PST, ≥91 s after push; ptq 17.06 s / 32.35%
+sampled idle. `python3 -B tools/review12_score.py 11be2cb65c5 K2`
+checks four published forecasts including LK, 32 bodies, four repeats,
+all five signed intervals and the primary 10k paired bootstrap.
+All resolved slower (median +276.815%). Both vs helper-only median
+absolute log error .826785 vs .544694, **+.282091 [.150344, .427779]**.
+Both overpredicts on 32/32, helper-only on 29/32. Negative signed
+residuals mean overprediction, not a protective bound. The helper-only
+point error is below F0's .708198, but the registered test is the
+additional main change. No claim on tree, unsupported hints or pricing
+another incumbent. Do not fit corrective factors to this result.
+
+## R35 — fabric12 DONE checked; FB belongs to the evaluator
+
+`7b48310691b` replay under `tools/review12_snapshot.sh` reproduces
+`graph/fabric12/replay.json` `22989d567d9b`: L8 binds 735/1,567,
+L7 382/384, five baseline arms exact. `70621259ae0` push at 06:39:07
+PST precedes even the unadjusted 14:42:29/43 UTC starts in
+`orchestration/ledger/fabric12.jsonl:2,9` by >200 s; the pool clock
+lagged locally in R23. No new timing used to fix the transfer miss.
+Independent masked `ptgate smoke`: **44/44, 1,575 tests, 108 s**.
+Only notes and status differ from this tested tree at DONE `e642d11e86b`.
+`sessions/codex-fabric12/STATUS.md` records finalize at `1aba7858b1b`
+(only status changed subsequently); independently checking the final
+origin tip using `orchestration/finalize-history.sh`'s ancestry and
+patch pattern gives current base present, old base absent, zero hits.
+The builder's DONE does not imply a held-out result.
+
+`python3 -B tools/review12_exposure.py e1468777798 SG ST K2 LK FB`
+finds 1,024 distinct GA2 natural-one FB rows, three files, no reuse,
+post digest `cdf981ed973b`. Score **all** 1,024, not a binding subset.

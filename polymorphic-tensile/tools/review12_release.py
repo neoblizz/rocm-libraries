@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_release.py FREEZE_REV SG|ST|LK (committed projections, no labels)."""
+"""Usage: python3 -B tools/review12_release.py FREEZE_REV SG|ST|LK|FB (committed projections, no labels)."""
 
 from collections import Counter
 import json
@@ -36,8 +36,24 @@ def select(pin, parent):
     return dict(parent, rows=chosen, replicate=repeats), screen['rows']
 
 
+def fabric(row, price, before, after):
+    require((row['wire'], row['ga'], row['natural'], row['parts']) == ('x3f', 2, 1, 2), 'FB eligibility')
+    count = row['cell']['M'] * row['cell']['N']
+    requests = 2 * ((count + 15) // 16 + (count * 32773 + 1048575) // 1048576)
+    charge = price['fabric']
+    floor = 3520 + requests * 0.04942466275868452
+    paid = charge['split_epilogue'] + charge['incremental_store'] + charge['active_post'] - charge['direct_epilogue']
+    gap = max(0., floor - paid)
+    require(count == charge['elements'] and requests == charge['requests'] and floor == charge['floor']
+            and paid == charge['paid'] and gap == charge['gap'] and before['F2+GA3+fabric'] == before['F2+GA3']
+            and after['F2+GA3+fabric'] == after['F2+GA3'] + gap, 'fabric charge')
+    if price['native_fallback']:
+        require(charge['active_post'] == charge['native_post'] and charge['incremental_store'] == 0, 'fallback')
+    return gap > 0
+
+
 def audit(pin, panel):
-    require(panel in ('SG', 'ST', 'LK'), 'unsupported contract')
+    require(panel in ('SG', 'ST', 'LK', 'FB'), 'unsupported contract')
     prefix = 'graph/eval12/' + panel.lower() + '-'
     name = prefix + 'release.json'
     raw = blob(pin, name)
@@ -75,9 +91,12 @@ def audit(pin, panel):
         deltas = {key: 100 * (after[key] / source - 1) for key, source in before.items()}
         deltas['zero'] = 0
         require(price['delta_pct'] == deltas, 'endpoint arithmetic')
-        method = 'Fp8' if row['ga'] == 3 else 'F0'
+        method = 'F2+GA3' if panel == 'FB' else ('Fp8' if row['ga'] == 3 else 'F0')
         require(price['default'] == method and price['predicted_delta'] == deltas[method], 'adoption')
         projection = {key: deltas[key] for key in ('F0', 'F2+GA3', 'zero')}
+        if panel == 'FB':
+            totals['binding', fabric(row, price, before, after)] += 1
+            projection['F2+GA3+fabric'] = deltas['F2+GA3+fabric']
         if panel == 'LK':
             require(before['F0'] == bills[case]['s_f0_cycles'] and row['ga'] == 3, 'S changed')
             projection['Fp8'] = deltas['Fp8']
