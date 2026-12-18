@@ -1332,3 +1332,35 @@ show three BINDs but no PACK, GATE, PAIR or SLOT; this is not a timing
 or proof that setup never ran. Recovery authority stays with steering
 and eval11. No scoring of the prefix. A complete replay must match
 both sealed prefix hashes as well as the original release and order.
+
+## A33. S15 replay guard [CPU only; no GF outcomes]
+
+`5f8b861d2e3:notes/claude-steer-11.md:S15` permits eval11 to continue
+only the pre-timing interruption identified by E42. It does not permit
+repeating a timing. For A31's post-disclosure replay,
+`tools/add11/g1_replay.py:released,resumed,run` now requires the E42
+pause in the chain from the original command to the label commitment,
+the same probe, driver, PTQ, lock and device as E33, and the original
+receipt and ledger hashes at the exact boundary. The first resumed
+case must have the **same** command hash and a **different** raw hash
+from the interrupted process. All 458 ordered receipts are still
+required. This verifies the public chain, not the private raw files.
+
+`tools/add11/g1_receipts.py:prefix` reconstructs compact receipt lines
+and PTQ's `json.dumps` ledger with `time` appended last
+(`1d425e1e136:tools/eval11/local_run.py:locked`, `orchestration/bin/ptq:append`).
+Verified with the blinded E33 data: the original receipt file includes
+the 216 sealed **and 12 unsealed** untimed records (`b5132b805fed…`);
+the ledger includes only 18 sealed chunks (`173094b349c3…`). The
+replacement timestamps are not the interrupted attempt's timestamps.
+No such extra receipt is permitted in E42's timed prefix.
+
+**Recheck.** A1 mask, D22 thresholds. A10, A13, A16, A18, A23 and
+A31 (export) all reproduce after integration. All 12 session files
+in `orchestration/ledger/frozen.json` passed `ptq check-frozen`.
+`PYTHONPATH=tools:tools/demand masked python3 -B -m pytest -q -p no:cacheprovider tools/add11`:
+62 tests and 21 subtests passed, including rejection of a changed
+prefix, command, continuation count or timed slot. Ruff clean.
+`ptgate smoke` timed out (124) while CPU replays ran concurrently;
+unchanged masked rerun alone, `PYTHONPATH` unset: 35 suites, **968
+passed**, 224 s. No change to the gate, pricing, or acquisition.

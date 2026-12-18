@@ -2,6 +2,7 @@
 """Usage: PYTHONPATH=tools python3 -B -m add11.g1_receipts (E33 public GF admission, masked CPU)."""
 
 from datetime import datetime, timedelta
+import json
 from statistics import median
 
 from add11 import admission, forecast, replay
@@ -55,6 +56,23 @@ def interrupted(records, stop):
                 previous['start_ns'] < previous['end_ns'] < resumed['start_ns'], 'changed repeated gate')
 
 
+def prefix(evidence, stop):
+    """Recreate both original files: compact receipts, PTQ's ordinary JSON with time appended last."""
+    sealed = stop['sealed']
+    records = evidence['records']
+    chunks = [chunk for chunk in evidence['chunks'] if chunk['offset'] < sealed]
+    original = records[:sealed] + (stop['unsealed'] if stop['mode'] == 'gate' else [])
+    require(0 < sealed < len(records) and sum(chunk['count'] for chunk in chunks) == sealed and
+            sha(b''.join(map(compact, original))) == stop['receipts_sha256'], 'GF receipt prefix drift')
+    ledger = bytearray()
+    for chunk in chunks:
+        stamped = parse(compact(chunk))
+        stamped['time'] = stamped.pop('time')
+        ledger.extend((json.dumps(stamped) + '\n').encode())
+    require(sha(ledger) == stop['ledger_sha256'], 'GF PTQ prefix drift')
+    return len(chunks)
+
+
 def check():
     git('merge-base', '--is-ancestor', ADMISSION, admission.PEER)
     git('merge-base', '--is-ancestor', FREEZE, 'origin/pt/codex-add11')
@@ -72,6 +90,7 @@ def check():
             document['peer'] == stop['commit'] == evidence['start']['commit'] and
             stop['jobs_sha256'] == document['hashes']['jobs.json'], 'different binding')
     proof = chunks(evidence, jobs)
+    proof['sealed_chunks_before_interruption'] = prefix(evidence, stop)
     interrupted(evidence['records'], stop)
     gates = {}
     for entry in evidence['records']:

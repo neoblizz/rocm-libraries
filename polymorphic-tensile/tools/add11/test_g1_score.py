@@ -85,6 +85,31 @@ class ReceiptsTest(TestCase):
         with self.assertRaisesRegex(ValueError, 'gate'):
             g1_receipts.interrupted(records, stop)
 
+    def test_continuation_requires_both_prefix_hashes_and_the_next_command(self):
+        start = dict(commit='pin', freeze='seal', jobs_sha256='jobs')
+        first = dict(case='a', phase='first', end_ns=10)
+        command = dict(case='b', phase='first', command_sha256='cmd')
+        restored = dict(command, start_ns=13, raw_sha256='complete')
+        evidence = dict(start=start, records=[first, restored], chunks=[dict(time='now', count=1, offset=0)])
+        counts = dict(BIND=3, PACK=0, GATE=0, PAIR=0, SLOT=0, CALLS=0, END=0)
+        stop = dict(start, **command, schema='eval11/gf-pause/1', error='No space left on device', mode='measure',
+                    stdout_counts=counts, sealed=1, chunks=1, pending=1, failed_raw_sha256='partial',
+                    receipts_sha256=sha(compact(first)), ledger_sha256=sha(b'{"count": 1, "offset": 0, "time": "now"}\n'))
+        self.assertEqual(g1_replay.resumed(evidence, stop)['gap_s'], 3e-9)
+        gate = dict(stop, mode='gate', unsealed=[dict(case='b', phase='gate')])
+        with self.assertRaisesRegex(ValueError, 'receipt prefix'):
+            g1_receipts.prefix(evidence, gate)
+        gate['receipts_sha256'] = sha(compact(first) + compact(gate['unsealed'][0]))
+        self.assertEqual(g1_receipts.prefix(evidence, gate), 1)
+        for key, change in [('case', 'a'), ('command_sha256', 'new'), ('failed_raw_sha256', 'complete'),
+                            ('stdout_counts', dict(counts, SLOT=1)), ('pending', 2), ('commit', 'changed'),
+                            ('receipts_sha256', 'new'), ('ledger_sha256', 'new')]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                g1_replay.resumed(evidence, dict(stop, **{key: change}))
+        evidence['chunks'][0]['count'] = 2
+        with self.assertRaisesRegex(ValueError, 'prefix'):
+            g1_replay.resumed(evidence, stop)
+
     def test_scorecard_matches_all_frozen_margins(self):
         common = dict(n=2, methods={}, resolved=1, median_floor_pp=4., median_observed_pct=8., always_slower={})
         comparison = dict(difference=-.1, interval95=[-.2, .01])

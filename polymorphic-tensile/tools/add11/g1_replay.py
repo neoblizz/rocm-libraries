@@ -12,6 +12,7 @@ from perfwave9.score import measure
 
 
 RESULT = ROOT / 'graph/edits/codex-add11-gf-result.json'
+PAUSE = '61048af5a47b53ffd56df5e10b895d19f2c10d52'
 
 
 def released(pin):
@@ -24,13 +25,30 @@ def released(pin):
             witness['sha256'] == record['predicted_delta']['sha256'], 'P7: GF commitment or publication drift')
     timing = seal['timing_revision']
     git('merge-base', '--is-ancestor', receipts.RELEASE, timing)
-    git('merge-base', '--is-ancestor', timing, original)
+    git('merge-base', '--is-ancestor', timing, PAUSE)
+    git('merge-base', '--is-ancestor', PAUSE, original)
     for suffix, digest in {**document['hashes'], 'gate.json': proof['sha256'],
                            'release.json': proof['receipt_sha256']}.items():
         require(sha(replay.blob(timing, 'GF', suffix)) == digest == sha(replay.blob(pin, 'GF', suffix)),
                 'GF launch or receipt drift')
     proof.update(commitment=original, timing=timing, reveal=pin, labels_sha256=seal['labels_sha256'])
     return proof, receipt, gates, jobs, document, record
+
+
+def resumed(evidence, pause):
+    start, records = evidence['start'], evidence['records']
+    sealed = pause['sealed']
+    counts = pause['stdout_counts']
+    require(pause['schema'] == 'eval11/gf-pause/1' and pause['mode'] == 'measure' and pause['phase'] == 'first' and
+            pause['error'] == 'No space left on device' and counts['BIND'] == 3 and
+            all(counts[key] == 0 for key in ('PACK', 'GATE', 'PAIR', 'SLOT', 'CALLS', 'END')) and
+            all(start[key] == pause[key] for key in ('commit', 'freeze', 'jobs_sha256')), 'not the E42 stop')
+    require(receipts.prefix(evidence, pause) == pause['chunks'] and len(records) == sealed + pause['pending'],
+            'GF continuation count drift')
+    resumed_call = records[sealed]
+    require(all(resumed_call[key] == pause[key] for key in ('case', 'phase', 'command_sha256')) and
+            resumed_call['raw_sha256'] != pause['failed_raw_sha256'], 'not the interrupted GF command')
+    return dict(pause, pin=PAUSE, gap_s=(resumed_call['start_ns'] - records[sealed - 1]['end_ns']) / 1.e9)
 
 
 def verify_labels(plan, jobs, runs, rows, labels):
@@ -43,7 +61,7 @@ def verify_labels(plan, jobs, runs, rows, labels):
         require(entry['id'] == case and all(entry[field] == label[field] for field in fields) and
                 all(row[key] == label[key] for key in keys), 'GF identity, measurement or resolution drift')
         name, arms, _ = trace.decode(jobs['jobs'][case]['command'])
-        require(name == case and label['cell'] == entry['noise_cell'] and label['pair'] == 'ST' and
+        require(name == case and label['cell'] == entry['noise_cell'] and label['pair'] == 'ST' and label['gpu'] == 0 and
                 label['launches'] == [len(arms[arm][2]) for arm in 'ST'] and
                 label['workspace_bytes'] == [int(arms[arm][1]) for arm in 'ST'], 'wrong GF measured launch')
         for phase, keys_by_pair in [('first', ('first', 'clone')), ('repeat', ('repeat', 'clone_repeat'))]:
@@ -81,6 +99,12 @@ def run(pin, write):
             start['freeze'] == proof['receipt_sha256'] and source['forecasts'] == start['prices'] ==
             {'codex-add11': record['predicted_delta']['sha256']}, 'different GF evidence')
     locks = receipts.chunks(evidence, jobs, proof['receipt_sha256'])
+    gate_start = parse(replay.blob(receipts.ADMISSION, 'GF', 'gate.json'))['start']
+    pause = replay.blob(PAUSE, 'GF', 'pause.json')
+    require(pause == replay.blob(pin, 'GF', 'pause.json') and
+            all(start[key] == gate_start[key] for key in ('device', 'probe', 'driver', 'ptq', 'lock')),
+            'GF instrument or pause drift')
+    proof['continuation'] = resumed(evidence, parse(pause))
     events = evidence['records']
     first_call = events[0]['start_ns'] / 1.e9
     require(datetime.fromisoformat(proof['publication']).timestamp() <

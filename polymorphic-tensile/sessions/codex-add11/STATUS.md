@@ -42,17 +42,18 @@ Done:
 - Integrated current base 9c3ef857160 preserving the forecast commits; append-only ledger conflict resolved by importing four CPU11 records via PTQ and verifying the concatenation byte for byte. S13 current.
 - A32: merge c7020bbe629 pushed, P1 and GF forecast replay exact. D19 gaps around the full L7 ledger 189.39/38.43 s. Checkout restored after shared ENOSPC. Retained only required library tables in this cone; asm_full 5.8 GiB → 114 MiB. Masked smoke rerun: 35 suites / 967 passed, 186 s.
 - S15/D22 acknowledged: ≥4 GiB free to start, stop below 1 GiB. No new build or GPU work here. Verified E42 GF pause metadata at 61048af5a47; no labels or partial scoring.
+- A33: S15 recovery exception at 5f8b861d2e3. Added exact E33/E42 prefix checks; E33 receipt and ledger hashes replay. 12 frozen files verified, all post-merge MI300X replays exact. 62 tests / 21 subtests, lint. Smoke timed out under load; unchanged rerun 35 suites / 968 tests passed, 224 s.
 
 Next:
-- Check GF sealed prefix continuity, then full replay only after P7 disclosure. Complete handoff and final history check.
+- Full GF replay including E42 continuity only after P7 disclosure. Complete handoff and final history check.
 
 Blockers:
-- No builder blocker. E42 interrupted the evaluator before case 139 timing. Recovery decision belongs to steering. No prefix inference.
+- No builder blocker. E42 recovery approved for eval11 only. No prefix inference.
 
-Last-updated: 2026-12-17T22:47:39-08:00
+Last-updated: 2026-12-17T22:59:53-08:00
 
 Summary:
-S15/D22 acknowledged. Narrowed this cone by ~5.7 GiB; no D22 refusals.
-GF 81712203437, release 478ec00a243. E42: 138 sealed, 320 pending.
-Only eval11 may resume after clearance. No prefix score; P7 applies.
-A32 no L7 overlap. L3 complete, lanes free. Smoke 35/967 green.
+S15/D22 acknowledged. No D22 refusals. L3 lanes free.
+GF 81712203437, release 478ec00a243, stop 61048af5a47.
+A33: require both prefix hashes and 458 ordered calls. P7 includes L8.
+All 12 freezes verified. Smoke 35/968 green. No builder GPU work.
