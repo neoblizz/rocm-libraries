@@ -1961,3 +1961,102 @@ absolute errors .269589 and .086813. S02 X1-F n=86 canonical absolute
 .209335 and .068292. Use the two medians for endpoint decomposition,
 the canonical observed ratio for scoring (`tools/eval10/score.py:paired`),
 and identify the estimator when comparing. Sent to ga2r12 and steering.
+
+## R128 — S07 draw and D28b code, not an admission
+
+Append `S07@cf1ed359e10 BOUND@07f3c770338` to R120. Masked
+`tools/review12_exposure.py:slurm_draw,slurm_bound,audit` matches
+the D27 source, five-axis closure, X3f ABI, Single f32/f32/f32 GA2
+1→2, parent and fabric pins. S07 origin push 09:00:52 PST > S30
+08:54:09. Seed 12207, 1,260 leads → 160 incumbents, 80 in each of two
+files, post `715191373170`. **363 was before S07**; 425 leads, 203
+components, 424 problems, maximum matching 203 remain. No X1 left.
+
+`07f3c770338:graph/codex-sweep12s/s07-gate-freeze.json:binding`
+targets R124's inv03 M3000100, not the S01–04 binding. Masked
+`tools/review12_snapshot.sh b66ce789e73 env PYTHONPATH=tools:tools/demand python3 -B -m pytest -q tools/sweep12s tools/eval12`:
+55 passed. `tools/sweep12s/replay.py:predict,with_fabric` checks both
+parent endpoints against the independent P1 run and calls
+`tools/eval12/fabric.py:provenance,project` rather than hardcoding FB's
+roster. `tools/sweep12s/score.py:joined,d28b,contrast` and
+`tools/sweep12s/replication.py:decide` require the later registration,
+split by binding and use 12296 in panel then plan order at the D19
+cut. Coverage-only without the optional arm is not a replication. No
+gate, price, timing or decision inferred from a submission.
+
+## R129 — both singleton reporting fixes reproduce
+
+R118 command with `ea01622875c --pool 16 --slurm 4` matches R123,
+P16 separately excluded. This checks the published data; null alone
+is not proof of a declared singleton. `2567b2ac6f9:tools/sweep12p/receipt.py:active,summarize`
+and `graph/codex-sweep12p/active.json:panels` match the R125 procedure:
+27,876 zero / 135,123 assigned-lane observations, sum 5,034,735,
+20.6301% zero and 37.2604% mean busy in dispatch-to-end windows only
+between 07:23:35 and 08:57:19 PST. No imputation between batches.
+
+## R130 — reflected selector is a no-op; service transfer misses every exposed gain
+
+`f1e469b8185:notes/codex-ga2r12.md:H−1` corrects the premise of the
+spec. `tools/model12/pricing.py:calculate,endpoint` uses the split
+helper in either direction via `tools/xcov11/price.py:fallback` and
+`tools/ga3_10/forecast.py:native_post` retains the native bill. Replacing
+that component on geometry despite a different helper is a **new
+transfer assumption**, not a missing S charge. Subtract the native
+term once, retain the existing paid epilogue credit, and check transfer
+on independent primitives before any claim. No H1 seal reviewed yet.
+
+Masked `python3 -B tools/review12_ga2r.py` binds H−1's P01–15/S01–02
+labels to the committed prices, plan and serialized post grids. F1=F0
+and F2=Fp=F2+GA3 at both endpoints for every removal here. F2=F0 on
+1,053 FNUZ rows **only**. P05 `cov12-34466800b5288212` P1=F0 +87.1492%,
+F2 +55.3058% is a pressure change, not evidence of a replaced post.
+
+`tools/busyrate9/post.py:knot,estimate`, `tools/cover11/wire.py:validate`
+and `tools/tcov11/mixed.py` post span: filter by D type, then g=2 extent
+[2^17, 2^24] and 256×4 geometry, without using the symbol as geometry.
+Counts are ceilings before stronger helper or primitive checks.
+
+| Exposed stratum | Type out | Extent out | Width out | Candidates | Resolved gains inside / total |
+|---|---:|---:|---:|---:|---:|
+| Pool | 561 | 19 | 3 | 232 incl. one x4p | 0 / 94 |
+| S01 X1 | 122 | 0 | 0 | 31 | 0 / 45 |
+| S02 X1-F | 25 | 9 | 5 | 47 | 0 / 0 |
+
+Thus A alone cannot add a true call on this exposed set. B (frozen
+Fp8) on 814 pool X1 changes median absolute log error .240979 →
+.077049, but only calls three gains, all wins: 3/94 recall. S01
+three calls, two wins and one unresolved; S02 no calls and no gains,
+so recall is undefined. No held-out conclusion or deployment gate.
+
+## R131 — S34 ranking is budget-dependent even against output area
+
+`afc1fcb1265:tools/steer12/screen_curve.py:load,curve` reproduces the
+displayed percentages. Correct `notes/claude-steer-12.md:S34` to
+**20,257**, not 20,140, non-singleton rows. Two GA2 gain calls, not
+none. P1's first 744 removals capture 182/191 removal gains, **182/201**
+of all gains. 744/20,257 = 3.67% of pairs, not time or verification
+cost. Gain size sums percentage points, not saved latency. Separate
+sorts by machine and GA do not describe partitions of that same queue.
+
+`python3 -B tools/review12_signs.py 2567b2ac6f9 P16 07f3c770338 S04 --screen`
+rechecks seals, resolutions and sign counts. As a post hoc control use
+ascending M×N alone (R127 small-output hypothesis in the GA2 spec),
+same rounded pair budgets, min–max over all cutoff tie orders. Counts
+of resolved gains found; descriptive only, no pooled timing effects.
+
+| Queue | Budget | Pairs | P1 | M×N |
+|---|---:|---:|---:|---:|
+| Removals | 20% | 298 | 110 | 77 |
+| Pool removals | 20% | 237 | 78 | 56 |
+| Slurm removals | 20% | 61 | 32 | 21 |
+| GA2 removals | 20% | 211 | 82 | 90–91 |
+| GA3 removals | 20% | 87 | 37 | 14–15 |
+| Removals | 50% | 744 | 182 | 189 |
+| GA2 removals | 50% | 527 | 139 | 139 |
+| GA3 removals | 50% | 218 | 51 | 40 |
+
+**Product implication.** P1 earns a fresh ranking test at constrained
+budgets, not a zero-shot switch. Half-budget GA2 capture alone cannot
+distinguish P1 from sorting by output area. Preregister the queue,
+cost unit, budget, ties, weighting, baseline and verification rule
+before a disjoint test. R128–131 sent to steering and affected sessions.

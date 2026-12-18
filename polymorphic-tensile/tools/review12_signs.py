@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_signs.py POOL_REV P15 SLURM_REV S04 (revealed sweeps only)."""
+"""Usage: python3 -B tools/review12_signs.py POOL_REV P15 SLURM_REV S04 [--screen] (revealed sweeps only)."""
 
 from collections import Counter, defaultdict
 import json
@@ -9,7 +9,7 @@ import sys
 from review12_score import blob, measurements, require, sha
 
 
-def count(revision, panel, totals):
+def count(revision, panel, totals, removals):
     site = panel[0].lower()
     stem = f'graph/codex-sweep12{site}/{panel.lower()}-'
 
@@ -39,6 +39,9 @@ def count(revision, panel, totals):
         event = Counter(n=1, resolved=int(label['resolved']))
         if label['resolved'] and label['observed'] < 0:
             event['resolved_gains'] += 1
+        if direction == 'removal':
+            removals.append(dict(site=site, ga=ga, p1=prediction, area=row['cell']['M'] * row['cell']['N'],
+                                 gain=event['resolved_gains']))
         if prediction < 0:
             event['calls'] += 1
             outcome = 'wins' if label['observed'] < 0 else 'losses'
@@ -51,14 +54,42 @@ def count(revision, panel, totals):
             ('calls', 'wins', 'losses', 'unresolved', 'resolved_gains')), 'sign counts: ' + panel)
 
 
+def captured(rows, key, limit):
+    boundary = sorted(row[key] for row in rows)[limit - 1]
+    below = [row['gain'] for row in rows if row[key] < boundary]
+    ties = [row['gain'] for row in rows if row[key] == boundary]
+    slots = limit - len(below)
+    return sum(below) + max(0, slots - ties.count(0)), sum(below) + min(slots, sum(ties))
+
+
+def screen(removals):
+    print('Exposed removals only; independent queues. Min/max gains over all cutoff tie orders.')
+    print('site GA rows gains budget pairs P1_min P1_max area_min area_max')
+    for site in ('both', 'p', 's'):
+        for ga in ('both', 2, 3):
+            rows = [row for row in removals if site in ('both', row['site']) and ga in ('both', row['ga'])]
+            if not rows:
+                continue
+            for budget in (.1, .2, .3, .5):
+                limit = max(1, round(budget * len(rows)))
+                print(site, ga, len(rows), sum(row['gain'] for row in rows), budget, limit,
+                      *captured(rows, 'p1', limit), *captured(rows, 'area', limit))
+
+
 if __name__ == '__main__':
+    compare = sys.argv[-1] == '--screen'
+    if compare:
+        sys.argv.pop()
     _, pool, last_pool, slurm, last_slurm = sys.argv
     totals = defaultdict(Counter)
+    removals = []
     for revision, last, prefix in ((pool, last_pool, 'P'), (slurm, last_slurm, 'S')):
         require(last.startswith(prefix) and int(last[1:]) > 0, 'panel cutoff')
         for number in range(1, int(last[1:]) + 1):
-            count(revision, f'{prefix}{number:02}', totals)
+            count(revision, f'{prefix}{number:02}', totals, removals)
     fields = 'n resolved calls wins losses unresolved resolved_gains'.split()
     print('cell', *fields)
     for key in sorted(totals):
         print(key, *(totals[key][field] for field in fields))
+    if compare:
+        screen(removals)

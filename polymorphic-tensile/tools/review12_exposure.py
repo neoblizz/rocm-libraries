@@ -279,6 +279,14 @@ def digits(group):
 
 def slurm_draw(frame, ledger, links, covered, source):
     group, prior = frame['cohort'], frame['history']
+    wire, = frame['extensions']
+    if wire == 'x3f':
+        require(frame['abi'] == 'abi3f' and prior['D28b'].startswith('44482ee7eec') and
+                prior['optional_fabric'].startswith('7b48310691b') and frame['forecast'] == '671aebfb541',
+                'D28b registration pins')
+        for row in frame['rows']:
+            require((row['ga'], row['natural'], row['parts'], row['release']) == (2, 1, 2, 'Single') and
+                    row['cell']['dtype'] == row['cell']['dtypeB'] == row['out'] == 'f32', 'not FB support')
     require(prior['handback'].startswith('2bf65682cc2') and prior['cap'] == 80 and prior['limit'] == 1200,
             'wrong handback or cap')
     subprocess.run(['git', 'merge-base', '--is-ancestor', prior['handback'], prior['tips']['origin/pt/codex-sweep12p']],
@@ -294,8 +302,8 @@ def slurm_draw(frame, ledger, links, covered, source):
         if any(value in ledger[key] for key, value in identities(row).items()):
             continue
         key = '/'.join((row['noise_cell'], row['cell']['dtype'], row['cell']['dtypeB'], row['out']))
-        buckets[row['logic_file']][key].append(dict(row, wire='x1', stratum=key))
-    require(sum(len(rows) for cells in buckets.values() for rows in cells.values()) == prior['eligible'], 'X1 leads')
+        buckets[row['logic_file']][key].append(dict(row, wire=wire, stratum=key))
+    require(sum(len(rows) for cells in buckets.values() for rows in cells.values()) == prior['eligible'], wire + ' leads')
     queues = {name: deque(deque(sorted(cells[key], key=lambda row: rank(row['id'])))
                           for key in sorted(cells, key=rank)) for name, cells in buckets.items()}
     used, selected, counts = set(), [], Counter()
@@ -319,8 +327,8 @@ def slurm_draw(frame, ledger, links, covered, source):
             if cells and counts[name] < prior['cap']:
                 files.append(name)
     require(selected == frame['rows'] and sha(compact([row['id'] for row in selected])) == prior['ordered_ids'],
-            'X1 draw')
-    print(group, 'X1 exact draw', prior['eligible'], '->', len(selected), 'files', len(counts))
+            wire + ' draw')
+    print(group, wire.upper(), 'exact draw', prior['eligible'], '->', len(selected), 'files', len(counts))
 
 
 def partition(frame, jobs):
@@ -568,10 +576,14 @@ def audit(revision, *panels):
                         require(sorted(jobs[case]['forced_gpu'] for case in cases) == lanes, 'C20 lane split')
             elif any(row.get('allocation') == 'X1-F' for row in rows) or 'C9' in current['history']:
                 physical_draw(current, jobs, artifact('eval12/mi300x-coverage')['files'], ledger)
-            elif group.startswith('S') and int(group[1:]) >= 3 and current['extensions'] == ['x1']:
+            elif group.startswith('S') and int(group[1:]) >= 3:
                 require(expand() == current['history']['after'], 'pre-draw closure')
                 coverage = artifact('eval12/mi300x-coverage', current['history']['coverage'])
-                slurm_draw(current, ledger, links, coverage['files'], json.loads(x1_source))
+                wire, = current['extensions']
+                require(wire in ('x1', 'x3f'), 'unreviewed Slurm source')
+                source = (data / f'{wire}-eligible.json').read_bytes()
+                require(sha(source) == artifact(f'eval12/{wire}-d27')['eligible_sha256'], 'Slurm D27 input')
+                slurm_draw(current, ledger, links, coverage['files'], json.loads(source))
         else:
             frame = artifact('eval12/' + panel.lower() + '-plan')
             rows = frame['rows']
