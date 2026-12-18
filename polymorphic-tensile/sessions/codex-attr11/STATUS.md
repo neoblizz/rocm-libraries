@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T1–18 complete. T19 pin fa274607159; T22–25 GA2 primary complete, 6,168 jobs, 2,239 PTQ events. 02:12 steering acknowledged. Base df34e2249c6 merged without rebase.
-Next: GA3 L8, L9, L11 back-to-back. Yield for actual HOLD only (L15). Acquisition stop 04:45; finish by 05:30 PST.
+Done: T1–18 complete. T19 pin fa274607159; GA2 primary and L8 GA3 complete, 7,467 jobs. 02:12 steering acknowledged, yielded to HOLD and resumed. 1,177 smoke tests passed on merged base.
+Next: Finish L9 and L11 GA3, replay, evidence receipt and write-up. Acquisition stop 04:45; finish by 05:30 PST.
 Blockers: None.
-Last-updated: 2026-12-18T02:16:53-08:00
+Last-updated: 2026-12-18T02:25:14-08:00
 
 Summary:
-L9 EA vs F0 +.313 [.124,.492]. Ordering is NOT absent.
-L9 F2+GA3 +.351; paired attenuation −.038 [−.091,+.011].
-L8/L7 attenuation positive; all seven matching wins pay more EA.
-02:12 ACK: GA3 running, yield for evaluator HOLD. No overflow.
+L8 GA3 EA vs F0 −.297 add / +.164 remove. Not universal.
+L8 GA3 removal breaks T14 negative-removal ordering.
+L9 GA2 +.313 [.124,.492]. No established attenuation.
+HOLD respected between ranges 32/33. L9 GA3 running.

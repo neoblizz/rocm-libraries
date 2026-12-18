@@ -1039,3 +1039,34 @@ per-request tax or a deployment rule. T22–25 and `tools/attr11/scorecard.py:co
 HOLD checks at every boundary. Yield only for the evaluator's actual
 window; no L15 labels. First 30 successful chunks cover all 6,168
 primary jobs; 2,239 ledger events including the failed release.
+
+## T26. L8 Float GA3 [measured, exposed]
+
+**Counterexample to extrapolating T14.** Unlike the positive Float
+GA2 additions, total EA change versus F0 is **negative** on Float GA3
+additions. On GA3 removals it is **positive**, unlike all eight original
+removal cells. Fp equals F0. Signs of the corresponding calibrated byte
+associations agree with the request associations. The request evidence
+is conditional on surviving the wave and width-consistency checks,
+especially on removals (30/166 R refusals). Do not turn a sign into a
+universal cost term.
+
+| L8 GA3 | Bodies | R / W / joint | Implied read ρ S / T / Δ | EA / bytes ρ vs F0 | Profile / GHz / all-six GHz |
+|---|---:|---|---|---|---|
+| Add | 267 | 256 / 247 / 239 | +.215 / −.276 / −.404 | −.297 / −.363 | 267 / 90 / 86 |
+| Remove | 166 | 136 / 138 / 118 | +.697 / +.781 / +.752 | +.164 / +.213 | 166 / 112 / 89 |
+
+On paired additions, measured 1.726→1.726 GHz vs F0 1.886→1.857. F0
+level error .082 vs nominal .196, but worse change error .026 vs .014
+and change ρ +.040. Removals: measured 1.613→2.025 vs F0 1.878→2.065,
+level .078 vs nominal .126, change .119 vs .219, change ρ +.329. Of
+418 resolved, no additions win and only one removal does. It remains
+faster in the profile: −.662 work + .602 service = −.060 log cost,
+no GHz support, fewer EA requests. Original −.267. This single case is
+consistent with T17's GA3 work path, not proof of its generality.
+
+`graph/attr11/t19/l8g-{traffic,clocks,mechanisms}.jsonl:1–2`, `l8g-{r,w,c}.jsonl:1–433`,
+`runs.jsonl:31–36`. The evaluator HOLD was seen between ranges 32 and
+33 (controller completion 02:17:26, next start 02:18:17 PST); no long
+HOLD. All free lanes resumed. 7,467 jobs so far; `ptgate smoke` after
+the base merge passed 1,177 tests across 40 suites.
