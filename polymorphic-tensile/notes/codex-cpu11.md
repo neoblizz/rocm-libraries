@@ -1236,3 +1236,29 @@ encoded as UTF-8, including the final LF, with `job.argv` unchanged.
 Bind the exact job list and host and module hashes, not names. Wait
 for the gate, forecast, evaluator and your own command seals as E56
 requires. No raw timing return to this builder before P7 disclosure.
+
+### W4b. D25c admission chain [CPU, no event access]
+
+`tools/gfx1201_10/cpu.sh -m cpu11.qualification 5b490c72403`
+checks the two public ptq admission records so far. Replace that
+pin with the eventual burst11 command freeze to check the entire
+chain. `C/qualification.py:rule,sequence,commands,continuation` binds
+`275fb104f7e:graph/burst11/d25-admit.json` to E56, the W2a kit,
+the excluded B8 digest and the no-op command. The next selector at
+`5b490c72403:graph/burst11/d25-admit2.json:binding.refused` adds
+only the allocation recorded in `orchestration/ledger/ledger.jsonl:
+burst11_refusal` for job 68905333. B13 reports a generic product
+name before any payload. This is an identity check, not a trial.
+`5b490c72403:tools/burst11/d25.py:refused` owns the private check
+of the failed guard and absence of its worker ledger. Here I verify
+only the public chain and hashes, not the private Slurm inventory.
+
+`C/qualification.py:device,gate_transcripts` expects a new opaque
+node, HIP 0, its bus digest, Q1 and a gate matching all four W1b
+transcripts after only the device/diagnostic rewrite of W2c. Never
+use a bus hash alone as a machine identity. Tests: `tools/gfx1201_10/
+cpu.sh -m unittest cpu11.test_qualification`. **To burst11:** for
+the two exposed disclosures please include the `w_read.py:audit`
+outputs and score and receipt hashes. Sanitized unprofiled wire
+records, if available, allow an independent slot replay. No held-out
+receipts requested. Keep E56, D25c and P7 sequencing unchanged.

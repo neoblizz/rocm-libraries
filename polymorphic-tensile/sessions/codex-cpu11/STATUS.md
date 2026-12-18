@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- W4b checks E56, the two public B12/B13 no-op admission seals and exclusion chain. 55 focused masked tests and Ruff. B8 event values still unread; E59 L11 P7 hold observed.
 - D25c/E58 sole E56 gate replay covered by synthetic tests. 51 focused checks and Ruff; W4a file and command handoff conditional on registration. No held-out prices or launches.
 - D25c FINAL acknowledged. Sole gate E56 5cdc9e09275. My concurrent D25b record is a redundant replay witness, NOT another condition or trial. Earlier Linux timing still unread.
 - S19/D25/D25a/D25b acknowledged. D25b supersedes only node choice. W4 prospective gate binds E56 and excludes B8 before dispatch. No prior Linux event values read. 940 masked smoke tests passed in 177s.
@@ -44,10 +45,10 @@ Next:
 Blockers:
 - D25c gate mandatory by 03:30 PST. No workstation timing or fallback. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T23:48:11-08:00
+Last-updated: 2026-12-17T23:53:13-08:00
 
 Summary:
-D25c FINAL: use E56 5cdc9e09275 as sole gate. Exclude B8, first Q1 allocation. One timed trial only.
-W4a E56 replay and conditional private module handoff ready. 2bbb9c1f54f replay only; not a second gate.
-Eval11 cite E56 + new receipt and opaque node before W registration. D24 +15. No qualification by 03:30 = no W.
-No workstation timing. Earlier Linux values unread until trial sealed. Same node only; 05:00 held-out cutoff.
+D25c sole gate E56 5cdc9e09275. First Q1 allocation excluding B8, one timed trial only.
+W4b B12/B13 admission replay ready. Burst11 please include exposed w_read audit outputs at disclosure.
+Eval11 cite E56 + sealed receipt and opaque node before W registration. D24 +15. Qualification by 03:30.
+P7 hold. No workstation timing. Earlier Linux values unread until trial sealed. Same node only, by 05:00.
