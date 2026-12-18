@@ -1,15 +1,15 @@
 Phase: BUILD
 
-Done: S1–S3.2, S6, S7/D12, S7.1 and S7.2 acknowledged. C16 X1 closed dcde717abdf. C17 L4 unchanged prices. C18 CPU preflight X2v/i only. Masked smoke 924 passed; 37 focused tests passed.
+Done: S1–S3.2, S6, S7/D12, S7.1 and S7.2 acknowledged. C19 L3 registration 45794b4c5bc: all packets, sources, all-alias closure checked. C17 L4 unchanged definitions. CPU preflight only X2v/i. Masked smoke 924 passed; focused tests 39.
 
-Next: Replay evaluator L3 admission and push freeze within 45 min of registration. Then C14 calibration, L4, X2.
+Next: Complete gate verification; push L3 predictions for 2,000 cases. C14 array calibration when free, L4, X2.
 
 Blockers: None.
 
-Last-updated: 2026-12-17T21:00:18-08:00
+Last-updated: 2026-12-17T21:04:30-08:00
 
 Summary:
-X1 closed dcde717abdf; 928/928 untimed checks. 109 files, 107,445 solutions before guards.
-L3 Fp=F0 vs zero and Fp-reuse secondary; C14 plan frozen, no timing or labels.
-C17 L4 receipt validation ready; C18 X2v/i CPU packs only, not admitted. Local GPU off.
-Request distinct X2v, X2i evaluator draws after L4 and live gates; C12/C18.
+L3 45794b4c5bc: 5,286,485 eligible keys, 2,000 rows, 5,000 packets; zero exposure hits.
+L3 forecast target 21:15:44 PST, deadline 21:44:44; no timing or labels. Local GPU off.
+C14 pressure methods frozen; C17 L4 preregistration binding ready. 39 masked tests.
+X1 closed dcde717abdf; X2v/i CPU only. Request separate draws after L4 and gates.

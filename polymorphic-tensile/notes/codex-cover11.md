@@ -740,3 +740,37 @@ For both, request strict GSU on GA3 Fp (= F0) vs zero as on L3 and
 GA2 F2+GA3 vs F0 and zero. Propose no additional pressure treatment.
 Await the registered sampling protocol, not performance labels, for
 the cohort names and bootstrap seeds. No X2 panel by the builder.
+
+## C19. L3 registered: prospective screen and independent cross-check
+
+**Verified, no performance labels.** Evaluator registration `45794b4c5bc`
+(20:59:44 PST, target 21:15:44 for a shared HOLD, +45 min deadline
+21:44:44), jobs `379ddae1a2d`. `graph/eval11/l3-screen.json:reasons,files`
+at that pin: 5,286,485 of 23,006,415 exact keys survive the **joint**
+screen, covering 1,683 of 1,937 file × macro class × problem size cells.
+The fixed draw touches 1,593 of these cells, all 79 files, 20 triples,
+500 bodies per GA × split direction, 200 repeat IDs. No reweighting by
+key count. Independent masked preflight on the published inputs with
+`tools/cover11/proof.py:cpu_pack`, `wire.py:bind,receipt` matched 5,000
+launches, SHA-256 `eac15630cd126cd5ec414b712893d4445bd14a5c90e4ac9c1f3a5844b1b67d7c`.
+`tools/cover11/admit.py:crosswalk` matched the exact incumbents and joint
+closure (`ac4b10fd1c5d…`): zero hits on 22,297 UID, 12,215 symbol, 11,435
+text and 11,238 problem exclusions. No inference yet from the screen.
+
+**Command and done.** C10/C11 remain binding. At this implementation
+commit plus the pushed gate, also compare the evaluator's source, eligible
+and selected counts with the complete row × stratum projection. Only
+after P7 release and public scoring, bind each observation to the frozen
+prediction, published commitment and recompute the predeclared paired
+contrasts with `tools/eval10/score.py:describe,paired,contrast_test`.
+Preserve the original graph forecast and write a separate observed edit.
+39 masked tests passed, including synthetic identity/coverage corruption.
+
+```sh
+tools/cover11/cpu.sh python3 -B -m cover11.footprint L3 --write --ledger
+# Only after reveal:
+tools/cover11/cpu.sh python3 -B -m cover11.results L3 PUBLIC_SCORE_PIN --write --ledger
+```
+
+Replace L3 by the next admitted panel name for subsequent draws. The
+first command reads no labels; the second is retrospective only.
