@@ -13,8 +13,8 @@ from graph_origami.evidence import parse, require, sha
 from perfwave9.panel import compact, save
 
 
-def specimen(choices, kernels, blocked):
-    """First small, aligned eligible exact key in each available GA mode. No timing or cost inputs."""
+def specimen(choices, kernels, blocked, *, edge=None):
+    """First bounded exact key per GA mode, optionally requiring a partial or full tile."""
     supported = {index: item['recipe']['size']['globalAccumulation'] for index, item in kernels.items()
                  if not inventory.schedule(item, blocked)}
     wanted = set(supported.values())
@@ -28,6 +28,8 @@ def specimen(choices, kernels, blocked):
         item = kernels[index]
         reason, row = inventory.candidate(shape, item, blocked)
         if reason != 'eligible':
+            continue
+        if edge is not None and edge != bool(rows % row['cell']['MT0'] or cols % row['cell']['MT1']):
             continue
         row['logic_file'] = 'gfx942/GridBased/' + item['filename']
         macro = census.prior.macro_class(row['cell']['MT0'], row['cell']['MT1'])
@@ -49,10 +51,14 @@ def draw(tag, names):
         for job in inventory.tables([name]):
             header, items, choices = inventory.load(job)
             tables[job[2]] = header
-            for row, kernel in specimen(choices, items, blocked):
-                require(row['uid'] not in kernels, 'duplicate proof UID')
-                selected.append(row)
-                kernels[row['uid']] = kernel
+            for edge in ((False, True) if name == 'GradB' else (None,)):
+                for row, kernel in specimen(choices, items, blocked, edge=edge):
+                    require(row['uid'] not in kernels, 'duplicate proof UID')
+                    selected.append(row)
+                    kernels[row['uid']] = kernel
+            if name == 'GradB':
+                require(len({row['body'] for row in selected if row['release'] == name}) == 2,
+                        'missing full or edge tile proof')
         require(len(tables) == len(releases.groups(releases.extension(name))[name]), 'missing tables')
         manifests[name] = dict(images=images, tables=tables)
     require(selected and {row['release'] for row in selected} == set(names), 'empty exposed release')

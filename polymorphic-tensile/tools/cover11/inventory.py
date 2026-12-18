@@ -26,6 +26,15 @@ SOURCE = {'fp8': 'f8n', 'bf8': 'b8n'}
 
 def types(problem, extension='x1'):
     left, right, dest = (TOKEN[problem[side + 'Type']] for side in 'abd')
+    if extension == 'x2g':
+        require(left == right == dest == 'bf16' and problem['cType'] == 'BFloat16'
+                and problem['computeInputTypeA'] == problem['computeInputTypeB'] == 'BFloat16'
+                and not problem['transA'] and problem['transB'] and problem['stridedBatched'] and not problem['groupedGemm']
+                and problem['computeType'] == 'Float' and problem['useGradient'] and problem['useBias'] == 1
+                and problem['biasSrcWhiteList'] == [1] and 'BFloat16' in problem['biasDataTypeWhiteList']
+                and problem['activationType'] == 'None' and problem['useScaleAlphaVec']
+                and not (problem['useE'] or problem['useScaleAB'] or problem['useScaleCD']), 'wrong B gradient ABI')
+        return left, right, dest
     if extension == 'x2i':
         require(left == right == 'i8' and dest == 'i32' and problem['cType'] == problem['computeType'] == 'Int32'
                 and problem['computeInputTypeA'] == problem['computeInputTypeB'] == 'Int8'
@@ -83,6 +92,8 @@ def index_table(job):
                               mapping_sha256=sha(encode(size)), adaptive_nt=size['adaptiveGemmNTAB'],
                               sync_per_wg=size['synchronizerSizePerWG'], scale_ab=first['useScaleAB'],
                               scale_cd=first['useScaleCD'], mbsk=state.get('MbskPrefetchMethod', -1), limits=limits)
+        if name == 'GradB':
+            kernels[index].update(gradient='B', bias_workspace=size['workspaceSizePerElemBias'])
     header = dict(file=filename, source=entry['source'], table=sha(table_file.read_bytes()), image=sha(image_file.read_bytes()),
                   kernels=len(kernels), bodies=len(bodies), keys=len(picks))
     cache = CACHE / name
@@ -119,9 +130,14 @@ def schedule(item, blocked):
             not all(internal[key] for key in ('gsu', 'wgm', 'staggerU', 'useUniversalArgs'))):
         return 'control_word'
     sizes = {2: 156, 3: 176} if item['release'] == 'Int8' else {2: 188, 3: 208}
+    depth = 32
+    if item['release'] == 'GradB':
+        if mode != 2 or item['gradient'] != 'B' or item['bias_workspace'] != 4 or size['globalSplitU'] != 1:
+            return 'unbound_gradient'
+        sizes, depth = {2: 160}, 16
     if item['abi']['packed'] != sizes[mode] + 16 * item['scale_cd']:
         return 'packet_length'
-    if item['threads'] not in (128, 256) or size['matrixInstruction'] != [16, 16, 32, 1]:
+    if item['threads'] not in (128, 256) or size['matrixInstruction'] != [16, 16, depth, 1]:
         return 'matrix_or_workgroup'
     if any(cache_hint(size, side) for side in 'AB'):
         return 'outside_zero_hint_contract'
@@ -138,6 +154,17 @@ def candidate(shape, kernel, blocked):
         row['cell']['dtypeB'] = kernel['dtypeB']
         row['scale_ab'], row['scale_cd'] = kernel['scale_ab'], kernel['scale_cd']
         row['band'] = '/'.join([kernel['dtype'], kernel['dtypeB'], kernel['out'], row['layout']])
+        if kernel['release'] == 'GradB':
+            row['gradient'] = kernel['gradient']
+            info = row['cell']
+            if (row['ga'], row['natural'], row['parts']) != (2, 1, 2) or info['batch'] != 1:
+                return 'gradient_split', None
+            row['bias_bytes'] = 2 * info['N']
+            row['bias_workspace'] = 2 * kernel['bias_workspace'] * info['N']
+            padded = 8 * row['tiles'] * info['MT0'] * info['MT1']
+            if (padded + row['bias_workspace'] > library.strata.PREFERENCE
+                    or 8 * info['M'] * info['N'] + row['bias_workspace'] > library.strata.SPACE):
+                return 'gradient_workspace', None
     return reason, row
 
 

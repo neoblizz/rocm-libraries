@@ -1211,3 +1211,62 @@ override on persistent kernels (`tensilelite/SolutionStructs/Solution.py:3303–
   launches, close exposure aliases and freeze a separate panel. No such
   witness or counterfactual here: **delta unavailable**, not a prediction
   of zero, and no change to the canonical graph.
+
+## C37. X2g two-output proof contract [before any GPU dispatch]
+
+**Claim, C9/S1 item 6.** On a static BF16 NT GA2 1→2 launch, the side
+output is a **column reduction of B** and not input bias. The exact same
+library index must write D and B-gradient on both paths. No timings.
+This tests representation and correctness only. L7 is a separate C29/E25
+request, conditional on steering, proof success and E21 disclosure.
+
+**Verified CPU.** `tools/cover11/inventory.py:types,index_table,schedule,candidate`
+and `tools/cover11/wire.py:identity,validate` bind all 4,678 entries to
+one source with 143,664 keys and 1,472 ELF symbols. There are 619 eligible
+schedules before problem or exposure (3,591 split refusals, 458 cache
+hint, 10 matrix/workgroup). `graph/cover11/x2ga-plan.json` records the
+two exposed witnesses: first eligible bounded full and partial tile
+keys in table order (`tools/cover11/proof.py:specimen,draw`). All six
+packets bound, SHA-256 `c9892a7916e7a9c02ef95ccf017c0b7ae223b4d8cf1b1641d65685e3d7553580`.
+Masked tests: 66 passed, including 14 in `tools/cover11/test_gradient.py`;
+Ruff clean. C36 replay also matched (`96e275994309…`).
+
+**ABI and oracle.** `tools/cover11/gradient.patch:pack.cpp,Packet,Problem,compareBias,Arm`
+extends the eval10 harness. Require batch one, no E or activation, B
+source, BF16 output type including bias, 160 B main / 120 B PostGSU,
+tag 5 at offsets 112 / 24 respectively. S has no scratch; T reserves
+the two padded FP32 tile planes plus `8*N` bytes of bias scratch (C29).
+For even K let `q` be its largest power of two ≤ K. In units of 1/32,
+the exact test uses row/column factors `a=1+i%7`, `b=1+j%5`, with
+complementary multipliers 1 and 2 (A doubles on the last `q/2` indices);
+B is negative on the first `(K-q)/2`. Each signed product has magnitude
+`a*b/512`, giving `D=a*b*q/512` and `dBias=3*b*q/64` exactly. Require
+both results at every element, repeatability under changed poison,
+finite and nontrivial output, identical D rows/columns where protected
+and identical bias entries for identical B columns. Keep the standard
+four gate rows per arm but **require both buffers** to pass before
+reporting the combined status. Repeat equality is tested per element,
+not by comparing combined hashes alone.
+
+**Command.** Pin the commit introducing `tools/cover11/gradient.patch`
+after `88614f6173c`; C9 already built GradB. Locally mask as above;
+pool command environment per C6. Compile and pack with `ptpool.sh nogpu`.
+
+```sh
+tools/cover11/cpu.sh tools/cover11/packer.sh x2g
+tools/cover11/cpu.sh python3 -B -m cover11.inventory --only GradB
+tools/cover11/cpu.sh python3 -B -m cover11.proof plan x2ga --only GradB --write
+tools/cover11/pool.sh build abi2g
+tools/cover11/pool.sh pack abi2g x2ga
+tools/cover11/cpu.sh python3 -B -m cover11.proof jobs x2ga --write
+```
+
+**Done.** Commit and push jobs and their digest before live verification.
+Only after HOLD lifts, on free devices 6–7 with C6 metadata, use
+`tools/cover11/pool.sh run abi2g x2ga x2gacheck` and the same with
+`fetch` at that jobs pin. Require all 16 compound checks and matching
+launches. No silent case removal; report a refusal on failure. On success,
+run `tools/cover11/cpu.sh python3 -B -m cover11.coverage --extension x2g --write --ledger`
+and `tools/cover11/cpu.sh python3 -B -m cover11.report x2g --previous x1 x2v x2i --write`.
+Publish full exclusions and the guard by 04:00 PST. No held-out dispatch
+by the builder.

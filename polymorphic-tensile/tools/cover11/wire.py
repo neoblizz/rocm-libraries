@@ -19,11 +19,15 @@ def extension(frame):
 
 
 def abi(frame):
-    return {'x1': 'abi1', 'x2v': 'abi2v', 'x2i': 'abi2i'}[extension(frame)]
+    return {'x1': 'abi1', 'x2v': 'abi2v', 'x2i': 'abi2i', 'x2g': 'abi2g'}[extension(frame)]
 
 
 def transport(row):
     cell = row['cell']
+    if row['release'] == 'GradB':
+        require(row['gradient'] == 'B' and cell['dtype'] == cell['dtypeB'] == row['out'] == 'bf16',
+                'wrong gradient transport')
+        return row
     if row['release'] == 'Int8':
         require(cell['dtype'] == cell['dtypeB'] == 'i8' and row['out'] == 'i32', 'wrong integer transport')
         return row
@@ -51,7 +55,7 @@ def identity(row, kernel):
                 *recipe['size']['macroTile'][:2], recipe['size']['depthU'])
             and row['tiles'] == prod(-(-cell[key] // cell[tile]) for key, tile in [('M', 'MT0'), ('N', 'MT1')]),
             'wrong problem or tiling')
-    scale = {'x1': 'Scalar', 'x2v': 'Vector', 'x2i': ''}[releases.extension(row['release'])]
+    scale = {'x1': 'Scalar', 'x2v': 'Vector', 'x2i': '', 'x2g': ''}[releases.extension(row['release'])]
     require(cell['dtype'] == kernel['dtype'] == inventory.TOKEN[recipe['types']['a']]
             and cell['dtypeB'] == kernel['dtypeB'] == inventory.TOKEN[recipe['types']['b']]
             and row['out'] == kernel['out'] == inventory.TOKEN[recipe['types']['d']]
@@ -60,6 +64,11 @@ def identity(row, kernel):
             and row['scale_cd'] == kernel['scale_cd'] == (row['out'] in inventory.SOURCE), 'wrong scale contract')
     require(row['natural'] == cell['GSU'] and row['parts'] == (2 if row['natural'] == 1 else 1)
             and row['natural'] in ((1, 2) if row['ga'] == 2 else (1, 2, 4, 8)), 'not the registered split')
+    if row['release'] == 'GradB':
+        require(row['gradient'] == kernel['gradient'] == 'B' and row['layout'] == 'NT'
+                and (row['ga'], row['natural'], row['parts']) == (2, 1, 2)
+                and row['bias_bytes'] == 2 * cell['N'] and row['bias_workspace'] == 8 * cell['N'],
+                'wrong B-gradient side output')
 
 
 def validate(row, kernel, arm, item, main, post):
@@ -68,19 +77,24 @@ def validate(row, kernel, arm, item, main, post):
     parts = item['gsu']
     strides = [rows, rows * cols]
     padded = 4 * row['tiles'] * cell['MT0'] * cell['MT1'] * parts if parts > 1 else 0
+    gradient = row['release'] == 'GradB'
+    if gradient and parts > 1:
+        padded += row['bias_workspace']
     require(main['natural'] == row['natural'] and main['gsu'] == parts and main['space'] == padded
             and main['width'] == kernel['threads'] and main['groups'] == row['tiles'] * parts
             and main['symbol'] == row['symbol'] and bool(post) == (parts > 1 and row['ga'] == 2),
             f"{row['id']} {arm} main geometry or allocation")
     integer = row['release'] == 'Int8'
     alpha = 1 if integer else 0x3f800000
-    scales = [] if integer else [7, 0, 8, 0] + ([9, 0, 10, 0] if row['scale_cd'] else [])
+    scales = [] if integer or gradient else [7, 0, 8, 0] + ([9, 0, 10, 0] if row['scale_cd'] else [])
     destinations = [4 if parts > 1 else 3, 0, 4 if post else 3, 0]
     tail = [3, 0, 6, 0, 0] if row['ga'] == 3 else []
     words = [1, item['control'], item['traversal'], main['groups'], rows, cols, 1, depth, 1, 0, 2, 0,
              depth if row['layout'][0] == 'T' else rows, rows * depth,
              cols if row['layout'][1] == 'T' else depth, cols * depth, alpha, 0]
     epilogue = [0] * 5 if integer else [0, 0, 5, 0, 0] + [0] * 4
+    if gradient:
+        epilogue = [0, 0, 5, 0, 7, 0]
     words += destinations + strides * 2 + scales + epilogue + tail + [0] * 8
     require(main['raw'] == words and len(words) * 4 == kernel['abi']['packed'], f"{row['id']} {arm} main packet")
     if post:
@@ -88,6 +102,8 @@ def validate(row, kernel, arm, item, main, post):
         bias = [] if integer else [5, 0]
         expected = [3, 0, 4, 0, 3, 0] + bias + scales + [0, 0, alpha, 0, 0, 0, 0] + strides * 3
         expected += ([] if integer else [0]) + [rows, cols, 1, parts] + [0] * (7 if integer else 6)
+        if gradient:
+            expected = [3, 0, 4, 0, 3, 0, 5, 0, 0, 0, alpha, 0] + strides * 3 + [0, rows, cols, 1, 2] + [0] * 7
         require(post['natural'] == row['natural'] and post['gsu'] == parts and post['space'] == padded
                 and post['raw'] == expected and post['width'] == 256 and post['groups'] == -(-rows * cols // span),
                 f"{row['id']} {arm} PostGSU packet")
