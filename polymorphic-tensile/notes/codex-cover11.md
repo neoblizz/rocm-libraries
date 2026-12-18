@@ -1135,3 +1135,79 @@ Fp = F0 on 3,786 endpoints. Median predicted GA3 Fp +78.0263%
 (34/1,401 predicted gains), GA2 F2+GA3 +64.7919% (7/492 gains,
 492 unprofiled outputs). This completes the three E21 predictions,
 without pressure extrapolation to integer kernels or any refit.
+
+## C36. S10 selector census and phase-12 boundary [verified CPU; design]
+
+**Reproduction.** E28 receipt `b25c445f234:graph/eval11/l6-release.json`
+(`54ac31793bab…`) binds C35 `701bd89a9fe`, pushed 21:45:01 PST. C28
+L6 replay matched all three files. Independent of pricing, run
+`tools/cover11/cpu.sh python3 -B -m cover11.unkeyed` to replay the S10
+count (`--write --ledger` on first publication). `tools/cover11/unkeyed.py:inspect,schedules,shape_gate`
+rechecks all 311 hashes against C2, reads `LibraryType` and `PerfMetric`
+from the contents and rejects a non-null exact or range table. The
+ledger entry `cover11-unkeyed`, `graph/cover11/unkeyed.json` (`96e275994309…`)
+and `graph/edits/codex-cover11-unkeyed.json` agree. No GPU and **no
+additional admitted files**. Counts are entries, not distinct bodies.
+
+| Directory / mode | Selector / metric | Files | Solutions | Keys | Source GSU |
+|---|---|---:|---:|---:|---|
+| FreeSize, dense | FreeSize / DeviceEfficiency | 156 | 10,312 | 0 | 5,429 × 1; 4,883 × 2–32 |
+| FreeSize, grouped | FreeSize / DeviceEfficiency | 39 | 28,721 | 0 | 28,721 × 1 |
+| StreamK | Prediction / ExperimentalStreamK | 100 | 35,373 | 0 | 35,373 × 0 |
+| Experimental/MLPNet | MLPClassification / ExperimentalMLP | 16 | 3,512 | 0 | 3,512 × 0 |
+| **Total** | | **311** | **77,918** | **0** | |
+
+**Verified in the source** (paths below relative to `projects/hipblaslt/tensilelite/`).
+`tensilelite/LibraryIO.py:fillSolutionDefaults,parseLibraryLogicData`
+uses `DefaultSolution` before global defaults. Using the same
+`tensilelite/ExecutionPolicy.py:normalize_execution_policy_with_defaults`
+resolves the selectors and restores 34,150 inherited GSU=1 entries in
+FreeSize. All 39,033 are `None/StaticGrid`. Of the dense subset, only
+33 files / 1,719 entries match L's **source** predicate and another
+5 / 2,171 X1 (355 + 2,171 respectively at GSU=1). That is a place to
+look for real dispatches, not 3,890 selected kernels. Source GSU is not
+a resolved launch (`src/ContractionSolution.cpp:1819`); the X1 adapter's
+`tools/cover11/inventory.py:schedule` also excludes fixed GSU > 1.
+
+Both experimental selectors normalize to **StreamK/StaticGrid**,
+non-atomic, not DynamicWorkQueue, Hybrid or an ordinary grid. See
+`tensilelite/ExecutionPolicy.py:_translate_legacy_streamk_selectors,requiresPartialReduction`.
+`SupportUserGSU` is true in 492 Prediction and all 3,512 MLP rows;
+the remaining 34,881 explicitly say false. This does **not** legalize
+4,004 edits: generator derivation forces GSU=0 and disables the user
+override on persistent kernels (`tensilelite/SolutionStructs/Solution.py:3303–3308`).
+
+**Design / decision.** Not a small ABI widening. Retain C8's refusal.
+`tensilelite/SolutionLibrary.py:540–556` attaches different selectors:
+
+* **FreeSize:** `include/Tensile/FreeSizeLibrary.hpp:79–111,141–159`
+  neither ranks nor returns a default best. Require the unmodified
+  application dispatch or persisted incumbent algorithm and full path
+  through the serialized library. Check actual problem and preference,
+  artifact, predicates, index/UID, ELF text, symbols, workspace and all
+  packets. A debug matching tag alone is insufficient (`include/Tensile/ExactLogicLibrary.hpp:334–365`).
+  For dense witnesses only, rebind and gate the *same* static strict
+  split; grouped witnesses also need the group list/order, user argument
+  arrays, offsets, aggregate grid, workspace and checking of every output.
+* **Prediction and MLP:** a trace would have to bind the actual selector,
+  mode, model, candidate map and final dispatch, not the first YAML row or
+  a reranking here. `include/Tensile/PredictionLibrary.hpp:findTopSolutions`
+  has a ranking path; `include/Tensile/MLPClassificationLibrary.hpp:131–198`
+  maps model outputs through `libraryLogicIndex` and filters candidates.
+  `include/Tensile/ContractionProblem.hpp:1261–1273`,
+  `include/Tensile/ContractionProblemPredicates.hpp:ExperimentalStreamK,ExperimentalMLP`
+  and `include/Tensile/ExactLogicLibrary.hpp:294–311` show why activating
+  an experimental mode would change the target population. Neither is a
+  control or replacement for the tuned GridBased incumbent.
+* **Edit on an active parent:** require its serialized S launch. Generate
+  T on that parent with `TileProcessingStrategy=StreamK`, pin the actual
+  assignment policy and replace S's K split by partitions, not GSU ×
+  partitions. Bind S and T code, resolved worker grid, iteration ranges,
+  flags, partials, fixup/reduction and optional queue packets. See
+  `src/StreamK.cpp:StreamK::Static::calculateKernelArgs,StreamK::usePerTileSplit`
+  and `src/ContractionSolution.cpp:794–822,948–1116`. A witnessed persistent
+  S instead needs a distinct policy contrast. Before timing either, extend
+  the serializer, bitwise gate and same-parent Origami cost path for those
+  launches, close exposure aliases and freeze a separate panel. No such
+  witness or counterfactual here: **delta unavailable**, not a prediction
+  of zero, and no change to the canonical graph.
