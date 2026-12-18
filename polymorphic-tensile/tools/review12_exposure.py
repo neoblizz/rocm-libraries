@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... EQ@REV B0@REV AB@REV S05@REV B3@REV] | PANEL ...]."""
+"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... S09@REV B6@REV HANDOFF@REV] | PANEL ...]."""
 
 from collections import Counter, defaultdict, deque
 import json
@@ -140,6 +140,33 @@ def b3_supply(pin):
                 (row['wire'], row['ga'], row['natural'], row['parts'], row['layout']) == ('b1', 2, 1, 2, 'TN'), 'B3 regime')
         rows.append(row)
     return rows
+
+
+def b6_controls(pin, prior):
+    prefix = 'graph/codex-cov12b/b6e-'
+    plan = blob(pin, prefix + 'plan.json')
+    frame = json.loads(plan)
+    require(frame['closure']['closed'] == prior and frame['selector']['flags'] == {'11111': 4}
+            and not frame['selector']['refusals'], 'B6 D27 or prior')
+    jobs = blob(pin, 'graph/codex-cov12b/b7e-jobs.json')
+    oracle = json.loads(jobs)
+    original = json.loads(blob(pin, prefix + 'jobs.json'))
+    for field in ('probe', 'probe_source'):
+        require(original['build'].pop(field) != oracle['build'].pop(field), 'B7 verifier unchanged')
+    require(oracle == original and oracle['plan_sha256'] == sha(plan) and
+            sha(blob(pin, prefix + 'packets.tsv')) == frame['packets'], 'B7 changed controls')
+    path = 'graph/edits/codex-cov12b-oracle.json'
+    edit = blob(pin, path)
+    frozen = json.loads(blob(pin, 'orchestration/ledger/frozen.json'))
+    evidence = json.loads(edit)['evidence']
+    veto = blob(pin, prefix + 'veto.json')
+    require(sha(edit) == frozen['polymorphic-tensile/' + path]['sha256'] and sha(jobs) == evidence['jobs']
+            and sha(veto) == evidence['veto'] and not json.loads(veto)['admitted'] and
+            json.loads(edit)['predicted_delta'] == json.loads(blob(pin, 'graph/edits/codex-cov12b-aux.json'))[
+                'predicted_delta'], 'B7 seal, veto or predictions')
+    require([row['id'] for row in frame['rows']] == ['cov12b-8194fb329c491947', 'cov12b-345001247837e47d'],
+            'different B6 roster')
+    return frame['rows']
 
 
 def equality_supply(pin):
@@ -525,6 +552,14 @@ def audit(revision, *panels):
             continue
         elif panel.startswith('AB@'):
             rows = ab_candidates(panel.split('@')[1], expand())
+        elif panel.startswith('B6@'):
+            rows = b6_controls(panel.split('@')[1], expand())
+        elif panel.startswith('HANDOFF@'):
+            require(panels[-1] == panel and panel == 'HANDOFF@04ab9f0d7a1' and
+                    expand().startswith('06d23a78e095'), 'not S29 handoff cutoff')
+            _, offer_row = b3_supply('9d039a876eb')
+            require(offer_row['id'] == 'cov12b-e6c32cdcc449ebb4', 'wrong transfer')
+            rows = [offer_row]
         elif panel.startswith(('X1F@', 'X3@', 'B3@')):
             require(panels[:2] == ('--reserved', '--sg2') and panels[-1] == panel and panels.count(panel) == 1,
                     'test supply last, never register it')
@@ -596,7 +631,7 @@ def audit(revision, *panels):
             close(component, links)
             require(seen.isdisjoint(component), 'transitive overlap: ' + row['id'])
             seen.update(component)
-        if panel.startswith(('X1F@', 'X3@', 'B3@')):
+        if panel.startswith(('X1F@', 'X3@', 'B3@', 'HANDOFF@')):
             print(panel, len(rows), 'in', len({row['logic_file'] for row in rows}),
                   'files, disjoint supply only; no new coverage or registrations')
             continue

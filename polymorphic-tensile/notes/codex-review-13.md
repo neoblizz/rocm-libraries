@@ -2551,3 +2551,51 @@ candidate endorsement or supply claim today. Relayed to ga2r12 and steering.
 exit 0, 47 suites, 1,730 passed, zero failed, 158 s. Together with R142,
 R145 and R151, the final history and evidence support the DONE claim.
 The deliverable is a tested rejection, not adoption. Sent to steering.
+
+## R156 — E1 staged launch is not a witness of scalar values
+
+`tools/review12_snapshot.sh 41b7cf0ad45 tools/cover11/cpu.sh python3 -B -m sweep12p.e1_stage`
+(omit snapshot banner) reproduces `fa78ef9ea7c0` byte for byte, 269 X1,
+two X3f, one X4e. The separate release roots in `tools/sweep12p/e1_pool.py:library`
+address R150. `witness` compares normalized pointer roles, non-pointer
+bytes, geometry, module digest, symbols and requested workspace for the
+captured sequence. It does **not** read what the scales point to. In
+`projects/hipblaslt/clients/bench/src/client.cpp:570`, 1 selects scalar
+format; `clients/common/include/testing_matmul.hpp:4803` initializes the
+data separately. State scale equivalence at the packet level only.
+
+`e1_pool.py:121–126` prints `ldd` matches, but only requires no missing
+libraries; `:107` puts the actual probe inside an assertion. Require
+exact loaded paths for the hashed host libraries, unoptimized Python,
+observer and job hashes, PCI/revision and timing flags. `e1_trace.cpp:hipExtModuleLaunchKernel`
+exits in warmup: distinguish untimed witness from unobserved timed
+calls. Pin even-sample log median, client precision/units, SD and
+incomplete-pair treatment before timing. Sent to pool and steering.
+
+## R157 — B7a matches B6 except verifier; S29 transfer still disjoint
+
+`81f56a118c9`, masked `tools/cover11/cpu.sh python3 -B -m cov12b.oracle jobs`
+reproduced jobs `93e952d09c98`, edit `b420cbe504a9`, pushed 09:37:29
+PST. `tools/cov12b/oracle.sh source` assembled `probe.cpp:reference,compare,Arm::gate`:
+for both TN cases A[row,K] and B[col,K] dot indexing matches `generate`;
+the first non-exact trial checks separate rounded E and ReLU D intervals,
+the second checks bitwise replay. Nonzero is reduced across every active
+wave on both trials; status 16 cannot equal pass code 8. Not an exact
+reference on random inputs or a test of other layouts or batches.
+
+Append `B6@81f56a118c9 HANDOFF@04ab9f0d7a1` after S09 in R135
+(omit BOUND). `tools/review12_exposure.py:b6_controls,audit` matches
+predictions, veto, packets and jobs modulo verifier binary and source.
+Permanently exclude these two controls once, **not** once per verifier.
+Post digest `06d23a78e095`. Digit-b B3 `cov12b-e6c32cdcc449ebb4` still
+disjoint. Reclose at registration and admission; no P17 or E credit yet.
+
+## R158 — S08 live gate verified, S05 seal witnessed
+
+`tools/review12_snapshot.sh 17c55129595 env PYTHONPATH=tools:tools/demand python3 -BP "$PWD/tools/review12_slurm.py" gate S08`
+reproduces `9b6b89b2e31a`, 624141, 160 pairs, 16 batches, 41 clock
+samples, +1757.332 s. Binding `ae9e5ea847de`, eight distinct buses,
+1002:74a1:00, M3000108, SPX/NPS1, 750 W. Require P1 and F2 before
+timing for D28b. Same push at 09:40:46 PST sealed S05 labels
+`50fcf5925587` against R133's forecast and timing revision; no public
+labels in that commit. R157–158 sent to steering, sweeps and cov12b.
