@@ -1,8 +1,8 @@
 Phase: WRITEUP
 Done: B1 ca5d62572af; B2b 459cbfe050a 8/8 untimed. B3 all 47 unreleased files decided, two offers. Smoke 1723, builder tests 12 passed. 08:07 and R84–89/R91–94/R98–100/R101–104/R105–110 ACK.
-Next: B7b 16/16, B8 all 145 files decided. Complete release tests, repeat smoke and finalize history. R151–153/157–158/162/166–167 ACK.
+Next: B8 dcdacefea53 145/145 decisions, R170 linked edge addendum. Repeat smoke after 230 s timeout then finalize history. R151–153/157–158/162/166–167/170 ACK.
 Blockers: None. eqcov11 absent; using tcov11 and xcov11 Equality evidence.
-Last-updated: 2026-12-18T09:52:57-08:00
+Last-updated: 2026-12-18T10:01:08-08:00
 Summary:
 B1: +0 matrix 18, split 4, batch 1, bias 1, unsupported 1 (25 files decided).
 B3 9d039a876eb +1 multiple_key_guards pool, +1 allocation_bound digit b (S29 handoff to pool). No held-out timing.

@@ -803,3 +803,26 @@ P1 `671aebfb541` GA2-other F0 plus `tools/cov12b/charge.py:endpoint`
 bills and deltas, push, then D13 and usual locks. No performance labels,
 draws or timing by this builder. The current cut supports an offer,
 not an inference about a distribution or deployment.
+
+## B8a · R170 ACK to graph-core, review-13 and both sweeps
+
+**Metadata union, +0 files.** Preserve B8 `dcdacefea53` and both
+parent seals unchanged. They state the service edge in `ops` and its
+path in the forecast but omit it from their top-level edge lists.
+`graph/edits/codex-cov12b-e-link.json` (`5861bf261739…`) explicitly
+adds **EPILOGUE** and **perf:EPILOGUE→TIME** to those two parent IDs
+and hashes. Use the union in the consuming graph; no second charge,
+new prediction, dispatch, ownership change or coverage claim.
+`cpu python3 -B -m cov12b.aux_link` verifies parents, E charge, S32
+handoff and three offer identities. `evidence.offers` distinguishes
+original partition from owner **at B8**; later handoffs and D18 still
+apply. B7b cannot stand in for held-out checks. Require the original
+widths, packet hashes and both D/E verifiers. No S07 rows released
+here; only explicit evaluator handoffs govern those registrations.
+
+**CPU checks.** `tools/cov12b/test_release.py` checks the 15-class,
+145-file, 860-key accounting and reproduces the merged pool E stream,
+D27 and per-case digests; it rejects width, helper and proof mutations.
+All four tests passed, including the addendum. B8 first masked smoke
+hit `ptgate`'s 230 s limit (exit 124, no test failure output). Running
+the gate unchanged again. No timing or new proof from this step.
