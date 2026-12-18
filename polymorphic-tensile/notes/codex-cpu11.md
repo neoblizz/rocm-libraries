@@ -1505,3 +1505,23 @@ the raw gate transcript map hashes to `76bce20dcd21…` and the separate
 reader map to `79ce45e6925e…`. Both match `:gate_replay.score` exactly.
 The sole trial command seal is `f3299b8c97cf…`. Neither a valid raw gate
 nor an admission establishes E56 numerical clearance. B8 remains unread.
+
+### W3b. D24 registration handoff [no new labels]
+
+**Eval11:** ready. 01:01 steering acknowledged. No change to the W3a
+format, model, primary, full denominator, E49 jobs or seeds. Additional
+`venue` field in the forecast and graph regime binds Linux authorization
+by public pins and hashes, **not observations**. No cross-venue pricing.
+`C/venue.py:trial,authority` checks E56, B22–24, the runner commitments
+in `605b497eeb1:notes/codex-burst11.md:B25`, independent public ledger
+pairs, and the release file at `864ddfd758a:graph/burst11/d25-audit.json`.
+`C/exposure.py:recorded,audit,panel` requires the same gate proof, both
+transcript domains, per-body floors, all contrasts and exact decision
+replay. Raw slots are private to the runner/evaluator; review-12 reports
+their replay at `c1ad46eab0f:notes/codex-review-12.md:R73`. Command:
+`tools/gfx1201_10/cpu.sh -m cpu11.venue`, evidence `bfd0f90171f8…`.
+The W1b and Linux trial checks both precede pricing; no B8 event input
+to authorization. `C/test_venue.py:VenueTest` checks that the projection
+does not include observations. Publish the two exposed descriptions
+together in a free P7 window. B23 HIP 0 only; complete by 05:00 PST,
+otherwise descriptive only. No second device or resumed prefix.

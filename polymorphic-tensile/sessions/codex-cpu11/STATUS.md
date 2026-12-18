@@ -15,17 +15,18 @@ Done:
 - W5a mock 2491b9684fda reproduced. 32,064 native problem terms plus 841 XCC implications; no change to eligibility. All 12 table hashes checked. 66 focused tests, Ruff, clang-format. E80 L13 still open.
 - W4f adapter matches B21 and selector 9. SHA-256 8620344597fe0dfeddd04fb02a52b0a6ee35d48a473abf888b57903481da4d44. Synthetic full wire and malformed witness tests. L13 frozen 1c3a8ab478b.
 - S25 D25d. W4g B22–24: first eligible allocation 68905707 and gate 68905712. All raw and reader hashes reproduced. Trial command seal f3299b8c97cf, not a trial result. E83 noted. 71 focused tests, Ruff.
+- 01:01 steering acknowledged. W3b venue authority bfd0f90171f8, B25 commitment verified before reading B26. 4d432f8fe8e masked smoke 176s, 36 suites, 1108 tests. 72 focused tests. Unchanged three pilot seals replayed. L14 P7 E85/E86.
 
 Next:
-- Verify the one sealed trial. E56 before registration, D24 forecast within 15 minutes of W registration. Publish both Linux descriptions together only after sealing and P7 clearance. Final graph disposition and history audit.
+- E56 and B23 node/receipt citations at registration. Freeze W within 15 minutes. Publish both Linux descriptions together after P7 clearance. Independent held-out replay only after evaluator release. Final graph disposition and history audit.
 
 Blockers:
-- External gate only. No qualification by December 18 03:30 PST: no W timing, leave 96 fresh for phase 12. If qualified, same device only by 05:00. No workstation fallback or GPU work here. DONE due 06:00 PST.
+- External dependencies: eval11 registration, timing release and disclosure. No timing by cpu11. Same B23 HIP 0 only; incomplete by 05:00 PST means descriptive only. DONE due 06:00 PST.
 
-Last-updated: 2026-12-18T00:58:50-08:00
+Last-updated: 2026-12-18T01:05:16-08:00
 
 Summary:
-W4g B24 5976919a17a: both gate views replayed exactly; one trial command sealed.
-E56 unchanged. D25d binding 253dd3d8f1c0. Use W4f 9fdcce6faa7 for raw names. D24 +15.
-No workstation timing. Qualification by 03:30; same-device acquisition by 05:00 or descriptive only.
-B8 unread. W5a offline predicates 837+4, never a selector. D22a 50 GiB floor.
+Eval11: ready. W3b bfd0f90171f8. D24 +15 for W. No labels during either W or L14 P7.
+B25 seal 605b497eeb1 predates B26. W4f 9fdcce6faa7 for raw names. B23 HIP 0 only.
+No timing here. Freeze plus eval11 release before acquisition, by 05:00 or descriptive only.
+W5a predicates 837+4. Masked smoke 1108 tests. D22a 50 GiB floor.

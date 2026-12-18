@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 import re
 
-from cpu11 import evaluate, forecast, pilot, pilot_score, registration, supply, w2, wire
+from cpu11 import evaluate, forecast, pilot, pilot_score, registration, supply, venue, w2, wire
 from graph_origami.evidence import ROOT, encode, git, parse, publish, require, sha, unique, verified
 from perfwave9.panel import compact
 
@@ -47,6 +47,8 @@ def registration_inputs(revision):
     pin = git('rev-parse', '--verify', revision + '^{commit}')
     git('merge-base', '--is-ancestor', E46, pin)
     git('merge-base', '--is-ancestor', pin, 'origin/pt/codex-eval11')
+    qualified = venue.authority()
+    require(venue.committed(qualified['release']) <= venue.committed(pin), 'registration before Linux clearance')
     controls = clearance()
     require(int(git('show', '-s', '--format=%ct', controls)) <= int(git('show', '-s', '--format=%ct', pin)),
             'registration before disclosure')
@@ -65,7 +67,8 @@ def registration_inputs(revision):
     require(sha(compact(proofs)) == plan['proofs_sha256'], 'different W proof map')
     require(all(plan[key] == evidence[key] for key in ('roster_sha256', 'paths_sha256', 'support_sha256',
                                                        'cases_sha256', 'jobs_sha256')), 'different W supply')
-    return plan['rows'], jobs, proofs, dict(evidence, registration=pin, plan_sha256=sha(raw), control_release=controls)
+    return plan['rows'], jobs, proofs, dict(evidence, registration=pin, plan_sha256=sha(raw), control_release=controls,
+                                          venue=qualified)
 
 
 def prices(cases, jobs, proofs):
@@ -88,9 +91,10 @@ def run(revision, write):
                     scope='all', ids=list(rows), rows=rows, **evidence)
     publish(HELD, compact(document), write)
     edit = forecast.graph_edit('E46 held-out single-start, all registered bodies', forecast.PILOT, HELD, rows, PRIMARY)
-    edit['regime'].update(registration=evidence['registration'], plan_sha256=evidence['plan_sha256'])
+    edit['regime'].update(registration=evidence['registration'], plan_sha256=evidence['plan_sha256'],
+                          platform='native Linux ROCm 7.1, B23 HIP 0 only', venue=evidence['venue'])
     edit['predicted_delta']['sha256'] = sha(compact(document))
-    for module in (registration, evaluate):
+    for module in (registration, evaluate, venue):
         path = Path(module.__file__)
         edit['evidence'][str(path.relative_to(ROOT))] = sha(path.read_bytes())
     publish(EDIT, encode(edit), write)
