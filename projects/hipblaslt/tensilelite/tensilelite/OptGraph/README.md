@@ -22,6 +22,8 @@ An edit ID hashes that row without `id`, encoded by `dumps` as UTF-8.
 `exact_index` is the zero-based file row; `solution_index` is the **YAML-local**
 slot referenced by that row. As in `MatchingLibrary.FromOriginalState`, this is
 positional: a duplicated `SolutionIndex` label cannot overwrite another slot.
+Invalid slots and non-integer dimensions are input errors. An exact row with
+a zero or negative extent retains its identity in `unresolved`, without an edit.
 Stored names are preferred, with TensileLite naming as a fallback.
 An installed library can renumber solutions and regenerate names. Confirm the
 installed index and symbol before verification; never launch on a file index alone.

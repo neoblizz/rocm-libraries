@@ -9,20 +9,25 @@ Done
 - Matched Track A's positional solution lookup, including both shipped duplicate-label rows. Canonical edit IDs, exact ordinals, optional UIDs and CU counts guarded. Release 259/259, four-edit C report unchanged.
 - ACK 11:31 steering (one review tip, same disk limits, merge only on announcement) and 11:33 R183/R184. Fixed the wave, duplicate-key and empty-plan issues with regressions. 259/259 masked CTests. Pre-merge live A/B/C rehearsal on BBS: identical reports across two seeds, four candidates, three queued.
 - All 72 gfx942 Equality plans, 8,711 actual A edits, 17,422 scores, zero errors; identical bytes after R183/R184. Unsupported is not a tie. See notes for coverage, not accuracy.
-- ACK R188 and 11:40 steering: merged c63dcede76c (A/B) at bbd953f03d1, no rebase. E1b no verdict, E1c replaces it. Merged A BBS row replay 8/8 OK; duplicate-label file 246/252 OK, six simulator refusals.
+- ACK R188/R190 and 11:40 steering: merged A/B. E1b no verdict, E1c replaces it. Merged A BBS row replay 8/8 OK; duplicate-label file 246/252 OK, six simulator refusals.
+- ACK 11:43: the pre-push pull replayed unpublished merged commits. Left duplicates intact and merged 85552ad114e at 7848f6d366c with its exact contract. Verified ancestry; only B differs. From here: direct fast-forward pushes, no rebase. Fresh default-off masked CTest 253/253, no header, CLI or exports.
+- ACK R193/R194/R196 + 11:48: merged c5ebfcae325 at 932a2b5b108 and pushed directly. Integrated A/B/C real BBS mock report a65ed3fd5a60 matched review across two seeds. Static 233/233, UBSan ten CLI tests plus 17,422 scores passed.
+- Secondary CPU probes: both backends on two shipped list-format gfx1201 slots. The prior adapter mistook fused GemmA2A for ordinary GEMM; now all four gfx950 fused probe scores are unsupported. Release 259/259.
+- ACK 11:51 independent review and R200–202. B-1 fixed: unsupported (null numbers, field-specific reason) for stock GSU and non-gfx1250 WGM. Accuracy not applicable. New supported-pair medians and 260/260 masked CTests. All earlier stock OK zeros superseded.
+- ACK R207, B-1 at 97627207f3e passed review. B-3/5/6: refuse unpriced reductions and closure changes, report occupancy floor, test strict inputs and file output. 261/261 passed. Replay: 197 null-buffer additions at 173 slots, not 175 exact edits; no guessed GA.
 
 Next
-- Merge candidate 5d63aa6b6e4: decode mixed inputs and require exact row, stored UID and solution name for legacy YAML without a kernel name; 790 additional OK scores, no previously OK prediction changed.
+- Merge candidate 6cd15ff6f78: B-3/5/6 closure, reduction and fallback guards; includes B-1 at 97627207f3e (R207).
 - Track C: configure shared/origami with -DORIGAMI_BUILD_EDIT_DELTA_CLI=ON, run <build>/origami-score [--backend all|origami-analytical|formocast] [--repo-root DIR], JSON stdin -> stdout. Requires Python development headers, nanobind and PyYAML.
-- Recheck default-off build and masked sanitizer cases. Pick up C when steering announces its merge and repeat the full dry run.
+- B-4: deterministic input, source and hardware provenance. Recheck end-to-end after integration.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-18T11:42:45-08:00
+Last-updated: 2026-12-18T11:58:38-08:00
 
 Summary:
-Merge candidate 5d63aa6b6e4: mixed FP8 and legacy UID coverage. Release 259/259 passed.
-ACK R188 + 11:40: merged c63dcede76c. E1b no verdict; no device work here.
-8,711 A edits: 5,655 OK stock (all zero), 5,932 OK simulation (5,250 nonzero).
-No blockers. Next: default-off validation and integrated A/B/C mock run after C lands.
+Candidate 6cd15ff6f78: B-3/5/6 guards, includes B-1 at 97627207f3e. ACK R207.
+261/261 masked Release passed. 8,711 stock refusals, 5,735 OK simulation.
+197 null-buffer additions in 173 source slots unsupported; no hand-selected reduction.
+Next B-4 provenance and integration replay. No GPU work.
