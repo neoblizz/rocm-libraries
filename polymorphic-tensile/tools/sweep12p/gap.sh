@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Usage: PT_POOL_HOST=... tools/sweep12p/gap.sh P07 (stop ahead of P07's D13 window).
 set -euo pipefail
+echo 'Generic F1 stopped by steering; targeted work requires separate registration.' >&2
+exit 0
 cd "$(dirname "$0")/../.."
 [[ $1 =~ ^P[0-9]{2,3}$ ]]
 data=$HOME/pt-data/codex-sweep12p

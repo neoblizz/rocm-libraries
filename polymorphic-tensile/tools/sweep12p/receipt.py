@@ -75,7 +75,7 @@ def checkpoint(panel, step, queue):
                f"D19: {report['D19']}. {coverage} {utilization}")
     heading = f'## {panel} {step} · {now:%H:%M:%S} PST'
     status = SESSION / 'STATUS.md'
-    status_lines = ['Phase: BENCH', 'Done: D18, D19/R50 and P0 ACK. ' + panel + ' ' + step + '.',
+    status_lines = ['Phase: BENCH', 'Done: D18, D19/R50, P0, R66–68 and 08:00 no-filler ACK. ' + panel + ' ' + step + '.',
                     'Next: ' + queue, 'Blockers: Fresh supply and binding limits; no retuning.',
                     'Last-updated: ' + now.isoformat(), 'Summary:', coverage, utilization,
                     f'{now:%H:%M} PST: {panel} {step}; latest revealed {latest}.', queue]
