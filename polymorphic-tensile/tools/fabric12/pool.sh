@@ -12,7 +12,7 @@ pool() { ssh -o BatchMode=yes -- "$PT_POOL_HOST" "$@"; }
 check='test ! -e "$HOME/pt-locks/pool/HOLD" && test "$(df -B1 --output=avail "$HOME" | tail -1)" -ge 4294967296'
 case "$*" in
     stage)
-        tools/cover11/cpu.sh python3 -B -m fabric12.control stage "$local_dir"
+        HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES='' PYTHONPATH=tools python3 -B -m fabric12.control stage "$local_dir"
         tar -C "$local_dir" -czf - . | pool "$check && umask 077 && mkdir -p pt-data/codex-fabric12 && mkdir '$remote' && cd '$remote' && bash ~/pt-pool/ptpool.sh nogpu timeout 90 tar -xzf -" ;;
     'run 24'|'run 22')
         status=0

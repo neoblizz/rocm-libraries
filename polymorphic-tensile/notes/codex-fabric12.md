@@ -153,3 +153,11 @@ chunk. `tools/fabric12/control.py:binding,locked,run`,
 F0; `pool.sh run 24` followed by `pool.sh run 22` on the same GPU. Check
 HOLD before each chunk, then release to the other queued work. The
 workstation only compiled and replayed under a mask; HARNESS_DB unset.
+
+**Staging amendment, before any dispatch.** `a8832f072f7` reached origin;
+the nested `git ls-remote` in `tools/fabric12/control.py:stage` failed
+host verification in the user namespace before creating a snapshot. No
+host-key override. Run the Git-only export in the normal namespace with
+HIP hidden by environment (`tools/fabric12/pool.sh:stage`). Neither the
+compiler, replay nor smoke loses the device mask. Re-freeze with only
+the shell digest changed. Same binary, predicted values, guards and queue.
