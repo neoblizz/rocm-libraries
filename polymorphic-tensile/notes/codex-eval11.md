@@ -4,6 +4,13 @@ Paths below are relative to `polymorphic-tensile/` unless otherwise noted.
 This session registers and measures **one forced edit on the same incumbent**.
 It does not produce forecasts, choose a kernel, change a price or tune a parameter.
 
+**Results guide.** E97 indexes the eleven primary-pool GSU panels and
+their 133 measured files. E18, E29, E39, E58, E65, E72, E83 and E92
+give the detailed ladders. E75–77 explain the whole L12 refusal. E55
+is the interrupted workstation disclosure, not a scored panel. E88–96
+cover the separate single-device Linux W experiment. All paths under
+`graph/eval11/` use lower-case panel prefixes.
+
 ## E1. Proposed claim and command, December 17, 2026, before drawing
 
 **Proposed to steering and builders.** Keep `notes/codex-eval10.md:E1,E24,E34`:
@@ -2624,3 +2631,62 @@ second wave. Report sum of the eight job windows separately from the
 span including gaps. No time-resolved busy trace on B23: idle only
 checked at admission, never inferred from clock samples. No label
 read or release in E96.
+
+## E97. Primary MI300X results index, A through L14 [audited]
+
+**The model helps estimate cost; this is not a feature-enablement
+policy.** No method in any registered noise cell here met the S9.4
+condition for a dispatch candidate. `graph/eval11/mi300x-coverage.json`
+maps each of the **133 measured logic files** to its panels and their
+body counts. It counts each of **13,014** independent first passes
+once, not the **1,316** same-GPU repeats. This is observed coverage,
+not the size of the bindable library or an estimate for unsampled files.
+
+The comparison is the candidate's median absolute log error minus
+the reference's. Brackets are percentile 95% intervals from 10,000
+paired body draws; the individual pass rule is upper < 0. No combined
+test. Resolved counts and clocks use **all** rows of each panel,
+not only its primary cell. Time and idle use `perfwave9/trace.py:windows`;
+see the corresponding `*-score.json:windows.ptq` for the coarser bracket.
+
+| Panel | Files | Resolved / total | Seconds / idle % | Primary cell (n) | Contrast | Difference [95%] |
+|---|---:|---:|---:|---|---|---|
+| A | 20 | 310/310 | 32.14 / 14.65 | GA3 (303) | PA − Fp | −.00492 [−.06466, +.03977] |
+| A, same suite | — | — | — | GA2 (7) | PA − (F2+GA3) | +.00103 [+.00014, +.00724] |
+| L3 | 79 | 1948/2000 | 141.84 / 13.50 | GA3 (1000) | Fp − zero | −.18053 [−.20011, −.16613] |
+| L4 | 79 | 1954/2000 | 147.38 / 12.92 | GA3 (1000) | Fp8 − F0 | −.03537 [−.04489, −.02605] |
+| L5 | 5 | 1977/2000 | 97.14 / 17.94 | GA3 (1486) | Fp − zero | −.25964 [−.28153, −.23896] |
+| L6 | 4 | 1875/1893 | 81.83 / 11.78 | GA3 (1401) | Fp − zero | −.24428 [−.26984, −.21417] |
+| L7 | 1 | 380/384 | 24.38 / 35.50 | GA2 (384) | (F2+GA3) − Fp | −.06812 [−.07930, −.05459] |
+| L8 | 4 | 1894/2000 | 346.27 / 26.17 | GA3 (433) | Fp − zero | −.23227 [−.25922, −.20819] |
+| L9 | 8 | 1905/1927 | 104.59 / 26.21 | GA3 (1822) | Fp − zero | −.37873 [−.41455, −.34024] |
+| L11 | 1 | 403/405 | 14.76 / 14.76 | GA3 (405) | Fp8 − zero | −.42679 [−.46632, −.36669] |
+| L13 | 5 | 26/32 | 3.79 / 10.81 | GA2 (32) | (F2+GA3) − F0 | −.00755 [−.02684, +.00454] |
+| L14 | 6 | 62/63 | 5.32 / 6.49 | GA3 (54) | Fp − zero | −.32777 [−.51279, −.23634] |
+
+**Descriptive counts, not a new sign test.** 12,734 resolved (97.85%);
+12,262 slower, 472 faster. Of 9,612 additions, **24/9,455** resolved
+ones were faster (0.25%); of 3,402 removals, **448/3,279** (13.66%).
+This reproduces steering S30 `8dbb3fb79ef`. A high hit rate on additions
+alone would be weak evidence of gain prediction. The same files can
+contribute different incumbents to two panels; the file column must
+not be added. L10 unused, no row of L12 included or made fresh again,
+and no pooling of GF, W, controls or second-machine replications.
+
+**Audit.** At `91274cfb63f` reran `masked python3 -B -m eval11.score
+"$panel"` without `--write` on **all eleven**. Byte-exact score and
+graph replays. Per-arm Δ vs zero, rank intervals, signs and gains:
+`*-score.json:summaries,cells`; exact first/repeat labels and edit
+identities: `*-labels.jsonl`, `*-plan.json:rows`, `*-packets.tsv`.
+`masked python3 -B -m eval11.coverage --write` and replay without
+`--write` give `4795bd6891ef…`. `tools/eval11/coverage.py:inventory,panel`
+checks hashes against the ledger, graphs, labels, trace and receipt,
+then `registry.py:crosscheck` finds zero UID, symbol, body or problem
+intersections with the through-L2 history, no duplicate ID or identity
+across the whole scored set. Retain `*-disjoint.json` for the stronger
+panel-specific proof closures, including E60's retrospective caveat.
+
+**D21c acknowledged.** E41 kit unchanged for burst11, first D21b-
+passing scheduler allocation, no MI325X substitution; 04:00 allocation
+stop and 05:00 completion. B23 unaffected. S31 `14e8db3dff6` notes
+the prospective SK3 domain. No L15 work without S25 steering.
