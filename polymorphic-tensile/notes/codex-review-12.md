@@ -587,3 +587,29 @@ seed 11007. Gate, A/A clone and price verification still required.
 six images including `8*N` split workspace for the B-gradient side
 output, and all 16 compound gates. Two exposed proof bodies, not a
 held-out result. Require their aliases in L7's history.
+
+## R35 — GF price and clone verified before timing
+
+`tools/review11_local.py 2c607a49e9f 59816f18632 81712203437`.
+All 229 STU commands have identical S and U payloads, masks and
+dispatch shapes. ST digests and map, grids, partial bytes and all
+F0/zero ratios reproduce. Unsplit endpoint equals raw stock;
+`81712203437:tools/add11/g1_price.py:51` requests only resolved fixup,
+without clock override. No U price. This does not yet establish local
+timing validity or repeatability.
+
+R33 figures for the registered GA3 mask: model vs always-slower hits
+913 vs 909 of 975, 1,405 vs 1,417 of 1,466, 1,336 vs 1,345 of 1,385;
+gain hits/calls 20/40, 9/33 and 11/34, respectively. Only the first
+count is ahead. Source: R33 scorecards, `methods.*.gains` and
+`always_slower.hits`; cross-check `b15a217b9c8:notes/codex-cover11.md`
+resolution denominator check.
+
+## R36 — W0 closes one regime, not both
+
+Masked replay of `509a089fb0b:tools/cpu11/supply.py:census` reproduced
+`graph/cpu11/w-supply.json` exactly. Reserving the GF supply, the W
+budget gives 43 multi-start matches from 129 keys and 266 single-start
+matches from 997. Multi fails 96 even before support and control losses.
+Do not pool starts or count keys as bodies. Only single is provisionally
+viable. Require W1, exposed controls, GF reclosure and separate P7.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_local.py [GF_REVISION] (released rosters only; CPU)."""
+"""Usage: python3 -B tools/review11_local.py [GF_REVISION [JOBS_PIN PRICE_PIN]] (CPU only)."""
 
 from collections import Counter, defaultdict
 import json
@@ -61,7 +61,40 @@ def supply():
     return eligible, limit
 
 
-def check(revision=None):
+def prices(revision, jobs_pin, price_pin, rows, packets):
+    from review11_prices import audit
+
+    price = audit(revision, 'GF', price_pin, 'graph/add11/gf-prices.json')
+    jobs = json.loads(blob(jobs_pin, 'graph/eval11/gf-jobs.json'))
+    raw = blob(price_pin, 'graph/add11/gf-components.jsonl')
+    require(sha(raw) == price['components_sha256'] and price['methods'] == ['F0', 'zero'] and
+            jobs['bound_map_sha256'] == price['bound_map_sha256'], 'GF forecast')
+    bills = {row['case']: row['arms'] for row in map(json.loads, raw.splitlines())}
+    require(bills.keys() == jobs['jobs'].keys() == rows.keys() and len(bills) == len(raw.splitlines()), 'GF bills')
+    hashes = defaultdict(list)
+    for record in packets.decode().splitlines():
+        case, arm, *_, data = record.split()
+        hashes[case, arm].append(sha(bytes.fromhex(data)))
+    for case, row in rows.items():
+        command = jobs['jobs'][case]['command'].split()
+        start, middle, end = [command.index(name) for name in 'STU']
+        require(command[start+1:middle] == command[end+1:-2] and set(command[-2:]) == {'ST', 'SU'}, case)
+        for arm, field, index in [('S', 'natural', start), ('T', 'parts', middle)]:
+            charge = bills[case][arm]
+            parts = row[field]
+            expected = 8 * row['M'] * row['N'] * parts if parts > 1 else 0
+            require(charge['gsu'] == parts and charge['grid'] == row['tiles'] * parts and
+                    charge['partial_bytes'] == expected and charge['packet_sha256'] == hashes[case, arm] and
+                    charge['cycles'] == price['rows'][case]['cycles'][arm][0] and
+                    (parts > 1 or charge['cycles'] == charge['raw_stock_cycles']), case)
+            require(command[index+1:index+6] == ['1', str(0 if arm == 'S' else parts), '0', '3', str(row['index'])]
+                    and encoded(int(command[index+6])) == row['uid'] and
+                    command[index+11] == hashes[case, arm][0] and
+                    (parts == 1 or command[index+15] == hashes[case, arm][1]), case)
+    print('GF clone, grid, debit and command hashes verified')
+
+
+def check(revision=None, jobs_pin=None, price_pin=None):
     candidates, limit = supply()
     if not revision:
         return
@@ -99,6 +132,8 @@ def check(revision=None):
                        for arm, field in [('S', 'natural'), ('T', 'parts')] for helper in range(1 + (row[field] > 1))},
             'missing launch')
     print(len(images), 'bound packets', Counter(row['natural'] for row in rows.values()))
+    if jobs_pin:
+        prices(revision, jobs_pin, price_pin, rows, packets)
 
 
 if __name__ == '__main__':
