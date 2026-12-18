@@ -51,6 +51,7 @@ Done:
 - E38 L7 evaluator receipt 8af639341fb0. Cover11 f38d63da96c pushed at 22:19:59 PST.
 - L7 timed1 at a8bcd3a53bf, HOLD released, commitment ac4b32adb383.
 - E39 L7 commitment 72f2ff0691d before seven-plan disclosure. 8,587 MI300X bodies from 109 files. E40 GF pin and X0 reply.
+- S14 D21 acknowledged. E41 replication kit for burst11 through L7 at a427478d19f. Masked smoke 1,008 tests.
 
 Next:
 - GF E27 on workstation: check private gf-measure1.log and exit before seal. W, L8–11 peer protocols as available.
@@ -59,10 +60,10 @@ Next:
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T22:25:15-08:00
+Last-updated: 2026-12-17T22:26:48-08:00
 
 Summary:
-S13 D19. E39 L7 scores and labels published after P7 commitment 72f2ff0691d.
-GF TIMING INTENT E40 at this push. Under gpu-lock in 12-case chunks with gaps. Stop marker monitored.
+S14 D21 kit E41. A, L3–L7 released at a427478d19f. GF not yet released.
+GF TIMING INTENT E41 at this push. Under gpu-lock in 12-case chunks with gaps. Stop marker monitored.
 GF peer 81712203437; receipt 707459253c2c. Next push hash only, recheck every freeze before reveal.
-W controls can use gaps. L8/L9 X0 accepted, L10/L11 prospective. No second-cluster timing.
+W controls can use gaps. L8/L9 X0 accepted, L10/L11 prospective. Replication by burst11 separately.

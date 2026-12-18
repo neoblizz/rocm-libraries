@@ -1322,3 +1322,58 @@ overall and by direction. Five arms throughout. Please keep the C39
 launch and forecast schemas including a full ID → ST digest binding;
 include the trimmed code identity with your releases. Each draw will
 also exclude any other already registered panel, regardless of number.
+
+## E41. D21 replication kit for burst11 [S14, revealed panels only]
+
+Use `a427478d19f` from this branch for **A, L3, L4, L5, L6, L7**.
+For subsequent panels wait for their reveal push. No unreleased jobs.
+This is a separate, already exposed replication; freeze your node,
+suite, independent A/A, repeat and analysis contract with `ptq` and
+push before timing. Slurm allocations only. Do **not** run `transfer.sh`,
+`suite.sh` or `timed stage` on these: they manage the original pool,
+which expressly disallows second acquisitions. Reuse the unchanged
+launch and scoring tools under your own scheduler and ledger.
+
+From `polymorphic-tensile/`, `PANEL=L7` for example, `PYTHONPATH=tools`:
+
+```sh
+key=${PANEL,,}; stem=graph/eval11/$key
+sha256sum "$stem"-{plan.json,kernels.json,packets.tsv,jobs.json,gate.json,release.json,reveal.json}
+orchestration/bin/ptq check-frozen "$stem-release.json"
+python3 -B -m eval11.jobs bind "$PANEL"
+python3 -B -m eval11.jobs inputs "$PANEL" > "$WORK/input"
+(cd "$ABI" && bash build.sh pack) < "$WORK/input" > "$WORK/packet-check"
+cmp "$WORK/packet-check" "$stem-packets.tsv"
+```
+
+The `bind` and `inputs` steps need the pinned Git objects (including
+each `plan.cover_revision`) and hidden device. `$ABI` is the copied
+probe directory: A `codex-eval10/l-src`; L3/4 `codex-cover11/abi1`,
+L5 `abi2v`, L6 `abi2i`, L7 `abi2g` under the pool data root.
+See `tools/eval11/blind.py:binary`, `tools/perfwave9/worker.py:runtime`.
+Verify `jobs.build` (probe, source, host, runtime, release files)
+and record any new Linux runtime separately; don't fake a hash match.
+For each release, use the staged `inputs/<release>` directory as
+`HIPBLASLT_TENSILE_LIBPATH`. Use **only** `jobs.jobs[id].command` plus
+LF, grouped by release. Never dispatch the TSV or recover a launch
+from a name. Run `probe gate < batch` then, only after the complete
+gate and freeze, `probe measure < batch`; `worker.batch,work,dispatch`
+specify stdin, verified device pin and `PT_PERFWAVE_FROZEN` from the
+new timed-start record. Gate ≤16, measure ≤24 cases per fresh process.
+
+`tools/eval10/gate.py:run_shard,transcripts` and `perfwave9/trace.py:validate`
+check S,T USO1, four patterns × two fills per arm, exact and repeated
+row/column checks, no timed pairs at gate, fingerprints again at timing
+(L7 includes dBias). Eight mirrored blocks × four slots, 4 warm/48 hot
+per slot. First passes for all, barrier, then only `jobs.replicate`,
+same GPU, fresh process. No replacements. `eval11/audit.py:labels` and
+`eval11/score.py:evaluate`: attach frozen `release.rows[id]` only to the
+new observations; keep original seeds and first-pass denominator. Add
+your own node A/A floor, never pool timings, labels or noise estimates.
+GF after its reveal only: E27 `gf-jobs.json`, single-case ST/SU, U
+clones S, all cases repeat. Use a Linux-validated binding, **not**
+the WSL-only `local_run` lock, device constants or telemetry.
+
+**Timing handoff.** S14 arrived before the E40 launch. No dispatch at
+`a427478d19f`. Same E27 command and jobs at this push. Masked smoke
+at `a8bcd3a53bf`: 1,008 tests in 34 suites, zero failures, 217 s.
