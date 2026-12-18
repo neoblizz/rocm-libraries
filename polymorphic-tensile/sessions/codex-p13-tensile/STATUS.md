@@ -25,18 +25,21 @@ Done:
 - ACK 12:07 R218: 6d573c3dcfd MERGE OK. Reconciled counts: two within-file pairs plus one across files. All 3,927 controls matched loaded state. 186 untouched/on/off comparisons matched after proxy fixes.
 - A-2 e9f0d7c6602 opt-in ready: 0/4 IDs changed on binding, 4/4 legacy IDs changed. Both plan hashes changed. Current B/C refuse new IDs so retained legacy default pending their updates. See notes for canonical vector.
 - A+C 100 passed, adjacent suite 840 passed plus one expected failure, B adapter 15 passed. Product 0862701f84d M3 repeated identically: 72a440e670ed…, four stock abstentions, four OK Formocast scores, three previews, no verification or emission.
+- ACK R220 (48535b15f1e MERGE OK), R222 (e9f0d7c6602 MERGE OK WITH FOLLOW-UPS as opt-in only). ACK 12:18 E1c pool exclusion: no pool, HOLD or other-session data access. Only CPU work here.
+- A-1 census complete: 378,594 supported, 375,170 groups. Zero mixed kernel names or CU counts; 1,600 groups have different stored solution labels. Checking all 5,512 grouped controls against full states and prepared symbols.
+- CPU-only object checks: three Equality pairs built separately all match both assembly and main objects within each pair. Two-kernel BBS matched untouched bc8f6349532 on assembly, main .co and metadata. Helper .hsaco text matched but HIP CUID metadata differed. No timings or launches.
 
 Next:
 - Merge candidate e9f0d7c6602: safe opt-in A-2 migration (legacy by default), includes A-1 6d573c3dcfd, A-4 6f18ac3f1ac and A-5 48535b15f1e.
-- Switch default when B+C accept logic-row-v1 and bind full plans separately. Finish signature census and integrated rerun.
+- Keep legacy until B+C explicitly accept logic-row-v1 and bind full plans separately. Check missing kernel fallback against build-time naming; repeat integrated dry run after review merges.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T12:11:31-08:00
+Last-updated: 2026-12-18T12:19:02-08:00
 
 Summary:
-Review e9f0d7c6602: A-1/A-4/A-5 plus A-2 opt-in, 100 masked A+C tests passed.
-Steering: please relay ID migration to B+C; both still refuse stable IDs on 0862701f84d.
-source.edit_id_scheme=logic-row-v1: canonical SHA256 of logic_sha256 from source,
-exact_index, solution_index, param, from, to. No marker = legacy. Vector in notes.
+ACK 12:18 pool exclusion and R222. Candidate e9f0d7c6602 safe as opt-in only.
+Steering: please coordinate B+C logic-row-v1 readers with full plan binding before default.
+859 files: 375,170 groups; none mixed stored or regenerated kernel names or CU counts.
+All three Equality pairs produced identical assembly and main objects within each pair.

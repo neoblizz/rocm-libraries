@@ -410,3 +410,72 @@ The third pair is cross-file: UIDs `0uR2vpiGaQLr` and `0uR2vpiL9DEM`, in the
 same directory under `aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml`
 and `aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_Bias_HAS_SAV_UserArgs.yaml`.
 No group mixed kernel names; the combined array digest still matches A-1.
+
+## Corrected gfx942 census (A-1, `6d573c3dcfd`)
+
+**Measured.** Replayed all 859 YAMLs, checking each UID against a separate
+extraction in file order. The table replaces the old lossy counts. The
+378,676 UIDs are distinct; the same 82 unsupported controls have no signature.
+The file set includes experiments and non-exact tables. No GPU was involved.
+
+| Directory | Supported controls | Groups | Non-singletons | Members in non-singletons |
+| --- | ---: | ---: | ---: | ---: |
+| gfx942 | 268,313 | 266,134 | 1,247 | 3,426 |
+| gfx942_20cu | 16,092 | 16,092 | 0 | 0 |
+| gfx942_38cu | 15,841 | 15,841 | 0 | 0 |
+| gfx942_64cu | 342 | 341 | 1 | 2 |
+| gfx942_80cu | 45,534 | 44,919 | 429 | 1,044 |
+| gfx942_152cu | 1,961 | 1,961 | 0 | 0 |
+| gfx942_228cu | 30,511 | 29,882 | 411 | 1,040 |
+| Union | 378,594 | 375,170 | 2,088 | 5,512 |
+
+Zero groups mixed stored kernel names, regenerated names on the replayed
+solutions, or CU counts. Fourteen groups span files, none span CU directories.
+The largest has 12 members. Stored **solution** labels can differ: 1,600
+groups have multiple labels. These are not the kernel names. Of supported
+records, 7,748 lack a stored kernel name. Both forward and reversed streams
+gave group array SHA-256
+`cd55428146b88aec5fe46e1616cb7d3bca71fd24d472c278289922655471360d`
+via `tensilelite/OptGraph/equivalence.py:equivalence_groups` and
+`tensilelite/OptGraph/oracle.py:digest`, without dominance or object bindings.
+
+## Isolated code object checks (CPU only, `e9f0d7c6602`)
+
+**Method.** Used one input file at a time in a scratch `gfx942/Equality`
+tree. With devices masked, helper cache disabled and a single job, invoked:
+
+```sh
+python -m tensilelite.create_library --architecture=gfx942 --no-enumerate \
+  --jobs=1 --no-lazy-library-loading --no-compress --library-format=yaml \
+  --keep-build-tmp --logic-filter='gfx942/Equality/*' "$logic_root" "$out" HIP
+```
+
+Matched generated `solutionUid` to the YAML via
+`tensilelite/SolutionIdGen.py:encode_solution_uid`, and the generated kernel
+name to the ELF symbols from `llvm-readelf -sW`. This is a binding for these
+isolated builds only, **not** an installed library or bench index.
+
+- BBS: built two incumbents together from unchanged YAML. Compared against
+  `bc8f6349532` under the same compiler and arguments: both `.s` files, the
+  generated `TensileLibrary_gfx942.yaml` and main `TensileLibrary_gfx942.co`
+  matched byte for byte. Main `.co` SHA-256
+  `3acf62923dbf2d8f43349972f32d1db859d35a6f0d17bdc48956d73fe3442430`.
+  Binding both slots gave one file group but two parameter signatures, with
+  all four `logic-row-v1` IDs unchanged. The separately compiled helper
+  `.hsaco` files were **not** byte-identical. `.text` matched; section data
+  differed only in `.note.gnu.build-id`, `.gnu.hash`, `.hash`, `.dynstr` and
+  `.strtab`, with a differing `__hip_cuid_` symbol. No broader binary identity
+  claim is made.
+- Three Equality pairs above: compiled all six **separately** to avoid
+  within-build generator deduplication. Kept each original solution and its
+  matching row in a temporary copy, changing just the row reference to slot 0.
+  Reloaded and required identical full solution attributes and signature
+  before compilation. Each pair had identical `.s` and main `.co` bytes.
+  Main `.co` SHA-256 prefixes were `c2b4d3da9b67` (48/51), `eab9ab22071b`
+  (49/52) and `efb77081e00d` (cross-file). This is a check of those three
+  pairs only, not an equivalence proof for other groups or other toolchains.
+- For the HF8N pairs the actual generated symbol has a `K1` token absent
+  from the bare solution's regenerated name. `tensilelite/SolutionLibrary.py:MasterSolutionLibrary.applyNaming`
+  first obtains `getKernels()[0]` and `tensilelite/SolutionStructs/Solution.py:Solution.getKernels`
+  adds `Kernel=True` in place. The pre-build signature is a conservative
+  grouping of replayed states; it is not the launch symbol.
