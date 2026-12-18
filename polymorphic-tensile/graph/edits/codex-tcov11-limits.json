@@ -1,0 +1,1039 @@
+{
+  "classes": {
+    "auxiliary_E": {
+      "files": 20,
+      "keys": 84,
+      "measured_delta": null,
+      "pre_wire": 4,
+      "problems_if_only_workgroup_ignored": {},
+      "reason": "No priced second output in either main or PostGSU; cannot assume it cancels.",
+      "solutions": 44,
+      "status": "refused under frozen contract"
+    },
+    "c32": {
+      "files": 9,
+      "keys": 26401,
+      "measured_delta": null,
+      "reason": "No ComplexFloat MFMA latency in the gfx942 table. No decomposition or complex reduction price.",
+      "solutions": 14491,
+      "status": "refused under frozen contract"
+    },
+    "c64": {
+      "files": 9,
+      "keys": 15512,
+      "measured_delta": null,
+      "reason": "No ComplexDouble MFMA latency in the gfx942 table. No decomposition or complex reduction price.",
+      "solutions": 6637,
+      "status": "refused under frozen contract"
+    },
+    "converted_mfma_type": {
+      "files": 12,
+      "keys": 132,
+      "measured_delta": null,
+      "pre_wire": 0,
+      "problems_if_only_workgroup_ignored": {
+        "gfx942|1024|1|512|1": 12,
+        "gfx942|1|1024|512|1": 12,
+        "gfx942|1|1|512|1": 12,
+        "gfx942|256|128|64|1": 12,
+        "gfx942|64|64|64|1": 12
+      },
+      "reason": "All 64 threads, outside C48. Half storage to FNUZ conversion is not the X4m Half MAC.",
+      "solutions": 76,
+      "status": "refused under frozen contract"
+    },
+    "f64": {
+      "files": 4,
+      "keys": 11413,
+      "measured_delta": null,
+      "reason": "The split main bills four-byte partials, not the eight bytes required by the Double computation.",
+      "solutions": 10331,
+      "status": "refused under frozen contract"
+    },
+    "fp8_E": {
+      "files": 2,
+      "keys": 15,
+      "measured_delta": null,
+      "pre_wire": 3,
+      "problems_if_only_workgroup_ignored": {},
+      "reason": "No priced second output or conversion to E in the split helper.",
+      "solutions": 10,
+      "status": "refused under frozen contract"
+    },
+    "fp8_amax": {
+      "files": 33,
+      "keys": 326,
+      "measured_delta": null,
+      "pre_wire": 0,
+      "problems_if_only_workgroup_ignored": {
+        "gfx942|128|16|128|1": 32,
+        "gfx942|16|128|128|1": 32,
+        "gfx942|16|16|128|1": 32,
+        "gfx942|1|1|128|1": 32
+      },
+      "reason": "No amax reduction price or eligible C48 schedule.",
+      "solutions": 253,
+      "status": "refused under frozen contract"
+    },
+    "fp8_gradient_B": {
+      "files": 16,
+      "keys": 56,
+      "measured_delta": null,
+      "pre_wire": 0,
+      "problems_if_only_workgroup_ignored": {
+        "gfx942|1|1|128|1": 1
+      },
+      "reason": "No supported dense pair. No transfer from the BF16 B-gradient ABI.",
+      "solutions": 42,
+      "status": "refused under frozen contract"
+    },
+    "gradient_A": {
+      "files": 4,
+      "keys": 12,
+      "measured_delta": null,
+      "pre_wire": 0,
+      "problems_if_only_workgroup_ignored": {},
+      "reason": "No supported matrix/epilogue pair. Not the verified X2g B-gradient ABI.",
+      "solutions": 10,
+      "status": "refused under frozen contract"
+    },
+    "gradient_B": {
+      "files": 6,
+      "keys": 24,
+      "measured_delta": null,
+      "pre_wire": 0,
+      "problems_if_only_workgroup_ignored": {
+        "gfx942|1|1|128|1": 2
+      },
+      "reason": "Zero eligible after matrix, workgroup and history. Not in the X2g release.",
+      "solutions": 19,
+      "status": "refused under frozen contract"
+    },
+    "gradient_D": {
+      "files": 5,
+      "keys": 20,
+      "measured_delta": null,
+      "pre_wire": 0,
+      "problems_if_only_workgroup_ignored": {},
+      "reason": "Zero eligible after schedule, matrix, stride and history. No D-gradient service.",
+      "solutions": 12,
+      "status": "refused under frozen contract"
+    },
+    "int8_dest": {
+      "files": 4,
+      "keys": 20,
+      "measured_delta": null,
+      "pre_wire": 0,
+      "problems_if_only_workgroup_ignored": {},
+      "reason": "All problem signatures exposed; no independent test even with an i8-D ABI.",
+      "solutions": 20,
+      "status": "refused under frozen contract"
+    },
+    "not_strided_dense": {
+      "files": 8,
+      "keys": 8,
+      "measured_delta": null,
+      "reason": "GroupedGemm is not a single strided problem; no bound group roster or group launch.",
+      "solutions": 8,
+      "status": "refused under frozen contract"
+    }
+  },
+  "edges": [
+    "req:STORAGE->MAC",
+    "req:MAC->WORKGROUP",
+    "req:GSU->WORKSPACE",
+    "perf:EPILOGUE->TIME"
+  ],
+  "evidence": {
+    "backend": {
+      "blobs": {
+        "shared/origami/include/origami/hardware.hpp": "17a904aa6be793488f7b90504cc10caa5b9c0aff",
+        "shared/origami/include/origami/heuristics.hpp": "f219c3edd7e354091d7c1119094c7088c10636e2",
+        "shared/origami/include/origami/types.hpp": "3c11ada1d5d72a2d8d47b8091ea0b6f14f9c07ae",
+        "shared/origami/src/origami/gemm.cpp": "ba07879fde5b781428bd5abec4ba2df1252d7642",
+        "shared/origami/src/origami/gemm_extensions.cpp": "fc5cee39eacc8c9b16dc34c98b0610787d481e8d"
+      },
+      "epilogue_partial_bytes": 4,
+      "revision": "596d61bbfae63276bbd7527735adaa2a9805e1f5",
+      "separate_fixup_uses_config_width": true,
+      "types": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "mi"
+      ]
+    },
+    "diagnostics": "1cf10b26a7127ebfd5ea97e2c7d702600a5fc5a049d9a74dc369fe2ac1970295",
+    "prior": "15689e3b06d",
+    "source": "78c80edb85d16e72a624edfecfc5f3f65b2bc9032fc90aa566c667adcdb9fca4"
+  },
+  "files": {
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_BjlkC_CB_UserArgs.yaml": {
+      "class_name": "c32",
+      "compute_type": 2,
+      "keys": 3166,
+      "solutions": 1879,
+      "source": "e6d592f9458c9eb012ab103505ea6cd5f8d6f451a68ac50b4cdc17f4d810bd04"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_BjlkC_ZB_UserArgs.yaml": {
+      "class_name": "c64",
+      "compute_type": 3,
+      "keys": 2830,
+      "solutions": 1460,
+      "source": "e3582f32afd99895305d5f1bb6d3f9f557b5f13c5e8f2cf0b371697207af7e75"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8F8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 8,
+      "source": "6c7a426d9c506658772420f61f0bb88ba809ce2822993a3c88a9221d5d4071be"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8F8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 8,
+      "source": "c11e04f3098aff2f9f1e53f51f324143dfd793c2f7c620283c01f39584bfb5d0"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8F8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 3,
+      "solutions": 2,
+      "source": "afad91a2be903bcd00d673603a15a9624159342d72feb50ec0362244ef1cef56"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 9,
+      "source": "2b23e8a4f80f6cb4ab540b5bde16733f5836957ac92ee37722f21c52ba4d0e78"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 9,
+      "source": "4ea303d71c69d7a951dbf325a22ffd28c8cec3d9ec9509bd5cead3d692cd19a0"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 3,
+      "solutions": 2,
+      "source": "4e19cefbf0a6aa0ca49b13d85a5456568a43a38bee8825e25a29d2ecc7390d99"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_AuxB_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 3,
+      "solutions": 2,
+      "source": "f18dba03b7f57f1f5741c1bf2135e030fe16fe804ca5e02a00bab17d07949898"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_AuxS_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 3,
+      "solutions": 2,
+      "source": "6940f58f3752775c48b8c817d85de1f68a1798a255481f3a27dbf55c15d909d2"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_B_SAV_UserArgs.yaml": {
+      "class_name": "gradient_B",
+      "keys": 6,
+      "solutions": 3,
+      "source": "921909b277c264397f3136f1d705c402b163d2ea7462cd0590a686f5d591d591"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_CB_UserArgs.yaml": {
+      "class_name": "c32",
+      "compute_type": 2,
+      "keys": 3166,
+      "solutions": 1879,
+      "source": "3d0e21eeaf134aeeac96432b155f9ccf7f5a00b824de44d9ea8366f25a1244c0"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_D_B_UserArgs.yaml": {
+      "class_name": "f64",
+      "compute_type": 1,
+      "keys": 3931,
+      "solutions": 3018,
+      "source": "f53001ee9748d21f9f1f57c2d1055dd2bfc4e1515bc11e1f171cad3549fba3a2",
+      "source_modes": {
+        "MultipleBuffer": 2,
+        "PartialsBuffer": 3016
+      },
+      "workspace_bytes": 8
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8B8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 8,
+      "source": "de384448e4a8e2651d4e651462598f5fe4376da88f03011a483a71712f1ad961"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8B8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 9,
+      "source": "1933f18768e4123d48c12659228fcf9d5c369a5f51f0972d52097d525cc9c597"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8B8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 3,
+      "solutions": 2,
+      "source": "4fc0d6097e6bda9ca65386279da99ee6729cecd7529c167aea51360a5577dde5"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 8,
+      "source": "346b9d22681c45605d836f7a00206a94f33ec2b2c22ec190e31db0f606064b37"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 9,
+      "source": "137431bc9cc99316925458e345f573fde9ab3b4acc3426bb5b570f702f50f5f6"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 3,
+      "solutions": 3,
+      "source": "3a53b083b932bc4c6402625b2c43e067b80195849f5b8d5ad477c02f5184ac89"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_AuxH_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 3,
+      "solutions": 3,
+      "source": "16a82e754f70748fcebe1f9e85afce36c2fe6a268d80137745bbcb1fd0b32c2b"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_Aux_HAH_SAV.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 4,
+      "solutions": 3,
+      "source": "279de44b21b76808eda29e992dca31063ffa8e2dc72844cd7e344790459870a3"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_BiasSrcA_SAV.yaml": {
+      "class_name": "gradient_A",
+      "keys": 3,
+      "solutions": 2,
+      "source": "74dedcbda4e082c9853cc30d281549b6aed502801beb836d56902bf7d66e7f93"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_BiasSrcB_SAV.yaml": {
+      "class_name": "gradient_B",
+      "keys": 3,
+      "solutions": 3,
+      "source": "7d2a863072cd6bd8c6009041a172456065a517b7fa1dda93ca7d4bd4f97a5e08"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_BiasSrcD_Grad_HAH_SAV.yaml": {
+      "class_name": "gradient_D",
+      "keys": 4,
+      "solutions": 2,
+      "source": "4aba5ca61c57627f3ec43adade03cde96dc30bef42df622c39ab0ab9479c2922"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_GG_HAS_SAV_UserArgs.yaml": {
+      "class_name": "not_strided_dense",
+      "grouped": true,
+      "keys": 1,
+      "solutions": 1,
+      "source": "c4f74fa9943d48f0c6e6c9cc75fc3fe5438d0ef7ecbd4e188e4727ba7782733c"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HH_B8F8NHS_BH_BiasSH_HAS_SAV_UserArgs.yaml": {
+      "class_name": "converted_mfma_type",
+      "keys": 11,
+      "solutions": 6,
+      "source": "6d39bbd8f4541ea8254a305d180aa490dcc5fd4ccf1495ef29c5ac45d673d023"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HH_F8B8NHS_BH_BiasSH_HAS_SAV_UserArgs.yaml": {
+      "class_name": "converted_mfma_type",
+      "keys": 11,
+      "solutions": 7,
+      "source": "86fafbdb85cb219ef3eeabe3140d53157bf3b1a9602c9081ef3980b896885c93"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HH_F8NHS_BH_BiasSH_HAS_SAV_UserArgs.yaml": {
+      "class_name": "converted_mfma_type",
+      "keys": 11,
+      "solutions": 7,
+      "source": "291d990d0ea80271ce60b2299a7cf115c045447600ac941b1ea2263c04bf85fa"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_AuxS_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 3,
+      "solutions": 3,
+      "source": "e29d4c96dfb5ac1e9336a424ec8d1d15b3088bebe6ef72da5caef666f67917e8"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_B_SAV_UserArgs.yaml": {
+      "class_name": "gradient_B",
+      "keys": 6,
+      "solutions": 5,
+      "source": "7c9b99893140687962949611fba9796a55dbe741dd6df515061518a03a29e101"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_GG_HAS_SAV_UserArgs.yaml": {
+      "class_name": "not_strided_dense",
+      "grouped": true,
+      "keys": 1,
+      "solutions": 1,
+      "source": "f861b81f7dbf1f1c82ccd9258287a288c0a416524e1ed5165d44aaedcdb3577f"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_I8BH_HAI_SAV_UserArgs.yaml": {
+      "class_name": "int8_dest",
+      "keys": 5,
+      "solutions": 5,
+      "source": "3331b4a9b037ba9779f41eae9fb00426d2fd6e6e3ecdd488dbd366bef4ed149e"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_ZB_UserArgs.yaml": {
+      "class_name": "c64",
+      "compute_type": 3,
+      "keys": 2830,
+      "solutions": 1460,
+      "source": "7b6c34f206a05bfbc980364db2482ec4d615fb193e399a0cbda9bd168a13844e"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8F8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 7,
+      "source": "67a07570e235f013575c9258a44c6ce1db030f179cb386d3bb90ffc795b9a8ed"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8F8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 8,
+      "source": "bc60e54043e8765e1577fab338ec93cb0e42fb513932fa9641b0e184d042775e"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8F8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 4,
+      "solutions": 3,
+      "source": "6bbda868974ed9f5132ae72c14e080b037369fd97f8681f93ca39bdf51ac9704"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 6,
+      "source": "0f251d1440d16cba3b35e700171f0e4306dd54b3eddb1eb681310f58fa9394e8"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 8,
+      "source": "2dff13869e18afccd31a7a49352cf7dd8878ea06e9fae86a33186f815f362c4f"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 4,
+      "solutions": 3,
+      "source": "abd5900f1b34ba37702f60d6ea6eee7d2f8aafbd5ad9ad2e32da16d388f10791"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_AuxB_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 4,
+      "solutions": 2,
+      "source": "cd463dfa84afb219bf657b315dc50af24823c43faf9f43a765daaee9fc41a810"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_BiasSrcD_GradB_HAS_SAV_UserArgs.yaml": {
+      "class_name": "gradient_D",
+      "keys": 4,
+      "solutions": 4,
+      "source": "c63812148298566700b911367490792c784a675e652606a23596c7320df57e3a"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_AuxS_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 4,
+      "solutions": 2,
+      "source": "770fea6a084e215ca64a89c60ba4d565d79eba642c23a087355335a5bc155da7"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_CB_UserArgs.yaml": {
+      "class_name": "c32",
+      "compute_type": 2,
+      "keys": 2851,
+      "solutions": 1597,
+      "source": "a0090ebbccccaea0502478e718b1555e144f784f12d963fc04906afdba30d3a7"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_D_B_UserArgs.yaml": {
+      "class_name": "f64",
+      "compute_type": 1,
+      "keys": 3352,
+      "solutions": 3209,
+      "source": "76b548c86bf399704d4785ebf36f3d47076d04b64dde481140586fa18ecc88e1",
+      "source_modes": {
+        "MultipleBuffer": 41,
+        "PartialsBuffer": 3168
+      },
+      "workspace_bytes": 8
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8B8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 8,
+      "source": "f6e69f0c43f21db892c1b10eb3e91e254fa2e1a0a50eed988ac9ff355736d80f"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8B8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 9,
+      "source": "a09a77e3b8a9fab2ae9e8e93207f02eb66dc357f4eb794c86df2e6559856269f"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8B8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 4,
+      "solutions": 4,
+      "source": "9dd9df4a8479b3638fc2b3dd33cbaf1ffb4afbdb6d3003979e93587ef04a1ba1"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 9,
+      "source": "4ed34ad0bf1b5339febf5b2e2d1a363e99f216c285373ef8f562670998ba77ee"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 8,
+      "source": "8f9883dced78681ce73f7636a826818ebe4094667051051ff44a1bb67ceb7e32"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 4,
+      "solutions": 3,
+      "source": "9d1c431ac82be811aa5e493c700e3d188937a16ae19186283264b6b65460bb36"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_AuxH_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 4,
+      "solutions": 2,
+      "source": "e2161b0f933df5c6b955d9185c1ab4a236145d3df852af070cd1f5d1adaacadd"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_Aux_HAH_SAV.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 4,
+      "solutions": 3,
+      "source": "f726da1c19e1e7684610f1fda022026f345e699ace2707b73ff43b6ce4f55412"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_BiasSrcA_SAV.yaml": {
+      "class_name": "gradient_A",
+      "keys": 3,
+      "solutions": 3,
+      "source": "065cdeee28733ab8792d2fc30e8d6e3bbc0ffe2dd43600aa7c240e874872091b"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_BiasSrcB_SAV.yaml": {
+      "class_name": "gradient_B",
+      "keys": 3,
+      "solutions": 3,
+      "source": "607797b0fa2d9af706d1efc1d9137a4178f51d7742bad20288f7446b200a9e70"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_BiasSrcD_Grad_HAH_SAV.yaml": {
+      "class_name": "gradient_D",
+      "keys": 4,
+      "solutions": 2,
+      "source": "ef45d63177327f7f1a28f53366f1cce7eb8847f7a19ec6543829418fbab4d0e7"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_GG_HAS_SAV_UserArgs.yaml": {
+      "class_name": "not_strided_dense",
+      "grouped": true,
+      "keys": 1,
+      "solutions": 1,
+      "source": "bb9e0f077a85f49908029da9a0eebb20c0583afd8909e91e949153e9825c0d40"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HH_B8F8NHS_BH_BiasSH_HAS_SAV_UserArgs.yaml": {
+      "class_name": "converted_mfma_type",
+      "keys": 11,
+      "solutions": 6,
+      "source": "6231f2c5acbb92b406aad37f852d76bfbcfe1f6f899f56b7510dd2de688e1ee5"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HH_F8B8NHS_BH_BiasSH_HAS_SAV_UserArgs.yaml": {
+      "class_name": "converted_mfma_type",
+      "keys": 11,
+      "solutions": 6,
+      "source": "57f9ffc066abaacf75df3694b5f66b6d7679324cd072b4acac6e12cd2d8349a3"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HH_F8NHS_BH_BiasSH_HAS_SAV_UserArgs.yaml": {
+      "class_name": "converted_mfma_type",
+      "keys": 11,
+      "solutions": 6,
+      "source": "fce6f20f3474a14208993352022b825b2ced45a76e0051d6a99943807eb1ccae"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_AuxS_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 4,
+      "solutions": 1,
+      "source": "ab6f6c942768279a50b1f9afa54c9fee08670dde082fbfd71f4c5c308a720410"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_GG_HAS_SAV_UserArgs.yaml": {
+      "class_name": "not_strided_dense",
+      "grouped": true,
+      "keys": 1,
+      "solutions": 1,
+      "source": "79a3af21405c79522503cc33e73b0d512523da53c126503ebd7d6ac2aacd385b"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_I8BH_HAI_SAV_UserArgs.yaml": {
+      "class_name": "int8_dest",
+      "keys": 5,
+      "solutions": 5,
+      "source": "ab55d16f6347d06da98061875bf19755c97189bc1b6c47228b1e52d4785a38d9"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_ZB_UserArgs.yaml": {
+      "class_name": "c64",
+      "compute_type": 3,
+      "keys": 2188,
+      "solutions": 313,
+      "source": "5d94311f73326a7a793550833024e0d7d9374169366bb62067f067db17b12ed3"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_AlikC_BjlkC_CB_UserArgs.yaml": {
+      "class_name": "c32",
+      "compute_type": 2,
+      "keys": 3196,
+      "solutions": 1974,
+      "source": "7718e1d480d17a79ce7e6443a951340ccc7f464bbf3ab5287cf2836ebbe1702b"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_AlikC_BjlkC_ZB_UserArgs.yaml": {
+      "class_name": "c64",
+      "compute_type": 3,
+      "keys": 675,
+      "solutions": 573,
+      "source": "86639956911df4cd3f9ee8c1e50f6c072b0d0b6dd588690eb0691f3129ba755e"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_AlikC_Bjlk_CB_UserArgs.yaml": {
+      "class_name": "c32",
+      "compute_type": 2,
+      "keys": 3196,
+      "solutions": 1974,
+      "source": "71f26140249692eeb6dd3077a96d75a238ae96b652000cb3c7aa001581e26c8b"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_AlikC_Bjlk_ZB_UserArgs.yaml": {
+      "class_name": "c64",
+      "compute_type": 3,
+      "keys": 675,
+      "solutions": 573,
+      "source": "b4899a35ecab111c19b0215ed2e27736d2e0fdbb3c505e8a3eb91b77ccaa5752"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_AlikC_Bljk_CB_UserArgs.yaml": {
+      "class_name": "c32",
+      "compute_type": 2,
+      "keys": 2217,
+      "solutions": 620,
+      "source": "d91421d76813b38f6fc876162dea46ac3b4f98c1687b19a5cfe33782949b4455"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_AlikC_Bljk_ZB_UserArgs.yaml": {
+      "class_name": "c64",
+      "compute_type": 3,
+      "keys": 2482,
+      "solutions": 556,
+      "source": "c0247f526dca9ab82fba156338fc74ff64e661567f3b40a1684ddeeae7f766c7"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_BjlkC_CB_UserArgs.yaml": {
+      "class_name": "c32",
+      "compute_type": 2,
+      "keys": 3196,
+      "solutions": 1974,
+      "source": "003e2087fe4700cd3a671dde14809adb48434a165ddbd94731dd789769f2db2e"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_BjlkC_ZB_UserArgs.yaml": {
+      "class_name": "c64",
+      "compute_type": 3,
+      "keys": 675,
+      "solutions": 573,
+      "source": "9c7f5120ae5d6dfa31df98a0d0301e251bc82142bf8de98640011fd120388ec5"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_B8F8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 5,
+      "source": "15bcf7e8f474da36fefa8aae497a965af0762d578710da60971eb04eedf559ed"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_B8F8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 6,
+      "source": "2bb75641dc783d32899d3d96924155b807f726eeedf6f46b7da957f1300f2d54"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_B8F8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 4,
+      "solutions": 3,
+      "source": "b121eaccaaf524eb9771baf9f3799c451d82eb2b141c37aa28aacafb7d76a4ec"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_B8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 7,
+      "source": "1fc2f8ced9abeed77ca0aa46aca335eb62b5a73b167858df902864b1240005ec"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_B8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 7,
+      "source": "8d39ecf0458984b5f34b91cdd9b9910de72e7ea4c597ef12dbc68947915cd87a"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_B8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 4,
+      "solutions": 3,
+      "source": "e98270621098ee4c6e597d8ad387fd34082e09744567157a461d9e136bb0ab1c"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_AuxB_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 4,
+      "solutions": 1,
+      "source": "4a62b80f48625b5f9d64fe66dd4179358c367ae047d2eb25dcfefa508ad58f5d"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_AuxS_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 4,
+      "solutions": 2,
+      "source": "df0e691db69f31d5dd7b3ec6c2737a9e1c91a2ac25d8313a8c1ea7359ab7b73d"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_CB_UserArgs.yaml": {
+      "class_name": "c32",
+      "compute_type": 2,
+      "keys": 3196,
+      "solutions": 1974,
+      "source": "eb9753b6c5262a193d492228bcf22c8fcc9fc91c8960c18863725a63bd00d886"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_D_B_UserArgs.yaml": {
+      "class_name": "f64",
+      "compute_type": 1,
+      "keys": 2114,
+      "solutions": 2100,
+      "source": "7138a912caa178fc3f13bcae67472592cf92834a234fce85314c27fa02c7fff0",
+      "source_modes": {
+        "PartialsBuffer": 2100
+      },
+      "workspace_bytes": 8
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_F8B8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 7,
+      "source": "c36fb097e521ab540adeade1390d3cc8ca7bacfdf7fe45ac89288629b43d0dfb"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_F8B8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 10,
+      "source": "34e67a976171b1512d0296f3dcf84c579e1ca5677015eb476e5bcd11005161d5"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_F8B8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 4,
+      "solutions": 3,
+      "source": "656581b248c8ccae4c88f2a8bb9677234634a390c4ec08d5a0d767497058be33"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_F8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 7,
+      "source": "56cfd3f011e8e1f7ca109a2412adedf832b16af62658848dd28ff3debe6d5e80"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_F8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 6,
+      "source": "44bf5e1fd02aa5a8bf0a101140323524604383c12bef17958c5d1f5a7dae02a2"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_F8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 4,
+      "solutions": 3,
+      "source": "56771804c6a8fca0b30fc554cae17cae24c6118fc10caae208472401bf280ade"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_AuxH_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 4,
+      "solutions": 1,
+      "source": "e9c42dc403bf891dd98b89c39905c4d5c8b3805c68436b160dd5521396fee36a"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_Aux_HAH_SAV.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 4,
+      "solutions": 3,
+      "source": "5bd4dc325331a22856c278b8f38fc8a8ba5c18ce5ce746f0d009168b53740a17"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_BiasSrcA_SAV.yaml": {
+      "class_name": "gradient_A",
+      "keys": 3,
+      "solutions": 3,
+      "source": "a89afbd0f5d9c749d81470d13d7fadd02c6d7a16e68b049f587628d897cfff54"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_BiasSrcB_SAV.yaml": {
+      "class_name": "gradient_B",
+      "keys": 3,
+      "solutions": 2,
+      "source": "f812d3ae130ae79e3fe77eead6bf01b8ab0e6248ab3494085e131dbfb135fba4"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_BiasSrcD_Grad_HAH_SAV.yaml": {
+      "class_name": "gradient_D",
+      "keys": 4,
+      "solutions": 2,
+      "source": "20cf7808e00cc0ed01db6a0e469c4253501ae5f130a6a8d94a6b8918e96e435c"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_GG_HAS_SAV_UserArgs.yaml": {
+      "class_name": "not_strided_dense",
+      "grouped": true,
+      "keys": 1,
+      "solutions": 1,
+      "source": "956a652ce2498fc51d8f8470a5fec3e9228fca246eaafc371c352725d13bb47c"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HH_B8F8NHS_BH_BiasSH_HAS_SAV_UserArgs.yaml": {
+      "class_name": "converted_mfma_type",
+      "keys": 11,
+      "solutions": 6,
+      "source": "76ff0de0a427e564161b2fe417927b437a14608cbc05da317db7c535fa997ca2"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HH_F8B8NHS_BH_BiasSH_HAS_SAV_UserArgs.yaml": {
+      "class_name": "converted_mfma_type",
+      "keys": 11,
+      "solutions": 7,
+      "source": "3ab6038620de4259d786c7a2522fac7186727c34bd2f781abd9d47a3207abc44"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HH_F8NHS_BH_BiasSH_HAS_SAV_UserArgs.yaml": {
+      "class_name": "converted_mfma_type",
+      "keys": 11,
+      "solutions": 7,
+      "source": "675433d82c48c30ee66580b51d64e79b31b557312e05402b44e2b4a8dce370d0"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_AuxS_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 4,
+      "solutions": 1,
+      "source": "ad5a862ff8d9f068583f4ba5cfd0f76990baa0fa7fef6d23f135064dc275f7f3"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_GG_HAS_SAV_UserArgs.yaml": {
+      "class_name": "not_strided_dense",
+      "grouped": true,
+      "keys": 1,
+      "solutions": 1,
+      "source": "998779fcfaf3707225e28c69d8210faa294b3e46039f1726eb9080c956530537"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_I8BH_HAI_SAV_UserArgs.yaml": {
+      "class_name": "int8_dest",
+      "keys": 5,
+      "solutions": 5,
+      "source": "57e8f42b6250f5c8b53b515dc7ec0707b17391f1adadf803547a2e1fc5f19ac2"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_ZB_UserArgs.yaml": {
+      "class_name": "c64",
+      "compute_type": 3,
+      "keys": 675,
+      "solutions": 573,
+      "source": "01966da1ba9133bedd18d146c3e852dc7a843c777fe22b6770a0a2f37005efa8"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_B8F8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 7,
+      "source": "07b14d91246d63d292833988dfc1a4a67bf8523838154b8445e08ee8f9ad550c"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_B8F8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 8,
+      "source": "d533c702302545874ba1996e079e4a89b0ff4f8dea983372ba631ac21e9ba7e1"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_B8F8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 2,
+      "solutions": 2,
+      "source": "bbf53331fd261d1e7bd93005d2956592dc8055b0f5a4566108d7c5dec3deaa62"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_B8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 9,
+      "source": "49616ae9f783acdf31f243eb5d604bedeb08d04171854b1828aeef27fddc0622"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_B8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 8,
+      "source": "abbff2285716003f37df7c74fc1082cd6e76b9d8d12f0c0bf0f7073c8a873bff"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_B8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 6,
+      "solutions": 3,
+      "source": "81d6fb4b72edaf40dc195f2742dccca91ee68b6a7e0299c8c8188ae5f41410b1"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_AuxB_HAS_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 6,
+      "solutions": 3,
+      "source": "87503da52a36e9bdbf0e60ff5b75783c19cf1912e84f5f5df9874e0794c214c8"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_AuxS_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 6,
+      "solutions": 2,
+      "source": "c059995fb36440832e5b92bcc9c8afdb3118b68cd79a929bf48d47b1b1b2cedc"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_CB_UserArgs.yaml": {
+      "class_name": "c32",
+      "compute_type": 2,
+      "keys": 2217,
+      "solutions": 620,
+      "source": "9339a9d90d5e3cf99745d2824ec964880c97c5d93a84033c15dfdf24c37a2528"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_D_B_UserArgs.yaml": {
+      "class_name": "f64",
+      "compute_type": 1,
+      "keys": 2016,
+      "solutions": 2004,
+      "source": "ebf0a39b4e47c9f322eb4e8a9a28d1f8b239b879eb618e7f02f540c8e9037ebc",
+      "source_modes": {
+        "PartialsBuffer": 2004
+      },
+      "workspace_bytes": 8
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_F8B8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 7,
+      "source": "d778c6cd3f9e1dd5650ecb86fe879aa5853fc40e087d92799e66065d666bead3"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_F8B8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 8,
+      "source": "a1bbbf98434046872d4023256927af4aa10e30006074eb2513c0a1dd5e8835d1"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_F8B8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 2,
+      "solutions": 2,
+      "source": "472bbd0c70e597dee2e6c22b79329af6288400f9ae2385cfc67d7c8963e47e41"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_F8NB8NS_BH_BiasSHB_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 7,
+      "source": "eb8aebb2e51e749d674216cec5ce5c24afaba50150868bc894e9043b3739d24e"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_F8NF8NS_BH_BiasH_AuxF8N_HAS_SAB_UserArgs.yaml": {
+      "class_name": "fp8_E",
+      "keys": 6,
+      "solutions": 3,
+      "source": "feee80ac2cb4dec19fc4f694332192cde216419ff704f5c24ac19daf9c0bb2ee"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_F8NF8NS_BH_BiasH_AuxH_HAS_SAB_UserArgs.yaml": {
+      "class_name": "fp8_E",
+      "keys": 9,
+      "solutions": 7,
+      "source": "66f39a5619cf43121c9331a1bd646b5f282bc354aea2e7879d011441d8ab9fd1"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_F8NF8NS_BH_BiasSH_AmaxD_HAS_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 10,
+      "solutions": 9,
+      "source": "9cbabe59b0f0eb3800b6fb1b4df5ec0d65fe1e5a24362d31769c4046ff824ffe"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_F8NSS_BH_BiasSB_BiasSrcB_SAB_SAV_UserArgs.yaml": {
+      "class_name": "fp8_gradient_B",
+      "keys": 2,
+      "solutions": 1,
+      "source": "9c9bf91eb7eff8ee6abe694cb8f76e76d46d46546ccb53f5d1eb8701ec450dfc"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_F8N_F8NS_BH_Bias_H_AuxH_AmaxD_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "class_name": "fp8_amax",
+      "keys": 6,
+      "solutions": 4,
+      "source": "8d7b75a81091a0ab3257e86038a1ac740ce8a8c32508e4a942750aa064d62a66"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_AuxH_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 6,
+      "solutions": 2,
+      "source": "260a63ca02b2a25d29cacaad3fa335d27bda778c47fbe1d286906c7d3ba97a33"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_Aux_HAH_SAV.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 4,
+      "solutions": 3,
+      "source": "43632522d2b86b6fa570532035bf36b9c4180fbdfafb28ca92b1ff1931b8f09c"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_BiasSrcA_SAV.yaml": {
+      "class_name": "gradient_A",
+      "keys": 3,
+      "solutions": 2,
+      "source": "a450c46588af4213d0191dc508e020f220da1111bcff928f2b7fe9a0dd2aad5b"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_BiasSrcB_SAV.yaml": {
+      "class_name": "gradient_B",
+      "keys": 3,
+      "solutions": 3,
+      "source": "755d5f64ad8be82585c5c5703ffb59aec384a95d222c1d6bb94d4086f618f662"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_BiasSrcD_Grad_HAH_SAV.yaml": {
+      "class_name": "gradient_D",
+      "keys": 4,
+      "solutions": 2,
+      "source": "e93facab02c3b9dcd009cc9649339c32a2e37cf45eb57164c9233e501accaa83"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_GG_HAS_SAV_UserArgs.yaml": {
+      "class_name": "not_strided_dense",
+      "grouped": true,
+      "keys": 1,
+      "solutions": 1,
+      "source": "6d5d1dbd6c14fb2cfb4dbe7e6091200eb9f1f6cf5ee4585a639dbe6270981ca2"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HH_B8F8NHS_BH_BiasSH_HAS_SAV_UserArgs.yaml": {
+      "class_name": "converted_mfma_type",
+      "keys": 11,
+      "solutions": 6,
+      "source": "17d2efaaf80aa4dc0a59652e533d67dede4c5f3e05a18a2534beabffdaf152aa"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HH_F8B8NHS_BH_BiasSH_HAS_SAV_UserArgs.yaml": {
+      "class_name": "converted_mfma_type",
+      "keys": 11,
+      "solutions": 7,
+      "source": "bb4dff9c9dcaa8be789a4656a39aaba55b246280544a08de22f9326c2cbc66f8"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HH_F8NHS_BH_BiasSH_HAS_SAV_UserArgs.yaml": {
+      "class_name": "converted_mfma_type",
+      "keys": 11,
+      "solutions": 5,
+      "source": "e16a1d677a407722946c5291f98463742380e608b0f5a8ecd3a26b2df10c0647"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_AuxS_HA_S_SAV_UserArgs.yaml": {
+      "class_name": "auxiliary_E",
+      "keys": 6,
+      "solutions": 3,
+      "source": "d9dc80c1005c4598c2c3d9ddff35c5c0c229d44ed702a1bafbd34037dd0e111f"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_GG_HAS_SAV_UserArgs.yaml": {
+      "class_name": "not_strided_dense",
+      "grouped": true,
+      "keys": 1,
+      "solutions": 1,
+      "source": "47d14033cc118cf0315faf34089e8fdbb58b3077b6f94e24c3959cc16f18b9d6"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_I8BH_HAI_SAV_UserArgs.yaml": {
+      "class_name": "int8_dest",
+      "keys": 5,
+      "solutions": 5,
+      "source": "0a2977d78dda5555084b82e804cc86f46bc087a387ceba91f0ccaa71f2042046"
+    },
+    "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_ZB_UserArgs.yaml": {
+      "class_name": "c64",
+      "compute_type": 3,
+      "keys": 2482,
+      "solutions": 556,
+      "source": "23358ebb72a35ee1d8cce8fdd397aaf588f757f7c8fe37673b9e208af2003caa"
+    }
+  },
+  "graph_path": "ExactLogic -> identity -> MAC -> schedule -> split -> partials -> epilogue -> TIME",
+  "id": "codex-tcov11-limits",
+  "interpretation": "Refused is not a prediction of zero.",
+  "measured_delta": null,
+  "nodes": [
+    "STORAGE",
+    "MAC",
+    "WORKGROUP",
+    "GROUPED_GEMM",
+    "GSU",
+    "EPILOGUE",
+    "WORKSPACE",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "op": "guard split edit against launch, independent problem and service availability"
+    },
+    {
+      "op": "retain the incumbent where the protected edit lacks a legal test or native price"
+    }
+  ],
+  "predicted_delta": null,
+  "regime": "gfx942 304 CU, static protected split, unchanged C48 limits",
+  "schema": "polymorphic-tensile/graph-v2-edit-record/1",
+  "status": "guarded, not an experiment"
+}

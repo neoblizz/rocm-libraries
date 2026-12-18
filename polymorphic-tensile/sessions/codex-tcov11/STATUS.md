@@ -1,10 +1,10 @@
-Phase: BUILD
+Phase: BENCH
 Done: S18 D24, S17 and D22 acknowledged. T0, X4t, E0, exposed X4e/v/m predictions and all four T2c serialized screens published.
-Next: L11 as soon as gated. E1 proofs after L8 HOLD, closure and L12 request; then X4m. T2c limits, X4p proposal.
-Blockers: No hard blocker. E1 pre-dispatch refusal (no worker); honor E50 drain. D22 4/1 GiB.
-Last-updated: 2026-12-17T23:42:13-08:00
+Next: E59 L11 gate, receipt, freeze and push immediately. E1 after confirmed idle, L12 request; X4m then X4p.
+Blockers: None hard. GPU preflight unknown KFD; no dispatch. D22 guard active. P7 no label access.
+Last-updated: 2026-12-17T23:48:39-08:00
 Summary:
-E52 closure cf37f5fef587 matched; L11 X4t cb2a40d867c. D24 target 15 min. No labels.
-After L8 drain retry exact staged x4eaproof. S17 L12 GA2 additions F2+GA3 vs F0.
-T2c.2 / D24 notes for eval11 incl wrapper tariff.py for L12. 26 masked tests pass.
-X4p proposal 117 keys in nine files. 86 side tables: seven keys but only two problems.
+E59 P7 OPEN L11 3c1d06724e8 from 23:47 PST; aim by 00:02, hard 00:32 Dec 18.
+405 bodies, 42 repeats, 810/810 masked packets matched. No labels.
+S17 L12 GA2 additions F2+GA3 vs F0. X4ea exact staged, no worker yet.
+T2c.3 limits record 132 files; plain proposal nine files before wire.

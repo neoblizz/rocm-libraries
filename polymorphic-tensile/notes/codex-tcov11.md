@@ -657,3 +657,50 @@ to `tcov11.forecast` (analogous L13 conditional). Verify
 X4m; `wrapper['price.py']` stays the X4t implementation, not an alias.
 Do not apply the FNUZ array calibration to mixed Half MACs. No panel
 request beyond L11 yet. No timing while evaluating proof changes.
+
+## T2c.3. Guard record and remaining boundaries [CPU, no timing]
+
+`python3 -B -m tcov11.limits --write --ledger` as T2c.2, replay
+without switches. `graph/edits/codex-tcov11-limits.json:classes,files,evidence`
+`a85ec9466c5b…`: **132 files / 54,023 exact keys**, 13 source classes
+with no priced and proved split under the frozen contract. The guard
+is not a zero forecast. This plus X4t (1), mixed (32), FNUZ Equality
+(28), epilogue (13) and T0's four already serialized tables accounts
+for all 210. Facts checked in `tools/tcov11/limits.py:backend,sources,diagnostics`:
+
+- The **Double** refusal is *not* absence of F64 MFMA. Check
+  `596d61bbfae:shared/origami/include/origami/hardware.hpp:455` and
+  `src/origami/gemm.cpp:2566` under the same root. The split main
+  store uses `heuristics.hpp:EPILOGUE_WORKSPACE_BYTES_PER_ELEM` = 4.
+  `gemm_extensions.cpp:partial_width` **does** use the config width
+  for separate fixup, so setting it to 8 alone is inconsistent. All
+  10,331 source entries in all four files have 8-byte partials
+  (`projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3472`).
+  Need a corrected and verified backend main path and Double service,
+  not twice the single-precision prediction. No full Double build.
+- Complex: **no complex entries in the gfx942 section** of that
+  instruction table. Do not borrow another architecture's entries.
+  All eight `not_strided_dense` files say `GroupedGemm: true` despite
+  `StridedBatched: true`; an isolated size isn't a grouped launch.
+- The E and amax effects have no corresponding field in the frozen
+  `include/origami/types.hpp:problem_t` or `tools/graph_origami/backend.py:arguments`.
+  E, amax and gradient can move work to a helper under a split;
+  omitting an extra store, reduction or conversion for both endpoints
+  is **not** cancellation in a ratio. No exposed term covering these
+  helpers in `tools/busyrate9/reduction.py:profiles,inputs`.
+- Merely setting aside the workgroup check **for diagnosis** gives
+  at most five independent converted problems (60 keys), four amax
+  (128 keys), one per remaining B-gradient type. Still no conversion
+  service or 64-thread extension proof. Keep outside C48; this is a
+  domain boundary, not an assertion that the hardware cannot run it.
+
+## E59. L11 open [before gate, no labels]
+
+`3c1d06724e8` plan `c1789209e270…`, 405 GA3 bodies, 373 additions,
+32 removals, 42 repeats. Masked `tools/tcov11/proof.py:cpu_pack`
+and `wire.py:bind` reproduce **810** registered calls `d01fe79e92eb…`.
+Await jobs and untimed gate to complete the frozen admission. D24.
+After E57 lifted HOLD, two bounded `tools/tcov11/dispatch.sh abi4m
+x4ea 7 staged` checks through 23:47:59 failed to confirm three
+consecutive idle reads. Unknown KFD ownership is not idle. No worker.
+Prioritize L11 and its single timing HOLD; retry E1 outside the HOLD.
