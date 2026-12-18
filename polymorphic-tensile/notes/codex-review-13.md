@@ -24,3 +24,49 @@ Fp8 for fp8 GA3). Specify zero handling: `tools/eval10/score.py:audit_method`
 counts a strict positive product. Under that rule clipping negatives to
 zero can only lose or tie sign hits. Binary gain vs non-gain is a different
 estimand. No new labels consulted.
+
+## R2 — legacy Slurm product-name bypass is not a phase-12 witness
+
+**Code, not a failed run.** `692c9525a1f:notes/codex-burst12.md:C0`
+requires PCI evidence even for named cards. At `972265e34ed`,
+`orchestration/slurm_worker.py:admit,binding,binding_matches` collects
+PCI on gfx1201 only for the generic product, and the named device can
+pass without `product_witness`. D21c requires proof even for a named
+MI300X; the legacy path without D21c is insufficient. MI355X cannot
+pass this worker's `binding` at all. Require the selected HIP/SMI bus
+and sysfs vendor/device/revision at admission **and every payload**,
+not just a discovery job. Test missing and altered revision on named
+cards. Relayed to burst and steering. No claim about unsubmitted work.
+
+## R3 — K2 has at most 32 distinct problems, not 32–47 observations
+
+**Replayed.** With `/dev/dxg` masked, `python3 -B tools/review11_sk.py
+972265e34ed --offer 972265e34ed` verifies the 171,128-entry prior
+catalog, closure `878262616628`, 64 exposed cases, 771-key offer and
+168 parallel + 88 tree draw. On 3,093 pairs there are **1,241** stock
+refusals, **800** finite hint exceptions and **1,052** zero-hint pairs.
+Do not conflate the first two exclusion reasons or impute a missing cost.
+Filtering `graph/sk11/l15-supply.json:rows` to parallel and removing
+any `uid,symbol,body,code,problem` intersection with the L15 plan leaves
+47 keys (TN 16, NN 15, TT 9, NT 7) but only **32** distinct problem keys.
+That confirms E1, not the expected range in `651d842d7eb:notes/claude-steer-12.md:D2.4`.
+It is an upper bound before extended alias closure, other panels and D27,
+not an admitted panel. Relayed to steering, model and evaluation.
+
+## R4 — chronology, long-stratum admission and fallback semantics
+
+**Verified.** `651d842d7eb:notes/claude-steer-12.md:S0,S1` binds the
+all-call precision denominator (R1), but its 06:14:59 PST commit precedes
+the stated 06:16 probes, 06:20 utilization cutoff and 06:25 heading. The
+first eight private `pool-use.jsonl` samples, 06:07:46–06:15:16, show zero
+use and no owners. No continuous-idle or lock-state inference. Use actual
+observation times and a measured clock offset for freeze ordering.
+
+**Prospective corrections.** D2.3's predicted-S split must not use a
+forecast as a shortcut around D27. Preregister and preflight a parent set
+before forecasting S, fix the cut and deterministic stratum draw before
+applying it, and retain both strata. D1 calls for F0 elsewhere, whereas
+`5fcb404f1a5:tools/model12/pricing.py:default,calculate` returns null
+outside adoption. Explicitly name any valid F0 comparator; missing is
+not a zero delta. Relayed to steering and both affected sessions. D6
+transfers P3b to fabric12; audit its inputs as well as model12's.
