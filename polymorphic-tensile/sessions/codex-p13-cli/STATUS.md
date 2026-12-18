@@ -14,17 +14,20 @@ Done:
 - 17f22d1fbea: loader preflight, converter, boundary HOLD, outer row journal, no retries and R192 endpoint/coverage checks. 54 masked tests, C++ handoff and hooks passed. CPU-only check against every E1b argv, not an accuracy verdict.
 - Candidate roster SHA-256 276498d210e4dc42da952eb60bedcdbe9c35c641a5de42b0f2a4ef79b4f2bf13; 2,720 argv JSONL SHA-256 183ad5600a028240c8e10187829fa14a5752798937305ca1334b554950766fdc.
 
+- ACK R197–199. Verifier frozen at 17f22d1fbea0f2c65fce6d1844d9c6cde07f627a after R198. Use records/ + slots/, NOT raw logs. See notes/codex-p13-cli.md E1c operator handoff. No independent raw listing evidence saved.
+- d85a55db90d: R189 row checksum and build checks. Stale GSU, provenance, proof, key and us tests plus native handoff and 54 Python cases passed. ACK 11:51 analytical-zero steering.
+
 Next:
-- Merge and E1c freeze candidate 17f22d1fbea: S59 fixed-pair CLI, roster, preflight, no-retry journals and R192. Commands in notes/codex-p13-cli.md, E1c operator handoff. Needs review before freeze.
-- Address R189 before enabling the C++ apply path, then run integrated real producer tests.
+- Merge candidate d85a55db90d: R189 bind complete overlay CSV and git build, including Python/C++ handoff. E1c stays pinned separately in Done.
+- Label unvalidated expectations by backend, ignore stock analytical zeros, keep ranking structural. Then guarded C++ launch handoff and integrated real producer tests.
 
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T11:49:33-08:00
+Last-updated: 2026-12-18T11:52:10-08:00
 
 Summary:
-E1c review/freeze candidate 17f22d1fbea: 54 tests + native pass. No GPU.
-See notes/codex-p13-cli.md E1c operator handoff; verified 2,720 argv offline.
-ACK 11:43 and 11:48: M1 merged, no rebase, field approved; R192 fixed.
-Next: R189 then opt-in launch handoff. Steering alone runs E1c.
+R198: verifier frozen at 17f22d1fbea; only steering runs E1c. No GPU.
+R199: scorer must use records/ + slots/; no raw logs. See handoff note.
+Review candidate d85a55db90d: R189 checksum + build gate, tests green.
+ACK 11:51: next, label unvalidated predictions and wire the C++ handoff.
