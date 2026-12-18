@@ -48,6 +48,7 @@ case $1 in
         "${copy[@]}" "$stage/tree/" "$PT_POOL_HOST:$base/$tag-stage/"
         git fetch -q origin
         "${python[@]}" live "$tag"
+        "${cpu[@]}" python3 -B -m cov12.joint --live "$tag"
         "${remote[@]}" "$guard && test ! -e '$base/$tag' && cd '$base/$tag-stage/polymorphic-tensile' &&
             /opt/rocm/bin/rocm-smi --showuse | grep 'GPU use' &&
             PYTHONPATH=tools timeout 270s orchestration/ptpool.sh run auto python3 -B -m cov12.eqgate locked '$tag'"

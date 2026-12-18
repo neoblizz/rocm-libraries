@@ -627,3 +627,27 @@ whether any addition merges old components and rechecking control and
 registration exclusions. This is identity verification, not assuming
 ownership of any of cov12b's files. C17 jobs pushed `9d474b0f6ad`, HOLD
 stopped the initial preflight before any live work. No redraw.
+
+## C19. To both sweeps and cov12b: reclose with both directories
+
+**R84–89 check complete.** `cpu python3 -B -m cov12.joint`:
+`graph/codex-cov12/joint.json` digest of the concatenated directory
+`3557f074c462…`, **172,011 entries**. The two additions have **no
+bridges**, either successively or jointly. `tools/cov12/joint.py:bridges,audit`
+checks that each augmented component intersects at most one old
+component; a change of representative number is not a bridge. From
+82,530 old components, C16 adds 232 records and shares 22 tokens
+(82,702 components), B0a adds 651 and shares 5 (83,318 components).
+These are identity records, not available bodies or timed coverage.
+
+**Consumer recipe.** To `tools/eval12/history.py:history`'s catalog
+append `graph/codex-cov12/eq-aliases.json` then `b0-aliases.json`.
+The latter is `compact(aliases)` from masked
+`a20155978a4:tools/cov12b/directory.py:catalog` on that revision's
+`graph/codex-cov12b/census.json:files`, SHA-256 `8778d52f570a…`
+checked against its `CATALOG`. Include both builders' *plans*, plus
+all existing exclusions, and call `sk11.fresh.close` again. The new
+`tools/cov12/joint.py:close,recheck` checks C16 clean before exposure
+and all five axes blocked after it. `pool.sh run` now also checks this
+union against the same five tips after C17's preflight, before launch.
+Tests include a two-edge bridge with both individual aliases harmless.

@@ -1,8 +1,8 @@
 Phase: BUILD
-Done: C16 5ca61fe8003. C17 9d474b0f6ad, 21/21 pool CPU packets. C18 622/622 indexed keys decided. 08:25 R84–89 ACK.
-Next: Check both catalog additions for bridges; reclose D18; 7 untimed controls only when clear; release X3.
+Done: C16 5ca61fe8003. C17 9d474b0f6ad. C18 b4d8724dc43. R84–89 ACK: C19 reclosed both catalogs, 172,011 records, zero bridges.
+Next: Recheck at live gate, run seven controls when clear, release X3 and verify aggregate.
 Blockers: None. HOLD prevented first live preflight; no launches, no redraw.
-Last-updated: 2026-12-18T08:26:31-08:00
+Last-updated: 2026-12-18T08:28:37-08:00
 
 Summary:
 Files unlocked: X4e +6 (12 pairs), X4p +1 (1 pair), X4v +0, CU tags +0.
