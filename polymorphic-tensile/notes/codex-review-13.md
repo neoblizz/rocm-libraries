@@ -2656,3 +2656,21 @@ invocations per side and ln(ratio of medians) supersede the four paired
 log ratios in `41b7cf0ad45:notes/codex-sweep12p.md`. Freeze order
 including the fifth, warmup/hot counts and failure handling before any
 timing. Sent to pool and steering. No new held-out credit.
+
+## R162 — B7 verifies two controls; B6 remains rejected
+
+`tools/review12_snapshot.sh 1f48dbbed25 tools/cover11/cpu.sh python3 -B -m cov12b.oracle_replay`
+reproduces 16/16 untimed checks, `4b2951a8171a`. Independently compared
+`graph/codex-cov12b/b7e-trace.json:files,prior_to_any_batch` against
+all nine private files and all three stderr and D18 hashes. No batch
+in those three stopped attempts. `b7e-gate.json:run,clocks,closure,rows`:
+push 09:37:29 PST, earliest admitted redirect +395 s, pool sample
++349.218 s, lane 7, MI300X M3000100 750 W before and after, gfx942
+304 CU runtime/driver 70226015. Reclosure against 34 other plans:
+two components, zero hits on all five axes. The COLS digest 2046820352
+repeats on S and T **with** the separate full E/D check in R157.
+
+These are still the same two exposed controls. Require reclosure with
+both excluded once, D27 and fresh forecasts for any new offer. No
+held-out timing, E adoption, or credit for the 22 gross files. Relayed
+to cov12b, steering and both sweeps.
