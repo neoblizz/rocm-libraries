@@ -3,7 +3,9 @@
 from collections import Counter
 from unittest import TestCase
 
-from add11 import ea_plan, ea_run
+import numpy as np
+
+from add11 import ea_plan, ea_run, ea_score
 from graph_origami.evidence import parse, sha
 
 
@@ -42,3 +44,34 @@ class L3PlanTest(TestCase):
             ea_plan.prediction(row, dict(S=arm(1), T=arm(2)), prices)
         with self.assertRaisesRegex(ValueError, 'protected split'):
             ea_plan.prediction(row, dict(S=dict(arm(1), mask=1), T=arm(2, True)), prices)
+
+
+class DiagnosticTest(TestCase):
+    def test_posts_on_either_arm_and_order(self):
+        before = [0, 0, 3, 5, 0, 0, 12, 9, 100]
+        after = [0, 0, 4, 2, 0, 0, 20, 1, 90]
+        helper = [0, 0, 1, 2, 0, 0, 5, 3, 30]
+        traffic = ea_score.paired(dict(S=before, Sp=helper, T=after))
+        self.assertEqual(traffic, [3, -11, 8, 0, -5])
+        self.assertEqual(ea_score.paired(dict(S=after, T=before, Tp=helper)), [-value for value in traffic])
+
+    def test_median_of_paired_sums_and_signed_residual(self):
+        readings = [[read, write, 0, 0, 0] for read, write in [(9, 0), (0, 8), (1, 1)] * 2]
+        row = dict(case='a', invalid=[], paired=readings)
+        prediction = dict(padded_flops=2_000_000, prior_pct={'F0': 0., 'Fp-reuse': 30.})
+        label = dict(case='a', observed=10.)
+        result = ea_score.data(row, prediction, label)
+        self.assertEqual(result[:3], [4., .5, .5])
+        self.assertGreater(result[-2], 0.)
+        self.assertLess(result[-1], 0.)
+        with self.assertRaisesRegex(ValueError, 'incomplete'):
+            ea_score.data(dict(row, invalid=[1]), prediction, label)
+
+    def test_recompute_ranks_per_draw(self):
+        values = np.array([[1, 8, 1, 2], [4, 8, 4, 1], [1, 8, 1, 2], [5, 8, 5, 0]])
+        result = ea_score.correlations(values)
+        np.testing.assert_allclose(result[0], [1., -1.])
+        self.assertTrue(np.isnan(result[1]).all())
+        scores = ea_score.bootstrap(values[:, [0, 2, 3]])
+        self.assertTrue(0 < scores[ea_score.DIFF]['draws'] < 10000)
+        np.testing.assert_allclose(scores[ea_score.DIFF]['interval95'], [2., 2.])

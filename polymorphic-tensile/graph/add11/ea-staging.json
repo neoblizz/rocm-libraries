@@ -1,0 +1,32 @@
+{
+  "forecast_sha256": "daf6da6f36159816eb8b15c7e7d396115de8e9c6ad08c82f96d0ede38ae06b11",
+  "jobs_sha256": "ceace704088da287948af74aa924d9235e4a59d33cecd9df93862da00dc7ba52",
+  "modes": [
+    "ea01",
+    "ea02",
+    "ea03",
+    "ea04",
+    "ea05",
+    "ea06",
+    "ea07",
+    "ea08",
+    "ea09",
+    "ea10"
+  ],
+  "reason": "A28: provide missing plan_sha256 to the final worker.pool summary",
+  "seal": "71a64edee4639c528bde82e332cc225dfeefa6e6",
+  "staged": {
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/add11/attribution.py": "51a1252f4bdf7e9640c6b9369be53953490992a501c948a49b14f3916da78a23",
+    "tools/add11/capture.py": "1c9f2681593f5a24fe0648877c0367aa06d6b8dc5368d55ec1ff16034fcc8249",
+    "tools/add11/ea-build.sh": "2a01efa7d26c0749e507bb6e214bf8aa5f4931daf6dae002e1b4ea06c599ab96",
+    "tools/add11/ea-transfer.sh": "76dbd91df32e1259b45ce80c565372a50cf39122a90ffaa15710febd2a82edfc",
+    "tools/add11/ea_plan.py": "b44e4c6d32365971f16b0d5cc741eb353e87b15be9dcc7ac0bcc42b091725b48",
+    "tools/add11/ea_run.py": "ddc675df8b1189bdfed2eae54dfbe40f370b97ceecbca4c12d47ade8f4df28a2",
+    "tools/add11/probe.patch": "be9bc261a128c7408e8595d6221202ac44f2a502faf6538baa7b7791fddcd503",
+    "tools/add11/reader.py": "d1d6b4e1294267c44b8b3647fd3162ac575f38770d3fffc3d93b30f3ba1623d5",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/perfwave9/worker.py": "29ff4cb71cf92b3138c11448bb42f53871bdd4ab2730128693de11132b4c3e87"
+  }
+}

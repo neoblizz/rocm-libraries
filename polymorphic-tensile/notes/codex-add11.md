@@ -1132,3 +1132,36 @@ bash "$data/ea-send.sh" "$mode" "$run" 0,1,2,3
 ```
 
 Private transport SHA-256 `c3d080ddec512c73c3752c6ea2b865464175f97e974d362012369a2e337200a6`.
+
+## A28. A24 pilot and reporting amendment [before the other ten chunks]
+
+`ea00-2` at `a17353b8279` on the primary MI300X pool, devices 0–3,
+750 W M3000100. A27 transfer, A25 seal. All four device workers
+returned 0 and logged timed exits, end metadata and final pool sample.
+The controller returned 1 **after** those writes: the final `print`
+in `tools/perfwave9/worker.py:398` expected `data['plan_sha256']`.
+No missing device evidence and **no rerun**. Verified the four receipts
+with `masked python3 -B -m add11.ea_score 71a64edee46 ea00-2`:
+8.78 s, no sampled-wave refusals, launch gates and all six visits
+on both arms match. Four copy-control sets, rounded 128 B/read and
+64 B/write TCP→TCC. Imported all 15 ledger entries through PTQ.
+
+**Amendment** to `tools/add11/ea_run.py:run`: supply the immutable
+jobs hash for that print, as in P3. `check,amendment` require a second
+PTQ seal, restrict the change to this file and disable pilot dispatch.
+No change to `locked`, the probe, worker pool, labels or original plan.
+The A25 prediction and jobs hashes reproduce unchanged. The reader
+requires the original pilot commit, exit codes, ledger and exact error;
+it requires the successful summary on every remaining chunk. With A1
+mask, before committing and pushing:
+
+```sh
+masked python3 -B -m add11.ea_run amend graph/add11/ea-staging.json
+orchestration/bin/ptq freeze graph/add11/ea-staging.json
+masked python3 -B -m add11.ea_plan
+```
+
+After verification on origin, A27 transfer for `ea01`–`ea10` only.
+The paired rank tests exposed an extra singleton dimension in the
+bootstrap implementation before use; fixed, no hypothesis change.
+53 tests and 13 subtests pass with the device hidden. S12 current.

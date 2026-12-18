@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m add11.ea_run stage DIR | ea00..ea10 GPUS [locked]."""
+"""Usage: PYTHONPATH=tools python3 -B -m add11.ea_run amend FILE | stage DIR | ea01..ea10 GPUS [locked]."""
 
 import argparse
 from datetime import datetime
 import os
 from pathlib import Path
+import subprocess
 import time
 from types import SimpleNamespace
 
 from add11 import capture
-from graph_origami.evidence import ROOT, git, parse, require, sha, verified
+from graph_origami.evidence import ROOT, encode, git, parse, publish, require, sha, verified
 from perfwave9 import worker
 from perfwave9.worker import LEDGER, POOL, PTQ, digest, output, utc, write
 
@@ -19,13 +20,31 @@ FROZEN = ROOT / 'graph/edits/codex-add11-ea-forecast.json'
 JOBS = capture.OUT / 'ea-jobs.json'
 MODES = [f'ea{index:02d}' for index in range(11)]
 METRICS = capture.METRICS + capture.EA
+SEAL = '71a64edee4639c528bde82e332cc225dfeefa6e6'
+RUNNER = 'tools/add11/ea_run.py'
+AMENDMENT = capture.OUT / 'ea-staging.json'
 
 
-def sources():
+def sources(historical=True):
     paths = [PTQ, POOL, ROOT / 'tools/graph_origami/evidence.py', ROOT / 'tools/perfwave9/worker.py']
     paths.extend(capture.TOOLS / name for name in ('ea-build.sh', 'probe.patch', 'ea_run.py', 'ea_plan.py',
                                                   'ea-transfer.sh', 'capture.py', 'reader.py', 'attribution.py'))
-    return {str(path.relative_to(ROOT)): digest(path) for path in paths}
+    hashes = {str(path.relative_to(ROOT)): digest(path) for path in paths}
+    if historical:
+        hashes[RUNNER] = sha(subprocess.check_output(['git', 'show', f'{SEAL}:polymorphic-tensile/{RUNNER}'], cwd=ROOT))
+    return hashes
+
+
+def amendment(record):
+    actual = sources(historical=False)
+    require(actual == {**record['staged'], RUNNER: actual[RUNNER]}, 'non-runner change')
+    return dict(seal=SEAL, forecast_sha256=digest(FROZEN), jobs_sha256=digest(JOBS), staged=actual,
+                modes=MODES[1:], reason='A28: provide missing plan_sha256 to the final worker.pool summary')
+
+
+def check(record):
+    output(PTQ, 'check-frozen', AMENDMENT)
+    require(parse(AMENDMENT.read_bytes()) == amendment(record), 'unsealed reporting change')
 
 
 def batches(predictions):
@@ -46,15 +65,18 @@ def stage(target):
             'not the published tip')
     output(PTQ, 'check-frozen', FROZEN)
     record = parse(verified(FROZEN, pin))
+    check(record)
     require(record['staged'] == sources() and record['jobs_sha256'] == digest(JOBS), 'changed A24 inputs')
-    snapshot(target, pin, [FROZEN, JOBS, LEDGER.with_name('frozen.json'), *(ROOT / name for name in record['staged'])])
+    snapshot(target, pin, [FROZEN, JOBS, AMENDMENT, LEDGER.with_name('frozen.json'),
+                           *(ROOT / name for name in record['staged'])])
     print('snapshot', pin, digest(FROZEN), flush=True)
 
 
 def inputs(mode):
     output(PTQ, 'check-frozen', FROZEN)
     record = parse(FROZEN.read_bytes())
-    require(record['staged'] == sources() and record['metrics'] == METRICS and record['jobs_sha256'] == digest(JOBS),
+    check(record)
+    require(mode in MODES[1:] and record['metrics'] == METRICS and record['jobs_sha256'] == digest(JOBS),
             'different A24 runner, jobs or counters')
     for path in [JOBS, *(ROOT / name for name in record['staged'])]:
         worker.committed(path)
@@ -108,6 +130,7 @@ def locked(mode, gpus):
 def run(mode, gpus):
     require(not LEDGER.exists() and not capture.RESULT.exists(), 'stale stage')
     data, cutoff = inputs(mode)
+    data['plan_sha256'] = digest(JOBS)
     unlocked(gpus, cutoff)
     args = SimpleNamespace(gpus=gpus, folder=capture.RESULT, timed=True, lane='add11', mode=mode)
     identity = dict(rocm=Path('/opt/rocm/.info/version').read_text().strip(), hold=False)
@@ -117,11 +140,14 @@ def run(mode, gpus):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=['stage', *MODES])
+    parser.add_argument('mode', choices=['stage', 'amend', *MODES[1:]])
     parser.add_argument('target')
     parser.add_argument('locked', nargs='?', choices=['locked'])
     args = parser.parse_args()
-    if args.mode == 'stage':
+    if args.mode == 'amend':
+        require(Path(args.target).resolve() == AMENDMENT, 'not the staging receipt')
+        publish(AMENDMENT, encode(amendment(parse(verified(FROZEN, SEAL)))), True)
+    elif args.mode == 'stage':
         stage(Path(args.target))
     elif args.locked:
         try:
