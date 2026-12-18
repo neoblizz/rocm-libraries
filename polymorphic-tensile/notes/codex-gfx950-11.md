@@ -427,3 +427,64 @@ the same masked compute contract as `build-03`. Reservation pushed in
 `shared/origami/src/origami/hardware.cpp:194–220`), not device discovery.
 One file, six CPU solves; no probing a live device. P6 now targets
 GA4 native split removals on Equality, not the empty auto-GSU design.
+
+### P1b.3 Observed CPU packets: both static predictions matched
+
+`ga4-01` at `aeecd2db39c`, exit 0. `python3 -B -m gfx950_11.sk_packets ga4-01 --write --ledger`.
+`graph/gfx950-11/ga4-build.json` (`2a36f23b43d0…`): same TensileLite
+host `d4ee1586da09…` as `build-03`, no GPU probe built for this filter.
+`graph/gfx950-11/ga4-exposed.json:identities` excludes **all** 50 UIDs,
+50 distinct ELF bodies and 343 keys, not merely the two witnesses.
+`tools/gfx950_11/sk_packets.py:crosswalk,check_words,decode` checks
+the GridBased table and both mappings, every byte of each main and
+the pre-probe static closures at `945f7980906`. `solve` ran twice with
+identical synthetic pointers and byte-identical results. This verifies
+host serialization and strict USO/queue support gates, **not** a live
+predicate pass, numerical gate or timing. No held-out panel or dispatch.
+
+All six `graph/gfx950-11/ga4-packets.json:packets` entries (SHA-256
+`7546083cff06…`) have zero GSU word, one 256-thread main, `tree`, no
+helper, no refusal. USO1 throughout. Ample = 256 MiB available. Static
+slots at byte 72: `(I, magic, shift|USO, iters/WG, grid, region)`;
+dynamic: `(I, items, SKTiles|mode, split, iters/WI, grid)`. These are
+the **raw** six u32 words in order, then the decoded geometry.
+
+| Separate incumbent | Arm | Slots | Grid | Parts | Required bytes |
+|---|---|---|---:|---:|---:|
+| 37, K=128 | static ample | `1 0 0xa0000000 1 4 4` | 4 | 1 | 0 |
+| 37, K=128 | static zero | `1 0 0xa0000000 1 4 4` | 4 | 1 | 0 |
+| 37, K=128 | dynamic ample | `1 4 0x40000000 1 1 4` | 4 | 1 | 0 |
+| 49, K=8192 | static ample | `32 134217728 0x20000000 8 16 4` | 16 | 4 | 262,144 |
+| 49, K=8192 | static zero | `32 134217728 0x20000000 32 4 4` | 4 | 1 | 0 |
+| 49, K=8192 | dynamic ample | `32 16 0x40000004 4 8 16` | 16 | 4 | 262,144 |
+
+Index 37 is a **null schedule edit** (the unused workspace pointer
+changes). Index 49 is a **real 4→1 removal**, preserving its own body,
+UID, instruction and one-main topology. Within each UID the packed
+static grid, parts, bytes and launch counts match P1b.2 exactly. The
+two UIDs are never compared; dynamic is only a mode-bit control.
+
+## P4. Request for one untimed GA2 correctness gate (not approved yet)
+
+**Claim and stop rule.** After P2 prices, `ptq freeze` and push, can
+the actual S and T packets of **p5-3 only** (128², K=128, BF16 B-gradient)
+bind and pass the existing cover11 bitwise gate? One ≤3-minute Slurm
+allocation, one task, one MI355X, no other pending job. Request approval
+for correctness only with inventory's null board SKU, **not** a timing
+exception. Require the exact inventory node+bus hashes, idle check,
+HIP, product, PCI ID, CU, cap, mode and build hashes before dispatch;
+on mismatch or failed gate report the refusal, no replacement or retry.
+Use `gpu-lock.sh`, `tools/cover11/wire.py:command`, existing `build-03`
+`probe gate` (SHA-256 `c1a035cae344…`) with **empty** timing-pair list;
+use its explicit-by-index transport tags Q=S and W=T (generated
+`probe.cpp:394–435,581–598`, `tools/cover11/prepare.sh:abi2g`), not
+heuristics. Q/W here name input channels only: neither launch is a
+queue. No other case, profiler, measurement mode, performance statistics
+or held-out job. If not approved, no dispatch.
+
+```sh
+orchestration/bin/ptq check-frozen graph/gfx950-11/prices.json
+bash tools/gfx950_11/gate.sh submit
+bash tools/gfx950_11/gate.sh status
+bash tools/gfx950_11/gate.sh fetch
+```
