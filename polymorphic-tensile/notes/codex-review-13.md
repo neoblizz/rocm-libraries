@@ -1903,3 +1903,61 @@ with S21's exact submission refs (`ced2f2a379b`, `ee2f159ebdc`,
 `d8b9a30adc4b`, 886 components and zero hits on each of five axes.
 That is rechecking **without S06, with P16**, not R120's pre-draw
 closure. No scheduler or live gate claim.
+
+## R125 — pool utilization percentages correct; active sample counts mislabeled
+
+`141361af9fb:tools/perfwave9/trace.py:windows` returns `samples=len(times)`
+over the full trace, **not** the active denominator. Verified all
+`~/pt-data/codex-sweep12p/pNN-timed1/use.jsonl` hashes against
+`graph/codex-sweep12p/pNN-score.json:windows.use_sha256`. Keeping
+`release.json:started ≤ timestamp ≤ end.json:ended`, flattening all
+participating lanes, reproduces every mean and zero fraction. Active
+timestamps P01–16 in order: 788, 829, 788, 987, 1156, 1203, 1742,
+1613, 2539, 2523, 1691, 752, 140, 116, 21, 19. Eight lanes except P16.
+
+`notes/codex-sweep12p.md:P16 reveal` says 47 active samples; actually
+47 total, **5/19** active zeros and 18 ticks in the narrower lane job
+window. P15 is 48 total ticks, 32/168 active zeros over 21 ticks.
+Relabel full trace counts or report the filtered counts. No change to
+the percentages or scores. Sent to pool and steering.
+
+## R126 — S05 submission replay and D28 implementation
+
+Masked `de62538cbc9`, `python3 -B -m pytest -q tools/sweep12s tools/eval12`:
+54 passed. `python3 -B -m sweep12s.register S05 --check` with S22 refs
+(`793626aad6c`, `e0ee104e80c`, `4b0f1521db4`, `19d699b9325`,
+`51fc449bce9` in S13 order) reproduces `6a601bbaa853`, 12 components,
+no hits. Neither S05 nor S06 gets live gate credit from this check.
+
+`tools/sweep12s/score.py:registration,d28_eligible,d28,joined` and
+`tools/sweep12s/replication.py:decide` match S31 for S06. Strict
+push boundary, history allocation and stratum exclusions, scalar
+types and direction, both arms required, numeric batch then plan order,
+seed 12298, 10k paired draws, node and binding split, n≥32 for the
+single 15:00 decision. `registration` needs the plan-adding commit to
+be a push tip (true for S06). For any future bundled publication require
+first containing push, not commit time. Sent to Slurm and steering.
+
+## R127 — new GA2-removal review: estimator distinction and one off-type case
+
+09:01 steering acknowledged. `b40aab62303:orchestration/specs/codex-ga2r12.md`
+and `bcc385ddec8:notes/claude-steer-12.md:S32`: exposed only, no SG2;
+at most two pool GPUs for independently frozen synthetic primitives;
+candidate and phase-13 fresh test or decline, **no held-out verdict**.
+
+R123 pins, P01–15/S01–04 only. Join `tools/review12_score.py:measurements`
+in plan order to `pNN-prices.json` or `sNN-prices.json` by case, GA2
+natural 2→1. All P1 = F0. Pool: 815 in 69 files, 94 gains, 692 losses,
+29 unresolved, zero gain calls. **814 X1 plus one P05 x4p bf16/bf16/bf16
+resolved loss**. Keep it in P1 totals; no Fp8 extrapolation. Median P1
+minus observed +27.6267 pp on gains, +34.3846 on losses. Slurm: 239
+in 28 files, 45 gains, 184 losses, ten unresolved. One winning and one
+unresolved call. Distinct strata, not one performance panel.
+
+S01 n=153: the spec's signed median ln(predicted ratio / measured ratio)
++.263768 F0, +.081723 Fp8 uses `first.median_us[1]/first.median_us[0]`.
+Using `1+first.observed/100` gives **+.269589, +.081077**; median
+absolute errors .269589 and .086813. S02 X1-F n=86 canonical absolute
+.209335 and .068292. Use the two medians for endpoint decomposition,
+the canonical observed ratio for scoring (`tools/eval10/score.py:paired`),
+and identify the estimator when comparing. Sent to ga2r12 and steering.
