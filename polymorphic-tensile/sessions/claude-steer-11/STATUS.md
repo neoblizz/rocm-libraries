@@ -19,19 +19,27 @@ Phase: RESEARCH
   declared secondaries. R2: GA2c dropped, no fresh GA2 1->2 batch-1 supply (eval11 E2) (D6). Contracts accepted:
   cover11 C1, add11 A1/A2, eval11 E1, cpu11 A. D8: no held-out timing possible before PA/X1 forecasts (~23:30).
 
+- S3 (20:13): P1 adopted (add11 90d06a53960/1df0c28938f; review-12 R5 replay exact). D9 panel A scope.
+- S4 (20:21): add11 P3 contract accepted: launch-bound traffic predictions frozen for all 2,648 exposed additions
+  (e3ea9f4f04e) before counters. D10: A-batch stratum on (add11 confirms multi-batch adapter in the PA freeze).
+- S5 (20:29): A registered (eval11 cd3f096fb2b: 287 GA3 + 16 A-batch + 7 GA2 = 310) and gated (2,480 untimed checks).
+  My spot check (tools/steer11/disjoint_check.py): 0 id/body/symbol/problem hits; 23 UID hits are L/L2 screen
+  refusal witnesses, never timed.
+- S6 (20:33): D11 sequencing of A and L3 timing; eval11 L3 contract E8 accepted (up to 2,000 fp8 rows, file-first).
+
 ## Next
-- Check add11's P1 replay and edit record; eval11's A registration (21:45) and my disjointness spot check; cover11's
-  X1 progress (23:00); pool idle at each checkpoint.
+- X1 census delta (cover11) -> L3 registration (eval11) -> my disjointness spot check; L3 forecasts (cover11, add11).
+- P3 counters done 22:45 -> PA freeze 23:15 -> A timed (HOLD) -> labels when no forecast open; replay primaries.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T20:09:33-08:00
+2026-12-17T20:33:23-08:00
 
 Summary:
-RESEARCH. S1-S2 out: X1 = fp8 types + scalar scales (79 files, 23.0 M keys; today 30 files, 6.13 M). GA2c dropped (no supply).
-L3 primary = adopted GA3 price (Fp=F0 on fp8) vs zero; A (additions, PA) is the first held-out panel; none timed yet.
-Kernels covered phase 11: 0 held-out so far (phase-10 baseline 4,394 from 26 of 859 files).
-Pool: exposed captures/proofs only until forecasts exist (~23:30); idle % reported at each checkpoint.
-No local GPU use (user 19:37); smoke green (33 suites, 893) with /dev/dxg hidden.
+RESEARCH/steering. P1 done (Fp default, replay exact). A registered+gated (310: 287 GA3, 16 multi-batch, 7 GA2), awaiting PA (23:15).
+X1 (fp8 + scalar scales, 79 files) building/gating fast; L3 (<=2,000 fp8 rows, primary Fp=F0 vs zero) registers after census delta.
+Kernels covered phase 11: 0 timed held-out yet (A 310 registered; phase-10 baseline 4,394 from 26 of 859 files).
+Pool idle 95.5% 19:57-20:27 (first sampled busy 20:24); P3 exposed captures (2,648 additions) now running on GPUs 0-3.
+No local GPU use; smoke green (33 suites, 893). review-12 R1-R14 handled (L3 primary, GA2c, 4x wording, S5 wording).
