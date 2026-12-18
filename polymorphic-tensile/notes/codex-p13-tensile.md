@@ -479,3 +479,33 @@ isolated builds only, **not** an installed library or bench index.
   first obtains `getKernels()[0]` and `tensilelite/SolutionStructs/Solution.py:Solution.getKernels`
   adds `Kernel=True` in place. The pre-build signature is a conservative
   grouping of replayed states; it is not the launch symbol.
+
+## Prepared symbol fallback (`397909412f6`)
+
+**Defect and fix.** For all 7,748 supported controls missing a stored kernel
+name, bare solution naming differed from the kernel-prepared name. These
+controls span 60 files and 10,635 exact-table references. The live example in
+`gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_SB_Bias_BiasSrcD_Grad_HA_SAV_UserArgs.yaml:246,374,380`
+is UID `0uR2vv94XskB`. Its raw name is 906 characters rather than 909.
+`tensilelite/OptGraph/enumerate.py:_names` now uses the same `getKernels()[0]`
+preparation as `tensilelite/SolutionLibrary.py:MasterSolutionLibrary.applyNaming`
+on a **private copy**, keeping any stored labels unchanged. The regression in
+`tensilelite/OptGraph/tests/test_enumerate.py:test_missing_kernel_symbol_uses_library_naming`
+failed before this change. The fix does not change signatures.
+
+**CPU check.** Rejoined the new fallback names to `applyNaming(False)` by
+`tensilelite/SolutionIdGen.py:encode_solution_uid` on all 60 files. All 7,748
+matched; no `Kernel` marker leaked to a loaded incumbent. Masked A+C: 106
+tests passed. Before the fix, M3 on exact product `30d00df08cd` (R226 code)
+was reproducible for seeds 13/37, report SHA-256
+`53faa06c747ee390fd908bcdbe5d5d7a208ca1a037558576499d7e534162d754`.
+Four Formocast scores, four stock abstentions, three previews, zero verification
+and zero emitted rows. B at `fc5450de7f2` passed all 16 adapter tests.
+
+**Additional scope check.** Replayed all 5,512 members of the 2,088 non-singleton
+groups. No group mixed **prepared** kernel or solution names. Full-state
+comparisons after excluding just `SolutionIndex`, `SolutionUID` and
+`SolutionNameMin` found 1,151 groups with other differences: 1,113 only
+`BaseName`, 37 only missing versus false `tailLoopOpt`, one with `MACInstruction`
+and four legacy keys. This is why identical active signatures are not a
+guarantee of identical records or a substitute for checking the actual objects.

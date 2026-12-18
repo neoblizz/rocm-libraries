@@ -28,18 +28,20 @@ Done:
 - ACK R220 (48535b15f1e MERGE OK), R222 (e9f0d7c6602 MERGE OK WITH FOLLOW-UPS as opt-in only). ACK 12:18 E1c pool exclusion: no pool, HOLD or other-session data access. Only CPU work here.
 - A-1 census complete: 378,594 supported, 375,170 groups. Zero mixed kernel names or CU counts; 1,600 groups have different stored solution labels. Checking all 5,512 grouped controls against full states and prepared symbols.
 - CPU-only object checks: three Equality pairs built separately all match both assembly and main objects within each pair. Two-kernel BBS matched untouched bc8f6349532 on assembly, main .co and metadata. Helper .hsaco text matched but HIP CUID metadata differed. No timings or launches.
+- ACK R226–229. Merged product 30d00df08cd (includes A at 9f5a0c346e7), then 2593c1b45b4 (B logical ID reader). M3 on exact 30d00df08cd repeated identically (53faa06c747e…); 16 B adapter tests passed.
+- 397909412f6 fixes missing-symbol fallback on a private prepared kernel. 106 A+C passed. 7,748/7,748 match native naming over 60 files; zero prepared-name differences in all 2,088 non-singleton groups. Checked full-state differences in notes.
 
 Next:
-- Merge candidate e9f0d7c6602: safe opt-in A-2 migration (legacy by default), includes A-1 6d573c3dcfd, A-4 6f18ac3f1ac and A-5 48535b15f1e.
-- Keep legacy until B+C explicitly accept logic-row-v1 and bind full plans separately. Check missing kernel fallback against build-time naming; repeat integrated dry run after review merges.
+- Merge candidate 397909412f6: fix missing symbols by matching MasterSolutionLibrary.applyNaming, no default or schema change.
+- A-2: switch to logical IDs after both R227 and R229 readers are integrated, then check stale evidence and repeat integrated M3.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T12:19:02-08:00
+Last-updated: 2026-12-18T12:23:04-08:00
 
 Summary:
-ACK 12:18 pool exclusion and R222. Candidate e9f0d7c6602 safe as opt-in only.
-Steering: please coordinate B+C logic-row-v1 readers with full plan binding before default.
-859 files: 375,170 groups; none mixed stored or regenerated kernel names or CU counts.
-All three Equality pairs produced identical assembly and main objects within each pair.
+Review 397909412f6: missing kernel fallback corrected on 7,748 controls. 106 A+C passed.
+R226–229 ACK. B reader merged. Switch logical IDs only after both readers integrate.
+859 files: zero mixed stored, replayed or prepared kernel names or CU counts.
+E1c pool untouched. CPU-only dry run on 30d00df08cd passed twice with zero emission.
