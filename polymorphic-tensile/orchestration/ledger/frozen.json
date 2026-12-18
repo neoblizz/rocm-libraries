@@ -99,6 +99,10 @@
     "sha256": "d0ac946c7dd3c35622324582206e5cc52ab0354bff68f57889a1ca53b7ae3e6e",
     "time": "2026-12-17T16:36:16.194365-08:00"
   },
+  "polymorphic-tensile/graph/gfx1201-10/single/jobs.jsonl": {
+    "sha256": "4d46cf02c9142024527ad88c0bb82f9a7e6cc26b724fba87ea6414b7fd5da752",
+    "time": "2026-12-17T18:27:49.980996-08:00"
+  },
   "polymorphic-tensile/graph/gfx1201-10/single/predictions.jsonl": {
     "sha256": "e8193ceed52947149e2c0589ec1c6de3999df6228b2fba6cb5742be272dccefd",
     "time": "2026-12-17T18:24:32.302826-08:00"
@@ -106,6 +110,10 @@
   "polymorphic-tensile/graph/gfx1201-10/single/probe.json": {
     "sha256": "f55bf28670ec72497cedea1d7e9fc2c7672b6943156c20670c3cdc3d941f145f",
     "time": "2026-12-17T18:24:32.409859-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/single/release.json": {
+    "sha256": "a5ba0cea10ee30f98473b806be435c2098d4e113df5be79b1466ffa1887efeeb",
+    "time": "2026-12-17T18:27:50.042873-08:00"
   },
   "polymorphic-tensile/graph/gfx1201-10/wgm/jobs.jsonl": {
     "sha256": "0f6f709dbe83cf1f60059d3cd1bfb0663491cf7ad1ee9d949c7e7277dc12b76b",
