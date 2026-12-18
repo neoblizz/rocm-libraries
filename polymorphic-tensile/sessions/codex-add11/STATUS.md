@@ -36,6 +36,7 @@ Done:
 - S12 acknowledged. A26 GF 2c607a49e9f / 59816f18632: 229 F0/zero vectors frozen and replayed. No local timing here. Short locks and immediate stop on local ban. Filler approved; ea00-1 stopped pre-stage, no call.
 - A27: GF 81712203437 on origin, check-frozen verified at 22:02:59. Metadata-only transport amended before profile; per-GPU worker unchanged.
 - A28: ea00-2 4/4 workers exited 0 and evidence verified; controller print error after end records. No repeat. New summary-only seal for ea01–10. 53 tests and 13 subtests passed.
+- A29: verified all 229 E33 GF blind checks and 12 repeated untimed records; 57 focused tests, smoke 950/950. 404 L3 captures through ea02. ea03-1 stopped at owner check before release; no calls.
 
 Next:
 - A24 disjoint chunks subject to HOLD. GF independent replay on P7 disclosure only. Final gate.
@@ -43,10 +44,10 @@ Next:
 Blockers:
 - No internal blocker. Evaluation is independent; P7 applies.
 
-Last-updated: 2026-12-17T22:09:50-08:00
+Last-updated: 2026-12-17T22:16:50-08:00
 
 Summary:
 S12 current. GF FORECAST graph/add11/gf-prices.json SHA-256 10dabac92f69…
 229/229 A20 F0/zero, 687 serialized launches. E30 map 46d095358bab…
 GF evaluator only. No local dispatch by builder. P7 includes L7.
-A24 71a64edee46. Pilot verified; A28 reporting amendment before ea01–10.
+A24 71a64edee46, A28 f3749ca60bc. Through ea02 verified. L7 HOLD first.

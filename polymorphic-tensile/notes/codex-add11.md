@@ -1165,3 +1165,34 @@ After verification on origin, A27 transfer for `ea01`–`ea10` only.
 The paired rank tests exposed an extra singleton dimension in the
 bootstrap implementation before use; fixed, no hypothesis change.
 53 tests and 13 subtests pass with the device hidden. S12 current.
+
+## A29. GF blind receipt and attribution checkpoint [no GF labels]
+
+`masked python3 -B -m add11.g1_receipts` (A1 environment) verifies
+E33's public admission at `d5665843e91`, independent of the evaluator
+runner. `tools/add11/g1_receipts.py:check,chunks,interrupted` binds
+every job and ST packet pair to `81712203437` and all 229 admitted
+cases to G1's device geometry. All 2,748 STU patterns checked, exact
+S and T fingerprints match and U clones S. Twenty sealed chunks,
+230.14 s total lock time (median 11.82 s, maximum 13.76 s). Not
+utilization or kernel time. Gate hash `a7948f447f5f…`. E33 reports
+an interrupted **untimed** gate after the first 216 sealed cases:
+its 12 unsealed records at `graph/eval11/gf-interruption.json:unsealed`
+match the replacement gate records except times, including raw hashes.
+They are not additional cases or timings. No inference about the cause.
+
+Prepared `tools/add11/g1_score.py:measurements,resolution,populations`
+for the E27 replay. The .035 lower bound is on *absolute log ratio*,
+not 3.5 percentage points; it distinguishes −3.5% from +3.5% and by
+itself excludes all <3% effects. Still check same-sign repeat evidence,
+both within-pair floors and A/A. Keep unresolved calls in magnitude
+and precision. Synthetic tests only. Masked smoke 34 suites / 950
+tests, 143 s; focused 57 tests and 13 subtests. P7 includes L7.
+
+`ea01-1`, `ea02-1` at `f3749ca60bc`: 200 cases each, 98.22 and
+98.29 s. Original A24 seal and A28 reporting seal checked. No wave
+refusals in these two chunks. `ea03-1` stopped at owner validation
+(`tools/perfwave9/worker.py:empty`); no release barrier file, control
+or case receipt. Imported the 11 failure ledger rows too (SHA-256
+`09036f72583e…`). A fresh idle check before `ea03-2`; no repeated
+capture or skipped guard. L7 has priority before each new chunk.
