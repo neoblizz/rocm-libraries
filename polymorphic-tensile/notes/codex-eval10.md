@@ -858,3 +858,54 @@ only, GA3 batch 1 and splits 2/4/8, no nonzero A/B hints. Require the same
 MFMA and reducer support as the frozen adapter. One row per body; salt
 `pw10-L-replicate:` per GA × direction (`GA2/g1`, `GA2/g>1`, `GA3/g1`,
 `GA3/g>1`). No intervention substitutions or post-gate replacements.
+
+## E25. Panel L registration [before admission or forecast]
+
+**1,000 distinct incumbents, 26 logic files.** `tools/eval10/library.py:history`
+continues E15 through G: 15,180 UIDs / 8,776 symbols / 7,994 bodies /
+7,922 problems. Closing aliases with the additional ten Equality images
+gives **15,522 / 8,776 / 7,996 / 7,922**. No overlap on these four axes,
+within L or with prior exposure. `l-plan.json:history,releases,kernels`
+binds each source, serialized table, image, UID, symbol and main text.
+
+`library.py:schedule,candidate,screen,choose` cross-checks all 629 source
+cells and all **6,130,048** exact keys in the compatible files. For every
+file and stratum, `l-screen.json:files` records the count and a witness
+for each first reason, including exposures. The E4 probe bounds and
+640 MiB C allocation bound apply. E24 limits include zero A/B hints,
+the registered matrix and workgroup sizes, MBSK method 0 and the split
+predicates. These are pre-sampling support limits, not observed adapter
+refusals. In particular an A/B hint is not proof of a stock refusal.
+
+**394,452** eligible keys. Use all Equality options and a minimum seeded
+hash per UID × stratum × direction in GridBased. Cover scarce files first,
+then one per file × stratum, then round-robin, favoring the least represented
+GA × direction. Seed 9421019, not the inference seed. **367/369** eligible
+cells reached; both remaining singleton keys conflict with selected
+problems. All **26/26 files with eligible keys** are represented (905
+rows in 20 GridBased, 95 in six Equality). Four Equality files have no
+eligible key. 402 typed macro geometries; only 40 rows are novel. Five
+input/output pairs, all four layouts, all three macro classes, eight of
+nine size classes (no small/longK). All selected rows are batch 1.
+
+**Registered:** GA2 1 → 2: 57; GA3 1 → 2: 650, 2/4/8 → 1: 214/64/15.
+No GA2 removal in L; do not report a transfer test there. E24 replica
+counts 6/0/65/30, total **101**. Score E23 in plan order. For each
+secondary grouping, use seed 10034 and the same paired procedure; no
+multiple-comparison claim. Score S9.4 on GA × direction, and show the
+input/output, layout, macro and size strata separately. A pooled result
+never authorizes a narrower edit. No price, measurement or label in the
+draw. A failed admission must be reported, never replaced by another key.
+
+Rebuild E24, then `masked python3 -B -m eval10.library --index` to
+regenerate the private EqBias index and replay the draw. F packer on
+the pool under `ptpool.sh nogpu bash build.sh pack`, using E2 release
+directories plus the hash-matched EqBias build. 2,000 normalized mains,
+57 PostGSU helpers checked by `tools/perfwave9/protocol.py:bind,validate`.
+Four library tests and Ruff passed. SHA-256 under `graph/eval10/`:
+
+| Artifact | SHA-256 |
+|---|---|
+| `l-screen.json` | `9f2379c82552476178dcd56789e2c0c20f306bf163e698ae59b65a92eb55d421` |
+| `l-plan.json` | `235a70a8a4e8c5b1511a22d079b28b75eecc1b91519cb2291d486eb82223733d` |
+| `l-packets.tsv` | `0267fe4dd396521a3abd5cc80543ef077b07949979c5bdbd9af7b0ffb7cf4b1c` |

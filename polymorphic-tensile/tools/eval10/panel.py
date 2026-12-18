@@ -45,10 +45,12 @@ def strict(row, kernel):
 
 
 def pack_input(frame):
-    return ('\n'.join(inputs(frame, resolve=strict, strided=frame['cohort'] == 'F')) + '\n').encode()
+    return ('\n'.join(inputs(frame, resolve=strict, strided=frame['cohort'] in ('F', 'L'))) + '\n').encode()
 
 
 def category(row):
+    if 'logic_file' in row:
+        return f"GA{row['ga']}/" + ('g1' if row['natural'] == 1 else 'g>1')
     if row['ga'] == 2 and 'stratum' in row:
         return row['stratum'] + ('/g1' if row['natural'] == 1 else '/g>1')
     if row['ga'] == 3 and row['natural'] == 1 and row['parts'] in (4, 8):

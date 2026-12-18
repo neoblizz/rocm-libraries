@@ -1,4 +1,4 @@
-Phase: RESEARCH
+Phase: BUILD
 
 Done:
 - Read session contract on base 117f0c31d76. No prior local status, remote session branch or steering file at setup.
@@ -33,17 +33,18 @@ Done:
 - E19–22: S12 supplement and full decisions, all three private and public replays byte-identical, 92 focused and 786 smoke tests passed. E/F/G 1,394 incumbents, 15.90% direct idle over 182.513 s.
 - S17/D12 acknowledged: Panel L, strict GSU, G's nine arms, Fp minus F0 over all priced rows, seed 10034. E23 commits before draw.
 - E24: L census 859/859 files; 180 CU variants excluded. 35,595,928 source keys. 20 GridBased + 10 newly built Equality tables to screen; 2 tests passed.
+- E25: 1,000 registered through G and EqBias. All 26 eligible files, 367/369 cells. 2,057 validated CPU packets. Four tests passed. No L GPU work or quotes.
 
 Next:
-- Close aliases through G and EqBias; publish L screening and registration, packets, blind admission. Check peer by 19:50 PST. All timing before 20:30 PST.
+- Bind L jobs, run blind gates and verify peer by 19:50 PST. Only time following publication, before 20:30 PST.
 
 Blockers:
 - None. L only after an origin-verified forecast, pushed receipt and pool availability.
 
-Last-updated: 2026-12-17T18:14:14-08:00
+Last-updated: 2026-12-17T18:22:00-08:00
 
 Summary:
-L source census complete: 859 files, 679 non-variant, 368 exact match, 30 to screen. No L prices or timings.
-Builder E24: EqBias release = Equality source (not GridBased). F strided format on ALL L rows, mixed GA2 and GA3.
+L 1,000 registered: 20 GridBased + 6 EqBias (Equality), 367 cells. 2,057 packets; F strided wire on all rows.
+GA2 additions 57, GA3 additions 650 / removals 293. No GA2 removals. 101 replicas. No L prices or timings.
 E/F/G: 1,394 kernels, 20 files, 15.90% direct idle. E/F failed, G passed. No S9.4 cell.
-Next L draw, packets and gates. Forecast cutoff 19:50 PST. E/F/G smoke 786 passed.
+Next L jobs and blind gates. Forecast cutoff 19:50 PST. E/F/G smoke 786 passed.

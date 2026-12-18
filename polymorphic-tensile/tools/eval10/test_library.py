@@ -4,8 +4,8 @@ from collections import Counter
 
 import pytest
 
-from eval10 import census
-from graph_origami.evidence import parse
+from eval10 import census, library, panel, strata
+from graph_origami.evidence import parse, sha
 from perfwave9.inventory import dense_equality
 
 
@@ -41,3 +41,43 @@ def test_census_covers_all_sources_and_preserves_unresolved_keys():
                 assert census.macro_class(*example['tile'][:2]) == cell.split('/')[0]
     assert sum(counts.values()) == record['exact_keys'] == 35595928
     assert sum(count for cell, count in counts.items() if cell.startswith('ambiguous-index/')) == 4
+
+
+def test_library_screen_accounts_for_all_keys_in_every_compatible_source_file():
+    raw = census.OUTPUT.read_bytes()
+    population = {name: item for name, item in parse(raw)['files'].items() if item['reason'] == 'check_serialized_release'}
+    screen = parse(library.SCREEN.read_bytes())
+    plan = parse(library.REGISTRATION.read_bytes())
+    assert sha(raw) == plan['census_sha256'] == screen['census_sha256']
+    assert plan['screen_sha256'] == sha(library.SCREEN.read_bytes())
+    assert screen['files'].keys() == population.keys()
+    selected = Counter((row['logic_file'], row['stratum']) for row in plan['rows'])
+    totals = Counter()
+    for path, info in screen['files'].items():
+        assert population[path]['strata'] == {cell: sum(count.values()) for cell, count in info['by_stratum'].items()}
+        for cell, counts in info['by_stratum'].items():
+            assert counts.keys() == info['first_example'][cell].keys()
+            assert selected[path, cell] == info['selected'][cell] <= counts.get('eligible', 0)
+            totals.update(counts)
+    assert screen['reasons'] == totals and sum(totals.values()) == 6130048
+    assert len(selected) == screen['selected_cells'] == 367
+    assert len({path for path, _ in selected}) == screen['selected_files'] == 26
+
+
+def test_l_is_disjoint_through_g_and_bound_to_packed_arms():
+    plan = parse(library.REGISTRATION.read_bytes())
+    rows = plan['rows']
+    previous = [row for group in 'EFG' for row in panel.plan(group)['rows']]
+    for field in (*strata.IDENTITY, 'id'):
+        values = {strata.token(row, field) for row in rows}
+        assert len(values) == 1000 and values.isdisjoint(strata.token(row, field) for row in previous)
+    assert Counter(map(panel.category, rows)) == {'GA2/g1': 57, 'GA3/g1': 650, 'GA3/g>1': 293}
+    assert len(panel.replicas(rows, 'L')) == 101
+    assert panel.replicas(rows, 'L') == panel.replicas(rows[::-1], 'L')
+    packets = (panel.OUT / 'l-packets.tsv').read_text()
+    assert len(packets.splitlines()) == 2057
+    bound = panel.bind(plan, packets, resolve=panel.strict)
+    for row in rows:
+        assert row['parts'] == (2 if row['natural'] == 1 else 1)
+        assert row['logic_file'].startswith('gfx942/Equality/' if row['release'] == 'EqBias' else 'gfx942/GridBased/')
+        assert sum(len(item['launches']) for item in bound[row['id']].values()) == 2 + (row['ga'] == 2)
