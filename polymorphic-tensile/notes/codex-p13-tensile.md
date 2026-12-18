@@ -617,3 +617,140 @@ and `polymorphic-tensile/graph/claude-steer-12/e1c-result.json:rows`.
 Rows 25 and 70 flipped with bimodal per-call times; retain C's dispersion
 gate. This checks bench sign agreement, not held-out prediction accuracy,
 overlay speedup or the C++ apply path. All Track A checks were CPU-only.
+
+## Automatic split on an exact incumbent (`d8f0a96013f`, R262)
+
+**Behavior change.** This supersedes the old unresolved-auto counts above.
+The planner now follows `exact key + serialized size mapping + profile →
+natural split → same-kernel GSU edit`. The numerical delta still comes from
+the separate scorer, not from the split calculation. This does not change
+the library, select a kernel, time a launch or authorize an overlay.
+
+**Source audit.** Relative to `projects/hipblaslt/tensilelite/` at `04ea93860a3`:
+
+- `tensilelite/SolutionLibrary.py:MatchingLibrary.FromOriginalState` binds
+  `[2,3,0,1]` to the two free sizes, batch and K for Equality, GridBased and
+  MeshBased. `tensilelite/LibraryIO.py:985-986,1019,1348` loads the file's CU
+  restriction. A null restriction does **not** identify the device. The
+  offline profile supplies 304 CUs (`shared/origami/edit_delta/bindings.cpp:17-18,159-161`
+  from repo root). Conflicting restrictions, unbound mappings, grouped GEMM,
+  persistent policies including Stream-K, and fused all-to-all do not resolve.
+- `src/ContractionSolution.cpp:1430-1462,1815-1843` uses the workgroup count
+  after the optional C-axis swap (`src/ContractionProblem.cpp:1122-1129`).
+  Zero groups gives 1. Otherwise intersect the CU budget with the floored
+  float K/DepthU ratio divided by 3.0, each at least 1. Preserve float32
+  rounding, then the `16777216` workgroup cap and the ceiling K bound
+  (`src/ContractionSolution.cpp:1845-1854`).
+- For multiple-buffer single-kernel reduction (accumulation 3), use the
+  serializer's actual `synchronizerSizePerWG` and zero `packBatchDims`
+  (`tensilelite/Contractions.py:1073-1085,1153,1164` and
+  `src/msgpack/SolutionState.cpp:1616-1643,1687,1711`). Static
+  `getNumTiles(mapping, 1)` excludes Z and does not swap the axes
+  (`src/ContractionProblem.cpp:830-860`). Multiply by batch once and compare
+  with `409600 × 16` elements (`include/Tensile/ContractionSolution.hpp:106,113`).
+  Finally bound by `(UINT32_MAX / threads) / tiles` and clamp to at least 1
+  (`src/ContractionSolution.cpp:1862-1886`; `include/Tensile/Utils.hpp:125-128`).
+- `tensilelite/OptGraph/auto_gsu.py:AutoGSU` resolves each key.
+  `tensilelite/OptGraph/enumerate.py:enumerate_edits,_plan` caches verdicts
+  by slot **and** split, preserving exact row order. `optgraph.edits/1`
+  keeps the resolved positive `from`, `derived_changes.AutoGSU = [-1, from]`
+  and the effective workspace split (`tensilelite/SolutionStructs/Solution.py:3518`,
+  `include/Tensile/ContractionTaskPredicates.hpp:149-153`). No new ID scheme.
+  The source digest, UID and signature still bind the actual automatic kernel.
+  The `legal` field remains generator-only; verification still gates delivery.
+
+**Frozen CPU fixtures.** `polymorphic-tensile/sessions/codex-p13-tensile/replay_autogsu.py:fixtures,restrict`
+joins `ba0e25cf448:polymorphic-tensile/graph/codex-sweep12p/e1b-freeze.json`
+to its hash-checked `e1-sample.json` by case, then to the shipped solution
+UID, exact dimensions and slot. It keeps one unmodified solution and one
+rebased table reference per input. The paired first stages match on image,
+symbol and non-X launch dimensions. Natural GSU is `S.globalX × T.splitk /
+T.globalX` with no remainder. Do not use the output-conversion stage.
+Run from repo root with devices masked and the same module paths as M3:
+
+```sh
+python polymorphic-tensile/sessions/codex-p13-tensile/replay_autogsu.py --scorer "$scorer"
+```
+
+Before the fix the first replayed case (169) lacked a GSU edit; both new
+per-row planner tests failed. After the fix, **269/269 automatic** splits
+matched: GA2 188 removals and 3 additions, GA3 70 removals and 8 additions.
+The removals were 233 from 2, 18 from 4 and 7 from 8. All three explicit
+addition controls also matched. These are exposed fixtures, not new evidence
+for accuracy or performance.
+
+**Integrated CLI.** `replay_autogsu.py:compare_e2` uses rows 256, 137, 218,
+155, 124, 181, 214 and 95 from `1a093848b6d:polymorphic-tensile/notes/codex-p13-cli.md:A1`.
+All eight unmodified inputs rank a legal runtime 2 → 1 first. The canonical
+edit bytes match the specialized controls apart from `AutoGSU` and two
+mandatory provenance differences: `id` hashes different YAML bytes and
+`active_signature` hashes different incumbent states. No hash is copied.
+The original B reader accepted the documents but abstained on both backends.
+With `4539530d2a8` in `576edb032b6`, both backend records match the controls
+except `edit_id`: eight Formocast OK and eight stock abstentions. See
+`shared/origami/edit_delta/score.py.in:check_derived_changes,incumbent`.
+
+**Explicit-split regression.** Ran the M3 BBS command on clean `d8f0a96013f`
+with seeds 13 and 37. Also loaded only `04ea93860a3`'s archived OptGraph
+package from an ignored directory in the same checkout so HEAD, dirty flag,
+logic and B/C were identical. `cmp` matched all four complete reports,
+SHA-256 `869aad1dcf0165f48ac05e8e2a419f4aafdef249f50bc64756c5bfe220c1e902`.
+Candidate data also matched the original `04ea93860a3` report. Across actual
+commits HEAD and evidence digests necessarily change. Four candidates, three
+previews, no verification or emission. 71 masked A tests, 152 combined A+C,
+four separate `real_logic.py` with `OPTGRAPH_SCORER` set and 20 B adapter
+tests passed. Independent R262 cleared the change for the 304-CU profile.
+
+**All 72 gfx942 Equality-directory files (`f5ee702e54e`).** Used the same
+archived planner comparison, `optgraph/contracts.py:validate_edits`,
+`optgraph/__main__.py:score_edits` and `optgraph/ranking.py:rank` under
+`projects/hipblaslt/utilities`. All 8,711 existing edit bytes and all groups
+matched. 57 entire plans were unchanged. The 1,877 new edits (267 removals,
+1,610 additions) were all generator-legal and runtime-expressible; 267 enter
+the default queue. Four unresolved entries remain. Of 10,588 distinct edits,
+Formocast scored 7,043, including 1,308 new ones; stock abstained on all.
+The 569 new Formocast abstentions were 307 unsupported matrix instructions,
+171 rejected launches, 87 invalid splits for K/DepthU and four XCC-group
+restrictions. All plan digests reproduced across seeds 13/37 and relative
+versus absolute paths. SHA-256 of `dumps({source.logic_file: plan_sha256})`:
+`79d6df77ae32271c1f12f3f8c4f1a760ea0852762b98dbec9c7b8928cd63ffff`.
+
+**Native CPU cross-check.** Compiled the unmodified `src/ContractionSolution.cpp`,
+`src/ContractionProblem.cpp` and `src/KernelArguments.cpp` from `f5ee702e54e`
+with `amdclang++ -O1 -std=gnu++20 -x hip --offload-host-only --offload-arch=gfx942`
+and function/data sections. Linked the retained sections with the existing
+TensileLite host library and local Origami build. `nm -C` confirmed both
+`calculateAutoGSU` and `getNumTiles` defined in the test executable. Built
+problems with `GEMM_Strides` as in `tests/ContractionSolutionCoverage_test.cpp:makeProblem`,
+passing the serialized macro tile, depth, workgroup product, accumulation,
+sync use and `globalSplitU=-1`. Native results matched Python for all 1,877
+automatic Equality-directory rows, all 269 automatic E1b rows, and 14 branch
+controls including zero workgroups, float rounding, batch, capacity and grid
+limits. This checks the arithmetic, not dispatch or a different installed ABI.
+
+**Profile boundary (R264).** Native and Python both give 2 for E1b row 2 on
+304 CUs and 1 for a synthetic 228-CU input (8 × 11264, K 16384, batch 1,
+tile 16 × 80, depth 512). The latter is not a supported planner profile.
+At `576edb032b6`, `projects/hipblaslt/utilities/optgraph/bench.py:check_key`
+did not enforce that match. Bind verification to the actual 304-CU device;
+never infer its CU count from `gfx942` alone. No GPU work in this track.
+
+**Merged profile and contract (`32a5273a57d`).** Section 1 matches the
+supported GSU path (`polymorphic-tensile/phase13/CONTRACT.md:85,183-184`).
+`OptGraph/enumerate.py:_plan` marks only the GSU edit, not WGM. It replaces
+the old `-1` in a derived `WorkspaceCheck` with `from`; it does not invent a
+workspace change for a rejected edit (`OptGraph/oracle.py:Oracle.evaluate`).
+B requires both fields before scoring an automatic split. C now checks the
+declared gfx942/304 key (`projects/hipblaslt/utilities/optgraph/bench.py:68-69`,
+R268 closes R264). This is not live device attestation. R267's 113/113 is
+CPU coverage of exposed cases, not newly verified wins. Additions remain
+opt-in.
+
+On that clean product commit, the M3 BBS reports with seeds 13 and 37
+matched byte for byte, SHA-256
+`2ea6f06f6279120bc35bb0b0f42a92e6948d22c6b1b221790052ea7f0245071d`.
+All four candidates matched `04ea93860a3`; three previews, no verification
+or emission. 159 A+C tests and four separate real CLI tests passed. Repeating
+the fixture replay reproduced all 272 splits and all eight E2 comparisons.
+The adjacent CPU suite on the same A code passed 840 tests and 298 snapshots
+with one existing expected failure.
