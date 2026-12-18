@@ -1694,3 +1694,58 @@ the B39 `a06bfc6a8a03…` freeze with B42: same binding and worker, EA
 command and group copied exactly, new tag and evidence. All 20 burst11
 ptq entries match. Enforce the one extra admission limit and no repeat
 after any dispatch, including partial acquisitions. No EA result here.
+
+## R108 — exact helper counts and ledger unions after the base merge
+
+Masked `tools/review11_score.py dc89bcfcc41` on A, L3–9, L11, L13–15
+with the R24 archive suffixes, then GF from Git. In addition to R24,
+checked the current jobs and packets against each timing release and
+required every arm's helper count to equal **841 × the number of
+serialized helpers**, not just 0 or 841. The twelve pool suites total
+1,205 batches, 13,270 first passes and 1,342 repeats, 467,584 slots.
+1,380 S visits and 4,432 T visits have helpers. No mismatch, changed
+seal or decision. GF still incomplete, no score. W separate (R96).
+
+Compared `orchestration/ledger/{ledger.jsonl,frozen.json}` in each
+merge to the multiset max of the parent lines and both orders of the
+parent key union respectively. Counts (events/freezes) matched E108
+`dc89bcfcc41` 1,734/110, attr `a9c21cf1627` 5,498/96, burst
+`de09ca45cff` 1,755/112 and steering `2d4438a486b` 1,704/93. No drift
+against the pinned bytes of any phase-11 path in those registries.
+
+## R109 — S36 denominator and ratio clarification
+
+`dd8678b838d:notes/claude-steer-11.md:S36` matches R105. From E108
+`graph/eval11/*-plan.json:rows` for R108's twelve suites, unique on
+each of ID, UID, symbol, body and problem (13,270 each), 137 files.
+Union with `graph/eval10/{l,l2}-plan.json:rows` (26 files) gives
+143/859, including four new L15 files. Not a fraction of all entries.
+
+**Correction for the verdict.** Using `graph/eval11/l15-release.json:rows`
+and `l15-labels.jsonl:observed` by `kind`, the 2.58× parallel and 1.75×
+tree figures are ratios of median **percentage increases**, not ratios
+of predicted to observed time. Median paired `(100+F0)/(100+observed)`
+is 2.069× and 1.294× respectively (pooled 1.861×). Report the quantity
+explicitly. A tree interval crossing zero is not equivalence.
+
+## R110 — T26 point reversal does not establish a removal effect
+
+Masked `tools/review11_attr.py 6535b13b043 dc89bcfcc41 --t19 L13 L14 L15`
+verified 36 successful ranges (7,467 receipts) plus T20 with no overlap
+against those suites or K3a/b. R105's adjacent ranges now committed.
+`tools/review11_attr.py:ga3_ranks,raw_visits` reconstructed the median
+paired total EA change from six last-of-five dispatches per valid
+`graph/attr11/t19/l8g-r.jsonl` record, checked grids, waves, no helper,
+receipt and input hashes, and matched the two `l8g-traffic.jsonl`
+total EA ranks per direction using the published L8 prices and labels.
+
+**Reviewer sensitivity only.** 10,000 paired body draws per direction,
+seed 11114, sorted IDs and average ties; all defined. Additions (256/267)
+ρ −.297 [−.425,−.164] against F0 residual but +.633 [.535,.719]
+against F2+GA3. Removals (136/166) +.164 [−.033,.356] and −.056
+[−.245,.143]. Retain the positive removal **point** sign, not a claim
+of positive association across the population. No charge can be inferred
+from this comparison of residuals on exposed cases.
+
+`d47164134b0:notes/codex-burst11.md:B43`: both local queue snapshots
+hash to `07d9816129ac…`. Pending estimates are not failures or timing.

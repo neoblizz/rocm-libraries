@@ -136,14 +136,16 @@ def raw_visits(data, record, job):
             require(item.setdefault('duration', duration) == duration > 0 and
                     item.setdefault('geometry', geometry) == geometry and row['Counter_Name'] not in item, 'dispatch')
             item[row['Counter_Name']] = float(row['Counter_Value'])
-    tail = iter(dispatch[index] for index in sorted(dispatch)[-90:])
+    require(set(grids) in ({'S', 'T'}, {'S', 'T', 'Tp'}), 'unexpected helper')
+    tail = iter(dispatch[index] for index in sorted(dispatch)[-30 * len(grids):])
     for block in range(6):
         visit = {}
         for slot, arm in enumerate('TS' if block % 2 else 'ST'):
             calls = 13 + 5 * block
-            require(next(lines) == f'COUNT {block} {slot} {int(arm == "T")} {calls} {calls if arm == "T" else 0}', case)
+            stages = [stage for stage in (arm, arm + 'p') if stage in grids]
+            require(next(lines) == f'COUNT {block} {slot} {int(arm == "T")} {calls} {calls * (len(stages) - 1)}', case)
             for trial in range(5):
-                for stage in (['T', 'Tp'] if arm == 'T' else ['S']):
+                for stage in stages:
                     item = next(tail)
                     groups, width = grids[stage]
                     require(item['geometry'] == (groups * width, width), 'counter grid')
@@ -152,7 +154,63 @@ def raw_visits(data, record, job):
                         require(waves * 64 == groups * width, 'wave count')
                         visit[stage] = item
         yield visit
-    require(list(lines) == ['CALLS S 38 0', 'CALLS T 38 38', 'END ' + case], 'counter tail')
+    require(list(lines) == ['CALLS S 38 0', f'CALLS T 38 {38 if "Tp" in grids else 0}', 'END ' + case], 'counter tail')
+
+
+def ga3_ranks(data, revision, panel, plan, rows):
+    """Replay no-helper request changes; intervals are reviewer sensitivities, not new primaries."""
+    import numpy as np
+    from scipy.stats import rankdata
+
+    forecast = blob(revision, plan['path'])
+    require(sha(forecast) == plan['sha256'], 'GA3 forecast digest')
+    predictions = {row['case']: row for row in map(json.loads, forecast.splitlines())}
+    reveal = plan['evidence']['reveal']
+    prefix = 'graph/eval11/' + plan['panel'].lower() + '-'
+    prices = json.loads(blob(reveal, prefix + 'release.json'))['rows']
+    labels = {row['case']: row for row in map(json.loads, blob(reveal, prefix + 'labels.jsonl').splitlines())
+              if row['ga'] == 3}
+    jobs = json.loads((data / (panel + '-jobs.json')).read_bytes())['jobs']
+    require(labels.keys() == predictions.keys() == jobs.keys(), 'GA3 coverage')
+    cells = defaultdict(list)
+    for row in sorted(rows, key=lambda item: item['case']):
+        case = row['case']
+        prediction = predictions[case]
+        require(all(prices[case][key] == value for key, value in prediction['delta_pct'].items()), 'GA3 refit')
+        if row['invalid']:
+            require('change' not in row, 'GA3 refused change')
+            continue
+        visits = list(raw_visits(data, row, jobs[case]))
+        require(all(set(visit) == {'S', 'T'} for visit in visits), 'GA3 post')
+        delta = median(sum(visit['T'][key] - visit['S'][key] for key in ('TCC_EA0_RDREQ_sum', 'TCC_EA0_WRREQ_sum'))
+                       for visit in visits)
+        require(delta == row['change'][0], 'GA3 EA: ' + case)
+        label = labels[case]
+        cell = 'GA3/add' if label['natural'] == 1 else 'GA3/remove'
+        observed = log1p(label['observed'] / 100)
+        cells[cell].append([delta * 1e6 / prediction['padded'],
+                            *(observed - log1p(prices[case][method] / 100) for method in ('F0', 'F2+GA3'))])
+
+    def correlate(values):
+        ranks = rankdata(values, axis=-2)
+        ranks -= ranks.mean(axis=-2, keepdims=True)
+        ranks /= np.linalg.norm(ranks, axis=-2, keepdims=True)
+        return np.sum(ranks[..., :1] * ranks[..., 1:], axis=-2)
+
+    path = 'graph/attr11/t19/' + panel.lower() + '-traffic.jsonl'
+    reports = {row['cell']: row for row in map(json.loads, blob(revision, path).splitlines()) if row['dtype'] == 'all'}
+    require(cells.keys() == reports.keys() == plan['groups'].keys(), 'GA3 directions')
+    for cell, values in cells.items():
+        stats = reports[cell]['traffic']['requests']['ea_total']
+        sample = np.asarray(values)
+        points = correlate(sample)
+        require(stats['n'] == len(values) and np.allclose(points, [stats['rho'][key] for key in ('F0', 'F2+GA3')],
+                                                         rtol=0, atol=1e-10), 'GA3 rank')
+        rng = np.random.default_rng(11114)
+        draws = np.concatenate([correlate(sample[rng.integers(len(values), size=(100, len(values)))])
+                                for _ in range(100)])
+        print(panel, cell, len(values), 'EA ranks F0, F2+GA3', points, 'post hoc 95%',
+              np.nanquantile(draws, [.025, .975], axis=0), 'defined', np.isfinite(draws).sum(axis=0))
 
 
 def float_wins(data, revision, plan, runs, clocks):
@@ -279,6 +337,8 @@ def audit(revision, evaluator, *panels):
                             sha(receipt.read_bytes()) == record['receipt'], case)
                 if kind == 'R' and plans[panel]['ga'] == 2:
                     ranks(revision, panel, plans[panel], rows)
+                if kind == 'R' and plans[panel]['ga'] == 3:
+                    ga3_ranks(data, revision, panel, plans[panel], rows)
                 if key == ('L8A', 'C'):
                     float_wins(data, revision, plans[panel], runs, rows)
                 if key == ('L8A', 'W') and len(claimed[panel, 'R']) == len(indices):

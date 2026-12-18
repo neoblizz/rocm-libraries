@@ -33,8 +33,9 @@ def publication(revision, panel, prefix, trace):
     require(sha(plan) == release['plan_sha256'] and plan == blob(revision, prefix + 'plan.json') and
             frame['primary'] == release['primary'] and frame['secondary'] == release['secondary'], 'plan drift')
     packets = 'packets.json' if panel == 'L15' else 'packets.tsv'
-    require(sha(blob(receipt, prefix + 'jobs.json')) == start['jobs_sha256'] and
-            sha(blob(receipt, prefix + packets)) == release['packets_sha256'], 'timed packet drift')
+    for filename, digest in [('jobs.json', start['jobs_sha256']), (packets, release['packets_sha256'])]:
+        require(sha(blob(receipt, prefix + filename)) == digest == sha(blob(revision, prefix + filename)),
+                'timed packet drift: ' + filename)
     if panel == 'L15':
         stream_release(receipt, prefix, release, raw)
     require(frame['forecasts'].keys() == release['peers'].keys() == start['prices'].keys(), 'peer set')
@@ -168,6 +169,16 @@ def transcripts(revision, panel, prefix, folder):
     jobs = json.loads(blob(revision, prefix + 'jobs.json'))['jobs']
     if panel == 'L15':
         packets = json.loads(blob(revision, prefix + 'packets.json'))
+        counts = {(case, arm): len(pair[arm]['launches']) for case, pair in packets.items() for arm in 'ST'}
+    else:
+        counts = Counter()
+        for line in blob(revision, prefix + 'packets.tsv').decode().splitlines():
+            case, arm, _, _, stage, *_ = line.split()
+            require(int(stage) == counts[case, arm], 'packet order: ' + case)
+            counts[case, arm] += 1
+    require(counts.keys() == {(case, arm) for case in jobs for arm in 'ST'} and
+            set(counts.values()) <= {1, 2}, 'unexpected launch set')
+    visits = Counter()
     for name in trace['batches']:
         info, stream = batch(folder / (name + '.json'))
         require(next(stream) == trace['device'], name)
@@ -184,14 +195,13 @@ def transcripts(revision, panel, prefix, folder):
                 require(words[:5] == ['SLOT', str(block), str(slot), str(arm), '48'] and
                         list(map(float, words[7:])) == [event, enqueue] and event > 0 and enqueue >= 0, case)
             for arm in 'ST':
-                calls = next(stream).split()
-                require(calls[:3] == ['CALLS', arm, '841'] and calls[3] in ('0', '841'), case)
-                if panel == 'L15':
-                    helpers = len(packets[case][arm]['launches']) - 1
-                    require(calls[3:] == [str(841 * helpers)], 'L15 helper count ' + case)
+                helpers = counts[case, arm] - 1
+                require(next(stream) == f'CALLS {arm} 841 {841 * helpers}', 'helper count: ' + case + arm)
+                visits[arm] += helpers
             require(next(stream) == 'END ' + case, case)
         require(next(stream, None) is None, name)
-    print(panel, 'raw transcripts verified')
+    print(panel, 'raw transcripts verified', len(trace['batches']), len(trace['rows']), len(trace['replicates']),
+          'helper visits', dict(visits))
 
 
 def workstation(frame, labels, blind, trace, revision, prefix):
