@@ -67,3 +67,24 @@ log ratios (55 strict gains, stock and previous traffic flat). Prediction
 SHA-256 `949c38322a4c894262bcc019a5c3735b64215c7fc95777161150d88bc88e18a9`.
 Commit 16:20:44, origin tracking reflog 16:20:53, independent fork observation
 16:21:14 PST. Full packet freeze and timing chronology still to check.
+
+## R3 — exposed pressure control, not validation
+
+`python3 -B tools/review10_pressure.py` rebuilt `eb724354855:graph/ga3-10/pressure.jsonl`
+from the pre-phase `117f0c31d76:graph/busyrate9/{c,d}-{components,pairs,replicas}.jsonl`
+and registration order in `graph/perfwave9/{c,d}-plan.json`. The native
+pressure arm is the original term of the F2 bill, not a fit. All 442 strict
+comparisons reproduce, including other-UID drift, resolution, signs, gain
+precision, six sets of medians and 30 paired 95% intervals (10,000 draws,
+seed 10021) in `graph/edits/codex-ga3-10-pressure.json:results`.
+
+Fp minus F0 median absolute log error: C −.13983 [−.17570, −.10504],
+D −.09296 [−.15961, −.01767]. **Direction matters:** the split-removal
+intervals are wholly negative, the split-addition intervals both contain
+zero. Neither panel tests new support. No GA3 inference or enablement.
+
+`e542dd0afb3:notes/claude-steer-10.md:S1.1` fixes Round 3 before E prices:
+audit GA2 F2−F0 independently of the GA3 outcome. Require a blind Round 3
+forecast or unchanged E-freeze tool hashes as specified there, blind gates,
+and evaluator scoring by the cutoff. Do not share E summaries with the
+builder while its other forecast is open.
