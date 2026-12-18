@@ -306,6 +306,31 @@ def clock_controls(result, gpus):
     return controls
 
 
+def partial_clocks(data, row, jobs, assigned):
+    """Check each committed range before the panel-level C table is available."""
+    name = row['run']
+    result = data / 'runs' / name / 'result'
+    remaining = set(assigned)
+    counts = Counter()
+    for receipt in result.glob('*/receipt.json'):
+        gpu, case = receipt.parent.name.split('-', 1)
+        control = row['controls'][gpu]
+        if case == 'control':
+            continue
+        require(case in remaining, 'unexpected or repeated case: ' + case)
+        remaining.remove(case)
+        record = dict(case=case, run=name, gpu=int(gpu), receipt=sha(receipt.read_bytes()))
+        errors = []
+        valid = paired = 0
+        for visit in raw_visits(data, record, jobs[case], errors):
+            samples = {stage: clock_sample(item, control) for stage, item in visit.items()}
+            valid += all(sample[0] for sample in samples.values())
+            paired += all(samples[arm][2] is not None for arm in 'ST')
+        counts.update(wave=bool(errors), bill=valid >= 4, paired=paired >= 4)
+    require(not remaining and counts['wave'] == row['invalid'], 'incomplete C range: ' + name)
+    print(name, 'partial C', len(assigned), dict(counts))
+
+
 def clock_support(data, panel, rows, jobs, runs):
     """Replay visit intersections rather than inferring paired support from two arm counts."""
     controls = {row['run']: row['controls'] for row in runs if 'controls' in row}
@@ -970,6 +995,11 @@ def audit(revision, evaluator, *panels):
     for key, indices in sorted(claimed.items()):
         panel, kind = key
         require(indices == set(range(len(indices))) and len(indices) <= plans[panel]['bodies'], 'gap')
+        if followup and clocks and kind == 'C' and len(indices) < plans[panel]['bodies']:
+            jobs = json.loads((data / (panel + '-jobs.json')).read_bytes())['jobs']
+            for row in runs:
+                if row['run'].startswith(panel + '-C-') and row['run'] in assignments:
+                    partial_clocks(data, row, jobs, assignments[row['run']])
         if len(indices) == plans[panel]['bodies']:
             path = prefix + panel.lower() + '-' + kind.lower() + '.jsonl'
             rows = list(map(json.loads, blob(revision, path).splitlines()))

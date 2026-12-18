@@ -2362,3 +2362,48 @@ Queue sum 2,254 s, median 4 s, maximum 1,733 s (77% of the sum);
 allocation sum 1,583 s vs command sum 1,151.235 s. Both-card `use`
 and `use-after` snapshots had 42 and 10 zeros respectively out of 42.
 These are not occupancy or pool idle estimates. No D21c launch here.
+
+## R143 — sampled inactivity is neither a bound nor continuous downtime
+
+Replayed `8c86dbd55ba:sessions/claude-steer-11/STATUS.md` at its
+03:05:08 PST cutoff. `tools/steer10/pool_idle.py:main` and independent
+`python3 -B tools/review11_pool.py 4217e6083f9` agree: 397 valid samples
+(`pool-use.jsonl` LF prefix `3e6499da1fd9988f…`), 25,664.8 s represented.
+The time-weighted fraction of GPU samples showing **neither** positive
+use **nor** a reported KFD owner is 43.59% since 19:57, 26.87% since
+22:36, 28.15% since midnight and 19.41% since 02:00. Since 02:00 another
+27.19% have zero use **with** a KFD owner. Ownership need not mean
+execution. A point extrapolated to the next sample can miss short jobs
+or extend them past completion. Drop “upper bound” from the verdict.
+
+`8c86dbd55ba:notes/claude-steer-11.md:S32` correctly notes intervening
+work; count **22**, not 23, consecutive all-zero, no-KFD observations
+from 00:46:20.6 through 01:09:34 PST. Checked all 12 timed MI300X
+`graph/eval11/*-trace.json:windows` against their raw use streams and
+clock brackets (`tools/review10_pool.py:bracket,telemetry,utilization`).
+Even widening by the bracket uncertainty, **no** sampler midpoint fell
+inside L7, L11, L13 or L14. In that apparent hole L13 and L14 ran for
+3.787 and 5.323 s with 10.81% and 6.49% zero readings in the finer
+suite samples. Keep the operational lesson; not 24 uninterrupted idle
+minutes, not a change to any score.
+
+## R144 — R140 closed; four L9G clock ranges replayed
+
+Re-tested `5c3a41f1dad:tools/attr11/record19.py:check_steps` using
+R140's isolated functions plus `diagnostics.py:groups,support` and
+`released.py:cell`. It now checks the group population and the ordered
+valid case digest against the predictions and R refusals. The real
+four L8G and six L9G rows passed. Each panel rejected seven mutations:
+both empty, both shortened, both extended, repeated first group in
+place of last, one shortened, both reversed, both carrying the same
+wrong support digest. No change in experimental evidence.
+
+`tools/review11_attr.py:partial_clocks` checks in-progress ranges when
+using R138's T19 `--clocks` command. The first ad hoc glob included
+calibrations as cases; separate `*-control` via `clock_controls`.
+Replayed `5c3a41f1dad:graph/attr11/t19/runs.jsonl:53–56` (freeze, job,
+worker, ledger and use hashes, 32 controls, scheduled positions 0–1023).
+All 1,024 supported the bill on ≥4 visits. Wave discrepancies affected
+0/2/1/0 bodies by batch; ≥4 paired clocks on 8/12/15/17 bodies.
+Still incomplete, no panel estimate. Masked `ptgate smoke`: 39 suites,
+1,152 passed, 126 s. Both changed tools passed Ruff and targeted replay.
