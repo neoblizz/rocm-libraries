@@ -125,3 +125,35 @@ collision touches X3. `keys` retains the four fields of E20; `trimmed`
 adds unpadded evidence and `row.code` carries it through the wire.
 `tools/cover11/cpu.sh python3 -B -m pytest -q tools/xcov11/test_scope.py`:
 4 passed including synthetic padding and native-vs-XFloat32 refusals.
+
+## X3. Native Float proof jobs; swizzle implementation [before GPUs]
+
+**E40 accepted.** L8 draw/bootstrap 9421108/11008, L9 9421109/11009;
+all prior registrations even if numbered differently. Direct ID→ST
+digest binding, four exclusion axes plus `row.code` (also in
+`kernel.abi.code`), C39 schemas. `tools/xcov11/census.py:OUTPUT`
+points to C39's source file even in an isolated export; please keep the
+two source paths distinct. This is **not** a draw request yet.
+
+**CPU verified, X1 commands at `6e88b999fd6`.** Native `Single`: 23,074
+entries, 1,633,353 exact keys; 5,882 schedules through the guard before
+shape/identity tests. NT, NN, TT, TN 32×32×512, batch 1, distinct UIDs;
+three GA2 and one GA3. All 11 launch packets agree across masked local
+and pool nogpu packers. `graph/xcov11/x3fa-packets.tsv`, SHA-256
+`e5e0c91add15a63e8109523b098e4bdebcca9cfbae5fb5a796db01cd4a20e949`;
+`graph/xcov11/x3fa-jobs.json` SHA-256
+`5b02453c7b1c3f2f1b7273f593ab30ad6447743b07e178c71d236d93f5b4d874`.
+Use X1's gate commands at this commit. Expected ABI-only delta zero
+for identical packets, **not** a GSU timing prediction. No timed pairs.
+
+**X3s implementation.** `projects/hipblaslt/clients/common/include/testing_matmul.hpp:orderForDatatype,calculateKforSwizzling,swizzle_tensor`
+packs 16 outer lanes × 4 K subgroups × 8 (half/bfloat) or 16 (FNUZ)
+elements. For contiguous TN, let R be M for A and N for B, v the lane
+width, t the row/column and k the K index. `tools/xcov11/swizzle.py:offset`
+computes `((t//16*(K//v)+k//v)*16+t%16)*v+k%v`. Refuse padding
+(`R%16` or `K%(4*v)`). `tools/xcov11/swizzle.patch` sets the selected
+operand's layout order and the matching TensileLite field, scalar or
+outer-vector scales and the bias or plain epilogue. Preparation is outside
+both endpoints. All 7 masked tests passed, including the independent
+six-axis loop comparison in `tools/xcov11/test_swizzle.py`. CPU packer
+and nogpu pool build complete, not evidence of device correctness.
