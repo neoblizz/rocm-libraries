@@ -4196,3 +4196,27 @@ intervals and every complete row's medians, ratio, dispersion and
 with the gated protocol SHA-256. Unexpected evidence stops the reader
 for investigation, not imputation. Findings relayed; final launch
 protocol and loader checks still required. No timing clearance.
+
+## R283 — reference protocol reproduced, not a pool preflight
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**Reference OK.** At `6849bb38c3a:sessions/codex-p13-cli/E3.md`,
+candidate `094ce0ee5a736859e0a5bf13235591874e2e4f9c`, I repeated the
+masked builds of `e3-device` and `capture.so` in scratch. Both matched
+(`b8d729439ec5`, `a81290e7da9f`). Running `e3_reference.py` on the
+private staged tree and `e3_run.py dry-run` gave the following hashes:
+bench `466d11cc3ac6`, libraries `8fc65ed29d5d`, protocol
+`644ed96d75eb07f491a715938720081aa4ee02fe638501b9580a78876e832022`,
+4,000 command lines `f2dcc5f73737` (shortened except protocol).
+
+Independently, `python3 -B polymorphic-tensile/tools/review13_e3.py
+--protocol REFERENCE PIN` verified the case payloads and all ten commands
+per installed identity, F8, source hashes (nine C files, five product
+modules), helper and pool script hashes, E1b binary/PCI and D37 startup
+and device pins. `check_protocol` is also called by `--run`. A synthetic
+copy with all eight lanes refusing at their first idle probe, durations
+1–8 s respectively, agreed with `e3_replay.py:aggregate` on all eight
+costs, 36 s total and 400 missing. No Q1 verdict. No hardware used.
+Relayed the reference check; the actual pool installation still needs
+to match the reviewed bytes. No timing clearance.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B polymorphic-tensile/tools/review13_e3.py {--self-test,--frozen,--d37 DIR,--installed DIR,--run DIR PIN}.
+"""Usage: python3 -B polymorphic-tensile/tools/review13_e3.py {--self-test,--frozen,--d37 DIR,--installed DIR,--protocol DIR PIN,--run DIR PIN}.
 
 Independent statistics for 1d48cba7d55:E3.md and b505aa932f0:F1–F8.
 No product, scorer or worker imports. Input times are in microseconds.
@@ -15,7 +15,7 @@ from pathlib import Path
 from random import Random
 from statistics import median
 
-from review9_clock import blob, require, sha
+from review9_clock import blob, git, require, sha
 from review13_receipts import ROOTS as D37_ROOTS, digest, parse
 
 
@@ -424,12 +424,45 @@ def lane_rows(run, pin, bench, frozen, worker, bounds):
     return cost, observed, missing
 
 
-def replay(directory, pin):
+def check_protocol(directory, pin):
     panel = frozen_panel()
     frozen = pinned((directory / 'protocol.json').read_bytes(), pin)
     bench = pinned((directory / 'bench.json').read_bytes(), frozen['bench_input_sha256'])
     installed = pinned((directory / 'installed.json').read_bytes(), INSTALLED)
     plans = pinned((directory / 'plans.json').read_bytes(), frozen['plans_sha256'])
+    revision = '094ce0ee5a736859e0a5bf13235591874e2e4f9c'
+    session = 'sessions/codex-p13-cli/'
+    sources = {name: sha(blob(revision, session + name)) for name in
+               ('e1c.py', 'e3_guard.py', 'e3_run.py', 'e3_replay.py', 'e3_protocol.py',
+                'e3_plans.py', 'e3_bind.py', 'e3_geometry.py', 'e3_device.cpp')}
+    for name in ('__init__.py', 'bench.py', 'checkpoint.py', 'contracts.py', 'verify.py'):
+        sources[name] = sha(git('show', '32a5273a57d:projects/hipblaslt/utilities/optgraph/' + name))
+    previous = json.loads(blob('56fa9f74a38', 'graph/claude-steer-12/e1c-freeze.json'))
+    flight = pinned((directory / 'e1c-preflight.json').read_bytes(), previous['preflight_sha256'])
+    original = pinned((directory / 'e1b-freeze.json').read_bytes(),
+                      sha(blob('ba0e25cf448', 'graph/codex-sweep12p/e1b-freeze.json')))
+    devices = [dict(arch='gfx942:sramecc+:xnack-', pci=pci, provenance=device)
+               for pci, device in zip(original['pci'], flight['devices'], strict=True)]
+    require(bench['sources'] == sources and bench['verifier_git'] == revision and
+            bench['client_git'] == original['client'] and
+            bench['binaries'] == original['binaries'] == frozen['library_manifest']['binaries'] and
+            frozen['library_manifest']['mapped'] == flight['library_manifest']['mapped'] and
+            frozen['devices'] == devices and len(devices) == 8, 'different runtime or devices')
+    for name, field in [('e3-device', 'query'), ('capture.so', 'capture'), ('ptpool.sh', 'ptpool'),
+                        ('e1_trace.cpp', 'trace_source'), ('inputs.json', 'inputs'),
+                        ('e3-prereg-final.md', 'preregistration')]:
+        require(sha((directory / name).read_bytes()) == frozen[field + '_sha256'], 'changed ' + name)
+    require(frozen['trace_source_sha256'] == sha(blob('ba0e25cf448', 'tools/sweep12p/e1_trace.cpp')) and
+            frozen['ptpool_sha256'] == sha(blob('32a5273a57d', 'orchestration/ptpool.sh')) and
+            frozen['pool_clock_lag_s'] == 52 and frozen['prediction_epoch'] == 1797631342 and
+            frozen['stagger_s'] == 2 and frozen['prebench_backoff_s'] == [0, 1, 2] and
+            frozen['lane_limit_ns'] == 2700 * 10**9, 'guard mismatch')
+    manifest = pinned((directory / 'forecasts/manifest.json').read_bytes(), MANIFEST)
+    for shard in manifest['shards']:
+        pinned((directory / 'forecasts' / shard['path']).read_bytes(), shard['sha256'])
+    require(bench['label_source_sha256'] == sha((directory / 'sample.json').read_bytes()) == manifest['sample_sha256']
+            and bench['predictions_sha256'] == MANIFEST and frozen['plans_sha256'] == manifest['plans_sha256']
+            and frozen['claim'] == manifest['claim'], 'different freeze')
     require(frozen['installed_sha256'] == INSTALLED and frozen['prediction_manifest_sha256'] == MANIFEST and
             frozen['preregistration_sha256'] == sha(blob('b505aa932f0', 'orchestration/specs/e3-prereg-final.md')) and
             frozen['library_manifest_sha256'] == digest(frozen['library_manifest']) and
@@ -442,6 +475,11 @@ def replay(directory, pin):
                         key=row['key'], argv=commands(row['key'], binding['solution_index']))
         require(digest(plan) == row['plan_sha256'] and digest(bench['cases'][identifier]) == digest(expected),
                 'command or plan mismatch')
+    return panel, bench, frozen
+
+
+def replay(directory, pin):
+    panel, bench, frozen = check_protocol(directory, pin)
     run = directory / 'run'
     start, stop = [json.loads((run / name).read_bytes()) for name in ('start.json', 'stop.json')]
     launch = datetime.fromisoformat(start['time'])
@@ -614,6 +652,7 @@ if __name__ == '__main__':
     mode.add_argument('--frozen', action='store_true')
     mode.add_argument('--d37', type=Path)
     mode.add_argument('--installed', type=Path)
+    mode.add_argument('--protocol', nargs=2, metavar=('DIR', 'PIN'))
     mode.add_argument('--run', nargs=2, metavar=('DIR', 'PIN'))
     args = parser.parse_args()
     if args.self_test:
@@ -623,6 +662,11 @@ if __name__ == '__main__':
         print(len(panel), 'frozen removals:', dict(Counter(row['formocast']['status'] for row in panel)))
     elif args.installed:
         check_install(args.installed)
+    elif args.protocol:
+        panel, bench, frozen = check_protocol(Path(args.protocol[0]), args.protocol[1])
+        print(frozen['claim'])
+        print('Verified', len(panel), 'cases and', sum(len(case['argv']) for case in bench['cases'].values()),
+              'commands; no live check')
     elif args.run:
         print(json.dumps(replay(Path(args.run[0]), args.run[1]), indent=2, allow_nan=False))
     else:
