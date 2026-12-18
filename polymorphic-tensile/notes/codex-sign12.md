@@ -412,3 +412,79 @@ vector ASM constraint; use scalar f32 operands there. Probe digest
   `... run`, `... fetch`, masked `python3 -B -m sign12.rates --write`.
   Only synthetic J/W in the chunk; preserve the complete ledger even
   on instrument refusal. G1a remains declined. No SG2 pricing here.
+
+### G0 supplement to steering — does the sign split transfer?
+
+**Yes descriptively for the misses, partly for the losses.** Same P1
+prices as released, checked after G1b acquisition seal, no access to
+any synthetic results. `tools/sign12/sweeps.py:read,summarize` binds
+plan, serialized splits, release and first-pass labels (not a class
+string). `graph/codex-sign12/sweeps.json:pins,sources,cells` at
+`bc5622cb8a5` P01–15 and `2d1d7458023` S01–04. 20,257 first passes
+checked. P15 and S04 add no GA3 removals to the 435. Machine-specific
+counts below; no inter-machine timing comparison or change of rule.
+
+| GA3 removal | n | gains | W/L/U | missed gains | binary net |
+|---|---:|---:|---:|---:|---:|
+| pool 2 | 200 | 32 | 16/10/2 | 16 | +6 |
+| pool 4 | 124 | 3 | 3/17/3 | 0 | −14 |
+| pool 8 | 44 | 0 | 0/3/0 | 0 | −3 |
+| Slurm 2 | 22 | 14 | 11/0/0 | 3 | +11 |
+| Slurm 4 | 32 | 3 | 3/10/1 | 0 | −7 |
+| Slurm 8 | 13 | 0 | 0/1/0 | 0 | −1 |
+
+All 19 misses are g=2. Higher splits account for 20/30 pool and
+11/11 Slurm resolved false calls, **but** fixed2 is not automatically
+a win (10 pool losses). SG2 is not assumed to have either mix.
+
+### G1b result — service admitted, strong warning on recall
+
+**Steering:** synthetic gates passed but the measured premium is
+**small**, not a license to raise the g=2 bill. The edge may remove
+wrong calls **and** correct ones. Do not assume SG2 recall can pass.
+No held-out price computed and no change to the G1b equation.
+
+**Measured.** Acquisition `cd6d26852a4`, published 08:52:32 PST,
+80.316 s raw start margin, 20.118 s chunk, two lanes, one primary
+MI300X node at 750 W, M3000100, ROCm 7.2.0 (reported reference
+2.1 GHz). Both lane checks idle before and after; 14 coarse pool
+samples, 50% idle GPU samples over the entire machine, **not** our
+lane utilization. See `orchestration/ledger/sign12-join.jsonl:1`
+(70 records including telemetry), `graph/codex-sign12/join-rates.json:evidence`.
+`tools/sign12/join.sh run`, `... fetch`, masked `python3 -B -m
+sign12.rates --write` then exact replay without `--write`. 48 processes,
+120 cells × 2 lanes × 15 visits × 4 slots × 8 = 115,200 event intervals.
+
+| Lane | minimum H (µs) | H4−3H2 median (negative) | H8−7H2 median (negative) |
+|---|---:|---:|---:|
+| 0 | +.52356 | −2.25397 (40/40) | −5.46756 (30/30) |
+| 1 | +.50600 | −2.19778 (40/40) | −5.72312 (30/30) |
+
+**All positive** on each lane; **all subserial** contrasts negative.
+`join-rates.json:gates,cells` (`21fdad3a2ea9…`). Median over 30 visits
+per cell, then across cells in the table below; `|H0−H1|` is between
+the two *lane* medians, not a standard error or a comparison of models.
+
+| g | H min / median / max (µs) | median absolute lane gap (µs) |
+|---|---:|---:|
+| 2 | .66884 / 1.01714 / 1.84681 | .08775 |
+| 4 | .55769 / .86128 / 2.24263 | .08888 |
+| 8 | .80816 / 1.32803 / 3.74356 | .12781 |
+
+**Inference, contrary to recovering misses.** At unit tile weight and
+one resident group per active CU, the native occupancy-scaled *fixed*
+sync term alone is `2*(g−1)*2135` ref cycles (2.033 µs at g=2), larger
+than even the maximum g=2 H. See `596d61bbfae:shared/origami/src/origami/gemm.cpp:2621,2752,3144`
+and `shared/origami/include/origami/heuristics.hpp:66,86` at that pin.
+This is a conditional comparison, **not** a bound on every total R:
+representative edge tile and scalar-store exposure can change. Wherever
+`2100H<R`, S gets cheaper and the predicted T/S rises; such cases can
+only lose calls, not gain them. The frozen test will report both signs.
+
+**Limits (ACK R118–119).** Index sentinels repeat at stride 16, so
+passing checks verify the specified values and poison, not arbitrary
+address permutations. In fixed2 `tools/sign12/join.cpp:exchange`
+recomputes its local partial after polling rather than holding live
+accumulators across the wait. Real GEMM arrivals may be less aligned
+and D lanes masked. The rates are for the **whole** synthetic increment,
+not atomic service or proof that it transfers. G1a remains missing.
