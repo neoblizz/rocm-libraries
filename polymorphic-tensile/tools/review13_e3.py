@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B polymorphic-tensile/tools/review13_e3.py {--self-test,--frozen,--d37 DIR}.
+"""Usage: python3 -B polymorphic-tensile/tools/review13_e3.py {--self-test,--frozen,--d37 DIR,--installed DIR,--run DIR PIN}.
 
 Independent statistics for 1d48cba7d55:E3.md and b505aa932f0:F1–F8.
 No product, scorer or worker imports. Input times are in microseconds.
 """
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
+from datetime import datetime
 from fractions import Fraction
 import json
-from math import hypot, isfinite, log, sqrt
+from math import hypot, isfinite, log, prod, sqrt
 from pathlib import Path
 from random import Random
 from statistics import median
 
 from review9_clock import blob, require, sha
-from review13_receipts import ROOTS, digest, parse
+from review13_receipts import ROOTS as D37_ROOTS, digest, parse
 
 
 FORECAST = 'e9fafa6d05f1a4d1c283aa5f12fb5988616397c0'
 MANIFEST = '08dd957c02e4c838f0d9d2a73d00ceda284ca606069f89274c7bbb89462684bc'
 SESSION = 'sessions/codex-p13-origami/'
+INSTALLED = 'ce0f124ab843c38506d52deb2e1ce5d0d2763dfa5f35b5024152a169f852ef96'
+ROOTS = dict(D37_ROOTS, e3='codex-p13-cli/e3/bundle/installed')
 
 
 def pinned(raw, checksum):
@@ -81,6 +84,68 @@ def commands(key, installed_index):
     return [base + timing, base + ['--splitk', '1'] + timing] * 5
 
 
+def grid(case):
+    """Flat static launches only: ContractionSolution::calculateGrid, generateSingleCall."""
+    key = case['key']
+    require(key['batch_count'] == 1, 'unexpected batch')
+    tiles = [1 + (key[axis] - 1) // tile for axis, tile in zip('mn', case['macro_tile'], strict=True)]
+    return prod(tiles) * case['threads']
+
+
+def check_install(directory):
+    """Read the actual staged lazy tables, independently of C's catalog rebuild."""
+    from codex_review_library import encoded, read
+
+    installed = pinned((directory / 'installed.json').read_bytes(), INSTALLED)
+    groups = defaultdict(list)
+    shifted = 0
+    grids = []
+    for row, case in zip(frozen_panel(), installed['rows'], strict=True):
+        identity = case['identity']
+        require(row['solution_uid'] == identity['uid'] == case['solution_uid'] and
+                case['case'] == identity['case'] == f"e3-{row['index']:03}" and
+                identity['wire'] == 'e3', 'wrong installation row')
+        groups[identity['release'], identity['main'][:-3]].append((row, case))
+        shifted += row['slot'] != case['solution_index']
+        grids.append(grid(dict(case, key=row['key'])))
+    root = directory / 'installed/inputs'
+    require({path.name for path in root.iterdir()} == installed['releases'].keys(), 'release set')
+    for release, files in installed['releases'].items():
+        folder = root / release
+        require({path.name: sha(path.read_bytes()) for path in folder.iterdir()
+                 if not path.is_symlink()} == files and len(files) == len(list(folder.iterdir())),
+                'staged files differ')
+        prefix = 'TensileLiteLibrary_lazy_gfx942_'
+        indices = read(folder / (prefix + 'UidMapping.dat.zlib'))
+        ranges = read(folder / (prefix + 'Mapping.dat.zlib'))
+        for group, table in groups:
+            if group != release:
+                continue
+            solutions = read(folder / (table + '.dat.zlib'))['solutions']
+            by_index = {entry['index']: entry for entry in solutions}
+            require(len(by_index) == len(solutions), 'ambiguous loaded index')
+            for row, case in groups[group, table]:
+                index = case['solution_index']
+                entry = by_index[index]
+                mapping = entry['sizeMapping']
+                support = entry['internalArgsSupport']
+                uid = entry['solutionUid']
+                require(encoded(uid) == row['solution_uid'] and indices[uid] == index and
+                        ranges[max(start for start in ranges if start <= index)] == table and
+                        entry['libraryLogicIndex'] == row['slot'] and entry['name'] == case['solution_name'] and
+                        entry['kernelName'] == case['kernel_name'] and
+                        sha(entry['kernelName'].encode()) == row['symbol_sha256'], 'installed identity')
+                require(mapping['globalSplitU'] == -1 and support['gsu'] and support['version'] >= 1 and
+                        mapping['workAssignment'] == 'StaticGrid' and mapping['clusterDim'] == [1, 1] and
+                        mapping['tileProcessingStrategy'] == 'None' and
+                        prod(mapping['workGroup']) == case['threads'] and
+                        mapping['macroTile'][:2] == case['macro_tile'] and
+                        mapping['globalAccumulation'] == case['global_accumulation'], 'unexpected grid')
+    print('Staged releases, files, tables, shifted indices, T global X bounds:',
+          len(installed['releases']), sum(map(len, installed['releases'].values())), len(groups), shifted,
+          min(grids), max(grids))
+
+
 def bound_row(run, case, identifier, span, manifest, manifest_hash, context):
     """Recreate the journal's initial identity and checkpoint binding from launch pins."""
     index = case['index']
@@ -112,6 +177,74 @@ def bound_row(run, case, identifier, span, manifest, manifest_hash, context):
     key = case['key']
     bias_off = None if key['bias_vector'] else {2: 'f16_r', 14: 'bf16_r'}[key['bias_type']]
     return raw_slots(run, case, journal, receipt, bias_off)
+
+
+def geometry(run, case, span):
+    """F4. Verify raw witnesses before interpreting any timed receipt."""
+    index = case['index']
+    folder = run / 'geometry' / f'{index:03}'
+    receipt = pinned((folder / 'witness.json').read_bytes(), span['geometry_sha256'])
+    require(receipt['index'] == index and receipt['pending'] is None, 'unfinished witness')
+    previous, end = interval(span)
+    cutoff = span['timing_start_ns']
+    if cutoff is not None:
+        require(integer(cutoff) and previous <= cutoff <= end, 'invalid timed boundary')
+        end = cutoff
+    traces = {}
+    codes = []
+    for arm, call in zip('ST', receipt['calls'], strict=True):
+        start, finish = interval(call)
+        require(previous <= start <= finish <= end, 'out-of-order witness')
+        previous = finish
+        timed = case['argv']['ST'.index(arm)]
+        require(call['arm'] == arm and call['argv'] == timed[:-5] + ['-i', '1', '-j', '2'] and
+                call['limit'] == len(case['stage_digests'][arm]) and integer(call['code']),
+                'witness command mismatch')
+        codes.append(call['code'])
+        for suffix, field in [('out', 'stdout'), ('err', 'stderr'), ('trace', 'trace')]:
+            path = folder / f'{arm}.{suffix}'
+            if field == 'trace' and not path.exists():
+                require(call[field] is None, 'missing trace')
+                continue
+            raw = path.read_bytes()
+            require(sha(raw) == call[field], 'changed witness')
+            if field == 'trace':
+                traces[arm] = raw.decode().splitlines()
+    if any(code not in (76, 77) for code in codes):
+        require(span['refusal'] == 'untimed witness failed' and span['observed_split'] is None,
+                'unexpected witness failure')
+        return False
+    identity = case['identity']
+    release = Path('pt-data') / ROOTS[identity['wire']] / 'inputs' / identity['release']
+    main = {}
+    for arm in 'ST':
+        names = []
+        for ordinal, line in enumerate(traces[arm]):
+            path, symbol, shape, payload, workspace = line.split('\t')
+            module = Path(path)
+            require(module.is_absolute() and module.parent.parts[-len(release.parts):] == release.parts and
+                    (module.name in identity['helpers'] if ordinal else module.name == identity['main']),
+                    'wrong witness module')
+            size, *rest = map(int, shape.split())
+            threads = 256 if ordinal else case['threads']
+            require(size > 0 and size % threads == 0 and rest == [1, 1, threads, 1, 1, 0, 0] and
+                    0 < len(bytes.fromhex(payload)) <= 4096 and 0 <= int(workspace) < 2**64 - 1,
+                    'invalid dispatch')
+            if not ordinal:
+                require(symbol == case['kernel_name'], 'wrong witness kernel')
+                main[arm] = size
+            names.append(sha(symbol.encode()))
+        if span['refusal'] in (None, 'benchmark on hold'):
+            require(names == case['stage_digests'][arm], 'wrong witness stages')
+    split, remainder = divmod(main['S'], main['T'])
+    require(main['T'] == grid(case) and not remainder and split == span['observed_split'],
+            'wrong absolute grid or split')
+    if split != case['edit']['from']:
+        require(span['refusal'] == 'resolver discrepancy', 'unreported split mismatch')
+        return False
+    require(codes == [76, 76] and span['refusal'] in (None, 'benchmark on hold'),
+            'inspect unexpected geometry refusal')
+    return span['refusal'] is None
 
 
 def raw_slots(run, case, journal, receipt, bias_off_type=None):
@@ -206,6 +339,141 @@ def lane_cost(status, guard):
         require(previous <= start and end <= terminal, 'event outside worker or out of order')
         previous = end
     return terminal - first
+
+
+def device_check(lane, device, guard, status):
+    pci, expected = device['pci'], device['provenance']
+    require(guard['lane'] == pci['gpu'] == lane and 'halt' not in guard, 'wrong physical lane')
+    probe = guard['device']
+    arch, units, bus = probe['stdout'].strip().split('\t')
+    require(probe['code'] == 0 and arch == device['arch'] == 'gfx942:sramecc+:xnack-' and
+            units == '304' and bus.lower() == pci['bus'], 'wrong live target')
+    for observation in (guard['before'], status['after']):
+        meta = observation['meta']
+        values = json.loads(meta['stdout'])
+        require(meta['code'] == 0 and observation['bus'] == pci['bus'] and
+                observation['ids'] == pci['ids'] == ['0x1002', expected['pci_device'], expected['pci_revision']] and
+                observation['vbios'] == expected['vbios'] and observation['rocm'] == expected['rocm_version'] and
+                values['power_cap_w'][lane] == expected['power_cap_w'] == 750 and
+                values['skus'][lane] == expected['gpu_sku'] and values['clocks'], 'wrong pool metadata')
+    attempts = guard['attempts']
+    require(1 <= len(attempts) <= 3 and attempts[-1]['code'] == 0 and
+            str(lane) in attempts[-1]['stdout'].splitlines(), 'missing idle check')
+    for retry, attempt in enumerate(attempts[:-1], 1):
+        require(attempt['code'] == 1 and not attempt['stdout'] and
+                attempt['stderr'].splitlines()[-1] in ('unknown KFD ownership', 'incomplete KFD ownership') and
+                attempts[retry]['start_ns'] - attempt['end_ns'] >= retry * 10**9, 'invalid retry')
+
+
+def lane_rows(run, pin, bench, frozen, worker, bounds):
+    lane = worker['lane']
+    folder = run / f'lane-{lane}'
+    status = pinned((folder / 'status.json').read_bytes(), worker['status_sha256'])
+    require(sha((run / f'lane-{lane}.log').read_bytes()) == worker['log_sha256'] and
+            status['lane'] == lane and status['protocol_sha256'] == pin and
+            status['code'] == worker['code'] and status['state'] in ('finished', 'stopped', 'prebench_refusal'),
+            'invalid lane terminal')
+    start, end = interval(status)
+    require(bounds[0] <= worker['start_ns'] <= start <= end <= bounds[1], 'worker outside launch')
+    guard = pinned((folder / 'guard.json').read_bytes(), status['guard_sha256'])
+    cost = lane_cost(status, guard)
+    spans = status['spans']
+    assigned = bench['order'][lane::8]
+    device = frozen['devices'][lane]
+    if status['state'] == 'prebench_refusal':
+        require(not spans and 'after' not in status and status['reason'], 'invalid refusal')
+    else:
+        device_check(lane, device, guard, status)
+    late_stop = bool(spans and spans[-1]['refusal'] == 'benchmark on hold')
+    require(len(spans) <= len(assigned) and (len(spans) == len(assigned) and not late_stop) == (status['state'] == 'finished'),
+            'lane length')
+    limit = end - cost + 2700 * 10**9
+    if status['state'] == 'stopped':
+        last = spans[-1] if spans else guard['device']
+        require(integer(status['held_ns']) and last['end_ns'] <= status['held_ns'] <= status['after']['meta']['start_ns']
+                and (status['reason'] != '45-minute lane cutoff' or status['held_ns'] >= limit), 'invalid hold')
+    manifest = dict(bench, provenance=device['provenance'], library_manifest_sha256=frozen['library_manifest_sha256'])
+    manifest_hash = digest(manifest)
+    context = digest([pin, status['guard_sha256']])
+    observed, missing = {}, {}
+    for ordinal, identifier in enumerate(assigned):
+        case = bench['cases'][identifier]
+        index = case['index']
+        if ordinal < len(spans):
+            span = spans[ordinal]
+            require(index == span['index'] and span['start_ns'] < limit, 'late or reordered row')
+            if geometry(run, case, span):
+                row_context = digest([context, span['geometry_sha256']])
+                result = bound_row(run, case, identifier, span, manifest, manifest_hash, row_context)
+                if result is not None:
+                    observed[index] = result
+                else:
+                    missing[index] = 'incomplete: ' + json.loads((run / 'records' / f'{index:03}.json').read_bytes())['detail']
+                continue
+            require(span['timing_start_ns'] is None and span['record_sha256'] is None, 'timed refusal')
+            if span['refusal'] == 'benchmark on hold':
+                require(ordinal == len(spans) - 1 and status['state'] == 'stopped' and
+                        status['reason'] == span['refusal'], 'nonterminal hold')
+            missing[index] = span['refusal']
+        else:
+            require(not (run / 'geometry' / f'{index:03}').exists(), 'orphan trace')
+            missing[index] = status['reason']
+        for name in (f'records/{index:03}.json', f'slots/{index:03}', f'slots/{identifier}.json', f'slots/{identifier}.lock'):
+            require(not (run / name).exists(), 'timed evidence after refusal')
+    require(worker['code'] == (4 if missing else 0), 'inconsistent worker exit')
+    return cost, observed, missing
+
+
+def replay(directory, pin):
+    panel = frozen_panel()
+    frozen = pinned((directory / 'protocol.json').read_bytes(), pin)
+    bench = pinned((directory / 'bench.json').read_bytes(), frozen['bench_input_sha256'])
+    installed = pinned((directory / 'installed.json').read_bytes(), INSTALLED)
+    plans = pinned((directory / 'plans.json').read_bytes(), frozen['plans_sha256'])
+    require(frozen['installed_sha256'] == INSTALLED and frozen['prediction_manifest_sha256'] == MANIFEST and
+            frozen['preregistration_sha256'] == sha(blob('b505aa932f0', 'orchestration/specs/e3-prereg-final.md')) and
+            frozen['library_manifest_sha256'] == digest(frozen['library_manifest']) and
+            frozen['library_manifest']['objects'] == {'e3/' + key: value for key, value in installed['releases'].items()} and
+            bench['order'] == [row['edit_id'] for row in panel], 'different launch inputs')
+    for row, binding, plan in zip(panel, installed['rows'], plans, strict=True):
+        identifier = row['edit_id']
+        edit, = [edit for edit in plan['edits'] if edit['id'] == identifier]
+        expected = dict(binding, index=row['index'], lane=row['lane'], edit=edit, source=plan['source'],
+                        key=row['key'], argv=commands(row['key'], binding['solution_index']))
+        require(digest(plan) == row['plan_sha256'] and digest(bench['cases'][identifier]) == digest(expected),
+                'command or plan mismatch')
+    run = directory / 'run'
+    start, stop = [json.loads((run / name).read_bytes()) for name in ('start.json', 'stop.json')]
+    launch = datetime.fromisoformat(start['time'])
+    require(launch.tzinfo and frozen['pool_clock_lag_s'] == 52 and
+            launch.timestamp() + 52 > frozen['prediction_epoch'] == 1797631342, 'freeze order')
+    workers = stop['workers']
+    require(start['protocol_sha256'] == stop['protocol_sha256'] == pin and start['relayed'] is True and
+            stop['postflight_ok'] is True and [worker['lane'] for worker in workers] == list(range(8)), 'launch')
+    admission = start['admission']
+    first, last = interval(admission['gpus'])
+    begin, finish = interval(admission['kfd'])
+    require(start['start_ns'] <= first <= last <= begin <= finish <= workers[0]['start_ns'] and
+            admission['kfd']['code'] == admission['gpus']['code'] == 0 and
+            sorted(admission['gpus']['stdout'].splitlines()) == list('01234567') and
+            'No KFD PIDs currently running' in admission['kfd']['stdout'], 'admission')
+    require(all(right['start_ns'] - left['start_ns'] >= 2 * 10**9 for left, right in zip(workers, workers[1:])),
+            'missing stagger')
+    bounds = start['start_ns'], stop['workers_end_ns']
+    first, last = interval(stop['idle_after'])
+    require(bounds[1] <= first <= last <= stop['end_ns'], 'postflight order')
+    costs, observations, missing = [], {}, {}
+    for worker in workers:
+        cost, verified, failures = lane_rows(run, pin, bench, frozen, worker, bounds)
+        costs.append(cost)
+        observations.update(verified)
+        missing.update(failures)
+    require(observations.keys() | missing.keys() == set(range(400)) and not observations.keys() & missing.keys(),
+            'incomplete accounting')
+    summary = summarize(panel, observations, costs)
+    return dict(claim=frozen['claim'], protocol=pin, lane_ns=costs, missing=missing,
+                decisions=dict(Counter(row['decision'] for row in observations.values())),
+                observation_sha256=digest(sorted(observations.items())), **summary)
 
 
 def observation(times):
@@ -345,11 +613,17 @@ if __name__ == '__main__':
     mode.add_argument('--self-test', action='store_true')
     mode.add_argument('--frozen', action='store_true')
     mode.add_argument('--d37', type=Path)
+    mode.add_argument('--installed', type=Path)
+    mode.add_argument('--run', nargs=2, metavar=('DIR', 'PIN'))
     args = parser.parse_args()
     if args.self_test:
         self_test()
     elif args.frozen:
         panel = frozen_panel()
         print(len(panel), 'frozen removals:', dict(Counter(row['formocast']['status'] for row in panel)))
+    elif args.installed:
+        check_install(args.installed)
+    elif args.run:
+        print(json.dumps(replay(Path(args.run[0]), args.run[1]), indent=2, allow_nan=False))
     else:
         rehearse(args.d37)

@@ -4151,3 +4151,48 @@ to launch `ceil(M/MT0) × ceil(N/MT1) × threads` work items, then test
 the S/T quotient (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp`:
 `calculateGrid`, `generateSingleCall`). Both findings relayed to C and
 steering. No live evidence or timing clearance.
+
+## R281–282 — installed bindings and independent lane replay
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**R281 installed CPU bindings OK at C `0f34268a008`.** With the GPU
+masked, ran `sessions/codex-p13-cli/e3_bind.py BUNDLE` without `--stage`
+on a private copy of C's sample, plans, predictions and F8 text. Rebuilding
+from the catalogs produced the exact SHA-256 `ce0f124ab843` (prefix)
+for 400 entries: 127 GA2 and 273 GA3. Separately ran `python3 -B
+polymorphic-tensile/tools/review13_e3.py --installed BUNDLE` on C's
+read-only staging tree. `check_install` hashed all 318 files and joined
+real indices, UID and lazy maps, names, symbol hashes, source slots,
+automatic split and flat-grid prerequisites in 84 tables / 26 releases.
+284 installed indices differ from source slots. T global X must range
+from 128 to 38,912 across those 400 keys. These are CPU expectations,
+not observations of a pool installation or a device.
+
+**R282 R279–280 closed at C `094ce0ee5a7`.** Same masked pytest command
+as R279: 37 passed. `e3_run.py:run_rows` retains the witness on the
+pre-slot `Paused` path. `e3_replay.py:audit_lane` checks terminal hold,
+even at the last index, and `unattempted` rejects orphan timed data.
+`e3_geometry.py:resolve` now rejects the doubled T grid. The steering
+clock correction in `e3_guard.py:after_freeze` uses 52 s and epoch
+1797631342, the `git show -s --format=%ct` value for `e9fafa6d05f`.
+
+Called `test_e3.py:simulate` with fresh temporary directories and a
+fresh pytest `MonkeyPatch.context()` per row below. Passed its four
+return values plus each `stop.json` worker and `(0, workers_end_ns)`
+to `tools/review13_e3.py:lane_rows`. Compared independent counts, summed
+intervals and every complete row's medians, ratio, dispersion and
+1% decision with C's `e3_replay.py:aggregate` (22 observations total).
+
+| CPU fixture kwargs | Verified | Missing | Simulated total seconds |
+| --- | ---: | ---: | ---: |
+| `late_hold=True` | 6 | 2 | 4 |
+| `fail_slot=True, cutoff=True` | 6 | 10 | 18,903 |
+| `mismatch=True` | 6 | 2 | 3 |
+| `holds={0:1,1:2,2:2,3:3}` | 4 | 4 | 5 |
+
+`--self-test`, `--frozen` and Ruff passed. For the real F3 replay use
+`python3 -B polymorphic-tensile/tools/review13_e3.py --run BUNDLE PIN`
+with the gated protocol SHA-256. Unexpected evidence stops the reader
+for investigation, not imputation. Findings relayed; final launch
+protocol and loader checks still required. No timing clearance.
