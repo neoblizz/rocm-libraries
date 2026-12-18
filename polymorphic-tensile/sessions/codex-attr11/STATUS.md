@@ -1,11 +1,11 @@
-Phase: WRITEUP
-Done: S13/S15/D22a and 00:36 steering acknowledged. 20609 jobs and all 8203 bodies closed, T16–18, graph record, five phase-12 proposals. No overflow or disk refusal. All lanes released 00:45 PST.
-Next: Finish uncached PTQ and public replay, gate, history and final push.
+Phase: BUILD
+Done: Original T1–18 delivered at fc26df817e5. Uncached receipts, ledger, public replay, 1066 smoke tests pass. New 00:54 PST steering accepted: T19 follow-up, revealed L8/L7/L9/L11 only.
+Next: New PTQ freeze before acquisition. L8 then L7 then L9 GA2; GA3 if time permits. HOLD and sk11 priority, no overflow. Stop by 04:15, finish by 05:30 PST.
 Blockers: None.
-Last-updated: 2026-12-18T00:48:39-08:00
+Last-updated: 2026-12-18T00:59:56-08:00
 
 Summary:
-0/435 original wins support paired GHz. 394/8203 pairs overall.
-163/169 matching GA2 removal wins need post savings.
-183/183 matching GA3 removals save work without better service.
-T1–18 and graph/attr11/atlas.json: 18 cells, 145 exact type rows.
+T19 contract posted. 2056 primary additions, 2660 GA3 secondary.
+Original atlas unchanged: no matched GHz for any of 435 wins.
+163/169 matching GA2 removals need post; GA3 wins save work.
+D22a, T15 and 00:54 acknowledged. No further measurements yet.

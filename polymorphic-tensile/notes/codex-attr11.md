@@ -762,3 +762,74 @@ time, local controller receipt 00:45:45 PST on December 18. Lanes
 released, no further GPU work. `graph/attr11/README.md` lists the public
 replay, with a separate uncached raw audit. The immutable forecast
 remains at `c5c4bde745e`, runner amendment at `399a0cace09`.
+
+## T19. Follow-up contract, before acquisition [December 18, 2026]
+
+**00:54 PST steering accepted.** The T1 census is closed and unchanged
+(`fc26df817e5`, uncached replay, 2,388 PTQ events, public artifacts,
+1,066 tests all passed). A separate exposed counter study is warranted:
+do main output and post traffic order the GA2 residual even in regimes
+where the existing refill charge helps a lot, a little, or not at all?
+Only the four newly authorized, already disclosed first passes below.
+No other panels, calibration, library change, held-out claim or price
+change. Check the evaluator's digest, label, packet, command and gate
+bindings before reusing its incumbent ST pair, prices and profile inputs.
+
+| Order and stratum | Revealed at eval11 | n | Passes |
+|---|---|---:|---|
+| L8 GA2 native Float additions | `c295f7eb0b5` | 1,567 | R W C |
+| L7 GA2 BF16 B-gradient additions | `a427478d19f` | 384 | R W C |
+| L9 GA2 packed-A additions | `639ea7559c5` | 105 | R W C |
+| L8 GA3, add / remove | `c295f7eb0b5` | 267 / 166 | R W C |
+| L9 GA3, add / remove | `639ea7559c5` | 1,541 / 281 | R W C |
+| L11 GA3 explicit type, add / remove | `afd09006678` | 373 / 32 | R W C |
+
+Counts from each pin's `graph/eval11/<panel>-plan.json:rows` by `ga`
+and `natural`. Target 4,716 bodies, 14,148 pass jobs. First three
+strata primary priority (2,056 distinct additions); next three if time
+allows. Keep all in coverage denominators, no replacements. Follow T1
+unchanged for six blocks, counter order, controls, widths, refusal rules,
+calibrated support, signed log costs, service identity and sign groups.
+Separate evidence and receipts under `graph/attr11/t19/`.
+
+**Predictions and analysis.** Primary for each GA2 addition stratum:
+positive within-stratum Spearman of paired total T−S EA requests per
+million padded FLOPs including post vs the original signed F0 log-time
+residual. Expect higher ρ than for main reads alone on L8 and L7.
+L9 competes with a null ordering despite tied F0 and F2+GA3 scores:
+a tied price does **not** force zero residual association. Confirm a
+positive ordering only with a positive lower interval bound; crossing
+zero is inconclusive, not evidence of absence. Also report paired ρ
+contrasts vs the main-read-only predictor and for the F2+GA3 residual
+(expect attenuation where refill helps, none if the vectors coincide).
+10,000 paired body draws, sorted IDs, re-rank with average ties, seed
+11114 per cell, descriptive 95% intervals as T1. Keep undefined ranks
+separate. No weighting by measured wins, pooling or fitted effect.
+
+Secondary checks: T1 main observed vs modeled read intensity,
+helper-inclusive reads, writes, calibrated full-byte change, TCC hit
+fraction, and TCP→TCC; compare observed GHz to the archived clock bills
+where defined, distinguish Q/service vs clock support, report profiled
+sign concordance on original wins. Expect weak change ordering despite
+better-than-nominal level error. For GA3 expect no general positive
+total-EA ordering. Break out GA × direction × exact type and retain
+all missing supports. No assumption that a request is an HBM access.
+
+**Claim and command.** Reuse the exact T1 capture, reader and controls
+on the four pinned probe sources with the same add11 instrumentation.
+CPU mask and 50 GiB guard as above. Separate freeze and PTQ tranches.
+Each free pool lane, HOLD before chunks, under five minutes, cede to
+timed suites and reserved probes. No overflow. Stop by 04:15 PST,
+write up by 05:30; report any incomplete strata without a result claim.
+
+```sh
+bash tools/attr11/prepare19.sh
+tools/attr11/cpu.sh python3 -B -m attr11.plan19 --write
+orchestration/bin/ptq freeze graph/edits/codex-attr11-t19-forecast.json
+# Commit and push before staging, then check-frozen.
+orchestration/bin/ptq check-frozen graph/edits/codex-attr11-t19-forecast.json
+ATTR11_SERIES=t19 bash tools/attr11/queue.sh stage
+ATTR11_SERIES=t19 bash tools/attr11/queue.sh all
+tools/attr11/cpu.sh python3 -B -m attr11.read19 --write --ledger
+tools/attr11/cpu.sh python3 -B -m attr11.score19 --write
+```
