@@ -9,14 +9,15 @@ Done
 - ACK 06:35:36 PST clock rule: wait ≥60 s after push. a8832f072f7 failed pre-stage; 3ceb3141e12 staged after 66 s, loader refused GLIBC_2.38 before main. Preserved failed receipt and removed host atoi; identical device assembly.
 - F3 freeze 70621259ae0, respected HOLD. Both locked controls exact, 0 exits, raw + public replays match. Transfer sampler interruption: recorded delayed real trailing sample only. GPU 2 released.
 - Rate .04942466275868452 cycles/request from 2²⁴ only. Smaller synthetic predicted +20.186 vs measured +28.447 µs (−29.04%). No refit.
+- F4 checks the exact P1 parent and one active post. 31 tests, ruff pass. No evaluation labels or scores from phase 12.
 
 Next
-- Verify exact P1 debit, replay L7/L8 descriptively on masked CPU, publish FB X3f arm to eval12.
+- Replay L7/L8 descriptively on masked CPU, freeze inputs and publish FB X3f arm to eval12.
 
 Blockers
 - None. Builder reads no phase-12 labels or scores; eval12 owns FB.
 
-Last-updated: 2026-12-18T06:45:49-08:00
+Last-updated: 2026-12-18T06:46:52-08:00
 
 Summary:
 L8 premise passes. Synthetic freeze 70621259ae0, both exact and both timed exits 0.

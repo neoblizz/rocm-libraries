@@ -12,7 +12,7 @@ task=${1:?expected sign, probe, calibrate, pricing, replay, test or smoke}
 shift
 case "$task" in
     smoke) unset PYTHONPATH; exec orchestration/bin/ptgate smoke ;;
-    test) exec python3 -B -m pytest -q -p no:cacheprovider tools/fabric12 "$@" ;;
+    test) PYTHONPATH=tools:tools/demand exec python3 -B -m pytest -q -p no:cacheprovider tools/fabric12 "$@" ;;
     pricing|replay) export PYTHONPATH="tools:tools/demand:$HOME/pt-data/codex-busyrate9/native/py" ;;
     sign|probe|calibrate) ;;
     *) echo "unexpected command: $task" >&2; exit 2 ;;

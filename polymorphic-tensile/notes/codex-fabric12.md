@@ -217,3 +217,32 @@ observations; `graph/fabric12/captures.jsonl:1,2` has the compact raw
 projection. `tools/fabric12/cpu.sh calibrate --write`, then `calibrate`
 and `calibrate --raw` all reproduced `graph/fabric12/calibration.json`
 and the ledger exactly (`tools/fabric12/calibrate.py:check,receipts,report`).
+
+## F4. Pricing arm [implementation before descriptive replay]
+
+Use `tools/fabric12/cpu.sh pricing PLAN KERNELS PACKETS --power-cap-w 750 --cus 304`.
+`tools/fabric12/pricing.py:inputs` checks both unchanged P1 blobs from
+`671aebfb541` (taken at their original paths in `938031a1e00`) and
+re-derives the profile only from the 2²⁴ branch of `86fa983422d`.
+`pricing.py:bind,prices` takes every case in a native Float X3f GA2
+addition plan or refuses. Only `replay.py:exposed` requests the revealed
+L7 X2g transfer and the GA2-only projection of L8, after binding the
+entire release. Never infer a launch from a kernel name: P1's
+`tools/model12/pricing.py:bind,calculate` uses the packet validators
+`tools/{xcov11,cover11}/wire.py:identity,bind,validate` and
+`tools/perfwave9/protocol.py:validate`. Helper profile eligibility follows
+P1, **not** a substitute implementation (`tools/xcov11/price.py:fallback`).
+
+`pricing.py:components,debit` reconstructs the warm native pressure-clock
+bill and weighted epilogue (`tools/add11/adapter.py:breakdown`,
+`tools/add11/components.cpp:components`). It checks equality to Fp, F2 and
+F2+GA3. A replacement must remove exactly the native post, then include
+one profiled post and the incremental store term; a fallback must retain
+the native post and have no replacement. No refill or clock change.
+`pricing.py:extend` adds only a positive shortfall to T. P1's `default`
+and `predicted_delta` are unchanged; **read the experimental forecast from
+`rows[id].delta_pct["F2+GA3+fabric"]`**. `rows[id].fabric` audits requests,
+the floor, paid components, the gap and signed delta in reference cycles.
+Tests: `tools/fabric12/cpu.sh test` (31 passed) and `ruff check tools/fabric12`.
+Next: `tools/fabric12/cpu.sh replay --write`, descriptive only; no revision
+of the formula, constants, eligibility or panel based on activation.
