@@ -1,0 +1,80 @@
+{
+  "deployment": false,
+  "edges": [
+    "GlobalSplitU -> grid",
+    "WorkspaceBudget -> grid",
+    "grid + parts -> reduction -> TIME"
+  ],
+  "edit_ops": {
+    "GA2": [
+      "set(GlobalSplitU=2)"
+    ],
+    "GA4": [
+      "set(available_workspace_bytes=0)"
+    ]
+  },
+  "evidence": [
+    "graph/gfx950-11/prices.json:rows",
+    "notes/codex-gfx950-11.md:P2"
+  ],
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "WorkspaceBudget",
+    "ResolvedGrid",
+    "Parts",
+    "Reduction",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "ga4-37": {
+      "body": "6ccbaca8fa1b0b9475b8ca0e18bfd90c90c76de4ba61badba1a415d67f64f0af",
+      "measured_delta": null,
+      "predicted_delta_pct": 0.0,
+      "problem": "gfx950|128|128|128|1",
+      "regime": "GA4",
+      "uid": "0uR2gHHSO252"
+    },
+    "ga4-49": {
+      "body": "d48e1fdd3944142166d829162052e928c6e479781d1bb0e5af34ee31b9da6214",
+      "measured_delta": null,
+      "predicted_delta_pct": 76.31020052255624,
+      "problem": "gfx950|128|128|8192|1",
+      "regime": "GA4",
+      "uid": "0uR2gHHSzk7E"
+    },
+    "p5-0": {
+      "body": "f35dbba894ede13992b0cc8f4104cc3b83409a27eddaf1e02ac55aa801365fdb",
+      "measured_delta": null,
+      "predicted_delta_pct": 19.922613280900233,
+      "problem": "gfx950|129|129|128|1",
+      "regime": "GA2",
+      "uid": "0uR2gHHPEaN8"
+    },
+    "p5-1": {
+      "body": "3e3d3fb4fb582ca7f0a136b713d06675c91d5edaf6fbbe63363a9617f8d685fa",
+      "measured_delta": null,
+      "predicted_delta_pct": 24.243538330609105,
+      "problem": "gfx950|127|127|128|1",
+      "regime": "GA2",
+      "uid": "0uR2gHHPdLrK"
+    },
+    "p5-3": {
+      "body": "aed876468086b4dd0754dd6f38725691585a47f018dacfa9a26ef42af0eb43ea",
+      "measured_delta": null,
+      "predicted_delta_pct": 22.223139614130528,
+      "problem": "gfx950|128|128|128|1",
+      "regime": "GA2",
+      "uid": "0uR2gHHPYbYF"
+    }
+  },
+  "prediction_path": {
+    "GA2": "USO1 -> GSU 1\u21922 -> serialized grid + parallel PostGSU -> G1 native fixup -> TIME",
+    "GA4": "USO1 -> workspace ample\u21920 -> static uniform grid + inline fixup -> static_region_model -> TIME"
+  },
+  "prices_sha256": "99098cee97ea6c1bb4d6130f5c5ade58489b46b2bfa12ae3ccb8d333afad3352",
+  "regime": "gfx950 id75a0 PCI 0x75a3 USO1",
+  "schema": "gfx950-11/priced-edits/1",
+  "session": "codex-gfx950-11",
+  "structural_changes": []
+}

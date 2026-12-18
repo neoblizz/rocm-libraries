@@ -1,0 +1,15 @@
+{
+  "schema": "gfx950-11/source-gate/1",
+  "session": "codex-gfx950-11",
+  "edit_ops": ["set(USO=1)", "set(GlobalSplitU=1 if S>1 else 2)"],
+  "nodes": ["USO", "StaggerU", "GlobalSplitU", "GlobalAccumulation", "GRID_FILL", "PARTIAL_BYTES", "POSTGSU", "TIME"],
+  "edges": ["USO1 -> clamp StaggerU", "GlobalAccumulation + user GSU support -> legal edit", "GlobalSplitU -> GRID_FILL", "GlobalSplitU -> PARTIAL_BYTES -> POSTGSU -> TIME"],
+  "regime": "gfx950 source, static batch-one protected point launches, before serialization and exclusion closure",
+  "structural_changes": [],
+  "source_gate": {"stored_minus_one": 0, "explicit_ga3_entries": 0, "ga2_pending_stored_one": 3, "unbound_custom_entries": 42},
+  "predicted_delta": null,
+  "prediction_path": "no auto-GSU population; never convert a missing edge into a zero prediction or select a GA4 kernel",
+  "measured_delta": null,
+  "deployment": false,
+  "evidence": ["graph/gfx950-11/census.json:by_directory", "graph/gfx950-11/reserved.json:identities", "notes/codex-gfx950-11.md:P1"]
+}

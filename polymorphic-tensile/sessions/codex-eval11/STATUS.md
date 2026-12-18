@@ -122,19 +122,20 @@ Done:
 - E105 L15 evaluator receipt e563a03c3750 issued at 82d4d300239. D19 single suite now, after push.
 - E106 L15 timed1 at 2af180a35dc. Eight exits and barriers, HOLD released. Commitment 13750eb49018.
 - E107 L15 disclosure after fab5c8a26a0, 15 plans checked. Score 72c8be81dcbb and 282 observations independently verified.
+- E108 e60b0636fd5 pushed. Merged df34e2249c6 per D22a. Unions verified: 1,734 rows, 110 freezes.
 
 Next:
-- Merge df34e2249c6 via D22a, replay final checks, summarize and finalize history. No further GPU work.
+- Replay final checks, summarize and finalize history. No further GPU work.
 
 Blockers:
 - D27 L12 terminal: incorrect structural eligibility, no timing or subset use.
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T02:21:04-08:00
+Last-updated: 2026-12-18T02:23:15-08:00
 
 Summary:
 E107 L15 public: 256 bodies, F0 − zero −.50958 [−.59934, −.34837]; ρ .971, 253 resolved.
 Parallel −.60882 clears, tree +.00865 inconclusive; 251 overpredictions, zero gain calls. 40.1% abstain.
 E97 GSU 13,014 bodies. E99 W on B23 public. E55 GF descriptive only; E77 L12 terminal, 84 excluded.
-Pool released. All measurements closed. D22a merge, masked QA and history check next.
+Pool released. D22a base df34e2249c6 merged; masked QA and history check next.

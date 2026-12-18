@@ -1,0 +1,61 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -2,3 +2,5 @@
+ #include <Tensile/AMDGPU.hpp>
++#include <Tensile/ContractionProblemPredicates.hpp>
++#include <Tensile/MasterSolutionLibrary.hpp>
+ #include <Tensile/ContractionSolution.hpp>
+ #include <Tensile/SolutionLibrary.hpp>
+@@ -42,5 +44,23 @@
+         auto& library = libraries[path];
+         if(!library)
++        {
+             library = LoadLibraryFile<Problem, ContractionSolution>(path);
++            using Xcc = Predicates::Contraction::WorkgroupMappingXCCCheck;
++            auto master = std::dynamic_pointer_cast<MasterSolutionLibrary<Problem, ContractionSolution>>(library);
++            if(!master || master->solutions.empty())
++                throw std::runtime_error("missing predicate directory");
++            for(auto const& [number, candidate] : master->solutions)
++            {
++                auto tests = std::dynamic_pointer_cast<Predicates::And<Problem>>(candidate->problemPredicate);
++                if(!tests)
++                    throw std::runtime_error("not a predicate conjunction");
++                for(auto& test : tests->value)
++                {
++                    auto xcc = std::dynamic_pointer_cast<Xcc>(test);
++                    if(xcc)
++                        test = std::make_shared<Xcc>(xcc->value, device.computeUnitCount);
++                }
++            }
++        }
+         if(!library)
+             throw std::runtime_error("library not loaded");
+@@ -127,6 +147,28 @@
+         problem.setParams().setUniformSummationOrder(mode);
++        problem.setHighPrecisionAccumulate(left != Data::Float);
++        problem.setUseDeviceUserArguments(false);
++        problem.setStridedBatched(true);
++        problem.setCEqualsD(true);
++        problem.setActivationType(ActivationType::None);
++        problem.setActivationComputeType(Data::Float);
++        problem.setUseScaleAlphaVec(0);
++        problem.setScaleAlphaVec(Data::Float, rows);
++        problem.setUseGradient(false);
++        const bool hardware = (*solution->hardwarePredicate)(device);
++        const bool initial = (*solution->problemPredicate)(problem);
++        auto top = library->findTopSolutions(problem, device, 1);
++        const int picked = top.empty() ? -1 : top.front()->index;
+         const auto natural = solution->calculateAutoGSU(problem, &device);
+         const unsigned gsu = parts ? parts : natural;
+         problem.setParams().setGSU(parts);
+         problem.setParams().setWgm(wgm);
++        const bool endpoint = (*solution->problemPredicate)(problem);
++        Task task(device, problem, *solution);
++        const bool supported = softwarePredicate(SolutionLibrarySearchType::DEFAULT, task, device,
++                                                 *solution, problem);
++        std::cout << id << ' ' << arm << ' ' << index << ' ' << picked << ' ' << hardware << ' '
++                  << initial << ' ' << endpoint << ' ' << supported << ' ' << gsu << std::endl;
++        if(!endpoint && std::getenv("TCOV11_DEBUG"))
++            solution->problemPredicate->debugEval(problem, std::cerr);
++        continue;
+         auto launch = solution->resolvePersistentSettings(problem, device);

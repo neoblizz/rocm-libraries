@@ -2966,3 +2966,13 @@ first passes per GPU, barrier then same-device repeats. At 02:17:30
 PST ±.108 s, suite **40.119 s**; 27.90% zero-busy samples over the
 suite. Separate ptq lock bracket 41.57 s / 13.12% idle. All eight
 exited, HOLD released, attr11 notified via E106. No cross-node ratios.
+
+## E108. Base synchronization [D22a]
+
+Merged `df34e2249c6` into the evaluator after E107 `e60b0636fd5`,
+without rebasing either history. Union-checked the exact multiset of
+LF-terminated rows in `orchestration/ledger/ledger.jsonl` (1,677 and
+1,704 with 1,647 shared → 1,734) and both orders of the key union in
+`orchestration/ledger/frozen.json` (95 and 93, 78 shared → 110).
+All new non-ledger blobs match the base exactly. No acquisition or
+price changes. Final masked smoke and score replays follow.
