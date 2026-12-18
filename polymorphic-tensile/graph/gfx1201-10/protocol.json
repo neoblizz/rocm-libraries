@@ -1,0 +1,49 @@
+{
+  "baseline_commit": "9adc6cf75025dfc31a29d9a20cd549ba87c15ea9",
+  "benchmark_set": "graph/gfx1201-10/predictions.jsonl",
+  "candidate_commit": "d19955a9e48751e3eaf77bbc88a3b7c3cc98acf4",
+  "clocks": "HIP property in receipts, no pin or SMI telemetry",
+  "order": "a5f6579b6b2afd74b3d820ab0cf9dacca9036ae6c9f358cb3f8e285a324ac8c0",
+  "pattern_check_result": "skipped",
+  "power_cap_w": null,
+  "prices": "949c38322a4c894262bcc019a5c3735b64215c7fc95777161150d88bc88e18a9",
+  "receipt": "v3 pointer-free normalized; insert ends[tag].word LE at byte 4. gfx1201_9.receipt:decode,schedule; last arm clones on",
+  "repeat_count": "2*(arm count + clone) ABBA/BAAB blocks; 4 warmups, 1 timed per slot; full mixed D checked after each replay, outside events",
+  "rule": "7876bb9c1e156cf19c871c213e37b74136c29f54770e93cd24325266bac86e55",
+  "sealed": "2026-12-17T16:23:25-08:00",
+  "signatures": {
+    "assembled": "cda2954fb7353b5a53d84e8dba474dc492a298d83f70777f88cc8224a324f754",
+    "binary": "504a1c07de912f803811d7266c127076278570565c7f31122da524188eaa97fa",
+    "device_files": 309,
+    "device_manifest": "c30e641b2e9153815f7b4da7d9eed5748afe89da429b2068afc131af72fed34e",
+    "host": {
+      "library/libhipblaslt.so": "f6710f9044e502b846c8d9061785e512b24d100dd4e8c957cf36ebe63f2730df",
+      "tensilelite/libtensilelite-host.so": "83b9879ee66a53d831866deb9bd9e7e8417e0e985dfb1ccf68e6b9bb75c4afed"
+    },
+    "sources": {
+      "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+      "tools/detaxis/assemble.sh": "e7f02a56df20b90a439651a1b6d9424b41c162d438c69958b55a45a7df33bc1b",
+      "tools/detaxis/axis.py": "06b8b3962933187c3c016a91d6b24ab33722272061768a6cccbc0a7480c6c606",
+      "tools/detaxis/frame.cpp": "7fdbc603a7ed5a8da1e336b11fb2451d034694c7f0513d4999e3a48be1b51ae3",
+      "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+      "tools/gfx1201_10/checked.patch": "f39679099017b1d020b60239302462bac7a9bf8c238a591af64c865f8882e201",
+      "tools/gfx1201_10/panel.py": "df29d47a397ba055a78c2b95b71685e00148340c5e246b92ed65b25afc058d01",
+      "tools/gfx1201_10/predict.py": "9b398019693fc236a16183b0d8eeb2b1204dadf20222beb5c3c7927ede56a291",
+      "tools/gfx1201_10/worker.py": "645c1323966078423463830d7a8b49205af6ba90e51a6992eba8bcff6d2d074b",
+      "tools/gfx1201_9/build.sh": "a1bf0d4b44374f09a65da09d22770c550c5be32a3c3481e1eb1b51dc6091845f",
+      "tools/gfx1201_9/events.patch": "1186f8b0e01f7a12d58e51bb3b0b7f4abc2832ccc6d5bb7f379a4c5a98e7a1ee",
+      "tools/gfx1201_9/receipt.py": "e21bcc273a0713e6d272362740cc75b83bd8d9bd3a0f78bd39637cd3aaf1d1b3",
+      "tools/gfx1201_9/staging.hpp": "f3220e1cc117f9b399f71ebe1f0da87c680718be3be7b075ac575c2f7751e3b7",
+      "tools/gfx1201_9/worker.py": "07e725b0779bf7efd44a833572ad5c1cea6c6cd8c133a7e8b5ad79de3bcef002",
+      "tools/gfx1201_axis/build.sh": "d5a6f39725d6f576b99f31e36263aef52dc2a3734965a12f68dd0eb5b810f9ea",
+      "tools/gfx1201_axis/frame.py": "906de5966cbf5b771118d30b11c4db06a6d8ee7098fb717ff5ddb1bf8e340804",
+      "tools/gfx1201_axis/local.patch": "01d91b043559e039bef2b71a78066db47f5a44b96eafe70ff4ae8b606833d87f",
+      "tools/gfx1201_axis/worker.py": "2ed3a8a3e8c3c836dfb6d2f23e7e8e5117ebc78343e547059fbd7b09bef1b32e",
+      "tools/graph_core.py": "91fcff8eeb0d4950598a49c3b6f232a212a91d91e123c864d2057bed872a56b9",
+      "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+      "tools/graph_origami/fresh.py": "19e5bd02d07c8923663e6a757ae7cb0802a15ab6dcf0ae8a6bcf7a9cc86dbbe7",
+      "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+      "tools/graph_origami/panel.py": "a1f2e9bd61352ba3b36bf3799b4b526511bc4072bdd19033a0508be54f1f1a06"
+    }
+  }
+}
