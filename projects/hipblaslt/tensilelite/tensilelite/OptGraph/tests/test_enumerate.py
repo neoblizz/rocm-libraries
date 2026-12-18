@@ -21,7 +21,7 @@ from .. import (
     solution_fingerprints,
 )
 from ..__main__ import main
-from ..enumerate import _candidates, _logical_id, _source
+from ..enumerate import _candidates, _logical_id, _names, _source
 
 
 def test_exact_edits_contract(logic_file, incumbents):
@@ -152,6 +152,26 @@ def test_duplicate_declared_index_preserves_exact_table_slot(logic_file):
     for index in (43, 44):
         assert "NoReject" in unresolved[index]["incumbent"]
         assert not any(row["solution_index"] == index for row in rows)
+
+
+def test_missing_kernel_symbol_uses_library_naming(logic_file):
+    path = (
+        logic_file.parents[1]
+        / "GridBased/aquavanjaram_Cijk_Ailk_Bjlk_SB_Bias_BiasSrcD_Grad_HA_SAV_UserArgs.yaml"
+    )
+    logic = load_logic(path)
+    solution = logic.solutions[0]
+    assert not solution.get("KernelNameMin")
+    original = deepcopy(solution.getAttributes())
+    name, symbol = _names(solution)
+    assert solution.getAttributes() == original
+    logic.library.applyNaming(False)
+    expected = logic.library.solutions[0].kernelName
+    assert name == original["SolutionNameMin"] and symbol == expected
+    plan = enumerate_edits(path)
+    rows = [row for row in plan["edits"] if row["solution_index"] == 0]
+    assert rows and {row["kernel_name"] for row in rows} == {expected}
+    assert {row["solution_name"] for row in rows} == {solution["SolutionNameMin"]}
 
 
 def test_runtime_support_and_mapping_policy(incumbents, logic_file):

@@ -6,6 +6,7 @@
 import hashlib
 import subprocess
 from collections.abc import Iterator, Mapping
+from copy import deepcopy
 from pathlib import Path
 
 from ..Common.GlobalParameters import defaultSolution
@@ -56,6 +57,17 @@ def _logical_id(logic_sha256: str, row: dict) -> str:
     """Identify an edit of one exact-table incumbent, independently of its evidence."""
     fields = ("exact_index", "solution_index", "param", "from", "to")
     return digest({"logic_sha256": logic_sha256, **{field: row[field] for field in fields}})
+
+
+def _names(solution: Solution) -> tuple[str, str]:
+    """Preserve labels, filling gaps as MasterSolutionLibrary.applyNaming does."""
+    name = solution.get("SolutionNameMin")
+    symbol = solution.get("KernelNameMin")
+    if not name or not symbol:
+        kernel = deepcopy(solution).getKernels()[0]
+        name = name or getSolutionNameMin(kernel, solution.splitGSU)
+        symbol = symbol or getKernelNameMin(kernel, solution.splitGSU)
+    return name, symbol
 
 
 def _candidates(solution: Solution, wgm: int | None) -> tuple[list[dict], dict[str, str]]:
@@ -173,11 +185,12 @@ def enumerate_edits(
             requests, unresolved = [], {"incumbent": fingerprint.unsupported_reason}
         else:
             requests, unresolved = _plan(oracle, wgm)
+        name, symbol = _names(solution)
         identity = {
             "solution_id": fingerprint.solution_id,
             "solution_index": index,
-            "solution_name": solution.get("SolutionNameMin") or getSolutionNameMin(solution, False),
-            "kernel_name": solution.get("KernelNameMin") or getKernelNameMin(solution, False),
+            "solution_name": name,
+            "kernel_name": symbol,
             "active_signature": fingerprint.active_signature,
             "code_object_sha256": fingerprint.code_object_sha256,
         }
