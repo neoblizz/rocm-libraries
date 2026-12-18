@@ -12,10 +12,15 @@ case "$1" in
     x3s|x3f) tools/xcov11/prepare.sh "$scratch/source" "abi${1#x}" >/dev/null ;;
     *) exit 2 ;;
 esac
-sed -e 's/setHighPrecisionAccumulate(left != Data::Float)/setHighPrecisionAccumulate(problem.highPrecisionAccumulate())/' \
+sed -e 's/problem.setHighPrecisionAccumulate(left != Data::Float);/using DeviceType = TensileLite::hip::HipAMDGPU;/' \
     -e 's/Data::Float/rocisa::DataType::Float/g' tools/tcov11/selector.patch |
     patch --batch --fuzz=0 -s -p1 -d "$scratch/source"
+sed -n '/^    using Row = origami::hardware_t;/,/^        return 3;/p' tools/sk11/pack.cpp > "$scratch/device"
+test "$(wc -l < "$scratch/device")" -gt 8
 cd "$scratch/source"
+sed -i -e '/^#include <Tensile\/AMDGPU.hpp>/a #include <Tensile/hip/HipHardware.hpp>' \
+       -e '/^    AMDGPU device(/r ../device' -e '/^    AMDGPU device(/d' pack.cpp
+sed -i 's@-ltensilelite-host @-ltensilelite-host -L"$build/origami" -lorigami @' pack.sh
 if [[ ${2-} == --source ]]; then sha256sum pack.cpp | cut -c1-64; exit; fi
 bash pack.sh "$root" "$HOME/pt-data/codex-splitcost/build-gfx942" > receipt
 mkdir -p "$dest"

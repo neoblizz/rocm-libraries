@@ -1,15 +1,15 @@
-Phase: RESEARCH
+Phase: BUILD
 
-Done: S1 D1–D6 and review R1 acknowledged in E2. Reclosed K6 through L15 and built masked D27 selectors. No measurement.
+Done: S1/S2, R1 and R3–R8 acknowledged in E2–E3. All original structural screens through L15; masked D27 runs in progress. No timing.
 
-Next: Predicate-valid census, SG registration, live gate. Request physical-only ceiling for ST before draw. First results due 09:30 PST.
+Next: SG registration/gate; ST physical ceiling request; LK parent gate before M2 screen-s. First reveal by 09:30 PST.
 
-Blockers: ST empty at original ceiling. No change to disjointness. Need frozen LK cut from model12, FB interface from fabric12.
+Blockers: Non-fp8 removals and ST empty under L. X3f plain stub failed on SK alternative, switched to SK11 offline device.
 
-Last-updated: 2026-12-18T06:16:12-08:00
+Last-updated: 2026-12-18T06:21:28-08:00
 
 Summary:
-E2 to steering: ST has zero GA2 under L limits; request F physical limits, same disjointness.
-SG X1 ample, non-fp8 likely exhausted; R1 accepted (all-call precision).
-FB X3f 2,184 GA2-add bodies before D27. LK X1 ample before cut. K2 parallel ≤32.
-0 new measured. No local GPU; untimed pool 4–7, exclusive eight for timing.
+E3 to steering: ST with F physical-only guard has up to 52 packed A bodies, 1 mixed shape.
+SG all scalar fp8; no other removal supply, no top-up. M2 671aebfb541 pinned.
+K2 parallel 32 distinct after closure. Propose X3f FB primary and 2k LK parent.
+0 new held-out; cumulative files 143/859. Next pool chunks SG, ST/LK gates.

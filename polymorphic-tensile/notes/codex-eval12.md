@@ -114,3 +114,76 @@ builds the D27 selector on the matching typed packer, pinned CPU host
 `50cd00f7a495…`, no retuning. See `tools/tcov11/selector.patch`,
 `notes/codex-tcov11.md:D27` for the identical serialized XCC value
 and test constructor with 304 CUs. No live gate or forecast yet.
+
+## E3. S1/S2, review R3–R8 · structural supply and allocation rule
+
+**Steering and review:** `8658ad51547:notes/claude-steer-12.md:S1–S2`
+acknowledged. Adopt M2 `671aebfb541` and D3 evaluator-side freezes.
+All P1 predictions must be finite, no null-to-zero conversion. Use E2's
+paired statistic: +1 for a resolved faster case called faster, −1 for a
+resolved slower case called faster, 0 otherwise; average over *all*
+removals, `default_rng(12001)`, 10,000 paired draws, linear percentiles.
+Clip only on additions: magnitude primary for that secondary, binary
+signs exactly always-slower by construction.
+
+**Structural findings, no price, gate or timing.** `graph/eval12/*-census.json:files,counts,directions`
+accounts for every key of each pinned release. These counts are **upper
+bounds before D27**, not eligible launches. `tools/eval12/census.py:read,shortlist`
+verifies the original indexes, applies the old schedules, exclusions and
+L memory cap, requires batch 1, and shortlists only the smallest seeded
+ID per index/file among X1 additions (all removals). This is an
+outcome-blind subframe, not all of X1 additions. Neither prices nor
+timings select any row.
+
+```sh
+cpu python3 -B -m eval12.census base x1 x2g x2i x2v x3f x3s x4t x4m x4p x4e x4v --write
+for ext in x1 x3f; do
+  cpu tools/eval12/selector.sh "$ext"
+  cpu python3 -B -m eval12.preflight "$ext" --write
+done
+```
+
+* **SG:** only X1 has removals (130,662 keys, 2,120 GA2 / 3,734 GA3
+  bodies). Zero non-fp8. **This will not test sign transfer beyond
+  scalar fp8** under this contract. No top-up. SG = up to 1,000 X1
+  removals and separately 200 X1 additions per GA. Sample file-first,
+  rotating files in seeded order with hash priority within file.
+* **ST:** no X3s or X4m GA2 under the L cap. With only the allocation
+  cap lifted for these strata, E2 preliminary census gives 74 packed
+  A candidate keys on **52 bodies**, plus four mixed candidates on
+  **one problem** (M=2048 N=8192 K=65536). Need S3 on this request;
+  not a claim of larger support under L's original guards.
+* **FB:** propose **native f32 X3f only** for the primary, up to 1,024,
+  keeping the entire X3f supply apart from ST; no X1 in that decision.
+  X2g has zero leads. Any secondary X1 test needs a distinct contract.
+* **K2:** after full closure 47 keys on 47 bodies, 32 distinct problems,
+  one per problem still gives 32 alias components. Tree 24 keys on
+  18 problems, not part of K2. `tools/sk11/fresh.py:fresh`,
+  `tools/eval12/history.py:check` on K6 `rows` by `kind`.
+* **LK:** propose 2,000 X1 GA3 1→2 parent bodies, no prices until
+  **every** parent clears D27 including the live gate. `--screen-s`
+  at M2, long iff predicted total F0 S ≥ 262,144 cycles. Take the
+  first min(long,short) of each in parent draw order. All parents stay
+  excluded from later panels, whether timed or not.
+
+**Before drawing:** reserve K2 and ST problems and alias components
+from all other draws. Protect X3f GA2 for FB, excluding overlaps with
+SG/LK by an explicit disjoint partition. For SG vs LK additions, keep
+only keys whose UID component and problem hash independently agree:
+first quarter for SG, remaining three quarters LK, discarding mixed
+assignments. SG removals have priority over both additions strata.
+Keep one occurrence per problem and per component of numeric UID,
+symbol hash and padded/stripped ELF text, not one per case name. Seeds
+and precise partitions will be in the draw commit.
+
+**Preflight engineering.** A first masked X3f table-top1 trial with
+the plain `AMDGPU` stub aborted at
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:6288`:
+evaluating a Stream-K alternative requires the analytical hardware
+object. The typed selector now uses the same offline 304-CU
+`HipAMDGPU` initializer as `tools/sk11/pack.cpp:main`, not a request
+for an actual workstation device. No option to bypass a predicate.
+`tools/eval12/preflight.py:screen,endpoints` requires both endpoints,
+indexed UID and symbol binding, exact top1, hardware, initial and final
+problem predicates and software support. A masked trial is not a live
+PICK receipt. Next pool chunks: SG blind, then ST or LK-parent blind.
