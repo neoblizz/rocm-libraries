@@ -1018,3 +1018,24 @@ one without; added the parsable column terminator). Masked
 `tools/burst12/test_account.py` and `test_transfer.py`: 18 passed,
 including wrong identity, raced start and incomplete accounting;
 `orchestration/bin/ptgate smoke`: 1,569 passed, 44 suites, 171 s.
+
+## C50. D21 transport and base integration [no measurement]
+
+**Verified, 08:34 PST.** The partial B17 transfer had left 39 missing
+image/table files and ten L panel files; **none** are dependencies of
+A. Checked `d21/stash/d21/panels/{A,L3,L4,L5,L6,L7}.{json,tsv}` and
+the union of `build.releases` against the C27 catalogs and their pinned
+job files. Local SHA-256 matches for 362 files, 529,822,094 bytes.
+Transferred only the 49 missing dependencies (73,697,997 bytes) with
+`rsync --ignore-existing --files-from`; `rsync -nri --size-only` now
+returns no missing or size-mismatched files on that list of 362. This
+is **not** remote hash evidence: `slurm_worker.py:check_freeze` and
+`tools/burst11/d21.py:runtime` still require the actual bytes on compute.
+No change to the 8,587 commands, A order or binding.
+
+Integrated base `025c04005f2` without changing history. The overlapping
+147 freezes are identical; 176 total. Verified the full line multiset
+for `orchestration/ledger/ledger.jsonl`: 9,324 common + 28 campaign +
+seven base additions, 9,359 total. Pending cutoff timers are local only;
+check their per-job `cutoff.lock` on resumption, not just the log. They
+must not cancel a started job. No GPU result until receipt verification.

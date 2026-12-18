@@ -1,8 +1,8 @@
 Phase: BENCH
-Done: C49. R84–89 acknowledged. Pending-only cutoff and accounting tested; masked smoke passed 1,569.
-Next: Verify remaining D21 inputs and both gate receipts on completion. C49 stop for any pending at cutoff.
+Done: C50. All six D21 panels staged. C49 masked smoke 1,569. Integrated base 025c04005f2.
+Next: Check local per-job cutoff.lock on resume; verify gate receipts when allocated. R84–89 acknowledged.
 Blockers: Both jobs verified pending without batch starts. No alternate, duplicate request or inference.
-Last-updated: 2026-12-18T08:31:51-08:00
+Last-updated: 2026-12-18T08:35:03-08:00
 
 Summary:
 P6: W replicated on 96. V 2→1 and 4→1 joint PASS on 48 fresh. No traffic/VALU attribution.
