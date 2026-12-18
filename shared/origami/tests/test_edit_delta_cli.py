@@ -9,6 +9,8 @@ import sys
 import tempfile
 import unittest
 
+import yaml
+
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -182,6 +184,8 @@ class ScoreContract(unittest.TestCase):
             (b"WavefrontSize: 64", b"WavefrontSize: 32"),
             (b"StreamK: 0", b"WaveSplitK: true"),
             (b"StreamK: 0", b"CUCount: 20"),
+            (b"ProblemType:", b"ProblemType:\n  FusedA2A: GemmA2A"),
+            (b"ProblemType:", b"ProblemType:\n  OperationType: ConvolutionForward"),
         ):
             with self.subTest(new=new):
                 scores = self.score_logic(original.replace(old, new))
@@ -189,6 +193,29 @@ class ScoreContract(unittest.TestCase):
                 for row in scores:
                     self.assertEqual(row["status"], "unsupported", row)
                     self.assertIsNone(row["base_us"])
+
+    def test_list_logic_matches_dictionary(self):
+        logic = yaml.safe_load((FIXTURES / "edit_delta.yaml").read_bytes())
+        reference = json.loads(self.invoke())["scores"]
+        legacy = [
+            {"MinimumRequiredVersion": "5.0.0"},
+            "fixture",
+            {"Architecture": "gfx942", "CUCount": 304},
+            [],
+            logic["ProblemType"],
+            logic["Solutions"],
+            logic["IndexOrder"],
+            logic["ExactLogic"],
+            None,
+            None,
+            None,
+            "Equality",
+            logic["DefaultSolution"],
+        ]
+        self.assertEqual(self.score_logic(encoded(legacy)), reference)
+        legacy[2] = "gfx942"
+        legacy[5] = [{**legacy[12], **solution} for solution in legacy[5]]
+        self.assertEqual(self.score_logic(encoded(legacy[:9])), reference)
 
     def test_generated_kernel_name_needs_independent_identity(self):
         original = (FIXTURES / "edit_delta.yaml").read_bytes()

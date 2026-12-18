@@ -93,8 +93,10 @@ UTF-8 edit without `id`, including the final LF. The adapter resolves
 when supplied, `solution_id` and `exact_index`. Some older files omit
 `KernelNameMin`; these require a matching stored solution UID, solution
 name and exact row. The scorer reports this in `detail` rather than
-claiming to verify a generated kernel name. It supports dictionary-format
-dense grid logic and offline gfx942, gfx950 and gfx1201 profiles. Mixed
+claiming to verify a generated kernel name. It reads dictionary or list
+logic for dense grid GEMMs, using only stored launch fields and file
+defaults. Sparse, grouped and fused all-to-all problems are unsupported.
+Offline profiles cover gfx942, gfx950 and gfx1201. Mixed
 FP8/BF8 types are split into operand types before scoring. Unknown
 occupancy uses the host's floor of one. For YAML without assembly-derived
 loop clocks, the simulator input uses `gemm::compute_mt_compute_latency`;
