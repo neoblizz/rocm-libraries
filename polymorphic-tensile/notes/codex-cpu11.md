@@ -1,11 +1,21 @@
-# P6 — what can a traversal edit explain without a device?
+# P6 — separating traversal setup from tile order on gfx1201
 
-**The +8 setup path is real, but the 33-slot model is too small.**
+**Held-out W: removing setup explains the typical gain better than
+changing tile order.** On 96 single-start incumbents, the median
+latency change for WGM 8 → 1 was −2.83% (repeat −2.81%). With order
+fixed, removing positive setup gave −2.98%; with setup fixed, changing
+order gave +0.11%. The frozen dependency model beat both zero and issue
+on first-pass error. But it called all 96 faster, only 33 resolved
+faster, and all three resolved losses also had slower order-only
+contrasts. **No dispatch, no L2 attribution.** See W3i for the paired
+tests, controls, conditions and graph. This is not a USO recovery.
+
+**Original CPU study (A–C): the 33-slot model is too small.**
 On multi-start bodies its predicted change is −0.14% against −1.34%
 observed; on the independent single-start panel, −0.51% against −2.63%.
 The rest cannot be assigned to L2. Gains persist with unchanged modeled
-miss traffic and even when concurrent sharing worsens. Keep the stock
-zero traversal delta; **no new price or enablement**. See A1 for evidence.
+miss traffic and even when concurrent sharing worsens. Those archives
+alone did not justify changing the stock zero delta. See A1 for evidence.
 
 **gfx1260:** the [native descriptor](../handoff/origami-gfx1260.md) can
 reject impossible resource requests, not price a device. **Recovery:**
@@ -1803,3 +1813,128 @@ per phase in `C/wire.py:slots` order and round-tripped through
 `C/witness.py:adapt`, `C/wire.py:receive`, `C/result.py:observations`.
 All 1,344 contrasts and within floors were exactly zero as required
 for constant inputs. No event input, mock scores or files retained.
+
+### W3i. Held-out W — setup magnitude passes, gain precision fails [December 18]
+
+**Primary, all 96 first passes.** E99 `ca1942c3d26` disclosed the
+labels after W3c `b841f74aa34` and E98. No exclusions, effect-size
+filter, substitution or pooling. `graph/cpu11/w-score.json:score`
+reproduces `graph/eval11/w-score.json:comparison,contrasts,margins`
+at E99. On B/N (native +1 versus native +8), median absolute log
+error was **.013043 total**, .025904 issue, .031556 zero. Stock and
+warm traffic had identical predictions to zero. Total minus reference,
+difference of medians, 10,000 paired body resamples at 11020:
+
+| Reference | Error difference | 95% percentile interval |
+|---|---:|---:|
+| Zero | −.018513 | [−.022510, −.013832] |
+| Issue | −.012861 | [−.018005, −.008476] |
+
+Both upper bounds are negative. Neither endpoint control triggered
+the W1 veto. **The W1 primary passes.** This supports the *frozen*
+setup-cost hypothesis on this distribution, not a measured 462-cycle
+latency, a percentage attribution or a new production coefficient.
+`C/evaluate.py:paired_gap,evaluate`, `C/crosscheck.py:primary`.
+
+**What changed.** Percentages below are `100 × expm1(median log)`
+of paired within-body latency contrasts, positive slower. Limits are
+descriptive first-pass **log** intervals, not seven new primary tests.
+Gap = median absolute paired change across passes in log units. Counts
+are first resolved / also confirmed on repeat (out of 96). See W1 for
+the arms, `C/contrast.py:mirrors,measure,panel`, `T/score.py:classify`
+and `graph/cpu11/w-score.json:score.contrasts,score.diagnostics`.
+
+| Contrast | First % | Repeat % | First median log 95% | Gap | Resolved / both |
+|---|---:|---:|---:|---:|---:|
+| B/N native | −2.8304 | −2.8107 | [−.0333963, −.0238456] | .002368 | 36 / 31 |
+| J/G guarded | −2.9495 | −2.9169 | [−.0338594, −.0265854] | .001965 | 36 / 29 |
+| H/G order only | +.1119 | +.1654 | [+.0000005, +.0027894] | .002627 | 6 / 6 |
+| J/H setup only | −2.9777 | −2.9790 | [−.0339568, −.0258356] | .002137 | 33 / 26 |
+| G/N +8 endpoint | +.0740 | +.0019 | [+.0000072, +.0012595] | .001633 | 0 / 0 |
+| J/B +1 endpoint | +.0764 | −.0507 | [+.0000078, +.0013387] | .001744 | 0 / 0 |
+| U/N exact clone | +.0248 | −.0011 | [.0000000, +.0008007] | .002284 | 0 / 0 |
+
+**Interpretation.** The large guarded change follows the work of the
+positive block, not the typical change in order. J/H removes the setup
+at +1 coordinates; H/G keeps the +8 work. Their log changes add to J/G
+per mirrored block, not necessarily after taking separate medians. The
+near-zero controls clear the veto, **not** an equivalence test. U/N
+block SD medians .00927 and .00961 log; B/N median within floor .01002,
+between and effective .03500. The endpoint shifts are on the scale of
+the small H/G panel shift. No uniform claim that order is harmless.
+
+**Descriptive co-occurrence, not a new predictor.** Of the 33 resolved
+native wins, 30 had a resolved J/H win and no resolved H/G change, one
+had just an H/G win, two had neither. All **three** resolved native
+losses had an H/G loss confirmed on repeat and unresolved J/H; two
+other H/G losses had unresolved native effects. Of 28 repeat-confirmed
+native wins, 25 also had a repeat-confirmed setup win. A zero order
+price can miss real individual costs. This observation cannot identify
+cache traffic or assign the residual to L2. Reproduce with E99
+`graph/eval11/w-labels.jsonl:case,first,repeat` and the frozen reader:
+
+```sh
+tools/gfx1201_10/cpu.sh - <<'PY'
+from collections import Counter
+from cpu11 import contrast, supply, wire
+from graph_origami.evidence import parse
+raw = supply.blob('ca1942c3d26', 'graph/eval11/w-labels.jsonl')
+labels = list(map(parse, raw.splitlines()))
+rows = contrast.panel(*[{item['case']: item[phase] for item in labels} for phase in wire.EVENTS])['rows']
+for field in ('resolved', 'both'):
+    def sign(value):
+        return ('faster' if value['log_ratio'] < 0 else 'slower') if value[field] else 'unresolved'
+    print(field, Counter(tuple(sign(row[pair]) for pair in ('B/N','J/H','H/G')) for row in rows.values()))
+PY
+```
+
+**Why the graph does not enable anything.** Total and issue both
+predicted a gain for every case: 33/36 (91.7%) signs correct among
+resolved B/N measurements, exactly the always-faster rule. Precision
+is **33/96 (34.4%)** counting all 60 unresolved calls in the denominator.
+The S9.4 20-call minimum is met but 80% precision is not. Twelve total
+forecasts exceeded twice the between floor, 11 of them resolved faster;
+that subset cannot rescue the failed gate. **Zero candidates.** First
+pass Spearman .402 total versus .578 issue, undefined for constants:
+lower error does not imply better ranking. `C/evaluate.py:method_summary,
+margins`, `graph/cpu11/w-score.json:score.margins` give the following
+overlapping summaries of total, not independent replications:
+
+| Margin | n | Predicted % | Observed % | Median abs log error | Resolved gains / resolved |
+|---|---:|---:|---:|---:|---:|
+| K=16 | 2 | −2.619 | −2.408 | .002160 | 0 / 0 |
+| K=32 | 12 | −7.126 | −4.998 | .016591 | 8 / 8 |
+| K=64 | 82 | −3.205 | −2.708 | .012791 | 25 / 28 |
+| Short | 93 | −3.400 | −2.858 | .013140 | 33 / 35 |
+| Original | 3 | −2.673 | −1.720 | .011584 | 0 / 1 |
+
+**Custody and commands.** One Linux B23 device, HIP 0, D25d RX 9070 XT
+gfx1201, G2950200, 64 CUs, 304 W, ROCm 7.1.0, HIP 70125424. SCLK
+samples 0–3297 MHz and MCLK 96–1258 MHz, not a clock lock. B34
+`d5bff977b47:graph/burst11/wh-timed.json:commands,binding` after E95
+`40597fc501a`. B40 `dbdee98bad8:notes/codex-burst11.md:B40` first jobs
+68905932, 68905937, 68905960, 68905965, then 68905993, 68906001,
+68906004, 68906032. Last submission followed a local preflight refusal,
+not a second dispatch (B39). `graph/cpu11/w-score.json:timing` checks
+actual submission commits as well as B34. Command windows 01:32:18.100
+to 01:52:36.209 PST, sum 461.064 s, span 1,218.110 s; neither is GPU
+busy time (also `cc2435cbe7f:notes/codex-review-12.md:R95`).
+
+The B40 transport digest `dd4625feca03…` is distinct from E98
+`c77fdd7c51c:graph/eval11/w-commitment.json`, on origin 01:55:55 PST,
+label SHA-256 `ae0e4e353fcef63e0e554812f6a7bb23f5991662c5e7927ca23b563bb1370704`.
+E99 `graph/eval11/w-reveal.json:all_registered` covers 14 plans. W3h
+`bddd182587d` ran unmodified after publication. From this directory:
+
+```sh
+tools/gfx1201_10/cpu.sh -m cpu11.result --write
+tools/gfx1201_10/cpu.sh -m cpu11.result --check
+```
+
+`C/result.py:disclosure,custody,observations,assess,decision` replayed
+192 independent processes, 27,648 raw and canonical slots, all 1,344
+log contrasts and the exact label bytes. No gate drift. Reproduced E99
+score fields and independent W3g calculation. CPU score `2b9e0ddf066b…`,
+new `graph/edits/codex-cpu11-w-result.json:measured_delta` `e2ff863cf55e…`.
+W3c remains untouched. No new weight, substitution, retuning, USO
+claim, multi-start inference or transfer to another device.
