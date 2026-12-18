@@ -517,3 +517,98 @@ bootstrap seed **11015**, percentile 95%, pass iff upper bound strictly
 report signed bias (observed − predicted), sign accuracy vs always
 slower, Spearman, resolution and the backend coverage limit. Scoring
 stop 05:00 PST. Not an evaluation of activation or a new kernel.
+
+## K7. Phase-12 P4 plan [before L15; no new measurements]
+
+**Decision to make:** does the graph predict *how expensive losing a
+native split is*, better than assuming nothing changes? Do not generalize
+this to adding Stream-K to a grid kernel. In `graph/edits/codex-sk11-workspace.json`
+the intervention is `available_workspace: 256 MiB → 0`, **not** a GSU
+override. Recompute the static grid `Lp → L`, remove the partial reduction
+and, only on parallel, the conversion. Keep the main, UID, layout, tile,
+DepthU, bytes per partial and USO1. This removes memory traffic and
+possibly a launch but also removes K parallelism. Which cost dominates
+is a prediction, not a structural sign. There is no same-contract 1→2
+reverse arm. Exact duplicate-row/column and repeat gates constrain each
+arm; the two reduction orders do **not** preserve cross-arm bits (K3a).
+
+**1. MI300X first.** This is a **Double** edge on the keyed stock gfx942
+library. Start from K2a's 911 tree and 2,182 parallel within budget, not
+the 61,306 GA4 tags. There are only two other real masked witnesses, no
+protected-dtype panel. A no-key, dynamic, nonuniform, unbound predicate,
+changed top1 or changed main is not an observation. Preserve the whole
+S/T packet and helper check (`tools/sk11/packets.py:check_pair`), not
+just a launch count. Repeat the live gate before and during timing. Use
+the same locked 750 W MI300X instrument, one GPU per body's first pass
+and fresh-process repeat; record clocks, SKU and first refusal. Require
+the evaluator's independent registration, global alias and problem
+exclusions, origin freeze witness and label-digest replay (K6).
+
+**Native comparator, not a deployable predictor.** K4's Double F0
+(`static_region_model`, actual 8 B inputs, **4 B split-store caveat**
+`O/src/origami/gemm.cpp:2560–2567`) prices only 585/911 tree and
+1,267/2,182 parallel. Preserve the 1,241 ranking-filter refusals as
+missing. Even among finite pairs, 800 have nonzero A/B hints. The
+zero-hint test asks about 1,052 before exclusions, **not** all finite
+pairs. On the 19 exposed controls in that domain, K5's first-pass
+medians +32.96% tree and +258.67% parallel clear eight within-window
+A/A maxima .00918–.02725 ln. The overprediction and near-unanimous
+sign make magnitude and ranking more informative than a hit rate.
+Never carry that floor, a residual offset or a gain cutoff into P4.
+
+**Decision rule.** Use K6's locked, pooled paired loss contrast once.
+Report resolution and repeat noise, signed residuals, direction versus
+always slower, rank, each stratum and leave-one-layout-out sensitivity
+as diagnostics, not new routes to pass. No metric filtering on the
+observed effect. If L15 completes, it is the first gfx942 test, not
+training data. Even registration of 256 distinct problems leaves **at
+most 52** of K6's 308 for an independent repeat, before further alias
+cuts. Do not rebrand survivors as a second 256-body validation. If
+unregistered, reclose K6 against the intervening history first. On a
+failed gate retain all attempts in history; on a failed primary record
+the miss. A later change to Double width accounting or a fixed-kernel
+API that bypasses ranking would be a **new** model, requiring separate
+specification, unit witnesses and fresh disjoint predictions. Neither
+is a correction to these prices.
+
+**2. Transfer the edit and test, not the weight.** Follow
+`be009d7c270:notes/codex-gfx950-11.md:P6.2,P6.3` and
+`graph/gfx950-11/native.json:by_directory` there. On MI355X id75a3
+Equality, 863/715 source tree/parallel keys narrow to 306/122 joint
+UID/problem singletons after the owner's exclusions, guards and half
+frame. Only **20/25** have zero A/B hints. A same-zero-hint transfer
+cannot meet the owner's ≥32 per stratum. Use **their distinct native
+frame** without rewriting hints; publish native feasibility losses.
+This changes dtype (FP16/BF16), tile population, hints and machine, not
+just architecture. P5.2's +134.01% integer tree case versus +76.31%
+F0 and .5422 pp median floor over ten control passes neither price nor
+bound that transfer. No parallel GA4 on that pilot.
+
+1. Rebuild the nine-file union masked; check 256-CU SKU, table and
+   image, both UID maps, predicates, exact choices and normalized solves
+   twice. Reclose aliases, old controls including all 56 main identities
+   and 348 problems, all newly attempted/registered panels and proofs.
+   Resolve Hybrid to the **actual** assignment, refuse an active queue
+   or mixed region. Require S workspace `4·MT0·MT1·Lp`, T zero here;
+   bind the actual conversion packet and helper for parallel. No Double
+   ABI assumption (`be009d7c270:tools/gfx950_11/supply.py:population`,
+   `notes/codex-gfx950-11.md:P1b.2,P6.3`).
+2. Target 48+48; 12/file/stratum leaves a source ceiling of 61+61, not
+   guaranteed power. Require ≥32 and ≥5 files per stratum, full admission
+   and forecasts; otherwise descriptive only. Freeze a quarter per
+   stratum for repeats. Preserve the owner's id75a0 **model** row, not
+   a substituted hardware identity. F0 only plus zero: final grid,
+   reduction, parts input 1 and `sk_tiles=L`; tree reads/writes L(p−1)
+   padded partials each, parallel Lp logical partials each (K4a). No
+   pressure clock, extra service term or imputation.
+3. Require new workload-specific A/A and live gates, a verified SKU or
+   approved hardware witness, one locked MI355X binding throughout,
+   per-job limit ten minutes; no cross-device time comparison. Reuse
+   P7 with independent seeds. Demand upper 95% <0 for F0 minus zero in
+   **each** stratum, no pooled rescue, paired 10,000-body-resample
+   intervals and file sensitivity. Test removal direction separately
+   against always slower by the owner's exact discordant-pair test;
+   no disagreements means no evidence of superiority. No activation,
+   substitution, fitted transfer or gfx1260 extrapolation.
+
+K7 is a plan, not a run or a request for additional resources.
