@@ -1300,3 +1300,75 @@ all **63 × five arms** (F0, Fp, F2, F2+GA3, zero), both endpoints
 −12.50% to +412.67% versus S. Verified Fp = F0 on all 52 XF32 cases.
 GA2 nine different-helper fallbacks, F2+GA3 predicted +11.10% to
 +108.43%. All 63 graph predictions agree by ID. No labels. E87 drain.
+
+## E89–90. Freeze receipt and independent replay [pre-disclosure]
+
+E89 `b6a66ca3a62:graph/eval11/l14-release.json` `b716ba7b6b27…`
+witnesses `1a2d81f97fe` on origin 01:07:47 PST on December 18,
+**451 seconds** from registration. E90 `82213df24bb` commits only
+the digest; D24 holds disclosure for the concurrent W forecast.
+No L14 labels read. No extra acquisitions or GPU work here.
+
+**Byte replay, not a second forecast.** Run from `polymorphic-tensile/`:
+
+```sh
+export TMPDIR=/dev/shm
+tools/tcov11/disk.py tools/cover11/cpu.sh bash tools/tcov11/replay.sh
+```
+
+`tools/tcov11/replay.sh:replay` checks the freezes and uses a temporary
+archive of each forecast's own tools, **not** the newest adapter.
+All three held files, all three stable-schema graph forecasts and all
+three endpoint component streams reproduced byte for byte. Pins L11
+`08f1a4d15bf`, L13 `1c3a8ab478b`, L14 `1a2d81f97fe`. Requires the
+evaluator and builder Git objects, existing immutable source and
+profile inputs, cached libraries, packers, receipts and selector probes
+from the build commands above. `--write` never used on a replay.
+`tcov11.audit`, `tcov11.limits`, `tcov11.predicates`, `tcov11.release
+x4p`, `tcov11.admit` on both E80 and E87 also reproduced their published
+hashes under the mask. Smoke: 37 suites, 1,088 tests passed in 149 s.
+
+## T2 structural accounting by T0 class [independent of labels]
+
+Pairs are **files / exact keys**, except proofs (files / exposed
+controls) and registrations (files / independent incumbent pairs).
+Source starts at T0. **Zero** fresh keys in every row then. Release
+counts only newly bound tables, including keys later refused by the
+schedule, shape or history gates. Candidates are pre-matching at each
+panel's own historical cut; they are **not** one fresh population.
+Both FNUZ Equality candidate counts are retrospective upper bounds:
+subtract 16 bound-predicate failures per row from the E73 screen.
+The associated 84 registrations were **all withdrawn**, not timed.
+
+| T0 class | Source | New release | Proofs | Candidates | Registered |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Explicit mixed FNUZ TN → BF16 | 1 / 285,319 | 1 / 285,319 | 1 / 1 | 1 / 65,861 | 1 / 405 |
+| Mixed F8/Half | 32 / 1,424 | 9 / 1,265 | 6 / 6 | 5 / 131 | 5 / 32 |
+| Different epilogue ABI | 13 / 1,092 | 11 / 1,089 | 9 / 13 | 6 / 77 | 6 / 63 |
+| FNUZ Equality matching ABI | 12 / 1,152 | 7 / 1,132 | 7 / 7 | 6 / 79 | 6 / 50 withdrawn |
+| FNUZ Equality other ABI | 16 / 390 | 5 / 306 | 3 / 4 | 2 / 68 | 2 / 34 withdrawn |
+| Already serialized Equality | 4 / 220 | 0 | 0 | 0 | 0 |
+| FP8 amax | 33 / 326 | 0 | 0 | 0 | 0 |
+| FP8 gradient B | 16 / 56 | 0 | 0 | 0 | 0 |
+| FP8 E | 2 / 15 | 0 | 0 | 0 | 0 |
+| Auxiliary E | 20 / 84 | 0 | 0 | 0 | 0 |
+| Gradient A | 4 / 12 | 0 | 0 | 0 | 0 |
+| Gradient B | 6 / 24 | 0 | 0 | 0 | 0 |
+| Gradient D | 5 / 20 | 0 | 0 | 0 | 0 |
+| Converted MFMA type | 12 / 132 | 0 | 0 | 0 | 0 |
+| Grouped / not strided dense | 8 / 8 | 0 | 0 | 0 | 0 |
+| i8 destination | 4 / 20 | 0 | 0 | 0 | 0 |
+| Double | 4 / 11,413 | 0 | 0 | 0 | 0 |
+| ComplexFloat | 9 / 26,401 | 0 | 0 | 0 | 0 |
+| ComplexDouble | 9 / 15,512 | 0 | 0 | 0 | 0 |
+| **Total** | **210 / 343,620** | **33 / 289,111** | **26 / 31** | **20 / 66,216** | **20 / 584** |
+
+**Evidence and scope.** `graph/codex-tcov11/residual-census.json:files`,
+`*-exclusions.json:releases,proofs`, `l{11,13,14}-admission.json:supply,checks`,
+E73 `graph/eval11/l12-screen.json:files` and `tools/tcov11/reconcile.py:withdrawn`.
+The 31 controls account for **248/248** pool checks. No extrapolation
+from a proof to every key. `tools/tcov11/limits.py:REFUSED,report` and
+T2c.3 account for 132 / 54,023 not released. Another 41 / 266 had no
+fresh dense pre-proof candidate (`graph/codex-tcov11/{mixed,equality,epilogue}-dense.json:files`),
+and 4 / 220 were already serialized (T0): 33 + 132 + 41 + 4 = 210.
+The large TN table drives the released-key fraction, not file breadth.
