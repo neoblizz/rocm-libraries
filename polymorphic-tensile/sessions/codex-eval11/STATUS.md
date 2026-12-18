@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
 - Located the phase-10 registrations and shared launch, noise and pool controls. HARNESS_DB unset.
@@ -121,20 +121,20 @@ Done:
 - E104 K10 64281460328 after E103 08307130c5a. All 256 K4 bills verified. 02:12 relay acknowledged. 203 tests.
 - E105 L15 evaluator receipt e563a03c3750 issued at 82d4d300239. D19 single suite now, after push.
 - E106 L15 timed1 at 2af180a35dc. Eight exits and barriers, HOLD released. Commitment 13750eb49018.
+- E107 L15 disclosure after fab5c8a26a0, 15 plans checked. Score 72c8be81dcbb and 282 observations independently verified.
 
 Next:
-- Verify digest push and all peers before L15 reveal. Merge df34e2249c6 via D22a.
-- Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
+- Merge df34e2249c6 via D22a, replay final checks, summarize and finalize history. No further GPU work.
 
 Blockers:
 - D27 L12 terminal: incorrect structural eligibility, no timing or subset use.
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T02:18:39-08:00
+Last-updated: 2026-12-18T02:21:04-08:00
 
 Summary:
-E99 W public at ca1942c3d26. E55 GF descriptive only. E77 L12 terminal, all 84 excluded.
-E101 L15 registered: 256 (168 parallel/88 tree), 0 intersections, ordered ID SHA 63f30de0d664.
-E104 L15 gate 1edac86e218b complete, K10 64281460328 at 02:11:38 verified against K4. D22a.
-E106 L15 digest 13750eb49018. HOLD removed; attr11 may resume. No labels before P7 and D24.
+E107 L15 public: 256 bodies, F0 − zero −.50958 [−.59934, −.34837]; ρ .971, 253 resolved.
+Parallel −.60882 clears, tree +.00865 inconclusive; 251 overpredictions, zero gain calls. 40.1% abstain.
+E97 GSU 13,014 bodies. E99 W on B23 public. E55 GF descriptive only; E77 L12 terminal, 84 excluded.
+Pool released. All measurements closed. D22a merge, masked QA and history check next.

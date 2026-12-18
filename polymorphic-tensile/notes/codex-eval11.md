@@ -2908,3 +2908,61 @@ primary MI300X pool after this push; run only once and release HOLD
 immediately. The E102 blind stage and E104 projected price proof are
 rechecked by `tools/eval11/timed.py:stage,check` and
 `tools/eval11/stream_release.py:contract` on the staged files.
+
+## E106–107. L15 commitment and disclosure — GA4 workspace removal
+
+**Measured.** On these 256 fresh Double SK3 incumbents, **F0 beats
+zero on pooled magnitude**, but forecasts too much slowdown on 251.
+The parallel secondary clears zero; the tree secondary does not. This
+is the cost of **losing** a native uniform split, not the benefit of
+activating Stream-K on a grid incumbent. No substitution or dispatch
+rule follows. `graph/eval11/l15-score.json:primary,population,cells`:
+
+|Reduction|Registered → admitted → paired → resolved|Repeats|Observed / F0 median change|Median absolute log error F0 / zero|F0 − zero [paired 95%]|Spearman [95%]|
+|---|---|---:|---:|---:|---:|---:|
+|All (primary)|256 → 256 → 256 → 253|26|+209.84% / +487.80%|.62129 / 1.13087|**−.50958 [−.59934, −.34837]**|.971 [.958, .978]|
+|Parallel|168 → 168 → 168 → 168|17|+280.41% / +722.28%|.72725 / 1.33607|−.60882 [−.72650, −.55652]|.945 [.909, .967]|
+|Tree|88 → 88 → 88 → 85|9|+28.24% / +49.43%|.25739 / .24874|+.00865 [−.05494, +.04910]|.691 [.544, .792]|
+
+**Signed residual** (median observed − F0, not subtraction of the
+table medians): all −.62129 ln [−.66971, −.55332], −271.15 pp;
+parallel −.72725 [−.74548, −.70491], −413.58 pp, 168 negative/0
+positive; tree −.25739 [−.26829, −.21710], −34.60 pp, 83/5. Rank
+and bias use all first passes; 10,000 defined F0 rank draws in each
+group; zero's rank is undefined. Median between-run floor .963 pp,
+combined floor 3.592 pp. **Resolution 253/256 (98.8%)**, F0 and
+always-slower both 253/253 on sign; zero has no sign hits. No predicted
+gains, precision undefined, neither S9.4 cell qualifies. The three
+unresolved changes (+.082%, +2.992%, +1.788%) stay in the primary.
+
+**Graph interpretation.** The main body does not change. Rewiring
+WorkspaceBudget from 256 MiB to 0 removes 49,152–118,358,016 bytes
+of used workspace and on parallel also removes the conversion, but
+reduces the grid from Lp to L. All measured first passes are slower.
+The data show that high rank does not imply calibrated magnitude;
+they do not identify a mechanism for the bias. Keep the actual 8 B
+Double vs native F0's 4 B split-store accounting caveat (E101 plan,
+`shared/origami/src/origami/gemm.cpp:2560–2567`) and E104's **40.1%
+backend abstention** visible. Do not impute, refit, or extrapolate to
+other dtypes or targets. This is separate from E97's GSU index.
+
+**Receipt.** E104/E9 commands, one `L15` timed1 suite at `2af180a35dc`
+(origin 02:17:14 PST), not repeated. E106 `fab5c8a26a0` published
+`13750eb49018…` at 02:18:43 before `l15-reveal.json:all_registered`
+checked all 15 plans, including D27's one terminal exception. K4 and
+K10 verified again. Trace, labels, reveal, score, ledger and measured
+`graph/edits/codex-eval11-l15.json` now public. Score with and without
+`--write` `72c8be81dcbb…` exactly. Independent NumPy reshape of
+`l15-trace.json:rows,replicates` into eight 4-slot blocks, alternating
+middle/outer sums, reproduces all 282 `l15-labels.jsonl` percentages
+exactly. Direct indexing of the paired first-pass errors (10,000 × n,
+seed 11015) reproduced all three gaps and limits within 1e−14.
+
+**Instrument.** `l15-plan.json:rows`, `l15-trace.json:start,end,windows`:
+four GridBased files NN 62, NT 65, TN 66, TT 63. Primary 8× MI300X,
+M3000100, gfx942 304 CUs each, 750 W cap, HIP runtime/driver 70226015.
+Boundary SCLK 131–132 and MCLK 900 MHz, not clocks under load. 32
+first passes per GPU, barrier then same-device repeats. At 02:17:30
+PST ±.108 s, suite **40.119 s**; 27.90% zero-busy samples over the
+suite. Separate ptq lock bracket 41.57 s / 13.12% idle. All eight
+exited, HOLD released, attr11 notified via E106. No cross-node ratios.
