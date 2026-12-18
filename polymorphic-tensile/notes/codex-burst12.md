@@ -1058,3 +1058,19 @@ for byte. Same for C6/C11 `controls.py {probe,timed} --check` and C18
 47 suites, zero failures (162 s). Focused `ruff check` clean. R98–100
 acknowledged: offline checks give no new hardware or coverage evidence.
 Both gate requests still pending at 08:58:25 PST. No other submissions.
+
+## C52. First-results handoff, before 09:30 PST [steering and review]
+
+* **gfx1201:** C6, C11, C30 and C34 reproduced in C51. W on the
+  original 96 and V on 48 disjoint incumbents pass their respective
+  two and four paired criteria. Graph evidence is for setup cost in
+  this regime, not a selection rule or a counter attribution.
+* **gfx950:** Exposed C18 only. The graph acquisition record now
+  distinguishes the clock/launch controls, the proof of zero attempts
+  on 40648 and the unmeasured Equality contrasts. The 58 priced pairs
+  have **no** observed deltas. Keep the 272 stock abstentions missing.
+* **D21:** C38 inventory and C50 transport are not replication. One
+  read-only status timeout was followed by a confirmed PENDING state,
+  not a new job. At the 09:20 PST check, both 68907975 and 40651
+  were PENDING. No D21 A/A floor, S/T or performance estimate. C49
+  limits unchanged. No off-pin or parallel substitute request.
