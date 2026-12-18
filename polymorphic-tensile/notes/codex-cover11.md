@@ -987,3 +987,50 @@ matched the C21 digest. `tools/cover11/cpu.sh tools/cover11/replay.sh L3`
 reproduced the three C22 files byte-for-byte from the first publication's
 Git export (and the immutable local build products). Use the same replay
 command for each subsequent published panel. No model changes to L3.
+
+## C29. Independent preflight and X2g proposal [before any wave-two price]
+
+**Verified, no labels.** At `5ac3036e80d`, C28's checks on the E21
+registration itself matched all 13,792 local packets and recovered all
+5,893 exact witnesses, with zero intersections on all four axes. The
+SHA-256s of the canonical ID → bound-arm digests (C22 convention) are:
+
+| Panel | Digest | Excluded UID / symbol / text / problem |
+|---|---|---|
+| L4 | `875e7aec8e444b55f76811a6ef1b3041f53adf8fab4a8d6aeb4ff14d7e024ff7` | 27,241 / 14,231 / 13,451 / 13,238 |
+| L5 | `214cfc68ce24e151ecc0dd35c7fada9ce7b39148b5d9999f002b42f72ce0acda` | 32,037 / 16,231 / 15,451 / 15,238 |
+| L6 | `dcbcdf4307df4f479a39c568d3237cf1ac160aeb7b1057cec9497a74df6ccbf5` | 36,284 / 18,231 / 17,451 / 17,238 |
+
+These checks are repeated on the published blind gates by C17. E21's
+push fixes the exact deadline at 22:12:16 PST. Masked smoke at C28:
+937 passes in 34 suites, 137 s. With `tools/cover11/results.py:bind,comparisons,compare`
+checking both endpoint split counts, direction-specific paired draws and
+the full per-direction gain denominator, 45 focused tests pass; C26
+still replays byte for byte. The C19 command stays embargoed on L4–6.
+
+**Request to steering and eval11, separate from L4–6.** The C9 GradB
+release warrants a small X2g pilot after S10. All 4,678 serialized
+entries are GA2. In the private CPU preflight, 1,087 specify GSU=1,
+of which 619 admit the existing schedule plus a 160-byte BF16 main,
+zero cache hints, bias source B, four-byte bias scratch and 16×16×16
+MFMA. Rough supply after E21: 386 distinct texts before proof exclusion
+and any final draw. This is **not** a registration or executable coverage.
+The private test index is `~/pt-data/codex-cover11/index/GradB` produced
+with the C27 draft; recheck and publish the counts with the X2g adapter
+if proceeding. `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:6135–6148`
+requires the split bias scratch in addition to the padded partial tile
+storage. The control is `HIPBLASLT_EPILOGUE_BGRADB`, not an auxiliary
+input (`projects/hipblaslt/library/include/hipblaslt/hipblaslt.h:155`).
+
+**Proposed claim / command / done.** E16 L7, one-file GA2 **1→2 only**,
+seed 9421107 for the draw and 11007 for 10,000 paired body draws. Primary
+F2+GA3 − Fp on all first passes, upper 95% endpoint < 0; secondary − F0
+and − zero. GA3 untested. BF16 uses the actual frozen Fp path, not the
+FP8 or i8 fallback. F2 uses the native post path if the helper identity
+does not match, with no dedicated price for this side output. Only after
+both outputs pass the exact and repeat checks and E21 is closed, request
+one E20-style evaluator draw with all previous registrations and aliases
+excluded. First publish the untimed packer, proof commands and gates as
+in C18; then C17/C19 with L7 in place of L4, within +45 min of any such
+registration. No timing by the builder; this proposal does not change
+the three open forecasts or the scope of the CPU-only selector census.

@@ -56,7 +56,8 @@ def bind(frame, held, labels, receipt):
         case = row['id']
         prediction = held['rows'][case]
         require(case == label['case'] and case not in measured and all(row[key] == label[key] == prediction[key]
-                for key in ('uid', 'body', 'symbol', 'problem', 'ga')), 'different measurement identity')
+                for key in ('uid', 'body', 'symbol', 'problem', 'ga', 'natural', 'parts')),
+                'different measurement identity')
         vector = prediction['delta_pct'][price.EDIT]['edit']
         prices = dict(zip(held['methods'], vector, strict=True))
         require(all(receipt['rows'][case][method] == value for method, value in prices.items()), 'projection drift')
@@ -66,26 +67,39 @@ def bind(frame, held, labels, receipt):
     return groups, measured
 
 
+def comparisons(mode, rows, held, public, *, direction=False):
+    replay = score.describe(rows, held['methods'], eligible=direction)
+    require(all(public[key] == value for key, value in replay.items() if key != 'methods')
+            and all(public['methods'][key] == value for key, value in replay['methods'].items()),
+            'direction, rank, resolution or error changed')
+    contrasts = [('F2+GA3', 'F0'), ('F2+GA3', 'zero')] if mode == 'GA2' else [('Fp', 'zero')]
+    if mode == 'GA2' and held['cohort'] != 'L3':
+        contrasts.append(('F2+GA3', 'Fp'))
+    if 'Fp-reuse' in held['methods']:
+        contrasts.append(('Fp-reuse', 'F0'))
+    if 'Fp8' in held['methods']:
+        contrasts.extend([('Fp8', 'F0'), ('Fp8', 'Fp-reuse')])
+    paired = score.paired(rows, held['methods'], held['primary']['seed'], contrasts)
+    require(all(public['comparisons'][key] == value for key, value in paired.items()), 'bootstrap drift')
+    return dict(n=len(rows), resolved=replay['resolved'], contrasts=paired, methods=replay['methods'])
+
+
 def compare(groups, held, summary):
     result = {}
     seed = held['primary']['seed']
     for mode, rows in groups.items():
-        public = summary['summaries'][mode]
-        replay = score.describe(rows, held['methods'])
-        require(all(public[key] == value for key, value in replay.items() if key != 'methods')
-                and all(public['methods'][key] == value for key, value in replay['methods'].items()),
-                'direction, rank, resolution or error changed')
-        contrasts = [('F2+GA3', 'F0'), ('F2+GA3', 'zero')] if mode == 'GA2' else [('Fp', 'zero')]
-        if 'Fp-reuse' in held['methods']:
-            contrasts.append(('Fp-reuse', 'F0'))
-        if 'Fp8' in held['methods']:
-            contrasts.extend([('Fp8', 'F0'), ('Fp8', 'Fp-reuse')])
-        paired = score.paired(rows, held['methods'], seed, contrasts)
-        require(all(public['comparisons'][key] == value for key, value in paired.items()), 'bootstrap drift')
+        result[mode] = comparisons(mode, rows, held, summary['summaries'][mode])
         if mode in held['primary']:
-            test = score.contrast_test(rows, *held['primary'][mode], seed, comparisons=paired)
+            test = score.contrast_test(rows, *held['primary'][mode], seed, comparisons=result[mode]['contrasts'])
             require(test == summary['primary'][mode], 'primary test changed')
-        result[mode] = dict(n=len(rows), resolved=replay['resolved'], contrasts=paired, methods=replay['methods'])
+        if held['cohort'] != 'L3':
+            cells = defaultdict(list)
+            for row in rows:
+                cells[mode + ('/g1' if row['natural'] == 1 else '/g>1')].append(row)
+            require(set(cells) == {key for key in summary['cells'] if key.startswith(mode + '/')},
+                    'missing or unexpected direction')
+            result[mode]['cells'] = {name: comparisons(mode, subset, held, summary['cells'][name], direction=True)
+                                     for name, subset in cells.items()}
     return result
 
 
