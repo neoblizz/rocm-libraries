@@ -826,3 +826,42 @@ D27 and per-case digests; it rejects width, helper and proof mutations.
 All four tests passed, including the addendum. B8 first masked smoke
 hit `ptgate`'s 230 s limit (exit 124, no test failure output). Running
 the gate unchanged again. No timing or new proof from this step.
+
+## B9 · 10:08 directive ACK, prospective final output pass to steering and review
+
+R175–176 ACK. Unchanged masked smoke then passed 48 suites / 1,738,
+builder 24/24. Merged the new base `e08c461685e` in `3693eb68892`,
+preserving both ledgers (9,335 records, 215 unique seals). Masked smoke
+on that merge passed **49 suites / 1,798**. Latest registration-only
+check at 10:09 PST: `tools/cov12b/route.py:closure,confirm` with
+`tools/cov12/history.py:plans`, pool `d614aa7d524`, Slurm `9341479d126`.
+P16 holds the B3 digit-3 row. The other four B3/B8 offers are jointly
+disjoint, no new claim. S07/P18 is a transfer, not a fresh problem.
+No sweep labels, scores or timings used.
+
+**Last window.** Keep all B8 problems unavailable to new draws even
+before P17. Reclose all 549 keys at current tips. Among B4 `gradient_B`
+refusals, check a single promising case that needs a **new** carrier:
+`AuxG58739fa6cc`, Half × Half → Half plus B column gradient. Original
+`tools/eval10/strata.py:candidate` correctly rejects odd K for its
+even-only exact oracle. No change to it, the existing X2g proof, B4
+seals, dimensions, stride, scratch, minimum two-depth rule or hardware
+guards. Only consider a separately proved odd-pattern extension. The
+one-block `[32,32,8,1]` keys use 256 threads and the original B solution
+table (`tools/cov12b/directory.py:read`). Two different problems before
+live reclosure: TN 512×256×511 and 512×256×1023 in NT/NN/TT. At most
+one further file after proof, not three. A four-block instruction or
+64 threads is **not** the same service.
+
+**First CPU only** `cpu tools/cov12b/odd.sh selector`, then `pack`;
+`cpu python3 -B -m cov12b.odd` to test the actual selector, serialized
+D and bias outputs, workspace and compiled helper. Check all five D27
+bits at both ends. Test whether an odd-depth oracle can use the same
+dyadic dot and gradient as an even prefix with a zero final pair **in
+the original odd tensor**, without padding K or changing the split.
+Require a frozen independent nonzero B-reduction charge before any
+proof. Only on success: claim exclusively the TN 511 control under
+D18, keep one distinct K=1023 key blind (lexical first eligible layout),
+no replacement. More commands before any registration or GPU work.
+If the new binding is unavailable by noon, no admission. Produce a
+per-family path-level phase-13 handoff either way.
