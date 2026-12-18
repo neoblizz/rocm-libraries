@@ -170,3 +170,33 @@ No GA2c. The same absolute charge will accept L3 fp8 endpoints, not a new
 fit: at fixed shape and split the FP32 partials are unchanged and their
 ratio to operand bytes doubles. L3 registration +45 min, pending endpoint
 and packet support, not an assertion of validation.
+
+## A5. S4 instrumentation addendum and pilot [exposed only]
+
+**Measured** at `e3ea9f4f04e`, original A4 seal `640b2bd5a3a9`,
+`traffic-pilot1` on lane 0. Eight bodies, 18.9 s suite, all 8/8 packet,
+fingerprint and counted-tail checks pass. Copy medians imply 128 B/read
+request and 64 B/write request on this lane, not a conversion of all TCP
+counts to cache lines. Replay `masked python3 -B -m add11.attribution
+traffic-pilot1` (`tools/add11/reader.py:witness,visits,audit`; full
+receipt hashes will join the final record). No repeated pilot.
+
+**CLAIM/COMMAND/DONE, S4.** Same A4 primary, rows, chunks, deadline,
+commands and premeasurement price file. Add only `TCC_EA0_RDREQ_sum`
+and `TCC_EA0_WRREQ_sum` in the same pass for the remaining 2,640
+incumbents (`tools/add11/capture.py:EA,collect`; hashed ROCm
+`counter_defs.yaml:6856,7108`). Supplemental seal
+`graph/add11/traffic-ea.json` at the commit introducing A5, checked in
+addition to the A4 forecast. No extra pass, no backfill on the pilot.
+The EA request delta is main T plus post T minus main S. Compare to
+logical partials without claiming physical HBM bytes or address-specific
+misses. A positive change supports traffic leaving L2; a null difference
+does not prove residency. If concurrent counters are unavailable, omit EA
+rather than rerun for this diagnostic.
+
+```sh
+masked python3 -B -m add11.traffic --ea   # --write once, then ptq freeze the supplement
+orchestration/bin/ptq check-frozen graph/add11/traffic-ea.json
+# A4 part01..part10 loop, no second pilot
+masked python3 -B -m add11.attribution traffic-pilot1 traffic-part{01..10}-1 --write
+```

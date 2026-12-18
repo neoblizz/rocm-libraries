@@ -145,7 +145,7 @@ def freeze(write):
                   order=['ST', 'TS'] * 3, warm=4, measured=1, metrics=capture.METRICS, binaries=built,
                   base=BASE, jobs_sha256=sha(compact(runs)), cutoff='2026-12-17T22:45:00-08:00',
                   evidence='notes/codex-add11.md:A4; tools/add11/traffic.py:population,prediction,sample',
-                  staged=capture.sources())
+                  staged=parse(verified(capture.FROZEN, capture.ORIGINAL))['staged'])
     publish(capture.FROZEN, compact(record), write)
     print('exposed', len(jobs), len(counts), Counter((item['panel'], item['ga']) for item in predictions.values()),
           'bytes', len(compact(record)), 'launch_us', expectation)
@@ -154,4 +154,8 @@ def freeze(write):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write', action='store_true')
-    freeze(parser.parse_args().write)
+    parser.add_argument('--ea', action='store_true')
+    args = parser.parse_args()
+    freeze(False)
+    if args.ea:
+        publish(capture.SUPPLEMENT, compact(capture.supplement()), args.write)

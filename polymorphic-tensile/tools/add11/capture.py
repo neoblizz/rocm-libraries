@@ -21,12 +21,15 @@ PROGRAM = DATA / 'counter-v1'
 TOOLS = ROOT / 'tools/add11'
 OUT = ROOT / 'graph/add11'
 FROZEN = ROOT / 'graph/edits/codex-add11-traffic-forecast.json'
+SUPPLEMENT = OUT / 'traffic-ea.json'
+ORIGINAL = 'e3ea9f4f04ec3a6029123b890d1e1e0904090a36'
 JOBS = OUT / 'traffic-jobs.json'
 RESULT = ROOT.parent / 'result'
 HOLD = Path.home() / 'pt-locks/pool/HOLD'
 PARTS = ['pilot', *(f'part{index:02d}' for index in range(1, 11))]
 METRICS = ['SQ_WAVES_sum', 'TCP_TOTAL_READ_sum', 'TCP_TOTAL_WRITE_sum', 'TCP_TCC_READ_REQ_sum',
            'TCP_TCC_WRITE_REQ_sum', 'TCC_READ_sum', 'TCC_WRITE_sum']
+EA = ['TCC_EA0_RDREQ_sum', 'TCC_EA0_WRREQ_sum']
 
 
 def sources():
@@ -34,6 +37,11 @@ def sources():
              *(TOOLS / filename for filename in ('build.sh', 'control.cpp', 'probe.patch', 'capture.py', 'traffic.py',
                                                  'transfer.sh'))]
     return {str(path.relative_to(ROOT)): digest(path) for path in paths}
+
+
+def supplement():
+    return dict(original=ORIGINAL, forecast_sha256=digest(FROZEN), jobs_sha256=digest(JOBS), staged=sources(),
+                extra=EA, modes=PARTS[1:], evidence='notes/codex-add11.md:A5; one pass per body; no change to prices')
 
 
 def stage(target):
@@ -44,8 +52,11 @@ def stage(target):
             'not the published tip')
     output(PTQ, 'check-frozen', FROZEN)
     record = parse(verified(FROZEN, pin))
-    require(record['staged'] == sources() and record['jobs_sha256'] == digest(JOBS), 'changed capture plan')
-    snapshot(target, pin, [FROZEN, LEDGER.with_name('frozen.json'), JOBS, *(ROOT / name for name in record['staged'])])
+    output(PTQ, 'check-frozen', SUPPLEMENT)
+    require(verified(FROZEN, ORIGINAL) and parse(verified(SUPPLEMENT, pin)) == supplement()
+            and record['jobs_sha256'] == digest(JOBS), 'changed capture plan')
+    snapshot(target, pin, [FROZEN, SUPPLEMENT, LEDGER.with_name('frozen.json'), JOBS,
+                           *(ROOT / name for name in record['staged'])])
     print('snapshot', pin, digest(FROZEN))
 
 
@@ -63,8 +74,11 @@ def batches(predictions):
 
 def inputs(mode):
     output(PTQ, 'check-frozen', FROZEN)
+    output(PTQ, 'check-frozen', SUPPLEMENT)
     record = parse(FROZEN.read_bytes())
-    for name, expected in record['staged'].items():
+    extra = parse(SUPPLEMENT.read_bytes())
+    require(extra == supplement() and mode in extra['modes'], 'instrumentation drift or repeated pilot')
+    for name, expected in extra['staged'].items():
         worker.committed(ROOT / name)
         require(digest(ROOT / name) == expected, 'runner drift')
     for name, expected in record['binaries'].items():
@@ -84,7 +98,7 @@ def collect(gpu, case, env, job=None):
     folder = RESULT / f'{gpu}-{case}'
     folder.mkdir()
     profiled = case != 'launch'
-    command = ['/opt/rocm/bin/rocprofv3', '--pmc', *METRICS, '--mangled-kernels', '-f', 'csv',
+    command = ['/opt/rocm/bin/rocprofv3', '--pmc', *METRICS, *EA, '--mangled-kernels', '-f', 'csv',
                '-d', folder, '-o', 'run', '--'] if profiled else []
     payload = b''
     if job:
