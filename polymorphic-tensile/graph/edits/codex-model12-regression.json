@@ -1,0 +1,352 @@
+{
+  "deployment": false,
+  "edges": [
+    "perf:GRID_FILL->TIME",
+    "perf:L2_MISS_BYTES->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "edit": "gsu_strict",
+  "evidence": {
+    "A": {
+      "count": 310,
+      "defaults": {
+        "F0": 7,
+        "Fp": 287,
+        "out_of_scope_batch": 16
+      },
+      "forecasts": {
+        "codex-add11": "c78586b83fe799190bcaeadb8700b52c82e1b438cdb3775082e630144be23c21"
+      },
+      "matched": {
+        "F0": 310,
+        "F2": 310,
+        "F2+GA3": 310,
+        "Fp": 310,
+        "PA": 310
+      },
+      "new_unregistered_transfers": {},
+      "p1_sha256": "7fd2677f195c1dc1b874395100b5a4451927952b50ff1a7cb71bf7dd74ec8493",
+      "packets_sha256": "940806d81c4b768568eaa6ef139887eb1ae2a33e76e86e3de5fcc25502e4aa8a",
+      "plan_sha256": "f702986ac7c1205d57e185281543be81524d7882e963f7a2cf0476b982a9d5c3",
+      "projection_sha256": "80cb2709aff10782e1c457b022b44f97839c1cff46f5a7abcfa79fa69591b01c",
+      "release_sha256": "0eb56c8163ee1c05309680b199a30dcc868405419f57bc8482c573e5ef2f8f93"
+    },
+    "GF": {
+      "count": 229,
+      "forecasts": {
+        "codex-add11": "10dabac92f69b8e4b147fd28fb4e98e70793241fafbfbf401dbaab9eafad777b"
+      },
+      "matched": {
+        "F0": 229
+      },
+      "packets_sha256": "b57b1d861e7660160fafeffe8960214adb9ea1a005328c26e84cac623607419c",
+      "plan_sha256": "1d3a4b2c45a2ee432cdfb3ef54c4cd2d28ba19e8a17d6b2fadeb37754fd9bf6e",
+      "projection_sha256": "f20b6f9520b30b7338c926d41d415d5794c58655a5cc7e65d56793483774b0e5",
+      "release_sha256": "707459253c2c9547037037f3e93ec8b803172f369bb9241aafa44826fd8880e2",
+      "status": "descriptive only"
+    },
+    "L11": {
+      "count": 405,
+      "defaults": {
+        "Fp8": 405
+      },
+      "forecasts": {
+        "codex-tcov11": "02e3e8a2353a6f6f9f1b957f4e6c054789f0c05a6a35e772798b27a9649d5205"
+      },
+      "matched": {
+        "F0": 405,
+        "F2": 405,
+        "F2+GA3": 405,
+        "Fp": 405,
+        "Fp-reuse": 405,
+        "Fp8": 405
+      },
+      "new_unregistered_transfers": {},
+      "p1_sha256": "a6bb9b883f1077feea2238166697540e3046b9e9ac91fb37075be494c799af9c",
+      "packets_sha256": "d01fe79e92eb532c6b10f37a6f72fde8c56809ee0e761f8ce8cc4867d819fc02",
+      "plan_sha256": "c1789209e270538fdacd6b3dea6d2dff37112b867516c3a22359a7d77976e71b",
+      "projection_sha256": "4cbea6f715494a3a8b01b3a799419ffe65a5e28813a8a1b8479686c2b5035b7c",
+      "release_sha256": "6228019c3e4a667a77f1594ebeee1b0a5eed57b58ec3d1d98716a97d08a165db"
+    },
+    "L12": {
+      "count": 0,
+      "reason": "pre-timing refusal",
+      "retired": 84,
+      "terminal_sha256": "86507e7304d7d07515cf213748c78dd52e93c083a7c9f32810bc7d924f6c1103"
+    },
+    "L13": {
+      "count": 32,
+      "defaults": {
+        "F0": 32
+      },
+      "forecasts": {
+        "codex-tcov11": "72786e3a9667f6d62d4a61a54db62c402413dd600a52319396a59f5845fc72d9"
+      },
+      "matched": {
+        "F0": 32,
+        "F2": 32,
+        "F2+GA3": 32,
+        "Fp": 32
+      },
+      "new_unregistered_transfers": {},
+      "p1_sha256": "890f95fecb01c7f3d33f7fb1b6c5a490b7340d5eadd28967ac81ed5fcbb191cb",
+      "packets_sha256": "82ac4e515f10750ee9451aa67005e37d2a31c1f31afc9134ee1d141ac54d9f3d",
+      "plan_sha256": "abdab6ca698097bf407e5e80fea3a7db8a8378d3467197c0ab0d879187a4acf7",
+      "projection_sha256": "b97536a01288725fffa0e86bba8433afc88a5526dc6893a210643309847e0f19",
+      "release_sha256": "0eb9bef7bcd6b9d21b1779bd5135bac6a54d9c17915fc7e47296f7e422ca8c37"
+    },
+    "L14": {
+      "count": 63,
+      "defaults": {
+        "F0": 9,
+        "Fp": 54
+      },
+      "forecasts": {
+        "codex-tcov11": "490b7f03838332cda2283a370121c66ff860396783fbed37187d3c6d695b9d60"
+      },
+      "matched": {
+        "F0": 63,
+        "F2": 63,
+        "F2+GA3": 63,
+        "Fp": 63
+      },
+      "new_unregistered_transfers": {},
+      "p1_sha256": "fe5054b6eb1bd74340ab679dfb8ca8ea82cf53ffc2ec74890c8a8f1457968a8e",
+      "packets_sha256": "c994e3a9ff2422a80074b65b5c9a5c88d067cde0eb4169c46b6a0955d577ab52",
+      "plan_sha256": "9f7cc47d5964e9eb31b3fef23337d3bb9385dbb9077b6e05ec46e6b56854b037",
+      "projection_sha256": "956a7ac5badffa2d6b319f15ed94b584882ada5ac921d7e95fe198f6ddb3a97e",
+      "release_sha256": "b716ba7b6b270bdbf8bbb1417a653f3c5fb3b393a6bdad55f325abd28e172f99"
+    },
+    "L15": {
+      "bound_sha256": "83c63683ef001398ed4d63efba8a7d5cdfa7387faab8c02f88c9476fb6b5d73a",
+      "count": 256,
+      "forecasts": {
+        "codex-sk11": "e05cc3d7c6a86ae14427808f25db52990d6602139b2acb4068517d9463adef78"
+      },
+      "matched": {
+        "parallel": 168,
+        "tree": 88
+      },
+      "plan_sha256": "3221aadd940d145083ef1422a7f6e2a604c335abbca8ad04ce0100e3e54051b3",
+      "projection_sha256": "3b8b704dbf4b6d41a7daf5c38bf25e18595ec9d6cb12e5e7e7e69e1c2a4b619e",
+      "release_sha256": "e563a03c37508bf43ff51315dc6c9be9aff3c97342b53aa9f54026937b3c8115"
+    },
+    "L3": {
+      "count": 2000,
+      "defaults": {
+        "F0": 1000,
+        "Fp8": 1000
+      },
+      "forecasts": {
+        "codex-add11": "070b985328d4ee8660553048d8b9433ab94dc028d4b0fc6de09a8da07b816f5a",
+        "codex-cover11": "bf4ab557d27bd7b70723886a23aec859e22d896645fa9c4b4f50d31f3057f88e"
+      },
+      "matched": {
+        "F0": 2000,
+        "F2": 2000,
+        "F2+GA3": 2000,
+        "Fp": 2000,
+        "Fp-reuse": 2000,
+        "PA": 1000
+      },
+      "new_unregistered_transfers": {
+        "Fp8": 1000
+      },
+      "p1_sha256": "12b824dcf256b9e75a5e505bfcf1f3c923e6c9cc7cd3368b528e001f4ba2d0eb",
+      "packets_sha256": "eac15630cd126cd5ec414b712893d4445bd14a5c90e4ac9c1f3a5844b1b67d7c",
+      "plan_sha256": "21fd77d84edec3bfe9badce363fb77949381e2bc079d373e55aaf56de5b1fec6",
+      "projection_sha256": "88adb0124a770472d8ffe9fdd9e5cc30c21baf46a2d6208e7e07c789e189a13f",
+      "release_sha256": "db61d7d57b972bd5d097d1875df172e7884cbed1f8191996debb2011d31cf6a0"
+    },
+    "L4": {
+      "count": 2000,
+      "defaults": {
+        "F0": 1000,
+        "Fp8": 1000
+      },
+      "forecasts": {
+        "codex-cover11": "edb22ff71fb649ffcb76d5003754268b79f441770b91970fdad035803e370da4"
+      },
+      "matched": {
+        "F0": 2000,
+        "F2": 2000,
+        "F2+GA3": 2000,
+        "Fp": 2000,
+        "Fp-reuse": 2000,
+        "Fp8": 2000
+      },
+      "new_unregistered_transfers": {},
+      "p1_sha256": "07548553afc1bd152cc4178fb20af9b0ecb50f5f531fb157d6c7f73754b31d43",
+      "packets_sha256": "44d61fddf5c801ea3de2309a372e922874de36605eed28f80d640989f7b38c91",
+      "plan_sha256": "da8cab756d9cab27f9ded427c4baaf202e4d0d47920b6ee31dda1cc84abbff32",
+      "projection_sha256": "ceaaf6f05ee967ea93d2fed0bdb3f6caa2f62430d8d24e37ed8bca2e00960d6d",
+      "release_sha256": "600834d30c9ac4538379fc5276cf7aa09bd2a86814ffbf9d72af624609b6a5a3"
+    },
+    "L5": {
+      "count": 2000,
+      "defaults": {
+        "F0": 514,
+        "Fp8": 1486
+      },
+      "forecasts": {
+        "codex-cover11": "62f90e8f4203c3eb17ab83379fb43300130118a762bfe8073a6924c01fb055e5"
+      },
+      "matched": {
+        "F0": 2000,
+        "F2": 2000,
+        "F2+GA3": 2000,
+        "Fp": 2000
+      },
+      "new_unregistered_transfers": {
+        "Fp8": 1486
+      },
+      "p1_sha256": "9bcb31e5ef4c1cacdfb389a830ccd045f8e4dd1c6170313a229e09a26b022732",
+      "packets_sha256": "436e1cbdecb95233aa4b8dedba7b62fcb34f533b91dfcb278ba70d5753786333",
+      "plan_sha256": "9e8030bbe988d259d9611a49af52179755f63d6f61d6bf866a0a265cee6691c9",
+      "projection_sha256": "6810be8c89b23ef7050ca88e35a1b2b76b0d9c3b2ec1118bd0406b1899bf8d3f",
+      "release_sha256": "5e5b7bd1100f2f721ca9c0bfaa21042608d4b0f1853eba18b150591ca3dc3c77"
+    },
+    "L6": {
+      "count": 1893,
+      "defaults": {
+        "F0": 492,
+        "Fp": 1401
+      },
+      "forecasts": {
+        "codex-cover11": "2387fa161de0eef38c58543c92c3546dc847d4eccd72d4caf1a1eacfcd8b2370"
+      },
+      "matched": {
+        "F0": 1893,
+        "F2": 1893,
+        "F2+GA3": 1893,
+        "Fp": 1893
+      },
+      "new_unregistered_transfers": {},
+      "p1_sha256": "8e8810e311c0192094d0359f6dcf2b81e6a64fb4f9bd3a3ffd87602366073104",
+      "packets_sha256": "43ce9e58449c1ce1c588cc254c0ff9307535d763836f48d47c2f0bc9ee48eb67",
+      "plan_sha256": "b0b8b3ae1370c261bd88e36976f7c02e7138736b8a4f73953d6063e7081490cf",
+      "projection_sha256": "9e0e1346eb7755cbacce3b852a2569f2d4c0e0d5b73a2e7e476f23fc429750a9",
+      "release_sha256": "54ac31793bab2a1ecb534e1db748613d11d6379c6e6bad11b7dab17f3a1dd7a8"
+    },
+    "L7": {
+      "count": 384,
+      "defaults": {
+        "F2+GA3": 384
+      },
+      "forecasts": {
+        "codex-cover11": "6b464d5b3f93ca776f0d19d19b1e137b8cfeef6f87410893506fe4ddbfa66440"
+      },
+      "matched": {
+        "F0": 384,
+        "F2": 384,
+        "F2+GA3": 384,
+        "Fp": 384
+      },
+      "new_unregistered_transfers": {},
+      "p1_sha256": "76f574f5e3130b6a6151dbcef55005b577b6f4ba6403c288e147661a566e41ac",
+      "packets_sha256": "df654054f52a70d8e7632030ed8a070ad6eeae5de8a6a5c93307794f24dcd126",
+      "plan_sha256": "ec122f7f2ac8c8da748ec1af6673c7c6292b5f7bca1ada4994aae9b11dd57865",
+      "projection_sha256": "0e52a861fa95787b46028933236a005664b5e20842419480fc1dbd318393ccba",
+      "release_sha256": "8af639341fb0a3b817f10f470ab14ffcd8635bd1de598a1947f4115595c4231d"
+    },
+    "L8": {
+      "count": 2000,
+      "defaults": {
+        "F2+GA3": 1567,
+        "Fp": 433
+      },
+      "forecasts": {
+        "codex-xcov11": "7b315a1f4b730e71c0d86d25e2ad2c9df80445fcff431be99a404c6d2d8f8075"
+      },
+      "matched": {
+        "F0": 2000,
+        "F2": 2000,
+        "F2+GA3": 2000,
+        "Fp": 2000
+      },
+      "new_unregistered_transfers": {},
+      "p1_sha256": "5deff001e44b07c82358ee5a06631a47210950bc0f0b37bbec15be3ed4c4c7ca",
+      "packets_sha256": "2bf89e0028be008ed7ebc1d04b6783f5fd12a120f8a0aee783a850fc1779147f",
+      "plan_sha256": "2740f15bfdf62388ea36dee47ef67e0450793abceffa433830bb3c3ab98b2b55",
+      "projection_sha256": "face0312f29f599ab86495be9576d6e9157c4130e7927a7a01871acd5e17065f",
+      "release_sha256": "d4c09d93b94f4717716ed5ea09319b0e47b8dfd551b4bf1b29c825e547ae88de"
+    },
+    "L9": {
+      "count": 1927,
+      "defaults": {
+        "F0": 105,
+        "Fp": 230,
+        "Fp8": 1592
+      },
+      "forecasts": {
+        "codex-xcov11": "bf8b2ecaf61bb9dbed7a76d9bc634d55aca60bfa68fe5407ed6be24f75d7ea3d"
+      },
+      "matched": {
+        "F0": 1927,
+        "F2": 1927,
+        "F2+GA3": 1927,
+        "Fp": 1927
+      },
+      "new_unregistered_transfers": {
+        "Fp8": 1592
+      },
+      "p1_sha256": "a5b88e12843d6cbb719381b3f424a5276bcfea6e8d85c228f101a3fbf058a1c1",
+      "packets_sha256": "dbfb28edd8cbb3ad0b7933b4c3e03281297e254e7fdd304f00561a9ad741881b",
+      "plan_sha256": "eea15c46ce9cebedf0c7037184f53722799125b105df8b7ebbf569676a2db78e",
+      "projection_sha256": "8cf9a49395652d69c22f95b187440d071318a51b24679594932596f43da4792c",
+      "release_sha256": "0c1b0633f887b575d3c8c6ec7c2422a20eff9d9c80277c922de277b013915498"
+    },
+    "W": {
+      "contrasts": [
+        "B/N",
+        "J/G",
+        "H/G",
+        "J/H",
+        "G/N",
+        "J/B",
+        "U/N"
+      ],
+      "count": 96,
+      "forecasts": {
+        "codex-cpu11": "5c5eb788ff86798909bb305b78073cd34e6ebc1ae4d0b3659ea3bbe0fe3f85ef"
+      },
+      "matched": [
+        "zero",
+        "stock",
+        "issue",
+        "traffic",
+        "total"
+      ],
+      "plan_sha256": "637714872acbf7ec098f66c3fcf6a9b06316f74f9d83ed56fe465ee8b955c29d",
+      "projection_sha256": "4965d31d21e17d506d9aa464b74b9ddc2ba3e104e2b83f1bac98e093d40fcaf3",
+      "release_sha256": "c1f25f118dc5e6213fccc87178f0dc7ad7cc5bc316048868e12e0dbeaf89e94d"
+    }
+  },
+  "freeze": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+  "limits": "Exact endpoint and projection replay, not accuracy. New Fp8 transfers have no old Fp8 price.",
+  "measured_delta": "No new measurement; legacy graph/edits/codex-eval11-*.json only.",
+  "nodes": [
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "L2_MISS_BYTES",
+    "POSTGSU",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    "Keep the protected incumbent and serialized ST work assignment",
+    "Change GlobalSplitU; propagate the existing launch closure",
+    "Route the joint cost by instruction and storage ABI; label LK by S F0 only"
+  ],
+  "predicted_delta": {
+    "command": "tools/model12/cpu.sh pricing PLAN KERNELS PACKETS --power-cap-w 750 --cus 304",
+    "lk": "After D27 on the preregistered parent only: --screen-s. Long iff GA3 1->2 and S F0 cycles >= 262144. No T cost or measured time used to partition. Test F2+GA3 minus P1; do not change P1.",
+    "pairs": "Evaluator-owned per-panel freeze after registration and gate; no new measured values in this model freeze",
+    "path": "graph/pricing/mi300x.json:paths; P1 uses Fp on GA3, Fp8 on two FNUZ operands, F2+GA3 only on GA2 additions in the B-gradient or native f32 regimes, and F0 on remaining GA2",
+    "quantity": "100*(Origami(T)/Origami(S)-1) on the same incumbent; positive is slower"
+  },
+  "regime": "gfx942 304 CU, 750 W, static dense batch one, protected USO1 ST; full predicate in tools/model12/pricing.py:bind,default,calculate",
+  "schema": "model12/replay/1",
+  "structural_changes": []
+}

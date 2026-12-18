@@ -1,0 +1,210 @@
+{
+  "deployment": false,
+  "design": {
+    "arch": "gfx942",
+    "cus": 304,
+    "estimator": "Mean of eight event us per visit. Multiply by 2100. Per lane and cell take the median over 15 visits of (256-64) paired difference / 192 / (matrix 16 or stage 128*threads); for helper use the visit duration including exactly one dispatch. Median of two lane medians.",
+    "gate": "Full roster in order, exact integer sentinel before and after every visit, every interval finite and positive, positive median rates per lane, no exclusions. Abort, do not substitute.",
+    "grids": [
+      1,
+      8,
+      32,
+      76
+    ],
+    "groups": [
+      1,
+      8,
+      38,
+      152,
+      304,
+      1216,
+      4864
+    ],
+    "helper_threads": 256,
+    "hot": 8,
+    "interpolation": "linear in grid at fixed threads, bilinear in groups and planes at fixed VW; no extrapolation",
+    "isa": {
+      "matrix": {
+        "barriers": 0,
+        "loads": [],
+        "mfma": 16,
+        "spills": 0,
+        "stores": [
+          "global_store_dwordx2"
+        ],
+        "vgprs": 42
+      },
+      "reduce1": {
+        "barriers": 0,
+        "loads": [
+          "global_load_ushort",
+          "global_load_dwordx2"
+        ],
+        "mfma": 0,
+        "spills": 0,
+        "stores": [
+          "global_store_dwordx2"
+        ],
+        "vgprs": 8
+      },
+      "reduce2": {
+        "barriers": 0,
+        "loads": [
+          "global_load_ushort",
+          "global_load_dwordx4"
+        ],
+        "mfma": 0,
+        "spills": 0,
+        "stores": [
+          "global_store_dwordx4"
+        ],
+        "vgprs": 12
+      },
+      "stage": {
+        "barriers": 2,
+        "loads": [
+          "global_load_dwordx4",
+          "global_load_dwordx4",
+          "global_load_dwordx4",
+          "global_load_dwordx4",
+          "global_load_dwordx4",
+          "global_load_dwordx4",
+          "global_load_dwordx4",
+          "global_load_dwordx4"
+        ],
+        "mfma": 0,
+        "spills": 0,
+        "stores": [
+          "global_store_dwordx2"
+        ],
+        "vgprs": 56
+      }
+    },
+    "loops": [
+      64,
+      256
+    ],
+    "parts": [
+      4,
+      16,
+      76
+    ],
+    "power_cap_w": 750,
+    "program": "probe",
+    "reference_cycles_us": 2100,
+    "sku": "M3000100",
+    "threads": [
+      64,
+      128,
+      256
+    ],
+    "visits": 15,
+    "vw": [
+      1,
+      2
+    ],
+    "warm": 8
+  },
+  "edges": [
+    "perf:GRID_FILL->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": [
+    "notes/codex-model12.md:M3,M4",
+    "tools/model12/probe.cpp:main"
+  ],
+  "files": {
+    "/opt/rocm/lib/libamdhip64.so": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "code.s": "3431d33cad0e404fbe3f42e90c8bb445d749471bc8aa2c43ace69cfbb326f737",
+    "kernel.hsaco": "8db5f192c1552755872cd2b38ef1eea44fd4e90a3ceb20771ee933cca5a1be52",
+    "meta.txt": "26589e82d54d6c6eab05d1066a10d84e825ff8c195860465c80917cd0ea87e3e",
+    "probe": "3161043c2b128c7ab84bd6d4586b753e717f8dccc9337e1ebb059da1f47d4515",
+    "probe.cpp": "fde959c8960ca6467ee0a3160e7e4f4d27af54b05bfa0e56ec1232ded8bb4029"
+  },
+  "measured_delta": null,
+  "mode": "ga4",
+  "nodes": [
+    "GRID_FILL",
+    "K_LOOP",
+    "MFMA",
+    "PANEL_STAGE",
+    "REDUCTION_TRAFFIC",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "extend independent K loop 64 to 256",
+    "extend FP64 plane stream 4 to 16 or 76"
+  ],
+  "predicted_delta": {
+    "helper_pct": {
+      "16": 240,
+      "76": 1440
+    },
+    "matrix_pct": 300,
+    "path": "fixed grid: loops -> issued work -> steady service; (planes+1) -> stream bytes -> streaming service. Limiting references omit fixed cost.",
+    "stage_pct": 300
+  },
+  "regime": "Synthetic only, no GEMM. Model target: zero-hint parallel Double SK3 removal on one incumbent.",
+  "schema": "model12/probe/1",
+  "shards": {
+    "0": [
+      {
+        "argv": [
+          "matrix"
+        ],
+        "id": "matrix"
+      },
+      {
+        "argv": [
+          "stage"
+        ],
+        "id": "stage"
+      },
+      {
+        "argv": [
+          "helper"
+        ],
+        "id": "helper"
+      }
+    ],
+    "1": [
+      {
+        "argv": [
+          "matrix"
+        ],
+        "id": "matrix"
+      },
+      {
+        "argv": [
+          "stage"
+        ],
+        "id": "stage"
+      },
+      {
+        "argv": [
+          "helper"
+        ],
+        "id": "helper"
+      }
+    ]
+  },
+  "staged": {
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/busyrate9/acquire.py": "ada209b9bf125158bb7adc62866db31ce2ab23108a5cb1ce91e50ccc8bc72f38",
+    "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/model12/calibration.py": "64a3c0bc45ee74d75929b8ceff50e63b5328ae3aec4ccc0ce48085461142d248",
+    "tools/model12/pool.sh": "e63a022e239d48ed67ff351099f9216a65036b22b0f5f7eeb7457ec5f4723717",
+    "tools/model12/probe.cpp": "fde959c8960ca6467ee0a3160e7e4f4d27af54b05bfa0e56ec1232ded8bb4029",
+    "tools/model12/probe.py": "a7b46b958b572055d9ccc9e17ab6a4889111ee80290d35b267b01275faaae697",
+    "tools/split8/protocol.py": "f96d18391967ddaf7c5880f63af20168ebb0efdf6dd12702742b82c25af21d21",
+    "tools/split8/trace.py": "a10e868a9d0e35343165694cc7db07355321bbc67a4cac2a0227a3840da86e81",
+    "tools/split8/worker.py": "ecfd57333e53ac996d8e2d8928f4f4090f1ba20f32030659d181f0e979647951",
+    "tools/splitcost/trace.py": "dcef92de2a1871853745757d3093fef3e333aa38ff901675af091ae5ce4c3c43",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/splitx/trace.py": "f8771c1efe9cb958bab7e590f8c7e9d9c326eb7bea61a7cf905c7881b1bd6934"
+  },
+  "structural_changes": []
+}
