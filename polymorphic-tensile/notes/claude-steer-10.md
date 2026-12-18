@@ -565,7 +565,7 @@ counter check of the Fp pressure clock. It also asks that every phase-11 item st
     +.02934] (movers: +.03828). The same charge helps F2 and hurts Fp, as on G.
   * Signs (eval10): Fp 950/983 vs always-slower 963/983. Predicted-gain precision 8/37, all eight hits on removals. No
     S9.4 cell. Repeats: median drift 1.10%, p90 3.60%.
-* **Reading [H].** The pressure-clock edit holds on 1,000 fresh incumbents from 26 logic files (20 of them in no
-  earlier panel). It holds most strongly on GA3 removals, weakly on GA3 additions, and not at all on GA2 additions,
+* **Reading [H].** The pressure-clock edit holds on 1,000 fresh incumbents from 26 logic files: the same 20
+  GridBased files as E/F/G plus 6 Equality files new to phase 10. It holds most strongly on GA3 removals, weakly on GA3 additions, and not at all on GA2 additions,
   where F2+GA3 is best. L's GA3 1 → 2 rows were expensive (+69% median), unlike G's (+10%) and like E's (+42%). The
   addition cost again varies with the problem far more than any arm prices it (see S16).
