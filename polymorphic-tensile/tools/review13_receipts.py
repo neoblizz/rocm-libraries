@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review13_receipts.py ROSTER PREFLIGHT CHECKPOINT [--parse-only]."""
+"""Usage: python3 -B tools/review13_receipts.py ROSTER PREFLIGHT CHECKPOINT [--parse-only | --compare SCORE]."""
 
 import argparse
 from collections import Counter
@@ -9,8 +9,7 @@ from pathlib import Path
 import re
 from statistics import median
 
-from review13_e1c import require, roster, sha
-from review9_clock import blob
+from review9_clock import blob, require, sha
 
 
 ROOTS = {'x1': 'codex-cover11/abi1', 'x3f': 'codex-xcov11/abi3f', 'x4e': 'codex-tcov11/abi4m'}
@@ -74,11 +73,18 @@ def parse(raw, command, uid, stages):
     return elapsed
 
 
-def replay(plan, flight, root, *, parse_only=False):
-    jobs, freeze = roster()
+def replay(roster_path, flight_path, root, *, parse_only=False, compare=None):
     prereg = json.loads(blob('56fa9f74a38', 'graph/claude-steer-12/e1c-freeze.json'))
-    require(digest(plan) == prereg['roster_sha256'] and digest(flight) == prereg['preflight_sha256'],
-            'D37 inputs changed')
+    def pinned(raw, key):
+        require(sha(raw) == prereg[key + '_sha256'], 'D37 input changed: ' + key)
+        return json.loads(raw)
+
+    plan = pinned(roster_path.read_bytes(), 'roster')
+    flight = pinned(flight_path.read_bytes(), 'preflight')
+    freeze = pinned(blob(prereg['rows_ref'], 'graph/codex-sweep12p/e1b-freeze.json'), 'freeze')
+    jobs = pinned(blob(prereg['rows_ref'], 'graph/codex-sweep12p/e1-sample.json'), 'label_source')['sample']
+    require(len(jobs) == len(freeze['rows']) == len({job['case'] for job in jobs}) == 272, 'label count')
+    require(freeze['order'] == ['ST'] * 5 and plan['verifier_git'] == prereg['verifier_git'], 'protocol')
     require(plan['binaries'] == flight['library_manifest']['binaries'] == freeze['binaries'], 'binaries')
     require(plan['label_source_sha256'] == freeze['sample'], 'label source')
     require(len(plan['order']) == len(set(plan['order'])) == len(plan['cases']) == 272, 'roster')
@@ -88,9 +94,10 @@ def replay(plan, flight, root, *, parse_only=False):
     context = digest(flight)
     manifests = [digest(dict(plan, provenance=device, library_manifest_sha256=library))
                  for device in flight['devices']]
-    counts, gaps = Counter(), []
+    counts, ratios, evidence = Counter(), {}, {}
     for index, identifier in enumerate(plan['order']):
         job, source, case = jobs[index], freeze['rows'][index], plan['cases'][identifier]
+        require(source['admitted'] and source['case'] == job['case'], 'label join')
         lane = index % 8
         stages = {arm: [stage['symbol'] for stage in source['witness'][arm]['stages']] for arm in 'ST'}
         commands = [['hipblaslt-bench', *source['flags'][arm], *freeze['flags']] for arm in 'ST' * 5]
@@ -102,7 +109,8 @@ def replay(plan, flight, root, *, parse_only=False):
         if not record.exists():
             counts['missing'] += 1
             continue
-        row = json.loads(record.read_bytes())
+        journal = record.read_bytes()
+        row = json.loads(journal)
         if row['pending'] or row['decision'] == 'error':
             counts['refused'] += 1
             continue
@@ -145,19 +153,53 @@ def replay(plan, flight, root, *, parse_only=False):
         require((base, edited, ratio) == (row['s_median_us'], row['t_median_us'], row['ln_ratio']),
                 'summary differs')
         counts['complete'] += 1
-        if parse_only:
-            continue
-        research = log1p(job['observed'] / 100)
-        gaps.append(abs(ratio - research))
-        counts['ties'] += int(ratio == 0)
-        if ratio * research > 0:
-            counts['gains' if research < 0 else 'losses'] += 1
+        ratios[index] = ratio
+        evidence[f'{index:03}'] = dict(record_sha256=sha(journal), receipt_sha256=sha(receipt),
+                                        logs_sha256=[slot['sha256'] for slot in row['slots']])
     if parse_only:
         print(dict(counts), 'parse only')
         return
-    agree = counts['gains'] + counts['losses']
-    print(dict(counts), 'agree', agree, '/272', 'pass', agree >= prereg['pass_at'],
-          'median absolute log gap', median(gaps) if gaps else None)
+    published = json.loads(compare.read_bytes()) if compare else None
+    if published and 'evidence' in published:
+        manifest = published['evidence']
+        checksum = sha(json.dumps(evidence, sort_keys=True, separators=(',', ':')).encode())
+        require(manifest['per_row'] == evidence and manifest['rows'] == len(evidence)
+                and manifest['manifest_sha256'] == checksum, 'published evidence differs')
+        print('manifest', checksum)
+    score(jobs, ratios, prereg, published)
+
+
+def score(jobs, ratios, prereg, published):
+    totals, hits, gaps = Counter(), Counter(), []
+    rows = []
+    for index, job in enumerate(jobs):
+        research = log1p(job['observed'] / 100)
+        group = 'gains' if research < 0 else 'losses'
+        labels = (group, job['cell'])
+        totals.update(labels)
+        row = dict(index=index, case=job['case'], cell=job['cell'], research_ln=research, agree=False)
+        if index in ratios:
+            ratio = ratios[index]
+            gaps.append(abs(ratio - research))
+            row.update(bench_ln=ratio, agree=ratio * research > 0)
+            if row['agree']:
+                hits.update(labels)
+        rows.append(row)
+    agree = hits['gains'] + hits['losses']
+    cells = {key: [hits[key], totals[key]] for key in sorted(totals.keys() - {'gains', 'losses'})}
+    summary = dict(rows=len(rows), counted=len(ratios), agree=agree, pass_at=prereg['pass_at'],
+                   decision='PASS' if agree >= prereg['pass_at'] else 'FAIL', cells=cells,
+                   gains_agree=[hits['gains'], totals['gains']], losses_agree=[hits['losses'], totals['losses']],
+                   ties=sum(value == 0 for value in ratios.values()), median_abs_gap=median(gaps) if gaps else None)
+    print(json.dumps(summary, sort_keys=True))
+    if published is not None:
+        for expected, reported in zip(rows, published['rows'], strict=True):
+            require(('refusal' in reported) == ('bench_ln' not in expected) and
+                    {key: value for key, value in reported.items() if key != 'refusal'} == expected,
+                    f"published row differs: {expected['index']}")
+        require(all(published['summary'][key] == value for key, value in summary.items()),
+                'published summary differs')
+        print('published rows and score match')
 
 
 if __name__ == '__main__':
@@ -165,7 +207,8 @@ if __name__ == '__main__':
     parser.add_argument('roster', type=Path)
     parser.add_argument('preflight', type=Path)
     parser.add_argument('checkpoint', type=Path)
-    parser.add_argument('--parse-only', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--parse-only', action='store_true')
+    mode.add_argument('--compare', type=Path, metavar='SCORE')
     args = parser.parse_args()
-    replay(json.loads(args.roster.read_bytes()), json.loads(args.preflight.read_bytes()),
-           args.checkpoint, parse_only=args.parse_only)
+    replay(args.roster, args.preflight, args.checkpoint, parse_only=args.parse_only, compare=args.compare)

@@ -3465,3 +3465,40 @@ lacked that YAML; after restoring it from the candidate, 109 masked tests
 and 3 `utilities/optgraph/tests/real_logic.py` cases passed. BBS CLI dry runs
 with default IDs and seeds 13/37 matched byte for byte (`558f436f88c6`,
 exit 0, no verification or emission). Relayed to steering and A.
+
+## R235–236 — independent D37 replay and S63 correction
+
+**R235 PASS, 265/272 at the frozen 255 threshold.** After S63 publication
+(`f449f43dc71`), CPU only, read-only. `tools/review13_receipts.py:replay,parse,score`
+now takes the pinned E1b freeze and E1 sample directly from `ba0e25cf448`,
+checks the raw input hashes from `56fa9f74a38:polymorphic-tensile/graph/claude-steer-12/e1c-freeze.json`
+and compares per-row results and summary, not just the pass bit. Command:
+`python3 -B polymorphic-tensile/tools/review13_receipts.py BENCH PREFLIGHT RUN --compare RESULT`,
+where BENCH is the R223 roster, PREFLIGHT the pinned preflight, RUN the
+private E1c run directory, and RESULT the published `graph/claude-steer-12/e1c-result.json`.
+Synthetic controls exercised 254 vs 255, ties, unrun, opposite signs and
+changed row/summary fields. No imports from the verifier or frozen scorer.
+
+- Independently rebuilt the SHA-256 of compact sorted `evidence.per_row`:
+  `b0d80184f5d91f6426bf6b953cb2a3e0ae0dde0d6fa4976fcbbbd3ea641b5836`.
+  All 272 journals, 272 receipts and 2,720 raw listings matched. Launch/after
+  metadata digests `49c08d238e2b` and `6ddcd55619b3` matched `meta`.
+- All published log ratios and signs matched. No ties or refusals. Gains
+  130/136, losses 135/136; remove2 185/188, remove3 69/70, add2 6/6,
+  add3 5/8. Median absolute log gap 0.0119026366. Separately, **R225**:
+  all 2,720 logs passed the independent dense layout/epilogue checks and
+  later `c3cec637697:projects/hipblaslt/utilities/optgraph/bench.py:parse_timing`.
+  That later parser is not the verifier used for D37.
+- R223 E1b log fixture vs `graph/claude-steer-12/e1b-posthoc.json`:
+  all rows match, 177/184 complete agree with research. 88 absent, **no
+  E1b verdict**. Bench signs changed on rows 0, 25, 70, 99, 134 (179/184
+  unchanged). These are exposed-roster comparisons, not fresh accuracy.
+
+**R236 S63 correction.** `notes/claude-steer-12.md` S63 suggests both
+bimodal disagreements would be unresolved. Replayed the five pairs through
+`c3cec637697:projects/hipblaslt/utilities/optgraph/verify.py:measure` at
+the 1% floor with bitwise status unknown. Row 25 is a **loss** (log ratio
++0.2150 exceeds dispersion 0.1606); row 70 is unresolved (+0.1807 vs
+0.1830). The other disagreements (27, 91, 93, 102, 191) are unresolved.
+None would win. This is retrospective arithmetic, not cache eligibility,
+overlay speedup or evidence of C++ application. Both items sent to C and steering.
