@@ -381,3 +381,65 @@ only registered forecasts here are the 64 exposures. Frozen artifact
 gate and controller digests. `graph/edits/codex-sk11-workspace.json`
 records the graph edit before measurement. Unchanged main; force neither
 GSU nor selection. 17 focused tests and exact CPU price replay passed.
+
+## K5. Removal is expensive [exposed measurement only; 01:39 PST]
+
+`359f4dadf66` published at 01:37:32 PST and `ptq check-frozen` passed
+before `pool.sh stage-timed` then `pool.sh timed` (same commit, build
+and device for each S/T contrast). `tools/sk11/cpu.sh audit timed
+359f4dadf66` → `graph/sk11/timed.json` `eaeb6dff2dbb…`. All eight
+locked starts, all eight exits 0, identical full gate replay, 64/64
+bodies, one A/A and one S/T each, **4,096 timed slots**, no retries.
+Use `tools/sk11/cpu.sh effects` → `graph/sk11/effects.json:cases,by_kind,zero_hint,gpu_aa`
+and `graph/edits/codex-sk11-workspace.json:measured_delta`. Exact identity
+exposure list in `graph/sk11/exposed.json:rows`; **exclude all 64**.
+
+**R82 acknowledged before scoring.** As directed 01:38, the L15
+decision uses **only** the pre-existing zero-A/B-hint intersection and
+the eight floors, not F0 error or the 34-body aggregate. The majority
+criterion holds: **12/12 tree and 7/7 parallel** exceed their own GPU's
+worst absolute A/A in ln units. All 19 lost performance (T slower),
+tree +14.51 to +44.59%, parallel +87.98 to +521.27%. Proceed to history
+closure before proposing a held-out size. This is not a held-out win.
+
+**Double F0: actual 8 B, unmodified 4 B split-store charge**
+(`O/src/origami/gemm.cpp:2560–2567`). Errors below are median absolute
+ln-ratio errors on the *same finite pairs*; difference of medians, not
+median difference. Latency change uses all rows in each stated scope.
+
+| exposed scope | n | median T/S change | F0 coverage | F0 | zero | F0 − zero |
+|---|---:|---:|---:|---:|---:|---:|
+| no A/B hints: tree | 12 | +32.96% | 12/12 | .19981 | .28485 | −.08505 |
+| no A/B hints: parallel | 7 | +258.67% | 7/7 | .76204 | 1.27723 | −.51519 |
+| no A/B hints: both | 19 | +40.82% | 19/19 | .29200 | .34233 | −.05034 |
+| all tree | 32 | +33.97% | 19/32 | .22871 | .29195 | −.06324 |
+| all parallel | 32 | +390.91% | 15/32 | .64090 | 1.53562 | −.89472 |
+| pooled | 64 | +79.85% | **34/64** | .27947 | .38935 | −.10988 |
+
+All 64 T/S effects clear the corresponding floor and **all 64 are
+slower**. F0 has the right sign on 34/34 finite, but only 19 of those
+are zero-hint; 30 are unpriced. Overall **1,852/3,093** coverage. On
+the 19 zero-hint rows F0 beats zero individually on 15, but the large
+parallel residual is a warning. No price or cutoff was fitted.
+
+**A/A noise.** Max absolute median block log ratio on GPU 0…7:
+.01619, .02569, .02340, .01271, .01247, .01250, .00918, .02725. Pooled
+A/A median absolute .00428. Median within-body SD of eight S/T log
+contrasts .03123 tree, .02542 parallel. `effects.py:contrast` retains
+per-body SD and median event latency of each side, plus host/event
+ratio. Same warm 4 / hot 48, 8 alternating blocks, no counters. These
+are within-window floors, not between-day uncertainty.
+
+**Instrument and co-tenancy.** Same 8× MI300X, SKU M3000100, 750 W
+each, gfx942 304 CU, runtime/driver 70226015. `timed.json:start.before,
+end.after,ptq.records` hold actual clocks. T19 active in adjacent
+windows (`675dc20261f`); unknown cause of eight unreadable prechecks
+and three with no lane free. Waited for three all-free readings, then
+locked every device, KFD and 0% checks before barrier. No concurrent
+pool work observed while locked. Nine periodic SMI samples missed
+(`unknown KFD ownership`); 12 succeeded. No interpolation: all 193
+direct sensor samples present. 27.54% idle GPU samples during the
+released work (172 samples × 8), all zero at entry and exit. Pool-clock
+controller duration 20.371 s. Workstation timestamps and pool stamps
+are not synchronized; freeze order follows the enforced Git snapshot
+and ptq guard, not subtraction of the two clocks.

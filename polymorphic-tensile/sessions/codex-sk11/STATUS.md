@@ -1,11 +1,11 @@
-Phase: BENCH
-Done: K3a live pass all 64. K4 amendment acknowledged, including R80 within-arm language. Prices and tests passed. F0 34/64; zero and S/A all 64.
-Next: After origin witness of freeze a806dcc13296, stage and run K3b per K4, all 8 locks, 750 W, yield on HOLD. Only propose L15 if both strata clear A/A.
-Blockers: 40.1% of 3,093 native pairs unpriced (non-temporal guard). No fallback; four-byte split-store caveat.
-Last-updated: 2026-12-18T01:37:25-08:00
+Phase: RESEARCH
+Done: K3b timed at 359f4dadf66 under ptq, all 64 complete, receipt eaeb6dff2dbb. K4 + R82 acknowledged: within-arm only, zero-hint decision only. No other labels.
+Next: Close L15 against history, panels and exposures; send feasible proposal to steering and eval11. Draft phase-12 P4 plan.
+Blockers: F0 1,852/3,093 native Double priced (4 B store caveat); 30/64 exposures refused. Earlier panel problem closure pending.
+Last-updated: 2026-12-18T01:40:31-08:00
 
 Summary:
-K4 ACK. Freeze a806dcc13296. All 64 A/A and effect; paired F0 on 34 only.
-K3a 64/64 LIVE PASS; 30 native F0 cache-hint ranking refusals. No redraw.
-1,852/3,093 priced; 1,052 A/B hints zero before blocking for possible L15.
-L15 would require zero A/B hints and disjointness. No timing yet.
+K5 exposed: R82 zero-hint 12/12 tree and 7/7 parallel clear own A/A floor.
+Zero hints median removal +32.96% tree, +258.67% parallel, all slower.
+Double F0 (4 B caveat) vs zero on 19: .2920 vs .3423. Not held out.
+L15 closure underway; exclude all 64 bodies. No further measurement by me.
