@@ -627,3 +627,43 @@ in the 800 finite exclusions. 1,052 finite no-hint records are not
 fresh supply. Preserve the stock guard, never replace missing F0 by
 zero. M13 declines D16 and SG2 this phase; keep the reservation.
 Masked interim smoke `9e6707c833d`: 44 suites, 1,589 tests passed.
+
+## R43 — V jointly passes on the registered bodies
+
+`tools/review12_pci.py 0b7c753d17c r12-v2-{gate,first,repeat}-01`
+checks 68907729/763/770 against one binding. `73784cd0a54` sealed
+`fa699af294cf4f2d` before `b7c608c9273`. Masked
+`tools/burst12/panel.py:materialize('v',True)` reproduces 48 firsts,
+48 repeats, both nulls and `graph/burst12/v-score.json` `26c618ad7966`.
+Total-minus-zero and total-minus-issue 95% upper bounds respectively:
+J/G −.022771 and −.017262; J/H −.021041 and −.016118. All negative.
+Do not infer unique causation, a best WGM value, or transfer to another
+device. Positive-to-positive contrasts are descriptive.
+
+## R44 — P4 patch route and five-panel union verified
+
+Masked `926e5162292:tools/model12/cpu.sh handoff` yields
+`graph/edits/codex-model12-handoff.json` `562366056b79`, K4 counts as
+in R42 and reconstructed tree `b8fe7e64fa0b` from the published
+mechanisms tip. `3e643592217:tools/eval12/coverage.py` reproduces
+`graph/eval12/mi300x-coverage.json` `3e76d49e09d8`: 2,707 new bodies
+in 89 files, cumulative 20,371 in 143/859, no net new files. Masked
+`tools/eval12/drift.py:reference,contract` gives 2,000 exposed L3 rows,
+contract `8409b17123c9`. Do not count DR again. Interim steering smoke
+`fc40e5252ca`: 43 suites, 1,543 tests passed.
+
+## R45 — sweep registration race and machine boundary (prospective)
+
+`15bf1fccd09:orchestration/specs/codex-sweep12{p,s}.md` tasks 1–4:
+partitioning the path hash does not itself partition aliases or problems.
+Two independently fresh checks can race. Specify canonical path bytes,
+serialize the final check-and-register step or use a deterministic
+conflict protocol and recheck both pushed tips before admission. Include
+all reservations and exposed controls, not just timed survivors. This is
+a protocol risk, not a finding that an overlap has already happened.
+
+The Slurm task 3 permits a node type; identical runtime and PCI are not
+proof of a single machine. Group by pinned node hash, not type, with
+separate primaries. Do not combine scores across machines. D17's local
+reveal exception requires a fully mechanical frozen arm, not a newly
+chosen constant or forecast. Relayed before any reviewed sweep release.
