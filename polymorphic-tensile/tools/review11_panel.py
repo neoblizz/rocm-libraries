@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_panel.py [REV:graph/...-plan.json ...] (chronological order, CPU only)."""
+"""Usage: python3 -B tools/review11_panel.py REV:graph/...-plan.json ... | --multiples REV PANEL ... (CPU only)."""
 
 from collections import Counter, defaultdict
 import json
@@ -31,16 +31,49 @@ def identities(rows, proof=False):
     return {row[field] for row in rows for field in FIELDS}
 
 
+def location(name):
+    paths = dict(RELEASES, EqBias='codex-eval10/eqbias')
+    owner = 'codex-xcov11' if name == 'Single' or name.startswith('Pack') else 'codex-cover11'
+    if name == 'TypeTNExplicit' or name.startswith(('Mixed', 'EqFn', 'PlainE')):
+        owner = 'codex-tcov11'
+    return DATA / paths.get(name, owner + '/' + name) / 'Tensile/library/gfx942'
+
+
+def multiples(revision, *panels):
+    axes = {'BoundSizeMultiple': 'K', 'Free0SizeMultiple': 'M', 'Free1SizeMultiple': 'N'}
+    for panel in panels:
+        prefix = 'graph/eval11/' + panel.lower() + '-'
+        raw = blob(revision, prefix + 'plan.json')
+        kernels = blob(revision, prefix + 'kernels.json') if 'kernels_sha256' in json.loads(raw) else None
+        frame = unpack_plan(raw, kernels)
+        groups = defaultdict(list)
+        for row in frame['rows']:
+            groups[row['release'], frame['kernels'][row['uid']]['table']].append(row)
+        failures = []
+        for (release, table), rows in groups.items():
+            library = read(location(release) / (table + '.dat.zlib'))
+            solutions = {item['index']: item for item in library['solutions']}
+            for row in rows:
+                item = solutions[row['index']]
+                require(encoded(item['solutionUid']) == row['uid'] and item['problemPredicate']['type'] == 'And',
+                        'wrong predicate binding')
+                for term in item['problemPredicate']['value']:
+                    if term['type'] not in axes:
+                        continue
+                    axis = axes[term['type']]
+                    require(term['index'] in (-1, 0) and term['value'] > 0, 'predicate dimension')
+                    size = row['cell'][axis]
+                    if size % term['value']:
+                        failures.append((row['id'], axis, size, term['value']))
+        print(panel, 'rows', len(frame['rows']), 'multiple failures', len(failures), failures[:12])
+
+
 def tables(plan, names, links, rows):
     targets = defaultdict(list)
     for row in rows:
         targets[row['release'], plan['kernels'][row['uid']]['table']].append(row)
-    paths = dict(RELEASES, EqBias='codex-eval10/eqbias')
     for name in sorted(names):
-        owner = 'codex-xcov11' if name == 'Single' or name.startswith('Pack') else 'codex-cover11'
-        if name == 'TypeTNExplicit' or name.startswith(('Mixed', 'EqFn', 'PlainE')):
-            owner = 'codex-tcov11'
-        folder = DATA / paths.get(name, owner + '/' + name) / 'Tensile/library/gfx942'
+        folder = location(name)
         manifest = plan['releases'][name]['images']
         for filename, digest in manifest.items():
             require(sha((folder / filename).read_bytes()) == digest, filename)
@@ -104,4 +137,7 @@ def main(*specs):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    if sys.argv[1:2] == ['--multiples']:
+        multiples(*sys.argv[2:])
+    else:
+        main(*sys.argv[1:])

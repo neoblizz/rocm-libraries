@@ -97,6 +97,9 @@ def projections(revision, panel, prefix, trace, release, frame, lower, raw):
     require(plans == reveal['all_registered'].keys(), 'missing P7 panel')
     for cohort, witnesses in reveal['all_registered'].items():
         registry = 'graph/eval11/' + cohort.lower() + '-'
+        if cohort == 'L12':
+            withdrawal(disclosed, registry, witnesses)
+            continue
         saved = json.loads(blob(disclosed + '^', registry + 'release.json'))
         require(saved['peers'].keys() == witnesses.keys() == json.loads(blob(disclosed, registry + 'plan.json'))[
                 'forecasts'].keys(), 'open forecast')
@@ -106,6 +109,24 @@ def projections(revision, panel, prefix, trace, release, frame, lower, raw):
     print(panel, 'receipt', receipt[:11], publication['pushed'], 'first', lower, 'seal', pin[:11],
           'labels', sha(labels), 'registered', sorted(reveal['all_registered']))
     return frame, prices, list(map(json.loads, labels.splitlines()))
+
+
+def withdrawal(disclosed, registry, witnesses):
+    pin = '2cba5dff966'
+    git('merge-base', '--is-ancestor', pin, disclosed + '^')
+    raw = blob(pin, registry + 'terminal.json')
+    terminal = json.loads(raw)
+    frozen = json.loads(blob(pin, 'orchestration/ledger/frozen.json'))
+    require(sha(raw) == witnesses['terminal_sha256'] == frozen['polymorphic-tensile/' + registry + 'terminal.json'][
+            'sha256'] and raw == blob(disclosed, registry + 'terminal.json') and witnesses['revision'].startswith(pin),
+            'withdrawal not frozen')
+    require(all(terminal[key] == witnesses[key] for key in ('plan', 'refusal', 'owner', 'request', 'steering',
+            'status', 'timed_slots')) and terminal['timed_slots'] == 0 and not terminal['scored'], 'withdrawal drift')
+    for field in ('plan', 'refusal', 'multiples'):
+        require(sha(blob(disclosed, registry + field + '.json')) == terminal[field], 'retired evidence')
+    for suffix in ('gate.json', 'release.json', 'commitment.json', 'trace.json', 'labels.jsonl', 'score.json'):
+        require(not git('ls-tree', '--name-only', disclosed, '--', ':(top)polymorphic-tensile/' + registry + suffix),
+                'retired panel used')
 
 
 def transcripts(revision, panel, prefix, folder):

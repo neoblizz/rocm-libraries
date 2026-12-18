@@ -1012,3 +1012,30 @@ claim. `sessions/codex-xcov11/STATUS.md` records 105 combined and
 1,081 smoke tests; just that file changed after the finalizer at
 `d4eb96b1fdd`. Independent scan clean, `18690473d08` ancestor,
 78 paths scoped to the project, diff check clean.
+
+## R67 — omitted validity edge confirmed; P7 closure witnessed
+
+`tools/review11_panel.py --multiples aab5345a0e8 L12 A L3 L4 L5 L6 L7 L8 L9 L11`
+read each registered UID's serialized solution predicates. **Ten**
+L12 failures: K=5560 (five), 2872 (three), 5744 (two), all with
+multiple 32. Two observed refusals and eight other static violations,
+not ten observed refusals. Zero failures on 12,919 earlier bodies.
+`projects/hipblaslt/tensilelite/include/Tensile/ContractionProblemPredicates.hpp:BoundSizeMultiple::operator()`
+requires divisibility on the bound dimension. Treat this as a
+validity prerequisite, not a performance edge or an explanation of
+why the different incumbent was chosen. Passing these three multiple
+checks is necessary, not sufficient for admission.
+
+`2cba5dff966:graph/eval11/l12-terminal.json` 86507e7304d7 witnessed
+00:42:16 PST before L13; frozen registry, plan, refusal and multiples
+digests match. D27 permits only that exact withdrawn registration,
+with all 84 exclusions permanent. No broader P7 exception.
+
+## R68 — a singleton cannot support the proposed paired bootstrap
+
+`1bc3d120c74:notes/codex-tcov11.md` reports one X4e key left before
+L13. If this is still the supply after closure, every resample of a
+single body is identical. A negative point difference then gives a
+negative upper percentile by construction, not population evidence.
+Refuse the draw or mark it descriptive only **before** acquisition.
+No backfill, third attempt or retroactive precision claim.
