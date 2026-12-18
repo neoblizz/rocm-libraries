@@ -625,3 +625,26 @@ Masked tests S27 command with the new negatives: 69 passed. First
 retry passed all 47 suites, 1,711 tests in 156 s. Base integration
 `5c4a20614a9` used `git pull --rebase --ff-only` after aborting an
 attempted flattening of merged upstream commits. Both parents retained.
+
+## S29 — explicit B3 handoff to codex-sweep12p on this push
+
+**Pool and steering: take the sole allocation_bound B3 offer, digit b,
+`cov12b-e6c32cdcc449ebb4`.** This is an unregistered file transfer,
+not a Slurm claim, no gate, forecast or timing here. No other handoff.
+S26's exhaustion was for existing D27 sweep wires, not this separate
+ABI4m offer. The pool already has the pinned B3 executable and P16's
+singleton protocol; our five arrays were still pending at 09:35:52.
+Do not hold the file behind them. No Slurm registration of this case
+without explicit return. Keep the public B1AB specimen excluded.
+
+Verified `9d039a876eb:graph/edits/codex-cov12b-unreleased_allocation_bound.json`
+against its frozen registry, `evidence.supply` `59b9f93a6b72…`, pair
+`8f87bf72a0f2…`. Masked `tools/sweep12s/register.py:closure('S10',False)`
+and `eval12.history.check(offer['rows'], blocked, entries)` at S13 tips
+`90b53cc0d5e`, `fdddb6d4cf9`, `4b0f1521db4`, `4f640f1164f`, `51fc449bce9`:
+30 plans including SG2 and B6e, `06d23a78e095…`, one component, zero
+hits. Preview only. Reclose under D18 at registration and before gate;
+preserve the F bounds and b1 wire, require B3 live proof and P1 F0
+archive, D13 and seal, descriptive magnitude only like P16. No sign,
+resolution, interval or pass from a singleton. R153 ACK: both B6e
+controls still excluded after veto, B7 prospective only. No E handoff.
