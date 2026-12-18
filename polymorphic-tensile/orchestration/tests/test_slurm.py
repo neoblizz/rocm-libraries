@@ -15,7 +15,7 @@ WORKER = runpy.run_path(str(ROOT / 'slurm_worker.py'))
 
 def test_submission(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    args = argparse.Namespace(tag='smoke-rdna', device='gfx1201')
+    args = argparse.Namespace(tag='smoke-rdna', device='gfx1201', nogpu=False)
     script = CLI['submit'](args, ['echo', '$(exit 12)', 'a b', 'one; two'])
     mock = '''sbatch() { printf '%s\\n' "$@" >args; echo '812;extra'; }\n'''
     job = subprocess.check_output(['bash', '-s'], input=mock + script, text=True).strip()
@@ -31,6 +31,19 @@ def test_submission(tmp_path, monkeypatch):
     (folder / 'result').write_text('4')
     assert subprocess.check_output(['bash', '-s'], input=CLI['status'](args.tag, job), text=True) == 'exit 4\n'
     assert subprocess.run(['bash', '-s'], input=CLI['status'](args.tag, '811'), text=True).returncode != 0
+
+
+def test_cpu_submission(monkeypatch):
+    args = argparse.Namespace(tag='bootstrap', device='gfx1201', nogpu=True)
+    with pytest.raises(ValueError, match='require a command'):
+        CLI['submit'](args, [])
+    monkeypatch.setenv('PT_SLURM_ROCM', '../invalid')
+    with pytest.raises(ValueError, match='ROCm directory'):
+        CLI['submit'](args, ['true'])
+    monkeypatch.setenv('PT_SLURM_ROCM', 'work/sdk/opt/rocm-7.1.0')
+    script = CLI['submit'](args, ['true'])
+    assert 'PT_CPU_ONLY=1' in script and 'HIP_VISIBLE_DEVICES=-1' in script
+    assert 'ROCM_PATH="$HOME"/work/sdk/opt/rocm-7.1.0' in script
 
 
 def test_refusals(monkeypatch):
@@ -60,7 +73,8 @@ def test_independent_device_views():
 GPU[3] : Max Graphics Package Power (W): 750.0
 GPU[3] : sclk clock level: 0 (800Mhz)
 GPU[3] : mclk clock level: 1 (1300MHz)'''
-    agents, cards = WORKER['devices'](info, smi, 'GPU[3] : Compute Partition: SPX')
+    agents, cards = WORKER['devices'](info, smi, 'GPU[3] : Compute Partition: SPX\nGPU[3] : Memory Partition: NPS1')
     assert agents == [dict(arch='gfx942', product='AMD Instinct MI300X', cu=304, max_mhz=None)]
-    assert cards == {'3': dict(sku='123', power_cap_w=750, compute_mode='SPX', sclk_mhz=800, mclk_mhz=1300)}
+    assert cards == {'3': dict(sku='123', power_cap_w=750, compute_mode='SPX', memory_mode='NPS1',
+                               sclk_mhz=800, mclk_mhz=1300)}
     assert WORKER['devices']('', 'GPU[1] : read failed', '')[1]['1']['power_cap_w'] is None

@@ -85,3 +85,52 @@ identity, per-node floor and commands will precede measurement, **not**
 covered by B0. No pooling across machines. The requested xcov11/tcov11
 split is already acknowledged by `f7dda57832a:polymorphic-tensile/sessions/codex-xcov11/STATUS.md:Blockers`:
 f64 and converted FP8 belong to tcov11 per `1fee1ef2bff` task 4.
+
+## B3. First allocation, SDK correction and guard contract
+
+**Observed.** B0 at `76ce597d24f`. The default gfx1201 allocation
+`pt-smoke-rdna` (68905017, December 17, 22:30:48 PST) exposed two
+Slurm GPU indices. **Refused before dispatch**, exit 1. Both `use` and
+`pids` contain exactly `FileNotFoundError`, not evidence of utilization.
+`tools` reports Ubuntu 24.04, Python 3.12.3, HIP **7.16.26385**, not a
+verified 7.1 installation; no `rocm-smi`, no `.info/version`, no CMake
+or Ninja on that PATH. The job had no command. The idle check stopped
+before `rocminfo` or `rocprofv3` (`orchestration/slurm_worker.py:probe,inventory,main`).
+Private `~/pt-data/codex-burst11/jobs/smoke-rdna/out/receipt.json`
+SHA-256 `5f453a1cedcfc89bd7007c84360df8c4065eeaf5c34e7c504fa7d2779bea135b`.
+No W job attempted. `pt-smoke-cdna` (68905018) still pending at 22:37.
+
+**Claim/command.** Same B0 discovery, now using an explicitly pinned
+ROCm 7.1.0 userspace under the private job root, never a system install.
+Stage the 19 vendor packages and SDK build inputs by file transfer, then
+unpack on exclusive compute allocations with both HIP and ROCR masked.
+ROCm 7.1 Ubuntu 24.04 amd64 `Packages.gz` SHA-256
+`abcb1f1b4df66c0777bb7911bf1229de56144987d00b27ade95e96f23250d055`.
+`bundle/rocm71.lock` contains `SHA256`, two spaces, `Filename`, LF,
+sorted by path for amd-smi-lib, comgr, hip-dev, hip-runtime-amd,
+hipblas-common-dev, hipcc, hsa-rocr-dev, hsa-rocr, rocm-cmake, rocm-core,
+rocm-device-libs, rocm-llvm, rocm-smi-lib, rocminfo, rocprofiler-register,
+rocprofiler-sdk-rocpd, rocprofiler-sdk-roctx, rocprofiler-sdk and roctracer.
+`tools/burst11/sdk.sh` checks the lock, archive digests and build inputs:
+Python 3.12 wheels (CMake 3.31.6, Ninja 1.11.1.4, PyYAML 6.0.2, msgpack
+1.1.1), msgpack-cxx 6.1.0 per `projects/hipblaslt/CMakeLists.txt:FetchContent_Declare`.
+
+```sh
+# As B0, with tools/burst11/sdk.sh staged in bundle/. Fetch each job and
+# check its exit before the dependent step. Separate prefix, not /opt.
+"$runner" submit gfx1201 sdk-runtime --nogpu -- bash ../../bundle/sdk.sh runtime
+export PT_SLURM_ROCM=pt-data/codex-burst11/sdk/opt/rocm-7.1.0
+"$runner" submit gfx1201 inventory-rdna
+"$runner" submit mi300x inventory-cdna
+"$runner" submit gfx1201 sdk-compiler --nogpu -- bash ../../bundle/sdk.sh compiler
+```
+
+**Done.** Version, hashes, idle gate, SMI, counter names, compute and
+memory modes or explicit refusal. Discovery is **not timing admission**.
+S14 Q1/Q2 acknowledged. `1d425e1e136:notes/codex-eval11.md:E41` received
+(D21 now A, L3–7 per `5690380c785:notes/claude-steer-11.md:S14`). Require
+full 304 CU SPX, SKU, actual cap vs pool 750 W, clocks, partition and
+memory mode, runtime, and identical hashed node + GPU from A/A through
+S/T. No borrowing an A/A across nodes. Retain every refusal. W2a kit
+`410a0f6dbe3:tools/cpu11/w2.py:stage` verified against the published
+manifest `21b9d9d319ae9472213427bd5d4ddf8dc86a0fb3e406f61a769f9f3e8ad794f7`.

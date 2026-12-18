@@ -47,7 +47,8 @@ def devices(info, smi, partitions):
         pattern = rf'GPU\[{gpu}\]\s*:\s*'
         cards[gpu] = dict(sku=field(smi, pattern + r'Card SKU:\s*(\S+)'),
                           power_cap_w=field(smi, pattern + r'Max Graphics Package Power \(W\):\s*([\d.]+)', float),
-                          compute_mode=field(partitions, pattern + r'Compute Partition:\s*([A-Z]+)'))
+                          compute_mode=field(partitions, pattern + r'Compute Partition:\s*([A-Z]+)'),
+                          memory_mode=field(partitions, pattern + r'Memory Partition:\s*([A-Z0-9]+)'))
         for clock in ('sclk', 'mclk'):
             cards[gpu][clock + '_mhz'] = field(smi, pattern + clock + r' clock level:.*?\(([\d.]+)MHz\)', float)
     return result, cards
@@ -56,7 +57,7 @@ def devices(info, smi, partitions):
 def inventory(device):
     use = probe('use', 'rocm-smi', '--showuse')
     pids = probe('pids', 'rocm-smi', '--showpidgpus')
-    version = Path('/opt/rocm/.info/version')
+    version = Path(os.environ['ROCM_PATH']) / '.info/version'
     record = dict(id=os.environ['SLURM_JOB_ID'], device=device, idle=idle(use, pids),
                   gpus=os.environ.get('SLURM_JOB_GPUS'), rocm=version.read_text().strip() if version.exists() else None)
     probe('tools', 'bash', '-c', '''for tool in hipcc cmake ninja g++ python3 pip patch ld.lld; do
@@ -65,7 +66,7 @@ def inventory(device):
     if record['idle']:
         agents, cards = devices(probe('info', 'rocminfo'),
                                 probe('cards', 'rocm-smi', '--showproductname', '--showmaxpower', '-c'),
-                                probe('mode', 'rocm-smi', '--showcomputepartition'))
+                                probe('mode', 'rocm-smi', '--showcomputepartition', '--showmemorypartition'))
         record.update(agents=agents, cards=cards)
         expected = 'gfx1201' if device == 'gfx1201' else 'gfx942'
         record['matches'] = bool(agents and all(agent['arch'] == expected and agent['cu'] and
@@ -78,11 +79,17 @@ def main(device, tag, *command):
     if (not os.environ.get('SLURM_JOB_ID', '').isdigit() or os.environ.get('SLURM_JOB_NAME') != 'pt-' + tag
             or os.environ.get('SLURM_JOB_NUM_NODES') != '1' or not os.environ.get('SLURM_JOB_GPUS')):
         sys.exit('expected a single-node pt-* GPU allocation')
-    record = dict(start=utc(), worker=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
+    record = dict(start=utc(), worker=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                  node_sha256=hashlib.sha256(os.environ['SLURMD_NODENAME'].encode()).hexdigest(),
+                  id=os.environ['SLURM_JOB_ID'], device=device, cpu_only=os.environ['PT_CPU_ONLY'] == '1')
     try:
-        record.update(inventory(device))
-        if not record.get('matches'):
-            sys.exit('busy, missing telemetry or wrong device')
+        if record['cpu_only']:
+            if not command or os.getenv('HIP_VISIBLE_DEVICES') != '-1' or os.getenv('ROCR_VISIBLE_DEVICES') != '':
+                sys.exit('CPU-only job needs a masked command')
+        else:
+            record.update(inventory(device))
+            if not record.get('matches'):
+                sys.exit('busy, missing telemetry or wrong device')
         if not command:
             counters = probe('available', 'rocprofv3', '--list-avail')
             names = sorted(set(re.findall(r'^Counter_Name\s*:\s*(\S+)', counters, re.M)))

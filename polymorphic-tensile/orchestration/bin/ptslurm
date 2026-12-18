@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Usage: PT_SLURM_HOST=... ptslurm submit {gfx1201,mi300x,mi325x} TAG [-- CMD ...]
+"""Usage: PT_SLURM_HOST=... ptslurm submit {gfx1201,mi300x,mi325x} TAG [--nogpu] [-- CMD ...]
        PT_SLURM_HOST=... ptslurm {status,fetch} TAG
 
 Optional PT_SLURM_PARTITION, PT_SLURM_NODE, PT_SLURM_CPUS and PT_SLURM_GPUS.
-One private directory per tag. No command = inventory. Use -- env
-HIP_VISIBLE_DEVICES=-1 ... for builds. No login-node execution of CMD.
+PT_SLURM_ROCM optionally selects a private ROCm directory relative to $HOME.
+One private directory per tag. No command = inventory. Use --nogpu for
+CPU-only bootstrapping and builds. No login-node execution of CMD.
 """
 
 import argparse
@@ -44,6 +45,10 @@ def options(device, tag):
 
 def submit(args, command):
     flags = options(args.device, args.tag)
+    profile = os.environ.get('PT_SLURM_ROCM', '')
+    check(not profile or re.fullmatch(r'(?:[a-zA-Z0-9][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9][a-zA-Z0-9_.-]*', profile),
+          'invalid ROCm directory')
+    check(not args.nogpu or command, 'CPU-only jobs require a command')
     argv = shlex.join([*flags, 'batch.sh', args.device, args.tag, *command])
     return f'''set -eu
 umask 077
@@ -51,7 +56,7 @@ mkdir -p {ROOT}
 mkdir {ROOT / args.tag}
 cd {ROOT / args.tag}
 cat >worker.py <<'PT_WORKER_END'
-{WORKER.read_text()}
+{WORKER.read_text().rstrip()}
 PT_WORKER_END
 cat >batch.sh <<'PT_BATCH_END'
 #!/bin/bash
@@ -59,13 +64,15 @@ set -eu
 umask 077
 test "$SLURM_JOB_NAME" = "pt-$2" && test "$SLURM_JOB_NUM_NODES" = 1 || exit 2
 printf '%s\\n' "$SLURM_JOB_ID" > started
+trap 'printf "%s\\n" "$?" > result.tmp; mv result.tmp result' EXIT
 printf '%s\\n' "$SLURMD_NODENAME" > node
-export PATH=/opt/rocm/bin:$PATH LC_ALL=C
-rc=0
-timeout -k 10s 575s python3 -B worker.py "$@" || rc=$?
-printf '%s\\n' "$rc" > result.tmp
-mv result.tmp result
-exit "$rc"
+export PT_CPU_ONLY={int(args.nogpu)} LC_ALL=C
+export ROCM_PATH={('"$HOME"/' + profile) if profile else '/opt/rocm'}
+test -d "$ROCM_PATH"
+export PATH="$ROCM_PATH/bin:$ROCM_PATH/llvm/bin:$PATH"
+export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/llvm/lib${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}"
+if [[ $PT_CPU_ONLY == 1 ]]; then export HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=''; fi
+timeout -k 10s 575s python3 -B worker.py "$@"
 PT_BATCH_END
 job=$({argv})
 printf '%s\\n' "${{job%%;*}}" | tee id
@@ -92,6 +99,7 @@ def main(argv):
         part = actions.add_parser(action)
         if action == 'submit':
             part.add_argument('device', choices=TYPES)
+            part.add_argument('--nogpu', action='store_true')
         part.add_argument('tag')
     split = argv.index('--') if '--' in argv else len(argv)
     args = parser.parse_args(argv[:split])
