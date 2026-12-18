@@ -4472,3 +4472,19 @@ Relayed to C and steering; B's comparison remains separate.
 `--evidence DIR PIN` now reproduces the inventory check with the R290
 manifest SHA-256, rejecting duplicates, links, missing or extra files.
 Masked check: 4,448 files, self-test passed, R290 replay byte-identical.
+
+## R296 — S76 numbers agree; timing is not delivery
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+`8dae1399d78:notes/claude-steer-12.md:2711` and `:2741`: replace
+“delivery yield” and “would ship” with three **timing-rule** wins, no
+emit or apply tested here (F6). One of the three, index 21, was a
+Formocast abstention. At `:2738` the alternative is split 1 only,
+not a test of optimality. Median of T/S from `review13_e3.py:read_run`
+is 1.76918 across all 200, 1.78544 on 195 eligible and 1.85052 on 189
+losses alone. At `:2740` sign adds one match, not zero. Relayed these
+wording corrections; no disagreement on Q1–Q3. Steering confirmed at
+15:12:41 that B had finished before the run; F3 is the independent
+raw replay reconciled with C, not a third calculation by B. R294
+gated only the replication preregistration.
