@@ -1784,3 +1784,22 @@ single B34 prior, in the registered order. First two submitted at B34,
 third at `60733a4fb12`. `C/receipts.py:prior_for`, `C/exposure.py:ledger`:
 pair hashes `9f459683d69b…`, `dd15eb9c71ac…`, `cc183ce65bc4…`.
 No inference, score or fallback from a prefix.
+
+**First barrier.** `a106ec7cd10:orchestration/ledger/ledger.jsonl`,
+`wh-first-04` 68905965, submitted at `60733a4fb12`, pair hash
+`755c2738dae7…`, exit 0 at 01:39:42 PST. `f4c9e57c9e5:notes/codex-review-12.md:R87`
+independently checks all 96 process receipts. Neither an end-of-wave
+receipt nor an intermediate digest suffices for a W result.
+
+**Regression checks at `bddd182587d`.** The eight CPU11 ptq file
+hashes match. Repeated W3a `--check`, the A1 native work and archive
+replays, C1 patterns, W1b complete attempt, W2d and W4h public replays.
+Applied the three B1 patches to just the original three paths from
+`268675db651` in a temporary directory; all bytes match `1b34d993faa`.
+The six cached public inputs still match `W/gfx1260-mock.json:source_sha256`.
+No rebuild. For a reader-only integration check, took the 96 E94
+headers, inserted 144 **synthetic** slots (16 µs event, 1 µs enqueue)
+per phase in `C/wire.py:slots` order and round-tripped through
+`C/witness.py:adapt`, `C/wire.py:receive`, `C/result.py:observations`.
+All 1,344 contrasts and within floors were exactly zero as required
+for constant inputs. No event input, mock scores or files retained.
