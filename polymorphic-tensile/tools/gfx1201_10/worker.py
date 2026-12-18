@@ -76,11 +76,24 @@ def seal():
     subprocess.run([PTQ, 'freeze', PROTOCOL], check=True)
 
 
+def checked_snapshot(label):
+    from gfx1201_10.audit import snapshot
+
+    state = device_check(label, DATA)
+    if state['dxg_holders']:
+        holders = parse((DATA / 'holders' / label).read_bytes())['holders']
+        time.sleep(1)
+        require(all(not Path('/proc', pid).exists() for pid in holders), 'persistent device holder')
+        state['all_exited'] = True
+        state['recheck'] = device_check(label + '-recheck', DATA)
+    snapshot(state)
+    return state
+
+
 def idle(label):
     prior = device_check(label + '-gap', DATA)
     time.sleep(2)
-    state = device_check(label, DATA)
-    require(not state['dxg_holders'], 'device holder; inspect private snapshot before proceeding')
+    state = checked_snapshot(label)
     return dict(state, before_gap=prior)
 
 
@@ -99,35 +112,38 @@ def locked(run, keys, expected):
     directory.mkdir(exist_ok=True)
     destination = RECEIPTS if timed else directory / 'gates.jsonl'
     if timed:
+        from gfx1201_10.audit import prefix
+        from gfx1201_10.release import RELEASE, check, packets
+
         checked(PROTOCOL)
-        seal_commit = git('log', '-1', '--format=%H', '--', str(PROTOCOL))
-        git('merge-base', '--is-ancestor', seal_commit, 'origin/pt/' + SESSION)
-        protocol = parse(PROTOCOL.read_bytes())
-        require(protocol['signatures'] == signatures(DATA, INVENTORY, EXTRA)
-                and protocol['order'] == sha(encode(order(items))), 'probe or panel changed')
-        previous = read_lines(destination) if destination.exists() else []
+        admissions = check(items)
+        previous = prefix(items, admissions)
         pending = [(row['run'], row['id']) for row in previous] + [(run, key) for key in keys]
         require(pending == order(items)[:len(pending)], 'not the registered prefix')
-        require(not previous or previous[-1]['status'] != 'invalid', 'review prior refusal')
     records = []
     with destination.open('a') as stream:
         for key in keys:
             if steering() != expected or time.monotonic() - started > 180:
                 break
             result = dict(run=run, chunk=label, **run_case(directory, items[key], timed, DATA))
+            if timed and result['status'] == 'ok':
+                if packets(items[key], result) != packets(items[key], admissions[key]):
+                    result.update(status='invalid', reason='different packet or output from untimed gate')
             stream.write(line(result))
             stream.flush()
             records.append(result)
-            if result['status'] == 'invalid':
+            if result['status'] != 'ok':
                 break
     require(records, 'empty chunk; check steering')
-    final = device_check(label + '-end', DATA)
+    final = checked_snapshot(label + '-end') if timed else device_check(label + '-end', DATA)
     elapsed = round(time.monotonic() - started, 3)
     meta = dict(chunk=label, run=run, first=records[0]['id'], last=records[-1]['id'], initial=initial, final=final,
                 at=now(), steering=expected, lock_s=elapsed, commit=git('rev-parse', 'HEAD'),
                 statuses=Counter(row['status'] for row in records), receipts_sha256=sha(json_lines(records)))
     if timed:
+        meta['passed_postcheck'] = True
         meta['protocol'] = sha(PROTOCOL.read_bytes())
+        meta['release'] = sha(RELEASE.read_bytes())
         with CHUNKS.open('a') as output:
             output.write(line(meta))
     else:
@@ -135,12 +151,19 @@ def locked(run, keys, expected):
     summary = f"{run} {meta['first']}..{meta['last']} {meta['statuses']['ok']}/{len(records)} gated in {elapsed}s"
     ledger(run, summary, **meta)
     print(summary, flush=True)
-    require(not final['dxg_holders'] and not meta['statuses']['invalid'] and elapsed < 300, 'review chunk')
+    require(meta['statuses'] == {'ok': len(records)} and elapsed < 300, 'review chunk')
 
 
 def run(args):
-    planned = order(forecast())
+    items = forecast()
+    planned = order(items)
     expected = steering()
+    if args.action == 'run':
+        from gfx1201_10.audit import prefix
+        from gfx1201_10.release import check
+
+        admissions = check(items, live=False)
+        prefix(items, admissions)
     while True:
         if args.action == 'pilot':
             phase, keys = 'pilot', args.ids
@@ -149,6 +172,7 @@ def run(args):
             completed = len(read_lines(RECEIPTS)) if RECEIPTS.exists() else 0
             batch = planned[completed:min(args.until, completed + args.batch)]
             if not batch:
+                prefix(items, admissions)
                 return
             phase = batch[0][0]
             keys = [key for current, key in batch if current == phase]
