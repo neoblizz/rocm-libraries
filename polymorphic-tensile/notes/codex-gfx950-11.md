@@ -18,6 +18,21 @@ One outstanding submission, at most ten minutes. Slurm control and
 transfers only on login. Raw logs, job identifiers and placement stay
 private. Any later job needs its own claim, command and steering ack.
 
+```sh
+# PT_SLURM_HOST privately set to the allowed MI355X login.
+bash tools/gfx950_11/inventory.sh submit
+bash tools/gfx950_11/inventory.sh status
+bash tools/gfx950_11/inventory.sh fetch
+```
+
+`c4352337187:orchestration/bin/ptslurm:TYPES,options` lacks MI355X and
+requests a whole node. For inventory use one Slurm GPU for ≤3 minutes,
+the same private submit/status/fetch boundary and the pinned
+`orchestration/slurm_worker.py:idle,devices,hip_identity` (Q1). Match
+the single visible SMI and HIP bus before reading the PCI device ID;
+do not infer it from the family name or the old allocation reported in
+`notes/feature-enable.md:702`. No kernel or timing command is accepted.
+
 **P1.** Count files, solution entries, ExactLogic keys and strata,
 including explicit first refusals, before any draw. Separate default
 GridBased, Equality, other families and all variant directories. For
