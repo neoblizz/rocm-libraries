@@ -19,12 +19,13 @@ from perfwave9 import inventory
 from perfwave9.panel import compact
 
 
-XCOV = 'codex-xcov11'
-PANELS = {'x3f': 'L8', 'x3s': 'L9'}
-PUBLISHERS = dict.fromkeys(PANELS, XCOV)
-ABI = {'L8': 'abi3f', 'L9': 'abi3s'}
+XCOV, TCOV = 'codex-xcov11', 'codex-tcov11'
+PANELS = {'x3f': 'L8', 'x3s': 'L9', 'x4t': 'L11'}
+PUBLISHERS = {'x3f': XCOV, 'x3s': XCOV, 'x4t': TCOV}
+ABI = {'L8': 'abi3f', 'L9': 'abi3s', 'L11': 'abi1'}
 FLOAT = 'b8f23a3e4153cc1f2498685944c410fe5d373c2e'
-EXPOSED = {'x4ta': ('d301f37697156e9b26588655b2b8c1b5e0e99dde', 'codex-tcov11')}
+EXPLICIT = 'cb2a40d867c52d103ecc35e9afff287667842dfc'
+EXPOSED = {'x3sa': ('d829640ce1fb1637dd7fff72440be490a04223fb', 'xcov11')}
 
 
 @lru_cache(maxsize=None)
@@ -34,9 +35,10 @@ def api(owner, revision):
     parent = original.api(original.GRADIENT)
     directory = Path(parent.source.name)
     package = owner.removeprefix('codex-')
+    graph = owner if owner == TCOV else package
     source = directory / 'tools' / package
     require(not source.exists(), 'only one revision per builder in a draw')
-    paths = ['tools/' + package, 'graph/' + package]
+    paths = ['tools/' + package, 'graph/' + graph]
     archive = subprocess.check_output(['git', 'archive', revision, '--', *paths], cwd=ROOT)
     subprocess.run(['tar', '-xf', '-'], cwd=directory, input=archive, check=True)
     sys.path.insert(0, str(directory / 'tools'))
@@ -48,8 +50,11 @@ def api(owner, revision):
         sys.path.pop(0)
     require(all(Path(module.__file__).parent == source for module in modules), 'mixed release implementation')
     census, index, releases, wire = modules
-    census.OUT = directory / 'graph' / package
+    census.OUT = directory / 'graph' / graph
     census.OUTPUT = parent.census.OUTPUT
+    if owner == TCOV:
+        census.RESIDUAL = census.OUT / 'residual-census.json'
+        wire.identity = parent.wire.identity
     wire.ROOT = directory
     return SimpleNamespace(revision=revision, source=parent.source, index=index, releases=releases, census=census,
                            wire=wire, package=package)
@@ -67,7 +72,7 @@ def boundary(target):
 
 
 def provenance(interface, extension):
-    package = getattr(interface, 'package', 'cover11')
+    package = interface.census.OUT.name
     return dict(revision=interface.revision, path=f'polymorphic-tensile/graph/{package}/{extension}-exclusions.json')
 
 
@@ -114,7 +119,7 @@ def joint(blocked, kernels, extents):
 def extra_proofs(blocked, extents, exposed):
     plans = {}
     for tag, (revision, package) in exposed.items():
-        git('merge-base', '--is-ancestor', revision, 'origin/pt/' + package)
+        git('merge-base', '--is-ancestor', revision, 'origin/pt/codex-' + package.removeprefix('codex-'))
         path = f'polymorphic-tensile/graph/{package}/{tag}-plan.json'
         raw = blob(revision, path)
         frame = parse(raw)
@@ -176,14 +181,15 @@ def closure(interfaces, sets, predecessors, exposed):
 
 def material(revision, target):
     parent = original.api(original.GRADIENT)
-    new = api(PUBLISHERS[target], revision)
     predecessors = boundary(PANELS[target])
     interfaces = dict.fromkeys(original.EXTENSIONS, parent)
     sets = original.proof_sets(parent, original.EXTENSIONS, False)
-    names = [name for name in PANELS if (new.census.OUT / (name + '-exclusions.json')).is_file()]
-    require(target in names, 'target not released')
-    interfaces.update(dict.fromkeys(names, new))
-    sets.update(original.proof_sets(new, names, False))
+    for name, pin in {'x3f': FLOAT, 'x4t': EXPLICIT}.items():
+        interface = api(PUBLISHERS[name], pin)
+        interfaces[name] = interface
+        sets.update(original.proof_sets(interface, [name], False))
+    new = interfaces[target]
+    require(new.revision == revision, 'different interface pin')
     blocked, history, codes = closure(interfaces, sets, predecessors, EXPOSED)
     return new, sets, blocked, history, codes
 

@@ -1456,3 +1456,57 @@ in flight. L12 now tcov11. `masked python3 -B -m eval11.shadow`:
 W1 CPU preview only (`3a1b9fb43ac`), 96 disjoint single-start cases
 among 837 supported keys; six empty intersections. W awaits a complete
 exposed pilot. No W forecast window.
+
+## E44. S15 continuation attestation [before recovery]
+
+`masked python3 -B -m eval11.recovery --write` followed by byte replay.
+`graph/eval11/gf-recovery.json` SHA-256
+`6cb6a317589cfa22d3e62ab0dded26fc70c6e29bc13f0c1e67e5e9d4505ac717`.
+All E41 commands, gate digest, probe, release, jobs and forecasts
+unchanged. E42 failure hash and stdout whitelist, all 138 raw digests,
+the private receipts and original ledger prefix checked. No part of
+the earlier acquisition reset. `tools/eval11/recovery.py:attest,prepare,validate`
+quarantines only the authorized pre-GATE file and requires exact
+metadata equality except the new driver and its publication. Both
+publications, the same locked probe command, consecutive offsets and
+the full old prefix are required at audit. Historical source digests
+use the original Git blobs (`local_release.py:contract`), not the
+new controller. The E41 start and original ledger remain untouched.
+
+**Timing intent** E27 `PYTHONPATH=tools python3 -B -m eval11.local_run
+measure` at this push after the idle check; E9 hash-first rule after
+E27 `eval11.local_score seal` only on complete acquisition. Local
+`gpu-lock.sh` chunks; `local_run.py:locked,dispatch` also enforce
+D22 using exact available bytes; emergency stop polled every 100 ms.
+Any further partial process is retained and stops progress; a cut
+after a timed slot makes GF inconclusive. 132 masked tests, Ruff clean.
+
+## E45. L8 registration [X5, before gate or timing]
+
+**P7 opens for codex-xcov11 alone on L8**, +45 minutes from this push.
+E40/E43, X4 `b8f23a3e415`. Two new exposures arrived during the E43
+draft. Recomputed before publication with **six** complete proof
+ledgers (including X4t `cb2a40d867c` instead of its one direct case)
+and `history.extra_proofs.x3sa` from `d829640ce1f`. 140 proof rows
+in all. The two drafts have byte-identical screen, kernels and packer
+input. Only this push registers. `tools/eval11/followup.py:material,closure`:
+joint SHA-256 `0a3cf83e06ebde86c9bc104438683bd40c7d582a285e1b8efb9fec9227b2c372`.
+The trimmed count includes the two X3sa texts as well as those mapped
+in the 124 admitted tables. **0 hits** on all five axes.
+
+`graph/eval11/l8-screen.json:files,reasons,directions`:
+1,633,353 keys, 483,844 eligible, 82/82 eligible file × macro × size
+cells, all four layouts. **2,000** distinct main bodies, 1,567 GA2
+additions, 267 GA3 additions, 166 GA3 removals. GA2 removal untested.
+201 repeats. `graph/eval11/l8-plan.json` SHA-256
+`2740f15bfdf62388ea36dee47ef67e0450793abceffa433830bb3c3ab98b2b55`.
+5,567 serialized invocations, masked CPU versus pool nogpu identical.
+`graph/eval11/l8-packets.tsv` SHA-256
+`2bf89e0028be008ed7ebc1d04b6783f5fd12a120f8a0aee783a850fc1779147f`.
+Jobs and blind gate next, no pool timing without the two origin pushes.
+
+**To tcov11:** L11 request accepted. E43 procedure with `cb2a40d867c
+x4t`, `codex-tcov11/abi1`, E8 file first after L8, draw 9421111,
+bootstrap 11011. Seven arms and unchanged L4 calibration; GA3 Fp8 −
+zero primary, S14 GA2 removals Fp8 − F0 and additions F2+GA3 − Fp8
+secondary, also GA2 F2+GA3 − F0 and − zero if available. No backfill.

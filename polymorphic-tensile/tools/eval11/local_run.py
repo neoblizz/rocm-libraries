@@ -5,6 +5,7 @@ import argparse
 from datetime import datetime
 import fcntl
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -70,9 +71,13 @@ def previous(mode, config):
 
 
 def preflight(mode):
+    from eval11 import recovery
+
     require(not STOP.exists() and not gf.path('commitment.json').exists(), 'stopped or already timed')
     directory = folder(mode)
-    pin = git('rev-parse', 'HEAD')
+    resume = mode == 'measure' and recovery.RECORD.exists()
+    pin = parse(recovery.CONTINUATION.read_bytes())['commit'] if resume and recovery.CONTINUATION.exists() else git(
+        'rev-parse', 'HEAD')
     publication = release.push(gf.PUBLISHER, pin)
     config_raw = verified(gf.path('jobs.json'), pin)
     config = parse(config_raw)
@@ -83,7 +88,7 @@ def preflight(mode):
     if mode == 'measure':
         from eval11 import local_release
 
-        receipt = local_release.check()
+        receipt = local_release.check(parse((directory / 'start.json').read_bytes())['commit'] if resume else None)
         timed.order(receipt, publication)
         for owner, witness in receipt['peers'].items():
             fresh = release.observe(owner, 'GF', witness['revision'])
@@ -97,6 +102,9 @@ def preflight(mode):
                 probe=signatures['probe'], ptq=sha(verified(PTQ, pin)), driver=sha(verified(Path(__file__), pin)),
                 lock=sha(verified(LOCK, pin)), device=GPU)
     start = directory / 'start.json'
+    if resume:
+        recovery.prepare(parse(start.read_bytes()), meta, config)
+        return
     if start.exists():
         prior = parse(start.read_bytes())
         require(dict(prior, publication=publication) == meta, 'resume only the original GF publication')
@@ -127,7 +135,7 @@ def dispatch(mode, phase, case, job, freeze, gates):
                     break
                 except subprocess.TimeoutExpired:
                     payload = None
-                    if STOP.exists() or time.monotonic() >= deadline:
+                    if STOP.exists() or shutil.disk_usage('/').free < 2**30 or time.monotonic() >= deadline:
                         proc.kill()
                         stdout, stderr = proc.communicate()
                         break
@@ -143,6 +151,8 @@ def dispatch(mode, phase, case, job, freeze, gates):
 
 
 def locked(mode, expected):
+    from eval11 import recovery
+
     begin = time.monotonic()
     descriptors = [int(entry.name) for entry in Path('/proc/self/fd').iterdir()
                    if entry.resolve() == Path.home() / 'pt-locks/gpu-local.lock']
@@ -151,6 +161,12 @@ def locked(mode, expected):
     directory = folder(mode)
     start = parse((directory / 'start.json').read_bytes())
     pin = git('rev-parse', 'HEAD')
+    original = start
+    if mode == 'measure' and recovery.CONTINUATION.exists():
+        start = parse(recovery.CONTINUATION.read_bytes())
+        git('merge-base', '--is-ancestor', start['commit'], pin)
+        pin = start['commit']
+        verified(Path(recovery.__file__), pin)
     private = directory / 'bin/ptq'
     require(pin == start['commit'] and start['mode'] == mode and start['probe'] == sha(g1.PROBE.read_bytes())
             and start['driver'] == sha(verified(Path(__file__), pin)) and start['lock'] == sha(verified(LOCK, pin))
@@ -159,7 +175,11 @@ def locked(mode, expected):
     config_raw = verified(gf.path('jobs.json'), pin)
     require(sha(config_raw) == start['jobs_sha256'], 'changed jobs after lock')
     config = parse(config_raw)
-    prior, _, pending = previous(mode, config)
+    prior, ledger, pending = previous(mode, config)
+    if start is not original:
+        recovery.validate(original, start, config, prior, ledger)
+        require(sha(recovery.FAILED.read_bytes()) == parse(verified(recovery.RECORD, pin))['failed_raw'], 'failed raw drift')
+    recovery.headroom()
     gates = None
     if mode == 'measure':
         subprocess.run([PTQ, 'check-frozen', gf.path('release.json')], check=True, stdout=subprocess.DEVNULL)
@@ -178,6 +198,9 @@ def locked(mode, expected):
     with (directory / 'receipts.jsonl').open('ab') as stream:
         for run, case in pending[:BATCH]:
             if run != phase or steering() != expected or STOP.exists() or time.monotonic() - begin > 180:
+                break
+            if not recovery.ready():
+                print('D22: stopped before next case', flush=True)
                 break
             raw = compact(dispatch(mode, phase, case, config['jobs'][case], start['freeze'], gates))
             stream.write(raw)
@@ -204,10 +227,20 @@ def verify(mode, evidence, config, gates=None):
     publication = start['publication']
     require(start['commit'] == publication['revision'] and publication['branch'] == gf.PUBLISHER, 'unpublished run')
     previous_end = release.chronology(publication)[2].timestamp() * 1e9
+    pin = start['commit']
+    if 'continuation' in evidence:
+        from eval11 import recovery
+
+        require(mode == 'measure', 'no S15 exception for gate')
+        resumed = evidence['continuation']
+        restart = recovery.validate(start, resumed, config, records, chunks)
     for chunk in chunks:
+        if 'continuation' in evidence and chunk['offset'] == recovery.OFFSET:
+            require(previous_end < restart, 'recovery chronology')
+            previous_end, pin = restart, resumed['commit']
         for key in ('before_gap', 'initial', 'final'):
             snapshot(chunk[key])
-        require(chunk['kind'] == 'eval11_gf_' + chunk['phase'] and chunk['commit'] == start['commit'] and
+        require(chunk['kind'] == 'eval11_gf_' + chunk['phase'] and chunk['commit'] == pin and
                 chunk['freeze'] == start['freeze'] and 0 < chunk['lock_s'] < 300, 'GF chunk mismatch')
         for item in records[chunk['offset']:chunk['offset'] + chunk['count']]:
             case = item['case']
@@ -235,6 +268,8 @@ def collect(mode):
         result = g1.receive(config['jobs'][item['case']], raw, mode == 'measure')
         require(sha(raw) == item['raw_sha256'] and all(item[key] == value for key, value in result.items()), 'raw drift')
     evidence = dict(schema='eval11/gf-run/1', start=start, chunks=chunks, records=records)
+    if (directory / 'continuation.json').exists():
+        evidence['continuation'] = parse((directory / 'continuation.json').read_bytes())
     gates = None
     if mode == 'measure':
         gates = {item['case']: item['gates'] for item in parse(verified(gf.path('gate.json'), pin))['records']}
@@ -244,14 +279,18 @@ def collect(mode):
 
 
 def main(mode):
+    from eval11 import recovery
+
     expected = steering()
     require(not STOP.exists(), 'local GPU stopped')
+    recovery.headroom()
     subprocess.run(['unshare', '-mc', '--keep-caps', 'sh', '-ec',
                     'mount --bind /dev/null /dev/dxg; test /dev/null -ef /dev/dxg; exec "$@"', 'sh',
                     sys.executable, '-B', '-m', MODULE, mode, '--prepare'], check=True)
     config = parse(gf.path('jobs.json').read_bytes())
     while previous(mode, config)[2]:
         require(steering() == expected and not STOP.exists(), 'check new steering or workstation ban')
+        recovery.headroom()
         subprocess.run([LOCK, '-w', '120', sys.executable, '-B', '-m', MODULE, mode, '--locked', expected], check=True)
         time.sleep(3)
     if mode == 'gate':

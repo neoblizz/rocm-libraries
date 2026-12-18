@@ -80,8 +80,7 @@ def contract(registration, peers, pin):
     graph = parse(blob(peer['revision'], 'polymorphic-tensile/graph/edits/codex-add11-gf-forecast.json'))
     require(graph['predicted_delta']['sha256'] == peer['sha256'] and graph['primary'] == gf.PRIMARY and
             graph['path'] == document['graph_paths']['F0'] and graph['measured_delta'] is None, 'wrong GF graph')
-    files = [PTQ, LOCK, Path(__file__), Path(local_run.__file__), Path(g1.__file__), Path(gf.__file__), Path(release.__file__)]
-    staged = {file.relative_to(ROOT).as_posix(): sha(verified(file, pin)) for file in files}
+    staged = {file.relative_to(ROOT).as_posix(): sha(blob(pin, file.relative_to(ROOT.parent))) for file in files()}
     return dict(schema='eval11/gf-release/1', panel=GROUP, registration=registration, peers=peers, hashes=sources,
                 plan_sha256=plan_sha, packets_sha256=sources['packets.tsv'], gate_sha256=gate_sha, staged=staged,
                 primary=frame['primary'], secondary=frame['secondary'], replicate=frame['replicate'],
@@ -97,8 +96,14 @@ def edit(record, measured=None):
     return result
 
 
+def files():
+    return [PTQ, LOCK, Path(__file__), Path(local_run.__file__), Path(g1.__file__), Path(gf.__file__), Path(release.__file__)]
+
+
 def issue(revision):
     require(not gf.path('commitment.json').exists() and not EDIT.exists() and not FILE.exists(), 'GF already issued')
+    for file in files():
+        verified(file, 'HEAD')
     config = parse(verified(gf.path('jobs.json'), 'HEAD'))
     registration = release.push(gf.PUBLISHER, config['registration'])
     registration['bound_arms_sha256'] = config['bound_map_sha256']
@@ -113,6 +118,8 @@ def issue(revision):
 def check(pin=None):
     if pin is None:
         subprocess.run([PTQ, 'check-frozen', FILE], check=True, stdout=subprocess.DEVNULL)
+        for file in files():
+            verified(file, 'HEAD')
     pin = pin or git('rev-parse', 'HEAD')
     raw = verified(FILE, pin)
     receipt = parse(raw)

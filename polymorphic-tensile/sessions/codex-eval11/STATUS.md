@@ -57,19 +57,20 @@ Done:
 - L12 steering acknowledged: eqcov11, seed 11012, conditional on fresh supply. Steering pause at GF 138, prefix verified.
 - E42 GF stopped at LLVM ENOSPC before first GATE on case 139. Hashes only, retained entire acquisition. S14 L11 secondaries acknowledged.
 - S15 single-case GF exception and D22 acknowledged. E43 L8 protocol and X4ta exclusion, 119-table trimmed audit, W preview, 124 tests. L12 now tcov11.
+- E44 S15 prefix and continuation controls 6cb6a317589c, 132 tests. E45 L8 2,000 registered, 201 repeats, 5,567 launches, includes X3sa and X4t exclusions.
 
 Next:
-- Check L8 draft packets, register and gate. GF E41 prefix-safe continuation under S15. W after pilot.
+- L8 derivative jobs, disjoint scan, blind gate then L11. Start GF per E44. W after W1b pilot.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
-- GF paused for E42 recovery implementation. D22 4 GiB admission, halt under 1 GiB.
+- GF admission subject to S15. No further partial timing permitted. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T22:49:57-08:00
+Last-updated: 2026-12-17T22:55:48-08:00
 
 Summary:
-E43 L8 X3f controls. E40 seeds; 2,000 draft, no registration yet. A, L3–L7 revealed.
-S15 GF recovery approved, 138 verified, 320 pending. No prior timing repeat; no partial scoring.
-D22 4 GiB before launch/chunk, stop below 1 GiB. No local GPU without short locks.
-L9, L11 and tcov11 L12 conditional. W seed 11020 after pilot. P7 still applies.
+E45 L8 registered (2,000). P7 open for xcov11 +45 minutes. Blind gate next.
+S15 E44 GF continuation controls pushed with L8. 138 sealed, 320 pending. D22 in force.
+L11 T2a.2 accepted after L8 gate; L9/L12 conditional. W after W1b. No L10.
+A, L3–7 revealed. No GF or L8 labels. No joint pool HOLDs.

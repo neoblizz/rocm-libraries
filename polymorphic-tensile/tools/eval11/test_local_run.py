@@ -1,10 +1,11 @@
 """Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/eval11/test_local_run.py"""
 
 import subprocess
+from types import SimpleNamespace
 
 import pytest
 
-from eval11 import g1, local_run
+from eval11 import g1, local_run, recovery
 from graph_origami.evidence import sha
 from perfwave9.panel import compact
 
@@ -57,7 +58,8 @@ def test_gf_no_dispatch_without_lock(monkeypatch):
         local_run.locked('gate', local_run.steering())
 
 
-def test_gf_stops_in_flight_and_keeps_the_attempt(tmp_path, monkeypatch):
+@pytest.mark.parametrize('reason', ('marker', 'disk'))
+def test_gf_stops_in_flight_and_keeps_the_attempt(tmp_path, monkeypatch, reason):
     marker = tmp_path / 'stop'
     monkeypatch.setattr(local_run, 'STOP', marker)
     monkeypatch.setattr(local_run, 'folder', lambda mode: tmp_path)
@@ -74,7 +76,10 @@ def test_gf_stops_in_flight_and_keeps_the_attempt(tmp_path, monkeypatch):
 
         def communicate(self, payload=None, timeout=None):
             if timeout:
-                marker.touch()
+                if reason == 'marker':
+                    marker.touch()
+                else:
+                    monkeypatch.setattr(local_run.shutil, 'disk_usage', lambda path: SimpleNamespace(free=2**30 - 1))
                 raise subprocess.TimeoutExpired('probe', timeout)
             return b'interrupted', b''
 
@@ -85,3 +90,27 @@ def test_gf_stops_in_flight_and_keeps_the_attempt(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match='no replacement'):
         local_run.dispatch('gate', 'gate', 'case', {'command': 'sample'}, None, None)
     assert (tmp_path / 'raw/gate-case').read_bytes().startswith(b'interrupted')
+
+
+@pytest.mark.parametrize('tag', ['PACK', 'GATE', 'PAIR', 'SLOT', 'CALLS', 'END'])
+def test_s15_never_quarantines_a_completed_gate_or_timing_even_with_matching_hashes(tag):
+    first = f"DEVICE {' '.join(g1.DEVICE)}\nCASE test\n" + 'ARM\nPICK\nBIND\nSPACE\n' * 3
+    stderr = b'No space left on device'
+    data = first.encode() + b'\nSTDERR\n' + stderr
+    pause = dict(case='test', failed_raw_sha256=sha(data), stderr_sha256=sha(stderr),
+                 stdout_counts=dict(DEVICE=1, CASE=1, ARM=3, PICK=3, BIND=3, SPACE=3, SLOT=0))
+    recovery.interrupted(data, pause)
+    other = data.replace(b'\nSTDERR', tag.encode() + b'\n\nSTDERR')
+    pause.update(failed_raw_sha256=sha(other))
+    pause['stdout_counts'][tag] = 1
+    with pytest.raises(ValueError, match='pre-timing'):
+        recovery.interrupted(other, pause)
+
+
+def test_d22_exact_bytes_not_rounded_gibibytes(monkeypatch):
+    free = SimpleNamespace(free=4 * 2**30)
+    monkeypatch.setattr(recovery.shutil, 'disk_usage', lambda path: free)
+    recovery.headroom()
+    free.free -= 1
+    with pytest.raises(ValueError, match='D22'):
+        recovery.headroom()
