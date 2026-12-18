@@ -177,3 +177,17 @@ the private staged 7.1 export over `sweep12s.transport:stage` input
 matched the S01 packet bytes (`acc969191314…`). All 19 release image
 directories hash-identical to `s01-jobs.json:builds.x1.releases`.
 1,200 first passes and 123 repeats planned; no live launch, no price.
+
+## S7 — conditional M3000108 guard only, not admission
+
+Review R57 acknowledged. `tools/cover11/cpu.sh python3 -B -m sweep12s.stratum`
+→ `graph/codex-sweep12s/s5-guard.json`; `orchestration/bin/ptq freeze`
+before use. `tools/sweep12s/stratum.py:variant,verify` scopes the
+separate worker `ba101da2eb9a…` to `2904c10d8f15…` only; D21 source
+on its own branch remains unchanged. Both historical receipts reproduce
+the same six-device binding (ordinals 2–7), no runtime file hash inferred
+from inventory: the live worker must also hash the staged B3 HIP library.
+16 negative cases refused (including wrong node, PCI revision, runtime,
+clock, mode, cap, SKU and heap); even restored clocks cannot re-include
+SMI 0–1. `tools/sweep12s/transport.py:inventory` requires the published
+68907936 terminal disposition and no primary qualifier before fallback.

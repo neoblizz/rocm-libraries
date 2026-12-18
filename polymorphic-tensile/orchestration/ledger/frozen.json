@@ -183,6 +183,10 @@
     "sha256": "d15b8916dcbaaaf9e931fc01228343dc7376609283413f1e0dd62ed30b28f0b4",
     "time": "2026-12-17T12:52:48.915045-08:00"
   },
+  "polymorphic-tensile/graph/codex-sweep12s/s5-guard.json": {
+    "sha256": "a23b68dd5c3d096d648cfaa6a5e095707edaa8ae3d40ea88070ff59bd663e7f0",
+    "time": "2026-12-18T07:43:53.723440-08:00"
+  },
   "polymorphic-tensile/graph/codex-tcov11/held-l11.json": {
     "sha256": "02e3e8a2353a6f6f9f1b957f4e6c054789f0c05a6a35e772798b27a9649d5205",
     "time": "2026-12-17T23:53:41.647202-08:00"

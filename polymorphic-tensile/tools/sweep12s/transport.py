@@ -15,6 +15,7 @@ from eval12 import preflight
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save
 from sweep12s.register import DATA, OUT, OWN, path, register
+from sweep12s import stratum
 
 
 BURST = 'ca78567dc7e32cc18adfebddea97aa3963fbe940'
@@ -29,7 +30,7 @@ def source(name):
     return subprocess.check_output(['git', 'show', f'{BURST}:polymorphic-tensile/{name}'], cwd=ROOT)
 
 
-def stage(group):
+def stage(group, sku='M3000100'):
     require(Path('/dev/null').samefile('/dev/dxg'), 'mask dxg')
     folder = DATA / 'stage' / group
     folder.mkdir(parents=True, exist_ok=True)
@@ -44,7 +45,7 @@ def stage(group):
             build['input_sha256'] == sha(request) and parse(jobs)['plan_sha256'] == sha(compact(frame)), 'input drift')
     inputs = {'jobs.json': jobs, 'packets.tsv': packets, 'input': request,
               'dispatch.py': verified(ROOT / 'tools/sweep12s/dispatch.py', 'HEAD'),
-              'd21.py': source('tools/burst11/d21.py'), 'w.py': source('tools/burst11/w.py'),
+              'd21.py': stratum.variant(source('tools/burst11/d21.py'), sku), 'w.py': source('tools/burst11/w.py'),
               'perfwave9/worker.py': verified(ROOT / 'tools/perfwave9/worker.py', 'HEAD')}
     for name, raw in inputs.items():
         file = folder / name
@@ -65,11 +66,25 @@ def inventory(spec):
     folder = DATA / tag / 'out' / task
     record = parse((folder / 'receipt.json').read_bytes())
     node = (folder / 'node').read_text().strip()
+    fallback = tag == 's12-inv02'
+    sku = stratum.ALT if fallback else stratum.PRIMARY
     require(re.fullmatch('[a-zA-Z0-9_.-]+', node) and sha(node.encode()) == record['node_sha256'] and
             record['worker'] == sha(source('orchestration/slurm_worker.py')) and record['pci_only'] and
             record['idle'] and record['matches'] and record['id'] == (folder / 'started').read_text().strip() and
-            (folder / 'result').read_text().strip() in ('0', '3'), 'failed inventory')
-    binding = record['binding']
+            (folder / 'result').read_text().strip() in (('1',) if fallback else ('0', '3')), 'failed inventory')
+    if fallback:
+        disposition = parse(verified(OUT / 's12-inv03-disposition.json', OWN))
+        require(disposition['array'] == '68907936' and disposition['terminal'] and
+                not disposition['qualified'], 'S5 conditional approval not active')
+        worker = source('orchestration/slurm_worker.py')
+        tests = verified(OUT / 's5-guard.json', OWN)
+        require(compact(stratum.verify(worker)) == tests, 'S5 guard tests changed')
+        subprocess.run([PTQ, 'check-frozen', OUT / 's5-guard.json'], check=True)
+        binding = stratum.reconstruct(worker, task)
+        require(binding == stratum.reconstruct(worker, str(1 - int(task))), 'different discovery tasks')
+        binding['hip_sha256'] = '3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1'
+    else:
+        binding = record['binding']
     require(binding['node_sha256'] == record['node_sha256'] and binding['cu'] == 304 and
             binding['hip_sha256'] == '3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1'
             and binding['devices'], 'invalid inventory binding')
@@ -77,18 +92,19 @@ def inventory(spec):
         witness = parse((folder / f'pci{index}.json').read_bytes())
         require(card['pci'] == dict(witness, global_pool_kib=201310208) and
                 [witness[key] for key in ('vendor', 'device', 'revision')] == ['0x1002', '0x74a1', '0x00'] and
-                card['sku'] == 'M3000100' and card['power_cap_w'] == 750 and card['runtime'] == 70125424 and
+                card['sku'] == sku and card['power_cap_w'] == 750 and card['runtime'] == 70125424 and
                 card['compute_mode'] == 'SPX' and card['memory_mode'] == 'NPS1', 'D21b refusal')
     return node, binding, sha((folder / 'receipt.json').read_bytes())
 
 
 def prepare(group, kind, spec, tag):
     node, binding, receipt = inventory(spec)
-    files = stage(group)
+    sku = binding['d21b']['sku']
+    files = stage(group, sku)
     command = ['python3', '-B', f'../../stage/{group}/dispatch.py', group, kind]
     plan = dict(schema='sweep12s/job/1', panel=group, kind=kind, commands={tag: command}, files=files,
                 binding=binding, inventory=receipt, ordinals=sorted(binding['devices'], key=int),
-                worker_sha256=sha(source('orchestration/slurm_worker.py')), deadline=DEADLINE,
+                worker_sha256=sha(stratum.variant(source('orchestration/slurm_worker.py'), sku, True)), deadline=DEADLINE,
                 plan_sha256=sha(verified(path(group, 'plan.json'), OWN)))
     if kind == 'timed':
         gate = parse(verified(path(group, 'gate.json'), OWN))
@@ -112,7 +128,9 @@ def submit(group, tag, host, node, plan, file):
     prior = dict(prediction=str(file.relative_to(ROOT.parent)), sha256=sha(compact(plan)), commit=tip)
     (directory / 'prior.json').write_bytes(compact(prior))
     (directory / 'freeze.json').write_bytes(compact(plan))
-    (directory / 'worker.py').write_bytes(source('orchestration/slurm_worker.py'))
+    worker = stratum.variant(source('orchestration/slurm_worker.py'), plan['binding']['d21b']['sku'], True)
+    require(sha(worker) == plan['worker_sha256'], 'unregistered worker')
+    (directory / 'worker.py').write_bytes(worker)
     (directory / 'orchestration/bin').mkdir(parents=True)
     (directory / 'orchestration/bin/ptq').write_bytes(verified(PTQ, tip))
     command = shlex.join(plan['commands'][tag])
