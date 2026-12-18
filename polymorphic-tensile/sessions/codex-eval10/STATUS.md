@@ -32,17 +32,18 @@ Done:
 - E18: G passed on 500; 756+77 complete first-pass/replica checks, no drift. 93.508 s / 14.28% idle. Forced additions: M helps F2 but hurts Fp. 783 smoke tests passed in 114 s.
 - E19–22: S12 supplement and full decisions, all three private and public replays byte-identical, 92 focused and 786 smoke tests passed. E/F/G 1,394 incumbents, 15.90% direct idle over 182.513 s.
 - S17/D12 acknowledged: Panel L, strict GSU, G's nine arms, Fp minus F0 over all priced rows, seed 10034. E23 commits before draw.
+- E24: L census 859/859 files; 180 CU variants excluded. 35,595,928 source keys. 20 GridBased + 10 newly built Equality tables to screen; 2 tests passed.
 
 Next:
-- Map gfx942 logic and runtime support through G, register L and unpriceable census, serialize, blind-gate, check peer by 19:50 PST. All timing before 20:30 PST.
+- Close aliases through G and EqBias; publish L screening and registration, packets, blind admission. Check peer by 19:50 PST. All timing before 20:30 PST.
 
 Blockers:
 - None. L only after an origin-verified forecast, pushed receipt and pool availability.
 
-Last-updated: 2026-12-17T18:01:57-08:00
+Last-updated: 2026-12-17T18:14:14-08:00
 
 Summary:
-S17/D12 accepted: Panel L in progress. Expect graph/eval10/l-* with G-style ST, all nine arms, seed 10034.
-L forecast on origin by 19:50 or no timing. Census ships regardless. No L prices or timings.
-E/F/G: 1,394 kernels, 20 files per steering, 15.90% direct idle. E/F failed, G passed. No S9.4 cell.
-Next: 304-CU library census, disjoint registration, packets and blind gates. 786 smoke tests passed.
+L source census complete: 859 files, 679 non-variant, 368 exact match, 30 to screen. No L prices or timings.
+Builder E24: EqBias release = Equality source (not GridBased). F strided format on ALL L rows, mixed GA2 and GA3.
+E/F/G: 1,394 kernels, 20 files, 15.90% direct idle. E/F failed, G passed. No S9.4 cell.
+Next L draw, packets and gates. Forecast cutoff 19:50 PST. E/F/G smoke 786 passed.

@@ -811,3 +811,50 @@ gates before verifying the peer forecast and issuing a separate release.
 No L timing unless the forecast is on origin by **19:50 PST**; all timing
 must finish before **20:30 PST**, December 17. The builder's exposed-G
 clock check is separate from this evaluation.
+
+## E24. L source coverage and interface [CPU, no prices or GPU calls]
+
+`graph/eval10/l-census.json`, SHA-256
+`eae17b5b0b29272c542c3b98432d4c41208170c4fe94975b41b595d2287bbd55`.
+`tools/eval10/census.py:census,inspect,reason,source_cells` checked each
+Git blob against the pinned aquavanjaram tree. Of 859 files, **180 CU
+variants** (20/38/64/80/152/228 CU: 32/21/20/70/7/30) are listed only.
+Of 679 in `gfx942`, separate 195 FreeSize, 100 StreamK and 16 Experimental
+files from 296 GridBased and 72 Equality files. The latter contain
+**35,595,928** ExactLogic entries across 4,235 file × stratum cells.
+No traffic weighting. `first_exact` gives a source witness, not an
+incumbent launch or a claim of disjointness. Four exact entries in one
+unsupported mixed-type Equality file have ambiguous solution indices;
+the census records no UID or tile for those entries.
+
+Classify by A/B/D types and transpose fields from `ProblemType`, never
+kernel names (`projects/hipblaslt/tensilelite/rocisa/rocisa/include/enum.hpp:DataType`).
+Macro class is area MT0 × MT1 ≤4,096 / ≤16,384 / larger. Use the nine
+`tools/steer8/wave2_sample.py:size_class` bins for max(M,N) and K. First
+unsupported reason among the 368: 8 not strided dense, 20 sparse or
+swizzled, 226 operand/output type, 12 converted MFMA, 23 not XFloat32
+math, 36 scale/auxiliary/amax/gradient ABI, 13 other epilogue ABI.
+**30** reach serialized screening (629 source strata). This is not a
+claim of 30 timed files, nor that other types are impossible to model.
+
+E22 mask: `masked python3 -B -m eval10.census` and
+`masked tools/eval10/equality.sh "$data/eqbias" "$HOME/pt-data/codex-splitcost/build-gfx942" 4`
+on a new output directory. Reuse P1's 20 GridBased tables and add the
+ten compatible Equality tables as **EqBias**. The first CPU build of nine
+omitted the BF16 TN `BiasSB` file; its problem type matches, so rebuild
+all ten before sampling. 95.39 s, 854 generated kernels, 20 helper objects;
+1,096 serialized solutions, 2,095 keys. `tools/perfwave9/inventory.py:index_table,dense_equality`
+verifies the release against source indices, UID inverse and ELF bodies.
+The two XFloat32 TT keys have explicit leading dimensions in source;
+verify all four dense strides before matching the four-field runtime keys.
+
+**Builder interface fixed before L.** Same paths as G with `l-` prefix,
+same strict ST. Use **F's strided wire format for every row** (also for
+batch 1), and `protocol.bind(..., resolve=panel.strict)`. Use
+`Equality` instead of `GridBased` for the source crosswalk **only** on
+`release=EqBias`; the basename alone does not identify a logic file
+(`tools/busyrate9/cohort.py:verify_logic` assumes GridBased). GA2 split 2
+only, GA3 batch 1 and splits 2/4/8, no nonzero A/B hints. Require the same
+MFMA and reducer support as the frozen adapter. One row per body; salt
+`pw10-L-replicate:` per GA × direction (`GA2/g1`, `GA2/g>1`, `GA3/g1`,
+`GA3/g>1`). No intervention substitutions or post-gate replacements.
