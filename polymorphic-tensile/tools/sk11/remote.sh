@@ -26,6 +26,24 @@ export TENSILELITE_GENERATOR_PYTHON_ROOT=$root/$component
 export TENSILELITE_GENERATOR_NATIVE_ROOT=$root/native
 export PYTHONPATH=$host/src/$component/scripts/generator-bootstrap:$TENSILELITE_GENERATOR_PYTHON_ROOT:$TENSILELITE_GENERATOR_NATIVE_ROOT
 export LD_LIBRARY_PATH=$root/native/stinkytofu:$base/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib
+guard() {
+    python3 -c '
+import os, signal, subprocess, sys, time
+from pathlib import Path
+hold = Path.home() / "pt-locks/pool/HOLD"
+if hold.exists():
+    sys.exit(75)
+child = subprocess.Popen(sys.argv[1:], start_new_session=True)
+end = time.monotonic() + 248
+while child.poll() is None:
+    if hold.exists() or time.monotonic() >= end:
+        os.killpg(child.pid, signal.SIGTERM)
+        child.wait(timeout=15)
+        sys.exit(75)
+    time.sleep(0.5)
+sys.exit(child.returncode)
+' "$@"
+}
 case $1 in
     stage)
         cp -arn "$host/src/$component/tensilelite" "$component/"
@@ -45,10 +63,11 @@ PY
         ;;
     generator)
         cmake -S "$host/src/$component/rocisa" -B native -DCMAKE_BUILD_TYPE=Release -DGPU_TARGETS=gfx942 \
-            -DROCM_PATH=/opt/rocm -DCMAKE_CXX_COMPILER=/opt/rocm/bin/amdclang++ \
+            -DROCM_PATH=/opt/rocm -DCMAKE_CXX_COMPILER=/opt/rocm/bin/amdclang++ -DCMAKE_PREFIX_PATH="$root;/opt/rocm" \
+            -DCMAKE_MODULE_PATH="$root/share/rocmcmakebuildtools/cmake" \
             -Dnanobind_DIR="$(python3 -m nanobind --cmake_dir)" -DORIGAMI_ENABLE_FETCH=OFF \
             -DFETCHCONTENT_FULLY_DISCONNECTED=ON -DORIGAMI_ENABLE_NN=OFF >configure.log 2>&1 || { tail -20 configure.log; exit 1; }
-        cmake --build native --target _rocisa --parallel 16 >generator.log 2>&1 || { tail -20 generator.log; exit 1; }
+        guard cmake --build native --target _rocisa --parallel 16 >generator.log 2>&1 || { tail -20 generator.log; exit 1; }
         sha256sum native/rocisa/_rocisa*.so
         python3 -m tensilelite create-library --help > generator.help
         ;;
@@ -62,7 +81,7 @@ PY
         cp "$logic/aquavanjaram_Cijk_${left}_${right}_D_B_UserArgs.yaml" "$folder/library/$family/"
         cd "$folder"
         sha256sum library/$family/*.yaml >logic.sha256
-        python3 -m tensilelite create-library --architecture=gfx942 --cxx-compiler=/opt/rocm/bin/amdclang++ \
+        guard python3 -m tensilelite create-library --architecture=gfx942 --cxx-compiler=/opt/rocm/bin/amdclang++ \
             --jobs=16 "--logic-filter=$family/*" --disable-asm-comments "$PWD/library" "$PWD/Tensile" HIP \
             >build.log 2>&1 || { tail -c 1900 build.log; exit 1; }
         (cd Tensile/library/gfx942; sha256sum *) >device.sha256

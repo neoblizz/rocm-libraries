@@ -42,6 +42,9 @@ REMOTE
         pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout 285 bash polymorphic-tensile/tools/sk11/remote.sh stage" ;;
     generator|library)
         if [[ $1 == library ]]; then [[ $2 =~ ^[NT][NT]$ ]]; else test $# = 1; fi
+        if [[ $1 == generator ]]; then
+            tar -C /opt/rocm -czf - share/rocmcmakebuildtools | pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 tar -xzf -"
+        fi
         pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout -k 5 285 bash -se -- '$1' '${2:-}'" < tools/sk11/remote.sh ;;
     *) echo 'unsupported action' >&2; exit 2 ;;
 esac
