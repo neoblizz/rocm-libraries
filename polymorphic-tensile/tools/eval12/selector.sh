@@ -4,11 +4,13 @@ set -euo pipefail
 test /dev/dxg -ef /dev/null
 root=$(git rev-parse --show-toplevel)
 data="$HOME/pt-data/codex-eval12"
+if [[ $1 == x2v || $1 == x2i ]]; then data="$HOME/pt-data/codex-sweep12p"; fi
 dest="$data/selector-$1"
 scratch=$(mktemp -d "$data/build-XXXXXXXX")
 trap 'rm -r -- "$scratch"' EXIT
 case "$1" in
     x1) tools/cover11/prepare.sh "$scratch/source" abi1 >/dev/null ;;
+    x2v|x2i) tools/cover11/prepare.sh "$scratch/source" "abi${1#x}" >/dev/null ;;
     x3s|x3f) tools/xcov11/prepare.sh "$scratch/source" "abi${1#x}" >/dev/null ;;
     *) exit 2 ;;
 esac
