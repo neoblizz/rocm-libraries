@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: BENCH
 
 Done:
 - Read session contract on base 117f0c31d76. No prior local status, remote session branch or steering file at setup.
@@ -45,17 +45,18 @@ Done:
 - E34: L2 registered 2,000 through L, 24 files, 240 cells. 4,013 CPU packets and 202 replicas. Two-file plan, 15 tests clean, S24 current.
 - Registration df5e1a39ac8 and L2 input reproduced exactly; 2,000 jobs 2bf1165a7d14… using identical L releases. 109 focused tests passed. S24 current.
 - E35: L2 blind gates on 71679bda6fb complete. 2,000/2,000 bindings, 16,000 checks, 0 refusals. All locks released. Replay SHA 66afdf31680f… .
+- E36: Verified 8d626dcf891 on origin at 19:13:10 and 19:13:38, pushed 19:11:59 PST. 2,000 priced, all 4,000 bills and 276 strata checked. Receipt 6276a08c3dbf… frozen. 112 tests passed. S24 current.
 
 Next:
-- Validate E33 regularity checks, verify L2 peer publication by 19:55, then receipt, timing and labels. Finish timing before 20:30 PST.
+- Verify receipt on origin and pool availability. One L2 timing session before 20:30, then audit, labels and E33 regularity.
 
 Blockers:
-- None. S24 current. No L2 forecast or timing at admission.
+- None. S24 current. Require published evaluator receipt and free pool.
 
-Last-updated: 2026-12-17T19:07:13-08:00
+Last-updated: 2026-12-17T19:14:18-08:00
 
 Summary:
-L2 ADMITTED: 2000/2000; 16,000 clean checks. Hash l2-plan.json ALONE; verify kernels_sha256 then load l2-kernels.json (E34).
-L wire. 2,000 cases: GA2 adds 13, GA3 adds 1561 / removes 426. Two outside_profile. 202 replicas pw10-L2-replicate:.
-24 files, 240/245 eligible cells. All 4013 packets verified, NO timing. Ready for builder freeze. S24 cutoff 19:55.
+L2 RELEASE. Peer 8d626dcf891 pushed 19:11:59 before cutoff, SHA f968832a12b8… verified. Receipt 6276a08c3dbf… .
+2,000/2,000 priced; GA2 adds 13, GA3 adds 1561 / removes 426. Two native fallbacks. 202 replicas. No timing yet.
+24 files, 240/245 eligible cells. 1,574 additions for descriptive workspace check. Next locked L2 session.
 E/F/G/L: 2,394 distinct kernels, 26 files, 264.307 s / 15.34% idle. No S9.4. Smoke 799 passed.

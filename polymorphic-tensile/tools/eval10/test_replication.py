@@ -1,10 +1,12 @@
 """Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/eval10/test_replication.py"""
 
 from collections import Counter
+from datetime import timedelta
 
+import numpy as np
 import pytest
 
-from eval10 import gate, library, panel, release
+from eval10 import gate, library, panel, release, score, timed
 from graph_origami.evidence import parse, sha
 from perfwave9.panel import IDENTITY
 from perfwave9.panel_d import token
@@ -77,3 +79,37 @@ def test_priority_tracks_both_axes_and_refuses_same_problem():
     prior = [dict(common, logic_file='file', stratum='seen')]
     assert library.next_incumbents(options, prior) == [rare, another, common]
     assert library.next_incumbents(options, prior, limit=2) == [rare, another]
+
+
+def test_l2_has_its_own_origin_cutoff_and_uses_only_the_l2_forecast():
+    assert timed.forecasts('L2').keys() == {'L2'}
+    deadline = timed.L_FORECAST + timedelta(minutes=5)
+    assert timed.DEADLINES['L2'] == deadline
+    timed.forecast_cutoff('L2', dict(pushed=deadline.isoformat()))
+    with pytest.raises(ValueError, match='late L2 forecast'):
+        timed.forecast_cutoff('L2', dict(pushed=(deadline + timedelta(seconds=1)).isoformat()))
+    assert panel.L2_KERNELS in timed.inputs('L2')
+    assert score.PRIMARY['L2'] == ('Fp', 10036) and score.METHODS['L2'] == score.METHODS['L']
+    assert score.library_refills([], group='L2')['composition_secondary']['seed'] == 10036
+
+
+def test_s24_resampling_reranks_ties_in_each_draw():
+    triples = np.array([[4, 8, 9], [1, 1, 3], [6, 1, 6], [8, 2, 9], [4, 9, 3]])
+    draws = triples[[[0, 0, 1, 2, 3], [1, 1, 2, 3, 4], [0, 0, 0, 2, 4]]]
+    for sample, result in zip(draws, score.correlations(draws)):
+        expected = [score.spearman(sample[:, 0], sample[:, field]) for field in (1, 2)]
+        assert result == pytest.approx(expected)
+
+
+def test_regularity_uses_both_modes_raw_added_time_and_only_first_pass_additions():
+    rows = [dict(ga=2 if index % 2 else 3, natural=1, parts=2, workspace_bytes=[0, 1024 * index],
+                 first=dict(median_us=[100 - index, 100 + index]), repeat=dict(median_us=[2, 1]))
+            for index in range(1, 41)]
+    result = score.regularity([*rows, dict(natural=2, parts=1)])
+    assert result['n'] == 40 and result['seed'] == 10036 and result['draws'] == 10000
+    assert result['confirmed'] and result['added_workspace_bytes']['interval95'] == [1, 1]
+    assert result['base_us']['interval95'] == [-1, -1]
+    constant = score.regularity([dict(row, workspace_bytes=[0, 256]) for row in rows])
+    assert constant['confirmed'] is None and not constant['added_workspace_bytes']['defined_draws']
+    with pytest.raises(ValueError, match='not an L2 addition'):
+        score.regularity([dict(rows[0], parts=4), *rows])

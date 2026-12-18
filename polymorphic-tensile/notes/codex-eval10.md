@@ -1276,3 +1276,38 @@ or prices. E3 limitations apply. No device contention at preflight or
 postflight and all locks released. Replay identical, gate SHA-256
 `66afdf31680f68698d3176eabc26048e0a33f87dbf315cabe8a2e36c42fc479d`.
 Not a release; require origin forecast and pushed receipt as in E33.
+
+## E36. L2 receipt [verified before timing]
+
+E35 on origin at `20c16969370` 19:07:19 PST. `tools/eval10/score.py:correlations,regularity`
+implements E33. Synthetic checks include within-resample ties, constant
+rank, both GA modes and exclusion of removals and repeats. On **exposed
+L only**, 707 additions, the implementation reproduced the motivating
+ρ values (.89417 workspace, .68130 base; `39742e0ad3c:notes/codex-ga3-10.md:§19`).
+Not an L2 result. L's original release and score still replay exactly.
+112 focused tests passed under the E22 mask; Ruff and shell syntax clean.
+
+`8ed5a2d22f0:graph/ga3-10/l2-admission.json` SHA-256
+`ef61e8102aea79a45ba55c5c07e748ff35b34f4c2a21f366d759331e8cc9facc`
+matches E34–35. `tools/eval10/release.py:check_library_admission,library,project`
+rejects a changed kernel directory and verifies all three publication
+wrappers, the unchanged G and L adapter path, history through L, the
+two-part registration, all nine arms and **4,000** endpoint bills.
+
+Peer `8d626dcf891d90c11c74d9729397c5d671bde838` committed 19:11:54,
+**pushed 19:11:59 PST**, live publication verified 19:13:10 and at
+issue 19:13:38. `graph/ga3-10/held-l2.json` SHA-256
+`f968832a12b828641625e00bbd7d1591240aed975756acd795e07701d0868c70`;
+component stream `1712537f27f7f30b78328e8332c9697346795f0655322a131d990468d60c0165`.
+All 2,000 priced, zero refusals; all 276 nonempty file × stratum ×
+GA/direction counts agree with the peer's `graph/edits/codex-ga3-10-l2-forecast.json:coverage`.
+The two out-of-profile helpers retain native service. In GA2 addition,
+GA3 addition, GA3 removal order, Fp differs from F0 on 2/664/150; M
+changes both F2 and Fp on 3/1,308/0. No price-based filtering.
+
+E11 issue commands with `L2 --issue 8d626dcf891`, E28 timing checks with
+the S24 peer deadline. `graph/eval10/l2-coverage.json` SHA-256
+`015ec8039f7069801d74e50ea99c4d1c7cbc705e3ced0ecc58d1d376cd60e95f`;
+`graph/eval10/l2-release.json` ptq freeze SHA-256
+`6276a08c3dbf8a5a05876dfeb2ddcf0f8182d40d24f7489edf787e3daf047521`.
+No L2 timing until this receipt is independently verified on origin.

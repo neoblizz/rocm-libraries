@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.timed stage|run E|F|G|L NEW_DIR"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.timed stage|run E|F|G|L|L2 NEW_DIR"""
 
 import argparse
 from datetime import datetime
@@ -27,9 +27,11 @@ ARCHIVED = {'E': 'ccb1fd674158360414f162cacf345bb8b18bf73e',
 GATES = {'E': 'f7e67f00e5b0f8056808d45412de1d173c26657113980c9c47828a64006dace8',
          'F': 'eef5bd48ea04eeba3a9a85303c321d4598e73f9d883eb8349ed7b22a6cab9462',
          'G': '52362dbc38caa116c08d501bd18d7f31a10fffd76b32db06cbb1f55204b9faa7',
-         'L': '05bd71e2dbfa25a1b43c63ba86f8a9a3b0f70e07f540a258254046652b56cc0b'}
+         'L': '05bd71e2dbfa25a1b43c63ba86f8a9a3b0f70e07f540a258254046652b56cc0b',
+         'L2': '66afdf31680f68698d3176eabc26048e0a33f87dbf315cabe8a2e36c42fc479d'}
 CUTOFF = datetime.fromisoformat('2026-12-17T20:30:00-08:00')
 L_FORECAST = datetime.fromisoformat('2026-12-17T19:50:00-08:00')
+DEADLINES = {'L': L_FORECAST, 'L2': datetime.fromisoformat('2026-12-17T19:55:00-08:00')}
 CLOCK_MARGIN_S = 120
 
 
@@ -41,8 +43,10 @@ def inputs(group):
     plan = worker.RECORDS / 'e-plan.json' if group == 'E' else path(group, 'plan.json')
     scripts = [ROOT / 'tools/eval10' / (name + '.py') for name in ('timed', 'release', 'score', 'panel', 'audit', 'report')]
     prior = [path('E', 'score.json'), path('E', 'release.json')] if group == 'F' else []
-    if group == 'L':
-        prior = [path(group, item + '.json') for item in ('census', 'screen', 'coverage')]
+    if group in DEADLINES:
+        prior = [path('L', 'census.json'), path(group, 'screen.json'), path(group, 'coverage.json')]
+    if group == 'L2':
+        prior.extend([path(group, 'kernels.json'), path('L', 'screen.json')])
     return [*gate.files(group), PTQ, plan, path(group, 'packets.tsv'), path(group, 'gate.json'),
             ROOT / 'tools/perfwave9/trace.py', *scripts, *prior]
 
@@ -63,8 +67,8 @@ def forecasts(group):
 
 
 def forecast_cutoff(group, peer):
-    if group == 'L':
-        require(datetime.fromisoformat(peer['pushed']) <= L_FORECAST, 'late L forecast')
+    if group in DEADLINES:
+        require(datetime.fromisoformat(peer['pushed']) <= DEADLINES[group], f'late {group} forecast')
 
 
 def launch_window(now):
@@ -118,7 +122,7 @@ def ordering(group, receipt, publication):
                 and receipt['peer'] == gate.read(path('E', 'release.json'))['peer'], 'S1.1 prerequisite')
     else:
         require(receipt['e_scored'] is None, 'unexpected prior panel')
-    if group == 'L':
+    if group in DEADLINES:
         launch_window(datetime.fromisoformat(publication['verified_at']).timestamp())
 
 
@@ -153,7 +157,7 @@ def stage(group, folder):
     from perfwave9.stage import snapshot
 
     require(group not in ARCHIVED and group in GATES, 'already measured or not admitted')
-    if group == 'L':
+    if group in DEADLINES:
         launch_window(datetime.now().timestamp())
     pin = output('git', 'rev-parse', 'HEAD')
     released = publication(OWN, pin)
@@ -171,7 +175,7 @@ def stage(group, folder):
 def run(args):
     group = args.mode
     args.timed, args.lane, args.gpus = True, group.lower(), gate.GPUS
-    if group == 'L':
+    if group in DEADLINES:
         launch_window(datetime.now().timestamp() + CLOCK_MARGIN_S)
         args.batch_deadline = CUTOFF.timestamp() - CLOCK_MARGIN_S
     config, publication, forecast = check(group)

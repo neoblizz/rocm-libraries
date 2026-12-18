@@ -20,12 +20,15 @@ from splitx.score import finite
 METHODS = {'C': nested.METHODS, 'E': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+GA3', 'zero'),
            'F': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+M', 'zero'),
            'G': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+GA3', 'Fp+M', 'zero')}
-METHODS['L'] = METHODS['G']
-PRIMARY = {'C': ('F2', 9315), 'E': ('F2+GA3', 10030), 'F': ('F2', 10031), 'G': ('Fp', 10032), 'L': ('Fp', 10034)}
-REFILL = {'E': 'F2+GA3', 'F': 'F2+M', 'G': 'F2+GA3', 'L': 'F2+GA3'}
+METHODS['L'] = METHODS['L2'] = METHODS['G']
+PRIMARY = {'C': ('F2', 9315), 'E': ('F2+GA3', 10030), 'F': ('F2', 10031), 'G': ('Fp', 10032),
+           'L': ('Fp', 10034), 'L2': ('Fp', 10036)}
+REFILL = {'E': 'F2+GA3', 'F': 'F2+M', 'G': 'F2+GA3', 'L': 'F2+GA3', 'L2': 'F2+GA3'}
 F_CELLS = ('batch/g1', 'batch/g>1', 'large/g1', 'large/g>1')
 G_CELLS = {'GA3/g1': 128, 'GA3/g2': 128, 'GA3/g4': 128, 'GA3/g8': 116, 'GA3/forced4': 128, 'GA3/forced8': 128}
 L_CELLS = {'GA2/g1': 57, 'GA2/g>1': 0, 'GA3/g1': 650, 'GA3/g>1': 293}
+L2_CELLS = {'GA2/g1': 13, 'GA2/g>1': 0, 'GA3/g1': 1561, 'GA3/g>1': 426}
+LIBRARY_CELLS = {'L': L_CELLS, 'L2': L2_CELLS}
 
 
 def direction(row):
@@ -176,7 +179,7 @@ def restricted(group, rows):
         prices = row['predicted_pct']
         moved = prices[REFILL[group]] != prices['F2']
         require(not moved or row['natural'] == 1 and prices[REFILL[group]] > prices['F2'], 'wrong refill direction')
-        if group in ('G', 'L'):
+        if 'Fp+M' in METHODS[group]:
             require((prices['Fp+M'] != prices['Fp']) == moved and prices['Fp+M'] >= prices['Fp'],
                     'inconsistent composition support')
         if moved:
@@ -185,7 +188,7 @@ def restricted(group, rows):
                   status='restricted, defined from predictions before labels' if changed else
                          'M not exercised (0 by construction)' if rows else 'no observations',
                   refill=held_test(changed, group, secondary=True))
-    if group in ('G', 'L'):
+    if 'Fp+M' in METHODS[group]:
         result['composition'] = contrast_test(changed, 'Fp+M', 'Fp', PRIMARY[group][1])
     return result
 
@@ -203,7 +206,7 @@ def confirmation_population(labels):
     return rows
 
 
-def library_strata(labels):
+def library_strata(labels, group='L'):
     result = {}
     for field in ('dtype', 'input_output', 'layout', 'size_class', 'macro_class'):
         levels = sorted({row[field] for row in labels})
@@ -213,20 +216,58 @@ def library_strata(labels):
         groups = {}
         for level in levels:
             subset = [row for row in labels if row[field] == level]
-            groups[level] = dict(**describe(subset, METHODS['L']), primary_contrast=held_test(subset, 'L'))
+            groups[level] = dict(**describe(subset, METHODS[group]), primary_contrast=held_test(subset, group))
         require(sum(item['n'] for item in groups.values()) == len(labels), 'unreported library stratum')
         result[field] = groups
     return result
 
 
-def library_refills(rows, comparisons=None):
-    support = restricted('L', rows)
-    refill = held_test(rows, 'L', comparisons, secondary=True)
-    composition = contrast_test(rows, 'Fp+M', 'Fp', PRIMARY['L'][1], comparisons)
+def library_refills(rows, comparisons=None, group='L'):
+    support = restricted(group, rows)
+    refill = held_test(rows, group, comparisons, secondary=True)
+    composition = contrast_test(rows, 'Fp+M', 'Fp', PRIMARY[group][1], comparisons)
     if not support['changed']:
         for test in (refill, composition):
             test.update(status=support['status'], upper_below_zero=None)
     return dict(key_secondary=refill, composition_secondary=composition, restricted=support)
+
+
+def correlations(triples):
+    from scipy.stats import rankdata
+
+    ranks = rankdata(triples, method='average', axis=-2) - (triples.shape[-2] + 1) / 2
+    products = (ranks[..., :1] * ranks[..., 1:]).sum(axis=-2)
+    squared = np.square(ranks).sum(axis=-2)
+    norm = np.sqrt(squared[..., :1] * squared[..., 1:])
+    return np.divide(products, norm, out=np.full_like(products, np.nan), where=norm > 0)
+
+
+def regularity(labels):
+    values = []
+    for row in labels:
+        if row['natural'] != 1:
+            continue
+        before, after = row['first']['median_us']
+        original, edited = row['workspace_bytes']
+        require(row['parts'] == 2 and edited > original == 0 and min(before, after) > 0, 'not an L2 addition')
+        values.append((after - before, edited - original, before))
+    triples = np.asarray(values, dtype=float)
+    require(len(triples) > 1 and np.isfinite(triples).all(), 'missing addition pairs')
+    seed = PRIMARY['L2'][1]
+    generator = np.random.default_rng(seed)
+    points = correlations(triples)
+    draws = np.concatenate([correlations(triples[generator.integers(len(values), size=(100, len(values)))])
+                            for _ in range(100)])
+    result = dict(n=len(values), seed=seed, draws=len(draws), population='all L2 1->2 rows in plan order',
+                  metric='Spearman rho with reranked ties; first-pass median_us[T] - median_us[S]',
+                  rule='descriptive only; workspace lower 2.5th percentile > 0.5')
+    for name, point, sample in zip(('added_workspace_bytes', 'base_us'), points, draws.T):
+        defined = np.isfinite(sample)
+        result[name] = dict(rho=float(point) if np.isfinite(point) else None, defined_draws=int(defined.sum()),
+                            interval95=np.quantile(sample, [.025, .975]).tolist() if defined.all() else None)
+    interval = result['added_workspace_bytes']['interval95']
+    result['confirmed'] = interval[0] > .5 if interval else None
+    return result
 
 
 def evaluate(group, labels):
@@ -236,15 +277,15 @@ def evaluate(group, labels):
     sample = confirmation_population(labels) if group == 'G' else labels
     comparisons = paired(sample, methods, seed)
     drifts = [row['drift_log'] for row in labels if row['repeat']]
-    cells = {'F': F_CELLS, 'L': L_CELLS}.get(group, sorted({row['cell'] for row in labels}))
+    cells = {'F': F_CELLS, **LIBRARY_CELLS}.get(group, sorted({row['cell'] for row in labels}))
     strata = {}
     for cell in cells:
         subset = [row for row in labels if row['cell'] == cell]
         strata[cell] = describe(subset, methods, eligible=group != 'C', stock_coverage=group == 'F')
         if group != 'C':
             strata[cell]['primary_contrast'] = held_test(subset, group)
-            if group == 'L':
-                strata[cell].update(library_refills(subset))
+            if group in LIBRARY_CELLS:
+                strata[cell].update(library_refills(subset, group=group))
             else:
                 strata[cell]['key_secondary'] = (restricted(group, subset) if group == 'G'
                                                   else held_test(subset, group, secondary=True))
@@ -266,12 +307,14 @@ def evaluate(group, labels):
         secondary = dict(key_secondary=restricted(group, sample),
                          population='500 E-like rows only; forced4 and forced8 separate; drift from all 77 repeats')
         require(secondary['key_secondary']['changed'] == 113, 'G primary refill support')
-    elif group == 'L':
-        require({cell: item['n'] for cell, item in strata.items()} == L_CELLS and
+    elif group in LIBRARY_CELLS:
+        require({cell: item['n'] for cell, item in strata.items()} == LIBRARY_CELLS[group] and
                 all(row['parts'] == (2 if row['natural'] == 1 else 1) and row['cell'] == direction(row)
-                    for row in labels), 'different L populations')
-        secondary = dict(**library_refills(sample, comparisons), strata=library_strata(labels),
-                         population='all priced L incumbents; S9.4 only in GA x direction cells; unadjusted secondaries')
+                    for row in labels), 'different library populations')
+        secondary = dict(**library_refills(sample, comparisons, group), strata=library_strata(labels, group),
+                         population=f'all priced {group} incumbents; S9.4 only in GA x direction cells; unadjusted secondaries')
+        if group == 'L2':
+            secondary['regularity'] = regularity(labels)
         for family in ('GridBased', 'Equality'):
             slices[family] = [row for row in labels if row['family'] == family]
         slices['R17_supported'] = [row for row in labels if row['ga'] == 2 and not row['native_fallback']]

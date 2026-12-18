@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.release E|F|G|L [--issue BUILDER_COMMIT]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.release E|F|G|L|L2 [--issue BUILDER_COMMIT]"""
 
 import argparse
 from collections import Counter
@@ -26,7 +26,10 @@ WRAPPER = 'c17c3c60cfd7fa4ca8369c3078604bf639da1df6'
 G_ADMISSION = 'fd1a4fa51f39ecb36c83fb070cd7593d4d8e52b6'
 G_FORECAST = '31ce5fd73170eb2ec21ff6cf49c31b7e9010411b'
 L_ADMISSION = '19e155a56daf00c58ca39f475decf4ba9f97e4b6'
-BLIND = {'E': '749d0a976ef', 'F': '02b0700c7d6', 'G': '7e93a8b066e', 'L': '02708b6eb3b'}
+L_FORECAST = 'f2f2d1aa58be24794de81e72d964e412ce9e2f55'
+L2_ADMISSION = '8ed5a2d22f029925c373b3223d36072218e9fbb6'
+ADMISSIONS = {'G': G_ADMISSION, 'L': L_ADMISSION, 'L2': L2_ADMISSION}
+BLIND = {'E': '749d0a976ef', 'F': '02b0700c7d6', 'G': '7e93a8b066e', 'L': '02708b6eb3b', 'L2': '20c16969370'}
 
 
 def publication(branch, revision):
@@ -52,7 +55,7 @@ def joint(revision, group='E'):
     peer = publication(timed.PEER, revision)
     timed.forecast_cutoff(group, peer)
     pin = peer['revision']
-    git('merge-base', '--is-ancestor', {'G': G_ADMISSION, 'L': L_ADMISSION}.get(group, MODEL), pin)
+    git('merge-base', '--is-ancestor', ADMISSIONS.get(group, MODEL), pin)
     added = git('diff', '--name-only', '--diff-filter=A', pin + '^', pin).splitlines()
     expected = timed.forecasts(group)
     require(set(expected.values()) <= set(added), 'need the complete forecast in one new publication')
@@ -91,7 +94,7 @@ def fallback_reasons(frame, packets):
 
 def native_fallback(frame, packets):
     reasons = fallback_reasons(frame, packets)
-    require(len(reasons) == {'F': 50, 'L': 12}[frame['cohort']], 'R17 support drift')
+    require(len(reasons) == {'F': 50, 'L': 12, 'L2': 2}[frame['cohort']], 'R17 support drift')
     return sorted(reasons)
 
 
@@ -195,7 +198,7 @@ def confirmation(held, revision, frame, images, config):
 
 
 def check_library_admission(proof, frame, images, config, reasons):
-    rows = frame['rows']
+    group, rows = frame['cohort'], frame['rows']
     cells = Counter(panel.category(row) for row in rows)
     post = {}
     for row in rows:
@@ -205,50 +208,65 @@ def check_library_admission(proof, frame, images, config, reasons):
             vector = math.gcd(cell['M'], 4) if cell['M'] * cell['N'] > 2048 else 1
             post[case] = dict(arm='T', vector=vector, groups=helper['groups'], packet=helper['sha'],
                               fallback=reasons.get(case))
-    require(proof['peer'] == git('rev-parse', BLIND['L']) and proof['inherited'] == JOINT and proof['strided']
-            and proof['exclusions']['l_history_sha256'] == sha(encode(frame['history']))
+    expected = {'L': {'different_helper': 8, 'outside_profile': 4}, 'L2': {'outside_profile': 2}}
+    require(proof['peer'] == git('rev-parse', BLIND[group]) and proof['inherited'] == JOINT and proof['strided']
+            and proof['exclusions'][group.lower() + '_history_sha256'] == sha(encode(frame['history']))
             and proof['raw_packets'] == sha(compact(images)) and proof['replicate'] == config['replicate']
             and proof['mbsk'].keys() == {row['id'] for row in rows if row['ga'] == 3} and not any(proof['mbsk'].values())
-            and proof['logic_files'] == len({row['logic_file'] for row in rows}) == 26
-            and proof['cells'] == cells == +Counter(score.L_CELLS) and proof['post'] == post
-            and proof['native_fallback'] == reasons and Counter(reasons.values()) == {'different_helper': 8,
-                                                                                     'outside_profile': 4},
-            'different L exposure, schedule or helper support')
+            and proof['logic_files'] == len({row['logic_file'] for row in rows}) == {'L': 26, 'L2': 24}[group]
+            and proof['cells'] == cells == +Counter(score.LIBRARY_CELLS[group]) and proof['post'] == post
+            and proof['native_fallback'] == reasons and Counter(reasons.values()) == expected[group],
+            'different library exposure, schedule or helper support')
+    if group == 'L2':
+        require(proof['predecessor'] == L_FORECAST and proof['kernels_sha256'] == frame['kernels_sha256']
+                and proof['exclusions']['including_l_sha256'] == frame['history']['including_l_sha256'],
+                'different L2 kernel directory or exposure')
 
 
 def library(held, revision, frame, images, config, packets):
-    reference = parse(timed.blob(G_FORECAST, timed.FORECASTS['G']))
+    group = frame['cohort']
+    predecessor, pin = ('L', L_FORECAST) if group == 'L2' else ('G', G_FORECAST)
+    reference = parse(timed.blob(pin, timed.FORECASTS[predecessor]))
     require(all(held[key] == reference[key] for key in ('inherited', 'adapter', 'ops', 'graph_paths', 'methods',
                                                        'wrapper', 'decoder', 'fallback', 'units', 'term')),
-            'changed G adapter or composition')
-    for names, field, pin in [(('confirm.py', 'confirm.sh'), 'wrapper', WRAPPER),
-                              (('library.py', 'library.sh'), 'library_wrapper', L_ADMISSION)]:
-        for name in names:
+            'changed adapter or composition')
+    wrappers = [('confirm', 'wrapper', WRAPPER), ('library', 'library_wrapper', L_ADMISSION)]
+    extra = {}
+    if group == 'L2':
+        wrappers.append(('replicate', 'replication_wrapper', L2_ADMISSION))
+        require(held['predecessor'] == L_FORECAST and held['library_wrapper'] == reference['library_wrapper']
+                and held['kernels_sha256'] == frame['kernels_sha256'] and held['regularity'] == frame['regularity'],
+                'changed L2 registration or regularity test')
+        extra = {key: held[key] for key in ('predecessor', 'kernels_sha256', 'regularity')}
+    for stem, field, wrapper_pin in wrappers:
+        for name in (stem + '.py', stem + '.sh'):
             path = 'polymorphic-tensile/tools/ga3_10/' + name
-            require(sha(timed.blob(revision, path)) == held[field][name] == sha(timed.blob(pin, path)),
-                    'changed L wrapper: ' + name)
-    path = 'polymorphic-tensile/graph/ga3-10/l-admission.json'
+            require(sha(timed.blob(revision, path)) == held[field][name] == sha(timed.blob(wrapper_pin, path)),
+                    'changed publication wrapper: ' + name)
+    path = f'polymorphic-tensile/graph/ga3-10/{group.lower()}-admission.json'
     raw = timed.blob(revision, path)
     proof = parse(raw)
     reasons = fallback_reasons(frame, packets)
     check_library_admission(proof, frame, images, config, reasons)
-    require(raw == timed.blob(L_ADMISSION, path) and sha(raw) == held['disjoint_sha256']
+    require(raw == timed.blob(ADMISSIONS[group], path) and sha(raw) == held['disjoint_sha256']
             and all(held[key] == proof[key] for key in ('plan', 'plan_sha256', 'peer', 'peer_sha256', 'decoder', 'cells'))
-            and not held['refusals'] and held['primary_stratum'] == 'all' and held['primary_n'] == len(images) == 1000
+            and not held['refusals'] and held['primary_stratum'] == 'all' and held['primary_n'] == len(images) == frame['limit']
             and held['secondary_groups'] == frame['secondary'] and all(held[key]['population'] ==
-                'all priced L rows in plan order' for key in ('primary', 'key_secondary', 'composition_secondary')),
-            'different L admission or population')
+                f'all priced {group} rows in plan order' for key in ('primary', 'key_secondary', 'composition_secondary')),
+            'different library admission or population')
     changed = Counter()
     for row in frame['rows']:
         item = held['rows'][row['id']]
-        require(item['native_fallback'] == reasons.get(row['id']), 'wrong L helper reason')
+        require(item['native_fallback'] == reasons.get(row['id']), 'wrong library helper reason')
         prices = item['delta_pct']['gsu_strict']['edit']
         if prices[6] != prices[5]:
             changed[panel.category(row)] += 1
-    require(changed == {'GA2/g1': 37, 'GA3/g1': 437}, 'wrong L refill support')
+    expected = {'L': {'GA2/g1': 37, 'GA3/g1': 437}, 'L2': {'GA2/g1': 3, 'GA3/g1': 1308}}
+    require(changed == expected[group], 'wrong library refill support')
     return dict(inherited=JOINT, composition=G_FORECAST, composition_secondary=held['composition_secondary'],
-                primary_n=len(images), primary_stratum='all', cells=score.L_CELLS, secondary_groups=frame['secondary'],
-                changed=changed, admission_sha256=sha(raw), fallback_reasons=reasons)
+                primary_n=len(images), primary_stratum='all', cells=score.LIBRARY_CELLS[group],
+                secondary_groups=frame['secondary'], changed=changed, admission_sha256=sha(raw),
+                fallback_reasons=reasons, **extra)
 
 
 def components(group, held, revision):
@@ -314,9 +332,9 @@ def project(group, held, profile, revision):
     supplement = {}
     if group == 'G':
         supplement = confirmation(held, revision, frame, images, config)
-    elif group == 'L':
+    elif group in panel.LIBRARY:
         supplement = library(held, revision, frame, images, config, packets)
-    if group in ('G', 'L'):
+    if 'Fp+M' in methods:
         tests.append(('composition_secondary', 'Fp+M', 'Fp'))
     for field, method, comparator in tests:
         test = held[field]
@@ -324,8 +342,7 @@ def project(group, held, profile, revision):
                 ('gsu_strict', 'edit', 'ST', method, comparator) and test['inference'] == dict(draws=10000, seed=seed),
                 'wrong test: ' + field)
     prices = {}
-    fallback = sorted(supplement['fallback_reasons']) if group == 'L' else (
-        native_fallback(frame, packets) if group == 'F' else [])
+    fallback = native_fallback(frame, packets) if group == 'F' else sorted(supplement.get('fallback_reasons', {}))
     refused = stock_refusals(frame)
     check_refusals(held, bills, refused)
     for row in frame['rows']:
@@ -339,7 +356,7 @@ def project(group, held, profile, revision):
         prices[case] = item['delta_pct']['gsu_strict']['edit']
         occupancy = frame['kernels'][row['uid']]['recipe']['size']['CUOccupancy']
         check_cycles(row, item['cycles'], prices[case], occupancy, profile['refill_us'], case in fallback,
-                     compose=group in ('G', 'L'))
+                     compose='Fp+M' in methods)
         for arm in 'ST':
             image, bill = images[case][arm], bills[case][arm]
             check_bill(bill, image['launches'], item['cycles'][arm][:7], inline=row['ga'] == 3 and image['gsu'] > 1)
@@ -363,11 +380,15 @@ def contract(group, peer, prior, snapshot=None, *, issue_coverage=False):
     if group == 'F':
         require(prior and prior['score_sha256'] == sha(verified(timed.path('E', 'score.json'), prior['revision']))
                 and peer == gate.read(timed.path('E', 'release.json'))['peer'], 'E not settled')
-    if group == 'L':
+    if group in panel.LIBRARY:
         frame, projection = panel.plan(group), projections[group]
-        for name in ('census', 'screen'):
-            require(sha(verified(timed.path(group, name + '.json'), panel.L_PIN)) == frame[name + '_sha256'],
-                    'changed pre-sampling census')
+        for name, owner in (('census', 'L'), ('screen', group)):
+            source = timed.path(owner, name + '.json')
+            require(sha(verified(source, panel.REGISTRATIONS[owner][1])) == frame[name + '_sha256'], 'changed census')
+        if group == 'L2':
+            delta = gate.read(timed.path(group, 'screen.json'))['delta_from_l']
+            require(sha(verified(timed.path('L', 'screen.json'), panel.L_PIN)) == delta['l_screen_sha256'],
+                    'changed L comparison screen')
         coverage = panel.price_coverage(frame, peer['joint'][group], projection['rows'],
                                         projection['fallback_reasons'], held[group]['refusals'])
         save(timed.path(group, 'coverage.json'), compact(coverage), issue_coverage)
@@ -403,7 +424,7 @@ def issue(group, revision):
         require(all(peer[key] == value for key, value in released.items() if key not in ('verified_tip', 'verified_at')),
                 'different forecast from E')
         peer = released
-    if group == 'L':
+    if group in panel.LIBRARY:
         timed.launch_window(datetime.now().timestamp())
     receipt = contract(group, peer, prior, issue_coverage=True)
     save(timed.path(group, 'release.json'), compact(receipt), True)
