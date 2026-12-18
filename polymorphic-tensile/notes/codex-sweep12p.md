@@ -649,3 +649,8 @@ Next: P15 C20 gate verified; price with the frozen Equality adapter.
 
 P1 freeze 7d5886cf8b0e, prices 72242ef1ff6d; 3 gain calls, 0 GA3 addition bills. Not yet timed.
 Next: P15 timing at D13; no filler.
+
+## P15 seal · 08:44:26 PST
+
+Timing 947a1d3d5574, canonical label SHA-256 9a27d9639c4ac709e3d61d9bdac2b6b6e53ca96cea327a67b0ed0ce632af72e7. No disclosure.
+Next: P15 timing committed; C20 score and coverage next.

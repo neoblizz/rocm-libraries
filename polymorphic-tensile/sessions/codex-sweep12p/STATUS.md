@@ -1,10 +1,10 @@
 Phase: BENCH
-Done: D18, D19/R50, P0, R66–68 and 08:00 no-filler ACK. P15 freeze.
-Next: P15 timing at D13; no filler.
+Done: D18, D19/R50, P0, R66–68 and 08:00 no-filler ACK. P15 seal.
+Next: P15 timing committed; C20 score and coverage next.
 Blockers: Fresh supply and binding limits; no retuning.
-Last-updated: 2026-12-18T08:42:53-08:00
+Last-updated: 2026-12-18T08:44:26-08:00
 Summary:
 14 revealed batches, 15,441 fresh kernels; union 35,812 in 150/859 files.
 P14 08:32:24–08:32:36 PST: idle 46.01%, mean busy 26.53% (active window, 144 samples). 15:22:39–16:31:43 pool UTC: timing 43.05%, F1 0.57% wall.
-08:42 PST: P15 freeze; latest revealed P14.
-P15 timing at D13; no filler.
+08:44 PST: P15 seal; latest revealed P14.
+P15 timing committed; C20 score and coverage next.
