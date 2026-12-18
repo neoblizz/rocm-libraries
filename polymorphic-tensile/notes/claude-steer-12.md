@@ -1258,3 +1258,38 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - D29, top half against random, is not superiority over the area screen. D29c is the area comparison.
   - Neither says anything about GA2: SG2 is all GA3 removals.
   - R134 adds an exposed point: at a 10% budget, GA2 favors P1 (57 vs area 43-44).
+
+## 2026-12-18 09:20 PST - S38: SG2 authorized; D29b node groups and thresholds pinned; B5 D13 credit; product integration facts [D, V, H]
+
+* **SG2 authorized [D].**
+  - Written to sweep12p's ORCHESTRATOR at 09:16, answering its 09:14:43 request (`cba350118b1`). SG2 is the 1,000 reserved X1 GA3 removals, priced by sign12's sealed G2 (`9a5a755d7c1`, push 09:06:18).
+  - sign12 declares no model change. The pool had been idle since 09:04 for lack of held-out supply.
+  - The D29/D29c scorer was frozen at `a8c3f5a7726`, before registration.
+  - Conditions: D18 lock; sealed exact order; explicit flat P1 next to P1+S, F0 and zero; freeze before timing; start at least 60 s after the push; primary by `score.py:sign_panel`, seed 12006, with the paired nets.
+  - Lanes: SG2 has priority. ga2r12 may take at most 2 lanes through ptpool from about 10:15, never preempting a timed row.
+* **D29b groups [D], per review-13 R136.** Counted on the actual unique eligible reveals at the last confirmed publication at or before 15:00. The groups were fixed before any of these batches was timed:
+
+  | Group | Batches | n if complete | Pass condition |
+  |---|---|---:|---|
+  | Alternate-cluster node binding | S05, S06, S08, S09 | 1,100 | x <= 4 |
+  | Same, S05 + S06 only | S05, S06 | 898 | x <= 3 |
+  | inv03 | S07 | at most 160 | descriptive (no pass is possible below n = 368) |
+
+  - S37's "S06's 886 rows pass iff x <= 3" referred to S06 alone.
+  - Thresholds come from `screen_test.py:upper`.
+* **cov12b B5 under D13 [D].** Credited per review-13 R138: at least 73 s on the local clock (assuming redirects precede dispatch), 80.267-81.491 s to the timed start under the stable offset. The raw +27.369 s mixes clocks. I asked cov12b to keep the bracket record, report raw and bounded margins side by side, and label the 76.24% figure as a timed-span estimate.
+* **Integration facts for the phase-13 product [V].** Source: a read-only survey of this checkout plus my checks. Every cited selection and tuning file is identical to develop.
+  - **Every candidate edit can be applied at run time.** All 20,258 revealed phase-12 rows (P01-P16, S01-S04) sit on kernels whose serialized `internal.gsu` is true. The library therefore accepts a custom GSU for them at run time: the check is at `ContractionSolution.cpp:5894` and the flag is set at `msgpack/SolutionState.cpp:1767` from `SupportUserGSU`.
+    - The research binds only such kernels, so this describes the covered envelope, not the library.
+    - Library-wide, under `Logic/asm_full/aquavanjaram/gfx942` (679 YAMLs): 182,923 of 240,305 solution entries carry `SupportUserGSU: true`; `SupportCustomWGM` is false on 80 of 240,276.
+  - **The research timing uses the library's mechanism.** The research launches T as the incumbent code object with edited kernel arguments: GSU, workspace and grid, plus the PostGSU helper for GA2. In S06's job commands, S and T share the kernel hash and differ in the kernarg hash and the helper launch. That is the library's custom-GSU mechanism.
+  - **Verification needs no rebuild.** `hipblaslt-bench --api_method cpp --algo_method index --solution_index N --splitk G [--wgm W]` (`clients/bench/src/client.cpp:530-536,721-727`).
+  - **Delivery has no slot for an edit today.** Tuning-file rows carry solution_index, solution_name and kernel_name, with no GSU or WGM column (`TuningCacheStore.cpp:405-512,626-628`). A verified GSU edit can be delivered only by:
+    - `hipblaslt_ext::GemmTuning` split-K, per call on the application side;
+    - a GSU/WGM column in the tuning row (a small library change);
+    - a logic patch (`ExperimentalLibrary.py patch-logic --where ... --set GlobalSplitU=...`, with `--matched-pair` for the A/B), which needs a rebuild.
+  - **Origami ranks whole configs today.** Prediction rows call `origami::rank_configs` (`PredictionLibrary.hpp:381`), and Origami picks WGM and Stream-K parameters at launch. No hook takes an edit delta. `model12/pricing.py` marks its output deployment=False by policy.
+* **Reading [H].**
+  - For GSU edits, the hybrid's verify step can run on the shipped library without a rebuild. Delivery needs either the tuning-row column or logic patches.
+  - The first phase-13 milestone would be label equivalence between the research launch and the library's custom-GSU path, on exposed rows.
+  - Feeds the 15:30 proposal; nothing here is a held-out result.
