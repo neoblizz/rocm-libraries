@@ -987,3 +987,94 @@ All 1,893 ST rows, E23 digest, five-vector checks as for L5. Peer
 push 21:45:01 PST, 8 min 33 s after L4. E20 timing command at this
 push: `tools/eval11/transfer.sh launch timed L4+L5+L6 1`. No GF
 registration until E9's independent digest push and disclosure.
+
+## E29. Second-wave disclosure [measured December 17, 2026]
+
+**All three GA3 primaries pass.** On scalar FP8, pricing the same
+incumbent's change in grid fill and pressure with Fp8 reduces median
+absolute log error from .15620 to .12083. The gain over reusing the
+older array curves is smaller but resolved. On vector-scale FP8 and
+integer kernels, the unextended price beats zero; those tests do **not**
+transfer a pressure correction. No method qualifies in any S9.4 cell.
+The small number of correct calls of a speedup still rules out using
+these estimates alone to turn on the feature.
+
+**P7 chronology [verified].** E9 commands, one exclusive HOLD at
+`b25c445f234` (pushed 21:45:39 PST). All five registrations and six
+forecasts witnessed in each `graph/eval11/l{4,5,6}-reveal.json:all_registered`.
+No other plan open. Each separate hash-only push preceded **all**
+reveals. First-batch brackets in PST, using the per-suite clock
+measurements in `l{4,5,6}-trace.json:windows` (pool behind by
+53.435, 52.899, 52.371 seconds). The reservation ended after L6.
+
+| Panel | Cover11 push | First batch bracket | Digest-only push |
+|---|---|---|---|
+| L4 | `5cc0145d92f` 21:36:28 | 21:46:16.883–17.074 | `bf4c086f209` 21:49:20 |
+| L5 | `ad7bc3c4f4a` 21:41:14 | 21:48:52.236–52.443 | `a49009750c2` 21:51:13 |
+| L6 | `701bd89a9fe` 21:45:01 | 21:50:37.012–37.218 | `e184173cf31` 21:52:36 |
+
+Exact label hashes, checked against both the private bytes and the
+digest-only pushes by `tools/eval11/audit.py:disclose,permission`:
+
+* L4 `4e2f43b5ac618a53243c10f39b2806af3905d24720877ebe496d114962b1bbd6`
+* L5 `e0d9b0611526fc5e1afc55c901c6eef22e02be521d68ef6f6764e52b9a3a99dd`
+* L6 `4dfbe68697b8520d0cfa167359c98c04a414033fdeca241d48bd6afc870fa5c4`
+
+**Scores [measured].** E18 units and estimand, 10,000 paired body
+draws, seeds 11004/5/6. Negative Δ favors the displayed arm, **not**
+the edited kernel. Fp = F0 exactly on all three panels. Primary Δ is
+the GA3 row against F0 on L4 and zero on L5/L6. Sources for the table,
+all other methods, margins, ties, sign, noise and precision denominators:
+`graph/eval11/l{4,5,6}-score.json:primary,summaries,cells,restricted`.
+
+| Panel / GA | Resolved / all | Arm | Median error | Δ vs F0 [95%] | Δ vs zero [95%] | Spearman [95%] | Sign on resolved | Gain precision |
+|---|---:|---|---:|---|---|---|---:|---:|
+| L4 GA3 | 975/1,000 | Fp8 | .12083 | −.03537 [−.04489, −.02605] | −.22635 [−.24167, −.21218] | .856 [.834, .875] | 93.64% | 20/40 |
+| L4 GA2 | 979/1,000 | F2+GA3 | .23131 | −.01242 [−.01811, −.00827] | −.09390 [−.10648, −.08124] | .586 [.540, .630] | 91.11% | 5/14 |
+| L5 GA3 | 1,466/1,486 | Fp | .16872 | 0 [0, 0] | −.25964 [−.28153, −.23896] | .827 [.806, .846] | 95.84% | 9/33 |
+| L5 GA2 | 511/514 | F2+GA3 | .15573 | −.02555 [−.03701, −.01245] | −.44931 [−.50156, −.39562] | .734 [.685, .775] | 98.43% | 0/8 |
+| L6 GA3 | 1,385/1,401 | Fp | .19049 | 0 [0, 0] | −.24428 [−.26984, −.21417] | .809 [.786, .829] | 96.46% | 11/34 |
+| L6 GA2 | 490/492 | F2+GA3 | .10596 | −.02427 [−.03232, −.01528] | −.49546 [−.53143, −.44385] | .748 [.697, .792] | 98.57% | 0/7 |
+
+**D16 secondaries.** L4 GA3 Fp-reuse − F0 **−.02721** [−.03499,
+−.01890], replicating L3's diagnostic prospectively. Fp8 − Fp-reuse
+**−.00816** [−.01378, −.00352]. Fp8 − F0 by direction: −.02598
+[−.03646, −.01663] on additions, −.04635 [−.06066, −.03045] on
+removals. GA2 is different. Both pressure treatments hurt on additions
+and help on removals (500 each):
+
+| L4 GA2 | Fp8 − F0 | Fp-reuse − F0 |
+|---|---|---|
+| 1 → 2 | +.01986 [.00801, .03396] | +.00549 [.00082, .01580] |
+| split → 1 | −.15022 [−.16206, −.13841] | −.09913 [−.10860, −.08980] |
+
+**D6 and E20 secondaries.** GA2 F2+GA3 versus Fp (= F0) has
+identical error on removals, Δ = 0 [0, 0]. The additions-only
+contrasts below exclude those structural ties. L5/L6 have just 50/36
+GA2 removals. L6 removals versus zero −.01510 [−.05039, .01026] do
+not independently establish improvement. No post hoc weighting.
+
+| Panel | GA2 additions n | F2+GA3 − Fp (= − F0) | F2+GA3 − zero | GA3 additions Fp − zero | GA3 removals Fp − zero |
+|---|---:|---|---|---|---|
+| L4 | 500 | −.04810 [−.05771, −.03182] | −.41783 [−.45574, −.38033] | −.24737 [−.28356, −.21548] | −.16506 [−.18065, −.14677] |
+| L5 | 464 | −.02105 [−.03406, −.01231] | −.53478 [−.58078, −.47764] | −.30522 [−.33329, −.27469] | −.17729 [−.20254, −.15643] |
+| L6 | 456 | −.02091 [−.02921, −.01408] | −.53086 [−.61297, −.49895] | −.24444 [−.26997, −.21639] | −.19159 [−.22477, −.15665] |
+
+**Acquisition [measured].** Same eight locked MI300X, gfx942, 304 CUs,
+SKU M3000100, 750 W, HIP 70226015. Sclk 131–132 MHz, mclk 900 MHz
+at boundaries only. `graph/eval11/l{4,5,6}-trace.json:start,end,device,windows,ledger`;
+idle definitions as E18. No blind-to-timed fingerprint change, missing
+arm or replacement. The per-body join is plan `id` → receipt `rows`
+→ label `case` in `l{4,5,6}-labels.jsonl` (2,000/2,000/1,893 lines),
+bound to `graph/edits/codex-eval11-l{4,5,6}.json:measured_delta`.
+
+| Panel | Bodies / files | First per GPU | Repeats | Resolved | Median between / effective floor (pp) | Suite / zero busy | PTQ time / idle |
+|---|---|---:|---:|---:|---|---|---|
+| L4 | 2,000 / 79 | 250 | 200 | 1,954 | .637 / 1.715 | 147.38 s / 12.92% | 149.73 s / 6.44% |
+| L5 | 2,000 / 5 | 250 | 202 | 1,977 | .765 / 2.009 | 97.14 s / 17.94% | 99.13 s / 5.19% |
+| L6 | 1,893 / 4 | 236–237 | 191 | 1,875 | .896 / 2.069 | 81.83 s / 11.78% | 83.57 s / 3.32% |
+
+Wave two: 5,806/5,893 resolved, 326.35 s summed suites, 14.13%
+suite-duration-weighted zero busy. E18 + E29: 8,064/8,203 resolved,
+108 distinct logic files across the five scorecards' `files` keys.
+No extrapolation to arbitrary library traffic or changes in dispatch.
