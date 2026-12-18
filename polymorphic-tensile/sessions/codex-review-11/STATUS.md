@@ -6,10 +6,10 @@ Next: Audit L registration/refusals, forecasts, labels and disjointness, and clo
 
 Blockers: None. R28/S6 applies to any new forecast.
 
-Last-updated: 2026-12-17T18:16:25-08:00
+Last-updated: 2026-12-17T18:20:26-08:00
 
 Summary:
 R18: all three primary decisions reproduced. E/F failed, G passed for magnitude.
 G Fp gain precision 5/14. No automatic enablement. No universal M.
 R21: workstation WGM serial L2 failed vs zero; 1/69 gains. Smoke 751 passed in 185 s.
-R22: 324 endpoint clocks frozen. 30/859 files for serialized screening, not timed coverage.
+R23: clock pilot after freeze, 112 controls and six paired blocks checked. L not yet released.

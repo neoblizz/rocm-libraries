@@ -538,3 +538,17 @@ MFMA, 23 math type, 36 scale/aux/gradient, 13 epilogue ABI, leaving
 20 GridBased and 10 Equality files (629 file × stratum cells) for
 serialized screening. Counts verified, not independent reclassification
 of all problem types. Nothing about the later timed denominator follows.
+
+## R23 — clock pilot, no primary test
+
+`python3 -B tools/review10_profiler.py ghzpilot2` reproduced the archived
+pilot (`ledger.jsonl`, `result/*/receipt.json`, `pmc.gz`, `stdout`).
+ptq start 18:15:09.201, first control 18:15:10.592, GEMM 18:15:12.646
+on the pool clock expressed in PST; even uncorrected, later than R22's
+18:13:42 freeze. At 18:19:37 three SSH `ptpool.sh nogpu date +%s.%N`
+checks gave workstation minus pool +53.080, +53.148, +53.092 s (RTTs
+.253, .332, .216 s), not assumed exact at profiling. Earlier local-only
+date probe discarded. No counter receipt in the first pilot staging
+directory. The second pilot's 112 stamped controls passed all four
+long-loop checks; all six paired blocks of one exposed GEMM valid.
+Only format evidence. Do not pool with the full test.
