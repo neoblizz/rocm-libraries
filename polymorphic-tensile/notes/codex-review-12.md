@@ -1039,3 +1039,26 @@ single body is identical. A negative point difference then gives a
 negative upper percentile by construction, not population evidence.
 Refuse the draw or mark it descriptive only **before** acquisition.
 No backfill, third attempt or retroactive precision claim.
+
+## R69 — D25d guard verified offline, not hardware admission
+
+Recomputed the archived libdrm 2.4.128 release and table digests
+3bb35db8700c and 392124cc7a41. `data/amdgpu.ids:591–593` maps 7550
+revision C0 to RX 9070 XT, C2/C3 to other products. Independently ran
+`608ce6f1c4f:orchestration/tests/test_slurm.py` masked: 16 passed.
+`orchestration/slurm_worker.py:pci_fields,witnessed,binding,binding_matches`
+resolves only the exact generic name using the HIP bus, vendor,
+device, revision, sysfs VRAM range and measured heap. Specific different
+names refuse. Keep Q1, B8 exclusion, one trial and the E56 limits.
+Earlier no-payload identity refusals are not evidence of slow devices.
+
+## R70 — L13 admission and mixed MAC tariff
+
+`tools/review11_panel.py --multiples 927b0ae0449 L13` found no
+free or bound multiple failure. `tools/review11_packets.py d8b57bf2cf2
+L13 l13-blind1`: all 32 GA2 additions, 96 serialized calls, 256 checks,
+ten batches, zero timing slots, four repeats scheduled. Forecast
+`1c3a8ab478b:graph/codex-tcov11/held-l13.json` 72786e3a9667 witnessed
+00:49:10 PST; all five deltas verified. Distinguish mixed Half MAC
+from native FNUZ: do not require Fp=F0 based on A storage alone.
+D27a cancelled the singleton redraw; X4p L14 is a different question.
