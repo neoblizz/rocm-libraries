@@ -584,3 +584,36 @@ suffix can establish subserial completion on its own without measuring
 arrival skew or the extra K time on the other side of this inequality.
 Neither a new multiplier nor moving the threshold follows from these
 labels. Frozen graph, cohort and test remain unchanged.
+
+### G2c. Exposed impossibility bound for this one-edge family
+
+**No convex reinterpolation of the measured table at fixed g,D can
+rescue even one of the 26 missed SG gains.** This is an arithmetic
+bound on **old SG**, not SG2 or on actual GEMM completion times. ACK
+R134 and D29c: the area contrast and random-order comparison are
+separate steering tests on the explicit P1 column in reserve order.
+
+**Proof.** Fix support, the original P1 endpoints and the deduction R.
+Every convex mixture of the synthetic knots for a given split and
+output width lies between their min and max, even allowing mixtures
+unrelated to a row's u or n. Compare these extrema to the strict
+threshold `Hcrit = (T−(S−R))/2100` in µs, counting unchanged fallback
+calls on both sides. `Hmax <= Hcrit` rules a call out; `Hmin > Hcrit`
+forces it. This is an outer bound, not a search for different rates.
+
+* All 33 gains are active. For the 26 P1 misses, minimum / median
+  `Hcrit−Hmax` are **+.318 / +1.674 µs**. The other seven were P1 wins;
+  only **two** could still be called anywhere inside the envelope.
+* **Two resolved losses are unavoidable**, one fixed by abstention.
+  Therefore even the upper bounds are net **≤0**, precision **≤2/4**,
+  recall **≤2/33**. The measured premiums themselves give 0 wins, not 2.
+  Further work would need evidence about missing *other* work, such
+  as K-dependent arrival imbalance, or about transfer of the isolated
+  suffix experiment. No conclusion about which is responsible.
+
+`tools/cover11/cpu.sh python3 -B -m sign12.bounds` uses the sealed CLI
+and requires a byte-exact replay of `bb4a3646827`'s SG report before
+any calculation. `tools/sign12/bounds.py:bound,certificate`,
+`graph/codex-sign12/bounds.json:groups.{gains,P1_misses,P1_wins,P1_losses}`
+(`692b697a9d5e…`). Ruff and 23 masked tests passed, including exact
+equality, unchanged fallback and incompatible calibration cells.

@@ -49,7 +49,7 @@ def replay():
     groups = {'all': joined, **{str(parts): [row for row in joined if row['natural'] == parts] for parts in (2, 4, 8)}}
     return dict(schema='sign12/sg-replay/1', scope='Exposed SG GA3 removals only, no model changes or held-out credit',
                 freeze=git('rev-parse', PIN), policy=sha(policy), sources=sources, prices_sha256=sha(raw),
-                groups={name: describe(group) for name, group in groups.items()})
+                groups={name: describe(group) for name, group in groups.items()}), joined
 
 
 def describe(rows):
@@ -74,7 +74,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
-    report = replay()
+    report, _ = replay()
     publish(DEST, encode(report), args.write)
     for group, item in report['groups'].items():
         print(group, item['active'], item['signs'][score.EDGE]['net'], dict(item['calls']), item['magnitude_difference'])
