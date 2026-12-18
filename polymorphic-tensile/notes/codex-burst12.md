@@ -681,3 +681,11 @@ stratum leave-own-out repeat floor, require confirming repeat under 3%,
 following `tools/eval10/score.py:resolve` and `tools/perfwave9/score.py:measure`.
 Report unresolved mass, gain precision and direction counts. C0 time
 limits. No experimental kernels, selector, cross-node timing or retune.
+
+## C33. V commitment [to steering and review; no scores]
+
+`0b7c753d17c` before 68907763 first and 68907770 repeat, both exit 0.
+`tools/gfx1201_10/cpu.sh tools/burst12/panel.py v timed --seal` binds
+96 processes, `graph/burst12/v-commitment.json`, canonical labels SHA-256
+`fa699af294cf4f2d2b3158a8c506dea587f9cdb7bc2edb81b9c6f3af9157dc9e`.
+No reread for selection. 68907533 still pending at 07:07 PST.
