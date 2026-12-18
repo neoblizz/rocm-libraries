@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: PT_EVAL_CLEAR=REVIEWED_EVAL11_SHA bash tools/sk11/pool.sh inventory | stage | generator | library NT | build | packets
+# Usage: PT_EVAL_CLEAR=REVIEWED_EVAL11_SHA bash tools/sk11/pool.sh inventory | stage | generator | library NT | build | packets | controls
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 df -B1G --output=avail / >&2
@@ -40,22 +40,31 @@ REMOTE
             "$src"/{GSU,StreamK}.py polymorphic-tensile/{tools/sk11,orchestration/{bin/ptpool,ptpool.sh},graph/sk11/census.json} |
             gzip -1 | pool "$check && umask 077 && mkdir -p '$remote' && cd '$remote' && bash ~/pt-pool/ptpool.sh nogpu nice -n 19 timeout 285 tar -xzf -"
         pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout 285 bash polymorphic-tensile/tools/sk11/remote.sh stage" ;;
-    generator|library|build|packets)
+    generator|library|build|packets|controls)
         if [[ $1 == library ]]; then [[ $2 =~ ^[NT][NT]$ ]]; else test $# = 1; fi
         if [[ $1 == generator ]]; then
             tar -C /opt/rocm -czf - share/rocmcmakebuildtools | pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 tar -xzf -"
         fi
-        if [[ $1 == build || $1 == packets ]]; then
+        if [[ $1 == controls ]]; then
+            tar -czf - -C "$HOME/pt-data/claude-steer-8/device2/Tensile/library/gfx942" \
+                TensileLibrary_BB_BB_HA_Bias_SAV_UA_Type_BB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.dat.zlib \
+                -C "$HOME/pt-data/codex-xcov11/Single/Tensile/library/gfx942" \
+                TensileLibrary_SS_SS_HA_Bias_SAV_UA_Type_SS_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.dat.zlib |
+                pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 tar -xzmf -"
+        fi
+        if [[ $1 == build || $1 == packets || $1 == controls ]]; then
             git archive HEAD tools/{sk11,detaxis/pack.sh,logic_param_stats.py,streamk_corpus.py,feature_enable.py,feature_enable_p2.py} \
                 tools/codex_review_{evidence,fp8,column,remote,guard,queue,sk4,phase3,library}.py |
                 gzip -1 | pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 tar -xzmf -"
         fi
         pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout -k 5 285 bash -se -- '$1' '${2:-}'" < tools/sk11/remote.sh
-        if [[ $1 == packets ]]; then
+        if [[ $1 == packets || $1 == controls ]]; then
+            [[ $1 == packets ]] && file=host.json.gz || file=controls.json
             df -B1G --output=avail / >&2
             (( $(df -B1 --output=avail / | tail -1) >= 50 * 1024**3 ))
-            pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu cat host.json.gz" > "$HOME/$remote/host.json.gz.tmp"
-            gzip -t "$HOME/$remote/host.json.gz.tmp" && mv "$HOME/$remote/host.json.gz.tmp" "$HOME/$remote/host.json.gz"
+            pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 cat '$file'" > "$HOME/$remote/$file.tmp"
+            if [[ $1 == packets ]]; then gzip -t "$HOME/$remote/$file.tmp"; fi
+            mv "$HOME/$remote/$file.tmp" "$HOME/$remote/$file"
         fi ;;
     *) echo 'unsupported action' >&2; exit 2 ;;
 esac

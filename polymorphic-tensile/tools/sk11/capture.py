@@ -7,11 +7,13 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 import yaml
 
 from codex_review_library import LLVM, read, unbundle
+from codex_review_sk4 import uid
 
 
 def require(condition, message):
@@ -110,11 +112,39 @@ def identity(name, shape, number):
     return 'sk11-' + sha(encode([name, shape, number]))[:16]
 
 
+def controls(root, result):
+    for label, prefix, digest, original, token, shape in (
+        ('bf16', 'BB_BB', '678c3184baad7bd627ad4e2f4691d087f0d54a5d95ab6bebed67421abcb66afc',
+         1082, '0uR2vswmckEh', [4096, 32, 1, 10240]),
+        ('f32', 'SS_SS', 'dfc3f2bace2a5fc214572364a3c4bdfcfa743be0e83d29874f5311b0c2ec8b30',
+         6557, '0uR2w0hKqWmc', [512, 96, 1, 1024]),
+    ):
+        file, = root.glob(f'TensileLibrary_{prefix}_*.dat.zlib')
+        require(sha(file.read_bytes()) == digest, 'control table changed')
+        release = read(file)
+        matcher, = release['library']['rows']
+        match, = [row for row in matcher['library']['table'] if row['key'] == shape]
+        item, = [entry for entry in release['solutions'] if entry['solutionUid'] == uid(token)]
+        symbol = sha(item['kernelName'].encode())
+        index = item['index']
+        require(match['index'] == index and item['libraryLogicIndex'] == original, 'not incumbent')
+        feed = f'{label} {index} {uid(token)} {symbol} {shape[0]} {shape[1]} {shape[3]}\n'.encode()
+        outputs = [subprocess.check_output([root / 'pack', file], input=feed) for _ in range(2)]
+        require(outputs[0] == outputs[1] and len(outputs[0].splitlines()) == 2, 'control drift')
+        result['releases'][label] = dict(uid=token, shape=shape, logic=original, index=index, symbol=symbol,
+                                         table=digest, mapping=item['sizeMapping'], abi=item['internalArgsSupport'],
+                                         predicate=item['problemPredicate'], packets=outputs[0].decode())
+        print(label, sha(outputs[0]), flush=True)
+    (root / 'controls.json').write_bytes(encode(result))
+
+
 def main():
     root = Path.cwd()
     require(os.environ.get('HIP_VISIBLE_DEVICES') == '-1' and os.environ.get('ROCR_VISIBLE_DEVICES') == '', 'not masked')
     result = dict(schema='sk11/host/1', binary=sha((root / 'pack').read_bytes()),
                   source=sha((root / 'pack.cpp').read_bytes()), releases={})
+    if sys.argv[1:] == ['controls']:
+        return controls(root, result)
     census = json.loads((root / 'polymorphic-tensile/graph/sk11/census.json').read_bytes())
     for name, info in census['files'].items():
         if info['dtype'] != 'f64/f64/f64':

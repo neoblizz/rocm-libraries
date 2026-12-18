@@ -89,9 +89,9 @@ PY
     build)
         cp tools/sk11/pack.cpp .
         guard bash tools/detaxis/pack.sh "$host/src" "$base" ;;
-    packets)
+    packets|controls)
         cmp pack.cpp tools/sk11/pack.cpp
         export PYTHONPATH=$root/tools
-        guard python3 -B -m sk11.capture ;;
+        guard python3 -B -m sk11.capture "$1" ;;
     *) exit 2 ;;
 esac
