@@ -376,3 +376,35 @@ bash tools/ga3_10/blind.sh roster
 bash tools/ga3_10/blind.sh forecast --preflight
 bash tools/ga3_10/blind.sh forecast --rehearse
 ```
+
+## 8. F stock refusal [before completing either forecast]
+
+The first `bash tools/ga3_10/blind.sh forecast --write` at 17:11:43
+PST, `c69c937604a`, failed closed inside F's stock subprocess. The
+process emitted no prices, not even a partial row. Neither F's extension
+nor its ladder ran. E admission checked, **no E price attempted**. No
+output file or registry change. No labels. See `tools/ga3_10/forecast.py:admitted,freeze,reference`
+(F first, stock before any nested arm, emit only after all rows).
+
+**Diagnosis from inputs.** Exactly one nonzero A/B cache hint, on F
+`pw10-8098acbaa57f1c63`: float, TN, 64×128×256, batch 304, 64×128×32
+tile, NonTemporalB=4, packet-verified ST. The cache-line divisibility test
+passes, but neither dimension ratio exceeds 5. Both arms are therefore
+refused by `e10dc9621408:shared/origami/src/origami/gemm.cpp:is_config_feasible`
+lines 725–741. `:compute_total_latency` returns DBL_MAX at 3430–3433
+**before** costing. This is a ranking filter, not failure of the live
+kernel (`02b0700c7d6:graph/eval10/f-gate.json:rows`). All 506 E and the
+other 131 F have both hints zero. Do not change cache hints, kernel or
+launch, subtract sentinels, impute a tie, silently discard or draw another
+row.
+
+**Proposed before retry:** keep all 132. Record both stock refusals
+explicitly. For that one already-dispatched incumbent, use the identical
+analytical expression *after* the ranking filter including NonTemporalB,
+marked conditional, with no change to native charges, rates or M. Show
+the strict stock-only denominator (131) separately from the full
+conditional ladder. It is a batched F32, so already outside both the
+helper profile and pressure model, and grids 304→608 fit the same
+resident cohort (occupancy 2). Thus F0=Fp=F1=F2=F2+M for this case;
+the common price need not be zero. No E change, no change to either
+primary, secondary, seed, exposure or gate.
