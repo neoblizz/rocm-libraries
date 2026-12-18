@@ -1,0 +1,235 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from ..__main__ import main
+from ..contracts import SchemaError, decode, encode, validate_edits, validate_scores
+from ..ranking import rank
+from ..verify import MockVerifier
+
+
+def edit(number, before=2, after=1, rows=16, param="GlobalSplitU"):
+    direction = (
+        "change" if param == "WorkGroupMapping" else ("removal" if after == 1 else "addition")
+    )
+    return dict(
+        id=f"{number:064x}",
+        solution_index=number,
+        solution_name="incumbent",
+        kernel_name="kernel",
+        problem=dict(m=rows, n=64, k=1024, batch=1),
+        param=param,
+        direction=direction,
+        legal=True,
+        reject_reasons=[],
+        derived_changes={},
+        runtime_expressible=True,
+        code_object_sha256=None,
+        active_signature="a" * 64,
+        **{"from": before, "to": after},
+    )
+
+
+def documents(*edits):
+    plan = dict(
+        schema="optgraph.edits/1",
+        arch="gfx942",
+        edits=list(edits),
+        equivalence=[],
+        source=dict(
+            logic_file="fixtures/logic.yaml", logic_sha256="a" * 64, tensilelite_git="b" * 40
+        ),
+    )
+    backend = "origami-analytical"
+    scores = dict(
+        schema="optgraph.scores/1",
+        backends={backend: dict(kind="analytical", eval_ms_median=0.01, accuracy_ref="fixture")},
+        scores=[
+            dict(
+                edit_id=row["id"],
+                backend=backend,
+                base_us=10,
+                edit_us=11,
+                predicted_delta_pct=10,
+                status="ok",
+                detail="",
+            )
+            for row in edits
+        ],
+    )
+    return plan, scores
+
+
+def inputs(folder, *edits):
+    arguments = []
+    for name, data in zip(("edits", "scores"), documents(*edits)):
+        path = folder / f"{name}.json"
+        path.write_bytes(encode(data))
+        arguments.extend(["--" + name, str(path)])
+    return arguments
+
+
+def samples(edited, bitwise=None):
+    return dict(pairs_us=[dict(S=100, T=edited) for _ in range(5)], bitwise_ok=bitwise)
+
+
+def test_structural_queue_and_exclusions():
+    rows = [
+        edit(1, 4, rows=1),
+        edit(3),
+        edit(2),
+        edit(4, rows=2),
+        edit(5, 1, 2),
+        edit(6, param="WorkGroupMapping"),
+        dict(edit(7), legal=False),
+        dict(edit(8), runtime_expressible=False),
+    ]
+    plan, scores = documents(*rows)
+    validate_scores(scores, validate_edits(plan))
+    scores["scores"][1].update(edit_us=5, predicted_delta_pct=-50)
+    candidates, ids = rank(rows, scores["scores"])
+    assert [int(identifier, 16) for identifier in ids] == [4, 2, 3, 1, 6]
+    assert candidates[1]["expected_delta_pct"] == -50
+    assert candidates[4]["scores"] and candidates[4]["excluded"]
+    assert rank(rows, scores["scores"], True)[1] == ids + [rows[4]["id"]]
+    assert rank(rows, [dict(score, status="unsupported") for score in scores["scores"]])[1] == []
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [("solution_index", True), ("direction", "addition"), ("id", "bad"), ("legal", 1), ("to", 2)],
+)
+def test_invalid_edit(key, value):
+    plan, _ = documents(dict(edit(1), **{key: value}))
+    with pytest.raises(SchemaError):
+        validate_edits(plan)
+
+
+def test_duplicate_or_unlinked_data():
+    plan, scores = documents(edit(1), edit(1))
+    with pytest.raises(SchemaError):
+        validate_edits(plan)
+    with pytest.raises(SchemaError):
+        validate_scores(scores, {edit(2)["id"]})
+    with pytest.raises(SchemaError):
+        validate_scores(scores, {edit(1)["id"]})
+    with pytest.raises(SchemaError):
+        decode(b'{"id": 1, "id": 2}')
+
+
+@pytest.mark.parametrize(
+    "elapsed,bitwise,decision",
+    [
+        (97, None, "win"),
+        (101, True, "unresolved"),
+        (99, None, "unresolved"),
+        (120, True, "loss"),
+        (90, False, "loss"),
+    ],
+)
+def test_mock_decision(elapsed, bitwise, decision):
+    case = samples(elapsed, bitwise)
+    case["pairs_us"][0]["T"] = 900
+    record = MockVerifier(dict(schema="optgraph.mock/1", cases={edit(1)["id"]: case})).verify(
+        edit(1)
+    )
+    assert record["decision"] == decision
+    assert record["t_median_us"] == elapsed
+    assert record["ln_ratio"] == math.log(elapsed / 100)
+    assert record["sd_log"]["T"] > 0
+
+
+def test_reproducible_dry_run_and_wins_only(tmp_path):
+    rows = (edit(1), edit(2), edit(3), edit(4, 1, 2))
+    fixture = dict(
+        schema="optgraph.mock/1",
+        cases={row["id"]: samples(elapsed) for row, elapsed in zip(rows, (95, 120, 100, 80))},
+    )
+    mock = tmp_path / "mock.json"
+    mock.write_bytes(encode(fixture))
+    output = tmp_path / "never.csv"
+    args = [
+        sys.executable,
+        "-B",
+        "-m",
+        "optgraph",
+        "run",
+        *inputs(tmp_path, *rows),
+        "--dry-run",
+        "--json",
+        "--explain",
+        "--mock-fixture",
+        str(mock),
+        "--overlay",
+        str(output),
+    ]
+    runs = [
+        subprocess.check_output(args, cwd=Path(__file__).resolve().parents[2]) for _ in range(2)
+    ]
+    report = decode(runs[0])
+    assert runs[0] == runs[1] == encode(report)
+    assert report["exit_code"] == 0 and len(report["candidates"]) == 4
+    assert [record["decision"] for record in report["verification"]] == [
+        "win",
+        "loss",
+        "unresolved",
+    ]
+    assert [row["solution_index"] for row in report["emitted"]] == [1]
+    assert report["emitted"][0]["gsu"] == 1 and report["emitted"][0]["wgm"] is None
+    assert not output.exists()
+
+
+def test_stages_and_saved_report(tmp_path, capsys):
+    args = inputs(tmp_path, edit(1, 4, 2, param="WorkGroupMapping"))
+    output = tmp_path / "output.json"
+    for command, kind in (
+        ("plan", "edits"),
+        ("score", "scores"),
+        ("rank", "report"),
+        ("verify", "report"),
+    ):
+        assert (
+            main(
+                [
+                    command,
+                    *(args[:2] if command == "plan" else args),
+                    "--dry-run",
+                    "--output",
+                    str(output),
+                ]
+            )
+            == 0
+        )
+        report = decode(output.read_bytes())
+        assert report["schema"] == "optgraph." + kind + "/1"
+    assert report["emitted"] == []
+    capsys.readouterr()
+    assert main(["emit", "--report", str(output), "--json"]) == 0
+    emitted = json.loads(capsys.readouterr().out)["emitted"]
+    assert len(emitted) == 1 and emitted[0]["wgm"] == 2
+    assert main(["emit", "--report", str(output), "--overlay", str(tmp_path / "fake.csv")]) == 5
+    assert not (tmp_path / "fake.csv").exists()
+    report["verification"][0]["t_median_us"] = 1
+    output.write_bytes(encode(report))
+    assert main(["emit", "--report", str(output)]) == 5
+
+
+def test_exit_codes(tmp_path, capsys):
+    args = inputs(tmp_path, edit(1))
+    assert main(["run", *args, "--verifier", "compile-bench"]) == 4
+    assert main(["run", *args, "--dry-run", "--verifier", "bench"]) == 2
+    assert main(["run", *args]) == 2
+    assert main(["run", *inputs(tmp_path, edit(2, 1, 2)), "--dry-run"]) == 3
+    Path(args[1]).write_text("{}")
+    capsys.readouterr()
+    assert main(["rank", *args, "--json"]) == 5
+    assert json.loads(capsys.readouterr().out)["exit_code"] == 5
+    Path(args[1]).write_text("{")
+    assert main(["rank", *args]) == 2

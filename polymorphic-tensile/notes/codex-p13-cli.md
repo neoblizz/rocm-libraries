@@ -27,8 +27,10 @@ full key (`L/include/TuningCacheStore.hpp:ProblemOverride`), and a logic-local i
 is not itself evidence of the identity of a loaded kernel. `L/rocblaslt_auxiliary.cpp:tuned_entry_identity_matches,problem_override_from_file`
 resolve and check names at heuristic time. `L/tensile_host.cpp:makeArgument` sets
 or resets internal arguments and checks support, while `projects/hipblaslt/library/include/hipblaslt/hipblaslt-ext.hpp:GemmTuning`
-provides `setSplitK` and `setWgm` (zero means no override). Those consumers are outside
-Track C's allowed paths. The in-scope application point is an explicit guarded helper
-for the resolved incumbent and its caller-owned tuning object, not a side effect of
-parsing a file. The library should never mutate a shared solution or select a different
-one to apply an edit.
+provides `setSplitK` and `setWgm` (zero means no override). At 11:14 steering extended
+Track C's scope to the heuristic override path and, if necessary, `makeArgument`.
+`L/rocblaslt_auxiliary.cpp:problem_override_from_file_cpp` passes null tuning into
+`isSolutionSupported`, and `projects/hipblaslt/library/src/amd_detail/hipblaslt-ext.cpp:GemmInstance::initialize`
+without explicit tuning passes null to argument creation. Heuristic validation alone
+cannot override the reset at launch. The library should never mutate a shared
+solution or select a different one to apply an edit.
