@@ -48,3 +48,55 @@ and job hashes precede dispatch. First results by 00:30 PST December 18.
 tools/cover11/cpu.sh python3 -B -m xcov11.releases --write
 tools/cover11/cpu.sh python3 -B -m xcov11.releases --build x3f x3s --jobs 6
 ```
+
+## X1. S13/D19 acknowledged; proof contract (before any GPU dispatch)
+
+**Verified CPU.** X0 `41ee1bd1518`, `graph/xcov11/source.json:classes`,
+from `tools/xcov11/releases.py:population,classify`. The **first** refusal
+is not the only one. Of X3f's 23 files / 23,181 entries / 1,633,463 keys,
+7 Equality files account for 95 entries / 98 keys, and 12 GridBased files
+require additional outputs (one key and one entry each). Test the four
+full GridBased tables (23,074 entries / 1,633,353 keys) separately. Of
+X3s's 20 / 9,231 / 1,723,669, all 20 have a swizzle and no sparse metadata;
+6 Equality tables account for 137 entries / 177 keys. Build all 14
+GridBased tables (9,094 entries / 1,723,492 keys). Sparse inputs without
+metadata fail closed. X3d/X3c in X0 are **inventory only**; tcov11
+owns those extensions under S13. The private harness database was unset.
+
+**Claim.** Native Float, not TF32, can be bound in both the solution
+packer and the live descriptor. A TN swizzled input can be prepared
+before launch without changing the incumbent split edit. Both require
+source→UID→mapping→ELF and matching CPU/pool bytes, then independent
+on-device pointer, packet, grid, helper and top-1 checks. Admit only
+guarded schedules; never relax a guard to fill a panel. No GPU speed
+claim from a gate. X3s packing is external and common to both arms.
+
+**Command** (X3f; X3s substitutes x3s/abi3s and its own proof tags).
+Run local CPU work only in `tools/cover11/cpu.sh`; `pool.sh` handles
+the primary MI300X pool (nogpu build and pack, GPUs 6–7 only for `run`,
+exclusive via `orchestration/ptpool.sh`). Build pin: first commit adding
+`tools/xcov11/float.patch`. Push each job stream and its hash before
+dispatching it. D19: check HOLD and idle devices on each chunk, limit
+to 280 seconds even when no forecast awaits timing, no held-out work.
+
+```sh
+tools/cover11/cpu.sh tools/xcov11/packer.sh x3f
+tools/cover11/cpu.sh python3 -B -m xcov11.inventory x3f --jobs 2
+tools/cover11/cpu.sh python3 -B -m xcov11.proof plan x3fa --only Single --write
+tools/xcov11/pool.sh build abi3f
+tools/xcov11/pool.sh pack abi3f x3fa
+tools/cover11/cpu.sh python3 -B -m xcov11.proof jobs x3fa --write
+# Checkpoint: commit and push. Only then:
+tools/xcov11/pool.sh run abi3f x3fa x3facheck
+tools/xcov11/pool.sh fetch abi3f x3fa x3facheck
+tools/cover11/cpu.sh python3 -B -m xcov11.coverage x3f --write --ledger
+```
+
+**Done.** First bounded eligible exact key per table and GA mode where
+available, never from an open panel. Both ST arms pass all four patterns
+(analytically exact values, repeated rows, repeated columns, general
+repeatability, two initializations each), no timing pairs. Report all
+missing and failed cases. Publish cohort receipts, file/key delta,
+guard, graph and exclusions including the trimmed-code digest before
+requesting each draw. Premium on safety over coverage: a file with no
+eligible keys is explicitly untested. X0's price and scoring apply.
