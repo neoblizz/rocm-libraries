@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review10_gate.py [archive_root] (both blind attempts)."""
+"""Usage: python3 -B tools/review10_gate.py [archive_root [F_gate_revision]] (blind transcripts)."""
 
 from collections import Counter
 import json
@@ -13,17 +13,25 @@ def opening(lines, case, job):
     command = job['command'].split()
     require(next(lines) == 'CASE ' + case, case)
     packs = {}
-    for start in (8, 21):
-        arm, _, _, _, _, index, uid, space, groups, width, symbol, packet, _ = command[start:start + 13]
+    start = command.index('S')
+    for expected in 'ST':
+        arm, _, _, _, _, index, uid, space, groups, width, symbol, packet, post = command[start:start + 13]
+        require(arm == expected, case)
+        start += 13
         target = f'{arm} {index} {uid} {symbol}'
         require([next(lines) for _ in range(4)] == [f'ARM {arm}', 'PICK ' + target, 'BIND ' + target,
                                                    f'SPACE {arm} {space}'], case)
-        packs[arm] = f'PACK {arm} 0 {symbol} {packet} {groups} {width}'
+        packs[arm] = [f'PACK {arm} 0 {symbol} {packet} {groups} {width}']
+        if post != '0':
+            width, symbol, packet = command[start:start + 3]
+            packs[arm].append(f'PACK {arm} 1 {symbol} {packet} {post} {width}')
+            start += 3
+    require(command[start:] == ['ST'], case)
     gates = {'S': [], 'T': []}
     for pattern in range(4):
         for arm in gates:
             if pattern == 0:
-                require(next(lines) == packs[arm], case)
+                require([next(lines) for _ in packs[arm]] == packs[arm], case)
             line = next(lines).split()
             bits = int(line[4])
             require(0 <= bits < 2**32 and line == f'GATE {arm} {pattern} 8 {bits} 8 {bits} 1'.split(), case)
@@ -40,16 +48,16 @@ def batch(path):
     return info, iter(raw.decode().splitlines())
 
 
-def main(root=Path.home() / 'pt-data/codex-eval10'):
-    pin = '749d0a976ef'
-    release = json.loads(blob(pin, 'graph/eval10/e-gate.json'))
-    rows, work = load(pin)
-    for attempt, count, failures in [('blind', 381, [0, 7]), ('blind2', 506, [])]:
+def audit(root, lane, pin, gpus, attempts):
+    prefix = 'graph/eval10/' + lane.lower()
+    release = json.loads(blob(pin, prefix + '-gate.json'))
+    rows, work = load(pin, lane)
+    for attempt, count, failures in attempts:
         folder = Path(root) / attempt
         run = json.loads((folder / 'run.json').read_bytes())
-        require(len(run['codes']) == 8 and [gpu for gpu, status in enumerate(run['codes']) if status] == failures
-                and run['jobs_sha256'] == sha(blob(run['commit'], 'graph/eval10/e-jobs.json'))
-                == sha(blob(pin, 'graph/eval10/e-jobs.json')), attempt)
+        require([gpu for gpu, status in zip(gpus, run['codes'], strict=True) if status] == failures
+                and run['jobs_sha256'] == sha(blob(run['commit'], prefix + '-jobs.json'))
+                == sha(blob(pin, prefix + '-jobs.json')), attempt)
         for meta in (run['before'], run['after']):
             require(meta['power_cap_w'] == [750] * 8 and meta['skus'] == [meta['sku']] * 8 and meta['clocks'], attempt)
         results, batches = {}, {}
@@ -64,16 +72,28 @@ def main(root=Path.home() / 'pt-data/codex-eval10'):
             for case in info['cases']:
                 require(case not in results and info['release'] == rows[case]['release'], case)
                 gates = opening(lines, case, work['jobs'][case])
-                require([next(lines) for _ in range(3)] == ['CALLS S 8 0', 'CALLS T 8 0', 'END ' + case], case)
+                calls = [f'CALLS {arm} 8 {8 if lane == "F" and rows[case][field] > 1 else 0}'
+                         for arm, field in [('S', 'natural'), ('T', 'parts')]]
+                require([next(lines) for _ in range(3)] == calls + ['END ' + case], case)
                 results[case] = dict(gates=gates, gpu=info['gpu'], failed=[], pairs={})
             require(next(lines, None) is None, path.stem)
         counts = Counter(item['gpu'] for item in results.values())
-        require(len(results) == count and counts.keys() == set(range(8)) - set(failures), attempt)
+        require(len(results) == count and counts.keys() == set(gpus) - set(failures), attempt)
         if not failures:
+            for gpu in gpus:
+                exit_record = json.loads((folder / f'exit{gpu}.json').read_bytes())
+                require(exit_record == dict(gpu=gpu, batches=sum(path.stem.startswith(f'gpu{gpu}-') for path in paths),
+                                            kfd_idle=True), gpu)
             require(results == release['rows'] and run == release['run'] and batches == release['batches']
                     and not release['replicates'] and all((folder / f'ready{gpu}').exists() for gpu in counts)
                     and not (folder / 'abort').exists(), 'release mismatch')
         print(attempt, run['commit'][:11], len(batches), 'batches', count * 8, 'gates', counts)
+
+
+def main(root=Path.home() / 'pt-data/codex-eval10', f_gate=None):
+    audit(root, 'E', '749d0a976ef', range(8), [('blind', 381, [0, 7]), ('blind2', 506, [])])
+    if f_gate:
+        audit(root, 'F', f_gate, [6, 7], [('f-blind1', 132, [])])
 
 
 if __name__ == '__main__':

@@ -170,3 +170,27 @@ now checks the final snapshot before sealing timed metadata and requires
 restart. Unsealed receipts, missing ledger coverage, unresolved holders and
 packet drift fail closed. Verify that scoring actually uses this audit when
 published. No timing conclusion from the pilots.
+
+## R8 — blind F launch and helper verification
+
+`python3 -B tools/review10_panel.py 71433c1df17 F`: regenerated all 15 hash
+replicas in three strata. `graph/eval10/f-packets.tsv` SHA-256
+`62df7d7405d817612b1cb5a022e8941ed6363b319d5bed6ac83c9d779126bf99`.
+264 strict mains, 132 split-only helpers. Checked the 172-byte main images'
+actual count, strides, workspace routing, control and traversal against the
+registered mappings, including the two bodies without the two high GSU
+flags. Checked 128-byte PostGSU arguments, output coverage and command
+bindings including the helper symbol digest. E regression at the same tip
+retains the R1 jobs and packets. No overlap with 883 P20 cases on either.
+
+`python3 -B tools/review10_gate.py ~/pt-data/codex-eval10 02b0700c7d6`
+replayed R2 and `graph/eval10/f-gate.json` (SHA-256
+`eef5bd48ea04eeba3a9a85303c321d4598e73f9d883eb8349ed7b22a6cab9462`).
+F: 11 batches, two successful workers, 66 cases each, idle preflight
+receipts and before/after 750 W caps, SKU and clock metadata. All 1,056
+checks matched, eight calls per arm and eight helper calls on each split
+arm only. No slots, pair results or batch times. No S/T bitwise identity
+claim. Embargo scan at that evaluator tip, steering `cf210655973`, builder
+`3dbf6bfcbbd`, gfx1201 `9c353c5bb32` and reviewer `b0a187df5c7`: unchanged.
+`cf210655973:notes/claude-steer-10.md:S4` now explicitly requires E and F
+forecasts in one push, identical F2 code and F timing only after E scoring.

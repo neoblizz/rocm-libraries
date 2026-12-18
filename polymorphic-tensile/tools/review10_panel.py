@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review10_panel.py [eval_revision] (unpriced E audit)."""
+"""Usage: python3 -B tools/review10_panel.py [eval_revision [E|F]] (unpriced audit)."""
 
 from collections import Counter, defaultdict
 import json
@@ -12,22 +12,27 @@ from review9_embargo import FRAME, REGISTRATION
 from review9_panel import encoded
 
 
-def load(commit):
-    frame = blob(REGISTRATION, FRAME)
+def load(commit, lane='E'):
+    registration, path, population, replicas = {
+        'E': (REGISTRATION, FRAME, 506, 52), 'F': ('26faa6a8a63', 'graph/eval10/f-plan.json', 132, 15)
+    }[lane]
+    frame = blob(registration, path)
     plan = json.loads(frame)
-    work = json.loads(blob(commit, 'graph/eval10/e-jobs.json'))
-    packets = blob(commit, 'graph/eval10/e-packets.tsv')
-    require(frame == blob(commit, FRAME) and sha(frame) == work['plan_sha256'] and
-            work['registration'] == git('rev-parse', REGISTRATION).decode().strip() and
+    prefix = 'graph/eval10/' + lane.lower()
+    work = json.loads(blob(commit, prefix + '-jobs.json'))
+    packets = blob(commit, prefix + '-packets.tsv')
+    require(frame == blob(commit, path) and sha(frame) == work['plan_sha256'] and
+            work['registration'] == git('rev-parse', registration).decode().strip() and
             sha(packets) == work['build']['packets_sha256'], 'registration or packet substitution')
     require((work['blocks'], work['warm'], work['hot']) == (8, 4, 48), 'protocol')
     rows = {row['id']: row for row in plan['rows']}
-    require(len(rows) == len(plan['rows']) == 506 and rows.keys() == work['jobs'].keys(), 'job IDs')
+    require(len(rows) == len(plan['rows']) == population and rows.keys() == work['jobs'].keys(), 'job IDs')
     cells = defaultdict(list)
     for row in rows.values():
-        cells[row['natural']].append((sha(('pw10-E-replicate:' + row['uid']).encode()), row['id']))
+        group = row.get('stratum'), row['natural']
+        cells[group].append((sha((f'pw10-{lane}-replicate:' + row['uid']).encode()), row['id']))
     repeats = sorted(key for cell in cells.values() for _, key in sorted(cell)[:ceil(len(cell)/10)])
-    require(len(repeats) == 52 and repeats == work['replicate'], 'replicas')
+    require(len(repeats) == replicas and repeats == work['replicate'], 'replicas')
     images = {}
     for line in packets.decode().splitlines():
         key, arm, natural, split, helper, space, grid, width, symbol, image = line.split()
@@ -35,30 +40,55 @@ def load(commit):
         kernel = plan['kernels'][row['uid']]
         size, cell = kernel['recipe']['size'], row['cell']
         parts = {'S': row['natural'], 'T': row['parts']}[arm]
-        require((key, arm) not in images and row['ga'] == size['globalAccumulation'] == 3, key)
-        require((int(natural), int(split), int(helper), int(grid), int(width), symbol) ==
-                (row['natural'], parts, 0, parts * row['tiles'], kernel['threads'], row['symbol']), key)
+        require((key, arm, helper) not in images and helper in ('0', '1') and
+                row['ga'] == size['globalAccumulation'] == (3 if lane == 'E' else 2), key)
         binary = bytes.fromhex(image)
-        traversal = (304 << 22) + (size['workGroupMappingXCC'] << 16) + size['workGroupMapping']
-        require(len(binary) == kernel['abi']['packed'] == 192 and unpack_from('<8I', binary) ==
-                (1, 0xc000 + parts, traversal, int(grid), cell['M'], cell['N'], 1, cell['K']), key)
-        require((int(space) > 0) == (parts > 1), key)
-        images[key, arm] = [space, grid, width, symbol, sha(binary), '0']
-    require(len(images) == 1012, 'incomplete packets')
+        height, cols, depth, batch = (cell[field] for field in ('M', 'N', 'K', 'batch'))
+        padded = 4 * row['tiles'] * cell['MT0'] * cell['MT1'] * parts if parts > 1 else 0
+        require((int(natural), int(split), int(space)) == (row['natural'], parts, padded), key)
+        if helper == '1':
+            require(lane == 'F' and parts == 2 and len(binary) == 128 and width == '256', key)
+            words = unpack_from('<32I', binary)
+            require(words[:8] == (3, 0, 4, 0, 3, 0, 5, 0) and words[8:15] == (0, 0, 0x3f800000, 0, 0, 0, 0)
+                    and words[15:21] == (height, height * cols) * 3
+                    and words[21:] == (0, height, cols, batch, parts) + (0,) * 6, key)
+            require(symbol.endswith(('_VW1', '_VW4')) and
+                    int(grid) == ceil(height * cols * batch / (int(width) * int(symbol[-1]))), key)
+            symbol = sha(symbol.encode())
+        else:
+            require((int(grid), int(width), symbol) == (parts * row['tiles'], kernel['threads'], row['symbol']), key)
+            group = size['workGroupMappingXCCGroup']
+            traversal = ((304 if group == -1 else group) << 22) | (size['workGroupMappingXCC'] << 16) | size['workGroupMapping']
+            control = (size['globalSplitUCoalesced'] << 15) | (size['globalSplitUWorkGroupMappingRoundRobin'] << 14) | parts
+            require(len(binary) == kernel['abi']['packed'] == (192 if lane == 'E' else 172), key)
+            words = unpack_from('<26I', binary)
+            require(words[:12] == (1, control, traversal, int(grid), height, cols, batch, depth, 1, 0, 2, 0)
+                    and words[12:18] == (depth if row['layout'][0] == 'T' else height, height*depth,
+                                          cols if row['layout'][1] == 'T' else depth, cols*depth, 0x3f800000, 0)
+                    and words[18:22] == (4 if parts > 1 else 3, 0, 4 if parts > 1 and lane == 'F' else 3, 0)
+                    and words[22:] == (height, height*cols) * 2, key)
+        images[key, arm, helper] = [space, grid, width, symbol, sha(binary)]
+    require(len(images) == population * (2 if lane == 'E' else 3), 'incomplete packets')
     for key, row in rows.items():
         job = work['jobs'][key]
         command = [key, *(str(row['cell'][field]) for field in 'MNK'), row['layout'], row['cell']['dtype'], row['out'], '2']
-        for arm, forced, offset in [('S', 0, 14), ('T', row['parts'], 27)]:
-            uid = job['command'].split()[offset]
+        if lane == 'F':
+            command.insert(4, str(row['cell']['batch']))
+        for arm, forced in [('S', 0), ('T', row['parts'])]:
+            uid = job['command'].split()[len(command) + 6]
             require(encoded(int(uid)) == row['uid'], key)
-            command.extend([arm, '1', str(forced), '0', '3', str(row['index']), uid, *images[key, arm]])
+            command.extend([arm, '1', str(forced), '0', '3', str(row['index']), uid, *images[key, arm, '0']])
+            if lane == 'F' and (forced or row['natural']) > 1:
+                command.extend(images[key, arm, '1'][1:])
+            else:
+                command.append('0')
         require(job['command'].split() == command + ['ST'] and job['release'] == row['release'], key)
-    print('E', sha(frame), 'packets', sha(packets), len(images), 'replicas', len(repeats))
+    print(lane, sha(frame), 'packets', sha(packets), len(images), 'replicas', len(repeats))
     return rows, work
 
 
-def main(commit='d41367a66ca'):
-    rows, _ = load(commit)
+def main(commit='d41367a66ca', lane='E'):
+    rows, _ = load(commit, lane)
     old = json.loads(blob('117f0c31d76', 'graph/perfwave9/inline-plan.json'))
     print('strict pairs', Counter((row['natural'], row['parts']) for row in rows.values()))
     prior = {item['id']: item for name in ('plan', 'c-plan') for item in
