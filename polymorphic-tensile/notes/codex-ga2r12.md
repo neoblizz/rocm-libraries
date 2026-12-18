@@ -264,29 +264,33 @@ the precision target in two panels. Measured T is not an available
 input or a precision ceiling. Source: `tools/ga2r12/bounds.py:supplement`,
 `graph/codex-ga2r12/verification.json:sites.*.measured_T_below_predicted_S`.
 
-**09:32 steering [exposed].** Use a **10% pair budget** for the
+**09:32 steering, superseded on pooling by S51 [exposed].** Use a **10% pair budget** for the
 descriptive verification comparison. This was one of the H0 cuts, not
 a threshold for pricing or a pass rule. On GA2 removals natural GSU is
 always 2 (`tools/ga2r12/arms.py:geometry`), so the structural queue by
-`(natural, MN, plan position)` equals area **exactly**. For the steering
-cross-check only, count captures in one queue, P batches then S batches
-(815+239, 139 gains); no time or error pooling. Uniform random order
-has expectation `k*gains/n`. `tools/ga2r12/bounds.py:verification`,
-`graph/codex-ga2r12/verification.json:pool_then_slurm_counts_only`.
+`(natural, MN, plan position)` equals area **exactly**. Uniform random
+order has expectation `k*gains/n`. `tools/ga2r12/bounds.py:verification`,
+`graph/codex-ga2r12/verification.json:sites.*.budgets`. Disregard the
+earlier S41 cross-machine count diagnostic. At 5/10/20% **both** P1
+and the queue reproduce `71ed6324567:notes/claude-steer-12.md:S51` Q1
+for GA2 separately on each machine.
 
-| Budget | k | Random expected | Structural = area | P1 | B | C |
-|---|---:|---:|---:|---:|---:|---:|
-| 5% |53|6.99|23|37|32|32|
-| **10%** |105|13.85|43|57|50|50|
-| 20% |211|27.83|91|82|82|81|
-| 30% |316|41.67|118|111|111|108|
-| 50% |527|69.50|139|139|130|128|
+| Site | Budget | k | Random expected | Structural = area | P1 | B | C |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Pool | 5% |41|4.73|16|29|24|24|
+| Pool | **10%** |82|9.46|33|41|38|38|
+| Pool | 20% |163|18.80|63|60|60|59|
+| Slurm | 5% |12|2.26|7|10|7|7|
+| Slurm | **10%** |24|4.52|15|15|15|15|
+| Slurm | 20% |48|9.04|28|21|21|21|
 
-At 10% on **each** machine, random/queue/P1/B/C: pool 9.46/33/41/38/38,
-Slurm 4.52/15/15/15/15. The separate old SG: 8.94/23/35/35/35.
-Thus on the pool B beats the trivial queue at this budget but loses
-to P1. At 20% even P1 trails the queue on both sweep machines. Neither
-the B clock nor the C combination warrants replacing P1 as a screen.
+The separate old SG at 10%: 8.94/23/35/35/35. On the pool B beats the
+trivial queue at this budget but loses to P1. At 20% even P1 trails
+the queue on both sweep machines. Q1's 10% P1 minus queue intervals
+for **all** removals (not GA2 alone) include zero on both machines:
+pool +.0078 [−.0901, +.0794], Slurm −.0484 [−.1940, +.0370]. Neither
+B nor C warrants replacing P1 as a screen. H2a's screen comparison
+stays descriptive; the joint test is magnitude and sign only.
 
 ## H1a · Independent synthetic service contract, before staging
 
@@ -484,3 +488,16 @@ the H−1, H1a and H2a rules before capture. Clock support is 814/239,
 joint support 231/78, pool/Slurm separately. A missing H1 result is not
 a successful transfer. SG and the queue diagnostics have no vote. Both
 possible H1 outcomes are covered by fixtures; 47 masked tests passed.
+
+**H1 admission log, no measurement.** P18 cleared before this check
+(`03ab9663035:sessions/codex-sweep12p/STATUS.md`). At 10:16:05.884–
+10:16:08.559 PST (remote bracket 18:15:12.809–18:15:16.675 UTC), HOLD
+was absent with 135.67 GB free. An initial shared-script availability
+snapshot showed both candidate lanes, but the **frozen**
+`tools/ga2r12/control.py:run` refused `no idle builder lane` before the
+first sample, `ptq timed`, lock or GPU command. The local copier then
+exited 23 on the absent ledger. Two read-only checks at 18:15:29 and
+18:15:56 UTC confirmed **neither ledger nor result exists**. The shared
+and frozen ptpool scripts have different digests; whether state or the
+probe differed is not established. No retry loop. Only a newly verified
+idle window with the frozen probe can admit the first acquisition.
