@@ -1,15 +1,15 @@
 Phase: RESEARCH
 
-Done: S1 acknowledged. Reviewed registration contracts; R1–R2 sent to steering.
+Done: S1/S2 acknowledged, R1–R5 sent to steering. Census and native replay verified.
 
-Next: Recount S1 ABI groups, verify P1 and independently audit each panel through reveal.
+Next: Check exposed P3 and X1 gates; audit each fresh registration through reveal.
 
 Blockers: None. No peer DONE claim yet.
 
-Last-updated: 2026-12-17T20:06:37-08:00
+Last-updated: 2026-12-17T20:12:08-08:00
 
 Summary:
-R1: locked FP8 Fp vs F0 is a plumbing control, not pressure transfer.
-R2: reconcile GA2 comparator and eligibility before registration.
-Monitoring all five refs; no performance data or timing in this review.
-Local GPU off; device-hidden smoke started.
+R1–2 accepted: FP8 vs zero; GA2c withdrawn, not confirmed.
+R3–4: 859 hashes and 33 groups reconcile; partial/input ratio doubles, not 4x.
+R5: 8,384 P1 GA3 endpoints exactly replayed; 70 GA2 prices preserved.
+Device-hidden smoke: 893 passed, 149 s. Monitoring all five refs.
