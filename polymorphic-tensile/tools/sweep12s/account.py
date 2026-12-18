@@ -18,7 +18,9 @@ def submissions():
     files = [DATA / 'alt01.id', *DATA.glob('s12-inv*/id'), *DATA.glob('jobs/s12-*/id')]
     required = {DATA / f's12-inv{index:02}/id' for index in range(1, 6)}
     required.update(DATA / f'jobs/s12-s{index:02}-gate/id' for index in range(1, 10))
-    required.update(DATA / f'jobs/s12-s{index:02}-timed/id' for index in range(1, 7))
+    required.update(DATA / f'jobs/s12-s{index:02}-timed/id' for index in (*range(1, 7), 8, 9))
+    if path('S07', 'timed-freeze.json').exists():
+        required.add(DATA / 'jobs/s12-s07-timed/id')
     require(required.issubset(files), 'missing submission ID')
     for file in files:
         name = 's12-alt01' if file.suffix else file.parent.name
@@ -27,6 +29,8 @@ def submissions():
         job = file.read_text().strip()
         require(job.isdecimal() and job not in result[queue], 'bad or duplicate submission')
         result[queue][job] = 'pt-' + name
+    require(result['05'].get('624166') == 'pt-s12-s08-timed' and
+            result['05'].get('624167') == 'pt-s12-s09-timed', 'S08/S09 submission drift')
     return result
 
 
@@ -46,7 +50,7 @@ def reconcile(expected, active, accounting, zone):
         state = state.split()[0]
         require(re.fullmatch('[A-Z_]+', state) and re.fullmatch('[0-9]+:[0-9]+', code), 'invalid status')
         def stamp(value):
-            return None if value == 'Unknown' else datetime.fromisoformat(value).replace(tzinfo=zone).astimezone(
+            return None if value in ('Unknown', 'None') else datetime.fromisoformat(value).replace(tzinfo=zone).astimezone(
                 timezone(timedelta(hours=-8))).isoformat()
         records[task].append(dict(job=physical, name=name, state=state, exit=code, start=stamp(start), end=stamp(end)))
     require(records.keys() == tasks.keys(), 'missing task')
@@ -80,7 +84,8 @@ def check_receipt(task, row):
         _, group, kind = name.split('-')
         file = path(group.upper(), 'gate.json' if kind == 'gate' else 'trace.json')
         if row['state'] == 'CANCELLED':
-            require(not row['start'] and not file.exists(), 'started or credited cancellation')
+            require(task == '68908490_0' and name == 's12-s07-gate' and not row['start'] and
+                    not file.exists() and not path('S07', 'timed-freeze.json').exists(), 'started or credited cancellation')
             return
         require(row['state'] == 'COMPLETED' and row['exit'] == '0:0', 'payload failure needs review')
         record = parse(verified(file, OWN))

@@ -711,3 +711,23 @@ resubmission. S29 stands. B7 is evidence on two excluded controls,
 not B6 reversal, supply or a measured delta. If offered, reclose with
 both controls counted once, require D27 and the independent full D/E
 proof on held-out rows, both frozen arms and D13. No provisional credit.
+
+## S33 — D30 S07 revoked for transfer to P18 only
+
+**To sweep12p: take all 160 S07 rows and 16 repeats as P18 on this
+push.** D30: start estimate Dec 19, beyond phase 12. S47 and R168
+override S32 for this one transfer only. `s07-revocation.json` pins
+the original order, packets, kernels and jobs. Preserve S07 historical
+exclusions for every other draw. Reclose under lock, no redraw; fresh
+pool D27, prices, release, D13 and primary seed 12118. No Slurm D28b
+or D29b eligibility for P18. No Slurm resubmission.
+
+09:53:08 PST: `squeue --me -r` exactly 68908490_0 pt-s12-s07-gate
+PD, estimate Dec 19 09:34:38 PST. `sacct -D -X` one pending, no
+start. Checked no started/result/receipt.json/st markers. Rechecked PD,
+then `scancel --ctld --state=PENDING --name=pt-s12-s07-gate` scoped
+to current user and 68908490 only. At 09:53:13 no queue entry, one
+accounting row CANCELLED, Start None, end 09:53:09, elapsed zero,
+no worker markers. No gate, launch, timing, disclosure or count.
+R166–167 ACK: `account.submissions` now requires both S08/09 timing
+IDs explicitly, not merely by discovery.

@@ -4,6 +4,7 @@ from datetime import timezone
 
 import pytest
 
+from sweep12s import account
 from sweep12s.account import check_receipt, reconcile
 
 
@@ -33,3 +34,25 @@ def test_shadow_requires_same_physical_id_and_no_live_task():
 def test_missing_wrong_or_stale(raw):
     with pytest.raises(ValueError):
         reconcile(EXPECTED, '', raw, timezone.utc)
+
+
+@pytest.mark.parametrize('number', [8, 9])
+def test_require_submitted_ids_even_after_queue_exit(tmp_path, monkeypatch, number):
+    monkeypatch.setattr(account, 'DATA', tmp_path)
+    monkeypatch.setattr(account, 'path', lambda group, suffix: tmp_path / suffix)
+    files = [tmp_path / 'alt01.id', *(tmp_path / f's12-inv{index:02}/id' for index in range(1, 6))]
+    files += [tmp_path / f'jobs/s12-s{index:02}-{kind}/id' for index in range(1, 10)
+              for kind in ('gate', 'timed') if (index, kind) != (7, 'timed')]
+    for index, file in enumerate(files):
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(str(index))
+    for index in (8, 9):
+        (tmp_path / f'jobs/s12-s{index:02}-timed/id').write_text(str(624158 + index))
+    assert sum(map(len, account.submissions().values())) == 23
+    target = tmp_path / f'jobs/s12-s{number:02}-timed/id'
+    target.write_text('999999')
+    with pytest.raises(ValueError, match='submission drift'):
+        account.submissions()
+    target.unlink()
+    with pytest.raises(ValueError, match='missing submission'):
+        account.submissions()
