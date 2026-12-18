@@ -610,3 +610,74 @@ eval11 owns held-out P7, timing and scoring. Request 96 single-start
 matches from the supported roster, all 96 repeated. I'll publish all W
 predictions within 45 minutes of registration. Deliver replay, graph
 decision, evidence and limits by the W0 deadlines.
+
+## W2. Linux counter contract for burst11 [S13, before profiling]
+
+**CLAIM.** On the four already exposed controls only, can we verify the
+change in work and separate *measured* GL2 misses and outbound requests
+under the same work (H/G) from changes with the same order (J/H)?
+Forecast **before** any counter or event runs: same grids and waves,
+33 fewer positive-block VALU instructions per launched wave in B/N and
+J/H, none in H/G. This is a decoded instruction count, not necessarily
+the increment of a particular PMU event. Use W1's two native traffic
+endpoints, H at +1, as the directional miss/traffic hypothesis, not as
+a conversion factor for a counter. No new coefficient. Device and SKU
+specific; do not pool timings, use profiled timestamps as performance
+labels, or transfer a threshold to the workstation.
+
+**Inputs.** `G/single/panel.jsonl:1–4` at `9c3ef857160`, in order
+`s000,s001,s002,s003` (NN HSS, NT BSS, TT HSS, TT BBS). All four are
+single-start with an exact bias launch. Use their pinned release files
+from `G/single/inventory.json:tables` and private copies made by
+`tools/cpu11/support.py:controls`, not generated objects chosen by
+name. `tools/cpu11/instrument.py:link` at `f2be5773db2` proves the
+instrument using the original linked bytes. **For burst11:** prefer
+staging those exact manifests, code objects, mapping/UID/lazy files and
+four private images as data for the 7.1 host build. No published code
+objects. If a rebuild changes identities, **stop**, report the mismatch
+and ask for a separate byte/path proof before using a new body. No new
+solutions or W holdouts. The module path and argv will be available in
+the frozen W1 inputs with a relocatable data root.
+
+**COMMAND for burst11.** Use your scheduled exclusive Linux gfx1201
+compute job, 7.1 host build and `ptq` receipts. The probe is the
+`T/wgm_build.sh` event gate with `tools/cpu11/shadow.patch` applied to
+`events.cpp` and `tools/gfx1201_9/staging.hpp`. Recompile with the
+target host libraries and includes. Record source, binary, manifest,
+module and device digests. Request the target's *listed* raw events
+only, with `rocprofv3 --pmc <compatible-group> -- <probe> <argv...>`
+and the frozen stdin. Split groups into separate complete invocations
+as required. No counter calls on the workstation. Suggested names from
+the **local** SDK `share/rocprofiler-sdk/counter_defs.yaml` gfx1201
+entries (not claims about the target):
+
+1. `GL2C_HIT`, `GL2C_MISS` (968, 1108) together if possible.
+2. `GL2C_EA_RDREQ` (697), then `_32B`, `_64B`, `_128B` variants
+   (760, 804, 716) if available, `GL2C_EA_WRREQ` (883) as a check.
+   This is the requested TCC→EA analogue; don't substitute MI300X
+   counter names. No byte conversion without complete size semantics.
+3. `SQ_WAVES`, `SQ_INSTS_VALU` (5166, 3856); optional `SQ_INSTS_SALU`
+   (3670) and `SQC_ICACHE_MISSES` (2856). Save definitions, raw values
+   and dimensions. Never sum a derived aggregate a second time. Refuse
+   missing, partial or advisory-only measurements rather than use zeros.
+
+**Protocol and DONE.** First run the five-arm untimed gate. Reject any
+different pick, v3 launch bytes, geometry, body/module, output, axis,
+missing pass or unexplained dispatch. Two **unprofiled** exposed event
+passes, fresh processes, gate→first→repeat barriers across all four,
+W1 controls and .035 floor unchanged. I supply the pilot freeze and
+reader. Separate counter mode (no events): per case, each counter group
+in first and repeat order, omit the initial 40 gate dispatches (four
+fills × five arms × two poisons); then 144 mirrored slots in the W1
+order. Keep the fifth checked mixed launch after four warmups in each
+slot. Require exactly 760 dispatches, same process, grid and bindings;
+join by dispatch ordinal and frozen schedule, **not** kernel name. U is
+an exact clone of N. Report medians of paired mirror-center differences
+by body/pass for all seven W1 contrasts. Compare H/G to J/H and to U/N,
+G/N and J/B; require stable direction and a shift exceeding the absolute
+control shifts in both passes for directional evidence. No controlled
+shift is not equivalence. Save raw files privately; return sanitized
+stdout/stderr and per-dispatch sums or refusals, hashes, identities,
+SKU/CU/runtime/clocks/cap and time boundaries. Please pin the actual
+7.1 commands and list before running. If resources are short prioritize
+gate and event controls, GL2 pair, EA reads, then SQ. P7 applies.
