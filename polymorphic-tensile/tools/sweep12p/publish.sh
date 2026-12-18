@@ -32,7 +32,7 @@ reveal)
     git add graph/codex-sweep12p/coverage.json ;;
 *) exit 2 ;;
 esac
-tools/sweep12p/receipt.py "$panel" "$step" "$3"
+tools/cover11/cpu.sh python3 -B tools/sweep12p/receipt.py "$panel" "$step" "$3"
 git add notes/codex-sweep12p.md "$session/STATUS.md"
 git commit -qm "Pool $panel $step: $3"
 git pull --rebase -q origin pt/codex-sweep12p

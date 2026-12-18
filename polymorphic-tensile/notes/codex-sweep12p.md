@@ -388,3 +388,23 @@ Next: P08 timing. P09 and P10 X1-F live gates next, F1 queued.
 
 Score e25099f7766e, 1304 first passes, 133 repeats. P1 − zero -0.34896 [-0.37136, -0.32258] (improved); F0 − zero -0.31577. Strict hits 1248, precision 1/39, recall 1/16. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.08993351688440261, 'interval95': [-0.14066529675653688, -0.04417946047225621]}, 'n': 13, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 7 revealed batches, 10,416 fresh kernels; union 30,787 in 150/859 files. P07 07:54:04–07:57:02 PST: idle 47.20%, mean busy 15.37% (active window, 1775 samples).
 Next: P08 timing. P09 and P10 X1-F live gates next; F1 staged.
+
+## 07:55 SLA and R66 ACK · first exposed receipts
+
+P09 was already in D18 registration at steering; preserve its 1,024
+ordered C9 rows across both shards rather than redraw. P10 takes the next
+1,024. The 79 F files add no file credit. P08 was frozen behind P07;
+there is no third freeze yet. P07 mixed lanes missed both utilization
+targets. `tools/sweep12p/exposed.py:shares` uses full controller windows,
+not busy samples, across first start through last recorded end on the pool
+clock: 15:22:39–15:56:09 UTC, held-out timing 39.57%, F1 1.18% wall; the
+remainder includes blind gates, transfers, setup and gaps, not measured idle.
+
+`tools/cover11/cpu.sh python3 -B -m sweep12p.exposed P01 --write` replays
+the raw captures; `graph/codex-sweep12p/counters-p01.json:chunks,medians`
+starts with 32 cases × R/W. `tools/sweep12p/dispatch.py:attribute` requires
+one capture-local ordered ID assignment, exact serialized geometry, eight
+invocations per stage/arm and exact waves; ambiguous, truncated and
+wrong-wave negatives refused by `sweep12p.test_dispatch`. No kernel names,
+no cross-capture ID joins, no label credit. Clock event definitions:
+`tools/ga3_10/clock_run.py:EVENTS,METRICS` (PT_DUTY = SQ_BUSY_CU_CYCLES).

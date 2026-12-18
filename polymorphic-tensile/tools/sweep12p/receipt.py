@@ -36,6 +36,10 @@ def checkpoint(panel, step, queue):
     end = max(item['end'] for item in window['per_gpu'].values())[11:19]
     utilization = (f"{latest} {start}–{end} PST: idle {window['idle_pct']:.2f}%, "
                    f"mean busy {window['mean_busy_pct']:.2f}% (active window, {window['samples']} samples).")
+    from sweep12p.exposed import shares
+    share = shares()
+    low, high = [value[11:19] for value in share['pool_utc']]
+    utilization += (f" {low}–{high} pool UTC: timing {share['timing']:.2f}%, F1 {share['F1']:.2f}% wall.")
     cumulative = ledger['cumulative']
     coverage = (f"{len(published)} revealed batches, {ledger['sweep']['n']:,} fresh kernels; "
                 f"union {cumulative['n']:,} in {cumulative['files']}/859 files.")
