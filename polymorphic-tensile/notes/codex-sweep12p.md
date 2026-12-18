@@ -654,3 +654,8 @@ Next: P15 timing at D13; no filler.
 
 Timing 947a1d3d5574, canonical label SHA-256 9a27d9639c4ac709e3d61d9bdac2b6b6e53ca96cea327a67b0ed0ce632af72e7. No disclosure.
 Next: P15 timing committed; C20 score and coverage next.
+
+## P15 reveal · 08:44:50 PST
+
+Score 3a434ab54d9e, 16 first passes, 2 repeats. P1 − zero -0.08543 [-0.23775, -0.02479] (improved); F0 − zero -0.08543. Strict hits 13, precision 0/3, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 15 revealed batches, 15,457 fresh kernels; union 35,828 in 154/859 files. P15 08:44:16–08:44:18 PST: idle 19.05%, mean busy 10.11% (active window, 48 samples). 15:22:39–16:43:26 pool UTC: timing 36.91%, F1 0.49% wall.
+Next: P16 conditional on new supply; no filler. D19 at 15:00 PST.
