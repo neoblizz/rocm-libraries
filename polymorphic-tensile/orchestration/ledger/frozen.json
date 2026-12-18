@@ -3,6 +3,10 @@
     "sha256": "c78586b83fe799190bcaeadb8700b52c82e1b438cdb3775082e630144be23c21",
     "time": "2026-12-17T20:55:06.881774-08:00"
   },
+  "polymorphic-tensile/graph/add11/gf-prices.json": {
+    "sha256": "10dabac92f69b8e4b147fd28fb4e98e70793241fafbfbf401dbaab9eafad777b",
+    "time": "2026-12-17T22:01:52.686173-08:00"
+  },
   "polymorphic-tensile/graph/add11/l3-prices.json": {
     "sha256": "070b985328d4ee8660553048d8b9433ab94dc028d4b0fc6de09a8da07b816f5a",
     "time": "2026-12-17T21:08:43.408362-08:00"

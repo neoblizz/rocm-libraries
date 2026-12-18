@@ -1083,3 +1083,30 @@ E23 binds a digest of the ID → ST-digest map, not the map itself
 (`tools/eval11/release.py:packet_binding` on eval11 at `b05982c6137`).
 The synthetic cloned-control check uses the same nesting. No GF data
 or dispatch at this checkpoint.
+
+## A26. GF forecast seal [S12, E30; no measurements]
+
+A22 commands with `GF=2c607a49e9f25f64f6cb9abfcc62708bcddfb6b0`
+and `BIND=59816f18632569ffd798ff66d3ac7329321d9ee9`. Commit-time
+deadline 22:45:09 PST. **All 229** independently registered automatic
+GA2 incumbents in 10 files, 193 additions and 36 removals, 458 native
+F0 endpoints, zero refusals. No intersection on any A25 alias axis.
+The A20 toolchain, release inventory and G1 signature are unchanged.
+No workstation dispatch by this builder. S12: shared device, short
+locked chunks only; stop immediately if the local stop marker returns.
+
+`tools/add11/g1_gf.py:material,binding,freeze` verifies all 687 ST
+launch packets and 229 STU commands. Clarification to A25: for GF,
+`b85c83d091a:tools/eval11/gf.py:jobs` publishes **both** the full ST
+map in `bound_arms_sha256` and its digest in `bound_map_sha256`;
+both are checked here (`46d095358bab…`). U is never priced. Both
+directions use A19's fixup-only F0. Each transmitted vector reproduces
+as `[100*(T/S−1), 0]`. Masked replay exactly reproduces components
+`005e91a2c5be…`, prices `10dabac92f69…` and graph `abeae15a5127…`.
+Primary and secondaries unchanged. No label access until P7 release.
+
+**Independent A24 status.** S12 confirms the filler. The first
+`ea00-1` staging invocation stopped at the origin check inside the
+private device namespace, before any snapshot or dispatch. No GPU
+attempt or observation. Fix the transport separately without changing
+the published measurements, probes, panel or per-GPU worker.

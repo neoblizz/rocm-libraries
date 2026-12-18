@@ -22,6 +22,7 @@ PRICES = g1.OUT / 'gf-prices.json'
 COMPONENTS = g1.OUT / 'gf-components.jsonl'
 RECORD = ROOT / 'graph/edits/codex-add11-gf-forecast.json'
 BLIND = ('plan.json', 'kernels.json', 'screen.json', 'disjoint.json', 'packets.tsv')
+PRIMARY = dict(GA2=['F0', 'zero'], draws=10000, seed=SEED, pass_rule='upper < 0')
 
 
 def inventory():
@@ -42,7 +43,7 @@ def inventory():
         verified(g1_pilot.TOOLS / name, g1_pilot.WIRE)
     supply = unique(((item['file'], item['index'], tuple(item['shape'])), item) for item in map(parse, raw.splitlines()))
     require(len(supply) == proof['total'] == proof['supported'] == 2775, 'different supply')
-    return supply, proof, pilot['samples']
+    return supply, proof, pilot['samples'], sha(encode(pilot['signatures']))
 
 
 def aliases(pilot):
@@ -92,7 +93,9 @@ def binding(frame, bound, jobs):
         command = schedule.command(row, dict(ends, U=ends['S']), ['ST', 'SU'])
         require(jobs['jobs'][case]['command'] == command, 'different serialized dispatch')
         digests[case] = sha(compact(ends))
-    require(sha(compact(digests)) == jobs['bound_arms_sha256'], 'different ST map')
+        require(digests[case] == jobs['jobs'][case]['packets_sha256'], 'different job packets')
+    require(digests == jobs['bound_arms_sha256'] and sha(compact(digests)) == jobs['bound_map_sha256'],
+            'different ST map')
     return digests
 
 
@@ -104,13 +107,25 @@ def material(pin, peer):
     files['jobs.json'] = replay.blob(peer, 'GF', 'jobs.json')
     hashes = {name: sha(data) for name, data in files.items()}
     plan, jobs = [parse(files[name]) for name in ('plan.json', 'jobs.json')]
-    require(plan['cohort'] == 'GF' and plan['seed'] == SEED and 96 <= len(plan['rows']) <= 240 and
-            plan['rows'] == sorted(plan['rows'], key=lambda row: row['id']) and
-            plan['kernels_sha256'] == hashes['kernels.json'] and plan['screen_sha256'] == hashes['screen.json'] and
+    ids = [row['id'] for row in plan['rows']]
+    require(plan['cohort'] == 'GF' and plan['seed'] == SEED and 96 <= len(ids) <= 240 and
+            plan['primary'] == PRIMARY and plan['forecasts'] == {'codex-add11': 'all'} and
+            plan['replicate'] == jobs['replicate'] == sorted(set(ids)) == ids and
+            (jobs['blocks'], jobs['warm'], jobs['hot']) == (8, 4, 48) and
+            all(plan[name.split('.')[0] + '_sha256'] == hashes[name] for name in BLIND[1:]) and
             jobs['registration'] == pin and jobs['plan_sha256'] == hashes['plan.json'] and
             jobs['build']['packets_sha256'] == hashes['packets.tsv'], 'unbound GF')
-    supply, proof, pilot = inventory()
+    supply, proof, pilot, signature = inventory()
     directory, blocked, history = aliases(pilot)
+    scans, screen = [parse(files[name]) for name in ('disjoint.json', 'screen.json')]
+    counts = {key: len(blocked[key]) for key in AXES}
+    hits = dict.fromkeys(AXES, 0)
+    require(scans['hits'] == scans['pilot_hits'] == screen['hits'] == hits and screen['matched'] == len(ids) and
+            scans['closure']['counts'] == counts and scans['closure']['sha256'] ==
+            sha(compact({key: sorted(blocked[key]) for key in AXES})) and
+            plan['history']['history_sha256'] == history and plan['history']['gates'] == PILOT and
+            plan['history']['signatures_sha256'] == jobs['build']['signatures_sha256'] == signature,
+            'different pilot, blocked identities or binary')
     samples = identify(plan['rows'], supply, directory, blocked)
     frame = g1_wire.plan(samples)
     require(compact(frame['kernels']) == compact(parse(files['kernels.json'])) and
@@ -120,8 +135,8 @@ def material(pin, peer):
     require(text.encode() == files['packets.tsv'] and len(text.splitlines()) == len(samples) * 3, 'packet mismatch')
     bound = g1_wire.bind(frame, text)
     digests = binding(frame, bound, jobs)
-    exposure = dict(history_sha256=history, pilot=PILOT, counts={key: len(blocked[key]) for key in AXES},
-                    directions=Counter(row['band'] for row in samples), hits={key: 0 for key in AXES})
+    exposure = dict(history_sha256=history, pilot=PILOT, counts=counts,
+                    directions=Counter(row['band'] for row in samples), hits=hits)
     return frame, bound, digests, proof, hashes, exposure
 
 
@@ -151,8 +166,7 @@ def freeze(pin, peer, write):
     document = dict(schema='add11/held/1', cohort='GF', tranche='GF', scope='all', plan=pin, peer=peer,
                     plan_sha256=hashes['plan.json'], packets_sha256=hashes['packets.tsv'], hashes=hashes,
                     components_sha256=sha(components), methods=g1_price.METHODS, deadline=deadline.isoformat(),
-                    primary=dict(method='F0', comparator='zero', seed=SEED, draws=10000,
-                                 pass_rule='paired median absolute log error difference, upper 97.5% < 0'),
+                    primary=PRIMARY, bound_map_sha256=sha(compact(digests)),
                     regime='gfx1201 automatic static GA2 strict USO1 ST, batch 1, 32 host units, 64 analytical CUs',
                     units='cycles except zero; delta 100 * (T/S - 1) percent latency, positive slower',
                     graph_paths=dict(F0=g1_price.PATH, zero='no change'), graph_sha256=proof['graph_sha256'],

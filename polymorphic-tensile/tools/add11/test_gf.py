@@ -52,12 +52,17 @@ class IdentityTest(TestCase):
         commands = {}
         for row in frame['rows']:
             ends = bound[row['id']]
-            commands[row['id']] = dict(command=schedule.command(row, dict(ends, U=ends['S']), ['SU', 'ST']))
+            commands[row['id']] = dict(command=schedule.command(row, dict(ends, U=ends['S']), ['SU', 'ST']),
+                                       packets_sha256=gf.sha(compact(ends)))
         digests = {case: gf.sha(compact(ends)) for case, ends in bound.items()}
-        jobs = dict(jobs=commands, bound_arms_sha256=gf.sha(compact(digests)))
+        jobs = dict(jobs=commands, bound_arms_sha256=digests.copy(), bound_map_sha256=gf.sha(compact(digests)))
         self.assertEqual(gf.binding(frame, bound, jobs), digests)
         digests['g1-00'] = gf.sha(compact(dict(bound['g1-00'], U=bound['g1-00']['S'])))
-        jobs['bound_arms_sha256'] = gf.sha(compact(digests))
+        jobs['bound_map_sha256'] = gf.sha(compact(digests))
+        with self.assertRaisesRegex(ValueError, 'ST map'):
+            gf.binding(frame, bound, jobs)
+        jobs['bound_map_sha256'] = gf.sha(compact(jobs['bound_arms_sha256']))
+        jobs['bound_arms_sha256'] = digests
         with self.assertRaisesRegex(ValueError, 'ST map'):
             gf.binding(frame, bound, jobs)
         commands['g1-00']['command'] = commands['g1-00']['command'].replace(' U ', ' T ')
