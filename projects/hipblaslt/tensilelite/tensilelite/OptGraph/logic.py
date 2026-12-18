@@ -19,10 +19,21 @@ def load_logic(logic_file: str | Path) -> LibraryIO.LibraryLogic:
     data = LibraryIO.read(filename, customizedLoader=True)
     if isinstance(data, list):
         data = LibraryIO.parseLibraryLogicList(data, filename)
-    if data["ArchitectureName"] != "gfx942":
+    if not isinstance(data, dict) or data.get("ArchitectureName") != "gfx942":
         raise ValueError("OptGraph expects gfx942 library logic")
     if data.get("ExactLogic") and data.get("IndexOrder") != [2, 3, 0, 1]:
         raise ValueError("Expected M, N, batch, K exact logic (IndexOrder [2, 3, 0, 1])")
+    if not isinstance(data.get("Solutions"), list):
+        raise ValueError("Expected a Solutions list")
+    for ordinal, row in enumerate(data.get("ExactLogic") or []):
+        match row:
+            case [[dim_m, dim_n, batch, dim_k, *_], [slot, *_]]:
+                if type(slot) is not int or not 0 <= slot < len(data["Solutions"]):
+                    raise ValueError(f"ExactLogic[{ordinal}] references an invalid solution slot")
+                if any(type(dim) is not int for dim in (dim_m, dim_n, batch, dim_k)):
+                    raise ValueError(f"ExactLogic[{ordinal}] requires integer dimensions")
+            case _:
+                raise ValueError(f"Invalid ExactLogic[{ordinal}] row")
     compiler = validateToolchain(ToolchainDefaults.CXX_COMPILER)
     assembler = Assembler(Path(compiler), globalParameters["CodeObjectVersion"])
     capabilities = makeIsaInfoMap([gfxToIsa("gfx942")], compiler)
