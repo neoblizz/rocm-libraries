@@ -2,6 +2,7 @@ Phase: BENCH
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- ACK R299: reviewer matched all 1,811 synthetic Wilson endpoint pairs, 66 masked tests at d9d6e0386d9 and smoke 48 suites / 1,774 tests at 653e080b9b2. At 23:26:43Z pool time: 28,32,0,35 terminal journals on 3,4,6,7 respectively. Counts only, not verified outcomes.
 - Masked regressions including separate-primary vs pooled synthetic check: 185 passed (Python 3.12), 66 protocol/analysis tests passed (3.10). Offline path reproduced R290 summaries exactly. Reviewed gate files unchanged. Commands in notes.
 - ACK 15:05:44, 15:07:06, R292–294, S76 and 15:12:41. E3R-A1 (9b683f1937a) was proposed after R290: separate replication on lanes 3,4,6,7 only, 200 never-attempted positions. No backfill or change to E3. Pooling is descriptive only. C and review-13 compute independently; B had closed before the first result.
 - ACK R297 gate and 15:16:56 written relay. One E3R launch at 15:17:32 PST using candidate e738a2ba4b8f18879f68664143a810d137cddc54. Pool ~/pt-data/codex-p13-cli/e3r. Verified 351 files, unchanged base, 4,000 dry argv and 59 loader checks. 177 masked Python 3.12 tests, 58 protocol tests on 3.10. No change to reviewed runtime or originals.
@@ -20,10 +21,10 @@ Next:
 Blockers:
 - None. Lane 6's refusal is terminal, not a reason to retry.
 
-Last-updated: 2026-12-18T15:23:10-08:00
+Last-updated: 2026-12-18T15:27:56-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
 E3R 3,4,7 running. Lane 6 refused; its idle probe overlapped lane 4's HIP query.
 No witness until 161837397 ns after release. Overlap is not attribution.
-ACK R298, count-form Wilson fixed offline. No backfill, no verdict before F3.
+R299 closed R298. 95 terminal journals at 23:26:43Z pool time. No verdict before F3.
