@@ -1382,3 +1382,23 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - As a screen, D29 and D29c confirm on fresh rows that P1 ranks GA3 removal gains far above random and above area alone. But a simple structural queue does as well post hoc. The graph is not shown to be necessary for screening, and no time-savings figure beyond the measured concentration follows.
   - The graph's measured value is magnitude: P1 beats zero in every batch and beats F0 on SG2. Phase 13 must preregister the screen against the structural queue.
 * **Coverage [V].** SG2 adds 1,000 distinct held-out incumbents, with zero overlap through P16/S09 (sign12 G3a). Pool union 36,829 (sweep12p) + Slurm 4,800 = **41,629** distinct first passes. Files stay at 155/859, since SG2's 36 files were already covered.
+
+## 2026-12-18 09:34 PST - S42: Exact coverage envelope recomputed (704 uncovered files by first reason) [V]
+
+* **Tool.** `tools/steer12/envelope.py` takes cov12's residual census (716 files uncovered at its time, each with a first reason) and removes the files that sweep12p's `coverage.json` now counts. That leaves 155/859 covered and 704 uncovered.
+* **Covered since the census (12):** exhausted 6 (C3), X3 Equality 4 (P15), unreleased multiple-key-guards 1 (P16), no_P1_binding 1.
+* **Uncovered, by first reason (704):**
+  - FreeSize, never the exact incumbent, 195;
+  - different CU count, 180: 38 CU 21 and 152 CU 7 match partition modes; 80 CU 70, 20 CU 32, 228 CU 30 and 64 CU 20 need other SKUs;
+  - Stream-K not static, 100;
+  - side outputs, 98: amax 33, auxiliary E 20, fp8 gradient B 16, X3 additional output 12, gradient B 6, gradient D 5, gradient A 4, fp8 E 2;
+  - other ABI, 42: converted MFMA 12, c32 9, c64 9, not strided-dense 8, int8 destination 4;
+  - unreleased, 46: matrix_or_workgroup 18, multiple key guards 16, allocation bound 5, split schedule 4, three singles;
+  - experimental selector, 16;
+  - exhausted, 10;
+  - X3 Equality with no matcher, 9;
+  - others, 8.
+* **Still open today.**
+  - cov12b's B6, auxiliary E: up to 20 files, plus fp8 E 2, if the E service passes its untimed gate and a held-out panel is timed.
+  - The Slurm unreleased offer: +1.
+  - Nothing else in this list can bind under phase-12 rules.
