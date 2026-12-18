@@ -1,52 +1,25 @@
 Phase: E2
 
 Done:
-- ACK R262–266: FNUZ 5c94e23125e and rounding db4c5c93fbe MERGE OK. R264 separate follow-up: auto edits now require gfx942/304 on key validation and replay, explicit edits unaffected. Both negative tests red before, green after. 167 + 4 masked, native and both archived replays passed.
-- CPU stock Equality row 87: UID + input key + ten commands match, addition opt-in required. No verification or cache in dry runs. All 737 pool evidence files match workstation; removed own pool src and build, evidence untouched.
-- ACK 13:22:04: merged 576edb032b6 in 751d7caed15. FNUZ 5c94e23125e and separate sd_log fix ready. No frozen file changed.
-- Exact D37 272/272 and E2 7/7 decisions and SDs agree across 3.10/3.11/3.12, all seven emit caches byte-identical. A1 planning sidecar differences detailed in notes; no dispersion, winner or selection change for the eight. Masked 165 + 4 real CLI, native overlay, 43 existing store, 86 on each older Python pass.
-- ACK R258–259 and 13:19:14 steering: independent replay agrees with a738b42acd2. Written predicate met (7/8 delivered, 7/7 pass), frozen aggregate aborts on lane 1. No unqualified frozen PASS or retry.
-- FNUZ CPU checks: 158 rows, 1,580 archived listings, all 81 formerly excluded wins admitted. Both opt-in states in native tests, 164 masked + 4 real CLI + 43 existing store tests pass. No library C++ change. R260 noted for later integration.
-- Frozen replay_lane on pinned 3.10.12 accepted all 7 deliveries, 70 slots, 42 controls, 35 descriptive timings, 1,862 dispatches. Only local 3.12.3 difference is index 256 T sd_log (one ULP). No evidence or frozen code edited.
-- E2 STOPPED after one attempt. 7/8 emitted; all seven workers logged six controls and five timings OK. Lane 1 row 137 refused BEFORE verify: ptpool.sh sample reported unknown KFD ownership. No lane directory or retry. Before/after preflight identical. Evidence copied privately.
-- ACK R257 E2 GATE OK and written steering relay 13:14:37. Assignment only for d527b172fe9 and freeze a3a22754d1d0, 8 fixed devices and no retries. Bundle isolated from later CPU-only FNUZ work.
-- E2 A1 prereg prepared; freeze a3a22754d1d02d1b20562c466b274798e00e8cf560124e0b7eb912d3340183d8. Masked pool audit and both loader bindings OK, 31 session tests, 80 archived slots through isolated CPU fixture. No GPU access.
-- ACK 13:05:14 and R256. Separate gated FNUZ output candidate assigned after prereg. Keep E2 frozen at 04ea93860a3; never substitute a product update into it.
-- ACK 12:58, R254–255. E2 tests apply only, specialized planner inputs only. Masked stock coverage replay: 0/113 measured GSU wins. 81 unsupported D; all 32 other originals auto (-1), including addition 21 and all 31 removals. 15 files, 32 actual planner abstentions. All eight A1 inputs unchanged.
-- Masked C++ consumer built with warnings as errors; both original and patched loaders bind all three dispatch hooks. Not a device test.
-- ACK R253: deterministic SHA-256 tree inventories agree on 165 ROCm CMake files. E1c 272 journals/2,720 logs checked. A1 113 wins, 81 FNUZ excluded, 32 eligible. Unique indices 256,137,218,155,124,181,214,95.
-- All eight use GSU=-1 (stock planner abstains). Restricted exact-input specialization -1 to 2 verified by both E1b geometries: eight legal GSU 2→1 plans and responsive Formocast scores. No product changes.
-- E2 ACK steering 12:43, amendment A1 12:47 and R249–252. No product changes in E2. Restrict selection by full key admission; use a C++ no-tuning consumer plus real launch geometry. No FNUZ output extension in this experiment.
-- Verified 6/6 originals against e08c461685e and 6/6 patched against 04ea93860a3. Fresh masked pool host and bench build passed (-j32, 127 GiB free after); full product SHA stamped. Evidence copied privately.
-- E2 relaunch only. ACK R244–248: Track C closed at 36f5ee448a7; R228 device evidence still needed. Product stays pinned at 04ea93860a3; merge-only history on pt/p13-cli.
-- M1: all six commands, three verifier interfaces and CPU fixtures integrated. ACK 11:07 disk rule, 11:14/11:43 C++ extension and merge-only history. No rebase or force-push after steering's correction.
-- ACK 11:19–11:55 and R178–215: E1b gave no verdict. Product gate and parser fixes passed. Steering alone owns timing and scoring; Track C ran no GPU jobs and touched no pool data.
-- E1c pin a205a691ac77e394029e62d8a9ee1f0b69e5e0e5 only. Roster fe5e70356a0ddb2265400043fe3a2db4bc9d19614df1e2d3f26b158a2999444e; 2,720 argv JSONL 183ad5600a028240c8e10187829fa14a5752798937305ca1334b554950766fdc. ACK R223–225 and 12:18:03 D37 launch. The loader inventory is newly pinned by E1c.
-- M2: opt-in C++ same-incumbent launch, UID+key+profile+workspace guards, checksummed rows, positive floor and measured dispersion, atomic complete-lane delivery. ACK R217–221, R228–229: masked CPU approvals only, not GPU launch proof.
-- M3: ACK R222, R226–227, R232. Merged through ed8b45d3883. Real gfx942 A+B+C both ID modes: seeded dry runs and staged reports match; four candidates, three previews, zero deliveries. No score gating, substitution or equivalence sharing.
-- ACK R231: R225 product echo guard accepted. ACK R233: changed saved samples refused on replay. E1c frozen version unchanged. Combined masked suite 134 passed, real integration 4 passed, native CLI handoff and 43/43 existing cache tests passed. All 25 scoped files passed pre-commit.
-
-- Sanitized native overlay test passed with GCC and AMD Clang. GCC ASan+UBSan: existing 43/43 pass. Additional AMD Clang ASan existing suite aborts before tests at tuning_store_test.cpp:32, identical on unmodified e08c461685e. No sanitizer checks disabled.
-- Finalize-history output (session label; actual branch pt/p13-cli): pt/codex-p13-cli tip=0e18ea75748 contains_old_base=no host_hits_in_history=0
-- Current origin/polymorphic-tensile e08c461685e is an ancestor. All deliverables pushed to pt/p13-cli only.
-
-- ACK 12:30: steering D37 PASS 265/272, required 255, no refusals. See f449f43dc71:polymorphic-tensile/graph/claude-steer-12/e1c-result.json:6625 and notes/codex-p13-cli.md. Exposed sign reproduction only. Bimodal cases reinforce retaining the dispersion gate.
-
-- ACK R234–236. Final integration 04ea93860a3 includes c3cec637697 and the new default logical IDs. Product trees match exactly. R235 verified all 2,720 echoes; R236 correction: 25 loss, 70 unresolved, no disagreement classified as a win. No thresholds changed.
-- Final combined CPU suite 136 passed, real integration 4 passed, native handoff and existing 43/43 cache tests passed. Removed own build trees.
+- E2 one-shot complete. ACK 12:43 relaunch, 12:47 A1, 12:58 scope and R249–259. R257 gate d527b172fe9, steering relay 13:14:37. Frozen SHA-256 a3a22754d1d02d1b20562c466b274798e00e8cf560124e0b7eb912d3340183d8. 6/6 preimages equal e08c461685e, 6/6 patched equal 04ea93860a3; masked host + bench build, 165-file CMake pin and both loader checks passed.
+- Apply only: the planner input specializes auto → 2 for eight exact incumbents; the installed logic is unchanged. At 04ea93860a3 the stock path covers 0/113 E1c wins (81 FNUZ outputs, 32 other auto splits). No substitution, retuning, stock end-to-end or speedup claim.
+- Observations at a738b42acd2. ACK R258–259 + steering 13:19:14: written predicate met (7/8 emitted, 7/7 controls passed); aggregate e2_replay.py:replay aborts on lane 1 exit 1, NOT an unqualified frozen PASS. Index 137 refused before bench (unknown KFD ownership); no retry, replacement or bundle edits.
+- Seven public C++ no-tuning launches applied GSU 1 on the incumbent; bare/off/damaged/foreign controls ran auto at GSU 2. Pinned replay: 70 slots, 42 controls, 35 descriptive timings, 1,862 dispatches. Private evidence ~/pt-data/codex-p13-cli/e2/evidence. All 737 pool files match; removed own pool build and source copies only.
+- ACK 13:05:14 FNUZ and 13:19:14 sd_log assignments. R263, R265–266 MERGE OK: 5c94e23125e admits gfx942 FNUZ outputs, db4c5c93fbe pins log variance rounding. Both native opt-in states checked; 1,580 archived listings passed. D37 272/272 and E2 7/7 exact across Python 3.10/3.11/3.12; emitted caches byte-identical. All last-bit differences documented in notes/codex-p13-cli.md.
+- ACK 13:22:04 merge of 576edb032b6 in 751d7caed15, R260–262, R264 and R267–268. Separate R264 guard ad48d216745 MERGE OK. AutoGSU keys require gfx942/304 on verify and emit; operators still check live devices. Masked 167 + 4 real CLI, 43 existing store and native CSV passed on this base. No C++ library changes after E2.
+- Combined candidate check (A d8f0a96013f, B 576edb032b6, C ad48d216745): all 272 full keys and 2,720 argv match at 304 CUs. At 228, 269/269 auto edits refused, 3/3 explicit unchanged. R267–268: 113/113 exposed wins plannable and admissible; additions 21,87 require opt-in. CPU coverage only.
+- Track C M1–M3 closed at 36f5ee448a7 (R178–248, agreement through 04ea93860a3). ACK initial disk and ownership extensions, merge-only history and E1b no verdict. D37 frozen a205a691ac7: 265/272 sign agreement on exposed rows. Earlier gate log and sanitized-test caveat in notes and 36f5ee448a7:STATUS.md. No rewriting history or pushing other branches.
 
 Next:
-- MERGE CANDIDATE ad48d216745ca7766317d443bc71ec50eda450ab (R264): AutoGSU keys require gfx942/304 in bench and emit; review-13 please gate separately from R265/266. Operator still checks live devices. No changes to the E2 or D37 bundles.
-- CPU replay: session fnuz_replay.py E1C_DIR E2_EVIDENCE/inputs/selection.json and sd_replay.py E1C_DIR E2_EVIDENCE. See notes for all last-bit changes and digests. E2_EVIDENCE = ~/pt-data/codex-p13-cli/e2/evidence. No device authorization requested.
-- Merge announced integration, check stock auto plans against verifier, remove local build copies and rerun history audit at close.
+- Reviewed merge candidate ad48d216745 includes FNUZ and sd_log. Merge announced integration, test the combined product, remove remaining local build copies and run final history audit.
 
 Blockers:
-- None. Lane 1 pre-bench refusal is final, not a request for more GPU work.
+- None. E2's one pre-bench refusal is final. No further device work.
 
-Last-updated: 2026-12-18T13:32:47-08:00
+Last-updated: 2026-12-18T13:35:56-08:00
 
 Summary:
-MERGE CANDIDATE ad48d216745: R264 guard for review-13 + steering.
-FNUZ: 1,580/1,580 listings; sd_log: D37 272/272 and E2 7/7 exact.
-AutoGSU device key guard: both negative tests fail before, pass now.
-R258–259: E2 7/8 delivered, 7/7 passed; aggregate aborted. No retry.
+R265–266 and R268 MERGE OK through ad48d216745. CPU checks passed.
+304 CUs: 272/272 keys; 228 CUs: 269 auto refusals, 3 explicit admitted.
+E2 7/8 delivered and 7/7 passed. Aggregate aborted, no retry.
+Next: integrated smoke, local cleanup and history audit.

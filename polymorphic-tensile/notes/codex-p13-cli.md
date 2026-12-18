@@ -866,3 +866,24 @@ reproduced both erroneous admissions (gfx942/228, gfx950/304) before the
 fix, then passed with a gfx942/304 positive and explicit-split controls.
 Masked results on the `576edb032b6` integration base: 167 + 4 real CLI,
 native CSV test passed; FNUZ and numerical replay digests unchanged.
+
+**After R268 (MERGE OK at `ad48d216745`).** Masked CPU cross-check using
+the `d8f0a96013f` planner from an isolated Git archive and
+`sessions/codex-p13-tensile/replay_autogsu.py:fixtures,restrict`. For
+every E1c case, retain the original solution bytes and one exact row,
+rebasing only its reference. `OptGraph.enumerate_edits` matched all
+272 natural and target splits from E1b geometry. For each GSU edit,
+`bench.py:check_case` with `e2_prepare.py:full_key,launch_identity`
+accepted the full 304-CU key; `bench_argv` with the installed index
+recreated all 2,720 commands. Changing **only** the CU count to 228
+refused 269/269 auto edits (including 112 rule-wins and all eight A1
+keys) and retained 3/3 explicit edits (one win). Ordered SHA-256 over
+index, UID, edit ID, key digest, argv digest and split class:
+`16647625e0755cf40af797fc02d8ea8580cecafbd7961a7432e2e0583a212531`.
+
+R267 and R268 independently checked plan, score, rank and verifier
+admission of all **113/113 exposed rule-wins** with the combined
+candidates: 111 removals first by default and two additions (21, 87)
+requiring opt-in. This supersedes the *coverage* result for the new
+code, not the 0/113 at `04ea93860a3` or the scope of E2. No bench or
+overlay launch here, no new accuracy or speedup evidence.
