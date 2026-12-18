@@ -9,6 +9,18 @@ from perfwave9 import trace
 
 
 class Gate(unittest.TestCase):
+    def test_published_control(self):
+        path = receipt.OUTPUT.with_name('gate.json')
+        report = parse(path.read_bytes())
+        text = path.with_suffix('.txt').read_bytes()
+        self.assertEqual(sha(text), report['stdout'])
+        self.assertEqual(report['binding'], parse(receipt.OUTPUT.read_bytes())['binding'])
+        self.assertTrue(report['passed'] and not report['timing_admitted'] and not report['timing_pairs'])
+        command, identity = gate.control()
+        self.assertEqual(report['exposure'], identity)
+        audit = gate.audit(text.decode(), command.decode(), report['binding'])
+        self.assertEqual(audit, dict(gates=report['gates'], failed=[], pairs={}))
+
     def test_explicit_exclusion_and_no_pairs(self):
         raw, identity = gate.control()
         case, arms, pairs = trace.decode(raw.decode())

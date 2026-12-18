@@ -1,0 +1,98 @@
+{
+  "binding": {
+    "bus_sha256": "ca68a4e272b07a22620b9d88131b6136190abb9929841d29aface8379af587d8",
+    "compute_mode": "SPX",
+    "cu": 256,
+    "device": "gfx950",
+    "driver": "6.16.13",
+    "hip": {
+      "driver": 70226015,
+      "product": "AMD Instinct MI355X",
+      "runtime": 70226015
+    },
+    "hip_sha256": "3e75825df52d1e1883c3cbafc645cc5885bea31bd635572d105339eb1b825106",
+    "max_mhz": 2400,
+    "memory_mode": "NPS1",
+    "node_sha256": "793252493af4e0b0f51fef8d52a6cd301a968e373a3508c693b5e30bc6228be3",
+    "pci_chip_id": "0x75a3",
+    "power_cap_w": 1400.0,
+    "rocm": "7.2.0",
+    "sku": null
+  },
+  "case": "p5-3",
+  "command": "52082d3d9c87eea064c2027e032e46020443debec98c915132610321cc0fcb08",
+  "dispatched": true,
+  "exposure": {
+    "body": "aed876468086b4dd0754dd6f38725691585a47f018dacfa9a26ef42af0eb43ea",
+    "code_object": "6927ac7741e56a66d5204cfa3cf0c2aa73ed6e45862db34f11e71a8edba30858",
+    "index": 3,
+    "logic_index": 3,
+    "numeric_uid": "366086906329665407",
+    "problems": [
+      "gfx950|128|128|128|1"
+    ],
+    "symbol": "8a82fded390e07d253be915dbf1c26ae0682d0892b0c867708889173b842bfe7",
+    "uid": "0uR2gHHPYbYF"
+  },
+  "failed": [],
+  "gates": {
+    "Q": [
+      [
+        8,
+        118486048
+      ],
+      [
+        8,
+        1009146999
+      ],
+      [
+        8,
+        369671936
+      ],
+      [
+        8,
+        1009146999
+      ]
+    ],
+    "W": [
+      [
+        8,
+        118486048
+      ],
+      [
+        8,
+        1009146999
+      ],
+      [
+        8,
+        369671936
+      ],
+      [
+        8,
+        1009146999
+      ]
+    ]
+  },
+  "guard_sha256": "4e9d311ae14cb82f885ea78f8fc7371b3c8eeee14a8c405c844549567535c7ef",
+  "idle": true,
+  "job_exit": 0,
+  "mclk_mhz": 2000.0,
+  "measured_delta": null,
+  "pairs": {},
+  "passed": true,
+  "prices": "99098cee97ea6c1bb4d6130f5c5ade58489b46b2bfa12ae3ccb8d333afad3352",
+  "probe_exit": 0,
+  "retry": false,
+  "schema": "gfx950-11/untimed/1",
+  "sclk_mhz": 94.0,
+  "stage": "audited",
+  "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout": "4dcb4013d801c411a7862f9545ad0c0c03132724d776629ceff91dc79e2a9651",
+  "timing_admitted": false,
+  "timing_pairs": [],
+  "tools": "36d02387c60608a60e11c8d26a060b01f7108987",
+  "transport": {
+    "Q": "S",
+    "W": "T"
+  }
+}

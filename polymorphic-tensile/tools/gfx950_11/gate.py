@@ -180,8 +180,12 @@ def main():
         from perfwave9.panel import save
 
         output = census.OUT / 'gate.json'
-        report = collect(census.DATA / 'gate/out')
+        folder = census.DATA / 'gate/out'
+        report = collect(folder)
         save(output, encode(report), args.write)
+        if report['stage'] == 'audited':
+            target = output.with_suffix('.txt')
+            save(target, (folder / 'probe.out').read_bytes(), args.write)
         print(sha(output.read_bytes()), report['stage'], 'pass' if report['passed'] else 'refused')
         if args.ledger:
             census.ledger('gate', output, {key: report[key] for key in ('case', 'stage', 'passed', 'timing_admitted')})

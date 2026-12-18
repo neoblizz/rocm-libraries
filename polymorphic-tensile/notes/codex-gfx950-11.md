@@ -238,8 +238,8 @@ identical serialization passes, **not** GPU execution:
 
 USO1, S=1 and T=2 throughout. T workspace includes `8*N` for the B
 gradient (CS:6125–6148); it is not just the element count of D. The
-probe executable is **built, not run**. A live correctness check requires
-separate approval. No timings.
+probe executable was **built, not run in P3**. See P4 for the separately
+approved live gate. No timings.
 
 ## P1b. Priority change acknowledged 00:16 PST; masked GA4 probe request
 
@@ -500,6 +500,27 @@ inventory node in private state, exclusive single-use submission directory;
 loaded library targets, inventory and live opaque binding inside the lock.
 `python3 -B -m gfx950_11.gate receipt --write --ledger` audits with
 `tools/perfwave9/trace.py:validate` after fetch. No retry or substitution.
+
+**Measured correctness, not performance.** One allocation at `36d02387c60`
+on December 18, 2026 PST, exit 0, no second attempt. The idle, opaque
+node, bus, HIP, device and library checks passed; board SKU still null.
+`graph/gfx950-11/gate.json:binding,exposure,gates` (`6e44870523e1…`),
+`graph/gfx950-11/gate.txt:1–10` bind both arms by index 3; lines 11–14
+match the normalized CPU packet hashes including the 16-group helper;
+lines 12–21 pass all eight arm × pattern gates. Lines 22–24: eight S
+mains, eight T mains and eight T conversions. No `PAIR` or `SLOT`.
+Replay the pushed receipt without Slurm: `python3 -B -m unittest
+gfx950_11.test_gate` (P0 environment).
+
+`build-03/probe.cpp:150–195,257–306,323–341,448–484` (source SHA-256
+`1203598b8930…`, `tools/cover11/prepare.sh:abi2g`) checks the launch
+before forwarding, then finiteness, exact-pattern reference, bitwise
+D row and column equality for repeated inputs, B-gradient exact and
+repeated-column checks, and **within-arm** bitwise replay over two
+poison initializations, including GENERAL. Equal logged checksums are
+**not** proof of bitwise identity *between* S and T for arbitrary inputs.
+No claim for GA4 numerics follows from this GA2 control. A/A floor,
+latency, clock under load and empirical performance delta: **unmeasured**.
 
 ## P2. Frozen analytical prices on disclosed controls only
 
