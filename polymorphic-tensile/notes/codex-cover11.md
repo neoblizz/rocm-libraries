@@ -380,3 +380,46 @@ Commit the resulting `graph/cover11/l3-admission.json` before publication.
 matching evaluator pins in `5a2de7075d4:tools/eval11/registry.py:history,plan`.
 24 tests passed. The code expects E1's wire; reconcile any *format* changes
 before price publication without relaxing the checks.
+
+## C11. Forecast publication contract [before L3]
+
+**Claim.** Transfer the frozen price ladder, not just the Fp label. E8
+(`eea417a340f:notes/codex-eval11.md`) is the scoring contract: 10,000
+paired body draws, seed 11003, GA3 Fp minus zero, no post hoc subset.
+At `tools/cover11/admit.py:crosswalk` now also reconstruct the A universe
+(21,601 entries) and match the evaluator's **joint** closure hash over
+old and new kernels, including the diagnostic macro set. 25 tests passed.
+
+**Command.** C10 plus the commit introducing `tools/cover11/forecast.py`,
+then the pushed commit containing the full admission as model pin:
+
+```sh
+tools/cover11/cpu.sh python3 -m cover11.forecast --check
+tools/cover11/cpu.sh python3 -m cover11.forecast L3 --write
+orchestration/bin/ptq freeze graph/cover11/held-l3.json
+# Commit and push the freeze, forecast, graph record and component manifest.
+orchestration/bin/ptq check-frozen graph/cover11/held-l3.json
+```
+
+**Done.** Publish within 45 minutes of registration. No missing case or
+silent zero; each of the five prices has its own vector entry. Graph
+record `graph/edits/codex-cover11-l3-forecast.json` uses the existing v2
+edit record, with the fixed method choice by GA mode (not by price),
+per-case prediction and path, evidence digests and `measured_delta: null`.
+After reveal use a companion record, not a change to the frozen bytes.
+
+**Decoder reproduction.** Direct `tools/ga3_10/replicate.sh --check`
+on this tree refused `different E decoder`: the Python namespace selected
+today's `eval10.panel` despite the older files on the import path. With
+explicit packages in the temporary archive, `tools/cover11/parent.sh`
+ran the unmodified prior check successfully: 2,000 L2 rows, L path
+`f2f2d1aa58be…`. `tools/cover11/forecast.py:check` verifies identical
+backend, graph, constants, refill, profiles, pricing and graph-close code
+against `8d626dcf891` (L2), not a claim of identical **transport**.
+The current `tools/perfwave9/schedule.py:helpers` allows additional image
+roots; `tools/cover11/wire.py` must decode the new ABI rather than the
+earlier `eval10.panel` decoder.
+
+**X1c preflight.** `proof3` stopped on KFD ownership / device idle checks,
+before any worker wrote a batch. Retry `proof3b` from unchanged C10 jobs
+only after HOLD and idle checks, preserving the aborted directory.

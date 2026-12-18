@@ -9,9 +9,11 @@ import re
 
 from cover11 import census, coverage, inventory, proof, wire
 from detaxis.registry import expand
+from eval10 import library
 from eval10.panel import attach_kernels
 from ga3_10.roster import blob
 from graph_origami.evidence import git, parse, require, sha, verified
+from perfwave9 import inventory as previous_inventory
 from perfwave9.panel import IDENTITY, compact, save
 from perfwave9.panel_d import token
 from perfwave9.trace import metadata
@@ -38,8 +40,10 @@ def history(revision, exclusion):
     book = parse(previous)
     require(sha(compact(book['keys'])) == book['keys_sha256'], 'exposure key drift')
     blocked = defaultdict(set, {field: set(values) for field, values in book['keys'].items()})
+    incumbents = parse(first)['rows']
+    for field in (*IDENTITY, 'macro'):
+        blocked[field].update(token(row, field) for row in incumbents)
     for field in IDENTITY:
-        blocked[field].update(token(row, field) for row in parse(first)['rows'])
         blocked[field].update(exclusion['keys'][field])
     return blocked
 
@@ -53,6 +57,22 @@ def disjoint(rows, blocked):
         counts[field] = len(blocked[field])
     return dict(excluded=counts, hits={field: 0 for field in IDENTITY},
                 closed_sha256=sha(compact({field: sorted(blocked[field]) for field in IDENTITY})))
+
+
+def identities(items):
+    return [dict(recipe={key: item['recipe'][key] for key in ('uid', 'index', 'symbol_sha256')},
+                 release=item['release'], macro=item['macro'], abi=dict(body=item['abi']['body']))
+            for item in items.values()]
+
+
+def old_tables(revision):
+    manifests = parse(blob('graph/eval11/a-plan.json', revision))['releases']
+    result = []
+    for job in previous_inventory.tables(library.RELEASES):
+        header, items, _ = library.source(job)
+        require(manifests[job[0]]['tables'][job[2]] == header, 'different old release')
+        result.extend(identities(items))
+    return result
 
 
 def witness(args):
@@ -79,12 +99,10 @@ def witness(args):
                             if key not in ('id', 'stratum', 'novel_macro')), 'changed exact problem')
             matches += 1
     require(matches == len(selected) == len(picked), 'missing or duplicate exact key')
-    thin = [dict(recipe={key: item['recipe'][key] for key in ('uid', 'index', 'symbol_sha256')},
-                 release=name, macro=item['macro'], abi=dict(body=item['abi']['body'])) for item in items.values()]
-    return matches, thin
+    return matches, identities(items)
 
 
-def crosswalk(frame, exclusion, blocked):
+def crosswalk(frame, exclusion, blocked, revision):
     selected = defaultdict(list)
     for row in frame['rows']:
         kernel = frame['kernels'][row['uid']]
@@ -98,8 +116,14 @@ def crosswalk(frame, exclusion, blocked):
             count += matches
             kernels.extend(identities)
     require(count == len(frame['rows']) and len(kernels) == exclusion['totals']['solutions'], 'unbound directory')
+    kernels.extend(old_tables(revision))
     expand(kernels, blocked)
-    return disjoint(frame['rows'], blocked)
+    digest = sha(compact({field: sorted(values) for field, values in blocked.items()}))
+    history = frame['history']
+    require(history['alias_entries'] == len(kernels) and history['closure_sha256'] == digest
+            and history['after_closure'] == {field: len(values) for field, values in blocked.items()},
+            'evaluator and independent alias closures disagree')
+    return dict(disjoint(frame['rows'], blocked), joint_sha256=digest)
 
 
 def registration(group, peer):
@@ -109,6 +133,8 @@ def registration(group, peer):
     prefix = 'graph/eval11/' + group.lower() + '-'
     data = {name: blob(prefix + name, revision) for name in FILES}
     frame = parse(data['plan.json'])
+    require(frame['primary'] == dict(seed=11003, draws=10000, GA3=['Fp', 'zero'])
+            and frame['edit'] == 'gsu_strict' and frame['abi'] == 'abi1', 'not the E8 contract')
     require(frame['cohort'] == group and frame['history']['registry_sha256'] == HISTORY
             and frame['screen_sha256'] == sha(data['screen.json']) and frame['replicate'] == replicas(frame['rows'], group),
             'wrong panel, screen, registry or repeat set')
@@ -143,8 +169,11 @@ def audit(group, peer):
     frame, packets, evidence = registration(group, peer)
     path = census.OUT / (EXTENSIONS[group] + '-exclusions.json')
     exclusion = parse(verified(path, 'HEAD'))
+    require(frame['history']['proof_ledger_sha256'] == sha(path.read_bytes())
+            and frame['history']['a_plan_sha256'] == FIRST and frame['census_sha256'] == exclusion['source'],
+            'wrong exposure or source ledger')
     blocked = history(evidence['peer'], exclusion)
-    checks = crosswalk(frame, exclusion, blocked)
+    checks = crosswalk(frame, exclusion, blocked, evidence['peer'])
     rows = frame['rows']
     checks.update(proofs_sha256=sha(path.read_bytes()), files=len({row['logic_file'] for row in rows}),
                   cells=Counter(f"GA{row['ga']}/{row['natural']}->{row['parts']}" for row in rows),
