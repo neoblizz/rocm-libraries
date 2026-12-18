@@ -439,6 +439,10 @@
     "sha256": "6a25b41ce75b7cd229cb058661e55d9a71c098fc5e1467fce3722366e620ecf7",
     "time": "2026-12-18T06:46:19.621573-08:00"
   },
+  "polymorphic-tensile/graph/eval12/lk-release.json": {
+    "sha256": "888e234ee628ccb4809d2962a4e234b20c410c83b7a95788b805b935746745aa",
+    "time": "2026-12-18T06:53:48.138002-08:00"
+  },
   "polymorphic-tensile/graph/eval12/sg-release.json": {
     "sha256": "813aacce0a38ee5ccb3d0dba8b9b79b703bc57808383af17a4e099728ee43098",
     "time": "2026-12-18T06:37:37.506134-08:00"

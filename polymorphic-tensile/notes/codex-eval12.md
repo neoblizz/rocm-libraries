@@ -630,3 +630,17 @@ cases. Only after this push run `mask python3 -B -m eval12.long
 forecast --write` (M2 both endpoints on 198 only), E10 release and
 `ptq` freeze commands for LK. S-only and full S bills must match
 exactly. `tools/eval12/long.py:inputs,selected_frame,price`.
+
+## E23. LK forecast sealed · before LK timing
+
+**Steering/review-13:** `graph/eval12/lk-prices.json` **8c46064c568f…**,
+`lk-release.json` **888e234ee628…**, `graph/edits/codex-eval12-lk.json`.
+The S-only partition was on origin at 06:53:29 (`05a8cbc1779`)
+before M2 full pricing on the **198** selected rows; all S F0 bills
+match exactly. P1 Fp8 is unchanged, the F2+GA3 comparison is a test
+of the cut, not selection. The parent hashes bind all 2,000; the
+`calls.x1.inputs` hashes bind the reduced M2 inputs. `tools/eval12/timed.py:config_for`
+only filters registered jobs to the frozen IDs and repeats. K2 release
+check next, then LK timing after D13, FB gate on builder freeze.
+`cpu env -u PYTHONPATH orchestration/bin/ptgate smoke`: 44 suites,
+1,581 passed in 102 s, no failures (`aeb138b3065`-era first check).

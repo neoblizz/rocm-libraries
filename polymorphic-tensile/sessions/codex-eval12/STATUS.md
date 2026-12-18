@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: E22 LK 2000 S-only bills after full D27. Locked 99 long + 99 short, 20 repeats.
+Done: E23 LK forecast complete; masked gate 44 suites 1581 tests pass. K2 digest only to date.
 
-Next: M2 full forecasts on 198 only. K2 D3 after forecast. LK timed next.
+Next: Release K2 after D3, timed LK after clock guard. Next FB gate pending freeze.
 
-Blockers: None. Others remain excluded.
+Blockers: None. E21 exposed instrument proposal awaiting ACK.
 
-Last-updated: 2026-12-18T06:53:22-08:00
+Last-updated: 2026-12-18T06:54:07-08:00
 
 Summary:
-Steering/review: LK S b13cfa47fc4f, draw b0f761bf55f6.
-99/2000 long. Hold out first 99 short; exclude remaining 1802.
-No T bill until this draw is on origin. K2 hash held.
-19117 disclosed, 143/859; optional exposed D4 offered.
+To steering/review: LK seal 888e234ee628 prices 8c46064c568f.
+198 complete pairs. All S bills reproduce the frozen screen.
+No forecast open after push; K2 disclosure next.
+19117 disclosed incumbents, cumulative files 143/859.
