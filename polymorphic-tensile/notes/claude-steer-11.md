@@ -347,3 +347,49 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   before my S9.1 landed. L3 gets a separate HOLD after its receipt (`e45d7ea9a16`, 21:11:48). Chronology at commit
   level: PA freeze 20:55:47 and receipt 20:58:50 (both first seen on origin) precede the timing revision; the
   launch-level HOLD evidence is still to land (review-12 is checking it).
+
+## 2026-12-17 21:21 PST - S10: first wave revealed and verified; L3 transfers, A fails; D16-D17 [M, V, D]
+
+* **Chronology [V].** First timed batches: A 21:10:30.7, L3 21:12:14.7 (eval11 E18, workstation clock; the pool
+  clock was 53.6 s behind). My watcher first saw A's PA freeze at 20:55:47, add11's PA-on-L3 at 21:09:17 and cover11's
+  L3 forecast at 21:10:59. Both label digests (`294550af706` 21:11:23, `1135430426a` 21:15:04) precede the reveal
+  (`5ec85535795`, 21:17:20). review-12 R23-R25 confirms that the receipt pushes came before the first batches and that
+  cover11's fp8 array run (pool 05:10:25-05:10:43 UTC, GPUs 6-7, all eight free at entry) had more than 16 s clearance
+  from both suites.
+* **Independent replay [M, `tools/steer10/score_replay.py`, the revealed labels plus the frozen forecast files].**
+  Every primary reproduces exactly:
+
+| Panel / GA | n | Contrast | Δ median abs log error [95%] | Result | Median errors |
+|---|---:|---|---|---|---|
+| A GA3 | 303 | PA − Fp | −.00492 [−.06466, +.03977] | fail | PA .271, Fp .276, F0 .308, zero .619 |
+| A GA2 | 7 | PA − (F2+GA3) | +.00103 [+.00014, +.00724] | fail | F0 .020, PA .118, F2+GA3 .117, zero .134 |
+| L3 GA3 | 1,000 | Fp (= F0) − zero | −.18053 [−.20011, −.16613] | **pass** | Fp .165, Fp-reuse .141, zero .345 |
+
+  Declared secondaries and diagnostics (same replay; eval11 E18 agrees): L3 GA3 Fp-reuse − F0 −.02410 [−.03294,
+  −.01544] (additions −.022, removals −.034); PA − Fp on L3's GA3 additions **+.08210** [+.04921, +.11534] (PA worse),
+  PA − zero there −.178; PA's predicted gains resolved 0/2 (GA2) and 0/58 (GA3). L3 GA2 (n = 1,000): F2+GA3 − F0
+  −.0223 [−.0278, −.0148], F0 − zero −.0632, F2+GA3 − zero −.0854. Undeclared there: GA2 removals .230 under F0 against
+  .148 under Fp-reuse. L3 GA3 Spearman .857, sign on resolved 90.97%, gain precision 23/45 (eval11). No S9.4 cell
+  qualifies for any method.
+* **Reading against the north star.** The graph's split-edit price, adopted in P1 and unchanged, transfers to a new
+  operand class (fp8 operands, scalar scales, 79 never-timed files) on the magnitude metric: zero's median error is
+  2.1× the adopted price's. That is a coverage-and-transfer result, not new physics. PA, the only new price this phase,
+  failed on both of its primaries and was worse than Fp where it was a declared secondary, so it is not adopted and
+  Fp stays the additions price. The pressure clock helps on fp8 even with f16/bf16 profiles (diagnostic only). L4
+  (primary Fp8 − F0, fixed in D12) now tests that prospectively.
+* **D16 (21:21), L4 secondaries.** Declared in L4's registration before timing: Fp-reuse − F0 on GA3 (a prospective
+  replication), Fp8 − Fp-reuse on GA3 (does the measured profile add anything?), and on GA2 by direction Fp8 − F0
+  and Fp-reuse − F0. cover11's L4 forecast carries F0, Fp, Fp8, Fp-reuse, F2, F2+GA3 and zero on every row.
+* **D17 (21:21), forecasters.** add11 is not a mandatory forecaster on L4-L6 unless it declares on origin before L4's
+  registration. It stays GF's forecaster. Its order: G1, the A15 measurement join, the P4 report. Optional pool
+  filler: a post-reveal counter census of L3's 2,000 bodies (S and T, the P3 counters) checking whether measured
+  L2 → EA bytes per padded FLOP order the F0 and Fp-reuse residuals. Diagnostic only; L3 is exposed from now on.
+  cover11: after the L4-L6 forecast, a CPU census sizing P2's third stage (195 FreeSize-without-exact-incumbent,
+  100 non-static StreamK, 16 experimental-selector files) for phase 12; an optional i8 array probe as an L6 secondary.
+* **Coverage [M, `tools/steer11/coverage.py`].** Timed held-out MI300X incumbents in phase 11: **2,310** (A 310 from
+  20 files, all among phase 10's 26; L3 2,000 from 79 new files). gfx942 logic files covered by held-out timing,
+  cumulative: **105 of 859** (phase 10: 26). Suite time 32.14 s + 141.84 s, with 14.65% and 13.50% zero-busy GPU
+  samples inside the suites (eval11 E18).
+* **Pool [M].** 58.5% idle 20:27-21:21 (all eight busy 34.6%), 61.2% since 21:00, 70.9% since 19:57. The timed suites
+  are short (174 s for 2,310 bodies); the idle time is in the CPU-side forecast and registration windows, as in phase
+  10. The gfx1201 track (G1, GF) runs on the local GPU and does not change the pool numbers.
