@@ -794,3 +794,14 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   node. Guard refusals happen before any timing and are not attempts. The first timed trial is the only one. All
   held-out W timing is pinned to that node. If it cannot complete there by 05:00, W is descriptive only. D25a stands
   otherwise.
+* **D25c, 23:44 [D], final W protocol.** My three W entries within five minutes (D25, D25a, D25b) crossed with
+  eval11's edits: E56 froze a gate record at 23:40:39; E57 at 23:42 dropped it and bound the B8 node, following
+  D25a. One consolidated entry now supersedes all of them, with no further changes from me.
+  - Gate: `5cdc9e09275:graph/eval11/w-qualification.json`, frozen before any Linux value was seen under D25. It
+    has D25's three thresholds plus a stricter signed-median condition.
+  - Node: untouched. The B8 node is excluded in burst11's command freeze; the first Q1-admitted allocation is the
+    node; one timed trial.
+  - Blindness: eval11, cpu11 and steering do not read the earlier Linux timings until the trial is sealed.
+  - Order: registration citing the sealed trial, forecast within 15 minutes, held-out timing on the same node.
+  - Stops: no pass by 03:30 means no W; incomplete by 05:00 means descriptive only. No workstation fallback.
+  Lesson [D]: issue a protocol change once, complete, after reading the target's latest commit, not in increments.
