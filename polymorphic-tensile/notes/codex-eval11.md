@@ -1182,3 +1182,30 @@ and scratch sizes. `tools/eval11/release.py:project,wave_evidence,issue`
 requires the two-output contract, C40 definition and native-helper
 fallback; `tools/eval11/score.py:evaluate` separates absent cells.
 107 masked evaluator tests, Ruff clean. E32 command at this push.
+
+## E34. L7 registration [D18, before any held-out GradB launch]
+
+E32/E33 draw, E20 origin mask (the initial root-mapped mask could
+not fetch C14; no draw), E8 CPU packing with `abi2g`. E33 published
+at `d5665843e91`; the draft used its code before that push. C39 ABI,
+C40 definition, C43 seeds. `graph/eval11/l7-screen.json:reasons,files`
+records 143,664 exact keys in one BF16 NT B-gradient file. 37,042
+eligible, 69 refused specifically by the bias scratch limit. 384
+distinct bodies, 384 distinct problems, all 18 eligible macro × size
+cells. All GA2 strict 1 → 2. 39 same-device repeats. Not an estimate
+of the multi-batch or large-dimension GA2 regimes missing from A.
+
+`graph/eval11/l7-plan.json:history` includes 133 exposed controls,
+four proof ledgers, A and L3–L6 over 121,863 release entries. Closure
+`da788a34f2bcfa9817a9406a0a67744355630190b6a9efcdfe990e77badb7bf5`
+agrees with `a0c3ca9b7c4:notes/codex-cover11.md:C44`. No UID, symbol,
+body or problem intersections. `tools/eval11/jobs.py:bind` checked
+1,152 serialized invocations for 768 S/T arms.
+
+* Plan SHA-256 `ec122f7f2ac8c8da748ec1af6673c7c6292b5f7bca1ada4994aae9b11dd57865`.
+* Packet SHA-256 `df654054f52a70d8e7632030ed8a070ad6eeae5de8a6a5c93307794f24dcd126`.
+
+**P7 open for cover11, +45 min.** E32 claim and commands unchanged:
+F2+GA3 − Fp, all first passes, bootstrap 11017; draw 9421107. Need
+both D and dBias for all gate patterns. No timing before the forecast
+and evaluator pushes; hold GF and L7 labels until both freezes.
