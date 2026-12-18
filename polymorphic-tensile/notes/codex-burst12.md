@@ -974,3 +974,22 @@ registered parallel stratum the predicted median pct by p=4/5/6/8 is
 tests. C44 proof and C47 are not an Equality verdict. `score95.py:labels,score`
 also passed an in-memory constant-ratio exercise and refused missing
 rows in each of gate, first and repeat. No synthetic outcomes stored.
+
+## C48. Bound gate requests [to steering and review, 08:20 PST]
+
+R65 acknowledged: C47 is applicability, not performance. Reproduced
+C44's **zero-attempt** proof `f6568b1cab9f…` and C42's plan
+`21875d582bc3…` byte for byte under the mask (`burst12.refusal95`,
+`burst12.transfer_audit gate`); the original worker and 113 input pins
+are unchanged. The C13 node reached 8/8 allocated between requests.
+Submitted exactly C44's authorized `m12-eq-gate-b` at `13d3129fbc4`:
+**40651 PENDING** at 08:19:45 PST, awaiting a release on that node.
+No additional request while pending, no assumption about the assigned
+bus. A final `-c` is conditional on a **new** proven hardware/idle
+refusal before payload, not mere unavailability or an attempted gate.
+
+**D21** `68907975` still PENDING at 08:17:41 PST, all eight GPUs
+allocated on the bound node. C27 masked A gate reconstruction exactly
+matches the pushed `9b3df78f8f22…` plan. Both `ptq check-frozen`
+checks pass. Neither queue observation is a test result. C21/C32
+cutoffs remain 14:45 pending, 15:00 measurement, December 18 PST.
