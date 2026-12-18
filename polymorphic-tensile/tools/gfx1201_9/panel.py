@@ -173,13 +173,15 @@ def draw(candidates):
     return rows
 
 
-def panel():
+def panel(*, seed=SEED, exclude=None):
     blocked, axis, sources = exposure()
     identities, bundles, skipped = release()
     for case in axis:
         identity = identities[case['solution_index']]
         require(identity['uid'] == str(uid_number(case['uid'])) and identity['symbol'] == case['symbol'],
                 'prior axis release changed')
+    if exclude is not None:
+        exclude(blocked, identities)
     expand(blocked, identities)
     counts, tables, candidates, pools = Counter(), {}, [], defaultdict(set)
     for path in sorted(SOURCE.glob('*.yaml')):
@@ -223,14 +225,14 @@ def panel():
                 row = dict(descriptions[index], M=rows, N=cols, K=depth, size_class=size_class(rows, cols, depth))
                 row.update(forecast(row))
                 row['cohort'] = recovery(row)
-                rank = sha(f'{SEED}:{index}:{rows}:{cols}:{depth}'.encode())
+                rank = sha(f'{seed}:{index}:{rows}:{cols}:{depth}'.encode())
                 candidates.append((rank, row))
                 pools[row['cohort']].add(row['code'])
                 counts['eligible'] += 1
     require(len(tables) == 12 and sum(counts.values()) == sum(item['keys'] for item in tables.values()), 'frame')
     rows = draw(candidates)
     require(len(rows) == 264 and all(row['code'] not in blocked['code'] for row in rows), 'held-out sample')
-    inventory = dict(seed=SEED, release_indices=len(identities), excluded_legacy_v0=skipped,
+    inventory = dict(seed=seed, release_indices=len(identities), excluded_legacy_v0=skipped,
                      release_text_groups=len({value['code'] for value in identities.values()}),
                      release_identity_sha256=sha(encode(identities)), inverse_sha256=sha(INVERSE.read_bytes()),
                      mapping_sha256=sha(MAPPING.read_bytes()), tables=tables, counts=counts, sources=sources,
