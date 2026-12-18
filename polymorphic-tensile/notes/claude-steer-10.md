@@ -154,7 +154,7 @@ outcome after the fact.
     4.63 µs; the latest wave entry shifts +11.4 µs. Natural-one bodies: wall main +17.5, latest entry +21.9;
     natural-split: +4.9, +9.7. Read/add grows 1.08 µs on the frontier.
   * PC sampling agrees in location only (67,584 dispatches bound; one sample with a foreign code object quarantined).
-* **Reading [H].** D6 and S9.2 expected the shortfall in the GA3 reduction. The real kernel puts it in the split
+* **Reading [H].** steer-9's D6 and S9.2 expected the shortfall in the GA3 reduction. The real kernel puts it in the split
   main kernel's grid: more workgroups arrive later (admission/rounds) and each carries a fixed main cost that does
   not shrink with K/g. This is the "split main model" check S9.7 attached to the same measurement; it is not GA3
   specific.
