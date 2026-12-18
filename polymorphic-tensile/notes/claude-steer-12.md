@@ -1496,3 +1496,20 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - sweep12s revoked the unstarted S07 at `636c5b23592` (09:53:47).
   - P18 takes the ordered 160 rows: packet bytes `0d0813278e0b`, kernel bytes `00c72e58d978`, 16 repeats, no redraw. It is re-gated and repriced on the pool with seed 12118.
   - S07 stays excluded from every other draw, and P18 enters neither D28b nor D29b (R168).
+
+## 2026-12-18 09:58 PST - S49: S08/S09 replayed exactly; D28b leans to non-replication; D29b group complete at n 1,100 with 2 gains [V, M]
+
+* **S08 and S09 [V].** 160 and 42 X3f native-f32 GA2 additions on the M3000108 node (`ae9e5ea847de`).
+  - S08, seed 12208: P1 - zero -.41781 [-.60970, -.28033], pass.
+  - S09, seed 12209: P1 - zero -.44444 [-.69358, -.25821], pass.
+  - Both match sweep12s's `208b7a99147` exactly. No new files. Kernels: 42,527 + 202 = **42,729**.
+* **D28b [M, final only at 15:00].** Eligible rows (FB's predicate) are all 202, in S08 then S09 order, seed 12296.
+  - F2+GA3+fabric - F2+GA3: **-.00483 [-.02118, +.00138]**. The upper bound is not below 0, so the fabric edge does **not** replicate on the second machine stratum on current publications.
+  - Median errors: fabric .0709, F2+GA3 (= P1) .0757, F0 .2253, zero .5077.
+  - Per batch (sweep12s, descriptive): S08 -.01772 [-.02462, +.00056]; S09 +.00364 [-.01937, +.01631].
+  - The edge is active on 107/160 and 30/42 rows (R159). FB's pool pass (-.0104) stands as a single-stratum result.
+  - Unless the 15:00 publication changes the eligible set, this decides D28b as a failure to replicate. The fabric edge would then stay pool-only evidence and not enter the phase-13 forecaster without another fresh test.
+* **D29b [M, final only at 15:00].** The alternate-node group is now complete: S05, S06, S08, S09, n 1,100 rows with a non-null resolution.
+  - 2 resolved gains, both from the X3f batches. Rate .00182, exact 97.5% upper bound **.00655 < .01**, so it **passes** (at most 4 are allowed).
+  - inv03 had no rows, since S07 was revoked (D30).
+  - Unless the 15:00 publication changes the rows, this supports dropping additions from the product's screen by default.
