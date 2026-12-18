@@ -45,6 +45,14 @@ not zero. All paths below are relative to `polymorphic-tensile/`.
   first-pass calls; predicted gains include unresolved calls in their
   precision denominator. `tools/attr11/mechanisms.py:components,signs`,
   `tools/attr11/scorecard.py:counts,comparison`.
+* `atlas.json:sign_counts` sums counts only. `win` partitions the original
+  wins into `no_profile`, `discordant` (nonnegative profiled total), and
+  four groups with a negative profiled total. `needs_post` means the main
+  did not get faster. For a faster main, `work_only`, `service_only` and
+  `both_better` refer to which of the **two main terms** decreased; there
+  can also be post savings. `confirmed_*` counts R or clock support on
+  these four groups combined. `winners` gives the same breakdown by dtype,
+  omitting zero-win strata. See `tools/attr11/report.py:confirmed_wins`.
 * `l4-native.json{,l}` and `l4-ga2.jsonl` separate the native main and
   relative helper charges on GA2. `observed_less_profile` is the **negative**
   of the profile gap. `l4-bootstrap.json` contains the prespecified paired

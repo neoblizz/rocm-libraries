@@ -4,7 +4,22 @@ from math import log
 
 import pytest
 
-from attr11 import accounting, asymmetry, diagnostics, mechanisms, released, traffic
+from attr11 import accounting, asymmetry, diagnostics, mechanisms, released, report, traffic
+
+
+def test_profile_gain_partition():
+    rows = [dict(category='win'), dict(category='unresolved'), dict(category='win', bill_full=0),
+            dict(category='win', bill_full=-.1, bill_main=.2, bill_post=-.3, ea_total=-1)]
+    for work, service in [(-1, 0), (0, -1), (-1, -1)]:
+        rows.append(dict(category='win', bill_full=work + service, bill_main=work + service, bill_work=work,
+                         bill_service=service, split_clock=-1, split_duty=0))
+    result = report.confirmed_wins(rows)
+    assert all(result[key] == 1 for key in ('work_only', 'service_only', 'both_better', 'needs_post',
+                                            'no_profile', 'discordant', 'confirmed_r', 'confirmed_less_ea'))
+    assert result['confirmed_split'] == result['confirmed_faster_clock'] == 3
+    assert result['confirmed_better_duty'] == 0
+    with pytest.raises(ValueError, match='full gain'):
+        report.confirmed_wins([dict(rows[3], bill_post=0)])
 
 
 def test_utilization_uses_lane_samples_and_unique_ranges():

@@ -4,7 +4,7 @@
 import argparse
 from collections import Counter, defaultdict
 
-from attr11 import mechanisms, released
+from attr11 import diagnostics, mechanisms, released, traffic as fabric
 from attr11.atlas import save
 from graph_origami.evidence import parse, require, sha, verified
 
@@ -22,6 +22,37 @@ def sign_counts(sign):
                    less_work=bill['work']['negative'], better_service=bill['service']['negative'],
                    faster_main=bill['main']['negative'], post_saved=bill['post']['negative'],
                    ea_pairs=traffic['n'], fewer_requests=traffic['negative'])
+
+
+def confirmed_wins(rows):
+    """Partition first-pass wins by the observed signs of the additive profile terms."""
+    counts = Counter(no_profile=0, discordant=0, needs_post=0, work_only=0, service_only=0, both_better=0,
+                     confirmed_r=0, confirmed_less_ea=0, confirmed_split=0, confirmed_faster_clock=0,
+                     confirmed_better_duty=0)
+    for row in rows:
+        if row['category'] != 'win':
+            continue
+        if 'bill_full' not in row:
+            counts['no_profile'] += 1
+            continue
+        if row['bill_full'] >= 0:
+            counts['discordant'] += 1
+            continue
+        if row['bill_main'] >= 0:
+            require(row['bill_post'] < 0, 'full gain without main or post saving')
+            counts['needs_post'] += 1
+        else:
+            work, service = row['bill_work'] < 0, row['bill_service'] < 0
+            require(work or service, 'main gain without work or service saving')
+            counts['both_better' if work and service else 'work_only' if work else 'service_only'] += 1
+        if 'ea_total' in row:
+            counts['confirmed_r'] += 1
+            counts['confirmed_less_ea'] += row['ea_total'] < 0
+        if 'split_clock' in row:
+            counts['confirmed_split'] += 1
+            counts['confirmed_faster_clock'] += row['split_clock'] < 0
+            counts['confirmed_better_duty'] += row['split_duty'] < 0
+    return counts
 
 
 def count_support(traffic, price, clock, profile):
@@ -62,31 +93,45 @@ def summary(traffic, price, clock, profile, signs, align):
 
 def by_panel(panel, plan, score):
     labels = ('panel', 'cell', 'dtype', 'bodies')
+    forecast, timing = released.prices(panel)
+    bodies = diagnostics.bind(panel, forecast, timing)
+    mechanisms.bind(panel, bodies, forecast)
+    fabric.bind(panel, bodies, forecast)
+    groups = diagnostics.groups(bodies)
     traffic, clocks, profiles = [table(panel, name) for name in ('traffic', 'clocks', 'mechanisms')]
     requests = table(panel, 'requests') if panel == 'L3' else [None] * len(traffic)
     totals, partition, cells = Counter(), defaultdict(Counter), {}
-    records = zip(traffic, clocks, profiles, requests, strict=True)
-    for line, (record, clock, profile, extra) in enumerate(records, 1):
+    records = zip(traffic, clocks, profiles, requests, groups, strict=True)
+    for line, (record, clock, profile, extra, (group, rows)) in enumerate(records, 1):
         require(record['panel'] == panel and all(record[key] == other[key] for key in labels
-                for other in (clock, profile, extra) if other), 'unaligned dtype rows')
+                for other in (clock, profile, extra, group) if other), 'unaligned dtype rows')
         cell, dtype = record['cell'], record['dtype']
         align = extra['alignment'] if extra else None
         if extra:
             require(align['cases_sha256'] == record['traffic']['cases_sha256'], 'different L3 pairs')
         result = summary(record['traffic'], record['price'], clock['clock'], profile['profile'], profile['signs'], align)
         require(record['bodies'] == result['counts']['bodies'] == clock['clock']['n'], 'inconsistent population')
+        wins = result['signs']['win']['counts']
+        wins.update(confirmed_wins(rows))
+        require(wins['same_sign'] == sum(wins[key] for key in ('needs_post', 'work_only', 'service_only', 'both_better'))
+                and wins['same_sign'] + wins['discordant'] + wins['no_profile'] == wins['n']
+                and wins['needs_post'] == wins['main_not_faster_on_profile_gain'], 'profile win partition')
         if dtype != 'all':
             require(dtype not in cells[cell]['lines'], 'duplicate dtype')
             cells[cell]['lines'][dtype] = line
+            if wins['n']:
+                cells[cell]['winners'][dtype] = wins
             partition[cell].update(result['counts'])
             continue
         prior = score['directions'][f'{panel}/{cell}']
         require(cell not in cells and record['bodies'] == plan['groups'][cell] and
                 all(prior[key] == result['counts'][key] for key in ('bodies', 'resolved', 'wins')), 'cell counts')
-        cells[cell] = dict(lines={'all': line}, **result)
+        cells[cell] = dict(lines={'all': line}, winners={}, **result)
         totals.update(result['counts'])
     require(totals['bodies'] == plan['bodies'] and partition.keys() == cells.keys()
             and all(partition[cell] == row['counts'] for cell, row in cells.items()), 'dtype partition')
+    for row in cells.values():
+        require(sum(row['winners'].values(), Counter()) == row['signs']['win']['counts'], 'dtype wins')
     print(panel, 'cells', len(cells), 'dtypes', len(traffic) - len(cells), dict(totals))
     return dict(counts=totals, cells=cells)
 

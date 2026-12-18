@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T5/T7 L4, T8 full A and sign census, T9 L3 request alignment, L5 R, indexed replay. Smoke 918/918 before two additional tests, 14 focused tests and ruff pass. S13/S15 acknowledged; no D22 refusal.
-Next: L5 W/C, L6 R/W/C, L3 C. Cross-panel findings, ranked phase-12 falsifiers, graph receipt, independent replay and gate. No overflow authorized.
+Done: L4 and A, all sign denominators, L3 request join, T10 five ranked falsifiers, T11 L5 fabric. Seals/forecasts/6000 native totals replay; 15 tests, ruff. S13/S15 acknowledged; no D22 refusal.
+Next: L5 C, L6 R/W/C, L3 C. Cross-panel findings, graph receipt, uncached private and public replay, final gate. No overflow authorized.
 Blockers: None.
-Last-updated: 2026-12-17T23:44:16-08:00
+Last-updated: 2026-12-17T23:54:43-08:00
 
 Summary:
-T9 all 859 L3 predicted T zeros have reads. GA3 add T ρ −.423.
-432/435 resolved wins are removals. 7600 vs 7629 always-slower.
-T7 GA2 Fp8 main correction +.002 add / −.111 remove. No refit.
-L5 R 1956/2000, W on eight. L3 is a join, no traffic rerun.
+T11 L5 GA2 remove main change ρ +.908 but total EA vs error −.152.
+T10 test Fp8 vs reuse on new GA2 removals; no price change.
+L4 matching wins: 74/78 GA2 need post, 44/44 GA3 save busy work.
+10930 jobs through L5 W. C on eight. L3 traffic joined only.

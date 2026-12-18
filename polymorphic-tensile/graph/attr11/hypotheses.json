@@ -1,0 +1,73 @@
+{
+  "schema": "attr11/hypotheses/1",
+  "status": "Proposed tests, not forecasts, fitted terms, acquisition requests or adoption decisions",
+  "deployment": false,
+  "common": {
+    "population": "New evaluator-registered gfx942 304-CU 750 W panels. Before any timing close over all previously exposed or reserved indices, UID/symbol aliases, binary bodies and problems, independent calibration and earlier proposed panels. Report insufficient supply rather than recycle a body.",
+    "edit": "Fixed strict-USO static incumbent at S. T changes GlobalSplitU 1 to 2 or split to 1 with forced launch closure. Every arm prices the same two packets through Origami. No structural change, dispatch, solution ranking or replacement.",
+    "freeze": "Predeclare counts, blocked sampling, calibration, clock support, scoring and error control. Freeze and push signed per-body T/S forecasts from launch bytes before the evaluator acquires labels. First pass counts. Mechanism counters only after reveal; no measured endpoint is a price input.",
+    "test": "One primary per proposal. E = median over all bodies of |log(observed T/S) - log(predicted T/S)|. Use paired body intervals (family-adjust if tested together), report exact sign denominators, gain precision including unresolved calls, and comparison to always-slower. An interval spanning zero is inconclusive, not confirmation. Test price and physical mechanism separately."
+  },
+  "ranked": [
+    {
+      "rank": 1,
+      "id": "ga2-remove-clock",
+      "path": "GlobalSplitU -> grid and A/B pressure -> compute clock -> main overlap -> main plus native post",
+      "claim": "On scalar-scale fp8 GA2 removals the fp8 pressure profile improves the main bill beyond transferring the half profile. The absolute helper charge need not change.",
+      "evidence": ["notes/codex-attr11.md:T5,T7", "graph/attr11/l4-ga2.jsonl:2", "graph/attr11/l4-bootstrap.json:cells.GA2/remove"],
+      "panel": "Fresh scalar-scale fp8 GA2 split-to-1, stratified by natural GSU and output width. Separate unreweighted stratum for long dispatches defined by the frozen F0 bill, not measured time.",
+      "arms": ["F0", "F2+GA3 control", "Fp-reuse", "Fp8, same native helper"],
+      "calibration": "Reuse the frozen independent half and fp8 array curves only.",
+      "primary": "E(Fp8) - E(Fp-reuse) < 0 on all removals; also report versus F0.",
+      "falsifier": "No incremental price claim without a negative upper bound. A latency win with no improvement in paired log GHz change and signed main error is not physical clock validation. Report duration refusals."
+    },
+    {
+      "rank": 2,
+      "id": "ga3-remove-work",
+      "path": "GlobalSplitU -> launched waves and in-main reduction -> busy CU cycles; grid fill -> service; both -> main time",
+      "claim": "An explicit split-dependent in-main work term can identify removals that save enough busy cycles to offset worse service. Do not infer fewer useful FLOPs from fewer busy cycles.",
+      "evidence": ["notes/codex-attr11.md:T7,T8", "graph/attr11/l4-mechanisms.jsonl:4"],
+      "panel": "Fresh scalar-scale fp8 GA3 removals with no helper. Stratify on serialized split count, macro tile and output width; no enrichment on label or predicted sign.",
+      "arms": ["always slower sign baseline", "Fp8", "Fp8 with only the split-dependent in-main work term replaced"],
+      "calibration": "From the launch and generated instruction schedule count per-split work and terminal reduction waves. Measure service of those operations only on disjoint microbenchmarks. Retain the same clock and occupancy treatment; do not add a second native reduction charge.",
+      "primary": "Paired difference of resolved sign hit rates, new arm minus always slower > 0. No threshold search; predict a gain iff the frozen cost difference is negative.",
+      "falsifier": "Require a positive lower bound, report the paired comparison to Fp8 and all gain calls. Reject the work explanation if the new term fails to reduce absolute log Q-ratio error against no work change on C-valid bodies."
+    },
+    {
+      "rank": 3,
+      "id": "ga2-add-partial-and-helper",
+      "path": "GlobalSplitU -> partial output store in main + typed helper read/reduce/write -> main overlap + separate post",
+      "claim": "The large addition offset and its variation are not interchangeable. A typed post service law can correct the offset while explicit partial-store service in the main can explain additional variation.",
+      "evidence": ["notes/codex-attr11.md:T5,T7", "graph/attr11/l4-ga2.jsonl:1", "graph/attr11/l3-traffic.jsonl:1"],
+      "panel": "Fresh GA2 1-to-2 additions, scalar-scale fp8 primary; separate vector-scale and i8 replication panels if available. Block on output type and logical partial bytes per padded operation.",
+      "arms": ["F2+GA3 including the original refill", "same + replace main partial-store term", "same + replace native post term", "same + both replacements"],
+      "calibration": "Factorial on the bill, not the kernel. Independent matched-width producer and actual generated helper probes, cold and producer-warm, with event overhead separately bounded. Retain launch overhead once. Do not fit an EA request tax.",
+      "primary": "E(both replacements) - E(F2+GA3) < 0 on primary additions.",
+      "falsifier": "Require a negative upper bound. Report both single-term contrasts and the interaction. Reject the two-component explanation if the main/post residuals do not improve in the corresponding arms or only the unprofiled-minus-profiled gap moves."
+    },
+    {
+      "rank": 4,
+      "id": "main-read-scope",
+      "path": "A/B panel misses + main partial/epilogue reads -> pre-MALL read demand -> pressure clock",
+      "claim": "The warm operand proxy misses non-operand reads in the same main. Broader read accounting might improve the physical proxy without improving time.",
+      "evidence": ["notes/codex-attr11.md:T5,T9", "596d61bbfae:shared/origami/src/origami/gemm_extensions.cpp:269-312"],
+      "panel": "Fresh scalar-scale fp8 GA3 additions; prespecify modeled zero and nonzero T strata, and an independent GA2 main control. Do not count GA2 post as main.",
+      "arms": ["Fp8 with original A/B input", "Fp8 with packet-derived main read streams and identical array curve", "F0 control"],
+      "calibration": "Bound partial/epilogue read sectors and residency with isolated transport probes; derive counts from serialized work and data types. No request-width assumption or use of held-out bytes.",
+      "primary": "Change in median absolute T read-intensity gap (bytes per 512 padded FLOPs), augmented minus original < 0 on all valid primary R pairs.",
+      "falsifier": "Require a negative upper bound. Verify predicted-zero mass and T-S rank separately. Without lower E and lower clock-change error this is a traffic result only, not a new price."
+    },
+    {
+      "rank": 5,
+      "id": "clock-history",
+      "path": "independent prehistory -> clock settling -> dispatch GHz conditional on grid and pressure",
+      "claim": "History can perturb endpoint levels differently from a paired change. A static pressure curve can win on timing while missing that change.",
+      "evidence": ["notes/codex-attr11.md:T7,T8", "8e3d962cbb2:notes/codex-add11.md:A13"],
+      "panel": "Fresh disjoint scalar-scale fp8 GA3 removals forecast to be long by F0. Balance ST/TS order and first/late dispatch positions. Retain all in the timing denominator.",
+      "arms": ["F0", "Fp-reuse", "Fp8 static", "Fp8 with probe-derived history state"],
+      "calibration": "Independent burst and idle probes at fixed fill and pressure. Predict histories from the planned order and analytical costs only. Use the existing stamped clock controls and duration floor unchanged.",
+      "primary": "Median absolute log GHz T/S error, history minus static Fp8 < 0 on the preregistered matched 4/6-block support; report all-six sensitivity.",
+      "falsifier": "Require a negative upper bound and sufficient paired support declared before timing. No extrapolation to refused short kernels; if only levels or idle-to-burst contrasts improve, reject the paired-change hypothesis."
+    }
+  ]
+}

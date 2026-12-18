@@ -448,3 +448,70 @@ and links each exact dtype cell to the full tables. See
 all 40 copy calibrations passed. `graph/attr11/l5-r.jsonl:1–2000` and
 `runs.jsonl:24–28`. The eight-lane queue yielded to HOLD at the fourth
 boundary before the last range. No pressure arm exists for L5 or L6.
+
+## T10. What to test next [hypotheses, not price changes]
+
+**Verified scope distinction.** The pressure proxy is narrower than
+the main EA counter. At `596d61bbfae:shared/origami/src/origami/gemm_extensions.cpp:192–208,231–233,269–312`
+the traffic arrays are for A/B. The warm pass populates state, bypass
+or an operand cache miss increments miss bytes, and fetching beyond
+MALL is a different count. Output placement can affect cache state but
+does not add an operand to that sum. R has no address filter
+(`tools/attr11/common.py:METRICS`, `tools/attr11/physics.py:traffic_terms`).
+Thus T5/T9 contradict equality or reliable ordering of the **observables**,
+not a claim about which operand reached HBM. Do not turn the discrepancy
+into a fitted marginal traffic cost.
+
+**Ranking.** `graph/attr11/hypotheses.json:common,ranked` specifies the
+graph paths, arms, calibration and falsifier for each. All are fresh,
+mutually disjoint incumbent panels, never a rescore of this census.
+Freeze eligibility and T/S forecasts before timing; no new data taken
+for this list. E = median absolute log latency error on all first passes.
+
+| Rank | Fresh panel | Arms and primary | Why this test |
+|---|---|---|---|
+| 1 | Scalar-scale fp8 GA2 removals | F0, F2+GA3, reuse, Fp8; E(Fp8) − E(reuse) < 0 | Beyond F0, L4's contrast to the stronger control is −.0511 [−.0574,−.0442]. Validate the main and frequency separately. |
+| 2 | Scalar-scale fp8 GA3 removals | Fp8 with/without explicit in-main split work; new sign hits minus always-slower > 0 on resolved | L4: 44/44 matching wins save busy cycles without better service. Test sign, not just E. |
+| 3 | GA2 additions, scalar fp8 first | 2×2 main partial-store and generated-helper replacements over F2+GA3; E(both) − E(control) < 0 | T7 shows a post offset and main variation. A global EA charge confounds them. |
+| 4 | Scalar-scale fp8 GA3 additions, retain zero-input stratum | F0, Fp8, Fp8 plus packet-derived main streams; lower median absolute T read gap than Fp8 | Separate cache accounting from a claim about latency. |
+| 5 | Long by F0, fresh fp8 GA3 removals | F0, reuse, static Fp8, history-conditioned Fp8; lower paired log GHz change error than static | Timing history may change levels more than paired costs. |
+
+Rank 1 uses `graph/attr11/l4-bootstrap.json:cells.GA2/remove` and
+`l4-traffic.jsonl:2`; Fp-reuse transfers the original half probe, Fp8
+changes the table (`tools/busyrate9/traffic.cpp:mixed`,
+`5cc0145d92f:notes/codex-cover11.md:C14,C23`). Rank 2 counts the signs
+of the two main terms, **not** instructions eliminated. On GA2, 74/78
+matching L4 gains need the relative post saving; three of the remaining
+four have only lower work in the main and one improves both terms.
+None of the 122 matching L4 wins support a clock/duty split. See
+`tools/attr11/report.py:confirmed_wins`, `graph/attr11/l4-c.jsonl:1–2000`,
+T7. Rank 3 retains the stronger addition control, not F0 by default
+(`b05982c6137:notes/codex-eval11.md:E29`). Rank 5 is motivated by
+`8e3d962cbb2:notes/codex-add11.md:A13`, not a history intervention here.
+These ranks are priorities, not forecasts of numerical improvement.
+
+## T11. L5 vector-scale traffic [measured, exposed]
+
+**The operand proxy is not universally poor.** On 49 valid GA2
+removals it tracks the main very well, even in change. Yet total EA
+change does not positively order F0 residuals in that cell, and none
+of its 50 bodies is a resolved gain. No pressure curve was used in L5:
+these are comparisons to the **implied input**, not evidence that a
+pressure treatment would or would not transfer.
+
+| L5 cell | R / W / both | Main ρ S / T / change | EA Δ ρ vs F0 | Full byte Δ ρ vs F0 |
+|---|---|---|---:|---:|
+| GA2 add | 454 / 455 / 445 | +.513 / +.529 / +.303 | +.488 | +.462 |
+| GA2 remove | 49 / 50 / 49 | +.987 / +.978 / +.908 | −.152 | −.109 |
+| GA3 add | 999 / 1,006 / 981 | +.037 / −.171 / −.263 | −.022 | −.079 |
+| GA3 remove | 454 / 458 / 450 | +.100 / +.187 / +.228 | −.063 | −.033 |
+
+On GA2 additions, main read requests alone give −.052, including
+post reads +.349, writes +.495. Total EA Δ still ranks the F2+GA3
+residual +.391. This repeats the separation in T5 without implying a
+unit price. On GA3 removals, writes alone rank F0 −.607; combining the
+streams nearly loses the relationship. See `graph/attr11/l5-traffic.jsonl:1–4`
+and rows 5–10 by dtype, `l5-{r,w}.jsonl:1–2000`, `runs.jsonl:24–33`.
+`tools/attr11/accounting.py:coverage,ledger` verifies 10,930 successful
+pass jobs through L5 W and all 1,394 PTQ events against private receipts,
+including attempted launches. No retries after release.
