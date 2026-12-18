@@ -4,7 +4,7 @@ from collections import Counter
 
 import pytest
 
-from eval10 import census, library, panel, strata
+from eval10 import census, gate, library, panel, strata
 from graph_origami.evidence import parse, sha
 from perfwave9.inventory import dense_equality
 
@@ -65,7 +65,7 @@ def test_library_screen_accounts_for_all_keys_in_every_compatible_source_file():
 
 
 def test_l_is_disjoint_through_g_and_bound_to_packed_arms():
-    plan = parse(library.REGISTRATION.read_bytes())
+    plan = panel.plan('L')
     rows = plan['rows']
     previous = [row for group in 'EFG' for row in panel.plan(group)['rows']]
     for field in (*strata.IDENTITY, 'id'):
@@ -77,7 +77,16 @@ def test_l_is_disjoint_through_g_and_bound_to_packed_arms():
     packets = (panel.OUT / 'l-packets.tsv').read_text()
     assert len(packets.splitlines()) == 2057
     bound = panel.bind(plan, packets, resolve=panel.strict)
+    jobs = gate.read(gate.files('L')[0])
+    assert gate.digest(gate.files('L')[0]) == gate.PANELS['L'][0]
+    assert jobs['replicate'] == panel.replicas(rows, 'L') and jobs['registration'] == panel.L_PIN
+    assert jobs['plan_sha256'] == panel.L_PLAN and jobs['build']['probe_inputs']
+    assert sha(panel.pack_input(plan)) == jobs['build']['input_sha256']
+    assert sha(packets.encode()) == jobs['build']['packets_sha256']
+    assert jobs['build']['releases'].keys() == library.RELEASES.keys()
     for row in rows:
+        job = jobs['jobs'][row['id']]
+        assert job['command'] == panel.command(row, bound[row['id']], ['ST'], strided=True)
         assert row['parts'] == (2 if row['natural'] == 1 else 1)
         assert row['logic_file'].startswith('gfx942/Equality/' if row['release'] == 'EqBias' else 'gfx942/GridBased/')
         assert sum(len(item['launches']) for item in bound[row['id']].values()) == 2 + (row['ga'] == 2)

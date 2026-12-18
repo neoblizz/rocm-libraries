@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.panel inputs|jobs [--panel E|F|G] [--write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.panel inputs|jobs [--panel E|F|G|L] [--write]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -25,8 +25,10 @@ F_PIN = '26faa6a8a6374dc14383f34d62bf68bf65c41ac6'
 F_PLAN = '4d77ad449ad4261c356f0c9d05ceec95fb43efda1676af2f53f10810edb2a33c'
 G_PIN = '6f3734fd3325174fcf9c53cae972cee9b16338e6'
 G_PLAN = '0d18144c327e14ece19a30585dc3e2d54aa8bfe58b648c4cb1e60e84cb6bbcb2'
+L_PIN = 'bc6bb46321dd8fc9aaf0a3a2bf502593f9f3a88b'
+L_PLAN = '235a70a8a4e8c5b1511a22d079b28b75eecc1b91519cb2291d486eb82223733d'
 REGISTRATIONS = {'E': (PATH, PIN, PLAN), 'F': (OUT / 'f-plan.json', F_PIN, F_PLAN),
-                 'G': (OUT / 'g-plan.json', G_PIN, G_PLAN)}
+                 'G': (OUT / 'g-plan.json', G_PIN, G_PLAN), 'L': (OUT / 'l-plan.json', L_PIN, L_PLAN)}
 
 
 def plan(group='E'):
@@ -76,15 +78,19 @@ def strided_build(frame, text, build):
         require(checks[0] == sha((root / 'pack.cpp').read_bytes()) and checks[3] == sha((root / 'probe.cpp').read_bytes())
                 and checks[2] == build['libraries']['tensilelite/libtensilelite-host.so'] and checks[5] == build['hip'],
                 'batch generator or host drift')
-    build.update(pack_source=checks[0], pack=checks[1], probe_source=checks[3], probe=checks[4],
-                 helpers=helpers(frame, text))
+    if frame['cohort'] == 'L':
+        from eval10.library import RELEASES
+        build.update(helpers=helpers(frame, text, releases=RELEASES), probe_inputs=True)
+    else:
+        build.update(helpers=helpers(frame, text))
+    build.update(pack_source=checks[0], pack=checks[1], probe_source=checks[3], probe=checks[4])
 
 
 def jobs(frame, text):
     group = frame['cohort']
     _, pin, digest = REGISTRATIONS[group]
     require(sha(compact(frame)) == digest, 'wrong registration')
-    strided = group == 'F'
+    strided = group in ('F', 'L')
     packets = bind(frame, text, resolve=strict)
     images = {row['release']: frame['releases'][row['release']]['images'] for row in frame['rows']}
     build = receipt('', text, images)
@@ -96,13 +102,14 @@ def jobs(frame, text):
         case, cell = row['id'], row['cell']
         arms = packets[case]
         _, pairs = comparisons(arms, {'gsu_strict': 'STU'})
-        require(pairs == ['ST'] and row['ga'] == (2 if strided else 3)
-                and all(len(arm['launches']) == 1 + int(strided and arm['gsu'] > 1) for arm in arms.values()),
+        modes = (2, 3) if group == 'L' else (2,) if group == 'F' else (3,)
+        require(pairs == ['ST'] and row['ga'] in modes
+                and all(len(arm['launches']) == 1 + int(row['ga'] == 2 and arm['gsu'] > 1) for arm in arms.values()),
                 'wrong physical contrast')
         tasks[case] = dict(release=row['release'], weight=prod(cell[field] for field in ('M', 'N', 'K', 'batch')),
                            command=command(row, arms, pairs, strided=strided))
     selected = replicas(frame['rows'], group)
-    expected = {'E': (506, 52), 'F': (132, 15), 'G': (756, 77)}[group]
+    expected = {'E': (506, 52), 'F': (132, 15), 'G': (756, 77), 'L': (1000, 101)}[group]
     require((len(tasks), len(set(selected))) == expected and len(set(selected)) == len(selected), 'incomplete holdout')
     return dict(schema='eval10/strict-jobs/1', registration=pin, plan_sha256=digest, build=build,
                 blocks=BLOCKS, warm=WARM, hot=HOT, jobs=tasks, replicate=selected)

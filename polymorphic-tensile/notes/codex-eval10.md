@@ -909,3 +909,14 @@ Four library tests and Ruff passed. SHA-256 under `graph/eval10/`:
 | `l-screen.json` | `9f2379c82552476178dcd56789e2c0c20f306bf163e698ae59b65a92eb55d421` |
 | `l-plan.json` | `235a70a8a4e8c5b1511a22d079b28b75eecc1b91519cb2291d486eb82223733d` |
 | `l-packets.tsv` | `0267fe4dd396521a3abd5cc80543ef077b07949979c5bdbd9af7b0ffb7cf4b1c` |
+
+**Before gates.** `bc6bb46321d` contains the registration and packets.
+`masked python3 -B -m eval10.panel jobs --panel L` verifies
+`graph/eval10/l-jobs.json` SHA-256
+`d5e8747f960bcdba2658ea93ac66d71b11b1f4f2d43db02f994ff69a2badb813`.
+`tools/eval10/panel.py:strided_build,jobs` and `tools/perfwave9/schedule.py:helpers`
+bind the F binaries, four exact releases and helper symbols. For L,
+`tools/perfwave9/worker.py:runtime,batch` resolves the verified releases
+in `l-src/inputs` next to the probe; no write to prior release directories.
+CPU replay reproduced the L draw, screening counts, packer input and
+each E/F/G job digest; 96 tests passed, Ruff clean.

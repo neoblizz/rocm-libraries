@@ -202,9 +202,11 @@ def runtime(build, binary):
     for name, expected in {**build['libraries'], '/opt/rocm/lib/libamdhip64.so': build['hip']}.items():
         path = HOST / name
         require(paths.count(path.resolve()) == 1 and digest(path) == expected, 'host or runtime drift')
+    inputs = (binary if build.get('probe_inputs') else WORK) / 'inputs'
     for kind, images in build['releases'].items():
-        folder = WORK / 'inputs' / kind
+        folder = inputs / kind
         require({path.name: digest(path) for path in folder.iterdir()} == images, 'device drift: ' + kind)
+    env['PT_PERFWAVE_INPUTS'] = str(inputs)
     return env, binary / 'probe'
 
 
@@ -256,7 +258,7 @@ def batch(args, env, binary, jobs, gpu, release, cases, index, replicate=False, 
     blind = blind or (args.lane in BLIND_LANES and not args.timed)
     name = f'gpu{gpu}-{index:04}'
     text = ''.join(jobs[case]['command'] + '\n' for case in cases)
-    env['HIPBLASLT_TENSILE_LIBPATH'] = str(WORK / 'inputs' / release)
+    env['HIPBLASLT_TENSILE_LIBPATH'] = str(Path(env.get('PT_PERFWAVE_INPUTS', WORK / 'inputs')) / release)
     before = None if blind else utc()
     timeout = 450
     if args.lane == 'inline':

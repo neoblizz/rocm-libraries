@@ -34,17 +34,18 @@ Done:
 - S17/D12 acknowledged: Panel L, strict GSU, G's nine arms, Fp minus F0 over all priced rows, seed 10034. E23 commits before draw.
 - E24: L census 859/859 files; 180 CU variants excluded. 35,595,928 source keys. 20 GridBased + 10 newly built Equality tables to screen; 2 tests passed.
 - E25: 1,000 registered through G and EqBias. All 26 eligible files, 367/369 cells. 2,057 validated CPU packets. Four tests passed. No L GPU work or quotes.
+- L jobs d5e8747f960b… and probe-local releases verified on CPU. L draw replayed, E/F/G manifests identical, 96 focused tests passed. S17 current.
 
 Next:
-- Bind L jobs, run blind gates and verify peer by 19:50 PST. Only time following publication, before 20:30 PST.
+- Run L blind gates and verify peer by 19:50 PST. Only time following publication, before 20:30 PST.
 
 Blockers:
 - None. L only after an origin-verified forecast, pushed receipt and pool availability.
 
-Last-updated: 2026-12-17T18:22:00-08:00
+Last-updated: 2026-12-17T18:25:23-08:00
 
 Summary:
 L 1,000 registered: 20 GridBased + 6 EqBias (Equality), 367 cells. 2,057 packets; F strided wire on all rows.
 GA2 additions 57, GA3 additions 650 / removals 293. No GA2 removals. 101 replicas. No L prices or timings.
 E/F/G: 1,394 kernels, 20 files, 15.90% direct idle. E/F failed, G passed. No S9.4 cell.
-Next L jobs and blind gates. Forecast cutoff 19:50 PST. E/F/G smoke 786 passed.
+Next L blind gates on d5e8747f960b… jobs. Forecast cutoff 19:50 PST. 96 focused tests passed.
