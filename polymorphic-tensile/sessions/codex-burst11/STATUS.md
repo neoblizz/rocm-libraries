@@ -25,10 +25,10 @@ Next:
 Blockers:
 - MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-18T00:09:14-08:00
+Last-updated: 2026-12-18T00:11:07-08:00
 
 Summary:
-D25c: 5 generic products + 1 batch startup failure, no trial. Index 7.
+D25c: 6 generic products + 1 batch startup failure, no trial. Index 8.
 Saw B8 exposed summaries at 23:36–37 before D25. Not qualifying (B11).
 All 6,080 W2 cache GEMMs silent, refused. Other PMCs deferred.
 Both MI jobs and masked build pending. B15 D21 transport. D22a noted.
