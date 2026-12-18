@@ -1,4 +1,4 @@
-"""Usage: tools/cover11/cpu.sh python3 -B -m pytest -q tools/cov12b/test_handoff.py"""
+"""Usage: tools/cover11/cpu.sh python3 -B -m pytest -q tools/cov12b/test_cov12b_handoff.py"""
 
 from collections import Counter
 

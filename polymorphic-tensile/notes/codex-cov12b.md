@@ -1116,3 +1116,13 @@ Source anchors: B4 `tools/cov12b/outputs.py:check_contract,reason`;
 `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:5541,5554,6138`.
 Carrier evidence and replays: B7b/B8a and B9a–e. The proposed changes are
 necessary next steps, **not** predictions of files gained.
+
+**CPU audit.** All 26 `ptq check-frozen` checks passed; 22 offline
+replays passed, including the control jobs, clean P1 archive checks,
+raw untimed gate audits and supplies. Replayed the final `phase13.json`
+after adding explicit withdrawals. `tools/cov12b/test_odd.py:test_public_exact_digest_from_independent_half_encoding`
+reconstructs the public exact control checksum with CPU binary16. The
+first final smoke exposed a pytest import collision with `tools/test_handoff.py`;
+renamed only the new test to `tools/cov12b/test_cov12b_handoff.py`.
+All 34 builder tests pass with `orchestration/smoke.py:run`'s append
+import mode, without changing the gate. Ruff clean.
