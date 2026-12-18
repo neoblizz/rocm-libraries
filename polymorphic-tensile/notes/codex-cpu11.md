@@ -441,3 +441,48 @@ unless actual serialized words match. No measured cap4 delta for `r228`.
 `graph/edits/codex-gfx1201-10-gfx1260.json:refuse`: no verified target
 launch, reducer or pricing inputs. Keep split, tail, grouped, work-stealing
 and scheduler obstacles; no extrapolation from a borrowed source probe.
+
+## W0. Relaunch contract — supply first, no measurements
+
+**Steering and scope.** `33a52546ac3:notes/claude-steer-11.md:S9 D14`
+and the relaunch authorize W after device reauthorization at 20:58 PST.
+Sections A–C above remain the original CPU study. W is separate. I build
+the same-body instrument and forecasts. **Request to eval11:** own any
+registration, timed held-out runs and P7 commitment/disclosure. Do not
+register yet. GF has priority. No pool, counters, tuning or dispatch.
+
+**CLAIM.** Are there ≥96 never-exposed, independent gfx1201 incumbents
+*per start regime* on which WGM 8 → 1 changes both work and tile order?
+Count a body once, not its many keys. In the A1 population require the
+12 exact FP16/BF16 tables, batch one, static v3 non-SFC, stored GSU and
+LSU one, natural stagger, old WGM word, two nontrivial tile axes and an
+exact reference. Separate single from multiple initial K slices. Report
+the original work envelope (`T/single.py:classify`), then screen without
+its **lower** FLOP cutoff: short kernels are relevant to setup. Keep
+upper work, storage and numerical guards. Report the structural ceiling
+without budget caps separately, not as support. No borrowing automatic
+GSU from GF, identity permutations, larger batches or old controls. Show
+other GridBased families separately if the existing interface is short.
+No count based on kernel-name substrings. No draw on the basis of prices.
+
+**COMMAND.** Base `9c3ef857160b532237060bf96ed282b2850b01e6`; use
+`a49009750c2:graph/eval11/local-history.json` (E22, prior registrations,
+refusals, aliases, A and calibration) and `16ac9587cf1:graph/add11/`
+(G1 pilot and reserve GF supply). Verify release and text, close aliases,
+and block problems too. Compute independent body/problem capacity by
+maximum matching, with a separate pre-GF upper bound. Recheck against
+the actual GF registration before admitting anything. From this directory
+at the first commit adding `tools/cpu11/supply.py`:
+
+```sh
+tools/gfx1201_10/cpu.sh -m cpu11.supply --write
+tools/gfx1201_10/cpu.sh -m cpu11.supply --check
+tools/gfx1201_10/cpu.sh -m unittest discover -s tools/cpu11
+```
+
+**DONE.** Push the screen, counts and refusals in `graph/cpu11/`,
+including graph consequences. If short, refuse that regime; no recycling
+or smaller held-out test. If supported, pin W1 exposed controls before
+opening W with eval11. Even on shortage, check whether the same-body
+shadow can be built and verified on exposed controls. No device timings
+under W0. First results by December 18, 2026, 01:30 PST, final by 06:00.

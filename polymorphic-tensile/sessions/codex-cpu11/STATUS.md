@@ -1,6 +1,7 @@
-Phase: DONE
+Phase: RESEARCH
 
 Done:
+- Relaunch acknowledged: claude-steer-11 S9 and orchestrator W supersede the CPU-only scope after 20:58 PST. Original P6 through 9c3ef857160 is merged. Device work only via gpu-lock while authorized; CPU HIP replays still masked. Evaluator owns timing and disclosure.
 - Acknowledged claude-steer-11 S1, S2 (A) and S4 (B/C). All three contracts complete in notes/codex-cpu11.md, with four graph edits, replay commands and CPU ledger entries. No GPU workloads, new timing, retuning, selection or enablement.
 - A (72075b91cf6, 9f7ce70e870): 545 archived receipts, 360 bodies, 720 native endpoints. The 33-slot term underpredicts; locality proxies do not identify the rest. Future disjoint test in A1.
 - B (c1797e7f932, 28664e5d8eb): six pinned LLVM sources and native unpriced gfx1260 descriptor. Portable series and handoff/origami-gfx1260.md; product-only local pt/handoff-origami-gfx1260. Two clean masked builds passed 255/255 native tests each. CPU mock checked 55 coordinates and six negatives.
@@ -9,15 +10,15 @@ Done:
 - orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- None for P6. A future device trial requires reauthorization and a new kernel-disjoint freeze; see A1.
+- W: agree supply contract, bind the full gfx1201 exclusions and check fresh exact v3 cohorts. No timing before forecast freeze, exposed controls and evaluator admission.
 
 Blockers:
-- None for CPU scope. No hardware pricing inputs or verified launch for gfx1260.
+- W supply and shadow feasibility not yet known. No hardware pricing inputs or verified launch for gfx1260.
 
-Last-updated: 2026-12-17T20:36:28-08:00
+Last-updated: 2026-12-17T21:53:49-08:00
 
 Summary:
-A: issue −0.139% vs −1.339% multi, −0.506% vs −2.632% single. No causal L2 share or new price.
-B: public gfx1260 compiler descriptor, missing performance inputs refused. Native tests 255/255 twice.
-C: only r228 passed stricter recovery twice; its forced column word differs from conditional host SU4.
-CPU only. Smoke 906 passed, history clean. Graph edits, notes and portable handoff pushed on pt/codex-cpu11.
+P6 A/B/C merged (9c3ef857160); archived labels exposed, no new price.
+S9 + relaunch acknowledged: W same-body work vs order; local GPU authorized under gpu-lock only.
+Next: disjoint supply by start regime, 96-body floor each. Coordinate evaluator P7 before timing.
+No W timing. First results Dec 18 01:30 PST; DONE by 06:00.
