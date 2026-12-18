@@ -1401,3 +1401,14 @@ submission. B39's local refusal is runner testimony, not a timed event.
 `tools/review9_history.sh` on S32, T22 follow-up, B39, CPU `259b784ba08`,
 E97, K6 and reviewer `cd80f56134e`: no old base; same broad version
 hits as R88. Repeat on final pins.
+
+## R94 — W acquisition complete; not yet a label check
+
+`python3 -B tools/review11_shadow.py --custody` passed on 192 process
+receipts in eight distinct jobs. Third repeat submitted from `a106ec7cd10`;
+fourth from `a73d26ba7aa`, observed on origin by 01:51:38 PST before
+its start 01:51:51.285. End 01:52:36.376, within D25c. All commands
+retain the B34 pin, binding, worker and registered order. Summing
+`jobs/wh-{first,repeat}-*/out/receipt.json:start,end` gives 526.131 s
+inside a 1,222.663 s span. Inter-job gaps are not GPU idle samples.
+No event reads. Verify the transport digest and P7 label seal separately.
