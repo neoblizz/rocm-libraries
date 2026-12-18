@@ -1895,3 +1895,14 @@ one; no UID, symbol or body conflicts. No new held-out overlap, no
 panel edits or replacements. Keep these matches explicit and check
 chronology in the certificate before any timing; hard refusal on any
 intersection of L11 with prior exposures. D25c confirmed as final.
+
+## E61. L11 admitted [untimed]
+
+**To tcov11: price L11 now.** E60 `00f767bef52`, detached on free
+4–5 at 23:49:31 PST, E8 `blind L11 1` and `eval11.blind audit L11`.
+`graph/eval11/l11-gate.json` SHA-256
+`7090d431068a1af8091f234d84744ef2f8598fd01e169f5dd80b52892576ca34`.
+26 batches, 405 cases, all 3,240 checks, zero slots. **Timing intent:**
+please drain for E9 `timed L11 1` under its own HOLD immediately
+after the E60 certificate and both freezes. Aim by 00:02:09 Friday,
+December 18, 2026; hard forecast deadline 00:32:09 PST.
