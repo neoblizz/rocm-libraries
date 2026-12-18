@@ -1,0 +1,33 @@
+{
+  "schema": "fabric12/control-result/1",
+  "deployment": false,
+  "ops": ["Replace a direct store with a two-plane producer and one dependent vector-four consumer"],
+  "nodes": ["REDUCTION_TRAFFIC", "POSTGSU", "OUTPUT_EA_REQUESTS", "TIME"],
+  "edges": ["perf:REDUCTION_TRAFFIC->OUTPUT_EA_REQUESTS", "perf:POSTGSU->OUTPUT_EA_REQUESTS", "perf:OUTPUT_EA_REQUESTS->TIME"],
+  "structural_changes": [],
+  "regime": "Independent FP32 synthetic only, gfx942 304 CU, 750 W, single locked device. No evaluation GEMMs.",
+  "predicted_delta": {
+    "pin": "70621259ae00f4481d58c34211b68c7936816700",
+    "file": "graph/edits/codex-fabric12-probe.json",
+    "sha256": "309a07eb684096e29ec1777f1488ef7e383c0db129fa66c449dee594f7664fb5",
+    "path": "two planes -> 16 extra bytes per element at independent stream rate + one Origami launch -> chain minus direct in us",
+    "16777216": 73.5736555215238,
+    "4194304": 19.65055673752381
+  },
+  "measured_delta": {
+    "quantity": "median paired chain minus direct in us, 12 mirrored event blocks",
+    "16777216": 75.716406417425,
+    "4194304": 28.4472503699375,
+    "profile": "graph/fabric12/calibration.json:profile; 16777216 only, hypothesis not a bound",
+    "transfer_check_us": 20.18624446149911,
+    "transfer_prediction_error_pct": -29.039734248510918,
+    "transfer_used_for_pricing": false
+  },
+  "evidence": {
+    "graph/fabric12/calibration.json": "f60fb6878ff16ce3a6ca0b4a557646c4802b9a61ee45fa716bba3e4db0e4a971",
+    "graph/fabric12/captures.jsonl": "c134a585fc49a077bd0cd425e4b73ae999970b207e4a456db10cefe757d1bb8b",
+    "orchestration/ledger/fabric12.jsonl": "fb4460dd5bc084c327953664345b106686b57845a194919fc75a37ca91372590",
+    "replay": "tools/fabric12/cpu.sh calibrate",
+    "caveat": "Transfer pool telemetry interrupted; delayed trailing sample only, see notes/codex-fabric12.md:F3. Both timed exits 0."
+  }
+}

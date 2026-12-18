@@ -1,0 +1,503 @@
+{
+  "deployment": false,
+  "design": {
+    "A": "all g FP32 plane stores",
+    "B": "fixed-last (2) or elect (4,8), one winner per tile and wave index",
+    "arch": "gfx942",
+    "cus": 304,
+    "gate": "Complete ordered grid, exact integer partials and D poison checks, wave-local monotone clocks, correct tickets, poll < 32768, positive event intervals, 750 W, abort on any failure.",
+    "isa": {
+      "2-1": {
+        "atomic_sub": 1,
+        "dword_load_sites": 9,
+        "fp32_adds": 1,
+        "output_store": "global_store_byte",
+        "spills": 0,
+        "stamps": 2,
+        "vgprs": 8
+      },
+      "2-2": {
+        "atomic_sub": 1,
+        "dword_load_sites": 9,
+        "fp32_adds": 1,
+        "output_store": "global_store_short",
+        "spills": 0,
+        "stamps": 2,
+        "vgprs": 9
+      },
+      "2-4": {
+        "atomic_sub": 1,
+        "dword_load_sites": 9,
+        "fp32_adds": 1,
+        "output_store": "global_store_dword",
+        "spills": 0,
+        "stamps": 2,
+        "vgprs": 10
+      },
+      "4-1": {
+        "atomic_sub": 1,
+        "dword_load_sites": 4,
+        "fp32_adds": 3,
+        "output_store": "global_store_byte",
+        "spills": 0,
+        "stamps": 2,
+        "vgprs": 20
+      },
+      "4-2": {
+        "atomic_sub": 1,
+        "dword_load_sites": 4,
+        "fp32_adds": 3,
+        "output_store": "global_store_short",
+        "spills": 0,
+        "stamps": 2,
+        "vgprs": 20
+      },
+      "4-4": {
+        "atomic_sub": 1,
+        "dword_load_sites": 4,
+        "fp32_adds": 3,
+        "output_store": "global_store_dword",
+        "spills": 0,
+        "stamps": 2,
+        "vgprs": 17
+      },
+      "8-1": {
+        "atomic_sub": 1,
+        "dword_load_sites": 8,
+        "fp32_adds": 7,
+        "output_store": "global_store_byte",
+        "spills": 0,
+        "stamps": 2,
+        "vgprs": 36
+      },
+      "8-2": {
+        "atomic_sub": 1,
+        "dword_load_sites": 8,
+        "fp32_adds": 7,
+        "output_store": "global_store_short",
+        "spills": 0,
+        "stamps": 2,
+        "vgprs": 36
+      },
+      "8-4": {
+        "atomic_sub": 1,
+        "dword_load_sites": 8,
+        "fp32_adds": 7,
+        "output_store": "global_store_dword",
+        "spills": 0,
+        "stamps": 2,
+        "vgprs": 25
+      }
+    },
+    "mirrored": [
+      "ABBA",
+      "BAAB"
+    ],
+    "output_bytes": [
+      1,
+      2,
+      4
+    ],
+    "parts": [
+      2,
+      4,
+      8
+    ],
+    "power_cap_w": 750,
+    "program": "probe",
+    "scope": "Only synthetic signed increments are used for W; event times are descriptive.",
+    "service": "B mean wave span by role minus A mean wave span, divided by waves per group. Mean over mirrors; median over visits, then over lanes. Keep signed differences.",
+    "sku": "M3000100",
+    "threads": [
+      128,
+      256
+    ],
+    "tiles": {
+      "2": [
+        1,
+        8,
+        152
+      ],
+      "4": [
+        1,
+        8,
+        76
+      ],
+      "8": [
+        1,
+        8,
+        38
+      ]
+    },
+    "visits": 15,
+    "warm_each": 8,
+    "words_per_lane": [
+      1,
+      4,
+      16,
+      64,
+      256,
+      512
+    ]
+  },
+  "edges": [
+    "perf:REDUCTION_TRAFFIC->WAVE_WORK",
+    "perf:WAVE_WORK->TIME"
+  ],
+  "evidence": [
+    "notes/codex-model12.md:M9,M10",
+    "tools/model12/work_probe.cpp:work"
+  ],
+  "files": {
+    "/opt/rocm/lib/libamdhip64.so": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "code.s": "5bbc275af04f48b4d40a0b0daff777ce4fe09fac5625486c42dede0962a1c0ab",
+    "kernel.hsaco": "2b62259c7d3f1c845476b74bac45b93d6fc94d809347a39daf5737f28dc17cd3",
+    "meta.txt": "e82447f568f81b4e67ae2ff669cf4587801334e2af4e01135e2cf2d2e1d03cfd",
+    "probe": "bc7f25c5155c84306510d925c8082db3ac6610c96f0883d9dfeff3cc8a082960",
+    "probe.cpp": "ab1bee8b63f848f3a4a14b6e710331727d02b95962ffc6106eb938425b1222c4"
+  },
+  "measured_delta": null,
+  "mode": "wave-work",
+  "nodes": [
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "WAVE_WORK",
+    "TIME"
+  ],
+  "ops": [
+    "Replace all-plane stores by wave-indexed MBSK handoff and terminal read/add/D for fixed g"
+  ],
+  "predicted_delta": {
+    "path": "A\u2192B: ticket plus terminal reduction; streaming reference 100*((8*h+D)/(4*g)-1), h=1 if fixed else g. Not an admission gate.",
+    "streaming_limit_pct_by_g_and_D": {
+      "2-1": 12.5,
+      "2-2": 25.0,
+      "2-4": 50.0,
+      "4-1": 106.25,
+      "4-2": 112.5,
+      "4-4": 125.0,
+      "8-1": 103.125,
+      "8-2": 106.25,
+      "8-4": 112.5
+    }
+  },
+  "regime": "Independent method-0 analogue, 1 sparse round. No GEMM objects or evaluation clocks.",
+  "schema": "model12/work-probe/1",
+  "shards": {
+    "0": [
+      {
+        "argv": [
+          "2",
+          "128",
+          "1"
+        ],
+        "id": "work-2-128-1"
+      },
+      {
+        "argv": [
+          "2",
+          "128",
+          "2"
+        ],
+        "id": "work-2-128-2"
+      },
+      {
+        "argv": [
+          "2",
+          "128",
+          "4"
+        ],
+        "id": "work-2-128-4"
+      },
+      {
+        "argv": [
+          "2",
+          "256",
+          "1"
+        ],
+        "id": "work-2-256-1"
+      },
+      {
+        "argv": [
+          "2",
+          "256",
+          "2"
+        ],
+        "id": "work-2-256-2"
+      },
+      {
+        "argv": [
+          "2",
+          "256",
+          "4"
+        ],
+        "id": "work-2-256-4"
+      },
+      {
+        "argv": [
+          "4",
+          "128",
+          "1"
+        ],
+        "id": "work-4-128-1"
+      },
+      {
+        "argv": [
+          "4",
+          "128",
+          "2"
+        ],
+        "id": "work-4-128-2"
+      },
+      {
+        "argv": [
+          "4",
+          "128",
+          "4"
+        ],
+        "id": "work-4-128-4"
+      },
+      {
+        "argv": [
+          "4",
+          "256",
+          "1"
+        ],
+        "id": "work-4-256-1"
+      },
+      {
+        "argv": [
+          "4",
+          "256",
+          "2"
+        ],
+        "id": "work-4-256-2"
+      },
+      {
+        "argv": [
+          "4",
+          "256",
+          "4"
+        ],
+        "id": "work-4-256-4"
+      },
+      {
+        "argv": [
+          "8",
+          "128",
+          "1"
+        ],
+        "id": "work-8-128-1"
+      },
+      {
+        "argv": [
+          "8",
+          "128",
+          "2"
+        ],
+        "id": "work-8-128-2"
+      },
+      {
+        "argv": [
+          "8",
+          "128",
+          "4"
+        ],
+        "id": "work-8-128-4"
+      },
+      {
+        "argv": [
+          "8",
+          "256",
+          "1"
+        ],
+        "id": "work-8-256-1"
+      },
+      {
+        "argv": [
+          "8",
+          "256",
+          "2"
+        ],
+        "id": "work-8-256-2"
+      },
+      {
+        "argv": [
+          "8",
+          "256",
+          "4"
+        ],
+        "id": "work-8-256-4"
+      }
+    ],
+    "1": [
+      {
+        "argv": [
+          "2",
+          "128",
+          "1"
+        ],
+        "id": "work-2-128-1"
+      },
+      {
+        "argv": [
+          "2",
+          "128",
+          "2"
+        ],
+        "id": "work-2-128-2"
+      },
+      {
+        "argv": [
+          "2",
+          "128",
+          "4"
+        ],
+        "id": "work-2-128-4"
+      },
+      {
+        "argv": [
+          "2",
+          "256",
+          "1"
+        ],
+        "id": "work-2-256-1"
+      },
+      {
+        "argv": [
+          "2",
+          "256",
+          "2"
+        ],
+        "id": "work-2-256-2"
+      },
+      {
+        "argv": [
+          "2",
+          "256",
+          "4"
+        ],
+        "id": "work-2-256-4"
+      },
+      {
+        "argv": [
+          "4",
+          "128",
+          "1"
+        ],
+        "id": "work-4-128-1"
+      },
+      {
+        "argv": [
+          "4",
+          "128",
+          "2"
+        ],
+        "id": "work-4-128-2"
+      },
+      {
+        "argv": [
+          "4",
+          "128",
+          "4"
+        ],
+        "id": "work-4-128-4"
+      },
+      {
+        "argv": [
+          "4",
+          "256",
+          "1"
+        ],
+        "id": "work-4-256-1"
+      },
+      {
+        "argv": [
+          "4",
+          "256",
+          "2"
+        ],
+        "id": "work-4-256-2"
+      },
+      {
+        "argv": [
+          "4",
+          "256",
+          "4"
+        ],
+        "id": "work-4-256-4"
+      },
+      {
+        "argv": [
+          "8",
+          "128",
+          "1"
+        ],
+        "id": "work-8-128-1"
+      },
+      {
+        "argv": [
+          "8",
+          "128",
+          "2"
+        ],
+        "id": "work-8-128-2"
+      },
+      {
+        "argv": [
+          "8",
+          "128",
+          "4"
+        ],
+        "id": "work-8-128-4"
+      },
+      {
+        "argv": [
+          "8",
+          "256",
+          "1"
+        ],
+        "id": "work-8-256-1"
+      },
+      {
+        "argv": [
+          "8",
+          "256",
+          "2"
+        ],
+        "id": "work-8-256-2"
+      },
+      {
+        "argv": [
+          "8",
+          "256",
+          "4"
+        ],
+        "id": "work-8-256-4"
+      }
+    ]
+  },
+  "staged": {
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/busyrate9/acquire.py": "ada209b9bf125158bb7adc62866db31ce2ab23108a5cb1ce91e50ccc8bc72f38",
+    "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/model12/pool.sh": "e63a022e239d48ed67ff351099f9216a65036b22b0f5f7eeb7457ec5f4723717",
+    "tools/model12/probe.cpp": "fde959c8960ca6467ee0a3160e7e4f4d27af54b05bfa0e56ec1232ded8bb4029",
+    "tools/model12/probe.py": "a7b46b958b572055d9ccc9e17ab6a4889111ee80290d35b267b01275faaae697",
+    "tools/model12/work_probe.cpp": "ab1bee8b63f848f3a4a14b6e710331727d02b95962ffc6106eb938425b1222c4",
+    "tools/model12/work_probe.py": "c6027f70172606535d3cb0e233a7da4b216fe06aaccd216d046d2f4baf89961c",
+    "tools/model12/work_rates.py": "054199dfad0beeb6b60d2299ed2bbd9b5cd8828ba108a98fa4d7b613f257d812",
+    "tools/model12/workpool.sh": "e6a90db330b44ebdb1355dbf25f26bfe755ad87a4d02c7ff88b66e89db65fd52",
+    "tools/split8/protocol.py": "f96d18391967ddaf7c5880f63af20168ebb0efdf6dd12702742b82c25af21d21",
+    "tools/split8/trace.py": "a10e868a9d0e35343165694cc7db07355321bbc67a4cac2a0227a3840da86e81",
+    "tools/split8/worker.py": "ecfd57333e53ac996d8e2d8928f4f4090f1ba20f32030659d181f0e979647951",
+    "tools/splitcost/trace.py": "dcef92de2a1871853745757d3093fef3e333aa38ff901675af091ae5ce4c3c43",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/splitx/trace.py": "f8771c1efe9cb958bab7e590f8c7e9d9c326eb7bea61a7cf905c7881b1bd6934"
+  },
+  "structural_changes": []
+}

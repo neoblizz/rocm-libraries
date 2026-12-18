@@ -1,0 +1,390 @@
+{
+  "freeze": "bec9cfe8a5e52794161338afe7e866a85215b4cf",
+  "ledger_sha256": "0fbfe90014d55d8500990da14353c46d8828fb5fd3151fccecba6b2f6883e39d",
+  "rates": {
+    "helper": [
+      {
+        "cycles": 11449.8561253125,
+        "groups": 1,
+        "parts": 4,
+        "vw": 1
+      },
+      {
+        "cycles": 14412.956138437501,
+        "groups": 1,
+        "parts": 16,
+        "vw": 1
+      },
+      {
+        "cycles": 29693.606210625,
+        "groups": 1,
+        "parts": 76,
+        "vw": 1
+      },
+      {
+        "cycles": 11444.868834,
+        "groups": 8,
+        "parts": 4,
+        "vw": 1
+      },
+      {
+        "cycles": 14165.550052499999,
+        "groups": 8,
+        "parts": 16,
+        "vw": 1
+      },
+      {
+        "cycles": 30425.587473749998,
+        "groups": 8,
+        "parts": 76,
+        "vw": 1
+      },
+      {
+        "cycles": 11365.987502625001,
+        "groups": 38,
+        "parts": 4,
+        "vw": 1
+      },
+      {
+        "cycles": 14028.5249855625,
+        "groups": 38,
+        "parts": 16,
+        "vw": 1
+      },
+      {
+        "cycles": 29593.72455375,
+        "groups": 38,
+        "parts": 76,
+        "vw": 1
+      },
+      {
+        "cycles": 11381.73762075,
+        "groups": 152,
+        "parts": 4,
+        "vw": 1
+      },
+      {
+        "cycles": 14123.287471125,
+        "groups": 152,
+        "parts": 16,
+        "vw": 1
+      },
+      {
+        "cycles": 29830.368710625,
+        "groups": 152,
+        "parts": 76,
+        "vw": 1
+      },
+      {
+        "cycles": 11523.4875406875,
+        "groups": 304,
+        "parts": 4,
+        "vw": 1
+      },
+      {
+        "cycles": 14244.300042,
+        "groups": 304,
+        "parts": 16,
+        "vw": 1
+      },
+      {
+        "cycles": 50325.580659375,
+        "groups": 304,
+        "parts": 76,
+        "vw": 1
+      },
+      {
+        "cycles": 12570.8623884375,
+        "groups": 1216,
+        "parts": 4,
+        "vw": 1
+      },
+      {
+        "cycles": 25231.89372375,
+        "groups": 1216,
+        "parts": 16,
+        "vw": 1
+      },
+      {
+        "cycles": 81160.7999475,
+        "groups": 1216,
+        "parts": 76,
+        "vw": 1
+      },
+      {
+        "cycles": 104009.19373687501,
+        "groups": 4864,
+        "parts": 4,
+        "vw": 1
+      },
+      {
+        "cycles": 145426.707260625,
+        "groups": 4864,
+        "parts": 16,
+        "vw": 1
+      },
+      {
+        "cycles": 448065.84637499996,
+        "groups": 4864,
+        "parts": 76,
+        "vw": 1
+      },
+      {
+        "cycles": 11566.0124934375,
+        "groups": 1,
+        "parts": 4,
+        "vw": 2
+      },
+      {
+        "cycles": 15239.043939,
+        "groups": 1,
+        "parts": 16,
+        "vw": 2
+      },
+      {
+        "cycles": 30866.981144999998,
+        "groups": 1,
+        "parts": 76,
+        "vw": 2
+      },
+      {
+        "cycles": 11423.73745275,
+        "groups": 8,
+        "parts": 4,
+        "vw": 2
+      },
+      {
+        "cycles": 14312.681229,
+        "groups": 8,
+        "parts": 16,
+        "vw": 2
+      },
+      {
+        "cycles": 29898.618868125002,
+        "groups": 8,
+        "parts": 76,
+        "vw": 2
+      },
+      {
+        "cycles": 11423.868673875,
+        "groups": 38,
+        "parts": 4,
+        "vw": 2
+      },
+      {
+        "cycles": 14165.024986875,
+        "groups": 38,
+        "parts": 16,
+        "vw": 2
+      },
+      {
+        "cycles": 29772.618645,
+        "groups": 38,
+        "parts": 76,
+        "vw": 2
+      },
+      {
+        "cycles": 11602.6311883125,
+        "groups": 152,
+        "parts": 4,
+        "vw": 2
+      },
+      {
+        "cycles": 14386.5750223125,
+        "groups": 152,
+        "parts": 16,
+        "vw": 2
+      },
+      {
+        "cycles": 50557.499737499995,
+        "groups": 152,
+        "parts": 76,
+        "vw": 2
+      },
+      {
+        "cycles": 11792.1562250625,
+        "groups": 304,
+        "parts": 4,
+        "vw": 2
+      },
+      {
+        "cycles": 14539.0875223125,
+        "groups": 304,
+        "parts": 16,
+        "vw": 2
+      },
+      {
+        "cycles": 57660.618684375,
+        "groups": 304,
+        "parts": 76,
+        "vw": 2
+      },
+      {
+        "cycles": 13859.99998425,
+        "groups": 1216,
+        "parts": 4,
+        "vw": 2
+      },
+      {
+        "cycles": 42074.943750000006,
+        "groups": 1216,
+        "parts": 16,
+        "vw": 2
+      },
+      {
+        "cycles": 185250.0566175,
+        "groups": 1216,
+        "parts": 76,
+        "vw": 2
+      },
+      {
+        "cycles": 123100.16210625,
+        "groups": 4864,
+        "parts": 4,
+        "vw": 2
+      },
+      {
+        "cycles": 241563.9192225,
+        "groups": 4864,
+        "parts": 16,
+        "vw": 2
+      },
+      {
+        "cycles": 863255.0038874999,
+        "groups": 4864,
+        "parts": 76,
+        "vw": 2
+      }
+    ],
+    "matrix": [
+      {
+        "cycles": 32.024572510375975,
+        "grid": 1,
+        "threads": 64
+      },
+      {
+        "cycles": 32.02952847961426,
+        "grid": 8,
+        "threads": 64
+      },
+      {
+        "cycles": 32.07908964599609,
+        "grid": 32,
+        "threads": 64
+      },
+      {
+        "cycles": 32.1116456829834,
+        "grid": 76,
+        "threads": 64
+      },
+      {
+        "cycles": 32.00705534362793,
+        "grid": 1,
+        "threads": 128
+      },
+      {
+        "cycles": 32.079047062377924,
+        "grid": 8,
+        "threads": 128
+      },
+      {
+        "cycles": 31.986591311035156,
+        "grid": 32,
+        "threads": 128
+      },
+      {
+        "cycles": 32.08092661621093,
+        "grid": 76,
+        "threads": 128
+      },
+      {
+        "cycles": 31.988257331542968,
+        "grid": 1,
+        "threads": 256
+      },
+      {
+        "cycles": 32.03303259826661,
+        "grid": 8,
+        "threads": 256
+      },
+      {
+        "cycles": 32.10485243164062,
+        "grid": 32,
+        "threads": 256
+      },
+      {
+        "cycles": 32.121814733886715,
+        "grid": 76,
+        "threads": 256
+      }
+    ],
+    "stage": [
+      {
+        "cycles": 0.336194352337122,
+        "grid": 1,
+        "threads": 64
+      },
+      {
+        "cycles": 0.3458993579566479,
+        "grid": 8,
+        "threads": 64
+      },
+      {
+        "cycles": 0.34871016727447507,
+        "grid": 32,
+        "threads": 64
+      },
+      {
+        "cycles": 0.5649737996697426,
+        "grid": 76,
+        "threads": 64
+      },
+      {
+        "cycles": 0.17141238641262052,
+        "grid": 1,
+        "threads": 128
+      },
+      {
+        "cycles": 0.1748115777426958,
+        "grid": 8,
+        "threads": 128
+      },
+      {
+        "cycles": 0.17465716119527816,
+        "grid": 32,
+        "threads": 128
+      },
+      {
+        "cycles": 0.30017722044587136,
+        "grid": 76,
+        "threads": 128
+      },
+      {
+        "cycles": 0.0889003154194355,
+        "grid": 1,
+        "threads": 256
+      },
+      {
+        "cycles": 0.09087678913801908,
+        "grid": 8,
+        "threads": 256
+      },
+      {
+        "cycles": 0.15145546464622023,
+        "grid": 32,
+        "threads": 256
+      },
+      {
+        "cycles": 0.15553553766906258,
+        "grid": 76,
+        "threads": 256
+      }
+    ]
+  },
+  "schema": "model12/service/1",
+  "units": {
+    "helper": "cycles / dispatch including one launch",
+    "matrix": "cycles / MFMA per wave",
+    "stage": "cycles / byte per workgroup"
+  }
+}
