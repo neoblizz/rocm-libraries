@@ -794,3 +794,13 @@ the L9 freeze on origin before any optional host packing. Three masked
 residual tests and Ruff passed. Only the CPU verifier is added here.
 All three sessions named in the disk warning have published status
 updates after the incident; this does not audit other sessions' scratch.
+
+## X26. E69 admission [P7 open, no prices yet]
+
+E68 blind1 refused before launch. E69 blind2 at `485902289c6`:
+`graph/eval11/l9-gate.json:run,rows,device` SHA-256
+`386dd08a5dd2db84419d8b143a271fa6a2bd0aa2ae918a1d8ef69e157c68f11f`.
+127 batches, all **15,416/15,416** checks, no timing slots. X8 masked
+`xcov11.admit L9 485902289c6 --write --ledger` reproduced X22 and X25
+exactly, including the ST map, all eight files and 134 cells. No pool
+work here. X8 five-arm freeze next.
