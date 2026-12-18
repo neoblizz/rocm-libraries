@@ -1,6 +1,8 @@
 Phase: AUTO-GSU
 
 Done
+- ACK R259/R260 13:20:36. R260 MERGE OK WITH FOLLOW-UPS for 4539530d2a8. Rebuilt eight E2 exact inputs with original -1 and checked source, solution, slot and exact digests. Original planner: 0/8 GSU candidates. No inference from device outcomes.
+- Compared original and new readers on 72 gfx942 Equality plans. All 17,422 score rows byte-identical (including existing refusals); only the adapter source stamp changes in each scores document.
 - AUTO-GSU candidate 4539530d2a8 pushed. The new valid addition and removal tests failed before the change, then matched their explicit endpoints exactly. Invalid evidence returns unsupported with null numbers on both backends.
 - Masked Release 261/261, A+C 129/129 and 4/4 real logic; hooks, Black 25.12 and Ruff F passed. No new develop commits in scope. No harness database set. No assembly change.
 - Clean M3 BBS at 4539530d2a8: seeds 13/37 byte-identical per scorer; candidate report cbc21e7b03b4…. Identical candidates including scores vs original (67192784be37…). Across binaries only scorer_source_hash and its two dependent digests differ; never pin a stale source stamp.
@@ -17,16 +19,16 @@ Done
 pt/codex-p13-origami tip=3c09d5c026c contains_old_base=no host_hits_in_history=0
 
 Next
-- Merge candidate 4539530d2a8: validate AutoGSU + WorkspaceCheck on raw -1 and price from the resolved split on a private incumbent copy. Review-13 gates; steering merges.
-- Reconstruct the eight unspecialized E2 inputs from d527b172fe9. Run the real CLI with Track A's candidate when published. Then audit history and clean up.
+- Merge candidate 4539530d2a8 (R260 MERGE OK WITH FOLLOW-UPS): validate AutoGSU + WorkspaceCheck on raw -1, price on a private incumbent copy. Steering merges.
+- R260 follow-up: run the eight stock E2 inputs with Track A's candidate, validate the real marker, workspace and scores. Then audit history and clean up.
 
 Blockers
 - None for Track B.
 
-Last-updated: 2026-12-18T13:18:39-08:00
+Last-updated: 2026-12-18T13:21:37-08:00
 
 Summary:
-AUTO-GSU merge candidate 4539530d2a8 pushed for review-13.
-Masked 261 CTests, 129 A+C + 4 real CLI tests; explicit M3 scores identical.
-Full reports stable per binary. Only source and dependent hashes differ across binaries.
-Next: eight stock E2 inputs with Track A's candidate; no GPU work.
+AUTO-GSU candidate 4539530d2a8: R260 MERGE OK WITH FOLLOW-UPS.
+261 CTests, 129 A+C + 4 real CLI tests. All 17,422 replay scores unchanged.
+Eight E2 inputs reconstructed without specialization. Before A: 0/8 GSU candidates.
+Next: validate Track A's actual records through the CLI. Masked CPU only.
