@@ -95,6 +95,10 @@
     "sha256": "02e3e8a2353a6f6f9f1b957f4e6c054789f0c05a6a35e772798b27a9649d5205",
     "time": "2026-12-17T23:53:41.647202-08:00"
   },
+  "polymorphic-tensile/graph/codex-tcov11/held-l13.json": {
+    "sha256": "72786e3a9667f6d62d4a61a54db62c402413dd600a52319396a59f5845fc72d9",
+    "time": "2026-12-18T00:48:49.393775-08:00"
+  },
   "polymorphic-tensile/graph/cover11/fp8-array-rates.json": {
     "sha256": "1c4fc138dbaee20dcce165438159cd087feb07fade6a2e9b477c4b2e32aa9c4b",
     "time": "2026-12-17T21:11:39.704913-08:00"
@@ -170,6 +174,10 @@
   "polymorphic-tensile/graph/edits/codex-tcov11-l11-forecast.json": {
     "sha256": "8e259eb56b128731669ffff306a8984432afb647fa394f6f77c6213aec04adc7",
     "time": "2026-12-17T23:53:41.823841-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-tcov11-l13-forecast.json": {
+    "sha256": "9a5fac7e6786ed0f1149368765a74a23167bb4e814220d6dbde0cdd01ea3f320",
+    "time": "2026-12-18T00:48:49.627471-08:00"
   },
   "polymorphic-tensile/graph/edits/codex-tcov11-x4ea.json": {
     "sha256": "a96c31da78fd69dbcacae5e2252ff5ddc05f6931674201689e950d53f9e33c95",

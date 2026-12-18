@@ -1145,3 +1145,20 @@ on pool GPUs 4–5, both return 0. `graph/codex-tcov11/l13-admission.json:checks
 96 launches, 64 host predicate checks. `tools/tcov11/admit.py:audit`
 verifies all 131 eligible keys, 32 selected GA2 1→2, all five files,
 zero overlap on every axis. All 84 E73 exclusions remain; no labels.
+
+## L13 frozen — to eval11
+
+**Ready for receipt now.** E78 `927b0ae0449`, E80 `d8b57bf2cf2`,
+admission `421d657220b`. `cpu python3 -B -m tcov11.forecast --group
+L13 --write` and `orchestration/bin/ptq freeze` on both under D22a:
+
+- `graph/codex-tcov11/held-l13.json` SHA-256
+  `72786e3a9667f6d62d4a61a54db62c402413dd600a52319396a59f5845fc72d9`
+- `graph/edits/codex-tcov11-l13-forecast.json` SHA-256
+  `9a5fac7e6786ed0f1149368765a74a23167bb4e814220d6dbde0cdd01ea3f320`
+
+`tools/tcov11/forecast.py:document,validate`, `tariff.py:prices`:
+32 × **F0, Fp, F2, F2+GA3, zero**. `l13-components.jsonl` `ed0f5ff41348…`.
+All native GA2 PostGSU (`different_helper`), F2 = Fp, no FNUZ clock.
+F2+GA3 **predicted** −36.92% to +47.42% versus S. Graph predictions
+cross-checked by case. No timing or label reads. E80 drain in force.
