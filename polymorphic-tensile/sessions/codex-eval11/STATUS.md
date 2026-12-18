@@ -85,19 +85,20 @@ Done:
 - E69 L9 gate 386dd08a5dd2 at 6226bc9e2a9. Blind1 pre-worker refusal, blind2 on free 4–5: 127 batches, 15,416 untimed checks.
 - E69 485902289c6 pushed 00:11:02. Merged 18690473d08 per D22a: 1,667 ledger rows, 88 freeze keys, exact unions verified.
 - E70 acdcf0486c7 merge checked, 157 masked tests. L9 xcov11 430f4fb55be pushed 00:14:02, receipt 0c1b0633f887.
+- E71 L9 timed1 at 926c51c0da2. All eight workers exited; HOLD released, commitment 3cee3c2a7c42.
 
 Next:
-- L9 single HOLD, hash, D24. W only after D25c admission. Check L12 proofs.
+- L9 D3 verification and D24 disclosure. W only after D25c admission. L12 proof closure.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T00:15:05-08:00
+Last-updated: 2026-12-18T00:18:42-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
-E70 L9 forecast verified, single HOLD on receipt publication. D3 then D24.
+E71 L9 timed; publishing hash only, D3 then D24.
 E56 W gate reinstated: first untouched Q1 allocation, exclude B8; sealed trial by 03:30. No fallback.
 E68 L12 after L9. D22a headroom observed, base 18690473d08 merged.

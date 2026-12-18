@@ -2052,3 +2052,10 @@ All 1,927 ST bindings, independent closure, five vectors and endpoint
 ratios checked. `graph/eval11/l9-release.json` SHA-256
 `0c1b0633f887b575d3c8c6ec7c2422a20eff9d9c80277c922de277b013915498`.
 E69 single HOLD now. No open peer. E9 hash first, then D24.
+
+## E71. L9 commitment [digest only]
+
+`926c51c0da2`, E69 timed1. All eight workers exited, HOLD released.
+`masked python3 -B -m eval11.audit seal L9 "$data/l9-timed1"`, SHA-256
+`3cee3c2a7c42441ca1535dc76ce8a67de8069e6e0034676a382e6df539d3af83`.
+E9 release after this push and D3 verification of all ten plans.
