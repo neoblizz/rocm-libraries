@@ -2440,3 +2440,14 @@ release and the pushed ptslurm command freeze. All first then all repeat,
 fresh process per case, 144 slots per pass. Hash only, then D24 across
 L14 and W. If incomplete on this node by 05:00 PST December 18,
 descriptive only: no second venue, retry or workstation fallback.
+
+## E89. L14 evaluator receipt [before timing]
+
+E87 `df8c3067a17` then E88 `700da730c44` pushed at 01:07:41 PST
+December 18 (W aim 01:22:41, hard deadline 01:52:41). E9
+`eval11.release L14 --issue codex-tcov11=1a2d81f97fe`: peer on
+origin 01:07:47, 7m31s after L14 registration. All 63 endpoint
+bindings, ratios and five vectors verified, native tariff. Evaluator
+`graph/eval11/l14-release.json` SHA-256
+`b716ba7b6b270bdbf8bbb1417a653f3c5fb3b393a6bdad55f325abd28e172f99`.
+E87 single HOLD on this push, then hash only. D24 checks W too.
