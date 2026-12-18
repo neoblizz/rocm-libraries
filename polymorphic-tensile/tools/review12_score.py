@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_score.py REVEAL_REV SG ST [K2] (public blobs only)."""
+"""Usage: python3 -B tools/review12_score.py REVEAL_REV SG ST [K2 LK] (public blobs only)."""
 
 import json
 from math import expm1, isclose, log1p
@@ -10,6 +10,7 @@ import sys
 import numpy as np
 
 from review9_clock import blob, require, sha
+from review12_release import select
 
 
 def committed(revision, panel):
@@ -19,6 +20,8 @@ def committed(revision, panel):
         return json.loads(blob(revision, stem + name + '.json'))
 
     frame, release, seal, reveal = map(read, ('plan', 'release', 'commitment', 'reveal'))
+    if panel == 'LK':
+        frame, _ = select(revision, frame)
     raw = blob(revision, stem + 'labels.jsonl')
     require(sha(raw) == seal['labels_sha256'] and seal['file'] == stem + 'labels.jsonl', 'label digest')
     commitment = reveal['commitment']['revision']
@@ -28,8 +31,15 @@ def committed(revision, panel):
     for suffix, field in (('prices', 'forecast_sha256'), ('release', 'receipt_sha256')):
         path = stem + suffix + '.json'
         require(sha(blob(seal['timing_revision'], path)) == seal[field] == sha(blob(revision, path)), 'release drift')
+    first = subprocess.check_output(['git', 'log', '-1', '--format=%H', '--diff-filter=A', revision, '--',
+                                     ':(top)polymorphic-tensile/' + stem + 'reveal.json'], text=True).strip()
+    paths = subprocess.check_output(['git', 'ls-tree', '--full-tree', '--name-only', first + ':polymorphic-tensile/graph/eval12'],
+                                    text=True).splitlines()
+    require({name[:-10].upper() for name in paths if name.endswith('-plan.json')} == reveal['all_registered'].keys(),
+            'missing registration')
     for peer, proof in reveal['all_registered'].items():
         path = 'graph/eval12/' + peer.lower() + '-release.json'
+        subprocess.run(['git', 'merge-base', '--is-ancestor', proof['release']['revision'], first + '^'], check=True)
         require(sha(blob(proof['release']['revision'], path)) == proof['sha256'] == sha(blob(revision, path)),
                 'different peer forecast')
     rows = list(map(json.loads, raw.splitlines()))
@@ -98,6 +108,17 @@ def audit(revision, *panels):
             verify([row for row in rows if row['stratum'] == 'packed'], seed, score['primary'], 'F2+GA3', 'F0')
         elif panel == 'K2':
             verify(rows, seed, score['primary'], 'both', 'helper-only')
+            signed = score['secondary']['signed_log_observed_minus_predicted']
+            for method in ('F0', 'main-only', 'helper-only', 'both', 'zero'):
+                errors = np.array([log1p(row['observed'] / 100) - log1p(row['price'][method] / 100) for row in rows])
+                samples = np.random.default_rng(seed).choice(errors, (10000, len(rows)))
+                bounds = np.quantile(np.median(samples, axis=1), [.025, .975])
+                require(isclose(np.median(errors), signed[method]['median'], abs_tol=1e-12)
+                        and np.allclose(bounds, signed[method]['interval95'], atol=1e-12, rtol=0), 'signed residual')
+                print(method, 'signed', np.median(errors), bounds, 'absolute', np.median(abs(errors)))
+        elif panel == 'LK':
+            for stratum, key in (('long', 'primary'), ('short', 'secondary')):
+                verify([row for row in rows if row['stratum'] == stratum], seed, score[key], 'F2+GA3', 'Fp8')
         else:
             raise ValueError('unrecognized panel')
 

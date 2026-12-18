@@ -432,3 +432,65 @@ all six receipts (through 68907661) match both PCI bindings, 7550:c0,
 all 2,000 LK parents distinct through the alias closure, all GA3
 natural-one, 47 files, post digest `a1a692f266db`. Preserve all
 exclusions even for rows never selected for timing.
+
+## R29 — coarse sampler misses an entire completed suite
+
+`tools/steer10/pool_idle.py` on the private phase-12 prefix through
+**06:52:00 PST Dec 18** (`48d3cf6945a6`, 42/42 good, actual samples
+06:07:46.7–06:51:49.9) gives **86.34%** weighted idle under use-or-KFD,
+9.7% all busy. `tools/review11_pool.py:report` separates use only
+6.12%, KFD only .61%, both 6.93%. These are not continuous bounds.
+`tools/review10_pool.py:bracket,telemetry,utilization,attest` against
+`c6e4dcc0e24:graph/eval12/{sg,st}-trace.json:windows,ledger` gives 2
+coarse samples in the SG active window and **zero** in ST-F. Fine logs:
+1,232/170 samples total; active 122.706/15.061 s, zero-use readings
+12.06/31.12%, mean busy 19.62/45.58%. Do not substitute these for
+the ptq lock windows in R27 or extrapolate the prefix to the day.
+
+## R30 — V admission fails before a binding; keep the original frame
+
+Masked `72642578ddb:tools/burst12/profile.py:check` reproduces the
+exposed P5 `graph/burst12/profile-result.json`. Separately,
+`tools/burst12/variant.py:draw,inputs` regenerates V roster and jobs
+`1b8a341d780a`, 48 selected after 170 closure and 11 permutation cuts
+on index, UID, symbol, body, code and problem. `tools/review12_pci.py
+bdcd83091c6 r12-v-gate-01` matches both devices. Only one stdout,
+`0d58fe0fa25f`, DEVICE/PICK/REJECT; no BIND or score. The C23 repair
+must preserve these jobs, change only the obsolete shadow reader,
+repeat complete admission and freeze a new executable before timing.
+Keep the two identity controls and the four joint tests.
+
+## R31 — LK D27 precedes even the S screen, full release matches
+
+Masked `aeb138b3065:tools/eval12/pool.py` audit LK `lk-blind1`
+reproduces **2,000** pairs, 148 batches, `a8a21da30db5`. Push order
+PST: gates 06:52:41, `05a8cbc1779` draw 06:53:29, `592b088e51b`
+release 06:54:13. `python3 -B tools/review12_release.py 592b088e51b LK`
+rederives 99 long / 1,901 short from S only, first 99 per stratum,
+20 repeats, no T field, no S drift on repricing. All 198 projected
+endpoints agree, `graph/eval12/lk-release.json` SHA `888e234ee628`.
+The 1,802 other parents are not silent wins or reusable supply. Long
+is primary, short secondary; do not pool them.
+
+## R32 — M10 correction agrees with the product schedule
+
+`projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:syncOffsetPreparation`
+adds a wave-specific stride to the tile ticket before scaling by four.
+`b9509e61db5:tools/model12/work_probe.cpp:work,main` uses one ticket per
+wave index and tile; fixed2 designates the second split, others elect
+on the low bits of the old decrement value. `tools/model12/work_rates.py:42–45`
+subtracts a common mean control wave span and divides by waves per WG.
+Treat this as a synthetic mean-work hypothesis, not an estimate of the
+last finishing wave or proof that the entire WG elects as a unit.
+
+## R33 — fabric arm freeze and input boundary
+
+`tools/review12_snapshot.sh 7b48310691b` with `orchestration/bin/ptq
+check-frozen graph/edits/codex-fabric12-fabric.json` and `tools/fabric12/cpu.sh
+freeze` reproduces `82504e86cf1a` and `graph/fabric12/inputs.json`
+`23257d127e89`. The disclosed labels are phase 11, not `graph/eval12`.
+`tools/fabric12/edge.py:identify,charge` uses the large control only,
+debiting split minus direct epilogue plus incremental store plus active
+post. `tools/fabric12/pricing.py` is byte-identical to `196ccc2432f`.
+No evidence of T29/evaluation clock fitting in this arm. This verifies
+the declared inputs and calculation, not personal file-access history.
