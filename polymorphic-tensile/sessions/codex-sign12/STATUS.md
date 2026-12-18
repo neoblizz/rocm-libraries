@@ -1,8 +1,8 @@
-Phase: BUILD
-Done: ACK 08:07, 08:11, R81, 08:14 and R84–89. G0 + G1a pushed dae2aa9e306, four tests passed. Corrected local stage UID mask; no capture yet.
-Next: Audit targeted ticket counters after sweep gates/timing. Preregister calibration. Check both sweep rosters and C16 aliases at seal.
+Phase: BENCH
+Done: ACK through 08:31 and R94. G0 + G1a pushed dae2aa9e306; staged 2ee83a5ad63. R90 both directions passed before capture, eight tests total.
+Next: Audit exposed G1a groups independently. Check untimed D27; before seal exclude both sweep rosters, controls and aliases through C19 and later.
 Blockers: None.
-Last-updated: 2026-12-18T08:30:09-08:00
+Last-updated: 2026-12-18T08:33:50-08:00
 
 Summary:
 SG: all 26 GA3 misses are fixed2; 8/12 false calls are elect4/8.

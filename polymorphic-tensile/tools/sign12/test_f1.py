@@ -7,7 +7,8 @@ import sys
 
 import pytest
 
-from sign12 import clear, f1
+from graph_origami.evidence import parse
+from sign12 import clear, counters, f1
 
 
 def test_refuse_incomplete_or_ambiguous_profiles(monkeypatch):
@@ -35,3 +36,33 @@ def test_sweep_before_g1():
     files = ['p11-plan.json', 'p12-plan.json', 'p12-release.json']
     assert clear.outstanding(files) == ['p11', 'p12']
     assert clear.outstanding([*files, 'p11-labels.jsonl', 'p12-terminal.json']) == []
+
+
+@pytest.mark.parametrize('failed,other', [('C', 'R'), ('R', 'C')])
+@pytest.mark.parametrize('partial', [False, True])
+def test_independent_groups(monkeypatch, failed, other, partial):
+    spec = parse(f1.FREEZE.read_bytes())
+    cases = spec['panels']['SG']['cases']
+    rows = spec['predicted_delta']['rows']
+    labels = {case: dict(natural=rows[case]['split'], parts=1, ga=3, resolved=True,
+                         observed=-1 if index % 2 else 1) for index, case in enumerate(cases)}
+
+    def capture(spec, group, audit):
+        if group == failed and not partial:
+            raise ValueError('no first chunk')
+        records = []
+        for case in cases:
+            row = rows[case]
+            receipt = dict(group=group, case=case, packet=row['packet'])
+            medians = {arm + '-main': [1, row['waves'][arm], *([1] * (len(spec['metrics'][group]) - 1))]
+                       for arm in 'ST'}
+            records.append(dict(group=group, case=case, receipt=receipt, medians=medians))
+        return [], records[:-1] if group == failed else records
+
+    monkeypatch.setattr(counters, 'capture', capture)
+    monkeypatch.setattr(counters, 'telemetry', lambda *args: [])
+    source = counters.audited(spec, b'', labels, None)
+    telemetry, result = counters.replay(source, spec, labels)
+    assert set(telemetry) == {other} and len(source[2].splitlines()) == 84
+    assert set(result[failed]) == {'rejected'} and result[other]['cells']['fixed']['n'] == 42
+    assert ('pursue_ticket' in result['C']) == (other == 'C')

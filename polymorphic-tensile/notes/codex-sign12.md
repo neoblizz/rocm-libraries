@@ -254,3 +254,12 @@ lost the invoking UID for Git. No stage, remote lock, run or values.
 Use the UID-preserving masked namespace from `notes/codex-eval12.md:E5` for
 that command. Same plan, sources of F1, gates and decision; D13 starts
 again at this correction's push. CPU census SHA-256 `2a1e96f9a105…`.
+
+**Pre-capture R90 fix.** Staged successfully at `2ee83a5ad63`.
+ACK 08:31, R90–94. `tools/sign12/counters.py:audited,replay` now audit
+complete C and R groups independently. Reject an incomplete group in
+full, publish the other group if complete, no H1 verdict without C.
+Both failure directions (first chunk and missing final row) tested in
+`tools/sign12/test_f1.py:test_independent_groups` before any acquisition;
+eight masked tests passed. No schedule, acquisition or criterion change.
+Extend exclusion proof through C19 and later directories at seal.
