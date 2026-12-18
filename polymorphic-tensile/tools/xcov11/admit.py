@@ -46,6 +46,19 @@ def contract(frame, group):
                 frame['seed'], row['uid'], row['problem']]))[:16] for row in rows), 'case or repeat set drift')
 
 
+def blind_device(group, gate):
+    run = gate['run']
+    require(run['codes'] == [0, 0] and gate['device'].startswith('DEVICE gfx942 304 '), 'wrong blind device')
+    metadata([run['before'], run['after']])
+    if group == 'L8':
+        chunks = run.get('chunks', [])
+        require(len(chunks) == 2 and run['before'] == chunks[0]['before'] and run['after'] == chunks[1]['after']
+                and all(chunk[key] == run[key] for chunk in chunks for key in ('commit', 'jobs_sha256', 'codes')),
+                'missing, failed or mixed E48 window')
+        metadata([chunk[key] for chunk in chunks for key in ('before', 'after')])
+        require({name.split('/')[0] for name in gate['batches']} == {'part0', 'part1'}, 'incomplete E48 batches')
+
+
 def registration(group, peer):
     require(re.fullmatch('[0-9a-f]{11,40}', peer), 'expected evaluator blind gate commit')
     revision = git('rev-parse', '--verify', peer + '^{commit}')
@@ -63,8 +76,7 @@ def registration(group, peer):
             'registration or measurement protocol changed')
     attach_kernels(frame, files['kernels.json'])
     coverage.check_gate(frame['rows'], gate, jobs)
-    metadata([gate['run'][key] for key in ('before', 'after')])
-    require(not any(gate['run']['codes']) and gate['device'].startswith('DEVICE gfx942 304 '), 'wrong blind device')
+    blind_device(group, gate)
     raw = files['packets.tsv']
     with patch.multiple(host, census=census, releases=releases, wire=wire):
         local = host.cpu_pack(frame)

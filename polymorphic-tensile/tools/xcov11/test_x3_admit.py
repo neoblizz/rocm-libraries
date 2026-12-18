@@ -24,6 +24,24 @@ def test_unpadded_alias_then_symbol_then_unpadded_alias():
         admit.close(kernels, blocked, {})
 
 
+def test_partial_or_mixed_blind_windows_cannot_admit_l8():
+    gate = parse((census.OUT / 'x3fa-gate.json').read_bytes())
+    with pytest.raises(ValueError, match='window'):
+        admit.blind_device('L8', gate)
+    run = gate['run']
+    run['chunks'] = [deepcopy(run), deepcopy(run)]
+    gate['batches'] = {'part0/gpu4': {}, 'part1/gpu5': {}}
+    admit.blind_device('L8', gate)
+    for key, value in [('codes', [0, 1]), ('jobs_sha256', 'other'), ('commit', 'other')]:
+        altered = deepcopy(gate)
+        altered['run']['chunks'][1][key] = value
+        with pytest.raises(ValueError, match='window'):
+            admit.blind_device('L8', altered)
+    run['chunks'][0]['after']['power_cap_w'][0] = 500
+    with pytest.raises(ValueError, match='device metadata'):
+        admit.blind_device('L8', gate)
+
+
 def test_registered_price_definition_and_bootstrap_are_not_free_controls():
     frame = parse((census.OUT / 'x3fa-plan.json').read_bytes())
     frame.update(cover_revision=admit.FLOAT, cohort='L8', extension='x3f', abi='abi3f', edit=price.EDIT,

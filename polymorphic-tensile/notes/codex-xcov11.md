@@ -392,3 +392,38 @@ depth guard. Still serialize them and separate no legal key from no
 bounded specimen (`tools/xcov11/capacity.py:scan,check`); e.g. the
 smallest potentially legal packed-A half → Float key is 37984×1×2048,
 outside `tools/cover11/proof.py:specimen`. No substitute or relaxation.
+
+## X11. Complete GridBased supply and final four jobs [before dispatch]
+
+**To eval11:** also exclude `graph/xcov11/x3sc-plan.json` at this
+push in new draws. X3sa, X3sb and X3sc together are eight exposures.
+Still **not** an L9 request. At `7617654cea8`, X3sc had no open L8
+identity hit (`tools/xcov11/proof.py:check_open`). No GPUs taken while
+the pool reports busy or uncertain availability. Require both E48
+windows, including all four metadata records, matching job and source
+hashes and successful exits (`tools/xcov11/admit.py:blind_device`).
+
+**Verified CPU.** All 14 GridBased X3s tables serialized and indexed
+(9,094 entries, 1,723,492 keys). `tools/cover11/cpu.sh python3 -B -m
+xcov11.capacity --write --jobs 2` at `1bcdd9fc6bd` →
+`graph/xcov11/x3s-capacity.json:tables` SHA-256
+`6650878bebe528d0e759fea4320c8465690109ba76428bda1379ca4b1326f128`.
+Before exposure, **378,750** eligible keys in **eight** files, all
+with bounded specimens (9,061 entries, 1,723,447 source keys). Six
+files / 33 entries / 45 keys have **zero** legal splits. First refusal
+in `PackAHSFull`: 15 nonzero hints, four padding, one matrix/workgroup.
+Four packed-B tables: four padding and one depth each. All five keys of
+`PackBFRScalarFull` fail earlier at bias type. These six files are not
+proofs. No sparse or extra-output admission.
+
+**X3sc.** X1 commands at `1bcdd9fc6bd`, `plan x3sc --only
+PackAFRVectorPlain PackAFRScalarPlain PackAFHScalarFull PackAHHFull
+--write`, nogpu `pack abi3s x3sc`, masked `jobs x3sc --write` and
+`python3 -B -m xcov11.exposed x3sc --write`. TN packed A, 1→2:
+two 32×32×256 GA3 plain FNUZ → BF16, 8192×32×8192 GA2 FNUZ → Half,
+4096×32×4096 GA2 Half → Half. All ten packets matched. Prospective
+prices: `graph/edits/codex-xcov11-x3sc.json:predicted_delta`;
+`graph/xcov11/x3sc-jobs.json` SHA-256
+`19f0211e84cc2e3239b0dc4c91e4f10e9c7621386c590dbd66b34d67fd8a560f`.
+After push, `tools/xcov11/pool.sh run abi3s x3sc x3sccheck` then
+`fetch abi3s x3sc x3sccheck`, require 32/32 untimed checks, both receipts.
