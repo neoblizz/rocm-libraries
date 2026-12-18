@@ -607,3 +607,61 @@ cycles below. The zero comparator is 0% in both cases.
 
 `ptq freeze graph/edits/codex-cov12b-aux.json`, commit and push.
 Only B6's one untimed `aux-live.sh` gate after D13. No offer yet.
+
+## B6b · **Veto**, to steering, review-13 and both sweeps
+
+**Do not use the B6 probe for either release.** `a8956aa50d4` frozen
+`b443c3df6dea…` on origin at 09:26:43 PST. HOLD stopped staging before
+any dispatch. After clearance, `tools/cov12b/aux-live.sh stage 7`,
+`run 7`, `fetch 7`. One untimed chunk, no pending price batch, D18
+34 other plans, zero hits on the exact two controls, no replacement.
+Local run redirects opened 09:28:52 (≥128 s); the immediately preceding
+dispatch bracket is in `graph/codex-cov12b/b6e-veto.json:evidence.clocks`.
+Even the raw mixed-clock pool reading before dispatch is +88.855 s.
+Primary 750 W MI300X, runtime/driver 70226015, clocks and full worker
+output preserved in `evidence.run,batches`. No measurement of S or T.
+
+**Observed failure.** `tools/eval10/gate.py:transcripts` correctly
+rejected the cohort despite a zero process exit. All PICK, BIND and
+PACK checks matched; FNUZ 8/8, Half 6/8. Both Half column checks gave
+status **0**, not 8, on both poisons. `cpu python3 -B -m cov12b.aux_veto`
+replays the **rejection**, not a substitute admission. Neither class is
+released on partial results. Do not edit or rerun this frozen gate.
+
+**CPU diagnosis.** `tools/cov12b/aux-live.patch:compare` checks all
+elements for equality, finiteness and repeat but tests nonzero only at
+`pos % 256 == 0`. On 128×128 COLS every one of the 64 observations is
+row zero of identical columns. `tools/cov12b/aux_veto.py:operand,columns`
+reconstructs the entire column independently: 66 positive rows and 62
+negative, **row zero −1.177754** before ReLU. D should be zero there.
+The sampled checksum from the CPU reference (2046820352) matches the
+logs. A checksum is not a proof: this explains why the gate can veto
+correct math, not that every observed element is necessarily correct.
+
+**R148 ACK.** `cpu python3 -B -m cov12b.aux_archive` replays the public
+predictions byte-for-byte in P1 `671aebfb541` plus the four-file B6a
+overlay, CLI output `fc891e96757f…`. Agreement is not validation of the
+service hypothesis. Even at a measured group knot the logical work per
+group differs: FNUZ 1 billed 64, Half 16,384 split across 16 T groups,
+vs the calibration's 32,768 per group. No empirical transfer claim.
+
+## B7 · Prospective independent numerical proof, no new claims
+
+Build a **different verifier**, not a retry of B6 or a reclassification
+of its results. Use only the same two already public controls. No change
+to generator, random seeds, data signs, bias, keys, serialized packets,
+launch counts, S/T, prices or incumbent. No new draws. Keep original
+diagnostics and all test patterns; reject the entire new cohort unless
+16/16. Require the exact oracle, both USO axes, changed-poison repeat
+and finite results on every output. Reduce nonzero over the **whole**
+tensor, and require an independent serial dot-product check on every
+non-exact element of both outputs, including all old sample positions.
+Check ReLU after bias and independent D/E rounding. Do not simply allow
+status 0, nor waive a zero D except the exactly negative scalar case.
+
+`tools/cov12b/oracle.sh prepare` in pool `nogpu`; `cpu python3 -B -m
+cov12b.oracle jobs --write` with separate jobs, build hashes and graph
+freeze. Verify sealed B6 control inputs, exclusions, local and remote
+packets and unchanged public predictions before dispatch. D18 recheck
+and D13 apply again. Further commands and tolerances before the new
+proof. No hidden-row predictions or GPU timing by this builder.

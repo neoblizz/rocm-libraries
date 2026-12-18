@@ -1,10 +1,10 @@
 Phase: BUILD
 Done: B1 ca5d62572af; B2b 459cbfe050a 8/8 untimed. B3 all 47 unreleased files decided, two offers. Smoke 1723, builder tests 12 passed. 08:07 and R84–89/R91–94/R98–100/R101–104/R105–110 ACK.
-Next: B6 876f1df6141 registered; B6a public F0+E vs F0 and zero frozen. After D13 run one untimed gate. No FreeSize.
+Next: B6 veto published; B7 independent full-tensor oracle on the two public keys only. No automatic retry or new draws.
 Blockers: None. eqcov11 absent; using tcov11 and xcov11 Equality evidence.
-Last-updated: 2026-12-18T09:26:39-08:00
+Last-updated: 2026-12-18T09:33:37-08:00
 Summary:
 B1: +0 matrix 18, split 4, batch 1, bias 1, unsupported 1 (25 files decided).
 B3 9d039a876eb +1 multiple_key_guards pool, +1 allocation_bound Slurm. No held-out timing.
 B4 +0 amax 33, gradient fp8_B 16/B 6/A 4/D 5, X3 12. R113–116/R120–123 ACK.
-R135/138–139 + 09:20 ACK: B5a 15/15 rates credited, clocks preserved. B6 pending auxiliary_E 20/fp8_E 2.
+R135/138–139/148 + 09:20 ACK: B5a 15/15 rates. B6 14/16 veto, sampled only row 0. Pending auxiliary_E 20/fp8_E 2.
