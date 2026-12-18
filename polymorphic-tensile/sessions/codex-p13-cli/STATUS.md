@@ -2,6 +2,7 @@ Phase: BUILD
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- E4 interim masked proof only. All 4 dry-run plans byte-match E3, all 4 first edits match. E4 copies of rocisa and origami-score built with no HIP runtime linkage; 30/30 F9 contexts passed including both adapters with Python. Parent observer does not change dry-run stdout on any key, records scorer pipes, rank immediately before verify and bench stdout. Early proof excludes live driver; NOT a gate candidate.
 - ACK E4-A1 15:47:38, R309–310. Pin 468f33e1c78, SHA-256 b20d46e8ff7bf317c45c4ad235c0afd1866988399d6a1b2900183b7ef3addbc4. Lock first, then sample not gpus. F7/F8 start at that one all-eight admission. Separate KFD checks. No credit for rank drift. Recreated all four original restricted hashes. Session-only e4_apply.cpp compiled masked on pool, SHA-256 6c3a90a1749012e0cba03c813df10b73d95eeb9e8fd011cbc166b354c1ba6a9e. No execution.
 - ACK 15:44:51 / 15:45:15 E4 CPU-only prep (ac11840c189), R307–308. Fresh masked host + client built, 124 GB free; six library files exact, full 32a5273a57d stamp. No GPU use or launch. Previous feasibility answer at baf0e0ce7a5.
 - ACK R303: prior wins are exposed. Delivery only, not efficacy. Keep 21 despite abstention; distinguish non-wins from verifier failures. Require exact transposes, element widths, bias and aux, no scales, checked deterministic output, no tuning pointer, and absolute dispatch geometry against fresh S/T. No substitutions or retries. Not clearance.
@@ -27,6 +28,7 @@ Done:
 - Track C M1–3 closed at 36f5ee448a7; R246–248. D37 exposed sign agreement 265/272. Merged product 32a5273a57d as d511b79811d and docs/forecasts 60fb4ce7879 as a423e7dcc0f. Product trees unchanged. Earlier gates, steering ACKs and audits retained in 653e080b9b2:STATUS.md and notes/codex-p13-cli.md. Push only pt/p13-cli, no rebase.
 
 Next:
+- R309–310: implementing the serial driver, replay and negative tests. Private interim proof at ~/pt-data/codex-p13-cli/e4/early after transfer; final proof will include controller hashes. A1 binds 468f33e1c78 and supersedes earlier feasibility and start proposals.
 - R308 confirmed: stock CLI verifier at 32a5273a57d, 094ce0ee5a7 witness tooling only. Win iff exactly one correct emitted record AND matching disk row. None for refusal or non-win; mismatches independently fail integrity. Every emission requires all controls; zero emissions means no apply verdict. Fresh S/T both grids, same UID/module. No different edit timed/applied. Five separate descriptive uninstrumented calls. Propose F7/F8 from start of single all-GPU admission through locked terminal. Waiting on any steering precision.
 - Steering, E4 feasibility: YES as a test, not a promise of delivery. Earliest realistic freeze ~16:20 PST if CPU work authorized promptly; target 16:30, leaving review before 16:50. Critical path is fresh host/client build (E2 build was removed), working clean planner/scorer on pool, gated log capture and masked preflight. No change to 32a5273a57d product, 094ce0ee5a7 verifier, gated E2/E3 files, installed kernels or original evidence. New session-only driver, consumer, checks and replay would need a fresh gate.
 - Exact panel in order 21,184,234,292. Read-only E3 bench.json: g=3,2,2,2; loaded indices 334,15943,76,6144. All four single-stage S/T, no GA2 helper or FNUZ. Use E3's same one-exact-key YAML restrictions (not a full-library run): auto -1 untouched, no E2 specialization. Each full plan has GSU removal then WGM change. Stock python -m optgraph run --logic ... --edit-id-scheme logic-row-v1 --scorer ... --verifier bench --limit 1 --lane 0/1 --overlay ... with a fresh manifest and receipts per key. No saved scores/edits. Pin plan, score, key, loaded UID and ten E1c argv; 1% + dispersion; non-win/refusal has no cache or apply. See optgraph/__main__.py:execute,verify and ranking.py:rank. A full unfiltered YAML would NOT target just those keys.
@@ -38,10 +40,10 @@ Next:
 Blockers:
 - None. Lane 6's refusal is terminal, not a reason to retry.
 
-Last-updated: 2026-12-18T15:50:28-08:00
+Last-updated: 2026-12-18T15:57:49-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-E4-A1 468f33e1c78, R309–310 ACK. Host/client + consumer CPU build OK. Not executed.
-R308 all four integrity plus all emitted controls. Lock then sample; own rank proof next.
+E4-A1 468f33e1c78 CPU only: masked plans/rank 4/4, 30 loader checks passed.
+Stock dry previews identical with and without parent observer. Driver/replay next. Not a candidate yet.
 No launch without fresh gate by 16:50 and written relay.
