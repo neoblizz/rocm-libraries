@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- ACK R297 protocol gate 15:16:25, candidate e738a2ba4b8 only. Offline A1 analysis added separately; not on pool or runtime path. Four synthetic checks passed, including ties, no eligible pairs, 99% threshold, strict F2 and fixed positions. No device work or replication results yet.
 - ACK R295, steering S76 at 15:12:41. C will compute all A1 statistics independently of review-13; B had closed before the E3 result. R290 confirmed. E3R candidate e738a2ba4b8, fresh 59/59 masked pool relocation checks. 177 masked Python 3.12 tests, 58 Python 3.10 protocol tests passed, including 14 new concurrent barrier and adverse-event cases.
 - Replication prep only: copied and verified 351 original staged digests into a new e3r tree, no run directory. All 4,000 dry argv identical. Matched the 200 positions to R290's never-attempted rows by index, lane and edit ID, no prior witness. 189 numeric, 11 unsupported. Both original trees intact. No locks, HOLD, KFD, device or timing work.
 - ACK steering 15:05:44 and 15:07:06, R292–294. E3R (9b683f1937a A1) proposed after R290, separate replication on lanes 3,4,6,7 only. No change to E3 or confirmatory pooling. E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
@@ -55,10 +56,10 @@ Next:
 Blockers:
 - No active blocker. Four pre-bench refusals are terminal. No third attempt.
 
-Last-updated: 2026-12-18T15:14:47-08:00
+Last-updated: 2026-12-18T15:16:53-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-Review-13 + steering: E3R GATE REQUEST e738a2ba4b8. 177/58 masked tests; F9 59/59.
+Steering: ACK R297 GATE OK e738a2ba4b8. 177/58 masked tests; F9 59/59.
 Protocol 1dd80e0d1652, preflight 7d27b4941081. Full hashes in Next. No device work.
-~/pt-data/codex-p13-cli/e3r/pool-preflight. A1 after R290. Await gate AND relay.
+Ready for independent live pool check and written relay, lanes 3,4,6,7 only.

@@ -1,0 +1,72 @@
+"""Usage: PYTHONPATH=projects/hipblaslt/utilities python3 -B -m pytest path/to/test_e3r_analysis.py"""
+
+import math
+
+import pytest
+
+import e3r_analysis as analysis
+from optgraph.contracts import SchemaError
+
+
+def test_ties_and_degenerate_ranks():
+    assert analysis.ranks([3, 1, 1, 4]) == [1, -2, -2, 3]
+    assert analysis.spearman([3, 1, 1, 4], [2, 3, 3, 1]) == -1.0
+    assert analysis.spearman([3, 1, 1, 4], [2, 4, 3, 1]) == -18 / math.sqrt(360)
+    assert analysis.spearman([2, 2], [2, 1]) is None
+    assert analysis.spearman([], []) is None
+
+
+def test_interval_order_and_minimum():
+    assert analysis.interval(range(20_000)) == [499, 19499]
+    assert analysis.interval(range(19_800)) == [494, 19304]
+    assert analysis.interval(range(19_799)) is None
+    assert analysis.predicate(dict(eligible=99, bootstrap_95=[-2, -1])) is None
+    assert analysis.predicate(dict(eligible=100, bootstrap_95=[-2, -1]))
+    assert not analysis.predicate(dict(eligible=100, bootstrap_95=[-2, 0]))
+
+
+def test_paired_median_signs_and_reranking(monkeypatch):
+    monkeypatch.setattr(analysis, "DRAWS", 400)
+    pairs = {8: (2, 0), 5: (0, 0), 3: (-1, -1), 1: (3, 2)}
+    result = analysis.paired(pairs, descriptive=True)
+    assert analysis.paired(dict(sorted(pairs.items())), descriptive=True) == result
+    assert result["q1"]["median_paired_absolute_log_error_difference"] == -0.5
+    detail = result["descriptives"]
+    assert detail["sign_agreement"] == 2
+    assert [detail[key] for key in ("zero_f", "zero_y", "both_zero")] == [1, 2, 1]
+    assert detail["median_f"] == 1 and detail["median_y"] == 0
+    assert detail["undefined_replicates"] > 4
+    assert detail["spearman_bootstrap_95"] is None
+
+
+def test_unscored_win_keeps_position_and_cost():
+    forecasts = [
+        {
+            "index": 0,
+            "edit_id": "case",
+            "scores": {
+                "formocast": {"status": "unsupported"},
+                "origami-analytical": {"status": "unsupported"},
+            },
+        }
+    ]
+    rows = {
+        0: dict(index=0, verified=True, edit_id="case", decision="win"),
+        1: dict(verified=False),
+    }
+    result = analysis.summarize(rows, forecasts, 1_500_000_000)
+    assert result["q1"]["eligible"] == 0 and result["q1"]["bootstrap_95"] is None
+    assert result["q2"]["exclusive_seconds_per_win"] == 1.5
+    assert analysis.yield_cost({}, 100)["wilson_95"] is None
+    assert (
+        analysis.yield_cost({0: dict(decision="loss")}, 100)[
+            "exclusive_seconds_per_win"
+        ]
+        is None
+    )
+    orders = dict(structural=[3, 1, 0, 2], formocast=[2, 0, 3, 1])
+    queues = analysis.capture(orders, rows, {0: rows[0]}, [1, 2])
+    assert queues["structural"] == dict(wins=[0, 1], missing=[1, 1])
+    assert queues["formocast"] == dict(wins=[1, 1], missing=[0, 1])
+    with pytest.raises(SchemaError, match="queue membership"):
+        analysis.capture(dict(orders, structural=[1, 1]), rows, {}, [1, 2])
