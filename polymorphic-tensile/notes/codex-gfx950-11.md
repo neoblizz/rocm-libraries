@@ -5,9 +5,12 @@ population here (P1). Instead, test whether F0 beats no change when
 **removing a native static Stream-K split by cutting available workspace
 to zero**. Keep the same incumbent and USO1, score inline and helper
 reductions separately. Six masked CPU solves verified a 4→1 removal and
-a null control on two different incumbents (P1b.3). One independent
-exposed GA2 S/T pair passed live correctness (P4). **No held-out timing
-or performance win is claimed.** P6.2–P6.3 give the sampling frame
+a null control on two different incumbents (P1b.3). **Live exposed
+removal cost +134.01% and +134.18% vs frozen F0 +76.31%** (P5.2).
+F0 got the direction but understated the cost by 57.70 percentage
+points on pass one. All five exposed controls passed, including the
+null within noise. **No held-out timing or performance win is claimed.**
+P6.2–P6.3 give the sampling frame
 and 48+48 design, conditional on release, correctness and hardware gates.
 
 ## P0. S21 contracts, December 18, 2026 PST (before experiments)
@@ -794,9 +797,10 @@ or held-out prices here.
    one opaque node+bus, SPX/NPS1, 256 CU, 0x75a3, same driver/SDK,
    power cap and clock telemetry throughout. Require a known SKU or a
    separately approved Q1 hardware witness (P5); the P4 correctness
-   exception does not transfer. Estimate noise and job
-   capacity with separately excluded, pre-frozen A/A controls. No noise
-   estimate exists here. One outstanding Slurm job, ≤10 minutes each;
+   exception does not transfer. P5.2 found a 0.54 pp median floor on
+   separately excluded, pre-frozen controls; remeasure on the actual
+   dtype and launch path, never borrow this floor as a threshold.
+   One outstanding Slurm job, ≤10 minutes each;
    pin every shard to this binding or refuse. Gate both arms untimed
    and again in-suite (exact, repeated rows/columns, general and within-arm
    repeats, including helper output), with runtime packet interposition.
@@ -920,3 +924,81 @@ already in the two excluded releases, plus the two named conversion
 bodies (p5-0/1 share one, p5-3 uses the other); no resampling. PTQ
 checks both files including unchanged P2 (`71b1e752ed3`). One job only,
 with the witness, abort conditions and 03:30 allocation cutoff above.
+
+### P5.2 Measured on MI355X — exposed controls only, no fit
+
+**Five complete; no refusals, retries or replacements.** One allocation,
+one locked GPU, plan `cae1e1dc121` after price freeze `71b1e752ed3`.
+`graph/gfx950-11/noise-traces.json:proof,records` (`201ef379f817…`)
+retains all 25 checked probe streams, not just winning slots.
+`graph/gfx950-11/noise.json:proof,rows` (`7113a7bd49af…`) gives the
+per-pass results, and `graph/edits/codex-gfx950-11-noise.json:cases`
+attaches both measurements to the unchanged graph paths. All four
+patterns passed for both arms in every process; 5 untimed gates, then
+10 first and 10 repeat processes. Runtime normalized packets and launch
+counts match the frozen CPU commands. One GA4 main per arm, no helper;
+GA2 S one main, T same main plus conversion. Q/L and Q/W are transport
+labels, not selection. No profiling, tuning, other device or held-out
+labels. Exclude **both entire files**, including every P5 main, and
+track the two helper bodies separately (`noise-plan.json:helpers`).
+
+**Observed first, then comparison.** Percentage changes are median block
+ratios minus one, times 100; positive = slower. Floors and SD are
+percentage points. SD here is the sample SD of the **two** S/T changes,
+not the within-pass SD of eight blocks (`tools/gfx950_11/noise_audit.py:replay,summarize`,
+`tools/perfwave9/score.py:measure`, `tools/splitx/score.py:paired`).
+
+| Body | S/S first / repeat (%) | S/T first / repeat (%) | Floor first / repeat | SD |
+|---|---:|---:|---:|---:|
+| ga4-37 null | +0.0740 / −0.0969 | +0.0830 / −0.3677 | 0.5455 / 0.6376 | 0.3187 |
+| **ga4-49 4→1** | +1.3378 / −0.0022 | **+134.0078 / +134.1828** | **1.3378 / 0.2912** | **0.1237** |
+| p5-0 1→2 | −0.1304 / +0.0888 | +58.9941 / +59.1327 | 0.4276 / 0.8389 | 0.0980 |
+| p5-1 1→2 | −0.1184 / −0.1938 | +62.8515 / +62.8536 | 0.3320 / 0.8532 | 0.0015 |
+| p5-3 1→2 | +0.0697 / +0.1828 | +83.9945 / +83.5395 | 0.5389 / 0.2793 | 0.3218 |
+
+| Body | S → T first-pass medians (µs) | F0 id75a0 (%) | F0 − observed (pp) | Zero − observed (pp) |
+|---|---:|---:|---:|---:|
+| ga4-37 | 4.512 → 4.519 | 0 | −0.0830 | −0.0830 |
+| ga4-49 | 18.439 → 43.196 | +76.3102 | −57.6976 | −134.0078 |
+| p5-0 | 4.477 → 7.114 | +19.9226 | −39.0715 | −58.9941 |
+| p5-1 | 4.399 → 7.157 | +24.2435 | −38.6079 | −62.8515 |
+| p5-3 | 3.862 → 7.107 | +22.2231 | −61.7714 | −83.9945 |
+
+Separate arm medians are illustrative; their ratio need not equal the
+median of block ratios. `noise.json:rows.*.first.st,repeat.st` and
+`prices.json:rows.*.F0.id75a0` show that F0 is closer than zero for
+each non-null change on both passes, but **understates all four**.
+The null flips sign and stays inside both floors. Both passes on all
+non-null changes clear their own floors and the two-pass SD. The null's
+repeat also exceeds one SD despite being inside its floor. Flag for human
+review per `projects/hipblaslt/harness/PROFILING.md:Comparable results`;
+no inference or deployment. These are five disclosed cases, one integer
+tree removal and no parallel GA4. They cannot validate a half-precision
+transfer, rank candidates or distinguish F0 sign from always slower.
+
+**Admission and uncertainty.** `noise.json:proof` binds the inventory
+node and bus, MI355X, 256 CU, SPX/NPS1, 1,400 W, HIP 70226015, ROCm
+7.2.0, null board SKU, sysfs `1002:75a3` rev 00, 309,220,868,096 VRAM
+bytes, and the exact heap above. Pre-process idle SCLK 157–158 MHz,
+MCLK 2,000 MHz, final 157/2,000 (`noise-traces.json:records.*.*.card`).
+No clock controls or loaded-clock claim. No S/T host submission time
+reached its event time for either GA4 case; the maximum host/event
+ratio for ga4-49 was 0.182. Two of the 192 GradB S/T slots reached it
+(one each p5-1 repeat and p5-3 first). Short helper-bearing times may
+include submission effects; no slot dropped and no causal correction.
+The two-pass SD is imprecise. Across ten floors, median 0.5422 pp,
+range 0.2793–1.3378 pp, not an Equality or FP16/BF16 noise model.
+
+**Capacity estimate, not a reservation.** PTQ span 66.95 s including
+gaps, 25 processes, minimum between-process gap 2.346 s
+(`noise.json:proof.windows`). Compute wall-clock stamps run ahead of
+the workstation (the compute exit says 09:33 UTC on December 18 while
+the workstation saw it by 01:29:34 PST); use differences **within**
+one clock only. Ordering follows pushed freeze → staged hash check →
+PTQ start → probes → PTQ exit, not absolute cross-host timestamps.
+For 96 first passes and 24 repeats, allow 96 untimed gates plus
+2 × 120 fresh S/S and S/T processes. At this pilot rate, 336 processes
+would cost about 900 s before build and setup. Budget at least three
+short sequential timing allocations on the **same** opaque device,
+separate from masked builds. Reassess on the intended dtype and
+workspace path before freezing shards. No phase-12 jobs submitted.
