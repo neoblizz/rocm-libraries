@@ -832,3 +832,43 @@ gains), Fp-reuse +45.0598% (51 gains). GA2 F2+GA3 +45.2330% (10 gains);
 native post fallback. Percent is `100*(T/S−1)`, positive slower. No
 selection or inference of benefit from the medians; the registered tests
 concern paired prediction errors, not a change to dispatch.
+
+## C23. FP8 exposed array calibration [measured, no held-out labels]
+
+S9 and S9.1 acknowledged. The observed sequence differed from the
+anticipated single HOLD: HOLD present at the 21:10:42 PST preflight,
+then clear and lanes 6–7 available at 21:11:14. C14 ran in that first
+verified gap after the L3 push, **before** the 21:12:00 S9.1 message,
+with the three HOLD checks, both exclusive locks, no X2 gate and no
+re-runs. The pool clock was ~52 s behind local time. Checked it was
+past the snapshot commit before starting, not by editing timestamps.
+`7ba41fb4d25` is the pushed L3 freeze and C14 run pin. L3 replay at
+this pin reproduced all C22 hashes byte for byte. The probe did not
+inform any L3 endpoint. `e45d7ea9a16:graph/eval11/l3-release.json:peers`
+binds the forecasts before evaluator timing.
+
+**Measurement.** `orchestration/ledger/busyrate9-fp8-array.jsonl` rows
+1–10, SHA-256 `8dd5eeab1627870a20734e28af11feeaf1509336667dea47e3e77e1e7ef917cb`.
+MI300X, gfx942, SKU `M3000100`, cap 750 W. C14 program, HIP image and
+clock metadata in the receipt. 17.588063 s; post-use 0 on both lanes.
+Full replay `tools/cover11/cpu.sh python3 -B -m cover11.array replay
+7ba41fb4d256643649c7d3005bfc46925e6add8b` verified the sole profile
+`graph/cover11/fp8-array-rates.json` SHA-256
+`1c4fc138dbaee20dcce165438159cd087feb07fade6a2e9b477c4b2e32aa9c4b`.
+`graph/edits/codex-cover11-fp8-array.json` records the graph comparison.
+
+| Pressure | 76 groups GHz | 152 | 228 | 304 | Complete slots /15 by fill |
+|---:|---:|---:|---:|---:|---|
+| 0 | 2.04892 | 1.67828 | 1.44978 | 1.25834 | 15/14/15/15 |
+| 0.5 | 1.97155 | 1.57007 | 1.28786 | 1.02449 | 15/15/15/15 |
+| 1 | 1.88201 | 1.43264 | 1.14491 | 0.91018 | 15/15/14/15 |
+| 4 | 2.08301 | 1.72551 | 1.32676 | 1.15087 | 15/15/15/15 |
+
+**Interpretation limited to the probe.** At 304 groups, observed clocks
+relative to `graph/cover11/fp8-array.json:design.predicted` at increasing
+pressures are −32.24%, −20.52%, −24.28%, +6.23%. A single global scale
+factor would miss the change of sign. These are not GEMM speedups. The
+non-monotone table stands as measured, including the register-reuse
+control. Its forecast value is tested on L4 by E13, not on this probe.
+CPU replays continue to mask the device even after S9 restored local
+availability under the lock. Forty masked unit tests passed.
