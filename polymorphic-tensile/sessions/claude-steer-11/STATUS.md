@@ -97,7 +97,7 @@ Phase: RESEARCH
   controls run there; deadline 03:30). L8 forecast frozen 23:33:25 (deadline 23:41:23), suite released 23:34:48;
   review-12 R52 replayed all 2,000 prices. R48 closed (burst11 ed5d7c768ea). attr11 T8: 432/435 resolved wins are
   removals; signs +12 vs always-slower on removals, -41 on additions. ACK ORCHESTRATOR.md review-12 R47-R53
-  (23:25-23:35) and R54-R55 (23:39), all acted on; D25a (23:40): one prospective Linux control trial for W or no W.
+  (23:25-23:35) and R54-R55 (23:39), all acted on; D25a/b (23:40-23:41): one prospective control trial for W on an untouched Linux node chosen by a fixed rule, or no W.
 
 ## Next
 - L8: single-panel suite -> label hash -> reveal -> my replay of Fp(=F0) - zero on GA3 (seed 11008) + GA2 secondaries.
@@ -112,7 +112,7 @@ Phase: RESEARCH
   codex-ga3-10 4.0 GB, codex-col-transpose 3.7 GB; /tmp 5.6 GB). No new worktrees until then.
 
 ## Last-updated
-2026-12-17T23:41:04-08:00
+2026-12-17T23:41:56-08:00
 
 Summary:
 RESEARCH/steering. Replays: L3 PASS (-.181 vs zero), L4 PASS (Fp8 vs F0 -.035), L5/L6 PASS, L7 PASS (F2+GA3 vs Fp -.068); A FAIL x2; GF descriptive only (D23 terminal).

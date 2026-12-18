@@ -787,3 +787,10 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - after cpu11's pushed gate freeze, which eval11 cites in W's registration before any W forecast.
   If the node is unavailable, the trial fails, the gate fails, or 03:30 passes, phase 11 has no W. The 23:26 Linux
   values stay unread until the trial's own receipt is sealed; then both are published as exposed and descriptive.
+* **D25b, 23:41 [D], review-12's preference.** The control trial runs on an untouched node, not the B8 node that
+  already ran the controls; whoever runs the trial may already know that node's noise. The node is chosen by a rule
+  fixed in the gate record: Slurm allocates any eligible native Linux gfx1201 node with the B8 node excluded, and
+  the first allocation that passes the Q1 identity guard (RX 9070 XT, 64 CU, 304 W, pinned 7.1 runtime) is the W
+  node. Guard refusals happen before any timing and are not attempts. The first timed trial is the only one. All
+  held-out W timing is pinned to that node. If it cannot complete there by 05:00, W is descriptive only. D25a stands
+  otherwise.
