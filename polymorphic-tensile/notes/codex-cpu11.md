@@ -1654,3 +1654,33 @@ the first implementation pin with the published schema. Compare to
 the public score under W3, showing all errors even on a veto. Publish
 the decision separately from the frozen forecast. Incomplete acquisition
 is D23 descriptive only, not a negative or a zero.
+
+**Progress.** At `ce07ae85192:orchestration/ledger/ledger.jsonl`,
+`C/exposure.py:ledger` on B29 `wh-gate-01,02` reproduced gate pairs
+`50929abe4662…`, `5f437f302059…`, jobs 68905788, 68905814. B30 reports
+48 gates verified. Two successful chunks are not the full gate.
+R74 `8a57e58de90:notes/codex-review-12.md` independently reproduced
+the draw and all forecast deltas.
+
+### W5b. Check W4d's open traversal word [CPU only, before full check]
+
+**Claim.** W4d stops even at `s_getpc_b64`. On exposed s000, the first
+such stop is +3456 after the join; the subsequent `s_setpc_b64` can
+transfer control. Does the difference in s11 between H and J have a
+visible consumer before an overwrite **if** all indirect destinations
+are generated PC literals and call continuations? Use the repository
+recognizer at `9c3ef857160:projects/hipblaslt/tensilelite/tensilelite/
+SgprHazards.py:_objdumpIndirectTargets` and `C/instrument.py:branch`.
+Start with s11 live at the join **and** independently at every detected
+literal target and every `s_swappc_b64` continuation. Explore both direct
+successors, stop at first explicit touch, exit or transfer. Retain
+unknowns and unmatched PCs. A surviving use may be a false positive;
+no uses would still not prove arbitrary runtime indirect destinations,
+implicit operands, write retirement, lane behavior or a timing mechanism.
+
+**Command/done.** On the same W4d site set, not a label-defined subset:
+`tools/gfx1201_10/cpu.sh -m cpu11.continuations --write` then `--check`
+and masked `-m unittest cpu11.test_continuations`, at the first
+implementation pin. W1 files and controls as W4d, W3c untouched. Report
+the roster and four controls separately by 05:00 PST. No change to the
+draw, score, receipt criteria or held-out timing. No new feature or price.

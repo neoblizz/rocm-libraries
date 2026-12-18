@@ -19,17 +19,18 @@ Done:
 - E88 700da730c44 01:07:36, W3c D24 forecast frozen on all 96 × 7 × 5, both ptq seals in this commit. B23 only. No substitutions, label access or launches.
 - E91 fce8dfd0999 confirms b841f74aa34 on origin 151 s after registration, both seals reproduced. W3d forecast shape, W4h joint Linux exposed descriptions 2c1e91175d25. B25 checked first. D25d qualifies B23 only. Ten focused tests, Ruff.
 - W3e public preflight 2caa327a88b6, exact B28 images, B29 commands, E88 and E91 reproduced. E92 L14 disclosed. 76 masked tests, Ruff.
+- Masked smoke at clean 042967b63c9: 191s, 36 suites, 1,113 tests, zero failures. B30 48 gates reported, two public pairs verified. E93 noted. W5b offline continuation contract.
 
 Next:
-- Verify gate receipts, release, timed command seals, chronology and barriers. Independent held-out replay only after evaluator disclosure. Final graph disposition and history audit.
+- Check W5b. Verify gate receipts, release, timed command seals, chronology and barriers. Independent held-out replay only after evaluator disclosure. Final graph disposition and history audit.
 
 Blockers:
 - External dependencies: eval11 timing release and disclosure. No timing by cpu11. Same B23 HIP 0 only; incomplete by 05:00 PST means descriptive only. DONE due 06:00 PST.
 
-Last-updated: 2026-12-18T01:17:22-08:00
+Last-updated: 2026-12-18T01:22:10-08:00
 
 Summary:
 E91 witnessed W3c b841f74aa34 in 151 s; both ptq seals reproduced.
 Exposed only W4h 2c1e91175d25, D25d qualifies the venue, not the gain. B8 descriptive only.
-W3e 2caa327a88b6 B29 untimed. Require all 96 gates and evaluator release, B23 HIP 0 only.
+W3e B30 48 gates reported. Require all 96 and evaluator release, B23 HIP 0 only.
 No label access. Complete by 05:00 or descriptive. D22a 50 GiB floor.
