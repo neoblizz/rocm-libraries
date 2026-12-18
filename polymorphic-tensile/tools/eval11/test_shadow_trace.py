@@ -1,16 +1,28 @@
 """Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/eval11/test_shadow_trace.py"""
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from eval11 import shadow_raw, shadow_release, shadow_trace
+from eval11 import shadow_audit, shadow_raw, shadow_release, shadow_trace
 from graph_origami.evidence import sha
 
 
 def stamp(seconds):
     return (datetime(2026, 12, 18, tzinfo=timezone.utc) + timedelta(seconds=seconds)).isoformat()
+
+
+def test_archived_w_scorer_rejects_amended_public_results(monkeypatch):
+    original = Path.read_bytes
+
+    def changed(file):
+        return original(file) + (b' ' if file == shadow_audit.REPORT else b'')
+
+    monkeypatch.setattr(Path, 'read_bytes', changed)
+    with pytest.raises(ValueError, match='w-score.json differs from ' + shadow_audit.DISCLOSURE):
+        shadow_audit.archived_score()
 
 
 def test_b30_is_not_a_timed_or_general_commit_exception():

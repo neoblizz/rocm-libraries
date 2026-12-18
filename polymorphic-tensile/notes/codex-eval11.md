@@ -4,13 +4,20 @@ Paths below are relative to `polymorphic-tensile/` unless otherwise noted.
 This session registers and measures **one forced edit on the same incumbent**.
 It does not produce forecasts, choose a kernel, change a price or tune a parameter.
 
-**Results guide.** E97 indexes the eleven primary-pool GSU panels and
-their 133 measured files. E18, E29, E39, E58, E65, E72, E83 and E92
-give the detailed ladders. E75–77 explain the whole L12 refusal. E55
-is the interrupted workstation disclosure, not a scored panel. E88–96
-cover the separate single-device Linux W experiment; E99 reports W.
-All paths under
-`graph/eval11/` use lower-case panel prefixes.
+**Results guide.** The primary MI300X evaluation covers **13,270 distinct
+incumbent bodies in 137 logic files**. No registered cell supports a
+dispatch change. The error contrasts are panel-specific, not pooled.
+
+- E97 indexes all eleven GSU panels (13,014 bodies, 133 files). E18,
+  E29, E39, E58, E65, E72, E83 and E92 give the detailed comparisons.
+- E100–107 cover the separate GA4 experiment (256 bodies, four files).
+  Removing workspace was slower; F0 beat zero on pooled magnitude
+  but overpredicted the slowdown on 251/256. No activation tested.
+- E75–77 explain the whole L12 refusal. E55 is the interrupted
+  workstation disclosure, not a score. E88–99 cover the separate
+  single-device Linux W experiment. E109 gives the replay commands.
+
+Paths under `graph/eval11/` use lower-case panel prefixes.
 
 ## E1. Proposed claim and command, December 17, 2026, before drawing
 
@@ -2976,3 +2983,41 @@ LF-terminated rows in `orchestration/ledger/ledger.jsonl` (1,677 and
 `orchestration/ledger/frozen.json` (95 and 93, 78 shared → 110).
 All new non-ledger blobs match the base exactly. No acquisition or
 price changes. Final masked smoke and score replays follow.
+
+## E109. End-to-end evidence checks [CPU only]
+
+At merge `dc89bcfcc41`, masked `orchestration/bin/ptgate smoke`
+passed 40 suites and 1,355 tests. Replayed every scored MI300X
+panel **without writing**. All twelve scorecards and graph edits
+reproduced byte for byte. E97's 11-panel coverage digest still
+`4795bd6891ef…`; E101's four registrations also reproduce exactly
+from K6. The separate D23 check reads only the disclosed GF trace.
+
+**W replay correction.** Direct replay with the later shared scorer
+correctly refused: `tools/eval11/shadow_release.py:contract` binds
+`score.py` to E95, and L15 changed that file. `shadow_audit.py:archived_score`
+now checks the current public W outputs against E99, exports E99's
+tools to a temporary directory and runs the original read-only verifier
+on the current evidence. No source check relaxed; write, timing and
+disclosure paths unchanged. E99 digest `61b42eea4d9a…` reproduced.
+
+```sh
+# PYTHONPATH=tools; masked as in E3. Full Git history and peer refs required.
+for panel in A L3 L4 L5 L6 L7 L8 L9 L11 L13 L14 L15; do
+    masked python3 -B -m eval11.score "$panel"
+done
+masked python3 -B -m eval11.coverage
+masked python3 -B -m eval11.descriptive check
+masked python3 -B -m eval11.shadow_audit score
+masked python3 -B -m pytest -q -p no:cacheprovider tools/eval11
+```
+
+205 evaluator tests, Ruff clean. `tools/eval11/test_coverage.py:test_phase11_mi300x_coverage_excludes_l12_across_both_interventions`
+counts 13,270 independent first cases and 1,342 repeats across 137
+files, **not** 14,612 independent bodies. No duplicate ID, numeric UID,
+symbol, padded body or problem, and no L12 overlap on any of the five.
+These are phase-11 primary-pool counts, not cumulative library coverage.
+The stronger stripped-body and indirect-alias evidence remains in each
+registration. Results: `graph/eval11/mi300x-coverage.json` for GSU,
+`graph/eval11/l15-score.json` for GA4, `graph/eval11/w-score.json`
+for W. No score exists for GF or L12.

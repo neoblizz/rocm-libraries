@@ -2,7 +2,11 @@
 """Usage: masked python3 -B -m eval11.shadow_audit seal TRANSPORT_PIN | reveal | score [--write]. Push between steps."""
 
 import argparse
+import os
+from pathlib import Path
 import subprocess
+import sys
+from tempfile import TemporaryDirectory
 
 from eval10.release import origin_push
 from eval11 import audit, release, score, shadow_forecast, shadow_plan, shadow_raw, shadow_release, shadow_score
@@ -19,6 +23,7 @@ LABELS = path('W', 'labels.jsonl')
 TRACE = path('W', 'trace.json')
 REVEAL = path('W', 'reveal.json')
 REPORT = path('W', 'score.json')
+DISCLOSURE = 'ca1942c3d268535e9f7c7b233b87346b2f53abe3'
 
 
 def chronology(receipt, authority, command):
@@ -130,6 +135,21 @@ def disclose(write):
     print('primary', result['comparison'], 'controls clear', result['controls_clear'], 'passed', result['passed'])
 
 
+def archived_score():
+    """Run the unmodified W verifier, including its E95 source checks, against the current public records."""
+    git('merge-base', '--is-ancestor', DISCLOSURE, 'HEAD')
+    for file in (COMMITMENT, LABELS, TRACE, REVEAL, REPORT, shadow_release.EDIT):
+        verified(file, DISCLOSURE)
+    with TemporaryDirectory() as directory:
+        target = Path(directory) / ROOT.name
+        tools = subprocess.check_output(['git', 'archive', DISCLOSURE, 'polymorphic-tensile/tools'], cwd=ROOT.parent)
+        subprocess.run(['tar', '-xf', '-', '-C', directory], input=tools, check=True)
+        for name in ('graph', 'orchestration'):
+            (target / name).symlink_to(ROOT / name, target_is_directory=True)
+        env = dict(os.environ, GIT_DIR=git('rev-parse', '--absolute-git-dir'), GIT_WORK_TREE=directory, PYTHONPATH='tools')
+        subprocess.run([sys.executable, '-B', '-m', 'eval11.shadow_audit', 'score'], cwd=target, env=env, check=True)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest='stage', required=True)
@@ -141,5 +161,7 @@ if __name__ == '__main__':
         seal(args.revision)
     elif args.stage == 'reveal':
         reveal()
+    elif args.write:
+        disclose(True)
     else:
-        disclose(args.write)
+        archived_score()
