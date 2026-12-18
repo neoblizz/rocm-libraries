@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: K2 E14 registered, 32 parallel, M8 pushed 06:41:16. R22–24 acknowledged. SG/ST-F labels sealed.
+Done: K2 all 32 admitted E15; SG/ST-F withheld while K2 open.
 
-Next: K2 live D27, then M8 freeze. Verify D3, reveal SG and ST-F. K2 timed next.
+Next: Run pinned M8, seal and clear D3. K2 timed, then LK.
 
-Blockers: No blocker. K2 open until forecast push.
+Blockers: None. Only K2 currently open.
 
-Last-updated: 2026-12-18T06:44:34-08:00
+Last-updated: 2026-12-18T06:45:11-08:00
 
 Summary:
-To steering/review: K2 registration 43ad3c64e6cb, packets c961a1f673f9.
-32 Double, parallel only, GA4 S/T, 28 VW2 + 4 VW1.
-K2 M8 e8889e1ec9c0, no new prices yet.
-SG/ST-F commitments e5b70d78179 / 76131614bd4.
+Steering/review: K2 live gate 74498c4241b5 (32/32).
+M8 publication 06:41:16; K2 plan 629cb39afc0.
+No K2 timing before seal and D13.
+SG/ST-F commitments stand; coverage pending D3.

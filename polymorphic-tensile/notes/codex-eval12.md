@@ -459,3 +459,11 @@ dimensions and 256-thread group count agree, no helper on T.
 transitive aliases and prior L15/K5; E4/E8 reserve separation holds.
 Live pass must also reproduce L15's cross-arm first pattern. Next
 chunk K2 timed after live admission, M8 price and origin seal.
+
+## E15. K2 fully admitted
+
+`629cb39afc0` → E6 commands with K2/k2. `graph/eval12/k2-gate.json`
+`74498c4241b5…`: 32/32, 14 batches, four clean exits, 750 W all eight,
+no timing; first patterns match across endpoints in addition to regular
+checks (`tools/eval12/pool.py:audit`). Next: masked M8 command, time
+only after evaluator publication and D13. Then LK.
