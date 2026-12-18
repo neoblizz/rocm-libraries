@@ -3,6 +3,7 @@
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -60,10 +61,11 @@ class ScoreContract(unittest.TestCase):
             "equivalence": [],
         }
 
-    def invoke(self, *args, expected=0, root=FIXTURES, data=None):
+    def invoke(self, *args, expected=0, root=FIXTURES, data=None, env=None):
         completed = subprocess.run(
             [self.scorer, "--repo-root", root, *args],
             input=encoded(self.document) if data is None else data,
+            env=env,
             capture_output=True,
             timeout=15,
         )
@@ -167,12 +169,63 @@ class ScoreContract(unittest.TestCase):
         self.document["edits"][0] = self.document["edits"][1]
         self.invoke(expected=2)
 
+    def test_derived_changes(self):
+        self.document["edits"] = [
+            edit("GlobalSplitU", "removal", derived_changes=changes)
+            for changes in (
+                {"WorkspaceCheck": [[4, 0, 4], [4, 0, 1]]},
+                {"WorkspaceCheck": [[4, 0, 4], [4, 0, 2]]},
+                {"_GlobalAccumulation": ["MultipleBufferSingleKernel", None]},
+                {"DepthU": [32, 64]},
+            )
+        ]
+        rows = json.loads(self.invoke("--backend", "formocast"))["scores"]
+        self.assertEqual([row["status"] for row in rows], ["ok"] + ["unsupported"] * 3)
+        self.assertIn("_GlobalAccumulation", rows[2]["detail"])
+
+    def test_unmodeled_reductions(self):
+        original = (FIXTURES / "edit_delta.yaml").read_bytes()
+        original = original.replace(b"GlobalSplitU: 4", b"GlobalSplitU: 1")
+        self.document["edits"] = [edit("GlobalSplitU", "addition", **{"from": 1, "to": 2})]
+        for method in (b"null", b"SingleBuffer", b"PartialsBuffer"):
+            with self.subTest(method=method):
+                scores = self.score_logic(original.replace(b"MultipleBufferSingleKernel", method))
+                row = next(item for item in scores if item["backend"] == "formocast")
+                self.assertEqual(row["status"], "unsupported", row)
+                self.assertIsNone(row["predicted_delta_pct"])
+                reason = "PartialsBuffer" if method == b"PartialsBuffer" else "_GlobalAccumulation"
+                self.assertIn(reason, row["detail"])
+
     def test_ambiguous_json(self):
         original = encoded(self.document)
         for field in (b'"arch": "gfx942"', b'"to": 1'):
             data = original.replace(field, field + b", " + field, 1)
             self.assertNotEqual(original, data)
             self.invoke(expected=2, data=data)
+        for token in (b"NaN", b"Infinity", b"-Infinity"):
+            self.invoke(
+                expected=2,
+                data=original.replace(b'"equivalence": []', b'"equivalence": [' + token + b"]"),
+            )
+
+    def test_input_output_and_environment(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "edits.json"
+            output = Path(temp) / "scores.json"
+            source.write_bytes(encoded(self.document))
+            self.assertEqual(self.invoke("--input", source, "--output", output, data=b""), b"")
+            self.assertEqual(output.read_bytes(), self.invoke())
+        self.invoke(expected=2, env={**os.environ, "ANALYTICAL_GEMM_DEBUG": "0"})
+
+    def test_source_stays_under_root(self):
+        self.document["source"]["logic_file"] = str(FIXTURES / "edit_delta.yaml")
+        self.invoke(expected=2)
+        self.document["source"]["logic_file"] = "../fixtures/edit_delta.yaml"
+        self.invoke(expected=2)
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / "link.yaml").symlink_to(FIXTURES / "edit_delta.yaml")
+            self.document["source"]["logic_file"] = "link.yaml"
+            self.invoke(expected=2, root=root)
 
     def test_empty_plan_still_validates_source(self):
         self.document["edits"] = []
@@ -245,7 +298,8 @@ class ScoreContract(unittest.TestCase):
     def test_mixed_fp8_and_missing_loop_clocks(self):
         data = (FIXTURES / "edit_delta.yaml").read_bytes()
         data = data.replace(b"[32, 32, 8, 1]", b"[32, 32, 16, 1]")
-        data = data.replace(b"MathClocksUnrolledLoop: 2048", b"MathClocksUnrolledLoop: 0")
+        data = data.replace(b"  MathClocksUnrolledLoop: 2048\n", b"")
+        data = data.replace(b"  CUOccupancy: 2\n", b"")
         for pair, left, right in ((13, 11, 12), (14, 12, 11)):
             packed = f"DataType: {pair}\n  DataTypeA: {pair}\n  DataTypeB: {pair}"
             split = f"DataType: {left}\n  DataTypeA: {left}\n  DataTypeB: {right}\n  MacDataTypeB: {right}"
@@ -257,6 +311,7 @@ class ScoreContract(unittest.TestCase):
                 if row["backend"] == "formocast":
                     self.assertEqual(row["status"], "ok", row)
                     self.assertIn("Missing loop clocks", row["detail"])
+                    self.assertIn("CUOccupancy: using 1", row["detail"])
                 else:
                     self.assertEqual(row["status"], "unsupported", row)
 

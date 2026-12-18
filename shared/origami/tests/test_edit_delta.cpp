@@ -172,6 +172,21 @@ TEST_CASE("Edit delta: filter both backends' finite rejection sentinels", "[edit
         status_t::unsupported);
 }
 
+TEST_CASE("Edit delta: never omit the cost of an unmodeled reduction", "[edit_delta]") {
+  for (int method : {0, 1, 4}) {
+    auto split                          = incumbent();
+    split.tensile().global_accumulation = method;
+    auto grid                           = split;
+    grid.tensile().global_split_u       = 1;
+    const auto removal                  = score(problem, hardware, split, grid, "formocast");
+    const auto addition                 = score(problem, hardware, grid, split, "formocast");
+    CHECK(removal.status == status_t::unsupported);
+    CHECK(addition.status == status_t::unsupported);
+    CHECK(addition.detail.find(method == 4 ? "PartialsBuffer" : "_GlobalAccumulation") !=
+          std::string::npos);
+  }
+}
+
 TEST_CASE("Edit delta: a local registry can extend but not mutate the defaults", "[edit_delta]") {
   const auto config = incumbent();
   auto registry     = backends();
