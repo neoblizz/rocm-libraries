@@ -1,5 +1,18 @@
 # P5a: can the same forced split be priced on gfx950?
 
+**Decision: change the phase-12 question.** There is no auto-GSU/GA3
+population here (P1). Instead, test whether F0 beats no change when
+**removing a native static Stream-K split by cutting available workspace
+to zero**. Keep the same incumbent and USO1, score inline and helper
+reductions separately. Six masked CPU solves verified a 4→1 removal and
+a null control on two different incumbents (P1b.3). **Live exposed
+removal cost +134.01% and +134.18% vs frozen F0 +76.31%** (P5.2).
+F0 got the direction but understated the cost by 57.70 percentage
+points on pass one. All five exposed controls passed, including the
+null within noise. **No held-out timing or performance win is claimed.**
+P6.2–P6.3 give the sampling frame
+and 48+48 design, conditional on release, correctness and hardware gates.
+
 ## P0. S21 contracts, December 18, 2026 PST (before experiments)
 
 **Scope.** `notes/claude-steer-10.md:S27–S28`, phase-11 steering S21
@@ -238,8 +251,8 @@ identical serialization passes, **not** GPU execution:
 
 USO1, S=1 and T=2 throughout. T workspace includes `8*N` for the B
 gradient (CS:6125–6148); it is not just the element count of D. The
-probe executable is **built, not run**. A live correctness check requires
-separate approval. No timings.
+probe executable was **built, not run in P3**. See P4 for the separately
+approved live gate and P5.2 for subsequent timings. No timings in P3.
 
 ## P1b. Priority change acknowledged 00:16 PST; masked GA4 probe request
 
@@ -278,7 +291,8 @@ bash tools/gfx950_11/job.sh fetch ga4-01
 Request ack for this **masked** second filter and probe, with the same
 inspection-before-continuation rule for `ga4-02` etc. No live GPU call,
 no profile, correctness dispatch or timing in this contract. No timing
-in this session per 00:16 PST. P1 checkpoint: 5 unit tests and
+at this stage per 00:16 PST (superseded for P5 only at 01:23 PST).
+P1 checkpoint: 5 unit tests and
 `orchestration/bin/ptgate smoke` passed (37 suites, 1,055 tests).
 
 ### P1b.1 Verified policy and split semantics
@@ -464,7 +478,7 @@ UID, instruction and one-main topology. Within each UID the packed
 static grid, parts, bytes and launch counts match P1b.2 exactly. The
 two UIDs are never compared; dynamic is only a mode-bit control.
 
-## P4. Request for one untimed GA2 correctness gate (not approved yet)
+## P4. One untimed GA2 correctness gate (accepted 00:53 PST)
 
 **Claim and stop rule.** After P2 prices, `ptq freeze` and push, can
 the actual S and T packets of **p5-3 only** (128², K=128, BF16 B-gradient)
@@ -488,6 +502,40 @@ bash tools/gfx950_11/gate.sh submit
 bash tools/gfx950_11/gate.sh status
 bash tools/gfx950_11/gate.sh fetch
 ```
+
+**Authorization boundary.** P2 prices and registry pushed at `71b1e752ed3`.
+P4 accepted as written at 00:53 PST. `tools/gfx950_11/gate.py:control`
+projects only `graph/gfx950-11/exposed.json:identities[logic_index=3]`
+(UID `0uR2gHHPYbYF`, body `aed876468086…`, symbol `8a82fded390e…`,
+problem `gfx950|128|128|128|1` already excluded). One line of gated
+input SHA-256 `52082d3d9c87…`, no timing pairs. `gate.sh:submit` pins the
+inventory node in private state, exclusive single-use submission directory;
+`gate.py:compute,verify_objects,match` verify the command, full release,
+loaded library targets, inventory and live opaque binding inside the lock.
+`python3 -B -m gfx950_11.gate receipt --write --ledger` audits with
+`tools/perfwave9/trace.py:validate` after fetch. No retry or substitution.
+
+**Measured correctness, not performance.** One allocation at `36d02387c60`
+on December 18, 2026 PST, exit 0, no second attempt. The idle, opaque
+node, bus, HIP, device and library checks passed; board SKU still null.
+`graph/gfx950-11/gate.json:binding,exposure,gates` (`6e44870523e1…`),
+`graph/gfx950-11/gate.txt:1–10` bind both arms by index 3; lines 11–14
+match the normalized CPU packet hashes including the 16-group helper;
+lines 12–21 pass all eight arm × pattern gates. Lines 22–24: eight S
+mains, eight T mains and eight T conversions. No `PAIR` or `SLOT`.
+Replay the pushed receipt without Slurm: `python3 -B -m unittest
+gfx950_11.test_gate` (P0 environment).
+
+`build-03/probe.cpp:150–195,257–306,323–341,448–484` (source SHA-256
+`1203598b8930…`, `tools/cover11/prepare.sh:abi2g`) checks the launch
+before forwarding, then finiteness, exact-pattern reference, bitwise
+D row and column equality for repeated inputs, B-gradient exact and
+repeated-column checks, and **within-arm** bitwise replay over two
+poison initializations, including GENERAL. Equal logged checksums are
+**not** proof of bitwise identity *between* S and T for arbitrary inputs.
+No claim for GA4 numerics follows from this GA2 control. A/A floor,
+latency, clock under load and empirical performance delta: **unmeasured
+in P4**. See P5.2 for the subsequent exposed timing, not loaded clocks.
 
 ## P2. Frozen analytical prices on disclosed controls only
 
@@ -557,3 +605,418 @@ source-modeled eligibility, refusals and deduplication, not release or
 packet admission. No prices on prospective panel rows, no draws,
 seeds or outcomes. `python3 -B -m gfx950_11.supply --write --ledger`
 with P0 environment. Account for the two whole-file exclusions.
+
+### P6.1 Strict transport screen (CPU, no draw)
+
+`graph/gfx950-11/supply.json:by_directory` (`2a0f70cea6d5…`),
+`tools/gfx950_11/supply.py:split,obstacle,guard,simple,describe`. Keep
+the P1b.1 ordinary static path, regenerated kernels with universal args
+**and a writable stagger field**. Assume OFF, zero SM target, no debug
+overrides, 256 CU, full synchronizer and 256 MiB available → zero. L is
+the problem ABI, not the gfx942 schedule contract. Recompute tile count
+and K steps as in `projects/hipblaslt/tensilelite/src/ContractionProblem.cpp:830–861,927–937`;
+no MX, K granule one (`projects/hipblaslt/tensilelite/include/Tensile/ContractionSolution.hpp:1202`).
+For eligible non-clustered, generated static or Hybrid kernels, the
+per-tile capability is re-derived, not a YAML default
+(`TL/SolutionStructs/Solution.py:595–604,3283–3292`). Require the actual
+bit and row-uniform proof on release. OS:646–678,732–735,758–807 and
+CS:7783–7852,7904–7917 include flag and division bounds
+(`shared/origami/include/origami/streamk.hpp:112,116`,
+`projects/hipblaslt/tensilelite/include/Tensile/StreamK.hpp:786–803`).
+Only p>1 is screened; this is not a full-grid model for long problems.
+
+| L Equality | GA4 keys | Small grid | Model p>1 tree / parallel | After exposure | Guarded | Simple |
+|---|---:|---:|---:|---:|---:|---:|
+| id75a3 | 5,797 | 1,578 | 758 / 466 | 749 / 457 | 321 / 149 | 17 / 25 |
+| default | 5,660 | 1,517 | 599 / 440 | 588 / 432 | 218 / 146 | 9 / 24 |
+| id75a8 | 532 | 394 | 1 / 0 | 1 / 0 | 0 / 0 | 0 / 0 |
+
+**These are conservative subsets, not the runtime limits.** Guarded
+requires even K ≤65,536, 640 MiB estimated allocations, 128 MiB logical
+partials, input-address bound, no local split or adaptive schedule,
+explicit compatible traversal and 128/256 threads
+(`tools/eval10/strata.py:24–26,60–78`, `tools/perfwave9/panel_c.py:LIMITS`).
+Simple additionally requires FP16/BF16, MI 16×16×32 or 32×32×16,
+no subtile/alternate fixup, p≤8 and zero A/B hints
+(`shared/origami/include/origami/hardware.hpp:519–529`). Among id75a3
+simple rows, only 17/22 are singleton in both UID and problem across
+the two strata and they come from just 3/6 files. Do not pool defaults
+or 75a8 (same geometry for comparison, not attested on 75a8).
+
+**P6.2 refinement, before the expanded count.** `missing_control_word`
+above includes 354 id75a3 keys lacking `SupportCustomStaggerU`. This is
+*not* a USO failure. Generated kernels with this flag off leave the
+field at zero; others get the USO clamp (CS:1769–1774,2149–2168,7431–7453).
+Retain universal args, reject handwritten kernels, include both zero
+paths and keep the actual A/B hints: the F0 adapter carries them
+(`tools/graph_origami/backend.py:cache_hint,arguments`). Count the
+otherwise-simple, hint-inclusive frame with a per-file cap **before**
+any release draw. Same CPU-only contract: `python3 -B -m gfx950_11.supply
+--native --write --ledger --materialize`. No change to P1 or to prices.
+
+### P6.2 Native source envelope (use this frame, not P6.1)
+
+`graph/gfx950-11/native.json:by_directory` (`5ae45c272493…`),
+`tools/gfx950_11/supply.py:inspect,screen,describe`. Reproduce with
+`python3 -B -m gfx950_11.supply --native --materialize` (P0 environment).
+`~/pt-data/codex-gfx950-11/supply/native.jsonl` contains **guarded**
+source rows, not a panel. Match `candidates_sha256`, then restrict by
+directory and `frame=true`. Same hardware geometry throughout; do not
+combine PCI variants. No other device, release or price is assumed.
+
+**Reproducible pre-draw input.** The same command now also writes
+`supply/source-frame.jsonl` under the session data directory
+(`tools/gfx950_11/supply.py:population`, SHA-256
+`70e7b8ec5492474153c2b468d222b5733cb77d2b4ffa78a9b48c05535e5cf49e`).
+These are all 428 id75a3 joint singletons before any draw, 428 distinct
+numeric UIDs and problems over nine files. Each row includes the exact
+source digest, suffix-free one-file `logic_filter` for the `asm_full`
+root (`TL/create_library/run.py:1910–1922`), logic index and static
+model inputs. Do **not** use the YAML index as a runtime index. Split
+the 301 Hybrid + 5 StaticGrid tree and 99 + 23 parallel rows by
+actual packet assignment; a Hybrid label alone is not an admission.
+Sorted file counts: tree 1,6,7,11,22,25,234 and parallel 3,3,3,8,8,17,30,50.
+The 12/file cap therefore leaves at most 13 spare cases per stratum
+over the target. Losing two high-supply files can make 48 impossible.
+
+| L Equality | Modeled native p>1 tree / parallel | After P5a UID and problem cuts | Guarded | Frame | Singleton both | Cap 12/file/stratum |
+|---|---:|---:|---:|---:|---:|---:|
+| **id75a3** | **863 / 715** | **852 / 690** | **334 / 190** | **325 / 143** | **306 / 122** | **61 / 61** |
+| default | 713 / 804 | 697 / 775 | 244 / 203 | 231 / 141 | 214 / 121 | 55 / 62 |
+| id75a8 | 252 / 142 | 252 / 142 | 78 / 27 | 78 / 23 | 78 / 23 | 24 / 21 |
+
+**Cuts, id75a3.** 5,797 GA4 keys −351 batch/degenerate −3,868 outside
+the small-grid region. All remaining 1,578 pass the modeled static USO
+and budget test under the regenerated capabilities. Subtract 11/25
+exposed; first further refusals tree/parallel are K 3/185, allocation
+35/39, local split 315/41, adaptive 58/132, mapping 98/101 and workgroup
+9/2. The frame excludes a further 9/31 non-half and 0/16 p>8; **no**
+hint rewrite. Of its 325/143 rows, 322/135 unique UIDs and 320/138
+unique problems. Count multiplicity in the whole frame across *both*
+reductions; retain only multiplicity one in **both** UID and problem.
+Of the resulting 306/122, 11/34 have a non-writable zero, 20/25 have
+both A/B hints zero, 262/92 divide K steps evenly. Tree p=2/3/4/6:
+126/122/57/1; parallel p=4/5/6/7/8: 55/4/26/1/36. The largest files
+hold 234 of 306 and 50 of 122. The last column is the sum of capped
+file sizes over 7/8 files, **not** 122 certified kernels. An available
+workspace budget is not the measured workspace traffic.
+
+**Protected-dtype breakdown requested at 01:02 PST.** Join
+`ga4.json:point_files` to `native.json:by_directory.gfx950_id75a3.files`
+and `frame.{tree,parallel}.{files,singleton_files}` by source path.
+Counts are GA4 only, exact *keys*, L ABI. Tree/parallel ordering
+throughout. Mixed output types are separate. The comparison to K0
+does **not** rely on transferring a Double or complex ABI.
+
+| id75a3 Equality A/B → D | Keys | Modeled p>1 | Guarded | Frame | Joint singletons | Capped |
+|---|---:|---:|---:|---:|---:|---:|
+| BF16 → BF16 | 4,639 | 780/459 | 311/127 | 311/112 | 292/91 | 47/35 |
+| BF16 → FP32 | 5 | 2/0 | 1/0 | 1/0 | 1/0 | 1/0 |
+| FP16 → FP16 | 612 | 46/82 | 13/29 | 13/28 | 13/28 | 13/23 |
+| FP16 → FP32 | 59 | 3/27 | 0/3 | 0/3 | 0/3 | 0/3 |
+| FP32 → FP32 (XF32) | 482 | 32/147 | 9/31 | 0/0 | 0/0 | 0/0 |
+| All L | 5,797 | 863/715 | 334/190 | 325/143 | 306/122 | 61/61 |
+
+Of the other 3,363 keys, 764 FP32 and 2,599 OCP FP8-family keys
+are outside this ABI. Their raw small-grid counts are 59/204 and
+228/244, **not** admissions. No Double or complex keys here.
+
+### P6.3 Proposed phase-12 registration and decision rules (no draw)
+
+**Order and estimand.** First establish the workspace-removal path on
+gfx942. `eb49a94af80:notes/codex-sk11.md:K2a` reports 911 tree and 2,182
+parallel Double pairs inside the validation budget on gfx942, from
+**CPU** solves, not a timing. Transfer the *edit and test*, not its absolute time,
+dtype, bytes per partial, clock, fitted weights or win threshold. A
+gfx950 FP16/BF16 result would test a new population, not isolate a pure
+device effect. `graph/edits/codex-gfx950-11-removal.json` is a design
+record, not a registration. No evaluation seeds, held-out cases, labels
+or held-out prices here.
+
+1. **Sampling frame.** Freeze P6.2's source tree, checksums, id75a3
+   Equality only, `frame=true` and joint singletons. Build the union
+   of their files on masked compute, in short per-file chunks. Preserve
+   each ExactLogic choice, type/layout, LDs, epilogue, tile, DepthU,
+   hints and main code. Verify lookup precedence, serialized predicates,
+   both UID maps, occupancy, table hash, ELF text and metadata. If the
+   release does not actually bind that incumbent, refuse. Neither a
+   matching name nor a fallback solution suffices. No alternate kernel.
+2. **Disjointness.** Seed exclusions with `graph/gfx950-11/{exposed,ga4-exposed}.json`
+   (56 UIDs, 56 symbols, 56 bodies, 348 unique `gfx950|M|N|K|batch`
+   problems; P4 duplicates one). Add all other calibration, prior
+   registrations, pilot controls and attempted cases, using identity
+   manifests, **not labels**. Normalize numeric UIDs. Expand UID ↔ symbol
+   ↔ body ↔ zero-trimmed code aliases to a fixed point over all release
+   records, including defaults/overrides (extend `tools/detaxis/registry.py:expand`
+   with `eb49a94af80:tools/sk11/capture.py:54`). The supplement
+   `graph/gfx950-11/aliases.json:by_body` (`f60cb809542b…`) joins every
+   main to both forms: 53/56 hashes change after stripping trailing
+   zero bytes, with 56 distinct code hashes remaining. Regenerate from
+   both pinned images with `python3 -B -m gfx950_11.release aliases`
+   (`tools/gfx950_11/release.py:aliases`). Conservative exclusion only,
+   not a proof of equivalence. Exclude
+   every linked main and every blocked problem. Require global uniqueness
+   of main body, code, UID, symbol and problem in the two-stratum draw. Publish
+   closure counts and hashes; track helper image and symbol separately,
+   not as independent main observations. Missing identity → refuse.
+3. **CPU admission before the draw.** On each pinned UID use batch one,
+   USO1, SM target 0, queue OFF, GSU request and packed field 0. S has
+   256 MiB *available* and must resolve p>1; T has zero and must resolve
+   p=1. Each must pass the native query and `solve`, with immutable
+   main and assignment and with the actual flag, workspace and USO
+   capabilities. Compare normalized packets and launch order twice.
+   For L tiles require S grid Lp, T grid L, required bytes
+   `4·MT0·MT1·Lp → 0`. Tree: one main each; parallel: S main plus one
+   bound conversion, T tree main only. Verify the conversion's p, pointers,
+   grid and width too. No debug override. Null, dynamic or mixed grids,
+   occupancy floor, changed traversal, blocked code, unavailable backend
+   inputs or ABI gap → logged first refusal. These checks still require
+   an Equality packer and live probe: `tools/gfx950_11/sk.cpp:main` and
+   `price.py:ga4` prove the **integer tree controls only**.
+4. **Draw and lock.** Target **48 tree + 48 parallel**, cap 12 per
+   source file *per stratum* (61+61 possible at source). This is a
+   feasibility target, not a power calculation. The evaluator chooses
+   and commits independent sampling, order, repeat and inference seeds.
+   After CPU exclusions, discard any remaining non-singleton main
+   identities across both strata; round-robin nonempty files in seeded
+   hash order, one unused row per file per round, also hash-ordered
+   within file. Stop at target or exhaustion. Record assignment, p,
+   K-step divisibility, hints, dtype, layout, macro area and size class
+   as diagnostics, not alternative primaries. Freeze plan, exclusions,
+   jobs, hashes of packets, helpers and releases, and one quarter per
+   stratum (ceiling, seeded hash) for a fresh-process repeat. No swaps
+   or replacements. A stratum below 32 complete first passes or five
+   files is descriptive only. Report the full refusal/attrition ledger;
+   incomplete registered coverage cannot establish full-panel transfer.
+5. **Independent forecasts.** Before dispatch, freeze and push F0 and
+   zero per registered ID; evaluator checks origin bytes, hashes, registry
+   and methods and separately freezes the receipt. F0 is P2's native
+   `fixup` switch on both resolved endpoints with id75a0, not the
+   alternate row. Use explicit final grid, reduction, `parts=1` and
+   `sk_tiles=L` for this all-tile region. Never pass the parallel wire's
+   p as the region. `GE:417–475,570–589` bills tree `L(p−1)` partial
+   writes and equal reads over padded tiles; parallel `Lp` writes and
+   equal reads over logical output, plus modeled post work
+   (`shared/origami/src/origami/gemm.cpp:3357`). The P2 tree-only
+   traffic assertion must not be reused for parallel. Force no extra
+   service charge; Fp/F2/refill remain unavailable. Freeze any unsupported
+   endpoint as a refusal, never a zero. Original GA3 F0−zero and GA2
+   additions (F2+GA3)−F0 are **not testable** under the strict S→T
+   contract; do not relabel GA4 as either.
+6. **Node and timing prerequisites.** One idle, locked MI355X GPU on
+   one opaque node+bus, SPX/NPS1, 256 CU, 0x75a3, same driver/SDK,
+   power cap and clock telemetry throughout. Require a known SKU or a
+   separately approved Q1 hardware witness (P5); the P4 correctness
+   exception does not transfer. P5.2 found a 0.54 pp median floor on
+   separately excluded, pre-frozen controls; remeasure on the actual
+   dtype and launch path, never borrow this floor as a threshold.
+   One outstanding Slurm job, ≤10 minutes each;
+   pin every shard to this binding or refuse. Gate both arms untimed
+   and again in-suite (exact, repeated rows/columns, general and within-arm
+   repeats, including helper output), with runtime packet interposition.
+   No collection after a failed gate. Use 8 alternating ABBA/BAAB blocks,
+   4 warm and 48 hot per slot; all first passes before hash repeats on
+   the same GPU. Commit the label digest first; reveal only after all
+   peer freezes and replay the commitment (`afd09006678:notes/codex-eval11.md:E1,E9`,
+   `tools/perfwave9/trace.py:slots,validate`). No forecast by this session.
+7. **Magnitude.** For each stratum separately, `r=median_block(mean T /
+   mean S)` and `f=F0(T)/F0(S)`. Δcycles = F0(T)−F0(S); signed % =
+   `100(f−1)`; positive means slower. Primary = median of `|ln f−ln r|`
+   minus median of `|ln r|` on the same first passes, **not** the median
+   of paired differences. No effect-size filter. Use 10,000 paired body
+   bootstrap draws with replacement, recompute both medians, report
+   percentile 95% intervals. Require upper endpoint <0 **in both** for
+   a two-stratum transfer claim; no pooled rescue. Report leave-one-file-out
+   sensitivity and Spearman (undefined for constant forecasts). With
+   few source files the body interval is conditional on this frame.
+8. **Separate removal-sign test.** Score resolved cases against always
+   slower; report counts and fractions for both directions, unresolved
+   mass and gain precision (resolved faster / all predicted faster).
+   Compute the within-run A/A mirror floor and leave-own-out repeat
+   floor; effects below 3% also require a confirming above-floor repeat
+   (`tools/perfwave9/score.py:measure`, `tools/splitx/score.py:paired`,
+   `tools/eval10/score.py:resolve,paired,audit_method`). Compare paired
+   hit indicators by a one-sided exact discordant-pair test per stratum
+   against 1/2; F0 ties are not hits, no discordances means no evidence.
+   Report file sensitivity and S9.4 diagnostics separately. No threshold
+   fitting, no deployment rule and no selection by predicted speed.
+
+## P5. Exposed timing claim for steering (01:02 PST directive; request ack)
+
+**Question and early stop.** How large are A/A noise and the observed
+T/S changes on the five *already frozen and excluded* controls? Only
+`71b1e752ed3:graph/gfx950-11/prices.json` id75a0 vs zero, **no refit**.
+No registered panel, no profiler, no other device or trial. One Slurm
+allocation on the inventory node, exact bus, one GPU, one task, ≤10
+minutes, no other pending job. No timed retry. Cancel only this pending
+job if not allocated by December 18 03:30 PST. Refuse the whole job on
+hardware, freeze or artifact drift. A refused query, packet, correctness
+gate or incomplete trace gives **no number for that body**; retain other
+independently gated bodies, never replace or retry a failed one.
+
+**Hardware.** Require P4's binding, idle process and utilization checks
+and the D25d-style witness (`864ddfd758a:orchestration/slurm_worker.py:pci_fields,witnessed`):
+HIP/SMI bus agreement, sysfs `1002:75a3`, gfx950 MI355X, 256 CU,
+SPX/NPS1, 1,400 W, positive clocks, HIP and ROCm hashes as before.
+Require exact inventory GLOBAL COARSE GRAINED heap 301,973,504 KiB
+(`inventory/out/info:Agent gfx950/Pool 1`, SHA-256 `e9b730ad8829…`),
+sysfs VRAM in whole MiB from that heap through its 288 GiB ceiling.
+Record actual bytes, revision, power cap and clocks. Board SKU may be
+null under **this** witness. No change of clocks, no alternate host.
+
+**Payload.** Same host and code objects as P3 and P1b.3; no kernel
+build. Compile only an integer probe adapter from `tools/cover11/prepare.sh:abi2i`
+in that job, under both CPU masks before GPU work. Reuse the built
+`build-03` GradB probe unchanged. Use `gpu-lock.sh` + pinned Slurm
+worker `check_freeze,execute` and PTQ start/exit receipts. Both arms
+explicit by index; interpose complete normalized packet, launch counts
+and worker geometry. `ga4-37` null and `ga4-49` removal each compare
+S=256 MiB available vs T=zero, static and USO1. `p5-0,1,3` compare
+their own S and T as P4. No queue. First run untimed four-pattern
+gates on both arms of every body; only passing bodies enter timing,
+with gates repeated before every measured pair. No timed validation
+inside the event window. For each body, use **both** explicit S/S and
+S/T, eight ABBA/BAAB blocks × four slots × (4 warm + 48 hot), short
+idle gaps; all first passes, then one fresh-process repeat. Reuse
+`tools/perfwave9/trace.py:validate,slots` and `score.py:measure`;
+P6.3 ratios, floor per pass = max of both within-pair mirror floors
+and absolute S/S shift, report both passes and sample SD of the two
+S/T changes. Above-SD differences require human review, not deployment
+(`projects/hipblaslt/harness/PROFILING.md:Comparable results`).
+
+```sh
+# P0 environment and private PT_SLURM_HOST. After ack, plan + registry
+# + tools committed and pushed before submit; no running from dirty pins.
+python3 -B -m gfx950_11.noise plan --write
+orchestration/bin/ptq freeze graph/gfx950-11/noise-plan.json
+# commit and push
+orchestration/bin/ptq check-frozen graph/gfx950-11/prices.json
+orchestration/bin/ptq check-frozen graph/gfx950-11/noise-plan.json
+bash tools/gfx950_11/noise.sh submit
+bash tools/gfx950_11/noise.sh status
+bash tools/gfx950_11/noise.sh fetch
+python3 -B -m gfx950_11.noise audit --write --ledger
+```
+
+### P5.1 Pre-dispatch checks (CPU only)
+
+**Verified transport, not a measured result.** The optional GA4 probe
+must carry *available* bytes twice. The query reads the algorithm's
+limit, returning *required* bytes (`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp:9608,9664`;
+client precedent `projects/hipblaslt/clients/common/include/testing_matmul.hpp:6363`).
+Initialization takes the instance limit and requires a pointer for
+nonzero budget (`projects/hipblaslt/library/src/amd_detail/hipblaslt-ext.cpp:949,1001–1018`;
+`tensile_host.cpp:7796–7798`). Therefore even the S arm of the **null**
+case has a real workspace pointer, despite zero required bytes. Setting
+the instance limit from required bytes would silently erase the edit.
+
+`tools/gfx950_11/noise.py:adapter,sk_commands,cases` patches the pinned
+`tools/cover11/prepare.sh:abi2i` probe, not a kernel. The adapter
+(`tools/gfx950_11/static-i8.patch:Packet::bind,Arm`) only permits static
+single-main int8 packets and by-index lookup. It maps Q and L to S, W
+to T; flags at byte 64, workspace 104, D/C 112/120, same normalization
+as `tools/gfx950_11/sk_packets.py:check_words`. The GradB binary is
+P4's: Q and W carry S and T on S/T, two copies of S on S/S. The A/A
+arms are independently initialized. `noise.py:helper_bodies` binds the
+two conversion symbols to byte ranges of the pinned helper image, not
+to independent observations. `noise_compute.py:admit,sample,run` takes
+idle clock/cap samples before each fresh process and after the last,
+**not** in-kernel clock readings. `noise_audit.py:proof,verify_windows,replay`
+checks the PTQ bracket, order, two-second gaps, launch traces and
+repeat completeness. `bash tools/gfx950_11/cpu.sh test`: 29 tests,
+including synthetic traces, the public P4 trace and a byte-drift negative
+test for the staged Q1 manifest. No timing or live call in these checks.
+
+**01:23 PST ack, P5 frozen before submission.** Exact plan and exposure
+supplement `graph/gfx950-11/noise-plan.json:cases,helpers,files`, SHA-256
+`edeace9cc3404fe285f1af802b0d247d73894d0c191087d7a4dab249ecbf3a37`. Five main identities, all
+already in the two excluded releases, plus the two named conversion
+bodies (p5-0/1 share one, p5-3 uses the other); no resampling. PTQ
+checks both files including unchanged P2 (`71b1e752ed3`). One job only,
+with the witness, abort conditions and 03:30 allocation cutoff above.
+
+### P5.2 Measured on MI355X — exposed controls only, no fit
+
+**Five complete; no refusals, retries or replacements.** One allocation,
+one locked GPU, plan `cae1e1dc121` after price freeze `71b1e752ed3`.
+`graph/gfx950-11/noise-traces.json:proof,records` (`201ef379f817…`)
+retains all 25 checked probe streams, not just winning slots.
+`graph/gfx950-11/noise.json:proof,rows` (`7113a7bd49af…`) gives the
+per-pass results, and `graph/edits/codex-gfx950-11-noise.json:cases`
+attaches both measurements to the unchanged graph paths. All four
+patterns passed for both arms in every process; 5 untimed gates, then
+10 first and 10 repeat processes. Runtime normalized packets and launch
+counts match the frozen CPU commands. One GA4 main per arm, no helper;
+GA2 S one main, T same main plus conversion. Q/L and Q/W are transport
+labels, not selection. No profiling, tuning, other device or held-out
+labels. Exclude **both entire files**, including every P5 main, and
+track the two helper bodies separately (`noise-plan.json:helpers`).
+
+**Observed first, then comparison.** Percentage changes are median block
+ratios minus one, times 100; positive = slower. Floors and SD are
+percentage points. SD here is the sample SD of the **two** S/T changes,
+not the within-pass SD of eight blocks (`tools/gfx950_11/noise_audit.py:replay,summarize`,
+`tools/perfwave9/score.py:measure`, `tools/splitx/score.py:paired`).
+
+| Body | S/S first / repeat (%) | S/T first / repeat (%) | Floor first / repeat | SD |
+|---|---:|---:|---:|---:|
+| ga4-37 null | +0.0740 / −0.0969 | +0.0830 / −0.3677 | 0.5455 / 0.6376 | 0.3187 |
+| **ga4-49 4→1** | +1.3378 / −0.0022 | **+134.0078 / +134.1828** | **1.3378 / 0.2912** | **0.1237** |
+| p5-0 1→2 | −0.1304 / +0.0888 | +58.9941 / +59.1327 | 0.4276 / 0.8389 | 0.0980 |
+| p5-1 1→2 | −0.1184 / −0.1938 | +62.8515 / +62.8536 | 0.3320 / 0.8532 | 0.0015 |
+| p5-3 1→2 | +0.0697 / +0.1828 | +83.9945 / +83.5395 | 0.5389 / 0.2793 | 0.3218 |
+
+| Body | S → T first-pass medians (µs) | F0 id75a0 (%) | F0 − observed (pp) | Zero − observed (pp) |
+|---|---:|---:|---:|---:|
+| ga4-37 | 4.512 → 4.519 | 0 | −0.0830 | −0.0830 |
+| ga4-49 | 18.439 → 43.196 | +76.3102 | −57.6976 | −134.0078 |
+| p5-0 | 4.477 → 7.114 | +19.9226 | −39.0715 | −58.9941 |
+| p5-1 | 4.399 → 7.157 | +24.2435 | −38.6079 | −62.8515 |
+| p5-3 | 3.862 → 7.107 | +22.2231 | −61.7714 | −83.9945 |
+
+Separate arm medians are illustrative; their ratio need not equal the
+median of block ratios. `noise.json:rows.*.first.st,repeat.st` and
+`prices.json:rows.*.F0.id75a0` show that F0 is closer than zero for
+each non-null change on both passes, but **understates all four**.
+The null flips sign and stays inside both floors. Both passes on all
+non-null changes clear their own floors and the two-pass SD. The null's
+repeat also exceeds one SD despite being inside its floor. Flag for human
+review per `projects/hipblaslt/harness/PROFILING.md:Comparable results`;
+no inference or deployment. These are five disclosed cases, one integer
+tree removal and no parallel GA4. They cannot validate a half-precision
+transfer, rank candidates or distinguish F0 sign from always slower.
+
+**Admission and uncertainty.** `noise.json:proof` binds the inventory
+node and bus, MI355X, 256 CU, SPX/NPS1, 1,400 W, HIP 70226015, ROCm
+7.2.0, null board SKU, sysfs `1002:75a3` rev 00, 309,220,868,096 VRAM
+bytes, and the exact heap above. Pre-process idle SCLK 157–158 MHz,
+MCLK 2,000 MHz, final 157/2,000 (`noise-traces.json:records.*.*.card`).
+No clock controls or loaded-clock claim. No S/T host submission time
+reached its event time for either GA4 case; the maximum host/event
+ratio for ga4-49 was 0.182. Two of the 192 GradB S/T slots reached it
+(one each p5-1 repeat and p5-3 first). Short helper-bearing times may
+include submission effects; no slot dropped and no causal correction.
+The two-pass SD is imprecise. Across ten floors, median 0.5422 pp,
+range 0.2793–1.3378 pp, not an Equality or FP16/BF16 noise model.
+
+**Capacity estimate, not a reservation.** PTQ span 66.95 s including
+gaps, 25 processes, minimum between-process gap 2.346 s
+(`noise.json:proof.windows`). Compute wall-clock stamps run ahead of
+the workstation (the compute exit says 09:33 UTC on December 18 while
+the workstation saw it by 01:29:34 PST); use differences **within**
+one clock only. Ordering follows pushed freeze → staged hash check →
+PTQ start → probes → PTQ exit, not absolute cross-host timestamps.
+For 96 first passes and 24 repeats, allow 96 untimed gates plus
+2 × 120 fresh S/S and S/T processes. At this pilot rate, 336 processes
+would cost about 900 s before build and setup. Budget at least three
+short sequential timing allocations on the **same** opaque device,
+separate from masked builds. Reassess on the intended dtype and
+workspace path before freezing shards. No phase-12 jobs submitted.
+
+**Public replay, no device or private logs.** From the P0 environment:
+`python3 -B -m unittest gfx950_11.test_noise.Calibration.test_public_trace_replay`
+regenerates the summary and graph edit from the 25 published streams;
+`test_public_trace_rejects_relabelled_packet_or_missing_repeat` checks
+the negative cases. Full `python3 -B -m gfx950_11.noise audit` additionally
+checks the private staged artifacts and PTQ ledger against the pushed
+commit; byte-for-byte replay passed. This is not a second timing run.

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools:tools/demand python3 -B -m gfx950_11.release build-NN [--write --ledger]"""
+"""Usage: PYTHONPATH=tools:tools/demand python3 -B -m gfx950_11.release build-NN|aliases [--write --ledger]"""
 
 import argparse
 from collections import Counter
 from math import prod
+from pathlib import Path
 import re
 import subprocess
+from tempfile import TemporaryDirectory
 
-from codex_review_library import LLVM
+from codex_review_library import LLVM, unbundle
 from cover11 import inventory, wire
 from gfx950_11 import census, pack
 from graph_origami.evidence import ROOT, encode, git, parse, require, sha, unique
@@ -21,6 +23,7 @@ from usotail.registry import object_table
 
 STACK = '18690473d08b6db1a447c3fd026b179f5013c3af'
 EXPOSURE = census.OUT / 'exposed.json'
+ALIASES = census.OUT / 'aliases.json'
 PLAN = census.OUT / 'packets.json'
 BUILD = census.OUT / 'build.json'
 
@@ -169,12 +172,45 @@ def artifacts(output):
     return build, exposure, frame
 
 
+def aliases():
+    """Join both exposed ELF images to their P2 identities, without changing the frozen records."""
+    from gfx950_11 import sk_packets
+
+    records, sources = {}, {}
+    for job, path in (('build-03', EXPOSURE), ('ga4-01', sk_packets.EXPOSURE)):
+        image, = (census.DATA / 'jobs' / job / 'out/tables').glob('*.co')
+        digest = sha(image.read_bytes())
+        sources[path.name] = sha(path.read_bytes())
+        exposed = unique((item['symbol'], item) for item in parse(path.read_bytes())['identities'])
+        with TemporaryDirectory() as folder:
+            bodies = unbundle(image, 950, Path(folder))
+        for name, content in bodies.items():
+            symbol = sha(name.encode())
+            item = exposed.pop(symbol)
+            body = sha(content)
+            require(content and item['body'] == body and item['code_object'] == digest and body not in records,
+                    'image or body drift')
+            code = content.rstrip(b'\0')
+            records[body] = dict(code=sha(code), symbol=symbol, numeric_uid=item['numeric_uid'],
+                                 trailing_zeros=len(content) - len(code))
+        require(not exposed, 'missing exposed body')
+    return dict(schema='gfx950-11/aliases/1', sources=sources, by_body=records,
+                scope='Main exclusions: union on any UID, symbol, full body or zero-trimmed code to fixed point.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('job')
     parser.add_argument('--write', action='store_true')
     parser.add_argument('--ledger', action='store_true')
     args = parser.parse_args()
+    if args.job == 'aliases':
+        result = aliases()
+        panel.save(ALIASES, encode(result), args.write)
+        print(sha(ALIASES.read_bytes()), len(result['by_body']), 'main exposure aliases')
+        if args.ledger:
+            census.ledger('aliases', ALIASES, 'Both releases, full and zero-trimmed main code hashes')
+        return
     require(re.fullmatch('build-[0-9]{2}', args.job), 'not a filtered build')
     products = artifacts(census.DATA / 'jobs' / args.job / 'out')
     for path, value in zip((BUILD, EXPOSURE, PLAN), products):

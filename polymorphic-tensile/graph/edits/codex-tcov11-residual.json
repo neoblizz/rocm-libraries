@@ -1,0 +1,19 @@
+{
+  "schema": "cover11/guard/1",
+  "id": "codex-tcov11-residual",
+  "status": "source and exposure audit; no fresh split under frozen interface",
+  "regime": "gfx942 304 CU; residual ExactLogic files after L7, excluding X3f/X3s",
+  "nodes": ["ProblemType", "WorkAssignment", "GlobalSplitU", "USO", "GRID_FILL", "PARTIAL_BYTES", "TIME"],
+  "edges": ["perf:SummationSplit->GRID_FILL", "perf:GRID_FILL->TIME", "perf:PARTIAL_BYTES->TIME"],
+  "structural_changes": [],
+  "ops": [
+    {"op": "guard on the key's own serialized ABI, editable static split and allowed launch"},
+    {"op": "reject historical UID, symbol, ELF body or problem aliases before predicting"},
+    {"op": "do not replace a missing incumbent or bypass the split guard"}
+  ],
+  "graph_path": "ExactLogic -> bound static incumbent -> fresh identity (none) -> protected S/T GSU change -> grid and workspace -> TIME",
+  "predicted_delta": {"rule": "Origami(T) - Origami(S) only for admissible endpoints; absent is not zero", "edit": null},
+  "measured_delta": null,
+  "counts": {"files": 210, "keys": 343620, "serialized_files": 4, "legal_keys_before_history": 26, "fresh_keys": 0},
+  "evidence": ["graph/codex-tcov11/residual-census.json:files,totals,evidence", "tools/tcov11/audit.py:check_release"]
+}

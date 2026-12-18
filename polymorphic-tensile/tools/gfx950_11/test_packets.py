@@ -9,6 +9,18 @@ from graph_origami.evidence import parse, sha
 
 
 class Packets(unittest.TestCase):
+    def test_main_aliases_cover_both_releases(self):
+        table = parse(release.ALIASES.read_bytes())
+        aliases = deepcopy(table['by_body'])
+        for path in (release.EXPOSURE, sk_packets.EXPOSURE):
+            self.assertEqual(table['sources'][path.name], sha(path.read_bytes()))
+            for item in parse(path.read_bytes())['identities']:
+                record = aliases.pop(item['body'])
+                self.assertEqual(record['symbol'], item['symbol'])
+                self.assertEqual(record['numeric_uid'], item['numeric_uid'])
+                self.assertEqual(record['code'] == item['body'], record['trailing_zeros'] == 0)
+        self.assertFalse(aliases)
+
     def test_exclusions(self):
         for module, count, keys in ((release, 6, 6), (sk_packets, 50, 343)):
             excluded = parse(module.EXPOSURE.read_bytes())

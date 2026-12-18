@@ -1,8 +1,8 @@
 Phase: BUILD
-Done: K6 01:53 ACK, evaluator E98 and review R91 noted. Added R91 roster and blind-gate guards. 27 focused tests; seven K1–K6 CPU replays match without pricing.
-Next: Integrate current project base preserving ledgers. Check evaluator registration, disjointness and blind admission, publish only K4 projection with ptq.
+Done: K6 ACK, E98/R91 noted. Merged project base df34e2249c6 preserving all 1,711 records and 94 freeze entries. 27 focused tests; seven CPU replays without pricing.
+Next: Verify evaluator registration, disjointness and blind admission. Only project the original K4 bill onto registered IDs, with ptq witness.
 Blockers: Evaluator owns registration and gate. No hint repair or model change; no labels.
-Last-updated: 2026-12-18T01:58:02-08:00
+Last-updated: 2026-12-18T01:58:30-08:00
 
 Summary:
 K6 accepted 01:53. K8 handoff to eval11. No lanes claimed here.

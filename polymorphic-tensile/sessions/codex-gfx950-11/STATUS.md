@@ -1,11 +1,13 @@
-Phase: RESEARCH
-Done: S21, D22a, 00:16, 00:33 P1b acknowledged. Inventory, P1/P1b, both masked builds, full exposure and five deterministic P2 prices. Thirteen tests passed.
-Next: P6 Equality removal screen and plan. See P4 contract for one untimed exposed control, not authorized yet.
-Blockers: No explicit GA3 or stored -1. No scored panel. Q1 SKU N/A; steering forbids timing. No dispatch without new ack.
-Last-updated: 2026-12-18T00:44:45-08:00
+Phase: DONE
+Done: S21, D22a, 00:16/33/53 and 01:02/23 steering acknowledged. P1–6 pushed: census, inventory, builds, CPU solves, prices 71b1e752ed3, live gate, exposed P5 plan cae1e1dc121 and results d33df07f185, P6 design and exclusions. See notes/codex-gfx950-11.md.
+33 focused tests passed; ptgate smoke 37 suites/1,083 tests passed in 140 s. Both PTQ freezes, public and private replays, git diff --check and base 18690473d08 verified.
+pt/codex-gfx950-11 tip=43164304eb9 contains_old_base=no host_hits_in_history=0
+Next: Phase-12 evaluator owns seeds and pre-registration after Equality release, disjointness, packet and bitwise gates. No jobs outstanding.
+Blockers: None for P5a. No strict auto-GSU or GA3 supply. Fp, F2 and F2+GA3 lack independent gfx950 tariffs.
+Last-updated: 2026-12-18T01:39:33-08:00
 
 Summary:
-P1b ga4-01: six CPU solves matched; zero GSU word, one main. Two independent witnesses.
-K=8192 saw 16→4 groups, 4→1 parts, 262144→0 bytes. K=128 null. No live GPU or timing.
-P2 F0 id75a0: GA4 removal +76.31%, null 0; GA2 additions +19.92 to +24.24%. Fp/F2/refill absent.
-Steering: please ack P4 (notes) or decline; one untimed exposed GA2 p5-3 gate, SKU null.
+P5 ga4-49 4→1 removal +134.01/+134.18% vs frozen F0 +76.31%; SD 0.124 pp, floors 1.338/0.291.
+ga4-37 null within noise; GA2 +58.99 to +83.99% first. F0 understated all four non-null costs.
+5/5 exposed controls passed both runs; median floor 0.542 pp. No held-out claim or refit.
+P6 id75a3: 306/122 tree/parallel source singletons, 61/61 capped. Target 48+48 after binary gates.
