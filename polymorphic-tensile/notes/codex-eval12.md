@@ -875,3 +875,11 @@ the extension, and `tools/tcov11/mixed.py:identity` checks the storage
 and MAC contract. No relabeling or implied zero price. Thus this file
 is a CPU-predicate survivor but not eligible for an end-to-end P1 run.
 Next publish both fields and explicit rejection evidence for **all 716**.
+
+## E34. Exposed DR trace commitment only
+
+**Steering/review-13:** E32 commands from `3e643592217`,
+`graph/eval12/dr-commitment.json` SHA-256 of the first-pass-only trace
+`027b175fb064b88a24982b140da3764ae5ddf72d5c0469bdb5f6675c6eb38292`.
+This receipt does not open, change or reveal any held-out labels.
+Next E32 reveal after this push. No additional timing queued.

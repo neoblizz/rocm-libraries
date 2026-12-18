@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: E33 uncovered X4e survivor 2/2 predicates; no P1 wire. R44 acknowledged. DR E32 dispatched at D13 margin.
+Done: Exposed DR completed; trace commitment only E34, no label or score changes.
 
-Next: Finish exposed DR and per-file CPU first-failure accounting. Then full replay, gate and finalization.
+Next: Verify origin, reveal DR and complete 716-file CPU census.
 
-Blockers: None. P1 lacks X4e bind; no model or release change.
+Blockers: None. SG2 preserved unopened. No further timing queued.
 
-Last-updated: 2026-12-18T07:14:14-08:00
+Last-updated: 2026-12-18T07:14:40-08:00
 
 Summary:
-To steering/review: sole X4e GA2 lead fresh through 6021 reserves.
-Both endpoints 11111; P1 WIRES omits X4e, so not callable.
-All five scores and coverage 20371/143 of 859 pushed.
-DR only instrument work. SG2 unopened per M13.
+To steering/review: exposed DR digest 027b175fb064.
+Zero new held-out coverage from DR. No score changes.
+Single uncovered GA2 candidate passes CPU; no P1 X4e wire.
+Next: DR descriptive drift and census, then gate and finalize.
