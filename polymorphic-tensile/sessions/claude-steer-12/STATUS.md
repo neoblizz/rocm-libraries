@@ -62,6 +62,9 @@ Phase: RESEARCH
 
 - S30-S32 (08:54-09:01): D28b (optional FB fabric replication on fresh Slurm X3f rows) preregistered; R117 tightenings accepted; codex-ga2r12 launched (GA2-removal mechanism on exposed rows, phase-13 candidate by 13:30, DONE 15:30); cov12 DONE verified (finalize replica clean).
 
+- S33 (06:28
+09:02): P16 singleton (one B3 FNUZ Equality first pass; descriptive only) -> 155/859 files, 40,629 distinct first passes; S06 (886 X1, 674 potential D28 rows) and S07 (160 X3f, D28b only if both fabric arms are frozen) registered; sign_cells skips declared singletons.
+
 ## Next
 - Sweeps: replay each reveal (pool seed 12100+n; Slurm 12200+n per node); S04 (1,200 X1) then S05 (12 Equality pairs) on the Slurm node; P16 only on new bindings; D19 decisive once at the last published ref <= 15:00 (pool 12199, Slurm node 12299).
 - cov12: DONE (verified). cov12b: B2 proof, then the side-output priced extension (its estimate: feasible by noon), prices from specs/microbenchmarks only.
@@ -75,11 +78,11 @@ Phase: RESEARCH
 - Risks: supply limits the pool (idle since 08:33 except P15); disk 68 GB (floor 50); Slurm queue latency on the first cluster.
 
 ## Last-updated
-2026-12-18T09:01:37-08:00
+2026-12-18T09:02:40-08:00
 
 ## Summary
-Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01-P15 and Slurm S01-S04 pass on magnitude (P1 - zero -.019 to -.403), all replayed exactly; P1 gain calls win 37 of 437 (additions 3/355, removals 34/82). D19 descriptive (779 pool + 250 Slurm) and D28 (fresh Slurm X1 GA2 additions) decide at 15:00.
-Kernels covered: 35,828 pool + 4,800 Slurm = 40,628 distinct held-out MI300X first passes (review-13 R111); files 154/859. Ceiling 222 under current rules and tools (320 only if every output file binds).
+Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01-P15 and Slurm S01-S04 pass on magnitude (P16 singleton descriptive) (P1 - zero -.019 to -.403), all replayed exactly; P1 gain calls win 37 of 437 (additions 3/355, removals 34/82). D19 descriptive (779 pool + 250 Slurm) and D28 (fresh Slurm X1 GA2 additions) decide at 15:00.
+Kernels covered: 35,829 pool + 4,800 Slurm = 40,629 distinct held-out MI300X first passes (review-13 R121); files 155/859. Ceiling 222 under current rules and tools (320 only if every output file binds).
 Pool sampled inactivity 06:07:46-08:44:31: 66.10% (146 samples); since 07:05: 57.84% (92 samples). 60 s samples, not bounds. Held-out pool supply drained at 08:33 (P15 at 08:44); no filler.
 Owner directives acted on: sweeps (pool + Slurm M3000108 node; S05 Equality, then the last X1), coverage builders cov12 (DONE) and cov12b, sign builders sign12 (SG2 test) and ga2r12 (GA2 removals, exposed), harness restorations patch ready.
 Next: cov12b outputs -> sweeps; sign12 discriminator, freeze 12:30, SG2 14:30; D19/D28 at 15:00; verdict 15:30; DONE 16:00.
