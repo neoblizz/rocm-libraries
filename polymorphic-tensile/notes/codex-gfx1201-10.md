@@ -282,6 +282,49 @@ and mirrored positions, formed geometric means and log ratios, and recomputed al
 the 80-pair between term, 264 classifications, sign/gain counts, midranks and the paired bootstrap.
 Maximum absolute discrepancy in log labels, floors, gap and limits <1.1×10⁻¹⁵.
 
+## Third test — skipped traversal arithmetic (S18)
+
+**H/D.** S8's WGM finding suggested a different, testable setup-cost edge. This is a new
+hypothesis after observing S8, **not** a revision of either primary, another shot at serial L2,
+or a claim about what caused S8. Is bypassing the positive WGM path worth the vector issue work
+it saves? Use a new set of natural, single-start bodies. No K-start variation in either arm; tile
+order and hence locality still change. A positive test would validate a **predictor of the combined
+change**, not isolate the causal cost of the arithmetic. No change to the product series.
+
+**V. Population.** `T/single.py:exclusions,classify,sample,register` and `G/single/inventory.json`
+rescreen the identical release at `5e50efffefb` including all 264 S8 bodies. Zero intersections
+on the five identities. Within the same work and ABI limits only three unexposed multi-start
+bodies remain. Of 319 eligible single-start keys, 143 distinct bodies, take one key per body by
+minimum seeded hash and draw 96 round-robin by stratum before pricing. Covers 21 strata; leave
+47 out. All 96 have effective stagger zero. The WGM packet probe is unchanged from S8.
+
+**V/H. Path and price.** `T/issue_decode.py:target,window,decode,proofs` checks linked device
+bytes against disassembly, follows the signed low-16-bit `>1` / `>=0` branch targets from the
+encoded displacements, and rejects other predicates or unknown positive-path instructions.
+`G/single/paths.jsonl` records relative offsets, window hashes and opcode counts. All 96 have
+**33** vector instructions in the positive block, including three reciprocal instructions;
+WGM 1 jumps past the block. This is a static path count, not a measured latency.
+
+**D.** `T/issue/estimate.cpp` is an offline Origami extension built like `tools/graph_origami/observer`.
+For each endpoint use stock `compute_total_latency` plus
+`num_timesteps × ceil(waves / SIMDs_per_CU) × VALU_cycles_per_instruction × positive_path_slots`.
+The last factor is 33 for +8, zero for +1. Use the native timetable, per-CU issue convention and
+rates (`shared/origami/src/origami/gemm.cpp:2413–2425,3475–3491`,
+`shared/origami/include/origami/hardware.hpp:simds_per_cu,valu_cycles_per_instruction`). Assume
+unit issue even for FP64, reciprocal and lane reads, fully exposed each step; no dependency, wait,
+mask, scalar or cache corrections. This deliberately tests the simplest issue model, **not**
+a cycle-accurate simulation or a bound on latency. No fitted constant or change to serial L2.
+
+**D.** [Frozen rule](../graph/edits/codex-gfx1201-10-single-freeze.json) and `G/single/predictions.jsonl`.
+Every issue prediction is a gain, −.019912 to −.003038 log, median −.005075. Primary: issue
+vs zero on all 96 primary log ratios, same difference of medians, 10,000 paired draws and seed
+1217, pass only with complete acceptance and upper 95% limit <0. **Secondary:** compare with
+broadcasting the median of the 96 *unlabeled predictions*, since a uniform negative call may be
+just as good. Also stock, traffic and serial L2. Repeat the full panel in UID-hash order after
+the primary barrier. Use the first 32 hash-ordered pairs for the between term and all 96 for
+confirmation. No pooling, substitution, retries or promotion. Same S9.3/S9.4 rules and three-cycle
+protocol, including identical D and the clone. `T/issue_predict.py:freeze`, `T/issue_run.py:inputs`.
+
 ## Before timing — gfx1201
 
 **H.** If lower-level traffic is on the critical path even when L2 takes longer, exposing its service time

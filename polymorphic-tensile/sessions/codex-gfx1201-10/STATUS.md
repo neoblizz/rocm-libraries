@@ -1,4 +1,4 @@
-Phase: RESEARCH
+Phase: BENCH
 
 Done
 - Reviewed S9, prior harnesses, branch guidance and handoffs. Base smoke: 751 tests, 0 failed.
@@ -24,17 +24,18 @@ Done
 - S8 WGM finished 18:10:10 PST: 264 primaries and 89 replicas, 30 clean batches, 38,124 slots. All 353 transcripts and 90 snapshots match. Independent raw reconstruction and 10k draws reproduced all classifications and the interval within 1.1e-15. Scores, ledger and measured graph edit replayed.
 - WGM negative: median error .024048 serial vs .023605 zero/stock, gap +.000444 [−.001322,+.003757]. 5/12 signs, rho .196. 1/69 predicted gains won and none of 9 above two floors resolved. No S9.4 candidates. No extra GPU work requested.
 - S18 acknowledged: result 5e50efffefb and chronology independently reproduced. Keep serial opt-in. Documented traversal-aware L2 traffic for phase 11. CPU closure means borrowed caps and a gfx1250 host mock only, no Origami gfx1260 row or target price. All replays match; 24 focused, 14 TDM and 775 smoke tests passed (31 suites).
+- S18 test chosen: fresh 96/143 single-start bodies, 21 strata. Static disassembly shows 33 vector instructions skipped by WGM 1. Separate offline Origami issue edge, no fitted coefficient or product change. Median forecast −.005075 log. One primary vs zero; flat median forecast as secondary. Same checked probe; all 96 repeated, first 32 hash pairs for between. No device results on this panel yet.
 
 Next
-- S18: check the remaining disjoint single-start population and an unfitted, separable traversal-edge hypothesis. Freeze by 19:15 only if testable; score by 20:45. No repeat for GPU occupancy alone. History and DONE by 21:30.
+- Run 96 untimed admissions; push packet release before 19:15. Time and score 192 jobs by 20:45. Refresh smoke and finalize history by 21:30.
 
 Blockers
 - None identified.
 
-Last-updated: 2026-12-17T18:16:51-08:00
+Last-updated: 2026-12-17T18:25:11-08:00
 
 Summary:
 Strict .014692 vs .015069 zero; 22→23 resolutions, 14 clear twice.
 WGM f4bd05ae473: all 353 pass. Error gap +.000444 [−.001322,+.003757].
 WGM 5/12 signs, rho .196; 1/69 predicted gains. No S9.4 edit on either panel.
-S18: investigating an independent third test. Mock only on gfx1260; no price.
+S18: third test is 96 fresh WGM paths, skip 33 vector ops. No timings yet.
