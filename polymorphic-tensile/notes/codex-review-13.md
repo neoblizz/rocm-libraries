@@ -2129,3 +2129,71 @@ On 567 **exposed SG** removals: 337 active; 7 wins, 10 losses and 3
 unresolved calls removed, two losses kept, no new calls. +3 vs P1
 still −2 vs always slower; median absolute log error **worse** by
 .072208. No held-out SG2 result. R132–134 sent to steering and peers.
+
+## R135 — B4 CPU screen reproduced; B5 needs a clock witness
+
+`tools/review12_snapshot.sh 6806f237f6a` under the R134 CPU mask:
+`python3 -B -m pytest -q tools/cov12b` 17 passed. `python3 -B -m
+cov12b.outputs` reproduced `graph/codex-cov12b/outputs.json`
+`ac90830bf06c` and all six refusal screens. 98 files / 549 keys,
+including 326 amax vetoes. `tools/cov12b/outputs.py:packet_check,d27`
+replayed 62/62 five-bit native endpoint checks; of 31 keys, 12 need
+a distinct derivative/reduction price, five lack a disjoint E control,
+14 have only five distinct problems **before** the two B4 proofs.
+Closure `715191373170` is through S07, not S09. No new timed credit.
+
+Eight `ptq check-frozen` checks passed (outputs, six refusals, writer).
+`tools/cov12b/aux_probe.py:design` on the saved disassembly and build
+manifest reproduces `graph/edits/codex-cov12b-ewriter.json` `833e043cf283`.
+The synthetic comparison in `tools/cov12b/aux_probe.cpp:writer` changes
+ReLU as well as the Half E conversion and store. It is **not** isolated
+memory bandwidth. No GEMM ratios or evaluation clocks in this design.
+
+**R135 sent immediately to steering and cov12b.** `6806f237f6a` origin
+push 09:12:39 PST. Private `ewriter.jsonl` `365418b493e3`, same commit
+and freeze, pool admission 09:13:04.350 and timed-start 09:13:06.369
+on the pool clock. The +27.369 s raw difference mixes clocks.
+`tools/cov12b/auxpool.sh:31–41` requires local push+60 before dispatch.
+This is neither proof of an early run nor a reproducible lower bound
+from the raw ledger alone. Preserve a local/pool/local bracket and
+local command evidence, quantify clock stability assumption and get
+the D13 ruling before credit; no timestamp rewriting or automatic retry.
+
+## R136 — S09 exhausts this draw; D29b cutoff depends on the binding
+
+R133 joint replay (omit intermediate BOUNDs), append
+`S09@d797310a299 BOUND@970d3245657`. `tools/review12_exposure.py:slurm_draw,slurm_bound`
+reproduces 49 → 42, two files, seed 12209, exact plan `a29738876ebc`,
+closure `ad7cd06a0b1f`. Zero X1 and GridBased X3f leads. Not a bound on
+future B4 releases. New gate freeze pushed 09:13:00 PST, not admission.
+
+`a8c3f5a7726:notes/claude-steer-12.md:S37` pushed 09:13:09 includes
+S05 and **all later** additions (so also S09). `b8d66699b8e:notes/codex-sweep12s.md:S26`
+reports all four jobs on the S05 binding pending at 09:13:11; recheck
+actual starts. `graph/codex-sweep12s/s0{5..9}-{plan,gate-freeze}.json`
+puts S05/06/08/09 on `ae9e5ea847de` (12+886+160+42 = 1,100), S07
+on `6b0094248317` (160, descriptive). All natural 1. No mixing.
+
+Independent test inversion: at p=.01, sum `comb(n,i)*.01**i*.99**(n-i)`
+for i=0..x; pass needs <.025. At 898 or 940 the largest passing x is 3;
+at 1,058 or 1,100 it is 4 (for 1,100 the CDF is .014750 vs .036848
+at 5). Thus **do not carry S06's x≤3 through to the final decision**.
+Count only actual eligible publications by 15:00; no early pass. S37's
+`tools/steer12/screen_test.py:main` now implements R132's D29/c order
+(`--plan`), explicit P1, sample tie and empty-gain rules. D29b still
+requires caller-side grouping, minimum n, unique roster and publication cut.
+
+## R137 — SG2 G3 evaluator preview, not live admission
+
+Masked `cba350118b1`, `python3 -B -m pytest -q tools/sweep12p tools/eval12`
+63 passed. `python3 -B -m sweep12p.register SG2` (no write) reproduces
+G2 directory `648f0667e060` and packets `5bf78b1e8014` through S09.
+`tools/sweep12p/sign.py:reserve,registration,project` binds exact order
+`0dda644f70fe`, natural 2/4/8 counts 405/365/230, T unchanged and P1
+fallback on abstention. All inputs fp8/bf8 combinations; D is f32 on
+444, f16 on 289 and bf16 on 267. `tools/eval12/score.py:sign_panel,sign_test`
+uses integer paired contributions on all rows (seed 12006), separate
+primary vs slower and direct contrast vs P1. P1 fallback is **not**
+an independent prediction by the new mechanism. Report active support
+alongside all-row results. No forecast, hardware check or timing inferred
+from this preview.
