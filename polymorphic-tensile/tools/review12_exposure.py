@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV S01@REV ...] | PANEL ...]."""
+"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... [X1F@REV]] | PANEL ...]."""
 
 from collections import Counter, defaultdict
 import json
@@ -14,6 +14,49 @@ from review11_sk import FIELDS, compact, uid_number
 
 def identities(row):
     return dict(uid=str(uid_number(row['uid'])), **{field: row[field] for field in FIELDS[1:] if field in row})
+
+
+def physical(pin, covered):
+    def frozen(revision, suffix):
+        name = 'graph/edits/codex-cov12-x1f' + suffix + '.json'
+        registry = json.loads(blob(revision, 'orchestration/ledger/frozen.json'))
+        raw = blob(revision, name)
+        require(sha(raw) == registry['polymorphic-tensile/' + name]['sha256'], 'X1-F freeze')
+        return raw
+
+    rule = frozen('ed7eedbec55', '-rule')
+    evidence = json.loads(frozen(pin, ''))['evidence']
+    payload = blob(pin, evidence['supply'])
+    supply = json.loads(payload)
+    require(rule == frozen(pin, '-rule') and sha(rule) == evidence['inputs']['rule'] and
+            sha(payload) == evidence['sha256'] and not supply['registration'] and
+            supply['batches'] == evidence['batches'] and supply['inputs'] == evidence['inputs'], 'X1-F inputs')
+    counts = json.loads(rule)['evidence']['counts']
+    require(all(supply['counts'][key] == value for key, value in counts.items()), 'X1-F draw')
+    rows = []
+    for suffix, digits in [('p', '01234567'), ('s', '89abcdef')]:
+        owner = 'codex-sweep12' + suffix
+        batch = supply['batches'][owner]
+        raw = blob(pin, 'graph/codex-cov12/' + batch['file'])
+        group = json.loads(raw)
+        files = Counter(row['logic_file'] for row in group)
+        require(sha(raw) == batch['sha256'] and len(group) == batch['pairs'] and len(files) == batch['files']
+                and files.keys() <= covered.keys(), 'X1-F shard or new file')
+        for name, size in files.items():
+            info = supply['files'][name]
+            require(sha(name.encode())[0] in digits and info['owner'] == owner and
+                    info['candidates'] == info['accepted'] == size and info['d27']['flags'] == {'11111': 2 * size}
+                    and info['d27']['refusals'] == 0, 'X1-F D27: ' + name)
+        for row in group:
+            cell = row['cell']
+            elements = (cell['M'] + cell['N']) * cell['K'] + cell['M'] * cell['N']
+            key = compact([9421205, row['logic_file'], row['uid'], row['problem']])
+            require(row['id'] == 'cov12-' + sha(key)[:16] and cell['batch'] == 1 and
+                    4 * elements > (640 << 20) and (row['wire'], row['stratum']) == ('x1', 'X1-F'), 'X1-F key')
+        rows.extend(group)
+    require(len(rows) == counts['preflight'] == supply['counts']['accepted'] and
+            {row['id'] for row in rows} == supply['packet_hashes'].keys(), 'X1-F packet roster')
+    return rows
 
 
 def partition(frame, jobs):
@@ -172,6 +215,10 @@ def audit(revision, *panels):
                     and {row['id']: row for row in fresh if row['id'] in wanted} == wanted, 'SG2 support')
             strata = Counter((row['natural'], row['cell']['MT0'], row['cell']['MT1'], row['out']) for row in rows)
             print('SG2 source', len(fresh), 'strata by output type', len(strata))
+        elif panel.startswith('X1F@'):
+            require(panels[:2] == ('--reserved', '--sg2') and panels[-1] == panel and panels.count(panel) == 1,
+                    'test supply last, never register it')
+            rows = physical(panel.split('@')[1], artifact('eval12/mi300x-coverage')['files'])
         elif '@' in panel:
             require(panels[:2] == ('--reserved', '--sg2'), 'need both reservation lists')
             group, pin = panel.split('@')
@@ -199,6 +246,9 @@ def audit(revision, *panels):
             close(component, links)
             require(seen.isdisjoint(component), 'transitive overlap: ' + row['id'])
             seen.update(component)
+        if panel.startswith('X1F@'):
+            print(panel, len(rows), 'supply only, disjoint; no new files or registrations')
+            continue
         expose(rows)
         print(panel, len(rows), 'files', len({row['logic_file'] for row in rows}), 'post', expand(),
               Counter((row.get('ga'), row.get('natural')) for row in rows))

@@ -910,3 +910,74 @@ on strict hits (R55, R58, R60). P06 D19 n=14 −.079547 [−.120419,
 .042834] is descriptive and inconclusive. No interim cumulative test.
 Append `P08@bef0e96e334` to R60: 1,683 more registrations across 67
 files, joint 13,299 including S01, post `5bd292f4885a`. Not firsts.
+
+## R62 — X1-F survives a later closure than the input freeze
+
+Masked `tools/review12_snapshot.sh 0e3ac22c6c2 env PYTHONPATH=tools:tools/demand
+python3 -B -m cov12.physical` reproduces `ff8e551de116` from the
+`ed7eedbec55` rule, including preflight order `6f7a1da53cb5`, selector
+and packet hashes. `tools/cov12/physical.py:build` checks the pushed
+rule before the prospective pass; this is not proof of what happened
+on the disclosed earlier exploratory run (R59). The rule includes
+P01–06 and S01. P07 and P08 committed **after** that rule.
+
+Append `X1F@0e3ac22c6c2` to R61's `tools/review12_exposure.py` command.
+Both shards (1,637 + 2,374) clear all five axes and transitive aliases
+jointly through P08/S01. 8,022 passing endpoints in 79 already covered
+files. These are **not** another 4,011 registrations. Reclose at D18
+and before live gating; preserve the F allocation stratum and require
+explicit ownership for any transfer. Relayed with R63.
+
+## R63 — workspace alone rules out 150 of the 624 C4-W queries
+
+Masked `0e3ac22c6c2:tools/cov12/unkeyed.py:report` reproduces experimental
+`68aa390d982c`, grouped `7720f2b1baec`, StreamK `d483505dcbc5` (16, 39,
+100 files). The 735 geometry leads cannot override the default ranked
+and top-up skips (`projects/hipblaslt/tensilelite/include/Tensile/ExactLogicLibrary.hpp:203,309`).
+Grouped queries are 39 ordered groups, not 156 independent dispatches.
+
+Masked `8c4c6884793:tools/cov12/dense.py:default,extended` reproduces
+`9e6c279a2992` (10,312 source solutions, 156 files). A default zero-byte
+preference bars the protected pair, not necessarily its unsplit arm.
+The new 256 MiB preference does **not** override the 128 MiB logical
+limit (`projects/hipblaslt/tensilelite/include/Tensile/ContractionTaskPredicates.hpp:138,155–158`;
+`tools/eval10/strata.py:candidate`). Each static split costs at least
+`8*M*N` bytes for batch one (`tools/cover11/wire.py:validate`).
+
+Recomputing that floor from `graph/codex-cov12/supply-freesize.json:files`
+excludes 118 above 256 MiB and **32 more** above 128 MiB. Equality at
+128 MiB (4096×4096) survives this strict test. The remaining 474 queries
+in 156 files represent 319 shapes, including one control repeated 156
+times. Apply actual split, padding, dispatch, hints and closure before
+claiming any eligible pair. No file ruled out by this bound alone.
+
+## R64 — S21 sampling correction
+
+`3cdf04f8913:tools/steer12/metrics.sh:span` on 96 valid samples ending
+07:50:15 PST: 70.81% inactivity from 06:07:46, 58.61% from 07:05:54
+(42), 44.10% from 07:40:36 (10), confirmed. Gaps 61.6–65.9 s. Mean
+use on those 42 samples × 8 GPUs is 6.9375%, or 6.982% with the same
+left-interval weights, not 6.8%. Requested cutoff or method correction.
+
+The separate P01–06 `use.jsonl` timestamp differences have median
+**0.102 s** in each run, not 1 s. `tools/perfwave9/worker.py:383–388`
+distinguishes `ptq` sampling from the sensor loop. `trace.py:windows`
+reports the full sample count but averages the active subset. Relayed:
+these observed busy means are not an upper bound on future utilization;
+sign performance against always-slower does not prove the absence of
+any sign mechanism.
+
+## R65 — mixed gates and burst applicability, not outcomes
+
+Masked `tools/eval12/pool.py:audit` at `dba400092dc` P07 and `d9ffc0b7c2d`
+P08 matches `0de9cdc653eb` (1,304 pairs, 120 batches) and `677a49f30760`
+(1,683, 159). `tools/review12_release.py 7a339f957a3 P07` matches
+`64eb818aaa33`, 133 planned repeats; D19 13/343, no X2.
+`84e439e0512` P08 matches `a4b7c22e0df2`, 171 repeats, D19 28/564.
+
+`13d3129fbc4:graph/burst12/equality-{availability,draw,prices}.json:rows`
+confirms C47: finite tree 18/18 zero-hint, 77/284 nonzero; parallel
+25/25 and 32/97. The 58 draws include 17 and 13 nonzero respectively.
+Median `F0.delta_pct` by `parts`: tree 2/3/4 +23.629/+22.737/+32.034;
+parallel 4/5/6/8 +145.535/+181.276/+216.148/+287.669. Forecasts only.
+Neither a blanket hint exclusion nor an imputed zero describes stock.
