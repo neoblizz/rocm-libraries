@@ -86,12 +86,18 @@ def path(group, artifact):
 
 
 def plan(group, revision='HEAD'):
-    raw = verified(path(group, 'plan.json'), revision)
+    def source(name):
+        file = path(group, name + '.json')
+        return file.read_bytes() if revision is None else verified(file, revision)
+
+    raw = source('plan')
     frame = parse(raw)
     require(frame['cohort'] == group and frame['history']['registry_sha256'] == HISTORY_SHA256,
             'wrong panel or exposure base')
-    require(frame['screen_sha256'] == sha(verified(path(group, 'screen.json'), revision)), 'screen changed')
-    panel.attach_kernels(frame, verified(path(group, 'kernels.json'), revision))
+    require(frame['screen_sha256'] == sha(source('screen')), 'screen changed')
+    panel.attach_kernels(frame, source('kernels'))
+    require(replicas(frame['rows'], group) == frame['replicate'], 'changed replica set')
+    crosscheck(history()[0], frame['rows'])
     return frame, sha(raw)
 
 

@@ -74,9 +74,12 @@ def barrier(folder, gpu, gpus=GPUS):
 
 def locked(folder, group):
     _, gpus, _ = PANELS[group]
+    run_shard(folder, group, gpus, *admitted(group))
+
+
+def run_shard(folder, group, gpus, jobs, env, binary):
     gpu = int(os.environ['PT_GPU'])
     require(gpu in gpus and os.environ['HIP_VISIBLE_DEVICES'] == str(gpu), 'GPU pin')
-    jobs, env, binary = admitted(group)
     env.update(PT_GPU=str(gpu), HIP_VISIBLE_DEVICES=str(gpu), PT_PERFWAVE_BUS=worker.buses()[gpu])
     try:
         worker.empty(gpu)
@@ -99,11 +102,15 @@ def locked(folder, group):
 def run(folder, group):
     expected, gpus, _ = PANELS[group]
     admitted(group)
+    run_blind(folder, expected, gpus, ['-m', 'eval10.gate', 'locked', folder, '--panel', group])
+
+
+def run_blind(folder, expected, gpus, command):
     require(set(gpus) <= set(map(int, output(POOL, 'gpus').split())), 'requested devices not free')
     folder.mkdir()
     start = dict(commit=output('git', 'rev-parse', 'HEAD'), jobs_sha256=expected, before=metadata())
-    tasks = [subprocess.Popen([POOL, 'run', str(gpu), sys.executable, '-B', '-m', 'eval10.gate', 'locked', folder,
-                               '--panel', group], cwd=ROOT, env=dict(os.environ, PYTHONPATH='tools')) for gpu in gpus]
+    tasks = [subprocess.Popen([POOL, 'run', str(gpu), sys.executable, '-B', *command], cwd=ROOT,
+                              env=dict(os.environ, PYTHONPATH='tools')) for gpu in gpus]
     codes = [task.wait() for task in tasks]
     write(folder / 'run.json', dict(**start, codes=codes, after=metadata()))
     require(not any(codes), 'gate worker failed')
@@ -159,11 +166,14 @@ def transcripts(folder, jobs, selected=(), *, timed=False, gpus=GPUS):
 
 
 def audit(folder, group='E'):
+    expected, gpus, _ = PANELS[group]
+    return audit_blind(folder, expected, gpus, files(group)[0])
+
+
+def audit_blind(folder, expected, gpus, jobs):
     from graph_origami.evidence import verified
     from perfwave9.trace import metadata as validate_metadata
 
-    expected, gpus, _ = PANELS[group]
-    jobs = files(group)[0]
     run = read(folder / 'run.json')
     require(not (folder / 'abort').exists() and all((folder / f'ready{gpu}').is_file() for gpu in gpus),
             'missing all-device admission')

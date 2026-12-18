@@ -14,7 +14,7 @@ def test_base_scale_counts_one_storage_read_and_one_write_and_batch():
 
 def test_matching_uses_augmenting_path_and_prefers_scarce_cell():
     def edge(body, problem, stratum, rank):
-        return dict(body=body, problem=problem, stratum=stratum, id=f'case{rank:04x}')
+        return dict(body=body, problem=problem, stratum=stratum, id=f'case{rank:04x}', panel_stratum='A')
 
     options = [edge('first', 'shared', 'common', 0xffff), edge('first', 'other', 'common', 2),
                edge('last', 'shared', 'common', 3), edge('free', 'third', 'scarce', 1),
@@ -23,6 +23,10 @@ def test_matching_uses_augmenting_path_and_prefers_scarce_cell():
     assert result == additions.match(list(reversed(options)))
     assert {row['problem'] for row in result} == {'shared', 'other', 'third'}
     assert len({row['body'] for row in result}) == 3
+    options[3]['panel_stratum'] = 'A-batch'
+    assert {row['problem'] for row in additions.match(options)} == {'shared', 'other', 'fourth'}
+    options[1]['panel_stratum'] = 'A-batch'
+    assert len(additions.match(options)) == 3
 
 
 def test_replica_coverage_is_deterministic_and_preserves_small_strata():

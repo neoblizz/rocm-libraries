@@ -157,3 +157,51 @@ all bodies, so cardinality comes first. UID/symbol/body/problem hits:
 0/0/0/0. Do not count 127 multi-batch candidate bodies as 127
 independent additions: there is overlap with the single-batch pool.
 No timing, labels, or peer prices enter the draw.
+
+## E5. Final A eligibility and gate contract [CPU, before registration]
+
+**S3.2 / R6–7.** Of the E2 registry's 10,922 problem strings, 9,584
+begin `gfx942|` (`graph/eval11/history.json:keys.problem`). GA2 batch
+> 1 and any dimension > 65,536 are **untested: no supply**. They are
+not negatives. L3 will close proof identities across all X1 releases.
+
+**D9.** `e3ea9f4f04e:notes/codex-add11.md:A4` confirms batch support
+before 21:15, same PA freeze. Restore GA3 multi-batch only after checking
+the original synchronizer bound and all other L predicates. The 127
+multi-batch bodies overlap **106** of the 309 single-batch bodies.
+Maximize total matching cardinality, then retain the maximum batch-one
+population, then apply E4's tie-breaks (`tools/eval11/additions.py:match`).
+This gives 287 GA3 single + **17** GA3 A-batch + 7 GA2 = **311**. The
+separate batch stratum is not a second use of any kernel. The GA3 primary
+uses all GA3; report the two strata separately as restricted secondaries.
+Repetitions 29 + 2 + 2, same GPU, never new observations. `a-screen.json`
+includes all 64 crossed bins, even empty ones.
+
+**Gate COMMAND.** Use E3's mask and the E5 commit. The first command
+is the untimed wire; only the primary pool runs the host packer. Check
+the input stream and regenerate the build receipt, including helper
+membership and physical PostGSU geometry. Keep a GA2 outside-profile
+case in the primary, never replace it. Register all four input files
+atomically, generate jobs at that registration, push before staging.
+Use the authorized pool alias from untracked compute instructions only.
+
+```sh
+masked python3 -B -m eval11.jobs inputs A --draft |
+  ssh -o BatchMode=yes -- "$PT_POOL_HOST" \
+    'cd ~/pt-data/codex-eval10/l-src && bash ~/pt-pool/ptpool.sh nogpu bash build.sh pack' > graph/eval11/a-packets.tsv
+masked python3 -B -m eval11.jobs bind A --draft
+masked python3 -B -m eval11.jobs jobs A --write
+tools/eval11/transfer.sh launch blind A 1
+tools/eval11/transfer.sh fetch blind A 1
+masked python3 -B -m eval11.blind audit A ~/pt-data/codex-eval11/a-blind1 --write
+```
+
+**Gate DONE.** `tools/eval11/blind.py:checked,run,audit` use the
+`tools/eval10/gate.py:run_blind,run_shard,audit_blind` path, with the
+same per-GPU preflight, lock barrier and `tools/perfwave9/worker.py:batch`
+in blind mode. Require every `PICK`, `BIND`, `SPACE`, `PACK`, four
+bitwise patterns twice and call counts on S and T, no slots, no trial
+labels (`tools/perfwave9/trace.py:validate`). A technical failure has
+a new run number; a failed arm is not silently discarded. A cleared
+blind gate is not permission to time. P7 still requires the peer's
+origin freeze and a second origin push for the evaluator receipt.

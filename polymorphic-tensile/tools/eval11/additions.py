@@ -44,6 +44,7 @@ def stratify(row, kernel, file):
     strata_key = f'{group}/t{bisect_left(TIME_US, scale)}/w{bisect_left(WORK_MIB, workspace / MIB)}'
     return dict(row, logic_file=file, macro_class=census.macro_class(cell['MT0'], cell['MT1']),
                 id='pw11-' + sha(compact([SEED, row['uid'], row['problem']]))[:16],
+                panel_stratum='A-batch' if cell['batch'] > 1 else 'A',
                 stratum=strata_key, noise_cell=group, base_proxy_us=scale, workspace_bytes=workspace,
                 extra_cohort=ceil(2 * row['tiles'] / capacity) > ceil(row['tiles'] / capacity))
 
@@ -58,7 +59,11 @@ def candidate(shape, kernel, blocked):
     if refusal:
         return refusal, None
     if row['ga'] == 3:
-        return library.candidate(shape, kernel, blocked)
+        reason, checked = library.candidate(shape, kernel, blocked)
+        if reason != 'inline_batch':
+            return reason, checked
+        if row['tiles'] * kernel['sync_per_wg'] > 409600 * 16:
+            return 'synchronizer_capacity', None
     return 'eligible', row
 
 
@@ -107,7 +112,7 @@ def scan(blocked, releases):
 
 
 def match(options):
-    """Maximum-cardinality body/problem match, preferring scarce strata, then a seeded tie-break."""
+    """Maximize cardinality, then single-batch count, then scarce strata with seeded tie-breaks."""
     bodies = {value: index for index, value in enumerate(sorted({row['body'] for row in options}))}
     problems = {value: index for index, value in enumerate(sorted({row['problem'] for row in options}))}
     support = defaultdict(set)
@@ -115,12 +120,14 @@ def match(options):
         support[row['stratum']].add(row['body'])
     count = len(bodies)
     require(count <= 1000, 'unexpected additions supply')
-    benefit = (count + 1)**2 * 65536
+    single = (count + 1)**2 * 65536
+    benefit = (count + 1) * single
     scores = np.zeros((count, len(problems)), dtype=np.int64)
     edges = {}
     for row in sorted(options, key=lambda item: item['id']):
         edge = bodies[row['body']], problems[row['problem']]
-        value = benefit + (count - len(support[row['stratum']])) * 65536 + int(row['id'][-4:], 16)
+        bonus = single if row['panel_stratum'] == 'A' else 0
+        value = benefit + bonus + (count - len(support[row['stratum']])) * 65536 + int(row['id'][-4:], 16)
         if value > scores[edge]:
             scores[edge], edges[edge] = value, row
     assignment = zip(*linear_sum_assignment(scores, maximize=True))
@@ -156,7 +163,16 @@ def draw():
     chosen = {row['uid']: kernels[row['release'], row['index']] for row in rows}
     require(all(chosen[row['uid']]['recipe']['uid'] == row['uid'] and chosen[row['uid']]['abi']['body'] == row['body']
                 for row in rows), 'invalid UID or body mapping')
-    screen.update(schema='eval11/addition-screen/1', supply=supply(options, rows), hits=hits)
+    single = [row for row in options if row['panel_stratum'] == 'A']
+    batch = [row for row in options if row['panel_stratum'] == 'A-batch']
+    shared = len({row['body'] for row in single} & {row['body'] for row in batch})
+    require(sum(row['panel_stratum'] == 'A' for row in rows) == len(match(single)) == 294,
+            'single-batch support changed')
+    require(not any(row['ga'] == 2 and (row['cell']['batch'] > 1 or max(row['cell'][key] for key in 'MNK') > 65536)
+                    for row in options), 'unexpected GA2 supply')
+    screen.update(schema='eval11/addition-screen/1', supply=supply(options, rows), hits=hits,
+                  batch_overlap_bodies=shared, batch_only_maximum=len(match(batch)),
+                  untested_no_supply=['GA2 batch > 1', 'GA2 max(M,N,K) > 65536'])
     frame = dict(schema='eval11/incumbents/1', cohort='A', seed=SEED, history=dict(registry_sha256=digest, hits=hits),
                  releases=releases, census_sha256=library.CENSUS, edit='gsu_strict',
                  primary=dict(seed=11001, draws=10000, GA2=['PA', 'F2+GA3'], GA3=['PA', 'Fp']),
@@ -164,10 +180,11 @@ def draw():
                  secondary=['all methods vs zero', 'GA2: F2+GA3 minus Fp and F0 (also in-profile only)',
                             'GA x batch', 'base_proxy_us', 'workspace_bytes', 'crossed stratum', 'extra_cohort'],
                  limits=dict(logical=strata.SPACE, padded=strata.PREFERENCE, ga3_allocation=LIMITS['allocation'],
-                             ga3_batch=1, cache_hints_ab=[0, 0]),
+                             ga3_batch='single and A-batch', cache_hints_ab=[0, 0]),
                  sampling=dict(time_us_upper=TIME_US, workspace_mib_upper=WORK_MIB,
                                proxy='max(dense FLOP/peak by input storage type, (A+B+D bytes)/HBM bandwidth)',
-                               assignment='max cardinality, then scarce crossed strata and seeded hash'), rows=rows)
+                               assignment='max cardinality, then max single-batch, then scarce strata and seeded hash'),
+                 rows=rows)
     return frame, chosen, screen
 
 
