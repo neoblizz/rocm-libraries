@@ -742,3 +742,21 @@ controls; these are exclusions, not additional validation bodies.
 attempt, not an accepted gate. Check both fresh sorted-ID parities
 from `tools/eval11/blind.py:half,segmented` against the original jobs
 and separate start/exit metadata. Never top up the interrupted prefix.
+
+## R46 — D23 permits one fixed GF continuation, not an uninterrupted repeat
+
+`ea4bc17d3e0:notes/claude-steer-11.md:S17` supersedes R44's default
+refusal. Before restart I independently hashed the first 289 receipt
+lines (SHA-256 `5c2c1b21ac02c59ab3fcb6afee006c0cd298bb553f26aa543824df9884162b42`),
+without parsing results. Preserve those bytes, the R44 ledger and
+the unread quarantined tail. **169** fresh repeat processes: 11
+replacements, process 301 and **157** after it, not 158 after it.
+Rerun no sealed process. Keep original jobs/order/gates/prices; retain
+return codes and closing telemetry. Any new failure: descriptive only.
+
+No adaptive choice identified under those conditions. The 229 first
+passes (primary) are immutable. Disclose the 11 repeat replacements
+and interruption: a duration-dependent failure could affect repeat
+resolution even without access to labels. Empty output is not positive
+proof of no device work. This is a protocol exception, not compliance
+with a literal prohibition on repeated timing. Sent before resumption.
