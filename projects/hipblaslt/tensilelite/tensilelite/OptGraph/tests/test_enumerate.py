@@ -4,12 +4,21 @@
 import hashlib
 import json
 import re
+import sys
 from copy import deepcopy
 from pathlib import Path
 
 import pytest
 
-from .. import Fingerprint, dumps, enumerate_edits, equivalence_groups, solution_fingerprints
+from .. import (
+    Fingerprint,
+    dumps,
+    enumerate_edits,
+    equivalence_groups,
+    load_logic,
+    solution_fingerprints,
+)
+from ..__main__ import main
 from ..enumerate import _candidates
 
 
@@ -93,6 +102,10 @@ def test_runtime_support_and_mapping_policy(incumbents, logic_file):
     assert not requests[0]["runtime_expressible"]
     assert requests[1]["to"] == 4 and requests[1]["runtime_expressible"]
     assert len(_candidates(solution, 8)[0]) == 1
+    solution["WorkGroupMapping"] = 1
+    assert _candidates(solution, None)[0][1]["to"] == 8
+    solution["WorkGroupMapping"] = 0
+    assert "WorkGroupMapping" in _candidates(solution, None)[1]
     with pytest.raises(ValueError, match="WGM override"):
         enumerate_edits(logic_file, wgm=0)
 
@@ -131,3 +144,33 @@ def test_fingerprints_without_exact_logic(logic_file):
     assert equivalence_groups(fingerprints) == plan["equivalence"]
     combined = fingerprints + list(solution_fingerprints(logic_file))
     assert equivalence_groups(combined) == equivalence_groups(reversed(combined))
+
+
+def test_reject_wrong_architecture_or_problem_order(tmp_path):
+    path = tmp_path / "logic.yaml"
+    path.write_text("ArchitectureName: gfx950\n")
+    with pytest.raises(ValueError, match="gfx942"):
+        load_logic(path)
+    path.write_text(
+        "ArchitectureName: gfx942\nIndexOrder: [0, 1, 2, 3]\nExactLogic: [[[2, 4, 1, 8], [0, 1.0]]]\n"
+    )
+    with pytest.raises(ValueError, match="IndexOrder"):
+        load_logic(path)
+
+
+def test_cli_stdout_file_and_error(logic_file, tmp_path, capsysbinary, monkeypatch):
+    argv = ["OptGraph", str(logic_file), "--wgm", "4"]
+    monkeypatch.setattr(sys, "argv", argv)
+    main()
+    stdout = capsysbinary.readouterr().out
+    assert json.loads(stdout)["edits"][1]["to"] == 4
+    output = tmp_path / "edits.json"
+    monkeypatch.setattr(sys, "argv", [*argv, "-o", str(output)])
+    main()
+    assert not capsysbinary.readouterr().out
+    assert stdout == output.read_bytes()
+    monkeypatch.setattr(sys, "argv", [*argv[:-1], "256"])
+    with pytest.raises(SystemExit) as failure:
+        main()
+    assert failure.value.code == 2
+    assert b"WGM override" in capsysbinary.readouterr().err
