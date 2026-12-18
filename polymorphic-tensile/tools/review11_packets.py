@@ -17,6 +17,24 @@ def blind(revision, prefix, attempt, rows, work, jobs):
     receipt = json.loads(blob(revision, prefix + 'gate.json'))
     owner = prefix.split('/')[1].removeprefix('codex-')
     folder = Path.home() / 'pt-data' / ('codex-' + owner) / attempt
+    if 'chunks' in receipt['run']:
+        chunks = receipt['run']['chunks']
+        require(len(chunks) == 2 and set(folder.iterdir()) == {folder / 'part0', folder / 'part1'}, 'gate pieces')
+        for part, run in enumerate(chunks):
+            segment = f'part{part}'
+            keys = sorted(rows)[part::2]
+            batches = {name.split('/', 1)[1]: record for name, record in receipt['batches'].items()
+                       if name.startswith(segment + '/')}
+            require(run['commit'] == receipt['run']['commit'], 'changed acquisition pin')
+            verify(folder / segment, {case: rows[case] for case in keys}, work, jobs, revision, prefix,
+                   dict(receipt, rows={case: receipt['rows'][case] for case in keys}, batches=batches, run=run))
+        require(rows.keys() == receipt['rows'].keys() and all(name.startswith(('part0/', 'part1/'))
+                for name in receipt['batches']), 'gate population drift')
+    else:
+        verify(folder, rows, work, jobs, revision, prefix, receipt)
+
+
+def verify(folder, rows, work, jobs, revision, prefix, receipt):
     runs = json.loads((folder / 'run.json').read_bytes())
     require(runs == receipt['run'] and not any(runs['codes']) and sha(jobs) == runs['jobs_sha256'] and
             blob(runs['commit'], prefix + 'jobs.json') == jobs, 'wrong jobs or incomplete run')
@@ -43,7 +61,7 @@ def blind(revision, prefix, attempt, rows, work, jobs):
     for gpu in devices:
         status = json.loads((folder / f'exit{gpu}.json').read_bytes())
         require(status['kfd_idle'] and (folder / f'ready{gpu}').exists(), 'missing barrier')
-    print(attempt, len(batches), 'batches', 8 * len(gates), 'gates', devices)
+    print(revision, folder.name, len(batches), 'batches', 8 * len(gates), 'gates', devices)
 
 
 def audit(revision='5a2de7075d4', panel='A', attempt=None):

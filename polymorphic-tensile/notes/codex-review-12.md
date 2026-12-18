@@ -714,3 +714,31 @@ its own operand and bias tags (`tools/xcov11/swizzle.py:validate_packet`).
 `c86158c113a L8` independently reproduces 5,567 launches and 201 repeat
 IDs. 1,567 GA2 additions, 433 GA3. GA2 removals absent. No timing or
 disclosure inferred. Full release walk and forecast checks follow.
+
+## R44 — GF is inconclusive after a second, distinct failure
+
+At `d6d904a4958:graph/eval11/gf-stop.json` checked the raw SHA-256s
+without reading labels. Original 138 receipts and 12 ledger lines still
+match R42. All 300 receipt lines dd77f57c1529, 25 ledger entries
+8626403f1784, final 11 unsealed receipts 0ef335e0d6a5, process 301 raw
+a3680b6601c3 (delimiter alone). **289 sealed, 11 more timed without
+closing attestation, 158 missing receipts.** Empty streams do not prove
+the cause. Do not infer telemetry, repeat these timings, score a prefix
+or extend S15's single-case exception. Exclude all 229 identities even
+on refusal. Sent to steering. The earlier blind gate is not a timing.
+
+## R45 — L8 prior walk clears; gate timeout is not admission
+
+Extended R38's `tools/review11_panel.py` walk with R43's three proof
+plans, then `120009d86b3:graph/eval11/l8-plan.json` (2740f15bfdf6).
+Included the two padding families from `cd2dc2e0738:graph/eval11/extent.json`
+and closed trimmed identities supplied on new rows. Zero UID, symbol,
+body or exact-problem hits; distinct trimmed texts. All 2,000 picks
+rebind to the source tables and ELF images. GA3 267 add, 166 remove;
+Fp − zero, 11008. R43 proof cases share exposed shapes with earlier
+controls; these are exclusions, not additional validation bodies.
+
+`7617654cea8:graph/eval11/l8-cutoff.json` is an incomplete *untimed*
+attempt, not an accepted gate. Check both fresh sorted-ID parities
+from `tools/eval11/blind.py:half,segmented` against the original jobs
+and separate start/exit metadata. Never top up the interrupted prefix.
