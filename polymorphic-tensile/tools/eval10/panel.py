@@ -111,7 +111,7 @@ def price_coverage(frame, forecast_sha256, priced, fallbacks, unpriced):
                              priced_files=len({rows[case]['logic_file'] for case in priced})), rows=rows)
 
 
-def strided_build(frame, text, build):
+def strided_build(frame, text, build, *, releases=None):
     log = Path.home() / 'pt-data/codex-eval10/f-build.log'
     checks = log.read_text().splitlines()
     require(len(checks) == 6 and all(re.fullmatch('[0-9a-f]{64}', value) for value in checks), 'batch build')
@@ -123,7 +123,9 @@ def strided_build(frame, text, build):
                 'batch generator or host drift')
     if frame['cohort'] in LIBRARY:
         from eval10.library import RELEASES
-        build.update(helpers=helpers(frame, text, releases=RELEASES), probe_inputs=True)
+        releases = RELEASES
+    if releases is not None:
+        build.update(helpers=helpers(frame, text, releases=releases), probe_inputs=True)
     else:
         build.update(helpers=helpers(frame, text))
     build.update(pack_source=checks[0], pack=checks[1], probe_source=checks[3], probe=checks[4])
@@ -140,22 +142,27 @@ def jobs(frame, text):
     if strided:
         strided_build(frame, text, build)
     build['input_sha256'] = sha(pack_input(frame))
-    tasks = {}
-    for row in frame['rows']:
-        case, cell = row['id'], row['cell']
-        arms = packets[case]
-        _, pairs = comparisons(arms, {'gsu_strict': 'STU'})
-        modes = (2, 3) if group in LIBRARY else (2,) if group == 'F' else (3,)
-        require(pairs == ['ST'] and row['ga'] in modes
-                and all(len(arm['launches']) == 1 + int(row['ga'] == 2 and arm['gsu'] > 1) for arm in arms.values()),
-                'wrong physical contrast')
-        tasks[case] = dict(release=row['release'], weight=prod(cell[field] for field in ('M', 'N', 'K', 'batch')),
-                           command=command(row, arms, pairs, strided=strided))
+    modes = (2, 3) if group in LIBRARY else (2,) if group == 'F' else (3,)
+    tasks = strict_tasks(frame, packets, modes, lambda row, arms, pairs: command(row, arms, pairs, strided=strided))
     selected = replicas(frame['rows'], group)
     expected = {'E': (506, 52), 'F': (132, 15), 'G': (756, 77), 'L': (1000, 101), 'L2': (2000, 202)}[group]
     require((len(tasks), len(set(selected))) == expected and len(set(selected)) == len(selected), 'incomplete holdout')
     return dict(schema='eval10/strict-jobs/1', registration=pin, plan_sha256=digest, build=build,
                 blocks=BLOCKS, warm=WARM, hot=HOT, jobs=tasks, replicate=selected)
+
+
+def strict_tasks(frame, packets, modes, make_command):
+    tasks = {}
+    for row in frame['rows']:
+        case, cell = row['id'], row['cell']
+        arms = packets[case]
+        _, pairs = comparisons(arms, {'gsu_strict': 'STU'})
+        require(pairs == ['ST'] and row['ga'] in modes
+                and all(len(arm['launches']) == 1 + int(row['ga'] == 2 and arm['gsu'] > 1) for arm in arms.values()),
+                'wrong physical contrast')
+        tasks[case] = dict(release=row['release'], weight=prod(cell[field] for field in ('M', 'N', 'K', 'batch')),
+                           command=make_command(row, arms, pairs))
+    return tasks
 
 
 if __name__ == '__main__':

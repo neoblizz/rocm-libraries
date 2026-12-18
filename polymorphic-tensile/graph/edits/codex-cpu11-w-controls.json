@@ -1,0 +1,166 @@
+{
+  "edges": [
+    "codegen:WorkGroupMapping->WGM_POSITIVE_VALU",
+    "der:WorkGroupMapping->TILE_ORDER",
+    "perf:TILE_ORDER->L2_SERVICE+LOWER_SERVICE",
+    "perf:WGM_POSITIVE_VALU->SETUP_ISSUE",
+    "perf:WGM_POSITIVE_VALU,RESIDENT_WORKERS->SETUP_DEPENDENCY",
+    "perf:max(SETUP_ISSUE,SETUP_DEPENDENCY)+TRAFFIC_TIME->TIME"
+  ],
+  "edit_ops": [
+    "set(WorkGroupMapping=1)",
+    "add_probe(WGM_SHADOW)",
+    "add_hypothesis(SETUP_DEPENDENCY)"
+  ],
+  "evidence": {
+    "graph/cpu11/w-pilot-forecast.jsonl": "34f74f26011f43a123e3bfaa27455bf42cc8be96ce635a23881c71006bc9fa3e",
+    "graph/cpu11/w-pilot.json": "0574c716fa2429a241b05f63e874e6aa2a6efdcdc807cd616b66519779354de9",
+    "graph/cpu11/w-support.json": "9f9bf11b4af13b804b554e07989bddefd8c32375b948dc4e3cf9788b8dcb3acf",
+    "graph/cpu11/w1b-first.json": "fc8cccbfa4ad14b0b6433f65ef58b9832d660bb674d3f713c1ba98f5e30ed9cc",
+    "graph/cpu11/w1b-gate.json": "0471208dcd50b4908ac97e4d9dedbbe0cf3370f79410db3362adedac35663eba",
+    "graph/cpu11/w1b-release.json": "fd228a6084769a70e4a95f1f6126ad9d38d9f66e8c30469e91cd2483eaf12431",
+    "graph/cpu11/w1b-repeat.json": "f3741d6bd38d3d4781e909da20fb9f77937b93fbd44fd32d754ffca587c7d08e",
+    "graph/cpu11/w1b-score.json": "d18595041a4b2cbc73cab7d4bab86582cd1270e85e31b301dadeb78df8f92934",
+    "graph/graph-v2.json": "d6cb300bf8cbfc80bf75b048ed569d11c3f2f5239f9f990b500c1ec7b9150003",
+    "graph/origami/constants-ext.json": "fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8",
+    "tools/cpu11/forecast.py": "cc827b0bbf10a9d9406b5394af9baaceb35c7838f5916d80fb5add85a4b63767"
+  },
+  "measured_delta": {
+    "controls_clear": true,
+    "device": {
+      "arch": "gfx1201",
+      "clock_khz": 2520000,
+      "driver": 70226015,
+      "gpu": "AMD Radeon RX 9070 XT",
+      "runtime": 70226015,
+      "wgp": 32
+    },
+    "failures": [],
+    "scope": "Exposed controls only. No tuning, pricing evidence or enablement.",
+    "summary": {
+      "B/N": {
+        "both": 0,
+        "median_abs_gap": 0.29319286027866076,
+        "median_log": [
+          0.16392517601891032,
+          -0.2760456769620089
+        ],
+        "resolved": 0
+      },
+      "G/N": {
+        "both": 0,
+        "median_abs_gap": 0.19353271657744886,
+        "median_log": [
+          0.029134824332123777,
+          -0.19440253802359841
+        ],
+        "resolved": 0
+      },
+      "H/G": {
+        "both": 0,
+        "median_abs_gap": 0.37583181905190766,
+        "median_log": [
+          0.17298939777736366,
+          0.28917521443775707
+        ],
+        "resolved": 0
+      },
+      "J/B": {
+        "both": 0,
+        "median_abs_gap": 0.3028136154551273,
+        "median_log": [
+          -0.16344720787984335,
+          0.0800967397119553
+        ],
+        "resolved": 0
+      },
+      "J/G": {
+        "both": 0,
+        "median_abs_gap": 0.42064604570723196,
+        "median_log": [
+          0.05698188972519169,
+          -0.084334501238442
+        ],
+        "resolved": 0
+      },
+      "J/H": {
+        "both": 0,
+        "median_abs_gap": 0.549215924350066,
+        "median_log": [
+          0.21895556277603545,
+          -0.2756274097661181
+        ],
+        "resolved": 0
+      },
+      "U/N": {
+        "both": 0,
+        "median_abs_gap": 0.31078354235599626,
+        "median_log": [
+          -0.030267358646422604,
+          0.1699643827526125
+        ],
+        "resolved": 0
+      }
+    }
+  },
+  "nodes": [
+    "WorkGroupMapping",
+    "WGM_POSITIVE_VALU",
+    "SETUP_ISSUE",
+    "RESIDENT_WORKERS",
+    "SETUP_DEPENDENCY",
+    "TILE_ORDER",
+    "L2_SERVICE",
+    "LOWER_SERVICE",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "chain_cycles": 462,
+    "contrasts": [
+      "B/N",
+      "J/G",
+      "H/G",
+      "J/H",
+      "G/N",
+      "J/B",
+      "U/N"
+    ],
+    "methods": [
+      "zero",
+      "stock",
+      "issue",
+      "traffic",
+      "total"
+    ],
+    "native": "43941be1dd518a18b62be68ca57557768a793f8b",
+    "path": "Warm Origami traffic at selected coordinates + positive-path max(issue, 462 * ceil(grid/resident)); subtract before on the same kernel",
+    "prices": "graph/cpu11/w-pilot-forecast.jsonl",
+    "primary": "refuse if G/N or J/B clears both floors twice with same sign on a body or panel medians both exceed .035 in absolute value with same sign; no equivalence inference",
+    "units": "cycles and ln(after/before), positive slower"
+  },
+  "protocol": {
+    "arms": "N native 8, B native 1, G guarded 8, H guarded 8 work 1 order, J guarded 1, U N clone",
+    "between": "per contrast max(.035, median absolute first-repeat gap excluding this body)",
+    "blocks": "12 rotated mirrors; 4 checked warmups + 1 checked event in each of 144 slots",
+    "controls": "refuse if G/N or J/B clears both floors twice with same sign on a body or panel medians both exceed .035 in absolute value with same sign; no equivalence inference",
+    "dispatch": false,
+    "gate": "exact, rows, columns, mixed, two poisons, bitwise D; same bytes except traversal at offset 8",
+    "log": "median of paired differences of mirror-mean logarithms; after minus before",
+    "repeat": "all gate, all first, all repeat, fresh processes; no substitutions",
+    "resolution": "S9.3; for changes under 3% also require the same resolved direction on the repeat",
+    "secondaries": "all contrasts, clone, controls, repeats, sign, rank, S9.3/S9.4, K and work margins",
+    "within": "max of U/N SD and median absolute block difference, median absolute mirror gap on each arm"
+  },
+  "regime": {
+    "arch": "gfx1201",
+    "assignment": "StaticGrid",
+    "batch": 1,
+    "count": 4,
+    "gsu": 1,
+    "lsu": 1,
+    "population": "exposed controls only, no fitting or validation",
+    "starts": 1,
+    "wire": "642b61c0efad62dd36332b87ec6eaf4a5894719f"
+  },
+  "session": "codex-cpu11"
+}

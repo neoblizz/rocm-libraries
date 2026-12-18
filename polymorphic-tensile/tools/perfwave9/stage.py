@@ -58,18 +58,19 @@ def export(lane, mode, target):
     print('published snapshot', pin)
 
 
-def snapshot(target, pin, files, peer=None, remote=PEER, peer_files=()):
+def snapshot(target, pin, files, peer=None, remote=PEER, peer_files=(), *, additional_peers=()):
     """Export only the committed files and Git objects needed for a pool run."""
     target.mkdir()
     subprocess.run(['git', 'init', '-q'], cwd=target, check=True)
     objects = {pin, git('rev-parse', pin + '^{tree}')}
     shallow = [pin]
-    if peer:
-        revision = peer['revision']
+    peers = ([(peer, remote, peer_files)] if peer else []) + list(additional_peers)
+    for source, _, paths in peers:
+        revision = source['revision']
         shallow.append(revision)
         objects.update([revision, git('rev-parse', revision + '^{tree}')])
-        objects.update(git('rev-list', '--ancestry-path', f"{revision}..{peer['observed_tip']}").splitlines())
-        for name in [peer['path'], *peer_files]:
+        objects.update(git('rev-list', '--ancestry-path', f"{revision}..{source['observed_tip']}").splitlines())
+        for name in [source['path'], *paths]:
             relative = Path(name)
             while relative.parts:
                 objects.add(git('rev-parse', f'{revision}:{relative}'))
@@ -89,8 +90,8 @@ def snapshot(target, pin, files, peer=None, remote=PEER, peer_files=()):
     subprocess.run(['git', 'unpack-objects', '-q'], cwd=target, input=pack, check=True)
     subprocess.run(['git', 'update-ref', '--no-deref', 'HEAD', pin], cwd=target, check=True)
     (target / '.git/shallow').write_text('\n'.join(shallow) + '\n')
-    if peer:
-        subprocess.run(['git', 'update-ref', 'refs/remotes/' + remote, peer['observed_tip']], cwd=target, check=True)
+    for source, branch, _ in peers:
+        subprocess.run(['git', 'update-ref', 'refs/remotes/' + branch, source['observed_tip']], cwd=target, check=True)
     require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True, cwd=target).strip() == pin, 'stage')
 
 

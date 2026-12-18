@@ -1,0 +1,132 @@
+{
+  "controls": {
+    "counts": {
+      "s11": {
+        "s_mov_b32": 4
+      },
+      "s16": {
+        "s_and_b32": 1,
+        "s_mul_i32": 3
+      },
+      "s17": {
+        "s_mul_hi_u32": 4,
+        "s_mul_i32": 4
+      },
+      "s18": {
+        "s_mul_i32": 4
+      },
+      "s19": {
+        "s_mul_hi_u32": 4
+      },
+      "s20": {
+        "s_and_b32": 4
+      },
+      "v6": {
+        "v_cvt_f32_u32_e32": 2,
+        "v_mov_b32_e32": 3,
+        "v_mul_lo_u32": 1
+      },
+      "v7": {
+        "v_add_co_u32": 2,
+        "v_mov_b32_e32": 4
+      },
+      "v8": {
+        "v_mov_b32_e32": 4
+      },
+      "v9": {
+        "v_mov_b32_e32": 4
+      },
+      "vcc_lo": {
+        "v_add_co_u32": 4,
+        "v_cmp_ge_u32_e64": 2
+      }
+    },
+    "sha256": "e67624d8cc956fd8a8cf50d4a2ab45ee71d17dadccf025413ddff6e5b0c37e2a",
+    "sites": 4,
+    "sites_open_at_indirection": {
+      "s11": 4
+    },
+    "sites_with_mentions": {
+      "s11": 4,
+      "s16": 4,
+      "s17": 4,
+      "s18": 4,
+      "s19": 4,
+      "s20": 4,
+      "v6": 4,
+      "v7": 4,
+      "v8": 4,
+      "v9": 4,
+      "vcc_lo": 4
+    },
+    "unclassified": []
+  },
+  "controls_pin": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+  "paths_sha256": "e3dbd0b90af33cfc1ca8ff1383a1f8cb1dedd5fff86daab4195c18ef13266fd7",
+  "roster": {
+    "counts": {
+      "s11": {
+        "s_mov_b32": 437
+      },
+      "s16": {
+        "s_and_b32": 220,
+        "s_mul_i32": 219
+      },
+      "s17": {
+        "s_mul_hi_u32": 439,
+        "s_mul_i32": 439
+      },
+      "s18": {
+        "s_mul_i32": 439
+      },
+      "s19": {
+        "s_mul_hi_u32": 439
+      },
+      "s20": {
+        "s_and_b32": 439
+      },
+      "v6": {
+        "v_cvt_f32_u32_e32": 440,
+        "v_mov_b32_e32": 219,
+        "v_mul_lo_u32": 220
+      },
+      "v7": {
+        "v_add_co_u32": 68,
+        "v_mov_b32_e32": 811
+      },
+      "v8": {
+        "v_add_co_u32": 72,
+        "v_mov_b32_e32": 367
+      },
+      "v9": {
+        "v_add_co_u32": 146,
+        "v_mov_b32_e32": 293
+      },
+      "vcc_lo": {
+        "v_add_co_u32": 439,
+        "v_cmp_ge_u32_e64": 442
+      }
+    },
+    "sha256": "217c02ccb81f0b8e98da3ad299a808f3c74283745eff4848a3ceb6650b4da90d",
+    "sites": 439,
+    "sites_open_at_indirection": {
+      "s11": 439
+    },
+    "sites_with_mentions": {
+      "s11": 437,
+      "s16": 439,
+      "s17": 439,
+      "s18": 439,
+      "s19": 439,
+      "s20": 439,
+      "v6": 439,
+      "v7": 439,
+      "v8": 439,
+      "v9": 439,
+      "vcc_lo": 439
+    },
+    "unclassified": []
+  },
+  "scope": "First explicit register touches on direct paths only. No implicit effects, EXEC, lane or timing claim. Diagnostic on the complete roster, never a selection or an exclusion.",
+  "support_pin": "642b61c0efad62dd36332b87ec6eaf4a5894719f"
+}

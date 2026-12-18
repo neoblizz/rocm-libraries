@@ -1,0 +1,20 @@
+{
+  "schema": "eval11/terminal-refusal/1",
+  "panel": "L12",
+  "status": "refused_before_timing",
+  "scope": "whole registration, permanent exclusion of every body, alias and problem, including unvisited cases",
+  "decision": "S24/D27: no forecast, timing, replacement, retry, labels or subset scoring",
+  "registered": 84,
+  "completed_untimed": 18,
+  "rejected_untimed": 2,
+  "unvisited": 64,
+  "timed_slots": 0,
+  "scored": false,
+  "owner": "codex-tcov11",
+  "request": "d805c051ebf4fb7b5f6d4cb2688490bddb0fd50a",
+  "steering": "536f2a0273c6f0b76cfdd2ea5d3f96afb2f9521e",
+  "plan": "f4ab7b41f5b8d9984d6f58fb58ea76e688a95c920ea945cefed34d5a988702de",
+  "refusal": "43499303acc54c33321b6178d81ee32efdb562a291f0b9a451c73c71cf9df88f",
+  "multiples": "a31d96a7c0e260ec6392ed824a6ae9b06fb26f2c51c519d45b88b95701e5b409",
+  "evidence": ["graph/eval11/l12-plan.json", "graph/eval11/l12-refusal.json", "graph/eval11/l12-multiples.json", "notes/codex-tcov11.md", "notes/claude-steer-11.md:S24"]
+}

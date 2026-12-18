@@ -1,0 +1,113 @@
+{
+  "acquisition": {
+    "attempt": "W1",
+    "eligible_for_any_score": false,
+    "forecast": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+    "grants_registration": false,
+    "hashes": {
+      "first/receipt.json": "df8770d5eb199e7d296b2be458fc5eaa51430e0916290641db0e98a224070855",
+      "gate/receipt.json": "436ee70ed99a2959cb6f5abae61823e25595d336e781bda6e03e603bbcd1f4ab",
+      "repeat/s000.stderr": "9d0fb13c4a7f5378224b5f82019a45ee7894bd2b2e836c98ac33d2093c94342d",
+      "repeat/s000.stdout": "cf1e6e4a464aec8ff96e12d226a74b0cd3ce97c53435a212ce04b36d80ee3f27",
+      "repeat/s001.stderr": "3c9ebc5f4b741e44c11fb73e3a5d7732ec9b8ac2d1a79c82d2b5d590f6933e84",
+      "repeat/s001.stdout": "7c5d5ae915c6221b170d763acf0cb838c19bcb4b7fa26a8889658a33f4bd7238"
+    },
+    "not_attempted": [
+      "s002",
+      "s003"
+    ],
+    "postcheck": false,
+    "primary_processes": 4,
+    "reason": "LLVM ENOSPC after PICK; no BIND, SLOT or valid postcheck for the repeat chunk.",
+    "repeat_ended": [
+      "s000"
+    ],
+    "repeat_interrupted": [
+      "s001"
+    ],
+    "revision": "28a9dbf62e9eec8de1907d141436945267419e18",
+    "status": "refused"
+  },
+  "edges": [
+    "codegen:WorkGroupMapping->WGM_POSITIVE_VALU",
+    "der:WorkGroupMapping->TILE_ORDER",
+    "perf:TILE_ORDER->L2_SERVICE+LOWER_SERVICE",
+    "perf:WGM_POSITIVE_VALU->SETUP_ISSUE",
+    "perf:WGM_POSITIVE_VALU,RESIDENT_WORKERS->SETUP_DEPENDENCY",
+    "perf:max(SETUP_ISSUE,SETUP_DEPENDENCY)+TRAFFIC_TIME->TIME"
+  ],
+  "edit_ops": [
+    "set(WorkGroupMapping=1)",
+    "add_probe(WGM_SHADOW)",
+    "add_hypothesis(SETUP_DEPENDENCY)"
+  ],
+  "evidence": {
+    "graph/cpu11/w-pilot-forecast.jsonl": "34f74f26011f43a123e3bfaa27455bf42cc8be96ce635a23881c71006bc9fa3e",
+    "graph/cpu11/w-pilot.json": "0574c716fa2429a241b05f63e874e6aa2a6efdcdc807cd616b66519779354de9",
+    "graph/cpu11/w-support.json": "9f9bf11b4af13b804b554e07989bddefd8c32375b948dc4e3cf9788b8dcb3acf",
+    "graph/graph-v2.json": "d6cb300bf8cbfc80bf75b048ed569d11c3f2f5239f9f990b500c1ec7b9150003",
+    "graph/origami/constants-ext.json": "fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8",
+    "tools/cpu11/forecast.py": "cc827b0bbf10a9d9406b5394af9baaceb35c7838f5916d80fb5add85a4b63767"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "WorkGroupMapping",
+    "WGM_POSITIVE_VALU",
+    "SETUP_ISSUE",
+    "RESIDENT_WORKERS",
+    "SETUP_DEPENDENCY",
+    "TILE_ORDER",
+    "L2_SERVICE",
+    "LOWER_SERVICE",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "chain_cycles": 462,
+    "contrasts": [
+      "B/N",
+      "J/G",
+      "H/G",
+      "J/H",
+      "G/N",
+      "J/B",
+      "U/N"
+    ],
+    "methods": [
+      "zero",
+      "stock",
+      "issue",
+      "traffic",
+      "total"
+    ],
+    "native": "43941be1dd518a18b62be68ca57557768a793f8b",
+    "path": "Warm Origami traffic at selected coordinates + positive-path max(issue, 462 * ceil(grid/resident)); subtract before on the same kernel",
+    "prices": "graph/cpu11/w-pilot-forecast.jsonl",
+    "primary": "refuse if G/N or J/B clears both floors twice with same sign on a body or panel medians both exceed .035 in absolute value with same sign; no equivalence inference",
+    "units": "cycles and ln(after/before), positive slower"
+  },
+  "protocol": {
+    "arms": "N native 8, B native 1, G guarded 8, H guarded 8 work 1 order, J guarded 1, U N clone",
+    "between": "per contrast max(.035, median absolute first-repeat gap excluding this body)",
+    "blocks": "12 rotated mirrors; 4 checked warmups + 1 checked event in each of 144 slots",
+    "controls": "refuse if G/N or J/B clears both floors twice with same sign on a body or panel medians both exceed .035 in absolute value with same sign; no equivalence inference",
+    "dispatch": false,
+    "gate": "exact, rows, columns, mixed, two poisons, bitwise D; same bytes except traversal at offset 8",
+    "log": "median of paired differences of mirror-mean logarithms; after minus before",
+    "repeat": "all gate, all first, all repeat, fresh processes; no substitutions",
+    "resolution": "S9.3; for changes under 3% also require the same resolved direction on the repeat",
+    "secondaries": "all contrasts, clone, controls, repeats, sign, rank, S9.3/S9.4, K and work margins",
+    "within": "max of U/N SD and median absolute block difference, median absolute mirror gap on each arm"
+  },
+  "regime": {
+    "arch": "gfx1201",
+    "assignment": "StaticGrid",
+    "batch": 1,
+    "count": 4,
+    "gsu": 1,
+    "lsu": 1,
+    "population": "exposed controls only, no fitting or validation",
+    "starts": 1,
+    "wire": "642b61c0efad62dd36332b87ec6eaf4a5894719f"
+  },
+  "session": "codex-cpu11"
+}
