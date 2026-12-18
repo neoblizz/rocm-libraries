@@ -14,10 +14,12 @@ GPUS = [4, 5]
 OWN = 'origin/pt/codex-eval11'
 HOLD = Path.home() / 'pt-locks/pool/HOLD'
 OUT = ROOT / 'graph/eval11'
+STREAM_PIN = 'f647b5253a4e47a940835ac2764d98c2580621f4'
+STREAM_JOBS = 'be4c757b958e04f158fc0033ee8e045788eaca94e200db77e14f17f5ba75d837'
 PROBES = {'L3': 'abi1', 'L4': 'abi1', 'L5': 'abi2v', 'L6': 'abi2i', 'L7': 'abi2g', 'L8': 'abi3f', 'L9': 'abi3s',
-          'L11': 'abi1', 'L12': 'abi4m', 'L13': 'abi4m', 'L14': 'abi4p'}
+          'L11': 'abi1', 'L12': 'abi4m', 'L13': 'abi4m', 'L14': 'abi4p', 'L15': 'probe'}
 BUILDERS = {'L8': 'codex-xcov11', 'L9': 'codex-xcov11', 'L11': 'codex-tcov11', 'L12': 'codex-tcov11',
-            'L13': 'codex-tcov11', 'L14': 'codex-tcov11'}
+            'L13': 'codex-tcov11', 'L14': 'codex-tcov11', 'L15': 'codex-sk11'}
 
 
 def path(group, artifact):
@@ -33,8 +35,13 @@ def binary(group):
 
 
 def files(group):
+    bindings = ('packets.json', 'screen.json') if group == 'L15' else ('packets.tsv',)
     return [worker.POOL, Path(worker.__file__).resolve(), Path(gate.__file__).resolve(), Path(__file__).resolve(),
-            *(path(group, name) for name in ('plan.json', 'packets.tsv', 'jobs.json'))]
+            *(path(group, name) for name in ('plan.json', *bindings, 'jobs.json'))]
+
+
+def registration(group, config):
+    return STREAM_PIN if group == 'L15' else config['registration']
 
 
 def checked(group):
@@ -43,9 +50,15 @@ def checked(group):
     manifest = path(group, 'jobs.json')
     config = gate.read(manifest)
     plan = gate.read(path(group, 'plan.json'))
-    require(group == 'A' or group in PROBES and plan['abi'] == PROBES[group], 'wrong panel ABI')
+    if group == 'L15':
+        require(digest(manifest) == STREAM_JOBS and config['build']['probe_inputs'] is True
+                and plan['screen_sha256'] == digest(path(group, 'screen.json'))
+                and plan['packets_sha256'] == config['packets_sha256'] == digest(path(group, 'packets.json')),
+                'wrong K6 registration')
+    else:
+        require(group == 'A' or group in PROBES and plan['abi'] == PROBES[group], 'wrong panel ABI')
+        require(config['build']['packets_sha256'] == digest(path(group, 'packets.tsv')), 'unbound packets')
     require(config['plan_sha256'] == digest(path(group, 'plan.json')) and group == plan['cohort']
-            and config['build']['packets_sha256'] == digest(path(group, 'packets.tsv'))
             and config['jobs'].keys() == {row['id'] for row in plan['rows']}
             and config['replicate'] == plan['replicate'], 'unbound panel')
     return config, digest(manifest)
@@ -57,7 +70,7 @@ def stage(group, folder):
     pin = output('git', 'rev-parse', 'HEAD')
     output('git', 'merge-base', '--is-ancestor', pin, OWN)
     config, signature = checked(group)
-    output('git', 'merge-base', '--is-ancestor', config['registration'], pin)
+    output('git', 'merge-base', '--is-ancestor', registration(group, config), pin)
     snapshot(folder, pin, files(group))
     print('blind snapshot', pin, signature)
 
@@ -109,6 +122,17 @@ def segmented(folder, jobs):
                 batches=batches, replicates={})
 
 
+def stream_gate(result, jobs):
+    require(result['run']['codes'] == [0, 0] and result['run']['jobs_sha256'] == STREAM_JOBS
+            and result['device'].startswith('DEVICE gfx942 304 ') and not result['replicates']
+            and result['rows'].keys() == jobs.keys() and len(jobs) == 256, 'incomplete L15 admission')
+    for item in result['rows'].values():
+        arms = item['gates']
+        require(not item['failed'] and not item['pairs'] and arms.keys() == {'S', 'T'} and
+                all(len(checks) == 4 and all(len(check) == 2 and check[0] == 8 for check in checks)
+                    for checks in arms.values()) and arms['S'][0] == arms['T'][0], 'L15 output gate failure')
+
+
 def audit(group, folder, write):
     from eval10.timed import blob
     from graph_origami.evidence import sha, verified
@@ -117,6 +141,8 @@ def audit(group, folder, write):
     jobs = path(group, 'jobs.json')
     result = (segmented(folder, jobs) if group == 'L8' and (folder / 'part0').exists()
               else gate.audit_blind(folder, digest(jobs), GPUS, jobs))
+    if group == 'L15':
+        stream_gate(result, gate.read(jobs)['jobs'])
     result['schema'] = 'eval11/blind/1'
     pin = result['run']['commit']
     result['snapshot'] = {str(file.relative_to(ROOT)): sha(verified(file, pin) if file.parent == OUT else

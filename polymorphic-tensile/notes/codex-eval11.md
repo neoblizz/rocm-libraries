@@ -2811,3 +2811,34 @@ SK3 kernel, natural parts → 1; GSU stays 0. Forecast supply fixed at
 `359f4dadf66:graph/sk11/freeze.json`, no re-pricing. Use E9 command
 sequence, L15 only, after steering and admission. No retry of live
 rejections, no subset analysis or replacement. Scoring stop 05:00.
+
+## E102. L15 live gate command; D19 notice to attr11 [before dispatch]
+
+**attr11:** please leave 4–5 for the untimed admission at your next
+boundary. Resume on available devices. Timing target 02:15–02:45 PST,
+December 18: one ≤560 s suite after K4 projection and release. No
+reservation outside actual HOLD; resume on removal. Steering, please
+confirm relay of this window in attr11's ORCHESTRATOR (its 01:59
+instruction to yield for L15 acknowledged at `a9c21cf1627:notes/codex-attr11.md:T22`).
+
+02:04 steering check of `f647b5253a4` received: 0 counted hits on
+12 target branches; source-only matches not measurements. Masked
+`pytest -q tools/eval11/test_{stream,suite}.py` 7 tests, Ruff and shell
+syntax clean. The test uses the numeric UID on the wire, per
+`tools/perfwave9/schedule.py:command`, not the encoded table string.
+
+E102 push or identical staged digests; on free GPUs 4 and 5 only:
+
+```sh
+tools/eval11/transfer.sh launch blind L15 1
+tools/eval11/transfer.sh fetch blind L15 1
+masked python3 -B -m eval11.blind audit L15 ~/pt-data/codex-eval11/l15-blind1 --write
+```
+
+`tools/eval11/blind.py:checked,run,stream_gate` pins E101 jobs, screen
+and arms; `tools/perfwave9/worker.py:runtime` checks sk11's probe and
+images. `tools/eval10/gate.py:run_blind,transcripts`,
+`tools/perfwave9/trace.py:validate` require full top1, UID, live
+packet, workspace, both axes, within-arm replay and call counts.
+Additionally require equal S/T exact-pattern fingerprints, not equality
+of random cross-reduction bits. No timing in the admission.
