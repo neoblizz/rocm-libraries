@@ -1087,3 +1087,10 @@ Masked sweep12p/eval12 66 passed including synthetic missing-window
 and wrong-boundary cases; masked ptgate smoke 47 suites, 1,707 passed
 (180 s). P17 still pending a clean preflight. Six further read-only
 checks failed on KFD reporting or nonidle use; no blind3 dispatch yet.
+
+**10:20 steering ACK.** After last E1b sync and controller exit publish
+both end clocks from the exit receipt in STATUS. Reserve the next six
+minutes for H1 unless its **post-E1b** status records completion or
+refusal earlier; the 10:16 refusal does not release this window. Defer
+P17 blind3 until clear, then reclose, gate, forecast, freeze and D13.
+No HOLD during E1b or the H1 priority window.
