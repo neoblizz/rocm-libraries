@@ -618,3 +618,18 @@ identity collisions on all four keys (`tools/add11/l3.py:clean`). The
 `tools/add11/adapter.py:evaluate` match the four historical comparators
 at 2,000/2,000 endpoints. The pack input matches `379ddae1a2d` jobs.
 This is not a substitute for L3 gate checks or a timing release.
+
+## A14. L3 transfer [frozen secondary only]
+
+Gates `c2e16dd9e70f712cad37384e1914b8ad8ef6f447`. Reconciled the
+registered packets with all 2,000 jobs and 16,000 untimed gate checks,
+then retained **all** 1,000 additions (500 per GA). The A9 command used
+the A11 anchor unchanged, including `price.py`, native components,
+controls and fallback. `tools/add11/l3.py:material,freeze` validates
+the typed wire, four reference prices, build and table hashes. No
+extrapolated pressure, reweighted traffic, refill on PA, or new L3
+constant. `graph/add11/l3-prices.json` SHA-256
+`070b985328d4ee8660553048d8b9433ab94dc028d4b0fc6de09a8da07b816f5a`.
+The PA/zero wire passes exact serialized T/S recomputation 1,000/1,000;
+components `graph/add11/l3-components.jsonl:1` through 1,000. No label
+read. A separate evaluator holds all timing authority under P7.
