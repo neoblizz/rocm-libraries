@@ -6,6 +6,7 @@ Only the four exposed W1 jobs. One gpu-lock.sh acquisition per command. No count
 import argparse
 import fcntl
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -28,8 +29,13 @@ PHASES = ('gate', *wire.EVENTS)
 KIND = 'cpu11_w_pilot_chunk'
 
 
+def storage():
+    return min(shutil.disk_usage(path).free for path in (support.DATA, Path('/tmp'), ROOT))
+
+
 def permit(expected):
     require(not STOP.exists() and sha(STEERING.read_bytes()) == expected, 'local use revoked or steering changed')
+    require(storage() >= 2 << 30, 'insufficient disk headroom for W')
 
 
 def verify():
@@ -52,7 +58,7 @@ def wait(proc, payload, deadline):
             return proc.communicate(payload, timeout=.1)
         except subprocess.TimeoutExpired:
             payload = None
-            if STOP.exists() or time.monotonic() > deadline:
+            if STOP.exists() or time.monotonic() > deadline or storage() < 512 << 20:
                 proc.terminate()
                 try:
                     return proc.communicate(timeout=2)

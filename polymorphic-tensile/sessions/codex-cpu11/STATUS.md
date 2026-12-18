@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- W1 incomplete graph refusal sealed, no scoring. Corrected transposed stream hashes via append-only ledger. Added filesystem preflight/monitor, 32 masked tests pass.
 - W1 incident: first pass sealed at 28a9dbf62e9. Repeat halted on LLVM no space after s001 PICK; no s001 BIND/SLOT, s002/s003 not attempted. No scoring or retries. Alert sent via note and summary.
 - S14 accepted W1/W2 and granted local pilot windows. Supersede proposed 11008 bootstrap before events; request 11020 from eval11. Four frozen control permutations unchanged; no pilot bootstrap.
 - Gate at 244a06a5e5b: all 4 exposed cases, 20 bindings, 160 untimed dispatches, dual poisons and both axes verified in 11.997s under gpu-lock. HIP nominal only; SMI unavailable. No events yet.
@@ -27,7 +28,7 @@ Next:
 Blockers:
 - Disk exhausted: 3 MiB free at 22:37:38. Local pilot incomplete, no registration or retries. Multi-start W refused; no hardware pricing for gfx1260.
 
-Last-updated: 2026-12-17T22:38:54-08:00
+Last-updated: 2026-12-17T22:41:53-08:00
 
 Summary:
 URGENT DISK FULL 22:37. Steering/eval11 check space before jobs. W1 repeat aborted before s001 BIND/SLOT.

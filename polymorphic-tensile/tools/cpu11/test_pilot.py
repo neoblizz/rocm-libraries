@@ -9,17 +9,22 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from cpu11 import pilot
+from cpu11 import incident, pilot
 from graph_origami.evidence import sha
 
 
 class PilotTest(unittest.TestCase):
-    def test_steering_and_stop(self):
+    @patch.object(pilot, 'storage', return_value=4 << 30)
+    def test_steering_and_stop(self, space):
         with TemporaryDirectory() as directory:
             stop, steering = Path(directory) / 'stop', Path(directory) / 'instructions'
             steering.write_bytes(b'initial')
             with patch.object(pilot, 'STOP', stop), patch.object(pilot, 'STEERING', steering):
                 pilot.permit(sha(b'initial'))
+                space.return_value = 100 << 20
+                with self.assertRaises(ValueError):
+                    pilot.permit(sha(b'initial'))
+                space.return_value = 4 << 30
                 with self.assertRaises(ValueError):
                     pilot.permit(sha(b'changed'))
                 stop.touch()
@@ -30,6 +35,14 @@ class PilotTest(unittest.TestCase):
                 self.assertEqual(pilot.wait(proc, b'input', float('inf')), (b'', b'stopped'))
                 proc.terminate.assert_called_once()
                 proc.kill.assert_not_called()
+
+    def test_early_storage_refusal_only(self):
+        output = b'DEVICE gfx1201\nPICK 5097 ...\n'
+        message = b'LLVM ERROR: IO failure on output stream: No space left on device\n'
+        self.assertIn('ENOSPC', incident.reason(output, message))
+        for extra, stderr in [(b'BIND 0\n', message), (b'SLOT 0\n', message), (b'', b'other')]:
+            with self.assertRaises(ValueError):
+                incident.reason(output + extra, stderr)
 
     def test_prefix_and_stale_command(self):
         plan, cases, proofs = pilot.w2.inputs()

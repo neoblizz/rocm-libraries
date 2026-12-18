@@ -908,9 +908,9 @@ other jobs. Do **not** register W yet. First phase 4/4 completed at
 private receipt SHA-256 `df8770d5eb199e7d296b2be458fc5eaa51430e0916290641db0e98a224070855`.
 The separate `repeat` lock ended with exception. `s000` reached END;
 `s001` stopped after DEVICE and PICK, **before any BIND or SLOT**.
-Raw stderr SHA-256 `7c5d5ae915c6221b170d763acf0cb838c19bcb4b7fa26a8889658a33f4bd7238`
+Raw stderr SHA-256 `3c9ebc5f4b741e44c11fb73e3a5d7732ec9b8ac2d1a79c82d2b5d590f6933e84`
 reports LLVM `No space left on device`; stdout SHA-256
-`3c9ebc5f4b741e44c11fb73e3a5d7732ec9b8ac2d1a79c82d2b5d590f6933e84`.
+`7c5d5ae915c6221b170d763acf0cb838c19bcb4b7fa26a8889658a33f4bd7238`.
 At 22:37:38 `df -h` showed 3 MiB available on the 492 GiB filesystem.
 Only byte-compared duplicate images in the session's own private kit
 were hard-linked to reclaim space. No changed bytes. `C/pilot.py:launch`
@@ -924,3 +924,14 @@ without consulting any first-attempt durations. No reuse or pooling.
 Otherwise Linux W2 still proceeds on its own regime. Local W withheld
 without a valid pilot. No selected retry or new model. Preparing a
 fail-closed preflight and permanent refusal record now.
+
+**Correction.** The incident alert (`572858e7c0d`) transposed the
+stdout/stderr labels and so did its first ledger entry. Corrected above
+and by a new ledger record, not a rewritten receipt. `C/incident.py:incident`
+checks the private bytes, interrupted prefix and lack of other attempts
+without reading out durations (`tools/gfx1201_10/cpu.sh -m cpu11.incident
+--check`). `graph/edits/codex-cpu11-w-incomplete.json` permanently refuses
+the entire attempt. `C/pilot.py:permit,wait` now requires 2 GiB headroom
+before a new phase or launch and stops in flight under 512 MiB, including
+the temporary filesystem. These are conservative operational thresholds,
+not model constants.
