@@ -1061,3 +1061,34 @@ aae621c0749115cd162dd157a619ea5cc441b9c3` after the isolated build:
 `tools/ga3_10/handoff.py:parity` rechecks packet, input and product tree
 hashes, stock cycles, F0, Fp, rates, L2 misses and native post invariants.
 `graph/edits/codex-ga3-10-handoff.json:equivalence`. No L2 price or data.
+
+## 21. L2 replication [S24/D14, registration before pricing]
+
+**Registration.** `df5e1a39ac8:graph/eval10/l2-plan.json` (`81523268f907…`)
+and its separately hash-bound `l2-kernels.json` (`1220f8c61a71…`) are a
+single population. Verify before attaching the kernels; the forecast
+binds **both** digests, not a reserialization of the merged object.
+`tools/ga3_10/replicate.py:registration,replicas`, E34. 2,000 distinct
+bodies, 24 files, 240 file × macro/size cells. 13 GA2 and 1,561 GA3
+adds, 321/88/17 GA3 removals, no GA2 removals. 202 repeats by SHA-256
+of `pw10-L2-replicate:` + UID (2/157/43 by GA × direction); all 1,574
+adds for §19. `71679bda6fb:graph/eval10/l2-jobs.json` `2bf1165a7d14…`.
+
+**Path.** `replicate.py:check_sources,freeze` binds `f2f2d1aa58b`'s
+L wrapper unchanged, including `library.py:helper_support,coverage`.
+The four statements from `forecast.priced` through `confirm.compose`
+and `coverage` are byte-identical to L (`test_replicate.py`); a first
+check detected a qualified import for `coverage`, now imported directly.
+No estimator, coefficient or gate changed. The extra wrapper binds the
+split registration, history through L, and L2 seed. `replicate.sh --check`
+passed; 53 focused tests and Ruff passed. Pre-L2 `ptgate smoke` under
+S2: 31 suites, 801 tests, no failures in 104 s. No L2 prices yet.
+
+**Blind admission.** `bash tools/ga3_10/replicate.sh --admit 20c16969370`
+→ `graph/ga3-10/l2-admission.json` SHA `ef61e8102aea…`. Reproduced the
+exclusion digest `cd51e767ca50…` through L, including Equality aliases:
+17,462 UIDs / 9,779 symbols / 8,996 bodies / 8,922 problems. Zero overlap,
+all exact incumbents. The preflight and admission agree. Verified all
+4,013 packets, 2,000 commands, 16,000 untimed pattern checks; zero slot
+pairs. MBSK prefetch zero on all 1,987 GA3. 11 in-profile GA2 helpers
+plus two out-of-range native fallbacks, no drops. `replicate.py:material,history,admit`.
