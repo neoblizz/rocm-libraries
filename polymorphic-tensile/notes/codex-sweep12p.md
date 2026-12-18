@@ -222,3 +222,8 @@ Next: P04 timed then P05 gate; Equality first.
 
 D18 plan cca5900880ce, seed 12105, 1412 in 63 files. Screen 79e8c171a1c1: 1412 components, no collisions. Remaining component upper bounds (X2/X4p/t pre-D27): x1 6268, x2g 0, x2i 3, x2v 137, x3f 841, x3s 0, x4m 0, x4p 1, x4t 0.
 Next: P05 mixed gate queued after P04 timing; P06 next.
+
+## P06 register · 07:37:48 PST
+
+D18 plan c881751444a2, seed 12106, 2050 in 57 files. Screen 309780838b97: 2050 components, no collisions. Remaining component upper bounds (X2/X4p/t pre-D27): x1 3596, x2g 0, x2i 3, x2v 131, x3f 834, x3s 0, x4m 0, x4p 1, x4t 0.
+Next: P05 gate follows P04; P06 gate queued after P05.
