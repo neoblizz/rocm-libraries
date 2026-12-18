@@ -53,3 +53,24 @@ class Projection(unittest.TestCase):
             project.check_offer(row, offered, jobs.command(row, aa=True))
         with self.assertRaisesRegex(ValueError, 'row differs'):
             project.check_offer(row, dict(offered, uid='other'), command)
+
+    def test_no_partial_or_replacement_roster(self):
+        with self.assertRaisesRegex(ValueError, 'L15 draw'):
+            project.check_roster(self.rows, {row['id']: row for row in self.rows})
+        with self.assertRaisesRegex(ValueError, 'duplicate key'):
+            project.check_roster(self.rows * 4, {})
+
+    def test_complete_blind_gate(self):
+        cases = parse(controller.GATE.read_bytes())['cases']
+        for record in cases.values():
+            del record['gates']['A']
+        gate = dict(schema='eval11/blind/1', device='DEVICE gfx942 304 synthetic', run={'codes': [0, 0]},
+                    rows=cases, replicates={})
+        project.check_blind(cases, gate)
+        with self.assertRaisesRegex(ValueError, 'incomplete'):
+            project.check_blind(cases, dict(gate, rows={}))
+        for replacement in ({'failed': ['S']}, {'pairs': {'ST': []}}, {'gates': {'S': [], 'T': []}}):
+            bad = deepcopy(gate)
+            next(iter(bad['rows'].values())).update(replacement)
+            with self.assertRaisesRegex(ValueError, 'gate failure'):
+                project.check_blind(cases, bad)

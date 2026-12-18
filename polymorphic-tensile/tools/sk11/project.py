@@ -11,6 +11,7 @@ from sk11 import census, jobs, packets
 
 FREEZE = '359f4dadf66a6b002584ec1c7d41616be1d89a93'
 OFFER = '4281dd15b2b43df9fbaeb36b0ee764035e790b90'
+R91 = '63f30de0d664e986ee925502e176ccd12918cd7cff1295827e793bc373aba539'
 
 
 def source():
@@ -37,6 +38,30 @@ def source():
     proof = dict(freeze=FREEZE, offer=OFFER, prices_sha256=sha(prices), supply_sha256=sha(offer),
                  **{key: summary[key] for key in ('product', 'path', 'regime', 'caveat', 'all_sha256', 'bound_sha256')})
     return proof, parse(build)['build'], rows, eligible, bills
+
+
+def check_roster(rows, eligible):
+    """Verify an existing registration against R91, never sample from eligible or see a label."""
+    roster = unique((row['id'], row) for row in rows)
+    ranked = sorted(roster, key=lambda case: (sha(compact([9421115, case])), case))
+    require(len(roster) == 256 and roster.keys() <= eligible.keys() and sha(compact(ranked)) == R91,
+            'not the independently reproduced L15 draw')
+    for key in packets.KEYS:
+        require(len({eligible[case][key] for case in roster}) == len(roster), 'repeated ' + key)
+    require(all(row[key] == eligible[case][key] for case, row in roster.items() for key in packets.KEYS),
+            'unbound registered identity')
+    return roster
+
+
+def check_blind(cases, gate):
+    require(gate['schema'] == 'eval11/blind/1' and gate['device'].startswith('DEVICE gfx942 304 ')
+            and gate['run']['codes'] and all(code == 0 for code in gate['run']['codes'])
+            and gate['rows'].keys() == cases.keys() and not gate['replicates'], 'incomplete blind gate')
+    for entry in gate['rows'].values():
+        arms = entry['gates']
+        require(not entry['failed'] and not entry['pairs'] and arms.keys() == set(packets.ARMS)
+                and all(len(checks) == 4 and all(len(result) == 2 and result[0] == 8 for result in checks)
+                        for checks in arms.values()) and arms['S'][0] == arms['T'][0], 'blind gate failure')
 
 
 def check_offer(row, offered, command):
