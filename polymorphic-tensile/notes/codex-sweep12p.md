@@ -1195,3 +1195,26 @@ before the one decision; no backdating to the 10:47 owner instruction.
 Only the publication cutoff advances. Same P03+ eligibility, firsts,
 order, seed, statistic and threshold. Steering independently replays
 at 15:00 PST. E1b is exposed verification, never D19 or coverage.
+
+### Final pool D19 · 2026-12-18T10:58:58-08:00
+
+Closes at confirmed origin push 662192258f6 (10:57:45 PST), not
+committer time. `tools/sweep12p/mask.sh python3 -B -m sweep12p.replication --pin`
+published `graph/codex-sweep12p/d19-cut.json` before the single masked
+`--cut` call. Initial root-mapped SSH failed before pinning; preserved
+caller UID for the publication check. `graph/codex-sweep12p/d19.json`:
+**779 firsts, F2+GA3 minus Fp8 −0.05257236, paired 95% interval
+[−0.06126384, −0.04278001], pass.** Difference of median absolute
+ln(T/S) errors, 10,000 body draws, seed 12199. X1 Scalar fp8/bf8
+GA3 1→2, frozen S F0 ≥262,144 cycles; P03–11 contribute
+25/41/25/14/13/28/176/243/214. P12–16 and P18 contribute none.
+P01–02 lacked the arm. No sign or other-machine claim.
+
+Final sweep ledger: 16,618 firsts (including 1,000 SG2); union
+36,989 in 155/859 files with the eval12 baseline, +12 files.
+`tools/sweep12p/receipt.py:summarize` over P01–16 and P18:
+16 of 16 inferential P1-vs-zero panels passed on magnitude. P16 is
+descriptive only. On the 15,617 nonsingleton P firsts, P1 had 14,860
+strict hits versus 15,101 always slower and 21 wins among 329 calls,
+136 resolved gains. No justification for automatic gain selection.
+SG2 is separate: P1+S failed its sign gates. No new pool panels.
