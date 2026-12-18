@@ -1762,3 +1762,25 @@ median, sort the 10,000 differences, interpolate at .025 and .975.
 Require agreement to 1e−13 log, **not** a tolerance for passing the
 test. No new prediction or selection. Synthetic checks only until P7
 disclosure: `tools/gfx1201_10/cpu.sh -m unittest cpu11.test_crosscheck`.
+
+### W3h. Public-only reader ready [before disclosure]
+
+E96 `91274cfb63f:tools/eval11/shadow_audit.py:seal,reveal,disclose` and
+`shadow_trace.py:transport,custody` define the published format. W3e
+`cpu11.result` is the consumer. `C/result.py:disclosure` first requires
+the **score** on the evaluator branch. It then pins the addition commit,
+checks W's P7 witness and a distinct prior hash-only commitment, the
+label hash, report links and ptq ledger. `custody,observations` check
+the signed-off venue, B34 command and actual submission HEADs, barriers,
+original wires, gate identity and both independent passes. `assess`
+uses the W3c scorer, W3g arithmetic and evaluator result. `decision`
+copies the original graph into a **new** file with measured evidence;
+no rewriting W3c. Synthetic `C/test_result.py:ResultTest` includes a
+case with both error wins but a control veto. No labels consumed here.
+
+**Transport progress only.** At `0dfce0718fb:orchestration/ledger/ledger.jsonl`
+the first three public pairs (68905932, 68905937, 68905960) match the
+single B34 prior, in the registered order. First two submitted at B34,
+third at `60733a4fb12`. `C/receipts.py:prior_for`, `C/exposure.py:ledger`:
+pair hashes `9f459683d69b…`, `dd15eb9c71ac…`, `cc183ce65bc4…`.
+No inference, score or fallback from a prefix.
