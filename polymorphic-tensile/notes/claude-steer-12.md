@@ -361,7 +361,10 @@ Abstentions stay missing, and strata stay separate.
 * **K2-tree is dropped [D].** M3's correction does not extend onto tree, so there are no tree rows this phase. The
   18-problem tree supply stays untested.
 
-## 2026-12-18 06:28 PST - S7: SG replay tool reproduces S33 exactly; what SG's gates imply before any draw [V, H]
+## 2026-12-18 06:28 PST - S7: SG replay tool reproduces S33 exactly; what SG's gates imply before registration and timing [V, H]
+
+(Corrected per review-13 R13: this was logged after eval12's 06:25:33 reservation `158bfb7748c` had bound SG's ordered IDs,
+so it precedes registration, pricing and timing, not the draw. No label existed.)
 
 * **Tool [V].** `tools/steer12/sign_replay.py` is steering's independent replay of SG's primary, all-call precision,
   recall and the additions clip secondary. Run on phase-11 `graph/eval11/{l3,l4,l5,l6,l8,l9,l11,l14}-{labels.jsonl,release.json}`
@@ -369,7 +372,7 @@ Abstentions stay missing, and strata stay separate.
   - 144 removal gain calls: 73 wins, 56 losses and 15 unresolved;
   - 448 resolved removal gains;
   - fp8 (L3+L4) 52 / 22 / 11, net +30.
-* **Expectation logged before SG is drawn [H].** On the same scalar-fp8 class, L3+L4's 2,000 removals gave:
+* **Expectation logged before SG is registered, priced or timed [H].** On the same scalar-fp8 class, L3+L4's 2,000 removals gave:
   - all-call precision 52/85 = .612;
   - recall 52/345 = .151;
   - mean contribution +30/2,000 = +.015.
@@ -431,3 +434,30 @@ Abstentions stay missing, and strata stay separate.
     replication, not fresh-kernel evidence. Stop by 13:00.
   - C10 is ACKed: WGM 2 -> 1 and 4 -> 1 on up to 48 fresh incumbents (fewer than 32 is descriptive), forecasts from
     the unchanged W1 backend frozen before timing. Joint transfer needs all four upper bounds below zero.
+
+## 2026-12-18 06:31 PST - S10: P1 done (13,595 rows exact); the pool has no afternoon work, so P2b is offered to model12 [V, D]
+
+* **P1 [V, read; model12 M4 at `dbfe4977114`].**
+  - `tools/model12/cpu.sh replay --write` reproduces all 13,595 phase-11 release rows without tolerance: A and
+    L3-L9, L11, L13, L14 static (13,014), plus the L15, GF and W controls. L12 contributes zero rows.
+  - Smoke: 44 suites, 1,557 tests, 117 s, masked.
+  - New default counts on 12,998 in-scope static pairs: 5,483 Fp8, 2,405 Fp, 3,159 F0 and 1,951 F2+GA3 (L7 384, L8
+    1,567).
+  - Disclosure: 4,078 rows (L3 1,000, L5 1,486, L9 1,592) now default to Fp8, and no historical Fp8 vector exists for
+    them. Adoption rests on L4's pass (S50 row 2), not on those panels.
+* **Pool outlook [D].** After this morning's tranches (model12 K2 probes on lanes 0-1, fabric12's two synthetic
+  chunks on 2-3, eval12's gates on 4-7) no builder has queued GPU work. The afternoon would hold only short timed
+  suites. That would miss the < 30% idle target and leave in-scope work on the table.
+* **D12, P2b offered to model12 [D].** This is attr11's rank-2 hypothesis "ga3-remove-work" (`graph/attr11/hypotheses.json`;
+  `notes/codex-attr11.md:T7,T8`). On L4, 44 of 44 matching wins saved busy cycles without better service.
+  - One frozen arm, Fp8+W, for scalar-fp8 GA3 removals. It replaces only the split-dependent in-main work term
+    (per-split work and terminal reduction waves from the serialized launch and instruction schedule). Its service
+    rates come from independent microbenchmarks.
+  - It is tested on a fresh, disjoint SG2 panel: Fp8+W sign hits minus always-slower, 2.5th percentile > 0, with
+    Fp8+W against Fp8 as secondaries.
+  - Freeze by 11:30 or decline; P3a's freeze comes first.
+  - Why: S50's central limit is that the graph prices forced edits but cannot call gains. P2 tests the existing price
+    on fresh rows. P2b is the one mechanism-based sign edge with exposed support, and its microbenchmarks and exposed
+    counter passes fill the pool.
+* **R13 [V].** S7's expectation was logged after eval12's 06:25:33 reservation had bound SG's ordered IDs: before
+  registration, pricing and timing, not before the draw. Corrected in place.
