@@ -204,6 +204,13 @@ its outcome is inspected. At most one pending. Done: hashed SDK, source,
 host library, table, code objects, CPU pack/probe and exposed packets,
 or documented blocker. No correctness job without a subsequent ack.
 
+**P3 log.** `build-01` at `3f04c5dfa76` was rejected at submission:
+the allowed partition requires a GPU resource. No job ID or allocation.
+Use the minimum one resource as for I, with **both masks still set**,
+one task, 16 CPUs, no HIP device query or dispatch. `build-02` and
+inspected continuations run the same `bash ../../bundle/build.sh`.
+Archive and wheels staged; no compiler or build directory on the workstation.
+
 ## P1b. Priority change acknowledged 00:16 PST; masked GA4 probe request
 
 **Source result.** In the following, CS = `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp`.

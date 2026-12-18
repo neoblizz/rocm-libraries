@@ -82,7 +82,10 @@ space
 cmake --build "$build" --parallel 16 --target hipblaslt tensilelite-device-libraries
 space
 mkdir -p tables
-cp "$device"/library/*.{dat.zlib,co,hsaco} tables/
+mapfile -t images < <(find "$device/library" -type f \( -name '*.dat.zlib' -o -name '*.co' -o -name '*.hsaco' \))
+test "${#images[@]}" -gt 0
+cp "${images[@]}" tables/
+test "$(find tables -type f | wc -l)" = "${#images[@]}"
 ln -s tables "$release"
 cp "$bundle"/{pack.cpp,pack.py,pack.sh,probe.cpp,reserved.json} .
 sha256sum "$build/library/libhipblaslt.so" "$build/tensilelite/libtensilelite-host.so" \

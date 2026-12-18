@@ -26,7 +26,7 @@ test -z "$(squeue --me --states=RUNNING,COMPLETING -h -o '%j' | grep '^pt-p5-' |
 mkdir -p jobs
 mkdir "jobs/$1"
 cd "jobs/$1"
-sbatch --parsable --no-requeue --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=56G --time=00:10:00 \
+sbatch --parsable --no-requeue --nodes=1 --ntasks=1 --gres=gpu:mi355x:1 --cpus-per-task=16 --mem=56G --time=00:10:00 \
     --output=job.log --job-name="pt-p5-$1" <<'JOB' | cut -d';' -f1 | tee id
 #!/bin/bash
 set -euo pipefail
