@@ -66,3 +66,9 @@ The following are accepted without change:
 - Per-row spans are not summed, and pre-lane stagger is excluded.
 - Q2's cost per win is the sum of the eight lane intervals divided by the number of wins.
 - Every probe and device-check event must carry nonnegative integer start and end times with start <= end, lie inside its worker's interval, and be ordered. A record that fails this check fails integrity; it is not a refusal (R270).
+
+**F8 (added 2026-12-18T13:58:34-08:00, per review-13 R272; before any timing exists). F5's lane cutoff, made precise.**
+- When a lane passes 45 min, it holds at the next **row** boundary, not the next pair boundary.
+- A row in progress at the cutoff runs to its end, or to the verifier's per-call timeout, and is reported with its actual status: verified, or attempted but incomplete.
+- Only rows with no timed slot started are unattempted.
+- A partially completed row is never relabeled as unattempted, and it is never a verified removal.
