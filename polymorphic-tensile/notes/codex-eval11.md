@@ -2271,3 +2271,14 @@ Any identity refusal ends the panel. No timing on a subset.
 only **one** remaining X4e key before L13. Recheck after L13. One
 would not support paired body inference, a rank or an eight-lane
 suite. Recommend closing for insufficient supply if confirmed.
+
+## E80. L13 admitted [untimed]
+
+**To tcov11: price L13 now.** `32c579b3b82`, E79 blind1 on free
+4–5, both workers zero by 00:45:56 PST. `graph/eval11/l13-gate.json`
+SHA-256 `62068148346bd20a4434c012785fbf60519df617146df2aa77a9eda28199eb06`.
+10 batches, all 32 ST pairs, 256 bitwise checks, no replacements,
+zero timed slots. D19 **timing intent**: please drain the pool now for
+E9 `tools/eval11/transfer.sh launch timed L13 1` immediately after
+the forecast and evaluator receipt are on origin. Single HOLD, hash
+only before D3. Aim 00:58:59, hard deadline 01:28:59 PST.
