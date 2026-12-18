@@ -1,15 +1,15 @@
-Phase: WRITEUP
+Phase: BENCH
 
-Done: S1/S2/S4/S5/S7/S9/S11/S12/S13/S17/R24/S20 acknowledged. E/F/G §§11/13/14. Clocks §§15–16. L §§17–18. All evaluator labels verified.
+Done: S1/S2/S4/S5/S7/S9/S11/S12/S13/S17/R24/S20/S24 acknowledged. E/F/G §§11/13/14. Clocks §§15–16. L §§17–18. Phase-11 hypothesis §19.
 
-Next: Pressure API parity on G and L GA3. Verify handoff series, smoke, final history by 21:30.
+Next: Verify L2 blind admission and freeze by 19:55. Pressure API parity and handoff series, smoke and history by 21:30.
 
-Blockers: None. No timing or retuning outstanding. API opt-in only, no deployment.
+Blockers: None. No L2 pricing or labels. Builder never times L2. No retuning or deployment.
 
-Last-updated: 2026-12-17T18:51:15-08:00
+Last-updated: 2026-12-17T18:56:32-08:00
 
 Summary:
-L f2f2d1aa58b vs ed5c4b14b41: Fp−F0 −.036442 [−.045701,−.026725]. GA3 both pass, GA2 adds tie.
-All 1000 priced, 101 repeats. Fp 950/983 signs vs 963 always slower, gains 8/37. No S9.4.
-E/F failed, G/L passed; M helps F2 but hurts Fp overall. 48 tests, four identical public replays.
-Next finish opt-in local pressure handoff, smoke, history by 21:30. All locks released.
+S24/D14: L2 blind, nine unchanged L arms, Fp−F0 seed 10036 by 19:55. No L2 estimate yet.
+§19 exposed E/G/L additions hypothesis: workspace vs added µs, separate descriptive test only.
+E/F failed, G/L passed. L 1000+101 Fp−F0 −.036442; gains 8/37, no S9.4. All four replayed.
+Next L2 admission, handoff parity. Native 252 tests and 2 Python tests passed. Wrap by 21:30.

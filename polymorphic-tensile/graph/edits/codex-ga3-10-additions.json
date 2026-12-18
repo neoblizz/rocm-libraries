@@ -1,0 +1,75 @@
+{
+  "edges": [
+    "GSU -> workspace -> reduction -> TIME"
+  ],
+  "evidence": {
+    "exposed_sha256": {
+      "graph/ga3-10/e-observed.jsonl": "baa5c7b58a9f9eb1254f915f5b27e56760335655da2b3a0ea57b63af143c6eb0",
+      "graph/ga3-10/g-observed.jsonl": "873223167db76b4c198508f8b5cba09311c9dd9a9fbca2b0fb880ef59762efd1",
+      "graph/ga3-10/l-observed.jsonl": "ab65a4d10c5fc45fe50db9bf46d778c4c279572dd27cf7cae505bde0ca554b28"
+    },
+    "method": "tools/ga3_10/additions.py:describe",
+    "revision": "9226e39de215721941f4821c6358ebed8fdad55d"
+  },
+  "future_descriptive_check": {
+    "diagnostic": "rho(added us, base us); not a graph or enablement test",
+    "draws": 10000,
+    "population": "All L2 first-pass 1 -> 2 additions, plan order, both GA modes; no resolved-only filter",
+    "rule": "percentile 2.5% for rho(added us, workspace increase) strictly above .5",
+    "seed": 10036,
+    "statistic": "Spearman with average tied ranks, re-ranked within each paired body resample",
+    "variables": "T minus S arm median us; T minus S allocated workspace bytes; base S median us"
+  },
+  "measured_delta": {
+    "E": {
+      "median_added_us": 26.14671736987502,
+      "median_base_us": 47.2549268355,
+      "median_pct": 42.046855381587235,
+      "n": 128,
+      "rho_added_base": 0.5056079472624061,
+      "rho_added_workspace": 0.8742514285627943,
+      "rho_percent_base": -0.6562213880241714
+    },
+    "G": {
+      "median_added_us": 28.081039587750013,
+      "median_base_us": 303.15928409487503,
+      "median_pct": 10.28706231397135,
+      "n": 128,
+      "rho_added_base": 0.7744403497527926,
+      "rho_added_workspace": 0.8352940339436185,
+      "rho_percent_base": -0.46818348287859357
+    },
+    "L": {
+      "median_added_us": 12.859021623749982,
+      "median_base_us": 15.3687133765,
+      "median_pct": 68.76909486061933,
+      "n": 707,
+      "rho_added_base": 0.6812967211166288,
+      "rho_added_workspace": 0.8941653293492661,
+      "rho_percent_base": -0.3691830127038932
+    },
+    "L_GA3": {
+      "median_added_us": 12.867477101624992,
+      "median_base_us": 15.266710737,
+      "median_pct": 69.05295182238564,
+      "n": 650,
+      "rho_added_base": 0.6731083533536815,
+      "rho_added_workspace": 0.8876199004158453,
+      "rho_percent_base": -0.3740394583441649
+    }
+  },
+  "nodes": [
+    "GSU",
+    "workspace",
+    "reduction",
+    "TIME"
+  ],
+  "ops": [
+    "investigate whether existing reduction service omits partial-buffer traffic"
+  ],
+  "predicted_delta": null,
+  "regime": "gfx942 750 W, protected static 1 -> 2",
+  "schema": "ga3-10/additions-hypothesis/1",
+  "status": "Phase 11 hypothesis only; no fit, new price, dispatch or deployment",
+  "structural_changes": []
+}

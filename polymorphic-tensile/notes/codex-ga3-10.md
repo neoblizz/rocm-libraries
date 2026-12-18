@@ -997,3 +997,43 @@ metadata `ed5c4b14b41:graph/eval10/l-trace.json:start.before,end.after,ledger`.
 `tools/ga3_10/released.py:transfer,observations`, `score.py:library_score`.
 All E/F/G/L observations and graph results reproduced byte-for-byte on a
 second CPU pass; 48 focused tests and Ruff passed.
+
+## 19. Phase 11 hypothesis and L2 contract [S24/D14, before L2]
+
+**Hypothesis, not a result or a new price.** Adding a split at 1→2
+may impose an absolute service cost that grows with the provisioned
+partial-result buffer. The same absolute charge takes a larger share
+of a short base call. Check `GSU → padded workspace → partial traffic
+→ reduction service → TIME` before replacing any price. Allocated
+bytes are **not** transferred bytes. They also proxy output area, grid
+and tile padding. Work, reuse, clock shifts and extra cohorts may all
+confound the association. Phase 11 should isolate partial writes and
+reads on exposed matched cases first, then price once on new bodies;
+do not add a fitted µs/MB constant to the existing reduction bill.
+
+**Exploratory motivation only**, exposed E/G/L through `9226e39de21`.
+`tools/ga3_10/additions.py:variables,describe`, `python3 -B -m
+ga3_10.additions` with `PYTHONPATH=tools` under S2. Medians, first passes,
+1→2 only. Spearman ρ, not the linear correlation in steering S16.
+
+|Exposed|n|S µs|T−S µs|Observed %|ρ(Δµs,Δbytes)|ρ(Δµs,S)|ρ(%,S)|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|E|128|47.25|26.15|+42.05|.874|.506|−.656|
+|G|128|303.16|28.08|+10.29|.835|.774|−.468|
+|L|707|15.37|12.86|+68.77|.894|.681|−.369|
+|L GA3 only|650|15.27|12.87|+69.05|.888|.673|−.374|
+
+**Fresh L2.** Same unchanged L nine arms, no new weight. Primary Fp
+minus F0 on all priced incumbents; same paired inference, marginal
+groups and exact-cell gate as L, seed **10036**. Expect the same direction
+for GA3, not established for GA2. Keep L2 blind until freeze publication.
+Separately replicate the **descriptive** regularity, not a graph test:
+all first-pass 1→2 rows in plan order including unresolved cases, both
+GA modes. Δµs = T minus S `median_us` (`tools/splitx/score.py:paired`),
+not percent times a duration. Δbytes = actual T minus S serialized
+allocation. Re-rank ties at their midranks on each of 10,000 paired
+row bootstrap draws with replacement (`default_rng(10036)`). Check
+whether the 2.5th percentile of ρ(Δµs,Δbytes) exceeds .5; report
+ρ(Δµs,S µs) alongside. `graph/edits/codex-ga3-10-additions.json:future_descriptive_check`,
+`tools/ga3_10/additions.py:replicate`. Two focused tests and Ruff passed.
+This commitment agrees with `0e8ff4c917b:notes/codex-eval10.md:E33`.
