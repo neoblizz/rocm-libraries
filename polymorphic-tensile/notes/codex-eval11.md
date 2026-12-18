@@ -1209,3 +1209,23 @@ body or problem intersections. `tools/eval11/jobs.py:bind` checked
 F2+GA3 − Fp, all first passes, bootstrap 11017; draw 9421107. Need
 both D and dBias for all gate patterns. No timing before the forecast
 and evaluator pushes; hold GF and L7 labels until both freezes.
+
+## E35. L7 blind admission [untimed]
+
+E34 `ce86141e3d6` pushed at 22:14:05 PST. E11 `eval11.disjoint A L3
+L4 L5 L6 L7 --write` and E8 `jobs jobs L7 --write` at that pin.
+`graph/eval11/l7-disjoint.json:hits` has 120 checks, zero hits. C44's
+stratum × reason digest `07e4a8da45ac` matches `l7-screen.json:files`.
+`l7-jobs.json` SHA-256 `4f65e9d4efe6b76a2716c8cb4acfb0c8cd344fa78d2f4608b3fda54b7d4a6e98`.
+
+E8 L7 `blind1` at `225d9c24a56`, same primary MI300X pool. Locked
+GPUs 4 and 5, 192 cases each, 24 batches. 3,072 joint arm × pattern
+checks (not 6,144 independent observations), no timing slots. C37–39
+oracle, `graph/eval11/l7-gate.json:rows,run,device,snapshot` SHA-256
+`7f7172310e191d54b4b43c9f5330f12a6357325c59bc9389b8efd6d1c1980a0d`.
+Cover11 forecast due 22:59:05 PST, P7 in force.
+
+E27 GF receipt command at this commit with `ADD_GF=81712203437`.
+`tools/eval11/local_release.py:admission,verify_bills,contract` replays
+the 12 interruption fingerprints and checks all 458 S/T bills against
+the bound packets, not just the vector length. No price recomputation.

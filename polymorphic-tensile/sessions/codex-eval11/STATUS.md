@@ -45,18 +45,19 @@ Done:
 - E33 GF gate a7948f447f5f. 216 sealed + 12 identical untimed rechecks + 1. D18 controls, 107 masked tests and Ruff clean.
 - E34 X2g L7 384 bodies, 18 cells, 39 repeats. C44 and evaluator exposure closure match.
 - L7 ce86141e3d6, jobs 4f65e9d4efe6. E11 through L7: 120 roster checks, 0 hits. No timing authorized.
+- E35 L7 blind1 7f7172310e19 at 225d9c24a56, 3,072 compound checks. GF bill verifier.
 
 Next:
-- Bind L7 and gate on GPUs 4–5. Verify GF freeze and E27 protocol. W conditional.
+- Verify GF and L7 forecasts. E27 scoring and timing; prioritize L7 on all eight. W conditional.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T22:14:46-08:00
+Last-updated: 2026-12-17T22:16:47-08:00
 
 Summary:
 P7 OPEN L7 cover11 at ce86141e3d6 until 22:59:05 PST. 384 BF16 GradB. S12 D18.
-L7 draw 9421107, bootstrap 11017, F2+GA3 vs Fp. Both outputs required. Gate next.
+Gate L7 7f7172310e19 on this push, draw 9421107, bootstrap 11017, F2+GA3 vs Fp.
 GF gate a7948f447f5f. Add11 81712203437, E27 evaluator receipt required before timing.
 GF and L7 under joint embargo. W1 seen; no local counters, short locks, stop marker monitored.
