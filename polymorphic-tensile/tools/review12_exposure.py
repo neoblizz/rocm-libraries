@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... [X1F@REV]] | PANEL ...]."""
+"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... EQ@REV [X1F@REV]] | PANEL ...]."""
 
 from collections import Counter, defaultdict, deque
 import json
@@ -14,6 +14,35 @@ from review11_sk import FIELDS, compact, uid_number
 
 def identities(row):
     return dict(uid=str(uid_number(row['uid'])), **{field: row[field] for field in FIELDS[1:] if field in row})
+
+
+def controls(pin):
+    name = 'graph/edits/codex-cov12-eq-controls.json'
+    edit = blob(pin, name)
+    frozen = json.loads(blob(pin, 'orchestration/ledger/frozen.json'))
+    require(sha(edit) == frozen['polymorphic-tensile/' + name]['sha256'], 'control freeze')
+    files = json.loads(edit)['evidence']['files']
+
+    def bound(filename):
+        path = 'graph/codex-cov12/' + filename
+        raw = blob(pin, path)
+        require(sha(raw) == files[path], 'control input: ' + path)
+        return raw
+
+    aliases = bound('eq-aliases.json')
+    plans = []
+    rows = []
+    for tag, count in [('eqf', 1), ('eqs', 6)]:
+        plan = json.loads(bound(tag + '-plan.json'))
+        require(sha(bound(tag + '-packets.tsv')) == plan['cpu']['packets'] and len(plan['rows']) == count and
+                all((row['wire'], row['ga'], row['natural'], row['parts']) == ('x3' + tag[-1], 2, 1, 2)
+                    for row in plan['rows']), 'control packet or regime')
+        rows.extend(plan['rows'])
+        plans.append(plan['closure'])
+    require(plans[0] == plans[1] and len({row['logic_file'] for row in rows}) == 7 and
+            plans[0]['additions'] == dict(entries=232, sha256=sha(aliases)) and len(json.loads(aliases)) == 232,
+            'control closure')
+    return rows, json.loads(aliases), plans[0]
 
 
 def physical(pin, covered):
@@ -184,10 +213,14 @@ def audit(revision, *panels):
     entries = json.loads(directory)
     require(len(entries) == proof['entries'] == 171128, 'incomplete catalog')
     links = defaultdict(set)
-    for entry in entries:
-        for token in entry:
-            links[token].add(entry[0])
-            links[entry[0]].add(token)
+
+    def connect(catalog):
+        for entry in catalog:
+            for token in entry:
+                links[token].add(entry[0])
+                links[entry[0]].add(token)
+
+    connect(entries)
 
     def expose(rows):
         for row in rows:
@@ -277,6 +310,22 @@ def audit(revision, *panels):
                     and {row['id']: row for row in fresh if row['id'] in wanted} == wanted, 'SG2 support')
             strata = Counter((row['natural'], row['cell']['MT0'], row['cell']['MT1'], row['out']) for row in rows)
             print('SG2 source', len(fresh), 'strata by output type', len(strata))
+        elif panel.startswith('EQ@'):
+            rows, added, receipt = controls(panel.split('@')[1])
+            previous = set(links)
+            shared = previous.intersection(set().union(*added))
+            components = {token: {token} for token in shared}
+            for members in components.values():
+                close(members, links)
+            connect(added)
+            entries.extend(added)
+            for token, members in components.items():
+                updated = {token}
+                close(updated, links)
+                require(updated & previous == members, 'new alias joins prior components; recheck history')
+            print('control catalog shared tokens', len(shared), 'no new bridges')
+            require(expand() == receipt['closed'] and {key: len(values) for key, values in ledger.items()} ==
+                    receipt['counts'], 'before controls')
         elif panel.startswith('X1F@'):
             require(panels[:2] == ('--reserved', '--sg2') and panels[-1] == panel and panels.count(panel) == 1,
                     'test supply last, never register it')
@@ -314,7 +363,10 @@ def audit(revision, *panels):
             print(panel, len(rows), 'supply only, disjoint; no new files or registrations')
             continue
         expose(rows)
-        print(panel, len(rows), 'files', len({row['logic_file'] for row in rows}), 'post', expand(),
+        digest = expand()
+        if panel.startswith('EQ@'):
+            require(digest == receipt['including_controls'], 'after controls')
+        print(panel, len(rows), 'files', len({row['logic_file'] for row in rows}), 'post', digest,
               Counter((row.get('ga'), row.get('natural')) for row in rows))
         remaining()
 

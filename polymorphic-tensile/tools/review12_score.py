@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_score.py REVEAL_REV SG ST [K2 LK FB] or SWEEP_REV P01 P02 ... ."""
+"""Usage: python3 -B tools/review12_score.py REVEAL_REV SG ST [K2 LK FB] or SWEEP_REV P01 ... or SWEEP_REV S01 ... ."""
 
 import json
 from math import expm1, isclose, log1p
@@ -56,6 +56,16 @@ def committed(revision, panel):
         subprocess.run(['git', 'merge-base', '--is-ancestor', proof['release']['revision'], first + '^'], check=True)
         require(sha(blob(proof['release']['revision'], path)) == proof['sha256'] == sha(blob(revision, path)),
                 'different peer forecast')
+    rows = measurements(frame, raw)
+    for row in rows:
+        case = row['case']
+        row['price'] = release['rows'][case]
+        row['long'] = release.get('D19_s_f0_cycles', {}).get(case, 0) >= 262144
+    print(panel, sha(raw)[:16], len(rows), 'repeats', len(frame['replicate']), 'peers', sorted(reveal['all_registered']))
+    return frame['primary']['seed'], rows, read('score')
+
+
+def measurements(frame, raw):
     rows = list(map(json.loads, raw.splitlines()))
     repeats = {row['case']: abs(log1p(row['observed'] / 100) - log1p(row['repeat']['observed'] / 100))
                for row in rows if row['repeat'] is not None}
@@ -73,11 +83,36 @@ def committed(revision, panel):
         confirmed = repeat is not None and repeat['observed'] * observed > 0 and clear(repeat)
         require(isclose(relative * 100, row['between_pp'], abs_tol=1e-10) and observed == row['first']['observed']
                 and row['resolved'] == (clear(row['first']) and (abs(observed) >= 3 or confirmed)), 'resolution')
-        row['price'] = release['rows'][case]
         row['stratum'] = planned.get('stratum')
-        row['long'] = release.get('D19_s_f0_cycles', {}).get(case, 0) >= 262144
-    print(panel, sha(raw)[:16], len(rows), 'repeats', len(repeats), 'peers', sorted(reveal['all_registered']))
-    return frame['primary']['seed'], rows, read('score')
+    return rows
+
+
+def slurm(revision, panel):
+    stem = 'graph/codex-sweep12s/' + panel.lower() + '-'
+
+    def read(name):
+        return json.loads(blob(revision, stem + name + '.json'))
+
+    seal, trace, frame, prices, score = map(read, ('commitment', 'trace', 'plan', 'prices', 'score'))
+    pin = seal['timing_revision']
+    check_release(pin, panel)
+    raw = blob(revision, stem + 'labels.jsonl')
+    require(sha(raw) == seal['labels_sha256'] and trace['revision'] == pin and
+            trace['receipt_sha256'] == seal['receipt_sha256'] and trace['binding'] == score['binding'] and
+            trace['utilization'] == score['utilization'] and score['seed'] == frame['primary']['seed'], 'trace')
+    for name in ('plan', 'prices', 'timed-freeze'):
+        path = stem + name + '.json'
+        require(blob(pin, path) == blob(revision, path), 'Slurm input drift: ' + path)
+    rows = measurements(frame, raw)
+    for row, planned in zip(rows, frame['rows'], strict=True):
+        price = prices['rows'][row['case']]
+        row['price'] = dict(price['delta_pct'], P1=price['predicted_delta'])
+        row['long'] = ((planned['wire'], planned['ga'], planned['natural'], planned['parts']) == ('x1', 3, 1, 2)
+                       and price['cycles']['S']['F0'] >= 262144)
+    primary, secondary = (dict(score['magnitude'][key + ' minus zero'], n=len(rows)) for key in ('P1', 'F0'))
+    primary['passed'] = score['passed']
+    require(score['D19']['not_computed'] == 0 and score['D19']['seed'] == score['seed'], 'D19 arms or seed')
+    return score['seed'], rows, dict(primary=primary, secondary=secondary, overall=score['all'], D19={'batch': score['D19']})
 
 
 def verify(rows, seed, result, candidate, base=None, *, descriptive=False):
@@ -117,7 +152,8 @@ def verify(rows, seed, result, candidate, base=None, *, descriptive=False):
 
 def audit(revision, *panels):
     for panel in panels:
-        seed, rows, score = committed(revision, panel)
+        alternate = panel.startswith('S') and panel[1:].isdigit()
+        seed, rows, score = slurm(revision, panel) if alternate else committed(revision, panel)
         if panel == 'SG':
             verify([row for row in rows if row['natural'] > 1], seed, score['primary'], 'P1')
             verify([row for row in rows if row['natural'] == 1], seed, score['secondary'], 'clip', 'P1')
@@ -139,9 +175,9 @@ def audit(revision, *panels):
         elif panel == 'FB':
             require(len(rows) == 1024, 'FB must include every registered row')
             verify(rows, seed, score['primary'], 'F2+GA3+fabric', 'F2+GA3')
-        elif panel.startswith('P') and panel[1:].isdigit():
+        elif alternate or (panel.startswith('P') and panel[1:].isdigit()):
             verify(rows, seed, score['primary'], 'P1', 'zero')
-            verify(rows, seed, score['secondary'], 'F0', 'zero')
+            verify(rows, seed, score['secondary'], 'F0', 'zero', descriptive=alternate)
             signs = score['overall']['methods']['P1']['signs']
             resolved = [row for row in rows if row['resolved']]
             calls = [row for row in rows if row['price']['P1'] < 0]
@@ -151,7 +187,7 @@ def audit(revision, *panels):
             require((signs['wins'], signs['calls'], signs['strict_hits'], signs['always_slower_hits']) ==
                     (wins, len(calls), hits, slower), 'P1 direction counts')
             print('P1 gain precision', wins, '/', len(calls), 'strict hits', hits, 'vs', slower)
-            if int(panel[1:]) >= 3:
+            if alternate or int(panel[1:]) >= 3:
                 long_rows = [row for row in rows if row['long']]
                 batch = score['D19']['batch']
                 require(batch['n'] == len(long_rows) and batch['status'] ==

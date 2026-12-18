@@ -26,6 +26,27 @@ def publication(branch, revision):
     return dict(pushed=matches[0])
 
 
+def reveal(group, proof):
+    def first(suffix):
+        name = path(group, suffix).relative_to(replay.ROOT.parent).as_posix()
+        revisions = git('log', '--format=%H', '--diff-filter=A', 'HEAD', '--', ':(top)' + name).splitlines()
+        require(len(revisions) == 1, 'missing or reintroduced ' + name)
+        verified(path(group, suffix), revisions[0])
+        return revisions[0]
+
+    seal = first('commitment.json')
+    labels = first('labels.jsonl')
+    require(first('trace.json') == labels, 'separate trace')
+    git('merge-base', '--is-ancestor', proof['revision'], seal + '^')
+    git('merge-base', '--is-ancestor', seal, labels + '^')
+    pushed = [publication(OWN, pin)['pushed'] for pin in (seal, labels)]
+    end, sealed, public = map(datetime.fromisoformat, [proof['end'], *pushed])
+    require(end <= sealed < public, 'not sealed before public labels')
+    trace = {key: value for key, value in proof.items() if key not in ('rows', 'replicates')}
+    require(compact(trace) == verified(path(group, 'trace.json'), 'HEAD'), 'trace drift')
+    print(group, 'seal and reveal', *pushed)
+
+
 def devices(folder, plan):
     record = parse((folder / 'receipt.json').read_bytes())
     binding = plan['binding']
@@ -76,6 +97,7 @@ def audit(group, kind):
     require(all(min(card['sclk_mhz'], card['mclk_mhz']) > 0 for sample in clocks for card in sample.values()),
             'missing payload clocks')
     if timed:
+        reveal(group, proof)
         seal = replay.read(group, 'commitment')
         raw = replay.labels(replay.read(group, 'plan'), proof, replay.read(group, 'jobs')['jobs'])
         require(raw == verified(path(group, 'labels.jsonl'), 'HEAD') and sha(raw) == seal['labels_sha256'] and

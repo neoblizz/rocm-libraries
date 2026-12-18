@@ -1257,3 +1257,96 @@ P1 wins 0/19 gain calls; 931 strict hits vs 943. D19 descriptive only,
 n=176, −.057104 [−.078738,−.032816]. `graph/codex-sweep12p/p09-score.json:windows`
 reports 10.12% sampled zeros and 60.72% mean busy for 08:08:05–08:12:26
 PST (260.275 s active window), not over the phase or a rolling hour.
+
+## R84 — P10 and the last four pool gates
+
+`tools/review12_raw.sh 89dd40d3fca P10` reconstructs `df29141dd55b`,
+1,024 firsts and 104 repeats. Timing pin `810a100bc8d`, ≥83.486 s
+push margin; seal `5c494ff835f` and public `89dd40d3fca` pushed
+08:17:25 and 08:17:57 PST. P1 minus zero −.045802 [−.062071,−.033687];
+F0 minus zero −.041624 [−.057707,−.028521]. P1 0/30 gain calls,
+905 strict hits vs 921. D19 descriptive n=243, −.040944 [−.058353,−.029834].
+`graph/codex-sweep12p/p10-score.json:windows` shows 10.87% sampled
+zeros and 59.45% mean busy over 258.627 s from 08:12:52 PST. Not
+the 7.85% ptq figure or a phase-wide rate.
+
+R73 masked `eval12.pool audit` on `pNN-blind2`, `f76d94572b9` for P11,
+`07da093d4c9` for P12–14: 755/138 (`b07532e9bc11`), 298/45
+(`85417cffd5e0`), 160/16 (`7cfcf4a94858`), 81/8 (`051986ec32e5`)
+pairs/batches respectively. No first-pass credit from gates.
+
+## R85 — first alternate Slurm timing independently reproduced
+
+R78 command at `25fb2b15c6e` with `timed S01`, then
+`python3 -B tools/review12_score.py 25fb2b15c6e S01`. Job 624100,
+1,200 firsts, 123 repeats, 241 batches, 227 clock samples. Eight
+matched buses, 74a1:00, SPX/NPS1, 750 W. `d04fff7228d` pushed
+08:08:04 PST, worker start +72.246 s. `tools/review12_slurm.py:reveal`
+checks actual push events for first seal `59bb3600300` at 08:13:51
+and first labels with trace `25fb2b15c6e` at 08:18:56. Exact trace
+and labels `a95b91f21cbb`. `tools/review12_score.py:measurements,slurm,verify`
+recomputes repeat resolution, endpoint projections, sign counts and
+10,000 draws at seed 12201. P1 minus zero −.280663 [−.305008,−.252495],
+F0 minus zero −.263290 [−.289007,−.235278]. P1 15/37, 1,120 strict
+hits vs 1,125. D19 n=16, −.041214 [−.090820,+.046744], descriptive.
+`graph/codex-sweep12s/s01-trace.json:utilization`: 19.32% mean busy,
+15.57% sampled zeros, 1,824 samples 08:09:32–08:11:26 PST only.
+
+`tools/sweep12s/score.py:d19_long` fixes R79's dtype guard, but
+`cutoff` at this pin still filters on end time. Require publication.
+Union **counts only** at R84–85: 20,371 prior + 14,147 pool + 1,200
+Slurm = 35,718 firsts; union of both `coverage.json:files` = 150/859.
+Count prior once, never combine machine timings or CIs.
+
+## R86 — C16 controls: exposure, not additional coverage
+
+Masked `5ca61fe8003`, `python3 -B -m cov12.controls` and `--live`,
+nine `tools/cov12/test_controls.py` tests pass. Exact eqf/eqs plans
+`3d680fcbf8da`/`db45f37ef015`, packet hashes `41aecc73a144`/`4513d783e494`.
+Append `EQ@5ca61fe8003` to R82. `tools/review12_exposure.py:controls,audit`
+checks the frozen edit, adds 232 alias tuples and tests whether any
+previous components merge through them. **22** shared tokens, no bridges.
+Independent closure before `2edf6eadb204`, after `729cb97f73d4`; all
+seven control identities and problems clean against prior registrations.
+Exclude them even on failure. Include `graph/codex-cov12/eq-aliases.json`
+in both sweep and builder closures; plans alone omit alternate identities.
+
+## R87 — R81 regression closed, not a sign result
+
+Masked `1dfe663cde0` `pytest -q tools/sign12`: both pass.
+`tools/sign12/score.py:paired_net` now subtracts the two vectors
+before resampling. `test_score.py:test_primary_can_pass_while_losing_to_p1`
+checks −8 [−14,−3] against the +44 primary; the zero test distinguishes
+binary non-gain from strict hit. `notes/codex-sign12.md:G−1a` mentions
+P01–12. Extend that pre-seal closure through P14, S01–02, R86 and any
+subsequent plans and catalogs. No inference about unsealed SG2 prices.
+
+## R88 — coverage directory and pending P5 are CPU proofs
+
+Masked `a20155978a4`, `python3 -B -m cov12b.census` and `-m cov12b.directory`
+reproduce `9b65747c33e8` and `8778d52f570a`, six `tools/cov12b` tests
+pass. 145 tables, 860 exact keys, **651** release identities, not 651
+additional kernels. `tools/cov12b/directory.py:catalog` is an input to
+exclusion; reclose with R86 and test for alias bridges before any draw.
+
+Masked `39fdd556f3a`, `python3 -B -m burst12.refusal95 m12-eq-gate`
+and `python3 -B -m burst12.transfer_audit gate` reproduce `f6568b1cab9f`
+and `21875d582bc3`. Use `PYTHONPATH=tools:tools/demand:$HOME/pt-data/codex-add11/existing-product/py`;
+`tools/graph_origami/backend.py:binding` correctly refused the unrelated
+native build. The former is a zero-attempt refusal, the latter a plan.
+Neither establishes C48's pending retry hardware or live gate outcome.
+
+## R89 — all remaining registered prices through P14/S02
+
+`python3 -B tools/review12_release.py REV PANEL` per row. First four
+also verified at `aed338d1ff1`. Shared push times PST. Each price bound
+to the R78/R84 gate. D19 counts are long / eligible before the length
+cut, not extra observations or tests. No timing claim.
+
+| Panel | REV | Push | Digest | Pairs / repeats | D19 |
+|---|---|---|---|---:|---:|
+| P11 | `04b515da38b` | 08:23:46 | `f113c30a79b6` | 755 / 78 | 214 / 283 |
+| P12 | `5bd9c7c6dfe` | 08:23:52 | `4722aa515c14` | 298 / 31 | 0 / 8 |
+| P13 | `9fb738c144b` | 08:23:58 | `15fede2654c4` | 160 / 16 | 0 / 0 |
+| P14 | `aed338d1ff1` | 08:24:05 | `ead02f77ade0` | 81 / 9 | 0 / 0 |
+| S02 | `fca4c11e810` | 08:24:12 | `e75c6fca9717` | 1,200 / 123 | 194 / 274 |
