@@ -130,3 +130,26 @@ this checks the B adapter, not A's live oracle or C's verifier.
   A → B → C integration run. At that pin C prefers the first OK stock
   prediction. On gfx942 that is a projection to zero. For the actual
   simulated GSU/WGM delta, request --backend formocast explicitly.
+
+## Exact row identity (8608a3ec478)
+
+**Verified.** Track A identified duplicate `SolutionIndex` labels. The
+actual lookup is positional (`projects/hipblaslt/tensilelite/tensilelite/SolutionLibrary.py:145`).
+`O/edit_delta/score.py.in:load_logic,incumbent` now uses that slot and
+checks optional UID and ordinal, not a dictionary keyed by a label.
+`O/edit_delta/score.py.in:encode,scores` verifies each ID against Track A's
+`tensilelite/OptGraph/oracle.py:digest` at 9bcf85fa511. The WGM override
+range follows `tensilelite/OptGraph/enumerate.py:enumerate_edits`; bounds
+for existing WGM, GSU, XCC, group and prefetch follow
+`tensilelite/Common/ValidParameters.py:319,449,821,826,838`. A fixed negative
+incumbent WGM is distinct from runtime-auto zero. Partial CU logic is not
+silently evaluated as the full device (`O/edit_delta/bindings.cpp:score_edit`).
+
+**CPU observation.** On two hand-constructed GSU 16 → 1 edits for
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_F8NH_HHS_BH_Bias_HAS_SAB_SAV_UserArgs.yaml:7652,7660`,
+both bound to slot 53, not the duplicate label at line 7261. Stock projected
+both to zero. Formocast predicted +261.8511% for exact ordinal 59 and
+rejected ordinal 63 (unsupported, not a tie). No actual gain or loss is
+inferred. Release 259/259 masked CTests passed, including duplicate labels,
+stale IDs, conflicting ordinals and UIDs. The earlier four-edit mock report
+was byte-identical after the change.
