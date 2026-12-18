@@ -79,6 +79,10 @@
     "sha256": "edb22ff71fb649ffcb76d5003754268b79f441770b91970fdad035803e370da4",
     "time": "2026-12-17T21:36:07.916856-08:00"
   },
+  "polymorphic-tensile/graph/cover11/held-l5.json": {
+    "sha256": "62f90e8f4203c3eb17ab83379fb43300130118a762bfe8073a6924c01fb055e5",
+    "time": "2026-12-17T21:40:50.264930-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-ga3-10-attribution.json": {
     "sha256": "20e0628aba194339d0188d3c3df9d5b9ef66eeffbf614586cb13763bdcce0fb3",
     "time": "2026-12-17T16:26:46.016188-08:00"

@@ -1101,3 +1101,14 @@ draw. Likewise, the absence of complex MFMA entries in the gfx942
 table (`shared/origami/include/origami/hardware.hpp:456–460`) does not
 apply to double. The latter still needs scalar, element and workspace
 widths beyond `tools/cover11/inventory.py:types,schedule`.
+
+## C33. L5 frozen [predicted only, P7 open]
+
+C17/C20 at `2fb43a4b64a`. `graph/cover11/held-l5.json` SHA-256
+`62f90e8f4203c3eb17ab83379fb43300130118a762bfe8073a6924c01fb055e5`,
+`graph/cover11/l5-components.jsonl` `019d6ed85fb4…`,
+`graph/edits/codex-cover11-l5-forecast.json` `d9a2123ac6ab…`.
+The E21 `release.py:project` check with E23 binding passed on all
+2,000 rows. Fp = F0 on 4,000 endpoints. Median predicted GA3 Fp
++75.3504% (33/1,486 gains), GA2 F2+GA3 +65.2505% (8/514 gains,
+514 distinct-from-profile helper cases). No pressure transfer.
