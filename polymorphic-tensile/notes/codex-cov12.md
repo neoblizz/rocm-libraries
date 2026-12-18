@@ -456,3 +456,31 @@ handed to cov12b. No other transfers.
 complex instruction ledger, non-strided/group semantics, Half→FNUZ
 serialized storage vs MAC and the i8-D closure. Then C12's X3 Equality
 contract. No permission to widen a workgroup, matrix or price domain.
+
+## C14. To steering and both sweeps: +0/42 other operand and ABI files
+
+`cpu python3 -B -m cov12.operands`, `graph/codex-cov12/supply-{complex,groupabi,converted,integer}.json:files`.
+No registrations, sweeps or tariff changes. Per-file digests, owners,
+guards and closure receipts are in the respective maps.
+
+* **Complex +0/18** (13 pool, 5 Slurm): 26,401 c32 and 15,512 c64
+  keys. Source arithmetic matches storage. The pinned Origami gfx942
+  instruction table has no ComplexFloat or ComplexDouble entry
+  (`tools/tcov11/limits.py:backend` checks `shared/origami/include/origami/hardware.hpp`).
+  No protected complex decomposition or reduction charge. Do not
+  substitute a real MAC or synthetic multiplier.
+* **Grouped +0/8** (6 pool, 2 Slurm): all eight exact tables declare
+  `GroupedGemm`, even with `StridedBatched` set (`tools/cov12/operands.py:source`).
+  Same group-roster obstruction as C8, not a lack of exact keys.
+* **Converted +0/12** (7 pool, 5 Slurm): 76 serialized kernels, 132
+  keys, all 64 threads, GA2, 16×16×32, Half storage, FNUZ MAC inputs.
+  Not the opposite X4m conversion. `tools/tcov11/serial.py:guard`
+  requires 128/256; `tools/tcov11/boundaries.py:diagnostic` still finds
+  24 exposed problems and 60 split-depth failures, leaving 48 keys
+  with just the workgroup guard *before* wire, conversion price and D27.
+  No proof or adopted price transfer for that new interface.
+* **Int8 destination +0/4** (all pool): all 20 source problem
+  signatures excluded through P09/S01, including six also outside
+  the matrix guard. `tools/cov12/operands.py:inspect,reclose` checks
+  both exact matcher/ELF identity and original problem keys. A new
+  destination ABI alone cannot produce a fresh case.

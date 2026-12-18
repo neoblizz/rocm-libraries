@@ -1,0 +1,71 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "counts": {
+      "after": {
+        "exposed_problem": 14,
+        "matrix_or_workgroup": 6
+      },
+      "bindable_files": 0,
+      "files": 4,
+      "keys": 20,
+      "owners": {
+        "codex-sweep12p": 4
+      },
+      "workgroup": {}
+    },
+    "inputs": {
+      "backend": {
+        "blobs": {
+          "shared/origami/include/origami/hardware.hpp": "17a904aa6be793488f7b90504cc10caa5b9c0aff",
+          "shared/origami/include/origami/heuristics.hpp": "f219c3edd7e354091d7c1119094c7088c10636e2",
+          "shared/origami/include/origami/types.hpp": "3c11ada1d5d72a2d8d47b8091ea0b6f14f9c07ae",
+          "shared/origami/src/origami/gemm.cpp": "ba07879fde5b781428bd5abec4ba2df1252d7642",
+          "shared/origami/src/origami/gemm_extensions.cpp": "fc5cee39eacc8c9b16dc34c98b0610787d481e8d"
+        },
+        "epilogue_partial_bytes": 4,
+        "revision": "596d61bbfae63276bbd7527735adaa2a9805e1f5",
+        "separate_fixup_uses_config_width": true,
+        "types": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "mi"
+        ]
+      },
+      "census": "974130196636a1fb2bcef0e1db9c908f34788de68762c54749e3934902149500",
+      "eval": "8c5ca5404f31e2c766c49bde847d78810c2663e9",
+      "guards": {
+        "model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57",
+        "tcov11/boundaries.py": "aec8ccc8e772a8f1f83d9dce59bf2f140dd88be66d69d0ec789c17380ceb5c87",
+        "tcov11/limits.py": "2f7a0bf0ccaeabc5304dfc5a3bcd85b0a30a000bfb6fce67c5ad78ef721e87bc",
+        "tcov11/serial.py": "ff1f590963f5cbb59fa9dc69e331e50a3fa2fa60de7a480f831496872313e157"
+      },
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "prior": "e9142b6eda27dcf13d45fa77a7e72808e8420f4dafe029dd36cf47360abf7407"
+    },
+    "sha256": "46baded88073f2a21a53c3060459733aa6203e21d419f58021f63e7911357862",
+    "supply": "graph/codex-cov12/supply-integer.json"
+  },
+  "graph_path": "storage -> instruction and workgroup -> protected GSU -> Origami(T) - Origami(S)",
+  "id": "codex-cov12-integer",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "TIME"
+  ],
+  "ops": [
+    "require protected incumbent split pair",
+    "check arithmetic, launch ABI and freshness"
+  ],
+  "predicted_delta": null,
+  "regime": "P1 gfx942 304 CU static integer",
+  "schema": "cov12/guard/1",
+  "structural_changes": []
+}
