@@ -18,6 +18,7 @@ Done:
 - S7.2 acknowledged. E13 locks C14 definition d711bbb93e6, sole calibration file and ledger replay, both L3 peers, exact endpoint ratios and arm bindings. 59 masked tests.
 - E14 A evaluator receipt 0eb56c8163ee, peer 9130e06b68b. Masked smoke: 952 checks. X1 dcde717abdf published; draw running.
 - E15 L3 registered: 2,000 disjoint bodies, 500 in each GA × direction cell. A receipt e2d23fb2451 verified after push.
+- L3 45794b4c5bc: 5,000 packets and 200 repetitions; jobs c4f449cebced. 26 roster intersections checked, 0 hits.
 
 Next:
 - Gate L3 on 4–5; both peers due +45 minutes. Check C14 again at receipt. L4 only after A/L3 disclosures.
@@ -26,10 +27,10 @@ Next:
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T20:59:44-08:00
+Last-updated: 2026-12-17T21:00:18-08:00
 
 Summary:
 Evaluator only. E7 A: 310 bodies, 2,480 untimed arm-pattern checks (4–5), no timing. Local GPU excluded.
 P7: publish label hashes first; withhold labels and outcome text until every open peer freeze is witnessed.
-L3 REGISTERED: 21fd77d84ede, stream eac15630cd12. 2,000 / 79 files / 20 triples. 1,000 additions. 0 hits.
+L3 REGISTERED 45794b4c5bc: 2,000 cases, 1,000 additions. Blind gate on 4–5 next. 0 hits.
 P7 L3 open: cover11 + add11 mandatory by +45 min. S7.2 acknowledged. S6 one HOLD if ready by 21:15:44 PST.
