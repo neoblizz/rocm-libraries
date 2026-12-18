@@ -509,3 +509,49 @@ comparisons after excluding just `SolutionIndex`, `SolutionUID` and
 `BaseName`, 37 only missing versus false `tailLoopOpt`, one with `MACInstruction`
 and four legacy keys. This is why identical active signatures are not a
 guarantee of identical records or a substitute for checking the actual objects.
+
+**Targeted follow-up builds.** Repeated the single-incumbent CPU build above,
+with matching table references reindexed only in the scratch copies, for one
+pair per residual difference class. All three pairs matched in both source
+assembly and main ELF bytes. The files and slots under `aquavanjaram` were:
+
+| Difference | YAML / slots | Main `.co` SHA-256 prefix |
+| --- | --- | --- |
+| `BaseName` | `gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml` 0/842 | `98534c9ac536` |
+| `tailLoopOpt` | `gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_F8NHS_STA_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml` 27/39 | `1c2c2fbad0ec` |
+| `MACInstruction` etc. | `gfx942_64cu/Equality/aquavanjaram_Cijk_Alik_Bljk_SB_Bias_HA_SAV.yaml` 3/20 | `6f5f93517291` |
+
+Also built the unchanged one-row `0uR2vv94XskB` file above. The fixed name
+matched the generated metadata and ELF symbol (main `.co` SHA-256 prefix
+`e493dcdee2f8`). These are controls, not an exhaustive proof of equivalence.
+
+## A-2 default switch after reader integration (`3787888eb58`)
+
+**Current behavior.** Supersedes the transition default at `e9f0d7c6602`.
+`tensilelite/OptGraph/enumerate.py:enumerate_edits` now emits `logic-row-v1`
+by default. Explicit `edit_id_scheme=None` still emits unmarked whole-row
+digests. Both CLI entry points use the new default on fresh logic.
+`tensilelite/OptGraph/tests/test_enumerate.py:test_exact_edits_contract,test_logical_ids_survive_object_binding`
+failed on the old default, while `test_legacy_plan_uses_unmarked_whole_row_digests`
+passed in both modes of the implementation.
+
+**Gate before switching.** Confirmed B `21701486f69` and C `1bd15bf702e`
+ancestors of product `ed8b45d3883`. On that exact checkout, passed
+`--edit-id-scheme logic-row-v1` to the M3 BBS command. Seeds 13 and 37 gave
+identical report SHA-256
+`c35122f0420ae55ad4f5fac29c2751f2bae03a05145d5492f58daf2241912455`.
+With and without the built two-kernel `.co`, all IDs matched; the first was
+`27a7ad49a04b…`. The scorer's full-input hashes `c55dfe2ce7af…` and
+`a7a0435399f7…` matched independent hashes of the two requests. Supplying the
+bound plan with its own scores exited 0; supplying **the same bound plan**
+with unbound scores exited 5. Unknown markers exited 2 at the scorer.
+See `shared/origami/edit_delta/score.py.in:scores` and
+`projects/hipblaslt/utilities/optgraph/__main__.py:plan_edits,score_edits`.
+
+**Default check.** On clean candidate `3787888eb58` the BBS command without
+the option produced the same logical IDs, with byte-identical reports across
+13/37 (SHA-256 `558f436f88c6a5f75421f15bde721c1ef0e3177dd2725087c2abd33ccd584759`).
+An explicit legacy plan passed `--edits` as well. Both modes: four edits,
+three previews, no verification or delivery. Masked A+C passed 109, the
+separately invoked `../utilities/optgraph/tests/real_logic.py` passed three,
+and the rebuilt B adapter passed 18. No measurement or launch occurred.

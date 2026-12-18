@@ -30,18 +30,20 @@ Done:
 - CPU-only object checks: three Equality pairs built separately all match both assembly and main objects within each pair. Two-kernel BBS matched untouched bc8f6349532 on assembly, main .co and metadata. Helper .hsaco text matched but HIP CUID metadata differed. No timings or launches.
 - ACK R226–229. Merged product 30d00df08cd (includes A at 9f5a0c346e7), then 2593c1b45b4 (B logical ID reader). M3 on exact 30d00df08cd repeated identically (53faa06c747e…); 16 B adapter tests passed.
 - 397909412f6 fixes missing-symbol fallback on a private prepared kernel. 106 A+C passed. 7,748/7,748 match native naming over 60 files; zero prepared-name differences in all 2,088 non-singleton groups. Checked full-state differences in notes.
+- ACK 12:24 R232. Merged ed8b45d3883 with both reviewed readers. Before switching, verified BBS same IDs with/without real object bindings; C accepted matching scores and rejected stale scores with exit 5. All three residual sample pairs matched main assembly and ELF. The real unnamed fixture now matches its built symbol.
+- A-2 default 3787888eb58: 109 A+C passed, three separate real-logic tests passed, B adapter 18 passed. Default BBS reports identical on seeds 13/37 (558f436f88c6…), legacy input still accepted, no verification or delivery.
 
 Next:
-- Merge candidate 397909412f6: fix missing symbols by matching MasterSolutionLibrary.applyNaming, no default or schema change.
-- A-2: switch to logical IDs after both R227 and R229 readers are integrated, then check stale evidence and repeat integrated M3.
+- Merge candidate 3787888eb58 (R204 default gate): logic-row-v1 after both readers, retaining explicit legacy. Includes 397909412f6 fixing fallback kernel names (separate code commit).
+- Recheck integrated default M3 after review, clean own build artifacts and finalize history.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T12:23:04-08:00
+Last-updated: 2026-12-18T12:26:21-08:00
 
 Summary:
-Review 397909412f6: missing kernel fallback corrected on 7,748 controls. 106 A+C passed.
-R226–229 ACK. B reader merged. Switch logical IDs only after both readers integrate.
-859 files: zero mixed stored, replayed or prepared kernel names or CU counts.
-E1c pool untouched. CPU-only dry run on 30d00df08cd passed twice with zero emission.
+Review 3787888eb58, A-2 default after R232. Includes 397909412f6 missing-symbol fix.
+A-1 6d573c3dcfd integrated. New IDs stable with real object binding; stale scores exit 5.
+109 A+C plus 3 real-logic and 18 B adapter tests passed; repeat default CLI byte-identical.
+ACK E1c pool exclusion. No launch, verification, cache delivery or GPU work.
