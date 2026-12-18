@@ -539,3 +539,14 @@ quotes against H0; both signed costs and percentages reproduce. The
 P05 abstention retains P1. 50 masked tests and Ruff passed, then masked
 `tools/model12/cpu.sh smoke`: 49 suites, 1,824 passed in 170 s. No
 additional pool access while the priority window is reserved for E1b.
+
+**Trial integrity, before any prospective data.** The evaluator adds
+`kernels_sha256` and `packets_sha256` to `tools/ga2r12/trial.py:draw`'s
+registration. `trial.inputs` checks the digests and binds the directory;
+`trial.registered` checks plan order, repeat roster, zero overlap receipt,
+and direct cross-aliases such as a padded body matching another stripped
+body, before pricing and again at `trial.join`. This does not replace
+replaying the draw on the full sealed catalog or authenticating the
+published registration, packet and gate evidence. 52 masked tests pass,
+including modified packets, changed kernel bytes and a false zero-overlap
+claim with colliding texts.

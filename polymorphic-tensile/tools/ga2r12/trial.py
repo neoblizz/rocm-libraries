@@ -3,13 +3,14 @@
 from collections import defaultdict
 from math import isclose, isfinite
 
-from eval10 import score
+from eval10 import panel, score
 from eval11 import registry, stream_plan
 from eval12 import history, screen
 from eval12.score import describe, sign_test
 from ga2r12.bounds import verification
-from graph_origami.evidence import require
+from graph_origami.evidence import parse, require, sha
 from perfwave9.noise import uid_drifts
+from perfwave9.panel import compact
 from sk11 import fresh
 
 
@@ -46,21 +47,43 @@ def draw(candidates, predecessors, catalog):
     options = [row for row in candidates if fresh.fresh(row, blocked)]
     rows = screen.choose('removals', options, screen.components(entries), set(), set())
     require(MINIMUM <= len(rows) <= MAXIMUM, 'insufficient independent supply; no top-up')
-    return dict(cohort=COHORT, abi='abi1', extension='x1', rows=rows, replicate=registry.replicas(rows, COHORT),
-                joint=history.check(rows, blocked, entries), closed=history.digest(blocked))
+    return dict(cohort=COHORT, abi='abi1', extension='x1', rows=rows, rows_sha256=sha(compact(rows)),
+                replicate=registry.replicas(rows, COHORT), joint=history.check(rows, blocked, entries),
+                closed=history.digest(blocked))
+
+
+def registered(plan):
+    """Check the supplied registration on both sides of reveal; the full alias audit is still external."""
+    rows = plan['rows']
+    require((plan['cohort'], plan['abi'], plan['extension']) == (COHORT, 'abi1', 'x1')
+            and MINIMUM <= len(rows) <= MAXIMUM and all(map(parent, rows))
+            and len({row['id'] for row in rows}) == len(rows) and plan['rows_sha256'] == sha(compact(rows))
+            and plan['replicate'] == registry.replicas(rows, COHORT), 'invalid registration')
+    identities = list(map(stream_plan.keys, rows))
+    require(all(len(set(column)) == len(rows) for column in zip(*identities, strict=True))
+            and stream_plan.components(rows, [keys[:4] for keys in identities]) == len(rows)
+            and plan['joint'] == dict(components=len(rows), hits=dict.fromkeys(IDENTITY, 0))
+            and len(plan['closed']) == 64 and all(char in '0123456789abcdef' for char in plan['closed']),
+            'invalid disjointness receipt')
+    return rows
+
+
+def inputs(raw_plan, kernels, packets):
+    """Only the independently audited X1 registration may reach the blind forecaster."""
+    frame = parse(raw_plan)
+    registered(frame)
+    require(sha(packets) == frame['packets_sha256'], 'launch stream drift')
+    panel.attach_kernels(frame, kernels)
+    return frame
 
 
 def join(plan, quotes, labels):
     """Verify the evaluator's audited first passes; data and publication seals remain evaluator-owned."""
-    rows = plan['rows']
-    require((plan['cohort'], plan['abi'], plan['extension']) == (COHORT, 'abi1', 'x1')
-            and MINIMUM <= len(rows) <= MAXIMUM and all(map(parent, rows))
-            and quotes.keys() == {row['id'] for row in rows} and len(quotes) == len(rows) == len(labels)
-            and all(len(set(column)) == len(rows) for column in zip(*map(stream_plan.keys, rows), strict=True)),
-            'invalid, duplicate or incomplete panel')
+    rows = registered(plan)
+    require(quotes.keys() == {row['id'] for row in rows} and len(rows) == len(labels), 'incomplete panel')
     drifts = uid_drifts(dict(case=label['case'], dp_pct=label['observed'], repeat_pct=label['repeat']['observed'])
                         for label in labels if label['repeat'] is not None)
-    require(sorted(drifts) == plan['replicate'] == registry.replicas(rows, COHORT), 'wrong repeat roster')
+    require(sorted(drifts) == plan['replicate'], 'wrong repeat roster')
     combined = []
     for row, label in zip(rows, labels, strict=True):
         case = row['id']

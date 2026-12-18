@@ -4,6 +4,8 @@ import pytest
 
 from eval11.stream_plan import keys
 from ga2r12 import trial
+from graph_origami.evidence import sha
+from perfwave9.panel import compact
 
 
 def option(index):
@@ -79,6 +81,32 @@ def test_joint_primary_keeps_unresolved_in_denominator():
     small = result['verification_descriptive']['budgets']['10']
     assert small['area'] == small['structural'] == small['captures']['GA2R'] == 50
     assert small['random_expected'] == 10
+
+
+def test_registration_rejects_reordered_plan_and_alias_or_history_drift():
+    plan = register([option(index) for index in range(trial.MINIMUM)])
+    assert trial.registered(plan) == plan['rows']
+    collision = dict(plan['joint'], hits=dict(plan['joint']['hits'], code=1))
+    for changed in (dict(plan, rows=plan['rows'][::-1]), dict(plan, replicate=plan['replicate'][:-1]),
+                    dict(plan, joint=collision), dict(plan, closed='')):
+        with pytest.raises(ValueError):
+            trial.registered(changed)
+    rows = plan['rows']
+    rows[0]['code'] = rows[1]['body']
+    with pytest.raises(ValueError, match='alias collision'):
+        trial.registered(dict(plan, rows_sha256=sha(compact(rows))))
+
+
+def test_blind_inputs_reject_replaced_kernel_or_launch_bytes():
+    plan = register([option(index) for index in range(trial.MINIMUM)])
+    kernels = compact({row['uid']: {} for row in plan['rows']})
+    packets = b'synthetic stream'
+    raw = compact(dict(plan, packets_sha256=sha(packets), kernels_sha256=sha(kernels)))
+    assert len(trial.inputs(raw, kernels, packets)['kernels']) == len(plan['rows'])
+    with pytest.raises(ValueError, match='launch stream'):
+        trial.inputs(raw, kernels, packets + b' ')
+    with pytest.raises(ValueError, match='kernel directory'):
+        trial.inputs(raw, kernels + b' ', packets)
 
 
 @pytest.mark.parametrize('wins,unresolved,gate', [(16, 0, 'recall'), (51, 49, 'precision'), (0, 0, 'lower_positive')])
