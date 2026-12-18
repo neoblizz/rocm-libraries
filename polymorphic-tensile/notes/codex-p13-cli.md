@@ -336,3 +336,20 @@ and `tests/test_bench.py:test_logical_id_cannot_reuse_proof_after_evidence_chang
 hold the logical ID fixed but invalidate stale scores, manifests, reports and
 receipts. `0862701f84d` still uses the legacy scheme; its actual integrated
 dry run passed. The opt-in producer pair still needs integration replay.
+
+## Echoed layout and epilogue (R225, product only)
+
+**Verified on CPU.** `projects/hipblaslt/utilities/optgraph/bench.py:parse_timing,dense_layout,default_bias`
+now check each echoed LD, stride, scale, bias presence and type, aux type,
+amax and swizzle against the indexed command. The echo columns are from
+`projects/hipblaslt/clients/common/include/testing_matmul.hpp:argument_param`;
+the bias and aux defaults follow `projects/hipblaslt/clients/common/src/hipblaslt_arguments.cpp:derive_unset_bias_type`
+and `projects/hipblaslt/clients/bench/src/client.cpp:1225`. The echoed
+physical strides for batch one are **not** the zero cache-key strides; see
+`polymorphic-tensile/tools/fixtures/fe3_cell11_gfx942.log:11` for a dense
+example. `tests/test_bench.py:test_wrong_echo_rejected_even_with_correct_identity_and_stages,test_transposed_dense_echo_without_bias`
+cover independent corruption in 18 fields on both arms and a positive
+transposed case. The real integration with `30d00df08cd` also checked B's
+scorer input hash, architecture and planner revision. This did not access
+the pool or change the frozen D37 verifier. Its preflight's loader inventory
+is newly pinned, not evidence of identity to an entire earlier loader set.

@@ -85,6 +85,11 @@ of symbol digests must match instead. `solution_identity` removes only a termina
 command. This annotation is required for the edited arm and forbidden on the
 natural arm; echoed request fields alone do not prove application. All supplied
 identities must match, including the remaining solution name.
+The echoed leading dimensions, physical strides, bias and aux types, bias
+presence, four scale settings, activation, amax and swizzles must match the
+dense command. For `batch_count=1` the cache key has zero batch strides but
+the bench prints dense physical strides. See `clients/common/include/testing_matmul.hpp:argument_param`
+and `clients/common/src/hipblaslt_arguments.cpp:derive_unset_bias_type`.
 See `tensile_host.cpp:getKernelNameFromData,getSolutionNameFromData` and
 `clients/common/include/argument_model.hpp:log_solution_identity`. Private bench
 output is never copied into a report or checkpoint.

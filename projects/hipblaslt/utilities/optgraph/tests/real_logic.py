@@ -54,6 +54,9 @@ def test_gfx942_planner_scorer_and_cli(tmp_path):
     report = decode(first.stdout)
     assert first.stdout == second.stdout == encode(report)
     assert report["inputs"]["logic"] == sha256(LOGIC.read_bytes())
+    assert report["score_provenance"]["input_sha256"] == report["inputs"]["plan"]
+    assert report["score_provenance"]["hardware"]["arch"] == "gfx942"
+    assert report["score_provenance"]["tensilelite_git"] == report["source"]["tensilelite_git"]
     assert report["arch"] == "gfx942" and len(report["candidates"]) == 4
     assert [row["edit_id"] for row in report["previews"]] == report["ranking"]
     assert len(report["ranking"]) == 3

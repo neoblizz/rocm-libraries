@@ -30,6 +30,23 @@ scaleB_format scaleA scaleB scaleC scaleD scaleE scaleAlphaVec amaxD peerD swizz
 streamk_tile_scheduling sm_count_target uniform_summation_order gcnArchName CUs""".split()
 
 
+def dense_layout(rows, cols, depth, trans_a, trans_b):
+    return dict(
+        lda=rows if trans_a == "N" else depth,
+        ldb=depth if trans_b == "N" else cols,
+        ldc=rows,
+        ldd=rows,
+        stride_a=rows * depth,
+        stride_b=depth * cols,
+        stride_c=rows * cols,
+        stride_d=rows * cols,
+    )
+
+
+def default_bias(input_type, output_type):
+    return "bf16_r" if input_type in FNUZ and output_type == "f32_r" else output_type
+
+
 def check_key(key, arch, edit):
     """Only admit keys expressible by the dense, strided E1b call profile."""
     require(
@@ -52,20 +69,11 @@ def check_key(key, arch, edit):
         "shape mismatch",
     )
     require(key["transA"] in ("N", "T") and key["transB"] in ("N", "T"), "unsupported transpose")
-    rows, cols, depth = key["m"], key["n"], key["k"]
-    leading = (
-        rows if key["transA"] == "N" else depth,
-        depth if key["transB"] == "N" else cols,
-        rows,
-        rows,
-    )
-    strides = (
-        (rows * depth, depth * cols, rows * cols, rows * cols) if shape["batch"] > 1 else (0,) * 4
-    )
-    for tensor, ld, stride in zip("abcd", leading, strides):
-        require(
-            key["ld" + tensor] == ld and key["stride_" + tensor] == stride, "unsupported layout"
-        )
+    layout = dense_layout(key["m"], key["n"], key["k"], key["transA"], key["transB"])
+    for name, value in layout.items():
+        if shape["batch"] == 1 and name.startswith("stride_"):
+            value = 0
+        require(key[name] == value, "unsupported layout")
     require(
         all(isinstance(key[name], str) and key[name] in COMPUTE_INPUT for name in TYPES)
         and (key["a_type"] == key["b_type"] or {key["a_type"], key["b_type"]} == FNUZ)
@@ -81,7 +89,7 @@ def check_key(key, arch, edit):
         )
     output = HIP_TYPE[key["d_type"]]
     require(key["aux_type"] == output, "unsupported aux type")
-    bias = HIP_TYPE["bf16_r"] if key["a_type"] in FNUZ and key["d_type"] == "f32_r" else output
+    bias = HIP_TYPE[default_bias(key["a_type"], key["d_type"])]
     require(key["uniform_summation_order"] in (0, 1, 2), "invalid summation order")
     require(all(key[name] in (0, 1) for name in SCALES), "unsupported scale")
     scalar = int(bool(key["scaleA"] or key["scaleB"]))
@@ -278,8 +286,27 @@ def parse_timing(output, command, kernel_name, uid, *, solution_name="", stage_d
         require(name == solution_name, "solution name mismatch")
     expected = {name: option("--" + name) for name in ("transA", "transB", "batch_count", *TYPES)}
     expected.update({name: option("-" + name) for name in ("m", "n", "k")})
+    layout = dense_layout(
+        int(expected["m"]),
+        int(expected["n"]),
+        int(expected["k"]),
+        expected["transA"],
+        expected["transB"],
+    )
+    expected.update({name: str(value) for name, value in layout.items()})
+    expected.update({name: option("--" + name, "0") for name in SCALES})
     expected.update(
-        grouped_gemm="0", activation_type="none", use_gpu_timer="1", rotating_buffer="0", flush="0"
+        grouped_gemm="0",
+        activation_type="none",
+        use_gpu_timer="1",
+        rotating_buffer="0",
+        flush="0",
+        bias_vector="1" if "--bias_vector" in command else "0",
+        bias_type=option("--bias_type", default_bias(expected["a_type"], expected["d_type"])),
+        aux_type=expected["d_type"],
+        amaxD="0",
+        swizzle_a="0",
+        swizzle_b="0",
     )
     require(
         all(row.get(name) == value for name, value in expected.items()), "bench problem mismatch"
