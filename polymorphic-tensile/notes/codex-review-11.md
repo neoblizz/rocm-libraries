@@ -276,3 +276,24 @@ the correction. Replayed `tools/review10_timed.py 28dfa5bdbb0 --prefix`:
 than monotonic locks. `tools/review10_embargo.py` at this tip, builder
 `bc029cffa86`, evaluator `344fdf93682`, reviewer `c4613abe192`, steering
 `bcf0848b26d`: unchanged.
+
+## R12 — incremental main charge and blind F support
+
+`python3 -B tools/review10_frontier.py` recomputed 2,112 endpoints from
+R5 and R11 using integer cohort counts. Matched `1d85937ff19:graph/ga3-10/frontier.jsonl`
+and all 36 method × split × population summaries in
+`graph/edits/codex-ga3-10-frontier.json`. The increment touches 84, 251,
+416 exposed bodies at 2, 4, 8 respectively; no charge at one. For the
+116 natural-one bodies there are zero resolved wins on 15, 6 and 2 gain
+calls. Diagnostic only. `tools/ga3_10/frontier.py:price` adds the term
+on top of F2, not to the election service. No Origami core change in
+this commit. Fork observed 16:57:26 PST; tracking reflog 16:57:06.
+
+`tools/review10_frontier.py:supported` checks the serialized helper against
+`117f0c31d76:graph/busyrate9/post-rates.json:slots`. Of 132, **82** pass
+symbol, geometry, length and batch. The 50 others partition into eight
+wrong geometry/symbol and short, 22 matching but short single-batch, six
+matching but short multi-batch, 14 otherwise supported multi-batch.
+Require native post on these 50, not extrapolation. No F price evaluated.
+Embargo unchanged at evaluator `95deed8677a`, builder `1d85937ff19`,
+gfx1201 `28dfa5bdbb0`, steering `3f3dd0e4e24`, reviewer `c2de618a74b`.
