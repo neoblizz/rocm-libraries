@@ -1,33 +1,26 @@
-Phase: BUILD
+Phase: WRITEUP
 
 Done
-- Track B on pt/p13-origami, from bc8f6349532. Read the contract and component guidance. Baseline: standalone Origami Release, masked CTest 253/253 passed.
-- Acknowledged 11:07 disk steering: only targeted builds in own data area, start at >=45 GB, stop below 40 GB, clean up at close. Baseline build 61 MiB.
-- M1 native API: masked Release CTest 258/258 passed. CPU medians per pair 0.001193 ms analytical, 0.017728 ms simulation. Stock gfx942 estimation projects both edits to zero; simulation changes both predictions. See notes/codex-p13-origami.md.
-- M2 adapter and contract fixtures: 259/259 masked CTests passed. Separate processes on two shipped gfx942 ExactLogic rows gave identical bytes. No GPU verification.
-- Static Debug OLC-off 233/233, shared Release 259/259; same adapter bytes. Guarded malformed wave geometry after a CPU probe stalled. C mock run twice accepted all four hand-constructed edits, identical reports, three queued. Live A integration remains separate.
-- Matched Track A's positional solution lookup, including both shipped duplicate-label rows. Canonical edit IDs, exact ordinals, optional UIDs and CU counts guarded. Release 259/259, four-edit C report unchanged.
-- ACK 11:31 steering (one review tip, same disk limits, merge only on announcement) and 11:33 R183/R184. Fixed the wave, duplicate-key and empty-plan issues with regressions. 259/259 masked CTests. Pre-merge live A/B/C rehearsal on BBS: identical reports across two seeds, four candidates, three queued.
-- All 72 gfx942 Equality plans, 8,711 actual A edits, 17,422 scores, zero errors; identical bytes after R183/R184. Unsupported is not a tie. See notes for coverage, not accuracy.
-- ACK R188/R190 and 11:40 steering: merged A/B. E1b no verdict, E1c replaces it. Merged A BBS row replay 8/8 OK; duplicate-label file 246/252 OK, six simulator refusals.
-- ACK 11:43: the pre-push pull replayed unpublished merged commits. Left duplicates intact and merged 85552ad114e at 7848f6d366c with its exact contract. Verified ancestry; only B differs. From here: direct fast-forward pushes, no rebase. Fresh default-off masked CTest 253/253, no header, CLI or exports.
-- ACK R193/R194/R196 + 11:48: merged c5ebfcae325 at 932a2b5b108 and pushed directly. Integrated A/B/C real BBS mock report a65ed3fd5a60 matched review across two seeds. Static 233/233, UBSan ten CLI tests plus 17,422 scores passed.
-- Secondary CPU probes: both backends on two shipped list-format gfx1201 slots. The prior adapter mistook fused GemmA2A for ordinary GEMM; now all four gfx950 fused probe scores are unsupported. Release 259/259.
-- ACK 11:51 independent review and R200–202. B-1 fixed: unsupported (null numbers, field-specific reason) for stock GSU and non-gfx1250 WGM. Accuracy not applicable. New supported-pair medians and 260/260 masked CTests. All earlier stock OK zeros superseded.
-- ACK R207, B-1 at 97627207f3e passed review. B-3/5/6: refuse unpriced reductions and closure changes, report occupancy floor, test strict inputs and file output. 261/261 passed. Replay: 197 null-buffer additions at 173 slots, not 175 exact edits; no guessed GA.
+- Track B on pt/p13-origami from bc8f6349532. M1 API, registry and adapter integrated. ACK 11:07, 11:31, 11:40, 11:43 and 11:48 steering: targeted CPU builds, one reviewed candidate, merge integration, fast-forward pushes only. Retained replayed commits as directed.
+- ACK R183/R184/R188/R190/R193/R194/R196: wave geometry, duplicate keys, empty-plan validation and positional row identity. Integrated M1 mock report matched independent review.
+- ACK 11:51 B-1 through B-6, R200–202/R207/R214/R216: B-1 at 97627207f3e rejects ignored stock overrides with null scores. B-2 at 03e20fb8396 bounds malformed descriptors. B-3/5/6 at 6cd15ff6f78 guard closure, reductions, approximations and input validation.
+- ACK R217: merged 0862701f84d at b243a33cbce. ACK R219 MERGE OK for B-4 at 4440d551631: exact input, model, hardware and source provenance closes R202.
+- M2 CPU: masked Release shared 261/261, Debug static OLC-off 235/235, default-off 253/253. UBSan 16 CLI tests and 17,422 score rows. No GPU work. See notes/codex-p13-origami.md.
+- Corpus: 8,711 stock refusals. Formocast 5,735 OK, 2,976 unsupported. Confirmed 175 null accumulation slots; 173 referenced by 197 additions, two unreferenced. No reduction guessed.
+- Candidate integration rehearsal at b243a33cbce: 81 masked A/C tests passed. Real BBS dry runs, two seeds, SHA-256 6e45acf36bde…; four unvalidated Formocast predictions, three previews, zero verifications or emissions. E1b no verdict; E1c outside this track.
 
 Next
-- Merge candidate 6cd15ff6f78: B-3/5/6 closure, reduction and fallback guards; includes B-1 at 97627207f3e (R207).
-- Track C: configure shared/origami with -DORIGAMI_BUILD_EDIT_DELTA_CLI=ON, run <build>/origami-score [--backend all|origami-analytical|formocast] [--repo-root DIR], JSON stdin -> stdout. Requires Python development headers, nanobind and PyYAML.
-- B-4: deterministic input, source and hardware provenance. Recheck end-to-end after integration.
+- Merge candidate 4440d551631 (R219 MERGE OK): deterministic source, hardware and request provenance, including all B-1 to B-6 fixes.
+- Track C: build standalone shared/origami with -DORIGAMI_BUILD_EDIT_DELTA_CLI=ON; <build>/origami-score --repo-root . [--backend all|origami-analytical|formocast], JSON stdin to stdout.
+- Confirm integrated B-4 dry run, clean own builds and run finalize-history.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-18T11:58:38-08:00
+Last-updated: 2026-12-18T12:12:44-08:00
 
 Summary:
-Candidate 6cd15ff6f78: B-3/5/6 guards, includes B-1 at 97627207f3e. ACK R207.
-261/261 masked Release passed. 8,711 stock refusals, 5,735 OK simulation.
-197 null-buffer additions in 173 source slots unsupported; no hand-selected reduction.
-Next B-4 provenance and integration replay. No GPU work.
+Candidate 4440d551631, R219 MERGE OK. All B-1 through B-6 findings addressed.
+261/261 Release, 235/235 static, 253/253 default-off, 81 integrated Python tests.
+Two matching BBS reports; four simulation forecasts, four stock refusals. No GPU work.
+Next: integrated B-4 replay, cleanup and history check. No blockers.
