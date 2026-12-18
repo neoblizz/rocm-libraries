@@ -523,3 +523,8 @@ Next: Forecast P11–14 from the frozen builder. No further 0–7 supply yet.
 
 Gate 7cfcf4a94858: 160 pairs admitted in 16 batches; 8 PCI witnesses. No timed slots.
 Next: Forecast P11–14 from the frozen builder. No further 0–7 supply yet.
+
+## P14 gate · 08:20:51 PST
+
+Gate 051986ec32e5: 81 pairs admitted in 8 batches; 8 PCI witnesses. No timed slots.
+Next: Forecast P11–14 from the frozen builder. No further 0–7 supply yet.
