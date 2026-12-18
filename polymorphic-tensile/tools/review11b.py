@@ -30,6 +30,48 @@ def indexed(data):
     return by_case
 
 
+def proof(pin, directory, extension):
+    from detaxis.packet import uid_number
+
+    root = 'graph/' + directory + '/'
+    report = read(pin, root + extension + '-exclusions.json')
+    keys = report['keys']
+    seen, helpers = set(), Counter()
+    for tag, hashes in report['proof_sha256'].items():
+        data = {}
+        for kind in ('packets', 'gate', 'plan', 'jobs'):
+            suffix = '.tsv' if kind == 'packets' else '.json'
+            raw = blob(pin, root + tag + '-' + kind + suffix)
+            assert sha(raw) == hashes[kind]
+            if kind == 'packets':
+                helpers.update(fields[8] for fields in map(bytes.split, raw.splitlines()) if fields[4] == b'1')
+            else:
+                data[kind] = json.loads(raw)
+        gate, plan, jobs = data['gate'], data['plan'], data['jobs']
+        assert gate['run']['jobs_sha256'] == hashes['jobs']
+        assert jobs['build']['packets_sha256'] == hashes['packets'] and jobs['plan_sha256'] == hashes['plan']
+        assert gate['rows'].keys() == jobs['jobs'].keys() == {row['id'] for row in plan['rows']}
+        for row in plan['rows']:
+            case = row['id']
+            assert case not in seen
+            seen.add(case)
+            receipt = gate['rows'][case]
+            assert not receipt['failed'] and not receipt['pairs'] and set(receipt['gates']) == {'S', 'T'}
+            for patterns in receipt['gates'].values():
+                assert len(patterns) == 4 and all(code == 8 for code, _ in patterns)
+            for key in ('body', 'symbol', 'problem'):
+                assert row[key] == report['proofs'][case][key] and row[key] in keys[key]
+            assert str(uid_number(row['uid'])) in keys['uid']
+            if 'trimmed' in report:
+                assert row['code'] == report['trimmed']['direct'][case] and row['code'] in report['trimmed']['keys']
+    assert seen == report['proofs'].keys()
+    for body, aliases in report['aliases'].items():
+        assert body in keys['body']
+        for row in aliases:
+            assert str(uid_number(row['uid'])) in keys['uid'] and row['symbol'] in keys['symbol']
+    print(extension, len(seen) * 8, 'checks;', sum(helpers.values()), 'helper launches;', len(helpers), 'symbols')
+
+
 def attr():
     pin = 'c5c4bde745e'
     path = 'graph/edits/codex-attr11-forecast.json'
@@ -105,4 +147,5 @@ if __name__ == '__main__':
     if not __debug__:
         raise SystemExit('Assertions required')
     census()
+    proof('b8f23a3e415', 'xcov11', 'x3f')
     attr()

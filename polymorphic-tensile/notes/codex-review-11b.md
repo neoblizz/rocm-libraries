@@ -82,3 +82,24 @@ and transmit the digest. Keep those checks and test a substituted helper
 against the full pinned receipt, not just the argument validator. Never
 derive the helper from a kernel name. Reviewer base smoke: 906 tests,
 34 suites, 0 failed in 187 s; does not cover unpublished extension tests.
+
+## Q5. Three helper invocations, **one** distinct symbol [verified correction]
+
+`b8f23a3e415:notes/codex-xcov11.md:X4` says “three different helpers”.
+`tools/review11b.py:proof` counts the serialized field 9 where field 5 is
+1 in `graph/xcov11/x3fa-packets.tsv`: 3 launches, **one** unique symbol.
+Say “three different_helper fallbacks relative to the service profile”
+if referring to `tools/cover11/price.py:fallback`, not three distinct
+helpers. `tools/xcov11/price.py:check_cell,endpoint,prices` checks native
+matrix type, prices the same S/T kernel with existing reduction and
+frontier functions, and rejects changed pressure support. No new rate.
+
+The replay rehashed plan, jobs, packets and gate against `graph/xcov11/x3f-exclusions.json`;
+all reported aliases and direct problems are blocked (6 UIDs, 4 symbols,
+4 bodies, 4 trimmed, one shape). Four layouts × two arms × four patterns
+= 32 codes of 8, no failed or timed pairs. `tools/perfwave9/probe.patch:compare,gate`
+tests poison-repeat identity **within** each arm, exact construction,
+axis equality and finite/nonzero outputs; GENERAL is not a reference GEMM.
+Only 5/16 paired sample hashes match across S and T (`x3fa-gate.json:rows`).
+Do not claim cross-split bit equality or a general-error tolerance bound.
+1,436,087 schedule keys are neither held-out rows nor a performance win.
