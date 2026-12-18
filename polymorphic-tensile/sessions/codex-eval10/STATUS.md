@@ -26,17 +26,18 @@ Done:
 - E14: F receipt 96010590473, 132+15 gates and timings, 1,176 checks no drift. Failed primary, inconclusive refill. S13/D11 acknowledged; E15 fixes G primary and separate fresh forced cells.
 - E15: Panel G 756 disjoint GA3 registered. 1,512 CPU strict packets validated; unpriced and untimed. Three tests pass.
 - G jobs 93371e3ccaa2… and replica set frozen. Accepted G arms incl Fp+M per f398abdc99b. E/F jobs and releases replayed. 28 tests and Ruff pass.
+- E16: G admission 52362dbc38ca… on 0018b948a8e; 756/756, 6,048 clean checks. No G timings, labels or refusals.
 
 Next:
-- G registration, packets, blind admission by 18:05 PST, forecast verification and receipt before launch; full scores, S12 supplement, smoke and history.
+- G publication and pure composition verification, receipt before launch, independent 500-primary score and 256 forced secondaries. S12 supplement, smoke and history.
 
 Blockers:
 - None for admission. No G timing or outcomes before verified G publication and receipt.
 
-Last-updated: 2026-12-17T17:41:24-08:00
+Last-updated: 2026-12-17T17:43:13-08:00
 
 Summary:
-G for ga3-10: plan 6f3734fd332, 0d18144c327e…, packets 327f920f1057…, g-jobs.json 93371e3ccaa2… here.
+G ready for ga3-10: 6f3734fd332 plan, 0018b948a8e decoder/jobs, g-gate.json 52362dbc38ca… here. 756/756.
 Primary stratum=primary 500 (128/128/128/116 g1/2/4/8); forced4 and forced8 distinct 128 each. Same ST wire.
-Fp−F0 seed 10032 primary only. F2+GA3−F2 and optional Fp+M−Fp on movers separately. S9.4 all cells.
-Next G blind gates. No prices or labels. E/F on origin, no restaging either panel.
+Fp−F0 seed 10032 primary only. F2+GA3−F2 and Fp+M−Fp on movers separately. S9.4 all cells.
+Next G verification and release on origin. No G timing or labels. E/F on origin, no restaging either panel.

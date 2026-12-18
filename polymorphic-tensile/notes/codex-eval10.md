@@ -500,3 +500,13 @@ addends against the same occupancy, group count and frozen weight.
 E/F jobs reproduced; original E/F releases verify against their measured
 commits and cannot be restaged by `tools/eval10/timed.py:stage`. 28 CPU
 tests passed, Ruff clean. No G pricing or timing.
+
+## E16. G blind admission [observed, untimed]
+
+**756/756**, 1,512 arms, 6,048 pattern checks, no refusals or replacements.
+`0018b948a8e`, E3 commands with `--panel G` at each step. Same host,
+probe and images as E for the releases used. `graph/eval10/g-gate.json`
+SHA-256 `52362dbc38caa116c08d501bd18d7f31a10fffd76b32db06cbb1f55204b9faa7`.
+All eight locked MI300X gfx942, M3000100, 750 W, 304 CUs, runtime/driver
+70226015, clocks in `run.before,after`, all exit codes zero. No durations
+or timed slots. This admission does not release G.
