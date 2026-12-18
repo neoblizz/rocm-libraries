@@ -348,3 +348,33 @@ including coverage in each cell. No E exception. Recheck the builder's
 actual adapter changes and both manifests before authorizing release.
 Smoke before this amendment (`9d250672a1d`): 31 suites, 770 passed in
 123 s. With the stock coverage guard: 20 focused tests, Ruff clean.
+
+## E11. Joint publication verified; release E only [before timing]
+
+**17:25:06 PST, December 17, 2026.** Live fetch and `ls-remote` agreed on
+`c7a432d1b9e7c1120aebcb9a1be180858bd02698`, committed 17:24:07, shared
+tracking reflog `update by push` **17:24:12 PST**. Both forecasts newly
+added, both ptq seals match, builder closed both forecasts (§9). Digests:
+
+| File | SHA-256 |
+|---|---|
+| `graph/ga3-10/held-e.json` at peer | `fc36e58af93fede2b73b8591dcad06e1275f7bf752769162d97530fc8c960d49` |
+| `graph/ga3-10/held-f.json` at peer | `bdd9ae3ff1827d43412f96bfb82a16b69b23302b5021fd15c6c15add08e1dc1e` |
+| `graph/eval10/e-release.json` | `e61538851a345ef47d18a2e9946b982b7f1c5e37c59a5441159a747744298b4e` |
+
+`tools/eval10/release.py:joint,reference_files,components,project,check_bill,check_refusals`
+verified both projections: 638 bodies, 1,276 endpoints. Compared actual
+Git blobs for 15 inherited sources, four profiles, graph and constants,
+eight adapter digests against `948a98dee79`, and the identical refill
+weight at `1d85937ff19`. Both clocks carry the same replacement service;
+only inline credit can vary with the clock. No replacement on an unsplit
+arm or on the 50 F fallbacks. Checked F's one exception against the two
+stock `DBL_MAX` flags, conditional source, library hashes and matching
+binary digests on S and T (`948a98dee79:tools/ga3_10/conditional.py:costs`).
+All E stock arms admitted. 23 focused tests passed; Ruff clean.
+
+E2 environment under the E9 Git-capable device mask, then ptq outside it:
+`python3 -B -m eval10.release E --issue c7a432d1b9e` and
+`orchestration/bin/ptq freeze graph/eval10/e-release.json`. Commit and push
+before `tools/eval10/transfer.sh launch E 1`. F remains locked until E is
+scored and published. No measurements in this receipt.

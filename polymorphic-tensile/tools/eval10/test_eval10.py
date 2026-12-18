@@ -238,6 +238,36 @@ def test_components_bind_service_to_cycles_and_packets():
     bill['f1']['new'] = 21
     with pytest.raises(ValueError, match='not nested'):
         release.check_bill(bill, launches, values)
+    bill['f1']['old'] = 11
+    with pytest.raises(ValueError, match='service changed'):
+        release.check_bill(bill, launches, values)
+
+
+def test_credit_may_vary_but_inline_winner_service_may_not():
+    def charge(original, old):
+        return dict(original=original, old=old, new=12, total=original - old + 12, epilogue=20, store_floor=0,
+                    sync=1, reads=8, adds=3, final_store=3)
+
+    launches = [dict(sha='main', groups=64)]
+    bill = dict(packet_sha256=['main'], pressure=1.5, refill=dict(total=156, groups=64),
+                f1=charge(120, 10), f2=charge(130, 11))
+    values = [300, 150, 120, 130, 122, 131, 156]
+    release.check_bill(bill, launches, values, inline=True)
+    bill['f2']['sync'] = 4
+    with pytest.raises(ValueError, match='inline service'):
+        release.check_bill(bill, launches, values, inline=True)
+    bill['f2']['reads'] = 5
+    with pytest.raises(ValueError, match='service changed'):
+        release.check_bill(bill, launches, values, inline=True)
+
+
+def test_reference_checks_git_blobs_not_only_manifest_fields(monkeypatch):
+    inherited = release.parse(release.verified('graph/busyrate9/held-c.json', '1d39f7aea2a'))
+    release.reference_files('117f0c31d76', inherited)
+    blob = timed.blob
+    monkeypatch.setattr(timed, 'blob', lambda pin, name: b'changed' if name.endswith('/held.py') else blob(pin, name))
+    with pytest.raises(ValueError, match='reference drift: tools/busyrate9/held.py'):
+        release.reference_files('117f0c31d76', inherited)
 
 
 def test_ranking_filter_refusal_is_not_an_imputed_tie_or_a_dropped_body():
@@ -250,6 +280,27 @@ def test_ranking_filter_refusal_is_not_an_imputed_tie_or_a_dropped_body():
     assert result['n'] == 2 and result['methods']['stock']['gains']['losses'] == 1
     assert result['stock_only']['refused'] == ['conditional'] and result['stock_only']['n'] == 1
     assert result['stock_only']['hits'] == 1 and not result['stock_only']['gains']['calls']
+
+
+def test_conditional_requires_both_refusals_and_the_same_build(monkeypatch):
+    monkeypatch.setattr(timed, 'blob', lambda pin, name: b'extension')
+    hashes = {'conditional.cpp': 'source', 'gemm_extensions.cpp': release.sha(b'extension'),
+              'liborigami.a': 'native', 'libnanobind-static-abi3.a': 'binding', '_dispatched.so': 'a' * 64}
+    refusal = dict(S='DBL_MAX', T='DBL_MAX')
+    item = dict(conditional=True, stock_refusal=refusal, stock_flags={arm: ['DBL_MAX'] for arm in 'ST'},
+                flags={arm: ['conditional_after_rank'] for arm in 'ST'})
+    held = dict(rows={'batch': item}, strict_stock_bodies=0, stock_refusals={'batch': refusal},
+                rate=dict(revision='pinned'), native=hashes, adapter=hashes)
+    bills = {'batch': {arm: dict(conditional=hashes.copy(), stock_refusal='DBL_MAX') for arm in 'ST'}}
+    release.check_refusals(held, bills, ['batch'])
+    with pytest.raises(ValueError, match='stock coverage'):
+        release.check_refusals(held, bills, [])
+    bills['batch']['T']['conditional']['_dispatched.so'] = 'b' * 64
+    with pytest.raises(ValueError, match='conditional binary'):
+        release.check_refusals(held, bills, ['batch'])
+    del bills['batch']['T']['stock_refusal']
+    with pytest.raises(ValueError, match='conditional flags'):
+        release.check_refusals(held, bills, ['batch'])
 
 
 def test_replica_must_wait_even_for_non_replicating_gpu(tmp_path):

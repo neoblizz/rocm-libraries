@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: BENCH
 
 Done:
 - Read session contract on base 117f0c31d76. No prior local status, remote session branch or steering file at setup.
@@ -19,17 +19,18 @@ Done:
 - R15 acknowledged: scoring now quarantines the whole panel on same-arm fingerprint drift across blind, primary and repeated gates. Negative test passed, 18 focused tests.
 - Pinned adapter c69c937604a and component checks; both contrasts also per cell. 19 focused tests passed, Ruff clean.
 - E10: S9/D8 acknowledged. One F stock ranking refusal independently verified; require explicit conditional cost, 132 retained, stock-only 131. Pre-amendment smoke 770 passed, 20 updated tests pass.
+- E11: Verified c7a432d1b9e on origin at 17:25:06 PST (joint push 17:24:12); eight adapter blobs from 948a98dee79, all 1,276 bills, explicit S9 handling. 23 focused tests and Ruff passed. E receipt e61538851a34… frozen here, no timing yet.
 
 Next:
-- Check S9 adapter change from c69c937604a and actual peer freeze. Publish E receipt before timing, F only after E scoring. Use tools/eval10/transfer.sh.
+- Verify publication of this receipt, then run E via tools/eval10/transfer.sh, audit, score and publish. F only after E score by 20:30 PST per S1.1.
 
 Blockers:
-- None for Round 1. No E timing or labels until the builder freeze is verified on origin and receipt recorded.
+- None. S1/S2/S4/S7/S9 and R15 current. Both builder forecasts closed together.
 
-Last-updated: 2026-12-17T17:17:33-08:00
+Last-updated: 2026-12-17T17:25:57-08:00
 
 Summary:
-E gates 506/506, F 132/132. C rehearsal, R15 drift guard pass. No held-out timing or labels.
-S1/S2/S4/S7: E F2+GA3−F0 (10030); F F2−F0 (10031). Key secondary refill vs F2 by cell too.
-S9/D8: F 132 retained; stock-only 131 separately. Require joint freeze then release on origin.
-Next: publication checks, E timing + scoring, then F per S1.1.
+Joint E+F forecast c7a432d1b9e pushed 17:24:12 PST and verified 17:25:06. No open forecast.
+E receipt e61538851a34… here, before timing. 506 GA3 plus 52 replicas, seed 10030.
+S9 accepted: F 132 retained; stock-only 131. S7 refill vs F2 both panels, full and exact cells.
+Next: E on all 8 GPUs, publish scores, then release F per S1.1.

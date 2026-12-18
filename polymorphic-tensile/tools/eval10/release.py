@@ -8,14 +8,15 @@ import re
 
 from eval10 import gate, panel, score, timed
 from graph_origami.backend import cache_hint, valid_cost
-from graph_origami.evidence import ROOT, git, parse, require, sha, unique, verified
+from graph_origami.evidence import GRAPH, ROOT, git, parse, require, sha, unique, verified
+from graph_origami.extensions import CONSTANTS
 from perfwave9.panel import compact, save
 from perfwave9.protocol import packets as decode_packets
 from splitx.score import finite
 
 
 MODEL = '1d85937ff1912bcf0a80bd3648a16380bcdbb20c'
-ADAPTER = 'c69c937604adaf19230e362ef676fb3e98c8936e'
+ADAPTER = '948a98dee796b71717c46a512b723eb2abb66d1e'
 REFILL = 'polymorphic-tensile/graph/ga3-10/refill.json'
 PROFILE = 'bc5a91cf3b9e395e2d3ec261ad99033610fd35ab56744ecdcc032b92c40f32c1'
 CONDITIONAL = 'pw10-8098acbaa57f1c63'
@@ -86,6 +87,27 @@ def stock_refusals(frame):
     return hinted
 
 
+def check_refusals(held, bills, refused):
+    expected = {case: dict(S='DBL_MAX', T='DBL_MAX') for case in refused}
+    require(held['stock_refusals'] == expected and held['strict_stock_bodies'] == len(bills) - len(refused),
+            'wrong stock coverage')
+    for case, item in held['rows'].items():
+        arms = bills[case]
+        require(arms.keys() == {'S', 'T'} and item.get('conditional', False) is (case in expected)
+                and item.get('stock_refusal') == expected.get(case), 'wrong conditional identity')
+        for arm, bill in arms.items():
+            require(('DBL_MAX' in item['stock_flags'][arm]) == ('conditional_after_rank' in item['flags'][arm])
+                    == (case in expected) and bill.get('stock_refusal') == expected.get(case, {}).get(arm)
+                    and ('conditional' in bill) == (case in expected), 'inconsistent conditional flags')
+        if case in expected:
+            hashes = arms['S']['conditional']
+            require(hashes == arms['T']['conditional'] and hashes['conditional.cpp'] == held['adapter']['conditional.cpp']
+                    and hashes['gemm_extensions.cpp'] == sha(timed.blob(held['rate']['revision'],
+                        'shared/origami/src/origami/gemm_extensions.cpp'))
+                    and all(hashes[name] == held['native'][name] for name in ('liborigami.a', 'libnanobind-static-abi3.a'))
+                    and re.fullmatch('[a-f0-9]{64}', hashes['_dispatched.so']), 'conditional binary or source drift')
+
+
 def check_cycles(row, cycles, deltas, occupancy, refill_us, native=False):
     require(set(cycles) == {'S', 'T'} and len(deltas) == 8 and deltas[-1] == 0
             and all(finite(value) and value > -100 for value in deltas), 'wrong price vector')
@@ -103,15 +125,27 @@ def check_cycles(row, cycles, deltas, occupancy, refill_us, native=False):
             'not after / before')
 
 
+def reference_files(revision, inherited):
+    paths = {GRAPH: inherited['graph_sha256'], **inherited['sources']}
+    paths.update({'graph/busyrate9/' + name: digest for name, digest in inherited['profiles'].items()})
+    for name, digest in paths.items():
+        require(sha(timed.blob(revision, 'polymorphic-tensile/' + name)) == digest, 'reference drift: ' + name)
+    require(sha(timed.blob(inherited['ext']['revision'], CONSTANTS)) == inherited['constants_sha256'],
+            'reference constants drift')
+
+
 def components(group, held, revision):
     folder = 'polymorphic-tensile/graph/ga3-10/'
     parent = verified('graph/busyrate9/held-c.json', '1d39f7aea2a')
     inherited = parse(parent)
     require(sha(parent) == held['parent_sha256'] and held['parent'] == git('rev-parse', '1d39f7aea2a')
             and all(held[key] == inherited[key] for key in ('stock', 'ext', 'rate', 'native', 'graph_sha256',
-                                                           'constants_sha256', 'profiles', 'sources')),
+                                                           'constants_sha256', 'profiles', 'sources'))
+            and all(held['graph_paths'][key] == inherited['graph_paths'][key] for key in ('gsu_strict', 'F0', 'F1', 'F2')),
             'changed reference model')
-    for name in ('forecast.py', 'roster.py', 'frontier.py', 'factorial.py', 'replay.py', 'blind.sh'):
+    reference_files(revision, inherited)
+    for name in ('forecast.py', 'roster.py', 'frontier.py', 'factorial.py', 'replay.py', 'blind.sh',
+                 'conditional.py', 'conditional.cpp'):
         source = 'polymorphic-tensile/tools/ga3_10/' + name
         require(sha(timed.blob(revision, source)) == held['adapter'][name] == sha(timed.blob(ADAPTER, source)),
                 'changed prediction code: ' + name)
@@ -123,7 +157,7 @@ def components(group, held, revision):
     return unique((record['case'], record['arms']) for record in map(parse, data.splitlines()))
 
 
-def check_bill(bill, launches, values):
+def check_bill(bill, launches, values, *, inline=False):
     fill, pressure = bill['f1'], bill['f2']
     require(bill['packet_sha256'] == [packet['sha'] for packet in launches]
             and bill['refill']['groups'] == launches[0]['groups']
@@ -132,6 +166,11 @@ def check_bill(bill, launches, values):
     for arm in (fill, pressure):
         expected = arm['original'] - arm.get('old', 0) + arm.get('new', 0) + arm.get('store_floor', 0)
         require(math.isclose(arm['total'], expected, rel_tol=1e-12), 'not nested reduction')
+        if inline:
+            require(0 < arm['old'] < arm['epilogue'] and arm['store_floor'] == 0 and
+                    arm['new'] == arm['sync'] + max(arm['reads'], arm['adds']) + arm['final_store'], 'inline service')
+    fixed = ('new', 'sync', 'reads', 'adds', 'final_store') if inline else ('new', 'old')
+    require(all(fill.get(key) == pressure.get(key) for key in fixed), 'service changed with pressure clock')
 
 
 def project(group, held, profile, revision):
@@ -161,10 +200,12 @@ def project(group, held, profile, revision):
     prices = {}
     fallback = native_fallback(frame, packets) if group == 'F' else []
     refused = stock_refusals(frame)
+    check_refusals(held, bills, refused)
     for row in frame['rows']:
         case = row['id']
         item = held['rows'][case]
-        require(all(item[key] == row[key] for key in ('uid', 'body', 'ga', 'natural', 'parts', 'tiles', 'novel_macro'))
+        require(all(item[key] == row[key] for key in ('uid', 'body', 'ga', 'natural', 'parts', 'tiles', 'novel_macro', 'out'))
+                and item['dtype'] == row['cell']['dtype'] and item['ops'] == {arm: images[case][arm]['ops'] for arm in 'ST'}
                 and item['packets_sha256'] == sha(compact(images[case]))
                 and bool(item['native_fallback']) == (case in fallback)
                 and item['comparisons'] == {'gsu_strict': {'edit': 'ST'}}, 'wrong forecast identity')
@@ -172,7 +213,12 @@ def project(group, held, profile, revision):
         occupancy = frame['kernels'][row['uid']]['recipe']['size']['CUOccupancy']
         check_cycles(row, item['cycles'], prices[case], occupancy, profile['refill_us'], case in fallback)
         for arm in 'ST':
-            check_bill(bills[case][arm], images[case][arm]['launches'], item['cycles'][arm])
+            image, bill = images[case][arm], bills[case][arm]
+            check_bill(bill, image['launches'], item['cycles'][arm], inline=group == 'E' and image['gsu'] > 1)
+            if image['gsu'] == 1 or case in fallback:
+                require(item['cycles'][arm][2:4] == item['cycles'][arm][4:6], 'replacement outside service support')
+            if item['dtype'] == 'f32':
+                require(bill['pressure'] is None, 'pressure extrapolation')
             if case in refused:
                 require(case in fallback and len(set(item['cycles'][arm][2:])) == 1, 'conditional ladder drift')
     return dict(registration=registration, plan_sha256=plan_digest, packets_sha256=held['packets_sha256'],
