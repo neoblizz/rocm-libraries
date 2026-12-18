@@ -355,3 +355,16 @@ Next: P07 queued D13. P08 forecast. C9 F intake next.
 
 P1 freeze a4b7c22e0df2, prices 983ec59bc103; 23 gain calls, 564 GA3 addition bills. Not yet timed.
 Next: P07 then P08 timed. P09 X1-F next.
+
+## C9 intake / R62–63 ACK
+
+P09 onward take both C9 shards under S6 (`c5ddf39cd5f`), not S01 or its
+aliases. `tools/sweep12p/physical.py:supply` verifies the `0e3ac22c6c2`
+frozen manifest `ff8e551de116`, shard hashes and CPU D27 receipts;
+`tools/eval12/plan.py:materials,register` rebind original L4 tables and
+require every serialized S/T packet hash. D18 and P0 unchanged. Distinct
+allocation `X1-F`, no new file credit, original IDs and ABI1, first 1,024
+per draw (160/file upper bound) for the larger physical envelope. P07/P08
+independent Scalar fp8/bf8 GA3 addition sets matched 343/564 bills before
+timing. `tools/sweep12p/gap.sh Pnn` yields exposed F1 to the named freeze;
+`tools/sweep12p/counters.py:audit` verifies original gates, not labels.

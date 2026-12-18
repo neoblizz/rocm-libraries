@@ -45,8 +45,8 @@ def checkpoint(panel, step, queue):
         msg = (f"D18 plan {digest(file('plan'))}, seed {plan['primary']['seed']}, "
                f"{len(plan['rows'])} in {len(screen['file_counts'])} files. "
                f"Screen {digest(file('screen'))}: {screen['joint']['components']} components, no collisions.")
-        msg += ' Remaining component upper bounds (X2/X4p/t pre-D27): ' + ', '.join(
-            f"{key} {value['components']}" for key, value in plan['history']['remaining'].items()) + '.'
+        msg += ' Remaining component upper bounds: ' + ', '.join(
+            f"{key} {value['components']} ({value['stage']})" for key, value in plan['history']['remaining'].items()) + '.'
     elif step == 'gate':
         gate = read(file('gate'))
         msg = (f"Gate {digest(file('gate'))}: {len(gate['rows'])} pairs admitted in "

@@ -9,7 +9,7 @@ from eval12 import history, plan, pool, preflight, screen, sg2
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save, uid_number
 from sk11 import fresh
-from sweep12p import equality, preflight as x2
+from sweep12p import equality, physical, preflight as x2
 
 
 CONTRACT = dict(scope='P1 protected batch-one GSU edits; pool only; SHA256(logic_file)[0] in 0..7',
@@ -97,9 +97,12 @@ def remaining(blocked, entries, aliases, chosen):
     fresh.include(excluded, chosen)
     fresh.close(excluded, entries)
     counts = {}
-    for extension in ('x1', 'x2g', 'x2i', 'x2v', 'x3f', 'x3s', 'x4t', 'x4p', 'x4m'):
+    for extension in ('x1', 'x1f', 'x2g', 'x2i', 'x2v', 'x3f', 'x3s', 'x4t', 'x4p', 'x4m'):
         stage = 'd27' if extension in preflight.WIRES else 'census'
-        if extension in ('x2i', 'x2v'):
+        if extension == 'x1f':
+            raw = physical.supply()[0]
+            stage = 'd27'
+        elif extension in ('x2i', 'x2v'):
             raw = x2.load(extension)[1]
             stage = 'd27'
         else:
@@ -174,6 +177,13 @@ def register(group, write):
         fresh.close(reserved, entries)
     limit = min(LIMIT - len(extra), 245 * (8 - len({row['wire'] for row in extra})))
     selected = extra + draw([row for row in leads if fresh.fresh(row, reserved)], aliases, covered, seed)[:limit]
+    physical_rows, _, manifest = physical.supply()
+    available = [row for row in physical_rows if owns(row) and fresh.fresh(row, blocked)]
+    if len(available) >= 8:
+        selected = draw(available, aliases, covered, seed)[:1024]
+        proof.update(C9=git('rev-parse', physical.PIN), physical_manifest=manifest, allocation='X1-F',
+                     physical_eligible=len(available), physical_limit=1024)
+        extra = []
     if extra:
         proof.update(binding=git('rev-parse', equality.COV), by_wire=Counter(row['wire'] for row in selected), x1_cap=limit)
     print(group, len(leads), 'leads;', len(selected), 'selected;', len({row['logic_file'] for row in selected}), 'files', flush=True)

@@ -96,6 +96,12 @@ def materials(group, previous, selection=None):
         published = parse(verified(registry.path(ORIGINAL[extension], 'plan.json'), BASE))['releases']
         releases.update({name: published[name] for name in names})
         checks = parse(report)['files']
+        if extension == 'x1' and proof.get('allocation') == 'X1-F':
+            from sweep12p.physical import supply
+            _, offer, manifest = supply()
+            require(proof['physical_manifest'] == manifest, 'changed C9 binding')
+            checks = offer['files']
+            evidence['d27']['x1f'] = manifest
         for job in census.tables(extension, chosen):
             file, header, items, _ = census.read(extension, job, chosen)
             require(header == published[job[0]]['tables'][job[2]], 'different release than original gates')
@@ -171,6 +177,10 @@ def register(group, previous, remote, selection=None):
     for extension in EXTENSIONS[group]:
         part = frame_for(dict(frame, kernels=kernels), extension)
         raw, builds[extension], tasks = serialize(part, extension, remote)
+        if frame['history'].get('allocation') == 'X1-F':
+            from sweep12p.physical import supply
+            hashes = supply()[1]['packet_hashes']
+            require(all(job['packets_sha256'] == hashes[case] for case, job in tasks.items()), 'C9 packet drift')
         if extension in ('x4e', 'x4p'):
             from sweep12p.equality import supply
             hashes = supply(extension)['packet_hashes']
