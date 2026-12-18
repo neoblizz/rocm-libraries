@@ -253,3 +253,19 @@ outcome after the fact.
   gains). Graph path `WGM → tile order → reuse and phase → L2 + max(MALL, DRAM) → total cycles`.
 * The run-2 same-packet repeats of strict/on were under way (96 checkpointed at 17:23:20). WGM timing must start after
   17:23:25; I check its first receipt when published.
+
+## 2026-12-17 17:25 PST - S11: E and F frozen together; go for Round 2 and Round 3 timing [V, D]
+
+* **Freeze [V].** ga3-10 `c7a432d1b9e` (17:24:07; on origin 17:24:12, shared reflog) adds `graph/ga3-10/held-e.json`
+  (SHA-256 `fc36e58af93fede2b73b8591dcad06e1275f7bf752769162d97530fc8c960d49`, 506 rows) and `held-f.json`
+  (`bdd9ae3ff1827d43412f96bfb82a16b69b23302b5021fd15c6c15add08e1dc1e`, 132 rows) in one commit. Methods
+  stock/ext/F0/Fp/F1/F2/F2+GA3/zero on E (F2+M on F); primary F2+GA3 vs F0 (E, seed 10030) and F2 vs F0 (F, 10031);
+  key secondary F2+GA3 − F2 / F2+M − F2; calibration expectation and stock refusals recorded in the file.
+* **Order on origin [V], shared reflog:** attribution contract 16:27:06 → calibration results 16:45:03 → term rule
+  16:53:49 → term and exposed replay 16:57:06 → joint contract 17:08:25 → F refusal disclosure 17:14:40 → fix
+  17:22:18 → freeze 17:24:12.
+* **No E price before the freeze [V].** At `948a98dee79` and `c69c937604a`, E identities appear only in the
+  registration and in `graph/ga3-10/admission.json` (closure and cell counts, no price, cycle or ratio fields).
+* **D9 (17:25).** S1.1's conditions for Round 3 hold now (F forecast frozen in the same push; F blind-gated), and E's
+  outcome does not gate F. eval10 times E, then F immediately after (own replicas and barrier), after its pushed
+  release receipt. E is released and scored as soon as it is timed; no forecast of ga3-10 is open.
