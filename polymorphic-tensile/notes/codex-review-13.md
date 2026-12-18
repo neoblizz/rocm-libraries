@@ -1217,3 +1217,43 @@ Under S22 assumptions: 150+7+18+47 = **222**, or 320 if all outputs
 unlock. Even allowing all 13 X3 Equality gives 228 or 326. These are
 conditional ceilings, not achievable coverage or impossibility proofs
 under a different policy. R77–80 relayed to steering, sweeps and cov12.
+
+## R81 — SG2 preregistration and paired scoring trap
+
+Masked `384bfdc58ec:notes/codex-sign12.md:G−1` checks against
+`tools/eval12/sg2.py:PRIVATE,OUT`: exact byte and order digests,
+`0dda644f70fe` ordered IDs, 1,000 rows, 36 files. G−1 adopts R74.
+Synthetic test only, no SG2 timings or prices: `tools/eval12/score.py:sign_test`
+at 12006 with 1,000 rows, first 52 resolved gains, next eight resolved
+losses, next 40 unresolved, remainder resolved losses. Candidate calls
+first 100, P1 calls first 52. Primary **passes** (+44 hits, mean CI
+[.029,.059]), yet paired vs P1 **−8** [−.014,−.003] per-body interval.
+Changing to 51 wins / nine losses fails strict precision. No calls
+fails too. With `against='P1'`, nested `calls.net` is still +44 vs
+always-slower. Use outer `difference` and subtract integer nets for raw
+paired hits. Relayed to sign12, pool and steering. No builder approval.
+
+## R82 — pool tranche closure and X3 Equality screen
+
+Append `P13@5bbb74e86ea P14@8d0071e443a` to R77. 160 then 81 single-file
+GA2 additions. **17,841** registrations clean, post `39836af66bff`.
+`tools/review12_release.py 810a100bc8d P10` matches `4b9b8c806e0a`,
+1,024 rows, 104 repeats, D19 243/315. No timing credit from these checks.
+
+Masked `daf322e56f7`, `python3 -B -m cov12.equality`, exact `77c437be0cb9`.
+Of 275 keys in 13 tables, 7+38+81 CPU pairs across 1+3+3 files, none
+from six other files. `tools/cov12/equality.py:build,scan` uses stored
+closure tips through P10/S02, not P14. Require new closure before live
+controls, then exclude all control aliases before assigning supply.
+
+## R83 — P09 is a magnitude pass, not a sign or sustained-use pass
+
+`tools/review12_raw.sh 96b8b3ff80f P09` verifies `69ab1a7c5dcc`,
+1,024 firsts, 103 repeats. Shared pushes `ef37ae2d33b` 08:12:49 and
+`96b8b3ff80f` 08:13:15 PST (seal then reveal). Timing pin `2bf65682cc2`
+retains R77 bytes, ≥84.984 s margin. P1 minus zero −.093775
+[−.112183,−.073510]; F0 minus zero −.082005 [−.100476,−.062614].
+P1 wins 0/19 gain calls; 931 strict hits vs 943. D19 descriptive only,
+n=176, −.057104 [−.078738,−.032816]. `graph/codex-sweep12p/p09-score.json:windows`
+reports 10.12% sampled zeros and 60.72% mean busy for 08:08:05–08:12:26
+PST (260.275 s active window), not over the phase or a rolling hour.
