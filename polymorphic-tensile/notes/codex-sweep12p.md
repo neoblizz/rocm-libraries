@@ -811,3 +811,8 @@ R81 case (+44 vs always slower, −8 vs P1). Not a held-out result.
 
 D18 plan e5bb9da38d25, seed 12006, 1000 in 36 files. Screen 366e41d0ebe2: 1000 components, no collisions. Exact reserved order; R134/D29c ACK. D19 ineligible.
 Next: 09:16 authorization ACK. All 1,000, explicit P1+S/P1/F0/zero, D27 next.
+
+## SG2 gate · 09:22:15 PST
+
+Gate 85ff65bbe346: 1000 pairs admitted in 106 batches; 8 PCI witnesses. No timed slots.
+Next: G2 and frozen model12 pricing; all abstentions retained.
