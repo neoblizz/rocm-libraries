@@ -15,14 +15,14 @@ PIN = '1d85937ff19'
 REFILL_US = 3.7157803271771606
 
 
-def supported():
-    pin = '71433c1df17'
-    rows, _ = load(pin, 'F')
+def supported(panel='F'):
+    pin = {'F': '71433c1df17', 'L': '509a341a3b5'}[panel]
+    rows, _ = load(pin, panel)
     rates = blob('117f0c31d76', 'graph/busyrate9/post-rates.json')
     require(sha(rates) == '16aa5657d418b54a0e336bd13363e6ad5678142e5b00aa2e4a8501e578bd610d', 'R17 rates')
     slots = json.loads(rates)['slots']
     status = {}
-    for line in blob(pin, 'graph/eval10/f-packets.tsv').decode().splitlines():
+    for line in blob(pin, f'graph/eval10/{panel.lower()}-packets.tsv').decode().splitlines():
         case, _, _, split, helper, _, groups, width, symbol, _ = line.split()
         if helper == '0':
             continue
@@ -32,9 +32,9 @@ def supported():
         lengths = [item['elements'] for item in level['levels']]
         matches = sha(symbol.encode()) == level['symbol'] and int(groups) == ceil(elements/1024) and width == '256'
         status[case] = (matches, min(lengths) <= elements <= max(lengths), cell['batch'] == 1)
-    require(status.keys() == rows.keys(), 'GA2 coverage')
+    require(status.keys() == {case for case, row in rows.items() if row['ga'] == 2}, 'GA2 coverage')
     print('R17 identity/length/single', Counter(status.values()))
-    return {case for case, checks in status.items() if all(checks)}
+    return {case for case in rows if case not in status or all(status[case])}
 
 
 def extra(tiles, occupancy, parts):

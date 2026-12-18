@@ -6,10 +6,10 @@ Next: Verify L forecast/release and scoring, third workstation score, peer hando
 
 Blockers: None. R28/S6 applies to any new forecast.
 
-Last-updated: 2026-12-17T18:33:36-08:00
+Last-updated: 2026-12-17T18:38:30-08:00
 
 Summary:
 R18: all three primary decisions reproduced. E/F failed, G passed for magnitude.
 G Fp gain precision 5/14. No automatic enablement. No universal M.
 R21: workstation WGM serial L2 failed vs zero; 1/69 gains. Smoke 751 passed in 185 s.
-R26: R24/S20 closed. Levels pass, clock change does not. L and 96 issue gates clear.
+R27: R24/S20 closed. L needs 12 native fallbacks. All 96 issue primaries matched.

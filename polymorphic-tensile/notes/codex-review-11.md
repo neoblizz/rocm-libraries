@@ -623,3 +623,16 @@ this does not validate a mechanistic explanation for a latency delta.
 and 192 jobs against `137ce6b8e71:graph/gfx1201-10/single/release.json`.
 First pilot 18:25:31.706; timed release tracking ref 18:27:55. No new
 score on an incomplete prefix.
+
+## R27 — helper eligibility and issue barrier
+
+`tools/review10_panel.py:load` now derives conversion vector width from
+shape (one through 2,048 elements, else gcd(M,4)) and checks the symbol
+only after computing the serialized grid. `tools/review10_frontier.py:supported('L')`
+agrees with `e8d90fde68a:tools/eval10/release.py:fallback_reasons`: 45
+GA2 cases supported, eight helper mismatches including all four VW2,
+four more out of range. Require native post on 12, not exclusion. R12
+F unchanged. `tools/review10_follow.py:chunks` and `review10_wgm.py:verify`
+checked `c5ab03930ed:graph/gfx1201-10/single/timed`: eight primary
+chunks, 96 matching headers, 10,368 slots. First t0 18:28:15.602 PST,
+after R26's release. No score until full repeats.

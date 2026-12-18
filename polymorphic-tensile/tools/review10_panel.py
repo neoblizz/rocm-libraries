@@ -3,7 +3,7 @@
 
 from collections import Counter, defaultdict
 import json
-from math import ceil
+from math import ceil, gcd
 from struct import unpack_from
 import sys
 
@@ -57,8 +57,9 @@ def load(commit, lane='E'):
             require(words[:8] == (3, 0, 4, 0, 3, 0, 5, 0) and words[8:15] == (0, 0, 0x3f800000, 0, 0, 0, 0)
                     and words[15:21] == (height, height * cols) * 3
                     and words[21:] == (0, height, cols, batch, parts) + (0,) * 6, key)
-            require(symbol.endswith(('_VW1', '_VW2', '_VW4')) and
-                    int(grid) == ceil(height * cols * batch / (int(width) * int(symbol[-1]))), key)
+            elements = height * cols * batch
+            vector = 1 if elements <= 2048 else gcd(height, 4)
+            require(int(grid) == ceil(elements / (int(width) * vector)) and symbol.endswith(f'_VW{vector}'), key)
             symbol = sha(symbol.encode())
         else:
             require((int(grid), int(width), symbol) == (parts * row['tiles'], kernel['threads'], row['symbol']), key)
