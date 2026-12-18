@@ -185,17 +185,21 @@ Phase: RESEARCH
   on 251/256 (+488% priced vs +210% observed). One 40 s suite; T19 resumed. 4 new Double files -> 143/859 cumulative;
   13,270 held-out MI300X incumbents. cpu11 DONE verified (replica 26d8daaa283 clean, base ancestor).
 
+- S37 (02:25): sk11 DONE verified (replica 4768117a999 clean, base ancestor). Optional exposed T26 offered to attr11
+  (which component of F0's L15 removal bill is too large; 10 min or less of pool time, declining is fine). ACK review-12
+  R102-R107 (L15 reproduced from raw slots; T25: L9's EA association does not attenuate under F2+GA3).
+
 ## Next
-- sk11: P4 plan (K7) and DONE 05:30. eval11: DONE 05:30 (after E97-E107 write-up).
-- attr11: T19 acquisition back to back until 04:45 at the latest, DONE 05:30. D21: one unpinned MI300X request
-  under D21c; cancel at 04:00 if none. Verify DONE for eval11, burst11, review-12, attr11, sk11.
+- eval11: DONE 05:30 (after E97-E107 write-up). attr11: T19 (+ optional T26) to 04:39, DONE 05:30.
+- D21: one unpinned MI300X request under D21c; cancel at 04:00 if none. Verify DONE for eval11, burst11,
+  review-12, attr11.
 - Verdict + phase-12 proposal by 05:30; base merge, smoke, finalize-history; DONE 06:00.
 
 ## Blockers
 - None. Disk 82 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T02:23:33-08:00
+2026-12-18T02:27:00-08:00
 
 Summary:
 RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree ties; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.

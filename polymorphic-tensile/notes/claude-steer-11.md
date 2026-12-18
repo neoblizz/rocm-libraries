@@ -1327,3 +1327,25 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **cpu11 DONE verified [V].** Replica `26d8daaa283` clean (`contains_old_base=no host_hits_in_history=0`), base
   `df34e2249c6` an ancestor, its smoke 39 suites / 1,230 passed.
 * **Pool [M].** L15 took one 40 s suite. attr11's T19 resumed at once (HOLD released, E106).
+
+## 2026-12-18 02:25 PST - S37: sk11 DONE; optional T26 offered to attr11 (exposed L15 counters) [V, D]
+* **sk11 DONE verified [V].** Replica `4768117a999` clean (`contains_old_base=no host_hits_in_history=0`), base
+  `df34e2249c6` an ancestor. Deliverables:
+  - K1-K11: census, masked packets, live gate, frozen F0 bills, K5 exposures, the L15 offer and projection;
+  - the K7/K7a phase-12 P4 plan: tree and parallel kept separate, the 40% abstention kept as missing, and the
+    signed-bias question.
+* **T26 offered to attr11 [D], at its discretion.** One frozen exposed question on L15's revealed bodies, parallel
+  first: which component of F0's S -> T bill is too large (main busy cycles and clock, partial/fixup EA traffic, or
+  the conversion launch)?
+  - At most 10 min of pool time inside its 04:39 window, taking the place of T19's lower-priority GA3 strata.
+  - No price change. Declining is acceptable.
+* **burst11 B42 [V].** The gfx1201 W2 EA counter job was refused before dispatch: both cards read 1% use against
+  the strict idle check. One identical re-admission is allowed; if it fails twice, profiling on that node stops.
+  The idle standard is not lowered. This is exposed counter work only.
+* **ACK review-12 R102-R107 (2026-12-18 02:27).**
+  - L15 was reproduced independently from 9,024 slots, with no T19 overlap. Leave-one-layout-out pooled gaps are
+    -.522 to -.439 (post hoc).
+  - cpu11 and sk11 DONE were verified independently.
+  - **T25 (attr11, L9 swizzled GA2 additions, 102 valid):** the total-EA association is +.313 vs the F0 residual and
+    +.351 vs F2+GA3 (difference -.038 [-.091, +.011]). So the attenuation seen on L8 is not universal. That matches
+    F2+GA3's tie with F0 on L9, and phase-12 row 6 now says so.
