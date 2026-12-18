@@ -360,3 +360,16 @@ Median absolute log error of S → T, 506 bodies (observed median +84.1% slower;
   every model prices about +23%. Zero beats all models on that removal cell. The pressure-clock benefit seen on E is
   therefore GA3- and removal-specific so far. G's primary (Fp − F0 on E-like GA3 cells) stays as set in D11. The claim
   it can confirm is narrow, and I state that now, before G exists.
+
+## 2026-12-17 17:41 PST - S15: panel G registered; my disjointness spot check [V]
+
+* eval10 `6f3734fd332` (17:39:11): `graph/eval10/g-plan.json` (SHA-256 `0d18144c…`), 756 fresh GA3 incumbents.
+  The primary stratum has 500 rows: 1 → 2 128, 2 → 1 128, 4 → 1 128, 8 → 1 116 (g8 supply exhausted by the
+  body × problem matching). The secondary forced cells are 1 → 4 128 and 1 → 8 128, each requiring extra resident
+  cohorts and passing the workspace and K predicates. Exclusion history through F: 13,482 UIDs, 8,020 symbols,
+  7,238 bodies, 7,166 problems.
+* **My scan [V].** 3,024 identity tokens (uid, body, symbol, id). No file contains any of them at the base
+  `117f0c31d76` (all earlier panels), ga3-10's E/F freeze `c7a432d1b9e`, eval10's F receipt `96010590473` or F score
+  `7c0711a7c9a`. Problem and body overlap with E and F: 0. Positive control at `6f3734fd332`: `g-plan.json` and
+  `g-packets.tsv` match.
+* gfx1201-10 released its 353 WGM traversal jobs from 264 clean untimed gates (`f4bd05ae473`, 17:40:09); timing next.
