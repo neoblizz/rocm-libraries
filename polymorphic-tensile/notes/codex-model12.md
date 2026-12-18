@@ -715,3 +715,19 @@ swizzle tip **ee0657f88a4**. No branch moved by this audit.
 
 `tools/model12/cpu.sh test` passed 67 tests. `tools/model12/cpu.sh ga4`
 reproduced `e8889e1ec9c0…`. No change to a model, probe or freeze.
+
+## M15. Final CPU checks
+
+Review-13 R44 independently reproduced the masked handoff receipt
+`562366056b79…`, coverage and final product tree. `orchestration/bin/ptq
+check-frozen` passed on both pricing freezes (M2, M8) and both probe
+designs (M5, M11). These checks verify identity, not transfer accuracy.
+
+The first post-P4 `tools/model12/cpu.sh smoke` failed collection: the
+isolated `--import-mode=append` in `orchestration/smoke.py:run` resolved
+the generic handoff test basename to `tools/test_handoff.py`. Renamed
+only the new module to `tools/model12/test_model12_handoff.py`. No test
+or gate relaxed. Masked `smoke.run('tools/model12')`: **67 passed**.
+Masked `tools/model12/cpu.sh smoke`: **44 suites, 0 failed, 1,610 tests
+passed** (108 s). JSON validation, `bash -n` for the three wrappers and
+`git diff --check` passed. The `pre-commit` executable was not installed.

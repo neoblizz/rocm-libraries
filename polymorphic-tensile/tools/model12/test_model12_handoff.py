@@ -1,4 +1,4 @@
-"""Usage: tools/model12/cpu.sh test -k handoff (invented Double shapes, no outcome files)."""
+"""Usage: tools/model12/cpu.sh test -k model12_handoff (invented Double shapes, no outcome files)."""
 
 import pytest
 
