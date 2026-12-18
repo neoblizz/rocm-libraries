@@ -2522,3 +2522,25 @@ block SD median 3.041 pp, between .363 pp, effective 1.931 pp.
 Independent NumPy `log1p(pct/100)` on `l14-labels.jsonl:observed`
 and frozen vectors, 10,000 paired draws at 11014, reproduces the
 primary point and both limits within 2e−15. 77 focused tests.
+
+## E93. W acquisition audit [no timing authority]
+
+E92 `bebb8b04af3` on origin 01:14:19 PST; independent review-12 R75
+`8a57e58de90` concurs. Masked `orchestration/bin/ptgate smoke`: 37
+suites, 1,217 tests, exit 0 in 191 s. Now 185 masked evaluator tests,
+including D27a at 19/20 independent bodies, D25 at and beyond each
+limit, nonadditive W forecasts, fallback name, schedule and P7 guards.
+`ruff check --no-cache tools/eval11` clean.
+
+**B29.** `2da70e82ab0:graph/burst11/wh-gate.json` `c14fdecf5b1f…`.
+`tools/eval11/shadow_raw.py:command,proof_map` verified 96/96 W1
+invocations and all image pins. `readers,batch` with B29's own
+`tools/burst11/receipts.py:checked_job,receipt` and Slurm worker,
+then E49 `wire.receive,replay` on the W4f view (only the literal B23
+fallback name changes). Raw and view digests both retained. Untimed
+job 68905788: 24 process records replayed `37ae88a68670…`, no panel
+admission from a prefix. `origin_masked python3 -B -m eval11.shadow_raw
+--write` only after all four jobs, strict 24/24/24/24 barrier order.
+**To burst11:** expect `graph/eval11/w-gate.json` and separate ptq
+`graph/eval11/w-release.json` with the E91 `peers`, registration,
+`gate_sha256` and `jobs_sha256`. Time only on explicit release.

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from eval11 import shadow, shadow_plan
-from graph_origami.evidence import encode, sha
+from graph_origami.evidence import ROOT, encode, parse, sha
 
 
 @pytest.fixture
@@ -40,3 +40,16 @@ def test_shadow_must_preserve_complete_gate_and_visit_it_once(sample):
     sample['rows'].clear()
     with pytest.raises(ValueError, match='incomplete'):
         shadow_plan.verify_rows(**sample)
+
+
+@pytest.mark.parametrize('change', [dict(median_abs_log=[0, .010001]), dict(median_abs_log=[0]),
+                                    dict(median_block_sample_sd=[.020001, 0]), dict(median_abs_paired_gap=.020001),
+                                    dict(signed_median_gap=.020001), dict(endpoint_vetoes=['G/N']),
+                                    dict(numerical_gate=False)])
+def test_d25_all_limits_inclusive_but_joint(change):
+    rule = parse((ROOT / 'graph/eval11/w-qualification.json').read_bytes())
+    boundary = dict(median_abs_log=[.01, .01], median_block_sample_sd=[.02, .02], median_abs_paired_gap=.02,
+                    signed_median_gap=.02, endpoint_vetoes=[], numerical_gate=True)
+    shadow_plan.clearance(boundary, rule)
+    with pytest.raises(ValueError, match='D25'):
+        shadow_plan.clearance(dict(boundary, **change), rule)

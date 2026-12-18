@@ -59,3 +59,19 @@ def test_paired_all_rows_even_if_unresolved():
     assert result['comparisons']['Fp minus zero'] == legacy.paired(labels, ['Fp', 'zero'], 11001,
                                                                      [('Fp', 'zero')])['Fp minus zero']
     assert score.describe([], 11001)['reason'] == 'untested: no supply'
+
+
+@pytest.mark.parametrize('count', [19, 20])
+def test_l14_minimum_is_independent_ga3_bodies(count):
+    rows = [dict(id=str(index), uid=index, body=str(index), ga=3, noise_cell='GA3/g1', logic_file='test',
+                 band='test/GA3', scale_cd=False, layout='NN', macro_class='test', size_class='test')
+            for index in range(count)]
+    labels = [dict(case=row['id'], uid=row['uid'], body=row['body'], ga=3, observed=1., resolved=False,
+                   floor_pp=2., between_pp=1., predicted_pct={'Fp': 1., 'zero': 0.}) for row in rows]
+    frame = dict(cohort='L14', rows=rows, primary=dict(GA3=['Fp', 'zero'], seed=11014, draws=10000),
+                 descriptive_only=count < 20, replicate=[row['id'] for row in rows])
+    primary = score.evaluate(frame, labels)['primary']['GA3']
+    assert ('upper_below_zero' in primary) is (count >= 20)
+    assert primary.get('descriptive_only', False) is (count < 20)
+    with pytest.raises(ValueError, match='D27a'):
+        score.evaluate(dict(frame, descriptive_only=count >= 20), labels)
