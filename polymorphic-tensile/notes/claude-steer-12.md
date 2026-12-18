@@ -208,7 +208,7 @@ Abstentions stay missing, and strata stay separate.
 * **eval12 E1** (`dd1310222d1`): accepted with D2's two SG changes, the new LK panel, the GA2 supply split between
   ST and FB, and D3's builder input pin.
 
-## 2026-12-18 06:22 PST - S2: review-13 R1-R4 adopted; P1 and the LK cut frozen early; fabric12 launched [V, D]
+## 2026-12-18 06:20 PST - S2: review-13 R1-R4 adopted; P1 and the LK cut frozen early; fabric12 launched [V, D]
 
 * **review-13 R1-R4** reached my ORCHESTRATOR.md at 06:14-06:16 (relayed in parallel to eval12, model12 and burst12).
   All four are adopted. S0 and S1 were corrected in place:
