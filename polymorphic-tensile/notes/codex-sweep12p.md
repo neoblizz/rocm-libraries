@@ -977,3 +977,8 @@ Next: D30 exact transfer, lanes 1–5. Reclose D18 then D27.
 
 Gate 6584305bd00a: 160 pairs admitted in 11 batches; 8 PCI witnesses. No timed slots.
 Next: P18 D27 after two aborted pre-dispatch attempts. P17 E next.
+
+## P18 freeze · 10:05:38 PST
+
+P1 freeze 2773d1e43214, prices 14fe40c5d08e; 5 gain calls, 0 GA3 addition bills. Not yet timed.
+Next: D13 both clocks, ptpool outside E1b. P17 E next.
