@@ -1,0 +1,247 @@
+{
+  "arms": "Gap in us: predicted T minus max(predicted S, first median S); >= 0 precludes a gain by moving S toward measured S without overshoot. Endpoint checks, not a deployable rule.",
+  "envelope": "Upper bounds, not predictors: min(T-S) or min(T)-max(S) over P1,A,B,C endpoint bills must be negative for any convex mixture with common or independent weights respectively.",
+  "population": "Canonical resolved gains only for inequalities. All rows for screen, stable original order.",
+  "schema": "ga2r12/exposed-bounds/1",
+  "sha256": "16d8d5918eadc9e9dd407f59c4b2f430ecd66f32ec920d958f076f0009e56292",
+  "sites": {
+    "SG": {
+      "arms": {
+        "B": {
+          "blocked_even_at_best_S": 79,
+          "measured_T_below_predicted_S": 89,
+          "median_best_gap_us": 2.071350908410415
+        },
+        "P1": {
+          "blocked_even_at_best_S": 81,
+          "measured_T_below_predicted_S": 87,
+          "median_best_gap_us": 2.0489693049723314
+        }
+      },
+      "gains": 90,
+      "max_wins_independent_weights": 8,
+      "max_wins_shared_weights": 8,
+      "median_independent_gap_us": 2.068012630534239,
+      "median_pair_also_faster": 90,
+      "n": 433,
+      "needed_for_recall": 15,
+      "screen": {
+        "10": {
+          "area": 23,
+          "area_tie_range": [
+            23,
+            24
+          ],
+          "captures": {
+            "A": 35,
+            "B": 35,
+            "C": 35,
+            "P1": 35
+          },
+          "pairs": 43
+        },
+        "20": {
+          "area": 51,
+          "area_tie_range": [
+            51,
+            51
+          ],
+          "captures": {
+            "A": 62,
+            "B": 57,
+            "C": 57,
+            "P1": 62
+          },
+          "pairs": 87
+        },
+        "30": {
+          "area": 74,
+          "area_tie_range": [
+            74,
+            75
+          ],
+          "captures": {
+            "A": 75,
+            "B": 73,
+            "C": 73,
+            "P1": 75
+          },
+          "pairs": 130
+        },
+        "50": {
+          "area": 89,
+          "area_tie_range": [
+            89,
+            89
+          ],
+          "captures": {
+            "A": 89,
+            "B": 83,
+            "C": 81,
+            "P1": 90
+          },
+          "pairs": 216
+        }
+      }
+    },
+    "pool": {
+      "arms": {
+        "B": {
+          "blocked_even_at_best_S": 90,
+          "measured_T_below_predicted_S": 92,
+          "median_best_gap_us": 1.1746143596051866
+        },
+        "P1": {
+          "blocked_even_at_best_S": 92,
+          "measured_T_below_predicted_S": 92,
+          "median_best_gap_us": 1.1651255822208375
+        }
+      },
+      "gains": 94,
+      "max_wins_independent_weights": 5,
+      "max_wins_shared_weights": 3,
+      "median_independent_gap_us": 1.2540485002324897,
+      "median_pair_also_faster": 94,
+      "n": 815,
+      "needed_for_recall": 16,
+      "screen": {
+        "10": {
+          "area": 33,
+          "area_tie_range": [
+            33,
+            33
+          ],
+          "captures": {
+            "A": 41,
+            "B": 38,
+            "C": 38,
+            "P1": 41
+          },
+          "pairs": 82
+        },
+        "20": {
+          "area": 63,
+          "area_tie_range": [
+            62,
+            63
+          ],
+          "captures": {
+            "A": 58,
+            "B": 60,
+            "C": 59,
+            "P1": 60
+          },
+          "pairs": 163
+        },
+        "30": {
+          "area": 83,
+          "area_tie_range": [
+            83,
+            83
+          ],
+          "captures": {
+            "A": 75,
+            "B": 78,
+            "C": 77,
+            "P1": 76
+          },
+          "pairs": 244
+        },
+        "50": {
+          "area": 94,
+          "area_tie_range": [
+            94,
+            94
+          ],
+          "captures": {
+            "A": 94,
+            "B": 91,
+            "C": 90,
+            "P1": 94
+          },
+          "pairs": 408
+        }
+      }
+    },
+    "slurm": {
+      "arms": {
+        "B": {
+          "blocked_even_at_best_S": 43,
+          "measured_T_below_predicted_S": 41,
+          "median_best_gap_us": 2.0684107873887356
+        },
+        "P1": {
+          "blocked_even_at_best_S": 43,
+          "measured_T_below_predicted_S": 40,
+          "median_best_gap_us": 2.080829296883831
+        }
+      },
+      "gains": 45,
+      "max_wins_independent_weights": 2,
+      "max_wins_shared_weights": 2,
+      "median_independent_gap_us": 2.0624522747357714,
+      "median_pair_also_faster": 45,
+      "n": 239,
+      "needed_for_recall": 8,
+      "screen": {
+        "10": {
+          "area": 15,
+          "area_tie_range": [
+            15,
+            15
+          ],
+          "captures": {
+            "A": 15,
+            "B": 15,
+            "C": 15,
+            "P1": 15
+          },
+          "pairs": 24
+        },
+        "20": {
+          "area": 28,
+          "area_tie_range": [
+            28,
+            28
+          ],
+          "captures": {
+            "A": 21,
+            "B": 21,
+            "C": 21,
+            "P1": 21
+          },
+          "pairs": 48
+        },
+        "30": {
+          "area": 37,
+          "area_tie_range": [
+            37,
+            37
+          ],
+          "captures": {
+            "A": 35,
+            "B": 33,
+            "C": 32,
+            "P1": 35
+          },
+          "pairs": 72
+        },
+        "50": {
+          "area": 45,
+          "area_tie_range": [
+            45,
+            45
+          ],
+          "captures": {
+            "A": 44,
+            "B": 39,
+            "C": 39,
+            "P1": 45
+          },
+          "pairs": 120
+        }
+      }
+    }
+  },
+  "source": "graph/codex-ga2r12/h0-rows.jsonl"
+}

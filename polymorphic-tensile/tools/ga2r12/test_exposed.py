@@ -4,7 +4,7 @@ from math import log
 
 import pytest
 
-from ga2r12 import arms, exposed
+from ga2r12 import arms, bounds, exposed
 
 
 def test_charge_is_replacement_not_addition():
@@ -68,3 +68,27 @@ def test_sign_denominators_and_matched_rows():
 def test_exposed_only():
     with pytest.raises(ValueError):
         exposed.load('pool', 'P99')
+
+
+def test_limit_distinguishes_shared_and_independent_endpoints():
+    row = dict(cycles={'P1': [2100, 4200], 'B': [6300, 8400]}, median_us=[2., 1.])
+    assert bounds.envelope(row) == (2100, -2100)
+    assert bounds.arm_limit([row], 'P1')['blocked_even_at_best_S'] == 1
+    assert bounds.arm_limit([row], 'P1')['measured_T_below_predicted_S'] == 0
+
+
+def test_screen_includes_all_rows_and_bounds_area_ties():
+    predictions = dict.fromkeys(exposed.METHODS, 0.)
+    rows = [dict(elements=area, observed=-1, resolved=resolved, predicted_pct=predictions)
+            for area, resolved in [(1, True), (2, False), (2, True), (3, True)]]
+    summary = bounds.screen(rows, 50)
+    assert summary == dict(pairs=2, captures=dict.fromkeys(predictions, 1), area=1, area_tie_range=[1, 2])
+
+
+def test_no_convex_endpoint_repair_in_exposed_panel():
+    panels = bounds.report()['sites']
+    assert panels['pool']['arms']['P1']['blocked_even_at_best_S'] == 92
+    assert panels['pool']['max_wins_shared_weights'] == 3
+    assert panels['pool']['max_wins_independent_weights'] == 5
+    for site in panels.values():
+        assert site['max_wins_independent_weights'] < site['needed_for_recall']

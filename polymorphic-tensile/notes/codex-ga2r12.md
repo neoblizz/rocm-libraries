@@ -199,6 +199,41 @@ budget P1/B tie 60/60 pool, 21/21 Slurm; SG 62/57. Source:
 `graph/codex-ga2r12/h0-rows.jsonl:cycles,median_us,out,resolved,observed`,
 same order as `tools/ga2r12/report.py:rank`. No threshold changes.
 
+### What even a perfect S repair cannot explain [exposed bound]
+
+Fix T. Move the S bill **anywhere between its forecast and its measured
+first median**, with no overshoot. If `T_hat >= max(S_hat, S_median)`,
+the predicted edit still cannot be a gain. Conversely `T_median < S_hat`
+checks whether T alone, if exact, would be low enough. These are
+inequalities on the resolved gains, **not** candidate prices. On all
+these rows the two arm medians also have the canonical sign.
+
+| Panel | Gains | P1 / B blocked at best S | Median best T−S gap, µs (P1 / B) | Measured T below S bill (P1 / B) |
+|---|---:|---:|---:|---:|
+| Pool |94|92 / 90|+1.165 / +1.175|92 / 92|
+| Slurm |45|43 / 43|+2.081 / +2.068|40 / 41|
+| SG |90|81 / 79|+2.049 / +2.071|87 / 89|
+
+Even allowing different convex combinations of the four **bills** on
+each arm, a necessary condition is `min_j T_j < max_j S_j`. With
+common weights the stronger condition is `min_j(T_j−S_j) < 0`. No
+search is needed. Even the looser bound admits at most **5/94**, **2/45**
+and **8/90** wins, short of the **16, 8, 15** needed for >.16 recall.
+Common weights cap wins at 3, 2, 8. This excludes a convex bill repair
+on the exposed rows, not a new mechanism, a nonlinear rate change or
+transfer to a fresh population. More S cost could mask a T overcharge,
+but would often worsen the S estimate itself.
+
+**Screen counterexample.** In stable panel order, smaller MN alone gets
+**33/63/83/94** of the pool gains at 10/20/30/50% vs P1 **41/60/76/94**
+and B **38/60/78/91**. A boundary tie permits 62–63 for area at 20%,
+still above both. Slurm at 20%: area 28 vs P1/B 21/21; SG instead
+favors P1/B, 62/57 vs area 51. This is a budget diagnostic requested
+by S34–37's product question, not a fourth timing model or a cutoff.
+`tools/cover11/cpu.sh python3 -B -m ga2r12.bounds` reproduces
+`graph/codex-ga2r12/limits.json:sites` from the pinned H0 rows via
+`tools/ga2r12/bounds.py:arm_limit,envelope,screen`.
+
 ## H1a · Independent synthetic service contract, before staging
 
 **Claim to steering.** On S-side payloads where a g=2 R17 rate exists,
@@ -268,3 +303,14 @@ tools/ga2r12/pool.sh run
 tools/cover11/cpu.sh python3 -B -m ga2r12.capture --write
 tools/cover11/cpu.sh python3 -B -m ga2r12.capture
 ```
+
+**Schedule update, still before capture.** S38 in steering's
+`notes/claude-steer-12.md` reserves priority through about 10:15 PST.
+The GPU-free snapshot is already staged at `47dd051f3e7` (push 09:21:41,
+staged 09:21:55 PST). For a later checkpoint tip, substitute
+`tools/ga2r12/staged.sh run` for **only** `pool.sh run`: verify the
+published tip descends from that freeze, check the same seal and staged
+digests, then issue the exact frozen remote command in the original
+snapshot. `tools/ga2r12/control.py:binding,run` and the `ptq timed`
+record still require that original pin. No new stage, build, schedule,
+prediction or attempt. Check priority and HOLD again at release.
