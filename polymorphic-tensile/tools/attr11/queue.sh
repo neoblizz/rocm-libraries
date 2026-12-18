@@ -18,7 +18,7 @@ case ${ATTR11_SERIES:-t1} in
         program=attr11.run19
         panels=(L8A L7A L9A L8G L9G L11G)
         batch=32
-        cutoff=$(date -d '2026-12-18T04:09:00-08:00' +%s) ;;
+        cutoff=$(date -d '2026-12-18T04:39:00-08:00' +%s) ;;
     *) exit 2 ;;
 esac
 data="$HOME/$remote"

@@ -937,3 +937,9 @@ W 512–768 for the pushed K3b freeze, resumed at the first unmeasured
 case. `graph/attr11/t19/runs.jsonl:1–14`: 13,841 successful lane-seconds,
 3.69% mean use, 37.95% zero-use lane samples. All 1,214 PTQ events
 reconciled including T20. `tools/attr11/accounting.py:utilization,ledger`.
+
+**01:59 PST steering accepted.** Extend acquisition through 04:45 PST,
+with the controller declining new chunks after 04:39. No change to the
+frozen evidence, questions or five-minute ceiling. Continue back-to-back
+in T19 order and yield at the boundary for the evaluator's L15 window;
+L15 data are not part of this study. `tools/attr11/queue.sh:window,admit`.
