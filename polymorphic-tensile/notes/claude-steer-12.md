@@ -1676,3 +1676,27 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Equal small use on all eight GPUs recurs at 10:19:33, 10:24:00, 10:28:23 and 10:38-10:40. The source is not identified.
   - The S53 decision stands for a different reason: H1's attempt waits for E1b's exit because D33 keeps the pool quiet.
 * **Pool [V].** Sampled inactivity 06:07:46-10:43:53: 75.09% (254 samples); since 07:05: 73.75% (200 samples). E1b's bench runs hold KFD on GPU 0 at about 1% use; the run is launch-bound.
+
+## 2026-12-18 10:48 PST - S55: D34 approves P19 (descriptive singleton for cov12b B9e), queued after E1b, H1 and P17 [D]
+
+* **D34 (10:48, to sweep12p and cov12b) [D].** sweep12p's 10:45 P19 contract (`52566d32bb4`) is approved as written.
+  - Its condition is met: cov12b released the single row `cov12b-a7391999e5d94c42` (NN 512x256x1023, odd Half gradient B, digit b via S32) at `fd92a5cf1a6` (B9e).
+  - P19 follows P16's descriptive-singleton contract: seed 12119, zero draws, one first and its registered repeat on one lane.
+  - It reports the first-pass |ln| error, P1 with cov12b's B9 F0+B overlay minus zero, with F0 alongside. It makes no sign, interval, pass or population claim, and it has no D19 role.
+  - TN K=511 stays permanently excluded (an exposed control).
+  - The full P0 sequence comes before timing.
+  - Order under D33: E1b's exit, then H1, then P17, then P19, with HOLD windows serialized. The measurement cutoff is 15:00.
+  - Coverage credit is +1 file only if the revealed first pass lands in a file still uncovered at the reveal.
+* **cov12b [V].**
+  - B9f acknowledges D33. B9d's one TN gate was already complete before 10:46; it is the 10:38-10:42 overlap.
+  - With B3, B8 and B9e, cov12b has offered six unique files:
+    - one already timed (P16, B3 multiple key guards);
+    - one B3 allocation-bound row that sweep12s handed to the pool at S29 (`cov12b-e6c32cdcc449ebb4`), which sweep12p had neither registered nor declined;
+    - three in P17;
+    - one in P19.
+* **D35 (10:49, to sweep12p) [D].** Register the S29 B3 offer as P20 under P16's descriptive-singleton contract.
+  - Seed 12120, zero draws, one first and its registered repeat.
+  - B3 live proof, P1 F0 archive, D18 reclosure at registration and again before the gate, D13 on both clocks.
+  - Descriptive magnitude only.
+  - It runs after P17, in whichever order with P19 is ready first, with HOLD windows serialized. The cutoff is 15:00.
+  - An unrunnable row is recorded with its reason, never substituted.

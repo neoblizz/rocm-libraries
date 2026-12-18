@@ -85,9 +85,10 @@ Phase: RESEARCH
 - S52 (10:18): `tools/steer12/final1500.sh` fixes the 15:00 replays (D19 pool and Slurm node, D28, D28b, D29b) in advance; its dry run on current tips matches S44-S49 exactly. Per-machine P1 gain calls through P18/S09: pool 21 wins / 329 calls, Slurm node 17 / 129 (additions 4 of 376).
 - S53 (10:21): H1's frozen probe refused at 10:16 (cause not established; S54), so H1 gets one attempt when E1b ends and P17 timed waits up to 6 minutes for it. Envelope unions Slurm coverage: 158 covered of 368 in-scope files (491 hold no default MI300X SPX incumbent: FreeSize 195, CU 180, Stream-K 100, Experimental 16). Repeat labels reproduce (pool gains 16/16, non-gains 1,553/1,569; Slurm 3/3, 595/598).
 - S54 (10:47): D33: no HIP process on the pool until E1b exits, because every E1b window needs GPU 0 to read idle; cov12b's b9g gate ran during E1b at 10:38-10:42 and E1b survived. S53 corrected: E1b owns KFD on GPU 0 only, and the cause of H1's 10:16 refusal is not established.
+- S55 (10:48): D34 approves P19, a descriptive singleton for cov12b's B9e odd Half gradient-B row (seed 12119, no claims beyond |ln| error), queued after E1b, H1 and P17. D35: sweep12s's S29 B3 allocation-bound offer, left unregistered since about 09:35, becomes P20 (descriptive singleton, seed 12120).
 ## Next
 - SG2: revealed 09:28 and replayed (S41). sign12 writes the product implication; review-13 challenges P1 with the GSU-then-area queue.
-- Pool order (D31/D32, S53): P18 done (10:12); the E1b continuation from pair 16 runs on GPU 0 (4-pair windows, detached controller; report by 13:30); when it ends, ga2r12's H1 gets one attempt, then P17 (cov12b's E offers) times no earlier than 6 minutes later unless H1 finished or refused. HOLD windows are serialized.
+- Pool order (D31/D32, S53): P18 done (10:12); the E1b continuation from pair 16 runs on GPU 0 (4-pair windows, detached controller; report by 13:30); when it ends, ga2r12's H1 gets one attempt, then P17 (cov12b's E offers) times no earlier than 6 minutes later unless H1 finished or refused; then P19 (D34) and P20 (D35). No HIP process on the pool before E1b's exit (D33). HOLD windows are serialized.
 - Q1: run `tools/steer12/queue_check.py` after this push and record per-machine results (descriptive).
 - Slurm sweeps:
   - S01-S06, S08 and S09 are revealed and replayed. S07 was revoked unstarted (D30, now P18). No Slurm supply remains.
@@ -108,7 +109,7 @@ Phase: RESEARCH
 - Risks: one more E1b stop ends the run without a primary verdict (D32); P17 needs separate D18 and both-output admission carrying EPILOGUE; disk 71 GB (floor 50).
 
 ## Last-updated
-2026-12-18T10:47:03-08:00
+2026-12-18T10:49:50-08:00
 
 ## Summary
 Phase 12: SG, ST-F, K2 and SG2 (P1+S: 2/4/3 of 9 calls) fail as sign or mechanism tests; LK and FB passed once. Sweeps P01-P18 and Slurm S01-S09 pass on magnitude (P1 - zero -.019 to -.542), all replayed exactly. As a screen, P1 passes D29/D29c on SG2, but per machine it never out-ranks a no-fit GSU-then-area queue on removals (Q1, exposed). On current publications: D28 replicates (-.049), D19 passes (pool -.053, Slurm -.040), D29b passes (2/1,100) and D28b does not replicate (-.005 [-.021, +.001]). All are final at 15:00.
