@@ -1,10 +1,10 @@
 Phase: BENCH
-Done: D27a X4p released. X4pa 104/104 pool checks and 180/180 host endpoints (controls + supply).
-Next: L14 requested from this push. Check L13 only upon reveal with no open P7. Final census.
-Blockers: None. E82 drain released. D22a 50 GiB. No local GPU.
-Last-updated: 2026-12-18T00:53:44-08:00
+Done: L13 E83 reproduced. X4p proofs, full predicates, closure on origin 32fc8d9e9ff. D27a accepted.
+Next: L14 X4p registration, live gate then five-arm forecast. Final per-file reconciliation.
+Blockers: None. Preserve all L12 identities permanently. D22a 50 GiB.
+Last-updated: 2026-12-18T00:56:49-08:00
 Summary:
-Eval11: L14 X4p READY. All 11 ledgers, 578d0f4d5e9a. Use plain.py 45f937ce30b0, abi4p.
-77 keys across 6 files (65 XF32 + 3 Half GA3, 9 BF16 GA2). XF32 Fp=F0. All L12 excluded.
-L13 E81 receipt 311 s. D27a no X4e draw (one body). No L15.
-L11 PASS Fp8 minus zero −.42679 [−.46632,−.36669], 405 GA3. No gain calls.
+Eval11: L14 ready at 32fc8d9e9ff, 11 ledgers. Plain ABI 77 keys on six files, no XF32 clock.
+L13 E83 no pass −.00755 [−.02684,+.00454]. 17/26 signs vs 18/26 always slower, 7/21 gains.
+L12 retired, no X4e redraw. L13 forecast receipt 312 s (official 00:43:58 to 00:49:10).
+L11 PASS Fp8 minus zero −.42679 [−.46632,−.36669], 405 GA3. No enablement.

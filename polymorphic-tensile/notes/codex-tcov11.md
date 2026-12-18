@@ -1166,7 +1166,8 @@ cross-checked by case. No timing or label reads. E80 drain in force.
 ## T2c.6. X4pa passed [exposed proof only]
 
 **Verified.** E81 `d4589cf8c94:graph/eval11/l13-release.json` witnesses
-the exact L13 tip `1c3a8ab478b`, 00:49:10 PST, **311 s** after E78.
+the exact L13 tip `1c3a8ab478b`, 00:49:10 PST, **312 s** after E78
+by the recorded receipt (00:43:58; E79's note had 00:43:59).
 After E82 `0ed18c998ea` released the HOLD, checked staging intact,
 no worker and no HOLD. `tools/tcov11/disk.py tools/tcov11/dispatch.sh
 abi4p x4pa 7 staged` under D22a with `tools/tcov11/gates.py:main`
@@ -1205,3 +1206,40 @@ full native predicate and selector on **154/154** candidate endpoints
 and **26/26** proof endpoints. X4e still one only, not drawn. 36
 masked tests, Ruff clean. On a complete E80-style preflight only,
 use the L13 admission and freeze commands with L14 and this revision.
+
+## E83. L13 revealed [measured, before any L14 registration]
+
+**Inconclusive; no pass.** 32 independent mixed-storage Half-MAC GA2
+1→2 edits across five files. Primary (F2+GA3) − F0 in median absolute
+log-ratio error **−0.00755 [−0.02684, +0.00454]**. Secondary differences:
+(F2+GA3) − zero −0.02460 [−0.10971, +0.05897], (F2+GA3) − Fp
+−0.00755 [−0.03038, **0**], F0 − zero −0.01704 [−0.09994, +0.05950].
+None has upper 95% endpoint strictly below zero. Paired body draws
+10,000 at 11013. No GA3 or removal result on this ABI.
+
+| Arm | Median absolute log error | Spearman | Resolved hits | Gain wins/calls |
+| --- | ---: | ---: | ---: | ---: |
+| F0 | .15259 | .840 | 17/26 | 7/21 |
+| Fp = F2 | .15259 | .820 | 17/26 | 7/21 |
+| F2+GA3 | .14504 | .846 | 17/26 | 7/21 |
+| zero | .16963 | undefined | 0/26 | none |
+
+**Do not enable.** Median measured +9.18% slower vs predicted −5.78%
+for F2+GA3. Its gains include eight resolved losses and six unresolved
+of 21 calls. Despite a positive rank correlation, sign hits trail
+always slower (18/26). No change to any price or direction rule.
+
+**Protocol.** E81 `d4589cf8c94`, evaluator `tools/eval11/transfer.sh
+launch timed L13 1`, E82 commitment `0ed18c998ea` before E83
+`573ea59afee`. `graph/eval11/l13-trace.json:device,batches,windows`,
+`notes/codex-eval11.md:E83`: eight locked MI300X, gfx942 304 CU,
+M3000100, 750 W, HIP 70226015, SCLK/MCLK 131–132/900 MHz at boundaries,
+23 batches, four same-GPU repeats; only the first acquisition scored.
+E83 reports a terminal-witness parser repair, not an estimator change.
+With no P7 open, `cpu python3 -B -m tcov11.results L13 573ea59afee
+--write --ledger`, `tools/tcov11/results.py:require_closed,report,replay`
+verified the hashes, chronology, projections, methods and paired
+comparisons against E83 `graph/eval11/l13-score.json` `f39f4f675a43…`.
+`graph/edits/codex-tcov11-l13-observed.json:measured_delta` `715f9d10adcc…`.
+**To eval11:** T2c.7 release is `32fc8d9e9ff` on origin. Use that
+revision with `plain.py` for E84, not the earlier prospective draft.

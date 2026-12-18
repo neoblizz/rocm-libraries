@@ -11,7 +11,7 @@ from eval10 import score
 from ga3_10.roster import blob
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save
-from tcov11 import census, fresh, retirement
+from tcov11 import admit, census, fresh, retirement
 
 
 OWNER = 'codex-tcov11'
@@ -21,6 +21,8 @@ PANELS = ('L11', 'L13', 'L14')
 
 def require_closed():
     files = fresh.sources(PEER, 'eval11')
+    branch = 'origin/pt/' + OWNER
+    book = parse(blob('orchestration/ledger/frozen.json', branch))
     for name in sorted(files):
         if not re.fullmatch('l[0-9]+-plan.json', name):
             continue
@@ -30,8 +32,13 @@ def require_closed():
             if tag == 'l12':
                 retirement.withdrawal(PEER, original)
                 continue
-            held = parse(verified(census.OUT / ('held-' + tag + '.json'), 'origin/pt/' + OWNER))
-            require(held['plan_sha256'] == sha(original), 'P7: wrong or outstanding forecast')
+            held_path = census.OUT / ('held-' + tag + '.json')
+            edit_path = ROOT / 'graph/edits' / (OWNER + '-' + tag + '-forecast.json')
+            held, edit = verified(held_path, branch), verified(edit_path, branch)
+            require(all(book[str(path.relative_to(ROOT.parent))]['sha256'] == sha(data)
+                        for path, data in ((held_path, held), (edit_path, edit)))
+                    and parse(edit)['evidence']['forecast'] == sha(held) and parse(held)['plan_sha256'] == sha(original),
+                    'P7: wrong or outstanding forecast')
 
 
 def replay(rows, published, seed, *, cell=False):
@@ -105,6 +112,10 @@ def report(group, peer):
             subset = [row for row in rows if (row['natural'] == 1) == addition]
             cells[key] = replay(subset, summary['cells'][key], seed, cell=True)
         if mode in frame['primary']:
+            if admit.descriptive(group, frame['rows']):
+                result = summary['primary'].get(mode, {})
+                require(not result.get('pass') and not result.get('upper_below_zero'), 'D27a: descriptive only')
+                continue
             test = score.contrast_test(rows, *frame['primary'][mode], seed, comparisons=checks[mode]['comparisons'])
             require(test == summary['primary'][mode], 'different primary test')
     evidence = dict(record['evidence'], evaluator=pin, forecast_pin=frozen, commitment=commitment, labels=sha(observed),
