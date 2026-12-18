@@ -1,0 +1,137 @@
+{
+  "agents": [
+    {
+      "arch": "gfx942",
+      "cu": 304,
+      "global_pool_kib": 201310208,
+      "max_mhz": 2100,
+      "product": "AMD Radeon Graphics                "
+    },
+    {
+      "arch": "gfx942",
+      "cu": 304,
+      "global_pool_kib": 201310208,
+      "max_mhz": 2100,
+      "product": "AMD Radeon Graphics                "
+    },
+    {
+      "arch": "gfx942",
+      "cu": 304,
+      "global_pool_kib": 201310208,
+      "max_mhz": 2100,
+      "product": "AMD Radeon Graphics                "
+    },
+    {
+      "arch": "gfx942",
+      "cu": 304,
+      "global_pool_kib": 201310208,
+      "max_mhz": 2100,
+      "product": "AMD Radeon Graphics                "
+    },
+    {
+      "arch": "gfx942",
+      "cu": 304,
+      "global_pool_kib": 201310208,
+      "max_mhz": 2100,
+      "product": "AMD Radeon Graphics                "
+    },
+    {
+      "arch": "gfx942",
+      "cu": 304,
+      "global_pool_kib": 201310208,
+      "max_mhz": 2100,
+      "product": "AMD Radeon Graphics                "
+    },
+    {
+      "arch": "gfx942",
+      "cu": 304,
+      "global_pool_kib": 201310208,
+      "max_mhz": 2100,
+      "product": "AMD Radeon Graphics                "
+    },
+    {
+      "arch": "gfx942",
+      "cu": 304,
+      "global_pool_kib": 201310208,
+      "max_mhz": 2100,
+      "product": "AMD Radeon Graphics                "
+    }
+  ],
+  "cards": {
+    "0": {
+      "compute_mode": "SPX",
+      "mclk_mhz": null,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 138.0,
+      "sku": "M3000100"
+    },
+    "1": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 900.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 136.0,
+      "sku": "M3000100"
+    },
+    "2": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 900.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 137.0,
+      "sku": "M3000100"
+    },
+    "3": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 900.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 137.0,
+      "sku": "M3000100"
+    },
+    "4": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 900.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 136.0,
+      "sku": "M3000100"
+    },
+    "5": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 900.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 137.0,
+      "sku": "M3000100"
+    },
+    "6": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 900.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 136.0,
+      "sku": "M3000100"
+    },
+    "7": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 900.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 137.0,
+      "sku": "M3000100"
+    }
+  },
+  "cpu_only": false,
+  "device": "mi300x",
+  "end": "2026-12-18T09:12:12.046600+00:00",
+  "gpus": "0,1,2,3,4,5,6,7",
+  "id": "68905813",
+  "idle": true,
+  "matches": false,
+  "node_sha256": "fa72264aabfce012d4d1e348dd1645699fcd0b1844c81223ff82b478f585122a",
+  "rocm": "7.1.0",
+  "start": "2026-12-18T09:12:04.869252+00:00",
+  "worker": "5a2cdf1138406ef6bf945ef2a3efad9fe58f2b9a0d59bddf603c3f12b021dfdf"
+}

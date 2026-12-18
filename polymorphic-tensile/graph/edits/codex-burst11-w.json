@@ -1,0 +1,81 @@
+{
+  "edit_ops": ["set(WorkGroupMapping=1)", "add_probe(WGM_SHADOW)"],
+  "nodes": ["WorkGroupMapping", "WGM_POSITIVE_VALU", "TILE_ORDER", "SETUP_ISSUE", "SETUP_DEPENDENCY", "L2_SERVICE", "LOWER_SERVICE", "TIME"],
+  "edges": ["codegen:WorkGroupMapping->WGM_POSITIVE_VALU", "der:WorkGroupMapping->TILE_ORDER", "perf:TILE_ORDER->L2_SERVICE+LOWER_SERVICE", "perf:WGM_POSITIVE_VALU->SETUP_ISSUE", "perf:WGM_POSITIVE_VALU,RESIDENT_WORKERS->SETUP_DEPENDENCY", "perf:max(SETUP_ISSUE,SETUP_DEPENDENCY)+TRAFFIC_TIME->TIME"],
+  "regime": "W2, four exposed same-body controls s000..s003, Linux gfx1201 RX 9070 XT only, no workstation pooling, no selection",
+  "predicted_delta": {
+    "owner": "codex-cpu11",
+    "pin": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+    "counter_projection": "2c7b74e7d14d3ade7a16351ba93b7eb3f167306c:graph/edits/codex-cpu11-w-linux.json:predicted_delta.counter_signs",
+    "counter_projection_sha256": "2e20022af7b64a866db01c80ca0e13cc32a8b5262f6793ae61cb2ffbd91158ec",
+    "source": "graph/cpu11/w-pilot-forecast.jsonl:1-4",
+    "sha256": "34f74f26011f43a123e3bfaa27455bf42cc8be96ce635a23881c71006bc9fa3e",
+    "path": "B/N positive WGM arithmetic and order change; H/G changes only order, J/H removes the block at same order; J/G combines. G/N, J/B and U/N controls.",
+    "total_B_over_N_percent_rounded": [-7.42, -2.55, -2.55, -2.95],
+    "model_H_minus_G_miss_bytes": [262144, 90112, 172032, 0],
+    "model_warm_dram_read_change_bytes": 0,
+    "decoded_VALU_per_wave_B_minus_N_and_J_minus_H": -33,
+    "scope": "Original forecast, no refit. Compare miss direction only. Neither a byte nor instruction conversion for PMU events."
+  },
+  "measured_delta": {
+    "scope": "Exposed four only, first then independent repeat. No pooling, transfer, selection or held-out claim. Per-ID natural-log contrasts and floors in each audit's score.passes[].",
+    "units": "100 * expm1(per-body log ratio), rounded, s000..s003 in order",
+    "D25d": {
+      "job": "68905724",
+      "E56_controls_pass": true,
+      "B_over_N_percent": [[0.703, 0.836, -1.918, 0.243], [0.656, 0.353, -2.551, -0.121]],
+      "B_over_N_both_resolved": 0,
+      "source": "graph/burst11/d25-audit.json",
+      "sha256": "8933e9cfda268e01736a1d4ffdd6aa539ef74b35507ae88d35dcda7a8765626e"
+    },
+    "B8_descriptive_only": {
+      "job": "68905259",
+      "B_over_N_percent": [[1.382, -3.874, -2.408, -0.510], [1.301, -4.011, -4.039, 0.039]],
+      "B_over_N_both_resolved": 1,
+      "source": "graph/burst11/w-timed-audit.json",
+      "sha256": "0d99f9cc5d08726851972e47bd7cff36c5030e21b282ade8621250a67a8d75b4"
+    },
+    "B8_counters": {
+      "scope": "Separate profiling on exposed controls only. No event timing, pooling, refit or transfer. Null does not mean zero effect.",
+      "cache": {
+        "job": "68905288",
+        "metrics": ["GL2C_HIT", "GL2C_MISS"],
+        "dispatches": 6080,
+        "status": "refused: both raw events silent in all eight processes",
+        "contrast": null,
+        "source": "graph/burst11/w-cache-audit.json",
+        "sha256": "74567cadd9de5ba5f6016f1a65875ded8f4c0a6f603da4e04978b0cf368fda02"
+      },
+      "ea": {
+        "idle_refusal": "68906044",
+        "job": "68906189",
+        "metrics": ["GL2C_EA_RDREQ", "GL2C_EA_WRREQ"],
+        "dispatches": 6080,
+        "status": "refused: both raw events silent in all eight processes",
+        "contrast": null,
+        "source": "graph/burst11/w-ea2-audit.json",
+        "sha256": "451164da748f2551baf2a3106aa5346b8e314420f5db355da4b5df5bde79c788"
+      },
+      "sq": {
+        "job": "68906345",
+        "metrics": ["SQ_WAVES", "SQ_INSTS_VALU"],
+        "dispatches": 6080,
+        "status": "refused: SQ_INSTS_VALU silent in all eight processes; SQ_WAVES matches launch geometry only",
+        "waves_per_gemm_s000_to_s003": [1156, 1404, 572, 704],
+        "contrast": null,
+        "source": "graph/burst11/w-sq-audit.json",
+        "sha256": "cc6c57cc28884fe5908c773bc66bb35fd45fa01dddea2b7815fab08a58610e2b"
+      },
+      "size": {
+        "job": "68906367",
+        "metrics": ["GL2C_EA_RDREQ_32B", "GL2C_EA_RDREQ_64B", "GL2C_EA_RDREQ_128B"],
+        "dispatches": 6080,
+        "status": "refused: all three raw events silent in all eight processes",
+        "contrast": null,
+        "source": "graph/burst11/w-size-audit.json",
+        "sha256": "998a45bdfbcf3b3e618e5cd3f0cd4f20a729e7a768a939e74d5dcebd5fe9d193"
+      }
+    }
+  },
+  "evidence": ["graph/burst11/w-gate.json", "graph/burst11/w-timed.json", "graph/burst11/d25-timed.json", "graph/burst11/w-counter-r48.json", "graph/burst11/w-counter-d21c.json", "graph/burst11/w-ea2.json", "notes/codex-burst11.md:B7,B11,B24-B26,B39,B41-B42,B45-B47"]
+}

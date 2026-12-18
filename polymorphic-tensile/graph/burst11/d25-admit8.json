@@ -1,0 +1,138 @@
+{
+  "binding": {
+    "cu": 64,
+    "device": "gfx1201",
+    "exclude_sha256": "54930d96ba86f10de80deaaf7ff52cb31f11c2ea070153bd84211defa8d80771",
+    "hip_sha256": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+    "partition": "default",
+    "power_cap_w": 304,
+    "refused": {
+      "10f595acb9a025f0df3c76b60e2061bc46fed444d216134367b1c52685673c1f": {
+        "job": "68905370",
+        "products": [
+          "AMD Radeon Graphics"
+        ],
+        "receipt_sha256": "c8ca4938f0a60137aafc4de18042fc94421a4dbe0dc0b5f2c9a987df4e3f29be",
+        "tag": "d25-admit4"
+      },
+      "3fbdd6ae2adcffff84948c58ac2dfc6bcf7031f7595e7883c453d707908e7446": {
+        "job": "68905363",
+        "products": [
+          "AMD Radeon Graphics"
+        ],
+        "receipt_sha256": "469f3ac48024f0d01a1e24acdab6c9ab5800891ce48bded31715c40442e9a4b5",
+        "tag": "d25-admit3"
+      },
+      "6ffc8eb29104a125b427511e4d7b9ef537672ac6463f047468d24d3fbe52c8aa": {
+        "job": "68905440",
+        "products": [
+          "AMD Radeon Graphics"
+        ],
+        "receipt_sha256": "aa99ee49ae19ce0540dc6fd820391502531d0eeff45dda0c39a4482565c35b07",
+        "tag": "d25-admit7"
+      },
+      "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5": {
+        "job": "68905359",
+        "products": [
+          "AMD Radeon Graphics"
+        ],
+        "receipt_sha256": "1d28339ee61e55aedf0dca4e6b51cafee1117674e45209e95149eb3160383f4d",
+        "tag": "d25-admit2"
+      },
+      "b4729d63648b44e643e53ac18eae6b4b01af1ddaf351d6c66f7c84462c7d5211": {
+        "batch_sha256": "f4b843749c0309a95108a18748d7e64fe640562c369532f639660587ae2f3a6e",
+        "job": "68905378",
+        "receipt_sha256": "c3b978a2ad1fea27d763fd72774867509792c1fe3e19d6d7c5375ec4a357e0d1",
+        "refusal": "FAILED before Q1; no batch start receipt",
+        "tag": "d25-admit5"
+      },
+      "ed835eafe8d5fc2321977b533a9ca1c9032b0bf84ab463a251eb125afd989c99": {
+        "job": "68905333",
+        "products": [
+          "AMD Radeon Graphics"
+        ],
+        "receipt_sha256": "d050f894376b1c03d62ddc469d5df615030f04da32253a5dbed00bdaf881525b",
+        "tag": "d25-admit"
+      },
+      "ff8907d5507ee983d3998309e3af51e8e2ec914a163e4aefc046703344653970": {
+        "job": "68905411",
+        "products": [
+          "AMD Radeon Graphics"
+        ],
+        "receipt_sha256": "c958a92747c18f01e0e922a04bf50991a719f99458d3fc54fe6d5bb64ec1a6d7",
+        "tag": "d25-admit6"
+      }
+    },
+    "rocm": "7.1.0",
+    "runtime": 70125424,
+    "selector": "D25c"
+  },
+  "cases": [
+    "s000",
+    "s001",
+    "s002",
+    "s003"
+  ],
+  "commands": {
+    "d25-admit8": [
+      "true"
+    ]
+  },
+  "control": "W2a: s000..3 all first, fresh process repeats, cpu11.contrast.panel .035 floor; Linux only",
+  "counters": "760 ordered GEMMs per process; retain 45:760:5; cpu11.w2.shifts, no timestamp labels",
+  "d25": {
+    "attempts": 1,
+    "criterion": "2bbb9c1f54fc661171f17705f00e691b175e0d0f",
+    "pin": "5cdc9e092759afb683730560bb3ed26ccd188b22",
+    "rule": {
+      "absolute_gap_of_signed_panel_medians_at_most": 0.02,
+      "authority": "S19 D25",
+      "contrast": "U/N",
+      "deadline": "2026-12-18T03:30:00-08:00",
+      "design": "complete wire gates, all first then all repeat, fresh processes, unprofiled, 12 mirrored blocks per body per pass, fixed original wire order 11008",
+      "endpoint_controls": "require W1 G/N and J/B veto clear, including both-pass body and panel rules",
+      "jobs": "polymorphic-tensile/graph/cpu11/w-pilot.json",
+      "median_absolute_log_per_pass_at_most": 0.01,
+      "median_absolute_paired_log_gap_at_most": 0.02,
+      "median_within_body_block_sample_sd_per_pass_at_most": 0.02,
+      "method": "03a670a9f5e05483bbc43ce60efb1dc59225b983",
+      "observer": "polymorphic-tensile/tools/cpu11/contrast.py:measure,panel",
+      "owner": "codex-burst11",
+      "pilot": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+      "population": [
+        "s000",
+        "s001",
+        "s002",
+        "s003"
+      ],
+      "prerequisite": "This ptq seal and the exact burst11 ptslurm command freeze must be on origin before the qualification events",
+      "refusal": "if not passed by deadline, no W timing this phase; keep all 96 as fresh supply; no workstation fallback",
+      "rule": "all conditions jointly on all four controls; independent fresh qualification only; no filtering, node shopping, retry or threshold change",
+      "schema": "eval11/w-qualification/1",
+      "units": "natural log of after/before event latency",
+      "venue": "one Q1-admitted native Linux gfx1201 node and device; fixed opaque identity across controls and W"
+    },
+    "sha256": "dba8f586768233296cc76190af94a9c7ac571d698f8bcf4ac58d614d444540db"
+  },
+  "decision_sha256": "eee7cdcfb8855d077e769af9c60399aaa5417fef38c321a645a5dc2604c0a20a",
+  "files": {
+    "build-gfx1201/library/libhipblaslt.so": "9ae42366009cc5defb563653666e2089f33a6f3d9f05a1390cb56db72084c4b6",
+    "build-gfx1201/tensilelite/libtensilelite-host.so": "5db32e593c174da227b93cccf697321ebc56ff9190f8c2be3ad68a7ea69e1dde",
+    "kit/SHA256SUMS": "21b9d9d319ae9472213427bd5d4ddf8dc86a0fb3e406f61a769f9f3e8ad794f7",
+    "kit/events.cpp": "ac55e4cfc375c57255f43252ab9ca651a2f1970c8cc1908d638e0af8ce8e19a7",
+    "kit/pt9events": "f75fd95fea3843043321158f802af58fc4fa9c1dfaaeecf9f433f6cdd10aa330",
+    "kit/staging.hpp": "f0c53d2cfa005fc9047c9b51d3e88041e38e432cfc001d1a44789c74880c0f66",
+    "stage/w.py": "b097f6626278d46418bd3258407f70813b66ce5d16e800b07b59cee6865a0b15"
+  },
+  "forecast": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+  "gate": "five arms; exact PICK/packet/module and all output checks; stop on any failure",
+  "groups": {
+    "gate": []
+  },
+  "kind": "gate",
+  "ordinals": [
+    "0"
+  ],
+  "reader": "410a0f6dbe327315df7dbbbc02f4222886d018d9",
+  "worker_sha256": "2877fb97cea297c6d92b5b683e46dc5124b5df92a1b9fa0556497f2b7bb1d5fb"
+}

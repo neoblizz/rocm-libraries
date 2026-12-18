@@ -39,6 +39,86 @@
     "sha256": "a20d4ceb19619f0661c045e2bfe4d1f046550681c3716286207f2abe750497fe",
     "time": "2026-12-18T03:38:04.387938-08:00"
   },
+  "polymorphic-tensile/graph/burst11/d25-admit.json": {
+    "sha256": "b254eaf906c9a256d53623af9c9db2bd5a12ce51e7a69005b67d288c8ea01df0",
+    "time": "2026-12-17T23:46:59.877434-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/d25-admit2.json": {
+    "sha256": "48e7edea77e35ddb08c08476b11759e37faa14d7ae4d4ad590dcf2928c51878a",
+    "time": "2026-12-17T23:50:02.681655-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/d25-admit3.json": {
+    "sha256": "f8dbfb37e5221c99902fcb5eaf5b7b5f9072541dd95fe316c6c6b59a2b2a6a7d",
+    "time": "2026-12-17T23:53:00.466885-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/d25-admit4.json": {
+    "sha256": "809ab662e8a7a15efc134a675e3fed5061bd9acca54f4876b176015517d2517c",
+    "time": "2026-12-17T23:54:30.550425-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/d25-admit5.json": {
+    "sha256": "8dd86d2061307d918e478546ec133bb44f2a87f75939947b047d481c718f6680",
+    "time": "2026-12-17T23:55:18.159557-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/d25-admit6.json": {
+    "sha256": "8375b43aa969cb8f51925bd57861d19f70a645e382d8cee69b107da324224f28",
+    "time": "2026-12-18T00:00:10.294469-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/d25-admit7.json": {
+    "sha256": "42f877671be15f06d78f502563dcac72bc6d614b1ae9f55232048d139351e05d",
+    "time": "2026-12-18T00:09:15.203662-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/d25-admit8.json": {
+    "sha256": "ee619f7b77aa628b04df44855f9830e29fab2ae2b37db7ce81c2ac9592a051aa",
+    "time": "2026-12-18T00:11:07.696613-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/d25-admit9.json": {
+    "sha256": "589d49f1fba6cbca74db276353d0fe63dfbd1c9134fb743e2e4d26db6c270b03",
+    "time": "2026-12-18T00:50:11.492863-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/d25-gate.json": {
+    "sha256": "4a981f721a70ebd30ed01e90eaf37f08ddec8a277e0bc45b7eceb4958ef90aca",
+    "time": "2026-12-18T00:52:20.252479-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/d25-timed.json": {
+    "sha256": "f3299b8c97cfbf7e942f33f3eb602cfb4e57a51ee084775e10c5c0eaae2be69a",
+    "time": "2026-12-18T00:55:39.524131-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/w-counter-d21c.json": {
+    "sha256": "a06bfc6a8a0389036875b5f241bcff2c6812dab669765df331fcf8e117030bc7",
+    "time": "2026-12-18T01:47:20.298293-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/w-counter-r48.json": {
+    "sha256": "097b68f8c097311cc86540c90f1071d7ee5c80d53e752b0e1b75951c0d0e3e74",
+    "time": "2026-12-17T23:29:26.868634-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/w-counter-remaining.json": {
+    "sha256": "f4114109558d0bedd0fc3f69437cdec25d0857b0efa4000a4dc05e4633edd857",
+    "time": "2026-12-18T00:32:56.711416-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/w-counter.json": {
+    "sha256": "3eddfafe3bc4a16ec0153ce32084f192a8e569b736812b42b23fb9bf54d807cd",
+    "time": "2026-12-17T23:25:50.257792-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/w-ea2.json": {
+    "sha256": "c9d4435c43b9c4aa2c6965793ac7d65a35b1b11ff3e0c6cdd1259670254aeba1",
+    "time": "2026-12-18T02:18:55.903229-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/w-gate.json": {
+    "sha256": "224638f37c1571350313b3cea2dbc45b41356ea0208ec92cf7df34cc542d6fed",
+    "time": "2026-12-17T23:17:42.811136-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/w-timed.json": {
+    "sha256": "79b820274bf65a1b88706d2348ec0c76093b04d503bc02f1ecf18e64730dc221",
+    "time": "2026-12-17T23:25:49.564484-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/wh-gate.json": {
+    "sha256": "c14fdecf5b1ff7776379f4c7fb26928e6c8a9c561a7ca45bf61d2957cb2ee8a7",
+    "time": "2026-12-18T01:09:02.720841-08:00"
+  },
+  "polymorphic-tensile/graph/burst11/wh-timed.json": {
+    "sha256": "3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397",
+    "time": "2026-12-18T01:31:10.783073-08:00"
+  },
   "polymorphic-tensile/graph/busyrate9/array.json": {
     "sha256": "5df5d1632b313a2d913e85458ae768ee31ddce3886400cb9f06304e041bfa50d",
     "time": "2026-12-17T13:01:13.962562-08:00"

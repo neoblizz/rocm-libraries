@@ -1,0 +1,213 @@
+{
+  "admitted": false,
+  "coverage": {
+    "counter_first/s000": {
+      "dispatches": 760,
+      "nonzero": {
+        "SQ_INSTS_VALU": 0,
+        "SQ_WAVES": 760
+      },
+      "sha256": "61be97091e8ae31c60aa7245ffd00b375dc8a174e3720ab6cd2f16f2cd32e5d7"
+    },
+    "counter_first/s001": {
+      "dispatches": 760,
+      "nonzero": {
+        "SQ_INSTS_VALU": 0,
+        "SQ_WAVES": 760
+      },
+      "sha256": "3b3b472b7acf02c659f814e2683c01b97e589d522986a2b16ce35a792bd4d522"
+    },
+    "counter_first/s002": {
+      "dispatches": 760,
+      "nonzero": {
+        "SQ_INSTS_VALU": 0,
+        "SQ_WAVES": 760
+      },
+      "sha256": "fb678713f0fc1ff78ae9da393249764aa815ffdd6d276c57f87d152b199ef1fe"
+    },
+    "counter_first/s003": {
+      "dispatches": 760,
+      "nonzero": {
+        "SQ_INSTS_VALU": 0,
+        "SQ_WAVES": 760
+      },
+      "sha256": "9ec1f9766753c48c013d470a8cc52412f08a9e9a2995957a7ffca6ef2c076ae0"
+    },
+    "counter_repeat/s000": {
+      "dispatches": 760,
+      "nonzero": {
+        "SQ_INSTS_VALU": 0,
+        "SQ_WAVES": 760
+      },
+      "sha256": "61be97091e8ae31c60aa7245ffd00b375dc8a174e3720ab6cd2f16f2cd32e5d7"
+    },
+    "counter_repeat/s001": {
+      "dispatches": 760,
+      "nonzero": {
+        "SQ_INSTS_VALU": 0,
+        "SQ_WAVES": 760
+      },
+      "sha256": "3b3b472b7acf02c659f814e2683c01b97e589d522986a2b16ce35a792bd4d522"
+    },
+    "counter_repeat/s002": {
+      "dispatches": 760,
+      "nonzero": {
+        "SQ_INSTS_VALU": 0,
+        "SQ_WAVES": 760
+      },
+      "sha256": "fb678713f0fc1ff78ae9da393249764aa815ffdd6d276c57f87d152b199ef1fe"
+    },
+    "counter_repeat/s003": {
+      "dispatches": 760,
+      "nonzero": {
+        "SQ_INSTS_VALU": 0,
+        "SQ_WAVES": 760
+      },
+      "sha256": "9ec1f9766753c48c013d470a8cc52412f08a9e9a2995957a7ffca6ef2c076ae0"
+    }
+  },
+  "dispatch_id": "2 * ordinal + 3, 1 <= ordinal <= 760; joined by API correlation",
+  "failures": [
+    "counter_first/s000: silent event",
+    "counter_first/s001: silent event",
+    "counter_first/s002: silent event",
+    "counter_first/s003: silent event",
+    "counter_repeat/s000: silent event",
+    "counter_repeat/s001: silent event",
+    "counter_repeat/s002: silent event",
+    "counter_repeat/s003: silent event"
+  ],
+  "gate": {
+    "cards": {
+      "0": {
+        "compute_mode": null,
+        "mclk_mhz": 96.0,
+        "memory_mode": null,
+        "power_cap_w": 304.0,
+        "sclk_mhz": 13.0,
+        "sku": "G2950200"
+      },
+      "1": {
+        "compute_mode": null,
+        "mclk_mhz": 96.0,
+        "memory_mode": null,
+        "power_cap_w": 304.0,
+        "sclk_mhz": 12.0,
+        "sku": "G2950200"
+      }
+    },
+    "clocks": {
+      "mclk_mhz": {
+        "maximum": 1124,
+        "median": 96.0,
+        "minimum": 96,
+        "n": 40
+      },
+      "samples": 40,
+      "sclk_mhz": {
+        "maximum": 1912,
+        "median": 42.5,
+        "minimum": 0,
+        "n": 40
+      }
+    },
+    "end": "2026-12-18T02:21:52.052044-05:00",
+    "hashes": {
+      "bus": "18a2ae6b803c34eaa3b32aad40e2e71d624119e0939be0939b9d84f5b3dcd59c",
+      "cards": "276540409ac08a8a3cba1d510e496a148f2a2a5b2f932b9e84c64b887599fa3c",
+      "clocks-after": "ef3cb180bf9276e6f330b7097b5ba01ed83e19c92a01cfc142b2f3bdbb99b9b4",
+      "driver": "77637214a1185c0e767489ce742cb6cb2cab673fe402644717ae13d9ccf70d40",
+      "info": "a22b7b12f00352997d2e0dfa137b4ac4324ab1d94efa5fe48c585e76c6685ab3",
+      "mode": "66fd1f44ed273ade5e27ce4b94d5763b6edcaf6ddd40624c4cc15c1ea83fa1af",
+      "orchestration/ledger/ledger.jsonl": "6ca0c2eb362d3c2c42258825785f00c09acffc0b9b4d6e947e2a6b0c9cb786d3",
+      "pids": "552ec0c6601d9863f7d8fa3641d40328506c93e7f41ce0619740f2b8ab8ebf88",
+      "preflight.json": "240499b9044e51a8152f52657ae66952433c3718863e56690d8a8f4473cf3e2c",
+      "receipt.json": "0164ecaa3f8bdfe6b824f5a3872fcae101104a570be73540841417e39d6fdd68",
+      "use": "8cce98e6896448ccf9d2d97ac9f51e75d8779421d4561308eba70b27b619e868",
+      "use-after": "0e7bf4f43be2b5d8dd0ec31e1be8d13d250ee505a576f6f98a35567e8567d243"
+    },
+    "job": "68905226",
+    "prior": {
+      "commit": "b88b63c2650478102e841c4e3697d560cac404bc",
+      "prediction": "polymorphic-tensile/graph/burst11/w-gate.json",
+      "sha256": "224638f37c1571350313b3cea2dbc45b41356ea0208ec92cf7df34cc542d6fed"
+    },
+    "processes": {
+      "gate/s000": "b7fede87a5c8cc510eb3f134e7bfa05791a07aa92d6bc33a9621ce9da260f512",
+      "gate/s001": "9f1428f942fe3215303a647399ba43f1ee2fe4eb5479b19076428b7ebcaeea33",
+      "gate/s002": "a8f9d41fb3b3cc72c571999ca905d5f8c14c2698052eb91a03246f8b6be8986b",
+      "gate/s003": "10d17f1df3a166342e63aa6841a91f31b03be49becc1cd3178ce422d37da0fa8"
+    },
+    "start": "2026-12-18T02:21:38.952178-05:00",
+    "tag": "w-gate"
+  },
+  "run": {
+    "cards": {
+      "0": {
+        "compute_mode": null,
+        "mclk_mhz": 96.0,
+        "memory_mode": null,
+        "power_cap_w": 304.0,
+        "sclk_mhz": 24.0,
+        "sku": "G2950200"
+      },
+      "1": {
+        "compute_mode": null,
+        "mclk_mhz": 96.0,
+        "memory_mode": null,
+        "power_cap_w": 304.0,
+        "sclk_mhz": 25.0,
+        "sku": "G2950200"
+      }
+    },
+    "clocks": {
+      "mclk_mhz": {
+        "maximum": 875,
+        "median": 96,
+        "minimum": 96,
+        "n": 163
+      },
+      "samples": 163,
+      "sclk_mhz": {
+        "maximum": 2682,
+        "median": 41,
+        "minimum": 0,
+        "n": 163
+      }
+    },
+    "end": "2026-12-18T05:51:58.111630-05:00",
+    "hashes": {
+      "bus": "18a2ae6b803c34eaa3b32aad40e2e71d624119e0939be0939b9d84f5b3dcd59c",
+      "cards": "abb566cbc46a469a3f0ddd42e2bd4396c4868bc98cdb426d07b230201c54d385",
+      "clocks-after": "ef3cb180bf9276e6f330b7097b5ba01ed83e19c92a01cfc142b2f3bdbb99b9b4",
+      "driver": "77637214a1185c0e767489ce742cb6cb2cab673fe402644717ae13d9ccf70d40",
+      "info": "a22b7b12f00352997d2e0dfa137b4ac4324ab1d94efa5fe48c585e76c6685ab3",
+      "mode": "66fd1f44ed273ade5e27ce4b94d5763b6edcaf6ddd40624c4cc15c1ea83fa1af",
+      "orchestration/ledger/ledger.jsonl": "a2cf2d94c28be99418756934d87547eb925939f73a9e8413e248f5f7b91d5f28",
+      "pids": "552ec0c6601d9863f7d8fa3641d40328506c93e7f41ce0619740f2b8ab8ebf88",
+      "preflight.json": "f012df822a68f6703cf1d011ea3530bd9da698c3a734850ec791005b679a8b4d",
+      "receipt.json": "3251948fae6503693eb7513484ebd6776df7cc131d64a495ae31b5ace74d8f67",
+      "use": "8cce98e6896448ccf9d2d97ac9f51e75d8779421d4561308eba70b27b619e868",
+      "use-after": "70cdac79bad70ffa223028fd30746f7981dabef58031529e765849ab1fb73d31"
+    },
+    "job": "68906345",
+    "prior": {
+      "commit": "1564e816dbfba21266a5f258b1c51f8ad18ae509",
+      "prediction": "polymorphic-tensile/graph/burst11/w-counter-d21c.json",
+      "sha256": "a06bfc6a8a0389036875b5f241bcff2c6812dab669765df331fcf8e117030bc7"
+    },
+    "processes": {
+      "counter_first/s000": "e8c83ed71c49fed37e64f02afd99c71129a60d2927aa8baccf78afcd263ced47",
+      "counter_first/s001": "7dcabe2d4f8ef56569325b321eac7721ba11b362ac0e7ffee4ea81b88919b8fa",
+      "counter_first/s002": "f0e78912564a5cecb4e03c527a1496fc59f11357f1501eabf332bc7dbc4e1bc9",
+      "counter_first/s003": "e58e64173285ecb811d5f1270d216ec1b02ab45514d980dc6ebc733aa161ae76",
+      "counter_repeat/s000": "c7695d76ff633a33df52d8e7e90d2071a45adda8eaf972001564765935fdc99f",
+      "counter_repeat/s001": "f9e8c2d0ad93e574dd5a378c16ebae6574fdd0233edf343e5a601cfd646fe970",
+      "counter_repeat/s002": "f08f880572cd7ae477b0e95889e504049971899599ac4958db0be790639811f2",
+      "counter_repeat/s003": "15745b8ec7f8e9e34d10121040bdb91642e7edb048206fc4b59b107f3c0f2dc0"
+    },
+    "start": "2026-12-18T05:51:18.285518-05:00",
+    "tag": "w-sq"
+  },
+  "score_sha256": "4891de7a269294e1eab7318b7b166b83a03188b4b9796de488c47570d2238796"
+}
