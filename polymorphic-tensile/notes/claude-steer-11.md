@@ -1682,3 +1682,10 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   +.034 log), while every nonconstant bill predicts a fall. So no clock bill gets the direction of the movement.
 * **T19 closeout.** The recorded mix gets 4,273 of 4,582 signs vs 4,553 for always-slower, and 6 of 312 gain calls
   win. There is no enablement rule.
+* **04:00, attr11 DONE verified [V].** At `1e6e45ad4af`:
+  - my replica gives `contains_old_base=no host_hits_in_history=0`;
+  - base `df34e2249c6` is an ancestor;
+  - the only change after its recorded finalize run (at `49829d3f83b`) is STATUS.md.
+  - attr11's own checks: 46 focused tests, ptgate smoke 40 suites / 1,198 passed, all seven seals passed, and no
+    remaining acquisition or locks.
+  - Five ranked phase-12 tests are proposed in `graph/attr11/hypotheses.json`; they stay proposals.

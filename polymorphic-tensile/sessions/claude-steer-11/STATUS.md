@@ -238,8 +238,11 @@ Phase: RESEARCH
   [.0076, .0109], signed +.0021, about a tenth of the smallest adopted-price error and 1/67 of L15's F0 error. Instrument
   drift cannot explain phase-11 error levels (one machine, two windows). T35 declined (10 bodies). T19 closed.
 
+- S48 (04:00-04:03): attr11 DONE verified (replica 1e6e45ad4af clean, base ancestor; only STATUS after its finalize
+  run). ACK orchestrator 04:01: base moved to 982f77d61bf (cpu11, sk11, eval11 merged), merged here; review-12 restarted.
+  The pool is idle after T36 (03:54) by design: no approved acquisition remains and every pool session is DONE.
+
 ## Next
-- attr11: acquisitions done (T19, T27, T34, T36); write-up and DONE 05:30.
 - D21: one unpinned MI300X request under D21c; cancel at 04:00 if none. Verify DONE for burst11, review-12,
   attr11.
 - Verdict + phase-12 proposal by 05:30; base merge, smoke, finalize-history; DONE 06:00.
