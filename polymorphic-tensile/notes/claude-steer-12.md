@@ -2021,3 +2021,43 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - C `5df662a8265` (R221 closes R211-R212 for one full lane set; E1c stays on `a205a691ac7`).
   - These merge next.
 * **Pool.** Sampled inactivity 06:07:46-12:13:53: 79.38% (340 samples); since 07:05: 79.24% (286). These are 60 s samples, not bounds. The pool has been idle since E1b exited at 10:58:24. E1c is the first timed phase-13 work. No filler.
+
+## 2026-12-18 12:29 PST - S63: E1c PASSES as preregistered (265/272); the product bench path reproduces the research sign; further A/B/C merges [V, D]
+
+* **E1c result (D37; frozen scorer `102c6c233aca`, run from the prereg commit's exact bytes): PASS, 265/272 agree (pass at >= 255).**
+  - All 272 rows were counted: Track C's terminal journal and complete receipt, and my independent parse of all 2,720 retained slot logs, agreed on every row. There were no refusals and no ties.
+  - Descriptive:
+    - gains 130/136, losses 135/136;
+    - by cell: remove2 185/188, remove3 69/70, add2 6/6, add3 5/8;
+    - median |ln_bench - ln_research| .0119, quartiles .0053 and .0291.
+  - Run: eight lanes on the primary MI300X pool, all exit 0 with 34 complete rows each, 12:18:03 to about 12:27 (pool clock 12:25:33-12:26:11). Launch and after metadata: 8x M3000100 at 750 W, digests 49c08d238e2b and 6ddcd55619b3.
+  - Evidence: journals, receipts and exact stdout stay private (Track C's design) in the steering data directory. `graph/claude-steer-12/e1c-result.json` publishes the per-row signs and a digest manifest (`b0d80184f5d9`).
+  - What it establishes: the phase-13 product's zero-compile verification path reproduces the research harness's sign on E1's exposed 272-row roster. That path is `hipblaslt-bench --algo_method index --solution_index N --splitk G` with E1b's flags, environment and identity checks.
+  - What it does not establish: fresh accuracy, an overlay speedup, or anything about the C++ apply path (R228 is CPU evidence only).
+  - The product's bench timing path (argv construction, slot capture, parse) is unchanged from `a205a691ac7` through the C merge at `6b9a3a1a130`; later bench.py edits bind identity only. a96e86b621d (R225 echo checks, review-13 R231 MERGE OK at 12:23) only makes acceptance stricter, and merges next.
+* **The seven disagreements (descriptive).**
+  - Rows 27, 91, 93 and 102 also disagreed in E1b. These are stable differences between the bench path and the research labels: three add3 research gains under .05 measure as 6-9% losses, and one remove2 research loss measures as a gain.
+  - Rows 25 and 70 agreed in E1b (GPU 0) and flip in E1c (GPUs 1 and 6). Both show bimodal per-call times about 30% apart; for example, row 25 T is 48.2 or 64.7 µs. Row 191 is a .3% bench effect against a 3.5% research gain.
+  - E1b and E1c signs agree on 179 of E1b's 184 complete rows.
+  - Product implication [H]: bimodal calls are why C's delivery gate (R211/R221: a positive floor plus observed dispersion) must stay. Under it these rows would be unresolved, not delivered.
+* **E1c launch (D37, R223 GATE OK at 12:17:10).**
+  - Launch checks on the pool at 12:17:57: no HOLD, all eight GPUs idle, no KFD process, no prior run directory. Launch metadata came from the tracked probe (`meta-launch.json`, 49c08d238e2b): 8x M3000100 at 750 W.
+  - Eight detached lanes were launched with the tracked `ptpool launch` at 12:18:03-12:18:05, running `e1c_lane.sh N` on GPU N. Rows run in roster order within each lane, S,T x5 on one GPU, with no retries.
+  - My first launch-check command aborted silently: `grep -q` closed rocm-smi's pipe under pipefail. No lane started then. The rerun captured the output first.
+  - Every session was told at 12:18:39 that the pool is reserved for E1c until steering reports.
+* **review-13 R224, a correction to S62.** Only the three named binaries and the frozen code objects are shown equal to E1b. The 21 loaded-library digests are pinned now by E1c's own ldd inventory, not matched to an E1b archive. S62's "21 loaded libraries match E1b" is withdrawn.
+* **review-13 R225, relayed to C as a product follow-up, not a D37 change.**
+  - Neither `bench.py:parse_timing` nor my parser checks the echoed layout and epilogue. A listing edited in only lda, stride_c, bias_vector, scaleA or swizzle_b still parses.
+  - All 1,840 real E1b listings match the dense layout, bias, types, scales and swizzles. review-13 will check the same on the live E1c evidence.
+  - The frozen scorer stays as it is; any discrepancy is reported separately.
+* **review-13 R226.** The 12:16 integration merges (A `9f5a0c346e7`, B `fc5450de7f2`, C `9fc7d8c6c69`) are MERGE OK WITH FOLLOW-UPS: 100/100/105 masked pytest, 261 CTests each, native CSV, and paired BBS CLI runs identical per tip. R204, the stable-ID migration across A, B and C, stays open.
+* **E1b post hoc (descriptive; computed after the D37 gate with the frozen scorer on the C-format fixture of E1b's raw logs).**
+  - Agreement on its 184 complete rows: 177/184. Gains 63/67, losses 114/117. By cell: remove2 125/127, remove3 42/43, add2 5/6, add3 5/8.
+  - Median |ln_bench - ln_research| .0317.
+  - The 88 unrun rows keep E1b without a verdict. The seven disagreements are rows 0, 27 and 134 (removals) and 91, 93, 99 and 102 (additions with research |ln| < .05).
+* **More integration merges (pt/phase13-product `ed8b45d3883` at 12:22).**
+  - B at `be1bb88d8b0` (R227: logic-row-v1 IDs validated separately from complete evidence).
+  - C at `6b9a3a1a130` (R228: guarded C++ launch handoff, CPU evidence only, with the default-off per-instance field inside the 11:43 allowance; R229: logical IDs bound to complete plans).
+  - Cleared since then and merging next: C a96e86b621d (R231, which closes R225 for the product) and c3cec637697 (R233, checkpoint checksum); A 3787888eb58 (R234: the logic-row-v1 default after both readers, which closes R204/A-2).
+  - Each merge: path ownership, a clean confidentiality scan, and merged code identical to the reviewed commit.
+* **Pool.** It is idle again since about 12:27, with no HOLD. E1c was the only timed phase-13 work, and no other timed work is queued. The tracks are CPU-only by design. Sampled inactivity 06:07:46-12:29:11: 78.07% (355 samples); since 07:05: 77.70% (301). These are 60 s samples, not bounds.
