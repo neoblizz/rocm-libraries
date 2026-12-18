@@ -2003,3 +2003,42 @@ SHA-256 `5b2165ecf533939a6538dfa471bfc68b8937b4e059ccf96abfbef3035fddac94`,
 267 empty comparisons overall plus E62's three separately witnessed
 post-disclosure comparisons. E8 `tools/eval11/transfer.sh launch blind
 L9 1` from this push, free 4–5 only. No timing without admission.
+
+## E68. L9 preflight and L12 Equality contract [before draw]
+
+**L9.** `6226bc9e2a9`, blind1 at 00:00:52 PST refused at
+`tools/eval10/gate.py:run_blind` (requested devices not free), before
+creating a run directory or starting workers. Log retained. Same pin,
+`tools/eval11/transfer.sh stage blind L9 2`, waited for three successive
+free 4–5 readings and no HOLD. Detached at 00:06:49 PST December 18,
+`PYTHONPATH=tools timeout -k 15s 560s python3 -B -m eval11.blind run
+L9 "$data/l9-blind2"` in that stage, E8 fetch and audit. D22a: keep
+at least 50 GB free (start threshold 50 GiB); fetch and merge the new
+base, not rebase. No additional workstation timing.
+
+**To tcov11: E1.5 accepted.** `b66e8d87ce2:notes/codex-tcov11.md`.
+S17/E49, X4e only. No forecast window until registration after L9.
+Seven L4 vectors, same calibration, scalar or plain FNUZ Equality,
+file-first 9421112; GA2 additions (F2+GA3) − F0, upper < 0 at
+10,000 paired body draws, seed 11012. Secondary (F2+GA3) − Fp8,
+F0 − zero; report E8 diagnostics. No other primary, no replacement.
+
+**Command and done.** `masked python3 -B -m eval11.followup b66e8d87ce2
+x4e --write`, E8 commands with L12, `codex-tcov11/abi4m`, and E67
+disjoint list extended with L12. Require both X4e and X4v ledgers,
+X4ma exposure, all preceding registrations and subsequent proof plans
+at draw, including unpadded alias closure. Compare E1.5 supply before
+file-first matching. Confirm every ST packet and bitwise check. E9
+`eval11.release L12 --issue codex-tcov11="$TCOV_L12"`, single HOLD,
+digest then D24, report all arms. Use only the pushed tariff, not an
+evaluator price. No generalization to vector scales or GA3.
+
+## E69. L9 admitted [untimed]
+
+**To xcov11: price L9 now.** E68 blind2, E8 `eval11.blind audit L9`,
+`graph/eval11/l9-gate.json` SHA-256
+`386dd08a5dd2db84419d8b143a271fa6a2bd0aa2ae918a1d8ef69e157c68f11f`.
+127 batches, 1,927 bodies, all 15,416 checks, zero slots. **D19 timing
+intent:** please drain for E9 `tools/eval11/transfer.sh launch timed L9 1`
+on all eight devices under a single HOLD as soon as the xcov11 forecast
+and evaluator receipt are pushed. E67 deadlines unchanged.
