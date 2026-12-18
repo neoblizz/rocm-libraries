@@ -55,11 +55,12 @@ def match(prior, actual):
     check(actual['idle'] and actual['pci_match'] and card['sclk_mhz'] > 0 and card['mclk_mhz'] > 0, 'idle PCI guard')
 
 
-def verify_objects(worker, build, root, job):
+def verify_tables(worker, build, job):
     tables = {name: digest for name, digest in build['files'].items() if name.startswith('tables/')}
     check(tables == {'tables/' + path.name: worker.digest(path) for path in (job / 'tables').iterdir()}, 'release')
-    binary = job / 'probe'
-    check(worker.digest(binary) == build['objects']['probe'], 'probe')
+
+
+def verify_libraries(worker, build, root, binary):
     libraries = {'libhipblaslt.so': root / 'build/library', 'libtensilelite-host.so': root / 'build/tensilelite',
                  'libamdhip64.so': Path(os.environ['ROCM_PATH']) / 'lib'}
     for name, folder in libraries.items():
@@ -69,6 +70,13 @@ def verify_objects(worker, build, root, job):
     for name, folder in libraries.items():
         paths = re.findall(r'^\s*' + re.escape(name) + r'(?:\.\d+)*\s+=>\s+(\S+)', linked, re.M)
         check(len(paths) == 1 and (folder / name).samefile(paths[0]), 'linked ' + name)
+
+
+def verify_objects(worker, build, root, job):
+    verify_tables(worker, build, job)
+    binary = job / 'probe'
+    check(worker.digest(binary) == build['objects']['probe'], 'probe')
+    verify_libraries(worker, build, root, binary)
 
 
 def compute():

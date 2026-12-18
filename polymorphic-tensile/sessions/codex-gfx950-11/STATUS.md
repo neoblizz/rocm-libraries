@@ -1,8 +1,8 @@
 Phase: BUILD
-Done: S21, D22a, 00:16/33/53 and 01:02 steering acknowledged. P1–4 complete, P6 plan incl. dtype. 23 focused tests; smoke 37 suites, 1073 tests.
-Next: P5 exposed claim posted. Prepare D25d-style witness and native integer probe. Await ack before one job.
+Done: S21, D22a, 00:16/33/53 and 01:02 steering acknowledged. P1–4 and P6 design complete. P5 probe + guard rehearsed offline; 29 tests pass.
+Next: Checkpoint scripts and validate the source frame. No P5 freeze or submission before new ack; claim in notes P5.
 Blockers: No auto-GSU supply. SKU null; proposed witnessed admission. Skip if no allocation by 03:30 PST.
-Last-updated: 2026-12-18T01:05:53-08:00
+Last-updated: 2026-12-18T01:19:46-08:00
 
 Summary:
 P1b GA4 CPU solves matched: K=8192 saw 4→1 parts; separate K=128 null. No GA4 dispatch.

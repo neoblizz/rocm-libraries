@@ -868,3 +868,32 @@ bash tools/gfx950_11/noise.sh status
 bash tools/gfx950_11/noise.sh fetch
 python3 -B -m gfx950_11.noise audit --write --ledger
 ```
+
+### P5.1 Pre-dispatch checks (CPU only)
+
+**Verified transport, not a measured result.** The optional GA4 probe
+must carry *available* bytes twice. The query reads the algorithm's
+limit, returning *required* bytes (`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp:9608,9664`;
+client precedent `projects/hipblaslt/clients/common/include/testing_matmul.hpp:6363`).
+Initialization takes the instance limit and requires a pointer for
+nonzero budget (`projects/hipblaslt/library/src/amd_detail/hipblaslt-ext.cpp:949,1001–1018`;
+`tensile_host.cpp:7796–7798`). Therefore even the S arm of the **null**
+case has a real workspace pointer, despite zero required bytes. Setting
+the instance limit from required bytes would silently erase the edit.
+
+`tools/gfx950_11/noise.py:adapter,sk_commands,cases` patches the pinned
+`tools/cover11/prepare.sh:abi2i` probe, not a kernel. The adapter
+(`tools/gfx950_11/static-i8.patch:Packet::bind,Arm`) only permits static
+single-main int8 packets and by-index lookup. It maps Q and L to S, W
+to T; flags at byte 64, workspace 104, D/C 112/120, same normalization
+as `tools/gfx950_11/sk_packets.py:check_words`. The GradB binary is
+P4's: Q and W carry S and T on S/T, two copies of S on S/S. The A/A
+arms are independently initialized. `noise.py:helper_bodies` binds the
+two conversion symbols to byte ranges of the pinned helper image, not
+to independent observations. `noise_compute.py:admit,sample,run` takes
+idle clock/cap samples before each fresh process and after the last,
+**not** in-kernel clock readings. `noise_audit.py:proof,verify_windows,replay`
+checks the PTQ bracket, order, two-second gaps, launch traces and
+repeat completeness. `bash tools/gfx950_11/cpu.sh test`: 29 tests,
+including synthetic traces, the public P4 trace and a byte-drift negative
+test for the staged Q1 manifest. No timing or live call in these checks.
