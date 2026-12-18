@@ -8,7 +8,7 @@
 # With PT_HEARTBEAT_S=N, prints a heartbeat line every N seconds.
 set -uo pipefail
 end=$1; period=${2:-60}; shift 2 || true
-branches=("$@"); [ ${#branches[@]} -gt 0 ] || branches=(codex-model12 codex-eval12 codex-burst12 codex-review-13 codex-fabric12)
+branches=("$@"); [ ${#branches[@]} -gt 0 ] || branches=(codex-model12 codex-eval12 codex-burst12 codex-review-13 codex-fabric12 codex-sweep12p codex-sweep12s codex-cov12 codex-harness12)
 here=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 orch="$here/polymorphic-tensile/sessions/claude-steer-12/ORCHESTRATOR.md"
 declare -A last

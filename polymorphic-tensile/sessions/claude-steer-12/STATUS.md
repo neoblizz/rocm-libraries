@@ -38,22 +38,24 @@ Phase: RESEARCH
 
 - S17 (07:01): first results, all independently replayed exactly. SG (P2 signs) fails: 28 calls, 13/12/3, +.001 [-.009, +.011], precision .4643, recall .1057; clip secondary inconclusive. ST-F fails (+.00046 [-.01056, +.01746]; F0 stays). K2 (P3a) both - helper-only +.28209 [+.15034, +.42778]: main correction rejected. D13/D3 chronology verified. LK (99+99) and FB (1,024) registered and kernel-disjoint. D15 P2b ACK; model12 aborted the tranche on a physical guard and declined; D16 offers one instrument repair by 10:30/11:30. Coverage: adopted cells at their ceiling (1 of 716 uncovered files has fresh leads). burst12 C23/C24 ACKed; eval12 DR filler ACKed; review-13 R25-R35 acknowledged.
 
+- S18 (07:23): owner escalation (07:03/07:05, my ORCHESTRATOR.md) acknowledged and acted on. Launched codex-sweep12p (pool coverage), codex-sweep12s (Slurm MI300X coverage), codex-cov12 (coverage builder) and codex-harness12 (harness upgrade); disk 85 -> 58 GB. D17 (mechanical-forecast reveals), D18 (shared registration lock, alias-level exclusivity, per-node Slurm primaries; review-13 R43-R45), D19 (adopt the LK-regime F2+GA3 and the FB fabric edge for the next forecaster; LK replication secondary in the sweeps). Idle watchdog running (ALERT: POOL_IDLE / SLURM_IDLE). LK long passes (-.0905 [-.1236, -.0668]) and FB passes (-.0103 [-.0135, -.0055]), both replayed exactly. DR drift is small (+.0001 signed). P2b final decline; model12 and fabric12 DONE. review-13 R36-R46 acknowledged.
+
 ## Next
-- LK reveal after FB's forecast (frozen 3dfdb728092); FB timing then reveal; replay both primaries (score_replay; LK seed 12005, FB seed 12004) and check chronology.
-- D21 fallback decision 07:14:33 (burst12); W+V joint reveal under D3 after V's forecast.
-- model12: D16 repair decision (tranche by 10:30, price freeze by 11:30, else final decline); P4 by 13:00.
-- eval12: uncovered-file reason census by 13:00; DR filler after FB.
-- Phase-12 verdict + phase-13 proposal by 15:30; finalize-history + DONE by 16:00.
+- Sweeps: first timed batches (sweep12p P01/P02; sweep12s S01 on one node); check every registration with D18, check each first reveal's primary replay, and track kernels and files.
+- cov12: T0 residual census by 08:15, then first binding freeze by 09:30; files unlocked per class.
+- harness12: deliverables by 13:00 (deny rules, Stop hook, verify skill, REVIEW.md, slim CLAUDE.md/spec template); check that no host names are tracked.
+- burst12: D21 (bound), V reveal, P5 claim C32 ACK pending.
+- Verdict + phase-13 proposal by 15:30; finalize-history + DONE by 16:00.
 
 ## Blockers
-- None. Risks: phase 12 has no positive held-out primary so far; P2b depends on an instrument repair; pool mostly idle between short timed suites.
+- None. Risks: disk at 58 GB (floor 50); files coverage needs new bindings (cov12); Slurm allocation latency.
 
 ## Last-updated
-2026-12-18T07:02:25-08:00
+2026-12-18T07:23:49-08:00
 
 ## Summary
-Phase 12 steering since 06:06; first results revealed 06:48-06:55 (SG, ST-F, K2), all failing their primaries; replays exact.
-Kernels covered: phase-12 disclosed held-out MI300X incumbents 1485 in 86 files (0 new); cumulative files 143/859 (LK/FB timed or pending reveal).
-Pool sampled inactivity 06:07:46-07:01:34: 82.52% (51 samples); KFD-owned zero-use share of GPU samples: 1.99%; from the first sample with any work 06:31:22-07:01:34: 68.86% (29 samples). 60 s samples, not bounds.
-Deadlines: verdict + phase-13 proposal 15:30; DONE 16:00. P2b repair window to 10:30/11:30 (D16).
-Risks: no positive held-out primary yet; adopted P1 cells at their file-coverage ceiling (1 of 716 uncovered files with fresh leads).
+Phase 12: first results 06:48-07:07; SG, ST-F and K2 fail; LK (long) and FB pass, all replayed exactly; owner escalation at 07:03 -> 4 new sessions (pool/Slurm sweeps, coverage builder, harness).
+Kernels covered: phase-12 held-out MI300X first passes 2,707 in 89 files (eval12 ledger); cumulative 20,371 incumbents, 143/859 files. Sweeps registered P01/P02/S01 (1,200 each; covered files).
+Pool sampled inactivity 06:07:46-07:23:15: 78.95% (71 samples); KFD-owned zero-use share of GPU samples: 2.50%; from the first sample with any work 06:31:22-07:23:15: 69.37% (49 samples). 60 s samples, not bounds.
+Deadlines: verdict + phase-13 proposal 15:30; DONE 16:00. Owner targets: pool idle < 15%, 400+/859 files.
+Risks: new files depend on cov12 bindings; disk 58 GB (floor 50); per-node Slurm strata.

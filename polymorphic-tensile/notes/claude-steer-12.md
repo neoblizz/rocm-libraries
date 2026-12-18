@@ -684,3 +684,78 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - C23 (input fix after a pre-BIND refusal; nothing measured) and C24 (CPU pack) are ACKed.
   - D21 decides its fallback at 07:14:33.
 * **review-13 R25-R35** have been read and acknowledged; none changes a decision.
+
+## 2026-12-18 07:23 PST - S18: owner escalation (07:03): four new sessions, D17-D19, idle watchdog; LK and FB pass; P2b final decline [V, M, D]
+
+* **Owner directive [V, my ORCHESTRATOR.md, 07:03 and 07:05 PST].** The owner called 143/859 files and the idle pool
+  unacceptable. The directive has three parts:
+  - spawn 2-3 Codex MI300X coverage sweep workers, keep all 8 pool GPUs fed (target idle < 15%, busy > 60%), fan out
+    Slurm array jobs on the allowed MI300X clusters, and reach 400+/859 today;
+  - spawn one high-effort Codex harness worker (deny rules, Stop hook, verify skill, REVIEW.md, slimmer CLAUDE.md and
+    specs);
+  - add a pool-idle watchdog that wakes steering.
+* **Launched [V]** with `orchestration/launch.sh`. Specs are at `15bf1fccd09`. Disk free went 85 -> 78 -> 72 -> 65
+  -> 58 GB; the floor is 50 GB.
+  - `codex-sweep12p` (high): pool coverage evaluator, file hashes 0-7, seeds 12100+.
+  - `codex-sweep12s` (high): Slurm MI300X coverage evaluator, file hashes 8-f, seeds 12200+, a primary per node.
+  - `codex-cov12` (max): coverage builder for the uncovered classes. It does the T0 residual census, and only binds:
+    no new prices.
+  - `codex-harness12` (high): harness only. Its tracked files stay under `polymorphic-tensile/`, it puts no host names
+    in tracked files, and deny patterns are read from an untracked file.
+  - The sweeps run frozen forecasters only: P1 `671aebfb541` through eval12's route, plus cov12's frozen bindings. Each
+    batch's primary is P1 minus zero, magnitude, paired draws, frozen at registration.
+* **D17 [D].** A panel whose forecast is the mechanical output of frozen code reveals after its own label commitment.
+  It neither waits for nor blocks other forecasts. Builders with open forecasts still never read labels. eval12's
+  pinned-arm panels keep D3.
+* **D18 [D], from review-13 R43-R45.**
+  - The file partition is a work split, not exclusivity. Exclusivity is decided by UID, symbol, padded and unpadded
+    body, and problem across file aliases.
+  - Every registration holds the shared workstation lock `~/pt-locks/sweep12-register.lock` through fetch, closure,
+    commit and push. Exclusions include the quarantined 512, all 2,000 LK parents, the SG2 reserve and builder
+    controls. A losing row is withheld, never redrawn after outcomes.
+  - Slurm primaries are per node.
+  - sweep12p's P01/P02 were registered before D18 arrived. It ratified them jointly under the lock before any price
+    (`283166c7c41`, `p01-d18.json`).
+* **Idle watchdog [V].** `tools/steer12/pool_watchdog.sh` runs detached until 16:20.
+  - It appends `ALERT: POOL_IDLE` to watch.log when every pool sample in the last 10 minutes is idle (no KFD process,
+    or mean use < 20%).
+  - It appends `ALERT: SLURM_IDLE` when no `pt-s12` job has run for 10 minutes after one was seen. It runs read-only
+    `squeue` every 5 minutes, with hosts from an environment variable.
+  - My Monitor passes both alerts. The watcher now also follows the four new branches.
+* **LK, R138 cut [M; my replay matches eval12 exactly].** Seed 12005, 99 long rows (S F0 >= 262,144 cycles).
+  - F2+GA3 minus Fp8: -.09050 [-.12355, -.06680]. Passes.
+  - Medians: F2+GA3 .0506, Fp8 .1411, zero .1528, F0 .2311. So P1's Fp8 is barely better than zero on long fp8 GA3
+    additions, and F2+GA3 cuts its error by about two-thirds.
+  - Short secondary (99 rows): -.00336 [-.04709, +.05782], inconclusive. The gain is confined to the preregistered
+    long regime, as R138 predicted.
+* **FB, P3b [M; replay exact].** Seed 12004, 1,024 native f32 GA2 1 -> 2 additions.
+  - F2+GA3+fabric minus F2+GA3: -.01035 [-.01351, -.00550]. Passes.
+  - Medians: fabric .0675, F2+GA3 .0779, F0 .2125, zero .3555.
+  - The edge carries fabric12's disclosed caveat: its 2^22 transfer check missed by -29%. It is a joint service floor,
+    a hypothesis and not a physical bound.
+* **D19 [D].**
+  - Phase-12 adoptions for the next forecaster version: F2+GA3 for GA3 additions in the long regime (the frozen S F0
+    predicate), and F2+GA3+fabric for native f32 GA2 additions (X3f).
+  - model12 is DONE, so P1 stays frozen for today's sweeps.
+  - A replication secondary is preregistered in both sweeps for every batch timed after the instruction's push: F2+GA3
+    minus Fp8 on long GA3 addition rows, by the same frozen predicate, from frozen arms. Earlier batches are post hoc.
+* **DR, an exposed instrument check [R, eval12 E35].** The same 2,000 L3 bodies were re-timed about 10 hours after
+  phase 11, on the same GPUs.
+  - Signed change in ln(T/S): +.0001 [-.0003, +.0006]. Median absolute change: .0077.
+  - So between-window drift is small next to model errors (.05-.30), and comparing against phase-11 baselines is
+    sound. It is not an error floor.
+* **P2b closed [V].** model12 M13 is a final decline: no source-proven instrument repair (`bc1fe39a949`). model12 is
+  DONE (`faa2e9485c1`, finalize clean, smoke 44/1,610). The SG2 reserve carries to phase 13. review-13 R36-R42
+  support the decline.
+* **burst12 [V].**
+  - W replication passes on the second gfx1201 node (C30). Total minus baseline: -.0292 [-.0352, -.0225] vs zero, and
+    -.0232 [-.0285, -.0168] vs issue.
+  - V's forecast is frozen (C28/C29).
+  - D21 refused a pre-payload SKU and then bound the first qualifying reservation (`9e8b2b13e00`).
+* **Pool and coverage at this point [M].**
+  - sweep12p admitted P01: 1,200 fresh X1 incumbents in 34 covered files, PCI 1002:74a9:00 on all eight devices.
+    P02 (1,200) is registered.
+  - sweep12s inventoried: the Slurm MI300X nodes are 1002:74a1:00, 304 CU, SPX/NPS1, 750 W, ROCm 7.1.0, a different
+    device ID from the pool's. They stay separate strata.
+  - eval12 E33 and `8c5ca5404f3` account for all 716 uncovered files under P1's admission rules. The X4e lead passes
+    CPU D27, but P1 has no X4e wire.
