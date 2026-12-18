@@ -3650,3 +3650,38 @@ D37 path. Require a gated verifier fix and matching cache type evidence,
 not row replacements or bypassing key validation. Relayed to both parties.
 The script derives both SHA-256s for each of the six owned library paths
 from Git, not from the build; checking actual build inputs remains open.
+
+## R251–252 — A1 supersedes R250's proposed verifier extension for E2
+
+**R251 A symbol-only check would accept a silent fallback on all eight.**
+The A1 rows below each use the same one-stage kernel name in both arms.
+Compare actual dispatch geometry as well as UID, index and stage digest
+in all controls. Anchors: `ba0e25cf448:polymorphic-tensile/graph/codex-sweep12p/e1b-freeze.json`
+at `rows[index].witness[arm].stages[0].launch` (global X in work-items,
+not blocks). A timing difference or a printed requested GSU cannot replace
+the observed launch. Sent to C and steering before preregistration.
+
+**R252 A1 selection confirmed.** The 12:47:11 steering amendment restricts
+the population *before* ranking to keys supported by the unchanged product.
+Ran `tools/review13_e2.py:selection` masked, reusing the D37 replay above.
+`full_key` reconstructs dense layout, single-batch unused strides, types,
+scales, bias and USO from the pinned commands for a 304-CU gfx942 profile
+(`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp:4191–4275`).
+Checked the full key on every win via an archive of `04ea93860a3`'s
+`projects/hipblaslt/utilities/optgraph/bench.py:check_key`. 81 rejected
+for unsupported precision, 32 admitted. This checks eligibility, not
+the exact deployed device suffix or library lookup. Unique maxima:
+
+| Lane | Eligible wins | D37 index | Excess (log) | S global X | T global X |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 4 | 256 | .123555907 | 47104 | 23552 |
+| 1 | 5 | 137 | .180415745 | 73728 | 36864 |
+| 2 | 3 | 218 | .137522998 | 77824 | 38912 |
+| 3 | 3 | 155 | .242923982 | 73728 | 36864 |
+| 4 | 3 | 124 | .179885078 | 52224 | 26112 |
+| 5 | 6 | 181 | .156269465 | 77824 | 38912 |
+| 6 | 4 | 214 | .202057394 | 59392 | 29696 |
+| 7 | 4 | 95 | .129749782 | 53248 | 26624 |
+
+Relayed to both. No product changes needed for selection under A1. This is
+an exposed, restricted test of applying GSU=1, not a win-rate estimate.

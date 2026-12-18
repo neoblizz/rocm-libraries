@@ -5,6 +5,9 @@ import json
 import math
 from pathlib import Path
 from statistics import median, stdev
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 
 from review9_clock import blob, git, require, sha
 from review13_receipts import parse
@@ -44,11 +47,55 @@ def margin(pairs):
     return None
 
 
+def full_key(command, columns, arch='gfx942:sramecc+:xnack-', cus=304):
+    def value(name, default=None):
+        return command[command.index(name) + 1] if name in command else default
+
+    key = dict.fromkeys(columns, 0)
+    for field in ('a_type', 'b_type', 'c_type', 'd_type', 'compute_type', 'transA', 'transB'):
+        key[field] = value('--' + field)
+    inputs = {'f32_r': 0, 'f16_r': 4, 'bf16_r': 7, 'f8_fnuz_r': 11, 'bf8_fnuz_r': 12}
+    hip = {'f32_r': 0, 'f16_r': 2, 'bf16_r': 14, 'f8_fnuz_r': 1000, 'bf8_fnuz_r': 1001}
+    rows, cols, depth = (int(value('-' + dim)) for dim in 'mnk')
+    batch = int(value('--batch_count'))
+    require('--bias_vector' in command and value('--bias_type') == 'f32_r', 'unexpected bias')
+    key.update(m=rows, n=cols, k=depth, batch_count=batch, gcnArchName=arch, CUs=cus,
+               lda=rows if key['transA'] == 'N' else depth, ldc=rows, ldd=rows,
+               ldb=cols if key['transB'] == 'T' else depth, aux_type=hip[key['d_type']],
+               compute_input_type_a=inputs[key['a_type']], compute_input_type_b=inputs[key['b_type']],
+               uniform_summation_order=int(value('--uniform_summation_order')), epilogue=4, bias_vector=1)
+    if batch > 1:
+        key.update(stride_a=rows*depth, stride_b=cols*depth, stride_c=rows*cols, stride_d=rows*cols)
+    for name in ('scaleA', 'scaleB', 'scaleC', 'scaleD'):
+        key[name] = int(value('--' + name, 0))
+    key['scaleA_format'] = key['scaleB_format'] = int(bool(key['scaleA'] or key['scaleB']))
+    return key
+
+
+def product_module():
+    package = 'projects/hipblaslt/utilities'
+    with TemporaryDirectory(dir=DATA / 'codex-review-13') as temp:
+        subprocess.run(['tar', '-xf', '-', '-C', temp], check=True,
+                       input=git('archive', PRODUCT, package + '/optgraph'))
+        sys.path.insert(0, str(Path(temp) / package))
+        try:
+            from optgraph import bench
+            require(Path(bench.__file__).is_relative_to(temp), 'unexpected verifier import')
+            return bench
+        finally:
+            sys.path.pop(0)
+
+
 def selection():
+    bench = product_module()
     freeze = json.loads(blob('56fa9f74a38', 'graph/claude-steer-12/e1c-freeze.json'))
+    witness = blob(freeze['rows_ref'], 'graph/codex-sweep12p/e1b-freeze.json')
+    require(sha(witness) == freeze['freeze_sha256'], 'E1b launch pin')
+    anchors = json.loads(witness)['rows']
     roster = json.loads(pinned(E1C / 'bench.json', freeze['roster_sha256']))
     published = json.loads(blob('f449f43dc71', 'graph/claude-steer-12/e1c-result.json'))['evidence']
     lanes = [[] for _ in range(8)]
+    rejected = 0
     require(len(set(roster['order'])) == len(roster['order']) == published['rows'] == 272, 'roster')
     for index, identifier in enumerate(roster['order']):
         key = f'{index:03}'
@@ -68,17 +115,34 @@ def selection():
         require(times == receipt['samples'] and pairs == row['pairs_us'], 'D37 samples ' + key)
         excess = margin(pairs)
         if excess is not None:
+            key_fields = full_key(case['argv'][0], bench.KEY_COLUMNS)
+            problem = {axis: key_fields[axis] for axis in 'mnk'}
+            problem['batch'] = key_fields['batch_count']
+            try:
+                bench.check_key(key_fields, 'gfx942', {'problem': problem})
+            except bench.SchemaError as exc:
+                require(str(exc) == 'unsupported precision' and key_fields['d_type'].endswith('_fnuz_r'),
+                        'unexpected key rejection')
+                rejected += 1
+                continue
             lanes[index % 8].append((excess, index, row))
+    print('full-key rejects / accepts:', rejected, sum(map(len, lanes)))
     selected = []
     for lane, wins in enumerate(lanes):
         wins.sort(reverse=True)
         require(len(wins) >= 2 and wins[0][0] > wins[1][0], 'no unique maximum')
         excess, index, row = wins[0]
         stages = row['stage_digests']
-        require(stages['S'] != stages['T'], 'unidentifiable override')
+        launches = []
+        for arm in 'ST':
+            arm_stages = anchors[index]['witness'][arm]['stages']
+            require([stage['symbol'] for stage in arm_stages] == stages[arm], 'stage pin')
+            launches.append([stage['launch'] for stage in arm_stages])
+        require(launches[0] != launches[1], 'unidentifiable override')
         command = row['argv'][1]
         print(lane, len(wins), index, f'{excess:.9f}', command[command.index('--d_type') + 1],
-              command[command.index('--splitk') + 1], len(stages['S']), len(stages['T']))
+              command[command.index('--splitk') + 1], stages['S'] == stages['T'],
+              *(arm[0].split()[0] for arm in launches))
         selected.append(row)
     return selected
 
@@ -87,5 +151,5 @@ if __name__ == '__main__':
     print('library sha256 before / after')
     for path, hashes in sources().items():
         print(path.removeprefix(LIBRARY), *hashes.values())
-    print('lane wins index margin output target stages-S stages-T')
+    print('lane wins index margin output target same-symbol S-X T-X')
     selection()
