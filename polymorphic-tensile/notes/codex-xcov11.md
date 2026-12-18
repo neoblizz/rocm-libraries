@@ -605,3 +605,30 @@ revision can add subsequent pool plans without reading any results.
 label, gives the service denominators. Report separate machine-readable
 counts in the observation graph as well. Do not rewrite X16. No local
 or pool GPU work here, consistent with S19 D25 and E54.
+
+## X20. Equality selector audit [verified CPU, not an admission]
+
+X18 command at `a73a6d65a60`, resuming from seven complete, rechecked
+manifests. `graph/xcov11/residual-9fd0cea6d0c.json` SHA-256
+`3eccadfe374ebd404cdae2971009c0ca4924992d2dc0bcc081555cd11cfac695`.
+`tools/xcov11/residual.py:equality,screen,audit` and the pinned
+`96884882354:tools/tcov11/serial.py:bind,read` bind all 13 Equality
+files by selector, UID, inverse index and text. With X19's 12 singleton
+outputs this accounts for 25 files / 244 entries / 287 keys. The six
+zero-supply GridBased files in X11 are separate.
+
+| Equality source | Files / entries / keys | Possible keys before / after X19 | Files left |
+|---|---:|---:|---:|
+| Native Float | 7 / 95 / 98 | 9 / 8 | 1 |
+| Swizzled | 6 / 137 / 177 | 64 / 46 | 3 |
+
+Only full TN files survive. `:equality[*].after` gives 8 keys / 6
+distinct unpadded texts for Float; 14 / 9 for BF16 and 16 / 10 each
+for scalar and vector FNUZ → BF16. Bounded proof modes are **GA2 only**
+in these files. These are per-file necessary conditions, not disjoint
+counts. For example, the same problem can occur in multiple files.
+Before exposure, 93 packed keys need a plain post ABI and 16 Float
+keys need an epilogue not bound in X4. Adding an Equality matcher alone
+does not discharge those guards. No change to X4, X12, L8 or L9, no
+GPU work, and no request for another panel. Refresh the closure after
+the intervening draws before considering any further proof.
