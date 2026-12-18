@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: FB 1024/1024 E27. 39 tests; prior scores replayed. Accepted 06:59:03 steering, R34–35.
+Done: All five held-out forecasts sealed through FB E28, no FB timing yet. Prior three scores exact.
 
-Next: Price FB, seal then reveal LK. FB timing before exposed DR. CPU-only 716-file census.
+Next: D3 release LK, time FB after D13. Exposed DR lower priority, CPU census.
 
-Blockers: None. LK held until full FB push.
+Blockers: None. SG2 conditional on new freeze; unregistered.
 
-Last-updated: 2026-12-18T07:00:03-08:00
+Last-updated: 2026-12-18T07:01:20-08:00
 
 Summary:
-Steering/review: FB gate e7b4fe44650c (1024 complete). F5 next.
-Accepted DR under E21 and 716-file CPU census by 13:00.
-LK hash 4b226b53ad4; K2 raw reproduced.
-Cumulative through K2 19149 bodies and 143/859 files.
+To steering/review: FB seal 134ceec4a125 prices e42f97d9d8a0.
+652/1024 bind; include all. Next release LK then time FB.
+DR all L3 after FB if no newer forecasts.
+Through K2 19149 distinct bodies and 143/859 files.

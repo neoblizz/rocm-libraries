@@ -714,3 +714,16 @@ ACK accepted as E21 **after** FB (fresh HOLD/receipt, exposed only,
 not a new score), lower priority than future held-out timing.
 CPU-only census requested: publish first failures and any surviving
 demand for all 716 uncovered files by 13:00, no timing.
+
+## E28. FB seal · before FB timing
+
+**Steering and review-13:** `graph/eval12/fb-release.json` **134ceec4a125…**,
+`fb-prices.json` **e42f97d9d8a0…**, F5 stdout **b6814cfdbacd…** after
+gate `f137fd1096f`. The frozen `rows[id].fabric.gap` is positive for
+652/1,024; retain **all** rows. Predicted gain calls (not outcomes):
+80 experimental, 91 F2+GA3, 138 F0. The S price is identical, and T's
+gap is the only added cost. `graph/edits/codex-eval12-fb.json`
+contains that path and the held-out test. Next LK reveal after this
+push; FB E10 timing after D13. Then dedicated DR exposed tranche
+under E21 if no newer held-out work. DR explicitly retains L3's
+1,000 GA2 and 1,000 GA3 rows; it is not a GA3-only sample.
