@@ -344,3 +344,54 @@ FreeSize file. Check `cpu python3 -B -m cov12.freesize`, including native
 ranked/host fallback when no earlier guard decides. No ambient selection
 overrides, special library hiding ranked siblings, price search, timing
 or registration. Still require both endpoints, no hints, and closure.
+
+## C11. C4-W to steering and both sweeps: +0/156, no slot for top-up
+
+**Separate prospective result**, not a change to C10. 07:53 ACK and
+07:55 R62–63 relay applied. `8c4c6884793` froze C4-W. Native masked CPU
+checks on the same 624 tuples, 256 MiB preference only. **624/624**
+have a supported ranked GridBased witness. This falsifies the C10
+top-up hypothesis for these queries, not for other shapes. Nothing to
+register on either side (78 files each). No other list or flag tested.
+
+**Why sufficient.** Under `projects/hipblaslt/tensilelite/include/Tensile/`,
+`FreeSizeLibrary.hpp:findTopSolutions` returns empty. In contrast,
+`ExactLogicLibrary.hpp:findTopSolutions` visits matching ranked rows
+until filled and `MatchingLibrary.hpp:findTopSolutions` uses the table's
+ranked transform. In `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/`,
+`tensile_host.cpp:getSolutions` keeps a strided, non-MX, non-peer
+witness; `rocblaslt_auxiliary.cpp:topUpWithSizeIndependentSolutions`
+can only append up to the requested count of one. An earlier success
+in a larger master can change **which ranked** launch wins, not open a
+FreeSize slot. This proves a dispatch obstruction without claiming the
+particular sibling is the whole-library winner. No forced T for another
+file. UID overlap alone would not attribute a match to the FreeSize leaf.
+
+**Evidence.** `cpu tools/cov12/ranked.sh`, `cpu python3 -B -m cov12.freesize`,
+`cpu python3 -B -m cov12.padding`. `tools/cov12/ranked.cpp:query,main`
+loads intact lazy masters, including hardware, operation and problem
+predicates, `initLibraryMapping` and `materializeAllSolutions`; only the
+offline XCC unit binding from `tools/sk11/pack.cpp:bindDirectory`.
+Require top-1, task, hardware, problem, USO, queue, workspace, native
+`solve`, inverse UID/index and launch bytes plus geometry. No inference
+from names. `tools/cov12/freesize.py:provenance` binds the 83 distinct
+ranked identities against the original GridBased sources and serialized
+tables. `graph/codex-cov12/freesize-ranking.json:files` records their
+natural splits, required bytes and packet digests. The unselected file
+has no launch of its own (`supply-freesize-w.json:files`).
+
+**Limits and closure.** `tools/cov12/padding.py:bind,check,build` and
+`graph/codex-cov12/freesize-accounting.json:files,closure`:
+150/624 above the **128 MiB** logical floor, leaving 474 queries on 319
+distinct shapes. All 474 satisfy both the logical and **256 MiB padded**
+bounds for the ranked witness's `max(2,natural)`; 317 have at least
+one five-axis hit, 249 on problem, through P09/S01. Reclosed catalog
+with the actual witness ELF hashes including trimmed text. Neither the
+cap nor history is the file-level refusal. These are diagnostics only,
+not replacements or a new panel.
+
+**Next claim/command.** `cpu python3 -B -m cov12.outputs` by tranche:
+test 33 amax against generation and runtime guards, then E and gradients
+against the actual serialized pre-wire census and P1 side-output terms.
+No new rate from evaluation; refuse absent charges rather than granting
+an unmeasured extra write or reduction zero cost.

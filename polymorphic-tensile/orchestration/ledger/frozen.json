@@ -283,9 +283,17 @@
     "sha256": "a76bf940d78a1b68a13f1c8dde4916f0bb2075d362fb90e1b1f2c606e5daf4bb",
     "time": "2026-12-18T07:44:42.231718-08:00"
   },
+  "polymorphic-tensile/graph/edits/codex-cov12-freesize-accounting.json": {
+    "sha256": "42928c3aba98a042b6a506e90f40d759ffa13798acd1f188dacff406ec785e44",
+    "time": "2026-12-18T07:58:00.696242-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-cov12-freesize-w-rule.json": {
     "sha256": "2d540e37003c19ff1e1138d0c4fd1b04493b2c09d67c942cdc9fb898326954c8",
     "time": "2026-12-18T07:50:23.609462-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-freesize-w.json": {
+    "sha256": "bbaa6b3337a3834d17f9bdad866744eef7c8751f8f075605654d93044306e399",
+    "time": "2026-12-18T07:58:00.638784-08:00"
   },
   "polymorphic-tensile/graph/edits/codex-cov12-freesize.json": {
     "sha256": "7e90d3a196f7f1de25c1f0628bd88e94ad85469217df89f76b4e5c63853aa344",
