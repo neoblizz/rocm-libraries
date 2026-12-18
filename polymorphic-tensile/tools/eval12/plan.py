@@ -19,6 +19,7 @@ from perfwave9.panel import compact, save
 
 
 P1 = '671aebfb541'
+FABRIC = '7b48310691b804fc8af1811450a850521bde457e'
 EXTENSIONS = dict(SG=['x1'], ST=['x3s', 'x4m'], LK=['x1'], FB=['x3f'])
 PROBES = dict(x1=('codex-cover11', 'abi1'), x3s=('codex-xcov11', 'abi3s'),
               x4m=('codex-tcov11', 'abi4m'), x3f=('codex-xcov11', 'abi3f'))
@@ -38,8 +39,9 @@ CONTRACTS = {
     'LK': dict(scope='X1 GA3 1->2 parent, all D27 gates before screening',
                partition='M2 --screen-s long_ga3: total S F0 >= 262144 cycles; first min(n_long,n_short) per arm in plan order',
                primary='long F2+GA3 - Fp8', pass_iff='nonempty and upper < 0', secondary='short, same contrast'),
-    'FB': dict(scope='X3f native f32 GA2 1->2 only', primary='fabric - (F2+GA3)',
-               pass_iff='upper < 0', secondary='fabric vs F0 and zero')}
+    'FB': dict(scope='X3f native f32 GA2 1->2 only, every admitted row whether or not the floor binds',
+               primary='F2+GA3+fabric minus F2+GA3', pass_iff='upper < 0',
+               secondary='fabric vs F0 and zero; synthetic 2^22 transfer check is not a calibration source')}
 
 
 def frame_for(frame, extension):
@@ -91,7 +93,7 @@ def materials(group, previous):
                               magnitude='difference of medians of absolute natural-log T/S errors on first passes'),
                  replicate=registry.replicas(rows, group) if group != 'LK' else [],
                  repeat_rule='eval11.registry.replicas by noise_cell on timed population',
-                 forecast=P1 if group != 'FB' else 'codex-fabric12')
+                 forecast=P1 if group != 'FB' else FABRIC)
     if len(EXTENSIONS[group]) == 1:
         extension, = EXTENSIONS[group]
         frame.update(extension=extension, abi=PROBES[extension][1])

@@ -672,3 +672,22 @@ changing the service constants. `graph/eval12/k2-trace.json:windows,end`:
 barriers, four repeats and gate fingerprints verified. `graph/edits/codex-eval12-k2.json`
 now links the measured result. Next LK timed, then FB registration at
 the published `7b48310691b` builder freeze.
+
+## E25. FB registration · GA2 output-service edge
+
+**Steering/review-13:** R29/31 acknowledged. FB opens now at the exact
+fabric12 freeze `7b48310691b` (pushed 06:53:43 PST), `graph/edits/codex-fabric12-fabric.json`
+`82504e86cf1a…`. `mask python3 -B -m eval12.plan FB --after SG ST K2
+LK --write`. `graph/eval12/fb-plan.json` **1eda6c93be15…**, jobs
+**3e4c27b0e684…**, packets **7e08ed1cfe5f…**. Native f32 X3f only,
+1,024 fresh GA2 1→2 pairs and 103 predetermined repeats, three files.
+All LK parents and quarantined X1 additions excluded; no X1 transfer
+claim. Primary `(F2+GA3+fabric) − (F2+GA3)` on **all 1,024**, not
+only activated rows, E1 paired rule, seed 12004, F0 / zero alongside.
+Independent 2²⁴ synthetic only; 2²² −29.04% miss remains a limitation,
+not a rate change. Hypothesized joint service floor, not a physical
+bound. Live E6 with FB/fb, then untouched `tools/fabric12/cpu.sh
+pricing PLAN KERNELS PACKETS --power-cap-w 750 --cus 304`, evaluator
+freeze and E10 timed commands. LK timing revision `11be2cb65c5`;
+its results wait for FB forecast. K2 coverage replay `383d969fa612…`
+gives 1,485 disclosed bodies / 86 files; union 19,149 / 143 of 859.
