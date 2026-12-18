@@ -38,18 +38,24 @@ def diagnostic(path):
     require(len(opened) == len(expected) and set(opened) == expected, 'different profiler files')
 
 
-def device(path):
-    bus = read(path.parents[1] / 'hip0')['bus']
+def device(path, inventory=None):
+    bus = read((inventory or path.parents[1]) / 'hip0')['bus']
     domain, slot, device_id, function = map(lambda part: int(part, 16), re.split('[:.]', bus))
     location = (slot << 8) | (device_id << 3) | function
     agent, = [row for row in table(path, 'agent_info') if row['Agent_Type'] == 'GPU' and
               int(row['Domain']) == domain and int(row['Location_Id']) == location]
-    require(agent['Name'] == 'gfx1201' and agent['Cu_Count'] == '64' and '9070 XT' in agent['Product_Name'], 'agent')
+    require(agent['Name'] == 'gfx1201' and agent['Cu_Count'] == '64', 'agent')
+    if inventory is None:
+        require('9070 XT' in agent['Product_Name'], 'product')
+    else:
+        card = read(inventory / 'preflight.json')['binding']['devices']['0']
+        require(card['bus_sha256'] == sha(bus.encode()) and card['pci']['device'] == '0x7550' and
+                card['pci']['revision'] == '0xc0' and card['pci']['vendor'] == '0x1002', 'profiler PCI binding')
     return 'Agent ' + agent['Node_Id']
 
 
-def joined(path, report, reader):
-    agent = device(path)
+def joined(path, report, reader, inventory=None):
+    agent = device(path, inventory)
     pid = str(report['pid'])
     calls = table(path, 'hip_api_trace')
     api = {row['Correlation_Id']: row for row in calls}
