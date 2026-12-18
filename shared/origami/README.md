@@ -93,6 +93,15 @@ an empty edit list, after checking its source. Duplicate JSON keys,
 nonfinite numbers and `ANALYTICAL_GEMM_*` environment overrides are
 invalid. Output rows follow input order, then backend name.
 
+The top-level `provenance` object binds every row to `input_sha256` (the
+exact edit document bytes), the checked logic digest, the supplied TensileLite
+revision and the requested backends. `origami_source_hash` is the native
+latency-model source stamp, also computed in CLI builds without OLC.
+`scorer_source_hash` separately covers the edit API, adapter and binding.
+`hardware` records the offline profile, including CU count, clock in GHz
+and byte capacities, and the simulator's own constants under `formocast`.
+No local paths, execution timestamps or device discovery enter these fields.
+
 The edit document is not a kernel recipe. `source.logic_file` must point
 inside `--repo-root` (default: current directory) to the hash-matched
 TensileLite YAML. Edit IDs are SHA-256 of the sorted, two-space-indented
