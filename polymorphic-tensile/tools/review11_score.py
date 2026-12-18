@@ -148,9 +148,13 @@ def audit(revision, panel, archive=None):
     require(report['files'] == Counter(row['logic_file'] for row in frame['rows']) and
             report['bodies'] == len(first) and report['repeats'] == len(repeats), 'denominators')
     seed = frame['primary']['seed']
-    require(report['cells'].keys() == {row['noise_cell'] for row in frame['rows']}, 'noise cells')
+    require({cell for cell, stats in report['cells'].items() if stats['n']} ==
+            {row['noise_cell'] for row in frame['rows']}, 'noise cells')
     for cell, stats in report['cells'].items():
         cases = [row['id'] for row in frame['rows'] if row['noise_cell'] == cell]
+        if not cases:
+            require(stats == dict(n=0, reason='untested: no supply'), 'unsupported cell')
+            continue
         methods = set.intersection(*(set(prices[case]) for case in cases))
         check_group(cases, resolved, prices, methods, stats, True)
     for group, stats in report['summaries'].items():

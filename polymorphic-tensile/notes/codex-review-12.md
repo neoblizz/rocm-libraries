@@ -638,3 +638,25 @@ batches, 3,072 two-output checks. `tools/review11_prices.py ce86141e3d6
 L7 f38d63da96c graph/cover11/held-l7.json` matched 384 complete vectors
 (6b464d5b3f93). `tools/cover11/gradient.py:project,prices` preserves
 BF16 pressure and native post on the different helper, then adds refill.
+
+## R39 — L7 P7 and score replay; D19 isolation check
+
+`tools/review11_score.py a427478d19f L7:$HOME/pt-data/codex-eval11/l7-timed1`
+verified seven registered witnesses (including GF), 72f2ff0691d digest
+before reveal, and `graph/eval11/l7-trace.json` against 25 raw batches,
+384 + 39 bodies/passes, 13,536 slots. Forecast seen by 22:20:10 PST,
+receipt a8bcd3a53bf remote-tracking reflog at 22:21:08 (the 25 s
+watcher's 22:21:29 alone would not suffice), corrected first batch
+22:21:24.835–25.043. Individual HOLD; suite 24.378 s, 35.50% zero
+busy. Raw pool UTC Dec 18 06:20:28.202–06:20:55.699; prior ea03 ended
+06:17:19.556 (`d9476843ddb:orchestration/ledger/ledger.jsonl`, last
+add11-ea03 sample). Check next filler receipt before closing isolation.
+
+380/384 resolved. Registered difference −.068117 [−.079300, −.054591];
+against zero −.475179 [−.575114, −.433068]. Other three cells explicitly
+untested, not zeros. Counts and contrasts match `graph/eval11/l7-score.json`.
+
+Coordination per `54ee9e37216:orchestration/specs/codex-review-11b.md`:
+review-11b owns detailed xcov/tcov/attr/burst audits and their DONE
+claims. This review keeps the original five branches, every held-out
+panel's registration, commitment, disclosure, suite and evaluator checks.
