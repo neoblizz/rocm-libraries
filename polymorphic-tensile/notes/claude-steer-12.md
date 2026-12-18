@@ -2805,7 +2805,7 @@ R297 is not a launch relay.
 
 Then come the final integration, the EOD summary, finalize-history and DONE.
 
-## 2026-12-18 15:42 PST - S78: E3R result. Q1R PASSES on 141 pairs, so E3R replicates E3's Q1; only 1/149 removals met the timing rule (no delivery tested); 149/149 device splits match the CPU resolver [V, M, D]
+## 2026-12-18 15:42 PST - S78: E3R result. Q1R PASSES on 141 pairs, so E3R replicates E3's Q1; only 1/149 removals met the timing rule (no delivery tested); 149/149 device splits match the CPU resolver [V, M, D] (corrected in place 15:45 per R304)
 
 **Claim bound:** incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
 
@@ -2853,7 +2853,7 @@ Then come the final integration, the EOD summary, finalize-history and DONE.
 | 292 | E3R lane 4 | 2, 13824, 32768; bf16 in, f32 out with bias (BSS) | 2 | 232.945 -> 230.111 | -0.012 |
 
 **What this does and does not show [D, interpretation].**
-- On the second, never-attempted half of the same frozen sample, Formocast again beats the zero predictor on magnitude by the frozen test. E3's Q1 result therefore also holds on the rows that E3 lost to refusals.
+- On the second, never-attempted half of the same frozen sample, Formocast again beats the zero predictor on magnitude by the frozen test. E3's Q1 result replicates on the 141 eligible pairs among the 200 positions E3 never attempted. 51 of those positions are still unattempted, and 8 verified rows have no Formocast number (R304).
   - Both halves come from one outcome-blind UID-hash allocation, and their missingness is not proven random.
 - Removing the library's automatic split almost always slows these incumbents: 145 of 149 lose here, as did 189 of 200 in E3. Only 4 of 349 removals met the timing rule.
   - On project-disjoint automatic-split gfx942 incumbents, the library's own split is nearly always the better choice against split 1. Formocast's magnitude skill here mostly measures how much slower the removal would be.
@@ -2866,6 +2866,6 @@ Then come the final integration, the EOD summary, finalize-history and DONE.
   - then E2's apply checks with E3's witness;
   - all four rows sequential on one GPU.
   - C answers by 16:05. If it is feasible, steering preregisters E4, and review-13 must gate it by 16:50 or E4 is dropped.
-  - E4 would be the first stock end-to-end device delivery on fresh incumbents, so it is North Star work, not filler. Selected wins are expected to regress toward the mean on re-verification.
-- **Finalization.** Track A was asked to record the 349/349 split result and finalize by 16:30. Review-13 gave MERGE OK for C `8ed9cad9581` (R301) and A `a12130a6ee1` (R302), both docs only; the final DONE tails get their own checks. The closing integration follows, docs only (product code is unchanged since `32a5273a57d`).
+  - E4 would be new delivery-path evidence on four exposed, outcome-selected prior timing wins, not a fresh prediction test (R304). It exercises the product's North Star loop end to end, so it is not filler. Selected wins are expected to regress toward the mean on re-verification.
+- **Finalization.** Track A was asked to record the 349/349 split result and finalize by 16:30. Review-13 gave MERGE OK for C `8ed9cad9581` (R301) and A `a12130a6ee1` (R302). Both touch session and notes paths only; C's includes its experiment code under its session directory, so it is not literally docs-only (R304). The final DONE tails get their own checks. The closing integration follows, with product trees unchanged since `32a5273a57d`.
 - **Pool.** E3R occupied GPUs 3, 4 and 7 from 15:17:32 to about 15:35. The pool has been idle since about 15:36, pending the E4 decision.
