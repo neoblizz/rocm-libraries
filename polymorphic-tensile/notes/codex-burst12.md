@@ -906,3 +906,23 @@ refusal. No label or hardware-dependent change to commands. Verify every
 prior bus-refusal proof and the complete new gate, publish before any
 C32 timing. No weakened PCI test, re-pin, new forecasts or retries of
 attempted cases. C32 thresholds, clocks and cutoffs unchanged.
+
+## C45. R54 correction, accounting checkpoint and gate health
+
+R54 correction acknowledged: reviewer confirmed C43 `prior_refusal` and
+retracted the objection to counting the different assigned bus under
+C32. Still no new attempt. 07:36 PST: C13 node allocated 8/8, no
+other jobs inspected. Unchanged pin and bytes only. No speculative
+GPU dispatch. B17 default transport still underway.
+
+`tools/burst12/account.py:collect,check_rows,audit` with `PYTHONPATH=tools
+python3 -B -m burst12.account GROUP` (`native` and `p5` separately,
+approved private login from environment) then masked `report`. Controls
+only, `sacct -D -Xpn` by owner, names and exact ID set, no active entries
+by `squeue`. First snapshot verifies **37 unique allocations**, 30
+completed, seven failed including the two commandless profiler exits
+3; 68907533 and 68907820 each have an additional unassigned `FAILED`
+at Submit, no observations lost or counted twice. 28 local payload
+ledger events matched. Refresh after remaining work. `5d3afada18f`
+masked `orchestration/bin/ptgate smoke`: 1,560 tests passed across
+44 suites, no failures (145 s). C44 refusal remains public evidence.

@@ -4,7 +4,7 @@ import struct
 
 import pytest
 
-from burst12 import rates95, score95, transfer, variant
+from burst12 import account, rates95, score95, transfer, variant
 from graph_origami.evidence import sha
 from sk11.packets import magic
 
@@ -91,3 +91,15 @@ def test_discordant_sign_ties_and_null_veto():
     assert variant.null([[0, 0], [0, 0]], [.001, .001])['passed']
     assert not variant.null([[0, 0], [.1, .1]], [.001, .001])['passed']
     assert not variant.null([[0, 0], [0, 0]], [.001, .3])['passed']
+
+
+def test_unallocated_duplicate_is_not_an_observation():
+    ids = {'42': 'd12-test'}
+    duplicate = b'42|pt-d12-test|FAILED|1:0|00:00:00|01|None|01|\n'
+    result = b'42|pt-d12-test|FAILED|3:0|00:00:12|01|02|14|\n'
+    report = account.check_rows(ids, duplicate + result)
+    assert report['42']['startup_duplicate'] and report['42']['code'] == '3:0'
+    for bad in (duplicate, result * 2, duplicate * 2 + result, result.replace(b'FAILED', b'PENDING'),
+                result.replace(b'd12', b'm12')):
+        with pytest.raises(ValueError):
+            account.check_rows(ids, bad)
