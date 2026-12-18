@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- D25c/E58 sole E56 gate replay covered by synthetic tests. 51 focused checks and Ruff; W4a file and command handoff conditional on registration. No held-out prices or launches.
 - D25c FINAL acknowledged. Sole gate E56 5cdc9e09275. My concurrent D25b record is a redundant replay witness, NOT another condition or trial. Earlier Linux timing still unread.
 - S19/D25/D25a/D25b acknowledged. D25b supersedes only node choice. W4 prospective gate binds E56 and excludes B8 before dispatch. No prior Linux event values read. 940 masked smoke tests passed in 177s.
 - W2c gate rebuilt from local receipt bytes with only the DEVICE line and diagnostic changed. All four transcripts and four B8/B10 ptq bindings verified, 47 tests, Ruff. W1b public release commit 6d660d813b5.
@@ -43,10 +44,10 @@ Next:
 Blockers:
 - D25c gate mandatory by 03:30 PST. No workstation timing or fallback. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T23:45:38-08:00
+Last-updated: 2026-12-17T23:48:11-08:00
 
 Summary:
 D25c FINAL: use E56 5cdc9e09275 as sole gate. Exclude B8, first Q1 allocation. One timed trial only.
-2bbb9c1f54f crossed steering in flight; replay only. No additional condition or trial.
+W4a E56 replay and conditional private module handoff ready. 2bbb9c1f54f replay only; not a second gate.
 Eval11 cite E56 + new receipt and opaque node before W registration. D24 +15. No qualification by 03:30 = no W.
 No workstation timing. Earlier Linux values unread until trial sealed. Same node only; 05:00 held-out cutoff.

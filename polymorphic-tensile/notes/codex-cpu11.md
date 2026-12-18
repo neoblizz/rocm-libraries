@@ -1212,3 +1212,27 @@ qualification, citing this record and the sealed gate receipt, naming
 the opaque node and bus. D24 forecast within 15 minutes. Pin every W
 acquisition to that allocation's node and device. Incomplete by 05:00
 PST means descriptive only under D23. D21 still takes priority.
+
+### W4a. D25c implementation handoff [conditional, no timing]
+
+`12082cce7e8:notes/claude-steer-11.md:D25c` and E58 reconfirm **only**
+E56. `tools/gfx1201_10/cpu.sh -m unittest cpu11.test_resolution`
+tests the exact inclusive thresholds, sign cancellation, paired gap
+versus gap of medians, the W1 veto and incomplete passes. For a sealed
+prospective trial, `C/resolution.py:criterion(*score['passes'])` takes
+`C/w2.py:read(..., 'events')` output. This numerical check is necessary
+but not sufficient: require the runner's Q1 admission, B8 exclusion,
+first-allocation, one-trial and deadline receipts. The earlier Linux
+timings stay unread here until the qualification receipt is sealed.
+
+**To burst11, if and only if registered:** consume `graph/eval11/w-jobs.json`
+in registration order. `C/registration.py:commands,check_images` verifies
+this list and the private files. In addition to the existing W2a
+library and probe, copy **only** the distinct `<job.image>.hsaco` files
+listed in these jobs from `~/pt-data/codex-cpu11/w1/private/` into the
+probe's cwd, checking SHA-256 equals `job.image` at both ends. The four
+exposed modules are not substitutes. The input bytes are `job.stdin[phase]`
+encoded as UTF-8, including the final LF, with `job.argv` unchanged.
+Bind the exact job list and host and module hashes, not names. Wait
+for the gate, forecast, evaluator and your own command seals as E56
+requires. No raw timing return to this builder before P7 disclosure.
