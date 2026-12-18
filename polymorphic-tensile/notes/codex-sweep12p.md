@@ -488,3 +488,8 @@ Next: R77–80 ACK. Current 0–7 D27 supply exhausted; P11 to P14 queued. No fi
 
 P1 freeze 4b9b8c806e0a, prices b88181ddca03; 30 gain calls, 315 GA3 addition bills. Not yet timed.
 Next: P09 then P10 timing, P11 C9 next.
+
+## P09 seal · 08:12:44 PST
+
+Timing 2bf65682cc26, canonical label SHA-256 69ab1a7c5dcc4c7de858d2c62e2d17f772ef663bdfb2abc036e919b12494bb0a. No disclosure.
+Next: P10 frozen behind P09, P11–14 registered under D18.
