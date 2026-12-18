@@ -1,0 +1,15 @@
+{
+  "session": "codex-burst12",
+  "edit_ops": ["set(WorkGroupMapping=2)", "set(WorkGroupMapping=4)", "set(WorkGroupMapping=1)", "clone N as U, clone B as J"],
+  "nodes": ["WorkGroupMapping", "WGM_POSITIVE_VALU", "SETUP_WORK", "TileOrder", "Trajectory", "TIME"],
+  "edges": ["WorkGroupMapping->WGM_POSITIVE_VALU->SETUP_WORK->TIME", "WorkGroupMapping->TileOrder->Trajectory->TIME"],
+  "regime": "C10. Native gfx1201 1002:7550:c0, 64 CU, 304 W. 48 fresh single-start incumbents with all four permutations distinct. N=U=8 B=J=1 G=2 H=4.",
+  "predicted_delta": {
+    "path": "Same incumbent Origami(after) minus Origami(before); W1 traffic plus max(33-slot issue bill,462*ceil(grid/resident)) iff WGM>1. No fitting or positive-to-positive setup difference.",
+    "paired": ["J/G", "J/H"],
+    "controls_log": {"U/N": 0, "J/B": 0},
+    "prices": "graph/burst12/v-forecast.json:rows[id].contrasts[pair]"
+  },
+  "measured_delta": null,
+  "evidence": ["notes/codex-burst12.md:C10,C23,C28", "graph/burst12/v-roster.json", "graph/burst12/v-gates.json"]
+}

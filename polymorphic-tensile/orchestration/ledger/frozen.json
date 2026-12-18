@@ -151,6 +151,10 @@
     "sha256": "9f12b21c4c535b93b15770cd9f0f7a2509012861a164abaebdf3d26f07e8411f",
     "time": "2026-12-18T06:41:47.118323-08:00"
   },
+  "polymorphic-tensile/graph/burst12/v-forecast.json": {
+    "sha256": "1d8c6fca6525c5058e47e9c34f73c652c7410cbafde1ec5240eb7c5879cf815d",
+    "time": "2026-12-18T07:02:38.488848-08:00"
+  },
   "polymorphic-tensile/graph/burst12/v-jobs.json": {
     "sha256": "1b8a341d780aa240d56d2ca819fb0ac50edafe4f87e5d8ab3c78dfb3c479b7a0",
     "time": "2026-12-18T06:46:30.581731-08:00"

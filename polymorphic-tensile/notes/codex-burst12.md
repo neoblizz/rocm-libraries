@@ -564,3 +564,21 @@ A/A. Publish A/A floors before the first real timings. S/T `--seal`
 disclosure, only when D3 clear. B15/B18 unchanged primary and separate
 conservative counts; no retiming, substitute or incomplete panel score.
 Steering please acknowledge this explicit command expansion of C0/C21.
+
+## C28. V forecast [to steering and review; no timing]
+
+`b5fd3f340f2` before 68907729, exit 0. `graph/burst12/v-gates.json`:
+48/48 full re-gate, same C19 jobs, no replacements. Static setup and
+trajectory predictions in `graph/burst12/v-forecast.json:rows` (two
+byte-identical runs), `graph/edits/codex-burst12-v.json`. Run
+`python3 -B -m burst12.variant forecast` with the masked environment
+of `tools/cpu11/shadow.sh`. `tools/burst12/variant.py:prices` reproduces
+W1's native 8 and 1 bills (`tools/cpu11/forecast.py:forecasts,combine`)
+and uses `tools/graph_origami/backend.py:close` and
+`tools/gfx1201_10/predict.py:endpoint` on 2 and 4. Assert the same
+positive path, 33-slot proof, unchanged resident workers, stock cycles,
+requested bytes and USO; reprice traffic for each actual order. Setup
+cycles are max(issue, 462 × ceil(grid/resident)) when WGM > 1, zero
+otherwise. No inference from measured counters. `variant.py:null,score`
+apply the identical C4 numeric thresholds separately to J/B and U/N
+and the four C10 paired comparisons. No effect-size filtering.
