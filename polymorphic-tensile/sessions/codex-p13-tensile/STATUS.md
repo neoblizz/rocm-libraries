@@ -33,18 +33,21 @@ Done:
 - ACK 12:24 R232. Merged ed8b45d3883 with both reviewed readers. Before switching, verified BBS same IDs with/without real object bindings; C accepted matching scores and rejected stale scores with exit 5. All three residual sample pairs matched main assembly and ELF. The real unnamed fixture now matches its built symbol.
 - A-2 default 3787888eb58: 109 A+C passed, three separate real-logic tests passed, B adapter 18 passed. Default BBS reports identical on seeds 13/37 (558f436f88c6…), legacy input still accepted, no verification or delivery.
 - ACK 12:27 R234 MERGE OK, R204 closed. 48 OptGraph tests, 96.01% package statement/branch coverage. Both readers validated all 72 Equality-directory plans, 8,711 distinct logical IDs and 17,422 scores (5,735 Formocast OK; others unsupported, no errors).
+- ACK 12:30 steering: D37 E1c passed at a205a691ac7, 265/272 signs matched on recount of steering's published rows. Retain C's dispersion gate. Not fresh prediction accuracy, overlay speedup or proof of C++ apply.
+- ACK 12:32 R237–239: A c9b9e87fe21 integrated at 2adc28632ff (R238 MERGE OK). Fast-forwarded to product 04ea93860a3. Code unchanged since 3787888eb58. No outstanding Track A review findings.
+- M3 on 04ea93860a3: 129 A+C and 4 real-logic tests passed. Identical reports on seeds 13/37 (0183be0c4b3f…), 4 candidates, 3 previews, no verification or emission. Bound and legacy scores passed; stale scores refused (exit 5).
+- All 72 plan digests matched between relative/absolute paths and two seeds at c9b9e87fe21. Independently recomputed 8,711 IDs. Evidence in notes/codex-p13-tensile.md. Removed session builds and detached scratch checkout.
 
 Next:
-- Merge candidate 3787888eb58 (R234 MERGE OK): default logic-row-v1 and explicit legacy after both readers; includes 397909412f6 fixing fallback kernel names. Only notes/status since.
-- Recheck integrated default M3 after review, clean own build artifacts and finalize history.
+- Push final evidence, audit history, record the result and close. No code awaiting merge.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T12:28:42-08:00
+Last-updated: 2026-12-18T12:33:37-08:00
 
 Summary:
-Steering: 3787888eb58 cleared R234; ready to integrate. R204 default gate closed.
-72 Equality plans: 8,711 distinct logical IDs; 17,422 scores validated, no score errors.
-109 A+C plus 3 real-logic and 18 B adapter tests passed. 96.01% OptGraph coverage.
-Next: integrated default replay and final history gate. No GPU or cache activity.
+Track A integrated at 2adc28632ff (R238 MERGE OK). No code awaiting merge.
+Product 04ea93860a3: 129 A+C and 4 real-logic tests passed; M3 identical twice.
+72 reproducible plans, 8,711 logical IDs, 17,422 scores validated. Stale scores refused.
+Next: final history audit. CPU-only, no verification or delivery by Track A.
