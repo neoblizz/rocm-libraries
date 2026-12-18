@@ -140,3 +140,14 @@ passes, 121 repeats. P1 − zero −0.31501 [−0.34021, −0.28620]; F0 − zer
 busy 25.81% (misses 60%); different ptq lock window 82.93 s, 4.40%
 idle. Not whole-day utilization. coverage.json b43be131fd59: 21,571
 distinct first passes; still 143/859. Masked adapter tests 46 passed.
+
+## P02 receipt only and R50
+
+efb9a6536da, p02-commitment.json:labels_sha256
+47f2c791452f42778246a9f7ad6cff255d0e3e00d59cf69eb140caa34d98723f.
+P03 initially stopped before blind staging (unpublished P01 reveal
+commit); retry from published 27a1c5edd44, no veto or changed job.
+07:27:09 D19/R50 supersedes the running contrast: X1 scalar fp8 GA3
+1→2 only, inclusive 262144 S F0 cycles, both frozen arms required.
+Descriptive batch interval only at n ≥ 10. Single 15:00 PST pool test
+in batch then plan order, seed 12199, descriptive below 32. P03 onward.

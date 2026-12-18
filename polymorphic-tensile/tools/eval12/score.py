@@ -137,23 +137,15 @@ def long_secondary(group, seed, labels):
         return selected
 
     def contrast(rows):
-        if not rows:
-            return dict(n=0, status='not computed')
+        if len(rows) < 10:
+            return dict(n=len(rows), status='insufficient')
         methods = ['F2+GA3', 'Fp8']
-        return magnitude(dict(n=len(rows), magnitude=score.paired(rows, methods, seed, [tuple(methods)])), *methods)
+        return dict(n=len(rows), status='descriptive', **score.paired(rows, methods, seed, [tuple(methods)]))
 
     if int(group[1:]) < 3:
         return dict(status='not computed: F2+GA3 not in frozen release')
     current = subset(group, labels)
-    cumulative = []
-    included = []
-    for index in range(3, int(group[1:])):
-        previous = f'P{index:02d}'
-        raw = verified(path(previous, 'labels.jsonl'), 'HEAD')
-        require(sha(raw) == parse(verified(path(previous, 'commitment.json'), 'HEAD'))['labels_sha256'], 'D19 seal')
-        cumulative.extend(subset(previous, map(parse, raw.splitlines())))
-        included.append(previous)
-    return dict(batch=contrast(current), cumulative=contrast(cumulative + current), panels=included + [group])
+    return dict(batch=contrast(current), decisive='once at 15:00 PST, seed 12199, minimum 32')
 
 
 def evaluate(frame, labels):
