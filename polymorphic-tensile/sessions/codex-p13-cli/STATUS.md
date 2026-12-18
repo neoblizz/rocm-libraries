@@ -1,6 +1,7 @@
 Phase: E2
 
 Done:
+- E2 STOPPED after one attempt. 7/8 emitted; all seven workers logged six controls and five timings OK. Lane 1 row 137 refused BEFORE verify: ptpool.sh sample reported unknown KFD ownership. No lane directory or retry. Before/after preflight identical. Evidence copied privately.
 - ACK R257 E2 GATE OK and written steering relay 13:14:37. Assignment only for d527b172fe9 and freeze a3a22754d1d0, 8 fixed devices and no retries. Bundle isolated from later CPU-only FNUZ work.
 - E2 A1 prereg prepared; freeze a3a22754d1d02d1b20562c466b274798e00e8cf560124e0b7eb912d3340183d8. Masked pool audit and both loader bindings OK, 31 session tests, 80 archived slots through isolated CPU fixture. No GPU access.
 - ACK 13:05:14 and R256. Separate gated FNUZ output candidate assigned after prereg. Keep E2 frozen at 04ea93860a3; never substitute a product update into it.
@@ -28,18 +29,18 @@ Done:
 - Final combined CPU suite 136 passed, real integration 4 passed, native handoff and existing 43/43 cache tests passed. Removed own build trees.
 
 Next:
-- E2 d527b172fe9: launch once per R257 relay after fresh preflight. Check private device directory before any action on resume; never repeat an attempt. Copy evidence privately, publish counts, digests and verdict, then request CPU replay.
+- URGENT steering + review-13 CPU replay requested: d527b172fe9, private ~/pt-data/codex-p13-cli/e2/evidence/device SHA tree 30690fdac0d8ff934cf7b64a6151f25f456e519bf3a9768426ba2369f93b7926. 7 delivered, lane 1 prelaunch refusal. Frozen top-level replay rejects any nonzero worker code. Checking per-lane with pinned Python (local 3.12 disagrees on verification arithmetic). NO RERUN.
 - Separate FNUZ candidate by 15:30: enum/default evidence, CPU parser and native controls, full E1c FNUZ listing replay.
 - Merge candidate c3cec637697: integrated by steering via 32740984a21 (R233). No product changes pending.
 - None for Track C. ACK R237–239: final integration review passed at 04ea93860a3, including identical gfx942 dry runs and no mock delivery.
 
 Blockers:
-- None. E2 only, not a grant for any other device work.
+- E2 verdict pending review of one explicit safety refusal. No device work left or allowed.
 
-Last-updated: 2026-12-18T13:14:58-08:00
+Last-updated: 2026-12-18T13:16:26-08:00
 
 Summary:
-E2 GATE OK R257; ACK steering 13:14:37 for d527b172fe9 only.
-Apply only, not stock delivery. Separate FNUZ candidate next.
-E2 preflight and one-shot run; no retry or replacement.
-Merge-only pt/p13-cli; no retuning, substitutions or retries.
+E2 ABORT lane 1 row 137: unknown KFD ownership BEFORE bench. No retry.
+7 deliveries logged 7/7 controls OK. No verdict yet: frozen worker check.
+Steering please relay CPU replay request now. Evidence copied privately.
+No further GPU work. FNUZ candidate separate.
