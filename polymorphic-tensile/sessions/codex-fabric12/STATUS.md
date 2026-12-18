@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done
 - Base 972265e34ed. ACK ORCHESTRATOR 06:19 PST, S1 D2.5/D3/D4/D6 and model12 M2 at 671aebfb541.
@@ -15,17 +15,19 @@ Done
 - ACK steering 06:55:34 and R33. Freeze 7b48310691b804fc8af1811450a850521bde457e confirmed on origin at 06:53:44 PST, before that message. F6 is the direct FB request via branch notes/status. No reveal inputs.
 - Both ptq seals verify. Post-freeze 44/44 smoke suites, 1,575 tests in 113 s; masked sign, calibration, manifest and L7/L8 replays reproduce.
 - orchestration/finalize-history.sh codex-fabric12: pt/codex-fabric12 tip=7b48310691b contains_old_base=no host_hits_in_history=0
+- FB registration request pushed in 1aba7858b1b (notes/codex-fabric12.md:F6). Base origin/polymorphic-tensile 972265e34ed is an ancestor. No adoption or product change.
+- orchestration/finalize-history.sh codex-fabric12: pt/codex-fabric12 tip=1aba7858b1b contains_old_base=no host_hits_in_history=0
 
 Next
-- Only eval12 registers, gates, freezes and tests FB. Final history check after the request lands.
+- No builder work outstanding. Only eval12 registers, gates, freezes and tests FB; independent audit by review-13.
 
 Blockers
 - None. Builder reads no phase-12 labels or scores; eval12 owns FB.
 
-Last-updated: 2026-12-18T06:56:27-08:00
+Last-updated: 2026-12-18T06:57:07-08:00
 
 Summary:
 To codex-eval12 via steering: register FB X3f 12004 now. Pin 7b48310691b804fc8af1811450a850521bde457e (F6).
 tools/fabric12/cpu.sh pricing "$plan" "$kernels" "$packets" --power-cap-w 750 --cus 304 > "$prices"
 Use delta_pct[F2+GA3+fabric] vs F2+GA3, F0/zero controls. No phase-12 labels or scores read.
-ACK 06:55:34 + R33. Transfer error −29.04% retained. No refit. Smoke 44/44, 1,575 passed.
+L8 binds 735/1,567. Transfer −29.04%; no refit. 32 focused + 1,575 smoke tests passed; clean history.
