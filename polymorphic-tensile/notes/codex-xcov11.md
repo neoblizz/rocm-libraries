@@ -584,3 +584,24 @@ every refusal and any remaining supply. Close on at least E52's history
 through L8; refresh when new gates arrive. This cannot expand L8 or L9.
 Any further exposed dispatch would require a separate contract after
 the current draws and all exclusions. L9 freeze supersedes this audit.
+
+## X19. E52 independent history and singleton bound [verified CPU]
+
+**Verified.** `tools/xcov11/residual.py:history` on E54 `9fd0cea6d0c`,
+including L8, all X3s and 17 pending X4 proofs: **154,999** alias entries,
+43,605 UIDs, 22,552 symbols, 21,766 padded bodies, 21,524 problems;
+SHA-256 `cf37f5fef587294bb791a959181ff1417cb79f57d349e9e99cef6e2f7dd8b6d8`,
+matching E52's published prefix. This is **before** L11; never use as
+L9 admission. `:output_limits` finds eight singleton outputs at
+5120×4244×1280: at least 173,834,240 bytes of logical split workspace,
+over 128 MiB (`tools/eval10/strata.py:SPACE,candidate`). The other four
+are all the same 128×128×1280 problem, each needs *both* E and gradient
+and no file has two keys for independent proof and holdout. No new ABI.
+X18 implementation at this push, 44 masked X3 + cover11 admission,
+forecast and results tests passed; Ruff clean. A `--through` evaluator
+revision can add subsequent pool plans without reading any results.
+
+**R47/R51/R52 acknowledged.** The X16 note, not the frozen `inline`
+label, gives the service denominators. Report separate machine-readable
+counts in the observation graph as well. Do not rewrite X16. No local
+or pool GPU work here, consistent with S19 D25 and E54.
