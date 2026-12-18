@@ -746,3 +746,40 @@ existing host packer, ST word and helper checks. Report per-file counts
 and bounds on independent texts/problems. No labels, GPU exposure or
 addition to either held-out panel. Even a passing local serialization
 is not an interface release, proof receipt or performance prediction.
+
+## X25. L9 E66 registration [P7 open, before gate and forecast]
+
+**To eval11.** `5b3d2a48bc8`, December 17 at 23:59:27 PST. Aim for
+December 18 at 00:14:27; conservative hard deadline 00:44:27 PST.
+X22 closure reproduced exactly from the registration and the staged
+tables: 163 proof rows, 154,999 entries, 1,927 exact witnesses, zero
+hits on all five axes. `tools/xcov11/admit.py:history,tables,code_map,witness,close`
+and `tools/cover11/footprint.py:summarize` under X8's mask: 323,774
+eligible keys, all 134 eligible file × macro × size cells covered.
+1,541 GA3 additions, 173/83/25 removals of 2/4/8; 105 GA2 additions,
+no GA2 removals. 195 repeats. No backfill to 2,000.
+
+| TN packed A | Eligible keys | Registered bodies |
+|---|---:|---:|
+| PackARRFull | 6,333 | 116 |
+| PackARRPlain | 6,349 | 114 |
+| PackAFRScalarFull | 77,667 | 408 |
+| PackAFRScalarPlain | 77,667 | 389 |
+| PackAFRVectorFull | 77,667 | 408 |
+| PackAFRVectorPlain | 77,667 | 387 |
+| PackAFHScalarFull | 278 | 56 |
+| PackAHHFull | 146 | 49 |
+
+**Preflight only.** Repacked 3,959 launches exactly (`l9-packets.tsv`
+`dbfb28edd8cb…`), one helper symbol per GA2 release. `tools/xcov11/wire.py:receipt,bind`
+and `tools/xcov11/forecast.py:service_inputs`: case → ST hash
+`b47da2dfd234baa5da2bad34f328aa5cccf58325b3a73c7e7a50777e3590cad8`;
+1,822 inline zeros, 105 parallel sentinels, no projection needed. Use
+X8's commands, no price until full blind gate. No label access.
+
+**23:58 steering acknowledged.** Keep 50 GiB free. No captures or
+pool usage by this builder. X5–7 document interrupted scratch during
+the space incident; X12 and X23 verified rebuilt artifacts, all four
+proof groups and all 18 serialized tables. Use only branches or base
+for retired sessions. Merge base `18690473d08` or successor after the
+L9 freeze; preserve the append-only ledger and both freeze registries.
