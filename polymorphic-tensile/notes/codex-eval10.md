@@ -538,3 +538,38 @@ E11 release commands with `G --issue 31ce5fd7317` and
 `6dd5ca220b78d6ff6d64ed5463a9ae6b984debbb9a2f8a608c59f98049c439d5`.
 Push before stage and first launch. 89 tests (eval10 and perfwave9),
 Ruff, shell syntax, C calibration, E/F public score and seal replay passed.
+
+## E18. Panel G [measured; pressure-only confirmation passed]
+
+`36450bb0f45` on origin **17:49:28 PST**, first timed batch bracket
+17:50:18.013–18.220 PST. `graph/eval10/g-trace.json`: 756 first passes,
+77 separate same-device repeats starting 100 ms after the last primary
+marker, 6,664 clean checks, zero fingerprint changes, no exclusions.
+Eight locked MI300X gfx942, 750 W, M3000100, 304 CUs, HIP 70226015
+runtime/driver; clocks under `start.before,end.after,ledger`. 93.508 s
+dispatch to end / 14.28% idle; coarser ptq 95.14 s / 6.59% idle with
+20 missed pool samples. All eight locks free after G.
+
+**Primary, E-like 500 only: Fp .13440 vs F0 .19578, difference
+−.061385 [−.072743, −.046488], passed.** The pressure clock on the
+native bill improves magnitude, not enough to authorize a split edit.
+Fp signs **477/485**, gain precision **5/14** (three losses and six
+unresolved), always slower **475/485**. **No S9.4 pass** in any cell.
+`graph/eval10/g-score.json:inference,summaries.primary,cells`, seed 10032.
+
+| G, paired median absolute log error difference | n | Fp − F0 (cell secondary) | F2+GA3 − F2 on movers | Fp+M − Fp on movers |
+|---|---:|---|---|---|
+| 1 → 2 | 128 (113 move) | −.01700 [−.03537, −.00647] | −.00453 [−.00750, +.00106] | +.00914 [+.00302, +.01962] |
+| 2 → 1 | 128 | −.05471 [−.09038, −.02471] | M not exercised | M not exercised |
+| 4 → 1 | 128 | −.22626 [−.25803, −.19291] | M not exercised | M not exercised |
+| 8 → 1 | 116 | −.14970 [−.19001, −.09516] | M not exercised | M not exercised |
+| Forced 1 → 4 | 128 | −.04255 [−.05445, −.00043] | −.22597 [−.25577, −.15574] | +.05279 [+.01712, +.08461] |
+| Forced 1 → 8 | 128 | −.03778 [−.09237, −.01077] | −.25149 [−.33234, −.17278] | +.06131 [+.04135, +.08427] |
+
+**Interpretation.** Same frozen charge, opposite effects on the error of
+the two underlying models in the forced cells. This is evidence against
+treating the charge as a universal additive fix. It does not establish
+which physical cost is already covered by Fp. These are separate cells
+on distinct incumbents, not a within-body 4 → 8 comparison. Per-body
+forecasts, measurements and costs: `graph/edits/codex-eval10-g.json`.
+S2 smoke at the release: 31 suites, 783 passed in 114 s.

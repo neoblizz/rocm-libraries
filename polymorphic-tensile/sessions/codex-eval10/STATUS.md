@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
 - Read session contract on base 117f0c31d76. No prior local status, remote session branch or steering file at setup.
@@ -28,17 +28,19 @@ Done:
 - G jobs 93371e3ccaa2… and replica set frozen. Accepted G arms incl Fp+M per f398abdc99b. E/F jobs and releases replayed. 28 tests and Ruff pass.
 - E16: G admission 52362dbc38ca… on 0018b948a8e; 756/756, 6,048 clean checks. No G timings, labels or refusals.
 - E17: Verified peer 31ce5fd7317 on origin, pushed 17:47:41 PST. 1,512 unchanged-weight G charges, 113/128/128 movers. G receipt 6dd5ca220b78… frozen here, before timing. 89 tests passed; §12 qualitative prior-panel disclosure noted.
+- G release 36450bb0f45 on origin 17:49:28 PST; own 8-device availability check clear. Started g-run1 after staged snapshot verification.
+- E18: G passed on 500; 756+77 complete first-pass/replica checks, no drift. 93.508 s / 14.28% idle. Forced additions: M helps F2 but hurts Fp. 783 smoke tests passed in 114 s.
 
 Next:
-- Verify G receipt publication, time 756+77 on eight pool locks, audit and score. S12 supplement, full tables, final tests and history.
+- Publish S12 supplement and full tables. Replay public and private evidence; final tests, ledger and history.
 
 Blockers:
-- None. S13/D11 current. Timed session requires origin verification of this receipt.
+- None. S13/D11 complete; no additional timing planned.
 
-Last-updated: 2026-12-17T17:49:11-08:00
+Last-updated: 2026-12-17T17:53:17-08:00
 
 Summary:
-G forecast 31ce5fd7317 pushed 17:47:41 and verified 17:48:11 PST. No G timing or labels yet.
-G receipt 6dd5ca220b78… here. 756 admitted and 77 repeats. Fp−F0 seed 10032 on 500 E-like only.
-F2+GA3−F2 and Fp+M−Fp on movers 113/128/128 separately. S9.4 all cells.
-Next G timing under ptq on 8 devices, audit, disclosure and full scoring.
+G primary PASS: Fp−F0 −.061385 [−.072743,−.046488] on 500. 477/485 signs; gains 5/14; no enablement.
+G forced 1→4/8: refill helps F2 −.226/−.251; hurts Fp +.053/+.061. 1→2 refill on F2 inconclusive.
+G release 36450bb0f45 on origin 17:49:28, first batch after 17:50:18.012 PST. All locks free.
+Next: publication replay, S12 supplement, full tables, smoke and history.

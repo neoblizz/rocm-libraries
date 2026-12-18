@@ -1,0 +1,2585 @@
+{
+  "cells": {
+    "GA3/forced4": {
+      "always_slower": {
+        "gains": {
+          "calls": 0,
+          "losses": 0,
+          "precision": null,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "hits": 127,
+        "sign_accuracy": 0.9921875
+      },
+      "key_secondary": {
+        "changed": 128,
+        "composition": {
+          "contrast": "Fp+M minus Fp",
+          "difference": 0.05279123566185634,
+          "draws": 10000,
+          "interval95": [
+            0.017117093090406467,
+            0.08460982621212933
+          ],
+          "n": 128,
+          "seed": 10032,
+          "upper_below_zero": false
+        },
+        "population": 128,
+        "refill": {
+          "contrast": "F2+GA3 minus F2",
+          "difference": -0.22596547885599666,
+          "draws": 10000,
+          "interval95": [
+            -0.2557722911247259,
+            -0.1557352569737869
+          ],
+          "n": 128,
+          "seed": 10032,
+          "upper_below_zero": true
+        },
+        "status": "restricted, defined from predictions before labels"
+      },
+      "median_floor_pp": 2.412885563022386,
+      "median_observed_pct": 162.3323945605506,
+      "methods": {
+        "F0": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 1,
+            "losses": 1,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 126,
+          "median_abs_log_error": 0.236797149002643,
+          "median_predicted_pct": 219.33001370622827,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.984375,
+          "spearman": 0.9425700421168284
+        },
+        "F1": {
+          "above_two_floors": {
+            "calls": 8,
+            "losses": 8,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 8,
+            "losses": 8,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 119,
+          "median_abs_log_error": 0.6288298271319821,
+          "median_predicted_pct": 40.203537158128825,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9296875,
+          "spearman": 0.9182384178721844
+        },
+        "F2": {
+          "above_two_floors": {
+            "calls": 8,
+            "losses": 8,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 8,
+            "losses": 8,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 119,
+          "median_abs_log_error": 0.6318569377721008,
+          "median_predicted_pct": 36.4839449295463,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9296875,
+          "spearman": 0.9179294085332356
+        },
+        "F2+GA3": {
+          "above_two_floors": {
+            "calls": 7,
+            "losses": 7,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 7,
+            "losses": 7,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 120,
+          "median_abs_log_error": 0.4058914589161042,
+          "median_predicted_pct": 65.88735548822116,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9375,
+          "spearman": 0.9207963285112616
+        },
+        "Fp": {
+          "above_two_floors": {
+            "calls": 2,
+            "losses": 2,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 4,
+            "losses": 4,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 123,
+          "median_abs_log_error": 0.19424353687465662,
+          "median_predicted_pct": 219.33001370622827,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9609375,
+          "spearman": 0.9476915857901483
+        },
+        "Fp+M": {
+          "above_two_floors": {
+            "calls": 2,
+            "losses": 2,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 2,
+            "losses": 2,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 125,
+          "median_abs_log_error": 0.24703477253651296,
+          "median_predicted_pct": 256.76864537126846,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9765625,
+          "spearman": 0.9462895989745468
+        },
+        "ext": {
+          "above_two_floors": {
+            "calls": 1,
+            "losses": 1,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 1,
+            "losses": 1,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 126,
+          "median_abs_log_error": 0.237805716598055,
+          "median_predicted_pct": 228.62013970117013,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.984375,
+          "spearman": 0.9398347372276138
+        },
+        "stock": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 0.9644112787656773,
+          "median_predicted_pct": 0.0,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        },
+        "zero": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 0.9644112787656773,
+          "median_predicted_pct": 0.0,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        }
+      },
+      "n": 128,
+      "population": "forced secondary",
+      "primary_contrast": {
+        "contrast": "Fp minus F0",
+        "difference": -0.04255361212798639,
+        "draws": 10000,
+        "interval95": [
+          -0.05445492567624049,
+          -0.00042826423244268774
+        ],
+        "n": 128,
+        "seed": 10032,
+        "upper_below_zero": true
+      },
+      "resolved": 128
+    },
+    "GA3/forced8": {
+      "always_slower": {
+        "gains": {
+          "calls": 0,
+          "losses": 0,
+          "precision": null,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "hits": 128,
+        "sign_accuracy": 1.0
+      },
+      "key_secondary": {
+        "changed": 128,
+        "composition": {
+          "contrast": "Fp+M minus Fp",
+          "difference": 0.06130642091184435,
+          "draws": 10000,
+          "interval95": [
+            0.04135382775769558,
+            0.08427212702702733
+          ],
+          "n": 128,
+          "seed": 10032,
+          "upper_below_zero": false
+        },
+        "population": 128,
+        "refill": {
+          "contrast": "F2+GA3 minus F2",
+          "difference": -0.25148928196116427,
+          "draws": 10000,
+          "interval95": [
+            -0.3323430773044772,
+            -0.17277814330653707
+          ],
+          "n": 128,
+          "seed": 10032,
+          "upper_below_zero": true
+        },
+        "status": "restricted, defined from predictions before labels"
+      },
+      "median_floor_pp": 3.1945770394730366,
+      "median_observed_pct": 191.70919403217505,
+      "methods": {
+        "F0": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 128,
+          "median_abs_log_error": 0.770894999888366,
+          "median_predicted_pct": 526.2941831702396,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.8873374839772935
+        },
+        "F1": {
+          "above_two_floors": {
+            "calls": 12,
+            "losses": 12,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 13,
+            "losses": 13,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 115,
+          "median_abs_log_error": 0.6799957114510587,
+          "median_predicted_pct": 45.58448271225744,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.8984375,
+          "spearman": 0.8467027559055117
+        },
+        "F2": {
+          "above_two_floors": {
+            "calls": 9,
+            "losses": 9,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 9,
+            "losses": 9,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 119,
+          "median_abs_log_error": 0.6774206331948771,
+          "median_predicted_pct": 44.98249296023657,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9296875,
+          "spearman": 0.8469144845266434
+        },
+        "F2+GA3": {
+          "above_two_floors": {
+            "calls": 8,
+            "losses": 8,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 8,
+            "losses": 8,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 120,
+          "median_abs_log_error": 0.42593135123371284,
+          "median_predicted_pct": 84.96272736331562,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9375,
+          "spearman": 0.8345770005493498
+        },
+        "Fp": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 128,
+          "median_abs_log_error": 0.7331128306435382,
+          "median_predicted_pct": 512.6672665636336,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.8758698040651894
+        },
+        "Fp+M": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 128,
+          "median_abs_log_error": 0.7944192515553825,
+          "median_predicted_pct": 554.7327664375807,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.8691917689067935
+        },
+        "ext": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 128,
+          "median_abs_log_error": 0.7899496515591935,
+          "median_predicted_pct": 529.8363067910697,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.8887852499542207
+        },
+        "stock": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 1.0705811371595308,
+          "median_predicted_pct": 0.0,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        },
+        "zero": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 1.0705811371595308,
+          "median_predicted_pct": 0.0,
+          "resolved": 128,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        }
+      },
+      "n": 128,
+      "population": "forced secondary",
+      "primary_contrast": {
+        "contrast": "Fp minus F0",
+        "difference": -0.0377821692448278,
+        "draws": 10000,
+        "interval95": [
+          -0.09237250786790435,
+          -0.010769328527311401
+        ],
+        "n": 128,
+        "seed": 10032,
+        "upper_below_zero": true
+      },
+      "resolved": 128
+    },
+    "GA3/g1": {
+      "always_slower": {
+        "gains": {
+          "calls": 0,
+          "losses": 0,
+          "precision": null,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "hits": 119,
+        "sign_accuracy": 0.9834710743801653
+      },
+      "key_secondary": {
+        "changed": 113,
+        "composition": {
+          "contrast": "Fp+M minus Fp",
+          "difference": 0.009140695875112584,
+          "draws": 10000,
+          "interval95": [
+            0.0030188329557004484,
+            0.019623387920583765
+          ],
+          "n": 113,
+          "seed": 10032,
+          "upper_below_zero": false
+        },
+        "population": 128,
+        "refill": {
+          "contrast": "F2+GA3 minus F2",
+          "difference": -0.0045305492729793215,
+          "draws": 10000,
+          "interval95": [
+            -0.007496363518594437,
+            0.0010594905214689684
+          ],
+          "n": 113,
+          "seed": 10032,
+          "upper_below_zero": false
+        },
+        "status": "restricted, defined from predictions before labels"
+      },
+      "median_floor_pp": 1.1970277525297686,
+      "median_observed_pct": 10.28706231397135,
+      "methods": {
+        "F0": {
+          "above_two_floors": {
+            "calls": 5,
+            "losses": 0,
+            "precision": 0.2,
+            "unresolved": 4,
+            "wins": 1
+          },
+          "gains": {
+            "calls": 5,
+            "losses": 0,
+            "precision": 0.2,
+            "unresolved": 4,
+            "wins": 1
+          },
+          "hits": 120,
+          "median_abs_log_error": 0.12645776948707713,
+          "median_predicted_pct": 29.72577900619764,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9917355371900827,
+          "spearman": 0.7343263596410914
+        },
+        "F1": {
+          "above_two_floors": {
+            "calls": 8,
+            "losses": 2,
+            "precision": 0.125,
+            "unresolved": 5,
+            "wins": 1
+          },
+          "gains": {
+            "calls": 8,
+            "losses": 2,
+            "precision": 0.125,
+            "unresolved": 5,
+            "wins": 1
+          },
+          "hits": 118,
+          "median_abs_log_error": 0.053768992561134696,
+          "median_predicted_pct": 5.3724547065197,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9752066115702479,
+          "spearman": 0.6433975004577916
+        },
+        "F2": {
+          "above_two_floors": {
+            "calls": 9,
+            "losses": 2,
+            "precision": 0.2222222222222222,
+            "unresolved": 5,
+            "wins": 2
+          },
+          "gains": {
+            "calls": 10,
+            "losses": 2,
+            "precision": 0.2,
+            "unresolved": 6,
+            "wins": 2
+          },
+          "hits": 119,
+          "median_abs_log_error": 0.044494659310950445,
+          "median_predicted_pct": 6.96239962323566,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9834710743801653,
+          "spearman": 0.6121188884819629
+        },
+        "F2+GA3": {
+          "above_two_floors": {
+            "calls": 9,
+            "losses": 2,
+            "precision": 0.2222222222222222,
+            "unresolved": 5,
+            "wins": 2
+          },
+          "gains": {
+            "calls": 10,
+            "losses": 2,
+            "precision": 0.2,
+            "unresolved": 6,
+            "wins": 2
+          },
+          "hits": 119,
+          "median_abs_log_error": 0.04249394288564474,
+          "median_predicted_pct": 7.953308104409474,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9834710743801653,
+          "spearman": 0.6327195110785571
+        },
+        "Fp": {
+          "above_two_floors": {
+            "calls": 6,
+            "losses": 0,
+            "precision": 0.3333333333333333,
+            "unresolved": 4,
+            "wins": 2
+          },
+          "gains": {
+            "calls": 6,
+            "losses": 0,
+            "precision": 0.3333333333333333,
+            "unresolved": 4,
+            "wins": 2
+          },
+          "hits": 121,
+          "median_abs_log_error": 0.10946152066358567,
+          "median_predicted_pct": 24.749728949942373,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.8041338582677164
+        },
+        "Fp+M": {
+          "above_two_floors": {
+            "calls": 6,
+            "losses": 0,
+            "precision": 0.3333333333333333,
+            "unresolved": 4,
+            "wins": 2
+          },
+          "gains": {
+            "calls": 6,
+            "losses": 0,
+            "precision": 0.3333333333333333,
+            "unresolved": 4,
+            "wins": 2
+          },
+          "hits": 121,
+          "median_abs_log_error": 0.12080505215182906,
+          "median_predicted_pct": 25.663752254282347,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.8171809192455594
+        },
+        "ext": {
+          "above_two_floors": {
+            "calls": 4,
+            "losses": 0,
+            "precision": 0.25,
+            "unresolved": 3,
+            "wins": 1
+          },
+          "gains": {
+            "calls": 5,
+            "losses": 0,
+            "precision": 0.2,
+            "unresolved": 4,
+            "wins": 1
+          },
+          "hits": 120,
+          "median_abs_log_error": 0.12091326637610789,
+          "median_predicted_pct": 29.533403839821148,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9917355371900827,
+          "spearman": 0.7081750137337484
+        },
+        "stock": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 0.0979162619476815,
+          "median_predicted_pct": 0.0,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        },
+        "zero": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 0.0979162619476815,
+          "median_predicted_pct": 0.0,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        }
+      },
+      "n": 128,
+      "population": "primary component",
+      "primary_contrast": {
+        "contrast": "Fp minus F0",
+        "difference": -0.01699624882349146,
+        "draws": 10000,
+        "interval95": [
+          -0.03537369492318422,
+          -0.0064723807676444235
+        ],
+        "n": 128,
+        "seed": 10032,
+        "upper_below_zero": true
+      },
+      "resolved": 121
+    },
+    "GA3/g2": {
+      "always_slower": {
+        "gains": {
+          "calls": 0,
+          "losses": 0,
+          "precision": null,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "hits": 113,
+        "sign_accuracy": 0.9338842975206612
+      },
+      "key_secondary": {
+        "changed": 0,
+        "composition": {
+          "contrast": "Fp+M minus Fp",
+          "difference": null,
+          "draws": 0,
+          "interval95": null,
+          "n": 0,
+          "seed": 10032,
+          "upper_below_zero": null
+        },
+        "population": 128,
+        "refill": {
+          "contrast": "F2+GA3 minus F2",
+          "difference": null,
+          "draws": 0,
+          "interval95": null,
+          "n": 0,
+          "seed": 10032,
+          "upper_below_zero": null
+        },
+        "status": "M not exercised (0 by construction)"
+      },
+      "median_floor_pp": 1.5413201670351522,
+      "median_observed_pct": 34.184362959493455,
+      "methods": {
+        "F0": {
+          "above_two_floors": {
+            "calls": 4,
+            "losses": 2,
+            "precision": 0.25,
+            "unresolved": 1,
+            "wins": 1
+          },
+          "gains": {
+            "calls": 5,
+            "losses": 3,
+            "precision": 0.2,
+            "unresolved": 1,
+            "wins": 1
+          },
+          "hits": 111,
+          "median_abs_log_error": 0.1351318830078208,
+          "median_predicted_pct": 60.539087395958965,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9173553719008265,
+          "spearman": 0.7937517077805627
+        },
+        "F1": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 113,
+          "median_abs_log_error": 0.21912137896958245,
+          "median_predicted_pct": 74.86068288605642,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9338842975206612,
+          "spearman": 0.7851223235254606
+        },
+        "F2": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 113,
+          "median_abs_log_error": 0.10966644819632088,
+          "median_predicted_pct": 50.30878398033157,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9338842975206612,
+          "spearman": 0.7520486174693279
+        },
+        "F2+GA3": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 113,
+          "median_abs_log_error": 0.10966644819632088,
+          "median_predicted_pct": 50.30878398033157,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9338842975206612,
+          "spearman": 0.7520486174693279
+        },
+        "Fp": {
+          "above_two_floors": {
+            "calls": 4,
+            "losses": 2,
+            "precision": 0.25,
+            "unresolved": 1,
+            "wins": 1
+          },
+          "gains": {
+            "calls": 6,
+            "losses": 2,
+            "precision": 0.5,
+            "unresolved": 1,
+            "wins": 3
+          },
+          "hits": 114,
+          "median_abs_log_error": 0.08041921655827977,
+          "median_predicted_pct": 40.582667145875405,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9421487603305785,
+          "spearman": 0.7753444881889764
+        },
+        "Fp+M": {
+          "above_two_floors": {
+            "calls": 4,
+            "losses": 2,
+            "precision": 0.25,
+            "unresolved": 1,
+            "wins": 1
+          },
+          "gains": {
+            "calls": 6,
+            "losses": 2,
+            "precision": 0.5,
+            "unresolved": 1,
+            "wins": 3
+          },
+          "hits": 114,
+          "median_abs_log_error": 0.08041921655827977,
+          "median_predicted_pct": 40.582667145875405,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9421487603305785,
+          "spearman": 0.7753444881889764
+        },
+        "ext": {
+          "above_two_floors": {
+            "calls": 5,
+            "losses": 3,
+            "precision": 0.2,
+            "unresolved": 1,
+            "wins": 1
+          },
+          "gains": {
+            "calls": 5,
+            "losses": 3,
+            "precision": 0.2,
+            "unresolved": 1,
+            "wins": 1
+          },
+          "hits": 111,
+          "median_abs_log_error": 0.1773507595517113,
+          "median_predicted_pct": 68.80360887995332,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9173553719008265,
+          "spearman": 0.761008115799333
+        },
+        "stock": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 0.29404432729985797,
+          "median_predicted_pct": 0.0,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        },
+        "zero": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 0.29404432729985797,
+          "median_predicted_pct": 0.0,
+          "resolved": 121,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        }
+      },
+      "n": 128,
+      "population": "primary component",
+      "primary_contrast": {
+        "contrast": "Fp minus F0",
+        "difference": -0.054712666449541036,
+        "draws": 10000,
+        "interval95": [
+          -0.09038394042435272,
+          -0.024708933107425668
+        ],
+        "n": 128,
+        "seed": 10032,
+        "upper_below_zero": true
+      },
+      "resolved": 121
+    },
+    "GA3/g4": {
+      "always_slower": {
+        "gains": {
+          "calls": 0,
+          "losses": 0,
+          "precision": null,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "hits": 127,
+        "sign_accuracy": 1.0
+      },
+      "key_secondary": {
+        "changed": 0,
+        "composition": {
+          "contrast": "Fp+M minus Fp",
+          "difference": null,
+          "draws": 0,
+          "interval95": null,
+          "n": 0,
+          "seed": 10032,
+          "upper_below_zero": null
+        },
+        "population": 128,
+        "refill": {
+          "contrast": "F2+GA3 minus F2",
+          "difference": null,
+          "draws": 0,
+          "interval95": null,
+          "n": 0,
+          "seed": 10032,
+          "upper_below_zero": null
+        },
+        "status": "M not exercised (0 by construction)"
+      },
+      "median_floor_pp": 1.7594494552201203,
+      "median_observed_pct": 102.0150354154699,
+      "methods": {
+        "F0": {
+          "above_two_floors": {
+            "calls": 1,
+            "losses": 0,
+            "precision": 0.0,
+            "unresolved": 1,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 1,
+            "losses": 0,
+            "precision": 0.0,
+            "unresolved": 1,
+            "wins": 0
+          },
+          "hits": 127,
+          "median_abs_log_error": 0.414810971730317,
+          "median_predicted_pct": 222.9323731981187,
+          "resolved": 127,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.6481146084609493
+        },
+        "F1": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 127,
+          "median_abs_log_error": 0.4987858031109726,
+          "median_predicted_pct": 250.94904540786752,
+          "resolved": 127,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.5830393444429206
+        },
+        "F2": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 127,
+          "median_abs_log_error": 0.2631858827631364,
+          "median_predicted_pct": 159.4150577217327,
+          "resolved": 127,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.6620067295367149
+        },
+        "F2+GA3": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 127,
+          "median_abs_log_error": 0.2631858827631364,
+          "median_predicted_pct": 159.4150577217327,
+          "resolved": 127,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.6620067295367149
+        },
+        "Fp": {
+          "above_two_floors": {
+            "calls": 1,
+            "losses": 0,
+            "precision": 0.0,
+            "unresolved": 1,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 1,
+            "losses": 0,
+            "precision": 0.0,
+            "unresolved": 1,
+            "wins": 0
+          },
+          "hits": 127,
+          "median_abs_log_error": 0.18855275328359877,
+          "median_predicted_pct": 143.73899283400266,
+          "resolved": 127,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.7164038179820544
+        },
+        "Fp+M": {
+          "above_two_floors": {
+            "calls": 1,
+            "losses": 0,
+            "precision": 0.0,
+            "unresolved": 1,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 1,
+            "losses": 0,
+            "precision": 0.0,
+            "unresolved": 1,
+            "wins": 0
+          },
+          "hits": 127,
+          "median_abs_log_error": 0.18855275328359877,
+          "median_predicted_pct": 143.73899283400266,
+          "resolved": 127,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.7164038179820544
+        },
+        "ext": {
+          "above_two_floors": {
+            "calls": 1,
+            "losses": 0,
+            "precision": 0.0,
+            "unresolved": 1,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 1,
+            "losses": 0,
+            "precision": 0.0,
+            "unresolved": 1,
+            "wins": 0
+          },
+          "hits": 127,
+          "median_abs_log_error": 0.46952051950347,
+          "median_predicted_pct": 242.8183162854378,
+          "resolved": 127,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.6095169426324579
+        },
+        "stock": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 0.7031718325048123,
+          "median_predicted_pct": 0.0,
+          "resolved": 127,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        },
+        "zero": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 0.7031718325048123,
+          "median_predicted_pct": 0.0,
+          "resolved": 127,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        }
+      },
+      "n": 128,
+      "population": "primary component",
+      "primary_contrast": {
+        "contrast": "Fp minus F0",
+        "difference": -0.22625821844671823,
+        "draws": 10000,
+        "interval95": [
+          -0.2580259696578823,
+          -0.1929070964767883
+        ],
+        "n": 128,
+        "seed": 10032,
+        "upper_below_zero": true
+      },
+      "resolved": 127
+    },
+    "GA3/g8": {
+      "always_slower": {
+        "gains": {
+          "calls": 0,
+          "losses": 0,
+          "precision": null,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "hits": 116,
+        "sign_accuracy": 1.0
+      },
+      "key_secondary": {
+        "changed": 0,
+        "composition": {
+          "contrast": "Fp+M minus Fp",
+          "difference": null,
+          "draws": 0,
+          "interval95": null,
+          "n": 0,
+          "seed": 10032,
+          "upper_below_zero": null
+        },
+        "population": 116,
+        "refill": {
+          "contrast": "F2+GA3 minus F2",
+          "difference": null,
+          "draws": 0,
+          "interval95": null,
+          "n": 0,
+          "seed": 10032,
+          "upper_below_zero": null
+        },
+        "status": "M not exercised (0 by construction)"
+      },
+      "median_floor_pp": 3.041609974714717,
+      "median_observed_pct": 298.65591724933097,
+      "methods": {
+        "F0": {
+          "above_two_floors": {
+            "calls": 1,
+            "losses": 1,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 1,
+            "losses": 1,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 115,
+          "median_abs_log_error": 0.36471641570167057,
+          "median_predicted_pct": 482.3067905492763,
+          "resolved": 116,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9913793103448276,
+          "spearman": 0.3934586301441065
+        },
+        "F1": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 116,
+          "median_abs_log_error": 0.5219296018488218,
+          "median_predicted_pct": 585.8901433043718,
+          "resolved": 116,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.3391548039651554
+        },
+        "F2": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 116,
+          "median_abs_log_error": 0.401541006368455,
+          "median_predicted_pct": 525.0042912217839,
+          "resolved": 116,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.6327156281786729
+        },
+        "F2+GA3": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 116,
+          "median_abs_log_error": 0.401541006368455,
+          "median_predicted_pct": 525.0042912217839,
+          "resolved": 116,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.6327156281786729
+        },
+        "Fp": {
+          "above_two_floors": {
+            "calls": 1,
+            "losses": 1,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 1,
+            "losses": 1,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 115,
+          "median_abs_log_error": 0.21501932985975747,
+          "median_predicted_pct": 390.58271001218236,
+          "resolved": 116,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9913793103448276,
+          "spearman": 0.5464201484270819
+        },
+        "Fp+M": {
+          "above_two_floors": {
+            "calls": 1,
+            "losses": 1,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 1,
+            "losses": 1,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 115,
+          "median_abs_log_error": 0.21501932985975747,
+          "median_predicted_pct": 390.58271001218236,
+          "resolved": 116,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9913793103448276,
+          "spearman": 0.5464201484270819
+        },
+        "ext": {
+          "above_two_floors": {
+            "calls": 1,
+            "losses": 1,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 1,
+            "losses": 1,
+            "precision": 0.0,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 115,
+          "median_abs_log_error": 0.4048842427777115,
+          "median_predicted_pct": 494.0720698094912,
+          "resolved": 116,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9913793103448276,
+          "spearman": 0.3611977134448457
+        },
+        "stock": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 1.382927177310187,
+          "median_predicted_pct": 0.0,
+          "resolved": 116,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        },
+        "zero": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 1.382927177310187,
+          "median_predicted_pct": 0.0,
+          "resolved": 116,
+          "s94": {
+            "held_out_cell": true,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        }
+      },
+      "n": 116,
+      "population": "primary component",
+      "primary_contrast": {
+        "contrast": "Fp minus F0",
+        "difference": -0.1496970858419131,
+        "draws": 10000,
+        "interval95": [
+          -0.19001174091947737,
+          -0.09516368740096103
+        ],
+        "n": 116,
+        "seed": 10032,
+        "upper_below_zero": true
+      },
+      "resolved": 116
+    }
+  },
+  "contrasts": {
+    "F1 minus F0": {
+      "difference": 0.10228478229700724,
+      "interval95": [
+        0.08358504131731297,
+        0.12254390453737861
+      ]
+    },
+    "F2 minus F0": {
+      "difference": 0.011401327292194535,
+      "interval95": [
+        -0.011087258473507701,
+        0.02929678403584154
+      ]
+    },
+    "F2 minus F1": {
+      "difference": -0.09088345500481271,
+      "interval95": [
+        -0.11150641974935661,
+        -0.07163861795250577
+      ]
+    },
+    "F2 minus Fp": {
+      "difference": 0.07278625964952387,
+      "interval95": [
+        0.05078736610124146,
+        0.08461505323736825
+      ]
+    },
+    "F2+GA3 minus F0": {
+      "difference": 0.010084363440659189,
+      "interval95": [
+        -0.013776708306314282,
+        0.02747666638144028
+      ]
+    },
+    "F2+GA3 minus F2": {
+      "difference": -0.0013169638515353466,
+      "interval95": [
+        -0.010062661999631184,
+        0.0010915586984113212
+      ]
+    },
+    "Fp minus F0": {
+      "difference": -0.061384932357329336,
+      "interval95": [
+        -0.07274296994244284,
+        -0.046487591152894026
+      ]
+    },
+    "Fp+M minus F0": {
+      "difference": -0.0548567321149655,
+      "interval95": [
+        -0.06777694078078168,
+        -0.041174613150004764
+      ]
+    },
+    "Fp+M minus Fp": {
+      "difference": 0.006528200242363835,
+      "interval95": [
+        0.0011892567660020392,
+        0.009745494495292134
+      ]
+    },
+    "ext minus F0": {
+      "difference": 0.0279470882296593,
+      "interval95": [
+        0.010304220391046892,
+        0.042990565293529
+      ]
+    },
+    "stock minus F0": {
+      "difference": 0.20117173456078166,
+      "interval95": [
+        0.15691247997963118,
+        0.3544962468961549
+      ]
+    },
+    "zero minus F0": {
+      "difference": 0.20117173456078166,
+      "interval95": [
+        0.15691247997963118,
+        0.3544962468961549
+      ]
+    }
+  },
+  "exposed": false,
+  "inference": {
+    "contrast": "Fp minus F0",
+    "difference": -0.061384932357329336,
+    "draws": 10000,
+    "interval95": [
+      -0.07274296994244284,
+      -0.046487591152894026
+    ],
+    "metric": "difference of median absolute log errors; first pass in plan order",
+    "n": 500,
+    "seed": 10032,
+    "upper_below_zero": true
+  },
+  "key_secondary": {
+    "changed": 113,
+    "composition": {
+      "contrast": "Fp+M minus Fp",
+      "difference": 0.009140695875112584,
+      "draws": 10000,
+      "interval95": [
+        0.0030188329557004484,
+        0.019623387920583765
+      ],
+      "n": 113,
+      "seed": 10032,
+      "upper_below_zero": false
+    },
+    "population": 500,
+    "refill": {
+      "contrast": "F2+GA3 minus F2",
+      "difference": -0.0045305492729793215,
+      "draws": 10000,
+      "interval95": [
+        -0.007496363518594437,
+        0.0010594905214689684
+      ],
+      "n": 113,
+      "seed": 10032,
+      "upper_below_zero": false
+    },
+    "status": "restricted, defined from predictions before labels"
+  },
+  "methods": [
+    "stock",
+    "ext",
+    "F0",
+    "Fp",
+    "F1",
+    "F2",
+    "F2+GA3",
+    "Fp+M",
+    "zero"
+  ],
+  "noise": {
+    "below_three": 13,
+    "below_three_resolved": 0,
+    "drift_resolved": 747,
+    "median_drift_pct": 0.7074726785404709,
+    "median_within_sd_pp": 4.077901009026384,
+    "mirror_resolved": 747,
+    "p90_drift_pct": 2.53649441347056,
+    "replicated": 77
+  },
+  "panel": "G",
+  "population": "500 E-like rows only; forced4 and forced8 separate; drift from all 77 repeats",
+  "schema": "eval10/score/1",
+  "source": {
+    "commit": "36450bb0f45a2b247ee3892349385d02575aaaf4",
+    "first_pass_observations": 756,
+    "forecast_commit": "31ce5fd73170eb2ec21ff6cf49c31b7e9010411b",
+    "forecast_sha256": "edb5d0781151b9bc6965523bcb6106be5f191e1f76151d54e713e4288efbf02a",
+    "labels_sha256": "11bc2cb7e45145f1c4aac908f30479f863735254f137e61f88987c9c9d168cdc",
+    "ledger_events": 91,
+    "pattern_check_changes": 0,
+    "primary_observations": 500,
+    "release_sha256": "6dd5ca220b78d6ff6d64ed5463a9ae6b984debbb9a2f8a608c59f98049c439d5",
+    "trace_sha256": "f3c1440ab4ad10798d64c623022720bc0193a5eb0c0882c0ec0ce9040abaac4a"
+  },
+  "summaries": {
+    "new_macro": {
+      "always_slower": {
+        "gains": {
+          "calls": 0,
+          "losses": 0,
+          "precision": null,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "hits": 35,
+        "sign_accuracy": 1.0
+      },
+      "median_floor_pp": 1.6595393934900526,
+      "median_observed_pct": 29.729782601879062,
+      "methods": {
+        "F0": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 35,
+          "median_abs_log_error": 0.08913280208953706,
+          "median_predicted_pct": 72.15738287901027,
+          "resolved": 35,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.9181467181467183
+        },
+        "F1": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 35,
+          "median_abs_log_error": 0.11276153443731865,
+          "median_predicted_pct": 99.02739253108672,
+          "resolved": 35,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.9250965250965252
+        },
+        "F2": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 35,
+          "median_abs_log_error": 0.11276153443731865,
+          "median_predicted_pct": 99.02739253108672,
+          "resolved": 35,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.9250965250965252
+        },
+        "F2+GA3": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 35,
+          "median_abs_log_error": 0.11276153443731865,
+          "median_predicted_pct": 99.02739253108672,
+          "resolved": 35,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.9271557271557272
+        },
+        "Fp": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 35,
+          "median_abs_log_error": 0.08913280208953706,
+          "median_predicted_pct": 72.15738287901027,
+          "resolved": 35,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.9181467181467183
+        },
+        "Fp+M": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 35,
+          "median_abs_log_error": 0.08913280208953706,
+          "median_predicted_pct": 72.15738287901027,
+          "resolved": 35,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.9178893178893179
+        },
+        "ext": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 35,
+          "median_abs_log_error": 0.08836420256458724,
+          "median_predicted_pct": 74.45808512336454,
+          "resolved": 35,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 1.0,
+          "spearman": 0.9034749034749034
+        },
+        "stock": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 0.26001552327601096,
+          "median_predicted_pct": 0.0,
+          "resolved": 35,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        },
+        "zero": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 0.26001552327601096,
+          "median_predicted_pct": 0.0,
+          "resolved": 35,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        }
+      },
+      "n": 36,
+      "resolved": 35
+    },
+    "primary": {
+      "always_slower": {
+        "gains": {
+          "calls": 0,
+          "losses": 0,
+          "precision": null,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "hits": 475,
+        "sign_accuracy": 0.979381443298969
+      },
+      "median_floor_pp": 1.8570411901859518,
+      "median_observed_pct": 48.728541233060724,
+      "methods": {
+        "F0": {
+          "above_two_floors": {
+            "calls": 11,
+            "losses": 3,
+            "precision": 0.18181818181818182,
+            "unresolved": 6,
+            "wins": 2
+          },
+          "gains": {
+            "calls": 12,
+            "losses": 4,
+            "precision": 0.16666666666666666,
+            "unresolved": 6,
+            "wins": 2
+          },
+          "hits": 473,
+          "median_abs_log_error": 0.195780649647646,
+          "median_predicted_pct": 74.34695341823411,
+          "resolved": 485,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9752577319587629,
+          "spearman": 0.9507933412685728
+        },
+        "F1": {
+          "above_two_floors": {
+            "calls": 8,
+            "losses": 2,
+            "precision": 0.125,
+            "unresolved": 5,
+            "wins": 1
+          },
+          "gains": {
+            "calls": 8,
+            "losses": 2,
+            "precision": 0.125,
+            "unresolved": 5,
+            "wins": 1
+          },
+          "hits": 474,
+          "median_abs_log_error": 0.29806543194465324,
+          "median_predicted_pct": 85.14782891655938,
+          "resolved": 485,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.977319587628866,
+          "spearman": 0.9380677208390168
+        },
+        "F2": {
+          "above_two_floors": {
+            "calls": 9,
+            "losses": 2,
+            "precision": 0.2222222222222222,
+            "unresolved": 5,
+            "wins": 2
+          },
+          "gains": {
+            "calls": 10,
+            "losses": 2,
+            "precision": 0.2,
+            "unresolved": 6,
+            "wins": 2
+          },
+          "hits": 475,
+          "median_abs_log_error": 0.20718197693984053,
+          "median_predicted_pct": 79.92094092504317,
+          "resolved": 485,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.979381443298969,
+          "spearman": 0.942010222649136
+        },
+        "F2+GA3": {
+          "above_two_floors": {
+            "calls": 9,
+            "losses": 2,
+            "precision": 0.2222222222222222,
+            "unresolved": 5,
+            "wins": 2
+          },
+          "gains": {
+            "calls": 10,
+            "losses": 2,
+            "precision": 0.2,
+            "unresolved": 6,
+            "wins": 2
+          },
+          "hits": 475,
+          "median_abs_log_error": 0.20586501308830518,
+          "median_predicted_pct": 79.92094092504317,
+          "resolved": 485,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.979381443298969,
+          "spearman": 0.9482101195975214
+        },
+        "Fp": {
+          "above_two_floors": {
+            "calls": 12,
+            "losses": 3,
+            "precision": 0.25,
+            "unresolved": 6,
+            "wins": 3
+          },
+          "gains": {
+            "calls": 14,
+            "losses": 3,
+            "precision": 0.35714285714285715,
+            "unresolved": 6,
+            "wins": 5
+          },
+          "hits": 477,
+          "median_abs_log_error": 0.13439571729031666,
+          "median_predicted_pct": 64.69315054929623,
+          "resolved": 485,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9835051546391752,
+          "spearman": 0.9539886708504117
+        },
+        "Fp+M": {
+          "above_two_floors": {
+            "calls": 12,
+            "losses": 3,
+            "precision": 0.25,
+            "unresolved": 6,
+            "wins": 3
+          },
+          "gains": {
+            "calls": 14,
+            "losses": 3,
+            "precision": 0.35714285714285715,
+            "unresolved": 6,
+            "wins": 5
+          },
+          "hits": 477,
+          "median_abs_log_error": 0.1409239175326805,
+          "median_predicted_pct": 64.77561270963861,
+          "resolved": 485,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9835051546391752,
+          "spearman": 0.9538473582817699
+        },
+        "ext": {
+          "above_two_floors": {
+            "calls": 11,
+            "losses": 4,
+            "precision": 0.18181818181818182,
+            "unresolved": 5,
+            "wins": 2
+          },
+          "gains": {
+            "calls": 12,
+            "losses": 4,
+            "precision": 0.16666666666666666,
+            "unresolved": 6,
+            "wins": 2
+          },
+          "hits": 473,
+          "median_abs_log_error": 0.2237277378773053,
+          "median_predicted_pct": 79.65091530539075,
+          "resolved": 485,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.9752577319587629,
+          "spearman": 0.946299850755392
+        },
+        "stock": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 0.39695238420842766,
+          "median_predicted_pct": 0.0,
+          "resolved": 485,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        },
+        "zero": {
+          "above_two_floors": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 0,
+          "median_abs_log_error": 0.39695238420842766,
+          "median_predicted_pct": 0.0,
+          "resolved": 485,
+          "s94": {
+            "held_out_cell": false,
+            "passed": false,
+            "precision_support": false,
+            "qualified": []
+          },
+          "sign_accuracy": 0.0,
+          "spearman": null
+        }
+      },
+      "n": 500,
+      "resolved": 485
+    }
+  },
+  "timing": {
+    "first_batch_bracket": [
+      "2026-12-17T17:50:18.013-08:00",
+      "2026-12-17T17:50:18.220-08:00"
+    ],
+    "idle_pct": 14.27984665936473,
+    "including_locks_idle_pct": 16.65335463258786,
+    "including_locks_s": 96.95600008964539,
+    "mean_busy_pct": 46.61596385542169,
+    "ptq": "suite time 95.14s; GPU idle 6.59% (0:13.6% 1:2.8% 2:4.9% 3:4.9% 4:6.1% 5:6.1% 6:5.0% 7:9.2%)",
+    "suite_s": 93.50800013542175
+  }
+}
