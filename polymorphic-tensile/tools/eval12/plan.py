@@ -72,6 +72,15 @@ def materials(group, previous, selection=None):
                     d27={})
     releases, kernels = {}, {}
     for extension in EXTENSIONS[group]:
+        if proof.get('C20'):
+            from sweep12p.x3eq import supply
+            offer, digest = supply()
+            require(extension == 'x3s' and proof['supply'] == digest, 'wrong C20 carrier')
+            evidence['d27'][extension] = digest
+            for row in rows:
+                releases[row['release']] = offer['releases'][row['release']]
+                kernels[row['uid']] = offer['kernels'][row['uid']]
+            continue
         if extension in ('x4e', 'x4p'):
             from sweep12p.equality import supply
             offer = supply(extension)
@@ -176,7 +185,11 @@ def register(group, previous, remote, selection=None):
     jobs, packets, builds = {}, [], {}
     for extension in EXTENSIONS[group]:
         part = frame_for(dict(frame, kernels=kernels), extension)
-        raw, builds[extension], tasks = serialize(part, extension, remote)
+        if frame['history'].get('C20'):
+            from sweep12p import x3eq
+            raw, builds[extension], tasks = x3eq.serialize(part, remote)
+        else:
+            raw, builds[extension], tasks = serialize(part, extension, remote)
         if frame['history'].get('allocation') == 'X1-F':
             from sweep12p.physical import supply
             hashes = supply()[1]['packet_hashes']

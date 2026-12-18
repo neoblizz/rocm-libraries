@@ -126,6 +126,10 @@ def run_p1(root, env, payload, screen):
         file.write_bytes(raw)
     extension = parse(payload[0]).get('extension')
     prefix = ['tools/model12/cpu.sh', 'pricing']
+    if extension == 'x3s' and parse(payload[0]).get('history', {}).get('C20'):
+        from sweep12p.x3eq import route
+        env = env.copy()
+        prefix = route(root, env)
     if extension in ('x4e', 'x4p'):
         from sweep12p.equality import route
         env = env.copy()

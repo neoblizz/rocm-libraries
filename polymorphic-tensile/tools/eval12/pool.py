@@ -82,12 +82,19 @@ def checked(group):
     return config
 
 
+def binary(wire, build):
+    if wire == 'x3s' and build['releases'] and all(name.startswith('X3Eq') for name in build['releases']):
+        return 'codex-cov12/abi3s'
+    return BINARIES[wire]
+
+
 def runtime(config, gpu, lanes):
     shard = worker.partition(config['jobs'], lanes)[gpu]
     wires = {config['jobs'][case]['wire'] for cases in shard.values() for case in cases}
     require(len(wires) == 1, 'mixed or empty ABI on a lane')
     wire, = wires
-    return worker.runtime(config['builds'][wire], gate.WORK.parent / BINARIES[wire])
+    build = config['builds'][wire]
+    return worker.runtime(build, gate.WORK.parent / binary(wire, build))
 
 
 def stage(group, folder):
@@ -108,7 +115,7 @@ def run(group, folder, locked):
         gate.run_shard(folder, group, lanes(group), config['jobs'], *runtime(config, gpu, lanes(group)))
     else:
         for wire, build in config['builds'].items():
-            worker.runtime(build, gate.WORK.parent / BINARIES[wire])
+            worker.runtime(build, gate.WORK.parent / binary(wire, build))
         devices = pci() if sweep(group) else None
         gate.run_blind(folder, digest(path(group, 'jobs.json')), lanes(group),
                        ['-m', 'eval12.pool', 'locked', group, folder])

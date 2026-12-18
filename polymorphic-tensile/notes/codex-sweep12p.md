@@ -622,3 +622,15 @@ reproduced 35422ac60719…; 57 focused tests and orchestration/bin/ptgate smoke
 47 suites / 1,699 tests passed. Masked P01–14 joint check repeated at
 08:38:48 PST after B1 control 02b6475f3c5: all 15,441 components clear
 on five axes. No P15 draw from control material; real supply only.
+
+## P15 contract · C20 · R101–104 ACK
+
+Take all 16 pool offers across four C20 packed-A Equality files, in
+the supplied order, subject to D18 including C19 and B1AB. No redraw.
+`tools/sweep12p/x3eq.py:supply,serialize,route` authenticates the adapter
+and packets at `a84d2f33630`, preserving the exact incumbent and ABI3s.
+`tools/eval12/pool.py:binary` binds the matching cov12 probe. Run the
+P0 commands for P15, seed 12115; `cov12.eqwire:prices` runs pinned P1,
+GA2-other F0 on both serialized endpoints and zero comparator. No new
+price or D19 population. File credit only after full gate, forecast
+freeze, D13, first passes, pushed commitment and D17 reveal.

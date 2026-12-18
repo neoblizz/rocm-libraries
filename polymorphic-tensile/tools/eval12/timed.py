@@ -116,7 +116,7 @@ def run(args):
         return
     require(not LEDGER.exists() and not args.folder.exists(), 'already dispatched')
     for wire, build in config['builds'].items():
-        worker.runtime(build, gate.WORK.parent / pool.BINARIES[wire])
+        worker.runtime(build, gate.WORK.parent / pool.binary(wire, build))
     jobs, prices = bindings(group)
     identity = dict(publication=proof['snapshot'], seal=proof['seal'], prices=digest(prices), jobs_sha256=digest(jobs))
     command = ['-m', 'eval12.timed', 'locked', group, args.folder]

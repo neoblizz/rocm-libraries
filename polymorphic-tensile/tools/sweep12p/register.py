@@ -9,7 +9,7 @@ from eval12 import history, plan, pool, preflight, screen, sg2
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save, uid_number
 from sk11 import fresh
-from sweep12p import equality, joint, physical, preflight as x2
+from sweep12p import equality, joint, physical, preflight as x2, x3eq
 
 
 CONTRACT = dict(scope='P1 protected batch-one GSU edits; pool only; SHA256(logic_file)[0] in 0..7',
@@ -32,6 +32,8 @@ def contract(group):
         terms['scope'] = 'P1 protected batch-one GSU edits; pool only; 0..f per S3/S4/S6, S01 remains excluded'
     if int(group[1:]) >= 11:
         terms['scope'] = 'P1 protected batch-one GSU edits; pool only; 0..7 after S02 handback'
+    if group == 'P15':
+        terms['scope'] = 'C20 packed X3 Equality, 0..7, GA2 1->2, P1 F0 vs zero, pool only'
     return terms
 
 
@@ -189,11 +191,17 @@ def register(group, write):
         extra = []
     if extra:
         proof.update(binding=git('rev-parse', equality.COV), by_wire=Counter(row['wire'] for row in selected), x1_cap=limit)
+    if group == 'P15':
+        offer, digest = x3eq.supply()
+        selected = [row for row in offer['rows'] if owns(row) and fresh.fresh(row, blocked)]
+        require(len(selected) == 16 and len({row['logic_file'] for row in selected}) == 4, 'C20 conflict; withhold')
+        proof.update(C20=git('rev-parse', x3eq.PIN), supply=digest,
+                     order='All fresh 0–7 packed Equality rows in frozen C20 order; no replacement')
     print(group, len(leads), 'leads;', len(selected), 'selected;', len({row['logic_file'] for row in selected}), 'files', flush=True)
     require(len(selected) >= 8, 'not enough supply for eight lanes')
     proof.update(coverage=sha(base), cap=CAP, limit=LIMIT, eligible=len(leads),
                  remaining=remaining(blocked, entries, aliases, selected),
-                 rule='uncovered first, file then GA/direction/dtype round robin, SHA256([seed,key])',
+                 rule=proof.get('order', 'uncovered first, file then GA/direction/dtype round robin, SHA256([seed,key])'),
                  ordered_ids=sha(compact([row['id'] for row in selected])))
     plan.EXTENSIONS[group] = list(dict.fromkeys(row['wire'] for row in selected))
     plan.CONTRACTS[group] = contract(group)
