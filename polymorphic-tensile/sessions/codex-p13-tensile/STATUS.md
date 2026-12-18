@@ -55,6 +55,7 @@ Done:
 - ACK 13:55 R269 integration PASS at 32a5273a57d: independent M3 digest, 159 + 4 pytest and 261 CTests, R267 replay and R268 negative control confirmed. No E3 timing assignment.
 - Evidence pushed at 7a3da789ce7; removed session build trees. Read-only finalize-history.sh codex-p13-tensile (origin/polymorphic-tensile e08c461685e is an ancestor):
   pt/codex-p13-tensile tip=7a3da789ce7 contains_old_base=no host_hits_in_history=0
+- ACK 14:17 steering: R278 cleared the documentation at b965fb56ee2. Fast-forwarded to 60fb4ce7879, which includes it via e3bf2ef1421. No changes in projects/ or shared/ relative to the tested 32a5273a57d.
 
 Next:
 - Stand by for E3 questions on the resolver pinned at 32a5273a57d. No new feature work. Finalize notes, audit and STATUS at 17:30 PST per steering.
@@ -62,10 +63,10 @@ Next:
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T13:56:06-08:00
+Last-updated: 2026-12-18T14:50:53-08:00
 
 Summary:
-R262 merged; R269 integration PASS on 32a5273a57d. CONTRACT matches. History clean at 7a3da789ce7.
+R262 merged; R269 PASS on 32a5273a57d. R278 docs integrated in 60fb4ce7879; product code unchanged.
 E1b 269/269 auto + 3 controls; E2 8/8 unspecialized rank 2 -> 1 first. CPU only.
 1,877 new splits match native; 8,711 prior edits unchanged. 159 A+C + 4 CLI passed. M3 identical.
 Available for E3 questions until 17:30 PST. Check live gfx942/304 CUs separately. No blockers.
