@@ -128,6 +128,16 @@ def plan(group, revision='HEAD'):
 
     raw = source('plan')
     frame = parse(raw)
+    if group == 'L15':
+        from eval11.blind import STREAM_JOBS
+
+        jobs = source('jobs')
+        screen = source('screen')
+        require(sha(jobs) == STREAM_JOBS and frame['cohort'] == group and parse(jobs)['plan_sha256'] == sha(raw)
+                and frame['screen_sha256'] == sha(screen) and parse(screen)['evidence']['history'] == HISTORY_SHA256
+                and frame['packets_sha256'] == sha(source('packets'))
+                and replicas(frame['rows'], group) == frame['replicate'], 'changed L15 registration')
+        return frame, sha(raw)
     require(frame['cohort'] == group and frame['history']['registry_sha256'] == HISTORY_SHA256,
             'wrong panel or exposure base')
     require(frame['screen_sha256'] == sha(source('screen')), 'screen changed')

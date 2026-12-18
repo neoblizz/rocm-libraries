@@ -4,7 +4,7 @@ from collections import Counter
 
 import pytest
 
-from eval11 import blind, stream_plan
+from eval11 import blind, registry, score, stream_plan, stream_release
 from graph_origami.evidence import parse, sha, verified
 from perfwave9 import trace, worker
 from perfwave9.panel import compact, uid_number
@@ -67,3 +67,36 @@ def test_l15_requires_complete_admission_and_exact_not_random_cross_arm_bits():
     rows.popitem()
     with pytest.raises(ValueError, match='incomplete'):
         blind.stream_gate(record, jobs)
+
+
+def test_l15_gate_and_archive_are_immutable():
+    frame, plan_digest = registry.plan('L15', stream_release.GATE)
+    config = registered('jobs')
+    assert plan_digest == config['plan_sha256'] and frame['replicate'] == config['replicate']
+    result = parse(verified(blind.path('L15', 'gate.json'), stream_release.GATE))
+    blind.stream_gate(result, config['jobs'])
+
+
+def test_k4_does_not_accept_repricing_or_packet_substitution():
+    row = dict(uid='fixture', body='mock', kind='tree', parts=2)
+    arms = {arm: dict(budget=value, workspace=value, grid=value + 1, reduction='tree', gsu=0,
+                      launches=[dict(sha=arm)]) for arm, value in zip('ST', (1, 0))}
+    costs = {arm: dict(packet, cycles=3, parts=packet['grid'], calls=1, packets=[arm]) for arm, packet in arms.items()}
+    bill = dict(row, hints=[0, 0], F0={'fixture': True}, zero={}, caveat='mock', endpoints=costs)
+    item = dict(bill_sha256=sha(compact(bill)), caveat='mock', F0=bill['F0'], zero={}, cycles={'S': [3], 'T': [3]})
+    stream_release.check_bill(row, item, arms, bill)
+    with pytest.raises(ValueError, match='bill'):
+        stream_release.check_bill(row, dict(item, F0={'fixture': False}), arms, bill)
+    with pytest.raises(ValueError, match='endpoint'):
+        stream_release.check_bill(row, dict(item, cycles={'S': [3], 'T': [4]}), arms, bill)
+    arms['T'] = dict(arms['T'], launches=[dict(sha='other')])
+    with pytest.raises(ValueError, match='endpoint'):
+        stream_release.check_bill(row, item, arms, bill)
+
+
+def test_bias_is_median_of_observed_minus_predicted_not_difference_of_medians():
+    rows = [dict(observed=observed, predicted_pct={'F0': predicted})
+            for observed, predicted in [(3, 9), (4, 0), (30, 40)]]
+    result = score.stream_bias(rows, 11015)
+    assert result['pp'] == dict(median=-6, negative=2, positive=1, ties=0, interval95=[-10, 4])
+    assert result['log']['median'] == pytest.approx(score.score.log_ratio(3) - score.score.log_ratio(9))

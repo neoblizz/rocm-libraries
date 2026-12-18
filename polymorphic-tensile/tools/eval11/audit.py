@@ -54,6 +54,10 @@ def collect(group, folder):
 
 
 def labels(frame, evidence, jobs):
+    stream = frame['cohort'] == 'L15'
+    if stream:
+        frame = dict(frame, rows=[dict(row, ga=4, natural=row['parts'], parts=1, novel_macro=None)
+                                  for row in frame['rows']])
     aliases = {row['id']: 'ST' for row in frame['rows']}
     rows = score.measurements(frame, evidence, frame['replicate'], aliases)
     for row, label in zip(frame['rows'], rows):
@@ -61,6 +65,9 @@ def labels(frame, evidence, jobs):
         require(case == label['case'] == row['id'] and pairs == ['ST'], 'wrong arm pair')
         label.update(symbol=row['symbol'], problem=row['problem'], ga=row['ga'], logic_file=row['logic_file'],
                      launches=[len(arms[arm][2]) for arm in 'ST'], workspace_bytes=[int(arms[arm][1]) for arm in 'ST'])
+        if stream:
+            del label['novel_macro']
+            label.update(cell='GA4/' + row['kind'], direction='GA4/workspace-removal', kind=row['kind'], gsu=[0, 0])
     return b''.join(map(compact, rows))
 
 
@@ -102,8 +109,16 @@ def witness_all():
             require(fresh['sha256'] == peer['sha256'] and fresh['pushed'] == peer['pushed'], 'amended peer')
             observed[owner] = fresh
         documents = {owner: release.frozen(owner, group, peer) for owner, peer in observed.items()}
-        require(record['rows'] == release.project(frame, sha(file.read_bytes()), sha(verified(path(group, 'packets.tsv'),
-                'HEAD')), documents, record['registration']['bound_arms_sha256']), 'changed prices before disclosure')
+        if group == 'L15':
+            from eval11 import stream_release
+
+            document = documents[stream_release.OWNER]
+            require(stream_release.original(document) == record['registration']['projection'], 'changed K4 bill')
+            prices = stream_release.project(frame, document, record['registration'])
+        else:
+            prices = release.project(frame, sha(file.read_bytes()), sha(verified(path(group, 'packets.tsv'),
+                                     'HEAD')), documents, record['registration']['bound_arms_sha256'])
+        require(record['rows'] == prices, 'changed prices before disclosure')
         result[group] = observed
     return result
 

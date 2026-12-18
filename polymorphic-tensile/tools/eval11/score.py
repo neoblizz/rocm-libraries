@@ -61,7 +61,7 @@ def describe(rows, seed, *, rank=False, exact=False, compare_fp8=False):
     methods = [name for name in release.METHODS if all(name in row['predicted_pct'] for row in rows)]
     modes = {row['ga'] for row in rows}
     references = ['zero']
-    if len(modes) == 1:
+    if len(modes) == 1 and modes != {4}:
         references.extend(['Fp', 'F0'] if modes == {3} else ['F2+GA3', 'F0', 'Fp'])
     if 'Fp-reuse' in methods and 'Fp8' in methods:
         references.append('Fp-reuse')
@@ -97,6 +97,42 @@ def strata(group, row, label):
             yield f'{mode}/{field}/' + row[field]
 
 
+def stream_bias(rows, seed):
+    """Signed observed minus F0; paired medians, not a difference of marginal medians."""
+    observed, predicted = np.array([[row['observed'], row['predicted_pct']['F0']] for row in rows]).T
+    differences = np.column_stack([np.log1p(observed / 100) - np.log1p(predicted / 100), observed - predicted])
+    rng = np.random.default_rng(seed)
+    draws = np.concatenate([np.median(differences[rng.integers(len(rows), size=(250, len(rows)))], axis=1)
+                            for _ in range(40)])
+    return {unit: dict(median=float(np.median(values)), interval95=np.quantile(samples, [.025, .975]).tolist(),
+                       negative=int((values < 0).sum()), positive=int((values > 0).sum()), ties=int((values == 0).sum()))
+            for unit, values, samples in zip(('log', 'pp'), differences.T, draws.T)}
+
+
+def stream_scores(frame, labels, seed):
+    require(frame['primary'] == dict(seed=11015, draws=10000, GA4=['F0', 'zero'])
+            and frame['secondary'] == ['tree', 'parallel'] and len(labels) == 256, 'different GA4 design')
+    for row, label in zip(frame['rows'], labels, strict=True):
+        require((row['id'], row['uid'], row['body'], row['kind'], row['parts']) ==
+                (label['case'], label['uid'], label['body'], label['kind'], label['natural'])
+                and label['ga'] == 4 and label['parts'] == 1 and label['gsu'] == [0, 0]
+                and label['predicted_pct'].keys() == {'F0', 'zero'}, 'different GA4 label or intervention')
+
+    def summarize(rows, exact):
+        return dict(describe(rows, seed, rank=True, exact=exact), observed_minus_F0=stream_bias(rows, seed))
+
+    population = summarize(labels, False)
+    cells = {'GA4/' + kind: summarize([row for row in labels if row['kind'] == kind], True)
+             for kind in frame['secondary']}
+    primary = score.contrast_test(labels, *frame['primary']['GA4'], seed, population['comparisons'])
+    return dict(schema='eval11/scores/1', panel='L15', seed=seed, draws=10000, primary={'GA4': primary},
+                population=population, cells=cells, bodies=len(labels), files=Counter(row['logic_file'] for row in labels),
+                repeats=len(frame['replicate']), caveat=frame['caveat'],
+                inference='Paired first-pass medians of absolute log-ratio error. Bias is signed observed minus F0.',
+                rank_policy='Tie midranks per draw; omit undefined draws only for rho.',
+                guard='S9.4 only within reduction kind; all predicted gains count, including unresolved.')
+
+
 def evaluate(frame, labels):
     seed = frame['primary']['seed']
     require(frame['primary']['draws'] == 10000 and len(labels) == len({row['body'] for row in labels})
@@ -104,6 +140,8 @@ def evaluate(frame, labels):
     groups, cells, restricted = defaultdict(list), defaultdict(list), defaultdict(list)
     files = Counter()
     group = frame['cohort']
+    if group == 'L15':
+        return stream_scores(frame, labels, seed)
     for row, label in zip(frame['rows'], labels):
         require((row['id'], row['uid'], row['body']) == (label['case'], label['uid'], label['body']), 'label order')
         groups['GA' + str(row['ga'])].append(label)
@@ -177,7 +215,9 @@ def load(group):
             and receipt['plan_sha256'] == digest, 'P7 commitment or trace mismatch')
     labels = [parse(line) for line in observed.splitlines()]
     for row in labels:
-        row.update(predicted_pct=receipt['rows'][row['case']], post_fallback=jobs['post_fallback_reasons'].get(row['case']))
+        row.update(predicted_pct=receipt['rows'][row['case']])
+        if group != 'L15':
+            row['post_fallback'] = jobs['post_fallback_reasons'].get(row['case'])
     source = dict(labels_sha256=sha(observed), trace_sha256=sha(raw), release_sha256=evidence['start']['freeze'],
                   forecasts=evidence['start']['prices'], receipt_commit=evidence['start']['commit'],
                   commitment_commit=committed['revision'], gate_fingerprint_changes=evidence['gate_fingerprint_changes'])
@@ -187,6 +227,8 @@ def load(group):
 def publish(group, write):
     frame, labels, source, receipt, windows = load(group)
     report = dict(evaluate(frame, labels), source=source, windows=windows)
+    if group == 'L15':
+        report['backend'] = receipt['registration']['projection']['coverage']
     raw = compact(report)
     require(len(raw) < 5_000_000, 'oversized report')
     destination = path(group, 'score.json')

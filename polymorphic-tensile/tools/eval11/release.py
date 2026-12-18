@@ -10,13 +10,14 @@ import re
 
 from eval10 import gate
 from eval10.timed import REGISTRY, blob
+from eval11 import blind
 from eval11.blind import OWN, files, path
 from perfwave9.worker import PTQ, ROOT, committed, digest, distinct, output, require
 
 
 ADD, COVER = 'codex-add11', 'codex-cover11'
 XCOV, TCOV = 'codex-xcov11', 'codex-tcov11'
-BUILDERS = {ADD: 'add11', COVER: 'cover11', XCOV: 'xcov11', TCOV: TCOV, 'codex-cpu11': 'cpu11'}
+BUILDERS = {ADD: 'add11', COVER: 'cover11', XCOV: 'xcov11', TCOV: TCOV, 'codex-cpu11': 'cpu11', 'codex-sk11': 'sk11'}
 FOLLOWUP = {'L8': (XCOV, 'x3f', 'abi3f'), 'L9': (XCOV, 'x3s', 'abi3s'), 'L11': (TCOV, 'x4t', 'abi1'),
             'L12': (TCOV, 'x4e', 'abi4m'), 'L13': (TCOV, 'x4m', 'abi4m'), 'L14': (TCOV, 'x4p', 'abi4p')}
 TARIFF = {'L12', 'L13'}
@@ -238,8 +239,12 @@ def project(frame, plan_sha, packets_sha, documents, binding):
 def inputs(group):
     tools = ('eval10/timed', 'eval10/score', 'eval10/audit', 'eval10/report', 'perfwave9/trace', 'perfwave9/noise',
              'perfwave9/score', 'eval11/release', 'eval11/timed', 'eval11/audit', 'eval11/score')
+    records = ('kernels', 'screen', 'disjoint', 'gate')
+    if group == 'L15':
+        tools += ('eval11/stream_release', 'eval11/registry')
+        records = ('gate',)
     return [*files(group), PTQ, ROOT / 'tools/eval11/suite.sh', *(ROOT / 'tools' / (name + '.py') for name in tools),
-            *(path(group, name + '.json') for name in ('kernels', 'screen', 'disjoint', 'gate'))]
+            *(path(group, name + '.json') for name in records)]
 
 
 def staged(group, pin=None):
@@ -280,6 +285,10 @@ def wave_evidence(frame, document, registration):
 
 
 def contract(group, peers, registration, pin=None):
+    if group == 'L15':
+        from eval11 import stream_release
+
+        return stream_release.contract(peers, registration, staged(group, pin))
     frame = gate.read(path(group, 'plan.json'))
     jobs = gate.read(path(group, 'jobs.json'))
     gate_data = gate.read(path(group, 'gate.json'))
@@ -345,6 +354,10 @@ def edit_file(group):
 
 def edit(receipt, measured=None):
     group = receipt['panel']
+    if group == 'L15':
+        from eval11 import stream_release
+
+        return stream_release.edit(receipt, measured)
     stem = 'graph/eval11/' + group.lower() + '-'
     evidence = [stem + name for name in ('screen.json', 'disjoint.json', 'gate.json', 'packets.tsv', 'release.json')]
     if measured:
@@ -389,14 +402,19 @@ def issue(group, pairs):
         committed(source)
     roles = distinct([pair.split('=', 1) for pair in pairs])
     require(roles.keys() == gate.read(path(group, 'plan.json'))['forecasts'].keys(), 'missing open peer')
-    registration = push(OWN, gate.read(path(group, 'jobs.json'))['registration'])
-    registration['bound_arms_sha256'] = packet_binding(group)
+    registration = push(OWN, blind.registration(group, gate.read(path(group, 'jobs.json'))))
+    if group != 'L15':
+        registration['bound_arms_sha256'] = packet_binding(group)
     if group == 'L4':
         from eval11 import calibration
 
         control = gate.read(path(group, 'plan.json'))['calibration']
         registration['calibration_witness'] = calibration.check_at_issue(control, registration)
     peers = {owner: observe(owner, group, revision) for owner, revision in roles.items()}
+    if group == 'L15':
+        from eval11 import stream_release
+
+        registration.update(stream_release.witness(peers))
     if group in FOLLOWUP:
         owner = FOLLOWUP[group][0]
         frame = gate.read(path(group, 'plan.json'))

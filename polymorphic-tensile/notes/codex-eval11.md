@@ -2862,3 +2862,38 @@ GPU 4: 127; GPU 5: 129. 20 batches, 256/256 S/T top1, binding, space
 and live packets, all 2,048 pattern/arm checks. No failure or dropped
 case. Eight main calls per arm, eight conversions on S parallel only.
 Zero timing slots; one live attempt. No HOLD yet.
+
+## E104. K10 origin witness and L15 command [before timing]
+
+**Verified.** `tools/eval11/stream_release.py:witness,original,project`
+checked the four unique origin publication events, PST December 18:
+K4 `359f4dadf66` 01:37:32, E101 `f647b5253a4` 02:03:19, E103
+`08307130c5a` 02:10:49, K10 `64281460328` 02:11:38. K10
+`graph/sk11/held-l15.json` `e05cc3d7c6a8…` matches all 256 original
+bills, selected rows `f2f8da7ba5d4…`, from the digest-bound 3,093
+K4 pairs, including both endpoints, packet hashes and deltas. No
+re-pricing. Native coverage by `359f4dadf66:graph/sk11/prices.json:supply`:
+585/911 tree and 1,267/2,182 parallel. 1,241/3,093 (40.1%) missing
+are not zero. Of the 1,852 defined, 1,052 have zero A/B cache hints
+before the exposure/alias exclusions. No inference on abstentions.
+
+**Scoring.** E100–101 design. `tools/eval11/audit.py:labels` maps S
+natural parts to T 1, keeping GSU explicitly [0,0] and reduction kind;
+no macro novelty claim. `tools/eval11/score.py:stream_scores,stream_bias`
+use `tools/eval10/score.py:measurements,resolve,paired,contrast_test`;
+signed bias = median paired observed minus F0, in ln ratio and pp,
+same draws. Tree/parallel cells only for S9.4. No gain call is made
+by the evaluator. Masked 203 evaluator tests, synthetic ST label and
+score smoke, Ruff clean. Steering's 02:12 relay to attr11 acknowledged.
+
+**Command:** E104 push, then E9 with `PANEL=GROUPS_READY=L15`, run
+`~/pt-data/codex-eval11/l15-timed1`, after this issuance command:
+
+```sh
+origin_masked python3 -B -m eval11.release L15 --issue codex-sk11=64281460328d6e569fa99af57f236e425ae0a200
+```
+
+Push the receipt, graph edit and ptq freeze before dispatch. One D19
+suite under HOLD, ≤560 s on all eight GPUs; 26 fresh-process repeats
+after the all-primary barrier. No timing retry. P7 digest push before
+any reveal and fresh verification of every peer including K10, D24.
