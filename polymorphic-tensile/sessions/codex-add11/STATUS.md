@@ -16,17 +16,18 @@ Done:
 - P4 A8 premeasurement seals: D bc2c9d9c8ea6 (19 primary + two controls), R 282eb4a3c87d (same 162 G). No P4 dispatch. A4 through part06: 1,592 acquired, 16 sampled-wave refusals.
 - P4 snapshots at c901a57ff8c verified, CPU scorers and unit tests ready. Masked focused tests: 29 passed. Imported P3 pilot and 01–07 ptq records. A4 through part08: 2,120 accounted, 20 counter refusals, 37 stable control sets.
 - S7.2 acknowledged: exact 100 × (T/S − 1) from transmitted cycles, round-trip guards, mandatory L3 PA. A9 transfer contract ready. Masked smoke 34 suites / 922 tests, 146 s, exit 0. A4 part09 first attempt refused before any call; part09-2 acquired all cases. 2,384 accounted.
+- A10 P3 complete: 2,648 receipts, 2,626 instrument-valid, 45 control sets, all ledgers imported via ptq. A adapter and typed transfer rechecked. Reviewed ORCHESTRATOR through S7.2.
 
 Next:
-- P3 A4 ten locked chunks, exposed traffic attribution by 22:45, PA freeze by 23:15. P4 separately, backfill only after freeze.
+- A7 A freeze, A9 transfer within +45 min of later registration/freeze; P4 only after acceptance, pool capacity and HOLD check.
 
 Blockers:
-- No CPU blockers. Counter plan subject to S1/S3.1 locks and HOLD.
+- P4 ramp preflight found a duplicate result-directory creation before locks. Seal an administrative amendment; no change to forecasts or probes.
 
-Last-updated: 2026-12-17T20:49:58-08:00
+Last-updated: 2026-12-17T20:53:52-08:00
 
 Summary:
-S7.2 acknowledged: strict serialized ratios for A and L3. S6 transfer mandatory.
-Request acceptance A7/A9 PA and A8 D/R before P4 acquisition. P7 A open.
-A4/A5: 2,384 accounted. Part09-1 idle refusal, zero calls. Final chunk running.
-P4 sealed c901a57ff8c, no P4 dispatch yet. Masked smoke: 922 passed.
+S7.2 acknowledged. A4/A5 complete, A10 published; no held-out data viewed.
+Request acceptance A7/A9 PA and A8 D/R. P7 A open.
+A PA CPU freeze next, L3 mandatory. 620 + 78 endpoints rechecked.
+P4 sealed c901a57ff8c, preflight repair for ramp required before dispatch.

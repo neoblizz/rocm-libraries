@@ -438,3 +438,63 @@ cases. No case was replaced. The actual A4 replay uses `traffic-pilot1
 traffic-part{01..08}-1 traffic-part09-2 traffic-part10-1` rather than
 the shorthand in A5. Staging part03 once failed the published-tip guard
 before any transfer; it ran only from published `b7d030a9b55`.
+
+## A10. P3 attribution [measured; exposed, not a timing comparison]
+
+All 2,648 preassigned incumbents, 11 completed chunks, MI300X M3000100,
+750 W, ROCm 7.2.0. `graph/edits/codex-add11-traffic.json:evidence.runs`
+records commit, lane, release barrier, power and clock snapshots, ledger
+digest and controls per chunk. Reproduce from the private
+`~/pt-data/codex-add11/<run>/result/` receipts (including `pmc.gz`) with
+the A1 mask and `PYTHONPATH=tools`:
+
+```sh
+masked python3 -B -m add11.attribution traffic-pilot1 traffic-part{01..08}-1 \
+    traffic-part09-2 traffic-part10-1
+```
+
+**Accounting.** All packets, fingerprints, stage counts and sampled
+geometry reconciled. GA2: exactly one T post on all 181 bodies; GA3:
+none on 2,467. Refuse 22 bodies (10 S and 12 T main wave mismatches),
+never divide suspect counters. `graph/add11/traffic-observed.jsonl:1`
+through row 2,648 includes all failed `[block,arm,stage,seen,expected]`
+and receipt hashes. All 45 GPU×chunk copy sets had 8/8 valid visits at
+each size and width: 64 B/write and 128 B/read TCP→TCC **equivalents**.
+The table gives **median measured/predicted**, write then read; `P=4MNB`.
+Source: `graph/edits/codex-add11-traffic.json:measured_delta.groups`;
+`tools/add11/attribution.py:aggregate` also reports all 49 strata.
+
+| Group | Valid / planned | Live model W / R | Reserved W / R |
+|---|---:|---:|---:|
+| GA3, P | 2447 / 2467 | 1.026 / 1.053 | 0.500 / 0.506 |
+| GA2, 2P | 179 / 181 | 1.000 / 1.095 | 1.000 / 1.004 |
+| GA2 single | 159 / 161 | 1.002 / 1.111 | 1.000 / 1.007 |
+| GA2 multiple | 20 / 20 | 1.000 / 1.022 | 0.792 / 0.797 |
+
+**Limits.** GA3 supports one live plane at the median, not a universal
+traffic law: only 1,743 writes and 1,570 reads are within 10%; one
+signed read difference is negative. In `GA3/space0` (<4 MiB T workspace,
+`tools/add11/traffic.py:stratum`), the medians are **4.0 / 4.5** times
+live on 276 valid bodies. GA2 likewise has 97 / 93 within 10%; at the
+median its reserved-byte rival is competitive. A copy scale cannot undo
+real request fragmentation or isolate partials from input reuse. The 20
+multi-batch checks are **GA2**, not direct evidence for GA3 A-batch.
+
+**EA diagnostic.** Median incremental TCC→fabric requests per 64 predicted
+bytes (W/R): GA3 1.042/0.552 (2,443 valid with EA), GA2 1.000/0.514
+(175). Positive counts on 2,443/2,397 and 167/170 respectively. Thus all
+four A7 medians are positive. Some incremental traffic crosses L2; this
+is not proof of a particular transaction size, address range, HBM rate or
+unhidden time. No price multiplier from these ratios. `GA2.post_ns` p10,
+median, p90 = 3.885, 7.858, 52.100 µs after conversion, **profiled work**,
+not dispatch overhead. A7's independent unprofiled store control is
+2.603 / **3.092875083** / 3.410 µs (45 medians). This is higher than the
+2.6243 µs A4 reference; use the A7 rule, not a difference of GEMM times.
+
+**Process.** Cumulative acquisition 1,212.7 s, longest 127.0 s, 49,707
+assigned-GPU samples (15.73% at zero, mean utilization 5.54%), all
+initial busy values zero, all completed workers exited cleanly. These
+short profiled processes leave considerable launch and setup overhead;
+not a sustained throughput test. `tools/add11/reader.py:audit` validates
+the ptq entries, also appended to `orchestration/ledger/ledger.jsonl`.
+This result commit is A7's `ATTR`. No A or L3 timing seen or requested.
