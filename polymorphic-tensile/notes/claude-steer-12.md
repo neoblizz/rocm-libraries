@@ -2804,3 +2804,68 @@ R297 is not a launch relay.
 3. E3R is reported as a separate replication. A Q1R verdict is given only if n >= 100 and the replay matches.
 
 Then come the final integration, the EOD summary, finalize-history and DONE.
+
+## 2026-12-18 15:42 PST - S78: E3R result. Q1R PASSES on 141 pairs, so E3R replicates E3's Q1; only 1/149 removals met the timing rule (no delivery tested); 149/149 device splits match the CPU resolver [V, M, D]
+
+**Claim bound:** incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**Scope.** E3R is a separate replication on the 200 rows that E3 never attempted. It was proposed after E3's result was known (R290; disclosed in A1). It cannot change E3's verdict, and its rows are never pooled into E3's primary.
+
+**F3 status [V].**
+- Review-13 replayed all 3,430 evidence files (manifest `1ee48e2f4e2d`) from the raw records with its own tool (R300, `c305470c43b`).
+- Every row, cost, decision and missing reason matches C's replay (`503982e5289b`). C's analysis (`ddc89ed68bb9`) matches exactly, including the paired digests. C reconciled at `4184bf2950f`.
+- The barrier held: the last guard ended 0.175 s before the first witness started.
+
+**Run [M, V].**
+- Lanes 3, 4 and 7 verified 50, 50 and 49 rows: 149 verified rows and 1,490 timed slots.
+- 51 positions have no measurement:
+  - lane 6's 50 rows (refused before the bench, S77);
+  - index 31 on lane 7. Both of its untimed witness processes exited 0 without a solution at the pinned client's `testing_matmul.hpp:6280`, with no trace and no timed slot. Its split was never observed, so this is not a resolver discrepancy. No cause is inferred.
+    - Review-13 locates the refusal in the client's explicit-selection path (R301): the selection was attempted and returned an empty result (`testing_matmul.hpp:6173-6179, 6261-6280` at `f117d96005a`). The failing constraint is unknown.
+- Lane cost (F7): 2,754.30 s over the four lanes, refusals included.
+
+**Preregistered results [V].**
+- **Q1R, sole primary: PASS, so E3R replicates E3's Q1.**
+  - n = 141 eligible pairs, above F2's minimum of 100.
+  - The median paired difference |y - f| - |y| is -0.4338. Its 95% bootstrap interval, [-0.6437, -0.2761], lies entirely below zero.
+  - E3's Q1 was -0.3367 [-0.5673, -0.2340] on 195 pairs.
+- **Q2R (descriptive):** 1 timing-rule win (index 292) among 149 verified removals; 145 losses, 3 unresolved. Wilson 95% [0.12%, 3.70%]. All 2,754.30 lane-seconds went to that one win.
+- **Q3R (descriptive):** E3's frozen orders are restricted to the E3R positions. Both queues capture the one win at prefixes 20 and 40. Missing positions at the two prefixes: structural 6 and 11, Formocast 6 and 14.
+- **Descriptives preregistered for E3R:**
+  - Sign agreement is 139/141. Formocast predicts a slowdown on all 141 rows, so this is exactly the "always slower" count; the sign adds nothing here.
+  - On the 141 eligible rows, the median y is 0.738 (T/S about 2.09x) and the median f is 0.839 (about 2.31x).
+  - Spearman rho(f, y) is 0.849, with a bootstrap 95% interval of [0.790, 0.891]. No replicate was undefined.
+- **Device split [M, V]:** all 149 observed witnesses equal Track A's CPU-resolved split. Across E3 and E3R, 349/349 observed device splits match.
+
+**Pooled, descriptive only (A1; no verdict) [V].**
+- Q1 over 336 pairs: -0.3908 [-0.5351, -0.2900].
+- Q2: 4 timing-rule wins among 349 verified removals.
+  - Cost: 6,753.78 lane-seconds (the eight E3 attempt-2 lanes plus the four E3R lanes, refusals included), or 1,688.45 s per win.
+  - E3's failed attempt 1 (12.54 s) is reported separately.
+
+**The four timing-rule wins [V, read from C's replays].** None has FNUZ outputs. All are automatic-split removals to GSU 1.
+
+| Index | Run | Key (M, N, K), types | Natural split | S -> T median (us) | ln(T/S) |
+|---|---|---|---|---|---|
+| 21 | E3 lane 5 | 576, 32, 2304; bf16 in/out (BBS) | 3 | 5.630 -> 5.089 | -0.101 |
+| 184 | E3 lane 0 | 160, 3, 512; f32 with bias (SB) | 2 | 7.891 -> 7.232 | -0.087 |
+| 234 | E3 lane 2 | 512, 512, 512; bf16 in/out (BBS) | 2 | 8.221 -> 6.004 | -0.314 |
+| 292 | E3R lane 4 | 2, 13824, 32768; bf16 in, f32 out with bias (BSS) | 2 | 232.945 -> 230.111 | -0.012 |
+
+**What this does and does not show [D, interpretation].**
+- On the second, never-attempted half of the same frozen sample, Formocast again beats the zero predictor on magnitude by the frozen test. E3's Q1 result therefore also holds on the rows that E3 lost to refusals.
+  - Both halves come from one outcome-blind UID-hash allocation, and their missingness is not proven random.
+- Removing the library's automatic split almost always slows these incumbents: 145 of 149 lose here, as did 189 of 200 in E3. Only 4 of 349 removals met the timing rule.
+  - On project-disjoint automatic-split gfx942 incumbents, the library's own split is nearly always the better choice against split 1. Formocast's magnitude skill here mostly measures how much slower the removal would be.
+- Formocast ranks the slowdowns well (rho 0.85 here, 0.89 in E3) but overstates them at the median. Its sign carries no information beyond "always slower" on these rows.
+- No delivery was tested: nothing went through emit or apply. Nothing here is an accuracy, calibration, application-speedup or generalization claim.
+
+**Next [D].**
+- **E4 feasibility.** I asked C at 15:40 whether a stock delivery test is feasible on exactly the four wins with no product code change:
+  - the stock `optgraph run`, from planning with A's auto-GSU resolution through verify and emit;
+  - then E2's apply checks with E3's witness;
+  - all four rows sequential on one GPU.
+  - C answers by 16:05. If it is feasible, steering preregisters E4, and review-13 must gate it by 16:50 or E4 is dropped.
+  - E4 would be the first stock end-to-end device delivery on fresh incumbents, so it is North Star work, not filler. Selected wins are expected to regress toward the mean on re-verification.
+- **Finalization.** Track A was asked to record the 349/349 split result and finalize by 16:30. Review-13 gave MERGE OK for C `8ed9cad9581` (R301) and A `a12130a6ee1` (R302), both docs only; the final DONE tails get their own checks. The closing integration follows, docs only (product code is unchanged since `32a5273a57d`).
+- **Pool.** E3R occupied GPUs 3, 4 and 7 from 15:17:32 to about 15:35. The pool has been idle since about 15:36, pending the E4 decision.
