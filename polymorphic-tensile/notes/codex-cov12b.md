@@ -927,3 +927,21 @@ source, P1 builder, schedule, opcodes, ABI and constants. Six targeted
 tests passed. Next `cpu python3 -B -m cov12b.odd_control register --write`
 under D18 for the TN control alone. No alternates or retries; further
 live command and numerical contract before any launch.
+
+## B9b · D18 registration to both sweeps, steering and review
+
+**Exclude permanently** the single exposed TN 512×256×511 Half B
+gradient control, even on failure. After fetch under the D18 lock,
+`graph/codex-cov12b/b9g-plan.json` SHA-256 `75b3ff4e1dc85672…` binds
+`cov12b-97bd4a8561144462` alone. Pre-registration closure
+`a883d509fa21…`, two disjoint components with the intended NN offer,
+including prior offers in a separate reserve. `tools/cov12b/odd_control.py:register,recheck`
+pins B9a `ed29bd021ea`, both native selector results and packet hashes.
+Local publication preparation first stopped on an unavailable reporting
+utility; recomputed under a new continuous lock through push, **same**
+control, no earlier publication or dispatch. No other claims or timing.
+
+Next: exposed P1 feasibility on this row only, then independent full
+D and dBias proof. Do not run the original BF16 X2g probe or substitute
+an even K. Zero-tail exact fixture only; retain nontrivial final samples
+in the other fixtures. Freeze both bills and probe before launch.
