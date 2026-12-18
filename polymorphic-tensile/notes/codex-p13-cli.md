@@ -1515,3 +1515,53 @@ The frozen `e3_geometry.py:resolve` requires the capture exit and trace,
 not exit zero. `e3_run.py:run_rows` recorded the refusal without a timed
 slot. Planned `g=3`; device split unobserved, **not** a discrepancy or
 a loss. No replacement, altered flags, new timing or hypothesis test.
+
+### E3R terminal evidence and offline reproduction
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+Pool stop 23:34:03.448634 UTC, December 18, 2026. Start/stop plus the
+preregistered 52 s offset gives 15:17:32–15:34:55 PST. Parent exit 4,
+postflight valid. The 8/8 idle readings at admission and after terminal
+are snapshots. On 3, 4 and 7 the before/after records again gave PCI
+1002:74a9 rev 00, SKU M3000100, VBIOS 113-M3000100-102, 750 W and
+ROCm 7.2.0, with 16 clock fields each. See `bundle/run/start.json`,
+`stop.json` and `lane-*/{guard,status}.json` in the replication archive.
+
+| GPU | Exit | Verified | Refused, all unattempted | First probe to terminal (ns) |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 0 | 50 | 0 | 1039435417817 |
+| 4 | 0 | 50 | 0 | 874636079006 |
+| 6 | 4 | 0 | 50 | 514952720 |
+| 7 | 4 | 49 | 1 | 839716541721 |
+
+Of 150 untimed S/T attempts, 149 had both capture exits 76, matched
+the planned split and completed all 10 timed slots. The remaining two
+untimed calls are index 31. The verified rows include 46 GA2 (S helper),
+103 GA3, 24 FNUZ outputs and 12 bias-off keys. No resolver discrepancy,
+partial timed row or invalid worker. 1,490 timed logs. No inference about
+the unobserved splits. F3 request `73364155b05`.
+
+Rechecked the three **separate** manifests on both machines: 386 files
+in the failed launch, 4,448 in the original measurement and 3,430 in
+the replication. For a private CPU replay from the repo root, choose
+a fresh output directory and use the archived controller first:
+
+```bash
+export HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 CUDA_VISIBLE_DEVICES=-1
+session="$PWD/polymorphic-tensile/sessions/codex-p13-cli"
+data="$HOME/pt-data/codex-p13-cli"
+prior="$data/e3/attempt2/evidence"
+fresh="$data/e3r/evidence"
+scratch=$(mktemp -d "$data/e3r/replay.XXXXXXXX")
+pin=1dd80e0d16522118dd1c1eaa67624037be648c9ff92cc4bbadff503abc7966b8
+for tree in "$prior" "$fresh"; do (cd "$tree" && sha256sum --quiet -c evidence.sha256) || exit 1; done
+export PYTHONPATH="$fresh:$fresh/runtime:$session"
+python3 -B "$fresh/e3r.py" replay "$fresh" "$pin" --report "$scratch/replay.json"
+python3 -B -m e3r_analysis "$prior" "$fresh" "$pin" "$scratch/analysis.json"
+sha256sum "$scratch"/*.json
+```
+
+Replay `503982e5289b67d924c4e9125972034cd2d8888ab7ed01224953b02552de3aa6`
+and analysis `ddc89ed68bb96b6fef796ceba430552b140003043fbd62f58a332ac4fe18419e`
+matched byte for byte across Python 3.10.20, 3.11.15 and 3.12.3.

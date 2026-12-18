@@ -2,6 +2,7 @@ Phase: WRITEUP
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- Raw replay and independent C analysis byte-identical across Python 3.10.20/3.11.15/3.12.3. C analysis SHA-256 ddc89ed68bb96b6fef796ceba430552b140003043fbd62f58a332ac4fe18419e. Instructions in notes. Rechecked 386, 4,448 and 3,430 evidence files on both machines. Three separate immutable archives.
 - E3R TERMINAL. Parent exit 4, postflight and frozen replay integrity true. All 200 positions: 149 verified, 51 refused/unattempted, 0 attempted incomplete or invalid. 150 F4 attempts, 149 observed splits, no discrepancies, 1,490 timed slot logs. Total 2754302991264 ns. No verdict before F3.
 - Lanes 3,4,6,7 respectively: exit [0,0,4,4], verified [50,50,0,49], refused = unattempted [0,0,50,1], F7 intervals ns [1039435417817,874636079006,514952720,839716541721]. Lane 6 empty idle list; lane 7 index 31 no trace on either arm. No retries or replacements.
 - Index 31 F4 refused: both untimed processes exited 0 with no solution at the pinned client's testing_matmul.hpp:6280, no trace or timed slot. Device split unobserved, not a resolver discrepancy.
@@ -24,7 +25,7 @@ Next:
 Blockers:
 - None. Lane 6's refusal is terminal, not a reason to retry.
 
-Last-updated: 2026-12-18T15:35:23-08:00
+Last-updated: 2026-12-18T15:37:16-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
