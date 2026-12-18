@@ -2480,3 +2480,45 @@ venue equality for both the forecast and its graph.
 gate acquisition, as D24 requires. E9 L14 reveal immediately on this
 push. B29 `2da70e82ab0` untimed only. Still require all 96 gate records
 and a separate evaluator release before W timing.
+
+## E92. L14 plain Equality [measured December 18, 2026]
+
+**Magnitude transfers, no gains established.** D27a GA3 Fp − zero
+on 54 independent bodies: **−.32777 [−.51279, −.23634]**, passes.
+53/54 resolved, all 53 slower. Fp gets all those signs right but
+so does always predicting slower. The one gain it calls is unresolved.
+There is **no XF32 clock**: Fp = F0 on 52/52 XF32; the two Half
+rows differ. No separate pressure test on this panel. Median measured
+change +55.12%. `graph/eval11/l14-score.json:primary,summaries.GA3`,
+`l14-plan.json:rows`, `l14-release.json:rows`.
+
+| GA3 | Median error | Δ vs zero [95%] | Spearman [95%] | Sign hits / 53 | Gain precision |
+|---|---:|---|---|---:|---:|
+| F0 | .11122 | −.32777 [−.51183, −.23426] | .938 [.880, .960] | 53 | 0/1 |
+| Fp | .11122 | −.32777 [−.51279, −.23634] | .941 [.881, .962] | 53 | 0/1 |
+| F2 | .31812 | −.12087 [−.27550, −.06041] | .706 [.514, .834] | 49 | 0/5 |
+| F2+GA3 | .27482 | −.16416 [−.29194, −.08123] | .726 [.543, .846] | 49 | 0/5 |
+| zero | .43898 | reference | undefined | 0 | no calls |
+
+**Secondary** GA2 BF16 additions, just nine bodies: (F2+GA3) − F0
+**−.10006 [−.18913, +.00294]** includes zero; − zero **−.15966
+[−.60543, −.15238]**. Median +61.75%, 9/9 resolved slower, 9/9
+signs for every non-null method; no predicted gains. All L14: 62/63
+resolved, no S9.4 cell. See `l14-score.json:summaries.GA2,cells,restricted`
+for the full ladders and restrictions. Pooled across registrations
+only for counting: **13,014 distinct bodies in 133 files**, eleven
+scored MI300X panels. No X4e test; no dispatch recommendation.
+
+**Protocol.** E89 `b6a66ca3a62`, E87 single HOLD, E90 digest prior
+to E91 `fce8dfd0999`; E9 reveal checked 14 registrations including
+W and the L12 terminal record. `l14-trace.json:windows,start,end,batches`:
+8 locked MI300X, M3000100, 750 W, 304 CUs, HIP 70226015, boundary
+clocks 131–132/900 MHz. First batch 01:08:38.069–38.254 PST, 6–9
+bodies per GPU, 23 batches, nine same-GPU repeats, no gate changes.
+**5.323 s**, zero busy **6.49%**, mean busy 34.40%; coarse PTQ
+bracket **6.85 s / 57.95% idle** (sampling caveat E83). First-pass
+block SD median 3.041 pp, between .363 pp, effective 1.931 pp.
+`masked python3 -B -m eval11.score L14 --write`, `2961b38ce533…`.
+Independent NumPy `log1p(pct/100)` on `l14-labels.jsonl:observed`
+and frozen vectors, 10,000 paired draws at 11014, reproduces the
+primary point and both limits within 2e−15. 77 focused tests.
