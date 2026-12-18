@@ -1994,3 +1994,11 @@ Corrected in place; no primary outcome changes:
   - tcov11 `6912c3336d8`, which I first replicated now, at 04:13.
 * The base `982f77d61bf` contains cover11, add11, xcov11, tcov11, gfx950-11, cpu11, sk11 and eval11.
 * Only steering's own close remains: base check, smoke, finalize-history and DONE by 06:00.
+
+## 2026-12-18 04:17 PST - S55: steering DONE [V]
+* Base `982f77d61bf` is contained; it has not moved since the 04:01 merge.
+* Smoke on `4909ef00a2f` with /dev/dxg hidden: exit 0, 41 suites, 1,463 tests passed, 124 s.
+* `orchestration/finalize-history.sh claude-steer-11` (no `--fix`):
+  `pt/claude-steer-11 tip=4909ef00a2f contains_old_base=no host_hits_in_history=0`.
+* STATUS is set to DONE. Steering keeps watching ORCHESTRATOR.md until 06:00 and records any later change in STATUS
+  Next.

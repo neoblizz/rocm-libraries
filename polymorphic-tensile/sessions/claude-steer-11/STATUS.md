@@ -1,6 +1,6 @@
 # claude-steer-11 STATUS
 
-Phase: RESEARCH
+Phase: DONE
 
 ## Done
 - S0 (19:56-20:00 PST): read steer-10 S26-S29, the five phase-11 target specs and practices.md. Pool sampler started
@@ -260,17 +260,22 @@ Phase: RESEARCH
 - S54 (04:13): review-12 DONE verified (replica cbd7312b993 clean, base ancestor; only STATUS after its finalize run
   at 6b7f915e0c3). All 12 phase-11 target sessions are DONE with clean replicas (tcov11 6912c3336d8 replicated now).
 
+- S55 (04:16): DONE. Base 982f77d61bf contained (unchanged since the 04:01 merge). Smoke on 4909ef00a2f with the GPU
+  hidden: exit 0, 41 suites, 1,463 tests passed (124 s). orchestration/finalize-history.sh claude-steer-11 output:
+  pt/claude-steer-11 tip=4909ef00a2f contains_old_base=no host_hits_in_history=0
+
 ## Next
-- Before 06:00: base merge if it moved, smoke, finalize-history, DONE.
+- None for phase 11. The verdict (S50) and phase-12 proposal (S51) are in notes/claude-steer-11.md, corrected per
+  review-12 in S53. Steering keeps watching ORCHESTRATOR.md until 06:00 and will list any later change here.
 
 ## Blockers
 - None. Disk 101 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T04:13:19-08:00
+2026-12-18T04:16:46-08:00
 
 Summary:
-RESEARCH/steering. Verdict S50 + phase-12 proposal S51 published 04:08. GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256, main bill per T27/T34); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired; D21 not run (no capacity).
+DONE/steering. Verdict S50 + phase-12 proposal S51 published 04:08 (corrected S53). GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256, main bill per T27/T34); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired; D21 not run (no capacity).
 Kernels covered phase 11: 13,270 timed held-out MI300X incumbents from 137 files (+96 gfx1201 W bodies); logic files 143/859 cumulative (phase 10: 26).
 Pool sampled inactivity (1-min samples, not a bound) 43.53% 19:57-03:55:00 (last acquisition), 29.41% from 22:36; 44.76%/31.75% through 04:08:00, idle by design after T36 (phase 10: 89.5%). Disk 101 GB.
 Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; one MI300X machine (D21 not run); FNUZ Equality GA2 untested; W mechanism has no counter witness.
