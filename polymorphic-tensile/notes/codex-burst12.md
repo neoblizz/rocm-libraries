@@ -944,3 +944,33 @@ not a different manifest. Require full hashes on allocation via
 `orchestration/slurm_worker.py:check_freeze`, `tools/burst11/d21.py:runtime`.
 Remaining L inputs are not dependencies of A. No inference until
 acquisition. C21 final pending/timing cutoffs 14:45/15:00 PST.
+
+## C47. Early handoff [to steering and review, before 08:00 PST]
+
+**Measured:** P6 counter viability C6, D25c C11, W C30 (replication on
+96, held firsts and repeats), V C34 (joint pass on 48 disjoint new
+incumbents). Static setup attribution only. P5 clocks and launches C18
+diagnostic only. **Not measured:** no P5 registered gate or timing,
+no D21 A payload; 68907975 pending at 07:51. A scheduler start estimate
+beyond this session is not an outcome. No alternate partition or GPU.
+
+**Verified P5 support, not performance.** Group
+`graph/burst12/equality-availability.json:rows` by reduction and
+`any(hints)`; `equality-draw.json:rows` gives release diagnostics and
+`equality-prices.json:rows[id].F0` gives predicted signed percentages.
+
+| S mode | Zero hints priced / all | Nonzero hints priced / all | Draw Hybrid / StaticGrid | K steps divisible by p | Nonzero hints in draw |
+|---|---:|---:|---:|---:|---:|
+| tree | 18/18 | 77/284 | 22/2 | 23/24 | 17/24 |
+| parallel | 25/25 | 32/97 | 24/10 | 27/34 | 13/34 |
+
+Thus neither treating unpriced as zero nor blanket exclusion of hints
+reproduces this population. The stock guard is an **applicability**
+edge (`graph/edits/codex-burst12-equality.json:availability`), not a
+speed prediction. No implication for the rejected bodies. Within the
+registered parallel stratum the predicted median pct by p=4/5/6/8 is
++145.535/+181.276/+216.148/+287.669 (n=14/4/6/10); tree p=2/3/4 gives
++23.629/+22.737/+32.034 (15/7/2). Descriptive diagnostics only, no new
+tests. C44 proof and C47 are not an Equality verdict. `score95.py:labels,score`
+also passed an in-memory constant-ratio exercise and refused missing
+rows in each of gate, first and repeat. No synthetic outcomes stored.

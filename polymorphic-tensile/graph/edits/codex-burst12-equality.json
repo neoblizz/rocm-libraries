@@ -32,6 +32,13 @@
     "median_pct": {"tree": 23.534867787377223, "parallel": 203.01370080290425},
     "zero_pct": 0
   },
+  "availability": {
+    "path": "serialized A/B hints + alignment + aspect + layout -> stock is_config_feasible -> price or abstain (both arms)",
+    "tree": {"unique": 302, "zero_hint_priced": 18, "nonzero_hint_priced": 77, "stock_refused": 207},
+    "parallel": {"unique": 122, "zero_hint_priced": 25, "nonzero_hint_priced": 32, "stock_refused": 65},
+    "sign_support": "All 58 registered forecasts slower: no discordance with always slower, no faster calls.",
+    "guard": "DBL_MAX is missing, not zero. No hint rewrite. No estimate for unpriced rows."
+  },
   "measured_delta": null,
   "evidence": ["notes/codex-burst12.md:C32,C35,C37,C39,C40", "graph/burst12/equality-screen.json", "graph/burst12/equality-availability.json", "graph/burst12/equality-draw.json"]
 }

@@ -14,6 +14,12 @@
     "AA_log": 0,
     "proof": "graph/burst11/d21-build.json:panels[panel].source.forecasts"
   },
+  "acquisition": {
+    "inventory": "68907533 wrong board; 68907820 admitted by PCI, revision and full D21b on all eight ordinals",
+    "binding": "graph/burst12/d12-a-gate.json:binding",
+    "stage": "68907975 pending at 07:51 PST; no payload receipt, no second submission",
+    "scoring": "Only a complete bound gate, A/A and S/T with all repeats permits a primary. Do not filter by the AA floor."
+  },
   "measured_delta": null,
   "evidence": ["notes/codex-burst12.md:C0,C21,C27", "notes/codex-burst11.md:B15,B17,B18,B33,B36,B37"]
 }
