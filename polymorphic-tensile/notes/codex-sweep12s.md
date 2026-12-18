@@ -450,3 +450,27 @@ gain calls descriptive. Same 15:00 push pin as D19; n≥32 decisive,
 per-batch n≥10 descriptive. No changes to forecast, order or primary.
 S05 first for timing. S06 untimed gate can proceed during the separate
 C20 compiler transfer. Optional D28b only for subsequent GridBased X3f.
+
+## S21 — queue change; two Equality probes
+
+`68907936_0/1` both completed 0:0, 08:53:13–08:54:07 PST, 31/22 s,
+physical IDs 68908396/68907936. `sacct -D -X` duplicate pending row
+without Start but no active task. Masked `sweep12s.modes s12-inv03
+--write` and `transport.inventory` confirm both receipts on a *different*
+M3000100 node `6b0094248317…`, eight 1002:74a1:00, SPX/NPS1 304 CU,
+750 W HIP 70125424 (`s12-inv03.json:tasks`). No non-SPX, no fallback
+authorization via S7. Do not merge with M3000108. D21 retains priority.
+
+S06 untimed `ced2f2a379b` live submission under lock after fetch:
+`ced2f2a379b`, `ee2f159ebdc`, `4b0f1521db4`, `9d039a876eb`,
+`51fc449bce9` in S13 order; `d8b9a30adc4b…`, 886 components, no hits.
+624117 still pending for resources at 08:58, estimate 10:47 PST,
+not an allocation. S05 remains pinned to the same M3000108 per 08:42.
+
+`86448755642:tools/sweep12s/c20.sh` under the mask, x3f then x3s
+in parallel, using private 7.1 SDK/compiler and D21 host headers and
+libraries, `ldd -r` clean. Pack/probe sources equal registration on
+both wires. `transport.stage` recomputed both packet segments with the
+new packers against all three image sets, exact. `dispatch.main` and
+`eqprobe.sh` check forced lanes, use D21 runtime checks for both and
+one D21 run_set for all eight lanes. No live or timing credit yet.

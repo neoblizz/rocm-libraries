@@ -4,9 +4,9 @@ Done: S01–S04 revealed after published seals. D18, D19/R50, R57, 07:55 alterna
 
 Next: R111–117 and D28/D28b acknowledged. S05 C20 ABI3f/s build, S06 X1, then X3f. D19+D28 pin at 15:00 PST per S11; optional D28b only with both arms before timing.
 
-Blockers: None. Keep 68907936 queued per 07:55 direction; D21 retains priority.
+Blockers: No hard block. 624117 pending Resources at 08:58 (estimate 10:47 PST). 68907936 completed twice on M3000100 6b0094248317; D21 retains priority. S05 stays on M3000108 per 08:42.
 
-Last-updated: 2026-12-18T08:54:57-08:00
+Last-updated: 2026-12-18T08:58:37-08:00
 
 Summary:
 S05/S06 registered, not timed. X1 EXHAUSTED after S06 ad20c8e3760 (886 rows); 363 GridBased X3f components left.
