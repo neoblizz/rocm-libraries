@@ -59,3 +59,10 @@ The following are accepted without change:
 - It does not mean that Formocast is accurate, that it is calibrated, or that it generalizes beyond the bound above.
 - Q2 counts timing-rule wins, not emitted overlay rows and not application speedups.
 - The result is reported whether Q1 passes, fails or gives no verdict.
+
+**F7 (added 2026-12-18T13:57:53-08:00, per review-13 R270; before any timing exists). Q2 cost, made precise.**
+- A lane's GPU cost is one interval: from its first attempt through its terminal record.
+- The first attempt includes a pre-bench refusal. A refused or held lane still counts its interval.
+- Per-row spans are not summed, and pre-lane stagger is excluded.
+- Q2's cost per win is the sum of the eight lane intervals divided by the number of wins.
+- Every probe and device-check event must carry nonnegative integer start and end times with start <= end, lie inside its worker's interval, and be ordered. A record that fails this check fails integrity; it is not a refusal (R270).
