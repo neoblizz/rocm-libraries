@@ -1,0 +1,99 @@
+{
+  "correctness": {
+    "distinct_texts": 1,
+    "exposed_cases": 1,
+    "failed": 0,
+    "files": 1,
+    "passed": 8
+  },
+  "counts": {
+    "added_source_and_serialized": {
+      "exact_keys": 8,
+      "files": 1,
+      "solutions": 8
+    },
+    "admitted_schedules": {
+      "exact_keys": 4,
+      "files": 1,
+      "solutions": 4
+    },
+    "combined_source": {
+      "exact_keys": 32182153,
+      "files": 132,
+      "solutions": 124178
+    },
+    "previous": {
+      "exact_keys": 32182145,
+      "files": 131,
+      "solutions": 124170
+    },
+    "previous_cut": "C48 and preceding X4 releases only; X3 not added",
+    "units": "YAML entries, not unique texts. Mapped keys before per-problem guards."
+  },
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:POSTGSU->TIME",
+    "perf:GlobalAccumulation->PARTIAL_BYTES",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:L2_MISS_BYTES->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": {
+    "dispatch": "0c04f7e4ad8527b2204105d478cf16e77638228a",
+    "exclusions": {
+      "body": 1,
+      "problem": 1,
+      "symbol": 1,
+      "uid": 1
+    },
+    "path": "graph/codex-tcov11/x4v-exclusions.json",
+    "prediction": "graph/edits/codex-tcov11-x4va.json",
+    "receipts": {
+      "x4va": {
+        "gate": "98859ae3b0104c8675ce53b274b236a828e576cbfdf76a7395d98e4fdeefca20",
+        "jobs": "53b6b4f4cba2a34d618173f2879b30492bbaac12b79ff53c9808445ab4e28022",
+        "packets": "75f67fb80517d1859983178f54cd5ab70bb30a0edb60c4aae9fbbeae53a364c3",
+        "plan": "6db2e13c72015dcf47c6945884fd872d38663abf05bbe2389b74c6581509db53"
+      }
+    },
+    "sha256": "f597a0ecae0f0322a19eb22e6acb1add4b3eaf1152b8f8513a34110ae6398b06",
+    "source_sha256": "47396e4cc5b985638a27fcc7967d0b9b2807c9c5721bd4f88de9938c31549505",
+    "unpadded_exclusions": 1
+  },
+  "graph_path": "Exact key -> UID -> serialized USO1 split and helper -> GA -> GRID_FILL, POSTGSU -> TIME",
+  "id": "codex-tcov11-x4v-interface",
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "POSTGSU",
+    "L2_MISS_BYTES",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "extension": "x4v",
+      "op": "bind serialized operand, output and epilogue fields"
+    },
+    {
+      "op": "reject unresolved launch or unsupported schedule"
+    },
+    {
+      "op": "cut eligibility on exposure closure; do not substitute"
+    }
+  ],
+  "predicted_delta": {
+    "edit": "gsu_strict prices require a separate, prospective evaluator-bound vector.",
+    "rule": "Same config and packet minus itself. Not a price for a previously refused key.",
+    "unchanged_packet_identity_pct": 0.0
+  },
+  "regime": "MI300X 304 CU, protected USO1, x4v equality",
+  "schema": "cover11/guard/1",
+  "status": "admission only; correctness measured, no performance labels",
+  "structural_changes": []
+}
