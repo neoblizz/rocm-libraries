@@ -343,7 +343,7 @@ estimator, binary and admission tests. No more K2 probe runs. Use a
 minimum 60 s push-to-pool margin for every later frozen run, plus a
 direct pool-time check.
 
-**Measured.** `orchestration/ledger/model12-probe.jsonl:1–22` (the repeat
+**Measured.** `orchestration/ledger/model12-probe.jsonl:1–23` (the repeat
 only; SHA-256 `0fbfe90014d5…`) binds six captures, both pre/post device
 checks and all 21,600 hot intervals. 750 W, M3000100, 304 CUs, ROCm 7.2.0;
 clock snapshots in `graph/edits/codex-model12-calibration.json:receipt.hardware`.
@@ -369,3 +369,46 @@ across cells of the paired changes were +232.4% MFMA and +288.9% stage
 (streaming limits +240% / +1,440%). These limits do **not** characterize
 fixed-cost short launches. Keep every measured knot, as registered. This
 supports an independent estimator, not transfer accuracy on any GEMM.
+
+## M8. P3a model freeze to eval12 (K2, not K2-tree)
+
+**Pin this commit.** No phase-12 labels or scores as input. See
+`graph/edits/codex-model12-ga4.json:evidence` for hashes. Inputs:
+K4 host-bound rows and F0 bills `359f4dadf66`, K6 supply `4281dd15b2b`,
+native product `aae621c0749`, M3/M5/M7 independent service at
+`5da3cdde231`, and the phase-11 L15 plan, packets, jobs and blind gate
+at `972265e34ed` for CPU invariants only. No fitted constants, T29
+ratios, K5/L15 clocks, held-out measurements or alternate solutions.
+
+**Evaluator command after D27** (caller binds the complete jobs, gate,
+disjointness and plan, and seals the forecast before timing):
+
+```sh
+tools/model12/cpu.sh ga4 PLAN PACKETS --power-cap-w 750 --cus 304 > PRICES
+```
+
+* `PLAN` JSON: `cohort: K2`, `rows` list of up to 32 original K4 offer
+  records, like `graph/eval11/l15-plan.json:rows`, with `parts` = **source**
+  split count, `row_sha256` and `command_sha256`. `PACKETS` JSON:
+  `{id: {S: ..., T: ...}}` exactly the K4 arms, like
+  `graph/eval11/l15-packets.json`. If present `PLAN.packets_sha256` hashes
+  that file. Output `rows[id].cycles.{S,T}[method]` and
+  `rows[id].delta_pct[method]`, plus identity, packet, F0 bill hashes and
+  components. Output `natural` = source split count, `parts` = **1**.
+* Method order `F0,main-only,helper-only,both,zero` (zero has no cost).
+  `tools/model12/ga4.py:bind,geometry,native_terms,replace,pair` implement
+  M3, with exact reprice of K4 and a one-timestep decomposition check on
+  each endpoint before intervention. **Do not add 3,520**: the measured
+  synthetic launch replaces the whole native conversion residual. Keep
+  S main's proxy, T prologue/epilogue/LSU, and native 9,900 exactly once.
+  No rate extrapolation or tree. Test both minus helper-only as specified
+  by steering, F0 and zero alongside. No deployment or success claim.
+* **Verified CPU:** `tools/model12/cpu.sh ga4` reproduces the raw service
+  archive, all 3,093 K4 pairs, and factorial isolation on 168 previously
+  released L15 parallel pairs. Of 709 zero-hint parallel K4 rows,
+  60 have VW1 and 649 VW2. The other 343 zero-hint pairs are tree,
+  800 finite hinted, 1,241 stock refusals. These are **not** fresh supply.
+  `tools/model12/cpu.sh test` passed 32 tests; public CLI also checked
+  on the first three historical parallel records. No fresh rows scored.
+
+Next: P2b synthetic design, then P4. No other model12 GPU work queued.
