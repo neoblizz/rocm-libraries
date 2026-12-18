@@ -486,3 +486,54 @@ cycles. Keep P1 GA2-other F0 and zero alongside the extended difference.
 Serial marginal cost, one group/CU saturation and sub-wave rounding
 are hypotheses; no vectorization, cache or overlap correction fitted
 to the evaluation set. Unsupported rate means refusal, no new draw.
+
+## B5a · R135 clock witness and service freeze to review-13 and steering
+
+**Clock facts, December 18 PST.** Freeze `6806f237f6a` on origin,
+`ptq check-frozen` `833e043cf283…`. Push reflog 09:12:39 (whole
+seconds). Workstation `date -Is` 09:13:53 immediately before `run`;
+`stat -c %w` on the local `aux-run.log` **and** `aux-run.err` redirects
+09:13:53.495393175, opened by the shell **before** running the script.
+Even with whole-second floors, local lower bound **73 s** (74−1).
+`tools/cov12b/auxpool.sh:run` also vetoes local elapsed <60 before
+priority check and SSH. Pool sweep tip `73bfbe71b1e`, no pending price
+batch; eight idle at the precheck, no HOLD, disk check passed. No
+timestamp edits and **no retry**. Fetched ledger born locally 09:14:09.
+
+**Different clocks.** Raw pool admission 09:13:04.349754 and locked
+start 09:13:06.369385 are +25.350 and +27.369 s if subtracted directly
+from the workstation push. `graph/codex-cov12b/ewriter-clock.json` has
+the workstation integer birth times and **three** workstation/pool/
+workstation brackets measured at 09:14:43–44 (after, not during).
+The union envelope of workstation minus pool is [53.898,54.122] s
+rounded outward. **Assuming** the offset stayed in that interval back
+to dispatch, allowing a full second for the push, admission is
+[78.247,79.472] s after push and timed-start [80.267,81.492] s after.
+The local launch bound does not need that assumption. The raw remote
+clock was also later than the push. R135 ACK: preserve the source,
+flag for steering's D13 interpretation; no timing or coverage credit
+for any GEMM. No E panel has been registered.
+
+**Measured synthetic only.** `tools/cov12b/auxpool.sh run`, then
+`fetch`; `cpu python3 -B -m cov12b.aux_rates --write`, replay without
+`--write`. `orchestration/ledger/cov12b-ewriter.jsonl` (`365418b493e3…`)
+is the original, complete `ptq` record. Same source and binary A/B
+from `6806f237f6a`, HIP runtime/driver 70226015, ROCm 7.2.0, MI300X
+lane 7, SKU/clocks/750 W in `timed-start.meta` and `busyrate9-shard.after_meta`.
+All bit and poison checks passed. Locked suite 6.35 s, sampled pool
+idle 76.24% (including admission overhead; not a kernel duty claim).
+`graph/codex-cov12b/ewriter-rates.json:cells` (`f47e1a95e1d5…`) has
+15 visits/cell, SD, MAD, both means' medians and paired differences.
+**15/15 cells pass** with 14 or 15 positive visits. Median event
+increments across cells +17.5…34.6% on FNUZ D, +26.3…43.3% on Half
+D: the byte-only +200/+100% reference **overpredicts**, so do not
+equate byte ratios with elapsed ratios. Use only the preregistered
+increment estimator; no GEMM timings or outcomes. Prices must still
+be frozen separately before any evaluator timing.
+
+**Next B6**, per B4 only. Compile a dedicated `abi4aux` packer/probe
+from the X4m source stack, compare masked CPU and pool `nogpu` bytes,
+register the two exact controls under D18 with `cpu python3 -B -m
+cov12b.aux_control register --write`. Publish commands and the public
+F0, zero and F0+E predictions before dispatch. Only untimed correctness
+on exposed rows; no expansion beyond the two proposed interfaces.
