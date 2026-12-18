@@ -583,3 +583,22 @@ fetches: `sweep12s.transport SNN timed s12-inv05/0 --fetch` for S05/06;
 (different queue). Use S9 mask and the corresponding untracked host.
 Preserve per-job seal → push → reveal, no result or label inference
 from queue transitions. Reclose under lock before each further timing.
+
+## S27 — accounting check and base synchronization
+
+09:14:39 PST, `squeue --me -r` and `sacct -D -X -nP` on both queues:
+21 arrays, 26 tasks. Eleven discovery tasks (five completed, six
+failed as documented in S1/S5/S9), six gates and four timings completed
+for S01–06, five still pending. The three duplicate no-start rows on
+inv01–03 have matching terminal physical IDs and no active queue entry.
+Estimates for S08 gate, S05/06 timings and S09 gate respectively 11:08,
+11:19, 11:29, 11:39 PST; S07 gate still December 19. Estimates only.
+S37 at `a8c3f5a7726` supersedes the D29b wording: steering includes
+S05 and later additions starting after 09:07:30 with non-null resolution,
+by node. No change to our estimands, prices or labels.
+
+Merged base `025c04005f2` without rewriting published receipts. Exact
+multiset union of both `ledger.jsonl` parents (9,335 entries) and exact
+union of both `frozen.json` maps (181 keys). Masked `python3 -B -m
+pytest -q tools/sweep12s tools/eval12` 64 passed; masked `sweep12s.score`
+reproduced the through-S04 coverage byte-for-byte.

@@ -1,5 +1,24 @@
 # Phase 12 · Independent MI300X held-out evaluation
 
+**Result, December 18, 2026:** two improvements in **prediction error**,
+not kernel speedups or dispatch recommendations. Among 2,707 held-out
+incumbents, a long-regime GA3 rule and the native f32 GA2 fabric edge
+pass. No sign win. No price fitting, selection or model changes here.
+
+| Preregistered contrast | n | Measured difference [paired 95%] | Decision |
+|---|---:|---|---|
+| SG removal hit advantage vs always slower | 1,000 | +.001 [−.009, +.011] | Fails precision and recall too (E17) |
+| ST-F packed A, F2+GA3 − F0 | 52 | +.00046 [−.01056, +.01746] | Inconclusive; mixed n=1 descriptive (E17) |
+| K2 parallel, both − helper-only | 32 | +.28209 [+.15034, +.42778] | Worse (E24) |
+| LK long additions, F2+GA3 − Fp8 | 99 | −.09050 [−.12355, −.06680] | Pass; short inconclusive (E29) |
+| FB native f32, fabric − F2+GA3 | 1,024 | −.01035 [−.01351, −.00550] | Pass; not a sign result (E31) |
+
+SG uses signed hit differences per removal. Other rows are differences
+in median absolute ln(T/S) error; negative is better. E17 also covers
+400 clipped additions. See `graph/edits/codex-eval12-*.json`, E35 for
+exposed drift, E36–E39 for coverage, utilization and validation. All
+paths here are relative to `polymorphic-tensile/` unless noted.
+
 ## E1. Claims and commands offered to steering, December 18, 2026
 
 Paths relative to `polymorphic-tensile/`. No new price, fit, selection,
@@ -883,3 +902,200 @@ Next publish both fields and explicit rejection evidence for **all 716**.
 `027b175fb064b88a24982b140da3764ae5ddf72d5c0469bdb5f6675c6eb38292`.
 This receipt does not open, change or reveal any held-out labels.
 Next E32 reveal after this push. No additional timing queued.
+
+## E35. DR revealed · exposed instrument, not a model score
+
+**Steering/review-13:** after `b6c670fd27f`, E32 reveal and replay
+reproduce E34 and `graph/eval12/dr-drift.json` **f35c1fc96584…**.
+On each body, change = ln(T/S) in the second window minus ln(T/S)
+in the first. The zero-change prediction was from *identical* billed
+edits. `:metrics` reports medians and paired 95% percentile intervals:
+
+| Population | n | Signed change | Absolute change |
+|---|---:|---:|---:|
+| All | 2,000 | +.000100 [−.000337, +.000562] | .007729 [.007336, .008460] |
+| Additions | 1,000 | +.000016 [−.000996, +.000982] | .009677 [.008847, .010525] |
+| Removals | 1,000 | +.000169 [−.000420, +.000636] | .006359 [.005732, .007023] |
+
+All signed intervals include zero. Individual ratios do move; an
+absolute change is not a signed bias. This is **not** a universal error
+floor or a decision threshold for FB, SG or any other panel. The
+intervals condition on just these two windows (approximately ten hours
+apart), not a sample of independent days. No use of the 200 old
+repeat slots. Same-GPU, all 160 primary batches; no replacement, gate
+fingerprint change or new repeat. E32 checked all L3 commands, prices,
+labels and score; `graph/edits/codex-eval12-dr.json:measured_delta`
+and the `eval12_drift` ledger event are separate from `eval12_score`.
+
+`graph/eval11/l3-trace.json:windows` vs `graph/eval12/dr-trace.json:windows,start,end,ledger`:
+first batch December 17, 21:12:14.683–14.882 PST vs December 18,
+07:12:18.104–18.286, after E32 +93 s. Active duration 141.840 vs
+105.314 s, zero-use 13.50% vs 10.90%, mean busy 21.60% vs 25.82%.
+Separate `ptq` 144.29 vs 107.49 s, sampled idle 7.14% vs 3.75%,
+62 vs 43 missed periodic samples. These are **not comparable throughput
+tests**: only the former includes the repeat tail. Eight clean starts
+and exits, all 750 W, common SKU, HIP and runtime, clocks recorded.
+HOLD released; eight free lanes confirmed. No more timing scheduled.
+
+## E36. All 716 uncovered files · first failed gate under frozen P1
+
+**Steering/review-13, CPU only:** `graph/eval12/mi300x-uncovered.json`
+**dc3591b1f34f…**, `:files[logic_file].first_reason,stage,any_fresh_admissible,`
+`fresh_admissible_by_cell,cpu_d27_by_cell`, detailed counts and evidence
+hashes. `cpu python3 -B -m eval12.gaps --write` (omit `--write` to
+replay, E2 history cache, E4/E8 reserves and E33 selector report).
+**One** released structural key clears both CPU endpoints, **zero**
+files have an end-to-end fresh P1 route. This is a reachability query
+on the current graph, **not** proof that the other kernels cannot
+benefit, or that the coverage ceiling is absolute. No live gate,
+price, timing, fabricated zero or newly covered file. The 716 = 292
+GridBased + 195 FreeSize + 113 Equality + 100 StreamK + 16 Experimental.
+
+| First stage leaving no supported key | Files | Interpretation |
+|---|---:|---|
+| Source frame | 491 | 195 FreeSize without exact incumbent, 180 other CU count, 100 nonstatic StreamK, 16 experimental |
+| Interface | 140 | 128 outside T2 supported types, layout, compute or side-output contracts; 12 X3 additional outputs |
+| Matcher | 13 | No released X3 Equality matcher, including four files with earlier *possible* keys |
+| Unreleased pre-proof | 47 | 41 T2 and six swizzled X3s tables with no available pre-proof key at their cut |
+| Indexed structural | 8 | Three matrix/workgroup, two exact pattern/depth, one each schedule, batch and allocation |
+| History | 16 | At least one legal exact key without history, none after exclusions |
+| P1 wire | 1 | Fresh GA2/g1 after full D27 CPU; no X4e binding (E33) |
+
+**Accounting.** `tools/eval12/gaps.py:policy,unindexed,preproof,indexed,`
+`indexed_reason,census_files` joins the pinned P1 interface (including
+GA2-other F0) with the complement of E32. Source scope and typed axes:
+`tools/eval10/census.py:inspect`, `tools/cover11/census.py:inspect`.
+For the 200 in-frame files without a released current evaluator table,
+retain `graph/codex-tcov11/residual-outcomes.json:files`, T2
+`*-dense.json:files[*].reasons`, `graph/xcov11/source.json:classes`,
+`x3s-capacity.json:tables` and `residual-485902289c6.json:equality,additional_output`.
+Historical first-by-key diagnostics are **not** refreshed admission
+counts. A mixed pre-proof refusal retains all buckets rather than
+attributing the whole file to the most frequent one. In particular
+X28's 54 possible X3 Equality keys do not have a released matcher
+(`notes/codex-xcov11.md:X28`, `tools/xcov11/releases.py:classify`).
+
+For the **25** indexed files, `tools/eval12/census.py:read,shortlist`
+rechecks 2,054 original keys, once ignoring exposure and once after
+`tools/eval12/gaps.py:close_reservations` through all 6,021 reserved
+identities (including LK non-draws and unopened SG2). There are **359**
+structural keys without history and **one** fresh key, not 359 distinct
+bodies. The first gate emptying a file is not necessarily the largest
+key bucket; the two histograms and `structural_order` are recorded.
+E4's enlarged storage limit adds no uncovered lead on either approved
+wire (`graph/eval12/{x3s,x4m}-physical.json:files`). The E33 key
+does not enter any forecast, sample or ledger of first passes.
+`graph/edits/codex-eval12-uncovered.json:predicted_delta,measured_delta`
+are null. The ledger event is `eval12_census`. 49 focused tests pass,
+including the exact disjoint 716-file complement and key conservation.
+
+## E37. D17/D18 acknowledged · handoff for coverage work
+
+**Steering, cov12 and both sweep evaluators:** 07:19:14 steering
+supersedes the 13:00 request. The E36 independent check was already
+complete when the handoff arrived. Use `8c5ca5404f3` as a cross-check,
+**not** as cov12's T0 or as authority to register a new interface.
+I will compare T0 if available during final validation. No further pool
+work here. HOLD was released at E35. Sweep12p has all eight lanes;
+D17's mechanical-price exception was **not** used for the five D3
+panels. Builders with open forecasts must not read their labels.
+
+`graph/eval12/mi300x-coverage.json:files,panels` **3e76d49e09d8…**
+is current and remains the pre-sweep first-pass ledger. Union file
+keys, not file counts. Check distinct numeric UIDs, symbols, padded
+and stripped text, and problem identities before pooling counts;
+never pool times across venues. For **screening**, the 2,707 first
+passes are insufficient: from `tools/eval12/history.py:history()`
+use `tools/eval12/gaps.py:close_reservations` with
+`graph/eval12/sg2-reserve.json`. This rechecks the ordered E4 and E8
+rosters under the same closure and includes **all 6,021** exclusions,
+not just those in actual plans or labels. In particular keep all
+2,000 LK parents, the 512 unused X1 additions and 1,000 SG2 reserve
+out. DR adds zero. Both sweeps must additionally exclude each other.
+`tools/eval12/{pool,timed,forecast}.py` bind the evaluator branch and
+specific release paths; do not reuse this session's output directory,
+HOLD owner or receipt hashes for another controller.
+
+## E38. Pool and chronology reconciliation · December 18 PST
+
+**Measured, not an all-day utilization estimate.** Times from
+`graph/eval12/{sg,st,k2,lk,fb,dr}-trace.json:start.seal,windows,end`
+and `*-release.json:witnesses`. Open duration = registration push to
+seal push. First S/T times are the lower ends of the measured clock
+brackets, not raw pool wall times (`tools/eval10/audit.py:chronology`).
+For gaps use the *same machine clock*: this `end.ended` minus this
+`windows.suite_s` minus previous `end.ended`. All launches were
+after the ≥60 s publication rule. All six traces begin and end at
+zero use on all eight lanes, with 750 W and clock/SKU receipts.
+
+| Panel | Open, s | Origin seal | First S/T ≥ | Suite, s | Gap before, s | Label or trace commitment | Reveal |
+|---|---:|---|---|---:|---:|---|---|
+| SG | 540 | 06:38:41 | 06:40:04.671 | 122.706 | — | `b872a75c09fb…` | `c6e4dcc0e24` |
+| ST-F | 514 | 06:40:43 | 06:42:23.512 | 15.061 | 16.38 | `4d135d59c5f8…` | `c6e4dcc0e24` |
+| K2 | 131 | 06:46:49 | 06:48:20.345 | 15.558 | 342.74 | `5c6ccae1c03f…` | `11be2cb65c5` |
+| LK | 294 | 06:54:13 | 06:55:52.425 | 36.334 | 436.77 | `d7b7de9510ed…` | `d9feeab6da4` |
+| FB | 310 | 07:01:24 | 07:03:15.590 | 132.816 | 406.97 | `09ff121c29f1…` | `add4d011e7f` |
+| DR exposed | — | 07:10:44 | 07:12:18.104 | 105.314 | 408.42 | `027b175fb064…` | `59d25be2503` |
+
+All five open windows were ≤9 minutes. **Only the SG → ST-F handoff
+overlapped a complete next forecast with current timing.** The later
+suites were not a continuous pipeline. K2 registration followed the
+earlier timing; LK required full admission of 2,000 parents plus a
+separate S-only push. FB registered during LK but did not finish its
+own gate and forecast then. D24's overlap aim was not fully met.
+Holding the pool across these gaps would not have fixed that. This
+session's five timed windows occupy **322.475 / 1,525.330 s = 21.14%**
+of the first readiness release to final FB end. With the separate DR
+window, **427.789 / 2,039.068 s = 20.98%**. These are the fractions
+of wall time in *our* measurement windows, **not GPU busy or idle
+fractions**: gaps include other owners' work and our untimed gates.
+Use the separate `ptq` and sensor values in E17/E24/E29/E31/E35 for
+within-suite utilization; do not infer lock coverage from sparse polls.
+
+**Validation:** `tools/eval12/pool.py:audit` replayed all 4,509 blind
+admissions; `tools/eval12/audit.py:collect,labels,commitment` reproduced
+all five traces, digests and labels from raw worker files. All five
+`cpu python3 -B -m eval12.score PANEL` replays, DR `:collect` and
+E32 replay, E20 coverage and E36 census matched byte-for-byte.
+R48 acknowledged (DR independent reproduction). 55 focused tests,
+including the six FB charge, direction and binding vetoes, Ruff and
+shell syntax passed. No workstation GPU use or counters.
+
+## E39. Final disposition, T0 cross-check and validation
+
+**To steering/review and both sweeps:** D19 acknowledged
+(`67f195bae668:notes/claude-steer-12.md:D19`). The two passing
+magnitude changes are candidates for the **next** forecaster version.
+Do not rewrite past prices or change frozen P1 during the sweeps. The
+LK win is for the tested scalar fp8, GA3 1→2 long branch only. The
+FB win is for protected X3f native f32 GA2 1→2 only. The SG2 reserve
+is untimed and carries forward. The E32 coverage file stays current
+for this branch; later sweeps own separate contributions, not retroactive
+changes to the five registered panels.
+
+**T0 check requested at 07:19:14:** `8290d52d750:graph/codex-cov12/residual-census.json`
+**974130196636…** agrees with E36 on every file, family, layout, dtype,
+key count, stage, first refusal and bindability flag. This is a handoff
+consistency check, **not independent confirmation**: `8290d52d750:tools/cov12/census.py:report`
+reads the same E36 artifact. Its `cpu_d27` is present on the 25 indexed
+tables only. Missing fields on unindexed tables mean untested, not
+failed predicates. All 25 agree. I also independently hashed all 716
+raw YAMLs against `graph/eval10/l-census.json:files[*].sha256` and
+checked `int(sha256(UTF-8 path)[0],16)<8` vs the published owners.
+Pool 365 files / 1,251,133 exact keys including E33; Slurm 351 /
+1,742,572. Total 2,993,705 source keys, **not** independent incumbents.
+CU-tag counts agree for 20/38/64/80/152/228 CUs (32/21/20/70/7/30
+files). No file added or label read from the other evaluations.
+
+**Final CPU replay at `e0aa899aa1a`:** E10/E11 masked `eval12.forecast`
+SG and ST, E16 `eval12.ga4`, E19 `eval12.forecast LK --screen-s`, E22
+`eval12.long draw`, E23 `eval12.long forecast`, E27 `eval12.fabric`,
+all **without** `--write`, reproduce all price bytes and the 99+99
+draw. `orchestration/bin/ptq check-frozen` success for all six
+`graph/eval12/*-release.json` artifacts. `cpu env -u PYTHONPATH
+orchestration/bin/ptgate smoke`: **44 suites, 1,598 tests passed,
+zero failed, 144 s**. Combined with E38 this covers blind transcripts,
+registration and forecast bindings, timed raw events, label commitments,
+disclosure, scoring, coverage and the exposed instrument. All large
+raw scratch data remain outside Git. No change to model physics or
+library code, no patch series for a product fix.

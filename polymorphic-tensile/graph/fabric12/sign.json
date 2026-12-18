@@ -1,0 +1,376 @@
+{
+  "base": "972265e34ed276bd0812d52f929017e0c40d5cab",
+  "columns": [
+    "S.TCC_EA0_RDREQ_sum",
+    "S.TCC_EA0_WRREQ_sum",
+    "T.TCC_EA0_RDREQ_sum",
+    "T.TCC_EA0_WRREQ_sum",
+    "Tp.TCC_EA0_RDREQ_sum",
+    "Tp.TCC_EA0_WRREQ_sum"
+  ],
+  "draws": 10000,
+  "exposure": "T19 revealed GA2 additions only; descriptive, no magnitude fit",
+  "panels": {
+    "L7A": {
+      "bodies": 384,
+      "cases_sha256": "6466505d67baa46772ca21c04c2061680eba5fde08d3b421f2ba9420a7c74ad6",
+      "joint_bytes": {
+        "cases_sha256": "326b58bcd3e026ecaf95d24360a2e412bf1762e51d36396075533e3654f60646",
+        "median": 8547.042697599565,
+        "n": 362,
+        "positive": 362,
+        "rho": 0.470569716835809
+      },
+      "refused": 14,
+      "requests": {
+        "helper": {
+          "median": 47.98376357757843,
+          "positive": 370
+        },
+        "main_read": {
+          "median": 4.94136863729867,
+          "positive": 324
+        },
+        "main_write": {
+          "median": 53.790680550523376,
+          "positive": 370
+        },
+        "outside": {
+          "median": 100.7882777795002,
+          "positive": 370
+        },
+        "total": {
+          "median": 112.56796306749114,
+          "positive": 369
+        }
+      },
+      "rho": {
+        "residual": {
+          "helper": 0.504152578059619,
+          "main_read": -0.13342797797468758,
+          "main_write": 0.45045507015134256,
+          "outside": 0.4808228516465976,
+          "total": 0.45193455897551615
+        },
+        "residual_f0": {
+          "helper": 0.6259354746239237,
+          "main_read": -0.08971423596366072,
+          "main_write": 0.5423527662828169,
+          "outside": 0.5709989392456029,
+          "total": 0.5767572187268459
+        }
+      },
+      "sign": {
+        "median": {
+          "draws": 10000,
+          "estimate": 100.7882777795002,
+          "interval95": [
+            96.33603008085194,
+            331.26381727365344
+          ]
+        },
+        "positive": true,
+        "rho": {
+          "draws": 10000,
+          "estimate": 0.4808228516465976,
+          "interval95": [
+            0.38685622159185873,
+            0.5649364687098886
+          ]
+        }
+      },
+      "valid": 370,
+      "visits_sha256": "335eed66df6bb3ca24a6b25b1e867e36bb0ad6fe938cd0563b5e7e6ad55a5b0a"
+    },
+    "L8A": {
+      "bodies": 1567,
+      "cases_sha256": "2e75196736ea0373666dd852f85d098a79c61244260580d68078a7e50be49a47",
+      "joint_bytes": {
+        "cases_sha256": "144492600f0f907ba58dcaeeca3027cd739b4e659cd4ddc49fe10229580378a2",
+        "median": 7345.088358409934,
+        "n": 1456,
+        "positive": 1456,
+        "rho": 0.2863973018284253
+      },
+      "refused": 57,
+      "requests": {
+        "helper": {
+          "median": 54.23205108934892,
+          "positive": 1510
+        },
+        "main_read": {
+          "median": 0.07216259020200946,
+          "positive": 808
+        },
+        "main_write": {
+          "median": 25.074154664372088,
+          "positive": 1506
+        },
+        "outside": {
+          "median": 80.5060068766276,
+          "positive": 1510
+        },
+        "total": {
+          "median": 72.4883306594122,
+          "positive": 1500
+        }
+      },
+      "rho": {
+        "residual": {
+          "helper": 0.27681022601679006,
+          "main_read": 0.005690061426184594,
+          "main_write": 0.31292185353754165,
+          "outside": 0.3083881172259557,
+          "total": 0.30532622829735445
+        },
+        "residual_f0": {
+          "helper": 0.6649188977745562,
+          "main_read": -0.05614988875199802,
+          "main_write": 0.683473441602564,
+          "outside": 0.6774063519683581,
+          "total": 0.6767992097380435
+        }
+      },
+      "sign": {
+        "median": {
+          "draws": 10000,
+          "estimate": 80.5060068766276,
+          "interval95": [
+            52.29105900602731,
+            88.41608084884345
+          ]
+        },
+        "positive": true,
+        "rho": {
+          "draws": 10000,
+          "estimate": 0.3083881172259557,
+          "interval95": [
+            0.2566049001293573,
+            0.3587682469805503
+          ]
+        }
+      },
+      "valid": 1510,
+      "visits_sha256": "46bfb8a7062b19ca77c0fed502833569db03cbe76bb0a5ffaba8ac24724f4b93"
+    },
+    "L9A": {
+      "bodies": 105,
+      "by_dtype": {
+        "f16/f16/f16": {
+          "bodies": 49,
+          "cases_sha256": "c0bbcecd01625014f504e5565551cdd80cad025489f5814a678003b923a928cb",
+          "joint_bytes": {
+            "cases_sha256": "2db94959c10fc399aedb5701a88a219f08c95c4c4605fe1082d1f9f76804f2fe",
+            "median": 2119.744479001223,
+            "n": 47,
+            "positive": 47,
+            "rho": 0.06683626271970398
+          },
+          "refused": 0,
+          "requests": {
+            "helper": {
+              "median": 11.314729941479953,
+              "positive": 49
+            },
+            "main_read": {
+              "median": 5.374600489934285,
+              "positive": 47
+            },
+            "main_write": {
+              "median": 14.011437694231669,
+              "positive": 49
+            },
+            "outside": {
+              "median": 25.415333148873884,
+              "positive": 49
+            },
+            "total": {
+              "median": 30.85781364038648,
+              "positive": 49
+            }
+          },
+          "rho": {
+            "residual": {
+              "helper": -0.1096938775510204,
+              "main_read": 0.188265306122449,
+              "main_write": 0.18918367346938775,
+              "outside": 0.1333673469387755,
+              "total": 0.2566326530612245
+            },
+            "residual_f0": {
+              "helper": -0.07275510204081632,
+              "main_read": 0.13316326530612244,
+              "main_write": 0.2413265306122449,
+              "outside": 0.17846938775510204,
+              "total": 0.2256122448979592
+            }
+          },
+          "sign": {
+            "median": {
+              "draws": 10000,
+              "estimate": 25.415333148873884,
+              "interval95": [
+                24.233168611923855,
+                26.021234040695525
+              ]
+            },
+            "positive": false,
+            "rho": {
+              "draws": 10000,
+              "estimate": 0.1333673469387755,
+              "interval95": [
+                -0.18207328646338086,
+                0.424763923919099
+              ]
+            }
+          },
+          "valid": 49
+        },
+        "fp8/fp8/f16": {
+          "bodies": 56,
+          "cases_sha256": "33899391b8e39e577d973c7a6e618758dab5cd4fe096a3a80617b8ad5d6d5f8a",
+          "joint_bytes": {
+            "cases_sha256": "19872a4c805c4051ac9cc8c3e49f1b7eae161ac4871e58e0311c561dace78184",
+            "median": 1059.7364989894206,
+            "n": 52,
+            "positive": 52,
+            "rho": 0.11986681465038845
+          },
+          "refused": 3,
+          "requests": {
+            "helper": {
+              "median": 5.655563794649565,
+              "positive": 53
+            },
+            "main_read": {
+              "median": 1.3571472092728172,
+              "positive": 34
+            },
+            "main_write": {
+              "median": 7.134240331047793,
+              "positive": 53
+            },
+            "outside": {
+              "median": 12.816838581828712,
+              "positive": 53
+            },
+            "total": {
+              "median": 14.943354197558815,
+              "positive": 53
+            }
+          },
+          "rho": {
+            "residual": {
+              "helper": 0.1345750685373327,
+              "main_read": -0.19714562167392355,
+              "main_write": 0.1590066118368005,
+              "outside": 0.14699242057732623,
+              "total": 0.15965166908563136
+            },
+            "residual_f0": {
+              "helper": 0.20037090791807774,
+              "main_read": -0.26229640380583774,
+              "main_write": 0.2372198032575391,
+              "outside": 0.2198032575391066,
+              "total": 0.23536526366715046
+            }
+          },
+          "sign": {
+            "median": {
+              "draws": 10000,
+              "estimate": 12.816838581828712,
+              "interval95": [
+                7.767563943419597,
+                22.30278556309049
+              ]
+            },
+            "positive": false,
+            "rho": {
+              "draws": 10000,
+              "estimate": 0.14699242057732623,
+              "interval95": [
+                -0.15661537338622042,
+                0.4277296199087617
+              ]
+            }
+          },
+          "valid": 53
+        }
+      },
+      "cases_sha256": "95373571b7db93f839ca0cfbba4842eed09c14bf892483e3012082051434339f",
+      "joint_bytes": {
+        "cases_sha256": "a5fad3e222ae1532f805a2f11e10b424ae2afb1b58b6854b0b3ef90005af1707",
+        "median": 1975.1902988978795,
+        "n": 99,
+        "positive": 99,
+        "rho": 0.23134199134199135
+      },
+      "refused": 3,
+      "requests": {
+        "helper": {
+          "median": 11.108764064260376,
+          "positive": 102
+        },
+        "main_read": {
+          "median": 2.6287177047880435,
+          "positive": 81
+        },
+        "main_write": {
+          "median": 12.161682049433391,
+          "positive": 102
+        },
+        "outside": {
+          "median": 23.178953255797822,
+          "positive": 102
+        },
+        "total": {
+          "median": 24.21879804288867,
+          "positive": 102
+        }
+      },
+      "rho": {
+        "residual": {
+          "helper": 0.16294507806006187,
+          "main_read": 0.14109617700776358,
+          "main_write": 0.28174565029318466,
+          "outside": 0.2538577672730151,
+          "total": 0.3509225280037998
+        },
+        "residual_f0": {
+          "helper": 0.15160219619906024,
+          "main_read": 0.043081464057313786,
+          "main_write": 0.2906005620550633,
+          "outside": 0.2577141209266558,
+          "total": 0.3134220332370187
+        }
+      },
+      "sign": {
+        "median": {
+          "draws": 10000,
+          "estimate": 23.178953255797822,
+          "interval95": [
+            22.132116241784637,
+            24.420164544323477
+          ]
+        },
+        "positive": true,
+        "rho": {
+          "draws": 10000,
+          "estimate": 0.2538577672730151,
+          "interval95": [
+            0.07135601560031604,
+            0.42667231369155495
+          ]
+        }
+      },
+      "valid": 102,
+      "visits_sha256": "848dc76f0813cf40fab265e64345626fdcf10b22e99e56de24a8b3fc995cc8f3"
+    }
+  },
+  "primary": "L8A",
+  "residual": "observed minus F2+GA3 log(T/S)",
+  "schema": "fabric12/sign/1",
+  "seed": 11114,
+  "t19": "fa274607159dfac29f04edc81ed998c5da9b5ba6",
+  "units": "requests or bytes per million padded operations"
+}
