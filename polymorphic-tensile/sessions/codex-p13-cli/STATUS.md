@@ -22,17 +22,19 @@ Done:
 - ACK R214–215. E1c verifier pinned at a205a691ac77e394029e62d8a9ee1f0b69e5e0e5 only. Suitable for preregistration, not release or timing authorization. Steering owns preflight and independent scorer.
 - Roster SHA-256 fe5e70356a0ddb2265400043fe3a2db4bc9d19614df1e2d3f26b158a2999444e; 2,720 argv JSONL SHA-256 183ad5600a028240c8e10187829fa14a5752798937305ca1334b554950766fdc. 61 masked tests + 3 actual integration tests + native handoff and hooks pass. Both targeted consumer objects built before wiring.
 
+- ACK R217. C-S2/R211 product guard: strictly positive floor and combined measured log SD required for delivery. 64 masked tests, 3 real integration tests, C++ CLI handoff and hooks pass.
+
 Next:
-- Merge candidate a205a691ac7: C-S1/S3/S7 with raw evidence, both blockers, full plan binding and real gfx942 test (R215).
-- C-S2 product dispersion, C-S6 multi-lane emission, C-S4 atomic file; guarded launch handoff and final integration tests.
+- Merge candidate 8f04d9af4be: positive floor and measured dispersion in verifier, emit and native reader. E1c pin unchanged.
+- C-S6 multi-lane emission, C-S4 atomic file; guarded launch handoff and final integration tests.
 
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T12:04:06-08:00
+Last-updated: 2026-12-18T12:06:42-08:00
 
 Summary:
 ACK R215: E1c pinned at a205a691ac77e394029e62d8a9ee1f0b69e5e0e5 only.
 Steering owns preregistration, preflight and scoring. No GPU by Track C.
-61 masked tests + 3 real A/B/C cases + native handoff pass.
-Next: dispersion, merged-lane delivery, C++ handoff. No group sharing.
+Candidate 8f04d9af4be: C-S2 guard; 64 masked + 3 real + native pass.
+Next: unified lane delivery and C++ handoff. No group sharing.
