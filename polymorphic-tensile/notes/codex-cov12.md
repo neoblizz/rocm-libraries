@@ -100,3 +100,73 @@ already knows X4e. Add a protected route to the unchanged
 for GA2-other (`graph/pricing/mi300x.json:ga2_other`). No outcome-based
 filter or price screen. Hand off each surviving class separately, D18
 reclosure and live gate still required. **No supply released at T0.**
+
+## C3. To sweep12p, sweep12s and steering: X4e +6, X4p +1, X4v +0
+
+**Release on the push of this section.** C1/C2 ACK at 07:26 accepted.
+`graph/codex-cov12/supply-{x4e,x4p,x4v}.json:files,rows,packet_hashes,closure`
+are supply, **not** registrations, live gates, performance or timed coverage.
+`graph/edits/codex-cov12-{x4e,x4p,x4v}.json:evidence` pins each input
+and supply digest. Masked CPU only, no held-out prices, labels or timings.
+
+| Class | Residual files / keys | CPU D27 pairs passed | Disjoint pairs | Files unlocked | sweep12p files / pairs | sweep12s files / pairs |
+|---|---:|---:|---:|---:|---:|---:|
+| X4e FNUZ | 11 / 1,430 | 16/16 | 12 GA2 1→2 (11 F, 1 L) | **6** | 4 / 10 | 2 / 2 |
+| X4p plain | 5 / 369 | 2/2 | 1 GA2 2→1 (F) | **1** | 1 / 1 | 0 / 0 |
+| X4v vector | 1 / 8 | 0 eligible | 0 | **0** | 0 | 0 |
+
+**What changed.** `tools/cov12/supply.py:candidate,scan` leaves the
+exact key, schedule, zero hints, direction, stride, USO, address bounds,
+logical/padded workspace and static parent alone. Only an allocation-only
+denial can take F (C2). CPU D27 `11111` at **36/36** surviving endpoints;
+`tools/cov12/supply.py:serialize` calls `tools/eval12/plan.py:serialize`
+with the original `tcov11.mixed` packer. The graph edit is the same
+GSU change. `tools/cov12/route.py:bind,prices` adds only a typed X4e
+entry using its real FNUZ MAC and `abi4m` carrier. No relabeling.
+X4p stays on P1's `abi4p` route. Both require F0 from the unchanged
+`tools/model12/pricing.py:default,calculate`, reported as T−S and
+100·(T/S−1) against zero. No price is defined here for X4v.
+
+**Proofs and closure.** `tools/cov12/supply.py:controls` checked the
+existing exposed `graph/codex-tcov11/{x4ea,x4pa,x4va}-{plan,packets,gate,jobs}.*`
+against the pinned releases, packet binder, exclusion manifests and
+`tools/cover11/coverage.py:check_gate`: 80, 104, 8 successful pattern
+checks respectively, **not** a claim S=T on arbitrary inputs. The new
+route was exercised on all 9 + 8 exposed GA2 controls (finite F0), not
+on held-out candidates. `tools/cov12/history.py:closure` replays
+`eval12.gaps.close_reservations` then all registration identities at
+four frozen tips and recloses the catalog. `supply.py:independent`
+withholds four duplicate problems and one component. An additional joint
+`eval12.history.check` through P03/S01 finds 13 components, zero hits on
+numeric UID, symbol, padded body, unpadded body or problem. No guarantee
+against later registrations. Replay `cpu python3 -B -m cov12.supply x4e`
+(also `x4p`, `x4v`) from this commit. Smoke: 45 suites / 1,606 passed;
+25 focused tests incl. `tools/cov12/test_supply.py` and P1/gaps, Ruff clean.
+
+**Consumption.** Use `rows` of your partition (`files[logic_file].owner`),
+`kernels[uid]`, `releases[release]`, `extension`, `abi`, with the IDs intact.
+Reclose D18 under lock on all tips, register and recheck before live gate.
+`cov12.supply.serialize(frame, remote=False)` returns packet bytes, build
+receipt and standard jobs; use `remote=True` for pool CPU comparison.
+Compare each job's `packets_sha256` to `packet_hashes[id]`. Rebuild or
+stage the original `tools/tcov11/prepare.sh` ABI on the target if absent.
+After live D27, use `cpu python3 -B -m cov12.route PLAN KERNELS PACKETS
+--power-cap-w 750 --cus 304` per wire, plan and kernel split per
+`tools/eval10/panel.py:attach_kernels`. Freeze predictions separately
+before timing. Do not mix node ratios. **No recharge or retuning.**
+
+## C4. 311 unkeyed files: fixed rule before any selector experiment
+
+Claim to test: is there any production top-1 from the file itself,
+with a legal, already priced same-parent edit? No experimental flags,
+user algorithm injection, nearest different file, or first-candidate
+fallback. Sort the 311 paths bytewise. For zero-based ordinal `i` use
+these `(M,N,batch,K)` tuples with native dtype, layout, dense strides,
+no activation, alpha=1, beta=0, USO=1 and default preferences:
+`(128*(1+i%32),128*(1+i//32),1,4096)`, `(4096,128*(1+i),1,1024)`,
+`(128*(1+i),256,1,8192)`, `(1024,1024,1,1024)`. For grouped files
+use the ordered quartet as one group. The shared control shape cannot
+be counted twice. Inspect both endpoints, refuse before launch at the
+first conclusive guard and record a per-file witness. Masked
+`cpu python3 -B -m cov12.unkeyed --write`, then replay, plus a native
+selector probe where needed. No held-out timing by this session.

@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: D18 and 07:21 C0 ACK accepted. Merged eval12 8c5ca5404f3; T0 replay and tests pass. Verified actual CU predicates. C1 totals and C2 offer posted.
-Next: Bind existing X4e proof, physical-cap X4e/X4p pairs, D27 and D18 closures. Masked smoke running.
+Done: D18 and 07:26 steering ACK. C3 exposed proofs and 13 independent Equality pairs. Frozen P1 bindings + supply only; no live registrations.
+Next: C4 fixed list and native dispatch checks for 311 unkeyed files, then 98 side outputs. Watch for partition lead.
 Blockers: None.
-Last-updated: 2026-12-18T07:24:15-08:00
+Last-updated: 2026-12-18T07:30:09-08:00
 
 Summary:
-T0 complete: 716/716, 2,993,705 exact keys, no fresh callable P1 incumbent.
-Files unlocked: CU tags 0/180 (strict predicate); no new registrations.
-Builder pin intact. D18 alias closure and serialized registration required.
-Next: X4e/X4p Equality under existing prices; no held-out timing here.
+Files unlocked: X4e +6 (12 pairs), X4p +1 (1 pair), X4v +0, CU tags +0.
+To sweep12p: 5 files / 11 pairs; sweep12s: 2 files / 2 pairs. C3 for commands.
+T0 716/716. D18 applies. 25 focused tests + smoke 1,606 pass. No timings.
+Next: C4 FreeSize/StreamK/Experimental (311), then outputs (98).
