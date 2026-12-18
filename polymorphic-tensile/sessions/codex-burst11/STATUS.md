@@ -20,6 +20,7 @@ Done:
 - B15: 68905411 generic product refusal, pre-payload. D21 transport and A/A contract. All 8,587 clone packets decoded offline. Sixteen tests passed.
 - B16: all six owner sources matched in masked preparation 68905361. Six original releases and peer seals verified; 18 targeted tests pass. Index 8 pending.
 - B17: all seven 7.1 builds and six exact packet comparisons passed (68905484/491). Masked smoke at a3742d30f17: 1,068 passed, 37 suites.
+- B18: 00:25 R64 and new D21 single-node completion rule acknowledged before any D21 freeze. Nineteen tests passed. A/A conservative count supplementary only.
 
 Next:
 - D25c admission, gate then one trial by 03:30. If passed, evaluator registration/forecast/release before W on same device by 05:00. D21 inventory then B15 gate → A/A → S/T whenever MI300X starts.
@@ -27,10 +28,10 @@ Next:
 Blockers:
 - MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-18T00:23:45-08:00
+Last-updated: 2026-12-18T00:27:14-08:00
 
 Summary:
 D25c: 6 generic products + 1 batch startup failure, no trial. Index 8.
 Saw B8 exposed summaries at 23:36–37 before D25. Not qualifying (B11).
 All 6,080 W2 cache GEMMs silent, refused. Other PMCs deferred.
-B17: 7 builds, 8,587 jobs packet-identical. MI pending. 1,068 smoke passes.
+8,587 jobs packet-identical. MI pending. R64 single-node rule in B18.

@@ -77,6 +77,16 @@ def test_aa_floor():
     assert d21_read.conservative(dict(small, small=False, repeat=None, first=dict(observed=-4)), limits)
 
 
+def test_missing_replication_never_scored():
+    frame = dict(primary={'seed': 11001}, replicate=['1'])
+    cases = {'1': {}, '2': {}}
+    release = dict(primary=frame['primary'], rows=cases)
+    data = dict(jobs=cases, replicate=frame['replicate'])
+    for partial in (dict(rows={'1': {}}, replicates={'1': {}}), dict(rows=cases, replicates={})):
+        with pytest.raises(ValueError, match='descriptive only'):
+            d21_read.analyze(frame, release, data, partial, {})
+
+
 def test_barrier(tmp_path):
     def moment(second):
         return f'2026-12-18T08:00:{second:02}+00:00'
@@ -89,6 +99,7 @@ def test_barrier(tmp_path):
         (tmp_path / f'gpu{gpu}-{index:04}.json').write_text(json.dumps(batch))
         (tmp_path / f'primary{gpu}.json').write_text(json.dumps(dict(finished=moment(15))))
     d21_read.chronology(tmp_path, data, [0, 1], proof, True)
-    (tmp_path / 'primary1.json').write_text(json.dumps(dict(finished=moment(26))))
-    with pytest.raises(ValueError, match='barrier'):
-        d21_read.chronology(tmp_path, data, [0, 1], proof, True)
+    for invalid in (9, 26):
+        (tmp_path / 'primary1.json').write_text(json.dumps(dict(finished=moment(invalid))))
+        with pytest.raises(ValueError, match='barrier'):
+            d21_read.chronology(tmp_path, data, [0, 1], proof, True)

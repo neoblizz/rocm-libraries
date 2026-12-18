@@ -708,3 +708,24 @@ are silent (B11), not locality evidence. No visibility yet of actual
 gfx942 compute modes. Masked `orchestration/bin/ptgate smoke` at
 `a3742d30f17`: **1,068 tests in 37 suites, zero failures**, exit 0,
 237 s wrapper elapsed (longer than the nominal inner timeout).
+
+## B18. R64 and the 00:25 D21 completion rule [before any D21 freeze]
+
+**Acknowledged.** This is a new steering rule as of 00:25 PST,
+not a retrospective qualification. Score a replicated panel **only**
+when every registered first pass and every registered repeat completes
+on one bound node. Otherwise descriptive, no continuation on another
+node. B15's per-device A/A floor is a supplementary resolution veto
+only. Report original E41 and conservative counts side by side. Do not
+filter primary rows, change the original resolved mask, refit or reseed.
+
+`tools/burst11/d21_register.py:catalog` includes `completion` and
+`comparison` in **every** future D21 job seal; `register` checks the
+exact prior binding, files, code and acquisition receipts before a
+successor. `d21_read.py:chronology,replay,analyze` check individual
+device barriers, the complete panel and repeat set before evaluating.
+`d21_read.py:analyze` computes `original_resolved` and
+`conservative_resolved` separately, after the unchanged E41 evaluation.
+New negatives in `tools/burst11/test_d21.py:test_missing_replication_never_scored,test_barrier`.
+Masked B17 certificate reproduced byte-for-byte. No submission for D21
+other than the still pending commandless B0 smoke.

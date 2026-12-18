@@ -45,7 +45,7 @@ def conservative(label, limits):
 
 
 def chronology(folder, data, gpus, proof, timed):
-    first, repeats = [], []
+    last_first, repeats = {}, []
     end = dict.fromkeys(gpus, stamp(proof['start']))
     for gpu, index, release, cases, repeat in d21.batches(data, gpus, timed):
         record = read(folder / f'gpu{gpu}-{index:04}.json')
@@ -58,10 +58,12 @@ def chronology(folder, data, gpus, proof, timed):
             if repeat:
                 repeats.append(start)
             else:
-                first.append(finish)
+                last_first[gpu] = finish
     if timed:
-        markers = [stamp(read(folder / f'primary{gpu}.json')['finished']) for gpu in gpus]
-        require(max(first) <= max(markers) <= min(repeats), 'missing all-first barrier')
+        require(repeats and last_first.keys() == set(gpus), 'incomplete first or repeat wave')
+        for gpu in gpus:
+            marker = stamp(read(folder / f'primary{gpu}.json')['finished'])
+            require(last_first[gpu] <= marker <= min(repeats), 'missing all-first barrier')
 
 
 def clock_readings(folder, gpus):
@@ -122,6 +124,9 @@ def replay(plan, folder, proof, jobs, frame=None, release=None):
 
 
 def analyze(frame, release, jobs, evidence, limits):
+    require(evidence['rows'].keys() == jobs['jobs'].keys() == release['rows'].keys()
+            and sorted(evidence['replicates']) == frame['replicate'] == jobs['replicate']
+            and frame['primary'] == release['primary'], 'incomplete replication; descriptive only')
     from eval11 import audit, score
 
     raw = audit.labels(frame, evidence, jobs['jobs'])

@@ -71,8 +71,11 @@ def catalog(panel, data, source, gpus):
                           for key in (sets if action == 'gate' else [action])} for action in STEPS}
     return dict(schema='burst11/d21/1', panel=panel, source=source, schedule=schedules,
                 controls={key: entry['forced_gpu'] for key, entry in aa['jobs'].items()}, aa_rule=FLOOR,
+                completion='Score only if all registered rows and repeats complete on one bound node. '
+                           'Otherwise descriptive only, no continuation on another node or retiming.',
                 comparison='Same MI300X node and HIP ordinals only. Pool cap 750 W; separate regime. '
-                           'Original first-pass primaries; unmodified E41 repeat masks. No retiming on interruption.')
+                           'Original E41 first-pass denominator, masks, repeats and seeds. Report original and '
+                           'supplementary conservative A/A-resolved counts separately; no primary filtering.')
 
 
 def inventory(tag):
