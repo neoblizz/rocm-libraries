@@ -1054,3 +1054,17 @@ or credit yet. P17 timed must wait for E1b under D31/D32.
 
 D18 plan 810d65ba6f61, seed 12117, 3 in 3 files. Screen 280d24575690: 3 components, no collisions.
 Next: D32 E1b running; reclose three E keys then B7 D/E gate without HOLD.
+
+### P17 pre-dispatch stops · 2026-12-18T10:16:56-08:00
+
+Both blind attempts used registration 03ab9663035 and snapshot
+a733345dec0c. No probe batches or timing on either. Private log hashes:
+blind1 262ad4e7fcd31b8b7fc02aee703955ed53e8d37bc986a8c5e57f7da2c4ce0783
+(two KFD owner checks, one readiness barrier failure),
+blind2 82be9543d0bdb97b6f6c12b4e4a2a42e503a76a6ec60055e654e8a0e3f80a005
+(three KFD owner checks). The error means ownership could not be
+verified, not necessarily an occupied lane (tools/perfwave9/worker.py:empty;
+tools/eval10/gate.py:run_shard). Two later read-only checks failed
+on GPU use and ownership respectively. No relaxed checks, no redraw.
+Next attempt blind3 only after clean preflight; defer if needed. D32
+controller active, 28 records synced. Do not relaunch it.
