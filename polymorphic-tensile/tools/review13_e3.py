@@ -341,6 +341,42 @@ def lane_cost(status, guard):
     return terminal - first
 
 
+def check_probes(lane, guard):
+    attempts = guard['attempts']
+    require(guard['lane'] == lane and len(attempts) <= 3, 'misplaced guard')
+    ambiguity = ('unknown KFD ownership', 'incomplete KFD ownership')
+    result = None
+    for ordinal, attempt in enumerate(attempts):
+        if ordinal:
+            require(result in ambiguity and attempt['start_ns'] - attempts[ordinal - 1]['end_ns'] >= ordinal * 10**9,
+                    'invalid retry')
+        lines = attempt['stderr'].splitlines()
+        available = attempt['stdout'].splitlines()
+        require(integer(attempt['code']), 'invalid probe exit')
+        if attempt['code'] == 1 and lines and lines[-1] in ambiguity and not available:
+            result = lines[-1]
+        elif attempt['code'] != 0:
+            result = 'idle probe failed'
+        elif len(available) != len(set(available)) or set(available) - set('01234567'):
+            result = 'invalid idle readings'
+        else:
+            result = None if str(lane) in available else 'GPU not idle'
+    if 'halt' in guard:
+        halt = guard['halt']
+        if halt['step'] == 'idle':
+            require('before' not in guard and len(attempts) < 3 and
+                    (not attempts or result in ambiguity and
+                     halt['start_ns'] - attempts[-1]['end_ns'] >= len(attempts) * 10**9), 'wrong idle halt')
+        else:
+            require(attempts and result is None and halt['step'] in ('metadata', 'device') and
+                    ('before' in guard) == (halt['step'] == 'device'), 'wrong safety stop')
+        return halt['reason']
+    require(attempts and (result not in ambiguity or len(attempts) == 3), 'missing idle attempt')
+    if result:
+        require('before' not in guard and 'device' not in guard, 'activity after refusal')
+    return result
+
+
 def device_check(lane, device, guard, status):
     pci, expected = device['pci'], device['provenance']
     require(guard['lane'] == pci['gpu'] == lane and 'halt' not in guard, 'wrong physical lane')
@@ -356,13 +392,6 @@ def device_check(lane, device, guard, status):
                 observation['vbios'] == expected['vbios'] and observation['rocm'] == expected['rocm_version'] and
                 values['power_cap_w'][lane] == expected['power_cap_w'] == 750 and
                 values['skus'][lane] == expected['gpu_sku'] and values['clocks'], 'wrong pool metadata')
-    attempts = guard['attempts']
-    require(1 <= len(attempts) <= 3 and attempts[-1]['code'] == 0 and
-            str(lane) in attempts[-1]['stdout'].splitlines(), 'missing idle check')
-    for retry, attempt in enumerate(attempts[:-1], 1):
-        require(attempt['code'] == 1 and not attempt['stdout'] and
-                attempt['stderr'].splitlines()[-1] in ('unknown KFD ownership', 'incomplete KFD ownership') and
-                attempts[retry]['start_ns'] - attempt['end_ns'] >= retry * 10**9, 'invalid retry')
 
 
 def lane_rows(run, pin, bench, frozen, worker, bounds):
@@ -380,9 +409,12 @@ def lane_rows(run, pin, bench, frozen, worker, bounds):
     spans = status['spans']
     assigned = bench['order'][lane::8]
     device = frozen['devices'][lane]
+    refusal = check_probes(lane, guard)
     if status['state'] == 'prebench_refusal':
-        require(not spans and 'after' not in status and status['reason'], 'invalid refusal')
+        require(not spans and 'after' not in status and refusal and status['reason'] == refusal,
+                'inspect non-idle-check refusal or reason mismatch')
     else:
+        require(refusal is None, 'work after failed probe')
         device_check(lane, device, guard, status)
     late_stop = bool(spans and spans[-1]['refusal'] == 'benchmark on hold')
     require(len(spans) <= len(assigned) and (len(spans) == len(assigned) and not late_stop) == (status['state'] == 'finished'),
@@ -636,6 +668,15 @@ def self_test():
     require(lane_cost(stopped, dict(attempts=[], halt=halt)) == 2, 'initial hold cost')
     require(lane_cost(stopped, dict(attempts=[dict(start_ns=3, end_ns=7)], halt=halt)) == 7,
             'hold between probes')
+    ambiguous = dict(start_ns=3, end_ns=7, stdout='', stderr='unknown KFD ownership', code=1)
+    busy = dict(start_ns=10**9 + 7, end_ns=10**9 + 9, stdout='1\n', stderr='', code=0)
+    require(check_probes(0, dict(lane=0, attempts=[ambiguous, busy])) == 'GPU not idle', 'busy refusal')
+    for attempts in ([ambiguous], [busy, busy], [ambiguous, dict(busy, start_ns=8)]):
+        try:
+            check_probes(0, dict(lane=0, attempts=attempts))
+        except ValueError:
+            continue
+        raise ValueError('invalid probe prefix admitted')
     for start, end in [(0, 3), (3, 11), (5, 4), (True, 5), (3., 4)]:
         try:
             lane_cost(status, dict(attempts=[dict(start_ns=start, end_ns=end)]))

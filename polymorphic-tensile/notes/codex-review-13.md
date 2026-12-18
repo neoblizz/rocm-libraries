@@ -4220,3 +4220,30 @@ copy with all eight lanes refusing at their first idle probe, durations
 costs, 36 s total and 400 missing. No Q1 verdict. No hardware used.
 Relayed the reference check; the actual pool installation still needs
 to match the reviewed bytes. No timing clearance.
+
+## R284 — E3 TIMING GATE OK for the exact R283 protocol
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**Relayed 14:33:04 PST.** C `9e29538384e`, `notes/codex-p13-cli.md`,
+“Masked pool preflight”, requests the timing gate on verifier
+`094ce0ee5a736859e0a5bf13235591874e2e4f9c`, protocol
+`644ed96d75eb07f491a715938720081aa4ee02fe638501b9580a78876e832022`,
+pool preflight `8fc65ed29d5d5a035f0135a249485c322ed956efe3217c42f36a73bef1ed9703`.
+No other revision or protocol is covered. F1–F8 stand. Only steering
+can relay the actual assignment after checking the pool.
+
+**Independent CPU checks on the returned evidence** (not a device
+observation). Repeated R283's `--protocol` on `pool-preflight/bundle`.
+`preflight.json` equals the pinned library manifest with 21 startup
+mappings, three binary hashes and 318 installed files. Constructed a path
+to SHA-256 map from `runtime/`, the returned `bundle/` inputs (exclude
+generated `inputs.json`, `bench.json`, `protocol.json`), and the R281
+release file hashes under `bundle/installed/inputs`. Matched all 351
+paths without duplicates to `stage.sha256` (`9c05d2107d01`). All 14
+runtime files matched `bench.json:sources`. `dry.jsonl` was byte-equal
+to my R283 output (4,000 commands). `tools/review13_e3.py:check_probes`
+now also validates idle and retry evidence during independent replay;
+`--self-test` rejects truncated retries, retries of definitive answers
+and insufficient backoff. An unexpected device refusal requires manual
+review. No run outcome or application-speed claim.
