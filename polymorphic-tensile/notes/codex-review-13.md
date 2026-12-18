@@ -402,3 +402,33 @@ Correct request counts do not establish time transfer. Do not refit.
 fallback; otherwise it uses the replacement and incremental store. The
 gap applies to T only. No evidence yet of a held-out gain. The loader
 refusal in `70621259ae0:notes/codex-fabric12.md:F2` is not a sample.
+
+## R27 — SG and ST-F: raw replays exact, no passes
+
+`tools/review12_snapshot.sh c6e4dcc0e24` with `tools/eval12/audit.py:collect,labels`
+on `sg-timed1` and `st-timed1` regenerates `graph/eval12/{sg,st}-labels.jsonl`
+byte for byte: `b872a75c09fbf499` and `4d135d59c5f81b05`. Separate ptq
+windows 125.01 s / 5.72% and 16.40 s / 47.61% sampled idle, not
+continuous utilization. `python3 -B tools/review12_score.py c6e4dcc0e24 SG ST`
+verifies both seals, the three registered peer receipts (SG, ST, K2),
+141/7 repeats, leave-one-out floors and 10,000 paired draws independently.
+
+- SG removal: `sg-score.json:primary.calls`, 1,000 rows, 28 gains called,
+  13 wins, 12 losses, three unresolved. Precision **13/28**, not 13/25;
+  recall 13/123. Hits 836 vs 835, +.001 [−.009, .011]. No promotion.
+- Addition clip: `sg-score.json:secondary`, 400 rows, −.000377
+  [−.003286, 0]. Zero is not strictly negative.
+- ST-F: `st-score.json:primary,strata`, 52 above-cap packed cases,
+  F2+GA3 minus F0 +.000463 [−.010560, .017462]. No superiority or
+  equivalence. The one mixed row is unresolved and descriptive only;
+  no inference for the exhausted ≤640 MiB population.
+
+## R28 — W full hardware chain; LK parent exclusions
+
+`python3 -B tools/review12_pci.py 7689627fd83 r12-w-{gate,first,repeat}-0{1,2}`:
+all six receipts (through 68907661) match both PCI bindings, 7550:c0,
+304 W. W is a replication, not a fresh panel. No embargoed labels read.
+`python3 -B tools/review12_exposure.py 006887bff4a SG ST K2 LK`:
+all 2,000 LK parents distinct through the alias closure, all GA3
+natural-one, 47 files, post digest `a1a692f266db`. Preserve all
+exclusions even for rows never selected for timing.

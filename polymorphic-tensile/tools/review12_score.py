@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Usage: python3 -B tools/review12_score.py REVEAL_REV SG ST [K2] (public blobs only)."""
+
+import json
+from math import expm1, isclose, log1p
+from statistics import median
+import subprocess
+import sys
+
+import numpy as np
+
+from review9_clock import blob, require, sha
+
+
+def committed(revision, panel):
+    stem = 'graph/eval12/' + panel.lower() + '-'
+
+    def read(name):
+        return json.loads(blob(revision, stem + name + '.json'))
+
+    frame, release, seal, reveal = map(read, ('plan', 'release', 'commitment', 'reveal'))
+    raw = blob(revision, stem + 'labels.jsonl')
+    require(sha(raw) == seal['labels_sha256'] and seal['file'] == stem + 'labels.jsonl', 'label digest')
+    commitment = reveal['commitment']['revision']
+    for earlier, later in ((seal['timing_revision'], commitment), (commitment, revision)):
+        subprocess.run(['git', 'merge-base', '--is-ancestor', earlier, later], check=True)
+    require(blob(commitment, stem + 'commitment.json') == blob(revision, stem + 'commitment.json'), 'changed seal')
+    for suffix, field in (('prices', 'forecast_sha256'), ('release', 'receipt_sha256')):
+        path = stem + suffix + '.json'
+        require(sha(blob(seal['timing_revision'], path)) == seal[field] == sha(blob(revision, path)), 'release drift')
+    for peer, proof in reveal['all_registered'].items():
+        path = 'graph/eval12/' + peer.lower() + '-release.json'
+        require(sha(blob(proof['release']['revision'], path)) == proof['sha256'] == sha(blob(revision, path)),
+                'different peer forecast')
+    rows = list(map(json.loads, raw.splitlines()))
+    repeats = {row['case']: abs(log1p(row['observed'] / 100) - log1p(row['repeat']['observed'] / 100))
+               for row in rows if row['repeat'] is not None}
+    require(sorted(repeats) == frame['replicate'], 'repeats')
+    for row, planned in zip(rows, frame['rows'], strict=True):
+        case = row['case']
+        require(case == planned['id'] and all(row[key] == planned[key] for key in
+                ('body', 'symbol', 'uid', 'problem', 'logic_file')), 'case order or identity')
+        relative = expm1(median(value for key, value in repeats.items() if key != case))
+
+        def clear(item):
+            return abs(item['observed']) > max(item['floor'], (100 + item['observed']) * relative)
+
+        observed, repeat = row['observed'], row['repeat']
+        confirmed = repeat is not None and repeat['observed'] * observed > 0 and clear(repeat)
+        require(isclose(relative * 100, row['between_pp'], abs_tol=1e-10) and observed == row['first']['observed']
+                and row['resolved'] == (clear(row['first']) and (abs(observed) >= 3 or confirmed)), 'resolution')
+        row['price'] = release['rows'][case]
+        row['stratum'] = planned.get('stratum')
+    print(panel, sha(raw)[:16], len(rows), 'repeats', len(repeats), 'peers', sorted(reveal['all_registered']))
+    return frame['primary']['seed'], rows, read('score')
+
+
+def verify(rows, seed, result, candidate, base=None):
+    generator = np.random.default_rng(seed)
+    values = np.array([row['observed'] for row in rows])
+    prices = np.array([row['price'][candidate] for row in rows])
+    if base is None:
+        gains = (values < 0) & np.array([row['resolved'] for row in rows])
+        losses = (values > 0) & np.array([row['resolved'] for row in rows])
+        calls = prices < 0
+        wins = (gains & calls).sum()
+        require(result['calls']['wins'] == wins and result['calls']['calls'] == calls.sum()
+                and result['calls']['resolved_gains'] == gains.sum(), 'gain counts')
+        passed = wins > .51 * calls.sum() and wins > .16 * gains.sum()
+        contributions = np.where(calls, gains.astype(int) - losses.astype(int), 0)
+
+        def statistic(indices):
+            return contributions[indices].mean(axis=-1)
+    else:
+        passed = True
+        comparator = np.array([row['price'][base] for row in rows])
+        observed = np.log1p(values / 100)
+        trial, control = (np.abs(np.log1p(price / 100) - observed) for price in (prices, comparator))
+
+        def statistic(indices):
+            return np.median(trial[indices], axis=-1) - np.median(control[indices], axis=-1)
+    point = statistic(np.arange(len(rows)))
+    draws = np.concatenate([statistic(generator.integers(len(rows), size=(100, len(rows)))) for _ in range(100)])
+    interval = np.quantile(draws, [.025, .975])
+    passed = passed and (interval[0] > 0 if base is None else interval[1] < 0)
+    require(len(rows) == result['n'] and isclose(point, result['difference'], abs_tol=1e-12)
+            and np.allclose(interval, result['interval95'], atol=1e-12, rtol=0) and passed == result['passed'], 'score')
+    print(candidate, base or 'always-slower', len(rows), point, interval, 'passed', bool(passed))
+
+
+def audit(revision, *panels):
+    for panel in panels:
+        seed, rows, score = committed(revision, panel)
+        if panel == 'SG':
+            verify([row for row in rows if row['natural'] > 1], seed, score['primary'], 'P1')
+            verify([row for row in rows if row['natural'] == 1], seed, score['secondary'], 'clip', 'P1')
+        elif panel == 'ST':
+            verify([row for row in rows if row['stratum'] == 'packed'], seed, score['primary'], 'F2+GA3', 'F0')
+        elif panel == 'K2':
+            verify(rows, seed, score['primary'], 'both', 'helper-only')
+        else:
+            raise ValueError('unrecognized panel')
+
+
+if __name__ == '__main__':
+    audit(*sys.argv[1:])
