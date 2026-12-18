@@ -498,3 +498,8 @@ Next: P10 frozen behind P09, P11–14 registered under D18.
 
 Score 876da9d7ab23, 1024 first passes, 103 repeats. P1 − zero -0.09377 [-0.11218, -0.07351] (improved); F0 − zero -0.08200. Strict hits 931, precision 0/19, recall 0/6. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.0571039672406128, 'interval95': [-0.07873760892103983, -0.032816444064658945]}, 'n': 176, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 9 revealed batches, 13,123 fresh kernels; union 33,494 in 150/859 files. P09 08:08:05–08:12:26 PST: idle 10.12%, mean busy 60.72% (active window, 2573 samples). 15:22:39–16:11:32 pool UTC: timing 41.91%, F1 0.81% wall.
 Next: P10 next; P11–14 gate queue. Fresh supply exhausted.
+
+## P10 seal · 08:17:19 PST
+
+Timing 810a100bc8d9, canonical label SHA-256 df29141dd55b6815f60359c0062e81b96e945da7a6d9b0f7fbffcef44241affd. No disclosure.
+Next: P11–P14 live gates queued, no filler.
