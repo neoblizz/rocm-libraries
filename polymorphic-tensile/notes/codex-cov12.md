@@ -41,3 +41,62 @@ HIP-linked CPU work. Proposed sequence:
 **Input exception.** `notes/codex-eqcov11.md` and its named remote
 branch are absent at setup. Equality's D27 history is in
 `notes/codex-tcov11.md:E0,E1,E75,D27` and `notes/codex-xcov11.md:X20,X28`.
+
+## C1. T0 and CU-count gate · verified CPU, no registrations
+
+Steering 07:19 D18 and 07:21 ACK accepted. For any new builder control,
+hold the common workstation registration lock through fetch, four-tip
+closure, commit and push; check both sweep tips again before the live gate.
+Path partition is **not** a proof of exclusivity. Supply lists do not
+reserve rows. No new controls required to query existing proof ledgers.
+
+**T0.** Merged `8c5ca5404f3` as requested. `cpu python3 -B -m cov12.census`
+replayed `graph/codex-cov12/residual-census.json` SHA-256 `974130196636…`:
+**716** uncovered of 859, **2,993,705** exact keys (not distinct problems),
+**zero** bindable now, one fresh CPU D27 survivor without an adopted wire.
+292 GridBased, 195 FreeSize, 113 Equality, 100 StreamK, 16 Experimental.
+`tools/cov12/census.py:report,partition,required_cus` binds the S17 complement,
+original path bytes, resolved A/B/D, modes and actual CU requirements to
+`graph/eval12/mi300x-uncovered.json:files`, not just a directory histogram.
+`tools/eval12/gaps.py:indexed_reason,preproof,unindexed,close_reservations`
+defines the first gate eliminating the last key, not the most common key
+refusal. Historic pre-proof buckets are not current eligibility checks.
+The 25 indexed files include 359 structural keys ignoring history; one
+survives after the five-axis closure plus 5,021 E4 and 1,000 SG2 holds.
+
+| First failure (prefix applies to each item) | Files by reason |
+|---|---|
+| Source | free_size_no_exact_incumbent 195, different_cu_count 180, stream_k_not_static 100, experimental_selector 16 |
+| `unbound_` outputs | fp8_amax 33, auxiliary_E 20, fp8_gradient_B 16, X3_additional_output 12, gradient_B 6, gradient_D 5, gradient_A 4, fp8_E 2 |
+| `unbound_` other | converted_mfma_type 12, c32 9, c64 9, not_strided_dense 8, int8_dest 4 |
+| Matcher | no_released_X3_Equality_matcher 13 |
+| `unreleased_` | matrix_or_workgroup 18, multiple_key_guards 17, allocation_bound 5, split_schedule 4, unsupported_schedule 1, outside_X1_batch 1, bias_type 1 |
+| Indexed | exhausted 16, matrix_or_workgroup 3, exact_pattern_or_split_depth 2, batch 1, unsupported_schedule 1, allocation_bound 1, no_P1_binding 1 |
+
+**T1a decision: refuse 180/180; 0 files unlocked.** Every tag matches
+the YAML hardware predicate: CU count → files = 20 → 32, 38 → 21,
+64 → 20, 80 → 70, 152 → 7, 228 → 30 (including legacy mappings).
+Paths relative to `projects/hipblaslt/tensilelite/`:
+`tensilelite/LibraryIO.py:985,1124`, `tensilelite/SolutionLibrary.py:414`,
+`tensilelite/Hardware.py:HardwarePredicate.FromHardware` propagate a
+non-null count into a matching condition. `include/Tensile/AMDGPUPredicates.hpp:CUCountEqual::operator()`
+requires equality, not a minimum or a pricing hint. Even if a kernel's
+instructions execute on 304 CUs, removing that predicate or spoofing
+hardware changes dispatch; it cannot recover an incumbent of *that file*.
+`graph/edits/codex-cov12-residual.json` records an abstention, not zero cost.
+
+## C2. Next binding contract to both sweeps and steering
+
+Test E33 plus all released X4e/X4p/X4v residual keys refused **only**
+by the conservative L allocation check, retaining GA2 additions/removals,
+exact keys and the F physical bounds (`tools/eval10/strata.py:candidate`,
+`tools/perfwave9/inline.py:refusal`). Masked `cpu python3 -B -m cov12.supply
+x4e --write` then replay, similarly X4p. Require selected ID, problem,
+hardware and support at both endpoints (`tools/eval12/preflight.py:endpoints`),
+byte-validated S/T using the original release, and a pre-existing proof
+for the exact ABI. No X4e→X4m relabel: `tools/tcov11/mixed.py:identity,bind`
+already knows X4e. Add a protected route to the unchanged
+`tools/model12/pricing.py:calculate` for these pairs; F0 and zero only
+for GA2-other (`graph/pricing/mi300x.json:ga2_other`). No outcome-based
+filter or price screen. Hand off each surviving class separately, D18
+reclosure and live gate still required. **No supply released at T0.**
