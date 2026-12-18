@@ -498,3 +498,19 @@ short profiled processes leave considerable launch and setup overhead;
 not a sustained throughput test. `tools/add11/reader.py:audit` validates
 the ptq entries, also appended to `orchestration/ledger/ledger.jsonl`.
 This result commit is A7's `ATTR`. No A or L3 timing seen or requested.
+
+## A11. Panel A [frozen forecast only]
+
+`ATTR=ed26ddb0dcc79cdb0acfd140644fdfd242fd47eb`. Ran A7 with and
+without `--write`; identical prices, components and edit. Price file
+SHA-256 `c78586b83fe799190bcaeadb8700b52c82e1b438cdb3775082e630144be23c21`.
+All 310 serialized rows match A6 IDs, GA, body, symbol, problem and
+direction, and each T/S vector recomputes **exactly**. S is unchanged
+from Fp. `graph/add11/a-prices.json:rates,rows` binds A10's control,
+independent stream rate and both packet images. `graph/add11/a-components.jsonl:1`
+through 310 includes the component debit and each charge in cycles or
+µs. No external timing data used in the rule. As *predictions* of the
+same-incumbent increase in time, the medians are +35.680% PA vs +133.597%
+Fp on 303 GA3, +29.336% PA vs +28.852% F2+GA3 on seven GA2. These are
+not prediction errors, speedups, estimates of confidence or decisions to
+enable a feature. The A7/A9 hypotheses and both comparators are fixed.
