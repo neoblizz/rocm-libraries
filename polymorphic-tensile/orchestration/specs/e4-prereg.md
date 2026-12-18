@@ -1,4 +1,4 @@
-# E4 preregistration: stock delivery-path check on four exposed timing wins (steering, 2026-12-18 15:47 PST)
+# E4 preregistration: stock delivery-path check on four exposed timing wins (steering, 2026-12-18 15:44 PST)
 
 **Claim bound for the prior selection (verbatim):** incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
 
