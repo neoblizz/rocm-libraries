@@ -653,3 +653,31 @@ S/T gate batches are 33/181/181/131/120/25, timed including repeats
 42/278/275/106/92/25 (`d21.py:schedule`). Not packer, eligibility or
 measurement evidence. Sixteen targeted tests passed, including reversed
 physical order, bad PCI address, missing ordinal and no-payload inventory.
+
+## B16. E41 source parity [masked, not packet parity]
+
+`pt-probes-prepare`, 68905361, B9 command on B8, exit 0. Archive,
+manifest and all member digests verified. Six of six owner source
+comparisons passed after patching. Fourteen prepared files including
+the add11/G1 sources; private `jobs/probes-prepare/out/sources.sha256`
+SHA-256 `1cbffb9aa259e8373547a7b1ffdf55cd2ecefe260e1d5bb932e573686c1d6ae0`,
+`receipt.json` `10df465bf9eecf8ac0a5a6940e646b2ec394922c3cf8b3a2d1fca28376c88336`.
+For B9's parallel variant, continue on B8, **masked**, same commands
+per ABI and disjoint output files (`tools/burst11/probe_set.sh`):
+
+```sh
+PT_SLURM_NODE=$(cat "$DATA/jobs/inventory-zero/out/node") PT_SLURM_CPUS=12 "$runner" submit gfx1201 \
+  probes-build --nogpu -- bash ../../stage/probe_set.sh build a abi1 abi2v abi2i abi2g add g1
+PT_SLURM_NODE=$(cat "$DATA/jobs/inventory-zero/out/node") PT_SLURM_CPUS=12 "$runner" submit gfx1201 \
+  probes-check --nogpu -- bash ../../stage/probe_set.sh check A L3 L4 L5 L6 L7
+```
+
+Fetch and verify between commands. Use `--build probes-build --pack
+probes-check` for B15 `register` and `--check`. Its `catalog` action
+verified all six E41 releases, original price seals (add11 `9130e06b68b`,
+`9bc3180e86c`, cover11 `7ba41fb4d25`, `5cc0145d92f`, `ad7bc3c4f4a`,
+`701bd89a9fe`, `f38d63da96c`) and B15 clone schedules on CPU. Code:
+`tools/burst11/d21_register.py:kit,catalog`, `d21_read.py:replay,floors`.
+Eighteen offline tests pass including strict A/A and barrier negatives.
+68905440, index 7, refused product before payload. Index 8, MI300X and
+MI325X pending at 00:16 PST. No D21 device admission or timing.

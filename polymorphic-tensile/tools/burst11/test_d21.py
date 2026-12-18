@@ -2,10 +2,12 @@
 
 import hashlib
 import json
+import math
 
 import pytest
 
 import d21
+import d21_read
 
 
 def example(case, index):
@@ -60,3 +62,33 @@ def test_bus_map(tmp_path):
     (tmp_path / 'hip0').write_bytes((tmp_path / 'hip1').read_bytes())
     with pytest.raises(ValueError, match='PCI'):
         d21.bus_map(plan, tmp_path)
+
+
+def test_aa_floor():
+    assert d21_read.p90(range(1, 17)) == 15
+    for invalid in ([], [1, float('inf')], [float('nan')], [-.1]):
+        with pytest.raises(ValueError, match='invalid'):
+            d21_read.p90(invalid)
+    limits = dict(device_log={'0': math.log1p(.02)})
+    small = dict(gpu=0, resolved=True, small=True, first=dict(observed=2.5), repeat=dict(observed=2.4))
+    assert d21_read.conservative(small, limits)
+    for change in (dict(resolved=False), dict(first=dict(observed=2)), dict(repeat=None), dict(repeat=dict(observed=1))):
+        assert not d21_read.conservative(dict(small, **change), limits)
+    assert d21_read.conservative(dict(small, small=False, repeat=None, first=dict(observed=-4)), limits)
+
+
+def test_barrier(tmp_path):
+    def moment(second):
+        return f'2026-12-18T08:00:{second:02}+00:00'
+
+    data = dict(jobs={str(index): example(str(index), index) for index in range(4)}, replicate=['2', '3'])
+    proof = dict(start=moment(0), end=moment(50))
+    for gpu, index, release, cases, repeat in d21.batches(data, [0, 1], True):
+        start = 25 if repeat else 5
+        batch = dict(release=release, cases=cases, replicate=repeat, started=moment(start), finished=moment(start + 5))
+        (tmp_path / f'gpu{gpu}-{index:04}.json').write_text(json.dumps(batch))
+        (tmp_path / f'primary{gpu}.json').write_text(json.dumps(dict(finished=moment(15))))
+    d21_read.chronology(tmp_path, data, [0, 1], proof, True)
+    (tmp_path / 'primary1.json').write_text(json.dumps(dict(finished=moment(26))))
+    with pytest.raises(ValueError, match='barrier'):
+        d21_read.chronology(tmp_path, data, [0, 1], proof, True)

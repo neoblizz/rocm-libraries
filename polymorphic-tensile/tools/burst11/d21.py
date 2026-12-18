@@ -161,7 +161,7 @@ def main(panel, action):
     sets = {'aa': controls(data, gpus), 'st': data}
     require({key: job['forced_gpu'] for key, job in sets['aa']['jobs'].items()} == plan['controls'], 'control drift')
     for key in (['aa', 'st'] if not timed else [action]):
-        require(schedule(sets[key], gpus, timed) == plan['schedule'][key], 'batch drift')
+        require(schedule(sets[key], gpus, timed) == plan['schedule'][action][key], 'batch drift')
         run_set(Path(key), sets[key], env, binary, buses, timed)
 
 
