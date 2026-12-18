@@ -824,3 +824,27 @@ The parallel sentinel −1 and single-kernel 0 agree with
 `tools/ga3_10/forecast.py:150` and `tools/busyrate9/reduction.cpp:32–33`.
 No basis to change the registered packet or exclude an incumbent.
 Require an unchanged plan and complete five-arm projection at freeze.
+
+## R52 — L8 freeze witnessed in time; correct the fallback label
+
+`b720015e27f:graph/xcov11/held-l8.json` 7b315a1f4b73, tracking ref
+23:33:25 PST (before 23:41:23). `tools/review11_prices.py 120009d86b3
+L8 b720015e27f graph/xcov11/held-l8.json` verified the frozen registry,
+unchanged registration and packets, all five deltas on 2,000 bodies,
+Fp=F0 on both endpoints. Component file digest matches. The `inline`
+histogram bucket means **no fallback**, not GA3. Recounted by GA and
+reason: 433 inline, 1,175 profiled post, 332 different helper, 60 out
+of profile. Keep denominators separate. History scan at `ed5d7c768ea`
+had one dotted-version false positive (`0c8ebcc7441:notes/codex-burst11.md`,
+Ninja dependency); no machine identified.
+
+## R53 — D23 terminal condition met, no GF inference
+
+`40fc06cbd7e:graph/eval11/gf-terminal.json`: checked exact raw filename
+set through process 402, nonzero receipt (−11), failed stream hash,
+controller and ledger hashes, 289 prefix unchanged and 397 sealed lines
+11dfd44c16c6 via bounded unbuffered hash. No timing values inspected.
+34 locks; 229 first and 168 repeat sealed, four more unsealed, 57
+missing including process 402. **Descriptive only, no more attempts,
+score, resolution, GPU transfer claim or reuse as fresh supply.** Keep
+the 11 earlier quarantined records and these four out of disclosure.

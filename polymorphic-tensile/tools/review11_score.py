@@ -4,9 +4,8 @@
 from collections import Counter
 from datetime import datetime
 import json
-from math import copysign, expm1, isclose, log1p
+from math import isclose, log1p
 from pathlib import Path
-from statistics import median
 import sys
 
 from scipy.stats import spearmanr
@@ -135,25 +134,51 @@ def transcripts(revision, panel, prefix, folder):
     print(panel, 'raw transcripts verified')
 
 
-def workstation(frame, labels, blind, trace):
+def workstation(frame, labels, blind, trace, revision, prefix):
     from review10_timed import snapshot
 
     records = trace['records']
     planned = [(phase, row['id']) for phase in ('first', 'repeat') for row in frame['rows']]
-    require([(item['phase'], item['case']) for item in records] == planned, 'local pass coverage')
+    seal = json.loads(blob('40fc06cbd7e', prefix + 'commitment.json'))
+    require(seal['descriptive_only'] and seal['trace_sha256'] == sha(blob(revision, prefix + 'trace.json')) and
+            seal['labels_sha256'] == sha(blob(revision, prefix + 'labels.jsonl')) and not git(
+                'ls-tree', '--name-only', revision, '--', ':(top)polymorphic-tensile/' + prefix + 'score.json'),
+            'interrupted GF must remain unscored')
+    terminal = json.loads(blob('40fc06cbd7e', prefix + 'terminal.json'))
+    require(trace['terminal'] == terminal and terminal['failure']['rc'] == -11 and
+            [(item['phase'], item['case']) for item in records] == planned[:397] and len(trace['chunks']) == 34,
+            'wrong sealed population')
+    graph = json.loads(blob(revision, 'graph/edits/codex-eval11-gf.json'))['measured_delta']
+    require(graph['descriptive_only'] and graph['sha256'] == seal['labels_sha256'] and
+            graph['first'] == 229 and graph['sealed_repeats'] == 168, 'GF graph')
+    controllers = {0: 'start', 138: 'continuation', 289: 'resolution'}
     gates = {row['case']: row for row in blind['records']}
     offset = 0
+    encoded_rows = b''
     for chunk in trace['chunks']:
+        if offset in controllers:
+            controller = trace[controllers.pop(offset)]
+            proof = controller['publication']
+            previous = records[offset - 1]['end_ns'] if offset else 0
+            require(controller['commit'] == proof['revision'] and controller['freeze'] == trace['start']['freeze'] and
+                    previous < datetime.fromisoformat(proof['verified_at']).timestamp() * 1e9 < records[offset]['start_ns'],
+                    'controller boundary')
         count = chunk['count']
         batch_rows = records[offset:offset+count]
         encoded = ''.join(json.dumps(row, sort_keys=True, separators=(',', ':')) + '\n' for row in batch_rows)
-        require(0 < count <= 12 and chunk['offset'] == offset and 0 < chunk['lock_s'] < 300 and
+        encoded_rows += encoded.encode()
+        require(chunk['commit'] == controller['commit'] and 0 < count <= 12 and chunk['offset'] == offset
+                and 0 < chunk['lock_s'] < 300 and
                 sha(encoded.encode()) == chunk['receipts_sha256'] and chunk['freeze'] == trace['start']['freeze'] and
                 all(row['phase'] == chunk['phase'] for row in batch_rows), 'chunk binding')
         for field in ('before_gap', 'initial', 'final'):
             snapshot(chunk[field])
         offset += count
-    require(offset == len(records), 'unlogged dispatch')
+        if offset == 289:
+            require(sha(encoded_rows) == json.loads(blob('27c4d3fcb5e', prefix + 'resolution.json'))['receipts_sha256'],
+                    'changed 289 records')
+    require(not controllers and offset == len(records) and sha(encoded_rows) == terminal['sealed_receipts_sha256'],
+            'unlogged dispatch')
     measured = {}
     end = 0
     for item in records:
@@ -163,28 +188,17 @@ def workstation(frame, labels, blind, trace):
                 set(item['pairs']) == {'ST', 'SU'}, case)
         end = item['end_ns']
         measured[item['phase'], case] = {arm: measurement(pair[0]) for arm, pair in item['pairs'].items()}
-    gaps = {case: abs(log1p(measured['first', case]['ST']['observed'] / 100) -
-                      log1p(measured['repeat', case]['ST']['observed'] / 100)) for case in gates}
-    results = {}
-    for label in labels:
+    for row, label in zip(frame['rows'], labels, strict=True):
         case = label['case']
-        between = max(.035, median(value for other, value in gaps.items() if case != other))
-        hits = []
-        for phase, clone_name, field in [('first', 'clone', 'floor_pp'), ('repeat', 'clone_repeat', 'repeat_floor_pp')]:
-            edit, clone = (measured[phase, case][key] for key in ('ST', 'SU'))
-            require(close(label[phase]['observed'], edit['observed']) and
-                    close(label[clone_name]['observed'], clone['observed']), 'GF observation')
-            cost = edit['observed']
-            noise = max(between, abs(log1p(clone['observed'] / 100)))
-            threshold = max(edit['floor'], clone['floor'], 100 * abs(expm1(copysign(noise, cost))))
-            require(close(threshold, label[field]) and close(between, label['between_log']), 'GF noise')
-            hits.append(abs(cost) > threshold)
-        first = measured['first', case]['ST']
-        confirmed = hits[1] and cost * first['observed'] > 0
-        results[case] = dict(**first, between_pp=100 * expm1(between), combined=label['floor_pp'],
-                             resolved=hits[0] and (abs(first['observed']) >= 3 or confirmed))
+        require(case == row['id'] and label['descriptive_only'] and 'resolved' not in label and
+                close(label['observed'], measured['first', case]['ST']['observed']), 'GF descriptive label')
+        for phase, clone in [('first', 'clone'), ('repeat', 'clone_repeat')]:
+            for field, pair in [(phase, 'ST'), (clone, 'SU')]:
+                if (phase, case) not in measured:
+                    require(label[field] is None, 'unsealed disclosure')
+                else:
+                    require(close(label[field]['observed'], measured[phase, case][pair]['observed']), 'GF observation')
     print('local locks', len(trace['chunks']), 'longest', max(row['lock_s'] for row in trace['chunks']))
-    return results
 
 
 def audit(revision, panel, archive=None):
@@ -194,9 +208,7 @@ def audit(revision, panel, archive=None):
     blind = json.loads(blob(revision, prefix + 'gate.json'))
     start = trace['start']
     if panel == 'GF':
-        resolved = workstation(frame, labels, blind, trace)
-        first = resolved
-        repeats = frame['replicate']
+        return workstation(frame, labels, blind, trace, revision, prefix)
     else:
         first, repeats = pool(blueprint=frame, blind=blind, trace=trace, prices=prices)
         resolved = resolutions(first, repeats)
