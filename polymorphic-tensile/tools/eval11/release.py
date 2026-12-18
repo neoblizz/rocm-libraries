@@ -75,50 +75,72 @@ def frozen(owner, group, witness):
     return parse(raw)
 
 
-def check_identity(owner, row, item, methods):
-    require(item['uid'] == row['uid'] and item['body'] == row['body'], 'forecast incumbent')
-    for key in ('symbol', 'problem', 'ga', 'natural', 'parts'):
-        if key in item:
-            require(item[key] == row[key], 'different launch: ' + key)
-    if owner == COVER and row['cell']['dtype'] in ('fp8', 'bf8'):
-        endpoints = item.get('cycles', {})
-        require(endpoints.keys() == {'S', 'T'} and methods[-1] == 'zero', 'missing scalar endpoint proof')
-        for values in endpoints.values():
-            require(len(values) == len(methods) - 1 and all(type(value) in (int, float) and math.isfinite(value)
-                    and value > 0 for value in values) and values[methods.index('F0')] == values[methods.index('Fp')],
-                    'D7: pressure drift in endpoint')
+def packet_binding(group):
+    """Reconstruct the serialized endpoints locally, without a forecast, and bind the full ID → digest map."""
+    from eval11 import jobs, registry
+
+    frame, _ = registry.plan(group)
+    text = path(group, 'packets.tsv').read_text()
+    if group == 'A':
+        images = jobs.protocol.bind(frame, text, resolve=jobs.panel.strict)
+    else:
+        images = jobs.typed(frame).bind(frame, text)
+    return sha(canonical({case: sha(canonical(arms)) for case, arms in images.items()}))
 
 
-def project(frame, plan_sha, packets_sha, documents):
+def check_identity(row, item, methods):
+    for key in ('uid', 'body', 'symbol', 'problem', 'ga', 'natural', 'parts'):
+        require(item.get(key) == row[key], 'different launch: ' + key)
+    require(item['comparisons'] == {'gsu_strict': {'edit': 'ST'}}, 'wrong arm order')
+    endpoints = item.get('cycles', {})
+    require(endpoints.keys() == {'S', 'T'} and methods[-1] == 'zero', 'missing endpoint proof')
+    for values in endpoints.values():
+        require(isinstance(values, list) and len(values) == len(methods) - 1 and all(
+            type(value) in (int, float) and math.isfinite(value) and value > 0 for value in values), 'invalid endpoint')
+        if row['cell']['dtype'] in ('fp8', 'bf8') and 'Fp' in methods:
+            require(values[methods.index('F0')] == values[methods.index('Fp')], 'D7: pressure drift in endpoint')
+    vector = item['delta_pct']['gsu_strict']['edit']
+    require(isinstance(vector, list) and len(vector) == len(methods) and all(
+        type(value) in (int, float) and math.isfinite(value) and value > -100 for value in vector), 'price vector')
+    ratios = [100 * (after / before - 1) for before, after in zip(endpoints['S'], endpoints['T'], strict=True)]
+    require(vector == [*ratios, 0.], 'delta does not reproduce exactly from transmitted endpoints')
+    return vector
+
+
+def project(frame, plan_sha, packets_sha, documents, binding):
     """Validate independently published vectors. Never complete a missing forecast or choose a kernel."""
     cases = {row['id']: row for row in frame['rows']}
     require(len(cases) == len(frame['rows']) and documents.keys() == frame['forecasts'].keys(), 'incomplete panel')
     prices = {case: {} for case in cases}
+    packets, endpoints = {}, {}
     baseline = set(BASELINE)
     if frame.get('cohort') == 'L4':
         baseline.remove('F2')
         baseline.update(('Fp-reuse', frame['primary']['GA3'][0]))
     for owner, scope in frame['forecasts'].items():
         document = documents[owner]
-        require(document['plan_sha256'] == plan_sha and document['packets_sha256'] == packets_sha,
+        require(document['cohort'] == frame['cohort'] and document['plan_sha256'] == plan_sha
+                and document['packets_sha256'] == packets_sha,
                 'different forecast inputs')
         methods = document['methods']
         required = baseline.copy() if scope == 'all' else set()
         if owner == ADD:
             required.add('PA')
-        require(scope in ('additions', 'all') and len(set(methods)) == len(methods)
+        require(scope in ('additions', 'all') and (scope != 'additions' or methods == ['PA', 'zero'])
+                and len(set(methods)) == len(methods)
                 and required <= set(methods) <= set(METHODS) and ('PA' not in methods or owner == ADD),
                 'missing or unexpected method')
         expected = {case for case, row in cases.items() if scope == 'all' or row['natural'] == 1}
         require(expected == document['rows'].keys() and not document.get('refusals'), 'forecast population')
         for case in expected:
             row, item = cases[case], document['rows'][case]
-            check_identity(owner, row, item, methods)
-            vector = item['delta_pct']['gsu_strict']['edit']
-            require(isinstance(vector, list) and len(vector) == len(methods) and all(
-                type(value) in (int, float) and math.isfinite(value) and value > -100 for value in vector), 'price vector')
+            vector = check_identity(row, item, methods)
+            require(packets.setdefault(case, item['packets_sha256']) == item['packets_sha256'], 'peer packet disagreement')
+            for method, before, after in zip(methods[:-1], item['cycles']['S'], item['cycles']['T'], strict=True):
+                require(endpoints.setdefault((case, method), (before, after)) == (before, after), 'peer endpoint disagreement')
             for method, value in zip(methods, vector):
                 require(prices[case].setdefault(method, value) == value, 'peer comparator disagreement')
+    require(sha(canonical(packets)) == binding, 'forecast does not bind the serialized arm pair')
     for case, values in prices.items():
         require(baseline <= values.keys() and values['zero'] == 0, 'missing comparator or nonzero null')
         if cases[case]['cell']['dtype'] in ('fp8', 'bf8'):
@@ -158,7 +180,7 @@ def contract(group, peers, registration, pin=None):
     registered = chronology(registration)[1]
     require(peers and all(registered <= chronology(peer)[1] for peer in peers.values()), 'forecast before registration')
     documents = {owner: frozen(owner, group, peer) for owner, peer in peers.items()}
-    prices = project(frame, plan_sha, packet_sha, documents)
+    prices = project(frame, plan_sha, packet_sha, documents, registration['bound_arms_sha256'])
     methods = [name for name in METHODS if any(name in values for values in prices.values())]
     return dict(schema='eval11/release/1', panel=group, decision='released', registration=registration, peers=peers,
                 plan_sha256=plan_sha, packets_sha256=packet_sha, staged=staged(group, pin), replicate=jobs['replicate'],
@@ -224,12 +246,23 @@ def issue(group, pairs):
     roles = distinct([pair.split('=', 1) for pair in pairs])
     require(roles.keys() == gate.read(path(group, 'plan.json'))['forecasts'].keys(), 'missing open peer')
     registration = push(OWN, gate.read(path(group, 'jobs.json'))['registration'])
+    registration['bound_arms_sha256'] = packet_binding(group)
     if group == 'L4':
+        from eval11 import calibration
+
         control = gate.read(path(group, 'plan.json'))['calibration']
-        profiles = push('origin/pt/' + COVER, control['revision'])
-        require(chronology(profiles)[1] <= chronology(registration)[1], 'calibration choice after registration')
-        registration.update(calibration_witness=profiles)
+        registration['calibration_witness'] = calibration.check_at_issue(control, registration)
     peers = {owner: observe(owner, group, revision) for owner, revision in roles.items()}
+    if group == 'L3':
+        from eval11 import calibration
+
+        registration['pressure_definition'] = calibration.definition(peers[COVER])
+        anchor = gate.read(path('A', 'release.json'))['peers'][ADD]
+        parent = frozen(ADD, 'A', anchor)
+        transfer = frozen(ADD, group, peers[ADD])
+        require(transfer['anchor'] == anchor['revision'] and transfer['anchor_sha256'] == anchor['sha256']
+                and transfer['build'] == parent['build'] and transfer['rates'] == parent['rates'], 'different PA model')
+        registration['pa_anchor'] = anchor['revision']
     receipt = contract(group, peers, registration)
     file = path(group, 'release.json')
     with file.open('xb') as stream:

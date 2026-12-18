@@ -471,3 +471,48 @@ origin_masked python3 -B -m eval11.extensions "$COVER" --l4 "$PROFILE" --definit
 `tools/eval11/jobs.py:jobs` regenerated the build receipts and commands
 for all 93 published proof cases in X1a–d exactly. These are exposed
 cases, not L3 cases or evidence of held-out GPU performance.
+
+## E13. S7.2 / R16: lock disclosure safeguards [before timing]
+
+`d711bbb93e6:notes/codex-cover11.md:C13–14` and
+`tools/cover11/price.py:pressure,clock,endpoint` freeze the exact fp8
+methods at the verified **20:50:25 PST** push. Its ptq-frozen
+`graph/cover11/fp8-array.json` SHA-256 is
+`554b75c9f7545963ea828195087d6b53914bf68206517b5473f2ac647801cf43`.
+`tools/eval11/calibration.py:definition` checks order, plan, and price
+bytes again at the L3 freeze. E12's ordering remains mandatory.
+
+**Replace E10/E12's calibration arguments.** No user choice of revision,
+file or primary. At first publication run the observer under the E9
+mask and push `graph/eval11/fp8-observed.json` before L4. On an absent
+file it writes nothing. After A and L3 disclosure only:
+
+```sh
+origin_masked python3 -B -m eval11.calibration --observe
+# After any observation push, then both disclosures:
+origin_masked python3 -B -m eval11.extensions "$COVER" --l4 --write
+```
+
+`tools/eval11/calibration.py:observe,validate,decision,check_at_issue`
+requires the actual origin tip, including its push and observation
+timestamps. Only `graph/cover11/fp8-array-rates.json`, schema
+`cover11/fp8-array-rates/1`, four 76/152/228/304-CU fills, pressures
+0/0.5/1/4, finite (0, 2.2) GHz rates, 7–15/15 covered in **each** cell,
+and a matching frozen plan, profile and measurement-ledger SHA-256
+can activate Fp8. Recompute measurements and certificate from the
+ledger using C14's pinned `tools/cover11/array.py:measure,certificate`.
+A missing publication permits Fp-reuse, but a changed, invalid, withdrawn
+or missed prior publication stops the run. Recheck at issue, including
+any publication between the draw and the registration push.
+
+**Endpoint consistency.** `tools/eval11/release.py:packet_binding,check_identity,project,issue`
+reconstructs the arm-pair digest map from the actual launch stream,
+checks both publishers against it, and requires each transmitted
+percentage to equal `100*(T/S-1)` **exactly**, including PA. Positive
+finite cycles, strict ST comparison order, integer identifiers, zero
+null, fp8 Fp/F0 equality and same-model A → L3 transfer are checked
+before dispatch. L3 requires both publishers. No withdrawal has been
+declared. The A map SHA-256 is
+`27cd4db5157886926eab4347d3fcf41304a46b0ce921c9a386e19f4af0209128`.
+59 masked evaluator tests, including mismatched ratios and swapped
+packets with both publishers agreeing on the same wrong pair.

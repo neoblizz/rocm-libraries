@@ -5,32 +5,36 @@ import pytest
 from eval11 import audit, registry, release, timed
 
 
+BINDING = release.sha(release.canonical({'a': 'pair-a', 'b': 'pair-b'}))
+
+
 def sample():
     roles = {release.ADD: 'additions', release.COVER: 'all'}
-    rows = [dict(id=case, uid='uid' + case, body='body' + case, cell=dict(dtype='fp8'), natural=split)
+    rows = [dict(id=case, uid='uid' + case, body='body' + case, symbol='sym' + case, problem=case,
+                 cell=dict(dtype='fp8'), natural=split, parts=3 - split, ga=3)
             for case, split in [('a', 1), ('b', 2)]]
-    frame = dict(forecasts=roles, rows=rows)
+    frame = dict(cohort='L3', forecasts=roles, rows=rows)
     documents = {}
     for owner, scope in roles.items():
-        methods = list(release.BASELINE) if owner == release.COVER else ['PA']
-        vector = [2., 2., 3., 4., 0.] if owner == release.COVER else [5.]
-        records = {row['id']: dict(uid=row['uid'], body=row['body'], delta_pct=dict(gsu_strict=dict(edit=vector)))
+        methods = list(release.BASELINE) if owner == release.COVER else ['PA', 'zero']
+        after = [102, 102, 103, 104] if owner == release.COVER else [105]
+        vector = [100 * (value / 100 - 1) for value in after] + [0.]
+        records = {row['id']: dict(row, delta_pct=dict(gsu_strict=dict(edit=vector.copy())),
+                                   comparisons=dict(gsu_strict=dict(edit='ST')), packets_sha256='pair-' + row['id'],
+                                   cycles={'S': [100] * len(after), 'T': after.copy()})
                    for row in rows if scope == 'all' or row['natural'] == 1}
-        if owner == release.COVER:
-            for row in records.values():
-                row['cycles'] = {'S': [100, 100, 100, 100], 'T': [102, 102, 103, 104]}
-        documents[owner] = dict(plan_sha256='plan', packets_sha256='stream', methods=methods, rows=records)
+        documents[owner] = dict(cohort='L3', plan_sha256='plan', packets_sha256='stream', methods=methods, rows=records)
     return frame, documents
 
 
 def test_two_peer_projection_preserves_scopes_and_nulls():
     frame, documents = sample()
-    result = release.project(frame, 'plan', 'stream', documents)
-    assert result['a']['PA'] == 5 and 'PA' not in result['b']
-    assert result['a']['Fp'] == result['a']['F0'] == 2 and result['b']['zero'] == 0
+    result = release.project(frame, 'plan', 'stream', documents, BINDING)
+    assert result['a']['PA'] == pytest.approx(5) and 'PA' not in result['b']
+    assert result['a']['Fp'] == result['a']['F0'] == pytest.approx(2) and result['b']['zero'] == 0
     del documents[release.ADD]
     with pytest.raises(ValueError, match='incomplete'):
-        release.project(frame, 'plan', 'stream', documents)
+        release.project(frame, 'plan', 'stream', documents, BINDING)
 
 
 def test_l4_needs_the_registered_pressure_arm_even_if_other_methods_exist():
@@ -38,12 +42,13 @@ def test_l4_needs_the_registered_pressure_arm_even_if_other_methods_exist():
     frame.update(cohort='L4', forecasts={release.COVER: 'all'}, primary={'GA3': ['Fp8', 'F0']})
     documents.pop(release.ADD)
     document = documents[release.COVER]
+    document['cohort'] = 'L4'
     document['methods'][2] = 'Fp-reuse'
     with pytest.raises(ValueError, match='method'):
-        release.project(frame, 'plan', 'stream', documents)
+        release.project(frame, 'plan', 'stream', documents, BINDING)
     frame['primary']['GA3'][0] = 'Fp-reuse'
-    projection = release.project(frame, 'plan', 'stream', documents)
-    assert projection['a']['Fp-reuse'] == 3 and 'Fp8' not in projection['a']
+    projection = release.project(frame, 'plan', 'stream', documents, BINDING)
+    assert projection['a']['Fp-reuse'] == pytest.approx(3) and 'Fp8' not in projection['a']
 
 
 @pytest.mark.parametrize('change', ['wrong_body', 'extra', 'different_pressure', 'same_delta', 'nonzero_null', 'nan', 'minus100'])
@@ -65,7 +70,27 @@ def test_reject_missing_or_untrusted_prices(change):
     else:
         vector[2] = float('nan') if change == 'nan' else -100
     with pytest.raises(ValueError):
-        release.project(frame, 'plan', 'stream', documents)
+        release.project(frame, 'plan', 'stream', documents, BINDING)
+
+
+@pytest.mark.parametrize('owner', [release.COVER, release.ADD])
+@pytest.mark.parametrize('change', ['ratio', 'pair', 'nan', 'boolean', 'missing', 'zero', 'order'])
+def test_exact_serialized_endpoint_proof_on_both_publishers(owner, change):
+    frame, documents = sample()
+    item = documents[owner]['rows']['a']
+    if change == 'ratio':
+        item['delta_pct']['gsu_strict']['edit'][-2] += 1e-13
+    elif change == 'pair':
+        for document in documents.values():
+            document['rows']['a']['packets_sha256'] = 'some-other-pair'
+    elif change == 'missing':
+        item['cycles']['T'].pop()
+    elif change == 'order':
+        item['comparisons']['gsu_strict']['edit'] = 'TS'
+    else:
+        item['cycles']['S'][-1] = {'boolean': True, 'nan': float('nan'), 'zero': 0}[change]
+    with pytest.raises(ValueError):
+        release.project(frame, 'plan', 'stream', documents, BINDING)
 
 
 def test_any_open_registration_blocks_all_reveals(monkeypatch, tmp_path):

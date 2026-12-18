@@ -46,7 +46,5 @@ def test_unpublished_exclusion_set_never_registers(tmp_path):
 
 def test_replication_waits_for_both_label_disclosures(monkeypatch, tmp_path):
     monkeypatch.setattr(registry, 'OUT', tmp_path)
-    with pytest.raises(ValueError, match='definition'):
-        extensions.l4_prerequisites(None)
     with pytest.raises(ValueError, match='both label'):
-        extensions.l4_prerequisites('a' * 40)
+        extensions.l4_prerequisites()

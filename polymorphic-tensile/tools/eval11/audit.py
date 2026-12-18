@@ -95,7 +95,7 @@ def witness_all():
             observed[owner] = fresh
         documents = {owner: release.frozen(owner, group, peer) for owner, peer in observed.items()}
         require(record['rows'] == release.project(frame, sha(file.read_bytes()), sha(verified(path(group, 'packets.tsv'),
-                'HEAD')), documents), 'changed prices before disclosure')
+                'HEAD')), documents, record['registration']['bound_arms_sha256']), 'changed prices before disclosure')
         result[group] = observed
     return result
 
