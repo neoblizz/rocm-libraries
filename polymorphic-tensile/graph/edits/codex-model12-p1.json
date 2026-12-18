@@ -1,0 +1,29 @@
+{
+  "schema": "model12/pricing-freeze/1",
+  "edit": "gsu_strict",
+  "ops": ["Keep the protected incumbent and serialized ST work assignment", "Change GlobalSplitU; propagate the existing launch closure", "Route the joint cost by instruction and storage ABI; label LK by S F0 only"],
+  "nodes": ["GlobalSplitU", "GlobalAccumulation", "GRID_FILL", "L2_MISS_BYTES", "POSTGSU", "REDUCTION_TRAFFIC", "TIME"],
+  "edges": ["perf:GRID_FILL->TIME", "perf:L2_MISS_BYTES->TIME", "perf:REDUCTION_TRAFFIC->TIME"],
+  "structural_changes": [],
+  "regime": "gfx942 304 CU, 750 W, static dense batch one, protected USO1 ST; full predicate in tools/model12/pricing.py:bind,default,calculate",
+  "predicted_delta": {
+    "quantity": "100*(Origami(T)/Origami(S)-1) on the same incumbent; positive is slower",
+    "path": "graph/pricing/mi300x.json:paths; P1 uses Fp on GA3, Fp8 on two FNUZ operands, F2+GA3 only on GA2 additions in the B-gradient or native f32 regimes, and F0 on remaining GA2",
+    "command": "tools/model12/cpu.sh pricing PLAN KERNELS PACKETS --power-cap-w 750 --cus 304",
+    "lk": "After D27 on the preregistered parent only: --screen-s. Long iff GA3 1->2 and S F0 cycles >= 262144. No T cost or measured time used to partition. Test F2+GA3 minus P1; do not change P1.",
+    "pairs": "Evaluator-owned per-panel freeze after registration and gate; no new measured values in this model freeze"
+  },
+  "measured_delta": null,
+  "evidence": {
+    "base": "972265e34ed276bd0812d52f929017e0c40d5cab",
+    "inputs_at_base": ["tools/ga3_10/forecast.py:model,references,protected,native_post", "tools/ga3_10/clock_read.py:FLOOR", "tools/ga3_10/frontier.py:CYCLES_PER_US,price", "tools/busyrate9/reduction.py:price,TABLES", "tools/cover11/price.py:clock", "tools/tcov11/tariff.py:half_post", "tools/xcov11/price.py:fallback", "tools/{cover11,tcov11,xcov11}/wire.py:bind", "tools/tcov11/mixed.py:bind", "tools/perfwave9/protocol.py:bind", "graph/graph-v2.json", "graph/origami/constants-ext.json", "graph/ga3-10/refill.json", "graph/cover11/fp8-array-rates.json", "graph/eval11/l4-plan.json:calibration"],
+    "adoption": ["notes/claude-steer-11.md:S50-S53", "notes/codex-review-12.md:R138,R165", "651d842d7eb:notes/claude-steer-12.md:D1-D3"],
+    "builder_sha256": {
+      "tools/model12/cpu.sh": "1461bf4d6982516a9e6af752b506b0585dd9662f008b2b83e0d642a732489929",
+      "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57",
+      "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26"
+    },
+    "phase12_label_inputs": []
+  },
+  "deployment": false
+}
