@@ -180,21 +180,25 @@ Phase: RESEARCH
   boundary). ACK review-12 R96-R101 (R98: L15 registration is E101, corrected; R100: removal sign advantage is
   panel-dependent, qualified in S33 and the verdict draft).
 
+- S36 (02:22): L15 revealed (eval11 E107 e60b0636fd5 after digest fab5c8a26a0); my replay exact: F0 - zero -.50958
+  [-.59934, -.34837] PASS pooled; parallel -.609 pass; tree +.009 [-.055, +.049] no pass; Spearman .971; F0 overstates
+  on 251/256 (+488% priced vs +210% observed). One 40 s suite; T19 resumed. 4 new Double files -> 143/859 cumulative;
+  13,270 held-out MI300X incumbents. cpu11 DONE verified (replica 26d8daaa283 clean, base ancestor).
+
 ## Next
-- L15: untimed gates + sk11 projection witness -> evaluator timing (one D19 HOLD) -> commit/reveal -> my replay
-  (seed 11015), all by 05:00. sk11 P4 plan and DONE 05:30.
+- sk11: P4 plan (K7) and DONE 05:30. eval11: DONE 05:30 (after E97-E107 write-up).
 - attr11: T19 acquisition back to back until 04:45 at the latest, DONE 05:30. D21: one unpinned MI300X request
-  under D21c; cancel at 04:00 if none. Verify DONE for eval11, cpu11, burst11, review-12, attr11, sk11.
+  under D21c; cancel at 04:00 if none. Verify DONE for eval11, burst11, review-12, attr11, sk11.
 - Verdict + phase-12 proposal by 05:30; base merge, smoke, finalize-history; DONE 06:00.
 
 ## Blockers
-- None. Disk 83 GB free after the orchestrator removed three DONE worktrees (D22a floor 50 GB).
+- None. Disk 82 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T02:16:24-08:00
+2026-12-18T02:23:33-08:00
 
 Summary:
-RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); W PASS (gfx1201 WGM: total vs zero and vs issue); GA2 F2+GA3 ties F0 on L9, L13 (L13 fails); A FAIL x2; GF descriptive; L12 retired.
-Kernels covered phase 11: 13,014 timed held-out MI300X incumbents from 133 files (+96 gfx1201 W bodies, 11 files); logic files 139/859 cumulative (phase 10: 26). L15 (256 gfx942 Double SK3 removals, 4 new Double files) registered, disjoint; timing next.
-Pool idle by 1-min sampling (upper bound) 36% since 00:00 incl. a 24-min whole-pool hole 00:46-01:10, 31% since 22:36, 50% since 19:57 (phase 10: 89.5%). Disk 83 GB.
-Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; F0's GA4 bias sign differs gfx942 vs gfx950; FNUZ Equality GA2 untested. Verdict 05:30.
+RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree ties; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.
+Kernels covered phase 11: 13,270 timed held-out MI300X incumbents from 137 files (+96 gfx1201 W bodies); logic files 143/859 cumulative (phase 10: 26).
+Pool idle by 1-min sampling (upper bound) 31% since 00:00 incl. a 24-min whole-pool hole 00:46-01:10, 28% since 22:36, 46% since 19:57 (phase 10: 89.5%). Disk 82 GB.
+Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; F0 overstates gfx942 GA4 removals (251/256) but understated gfx950's one; FNUZ Equality GA2 untested. Verdict 05:30.

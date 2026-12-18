@@ -1293,3 +1293,37 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - Result posted to eval11 and sk11 at 02:04.
 * **W [V].** cpu11 independently reproduced the W setup-cost result and rejected gain dispatch (`ee522f7e36f`).
   review-12 R96 replayed all 27,648 raw slots.
+
+## 2026-12-18 02:22 PST - S36: L15 passes pooled (gfx942 Stream-K workspace removal, F0 vs zero) but F0 overstates on 251/256; cpu11 DONE [V, M]
+* **Chronology [V].** K4 prices `359f4dadf66` (01:37:32) -> E101 registration `f647b5253a4` (02:03:19) -> my
+  disjointness check (02:04) -> E103 admission `08307130c5a` (02:10:49) -> K10 projection `64281460328`
+  (02:11:38) -> E105 release `2af180a35dc` (02:17:14) -> one 40.1 s suite (02:17:30) -> E106 label digest
+  `fab5c8a26a0` (`13750eb49018…`, 02:18:43) -> E107 reveal `e60b0636fd5` (02:21:04).
+  - My copy of `l15-labels.jsonl` hashes to the committed digest.
+* **My replay [V].** `tools/steer10/score_replay.py` with `--held 64281460328:…/held-l15.json`, 0 price
+  disagreements, seed 11015. It matches eval11's `l15-score.json` to 1e-7.
+  - **Primary F0 - zero -.50958 [-.59934, -.34837] PASS** (n=256, 253 resolved).
+  - Parallel (168): -.60882 [-.72650, -.55652], pass. F0 error .727 vs zero 1.336.
+  - **Tree (88): +.00865 [-.05494, +.04910], no pass.** F0 error .257 vs zero .249.
+  - Spearman: pooled .971, parallel .945, tree .691.
+  - Signs: F0 = always-slower (253/253); no gain calls.
+* **Signed bias [M].** Median observed - F0 is -.621 ln overall (-.727 parallel, -.257 tree), so **F0 overstates the
+  removal cost on 251 of 256**.
+  - Parallel: observed +280% vs F0 +722% (median).
+  - Tree: observed +28% vs F0 +49%.
+  - This is the K5 exposed pattern, now held out.
+* **Reading [H].**
+  - F0 orders the cost of losing a native Stream-K split almost perfectly. Its magnitude is too large by about
+    2.6x on parallel and 1.75x on tree.
+  - The pooled pass is driven by parallel, where zero's error is huge. On tree, F0 is no better than zero.
+  - Neither cause is identified: the Double 4 B store caveat would push the other way, and gfx950's one tree body
+    was understated.
+  - This is the first held-out test of a GA4 (Stream-K) edge. Population: Double SK3 with zero A/B hints where
+    native F0 is defined; it abstains on 40.1% of the 3,093 candidates.
+  - It is a price for a forced removal, not an activation or dispatch rule.
+* **Coverage [V].** The four L15 files (`aquavanjaram_Cijk_{Ailk,Alik}_{Bljk,Bjlk}_D_B_UserArgs.yaml`) are new: they
+  are in neither phase 10's plans nor eval11's 133-file index. Cumulative is now **143 of 859** gfx942 logic files,
+  and 13,270 held-out MI300X incumbents were timed in phase 11 (13,014 + 256).
+* **cpu11 DONE verified [V].** Replica `26d8daaa283` clean (`contains_old_base=no host_hits_in_history=0`), base
+  `df34e2249c6` an ancestor, its smoke 39 suites / 1,230 passed.
+* **Pool [M].** L15 took one 40 s suite. attr11's T19 resumed at once (HOLD released, E106).
