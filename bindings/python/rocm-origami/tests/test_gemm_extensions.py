@@ -5,6 +5,35 @@ import pytest
 from helpers import HARDWARE
 
 
+def test_serial_l2_is_local_and_opt_in():
+    hardware = origami.get_hardware_for_arch(
+        origami.architecture_t.gfx1201, 64, 131072, 524288, 8 << 20, 2970000
+    )
+    problem = origami.problem_t()
+    problem.size = origami.dim3_t(128, 128, 256)
+    problem.batch = 1
+    problem.a_transpose = origami.transpose_t.T
+    problem.b_transpose = origami.transpose_t.N
+    problem.a_dtype = problem.b_dtype = problem.mi_dtype = origami.data_type_t.Half
+    problem.c_dtype = problem.d_dtype = problem.mi_dtype
+    config = origami.config_t()
+    config.mt = origami.dim3_t(64, 64, 32)
+    config.mi = origami.dim3_t(16, 16, 16)
+    config.occupancy = 1
+    config.stream_k = 0
+    options = origami.mechanisms_t()
+    options.reuse = options.camping = True
+    options.mall_bytes = 64 << 20
+    args = problem, hardware, config, options
+    traffic = origami.estimate_with_mechanisms(*args)
+    serial = origami.estimate_with_serial_l2(*args)
+    assert serial.stock_cycles == traffic.stock_cycles
+    assert serial.l2_miss_bytes == traffic.l2_miss_bytes > 0
+    assert serial.cycles > traffic.cycles
+    with pytest.raises(ValueError, match="gfx1201"):
+        origami.estimate_with_serial_l2(problem, HARDWARE["gfx942"], config, options)
+
+
 def test_opt_in_estimate():
     problem = origami.problem_t()
     problem.size = origami.dim3_t(128, 128, 256)
