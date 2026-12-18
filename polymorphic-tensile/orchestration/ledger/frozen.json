@@ -199,6 +199,10 @@
     "sha256": "c588721873d595b346a7be9306f8682073ab509e8d22b955f57e56ee55535682",
     "time": "2026-12-18T08:03:23.109237-08:00"
   },
+  "polymorphic-tensile/graph/codex-sweep12s/s02-prices.json": {
+    "sha256": "e75c6fca97175fb665373492d1c54c8069d62898b43729e4751d46ed1f979559",
+    "time": "2026-12-18T08:23:45.189506-08:00"
+  },
   "polymorphic-tensile/graph/codex-sweep12s/s5-guard.json": {
     "sha256": "a23b68dd5c3d096d648cfaa6a5e095707edaa8ae3d40ea88070ff59bd663e7f0",
     "time": "2026-12-18T07:43:53.723440-08:00"
