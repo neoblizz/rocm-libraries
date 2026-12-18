@@ -1,7 +1,9 @@
 """Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/add11/test_ea.py (masked CPU)."""
 
 from collections import Counter
+from time import time
 from unittest import TestCase
+from unittest.mock import patch
 
 import numpy as np
 
@@ -10,6 +12,20 @@ from graph_origami.evidence import parse, sha
 
 
 class L3PlanTest(TestCase):
+    def test_capacity_does_not_remove_hold_or_cutoff(self):
+        with patch.object(ea_run.capture, 'HOLD') as hold:
+            hold.exists.return_value = False
+            for lanes in ([1, 3, 6], list(range(8))):
+                ea_run.unlocked(lanes, time() + 270)
+            for lanes in ([0, 0], [0, 8], [7], [3, 1]):
+                with self.assertRaises(ValueError):
+                    ea_run.unlocked(lanes, time() + 270)
+            with self.assertRaises(ValueError):
+                ea_run.unlocked(list(range(8)), time() + 100)
+            hold.exists.return_value = True
+            with self.assertRaises(ValueError):
+                ea_run.unlocked(list(range(8)), time() + 270)
+
     def test_committed_census(self):
         record = parse(ea_run.FROZEN.read_bytes())
         jobs = ea_run.JOBS.read_bytes()
@@ -64,6 +80,8 @@ class DiagnosticTest(TestCase):
         self.assertEqual(result[:3], [4., .5, .5])
         self.assertGreater(result[-2], 0.)
         self.assertLess(result[-1], 0.)
+        scaled = dict(row, paired=[[value * 3 for value in sample] for sample in readings])
+        self.assertEqual(ea_score.data(scaled, dict(prediction, padded_flops=6_000_000), label), result)
         with self.assertRaisesRegex(ValueError, 'incomplete'):
             ea_score.data(dict(row, invalid=[1]), prediction, label)
 

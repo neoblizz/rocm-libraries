@@ -1222,3 +1222,72 @@ orchestration/bin/ptq freeze graph/add11/ea-allocation.json
 # After push and check-frozen; GPUS = fresh comma-separated free list.
 bash "$data/ea-all.sh" "$mode" "$run" "$GPUS"
 ```
+
+## A31. Exposed FNUZ fabric attribution [measurement, not a new price]
+
+**Result.** Extra EA requests per unit of padded work order signed
+underprediction **only for GA2 additions**. The other three cells have
+the opposite association. Fp-reuse does not consistently remove the
+ordering. Do not bill EA requests at a new rate or infer that the
+pressure clock works by tracking fabric demand. Both forecasts and
+the original timings are unchanged. These are descriptive correlations
+within L3, not a test on new kernels or a reason to enable an edit.
+
+Spearman between A24's paired T−S total EA requests per million padded
+FLOPs (including any post) and `log(observed T/S) − log(predicted T/S)`.
+Positive residual means the edit was slower than predicted. Δρ is F0
+minus Fp-reuse, **not** a change in absolute error. Intervals are paired
+percentiles, seed 11043 per cell, 10,000 body draws in each, no adjustment.
+
+| L3 cell | Valid / 500 | Median requests/MFLOP | ρ F0 [95%] | ρ Fp-reuse [95%] | Δρ [95%] |
+|---|---:|---:|---:|---:|---:|
+| GA2 add | 494 | +146.77 | +.631 [.577,.679] | +.622 [.567,.671] | +.0092 [.0002,.0187] |
+| GA2 remove | 497 | −2.98 | −.384 [−.462,−.297] | −.391 [−.474,−.305] | +.0071 [−.0338,.0495] |
+| GA3 add | 487 | +26.99 | −.252 [−.338,−.164] | −.276 [−.362,−.187] | +.0238 [.0101,.0381] |
+| GA3 remove | 495 | +2.88 | −.169 [−.265,−.069] | −.182 [−.275,−.084] | +.0128 [−.0162,.0414] |
+
+The GA2 additions' **main reads alone** give F0 ρ −.195, whereas
+reads including the helper give +.583 and all writes +.647. Removing
+the post contributions changes the question. In GA3 additions a
+positive Δρ means a *more negative* residual association under reuse,
+not attenuation. Even for GA3 removals the median EA change is positive
+although the logical partial plane count drops. Input reuse, writes,
+helper work and cache residency are not separated by an address filter.
+These counts neither identify physical bytes nor prove causation.
+
+**Evidence.** `graph/edits/codex-add11-ea.json:measured_delta,evidence.runs`
+(`cdf54bfdafdf…`), `graph/add11/ea-observed.jsonl:1–2000` (`e569459442d2…`)
+and `tools/add11/ea_score.py:paired,data,correlations,bootstrap`.
+All 2,000 bound cases, **1,973 valid**, 27 whole-body exclusions for
+sampled SQ wave disagreement, retained with flags and never replaced.
+All 72 launch/copy sets checked; both copy rates stable throughout.
+393 PTQ rows in the 11 acquired chunks plus A29's 11 preflight failure
+rows match the imported ledger byte for byte as a multiset. The first
+`ea04-1` transfer stopped before remote worker creation (no worker log,
+status, results or dispatch); `ea04-2` is the only measurement there.
+
+Primary pool, gfx942 M3000100, ROCm 7.2.0, 750 W. Boundary sclk
+131–132 MHz, mclk 900 MHz, not dispatch clocks. A27 `a17353b8279`
+pilot, A28 `f3749ca60bc` ea01–03, A30 `d9476843ddb` ea04–10. All
+eight lanes free and used for each of the latter seven chunks, 54.31–
+57.02 s each. Summed acquisition window 694.94 s. Zero-use fraction
+on participating devices 14.00% of 42,036 samples; 18.02% on ea01–03
+versus 11.94% on ea04–10. Not continuous pool utilization. No outstanding
+dispatch or reservation. Replay in A1's environment:
+
+```sh
+EA_PIN=71a64edee4639c528bde82e332cc225dfeefa6e6
+masked python3 -B -m add11.ea_plan
+# Full transcript replay on the acquisition workstation:
+masked python3 -B -m add11.ea_score "$EA_PIN" ea00-2 ea01-1 ea02-1 ea03-2 ea04-2 ea{05..10}-1
+# Or recompute all ranks and intervals from tracked counts and A18:
+masked python3 -B -m add11.ea_score "$EA_PIN"
+```
+
+**GF receipt, not labels.** `tools/add11/g1_receipts.py:released`
+matches all 229 transmitted vectors at `478ec00a243`, evaluator release
+`707459253c2c…`. Registration push 22:00:13, forecast push 22:02:59
+PST, 166 s. After P7 disclosure only, replay the two complete passes
+and SU controls with `masked python3 -B -m add11.g1_replay "$GF_REVEAL" --write`.
+No new experiment, no workstation timing here. 61 masked focused tests,
+13 subtests and lint pass.

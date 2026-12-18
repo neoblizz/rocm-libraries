@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m add11.ea_score EA_PIN RUN... [--write] (A24, masked CPU)."""
+"""Usage: PYTHONPATH=tools python3 -B -m add11.ea_score EA_PIN [RUN... [--write]] (no runs: replay export)."""
 
 import argparse
 from collections import Counter
@@ -85,10 +85,9 @@ def data(row, prediction, label):
     require(len(visits) == 6 and all(len(counts) == len(PAIR) for counts in visits) and not row['invalid'] and
             row['case'] == label['case'] and label['observed'] > -100, 'incomplete observation')
     requests = [median(read + write for read, write, *_ in visits), *map(median, zip(*visits, strict=True))]
-    scale = 1e6 / prediction['padded_flops']
     residuals = [log1p(label['observed'] / 100) - log1p(prediction['prior_pct'][method] / 100)
                  for method in ea_plan.METHODS]
-    return [*[count * scale for count in requests], *residuals]
+    return [*[count * 1e6 / prediction['padded_flops'] for count in requests], *residuals]
 
 
 def correlations(values):
@@ -142,6 +141,20 @@ def summarize(record, rows):
     return results
 
 
+def replay_export(pin):
+    result = parse(REPORT.read_bytes())
+    plan = verified(ea_run.FROZEN, pin)
+    records = CASES.read_bytes()
+    evidence = result['evidence']
+    require(result['predicted_delta'] == dict(commit=pin, sha256=sha(plan)) and
+            evidence['seed'] == SEED and evidence['sha256'] == sha(records) and evidence['columns'] == COUNTS and
+            evidence['paired'] == list(PAIR) and evidence['runs'].keys() == set(ea_run.MODES), 'changed EA export')
+    rows = unique((item['case'], item) for item in map(parse, records.splitlines()))
+    actual = summarize(parse(plan), rows)
+    require(result['measured_delta'] == actual, 'different EA score')
+    print('EA replay', len(rows), 'valid', sum(item['valid'] for item in actual.values()), 'exact')
+
+
 def run(pin, names, write):
     git('merge-base', '--is-ancestor', pin, 'origin/pt/codex-add11')
     raw = verified(ea_run.FROZEN, pin)
@@ -176,7 +189,12 @@ def run(pin, names, write):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('pin')
-    parser.add_argument('runs', nargs='+')
+    parser.add_argument('runs', nargs='*')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
-    run(git('rev-parse', args.pin + '^{commit}'), args.runs, args.write)
+    revision = git('rev-parse', args.pin + '^{commit}')
+    if args.runs:
+        run(revision, args.runs, args.write)
+    else:
+        require(not args.write, 'acquisition directories required')
+        replay_export(revision)

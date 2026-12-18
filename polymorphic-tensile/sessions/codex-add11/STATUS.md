@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
 - Read the phase-11 scope and S27–29, verified the workstation device mask. No GPU work or timing.
@@ -38,17 +38,18 @@ Done:
 - A28: ea00-2 4/4 workers exited 0 and evidence verified; controller print error after end records. No repeat. New summary-only seal for ea01–10. 53 tests and 13 subtests passed.
 - A29: verified all 229 E33 GF blind checks and 12 repeated untimed records; 57 focused tests, smoke 950/950. 404 L3 captures through ea02. ea03-1 stopped at owner check before release; no calls.
 - S13/D19 acknowledged: 604 L3 through ea03; 1,396 on all free lanes subject to HOLD, 270 s cutoff. A30 allocation amendment. No duplicate attr11 or burst11 work.
+- A31: L3 2,000 captures, 1,973 instrument-valid. 404 PTQ records reconciled; all eight lanes released. Export and raw replay exact. GF receipt verified at 478ec00a243. 61 focused tests, lint pass.
 
 Next:
-- A24 disjoint chunks subject to HOLD. GF independent replay on P7 disclosure only. Final gate.
+- Integrate the current base without rewriting seals. GF replay only after P7 disclosure. Final masked gate and history checks.
 
 Blockers:
 - No internal blocker. Evaluation is independent; P7 applies.
 
-Last-updated: 2026-12-17T22:20:01-08:00
+Last-updated: 2026-12-17T22:34:11-08:00
 
 Summary:
 S13 current. GF 81712203437, evaluator release 478ec00a243, P7 remains.
 229/229 A20 F0/zero, 687 serialized launches. E30 map 46d095358bab…
 GF evaluator only. No local dispatch by builder. P7 includes L7.
-A24 604/2000. All free lanes D19 after HOLD. attr11 reuse reader/controls A30.
+A31 L3 COMPLETE. 2,000 receipts, 1,973 instrument-valid. All 8 lanes free.

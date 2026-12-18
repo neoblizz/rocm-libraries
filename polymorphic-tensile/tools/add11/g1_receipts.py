@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Usage: PYTHONPATH=tools python3 -B -m add11.g1_receipts (E33 public GF admission, masked CPU)."""
 
+from datetime import datetime, timedelta
 from statistics import median
 
 from add11 import admission, forecast, replay
@@ -10,6 +11,7 @@ from perfwave9.panel import compact
 
 FREEZE = '81712203437e1319906db9d205a858d599bb77f2'
 ADMISSION = 'd5665843e91f5f1d93d780916453fc7dedd449bf'
+RELEASE = '478ec00a2436bb8c16b480246028fa0f6bcb4389'
 PRICES = ROOT / 'graph/add11/gf-prices.json'
 RECORD = ROOT / 'graph/edits/codex-add11-gf-forecast.json'
 DEVICE = ['gfx1201', '32', '70226015', '70226015', '2520000']
@@ -85,5 +87,35 @@ def check():
     return proof, gates, jobs, document, record
 
 
+def released():
+    git('merge-base', '--is-ancestor', RELEASE, admission.PEER)
+    proof, gates, jobs, document, record = check()
+    raw = replay.blob(RELEASE, 'GF', 'release.json')
+    receipt = parse(raw)
+    peer = receipt['peers']['codex-add11']
+    registration = receipt['registration']
+    digest = sha(verified(PRICES, FREEZE))
+    registered = datetime.fromisoformat(registration['pushed'])
+    deadline = datetime.fromisoformat(document['deadline'])
+    published = datetime.fromisoformat(peer['pushed'])
+    require(peer['revision'] == FREEZE and peer['sha256'] == digest and
+            datetime.fromisoformat(registration['committed']) + timedelta(minutes=45) == deadline and
+            registered <= datetime.fromisoformat(peer['committed']) <= published <= deadline and
+            published <= datetime.fromisoformat(peer['verified_at']), 'GF deadline or forecast drift')
+    require(receipt['panel'] == document['cohort'] == 'GF' and receipt['gate_sha256'] == proof['sha256'] and
+            receipt['replicate'] == jobs['replicate'] and registration['revision'] == document['plan'] and
+            registration['bound_arms_sha256'] == document['bound_map_sha256'] and
+            all(document[key] == receipt[key] for key in ('components_sha256', 'primary', 'hashes', 'methods',
+                                                         'plan_sha256', 'packets_sha256')) and
+            receipt['components_sha256'] == sha(verified(PRICES.with_name('gf-components.jsonl'), FREEZE)),
+            'changed GF release')
+    prices = {case: dict(zip(document['methods'], item['delta_pct'][forecast.EDIT]['edit'], strict=True))
+              for case, item in document['rows'].items()}
+    require(len(prices) == 229 and prices == receipt['rows'], 'different transmitted prices')
+    proof.update(release=RELEASE, receipt_sha256=sha(raw), registration=registration['pushed'],
+                 publication=peer['pushed'], seconds_to_push=(published - registered).total_seconds())
+    return proof, receipt, gates, jobs, document, record
+
+
 if __name__ == '__main__':
-    print(check()[0])
+    print(released()[0])
