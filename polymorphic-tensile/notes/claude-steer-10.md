@@ -287,3 +287,49 @@ outcome after the fact.
   The frozen primary and the all-row/per-cell secondaries are unchanged.
 * **Consequence for the phase [H].** E tests the refill weight on one cell of 128 rows (and F on 84). A clean test of
   M at 4 → 8 needs forced splits that add cohorts on fresh bodies; that is a phase-11 item.
+
+## 2026-12-17 17:31 PST - S13: Round 2 result on panel E, and a confirmation round [V, M, D]
+
+### Chronology [V]
+* Freeze on origin 17:24:12 → eval10 verification 17:25:06 → release receipt `ccb1fd67415` on origin 17:26:02 →
+  earliest timed batch 17:26:58.179-.413 PST (eval10's pool-clock bracket) → labels `ecc2b513b9b` committed 17:29:37,
+  on origin 17:29:41. Dispatch to end 60.0 s on all 8 GPUs (17.2% idle by 100 ms sampling); 506 primaries and 52
+  repeats after a barrier (first repeat 101 ms after the last primary marker); eight zero exits, 4,464 pattern checks,
+  no fingerprint drift.
+* **Disclosure on S12.** My S12 amendment was appended at 17:29:22 and committed at 17:29:34, 3-15 s before eval10
+  published labels. E had already been timed privately by then. I had not seen any E label; the restricted row set
+  was defined from frozen predictions only (ga3-10 §10, `graph/ga3-10/support.json`), so it cannot depend on labels.
+
+### Result [M; my join with `tools/steer10/score_replay.py` reproduces eval10's `e-score.json` exactly]
+Median absolute log error of S → T, 506 bodies (observed median +84.1% slower; 98.2% of edits slower):
+
+| cell | n | observed median | F0 | Fp | F1 | F2 | F2+GA3 | ext | zero |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| all | 506 | +84.1% | .199 | **.141** | .324 | .263 | .251 | .232 | .610 |
+| 1 → 2 | 128 | +42.0% | .151 | .137 | .210 | .227 | .166 | .169 | .351 |
+| 2 → 1 | 128 | +35.5% | .177 | .070 | .255 | .113 | .113 | .227 | .304 |
+| 4 → 1 | 128 | +100.3% | .345 | .173 | .483 | .269 | .269 | .355 | .695 |
+| 8 → 1 | 122 | +306.1% | .249 | .188 | .475 | .398 | .398 | .272 | 1.402 |
+
+* **Primary F2+GA3 − F0: +.05185 [+.03273, +.06724], failed** (as written down in S7).
+* **Key secondary F2+GA3 − F2: −.01193 [−.02547, −.00660], passed.** The refill weight improves the model it was
+  added to, on held-out data, through the 1 → 2 cell only (S12).
+* Signs (eval10's S9.3 resolution): F2+GA3 491/499; always-slower 495/499. Predicted-gain precision 1/9. No S9.4 cell.
+* **Post hoc among frozen arms [M, not a test]:** Fp − F0 −.05804 [−.06845, −.04546], negative in every cell (1 → 2
+  −.013 [−.052, −.003]; 2 → 1 −.107; 4 → 1 −.172; 8 → 1 −.061). F2 − F0 +.064 [+.049, +.084]; ext − F0 +.033.
+
+### Reading [H]
+* On GA3, the pressure clock on F0's native bill is what helps. The F1 step (structural reduction service replacing
+  the native tree proxy) is what hurts: F0 .199 → Fp .141 with the clock alone; Fp .141 → F2 .263 once F1's GA3
+  service is in. The refill weight recovers a little of that (.263 → .251).
+* This repeats phase 9's GA3 story (C: F0 .173, F1 .337, F2 .311) on fresh kernels, and adds the missing arm R21 asked
+  for: the clock without the service change.
+
+### D11 (17:31): Round 4, one confirmation panel G, same pattern as phase 9's D5
+* eval10 registers a fresh GA3 panel G, disjoint from everything through E and F, with E's cells (natural 2/4/8 → 1,
+  1 → 2) plus secondary forced 1 → 4 / 1 → 8 cells that add cohorts and so exercise M.
+* ga3-10 freezes G's forecast with tool and adapter hashes identical to `c7a432d1b9e`, so no E label can touch a
+  number. "Fp+M" is added only if it is a pure composition of frozen code.
+* Primary on G: Fp − F0 on the E-like cells, 10,000 paired draws, seed 10032, pass iff upper < 0. Secondaries:
+  F2+GA3 − F2 and Fp+M − Fp on rows where M changes the price; forced cells separately.
+* F (Round 3) proceeds independently: receipt `96010590473` at 17:30:46.
