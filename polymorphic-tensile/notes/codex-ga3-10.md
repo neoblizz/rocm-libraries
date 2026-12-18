@@ -878,3 +878,48 @@ stdout (~88 MiB total run) under the session data directory `ghz1/`.
 `PYTHONPATH=tools python3 -B -m ga3_10.clock_score` reproduces from
 the archive; `--ingest ghz1` audits raw sources. `tools/ga3_10/clock_read.py:csv_rows,instrument,witness,exposures`,
 `clock_score.py:validate,paired,metrics`. 39 focused tests, Ruff clean.
+
+## 17. L library coverage [S17, blind admission; before any price]
+
+**Inputs verified.** `bc6bb46321d:graph/eval10/l-plan.json,l-packets.tsv`,
+`02708b6eb3b:graph/eval10/l-jobs.json,l-gate.json`. All 1,000 distinct
+incumbents passed four live gate patterns per arm, no slot pairs.
+`tools/ga3_10/library.py:material` verifies the pinned G/E decoder on
+F's strided wire, **including GA3**. Rechecked 2,057 serialized packets
+(2,000 mains, 57 helpers), commands, ST closures and 101 hash repeats.
+GA2: 57 adds, **no removal**. GA3: 650 adds + 214/64/15 removals from
+2/4/8. No A/B cache hint. This is class coverage, not traffic sampling.
+
+**Disjointness.** Independent CPU rebuild of all ten compatible Equality
+tables from source under S2, via the two scripts archived by `bash
+tools/ga3_10/library.sh --build` (3 jobs; 854 kernels, 20 helpers,
+103.99 s). `library.py:census,history,logic` verified all image digests,
+reindexed Equality, checked the 1,000 exact key → index → recipe/ELF
+assignments, and reproduced the full exclusions through G and Equality
+alias closure. Excluded: 15,522 UIDs / 8,776 symbols / 7,996 bodies /
+7,922 problems (digest `479ff17a7679…`). None selected. All 26 selected
+logic files cross-checked against the correct tree, not just a basename.
+943 GA3 MbskPrefetchMethod=0. The registration's population limits are
+separate from adapter refusals; see `02708b6eb3b:notes/codex-eval10.md:E24–26`.
+
+**Admission correction.** Initial admission stopped on the first
+width-two PostGSU launch, before any price. As independently found in
+`e8d90fde68a:notes/codex-eval10.md:E27`, `roster.py:fallback`'s
+non-profiled F helpers consumed 256 elements/group. That assumption
+does not extend to L. `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:4524`
+(`generateOutputConversionCall`) gives 256 threads × v, v=1 at ≤2,048
+elements, else gcd(M,4) here. `library.py:helper_support` verifies the
+actual packet before applying the unchanged rule: retain native service
+for different or out-of-range helpers. 49/4/4 helpers at v=4/2/1; 45 in
+profile, 8 different helpers, 4 outside profile. **12 fallbacks, no
+drops.** `graph/ga3-10/l-admission.json:post,native_fallback` binds each
+case, packet and reason. `library.sh --admit` SHA `ab63496c9ce9…`.
+
+**Estimand.** §15 remains fixed. Nine G methods in exactly the same order
+on every row; `F2+GA3` denotes the identical M on either GA mode, not a
+GA3 reduction charge. Fp vs F0 primary across priced cases; report by
+GA × direction, input/output, layout, size and macro class. Also show
+F2+GA3 vs F2 and Fp+M vs Fp as in G; no pass on a structural zero.
+Report S9.4 by GA × direction, not pooled. Single-pass prices from
+`forecast.py:priced` and `confirm.py:compose`; no new weight. `library.sh
+--verify` repeats the admission and source checks without pricing.
