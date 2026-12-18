@@ -1,0 +1,155 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:POSTGSU->TIME",
+    "perf:GlobalAccumulation->PARTIAL_BYTES",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:L2_MISS_BYTES->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": {
+    "components": "acaad2827407130520a198b767ac1fd422371351d544b68f2f779304151e9093",
+    "forecast": "edb5d0781151b9bc6965523bcb6106be5f191e1f76151d54e713e4288efbf02a",
+    "inherited": "c7a432d1b9e7c1120aebcb9a1be180858bd02698",
+    "packets": "327f920f1057bec8bdeefbeebb2ca169bc72c5a3fec7d81533839745a224a73d",
+    "plan": "0d18144c327e14ece19a30585dc3e2d54aa8bfe58b648c4cb1e60e84cb6bbcb2",
+    "proof": "dba9b1e60a523e9754767b03a6baf9f1c52a5c341d5bf67d76cb82c811f49ef6",
+    "wrapper": {
+      "confirm.py": "673708c8c3f5b61f504c53ae2e19c9741a592e3f49efa937fb51f2643f37a3ae",
+      "confirm.sh": "4d4431839042b2560b91d8de131025fa14cefdef7b95927b6aeb87c318cd8d0d"
+    }
+  },
+  "gate": "Sign hits over resolved; resolved wins over all predicted gains. Exact cell precision >= .8 on >=20 calls and saving strictly above 200*expm1(d) pp. Unresolved gains miss.",
+  "measured_delta": null,
+  "methods": [
+    "stock",
+    "ext",
+    "F0",
+    "Fp",
+    "F1",
+    "F2",
+    "F2+GA3",
+    "Fp+M",
+    "zero"
+  ],
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "POSTGSU",
+    "L2_MISS_BYTES",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "costs": "four independent probe inputs; no device, packing or workspace change",
+      "formula": "price_tile(compute * reference / interpolated clock, memory) then existing reduction",
+      "mechanism": "main compute clock in GHz at clamped resolved grid / 304",
+      "op": "rewire performance weight only",
+      "source": "GRID_FILL",
+      "structural_changes": [],
+      "target": "TIME"
+    },
+    {
+      "GA2": "credit the native post; add fresh synthetic PostGSU; impose independent write floor on paid epilogue",
+      "GA3": "credit only inline tree; add one handoff, finalist partial reads/adds and final D if not in base",
+      "name": "F1",
+      "op": "replace performance weights",
+      "structural_changes": []
+    },
+    {
+      "cost": "four profiles, no kernel or workspace changes; interpolate GHz in pressure then grid fill",
+      "intensity": "512 * warm L2 miss bytes / padded matrix FLOPs; f16 or bf16 only, f32 retains F1",
+      "name": "F2",
+      "op": "rewire clock input",
+      "structural_changes": []
+    },
+    {
+      "name": "Fp",
+      "op": "cross clock and service inputs",
+      "structural_changes": []
+    },
+    {
+      "cost": "constant host arithmetic per endpoint, one scalar; no kernel, workspace or packing change",
+      "edge": "perf:GRID_FILL->TIME",
+      "op": "reweight",
+      "reason": "Later admission dominates real 4->8 main frontier growth. Median same-key handoff growth zero. Do not change the election, partial-store, read/add or output price.",
+      "rule": "F2 + 2100 * refill_us * (ceil(grid / (304 * occupancy)) - ceil(tiles / (304 * occupancy)))",
+      "structural_changes": [],
+      "support": "static gfx942, strict, serialized g=1/2/4/8, 750 W; occupancy from incumbent, not measured"
+    },
+    {
+      "base": "Fp",
+      "increment": "same M as F2+GA3",
+      "name": "Fp+M",
+      "op": "compose",
+      "structural_changes": []
+    }
+  ],
+  "paths": {
+    "F0": "GRID_FILL -> compute_clock_ghz -> compute -> overlap -> TIME",
+    "F1": "F0 + GA and GSU -> partial store / reducer topology -> service replacement -> TIME",
+    "F2": "F1 with L2_MISS_BYTES per padded MFMA FLOP -> clock profile -> compute -> overlap -> TIME",
+    "F2+GA3": "F2 + GlobalSplitU -> GRID_FILL -> resident cohorts -> main completion frontier -> TIME",
+    "Fp": "F0 with L2_MISS_BYTES per padded MFMA FLOP -> clock -> compute -> overlap -> TIME; native post",
+    "Fp+M": "Fp + GlobalSplitU -> GRID_FILL -> resident cohorts -> main completion frontier -> TIME",
+    "gsu_strict": "USO1;GlobalSplitU->grid+split K loops+partials+reduction->TIME"
+  },
+  "predicted_delta": "graph/ga3-10/held-g.json:rows[case].delta_pct.gsu_strict.edit",
+  "primary": {
+    "arms": "ST",
+    "cells": "also report per exact registered cell; empty cells cannot pass",
+    "comparator": "F0",
+    "contrast": "edit",
+    "edit": "gsu_strict",
+    "inference": {
+      "draws": 10000,
+      "seed": 10032
+    },
+    "method": "Fp",
+    "metric": "median absolute log-ratio error",
+    "population": "E-like G cases in plan order: 1->2 and natural 2/4/8->1; no forced 1->4/8",
+    "rule": "paired body percentile 95% CI upper(Fp minus F0) < 0"
+  },
+  "regime": "gfx942 static GA3 protected ST, 750 W; blind G",
+  "schema": "ga3-10/confirmation/1",
+  "secondaries": [
+    {
+      "arms": "ST",
+      "cells": "also report per exact registered cell; empty cells cannot pass",
+      "comparator": "F2",
+      "contrast": "edit",
+      "edit": "gsu_strict",
+      "inference": {
+        "draws": 10000,
+        "seed": 10032
+      },
+      "method": "F2+GA3",
+      "metric": "median absolute log-ratio error",
+      "population": "M changes the price; report forced 1->4 and 1->8 separately",
+      "rule": "paired body percentile 95% CI upper(F2+GA3 minus F2) < 0"
+    },
+    {
+      "arms": "ST",
+      "cells": "also report per exact registered cell; empty cells cannot pass",
+      "comparator": "Fp",
+      "contrast": "edit",
+      "edit": "gsu_strict",
+      "inference": {
+        "draws": 10000,
+        "seed": 10032
+      },
+      "method": "Fp+M",
+      "metric": "median absolute log-ratio error",
+      "population": "M changes the price; report forced 1->4 and 1->8 separately",
+      "rule": "paired body percentile 95% CI upper(Fp+M minus Fp) < 0"
+    }
+  ],
+  "sensitivity": "Leave-one-UID-out median absolute log-ratio drift d on hash replicas. Require |observed| > max(mirror,(100+observed)*expm1(d)); below 3% require same sign twice.",
+  "status": "prospective; no labels or timing",
+  "structural_changes": []
+}

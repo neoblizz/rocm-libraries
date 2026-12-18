@@ -602,3 +602,12 @@ and disjoint. Rechecked 77 hash replicas, 1,512 serialized protected
 ST packets against closures, the untimed four-pattern gate per arm,
 non-temporal hints zero, all 756 MBSK prefetch modes zero. No G price
 or timing in this admission. No change to the tested adapter or wrapper.
+
+**G freeze.** `fd1a4fa51f3`, `bash tools/ga3_10/confirm.sh --write`
+17:46:19–17:47:01 PST, one run. `orchestration/bin/ptq freeze
+graph/ga3-10/held-g.json`. No access to G timings or labels. SHA-256
+`edb5d0781151b9bc6965523bcb6106be5f191e1f76151d54e713e4288efbf02a`.
+`graph/edits/codex-ga3-10-g-forecast.json:evidence` binds the wrapper,
+admission and unmodified component bills. Checked all 756 contrasts,
+both increments on all 1,512 endpoints, and identical E adapter and
+refill objects. The extra Fp+M slot immediately precedes zero.
