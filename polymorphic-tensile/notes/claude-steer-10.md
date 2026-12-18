@@ -503,3 +503,26 @@ counter check of the Fp pressure clock. It also asks that every phase-11 item st
   its per-GPU control validation passes the frozen thresholds; otherwise the whole device is unsupported. A GEMM
   visit with wrong waves fails the frozen gate and is refused and counted, never rescaled. Added sensitivity, labelled
   post-R24: the same primary with GPU 1 excluded entirely. The exception is reported in the result. No re-selection.
+
+## 2026-12-17 18:36 PST - S21: clock check result: Fp's clock level is right, its S → T change is not [V, M, H]
+
+* **Chronology [V].** Contract `001c4966256` (18:05:52) → frozen clocks `756321674ec` on origin 18:13:42 → format
+  pilot from 18:15:09 pool clock (review-11 R23; after the freeze even uncorrected) → full run 02:18:13.6-02:19:04.5
+  UTC pool clock (18:19:06-18:19:57 PST workstation, offset +53.1 s per R23) → result `8c1892d16f4` (18:31:00).
+  Eight locked gfx942, 750 W, ROCm 7.2.0; all 1,296 gate fingerprints matched.
+* **Result [M; my replay from `clock-dispatches.jsonl` and the frozen `codex-ga3-10-clock-forecast.json` reproduces
+  it exactly].** 121 of 162 bodies supported (≥ 4 of 6 complete paired blocks; 271 of 1,944 dispatches refused: 252
+  short, 18 wrong waves, 1 range). Median |ln(assumed/measured GHz)| over 242 endpoints: nominal .34775, F0 .24354,
+  **Fp .10212**. **Primary Fp − nominal −.24563 [−.27335, −.21524], passed.** D13 sensitivity without GPU 1 (106
+  bodies) −.24835 [−.27929, −.21353]. GPU 1 stayed in under the frozen rule: all 32 device × fill control checks
+  passed (max .503% clock error); the doubled-wave stamp is reported, not rescaled.
+* **But the S → T clock change is wrong [M].** Measured endpoint clocks are far from nominal (S median 1.397 GHz, T
+  1.657 GHz). Fp's predicted S → T clock change has median −0.98%; the measured change is +15.80%. Signs agree on
+  62 of 118 bodies, about chance. By cell, Fp vs measured: 1 → 2 −3.4% vs +3.4%; 2 → 1 +37.0% vs +26.5%; 4 → 1
+  +59.4% vs +41.3%; forced 1 → 4 −3.8% vs +7.6%; forced 1 → 8 −8.1% vs +17.4%.
+* **Exploratory [H, exposed G only].** The longer-running endpoint runs at the higher clock. Within a body, the change
+  in ln GHz tracks the change in ln duration (r = .77). Endpoints over 1 ms run at a median 2.06 GHz, those under
+  300 µs at 1.42 GHz. Across endpoints, ln GHz correlates .70 with Fp's assumed clock and .42 with duration. Reading:
+  the pressure clock captures the *level*. The *change* follows dispatch duration, like a power-management ramp,
+  which no edge models. Fp's held-out gain therefore comes from weighting compute against memory at a realistic
+  clock, not from predicting clock shifts. Selection is ≥ 150 µs bodies only; do not extrapolate to short calls.
