@@ -872,3 +872,13 @@ non-monotone table stands as measured, including the register-reuse
 control. Its forecast value is tested on L4 by E13, not on this probe.
 CPU replays continue to mask the device even after S9 restored local
 availability under the lock. Forty masked unit tests passed.
+
+## C24. Vector and integer blind admission [before first live gate]
+
+S9/D15 moves X2 live gates to the first available window after C23, not
+after L4. No change to E16 prices. Pool packers under `ptpool.sh nogpu`
+agreed with the C18 CPU packets byte for byte. X2va `abi2v` 19 packets,
+jobs SHA-256 `9740b885b31630e825d86321d695006ee3ce8b19424086a179448399cd00d36d`;
+X2ia `abi2i` 17 packets, `f93ff2442d22b8df3cd0254fd4ee986b0c6d45751cb420945c82f269da59439e`.
+Run C12 and C18 at this commit, serially on locked GPUs 6–7, no HOLD,
+560 s maximum per chunk, 64 and 56 checks required. No timing.
