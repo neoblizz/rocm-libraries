@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Usage: tools/steer12/metrics.sh [PANEL=REF:PATH ...]
+# Steering's STATUS numbers in one place (run from polymorphic-tensile/): sampled pool inactivity from the first sample
+# of this phase to the latest sample (explicit cutoffs printed, 1-min samples, not bounds), KFD-owned zero-use share,
+# workstation disk headroom, and phase-12 held-out MI300X coverage for the timed PANELs given (base = phase-10 L/L2
+# coverage + the 12 timed phase-11 MI300X plans). Reads only the untracked sampler file and git objects.
+set -uo pipefail
+data=$HOME/pt-data/claude-steer-12/pool-use.jsonl
+python3 - "$data" <<'PY'
+import json, sys, time
+recs=[json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+recs=[r for r in recs if r.get('ok')]
+if len(recs) < 2: sys.exit('need two samples')
+gaps=sorted(b['t']-a['t'] for a,b in zip(recs,recs[1:])); cap=3*gaps[len(gaps)//2]
+busy=kfd0=total=0.0
+for a,b in zip(recs,recs[1:]):
+    w=min(cap,b['t']-a['t'])
+    for g in range(8):
+        u=(a['use'][g] or 0)>0; k=g in a['kfd']
+        busy+=w*(u or k); kfd0+=w*(k and not u)
+    total+=8*w
+f=lambda t: time.strftime('%H:%M:%S',time.localtime(t))
+print(f"pool sampled inactivity {f(recs[0]['t'])}-{f(recs[-1]['t'])}: {100*(1-busy/total):.2f}% "
+      f"({len(recs)} samples); KFD-owned zero-use share of GPU samples: {100*kfd0/total:.2f}%")
+PY
+echo "disk free: $(df -B1G --output=avail / | tail -1 | tr -d ' ') GB"
+if [ $# -gt 0 ]; then
+  base=(graph/eval10/l-coverage.json graph/eval10/l2-coverage.json)
+  for x in a l3 l4 l5 l6 l7 l8 l9 l11 l13 l14 l15; do base+=("graph/eval11/$x-plan.json"); done
+  python3 -B tools/steer11/coverage.py --base "${base[@]}" -- "$@" | python3 -c "import json,sys; d=json.load(sys.stdin); p=d['phase']; print(f\"phase-12 timed held-out MI300X incumbents {p['bodies']} in {p['files']} files ({p['new_files']} new); cumulative files {d['cumulative_files']}/{d['denominator']}\")"
+fi

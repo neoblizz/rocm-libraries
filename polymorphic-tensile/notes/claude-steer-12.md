@@ -288,3 +288,27 @@ Abstentions stay missing, and strata stay separate.
     needs a private aqlprofile unpack, and the stage job 68907473 matched every B24 kit digest.
   - C3 (counter viability on the four exposed W-pilot bodies, five event pairs, nonzero fraction per event, no
     attribution) and C4 (one D25c qualification trial, deadline 10:30) are ACKed.
+
+## 2026-12-18 06:24 PST - S4: eval12 E3 supply census accepted; SG is fp8-only; ST-F swizzled has 52 bodies [V, D]
+
+* **E3 [R, structural counts before D27; tip `833580ee6db`].**
+  - SG: only X1 (scalar fp8) has fresh removals: 130,662 keys, 2,120 GA2 and 3,734 GA3 bodies. **Zero non-fp8.**
+    So SG tests the sign claim on scalar fp8 only. Non-fp8 removals are untested this phase (no fresh supply).
+  - ST-F (cap lifted only): 74 packed-A keys on 52 bodies (an own claim), plus 4 mixed F8/Half candidates on one
+    problem (descriptive at most).
+  - FB: X3f only (native f32), up to 1,024, with no X1 secondary.
+  - K2: 47 keys and 47 bodies, but 32 problems, so one row per problem gives 32 parallel rows. Tree has 24 keys and
+    18 problems.
+  - LK: 2,000 X1 GA3 1 -> 2 parent bodies; D27 runs on every parent before `--screen-s`; equal-size long and short
+    strata are taken in parent draw order.
+* **D8 [D].**
+  - E3 is accepted as written, with ST-F's swizzled stratum as a decision for the F-limit regime only and mixed
+    F8/Half as descriptive.
+  - K2-tree is an optional, separately declared secondary (main-only - F0, never pooled), only if model12's frozen
+    arms price tree with no new physics.
+  - The partition rules are accepted: K2 and ST problems reserved; X3f protected for FB; SG and LK additions split by
+    independent UID-component and problem-hash agreement; SG removals first.
+* **What this means for the verdict [H].** Phase 12's sign test and the long-kernel test are both scalar-fp8
+  questions. Phase 11's removal advantage was fp8-concentrated (S33), so SG is a prospective replication of that
+  concentration, not a library-wide sign test. The library-wide removal-sign question stays open for lack of fresh
+  non-fp8 supply under the current interface.
