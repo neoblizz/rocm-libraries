@@ -1,0 +1,35 @@
+{
+  "bodies": 341,
+  "build": {
+    "binding_sha256": "f09dc7c234181049514cf736b2bcd2118c5a6c34716028afe30fa406dec1119e",
+    "revision": "aae621c0749115cd162dd157a619ea5cc441b9c3",
+    "trees": {
+      "bindings/python/rocm-origami": "ef661295b204bbe7fcc3259bff74299af039edbc",
+      "shared/origami": "7088336fa7b57d38489a2f19bf2dbc7f3ee0cbfa"
+    }
+  },
+  "census": "007d9fce8540d2c0d3aa90f1aa78c8a3714dc75c",
+  "counts": {
+    "GA2/auto/add": 2595,
+    "GA2/auto/remove": 180
+  },
+  "graph_sha256": "d6cb300bf8cbfc80bf75b048ed569d11c3f2f5239f9f990b500c1ec7b9150003",
+  "helper_sha256": "baed2782f4945b78113c1f387f2107910a4b2bf3aca1bfad73692bfed51f8b6b",
+  "launches": 8325,
+  "launches_sha256": "7d5f1a22d26000b3206559b44d1aecf90cd907016a49075400f15aa602dba1b7",
+  "method": [
+    "F0",
+    "zero"
+  ],
+  "pack_sha256": "825dda0962edf11f3f62c84dc2dbaffc239872927059542f2df6e40f837be7cf",
+  "path": "GSU -> serialized parts and grid -> native tile rounds + native parallel reduction -> TIME",
+  "problems": 1313,
+  "refusal_counts": {},
+  "refusals": {},
+  "schedule_changed": 2775,
+  "schema": "add11/g1-support/1",
+  "scope": "CPU only, structural support, not held-out forecasts or gates",
+  "supply_sha256": "3e5c829a133969eb6899aa802e10f3d377971baedd43beefbe8eb1a37ee57bc0",
+  "supported": 2775,
+  "total": 2775
+}

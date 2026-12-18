@@ -1,0 +1,34 @@
+{
+  "census": {
+    "launches": 627,
+    "patterns": 2480
+  },
+  "counts": {
+    "GA2/A": 7,
+    "GA3/A": 287,
+    "GA3/A-batch": 16
+  },
+  "fallback": {
+    "pw11-bcff4b161d07f842": "outside_profile"
+  },
+  "gate": "5a2de7075d4cd42172ea93811f6b1175f4893515",
+  "hashes": {
+    "a-gate.json": "cac5a4757639db2bae2fc3ac339dd95c62e27fb9953c8b2bdf579edf1925a90e",
+    "a-jobs.json": "458bd6b7dc35ec5a0beb46dee223fb865e7d6b24c9a7f4f7a32673ea7fc9773e",
+    "a-kernels.json": "fc2b7a78a1c545dc850ce413df89bf72bc1b6edbf187718ffdea52c7b2a3a2ee",
+    "a-packets.tsv": "940806d81c4b768568eaa6ef139887eb1ae2a33e76e86e3de5fcc25502e4aa8a",
+    "a-plan.json": "f702986ac7c1205d57e185281543be81524d7882e963f7a2cf0476b982a9d5c3",
+    "a-screen.json": "2b3a6b0fa79875244fc3f03f63fcf132a0b7f1499070d1ad4b8e731b50320a00",
+    "history.json": "c5ca8bf2ddae8acd1c26e46321e298862b2a8b90177fd2e36c2c689f625ef940"
+  },
+  "hits": {
+    "body": 0,
+    "problem": 0,
+    "symbol": 0,
+    "uid": 0
+  },
+  "jobs": "486c5c6202a3f75a8cd19a6ae8c8e89e4c8de352",
+  "packets": "88b203b4100c0cfd3b388e066492e8778a5433685b2805557b17ce5b6c25c0ec",
+  "plan": "cd3f096fb2b4f274fbc9da4152989b7f6d9e626b",
+  "regime": "A; protected static, E6+E7 only; no measured outcomes"
+}

@@ -4,6 +4,65 @@ December 17, 2026. Paths relative to `polymorphic-tensile/` unless prefixed
 by `projects/` or `shared/`. No dispatch change or search. Primary device:
 304-CU gfx942, 750 W. Only the evaluator runs held-out GPU work.
 
+## Result and scope
+
+The expanded interface recognizes **119 files, 121,863 solution entries
+and 31,895,396 exact keys** before schedule and problem checks. That is
+**89.60%** of the 35,595,928 keys in the gfx942 directory, up from
+17.22%, or 82.75% of the full 859-file tree including other CU counts.
+These are source counts, **not** fractions of executable launches or
+production traffic. The controls and panels cover all 89 newly bound
+files. No split is recommended: all five primary **error** tests passed,
+but no tested direction met the S9.4 gain rule.
+
+| Source step (details) | Files | Solution entries | Exact keys | New entries passing schedule | Exposed checks passed |
+|---|---:|---:|---:|---:|---:|
+| L baseline (C2) | 30 | 21,601 | 6,130,048 | — | — |
+| + X1 FNUZ, scalar AB and optional CD (C16) | 79 | 85,844 | 23,006,415 | 85,842 | 928/928 |
+| + X2v FNUZ, vector AB (C25) | 5 | 5,371 | 1,450,691 | 5,368 | 64/64 |
+| + X2i int8 → int32 (C25) | 4 | 4,369 | 1,164,578 | 4,369 | 56/56 |
+| + X2g BF16 B-gradient (C39) | 1 | 4,678 | 143,664 | 619 | 16/16 |
+
+`graph/edits/codex-cover11-*-interface.json:counts,correctness` and
+`tools/cover11/test_manifest.py:test_each_source_increment_once_not_once_per_draw`
+reconcile the four additions. Schedule guards retain 96,198 of 100,262
+new entries mapping 25,719,191 of 25,765,348 new keys. The 1,064
+untimed checks use 133 exposed cases, not 1,064 distinct kernels. C48's
+repeat counts only once. C32 corrects the mixed TN refusal. C36 sizes
+the unkeyed selectors (311 files, 77,918 entries, no exact keys): under
+S12 these need a production dispatch witness before phase-12 pricing.
+
+**Held-out result.** The graph changes the K split on the same USO1
+incumbent, 1→2 or g>1→1. Its serialized accumulation mode (GA2 or GA3)
+determines how grid fill, partial traffic and post-processing enter the
+Origami time estimate. Each frozen prediction is `100*(T/S−1)` for
+the edited and original endpoints. Negative **error differences** below
+favor the candidate forecast, not the edit. Intervals are paired 95%
+bootstrap intervals for differences of median absolute log-ratio errors.
+
+| Panel | Eligible keys at draw | Distinct bodies | Primary (n) | Error difference [95%] | Freeze | Replay |
+|---|---:|---:|---|---|---|---|
+| L3 X1 | 5,286,485 | 2,000 | GA3 Fp − zero (1,000) | −.18053 [−.20011, −.16613] | `7ba41fb4d25` | C26 |
+| L4 X1 | 4,091,665 | 2,000 | GA3 Fp8 − F0 (1,000) | −.03537 [−.04489, −.02605] | `5cc0145d92f` | C41 |
+| L5 X2v | 328,355 | 2,000 | GA3 Fp − zero (1,486) | −.25964 [−.28153, −.23896] | `ad7bc3c4f4a` | C41 |
+| L6 X2i | 252,239 | 1,893 | GA3 Fp − zero (1,401) | −.24428 [−.26984, −.21417] | `701bd89a9fe` | C41 |
+| L7 X2g | 37,042 | 384 | GA2 F2+GA3 − Fp (384) | −.06812 [−.07930, −.05459] | `f38d63da96c` | C49 |
+
+L3 and L4 sample **the same files** with different exclusions; do not
+add their eligible keys. Across L3–7, 8,277 distinct bodies contributed
+first passes, 8,134 resolved for sign. Fp falls back to F0 throughout
+L3–6. Only L4 tests the separately measured FP8 clock (C14/C23): it
+helps GA3 but worsens GA2 additions. L7 isolates refill on BF16 additions;
+it reduces error, but only one of 13 predicted speedups was confirmed.
+No panel labels were used to fit weights or change a forecast.
+
+See `tools/cover11/forecast.py:graph_paths,record`,
+`graph/cover11/l*-footprint.json:totals` and the paired
+`graph/edits/codex-cover11-l*-{forecast,observed}.json` records. To audit
+the local artifacts without timing, run `tools/cover11/cpu.sh python3 -B
+-m pytest -q tools/cover11/test_manifest.py`. C28 covers pinned forecast
+replay; C48 is the integration guide for the next panels.
+
 ## C1. Proposed claim and command, before the first forecast
 
 * Count **files, YAML solution entries and ExactLogic keys separately**.
@@ -1618,3 +1677,67 @@ own module, proof tags, artifacts, build/cache paths and pool work area.
    Fp8 is L4-only here. For every new panel preserve its own definition,
    coverage and exclusions before its forecast and separate the later
    observation record from the immutable prediction.
+
+## C49. L7 GradB disclosed [measured, no refit]
+
+**D18 passes for error, not for choosing speedups.** On all 384 BF16
+B-gradient GA2 additions, F2+GA3 lowered median absolute log error from
+.22889 to .16078 versus Fp. The paired difference was **−.06812
+[−.07930, −.05459]** (10,000 body draws, seed 11017). C47 established
+F2 = Fp on both endpoints, so the only change in that contrast was the
+frozen refill cost. Secondary differences were −.04363 [−.06200, −.02466]
+versus F0 and −.47518 [−.57511, −.43307] versus zero. None of these are
+latency reductions. The split actually **increased** median T vs S time
+by 88.88%, versus a predicted 52.52% increase.
+
+| Price | Median absolute log error | Spearman | Correct signs / resolved | Resolved gains / calls |
+|---|---:|---:|---:|---:|
+| F0 | .20440 | .835 | 377/380 | 1/8 |
+| Fp = F2 | .22889 | .853 | 372/380 | 1/13 |
+| F2+GA3 | .16078 | .829 | 372/380 | 1/13 |
+| zero | .63596 | undefined | 0/380 | no calls |
+
+Always predicting slower gets 379/380. Of the 13 F2+GA3 gain calls,
+one resolved faster, eight slower and four were unresolved. The error
+improvement did not improve sign accuracy over Fp. **No S9.4 cell
+qualifies.** Keep the incumbent. GA2 removals and both GA3 directions
+had no supply; this is one file and one direction, not a general test
+of gradients. See `a427478d19f:graph/eval11/l7-score.json:cells,summaries`
+and `tools/eval10/score.py:resolve,audit_method,paired`.
+
+**Acquisition.** Evaluator E39 (`a427478d19f:notes/codex-eval11.md`,
+`graph/eval11/l7-trace.json:device,windows,batches` at that pin) used
+E37–38 commands at `a8bcd3a53bf`. First batch 22:21:24.835–25.043 PST,
+after both pushes. One 24.38 s suite, 35.50% zero-busy samples, eight
+locked MI300X devices (M3000100, 304 CUs, 750 W, HIP 70226015, boundary
+sclk 131–132 / mclk 900 MHz), 25 batches, 39 separate same-device
+repeats. Median between-run and effective floors: 1.008 and 2.826 pp.
+Only first passes enter rank and error, including all four unresolved.
+
+**Reproduction.** `tools/cover11/cpu.sh python3 -B -m cover11.results L7 a427478d19f`
+at `919a30a067d` (`--write --ledger` only for first publication).
+`tools/cover11/results.py:load,bind,compare` verifies C47 `f38d63da96c`,
+E38, commitment `72f2ff0691d`, labels `ac4b32adb383…` and public score
+`a9f6af7c711f…`. All projections, identities and registered comparisons
+matched. `graph/edits/codex-cover11-l7-observed.json:measured_delta`
+(`3dec2242f975…`, ledger `cover11-l7-observed`) adds observations to a
+separate record. The frozen forecast and every weight are unchanged.
+
+## C50. Final evidence audit [verified CPU]
+
+At `f74b25896ee`, `tools/cover11/cpu.sh python3 -B -m pytest -q tools/cover11`
+passed 74 tests. `tools/cover11/test_manifest.py` checks the four source
+increments, eight proof receipts, freeze registry, endpoint ratios,
+component and graph hashes, and all five observation receipts. The
+identity test now compares *every* panel against the final union of
+proofs as well as all other panels. UID, symbol, ELF text and problem
+are each distinct across 8,277 first passes. This retrospective check
+supplements, not replaces, the prospective alias closures at each draw.
+
+`orchestration/bin/ptq check-frozen` matched the five `held-l*.json`
+files, `fp8-array.json` and `fp8-array-rates.json` in `graph/cover11/`.
+The C26/C41/C49 replay commands reproduced the five observed records
+byte for byte; the 26 `cover11-` entries in `orchestration/ledger/ledger.jsonl`
+have distinct kinds and matching artifact hashes. `ruff check tools/cover11`,
+`bash -n` per shell script and `git diff --check origin/polymorphic-tensile -- .`
+passed. No product files, selection rules or canonical graph were changed.
