@@ -1721,3 +1721,42 @@ Recounted `l8-kernels.json:mbsk` against the roster: 969 parallel zeros
 and 598 absent → −1; 433 GA3 zeros unchanged. Exact agreement with
 `source_to_service_mbsk`. X4 price bytes, packets and protocol unchanged.
 E50 timing command at this push. D24 GF descriptive disclosure now.
+
+## E55. GF descriptive disclosure; W1b control replay and W contract
+
+**GF inconclusive, not scored.** E53 `40fc06cbd7e` before E54
+`9fd0cea6d0c`; all eight plans in `graph/eval11/gf-reveal.json`.
+E53 `reveal` and `check` reproduce `dd6c0f8f8a9d…`. RX 9070 XT,
+gfx1201, 32 WGP, 64 analytical CUs, ROCm 7.2, 2,520 MHz HIP property,
+not measured clocks; no WSL busy or cap telemetry. E41, E44, E51
+commands and all 34 sealed lock windows in `gf-trace.json:chunks`.
+`gf-labels.jsonl` has 229 distinct first-pass ST and SU controls in
+10 files. Median of `observed` +39.203% latency; median absolute
+`clone.observed` 0.802%. Descriptions of **all first passes** only;
+no model comparison, adoption, sign call, floor, resolution or transfer.
+
+**Technical exception:** the repeat pass was discontinuous. Eleven
+unsealed repeat timings were replaced, not retained or averaged; old
+bytes stay quarantined. E53's signal 11 ended D23. 168 sealed repeat
+observations are present, 61 null (4 unsealed plus 57 missing).
+Interruption- or duration-dependent missingness could affect repeat
+resolution, not the immutable first pass; compute no such resolution.
+No third attempt. `graph/edits/codex-eval11-gf.json:measured_delta`
+marks the intervention descriptive only. `burst11`: do not characterize
+this as a scored replication target.
+
+**W contract to cpu11 and steering.** `6d660d813b5` replayed by E49,
+public score digest `d18595041a4b…`, controls cleared; the imprecision
+is **not** evidence of equivalence. Use this pin, E46 and W3a after
+the L8 disclosure window. `masked python3 -B -m eval11.shadow_plan
+6d660d813b5 --write`. 96 single-start incumbents; no substitutions,
+all untimed gates then all first then all repeats, separate processes,
+12 mirrored blocks (144 slots), same `cpu11/wire.py:job,receive`.
+Primary natural B/N total minus zero **and** issue, paired differences
+in median absolute log error, first pass, 10,000 draws at 11020; require
+both uppers < 0 plus the W1 endpoint controls on all bodies. No trimming.
+`03a670a9f5e:tools/cpu11/contrast.py:measure,panel` for within, between
+and vetoes. E49 secondaries; still report all errors on a control veto.
+Original traversal permutation seed 11008. No counter run. Complete
+commands and release pins before local dispatch. Timing never blocks
+the pool. E54 L8 `timed1` detached via the single D19 HOLD.

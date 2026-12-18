@@ -68,19 +68,20 @@ Done:
 - E51 at 27c4d3fcb5e, 361 sealed. E52 X12 and three pending plans: 405 L11 preview bodies. L9 X13 contract; 156 masked tests.
 - E53 D23 terminal: process 402 signal 11, 397 sealed. GF descriptive-only commitment dd6c0f8f8a9d. No restart.
 - E53 pushed 40fc06cbd7e. E54 L8 receipt d4c09d93b94f, xcov11 b720015e27f at 23:33:25 PST. X15 metadata recount exact.
+- E54 9fd0cea6d0c L8 timed1. E55 GF descriptive-only disclosure and check, all eight plans witnessed. W1b 6d660d813b5 replayed.
 
 Next:
-- L8 receipt and single HOLD. GF descriptive-only disclosure under D24, L8 hash and reveal. L11 then L9. W pending W1b.
+- L8 audit, hash and reveal, L11 then L9. W after public clearance and its D24 window. Check L12 proofs.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T23:34:43-08:00
+Last-updated: 2026-12-17T23:37:21-08:00
 
 Summary:
-E53 GF TERMINAL: rc −11 at 402; 229 first, 168 repeats sealed. Digest dd6c0f8f8a9d, D23 descriptive only.
-E54 L8 freeze on origin. D19 single HOLD now; D24 GF descriptive disclosure.
-S18 D24: L11, L9, L12, W around reveals. W pending W1b public clearance. D22.
-A, L3–7 revealed. No GF or L8 labels. D19 single HOLDs.
+E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
+E54 L8 timed1 at 9fd0cea6d0c; single HOLD. A, L3–7 revealed.
+W1b public replay verified. W contract E55. L11 405 draft, then L9. S18 D24.
+L12 pending. D22. No peer forecast open at GF disclosure.
