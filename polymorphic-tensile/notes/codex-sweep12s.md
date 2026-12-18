@@ -474,3 +474,20 @@ both wires. `transport.stage` recomputed both packet segments with the
 new packers against all three image sets, exact. `dispatch.main` and
 `eqprobe.sh` check forced lanes, use D21 runtime checks for both and
 one D21 run_set for all eight lanes. No live or timing credit yet.
+
+## S22 — S05 queued; D28 implemented before timing
+
+S05 `793626aad6c`, locked at submission against `793626aad6c`,
+`e0ee104e80c`, `4b0f1521db4`, `19d699b9325`, `51fc449bce9` in S13
+order; `6a601bbaa853…`, 12 components, zero hits. Job 624118 pending
+at 08:59 (estimate 10:58 PST); S06 624117 pending (10:47 estimate).
+Neither a gate nor a forecast yet. Estimates are scheduler UTC converted
+to PST, not reservations. Recheck D18 under lock before timing either.
+
+R117 and S31 accepted. `tools/sweep12s/score.py:registration,d28_eligible,d28`
+checks plan-adding push, excludes both X1-F markers, checks both input
+types, scale and arms, and reports all calls including unresolved.
+674/886 S06 plan matches **before** gate and arm verification. Seed
+12298. `replication.py:decide` records D28 under the same pin, per
+binding, with no D19 change. Masked `pytest -q tools/sweep12s tools/eval12`
+54 pass including strict push boundary and n=9/10/31/32. No early cut.

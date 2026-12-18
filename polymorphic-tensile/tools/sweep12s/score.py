@@ -3,15 +3,16 @@
 
 import argparse
 from collections import defaultdict
+from datetime import datetime
 import json
 import subprocess
 
 from eval10 import score
 from eval12 import coverage, history
 from eval12.score import describe
-from graph_origami.evidence import ROOT, parse, require, sha, verified
+from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save, uid_number
-from sweep12s.register import OUT, path
+from sweep12s.register import OUT, OWN, path
 from sweep12s.replay import read
 from sweep12s.transport import PTQ
 
@@ -27,8 +28,43 @@ def d19_long(row, price):
             (row['ga'], row['natural'], row['parts']) == (3, 1, 2) and price['cycles']['S']['F0'] >= 262144)
 
 
+D28_PUSH = datetime.fromisoformat('2026-12-18T08:51:38-08:00')
+
+
+def registration(group):
+    file = path(group, 'plan.json')
+    revision = git('log', '-1', '--diff-filter=A', '--format=%H', OWN, '--', str(file.relative_to(ROOT.parent)))
+    verified(file, revision)
+    events = git('reflog', 'show', '--date=iso-strict', '--format=%H %gD %gs', OWN).splitlines()
+    pushed, = [event.split('@{')[1].split('}')[0] for event in events
+               if event.startswith(revision + ' ') and event.endswith(' update by push')]
+    return dict(revision=revision, pushed=pushed)
+
+
+def d28_eligible(row, history, pushed):
+    return (pushed > D28_PUSH and row['wire'] == 'x1' and history.get('allocation') != 'X1-F'
+            and not row['stratum'].startswith('X1-F/') and row['scale_ab'] == 'Scalar'
+            and {row['cell']['dtype'], row['cell']['dtypeB']} <= {'fp8', 'bf8'}
+            and (row['ga'], row['natural'], row['parts']) == (2, 1, 2))
+
+
+def d28(rows, decisive=False):
+    methods = ['F2+GA3', 'P1']
+    subset = [row for row in rows if row['d28']]
+    require(all(set(methods) <= row['predicted_pct'].keys() for row in subset), 'missing D28 arm')
+    result = dict(n=len(subset), seed=12298, gains={method: score.gains(
+        [row for row in subset if row['predicted_pct'][method] < 0]) for method in methods})
+    if len(subset) < 10:
+        return dict(result, status='insufficient' if subset else 'untested')
+    result.update(score.paired(subset, methods, result['seed'], [tuple(methods)]))
+    if decisive and len(subset) >= 32:
+        return dict(result, status='decisive', passed=result['F2+GA3 minus P1']['interval95'][1] < 0)
+    return dict(result, status='descriptive')
+
+
 def joined(group):
     frame = read(group, 'plan')
+    pushed = datetime.fromisoformat(registration(group)['pushed']) if int(group[1:]) >= 6 else D28_PUSH
     prices = read(group, 'prices')
     raw = path(group, 'labels.jsonl').read_bytes()
     trace = parse(path(group, 'trace.json').read_bytes())
@@ -42,6 +78,7 @@ def joined(group):
                 ('uid', 'body', 'symbol', 'logic_file', 'problem', 'ga', 'natural', 'parts')), 'first pass mismatch')
         price = prices['rows'][row['id']]
         rows.append(dict(label, stratum=row['stratum'], long=d19_long(row, price),
+                         d28=d28_eligible(row, frame['history'], pushed),
                          predicted_pct=dict(price['delta_pct'], P1=price['predicted_delta'])))
     return frame, rows, trace
 
@@ -69,6 +106,8 @@ def evaluate(group):
     result = dict(panel=group, seed=seed, binding=trace['binding'], utilization=trace['utilization'],
                   magnitude=stats, passed=stats['P1 minus zero']['interval95'][1] < 0,
                   all=describe(data), D19=secondary(rows, seed))
+    if int(group[1:]) >= 6:
+        result['D28'] = dict(d28(rows), registration=registration(group))
     for field in ('logic_file', 'stratum'):
         cells = defaultdict(list)
         for row in data:

@@ -2,11 +2,11 @@ Phase: BENCH
 
 Done: S01–S04 revealed after published seals. D18, D19/R50, R57, 07:55 alternate authorization, R69–110, 08:11 publication and 08:34 locked C19 rule applied.
 
-Next: R111–117 and D28/D28b acknowledged. S05 C20 ABI3f/s build, S06 X1, then X3f. D19+D28 pin at 15:00 PST per S11; optional D28b only with both arms before timing.
+Next: R111–117, D28/D28b ACK. S05 624118 and S06 624117 gates pending (S22); D28 scorer ready, 674 plan matches. Prepare GridBased X3f and optional D28b after 08:54:09 push. D19+D28 publication pin at 15:00 PST per S11.
 
 Blockers: No hard block. 624117 pending Resources at 08:58 (estimate 10:47 PST). 68907936 completed twice on M3000100 6b0094248317; D21 retains priority. S05 stays on M3000108 per 08:42.
 
-Last-updated: 2026-12-18T08:58:37-08:00
+Last-updated: 2026-12-18T08:59:42-08:00
 
 Summary:
 S05/S06 registered, not timed. X1 EXHAUSTED after S06 ad20c8e3760 (886 rows); 363 GridBased X3f components left.
