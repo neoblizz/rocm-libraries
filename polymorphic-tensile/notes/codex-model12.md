@@ -412,3 +412,108 @@ tools/model12/cpu.sh ga4 PLAN PACKETS --power-cap-w 750 --cus 304 > PRICES
   on the first three historical parallel records. No fresh rows scored.
 
 Next: P2b synthetic design, then P4. No other model12 GPU work queued.
+
+## M9. D12 design and done contract for steering, before any FP8 acquisition
+
+**Request ACK.** M8 pushed at `886c79fd3cc`, review-13 R17–20/R22–24
+acknowledged. K2 uses the second ledger only. One **Fp8+W** arm; use
+only the exposed L3/L4 GA3 removal metadata, source schedule and the
+T7/T8 premise. No SG results or prices, no SG2 roster or labels.
+`graph/attr11/hypotheses.json:ga3-remove-work` is the pre-existing
+hypothesis. No extra counter pass requested here.
+
+**Verified contract.** `tools/cover11/wire.py:identity,validate` binds
+the raw assignment, width, launch multiplicity, workspace and scale ABI;
+`tools/cover11/inventory.py:schedule` rejects adaptive, nonzero A/B hints
+and other Mbsk schedules. `graph/eval11/l{3,4}-plan.json:rows` plus
+`*-kernels.json`, `*-packets.tsv` give 500 GA3 removals each. Across the
+1,000, 686/213/101 use g=2/4/8; width 256, G≤304, no split-K tail,
+method 0. This is **geometry only**. Other admitted X1 widths are guarded.
+
+The schedule in `projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:344–346,1191–1219,1753–1787,1813–1820,GSUSynccodegenOpt`
+distinguishes designated-last g=2 from decrement election above two.
+LocalSplitU partitions the store elements, not extra terminal WGs
+(`Components/LSU.py:433–438,593–619` in that directory). For `n` output
+tiles, `G=g*n` launched groups with `w=width/64` waves each, count:
+
+| S method 0 | Producer waves | Nonterminal waves | Terminal waves | Partial reads per output | Adds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| fixed 2 | n w | n w | n w | 1 | 1 |
+| elect 4/8 | G w | (G−n) w | n w | g | g−1 |
+
+The elected winner is a producer too, **not** a second launch. T has
+`n w` waves and no split path. Use the packed count `word[1] & 0x3fff`,
+full bound grid and output ABI; do not parse a kernel name. Wave counts
+are scheduled, not an assertion that all lanes survive edge masking.
+
+**Replacement, fixed now.** Start from P1 Fp8 (`tools/model12/pricing.py:endpoint`,
+`tools/cover11/price.py:clock`). With the **same Fp8 clock curve**, call
+`tools/busyrate9/reduction.cpp:service` only for `original` and `old`.
+Check `original == Fp8_S` exactly. `old=R` is the tree vs no-tree tile
+difference **only**; that code checks no change to main loop, prologue,
+LSU or tile weight. The no-tree bill already pays one FP32 workspace
+store for every split (`596d61bbfae:shared/origami/src/origami/gemm.cpp:2565–2576,2621–2643`).
+The F1/F2 replacement returned by that routine is **not** used.
+
+Let `p,r` be signed *incremental* WG-cycles per participating wave for
+nonterminals and terminals relative to all-g FP32 writes, from the
+independent A/B below. The sole new edge is
+`W = (G−n) w p + n w r` aggregate WG cycles. Under the original single
+round `active=G` convention, with P1 effective clock `f_S` in GHz:
+
+```text
+Fp8+W_S = Fp8_S - R + W/G * 2.1/f_S
+Fp8+W_T = Fp8_T
+delta = 100*(Fp8+W_T/Fp8+W_S - 1)
+Qhat_S = (Fp8_S - 9900 - R) * G * f_S/2.1 + W
+Qhat_T = (Fp8_T - 9900) * n * f_T/2.1
+```
+
+The 9,900 reference-cycle launch stays in each price and out of `Qhat`
+(`596d61bbfae:shared/origami/include/origami/heuristics.hpp:52`). This
+leaves useful compute, misses, pressure, clocks and occupancy treatment
+alone. `Qhat` is a **work proxy** for the separate post-reveal C falsifier,
+not a measured counter. Summed WG spans approximate CU-busy only if work
+does not overlap on a CU. Terminal serialization, masked edges, vector
+packing, output casts and real arrival skew may defeat this hypothesis.
+
+**Preregistered primitives.** Synthetic only, no GEMM object. One matched
+control **A** writes all g contiguous FP32 partial planes. **B** implements
+the method-0 handoff (one fewer plane at fixed2), winner read/add and
+one D-width store. Cooperative WS release, bounded poll at fixed2, atomic
+winner otherwise. Integer-valued outputs and poisoned skipped regions
+verified, including repeats. No GEMM timing as a constant. One `s_memtime`
+span per WG between matching wait/barrier boundaries, never subtract
+across WGs or dies. Sum spans by role; A contributes the common control
+rate to both. Also record HIP event durations for the matched A/B check,
+**not** for prices.
+
+* Independent axes: g=2/4/8; 128/256 threads; D width 1/2/4 B; n=1,8,304/g;
+  padded FP32 words per lane `e=MT0*MT1/width` at 1,4,16,64,256,512.
+  Scalar contiguous programming tests scheduled per-wave work, not a
+  model of vector selection. D stores use exact integer payloads, not a
+  conversion throughput model. Linear interpolation in `e` and `n` only,
+  no extrapolation, no transfer across g, width or D. Reject nonintegral
+  geometry, multiple rounds, another schedule or unsupported packets.
+* One tranche on lanes 0,1, 8 warm each and 15 mirrored ABBA/BAAB visits
+  per cell. Average the two slots of each role within a visit. Subtract
+  A's mean WG cycles from each B role's mean WG cycles and divide by w.
+  Use each role's median over visits, then equal median of the two lanes.
+  Keep signed rates, noisy or negative differences and all visits. Require
+  full roster, no poll timeout, exact outputs, one winner per tile, all
+  raw durations and spans positive, no spills, unchanged pinned device
+  and closure. Abort on failure, no alternate tables or backfill.
+* Synthetic **prediction before timing**, not a price constant: A→B adds
+  handoff and reduction. The payload-only streaming reference is
+  `100*((8*h + D)/(4*g) - 1)%`, `h=1` at g=2 and `h=g` otherwise. Compare
+  measured work and event changes, no gate on agreement. This is not the
+  sign rule for a GEMM; that remains the frozen paired price.
+
+**Commands planned:** `tools/model12/workpool.sh build`, `... freeze`,
+`orchestration/bin/ptq freeze graph/model12/work-probe.json`, push and
+wait ≥60 s with a direct clock check, `tools/model12/workpool.sh run work1 0,1`,
+`... fetch work1`, `tools/cover11/cpu.sh python3 -B -m model12.work_rates PIN`.
+Same consolidated `ptq` and locked 750 W MI300X guards, ≤560 s, HOLD
+and ≥4 GiB. Next eligible chunk belongs to the evaluator or fabric12;
+no other builder GPU work here. M5 evaluator command, primary and work
+falsifier unchanged. No outcome-based threshold, routing or optimization.
