@@ -227,7 +227,7 @@ def project(group, held, profile, revision):
                 replicate=config['replicate'], native_fallback=fallback, stock_refusals=refused)
 
 
-def contract(group, peer, prior):
+def contract(group, peer, prior, snapshot=None):
     held = timed.verify_joint(peer)
     profile = timed.blob(peer['revision'], REFILL)
     require(sha(profile) == PROFILE and timed.blob(MODEL, REFILL) == profile, 'different calibration')
@@ -236,7 +236,7 @@ def contract(group, peer, prior):
         require(prior and prior['score_sha256'] == sha(verified(timed.path('E', 'score.json'), prior['revision']))
                 and peer == gate.read(timed.path('E', 'release.json'))['peer'], 'E not settled')
     return dict(schema='eval10/release/1', decision='released', panel=group, peer=peer, e_scored=prior,
-                staged=timed.staged(group), profile_sha256=PROFILE, **projections[group])
+                staged=timed.staged(group, snapshot), profile_sha256=PROFILE, **projections[group])
 
 
 def validate(group, pin):
@@ -245,9 +245,13 @@ def validate(group, pin):
     registry = parse(timed.blob(pin, timed.REGISTRY))
     require(registry[file.relative_to(ROOT.parent).as_posix()]['sha256'] == sha(raw), 'evaluator ptq freeze')
     receipt = parse(raw)
+    snapshot = timed.ARCHIVED.get(group)
+    if snapshot:
+        require(verified(file, snapshot) == raw, 'not the measured release')
     for path in timed.inputs(group):
-        verified(path, pin)
-    require(raw == compact(contract(group, receipt['peer'], receipt['e_scored'])), 'release drift')
+        if not snapshot or path.suffix in ('.json', '.tsv'):
+            verified(path, snapshot or pin)
+    require(raw == compact(contract(group, receipt['peer'], receipt['e_scored'], snapshot)), 'release drift')
     return receipt
 
 
@@ -269,7 +273,7 @@ def issue(group, revision):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('group', choices=gate.PANELS)
+    parser.add_argument('group', choices=timed.GATES)
     parser.add_argument('--issue')
     args = parser.parse_args()
     result = issue(args.group, args.issue) if args.issue else validate(args.group, 'HEAD')

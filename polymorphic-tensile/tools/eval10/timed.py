@@ -19,7 +19,8 @@ from perfwave9.worker import LEDGER, PTQ, ROOT, committed, digest, distinct, out
 OWN = 'origin/pt/codex-eval10'
 PEER = 'origin/pt/codex-ga3-10'
 REGISTRY = 'polymorphic-tensile/orchestration/ledger/frozen.json'
-FORECASTS = {group: f'polymorphic-tensile/graph/ga3-10/held-{group.lower()}.json' for group in gate.PANELS}
+FORECASTS = {group: f'polymorphic-tensile/graph/ga3-10/held-{group.lower()}.json' for group in ('E', 'F')}
+ARCHIVED = {'E': 'ccb1fd674158360414f162cacf345bb8b18bf73e', 'F': '96010590473c0a0f762a222fd16d9bc1f686bf79'}
 GATES = {'E': 'f7e67f00e5b0f8056808d45412de1d173c26657113980c9c47828a64006dace8',
          'F': 'eef5bd48ea04eeba3a9a85303c321d4598e73f9d883eb8349ed7b22a6cab9462'}
 CUTOFF = datetime.fromisoformat('2026-12-17T20:30:00-08:00')
@@ -37,7 +38,10 @@ def inputs(group):
             ROOT / 'tools/perfwave9/trace.py', *scripts, *prior]
 
 
-def staged(group):
+def staged(group, revision=None):
+    if revision:
+        return {file.relative_to(ROOT).as_posix(): hashlib.sha256(blob(revision, file.relative_to(ROOT.parent))).hexdigest()
+                for file in inputs(group)}
     return {file.relative_to(ROOT).as_posix(): digest(file) for file in inputs(group)}
 
 
@@ -106,6 +110,7 @@ def stage(group, folder):
     from eval10.release import publication, validate
     from perfwave9.stage import snapshot
 
+    require(group not in ARCHIVED and group in GATES, 'already measured or not admitted')
     pin = output('git', 'rev-parse', 'HEAD')
     released = publication(OWN, pin)
     receipt = validate(group, pin)
@@ -141,7 +146,7 @@ def run(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('step', choices=['stage', 'check', 'run', 'locked'])
-    parser.add_argument('mode', choices=gate.PANELS)
+    parser.add_argument('mode', choices=GATES)
     parser.add_argument('folder', type=Path)
     args = parser.parse_args()
     args.folder = args.folder.resolve()

@@ -2,7 +2,7 @@
 
 from collections import Counter
 
-from eval10 import confirmation, panel, strata
+from eval10 import confirmation, gate, panel, strata, timed
 from graph_origami.evidence import parse
 
 
@@ -46,3 +46,20 @@ def test_registered_g_is_disjoint_and_forced_rows_activate_refills():
         else:
             assert row['natural'] == 1 and row['parts'] in (4, 8)
             assert confirmation.intervention(row, size, row['parts'])
+
+
+def test_g_packet_binding_and_repeats():
+    frame = panel.plan('G')
+    packets = timed.path('G', 'packets.tsv').read_text()
+    jobs = panel.jobs(frame, packets)
+    assert panel.sha(panel.compact(jobs)) == gate.PANELS['G'][0]
+    assert jobs == gate.read(timed.path('G', 'jobs.json'))
+    repeats = jobs['replicate']
+    assert len(repeats) == 77 and repeats == panel.replicas(frame['rows'][::-1], 'G')
+    assert all(confirmation.category(row) == panel.category(row) for row in frame['rows'])
+    assert sum(row['stratum'] == 'primary' and row['id'] in repeats for row in frame['rows']) == 51
+
+
+def test_prior_staged_files_are_replayed_from_the_measurement_commits():
+    for group, revision in timed.ARCHIVED.items():
+        assert timed.staged(group, revision) == gate.read(timed.path(group, 'release.json'))['staged']

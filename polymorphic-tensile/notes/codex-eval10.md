@@ -486,3 +486,17 @@ E2 CPU environment, `python3 -B -m eval10.confirmation`; same E2 packer
 under `ptpool.sh nogpu`. `panel.py:pack_input,strict,bind` verified 1,512
 main packets. `stratum=primary` marks the only primary population;
 `forced4,forced8` are never pooled into it. Three CPU tests passed.
+
+**Before admission.** `6f3734fd332`, E2 jobs command with `--panel G`:
+`graph/eval10/g-jobs.json` SHA-256
+`93371e3ccaa2920a74ff1900240d78e4ac15f53845fabe4b98576d49904ab89a`.
+E1 protocol with salt `pw10-G-replicate:`, 13/13/13/12 repeats for the
+primary cells, 13/13 forced. The 77 repeats measure one G-session drift
+floor, leaving out the current UID. S9.4 uses each exact cell. Accept
+the pure Fp+M composition per `f398abdc99b:notes/codex-ga3-10.md:§12`:
+stock/ext/F0/Fp/F1/F2/F2+GA3/Fp+M/zero. Key secondaries on price movers
+in the primary population and each forced cell separately. Verify both
+addends against the same occupancy, group count and frozen weight.
+E/F jobs reproduced; original E/F releases verify against their measured
+commits and cannot be restaged by `tools/eval10/timed.py:stage`. 28 CPU
+tests passed, Ruff clean. No G pricing or timing.

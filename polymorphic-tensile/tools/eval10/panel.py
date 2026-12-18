@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.panel inputs|jobs [--panel E|F] [--write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.panel inputs|jobs [--panel E|F|G] [--write]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -23,7 +23,10 @@ PACKETS = OUT / 'e-packets.tsv'
 JOBS = OUT / 'e-jobs.json'
 F_PIN = '26faa6a8a6374dc14383f34d62bf68bf65c41ac6'
 F_PLAN = '4d77ad449ad4261c356f0c9d05ceec95fb43efda1676af2f53f10810edb2a33c'
-REGISTRATIONS = {'E': (PATH, PIN, PLAN), 'F': (OUT / 'f-plan.json', F_PIN, F_PLAN)}
+G_PIN = '6f3734fd3325174fcf9c53cae972cee9b16338e6'
+G_PLAN = '0d18144c327e14ece19a30585dc3e2d54aa8bfe58b648c4cb1e60e84cb6bbcb2'
+REGISTRATIONS = {'E': (PATH, PIN, PLAN), 'F': (OUT / 'f-plan.json', F_PIN, F_PLAN),
+                 'G': (OUT / 'g-plan.json', G_PIN, G_PLAN)}
 
 
 def plan(group='E'):
@@ -48,6 +51,8 @@ def pack_input(frame):
 def category(row):
     if row['ga'] == 2 and 'stratum' in row:
         return row['stratum'] + ('/g1' if row['natural'] == 1 else '/g>1')
+    if row['ga'] == 3 and row['natural'] == 1 and row['parts'] in (4, 8):
+        return 'GA3/forced' + str(row['parts'])
     return exact_cell(row)
 
 
@@ -95,7 +100,7 @@ def jobs(frame, text):
         tasks[case] = dict(release=row['release'], weight=prod(cell[field] for field in ('M', 'N', 'K', 'batch')),
                            command=command(row, arms, pairs, strided=strided))
     selected = replicas(frame['rows'], group)
-    expected = (132, 15) if strided else (506, 52)
+    expected = {'E': (506, 52), 'F': (132, 15), 'G': (756, 77)}[group]
     require((len(tasks), len(set(selected))) == expected and len(set(selected)) == len(selected), 'incomplete holdout')
     return dict(schema='eval10/strict-jobs/1', registration=pin, plan_sha256=digest, build=build,
                 blocks=BLOCKS, warm=WARM, hot=HOT, jobs=tasks, replicate=selected)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.gate stage|run|audit NEW_DIR [--panel E|F] [--write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.gate stage|run|audit NEW_DIR [--panel E|F|G] [--write]"""
 
 import argparse
 from collections import Counter
@@ -22,7 +22,8 @@ HASH = 'a54e0dedbfa9f60ebf6b8c978f6d027315e6c13bea77180b70909c42a6ece885'
 GATE = OUT / 'e-gate.json'
 GPUS = list(range(8))
 PANELS = {'E': (HASH, GPUS, WORK),
-          'F': ('9d553e4dfc5507de51961b3ac40fec889ee3f66c1a783d4747da2e6f6f96785f', [6, 7], WORK / 'f-src')}
+          'F': ('9d553e4dfc5507de51961b3ac40fec889ee3f66c1a783d4747da2e6f6f96785f', [6, 7], WORK / 'f-src'),
+          'G': ('93371e3ccaa2920a74ff1900240d78e4ac15f53845fabe4b98576d49904ab89a', GPUS, WORK)}
 
 
 def files(group):
