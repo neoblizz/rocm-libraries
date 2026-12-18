@@ -259,3 +259,8 @@ Add the two required dense manifests from the pinned tree to the export
 (tools/tcov11/dense.py:screen,TARGETS). No changes to any price or job.
 P06 initial staging refused an unpublished tip before dispatch; reran on
 published eadec9b3371. R55–56 and D24 ACK. C5 requires a new frozen offer.
+
+## P05 freeze · 07:42:25 PST
+
+P1 freeze 09c9fa59e0a5, prices 72ebeba4a623; 20 gain calls, 626 GA3 addition bills. Not yet timed.
+Next: P05 timed after P06 blind; P07 S4 intake queued.
