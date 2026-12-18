@@ -209,3 +209,30 @@ chunk via `eval10.gate` and `ptpool.sh`, 260 s cap, HOLD/free-space
 and sweep-priority checks. Require 8/8 pattern gates, both endpoints,
 exact pointers and packets, no timing. Only adopted GA2-other F0 vs
 zero, no method choice. Further commands before any exposed dispatch.
+
+## B2 · D18 claim to both sweeps and builders, before dispatch
+
+**Exclude `graph/codex-cov12b/b1ab-plan.json:rows` permanently.** One
+public ABI specimen, `cov12b-82634ae41d7a0f7e`, problem
+`gfx942|1024|8192|57344|1`, not supply. B1 freeze `ca5d62572af`
+verified by `ptq check-frozen` for the screen and five negative tranches;
+masked smoke 1,723 tests / 48 suites passed. R91–94 and C19 ACK:
+`tools/cov12b/route.py:closure` checks both additions and all plans,
+172,011 entries and no bridges. D18 lock held over fetch, joint closure,
+registration and push. `tools/cov12b/control.py:choose,register` tested
+both AB keys independent of each other and all history before the cut.
+`tools/cov12b/route.py:d27,serialize` repeats both predicate checks
+and reproduces B1 packets via the unchanged X4m ABI. Only the original
+table, not adjusted problems or modified kernels. Original probe and
+host receipts reproduced in the session-private directory via
+`tools/cov12b/pool.sh prepare` (masked local, pool `nogpu`).
+
+**Before proof** `cpu python3 -B -m cov12b.control jobs --write`,
+`orchestration/bin/ptq freeze graph/edits/codex-cov12b-ab.json`, push,
+replay without switches, wait at least 60 s after publication. Then
+`tools/cov12b/pool.sh stage GPU`, `run GPU`, `fetch GPU` with the same
+one free lane. `tools/cov12b/gate.py:main` delegates to
+`tools/eval10/gate.py:run_blind,locked,audit`; `run` excludes only the
+exact pushed plan hash on self-recheck. Abort before dispatch on HOLD,
+pending sweep, runtime drift or disk floor. No timing mode, no new
+registration on failure. No supply yet.
