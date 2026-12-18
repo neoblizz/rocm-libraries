@@ -53,6 +53,7 @@ def inputs(group):
                      workspace_bytes=[int(arms[arm][1]) for arm in 'ST'], launches=[len(arms[arm][2]) for arm in 'ST'])
         if group == 'F':
             label['native_fallback'] = case in receipt['native_fallback']
+            label['conditional_after_stock_refusal'] = case in receipt['stock_refusals']
     source = dict(commit=pin, trace_sha256=sha(raw), release_sha256=sha(release), forecast_sha256=start['prices'],
                   forecast_commit=receipt['peer']['revision'], primary_observations=len(labels),
                   ledger_events=len(evidence['ledger']), pattern_check_changes=len(evidence['gate_fingerprint_changes']))

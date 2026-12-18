@@ -240,6 +240,18 @@ def test_components_bind_service_to_cycles_and_packets():
         release.check_bill(bill, launches, values)
 
 
+def test_ranking_filter_refusal_is_not_an_imputed_tie_or_a_dropped_body():
+    assert release.stock_refusals(panel.plan('E')) == []
+    assert release.stock_refusals(panel.plan('F')) == [release.CONDITIONAL]
+    rows = [dict(case=case, observed=4, resolved=True, between_pp=1, floor_pp=1,
+                 conditional_after_stock_refusal=bool(index), predicted_pct={'stock': -3 if index else 4})
+            for index, case in enumerate(('normal', 'conditional'))]
+    result = score.describe(rows, ['stock'], stock_coverage=True)
+    assert result['n'] == 2 and result['methods']['stock']['gains']['losses'] == 1
+    assert result['stock_only']['refused'] == ['conditional'] and result['stock_only']['n'] == 1
+    assert result['stock_only']['hits'] == 1 and not result['stock_only']['gains']['calls']
+
+
 def test_replica_must_wait_even_for_non_replicating_gpu(tmp_path):
     def instant(number):
         return f'2026-12-17T16:00:{number:02}-08:00'

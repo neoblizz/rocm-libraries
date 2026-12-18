@@ -18,17 +18,18 @@ Done:
 - S2 smoke 31 suites, 768 passed in 123 s. Independently verified 82/132 F helpers in R17, 50 native fallbacks. 17 focused tests passed.
 - R15 acknowledged: scoring now quarantines the whole panel on same-arm fingerprint drift across blind, primary and repeated gates. Negative test passed, 18 focused tests.
 - Pinned adapter c69c937604a and component checks; both contrasts also per cell. 19 focused tests passed, Ruff clean.
+- E10: S9/D8 acknowledged. One F stock ranking refusal independently verified; require explicit conditional cost, 132 retained, stock-only 131. Pre-amendment smoke 770 passed, 20 updated tests pass.
 
 Next:
-- Verify joint release against c69c937604a. Publish E receipt before timing and F only after E scoring. Use tools/eval10/transfer.sh.
+- Check S9 adapter change from c69c937604a and actual peer freeze. Publish E receipt before timing, F only after E scoring. Use tools/eval10/transfer.sh.
 
 Blockers:
 - None for Round 1. No E timing or labels until the builder freeze is verified on origin and receipt recorded.
 
-Last-updated: 2026-12-17T17:11:55-08:00
+Last-updated: 2026-12-17T17:17:33-08:00
 
 Summary:
 E gates 506/506, F 132/132. C rehearsal, R15 drift guard pass. No held-out timing or labels.
 S1/S2/S4/S7: E F2+GA3−F0 (10030); F F2−F0 (10031). Key secondary refill vs F2 by cell too.
-Require both held-e.json and held-f.json frozen in one push, then release on origin.
+S9/D8: F 132 retained; stock-only 131 separately. Require joint freeze then release on origin.
 Next: publication checks, E timing + scoring, then F per S1.1.

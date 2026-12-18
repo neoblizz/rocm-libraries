@@ -109,10 +109,15 @@ def audit_method(rows, method, eligible):
                          qualified=qualified))
 
 
-def describe(rows, methods, *, eligible=False):
+def describe(rows, methods, *, eligible=False, stock_coverage=False):
     resolved = [row for row in rows if row['resolved']]
     losses = sum(row['observed'] > 0 for row in resolved)
-    return dict(n=len(rows), median_observed_pct=med(row['observed'] for row in rows),
+    coverage = {}
+    if stock_coverage:
+        accepted = [row for row in rows if not row['conditional_after_stock_refusal']]
+        conditional = [row['case'] for row in rows if row['conditional_after_stock_refusal']]
+        coverage['stock_only'] = dict(n=len(accepted), refused=conditional, **audit_method(accepted, 'stock', eligible))
+    return dict(n=len(rows), median_observed_pct=med(row['observed'] for row in rows), **coverage,
                 median_floor_pp=med(row['floor_pp'] for row in rows), resolved=len(resolved),
                 always_slower=dict(hits=losses, sign_accuracy=fraction(losses, len(resolved)), gains=gains([])),
                 methods={method: audit_method(rows, method, eligible) for method in methods})
@@ -164,7 +169,7 @@ def evaluate(group, labels):
     strata = {}
     for cell in cells:
         subset = [row for row in labels if row['cell'] == cell]
-        strata[cell] = describe(subset, methods, eligible=group != 'C')
+        strata[cell] = describe(subset, methods, eligible=group != 'C', stock_coverage=group == 'F')
         if group != 'C':
             strata[cell]['primary_contrast'] = held_test(subset, group)
             strata[cell]['key_secondary'] = held_test(subset, group, secondary=True)
@@ -180,7 +185,8 @@ def evaluate(group, labels):
                 inference=dict(n=len(labels), draws=10000, seed=seed, contrast=primary,
                                metric='difference of median absolute log errors; first pass in plan order',
                                **comparisons[primary], upper_below_zero=comparisons[primary]['interval95'][1] < 0),
-                contrasts=comparisons, cells=strata, summaries={name: describe(rows, methods) for name, rows in slices.items()},
+                contrasts=comparisons, cells=strata,
+                summaries={name: describe(rows, methods, stock_coverage=group == 'F') for name, rows in slices.items()},
                 noise=dict(replicated=len(drifts), median_drift_pct=100 * math.expm1(median(drifts)),
                            p90_drift_pct=100 * math.expm1(float(np.quantile(drifts, .9))),
                            mirror_resolved=sum(abs(row['observed']) > row['first']['floor'] for row in labels),

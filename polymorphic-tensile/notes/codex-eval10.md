@@ -323,3 +323,28 @@ that the packet digests, unchanged-clock originals, substituted-service
 totals, refill addend and final signed deltas agree. `tools/eval10/release.py:components,check_bill,check_cycles,project`.
 19 focused tests including missing launch, changed service and failed
 primary alongside a passed secondary; Ruff clean.
+
+## E10. One F ranking refusal [pre-release, no labels]
+
+**S9/D8** (`f7352aa5d95:notes/claude-steer-10.md:S9`) accepts the
+builder's proposed handling (`bcdc65495f4:notes/codex-ga3-10.md:§8`).
+The builder reports F's stock subprocess refused before returning any
+forecast; no E price attempted. Independently checked both registrations
+with `tools/eval10/release.py:stock_refusals` and `tools/graph_origami/backend.py:cache_hint`:
+only `pw10-8098acbaa57f1c63` carries a nonzero A/B hint (`nonTemporalB=4`).
+Both K=256 and tile K=32 divide into whole 128-byte lines at 32 bits,
+but neither 128/64 nor 64/128 exceeds 5. `e10dc9621408:shared/origami/src/origami/gemm.cpp:725–741,3430–3433`
+therefore refuses **both** endpoints before pricing. This is not a
+kernel failure. No recoding the hint, subtracting sentinels, inferring
+a zero change or dropping this batch.
+
+**Decision before timing.** Retain all 132 in both F contrasts. Require
+explicit conditional cost after that filter for this incumbent only,
+with native post at both clocks and no incremental resident cohort
+(304→608 groups, capacity 608). Distinguish the full ladder from stock
+alone on the other **131**; `tools/eval10/report.py:inputs` flags the
+case, `tools/eval10/score.py:describe` reports `stock_only` separately
+including coverage in each cell. No E exception. Recheck the builder's
+actual adapter changes and both manifests before authorizing release.
+Smoke before this amendment (`9d250672a1d`): 31 suites, 770 passed in
+123 s. With the stock coverage guard: 20 focused tests, Ruff clean.

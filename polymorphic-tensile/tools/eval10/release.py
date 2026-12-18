@@ -7,6 +7,7 @@ import math
 import re
 
 from eval10 import gate, panel, score, timed
+from graph_origami.backend import cache_hint, valid_cost
 from graph_origami.evidence import ROOT, git, parse, require, sha, unique, verified
 from perfwave9.panel import compact, save
 from perfwave9.protocol import packets as decode_packets
@@ -17,6 +18,7 @@ MODEL = '1d85937ff1912bcf0a80bd3648a16380bcdbb20c'
 ADAPTER = 'c69c937604adaf19230e362ef676fb3e98c8936e'
 REFILL = 'polymorphic-tensile/graph/ga3-10/refill.json'
 PROFILE = 'bc5a91cf3b9e395e2d3ec261ad99033610fd35ab56744ecdcc032b92c40f32c1'
+CONDITIONAL = 'pw10-8098acbaa57f1c63'
 
 
 def publication(branch, revision):
@@ -69,6 +71,21 @@ def native_fallback(frame, packets):
     return sorted(fallback)
 
 
+def stock_refusals(frame):
+    hinted = []
+    for row in frame['rows']:
+        size = frame['kernels'][row['uid']]['recipe']['size']
+        hints = [cache_hint(size, operand) for operand in ('A', 'B')]
+        if any(hints):
+            cell = row['cell']
+            require(hints == [0, 4] and row['layout'] == 'TN' and cell['dtype'] == 'f32'
+                    and [cell[key] for key in ('M', 'N', 'K', 'batch', 'MT0', 'MT1', 'DU')] ==
+                    [64, 128, 256, 304, 64, 128, 32] and size['CUOccupancy'] == 2, 'unexpected hint')
+            hinted.append(row['id'])
+    require(hinted == ([CONDITIONAL] if frame['cohort'] == 'F' else []), 'stock refusal scope')
+    return hinted
+
+
 def check_cycles(row, cycles, deltas, occupancy, refill_us, native=False):
     require(set(cycles) == {'S', 'T'} and len(deltas) == 8 and deltas[-1] == 0
             and all(finite(value) and value > -100 for value in deltas), 'wrong price vector')
@@ -76,7 +93,7 @@ def check_cycles(row, cycles, deltas, occupancy, refill_us, native=False):
     tiles = row['tiles']
     for arm, parts in [('S', row['natural']), ('T', row['parts'])]:
         values = cycles[arm]
-        require(len(values) == 7 and all(finite(value) and value > 0 for value in values), 'bad endpoint cycles')
+        require(len(values) == 7 and all(finite(value) and valid_cost(value) for value in values), 'bad endpoint cycles')
         if native:
             require(values[2:4] == values[4:6], 'expected native post at both clocks')
         extra = math.ceil(tiles * parts / capacity) - math.ceil(tiles / capacity)
@@ -143,6 +160,7 @@ def project(group, held, profile, revision):
                 'wrong test: ' + field)
     prices = {}
     fallback = native_fallback(frame, packets) if group == 'F' else []
+    refused = stock_refusals(frame)
     for row in frame['rows']:
         case = row['id']
         item = held['rows'][case]
@@ -155,10 +173,12 @@ def project(group, held, profile, revision):
         check_cycles(row, item['cycles'], prices[case], occupancy, profile['refill_us'], case in fallback)
         for arm in 'ST':
             check_bill(bills[case][arm], images[case][arm]['launches'], item['cycles'][arm])
+            if case in refused:
+                require(case in fallback and len(set(item['cycles'][arm][2:])) == 1, 'conditional ladder drift')
     return dict(registration=registration, plan_sha256=plan_digest, packets_sha256=held['packets_sha256'],
                 methods=list(methods), primary=held['primary'], key_secondary=held['key_secondary'],
                 graph_paths=held['graph_paths'], rows=prices, components_sha256=held['components_sha256'],
-                replicate=config['replicate'], native_fallback=fallback)
+                replicate=config['replicate'], native_fallback=fallback, stock_refusals=refused)
 
 
 def contract(group, peer, prior):
