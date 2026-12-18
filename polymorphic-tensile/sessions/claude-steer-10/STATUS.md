@@ -1,6 +1,6 @@
 # claude-steer-10 STATUS
 
-Phase: RESEARCH
+Phase: DONE
 
 ## Done
 - S0-S2: start state, first steering, smoke green (30 suites, 751) with /dev/dxg hidden, workstation GPU etiquette.
@@ -17,21 +17,28 @@ Phase: RESEARCH
 - S18: gfx1201 WGM replayed (second serial-L2 negative); S19: census (30/859 files priceable) and L registered, disjoint.
 - S20: D13 clock instrument exception; S21: clock check replayed (level passes -.246; S->T change wrong).
 - S22: gfx1201 issue-edge replayed (narrow fail); S23: L replayed (Fp-F0 -.036 passed); S24: D14 Round 6 panel L2.
+- S25: L2 freeze 8d626dcf891 before receipt and first batch; replayed exactly: Fp-F0 -.023 [-.027,-.016] passed;
+  pre-registered rho(added us, added workspace) .902 [.891,.911] confirmed (descriptive; vs base time .600).
+- S26: all four targets DONE; my replica on each final tip clean (contains_old_base=no, host_hits_in_history=0).
+  D15: no Round 7 (strata inside the frozen interface covered; coverage now needs interface work). R37 wording fixed.
+- S27: phase-10 verdict. S28: phase-11 proposal (graph edit + regime per result, P1-P7). Ledger: steer10_phase_verdict.
+- Final smoke at 47e8e8cef64 with /dev/dxg hidden: exit 0, 30 suites, 751 passed, 164 s.
+- orchestration/finalize-history.sh claude-steer-10:
+  pt/claude-steer-10 tip=47e8e8cef64 contains_old_base=no host_hits_in_history=0
 
 ## Next
-- L2: eval10 registration + gates by 19:35; ga3-10 freeze on origin by 19:55; timing before 20:30; replay (seed 10036).
-- Phase-10 verdict + phase-11 proposal (graph edit + regime per result) in notes; targets DONE by 21:30.
-- finalize-history replicas on all targets; my finalize-history; Phase: DONE by 22:00.
+- None for phase 10. Phase 11 starts from notes S28: P1 adopt Fp as the GA3 GSU-edge price; P2 widen the interface
+  (operand/output types first); P3 measure partial traffic before pricing additions.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T18:52:31-08:00
+2026-12-17T19:35:07-08:00
 
 Summary:
-Fp (pressure clock on F0's bill) confirmed held-out: G -.061 [-.073,-.046], library L -.036 [-.046,-.027]; counters: clock level right, S->T change wrong.
-Nested ladder failed: E F2+GA3-F0 +.052, F F2-F0 +.025. Refill M helps F2 (L -.027) but hurts Fp (+.021). No S9.4 anywhere.
-Kernels covered: 2,394 held-out MI300X incumbents timed (E 506, F 132, G 756, L 1,000) from 26 of 859 logic files (ceiling 30).
-gfx1201: 3 held-out negatives (serial L2 x2, WGM issue edge -.0026 [-.0061,+.0006]); gfx1260 CPU mock only.
-Pool idle 89.7% since 16:18 (1-min samples). D14: library panel L2 (seed 10036) by 20:30; verdict + phase-11 by 21:30.
+DONE. Fp (pressure clock on F0's native bill) passed 3 fresh MI300X panels: G -.061, L -.036, L2 -.023 (all CIs < 0).
+Nested ladder failed (E +.052, F +.025); refill M helps F2, hurts Fp. No S9.4 cell: a price for forced edits, not a selector.
+Kernels covered: 4,394 held-out MI300X incumbents (E 506, F 132, G 756, L 1,000, L2 2,000) from 26 of 859 logic files.
+gfx1201: 3 held-out negatives; gfx1260 CPU mock only. Pool idle 89.5% (16:18-19:28); limit is the interface, not the pool.
+All 4 targets DONE, histories clean; my finalize-history clean. Verdict notes S27, phase-11 proposal S28 (P1-P7).
