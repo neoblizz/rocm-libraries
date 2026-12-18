@@ -912,3 +912,11 @@ checks the PTQ bracket, order, two-second gaps, launch traces and
 repeat completeness. `bash tools/gfx950_11/cpu.sh test`: 29 tests,
 including synthetic traces, the public P4 trace and a byte-drift negative
 test for the staged Q1 manifest. No timing or live call in these checks.
+
+**01:23 PST ack, P5 frozen before submission.** Exact plan and exposure
+supplement `graph/gfx950-11/noise-plan.json:cases,helpers,files`, SHA-256
+`edeace9cc3404fe285f1af802b0d247d73894d0c191087d7a4dab249ecbf3a37`. Five main identities, all
+already in the two excluded releases, plus the two named conversion
+bodies (p5-0/1 share one, p5-3 uses the other); no resampling. PTQ
+checks both files including unchanged P2 (`71b1e752ed3`). One job only,
+with the witness, abort conditions and 03:30 allocation cutoff above.
