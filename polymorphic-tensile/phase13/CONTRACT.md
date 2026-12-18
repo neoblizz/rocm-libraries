@@ -1,0 +1,140 @@
+# Phase 13 product contract
+
+The owner approved this at 10:47 PST on 2026-12-18. Target: end of day today.
+
+## Goal
+
+Ship one integrated, in-tree tool that turns on runtime edits (GSU, WGM) for incumbent tuned hipBLASLt kernels, without retuning. It works in six steps:
+
+1. Enumerate the legal edits with TensileLite itself.
+2. Score their deltas analytically, with Origami or Formocast.
+3. Rank them.
+4. Verify each one on the device through the library's own bench path.
+5. Deliver only verified wins, as a versioned tuning-cache overlay with full provenance.
+6. Fall back to the incumbent by default.
+
+## What phase 12 established
+
+Source: steering notes S41-S55 in `polymorphic-tensile/notes/claude-steer-12.md` on `pt/claude-steer-12`.
+
+- **Magnitude works.** The frozen graph forecaster P1 beats the zero predictor in every held-out batch: 42,889 MI300X incumbents, P1 - zero from -.019 to -.542. It also beats F0 on fresh rows.
+- **Predicted sign does not.** SG, SG2 and every gain call fail as a gate. Pool gain calls win 21 of 329; Slurm-node calls win 17 of 129.
+- **Additions almost never help.** Natural GSU 1 -> 2 gains 7 of 13,929 exposed pool additions, and 2 of 1,100 fresh Slurm additions (D29b).
+- **Removals help a minority.** Natural GSU > 1 -> 1 gains 129 of 1,183 on the pool, 62 of 306 on the Slurm node and 70 of 1,000 in SG2. Ranking them by P1 is no better than a no-fit structural queue, natural GSU ascending then M*N ascending (Q1, per machine).
+- **Measured signs are stable.** Repeated research measurements reproduce: pool gains 16/16, non-gains 1,553/1,569.
+- **Every revealed edit is runtime-expressible.** The kernels have `SupportUserGSU`. The research launch is the same code object with edited kernel arguments.
+- **E1b** tests whether `hipblaslt-bench --splitk` reproduces the research labels. It is running; the result is due by 13:30.
+
+## Branches
+
+- **Integration branch:** `pt/phase13-product`, cut from `origin/polymorphic-tensile` (`e08c461685e`). Only steering (claude-steer-12) merges into it, and only after codex-review-13 has checked the merge candidate.
+- **Track branches:** `pt/p13-tensile`, `pt/p13-origami` and `pt/p13-cli`, each cut from `pt/phase13-product`.
+  - Each track pushes only its own branch.
+  - To pick up the others' work, merge `origin/pt/phase13-product` into your branch.
+  - Never rebase published history, never force-push, never push develop or upstream, never open PRs.
+
+## Ownership
+
+Paths are disjoint, so merges stay trivial.
+
+- **A, p13-tensile:**
+  - `projects/hipblaslt/tensilelite/tensilelite/OptGraph/**` (new);
+  - one minimal opt-in proxy hook in `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py`;
+  - tests in `OptGraph/tests/`.
+- **B, p13-origami:** `shared/origami/**`. This means a new scorer interface, a Formocast bridge and tests. Add Python binding changes only if the bindings are inside `shared/origami`.
+- **C, p13-cli:**
+  - in `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/`: `TuningCacheStore.{cpp,hpp}` and `UserDrivenTuningParser.*` for the overlay columns;
+  - `projects/hipblaslt/utilities/optgraph/**` (new): CLI, verifiers, ranking policy and end-to-end tests.
+- **Every track:** `polymorphic-tensile/sessions/<session>/**` and `polymorphic-tensile/notes/<session>.md`.
+
+## Data contracts
+
+All payloads are JSON: UTF-8, sorted keys, two-space indent, LF line endings. Hashed payloads carry no wall-clock fields. Every document has a `schema` field.
+
+### 1. `optgraph.edits/1` (A -> B, C)
+
+```json
+{"schema": "optgraph.edits/1", "arch": "gfx942",
+ "source": {"logic_file": "<repo-relative path>", "logic_sha256": "<hex>", "tensilelite_git": "<sha>"},
+ "edits": [{"id": "<sha256 of the canonical edit>", "solution_index": 0, "solution_name": "", "kernel_name": "",
+            "problem": {"m": 0, "n": 0, "k": 0, "batch": 1},
+            "param": "GlobalSplitU", "from": 4, "to": 1, "direction": "removal",
+            "legal": true, "reject_reasons": [], "derived_changes": {"<param>": ["<old>", "<new>"]},
+            "runtime_expressible": true, "code_object_sha256": null, "active_signature": "<hex>"}],
+ "equivalence": [{"level": "code_object|active_signature|dominance", "members": ["<solution id>"]}]}
+```
+
+- `direction` is `removal` (natural GSU > 1 -> 1), `addition` (1 -> >1) or `change`.
+- `param` is `GlobalSplitU` or `WorkGroupMapping`.
+- `runtime_expressible` is true only when the library can apply the edit at run time without a rebuild: `SupportUserGSU` for GSU, `SupportCustomWGM` for WGM.
+
+### 2. `optgraph.scores/1` (B -> C)
+
+```json
+{"schema": "optgraph.scores/1", "backends": {"<name>": {"kind": "analytical|simulation", "eval_ms_median": 0.0,
+ "accuracy_ref": "<doc or evidence reference>"}},
+ "scores": [{"edit_id": "", "backend": "origami-analytical|formocast", "base_us": 0.0, "edit_us": 0.0,
+             "predicted_delta_pct": 0.0, "status": "ok|unsupported|error", "detail": ""}]}
+```
+
+### 3. `optgraph.verify/1` (C)
+
+```json
+{"schema": "optgraph.verify/1", "edit_id": "", "verifier": "bench|mock|compile-bench", "argv": [],
+ "s_median_us": 0.0, "t_median_us": 0.0, "ln_ratio": 0.0, "noise_floor_pct": 0.0, "repeats": 5,
+ "bitwise_ok": null, "decision": "win|loss|unresolved|error",
+ "provenance": {"git_sha": "", "gpu_sku": "", "pci_device": "", "pci_revision": "", "power_cap_w": 0,
+                "vbios": "", "rocm_version": ""}}
+```
+
+Never record host names, aliases, users or addresses.
+
+### 4. Overlay row (C, in `TuningCacheStore`)
+
+- Existing key fields, plus optional `gsu` and `wgm`, plus `overlay_schema` and provenance (a `optgraph.verify/1` digest, the medians, the noise floor, `bitwise_ok`, git SHA, SKU, power cap).
+- Readers treat a row as an incumbent selection and ignore the edit columns in any of these cases:
+  - an unknown `overlay_schema`;
+  - a `kernel_name` mismatch;
+  - a missing provenance digest.
+- With the feature off, the library behaves exactly as today.
+
+### 5. `optgraph.report/1` (C CLI)
+
+Holds:
+- inputs and their hashes;
+- candidates, scores and ranking;
+- verification records;
+- emitted overlay rows;
+- `exit_code`: 0 ok, 2 bad input, 3 nothing verified, 4 verifier error, 5 schema mismatch.
+
+## Default ranking policy, from phase 12
+
+1. Drop additions by default. A flag can include them; they are reported either way.
+2. Rank removals by the structural queue: natural GSU ascending, then M*N ascending, then edit id.
+3. Report backend scores with every candidate, as expected value and tie-break.
+4. No edit ships without a verified win. A prediction alone never enables anything.
+
+## Verifiers (C)
+
+- **Zero-compile bench:** `hipblaslt-bench --api_method cpp --algo_method index --solution_index N --splitk G [--wgm W]`, with E1b's frozen timing conventions:
+  - the bare `--use_gpu_timer` switch (it takes no value);
+  - fresh processes, with S,T alternating five times;
+  - median per-call microseconds, and ln of the medians.
+- **Mock:** deterministic, fixture-driven; used for CI.
+- **Compile-and-bench:** an interface only, kept for codegen edits.
+
+## Quality bar
+
+- **Outputs:** byte-reproducible deterministic outputs and versioned schemas, with provenance on every emitted row.
+- **Safe by default:** the overlay is off unless enabled, and any mismatch falls back to the incumbent.
+- **Tests:** fast CPU contract tests in every track (pytest or ctest), runnable with no GPU. GPU verification happens only in approved pool runs by designated sessions.
+- **Process:** follow the component `AGENTS.md` files, run `pre-commit run --files <changed files>`, and use the `hipblaslt-pr-quality` guidance for the final integration summary. No PR without owner approval.
+
+## Milestones (PST, today)
+
+| Time | Milestone |
+|---|---|
+| 12:30 | M1: interfaces, skeletons and first CPU tests pushed |
+| 15:00 | M2: each track feature-complete with CPU tests green; review-13's first pass |
+| 17:30 | M3: an end-to-end CLI dry run on `pt/phase13-product` over one real gfx942 logic file (A -> B -> C with the mock verifier), plus review fixes |
+| 18:30 | EOD: integrated, reviewed and CPU-verified, with the E1b bench-path result linked |
