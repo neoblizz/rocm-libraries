@@ -360,3 +360,25 @@ Abstentions stay missing, and strata stay separate.
   suites still take the whole pool under eval12's HOLD.
 * **K2-tree is dropped [D].** M3's correction does not extend onto tree, so there are no tree rows this phase. The
   18-problem tree supply stays untested.
+
+## 2026-12-18 06:28 PST - S7: SG replay tool reproduces S33 exactly; what SG's gates imply before any draw [V, H]
+
+* **Tool [V].** `tools/steer12/sign_replay.py` is steering's independent replay of SG's primary, all-call precision,
+  recall and the additions clip secondary. Run on phase-11 `graph/eval11/{l3,l4,l5,l6,l8,l9,l11,l14}-{labels.jsonl,release.json}`
+  with Fp on GA3 and F0 on GA2, it reproduces S33 exactly:
+  - 144 removal gain calls: 73 wins, 56 losses and 15 unresolved;
+  - 448 resolved removal gains;
+  - fp8 (L3+L4) 52 / 22 / 11, net +30.
+* **Expectation logged before SG is drawn [H].** On the same scalar-fp8 class, L3+L4's 2,000 removals gave:
+  - all-call precision 52/85 = .612;
+  - recall 52/345 = .151;
+  - mean contribution +30/2,000 = +.015.
+
+  If fresh SG rows behaved like L3+L4 under Fp = F0:
+  - the hit-difference interval would pass narrowly (about +.015 +/- .012 at n = 1,000);
+  - precision would pass;
+  - the recall gate (> .16) would fail.
+
+  SG prices fp8 GA3 with Fp8, not Fp = F0, so its calls can differ. This is not a reason to change the frozen gates.
+  It means a recall failure is the likely outcome even if the fp8 advantage replicates. The verdict will report the
+  three components separately.

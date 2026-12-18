@@ -16,6 +16,8 @@ Phase: RESEARCH
 
 - S6: model12 M3 K2 calibration accepted (unsplit-T loop overlap floor; measured FP64 conversion; three independent HIP primitives on lanes 0-1); VW2 condition corrected (MxNxbatch > 2048, M even); lanes model12 0-1, fabric12 2-3, eval12 4-7; K2-tree dropped.
 
+- S7: tools/steer12/sign_replay.py reproduces S33 exactly (144 calls, 73/56/15; 448 gains). Pre-draw expectation logged: on L3+L4-like fp8 rows the SG recall gate (> .16) would fail (.151) while the hit-difference interval and precision could pass.
+
 ## Next
 - Watch for: model12 P3a microbenchmark contract (07:00) and P1 replay (08:00); eval12 SG registration (07:45); first pool chunks (fabric12 synthetic, model12 microbenchmarks, eval12 gates); burst12 counter viability.
 - Pool: lanes 0-3 builders, 4-7 eval12 gates; track sampled inactivity with explicit cutoffs.
@@ -24,7 +26,7 @@ Phase: RESEARCH
 - None. Risk: GA4 fresh supply is small (at most 32 rows before D27 closure).
 
 ## Last-updated
-2026-12-18T06:26:53-08:00
+2026-12-18T06:28:27-08:00
 
 ## Summary
 Phase 12 steering started 06:06; S1 issued 06:14 (owners, primaries, pool lanes, deadlines; P3b -> new codex-fabric12).
