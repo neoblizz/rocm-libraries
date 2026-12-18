@@ -383,3 +383,8 @@ Next: 07:55 SLA ACK. P09 already locked across both C9 shards; F1 queued at P08 
 
 Timing d9ffc0b7c2dd, canonical label SHA-256 3557525a838edebda552dee5a962a494ca21e22bb5c7e5a08f34f83525d11ede. No disclosure.
 Next: P08 timing. P09 and P10 X1-F live gates next, F1 queued.
+
+## P07 reveal · 07:58:02 PST
+
+Score e25099f7766e, 1304 first passes, 133 repeats. P1 − zero -0.34896 [-0.37136, -0.32258] (improved); F0 − zero -0.31577. Strict hits 1248, precision 1/39, recall 1/16. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.08993351688440261, 'interval95': [-0.14066529675653688, -0.04417946047225621]}, 'n': 13, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 7 revealed batches, 10,416 fresh kernels; union 30,787 in 150/859 files. P07 07:54:04–07:57:02 PST: idle 47.20%, mean busy 15.37% (active window, 1775 samples).
+Next: P08 timing. P09 and P10 X1-F live gates next; F1 staged.
