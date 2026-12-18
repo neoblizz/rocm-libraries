@@ -498,7 +498,9 @@ included in exposure. No SG2 prices, live gates or labels seen here.
 **Recall warning**: H2 was small, so the edge is likely to lose real
 gains along with false ones. No redesign or conditional threshold.
 
-**Exposure proof in this freeze.** `graph/codex-sign12/disjoint.json`
+### G2a. Exposure proof and frozen interface
+
+`graph/codex-sign12/disjoint.json`
 (`ae188b25848c…`) and `tools/sign12/proof.py:exposure,check`:
 1,000 distinct SG2 components, **0 hits each** on numeric UID, symbol,
 padded body, stripped body, cross-form text and problem against both
@@ -797,3 +799,12 @@ Masked final smoke passed 47 suites / 1,730 tests, 0 failed (179 s).
 The sign12 suite passed 33 tests. Before disclosure, the four-key replay
 also matched the exposed SG controls on all 567 GA3 removals. Old SG
 and SG2 are not pooled. No inference about GA2, additions or gfx1260.
+
+**Product implication.** Do not enable GA3 removals zero-shot with
+P1+S. Only **P1** was validated as a screen: at 200/1,000 pairs it
+found 67/70 gains versus 30/70 by area, and at 500 it found 70/70.
+Sorting by split then area found 68/70 at 200 **post hoc**, so compare
+that rule prospectively. Pair counts are not time savings. Verify each
+proposed edit on device; keep the incumbent unless it passes. Sources:
+`0593eb8fe77:notes/claude-steer-12.md:S41`,
+`1ab4c3c8b94:notes/codex-review-13.md:R145–147`.
