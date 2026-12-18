@@ -2,11 +2,11 @@ Phase: BENCH
 
 Done: S1–S3.2, S6, S7–7.2, S9/D15/S9.1, S10/D16–17 and S12/D18 acknowledged. C26/C41 L3–6 replays. C36 census/design. X2g 16/16 two-output proofs. C40–42 BF16 price and command contract. Masked smoke 937 passed; CPU replay masked.
 
-Next: C42 D18 L7 independent admission and forecast within registration +45 min. Verify cumulative coverage, current base, tests and history. No unkeyed changes this phase.
+Next: C42 D18 L7 independent admission and forecast within registration +45 min. Base 9c3ef857160 merged without rewriting pinned forecasts. Verify cumulative coverage, tests and history.
 
 Blockers: None.
 
-Last-updated: 2026-12-17T22:02:29-08:00
+Last-updated: 2026-12-17T22:03:16-08:00
 
 Summary:
 S12/D18 acknowledged. L7 C42 ready, release c9ac5a9fdf8, definition d90d1e612ca. Require F2 = Fp, not F0.

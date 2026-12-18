@@ -1,0 +1,84 @@
+{
+  "costs": "One argument edit. No additional launch, tensor storage, packing or workspace.",
+  "disposition": "issue and locality co-vary; no causal fraction, coefficient or deployment",
+  "edges": [
+    "WorkGroupMapping -> WGM_POSITIVE_VALU -> SETUP_ISSUE -> TIME",
+    "WorkGroupMapping -> CONCURRENCY_WINDOW",
+    "CONCURRENCY_WINDOW,K_START_SPREAD -> CONCURRENT_PANEL_BYTES",
+    "CONCURRENT_PANEL_BYTES -> L2 demand -> TIME (hypothesis; unpriced)",
+    "WorkGroupMapping -> replay order -> L2_MISS_BYTES -> lower service"
+  ],
+  "edit_ops": [
+    "set(WorkGroupMapping=1)",
+    "observe(CONCURRENT_PANEL_BYTES)"
+  ],
+  "enable": false,
+  "evidence": {
+    "freezes": [
+      "5549aed7a84",
+      "4e9f0ca677e"
+    ],
+    "path": "graph/cpu11/attribution.json",
+    "replay": "tools/cpu11/attribute.py:inputs,summarize; tools/cpu11/native.py:trace",
+    "sha256": "e514e32ed4fa9527e2d409eb48d50a6cd8b1d129b4aa1545fd039361934469ae"
+  },
+  "measured_delta": {
+    "issue": {
+      "median_log": -0.026667648127723154,
+      "n": 96,
+      "resolved": 5
+    },
+    "multi": {
+      "median_log": -0.013480931363398452,
+      "n": 240,
+      "resolved": 12
+    },
+    "secondary": {
+      "median_log": -0.061330070194911435,
+      "n": 24,
+      "resolved": 5
+    }
+  },
+  "nodes": [
+    "WorkGroupMapping",
+    "WGM_POSITIVE_VALU",
+    "SETUP_ISSUE",
+    "CONCURRENCY_WINDOW",
+    "K_START_SPREAD",
+    "CONCURRENT_PANEL_BYTES",
+    "L2_MISS_BYTES",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "distinct_bytes_price": null,
+    "issue_cycles": {
+      "issue": -396.0,
+      "multi": -264.0,
+      "secondary": -693.0
+    },
+    "issue_log": {
+      "issue": -0.005075123074232292,
+      "multi": -0.0013918796422024108,
+      "secondary": -0.006378575623922434
+    },
+    "path": "same incumbent Origami after - before; flat stock and default traffic; diagnostic SETUP_ISSUE = -33 * ceil(waves/2) * timesteps cycles",
+    "prospective": "issue only on single; serial_l2 on wgm. No combined forecast.",
+    "stock_cycles": 0,
+    "traffic_cycles": 0
+  },
+  "regime": {
+    "GSU": 1,
+    "LSU": 1,
+    "arch": "gfx1201",
+    "assignment": "StaticGrid",
+    "batch": 1,
+    "n": {
+      "issue": 96,
+      "multi": 240,
+      "secondary": 24
+    },
+    "panel": "phase-10 exposed; secondary belongs to wgm, issue to single",
+    "traversal": "v3 +8 to +1, XCC=1, group=32; natural stagger. NOT a strict-USO test."
+  },
+  "session": "codex-cpu11"
+}

@@ -1,0 +1,671 @@
+{
+  "column_word_guard": {
+    "changed_clean_both": [
+      "r228"
+    ],
+    "changed_full_passes": {
+      "r056": 8,
+      "r162": 4,
+      "r228": 4
+    },
+    "evidence": "conditional_host_su by id; not observed host packing",
+    "operation": "if ceil_pow2(starts_shipped) < starts_column and starts_shipped >= 2: set SU to ceil_pow2(starts_shipped) before forcing WG0",
+    "require_same_serialized_word": true,
+    "requires": "single, nonpersistent, one summation index, K divisible by DepthU, no A2A, GSU=1, shipped WG1, no overrides",
+    "unmatched_host_delta": null
+  },
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:StaggerU->SU_eff",
+    "der:strideShift->SU_eff",
+    "der:DepthU->SU_eff",
+    "der:GlobalSplitU->SU_eff",
+    "der:SU_eff->K_START_SPREAD",
+    "der:StaggerUMapping->K_START_SPREAD",
+    "der:tiles0->K_START_SPREAD",
+    "der:tiles1->K_START_SPREAD",
+    "breaks:row",
+    "breaks:col",
+    "req:StripA->PREPACKED_WEIGHTS",
+    "req:PanelPitchA->PREPACKED_WEIGHTS",
+    "der:PanelPitchA->TILE_PHASE_SPREAD",
+    "der:StripA->ROW_CHUNK_SPAN",
+    "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+    "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+    "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+    "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+    "perf:CHANNEL_CAMPING->TIME",
+    "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+    "perf:SHARED_OPERAND_REUSE->TIME",
+    "perf:PanelPitchA->PACKING_COST",
+    "perf:StripA->PACKING_COST",
+    "sub:StaggerUMapping(free0)~StaggerU",
+    "sub:StripA~StaggerU",
+    "sub:PanelPitchA~StaggerU",
+    "perf:L2_SERVICE+LOWER_SERVICE->TIME"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)",
+    "remove_node(StaggerU)",
+    "add_node(USO,mode=2)",
+    "rewire_edge(StaggerUMapping,wg1)",
+    "add_node(USO,mode=2);set(StaggerU=8)",
+    "add_node(USO,mode=1);add_node(PanelPitchA,pitch=256)",
+    "add_node(USO,mode=1);add_node(StripA,pitch=256)"
+  ],
+  "enable": false,
+  "evidence": {
+    "forecast": "d19955a9e48751e3eaf77bbc88a3b7c3cc98acf4",
+    "path": "graph/cpu11/uso.json",
+    "rows": "graph/gfx1201-10/{predictions,measurements,confirm/comparisons}.jsonl",
+    "sha256": "d220f2eb4d1b1a0f50d43bf67ad6a84a85d1ee91c6f554ed6599022cbfabd9e4",
+    "source": "tools/cpu11/patterns.py:replay,report"
+  },
+  "guards": [
+    "Strict clamps SU, mapping and shift; literal removal sets only SU=0.",
+    "Single-axis alternatives replace strict on the original, never compose after removal.",
+    "Forced column word only. Refuse inferred host launches when keep-start-count may cap SU.",
+    "No WGM-only recovery, layout without packing, split, stale or substituted kernel."
+  ],
+  "measured_delta": {
+    "cap8_vs_col": {
+      "assigned": {
+        "cap8/col": {
+          "n": 16,
+          "observed_median_log": -0.023852261811546205,
+          "predicted_median_cycles": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        },
+        "cap8/on": {
+          "n": 16,
+          "observed_median_log": -0.0008305139016546725,
+          "predicted_median_cycles": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        },
+        "col/on": {
+          "n": 16,
+          "observed_median_log": 0.03593313273698817,
+          "predicted_median_cycles": {
+            "serial_l2": -3.3537323589262087,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": -7.461158510830545e-06,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        }
+      },
+      "full": {
+        "between_parity": 3,
+        "cases": [
+          {
+            "between_parity": true,
+            "faster": false,
+            "id": "r169",
+            "improved": false,
+            "parity": true,
+            "proposal": "cap8",
+            "slower": false,
+            "strict_check": false,
+            "trigger": "col",
+            "unresolved_outside": false
+          },
+          {
+            "between_parity": true,
+            "faster": false,
+            "id": "r232",
+            "improved": false,
+            "parity": true,
+            "proposal": "cap8",
+            "slower": false,
+            "strict_check": false,
+            "trigger": "col",
+            "unresolved_outside": false
+          },
+          {
+            "between_parity": true,
+            "faster": false,
+            "id": "r240",
+            "improved": true,
+            "parity": true,
+            "proposal": "cap8",
+            "slower": false,
+            "strict_check": false,
+            "trigger": "col",
+            "unresolved_outside": false
+          }
+        ],
+        "faster": 0,
+        "improved": 1,
+        "n": 16,
+        "opportunities": 3,
+        "parity": 3,
+        "slower": 0,
+        "strict_check": 0,
+        "unresolved_outside": 0
+      }
+    },
+    "contrasts": {
+      "remove/on": {
+        "n": 240,
+        "observed_median_log": 0.0017441767183152823,
+        "predicted_median_cycles": {
+          "serial_l2": 0.0,
+          "stock": 0.0,
+          "traffic": 0.0
+        },
+        "predicted_median_log": {
+          "serial_l2": 0.0,
+          "stock": 0.0,
+          "traffic": 0.0
+        }
+      },
+      "remove/strict": {
+        "n": 240,
+        "observed_median_log": 0.0004619446788581838,
+        "predicted_median_cycles": {
+          "serial_l2": 0.0,
+          "stock": 0.0,
+          "traffic": 0.0
+        },
+        "predicted_median_log": {
+          "serial_l2": 0.0,
+          "stock": 0.0,
+          "traffic": 0.0
+        }
+      },
+      "strict/on": {
+        "n": 240,
+        "observed_median_log": 0.0014302442468915322,
+        "predicted_median_cycles": {
+          "serial_l2": 0.0,
+          "stock": 0.0,
+          "traffic": 0.0
+        },
+        "predicted_median_log": {
+          "serial_l2": 0.0,
+          "stock": 0.0,
+          "traffic": 0.0
+        }
+      }
+    },
+    "primary": {
+      "contrast": "strict/on",
+      "difference_of_medians": -0.0003778415708321284,
+      "method": "serial_l2",
+      "n": 240,
+      "paired_gap_ci95": [
+        -0.0020907054149848173,
+        0.0018073987563350202
+      ],
+      "passed": false,
+      "reference": "zero"
+    },
+    "s94_ids": [],
+    "units": "ln(after/before) latency, negative faster. Full confirms first only."
+  },
+  "new_weight": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "strideShift",
+    "GlobalSplitU",
+    "SU_eff",
+    "tiles0",
+    "tiles1",
+    "K_START_SPREAD",
+    "ROW_UNIFORM",
+    "COL_UNIFORM",
+    "PanelPitchA",
+    "StripA",
+    "PREPACKED_WEIGHTS",
+    "ROW_CHUNK_SPAN",
+    "TILE_PHASE_SPREAD",
+    "CHANNEL_DIVERSITY",
+    "CHANNEL_CAMPING",
+    "SHARED_OPERAND_REUSE",
+    "PACKING_COST",
+    "TIME",
+    "L2_SERVICE",
+    "LOWER_SERVICE"
+  ],
+  "packed_guard": {
+    "GRVW": 8,
+    "K_multiple_of": [
+      2048,
+      "DepthU"
+    ],
+    "M_and_N_full_tiles": true,
+    "PGR": 2,
+    "direct_A": false,
+    "end_to_end_delta": null,
+    "gap_bytes": 256,
+    "layout_A": "T",
+    "prepacked": true,
+    "stride": "(2 * DepthU << shift) == 256; (2 * DepthU * MT0) % 4096 == 0"
+  },
+  "predicted_delta": {
+    "fields": "recovery_patterns[].contrasts: medians across assigned bodies",
+    "path": "Same body: K_START_SPREAD or TILE_PHASE_SPREAD/ROW_CHUNK_SPAN -> reuse, L2 and lower service -> Origami(after) - Origami(before)",
+    "serial_l2": "frozen diagnostic only",
+    "stock_cycles": 0,
+    "traffic_cycles": 0
+  },
+  "recovery_patterns": [
+    {
+      "clean_in_both": [
+        "r228"
+      ],
+      "compensation": "add_node(USO,mode=2)",
+      "contrasts": {
+        "col/on": {
+          "n": 178,
+          "observed_median_log": 0.0017525848179895664,
+          "predicted_median_cycles": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        },
+        "col/strict": {
+          "n": 178,
+          "observed_median_log": 0.0010166940520267564,
+          "predicted_median_cycles": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        }
+      },
+      "costs": {
+        "extra_bytes": 0,
+        "extra_instructions": 0,
+        "extra_launches": 0
+      },
+      "enable": false,
+      "evidence_status": "archived measured; not a price",
+      "full": {
+        "between_parity": 7,
+        "faster": 0,
+        "improved": 11,
+        "n": 178,
+        "opportunities": 12,
+        "parity": 10,
+        "slower": 2,
+        "strict_check": 5,
+        "unresolved_outside": 0
+      },
+      "keeps_stagger_off": false,
+      "proposal": "col",
+      "regime": "dense, shipped WG1 driver; re-aim to WG0, retain requested SU and shift",
+      "released": {
+        "between_parity": 7,
+        "faster": 0,
+        "improved": 10,
+        "n": 178,
+        "opportunities": 12,
+        "parity": 10,
+        "slower": 2,
+        "strict_check": 4,
+        "unresolved_outside": 0
+      },
+      "replaces_trigger": true,
+      "requirement": [
+        "cols"
+      ],
+      "trigger": "add_node(USO,mode=1)"
+    },
+    {
+      "clean_in_both": [],
+      "compensation": "rewire_edge(StaggerUMapping,wg1)",
+      "contrasts": {
+        "row/on": {
+          "n": 34,
+          "observed_median_log": -0.0016726013191732392,
+          "predicted_median_cycles": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        },
+        "row/strict": {
+          "n": 34,
+          "observed_median_log": -0.00301811292619536,
+          "predicted_median_cycles": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        }
+      },
+      "costs": {
+        "extra_bytes": 0,
+        "extra_instructions": 0,
+        "extra_launches": 0
+      },
+      "enable": false,
+      "evidence_status": "archived measured; not a price",
+      "full": {
+        "between_parity": 4,
+        "faster": 0,
+        "improved": 0,
+        "n": 34,
+        "opportunities": 5,
+        "parity": 4,
+        "slower": 1,
+        "strict_check": 0,
+        "unresolved_outside": 0
+      },
+      "keeps_stagger_off": false,
+      "proposal": "row",
+      "regime": "dense, shipped WG0 driver; re-aim to WG1, retain requested SU and shift",
+      "released": {
+        "between_parity": 4,
+        "faster": 0,
+        "improved": 0,
+        "n": 34,
+        "opportunities": 5,
+        "parity": 4,
+        "slower": 1,
+        "strict_check": 0,
+        "unresolved_outside": 0
+      },
+      "replaces_trigger": true,
+      "requirement": [
+        "rows"
+      ],
+      "trigger": "add_node(USO,mode=1)"
+    },
+    {
+      "clean_in_both": [],
+      "compensation": "add_node(USO,mode=2);set(StaggerU=8)",
+      "contrasts": {
+        "cap8/on": {
+          "n": 16,
+          "observed_median_log": -0.0008305139016546725,
+          "predicted_median_cycles": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        },
+        "cap8/strict": {
+          "n": 16,
+          "observed_median_log": -0.00399218692396075,
+          "predicted_median_cycles": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": 0.0,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        }
+      },
+      "costs": {
+        "extra_bytes": 0,
+        "extra_instructions": 0,
+        "extra_launches": 0
+      },
+      "enable": false,
+      "evidence_status": "archived measured; not a price",
+      "full": {
+        "between_parity": 0,
+        "faster": 0,
+        "improved": 0,
+        "n": 16,
+        "opportunities": 0,
+        "parity": 0,
+        "slower": 0,
+        "strict_check": 0,
+        "unresolved_outside": 0
+      },
+      "keeps_stagger_off": false,
+      "proposal": "cap8",
+      "regime": "WG1 driver, eight N tiles, min(SU_eff, M tiles) > 8; no cap-2 transfer",
+      "released": {
+        "between_parity": 0,
+        "faster": 0,
+        "improved": 0,
+        "n": 16,
+        "opportunities": 0,
+        "parity": 0,
+        "slower": 0,
+        "strict_check": 0,
+        "unresolved_outside": 0
+      },
+      "replaces_trigger": true,
+      "requirement": [
+        "cols"
+      ],
+      "trigger": "add_node(USO,mode=1)"
+    },
+    {
+      "clean_in_both": [],
+      "compensation": "add_node(USO,mode=1);add_node(PanelPitchA,pitch=256)",
+      "contrasts": {
+        "panel/on": {
+          "n": 12,
+          "observed_median_log": 0.002140243061629521,
+          "predicted_median_cycles": {
+            "serial_l2": 34.60458192096121,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": 0.00014237855734842753,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        },
+        "panel/strict": {
+          "n": 12,
+          "observed_median_log": -0.06796177792439029,
+          "predicted_median_cycles": {
+            "serial_l2": -60.99179082503542,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": -8.930991431108329e-05,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        }
+      },
+      "costs": {
+        "extra_a_bytes_min_median_max": [
+          512,
+          1792.0,
+          5888
+        ],
+        "extra_instructions": [
+          5
+        ],
+        "extra_launches_in_event": 0,
+        "linked_bytes_ex_padding": [
+          16
+        ],
+        "packing_cycles": null,
+        "packing_in_event": false
+      },
+      "enable": false,
+      "evidence_status": "archived measured; not a price",
+      "full": {
+        "between_parity": 5,
+        "faster": 0,
+        "improved": 4,
+        "n": 12,
+        "opportunities": 5,
+        "parity": 5,
+        "slower": 0,
+        "strict_check": 0,
+        "unresolved_outside": 0
+      },
+      "keeps_stagger_off": true,
+      "proposal": "panel",
+      "regime": "prepacked A; see packed_guard; ablation only",
+      "released": {
+        "between_parity": 4,
+        "faster": 0,
+        "improved": 3,
+        "n": 12,
+        "opportunities": 4,
+        "parity": 4,
+        "slower": 0,
+        "strict_check": 0,
+        "unresolved_outside": 0
+      },
+      "replaces_trigger": false,
+      "requirement": [
+        "rows",
+        "cols"
+      ],
+      "trigger": "add_node(USO,mode=1)"
+    },
+    {
+      "clean_in_both": [],
+      "compensation": "add_node(USO,mode=1);add_node(StripA,pitch=256)",
+      "contrasts": {
+        "strip/on": {
+          "n": 12,
+          "observed_median_log": -0.004783098756299786,
+          "predicted_median_cycles": {
+            "serial_l2": 30.750730018960894,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": 0.00013478501529129086,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        },
+        "strip/strict": {
+          "n": 12,
+          "observed_median_log": -0.10115407825268441,
+          "predicted_median_cycles": {
+            "serial_l2": -61.01771499111783,
+            "stock": 0.0,
+            "traffic": 0.0
+          },
+          "predicted_median_log": {
+            "serial_l2": -9.568949912916177e-05,
+            "stock": 0.0,
+            "traffic": 0.0
+          }
+        }
+      },
+      "costs": {
+        "extra_a_bytes_min_median_max": [
+          512,
+          1792.0,
+          5888
+        ],
+        "extra_instructions": [
+          7
+        ],
+        "extra_launches_in_event": 0,
+        "linked_bytes_ex_padding": [
+          32
+        ],
+        "packing_cycles": null,
+        "packing_in_event": false
+      },
+      "enable": false,
+      "evidence_status": "archived measured; not a price",
+      "full": {
+        "between_parity": 4,
+        "faster": 1,
+        "improved": 5,
+        "n": 12,
+        "opportunities": 5,
+        "parity": 4,
+        "slower": 0,
+        "strict_check": 0,
+        "unresolved_outside": 0
+      },
+      "keeps_stagger_off": true,
+      "proposal": "strip",
+      "regime": "prepacked A; see packed_guard; PanelPitchA alone is the paired ablation",
+      "released": {
+        "between_parity": 4,
+        "faster": 0,
+        "improved": 4,
+        "n": 12,
+        "opportunities": 4,
+        "parity": 4,
+        "slower": 0,
+        "strict_check": 0,
+        "unresolved_outside": 0
+      },
+      "replaces_trigger": false,
+      "requirement": [
+        "rows",
+        "cols"
+      ],
+      "trigger": "add_node(USO,mode=1)"
+    }
+  ],
+  "regime": {
+    "GSU": 1,
+    "LSU": 1,
+    "arch": "gfx1201",
+    "batch": 1,
+    "main": "240 multi-start; 24 single-start controls separate",
+    "population": "264 fresh ExactLogic bodies; refuse OFF mismatch, no swaps",
+    "schedule": "WGM=8 XCC=1 group=32; DepthU, tile, GSU and nonstagger packet bytes unchanged",
+    "timing": "one timed replay per slot; prepared A, no packing in event",
+    "work_assignment": "StaticGrid"
+  },
+  "session": "codex-cpu11"
+}

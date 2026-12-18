@@ -1,0 +1,83 @@
+{
+  "compiler_target": {
+    "addressable_arch_vgprs_wave32": 1024,
+    "default_wavefront_size": 32,
+    "elf_machine": 96,
+    "isa": [
+      12,
+      6,
+      0
+    ],
+    "lds_allocation_granule_bytes": 2048,
+    "lds_banks": 64,
+    "lds_encoding_granule_bytes": 2048,
+    "max_addressable_lds_bytes": 327680,
+    "supports_workgroup_clusters": true,
+    "vmem_cache_line_bytes": 128
+  },
+  "edges": [
+    "CompilerTarget -> LDS and wave feasibility (necessary only)",
+    "WorkGroupMapping -> tile order",
+    "StaggerU, loop count -> SU_eff -> K_START_SPREAD",
+    "HardwareConstants -> Origami(after) - Origami(before) -> TIME (refused)"
+  ],
+  "edit_ops": [
+    "add_node(UnpricedArchitecture,gfx1260)",
+    "remove_node(StaggerU)"
+  ],
+  "enable": false,
+  "evidence": {
+    "llvm": "7e97a27c1db257c2e994ca5122b5c7fecd121332",
+    "path": "graph/cpu11/gfx1260-mock.json",
+    "procedure": "tools/cpu11/replay.sh gfx1260 --check",
+    "sha256": "a3227aaed10ddea5cfde4bec9949c0e9486918fdddac69e637a5374e39c612ee",
+    "sources": "notes/codex-cpu11.md:B1"
+  },
+  "hardware_inputs": {
+    "bus_bits": null,
+    "channels": null,
+    "clock_ghz": null,
+    "cu": null,
+    "cu_fill_bytes_per_clk": null,
+    "dispatch_xcd": null,
+    "dram_gbs": null,
+    "granule": null,
+    "instruction_latencies": null,
+    "l1_capacity": null,
+    "l2_mb": null,
+    "lds_capacity": null,
+    "mall_mb": null,
+    "mem1_perf_ratio": null,
+    "mem2_perf_ratio": null,
+    "mem3_perf_ratio": null,
+    "mem_bw_per_wg_coefficients": null,
+    "mem_clock_ratio": null,
+    "memory_clock_ghz": null,
+    "num_xcd": null,
+    "parallel_mi_cu": null,
+    "peak_tflops": null,
+    "rf_capacity": null,
+    "simds_per_cu": null
+  },
+  "measured_delta": null,
+  "nodes": [
+    "CompilerTarget",
+    "LDSFootprint",
+    "WavefrontSize",
+    "WorkGroupMapping",
+    "StaggerU",
+    "SU_eff",
+    "K_START_SPREAD",
+    "HardwareConstants",
+    "TIME"
+  ],
+  "predicted_delta": null,
+  "reason": "Missing topology, rates, memory model, instruction costs and target launch proof. Not zero.",
+  "regime": "gfx1260 compiler descriptor; synthetic grid on borrowed gfx1250 geometry, not a launch",
+  "session": "codex-cpu11",
+  "structural_delta": {
+    "distinct_k_starts": -4,
+    "lds_bytes": 0,
+    "waves_per_group": 0
+  }
+}
