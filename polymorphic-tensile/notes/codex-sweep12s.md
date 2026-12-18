@@ -287,3 +287,16 @@ S02 prices `e75c6fca9717…` at `fca4c11e810` pushed 08:24:12. Masked
 minutes CPU). `ptq check-frozen` refused before commit as expected, then
 passed. `sweep12s.transport S02 timed s12-inv05/0 --write` produced
 `9f0269fa66b0…`; no timing before published freeze plus 60 seconds.
+
+## S12 — S02 running and S03 registered
+
+S02 timed freeze `66a86ccc025` pushed 08:24:41; `sweep12s.transport
+S02 timed s12-inv05/0 --submit`, 624104 started 08:26:05. Review R84–89
+acknowledged. S03 D18 locked registration `a15e17e9c4d` pushed 08:27:31,
+seed 12203, S0 primary. `tools/sweep12s/register.py:closure` now includes
+both builders, seven C16 control rows and 232 Equality alias entries
+(`5ca61fe8003:graph/codex-cov12/eq-aliases.json`) before reclosing.
+4,867 X1 leads → 1,200 first passes planned in 45 files (80/file cap),
+`s03-plan.json:history`, plan `a2601c576e19…`. Residual `s03-supply.json:classes`:
+2,241 X1 components in 39 files, 365 X3f in two, one structural X4p,
+others zero, no uncovered files. X3f needs a separate wire, not ABI1.
