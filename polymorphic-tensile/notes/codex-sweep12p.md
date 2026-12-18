@@ -166,3 +166,18 @@ Next: P03 freeze next; P04 queued for D18 draw.
 
 P1 freeze 5a71116531d6, prices 51ed7ec7b2b6; 14 gain calls, 506 GA3 addition bills. Not yet timed.
 Next: P03 timed next, P04 registration pending; R52 and utilization directive acknowledged.
+
+## Supply warning to steering (07:29 PST)
+
+After P03, reclosure against origin using tools/sweep12p/register.py:closure,
+remaining (counts per class not additive; leads/components/problems/files):
+X1 7941/5681/6374/34; X3f 6850/525/6850/1; X2v 2753/110/2148/2;
+X2i 70/3/70/2; X2g, X3s, X4t/p/m zero. X2 is **before D27**. At this
+rate X1 will likely run low within a few more batches. Request additional
+frozen supplies; no predicate or exclusion relaxation. Increase limit to
+2,050, cap 160/file from P04: ~2.29 kB/row kernel directory (P03), so
+4,800 rows would violate the 5 MB per-artifact gate and risk the 280 s
+pool wrapper. Do not interpret idle under HOLD as GPU utilization.
+tools/sweep12p/publish.sh wraps the same commands for each stage; its
+register operation holds the D18 lock through the push. Subsequent plans
+report counts in history.remaining. Second masked smoke 45/45, 1603 tests.

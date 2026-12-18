@@ -14,7 +14,7 @@ from sk11 import fresh
 CONTRACT = dict(scope='P1 protected batch-one GSU edits; pool only; SHA256(logic_file)[0] in 0..7',
                 primary='P1 minus zero; all first passes including unresolved', pass_iff='upper < 0',
                 secondary='F0 minus zero; sign hits, all-call precision, recall, class and file descriptive')
-LIMIT, CAP = 1200, 80
+LIMIT, CAP = 2050, 160
 PEER = 'origin/pt/codex-sweep12s'
 
 
@@ -74,6 +74,21 @@ def cell(row):
     return '/'.join([row['noise_cell'], row['cell']['dtype'], row['cell']['dtypeB'], row['out']])
 
 
+def remaining(blocked, entries, aliases, chosen):
+    excluded = {key: values.copy() for key, values in blocked.items()}
+    fresh.include(excluded, chosen)
+    fresh.close(excluded, entries)
+    counts = {}
+    for extension in ('x1', 'x2g', 'x2i', 'x2v', 'x3f', 'x3s', 'x4t', 'x4p', 'x4m'):
+        stage = 'd27' if extension in preflight.WIRES else 'census'
+        raw = preflight.load(extension, stage)[1]
+        leads = [row for row in raw if sha(row['logic_file'].encode())[0] in '01234567' and fresh.fresh(row, excluded)]
+        counts[extension] = dict(stage=stage, leads=len(leads), files=len({row['logic_file'] for row in leads}),
+                                 components=len({aliases[str(uid_number(row['uid']))] for row in leads}),
+                                 problems=len({row['problem'] for row in leads}))
+    return counts
+
+
 def draw(options, aliases, covered, seed):
     def rank(value):
         return sha(compact([seed, value]))
@@ -117,10 +132,12 @@ def register(group, write):
     covered = parse(base)['files']
     _, rows = preflight.load('x1', 'd27')
     leads = [row for row in rows if sha(row['logic_file'].encode())[0] in '01234567' and fresh.fresh(row, blocked)]
-    selected = draw(leads, screen.components(entries), covered, seed)
+    aliases = screen.components(entries)
+    selected = draw(leads, aliases, covered, seed)
     print(group, len(leads), 'leads;', len(selected), 'selected;', len({row['logic_file'] for row in selected}), 'files', flush=True)
     require(len(selected) >= 8, 'not enough supply for eight lanes')
     proof.update(coverage=sha(base), cap=CAP, limit=LIMIT, eligible=len(leads),
+                 remaining=remaining(blocked, entries, aliases, selected),
                  rule='uncovered first, file then GA/direction/dtype round robin, SHA256([seed,key])',
                  ordered_ids=sha(compact([row['id'] for row in selected])))
     plan.EXTENSIONS[group] = ['x1']
