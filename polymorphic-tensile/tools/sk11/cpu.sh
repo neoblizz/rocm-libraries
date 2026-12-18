@@ -5,7 +5,7 @@ export HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 OPENBLAS
 export PYTHONPATH="tools:tools/demand:$HOME/pt-data/codex-ga3-10/handoff/pybuild/py"
 case "$1" in
     test) module=(unittest discover -s tools/sk11) ;;
-    smoke) exec unshare -rm sh -ec 'mount --bind /dev/null /dev/dxg; exec orchestration/bin/ptgate smoke' ;;
+    smoke) unset PYTHONPATH; exec unshare -rm sh -ec 'mount --bind /dev/null /dev/dxg; exec orchestration/bin/ptgate smoke' ;;
     *) module=("sk11.$1") ;;
 esac
 shift
