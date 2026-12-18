@@ -3,8 +3,20 @@
 
 """Opt-in incumbent analysis. Importing this module does not enable tracing."""
 
+from .enumerate import enumerate_edits
+from .equivalence import Fingerprint, equivalence_groups
 from .logic import load_logic
 from .oracle import Oracle, Verdict, dumps
 from .tracking import Trace, track
 
-__all__ = ["Oracle", "Trace", "Verdict", "dumps", "load_logic", "track"]
+__all__ = [
+    "Fingerprint",
+    "Oracle",
+    "Trace",
+    "Verdict",
+    "dumps",
+    "enumerate_edits",
+    "equivalence_groups",
+    "load_logic",
+    "track",
+]

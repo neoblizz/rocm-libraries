@@ -8,6 +8,39 @@ From `projects/hipblaslt/tensilelite` in a source checkout:
 HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 python -m pytest -q tensilelite/OptGraph/tests
 ```
 
+## Produce a plan
+
+```sh
+logic=../library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942
+python -m tensilelite.OptGraph "$logic/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml"
+```
+
+The Python entry point is `tensilelite.OptGraph.enumerate_edits(logic_file) -> dict`.
+`dumps(plan)` returns sorted, two-space JSON with a final LF. Run from an in-tree
+Git checkout: `source` records the relative path, YAML SHA-256 and checkout HEAD.
+An edit ID hashes that row without `id`, encoded by `dumps` as UTF-8.
+`exact_index` is the zero-based file row; `solution_index` is the **YAML-local**
+incumbent. Stored names are preferred, with TensileLite naming as a fallback.
+An installed library can renumber solutions and regenerate names. Confirm the
+installed index and symbol before verification; never launch on a file index alone.
+
+For each exact row, a fixed positive split goes to 1 (removal) or from 1 to 2
+(addition). `GlobalSplitU=-1` needs the runtime's `calculateAutoGSU` and 0 is
+not a grid split. Neither becomes a GSU edit. `unresolved` explains these rows.
+Only custom-WGM-capable kernels get a WGM change: remove mapping (1) or, from 1,
+restore the generator default. `--wgm N` or `wgm=N` requests a single alternative
+instead; an unchanged, automatic or packed mapping is not a candidate. A positive
+runtime-support flag does not replace the separate `legal` or device checks.
+
+`equivalence` groups solution IDs, not edit IDs. `active_signature` on the plan
+identifies the **incumbent**. `code_objects={index: path}` supplies explicit
+file-local bindings. The hash covers the whole file, which may contain several
+kernels. Missing hashes have a reason and never form a group. An optional
+`dominance(fingerprint)` callback can return an external group key or `None`;
+no scorer, comparison or kernel choice runs by default.
+
+## Inspect the graph
+
 `load_logic(path)` uses `LibraryIO` to construct live gfx942 solutions.
 `Oracle(solution).evaluate("GlobalSplitU", 1)` replays the control and edit on
 separate copies of the incumbent. It resets both assignment flags. The verdict
