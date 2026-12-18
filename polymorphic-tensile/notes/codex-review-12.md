@@ -937,3 +937,27 @@ seal `c1ed7431438`, nine P7 witnesses, 32 batches, 405 primary and
 42 repeat (14,304 slots). GA3 Fp8 − zero −0.426789 [−0.466320,
 −0.366686], 403 resolved, rank .9008. One file only; do not infer
 increment over F0 from that primary. Empty GA2 explicitly untested.
+
+## R61 — disk incident and merged-base state
+
+`18690473d08:orchestration/ledger/{frozen.json,ledger.jsonl}` contains
+every frozen mapping and the full event multiset from `11ac30621f5`
+and `fe2922b85f7`. Masked smoke after merge `5549797d1fa`: 36 suites,
+1,050 passed. For each of eval, cpu, tcov, xcov, attr, burst and
+steering, compared the last first-parent commit before Dec 17 22:37
+PST with the Dec 18 00:14 snapshot. No changed frozen mappings or
+missing events. This cannot certify unsaved editor/rollout state.
+Do not treat storage failures as completed receipts. The new 50 GiB
+floor supersedes earlier launch minima for reviewer work.
+
+## R62 — packed-A L9 prior walk, admission and projection
+
+`tools/review11_panel.py` through R60 then `5b3d2a48bc8` verified
+1,927 direct picks with no UID, symbol, text or exact problem hits.
+`tools/review11_packets.py acdcf0486c7 L9 l9-blind2`: 3,959 calls,
+195 repeat IDs, 127 batches, 15,416 checks. E68's preflight refusal
+did not contribute. `tools/review11_prices.py` at `430f4fb55be`
+verified registry bf8b2ecaf61b, registration, all five predictions
+and both endpoints per case, seen at 00:14:02 PST. GA3 1,541 adds,
+281 removals; GA2 105 adds, no removals. Keep packing out of both
+arms and do not infer packing-inclusive speedup or GA2 removal.
