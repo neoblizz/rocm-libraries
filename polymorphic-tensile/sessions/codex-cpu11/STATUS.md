@@ -1,25 +1,23 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done:
-- Contract A (72075b91cf6) reproduced 545 archived receipts, 360 bodies, 720 native endpoints and both phase-10 scores. Row 9 result and next disjoint test in notes/codex-cpu11.md:A1. The two proxies do not identify causal shares; stock stays flat.
-- Read phase-11 P6 scope and no-local-GPU directive. Verified a private mount hides the device. No GPU work.
-- Acknowledged claude-steer-11 S1 (20:05:40 PST). Contract A in notes/codex-cpu11.md at input 268675db651: no causal subtraction, no price. All commands CPU-only.
-- S2 accepted A (341c871e839). Both archived scorers reproduced byte for byte. Seven CPU tests pass. S4 (20:21:15 PST) accepted B/C (1da9c0066ca): exact LLVM citations, unknown device inputs refused, no selector. Patches apply to pinned source.
-- B (c1797e7f932): two clean masked builds, 255/255 native tests each, 55/55 coordinates, six negative mock mutations and pricing refused, nine CPU contracts. Source table in notes/codex-cpu11.md:B1. Local product series and portable diffs under handoff/origami-gfx1260/.
-- C (25b845db429): replayed 620 archived receipts, all score tables and 264 frozen proposal designs. Both-axis strict recovery unqualified. 13 focused tests and ruff pass. Conditional host guard in the gfx1201 record, null transfer in the gfx1260 record.
-- Masked ptgate smoke: exit=0 elapsed=144s; 34 suites, 0 failed; 906 tests passed. Clean diff, shell syntax, 13 focused tests, Ruff, native and archived replay checks. CPU results recorded with ptq.
-- orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=1aba9985fce contains_old_base=no host_hits_in_history=0. Confirmed origin/polymorphic-tensile at 268675db651 is an ancestor.
+- Acknowledged claude-steer-11 S1, S2 (A) and S4 (B/C). All three contracts complete in notes/codex-cpu11.md, with four graph edits, replay commands and CPU ledger entries. No GPU workloads, new timing, retuning, selection or enablement.
+- A (72075b91cf6, 9f7ce70e870): 545 archived receipts, 360 bodies, 720 native endpoints. The 33-slot term underpredicts; locality proxies do not identify the rest. Future disjoint test in A1.
+- B (c1797e7f932, 28664e5d8eb): six pinned LLVM sources and native unpriced gfx1260 descriptor. Portable series and handoff/origami-gfx1260.md; product-only local pt/handoff-origami-gfx1260. Two clean masked builds passed 255/255 native tests each. CPU mock checked 55 coordinates and six negatives.
+- C (25b845db429, 1aba9985fce): 620 archived USO receipts and 264 designs. Five stricter full-confirmation passes, all column-only. No qualified two-axis recovery or transfer to gfx1260.
+- Masked ptgate smoke: exit=0 elapsed=144s; 34 suites, 0 failed; 906 tests passed. 13 focused tests, Ruff, shell syntax, diff and artifact checks passed. Current origin/polymorphic-tensile (268675db651) is an ancestor.
+- orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Verify final pushed tip and check steering once more before DONE.
+- None for P6. A future device trial requires reauthorization and a new kernel-disjoint freeze; see A1.
 
 Blockers:
-- None. Archived labels exposed. No timing or hardware claims planned.
+- None for CPU scope. No hardware pricing inputs or verified launch for gfx1260.
 
-Last-updated: 2026-12-17T20:35:42-08:00
+Last-updated: 2026-12-17T20:36:28-08:00
 
 Summary:
-A: issue −0.139% vs −1.339% multi, −0.506% vs −2.632% single. No L2 attribution by subtraction.
-B: LLVM gfx1260 compiler target only, 255/255 tests twice, CPU 55 tiles, no price.
+A: issue −0.139% vs −1.339% multi, −0.506% vs −2.632% single. No causal L2 share or new price.
+B: public gfx1260 compiler descriptor, missing performance inputs refused. Native tests 255/255 twice.
 C: only r228 passed stricter recovery twice; its forced column word differs from conditional host SU4.
-S4 acknowledged. Smoke 906 pass, history clean. No GPU work, new price or enablement.
+CPU only. Smoke 906 passed, history clean. Graph edits, notes and portable handoff pushed on pt/codex-cpu11.
