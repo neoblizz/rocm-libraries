@@ -24,7 +24,7 @@ from .contracts import (
     validate_edits,
     validate_scores,
 )
-from .overlay import cache_bytes, context_digest, overlay_rows, proof_digest
+from .overlay import context_digest, merge_reports, overlay_rows, proof_digest, write_overlay
 from .ranking import rank
 from .verify import CompileBenchVerifier, MockVerifier
 
@@ -56,7 +56,11 @@ def arguments(argv):
             )
         if name == "emit":
             stage.add_argument(
-                "--report", required=True, type=Path, help="report from verify or run"
+                "--report",
+                required=True,
+                action="append",
+                type=Path,
+                help="report from verify or run; repeat once per lane",
             )
             continue
         source = stage.add_mutually_exclusive_group(required=True)
@@ -152,9 +156,12 @@ def verify(args, report):
             raise ValueError
     except ValueError:
         raise ValueError("--lane must be a zero-based index/count") from None
+    if count != 1 and getattr(args, "overlay", None):
+        raise ValueError("use emit with all lane reports to write an overlay")
     report["lane"] = dict(index=lane, count=count)
     report["limit"] = args.limit
     report["noise_floor_pct"] = args.noise_floor_pct
+    report["verifier"] = args.verifier or "mock"
     queued = [edits[identifier] for identifier in report["ranking"][: args.limit][lane::count]]
     if args.verifier == "bench":
         if not args.bench_input or not args.checkpoint_dir:
@@ -174,6 +181,7 @@ def verify(args, report):
             hold_file=args.hold_file,
         )
         report["inputs"].update(
+            device=sha256(encode(verifier.device)),
             bench_binary=verifier.binary_sha256,
             manifest=verifier.manifest_sha256,
             library_manifest=verifier.library_sha256,
@@ -193,15 +201,19 @@ def verify(args, report):
     report["proof_sha256"] = proof_digest(report, context_digest(report))
 
 
-def load_report(args):
-    report = decode(args.report.read_bytes())
+def load_report(path):
+    report = decode(path.read_bytes())
     document(
         report,
         "report",
-        "inputs arch source equivalence backends candidates ranking include_additions verification exit_code",
+        "inputs arch source equivalence backends candidates ranking include_additions verification previews lane proof_sha256 exit_code",
     )
+    fields(report["lane"], "count")
     require(
-        type(report["include_additions"]) is bool and isinstance(report["candidates"], list),
+        type(report["include_additions"]) is bool
+        and isinstance(report["candidates"], list)
+        and isinstance(report["verification"], list)
+        and isinstance(report["previews"], list),
         "invalid report",
     )
     edits, scores = [], []
@@ -230,8 +242,14 @@ def load_report(args):
 
 
 def execute(args):
+    if (
+        getattr(args, "overlay", None)
+        and args.output
+        and args.overlay.resolve() == args.output.resolve()
+    ):
+        raise ValueError("report and overlay must have different destinations")
     if args.command == "emit":
-        report = load_report(args)
+        report = merge_reports([load_report(path) for path in args.report])
     else:
         hashes = {}
         plan = plan_edits(args, hashes)
@@ -270,12 +288,11 @@ def execute(args):
     success = winners or (args.dry_run and report["previews"])
     report["exit_code"] = 4 if failures else (0 if success else 3)
     report["emitted"] = []
-    if not failures and not args.dry_run and args.command in ("run", "emit"):
+    complete = report["lane"]["count"] == 1 or "proofs" in report["lane"]
+    if complete and not failures and not args.dry_run and args.command in ("run", "emit"):
         report["emitted"] = winners
         if args.overlay and winners:
-            data = cache_bytes(winners)
-            with args.overlay.open("xb") as output:
-                output.write(data)
+            write_overlay(args.overlay, winners)
     return report, report
 
 

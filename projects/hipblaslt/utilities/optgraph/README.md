@@ -104,6 +104,21 @@ receipt. Keep the executable and loaded library immutable throughout a run.
 candidates and verification, then reconstructs the commands and decisions.
 These are consistency checks on trusted inputs, not digital signatures.
 
+Multi-lane workers write reports only. Supply **all** lane reports, including
+empty lanes, with repeated `--report` arguments to emit one deployment:
+
+```sh
+python -m optgraph emit --report lane0.json --report lane1.json --output checked.json --overlay new.csv
+```
+
+Lane order does not matter. The plan, ranking, scores, benchmark manifest,
+device provenance, binaries, and noise policy must agree; original lane proofs
+survive merged-report replay. A missing, repeated, failed or invalid lane blocks
+delivery. The first verified win in global queue order is the only edit for
+that full key, even when another lane has a larger win. The CLI writes and
+flushes a private temporary file beside the destination and publishes it by
+atomic hard link. An existing destination is never replaced.
+
 The timing reference is revision `ba0e25cf448` of `pt/codex-sweep12p`, under
 `polymorphic-tensile/`: `graph/codex-sweep12p/e1b-freeze.json` (`pilot`, `order`,
 `flags`, `precision`), `tools/sweep12p/e1_stage.py:flags`, `e1_time.py:capture`

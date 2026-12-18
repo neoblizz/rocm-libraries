@@ -273,3 +273,15 @@ emission and bind the policy to the verification. `L/TuningCacheStore.cpp:Tuning
 checks both margins on load. `tests/test_bench.py:test_only_measured_winners_ship`
 rejects S=10 and T=[9.8,30,2,9.8,9.8] on CPU; `tests/overlay_test.cpp:testStore`
 rejects zero floors and excessive dispersion. These are synthetic tests.
+
+**Multi-lane delivery.** In `projects/hipblaslt/utilities/optgraph/`,
+`__main__.py:execute,verify` do not deploy partial workers. `overlay.py:merge_reports,verified_wins,overlay_rows`
+requires every lane once with matching scored context, replays each proof,
+and applies one global full-key exclusion in queue order. No combined GSU+WGM
+edit is inferred. `overlay.py:write_overlay` uses a flushed sibling temporary
+file and an exclusive hard link to publish a complete file without replacing
+an existing cache. `tests/test_bench.py:test_complete_lane_delivery_and_replay,test_atomic_cache_failure_leaves_no_destination`
+exercise two synthetic winning edits to one key on different lanes, an empty
+lane, reversed order and merged replay, missing/repeated lanes, changed inputs
+and a failed flush. The structural queue's first win survived, not the faster
+of two independently measured edits. No device measurement is implied.

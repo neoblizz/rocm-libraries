@@ -541,6 +541,8 @@ def test_cli_bench_and_cache(tmp_path, monkeypatch):
     replay = tmp_path / "again.csv"
     assert main(["emit", "--report", str(report_path), "--overlay", str(replay)]) == 0
     assert replay.read_bytes() == overlay.read_bytes()
+    assert main(["emit", "--report", str(report_path), "--overlay", str(replay)]) == 2
+    assert replay.read_bytes() == overlay.read_bytes()
     replay.unlink()
     assert main(["emit", "--dry-run", "--report", str(report_path), "--overlay", str(replay)]) == 0
     assert not replay.exists()
@@ -564,3 +566,86 @@ def test_cli_bench_and_cache(tmp_path, monkeypatch):
         report_path.write_bytes(encode(changed))
         assert main(["emit", "--report", str(report_path), "--overlay", str(replay)]) == 5
         assert not replay.exists()
+
+
+def test_complete_lane_delivery_and_replay(tmp_path, monkeypatch):
+    removal, manifest = bench_case()
+    mapping = canonical(dict(removal, param="WorkGroupMapping", direction="change", to=2))
+    manifest["cases"][mapping["id"]] = manifest["cases"][removal["id"]]
+    manifest["plan_sha256"] = sha256(encode(documents(mapping, removal)[0]))
+    config = tmp_path / "bench.json"
+    config.write_bytes(encode(manifest))
+    args = [
+        "run",
+        *inputs(tmp_path, mapping, removal),
+        "--verifier",
+        "bench",
+        "--bench-input",
+        str(config),
+        "--bench",
+        sys.executable,
+        "--checkpoint-dir",
+        str(tmp_path / "slots"),
+    ]
+    paths = [tmp_path / f"worker{idx}.json" for idx in range(3)]
+    overlay = tmp_path / "cache.csv"
+    merged = tmp_path / "merged.json"
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        elapsed = 8 if "--wgm" in command else (9 if "--splitk" in command else 10)
+        return SimpleNamespace(stdout=printed(command, elapsed))
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert main([*args, "--lane", "0/3", "--overlay", str(overlay)]) == 2
+    assert not calls and not overlay.exists()
+    for index, path in enumerate(paths):
+        expected = 3 if index == 2 else 0
+        assert main([*args, "--lane", f"{index}/3", "--output", str(path)]) == expected
+        assert not decode(path.read_bytes())["emitted"]
+
+    def emit(*reports):
+        sources = [item for path in reports for item in ("--report", str(path))]
+        return main(["emit", *sources, "--output", str(merged), "--overlay", str(overlay)])
+
+    for selection in (paths[:1], paths[:2], [paths[0], paths[1], paths[0]]):
+        assert emit(*selection) == 5 and not overlay.exists()
+    assert emit(*reversed(paths)) == 0
+    original = merged.read_bytes()
+    cache = overlay.read_bytes()
+    report = decode(original)
+    assert [item["edit_id"] for item in report["verification"]] == report["ranking"]
+    assert len(report["emitted"]) == 1
+    winner = report["emitted"][0]
+    assert winner["gsu"] == 1 and winner["wgm"] is None and winner["us"] == 9
+    for selection in (paths, [merged]):
+        overlay.unlink()
+        assert emit(*selection) == 0
+        assert merged.read_bytes() == original and overlay.read_bytes() == cache
+    assert len(calls) == 20
+
+    overlay.unlink()
+    second = decode(paths[1].read_bytes())
+    changed = deepcopy(second)
+    changed["noise_floor_pct"] = 2
+    paths[1].write_bytes(encode(changed))
+    assert emit(*paths) == 5 and not overlay.exists()
+    second["verification"][0]["solution_uid"] = "0uOther"
+    paths[1].write_bytes(encode(second))
+    assert emit(*paths) == 5 and not overlay.exists()
+
+
+def test_atomic_cache_failure_leaves_no_destination(tmp_path, monkeypatch):
+    from ..overlay import write_overlay
+
+    destination = tmp_path / "new.csv"
+
+    def fail(_):
+        assert not destination.exists()
+        raise OSError("write failure")
+
+    monkeypatch.setattr("os.fsync", fail)
+    with pytest.raises(OSError, match="write failure"):
+        write_overlay(destination, [])
+    assert not list(tmp_path.iterdir())
