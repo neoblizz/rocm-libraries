@@ -861,3 +861,34 @@ statistical tie, **not** an identical price or score. F2+GA3 − F0 is
 So both preregistered rank contrasts are informative. Population and
 historical score checks for all six strata pass before any analysis
 (`tools/attr11/released.py:followup,projected_prices`).
+
+## T21. Which prior bill actually moved? [verified on exposed labels]
+
+The T19 F0 versus F2+GA3 comparison is **not a refill ablation**.
+For each panel the table gives the evaluator's median absolute log
+error on all GA2 additions (not the R-valid subset). Last column counts
+changes to the *prediction*, not changes to the kernel or the number of
+improved labels. It is in clock / reduction / refill order.
+
+| GA2 additions | F0 | Fp | F2 | F2+GA3 | Changed adjacent prices |
+|---|---:|---:|---:|---:|---:|
+| L8 Float, n=1,567 | .218384 | .218384 | .113147 | .091114 | 0 / 1,175 / 998 |
+| L7 GradB, n=384 | .204402 | .228893 | .228893 | .160776 | 190 / 0 / 283 |
+| L9 packed A, n=105 | .147179 | .160072 | .160072 | .140934 | 49 / 0 / 60 |
+
+L8's largest sequential decrease, **.10524**, occurs before the refill
+term. The last step adds **.02203** of improvement. L7's clock step
+loses .02449; refill more than offsets it. L9 is a small net difference
+after opposing effects. These are differences of medians, not a sum of
+estimated per-body mechanism effects. F2 is read only to explain the
+historical ladder and is **not** another primary or a new forecast.
+
+Sources: `graph/eval11/{l8,l7,l9}-score.json:summaries.GA2.methods`
+and `*-release.json:rows` at the three T19 reveal pins. Replayed with
+`tools/attr11/score19.py:price_steps` and `tools/eval10/score.py:audit_method`.
+For the order of operations, see `tools/ga3_10/factorial.py:factorial`,
+`tools/ga3_10/frontier.py:price`, `430f4fb55be:tools/xcov11/price.py:endpoint`
+and `tools/busyrate9/reduction.py:price,pressure`. F0→Fp is the pressure
+clock, Fp→F2 changes reduction service at that clock when available,
+F2→F2+GA3 adds the incremental resident-cohort charge on the split arm.
+Contrasts against F0 alone cannot separate those three steps.

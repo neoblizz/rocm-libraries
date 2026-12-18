@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T1–18 at fc26df817e5; raw T1 replay passed again. T19 pushed fa274607159, PTQ check-frozen before acquisition. First accepted L8 R range 256, 209 ledger events include one timed-out range (eight nonzero exits, zero scored). T20.
+Done: T1–18 raw, planning and public replays identical. T19 pin fa274607159. Published paired scorer, 24 tests, 1,024 L8 R jobs in four accepted ranges, 470 events with one failed release excluded whole. T20–21.
 Next: Finish L8 then L7 then L9 GA2; GA3 if time permits. HOLD and sk11 priority, no overflow. Stop by 04:15, finish by 05:30 PST.
 Blockers: None.
-Last-updated: 2026-12-18T01:17:46-08:00
+Last-updated: 2026-12-18T01:25:50-08:00
 
 Summary:
 T19 active, 00:54 steering. Every free lane; no overflow.
-L8 first accepted R 140 s, 7 refusals, 8/8 width controls.
-Technical cutoff excluded as a whole. Now 32 per lane, same order.
-L9 tie is statistical: 80/105 F2+GA3 forecasts differ from F0.
+L8 R first 1,024 jobs verified. 32 per lane, under 5 min.
+Historical L8 improvement .10524 before refill; refill .02203.
+L7 and L9 show opposite clock and refill shifts. No new prices.

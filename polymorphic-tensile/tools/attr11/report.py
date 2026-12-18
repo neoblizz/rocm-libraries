@@ -92,7 +92,6 @@ def summary(traffic, price, clock, profile, signs, align):
 
 
 def by_panel(panel, plan, score):
-    labels = ('panel', 'cell', 'dtype', 'bodies')
     forecast, timing = released.prices(panel)
     bodies = diagnostics.bind(panel, forecast, timing)
     mechanisms.bind(panel, bodies, forecast)
@@ -100,6 +99,11 @@ def by_panel(panel, plan, score):
     groups = diagnostics.groups(bodies)
     traffic, clocks, profiles = [table(panel, name) for name in ('traffic', 'clocks', 'mechanisms')]
     requests = table(panel, 'requests') if panel == 'L3' else [None] * len(traffic)
+    return partition_cells(panel, plan, score['directions'], groups, traffic, clocks, profiles, requests)
+
+
+def partition_cells(panel, plan, directions, groups, traffic, clocks, profiles, requests):
+    labels = ('panel', 'cell', 'dtype', 'bodies')
     totals, partition, cells = Counter(), defaultdict(Counter), {}
     records = zip(traffic, clocks, profiles, requests, groups, strict=True)
     for line, (record, clock, profile, extra, (group, rows)) in enumerate(records, 1):
@@ -123,7 +127,7 @@ def by_panel(panel, plan, score):
                 cells[cell]['winners'][dtype] = wins
             partition[cell].update(result['counts'])
             continue
-        prior = score['directions'][f'{panel}/{cell}']
+        prior = directions[f'{panel}/{cell}']
         require(cell not in cells and record['bodies'] == plan['groups'][cell] and
                 all(prior[key] == result['counts'][key] for key in ('bodies', 'resolved', 'wins')), 'cell counts')
         cells[cell] = dict(lines={'all': line}, winners={}, **result)
