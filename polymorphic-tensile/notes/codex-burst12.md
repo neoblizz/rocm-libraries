@@ -501,3 +501,29 @@ solve twice, preserve all reasons, compare calls byte for byte, prove
 source → table → ELF → emitted packets; compile the adapted perfwave9
 live checker under mask. Any needed tool fixes are compile/preflight
 only. No seeds or draw until full decision contract. No gate yet.
+
+## C25. C23/C24 accepted; P5 binary preflight [no draw]
+
+06:59:03 PST steering ACK (also R30). D3 requires checking origin for
+open forecasts including FB before either C20 or V disclosure; C20
+awaits V's forecast. C23 `tools/burst12/variant.sh` keeps the failed
+build, compares `events.cpp` byte for byte, and changes only the private
+header's Trial::read, not the jobs or method. Keep the old plan on
+record. No hardware or application outcome replacement.
+
+`tools/gfx1201_10/cpu.sh -m burst12.equality 01 02 03 04 05 06`
+replayed the first six original files (140 candidates), checking the
+entire source key table, both directions of the UID/index mapping, lazy
+hardware predicate, code bodies and ELF metadata before emitting query
+inputs. `tools/burst12/equality.py:collect,images`, `tools/split8/screen.py:exact_keys`,
+`tools/sk11/capture.py:metadata`. Aliases are possible: file 01 has
+529 records but 528 distinct main symbols. No use of a name as launch
+identity. No admissions inferred from the crosswalk alone.
+
+`bash tools/burst12/render95.sh EMPTY_DIRECTORY` applies the two
+probe-only patches to pinned sources (including the P5a compile
+recipe); `tools/burst12/pack.sh` requires bitwise duplicate CPU solves,
+link checks, identical libraries across builds and traces under mask.
+`projects/hipblaslt/tensilelite/include/Tensile/ContractionSolution.hpp:hasHybridAssignment,hasStaticAssignment`
+distinguish the two assignment capabilities; packet evidence will
+determine whether a resolved grid is static. No property override.

@@ -45,6 +45,10 @@ def price(panel, cases, jobs):
     return sha(raw), predicted
 
 
+def version(panel):
+    return 'v2' if panel == 'v' else panel
+
+
 def plan(panel, kind):
     qualification = (PUBLIC / 'qualification.json').read_bytes()
     require(sha(qualification) == QUALIFIED and parse(qualification)['decision']['numerical_gate'], 'no qualification')
@@ -52,7 +56,7 @@ def plan(panel, kind):
     admitted = receipts.read(PUBLIC / 'r12-timed.json')
     gpu = controls.binding()
     require(gpu == admitted['binding'], 'moved device')
-    files = {**admitted['files'], 'stage/w_panel.py': sha((HERE.parent / 'burst11/w_panel.py').read_bytes()),
+    files = {**admitted['files'], f'stage/{panel}_panel.py': sha((HERE.parent / 'burst11/w_panel.py').read_bytes()),
              'jobs/r12-timed/receipt.json': sha((DATA / 'jobs/r12-timed/out/receipt.json').read_bytes()),
              f'stage/{panel}-jobs.json': sha(compact(jobs))}
     if panel == 'w':
@@ -65,17 +69,17 @@ def plan(panel, kind):
     else:
         from burst12 import variant
         files.update(variant.artifacts(gpu))
-    command = dict(replication=panel, kind=kind, cases=list(cases), qualification=QUALIFIED, binding=gpu,
+    command = dict(replication=version(panel), kind=kind, cases=list(cases), qualification=QUALIFIED, binding=gpu,
                    jobs_sha256=sha(compact(jobs)), ordinals=['0'], files=files, deadline=END,
                    worker_sha256=sha((ROOT / 'orchestration/slurm_worker.py').read_bytes()),
                    reader_sha256=sha(Path(__file__).read_bytes()), primary=frame['primary'],
-                   commands={tag: run for tag, run, _ in transport.chunks(list(cases), kind, panel)})
+                   commands={tag: run for tag, run, _ in transport.chunks(list(cases), kind, version(panel))})
     if kind == 'timed':
         gates, _ = replay(panel, 'gate')
         require(encode(gates) == (PUBLIC / f'{panel}-gates.json').read_bytes(), 'incomplete or different gate')
         digest, _ = price(panel, cases, jobs)
         command.update(gates_sha256=sha(encode(gates)), forecast=digest,
-                       release=sha((PUBLIC / f'r12-{panel}-gate.json').read_bytes()))
+                       release=sha((PUBLIC / f'r12-{version(panel)}-gate.json').read_bytes()))
         files.update({f"jobs/{item['tag']}/receipt.json": item['hashes']['receipt.json'] for item in gates['jobs']})
     return command
 
@@ -86,10 +90,10 @@ def replay(panel, kind, limit=None):
     earlier = receipts.read(PUBLIC / 'qualification.json')['proofs']['timed']['end']
     report = dict(panel=panel, kind=kind, jobs=[], processes={})
     phases = transport.PHASES[kind]
-    batches = list(transport.chunks(list(cases), kind, panel))
+    batches = list(transport.chunks(list(cases), kind, version(panel)))
     records = {phase: {} for phase in phases}
-    first_gate = receipts.read(PUBLIC / f'r12-{panel}-gate.json')
-    frozen = receipts.read(PUBLIC / f'r12-{panel}-{kind}.json')
+    first_gate = receipts.read(PUBLIC / f'r12-{version(panel)}-gate.json')
+    frozen = receipts.read(PUBLIC / f'r12-{version(panel)}-{kind}.json')
     require(frozen['binding'] == first_gate['binding'] == controls.binding() and frozen['cases'] == list(cases)
             and frozen['primary'] == frame['primary'] and frozen['jobs_sha256'] == sha(compact(roster))
             and frozen['qualification'] == QUALIFIED and frozen['commands'] == {tag: cmd for tag, cmd, _ in batches},
@@ -145,7 +149,7 @@ def materialize(panel, reveal):
     labels = b''.join(compact(dict(id=key, first=passes[0][key], repeat=passes[1][key])) for key in cases)
     digest, prices = price(panel, cases, jobs)
     payloads = {'trace.json': compact(records), 'labels.jsonl': labels, 'receipts.json': encode(proof)}
-    commitment = dict(panel=panel, n=len(cases), forecast=digest, timed=sha((PUBLIC / f'r12-{panel}-timed.json').read_bytes()),
+    commitment = dict(panel=panel, n=len(cases), forecast=digest, timed=sha((PUBLIC / f'r12-{version(panel)}-timed.json').read_bytes()),
                       sha256={name: sha(raw) for name, raw in payloads.items()})
     if reveal:
         require(encode(commitment) == verified(PUBLIC / f'{panel}-commitment.json', 'origin/pt/codex-burst12'),

@@ -98,15 +98,18 @@ def inputs():
 
 
 def artifacts(gpu):
-    folder, record = controls.inventory('r12-variant')
+    folder, record = controls.inventory('r12-variant2')
     require(record['node_sha256'] == gpu['node_sha256'] and record['cpu_only'] and not record['returncode'], 'build')
     files = {name: digest for digest, name in (line.split() for line in (folder / 'variant.sha256').read_text().splitlines())}
     source = (folder / 'events.cpp').read_bytes()
-    require(len(files) == 4 and files['variant/events.cpp'] == sha(source) and b'0x08010002, 0x08010004' in source
+    header = (folder / 'staging.hpp').read_bytes()
+    original = (controls.DATA / 'jobs/r12-variant/out/events.cpp').read_bytes()
+    require(len(files) == 4 and files['variant2/events.cpp'] == sha(source) == sha(original) and b'0x08010002, 0x08010004' in source
             and b'trials[2]' not in source and b'arm >= 2' not in source and b'!trial.module' in source
-            and files['variant/staging.hpp'] == parse((PUBLIC / 'r12-gate.json').read_bytes())['files']['kit/staging.hpp']
-            and files['stage/variant.sh'] == sha((ROOT / 'tools/burst12/variant.sh').read_bytes()), 'variant compile')
-    files['jobs/r12-variant/receipt.json'] = sha((folder / 'receipt.json').read_bytes())
+            and files['variant2/staging.hpp'] == sha(header) and b'hipModuleLoad' not in header
+            and b'require(filename == "-" && image == "-", "unrequested module")' in header
+            and files['stage/variant2.sh'] == sha((ROOT / 'tools/burst12/variant.sh').read_bytes()), 'variant compile')
+    files['jobs/r12-variant2/receipt.json'] = sha((folder / 'receipt.json').read_bytes())
     return files
 
 

@@ -29,18 +29,19 @@ def jobs_digest(jobs):
 
 
 def chunks(cases, kind, panel=None):
-    require(panel in (None, 'w', 'v'), 'unknown replication')
+    require(panel in (None, 'w', 'v', 'v2'), 'unknown replication')
     size = len(cases)
     chunk = 48 if panel else CHUNK
     prefix = 'r12-' + panel if panel else 'wh'
-    require((0 < size <= 48 if panel == 'v' else size == SIZE) and size == len(set(cases))
+    require((0 < size <= 48 if panel in ('v', 'v2') else size == SIZE) and size == len(set(cases))
             and all(re.fullmatch('w11-[a-f0-9]{16}', case) for case in cases),
             'wrong W roster')
     for phase in PHASES[kind]:
         for start in range(0, size, chunk):
             number = f'{start // chunk + 1:02d}'
             tag = f'{prefix}-{phase}-{number}'
-            command = ['python3', '-B', '../../stage/w_panel.py', phase, number]
+            script = 'v_panel.py' if panel == 'v2' else 'w_panel.py'
+            command = ['python3', '-B', '../../stage/' + script, phase, number]
             yield tag, command, cases[start:start + chunk]
 
 
@@ -76,8 +77,9 @@ def main(phase, number):
     if kind == 'timed':
         require(os.environ['PT_PERFWAVE_FROZEN'] == prior['sha256'] and plan['forecast'] and plan['release']
                 and plan['gates_sha256'], 'missing timed release')
-    roster = read(base / ('stage/v-jobs.json' if panel == 'v' else 'stage/w-jobs.json'))
-    require(jobs_digest(roster) == plan['jobs_sha256'] and (panel == 'v' or plan['jobs_sha256'] == JOBS),
+    native = panel in ('v', 'v2')
+    roster = read(base / ('stage/v-jobs.json' if native else 'stage/w-jobs.json'))
+    require(jobs_digest(roster) == plan['jobs_sha256'] and (native or plan['jobs_sha256'] == JOBS),
             'changed job list')
     indexed = {job['id']: job for job in roster}
     require(list(indexed) == plan['cases'], 'W case order')
@@ -101,8 +103,9 @@ def main(phase, number):
     Path(phase).mkdir()
     with TemporaryDirectory(dir=base) as directory:
         work = Path(directory)
-        (work / 'pt9events').symlink_to(base / 'variant/pt9events' if panel == 'v' else kit / 'pt9events')
-        for image in {row['image'] for row in roster if panel != 'v'}:
+        variant = 'variant2' if panel == 'v2' else 'variant'
+        (work / 'pt9events').symlink_to(base / variant / 'pt9events' if native else kit / 'pt9events')
+        for image in {row['image'] for row in roster if not native}:
             name = image + '.hsaco'
             require(plan['files']['w-images/' + name] == image, 'image not frozen')
             (work / name).symlink_to(base / 'w-images' / name)
