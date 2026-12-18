@@ -1334,3 +1334,91 @@ identical forecasts do not pass. No retuning, fitted constants, fallback
 to FP8 calibration or pruning. If approved, bind this source digest to
 the C17 admission → publication → evaluator receipt procedure with L7,
 then C19 replay after P7. L7 is not open at this checkpoint.
+
+## C41. L4–L6 held-out scores [measured; no refit]
+
+**Result.** All three preregistered GA3 tests pass. The FP8 pressure
+clock improves the scalar FP8 **forecast** on both split directions.
+The vector and integer tests establish transfer of the original split
+price, not pressure. **No S9.4 cell qualifies for enablement.** In
+particular, on GA2 in L5 and L6, the price gets over 98% of resolved
+signs right but **none of its 15 predicted gains win**. Predicting a
+slowdown well is not evidence that we can enable an edit safely.
+
+**Reproduction.** At C40 `d90d1e612ca`, on CPU with HIP masked:
+
+```sh
+for panel in L4 L5 L6; do
+  tools/cover11/cpu.sh python3 -B -m cover11.results "$panel" b05982c6137
+done
+```
+
+`tools/cover11/results.py:load,bind,comparisons,compare` validates P7
+against separate public commitments `bf4c086f209`, `a49009750c2`,
+`e184173cf31`, checks every frozen vector and identity and reproduces
+the paired 10,000-body-bootstrap scores (seeds 11004, 11005, 11006).
+First passes only; no removal of unresolved cases from rank or error.
+`graph/edits/codex-cover11-l{4,5,6}-observed.json:measured_delta` hashes
+`79be8d9d77dc…`, `b96e638926f0…`, `76f4bc7cfb6a…` (same-named ledger
+kinds without `codex-`; first publication `--write --ledger`) retain the
+pre-timing graph, each prediction, observed `100*(T/S−1)` and evidence
+digests. C31/C33/C35 files remain unchanged. The single eight-device
+750 W MI300X run was the evaluator's, not a builder remeasurement.
+`b05982c6137:notes/codex-eval11.md:E29` and `graph/eval11/l{4,5,6}-trace.json:windows,device,ledger`
+at that pin document chronology, clocks and accounting. 593 noise repeats
+separate from the 5,893 first passes; 5,806 resolved. The three suites
+took 326.35 s total with 14.13% duration-weighted zero-busy samples.
+
+Differences below are **candidate minus comparator median absolute
+log-ratio error**, with paired 95% intervals. Negative favors the
+candidate. Sign accuracy uses resolved cases only. Gain precision counts
+every negative forecast, even if unresolved. No reweighting by traffic.
+
+| Panel / mode | Method | Resolved / bodies | Error | Comparator | Difference [95%] | Spearman | Sign | Gains won |
+|---|---|---:|---:|---|---|---:|---:|---:|
+| L4 GA3 primary | Fp8 | 975/1,000 | .12083 | F0 | −.03537 [−.04489, −.02605] | .856 | 93.64% | 20/40 |
+| L4 GA2 | F2+GA3 | 979/1,000 | .23131 | Fp | −.01242 [−.01811, −.00827] | .586 | 91.11% | 5/14 |
+| L5 GA3 primary | Fp | 1,466/1,486 | .16872 | zero | −.25964 [−.28153, −.23896] | .827 | 95.84% | 9/33 |
+| L5 GA2 | F2+GA3 | 511/514 | .15573 | Fp | −.02555 [−.03701, −.01245] | .734 | 98.43% | 0/8 |
+| L6 GA3 primary | Fp | 1,385/1,401 | .19049 | zero | −.24428 [−.26984, −.21417] | .809 | 96.46% | 11/34 |
+| L6 GA2 | F2+GA3 | 490/492 | .10596 | Fp | −.02427 [−.03232, −.01528] | .748 | 98.57% | 0/7 |
+
+**D16.** On L4 GA3 Fp (= F0) − zero is −.19098 [−.20657, −.17775].
+Fp-reuse − F0 is −.02721 [−.03499, −.01890]. Fp8 − Fp-reuse is
+−.00816 [−.01378, −.00352]. The measured FNUZ curves improve over
+the existing profile, but most of the contrast against F0 already
+appears with reuse. GA2's pooled pressure improvement hides a reversal:
+
+| L4, 500 bodies each | Fp8 − F0 [95%] | Fp-reuse − F0 [95%] |
+|---|---|---|
+| GA3 add | −.02598 [−.03646, −.01663] | −.01556 [−.02340, −.00823] |
+| GA3 remove | −.04635 [−.06066, −.03045] | −.03902 [−.05518, −.02782] |
+| GA2 add | +.01986 [+.00801, +.03396] | +.00549 [+.00082, +.01580] |
+| GA2 remove | −.15022 [−.16206, −.13841] | −.09913 [−.10860, −.08980] |
+
+**E16 secondaries.** GA2 F2+GA3 − F0 equals the comparison against Fp
+in the first table. On removals the difference is exactly zero; on
+additions it is negative in all three draws. These secondary intervals
+are unadjusted. In particular, the 36 L6 removals alone do not establish
+improvement against zero: −.01510 [−.05039, +.01026].
+
+| GA2 | Additions | F2+GA3 − Fp, additions [95%] | F2+GA3 − zero, all [95%] |
+|---|---:|---|---|
+| L4 | 500 | −.04810 [−.05771, −.03182] | −.09390 [−.10648, −.08124] |
+| L5 | 464 | −.02105 [−.03406, −.01231] | −.44931 [−.50156, −.39562] |
+| L6 | 456 | −.02091 [−.02921, −.01408] | −.49546 [−.53143, −.44385] |
+
+**Physical direction.** Median **observed** T vs S slowdown in percent,
+all first passes, from `measured_delta.by_case` joined on the frozen
+`rows[case].ga,natural` (`natural=1` means add). Both directions can
+be slower: they start from *different incumbents*, never paired inverses.
+
+| Panel | GA3 add | GA3 remove | GA2 add | GA2 remove |
+|---|---:|---:|---:|---:|
+| L3 | +55.48 | +31.11 | +80.26 | +25.46 |
+| L4 | +51.82 | +35.47 | +86.05 | +29.16 |
+| L5 | +61.35 | +39.58 | +96.35 | +31.01 |
+| L6 | +59.40 | +39.51 | +87.68 | +31.67 |
+
+These are changes to protected split launches, not gains over alternate
+kernels or evidence that a different method should be picked per case.
