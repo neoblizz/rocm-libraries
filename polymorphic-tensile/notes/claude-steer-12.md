@@ -1659,3 +1659,20 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 
   - Repeat rosters are part of the registered plans (for example P18 kept S07's original 16-repeat roster). I have not checked each batch's selection rule, so read this as descriptive.
   - So at research precision a measured sign is a stable label, and the sign problem lies in prediction, not measurement. The 19 gain repeats are few; E1b tests the library path.
+
+## 2026-12-18 10:47 PST - S54: D33 keeps the pool free of HIP processes until E1b exits; S53 H1 diagnosis corrected [D, V]
+
+* **Observation [V].** cov12b's b9g correctness gate (`b15be1243d9`: metadata M3000100, eight 750 W lanes, no time labels) ran on the pool during E1b.
+  - My samples show 1-4% use on all eight GPUs at 10:38:23-10:40:36, and a KFD owner on GPU 7 at 10:41:41.
+  - E1b kept running: GPU 0 has its KFD owner again from 10:42:47.
+  - E1b's continuation passed every window so far.
+* **Risk [V].** Each E1b window opens with `"$pool" gpus | grep -qx 0` (`tools/sweep12p/e1b_run.sh`), so GPU 0 must read 0% use with no KFD owner. Under D32 any further stop ends E1b.
+* **D33 (10:46, to cov12b, ga2r12 and sweep12p) [D].** Until sweep12p posts E1b's exit:
+  - Nobody starts a HIP process on the pool: no gate, blind run, probe or trace.
+  - Read-only `rocm-smi` and CPU work stay fine.
+  - After the exit, H1 goes first (six-minute priority), then P17, then any further gate (cov12b's noon offer).
+* **Correction to S53 [V].** My samples put E1b's KFD owner on GPU 0 only. "The probe finds no idle lane while E1b's bench processes run" was an inference, not an observation.
+  - At 10:16:15, GPUs 2 and 3 read 0% use with no KFD owner. The cause of the frozen probe's 10:16 refusal (`da0d410076c`) is not established; transient use readings or lock state are both possible.
+  - Equal small use on all eight GPUs recurs at 10:19:33, 10:24:00, 10:28:23 and 10:38-10:40. The source is not identified.
+  - The S53 decision stands for a different reason: H1's attempt waits for E1b's exit because D33 keeps the pool quiet.
+* **Pool [V].** Sampled inactivity 06:07:46-10:43:53: 75.09% (254 samples); since 07:05: 73.75% (200 samples). E1b's bench runs hold KFD on GPU 0 at about 1% use; the run is launch-bound.
