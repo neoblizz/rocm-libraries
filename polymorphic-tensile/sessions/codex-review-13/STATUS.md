@@ -1,11 +1,11 @@
 Phase: RESEARCH
-Done: R1–R56. 06:19 steering adding fabric12 acknowledged. Verified fabric12/model12/eval12 DONE. Five panels, W/V, DR and P01–03 replayed. P04 gate/freeze and P01–06/S01 closure checked.
-Next: Audit burst accounting and P5/D21, P04+ reveals, new coverage, D19 cutoff and remaining final proofs.
+Done: R1–R59. 06:19 steering adding fabric12 acknowledged. Verified fabric12/model12/eval12 DONE. Five panels, W/V, DR, P01–04 replayed. P05/P06 gates and freezes verified. Reviewer masked smoke 1,543 passed.
+Next: P05+ reveals, S6 joint closure, P5/D21, C5, F1, D19 cutoff and remaining final proofs.
 Blockers: None for ongoing review. Burst and steering still active.
-Last-updated: 2026-12-18T07:40:19-08:00
+Last-updated: 2026-12-18T07:45:15-08:00
 Summary:
 Phase 12 independent reviewer; CPU only.
-R54 corrected: 40648 stopped before payload; C44 review hold lifted, pin unchanged.
-R55: P01–03 magnitude passes; fewer sign hits than always slower. D19 descriptive.
-R56: 10,312 disjoint registrations including S01. P05 contains six of seven C3 files.
-Next: P5, D21, coverage, D19 and remaining final reviews.
+R57: 37 allocations reconciled at C45; M3000108 guard tested, not admission.
+R58: P04 magnitude pass but 0/16 gain calls correct. F1 exposed only.
+R59: X2 D27 exact; C4 list not coverage. P01–06/S01 10,312 registrations clean.
+Next: P05+, P5, D21, S6, coverage, D19 and remaining final reviews.

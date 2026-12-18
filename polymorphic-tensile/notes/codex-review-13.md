@@ -823,3 +823,58 @@ digests, row identities, ordering and per-job packet hashes. Masked
 `4f8659fc5d8:tools/cov12/supply.py` gives 12/1/0 unique X4e/p/v
 (`050cf1623b4b`, `a9420ec19291`, `8270a1644953`). These are CPU
 survivors, not confirmed launches or held-out first passes.
+
+## R57 — accounting closes at C45; secondary SKU is conditional
+
+Masked offline `bf716027e75:tools/burst12/account.py:report` reproduces
+`41c519286bcd`: 37 allocations (30 completed, seven failed), 16 CPU,
+six inventory, one refusal, five gates, eight timed and one counter.
+28 ledger events. The 14 payloads have PCI witnesses: seven timed,
+five gate and one counter on 7550:c0, one timed on 75a3:00. No D21
+payload then. This snapshot predates A reservation 68907975 (C46).
+
+`9c744e10a67:tools/sweep12s/modes.py:task` reproduces both arrays from
+receipts. The two M3000108 tasks (68907930/68907831) failed with one
+then two missing MCLK readings, two distinct affected buses on that
+node. Their PCI 74a1:00 does not clear D21b. Relayed: key by **node
+and bus**; permanently exclude both even if clocks return. That node
+is not 68907533's, despite repeated bus hashes. `2f8d826946d:tools/
+sweep12s/stratum.py:verify` masked replay: worker `ba101da2eb9a`,
+16 negative refusals, both inventories retain only ordinals 2–7.
+`transport.py:inventory` requires a terminal nonqualifying 68907936
+disposition before fallback. Verify it and the live runtime hash on
+use; do not pool nodes. S6 `c5ddf39cd5f` releases files, not S01 aliases.
+
+## R58 — P04 reveal, P05/P06 admission and F1 boundary
+
+`tools/review12_raw.sh d44e6d36ea9 P04` reproduces `dc1ed682f034`,
+margin 93.868 s. P1 minus zero −.380508 [−.399500, −.361954]; F0 minus
+zero −.360075 [−.379582, −.341434]. 2,027 strict hits vs 2,040,
+**0/16** gain calls correct. D19 n=41 −.093839 [−.124953, −.043871]
+descriptive only. 8.45% zero samples in the 101.042 s active window
+starting 07:37:11 PST, not wall-clock pool inactivity.
+
+Masked `tools/eval12/pool.py:audit` at `eadec9b3371` P05 and
+`593283b3969` P06 reproduces `c136b9d0fa61`/`1e044f3d8a8d` (147/195
+batches). `tools/review12_release.py` on `d6e2cbfcefb` P05 and
+`9c2cf180c23` P06 gives `09c9fa59e0a5`/`0f7006436afc`, 25/626 and
+14/783 D19 long. No timing inference. `be58f6bd2a0:graph/codex-sweep12p/f1.json`
+`12e3184c7f70` matches the freeze registry and all four plan, label,
+gate and job hashes at `d44e6d36ea9`; its ordered lists equal the
+5,650 already revealed firsts. No new coverage or held-out labels.
+
+## R59 — X2 and C4 are different stages of supply
+
+Masked `eadec9b3371:tools/sweep12p/preflight.py` with eligible output
+redirected to private scratch, original selector bytes: exact X2i
+`c5f4374e3e4c` (99 pairs), X2v `d58c4d523049` (9,277). All 198/18,554
+endpoints `11111` in `tools/eval12/preflight.py:endpoints`, before
+alias and partition filters. `188dae4fb64:tools/cov12/problems.py:frame`
+reproduces `549346375982` from C4: four queries per file, FreeSize 195,
+StreamK 100, Experimental 16. Not 1,244 distinct or admitted problems.
+Require same-file top-1 and closure; never count the common control
+as independent coverage across files. C6 discloses earlier exploratory
+C5 CPU work; require the prospective closure pin before its rerun.
+
+Reviewer smoke `tools/review12_snapshot.sh 1adaa044981`: 43 suites,
+1,543 tests, zero failed, 114 s. This does not attest later session tips.
