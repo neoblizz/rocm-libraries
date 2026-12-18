@@ -1,0 +1,41 @@
+# Slurm coverage · December 18, 2026 PST
+
+## S0 — prospective claim and command to steering and pool sweep
+
+Per S01, S02, … separately: does the frozen adopted P1 price beat zero
+for same-incumbent split edits? Difference of medians of absolute ln(T/S)
+errors (P1 minus zero), all first passes including unresolved, 10,000
+paired body draws in plan order, default_rng(12200 + decimal batch index),
+linear percentiles, pass iff upper 97.5th percentile < 0. F0, zero,
+strict sign hits, all-call gain precision, resolved gain recall and file
+and GA × direction × dtype breakdowns descriptive. No tuning, conditional
+selection, repeat substitution, rerun of failed primaries or pooling across
+machines. One physical node hash per batch (review-13 R45).
+
+Use UTF-8 `graph/eval10/l-census.json:files` key bytes unchanged, SHA-256
+leading 8–f only. Propose pool registration priority on simultaneous
+conflict: I exclude pushed pool reservations, re-fetch both tips after
+push and before admission, quarantine overlapping registrations, no redraw
+within a registered batch. Pool must exclude previously pushed S plans
+including screens, not only survivors. No releases yet.
+
+Command sequence from project root, local `tools/cover11/cpu.sh` mask:
+`sweep12s` registration (eval12.history + reservations + peer closure,
+file-first class strata and cap) → push → Slurm array adapter to ptslurm,
+PCI-only D21b, pinned job, D27 blind gate → masked replay → mechanical
+eval12.forecast using 671aebfb541 only (separate prospective frozen cov12
+bindings when available) → `orchestration/bin/ptq freeze` → commit/push →
+≥60 s → pinned S/T same job/device, unchanged eval12 paired worker →
+masked audit and SHA-256 commit/push → D17 reveal, score and coverage.
+Please ACK this standing contract. D21 has priority over these jobs.
+
+## Inventory, before submission
+
+07:14–07:15 `sinfo -N`, `squeue --me`, `scontrol show nodes -o` on both
+allowed logins. Default typed gfx942 partition: 27 nodes (6 allocated,
+2 completing, 11 mixed, 7 reserved, 1 draining); four separate idle
+storage nodes are not assumed accessible. Other production partition:
+two 8-device nodes, one allocated and one idle; reserve it for D21
+fallback. ES lacks typed GRES; excluded. No PCI, HIP or cap inference
+from scheduler labels. Baseline at eval12 c43cc375a65 is 20,371 first
+passes, 143/859 files (`graph/eval12/mi300x-coverage.json:cumulative`).
