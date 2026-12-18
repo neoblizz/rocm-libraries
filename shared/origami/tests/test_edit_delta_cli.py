@@ -70,6 +70,13 @@ class ScoreContract(unittest.TestCase):
             self.assertEqual(completed.stdout, b"")
         return completed.stdout
 
+    def score_logic(self, data):
+        source = self.document["source"]
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / source["logic_file"]).write_bytes(data)
+            source["logic_sha256"] = hashlib.sha256(data).hexdigest()
+            return json.loads(self.invoke(root=root))["scores"]
+
     def test_round_trip(self):
         first = self.invoke()
         self.assertEqual(first, self.invoke())
@@ -168,25 +175,50 @@ class ScoreContract(unittest.TestCase):
         self.invoke(expected=2)
 
     def test_inconsistent_launch_geometry(self):
-        source = self.document["source"]
-        original = (FIXTURES / source["logic_file"]).read_bytes()
-        with tempfile.TemporaryDirectory() as root:
-            for old, new in (
-                (b"NumThreads: 256", b"NumThreads: 257"),
-                (b"MIWaveGroup: [2, 2]", b"MIWaveGroup: [1, 1]"),
-                (b"WavefrontSize: 64", b"WavefrontSize: 32"),
-                (b"StreamK: 0", b"WaveSplitK: true"),
-                (b"StreamK: 0", b"CUCount: 20"),
-            ):
-                with self.subTest(new=new):
-                    data = original.replace(old, new)
-                    (Path(root) / source["logic_file"]).write_bytes(data)
-                    source["logic_sha256"] = hashlib.sha256(data).hexdigest()
-                    scores = json.loads(self.invoke(root=root))["scores"]
-                    self.assertEqual(len(scores), 4)
-                    for row in scores:
-                        self.assertEqual(row["status"], "unsupported", row)
-                        self.assertIsNone(row["base_us"])
+        original = (FIXTURES / "edit_delta.yaml").read_bytes()
+        for old, new in (
+            (b"NumThreads: 256", b"NumThreads: 257"),
+            (b"MIWaveGroup: [2, 2]", b"MIWaveGroup: [1, 1]"),
+            (b"WavefrontSize: 64", b"WavefrontSize: 32"),
+            (b"StreamK: 0", b"WaveSplitK: true"),
+            (b"StreamK: 0", b"CUCount: 20"),
+        ):
+            with self.subTest(new=new):
+                scores = self.score_logic(original.replace(old, new))
+                self.assertEqual(len(scores), 4)
+                for row in scores:
+                    self.assertEqual(row["status"], "unsupported", row)
+                    self.assertIsNone(row["base_us"])
+
+    def test_generated_kernel_name_needs_independent_identity(self):
+        original = (FIXTURES / "edit_delta.yaml").read_bytes()
+        data = original.replace(b"    KernelNameMin: fixture-kernel\n", b"")
+        for row in self.score_logic(data):
+            self.assertEqual(row["status"], "ok", row)
+            self.assertIn("No stored kernel name", row["detail"])
+        self.document["edits"] = [
+            edit("GlobalSplitU", "removal", solution_id="other"),
+            edit("GlobalSplitU", "removal", solution_name=""),
+            edit("GlobalSplitU", "removal", solution_name="other"),
+        ]
+        for row in self.score_logic(data):
+            self.assertEqual(row["status"], "unsupported", row)
+
+    def test_mixed_fp8_and_missing_loop_clocks(self):
+        data = (FIXTURES / "edit_delta.yaml").read_bytes()
+        data = data.replace(b"[32, 32, 8, 1]", b"[32, 32, 16, 1]")
+        data = data.replace(b"MathClocksUnrolledLoop: 2048", b"MathClocksUnrolledLoop: 0")
+        for pair, left, right in ((13, 11, 12), (14, 12, 11)):
+            packed = f"DataType: {pair}\n  DataTypeA: {pair}\n  DataTypeB: {pair}"
+            split = f"DataType: {left}\n  DataTypeA: {left}\n  DataTypeB: {right}\n  MacDataTypeB: {right}"
+            scores = self.score_logic(data.replace(b"DataType: 7", packed.encode(), 1))
+            self.assertEqual(
+                scores, self.score_logic(data.replace(b"DataType: 7", split.encode(), 1))
+            )
+            for row in scores:
+                self.assertEqual(row["status"], "ok", row)
+                if row["backend"] == "formocast":
+                    self.assertIn("Missing loop clocks", row["detail"])
 
     def test_bad_provenance_and_schema(self):
         self.document["source"]["logic_sha256"] = "a" * 64

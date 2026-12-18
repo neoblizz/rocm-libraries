@@ -90,8 +90,12 @@ TensileLite YAML. Edit IDs are SHA-256 of the sorted, two-space-indented
 UTF-8 edit without `id`, including the final LF. The adapter resolves
 `ExactLogic` by **position in `Solutions`**, not by potentially duplicated
 `SolutionIndex` labels. It checks the shape, names, original value and,
-when supplied, `solution_id` and `exact_index`. It supports dictionary-format
-dense grid logic and offline gfx942, gfx950 and gfx1201 profiles. Unknown
+when supplied, `solution_id` and `exact_index`. Some older files omit
+`KernelNameMin`; these require a matching stored solution UID, solution
+name and exact row. The scorer reports this in `detail` rather than
+claiming to verify a generated kernel name. It supports dictionary-format
+dense grid logic and offline gfx942, gfx950 and gfx1201 profiles. Mixed
+FP8/BF8 types are split into operand types before scoring. Unknown
 occupancy uses the host's floor of one. For YAML without assembly-derived
 loop clocks, the simulator input uses `gemm::compute_mt_compute_latency`;
 `detail` records this approximation. Unresolved automatic GSU or WGM and
