@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 
@@ -26,6 +27,10 @@ WORKER = Path(__file__).resolve().parents[1] / 'slurm_worker.py'
 def check(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def headroom(minimum=4):
+    check(shutil.disk_usage('/').free >= minimum * 2**30, 'insufficient local headroom')
 
 
 def options(device, tag):
@@ -109,6 +114,9 @@ def main(argv):
     host = os.environ.get('PT_SLURM_HOST', '')
     check(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]*', host), 'set PT_SLURM_HOST privately')
     directory = Path.home() / ROOT / args.tag
+    if args.action != 'status':
+        subprocess.run(['df', '-B1G', '--output=avail', '/'], check=True)
+        headroom()
     if args.action == 'submit':
         script = submit(args, command)
         directory.mkdir(parents=True)
@@ -130,8 +138,18 @@ def main(argv):
             return 0
         check(result.startswith('exit '), 'job has not finished')
         target = directory / 'out'
-        subprocess.run(['rsync', '-a', '-e', shlex.join(SSH), '--', f'{host}:{ROOT / args.tag}/',
-                        str(target) + '/'], check=True, stdout=log, stderr=log)
+        transfer = ['rsync', '-a', '-e', shlex.join(SSH), '--', f'{host}:{ROOT / args.tag}/', str(target) + '/']
+        with subprocess.Popen(transfer, stdout=log, stderr=log) as process:
+            while process.poll() is None:
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    try:
+                        headroom(1)
+                    except ValueError:
+                        process.terminate()
+                        raise
+            check(process.returncode == 0, 'failed receipt transfer')
         check(all((target / name).read_text().strip() == job for name in ('id', 'started')) and
               result == 'exit ' + (target / 'result').read_text().strip(), 'wrong job receipt')
         return int(result.split()[1])

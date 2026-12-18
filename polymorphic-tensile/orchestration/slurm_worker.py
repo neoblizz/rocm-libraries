@@ -24,10 +24,16 @@ def probe(name, *command):
     return result.stdout.decode(errors='replace') if not result.returncode else ''
 
 
-def idle(use, pids):
+def idle(use, pids, allocated):
     loads = re.findall(r'GPU\[(\d+)\]\s*:\s*GPU use \(%\):\s*(\d+)', use)
-    return bool(loads and len(dict(loads)) == len(loads) and all(load == '0' for _, load in loads)
-                and 'No KFD PIDs currently running' in pids and 'DRM device(s)' not in pids)
+    if not loads or len(dict(loads)) != len(loads) or set(dict(loads)) != set(allocated.split(',')):
+        return False
+    if any(load != '0' for _, load in loads) or re.search('error|failed|unable|denied', pids, re.I):
+        return False
+    owners = [line.strip() for line in pids.splitlines() if re.search(r'\bPID\s+\d|DRM device', line)]
+    if 'No KFD PIDs currently running' in pids:
+        return not owners
+    return bool(owners) and all(re.fullmatch(r'PID \d+ is using 0 DRM device\(s\)', line) for line in owners)
 
 
 def devices(info, smi, partitions):
@@ -58,7 +64,7 @@ def inventory(device):
     use = probe('use', 'rocm-smi', '--showuse')
     pids = probe('pids', 'rocm-smi', '--showpidgpus')
     version = Path(os.environ['ROCM_PATH']) / '.info/version'
-    record = dict(id=os.environ['SLURM_JOB_ID'], device=device, idle=idle(use, pids),
+    record = dict(id=os.environ['SLURM_JOB_ID'], device=device, idle=idle(use, pids, os.environ['SLURM_JOB_GPUS']),
                   gpus=os.environ.get('SLURM_JOB_GPUS'), rocm=version.read_text().strip() if version.exists() else None)
     probe('tools', 'bash', '-c', '''for tool in hipcc cmake ninja g++ python3 pip patch ld.lld; do
         command -v "$tool" && "$tool" --version | head -2; done
@@ -68,6 +74,8 @@ def inventory(device):
                                 probe('cards', 'rocm-smi', '--showproductname', '--showmaxpower', '-c'),
                                 probe('mode', 'rocm-smi', '--showcomputepartition', '--showmemorypartition'))
         record.update(agents=agents, cards=cards)
+        probe('bus', 'rocm-smi', '--showbus')
+        probe('driver', 'rocm-smi', '--showdriverversion')
         expected = 'gfx1201' if device == 'gfx1201' else 'gfx942'
         record['matches'] = bool(agents and all(agent['arch'] == expected and agent['cu'] and
                                  (device == 'gfx1201' or device.upper() in (agent['product'] or '').upper())

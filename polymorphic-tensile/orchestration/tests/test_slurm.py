@@ -61,10 +61,15 @@ def test_refusals(monkeypatch):
 def test_idle():
     use = 'GPU[0] : GPU use (%): 0\n'
     empty = 'No KFD PIDs currently running'
-    assert WORKER['idle'](use, empty)
+    assert WORKER['idle'](use, empty, '0')
+    none = 'PID 30 is using 0 DRM device(s)'
+    assert WORKER['idle'](use, none, '0')
+    assert not WORKER['idle'](use, none + '\nPID 23 is using 1 DRM device(s): 0', '0')
+    assert not WORKER['idle'](use, none + '\nUnable to get PID 32', '0')
+    assert not WORKER['idle'](use, empty, '0,1')
     for loads, pids in [(use, ''), (use, 'PID 5 is using 1 DRM device(s): 0'), ('', empty),
                         (use * 2, empty), (use + 'GPU[1] : GPU use (%): 1', empty)]:
-        assert not WORKER['idle'](loads, pids)
+        assert not WORKER['idle'](loads, pids, '0')
 
 
 def test_independent_device_views():

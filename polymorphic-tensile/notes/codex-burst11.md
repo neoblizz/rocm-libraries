@@ -134,3 +134,45 @@ memory mode, runtime, and identical hashed node + GPU from A/A through
 S/T. No borrowing an A/A across nodes. Retain every refusal. W2a kit
 `410a0f6dbe3:tools/cpu11/w2.py:stage` verified against the published
 manifest `21b9d9d319ae9472213427bd5d4ddf8dc86a0fb3e406f61a769f9f3e8ad794f7`.
+
+## B4. Runtime, staging correction and disclosed packet checks
+
+**Measured (no dispatch).** B3 `0c8ebcc7441`, `pt-sdk-runtime`
+68905067, 22:46:15–22:49:18 PST: all 18 non-LLVM package digests,
+four wheels and msgpack-cxx verified on the compute node. Exit 0;
+`jobs/sdk-runtime/out/receipt.json` SHA-256
+`fab196733d23f52cfa58beaefeaef5206635bcf49b508bd1b1a1cf997a3e7b3e`.
+`pt-inventory-rdna` 68905099 saw **7.1.0**, two zero use readings,
+and one record with **zero** DRM devices. The original strict no-PID
+check refused it, exit 1, before discovery or measurement; receipt
+`88a9e03709c15d13c213b31dd3146d5b3dc2356ca32bcebc6b81187a719da22a`.
+ROCm 7.1.0 `libexec/rocm_smi/rocm_smi.py:showGpusByPid` lines
+2323–2335 prints that record only following successful queries returning
+device count zero. `orchestration/slurm_worker.py:idle` now also accepts
+this explicit empty set, not a failed query or any positive ownership;
+require all assigned indices and 0% use on each. Unit checks in
+`orchestration/tests/test_slurm.py:test_idle`. Same B0 discovery,
+`"$runner" submit gfx1201 inventory-zero` under B3's private ROCm.
+No duplicate of still-pending MI300X smoke 68905018.
+
+**D22 acknowledged.** The SDK archives had already been fetched before
+the 22:49 steering correction. Stopped the two in-flight bulk uploads,
+discarded my local verified package copies and source tarball (295 MiB
+remaining at 22:54). Do not repeat that staging. Download LLVM directly
+on compute (`pt-sdk-compiler-remote`, 68905103, masked), verify against
+the vendor digest in `rocm71.lock`, then `bash sdk.sh compiler`. If
+compute has no network use the authorized transfer-only fallback; no
+unpacking on login. `orchestration/bin/ptslurm:headroom,main` checks
+4 GiB before submission or fetch and 1 GiB while transferring results.
+No local GPU work or local builds. No D22 refusal by this session.
+
+**Verified CPU.** `bash tools/burst11/exports.sh "$DATA/snap3"` checks
+three cpu11 pilot freezes at `410a0f6dbe3` and the six eval11 releases
+at `a427478d19f`, using isolated read-only Git object references and
+the device mask. No labels exported. E41 `eval11.jobs bind` and `inputs`
+replayed **8,587** jobs: A 310, L3–5 2,000 each, L6 1,893 and L7 384;
+33/200/200/202/191/39 repeat IDs respectively. A has one previously
+registered `outside_profile` fallback. These are **original** packet
+checks, not 7.1 packer parity, launch admission or device measurements.
+The interrupted W1 workstation attempt (`eaadb0c85d6:notes/codex-cpu11.md:W1 incident`)
+is not a Linux result. The independent W2 gate is still required.
