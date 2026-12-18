@@ -540,3 +540,21 @@ finisher. Election, bounded poll and output checks apply independently
 to every ticket. Other estimands, table support, repetitions, commands
 and scope in M9 unchanged. This is a source-derived change **before**
 calibration; it does not imply that a HIP primitive has identical ISA.
+
+## M11. Independent wave-work plan sealed; no timing yet
+
+`graph/model12/work-probe.json` (`6679faa171b0…`) pins the M9/M10
+estimator, schedule, binary and instruction evidence. `graph/edits/codex-model12-work-probe.json:predicted_delta`
+records the A→B predictions. `tools/model12/workpool.sh build` reused
+the M5 `nogpu` compiler route; `tools/model12/work_probe.py:isa` checked
+all nine programs for two local timestamps, broadcast, visibility,
+one atomic subtract site, D width, g−1 adds, and zero spills. Fixed2
+has separate poll-load sites; do not count these as plane reads.
+`tools/model12/work_probe.cpp:work,verify,main` check **every** launch,
+including warmups, every ticket and the skipped-plane poison. The primitive
+uses agent-scope atomics and a wrap-equivalent power-of-two election test,
+not the product's exact scalar instruction. The increment estimates a work
+effect; it is not a lower bound or a direct measurement of its applicability
+to generated kernels. `tools/model12/cpu.sh test` passed 46 tests. Await
+M9/M10 steering ACK **for timing only**; continue CPU work and P4 verification.
+One chunk planned, lanes 0,1. No subsequent model12 GPU work queued.

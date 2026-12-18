@@ -1,0 +1,43 @@
+{
+  "deployment": false,
+  "edges": [
+    "perf:REDUCTION_TRAFFIC->WAVE_WORK",
+    "perf:WAVE_WORK->TIME"
+  ],
+  "evidence": [
+    "notes/codex-model12.md:M9,M10",
+    "tools/model12/work_probe.cpp:work"
+  ],
+  "measured_delta": null,
+  "mode": "wave-work",
+  "nodes": [
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "WAVE_WORK",
+    "TIME"
+  ],
+  "ops": [
+    "Replace all-plane stores by wave-indexed MBSK handoff and terminal read/add/D for fixed g"
+  ],
+  "plan": "graph/model12/work-probe.json",
+  "plan_sha256": "6679faa171b0cd6169dc49046865a229092867cf3e5d312c6032137be86c7b6f",
+  "predicted_delta": {
+    "path": "A\u2192B: ticket plus terminal reduction; streaming reference 100*((8*h+D)/(4*g)-1), h=1 if fixed else g. Not an admission gate.",
+    "streaming_limit_pct_by_g_and_D": {
+      "2-1": 12.5,
+      "2-2": 25.0,
+      "2-4": 50.0,
+      "4-1": 106.25,
+      "4-2": 112.5,
+      "4-4": 125.0,
+      "8-1": 103.125,
+      "8-2": 106.25,
+      "8-4": 112.5
+    }
+  },
+  "regime": "Independent method-0 analogue, 1 sparse round. No GEMM objects or evaluation clocks.",
+  "schema": "model12/work-probe/1",
+  "structural_changes": []
+}
