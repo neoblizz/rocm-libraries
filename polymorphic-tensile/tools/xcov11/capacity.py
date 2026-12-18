@@ -4,7 +4,9 @@
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from unittest.mock import patch
 
+from cover11 import proof
 from graph_origami.evidence import require, sha
 from perfwave9.panel import compact, save
 from xcov11 import census, inventory, releases
@@ -32,9 +34,11 @@ def scan(job):
                 seen.add(row['code'])
         counts[reason] += 1
     require(sum(counts.values()) == len(choices) and counts['eligible'] == sum(eligible.values()), 'incomplete scan')
+    with patch.object(proof, 'inventory', inventory):
+        specimens = {row['id']: 'GA' + str(row['ga']) for row, _ in proof.specimen(choices, items, blocked)}
     return name, dict(**header, index=sha((inventory.CACHE / name / (prefix + '.mpk')).read_bytes()),
                       schedule_keys=sum(not schedules[index] for _, index in choices), eligible=counts['eligible'],
-                      eligible_codes=len(seen), eligible_by_ga=eligible, by_first_reason=counts)
+                      eligible_codes=len(seen), eligible_by_ga=eligible, by_first_reason=counts, specimens=specimens)
 
 
 def check(report, names):
@@ -43,8 +47,10 @@ def check(report, names):
     for name, table in report['tables'].items():
         require(table['eligible'] == table['by_first_reason'].get('eligible', 0) == sum(table['eligible_by_ga'].values())
                 and sum(table['by_first_reason'].values()) == table['keys'] and table['eligible'] <= table['schedule_keys']
-                <= table['keys'] and bool(table['eligible_codes']) == bool(table['eligible']), 'supply drift: ' + name)
-    return {name for name, table in report['tables'].items() if not table['eligible']}
+                <= table['keys'] and bool(table['eligible_codes']) == bool(table['eligible'])
+                and set(table['specimens'].values()) <= table['eligible_by_ga'].keys(), 'supply drift: ' + name)
+    return {name: 'no_bounded_specimen' if table['eligible'] else 'no_legal_split'
+            for name, table in report['tables'].items() if not table['specimens']}
 
 
 def main():
@@ -60,13 +66,14 @@ def main():
         for name, result in pool.map(scan, inventory.tables(args.only or sorted(names))):
             require(name not in tables, 'multiple X3s tables in one release')
             tables[name] = result
-            print(name, result['schedule_keys'], result['eligible_by_ga'], result['by_first_reason'], flush=True)
+            print(name, result['schedule_keys'], result['eligible_by_ga'], result['by_first_reason'],
+                  'proofs', result['specimens'], flush=True)
     if not args.only:
         report = dict(schema='xcov11/supply/1', source=sha((census.OUT / 'source.json').read_bytes()), tables=tables,
                       units='GridBased exact keys after schedule and shape guards; before exposure. Not a held-out panel.')
         empty = check(report, names)
         save(OUTPUT, compact(report), args.write)
-        print(sha(OUTPUT.read_bytes()), 'no eligible split:', sorted(empty))
+        print(sha(OUTPUT.read_bytes()), 'untested:', empty)
 
 
 if __name__ == '__main__':

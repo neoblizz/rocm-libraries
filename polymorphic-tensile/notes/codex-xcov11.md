@@ -358,3 +358,37 @@ separate post-P7 reader, not imported by either forecast or admission.
 chunks): 11,215, 11,215, 0 and 88,947 eligible keys respectively **before**
 exclusions, GA3 only. First vector specimen 32×32×256 does not intersect
 L8. No timing and no new pool dispatch here.
+
+## X10. Scalar and vector FNUZ → BF16 exposed jobs [before dispatch]
+
+**To eval11:** include `graph/xcov11/x3sb-plan.json` in new draws
+until X3s has a complete exclusion ledger. `tools/xcov11/proof.py:check_open`
+at E48 `7617654cea8` gives no UID, symbol, padded body, code or problem
+hit on L8. This is **not** an L9 request. E48 acknowledged: no L8
+price on the partial gate; reserve GPUs 4–5 for the complete blind retry.
+Masked reserialization and helper check against `c86158c113a` match
+all 5,567 packets (SHA-256 `2bf89e0028be008ed7ebc1d04b6783f5fd12a120f8a0aee783a850fc1779147f`)
+and all ST commands. No access to labels.
+
+**X3sb.** X1 plan and jobs commands at `a02a2c13b0e` substituting
+`x3sb --only PackAFRVectorFull PackAFRScalarFull` for planning,
+`tools/xcov11/pool.sh pack abi3s x3sb`, then masked `python3 -B -m
+xcov11.exposed x3sb --write`. Both tables: 1,472 entries, 1,453 through
+the schedule check, 294,310 keys. TN packed A 32×32×256, GA3 1→2.
+Four packets agree (`ab804d0e2cd7b803acefd26368a381715728fc3e6727071d28e2dba167632313`).
+`graph/xcov11/x3sb-jobs.json` SHA-256
+`8268dac875ae07cecb03a4e55a0aa7b48b3dcec219f6ea321b7f04764143a08c`;
+prospective prices `graph/edits/codex-xcov11-x3sb.json:predicted_delta`.
+After this push, on free, locked GPUs 6–7 only: `tools/xcov11/pool.sh
+run abi3s x3sb x3sbcheck` then `fetch abi3s x3sb x3sbcheck`. Require
+16 checks across both initializations; no timing or retries for speed.
+
+**Source-only precheck.** In all five packed-B GridBased tables
+the only key with both packed dimensions aligned is 128³ and its
+incumbent DepthU is 128. `graph/xcov11/source.json:classes.x3s.files`
+identifies each source; resolve `DefaultSolution | Solutions[index]`
+as in `tools/split8/screen.py:exact_keys`. None can pass the frozen
+depth guard. Still serialize them and separate no legal key from no
+bounded specimen (`tools/xcov11/capacity.py:scan,check`); e.g. the
+smallest potentially legal packed-A half → Float key is 37984×1×2048,
+outside `tools/cover11/proof.py:specimen`. No substitute or relaxation.

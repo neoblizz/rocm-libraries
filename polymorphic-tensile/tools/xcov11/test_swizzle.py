@@ -4,8 +4,8 @@ from copy import deepcopy
 
 import pytest
 
-from graph_origami.evidence import parse
-from xcov11 import census, proof, wire
+from graph_origami.evidence import parse, sha
+from xcov11 import capacity, census, proof, wire
 from xcov11.inventory import dense_grid
 from xcov11.swizzle import offset
 
@@ -70,3 +70,18 @@ def test_exposed_proofs_cannot_hit_open_panel(field):
     proof.no_hits([row], [other])
     with pytest.raises(ValueError, match=field):
         proof.no_hits([row], [other | {field: row[field]}])
+
+
+def test_empty_and_unwitnessed_tables_are_distinct():
+    empty = dict(keys=5, schedule_keys=5, eligible=0, eligible_codes=0, eligible_by_ga={},
+                 by_first_reason=dict(swizzle_padding=4, exact_pattern_or_split_depth=1), specimens={})
+    wide = dict(keys=5, schedule_keys=5, eligible=5, eligible_codes=2, eligible_by_ga=dict(GA2=5),
+                by_first_reason=dict(eligible=5), specimens={})
+    tables = dict(empty=empty, wide=wide, ready=dict(wide, specimens=dict(test='GA2')))
+    report = dict(schema='xcov11/supply/1', source=sha((census.OUT / 'source.json').read_bytes()), tables=tables)
+    assert capacity.check(report, set(tables)) == dict(empty='no_legal_split', wide='no_bounded_specimen')
+    with pytest.raises(ValueError, match='incomplete'):
+        capacity.check(report, {'ready'})
+    empty['specimens'] = dict(forged='GA2')
+    with pytest.raises(ValueError, match='supply'):
+        capacity.check(report, set(tables))
