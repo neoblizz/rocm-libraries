@@ -52,14 +52,15 @@ Done:
 - B48: R129 W2 confirmed. All 21 ledgered jobs matched accounting and private proofs. Max allocation 160 s; queue median 4 s, max 1,733 s. History precheck clean at d8e51062dae.
 - B49: R142 verified B48. Reconciled all 53 submission IDs; only 68905992 open at 03:38 PST. No D21 payload.
 - B50: D21c 68905992 cancelled PENDING at the 04:00 stop. Both accounting rows show no start; no D21 panel job. All 53 IDs closed and graph updated. Acknowledge 04:01 heartbeat; merge 982f77d61bf next.
+- B51: R160 verified D21c closure. Merged 982f77d61bf at cbc39abf81b; 140 seals, 1,813 entries, B48 unchanged. All 20 runner seals and 21 private receipts matched. 1,497 smoke tests in 42 suites and 34 targeted tests passed. Ruff and diff checks clean.
 
 Next:
-- Verify the final graph, gate, base and history. Publish the final status.
+- Record finalize-history.sh and publish the final status.
 
 Blockers:
 - None open. D21c stopped for capacity, MI325X inventory failed and W2 groups were refused as evidence. GF terminal per D23.
 
-Last-updated: 2026-12-18T04:03:30-08:00
+Last-updated: 2026-12-18T04:08:35-08:00
 
 Summary:
 D21c not run: no MI300X capacity within phase 11. Cancelled 68905992 pending. All jobs closed.

@@ -1623,3 +1623,24 @@ This stop is about the D21c window, not an assertion of no hardware:
 B30 recorded an earlier refused MI300X inventory. B38 remains the only
 MI325X attempt. **All 53 IDs closed**: 31 exit 0, 17 exit 1, two
 failed startups and three cancellations. No workload left in the queue.
+
+## B51. Final integration and validation
+
+**Review.** `3b584e20517:notes/codex-review-12.md:R160` independently
+matched both accounting receipts and B50. The two entries describe one
+unallocated request. No second-machine performance claim.
+
+**Verified, December 18, 2026.** `cbc39abf81b` merged the 04:01
+heartbeat base `982f77d61bf` without rebasing. Verified equal overlapping
+freezes and the multiset union of both ledgers minus their common base:
+140 registered files, 1,813 entries. B48's 42-line checksum is unchanged.
+Rechecked all 20 runner files with `orchestration/bin/ptq check-frozen`,
+all 21 command receipts with `tools/burst11/receipts.py:checked_job`,
+both graph edit references and the B50 stop digest. No labels used.
+
+On the workstation with the GPU masked, `orchestration/bin/ptgate smoke`
+passed **1,497 tests in 42 suites**, zero failures, 04:05:27–04:07:36
+PST. Targeted `PYTHONPATH=tools python3 -B -m pytest -q -p no:cacheprovider
+tools/burst11 orchestration/tests/test_slurm.py`: **34 passed**.
+`ruff check tools/burst11 orchestration/{bin/ptslurm,slurm_worker.py,tests/test_slurm.py}`
+and `git diff --check` clean. These checks are not performance evidence.
