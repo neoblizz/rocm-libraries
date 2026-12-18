@@ -1,5 +1,13 @@
 # Phase 10(c): does exposing lower-level traffic improve held-out deltas?
 
+**No demonstrated improvement over zero.** On 240 fresh active gfx1201 bodies the serial-L2 edit moved
+143 strict-USO predictions. Median absolute log error fell from .015069 to .014692, but the paired 95%
+interval for the difference was [−.002091, +.001807]. None of the 55 predicted gains was a resolved win.
+No edit passes S9.4. Leave the composition opt-in and the recovery patterns unpromoted. The separate
+gfx1260 CPU checks identified structural exceptions, not a price or a hardware result.
+See the [measured graph edit](../graph/edits/codex-gfx1201-10-measured.json),
+[scores](../graph/gfx1201-10/scores.json) and [structural record](../graph/edits/codex-gfx1201-10-gfx1260.json).
+
 Paths are relative to `polymorphic-tensile/` unless they start with `projects/`, `bindings/` or `shared/`.
 `D` is a decision or prespecified test, `V` verified code or file evidence, `M` a measurement, `H` a hypothesis.
 `G` below denotes `graph/gfx1201-10/`, `T` denotes `tools/gfx1201_10/`.

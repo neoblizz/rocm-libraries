@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done
 - Reviewed S9, prior harnesses, branch guidance and handoffs. Base smoke: 751 tests, 0 failed.
@@ -10,17 +10,20 @@ Done
 - Release 9c353c5bb32 pushed 16:36:45 PST, timing started 16:37. First 120 sealed and independently re-decoded. 16 targeted tests passed, including small signs, S9.4, abstention, bootstrap and ISA windows.
 - CPU-only: emitted grouped and fp64, two scheduler-4 rejections. Current host built with device generation OFF. Found partial-K and batch-driver mismatches; do not transfer these paths.
 - R10 acknowledged. The worker sealed r216..r223 and stopped on the steering change. Replayed 224 sealed primaries across 19 logged chunks. Report lock_s as monotonic only, not wall time or GPU utilization; document clock divergence.
+- Completed 264 primaries at 16:56:31 PST, then 92 replicas by 17:03:05. Replayed 356/356 receipts, all 31 timed postchecks empty and logged. R10: wall spans exceeded monotonic lock spans in 9/31 chunks; no utilization inference.
+- Reproduced the frozen release, scores and measured record; 18 targeted tests passed. Primary difference −.000378, paired 95% [−.002091, +.001807], fails. 12/22 signs, rho .124, 0/55 resolved gains; no S9.4 candidates. Of 21 losses, 15 within between-run floor, 18 within combined floor after the proposed edit.
+- Track 2 at 348a018da33: CPU-only ISA 12.6.0 with borrowed capabilities plus mock host solve; refuse unsupported schedule, partial K, unequal masks, batch drivers, missing column clamp or reducer guarantees. No target pricing. Both tracks ledgered. Smoke 769 passed (31 suites).
 
 Next
-- Resume at r224 in run356.log under the same release. Finish 264 primaries, then 92 replicas, score once. Finish host solve-path assertions, ISA report, tests, graph edits and smoke.
+- Complete the per-edit evidence, reproduction and model handoff notes, cross-check arithmetic and CPU closure, then verify smoke and finalize history. Do not rerun the timed panel.
 
 Blockers
 - None identified.
 
-Last-updated: 2026-12-17T16:54:23-08:00
+Last-updated: 2026-12-17T17:07:41-08:00
 
 Summary:
-Release SHA-256 d0ac946c7dd3c35622324582206e5cc52ab0354bff68f57889a1ca53b7ae3e6e.
-264/264 pilots; 224/264 primaries sealed, 92 replicas after barrier.
-143 nonzero strict/on forecasts (55 gains), stock and old traffic flat.
-S1/S2/R4: postcheck required on restart AND scoring. R10: keep clocks separate.
+Released 9c353c5bb32; 264 primaries + 92 replicas passed (S1/S2/R4/R10).
+No primary win: .014692 vs .015069 zero, 95% gap includes 0. No S9.4 edit.
+15/21 proposed recoveries inside between-run floor; not two-axis qualification.
+gfx1260 structural only, no enablement. Finish documentation and history checks.

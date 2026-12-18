@@ -23,6 +23,23 @@ SCORES = OUT / 'scores.json'
 METHODS = ('zero', 'stock', 'traffic', 'serial_l2')
 
 
+def process_clocks(chunks, attempts):
+    windows = defaultdict(list)
+    for attempt in attempts:
+        windows[attempt['chunk']].append(attempt)
+    spans = []
+    for meta in chunks:
+        rows = windows[meta['chunk']]
+        wall = rows[-1]['t0'] + rows[-1]['dt'] - rows[0]['t0']
+        spans.append(dict(chunk=meta['chunk'], first=meta['first'], last=meta['last'],
+                          wall_receipts_s=round(wall, 6), monotonic_lock_s=meta['lock_s']))
+    elapsed = attempts[-1]['t0'] + attempts[-1]['dt'] - attempts[0]['t0']
+    return dict(lock_s_clock='time.monotonic; not wall time or GPU busy time',
+                wall_clock='time.time from first t0 to last t0+dt; not an event clock',
+                wall_elapsed_s=round(elapsed, 6), spans=spans,
+                longer_wall_spans=sum(row['wall_receipts_s'] > row['monotonic_lock_s'] for row in spans))
+
+
 def between_runs(primaries, replicas):
     gaps = defaultdict(list)
     for key, primary in primaries.items():
@@ -179,6 +196,7 @@ def results():
     checks, _ = gates(items, attempts)
     primary_checks, packed = gates(items, attempts[:len(items)])
     summary.update(device=device, protocol=parse(PROTOCOL.read_bytes()), chunks=len(chunks),
+                   process_clocks=process_clocks(chunks, attempts),
                    lock_s=sum(meta['lock_s'] for meta in chunks), max_lock_s=max(meta['lock_s'] for meta in chunks),
                    statuses=Counter(entry['status'] for entry in attempts), runs=Counter(entry['run'] for entry in attempts),
                    receipts=sha(RECEIPTS.read_bytes()), prices=sha(PRICES.read_bytes()), release=sha(RELEASE.read_bytes()),

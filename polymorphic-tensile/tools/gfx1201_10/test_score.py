@@ -4,7 +4,7 @@
 import math
 import unittest
 
-from gfx1201_10.score import PRIMARY, between_runs, bootstrap, classify, gains, recover
+from gfx1201_10.score import PRIMARY, between_runs, bootstrap, classify, gains, process_clocks, recover
 
 
 def raw(value, floor=0.005):
@@ -12,6 +12,14 @@ def raw(value, floor=0.005):
 
 
 class Resolution(unittest.TestCase):
+    def test_process_accounting_keeps_clocks_separate(self):
+        chunks = [dict(chunk='one', first='first', last='next', lock_s=6.0),
+                  dict(chunk='two', first='last', last='last', lock_s=11.0)]
+        rows = [dict(chunk='one', t0=2, dt=3), dict(chunk='one', t0=8, dt=1), dict(chunk='two', t0=11, dt=2)]
+        clocks = process_clocks(chunks, rows)
+        self.assertEqual([row['wall_receipts_s'] for row in clocks['spans']], [7, 2])
+        self.assertEqual((clocks['longer_wall_spans'], clocks['wall_elapsed_s']), (1, 11))
+
     def test_floor_uses_only_paired_active_bodies(self):
         def row(value, cohort='active'):
             return dict(cohort=cohort, deltas={PRIMARY: raw(value)})
