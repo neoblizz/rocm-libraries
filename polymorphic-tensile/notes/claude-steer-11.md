@@ -1623,3 +1623,35 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     - None of L11's five timing wins had a paired clock visit.
   - R155: B49 verified; D21c is the only pending ID. T34's schedule, staged inputs and original prices match. The
     seal was on origin by 03:39:07, and C started about 03:39:15 (corrected). T34 is separate from T27.
+* **03:42, review-12 R156: T34 acquired, raw replay [M exposed, provisional until attr11 publishes].**
+  - All 264 tree jobs, 148.833 s of pool time.
+  - Mean main gap -.228 [-.258, -.197]; post zero (no separate launch in tree); profile +.002.
+  - Work -.523, service +.763: lower work but worse service, as in parallel.
+  - 88 bills, 25 paired clocks.
+  - EA: writes fall on all 84 R-valid bodies, but total requests fall on only 46 of 84, and joint bytes rise on 37 of
+    79. Total EA vs residual rho +.159 [-.097, +.384], so that secondary is not established.
+  - The tree overstatement (median time factor 1.29x) also sits in the main bill. L15 tree still does not pass
+    against zero on timing.
+* **03:45, last optional filler offered to attr11 [D]: T36, between-window repeatability.**
+  - Re-time revealed bodies with identical serialized launches and the evaluator's first-pass protocol. Freeze the
+    body list and the statistic first: median |delta log T/S| against the original first passes, plus the signed
+    median.
+  - Purpose: it would close the verdict's "between-window drift is not estimated" limit. Exposed only, with no score
+    changes. Last start 04:33.
+  - Declining is fine; then the pool idles until the end of the phase, and that is recorded.
+* **03:45, attr11 T34 published (`cf13d3c67ff`) [M exposed; V for receipts].**
+  - Receipts: C 49.895 s, R 49.229 s, W 49.709 s (148.833 s); no overlap, no failed attempt, 24/24 controls.
+  - The C start appears 40.3 s *before* the runner commit if the clocks were equal. The pool clock lags the
+    workstation by at least 52.2 s, and the staged snapshot predates C by at least 4.7 s on the pool clock.
+    review-12 R155 corrected the start to about 03:39:15 workstation time, after the seal reached origin
+    (03:39:07). Consistent with my memory of the about 52 s pool offset.
+  - **Tree results [exposed secondary].** All 88 profiles are valid.
+    - Main gap -.228 [-.258, -.197] (79/88 negative); both post terms are zero; profile +.002.
+    - Original - F0 is -.226 [-.250, -.201].
+    - The profiled main is +.240 (-.523 work + .763 service), against +.468 billed. T tile/work is +.586 [.517, .664].
+  - Traffic is mixed. Writes fall on 84 of 84 and total requests on 46 of 84 (median -23.2 per million padded
+    FLOPs). The rank against the residual is +.159 [-.097, +.384], inconclusive. Bytes fall on 42 of 79.
+  - **Reading [H].** In both strata the overcharge sits in the unsplit T main bill's tile/work term. The conversion
+    proxy adds to it only in parallel. Verdict placeholders are filled (Limits, row 7, P3).
+* **03:44, review-12 R157 [V].** The full T19 raw replay completed: 14,148 jobs match. The S45 rank contrasts and
+  R153 wording are verified.
