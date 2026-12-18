@@ -920,3 +920,14 @@ bind the F binaries, four exact releases and helper symbols. For L,
 in `l-src/inputs` next to the probe; no write to prior release directories.
 CPU replay reproduced the L draw, screening counts, packer input and
 each E/F/G job digest; 96 tests passed, Ruff clean.
+
+## E26. L blind admission [correctness only]
+
+`509a341a3b5`, E3 procedure with `--panel L`, private `l-blind1`.
+All eight locked MI300X gfx942, M3000100, 304 CUs, cap 750 W, HIP
+runtime/driver 70226015; clocks `graph/eval10/l-gate.json:run.before,after`.
+**1,000/1,000** live incumbent identities, 2,000 strict arms, 8,000
+successful pattern checks, all workers exited 0. No replacements, refusals,
+timed slots or labels. E3 numerical limitations apply. Admission SHA-256
+`05bd71e2dbfa25a1b43c63ba86f8a9a3b0f70e07f540a258254046652b56cc0b`.
+This is not a release. Require the builder's separate origin freeze.
