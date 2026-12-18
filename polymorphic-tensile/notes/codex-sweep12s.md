@@ -380,3 +380,11 @@ tips as S14's last recheck. 1,200 components and no hits, digest
 `02b6475f3c5:graph/codex-cov12b/b1ab-plan.json` stays excluded
 even on failure. Reclose under lock against the latest plans before
 timing. No blind key claim based on an exposed control.
+
+## S17 — S04 forecast and Equality handoff
+
+S04 prices `9ae522824584…` after all 1,200 blind admissions. 08:42
+steering acknowledged: **S05 is reserved for the 12 Slurm X3 Equality
+pairs** at `a84d2f33630`, subject to D18 and live checks. No X1 padding.
+The earlier masked X1 preview was never registered; 882 selected from
+1,101 fresh leads in 33 files, not an exhaustion or timing claim.
