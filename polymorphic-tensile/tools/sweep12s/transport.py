@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Usage: masked python3 -B -m sweep12s.transport S01 gate s12-inv02/0 [--write|--submit|--fetch]."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import time
+
+from eval12 import preflight
+from graph_origami.evidence import ROOT, git, parse, require, sha, verified
+from perfwave9.panel import compact, save
+from sweep12s.register import DATA, OUT, OWN, path, register
+
+
+BURST = 'ca78567dc7e32cc18adfebddea97aa3963fbe940'
+REMOTE = 'pt-data/codex-sweep12s'
+STASH = DATA.parent / 'codex-burst12/d21/stash'
+PTQ = ROOT / 'orchestration/bin/ptq'
+SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15']
+DEADLINE = '2026-12-18T15:30:00-08:00'
+
+
+def source(name):
+    return subprocess.check_output(['git', 'show', f'{BURST}:polymorphic-tensile/{name}'], cwd=ROOT)
+
+
+def stage(group):
+    require(Path('/dev/null').samefile('/dev/dxg'), 'mask dxg')
+    folder = DATA / 'stage' / group
+    folder.mkdir(parents=True, exist_ok=True)
+    frame = parse(verified(path(group, 'plan.json'), OWN))
+    kernels = verified(path(group, 'kernels.json'), OWN)
+    packets = verified(path(group, 'packets.tsv'), OWN)
+    jobs = verified(path(group, 'jobs.json'), OWN)
+    request = preflight.WIRES['x1'].pack_input(dict(frame, kernels=parse(kernels)))
+    build = parse(jobs)['builds']['x1']
+    require(frame['extensions'] == ['x1'] and frame['kernels_sha256'] == sha(kernels) and
+            frame['packets_sha256'] == sha(packets) == build['packets_sha256'] and
+            build['input_sha256'] == sha(request) and parse(jobs)['plan_sha256'] == sha(compact(frame)), 'input drift')
+    inputs = {'jobs.json': jobs, 'packets.tsv': packets, 'input': request,
+              'dispatch.py': verified(ROOT / 'tools/sweep12s/dispatch.py', 'HEAD'),
+              'd21.py': source('tools/burst11/d21.py'), 'w.py': source('tools/burst11/w.py'),
+              'perfwave9/worker.py': verified(ROOT / 'tools/perfwave9/worker.py', 'HEAD')}
+    for name, raw in inputs.items():
+        file = folder / name
+        file.parent.mkdir(exist_ok=True)
+        file.write_bytes(raw)
+    files = {f'stage/{group}/{name}': sha(raw) for name, raw in inputs.items()}
+    for name in ('d21/abi1/pack', 'd21/abi1/probe', 'd21/abi1/pack.cpp', 'd21/abi1/probe.cpp',
+                 'build-gfx942/library/libhipblaslt.so', 'build-gfx942/tensilelite/libtensilelite-host.so'):
+        files[name] = sha((STASH / name).read_bytes())
+    for name in ('pack', 'probe'):
+        require(files['d21/abi1/' + name + '.cpp'] == build[name + '_source'], 'source change')
+    return files
+
+
+def inventory(spec):
+    require(re.fullmatch(r's12-inv\d\d/[01]', spec), 'invalid inventory')
+    tag, task = spec.split('/')
+    folder = DATA / tag / 'out' / task
+    record = parse((folder / 'receipt.json').read_bytes())
+    node = (folder / 'node').read_text().strip()
+    require(re.fullmatch('[a-zA-Z0-9_.-]+', node) and sha(node.encode()) == record['node_sha256'] and
+            record['worker'] == sha(source('orchestration/slurm_worker.py')) and record['pci_only'] and
+            record['idle'] and record['matches'] and record['id'] == (folder / 'started').read_text().strip() and
+            (folder / 'result').read_text().strip() in ('0', '3'), 'failed inventory')
+    binding = record['binding']
+    require(binding['node_sha256'] == record['node_sha256'] and binding['cu'] == 304 and
+            binding['hip_sha256'] == '3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1'
+            and binding['devices'], 'invalid inventory binding')
+    for index, card in binding['devices'].items():
+        witness = parse((folder / f'pci{index}.json').read_bytes())
+        require(card['pci'] == dict(witness, global_pool_kib=201310208) and
+                [witness[key] for key in ('vendor', 'device', 'revision')] == ['0x1002', '0x74a1', '0x00'] and
+                card['sku'] == 'M3000100' and card['power_cap_w'] == 750 and card['runtime'] == 70125424 and
+                card['compute_mode'] == 'SPX' and card['memory_mode'] == 'NPS1', 'D21b refusal')
+    return node, binding, sha((folder / 'receipt.json').read_bytes())
+
+
+def prepare(group, kind, spec, tag):
+    node, binding, receipt = inventory(spec)
+    files = stage(group)
+    command = ['python3', '-B', f'../../stage/{group}/dispatch.py', group, kind]
+    plan = dict(schema='sweep12s/job/1', panel=group, kind=kind, commands={tag: command}, files=files,
+                binding=binding, inventory=receipt, ordinals=sorted(binding['devices'], key=int),
+                worker_sha256=sha(source('orchestration/slurm_worker.py')), deadline=DEADLINE,
+                plan_sha256=sha(verified(path(group, 'plan.json'), OWN)))
+    if kind == 'timed':
+        gate = parse(verified(path(group, 'gate.json'), OWN))
+        prices = verified(path(group, 'prices.json'), OWN)
+        require(gate['binding'] == binding and parse(prices)['gate_sha256'] == sha(compact(gate)) and
+                parse(prices)['plan_sha256'] == plan['plan_sha256'], 'wrong gate or price')
+        plan.update(prices_sha256=sha(prices), gate_sha256=sha(compact(gate)))
+    return node, plan
+
+
+def submit(group, tag, host, node, plan, file):
+    require(shutil.disk_usage('/').free >= 50 * 2**30, 'disk headroom')
+    require(plan['binding']['node_sha256'] != '2124a8df25ec948bb2873391f6bf41334f0eb71683df3636f890a67671cad1ca', 'D21 priority')
+    subprocess.run([PTQ, 'check-frozen', file], check=True)
+    if plan['kind'] == 'gate':
+        register(group, False, True)
+    tip = git('rev-parse', OWN)
+    require(git('rev-parse', 'HEAD') == tip and verified(file, tip) == compact(plan), 'push first')
+    directory = DATA / 'jobs' / tag
+    directory.mkdir(parents=True)
+    prior = dict(prediction=str(file.relative_to(ROOT.parent)), sha256=sha(compact(plan)), commit=tip)
+    (directory / 'prior.json').write_bytes(compact(prior))
+    (directory / 'freeze.json').write_bytes(compact(plan))
+    (directory / 'worker.py').write_bytes(source('orchestration/slurm_worker.py'))
+    (directory / 'orchestration/bin').mkdir(parents=True)
+    (directory / 'orchestration/bin/ptq').write_bytes(verified(PTQ, tip))
+    command = shlex.join(plan['commands'][tag])
+    (directory / 'batch.sh').write_text(f'''#!/bin/bash
+set -euo pipefail
+umask 077
+test "$SLURM_ARRAY_TASK_ID" = 0
+test "$SLURM_JOB_NAME" = pt-{tag}
+printf '%s\\n' "$SLURM_JOB_ID" >started
+trap 'printf "%s\\n" "$?" >result.tmp; mv result.tmp result' EXIT
+export PT_CPU_ONLY=0 PT_SLURM_CAMPAIGN=codex-burst12 LC_ALL=C
+export ROCM_PATH="$HOME/pt-data/codex-burst11/sdk/opt/rocm-7.1.0"
+export PATH="$ROCM_PATH/bin:$ROCM_PATH/llvm/bin:$PATH"
+export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/llvm/lib${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}"
+timeout -k 10s 575s python3 -B worker.py mi300x {tag} {command}
+''')
+    if plan['kind'] == 'timed':
+        pushed = int(git('reflog', 'show', '-1', '--date=unix', '--format=%gd', OWN).split('@{')[1].split('}')[0])
+        require(time.time() >= pushed + 60, 'D13: wait 60 seconds after push')
+    remote = f'{REMOTE}/jobs/{tag}'
+    subprocess.run([*SSH, host, f'umask 077; mkdir {remote}'], check=True)
+    for folder, target in [(directory, remote), (DATA / 'stage' / group, f'{REMOTE}/stage/{group}')]:
+        subprocess.run(['rsync', '-a', '-e', shlex.join(SSH), str(folder) + '/', f'{host}:{target}/'], check=True)
+    call = f'cd {remote} && sbatch --parsable --exclusive --array=0 --nodes=1 --nodelist={node} --ntasks=1 --no-requeue --time=00:10:00 --mem=0 --output=job.log --job-name=pt-{tag} --cpus-per-task=12 --gres=gpu:gfx942-mi300x:8 batch.sh'
+    job = subprocess.check_output([*SSH, host, call], text=True).strip().split(';')[0]
+    require(job.isdigit(), 'unexpected sbatch reply')
+    (directory / 'id').write_text(job + '\n')
+    print(tag, job)
+
+
+def fetch(tag, host):
+    folder = DATA / 'jobs' / tag
+    job = (folder / 'id').read_text().strip()
+    require(job.isdigit(), 'missing submission')
+    status = subprocess.check_output([*SSH, host, f"squeue --me -h -r -j {job} -o '%i %j %t %M'; sacct -D -X -nP -j {job} -o JobID,JobName,State,ExitCode,Elapsed,Start,End"], text=True)
+    print(status)
+    (folder / 'accounting').write_text(status)
+    subprocess.run(['rsync', '-a', '-e', shlex.join(SSH), f'{host}:{REMOTE}/jobs/{tag}/', str(folder / 'out') + '/'], check=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('group')
+    parser.add_argument('kind', choices=['gate', 'timed'])
+    parser.add_argument('inventory')
+    mode = parser.add_mutually_exclusive_group()
+    for action in ('write', 'submit', 'fetch'):
+        mode.add_argument('--' + action, action='store_true')
+    args = parser.parse_args()
+    file = path(args.group, args.kind + '-freeze.json')
+    tag = f's12-{args.group.lower()}-{args.kind}'
+    if args.fetch:
+        fetch(tag, os.environ['PT_SLURM_HOST'])
+    else:
+        node, plan = prepare(args.group, args.kind, args.inventory, tag)
+        if args.submit:
+            submit(args.group, tag, os.environ['PT_SLURM_HOST'], node, plan, file)
+        elif args.write:
+            save(file, compact(plan), True)
+            subprocess.run([PTQ, 'freeze', file], check=True)
+        print(tag, sha(compact(plan)))

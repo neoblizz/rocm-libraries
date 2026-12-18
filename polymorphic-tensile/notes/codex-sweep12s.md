@@ -65,3 +65,36 @@ Burst12 C38 acquired this node, so exclude it from subsequent requests.
 07:18:28 array 68907831 (`s12-inv02`) excludes it, adds staged AQL.
 Separate alternate inventory submission without explicit partition was
 rejected before ID assignment. No timings, no inference from product names.
+
+## S2 — S01 locked, D19 before any timing
+
+S0/S1 ACK 07:21:34, D18 and D19 acknowledged. `35a42fd8ec5` under
+flock: 25,626 fresh X1 leads → 1,200 incumbents in 45 previously
+covered files, plan `a2314de47f2e…`, screen `2f694411cd35…`, jobs
+`2060ceda71e8…`, packets `acc969191314…`. Post-push check 07:21:22
+against pool `283166c7c41`, cov12 `4df2ac5beb6`, eval12 `e0aa899aa1a`:
+1,200 components, zero hits on all five axes. Recheck before live gate.
+
+**D19 prospective secondary**, S01 onward: GA3 additions with frozen
+S.F0 ≥262144 cycles only. F2+GA3 minus Fp8, difference of median
+absolute ln(T/S) errors, 10,000 paired body draws in plan order using
+the batch seed, and cumulative in batch/plan order with current seed
+only on the same physical node and binding. If missing arm: not computed.
+No earlier timed rows. No change to primary, policy, eligibility or prices.
+
+**Alternate** pinned exclusive inventory only, before the ACK: 624083_0
+07:20:38–41 completed 0:0. `sbatch --array=0`, sysfs vendor/device/revision,
+`rocminfo`, `rocm-smi --showuse --showmaxpower -c`, HIP version API:
+8×1002:74a1:00, gfx942 304 CU 2100 MHz max, 750 W SPX/NPS1,
+ROCm 7.2.3, HIP 70253211, M3000108 (not D21b). No further requests
+there, reserved for D21. Pool 1002:74a9:00 entirely separate.
+
+**Commands:** `tools/cover11/cpu.sh python3 -B -m sweep12s.transport
+S01 gate INVENTORY/TASK --write` → ptq freeze, push → fetch and
+`--submit` → `--fetch`; same with `timed` only after passing gates,
+frozen price push and D13. Each bound payload is a one-task pinned array
+because a Slurm array shares a node list. Discovery uses two tasks.
+`tools/sweep12s/dispatch.py:main` uses `ca78567dc7e:tools/burst11/d21.py:bus_map,runtime,run_set`
+and reserializes ABI1 on compute before dispatch. Binary staging from
+the private D21 export uses only ABI1, host libraries and Type releases.
+68907831 remains pending at 07:23, cutoff 08:03:28 PST.
