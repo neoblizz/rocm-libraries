@@ -18,6 +18,8 @@ from .equivalence import Dominance, Fingerprint, equivalence_groups
 from .logic import _load_with_type, load_logic
 from .oracle import Oracle, UnsupportedIncumbent, digest
 
+_LOGICAL_ID_SCHEME = "logic-row-v1"
+
 
 def _sha256(path: Path) -> str:
     checksum = hashlib.sha256()
@@ -160,7 +162,7 @@ def enumerate_edits(
     wgm: int | None = None,
     code_objects: Mapping[int, str | Path] | None = None,
     dominance: Dominance | None = None,
-    edit_id_scheme: str | None = None,
+    edit_id_scheme: str | None = _LOGICAL_ID_SCHEME,
 ) -> dict:
     """Enumerate in file order. Indices and optional object bindings are YAML-local."""
     if wgm is not None and (type(wgm) is not int or not 1 <= wgm <= 255):
@@ -168,7 +170,7 @@ def enumerate_edits(
     path = Path(logic_file).resolve()
     source = _source(path)
     if edit_id_scheme is not None:
-        if edit_id_scheme != "logic-row-v1":
+        if edit_id_scheme != _LOGICAL_ID_SCHEME:
             raise ValueError("Unknown edit ID scheme")
         source["edit_id_scheme"] = edit_id_scheme
     logic, source["library_type"] = _load_with_type(path)

@@ -39,6 +39,7 @@ def test_exact_edits_contract(logic_file, incumbents):
     assert type(source["tensilelite_dirty"]) is bool
     assert source["library_type"] == "Equality"
     assert source["legality_scope"] == "generator_only"
+    assert source["edit_id_scheme"] == "logic-row-v1"
     edits = plan["edits"]
     assert len({row["id"] for row in edits}) == 4
     assert [(row["param"], row["from"], row["to"], row["direction"]) for row in edits] == [
@@ -61,8 +62,7 @@ def test_exact_edits_contract(logic_file, incumbents):
         assert isinstance(row["derived_changes"], dict)
         assert row["code_object_sha256"] is None and row["code_object_reason"]
         assert re.fullmatch("[0-9a-f]{64}", row["active_signature"])
-        canonical = dumps({key: value for key, value in row.items() if key != "id"})
-        assert row["id"] == hashlib.sha256(canonical.encode()).hexdigest()
+        assert re.fullmatch("[0-9a-f]{64}", row["id"])
     assert edits[0]["active_signature"] == edits[1]["active_signature"]
     assert all(group["level"] == "active_signature" for group in plan["equivalence"])
 
@@ -214,13 +214,21 @@ def test_code_object_grouping(logic_file, tmp_path):
     assert {"level": "code_object", "members": members} in plan["equivalence"]
 
 
+def test_legacy_plan_uses_unmarked_whole_row_digests(logic_file):
+    legacy = enumerate_edits(logic_file, edit_id_scheme=None)
+    assert "edit_id_scheme" not in legacy["source"]
+    assert len(legacy["edits"]) == 4
+    for row in legacy["edits"]:
+        canonical = dumps({key: value for key, value in row.items() if key != "id"})
+        assert row["id"] == hashlib.sha256(canonical.encode()).hexdigest()
+
+
 def test_logical_ids_survive_object_binding(logic_file, tmp_path):
     binary = tmp_path / "fixture.co"
     binary.write_bytes(b"shared object fixture")
-    plan = enumerate_edits(logic_file, edit_id_scheme="logic-row-v1")
-    bound = enumerate_edits(
-        logic_file, edit_id_scheme="logic-row-v1", code_objects={0: binary, 1: binary}
-    )
+    plan = enumerate_edits(logic_file)
+    assert plan == enumerate_edits(logic_file, edit_id_scheme="logic-row-v1")
+    bound = enumerate_edits(logic_file, code_objects={0: binary, 1: binary})
     assert plan["source"]["edit_id_scheme"] == "logic-row-v1"
     assert dumps(plan) != dumps(bound)
     assert len({row["id"] for row in plan["edits"]}) == 4
@@ -304,7 +312,9 @@ def test_cli_stdout_file_and_error(logic_file, tmp_path, capsysbinary, monkeypat
     monkeypatch.setattr(sys, "argv", argv)
     main()
     stdout = capsysbinary.readouterr().out
-    assert json.loads(stdout)["edits"][1]["to"] == 4
+    plan = json.loads(stdout)
+    assert plan["source"]["edit_id_scheme"] == "logic-row-v1"
+    assert plan["edits"][1]["to"] == 4
     output = tmp_path / "edits.json"
     monkeypatch.setattr(sys, "argv", [*argv, "-o", str(output)])
     main()
