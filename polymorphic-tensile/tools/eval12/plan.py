@@ -22,9 +22,10 @@ P1 = '671aebfb541'
 FABRIC = '7b48310691b804fc8af1811450a850521bde457e'
 EXTENSIONS = dict(SG=['x1'], ST=['x3s', 'x4m'], LK=['x1'], FB=['x3f'])
 PROBES = dict(x1=('codex-cover11', 'abi1'), x3s=('codex-xcov11', 'abi3s'),
+              x2v=('codex-cover11', 'abi2v'), x2i=('codex-cover11', 'abi2i'),
               x4e=('codex-tcov11', 'abi4m'), x4p=('codex-tcov11', 'abi4p'),
               x4m=('codex-tcov11', 'abi4m'), x3f=('codex-xcov11', 'abi3f'))
-ORIGINAL = dict(x1='L4', x3s='L9', x4m='L13', x3f='L8')
+ORIGINAL = dict(x1='L4', x2v='L5', x2i='L6', x3s='L9', x4m='L13', x3f='L8')
 GROUPS = dict(removals='x1', clip2='x1', clip3='x1', packed='x3s', mixed='x4m', native='x3f', parent='x1')
 CONTRACTS = {
     'SG': dict(scope='scalar fp8 only; no sign-transfer claim beyond scalar fp8; non-fp8 removals untested (no fresh supply)',
@@ -80,8 +81,14 @@ def materials(group, previous, selection=None):
                     releases[row['release']] = offer['releases'][row['release']]
                     kernels[row['uid']] = offer['kernels'][row['uid']]
             continue
-        report = verified(path(extension, 'd27.json'), 'HEAD')
-        require(sha(report) == parse(record)['sources'][extension]['d27'], 'changed D27 source')
+        if extension in ('x2v', 'x2i'):
+            from sweep12p import preflight as x2
+            report = verified(x2.OUT / (extension + '-d27.json'), 'HEAD')
+            require(parse(report)['census'] == sha(verified(path(extension, 'census.json'), 'HEAD')), 'X2 source drift')
+            preflight.WIRES[extension] = preflight.typed
+        else:
+            report = verified(path(extension, 'd27.json'), 'HEAD')
+            require(sha(report) == parse(record)['sources'][extension]['d27'], 'changed D27 source')
         evidence['d27'][extension] = sha(report)
         wanted = [row for row in rows if row['wire'] == extension]
         names = {row['release'] for row in wanted}

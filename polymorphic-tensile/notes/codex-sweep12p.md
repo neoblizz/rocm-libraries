@@ -227,3 +227,14 @@ Next: P05 mixed gate queued after P04 timing; P06 next.
 
 D18 plan c881751444a2, seed 12106, 2050 in 57 files. Screen 309780838b97: 2050 components, no collisions. Remaining component upper bounds (X2/X4p/t pre-D27): x1 3596, x2g 0, x2i 3, x2v 131, x3f 834, x3s 0, x4m 0, x4p 1, x4t 0.
 Next: P05 gate follows P04; P06 gate queued after P05.
+
+## P07 contract supplement before draw
+
+S4 090f9781387 releases only c-digit X4e in addition to S3. Accept
+under D18. X2v 9,277 and X2i 99 CPU D27 leads pass all endpoints,
+before partition/closure (x2*-d27.json; tools/cover11/cpu.sh with
+tools/eval12/selector.sh EXT then python3 -B -m sweep12p.preflight EXT
+--write). After Equality, include X2i, X2v and X3f in that order, ≤160
+each, then up to 245 X1 per remaining lane. Same P0 and R50 contracts,
+one ABI per lane, no price selection. P04 release issue initially refused
+an uncommitted pool adapter; no changed prices, issued after commit.

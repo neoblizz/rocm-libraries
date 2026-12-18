@@ -16,6 +16,7 @@ GPUS = [4, 5, 6, 7]
 HOLD = Path.home() / 'pt-locks/pool/HOLD'
 OUT = ROOT / 'graph/eval12'
 BINARIES = dict(x1='codex-cover11/abi1', x3s='codex-xcov11/abi3s', x4m='codex-tcov11/abi4m',
+                x2v='codex-cover11/abi2v', x2i='codex-cover11/abi2i',
                 x4e='codex-tcov11/abi4m', x4p='codex-tcov11/abi4p',
                 x3f='codex-xcov11/abi3f', sk11='codex-sk11/probe')
 

@@ -9,7 +9,7 @@ from eval12 import history, plan, pool, preflight, screen, sg2
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save, uid_number
 from sk11 import fresh
-from sweep12p import equality
+from sweep12p import equality, preflight as x2
 
 
 CONTRACT = dict(scope='P1 protected batch-one GSU edits; pool only; SHA256(logic_file)[0] in 0..7',
@@ -28,6 +28,8 @@ def contract(group):
     if int(group[1:]) >= 5:
         terms.update(scope='P1 protected batch-one GSU edits; pool only; SHA256(census path UTF-8)[0] in 0..b per S3',
                      D19='X1 scalar fp8 GA3 1->2 only, S F0 >=262144 cycles; descriptive at n>=10; R50 at 15:00 PST')
+    if int(group[1:]) >= 7:
+        terms['scope'] += '; plus S4 c-digit X4e'
     return terms
 
 
@@ -69,7 +71,7 @@ def check(groups, write):
     plans = {group: verified(pool.path(group, 'plan.json'), proof['tips'][pool.branch(group)]) for group in groups}
     rows = [row for raw in plans.values() for row in parse(raw)['rows']]
     files = parse(verified(ROOT / 'graph/eval10/l-census.json', history.BASE))['files']
-    require(all(row['logic_file'] in files and sha(row['logic_file'].encode())[0] in DIGITS for row in rows),
+    require(all(row['logic_file'] in files and owns(row) for row in rows),
             'partition drift')
     proof.update(joint=history.check(rows, blocked, entries), n=len(rows),
                  path_bytes='UTF-8 census file key unchanged; sha256 first nibble 0..b',
@@ -83,6 +85,11 @@ def cell(row):
     return '/'.join([row['noise_cell'], row['cell']['dtype'], row['cell']['dtypeB'], row['out']])
 
 
+def owns(row):
+    digit = sha(row['logic_file'].encode())[0]
+    return digit in DIGITS or (digit == 'c' and row.get('wire') == 'x4e')
+
+
 def remaining(blocked, entries, aliases, chosen):
     excluded = {key: values.copy() for key, values in blocked.items()}
     fresh.include(excluded, chosen)
@@ -90,7 +97,11 @@ def remaining(blocked, entries, aliases, chosen):
     counts = {}
     for extension in ('x1', 'x2g', 'x2i', 'x2v', 'x3f', 'x3s', 'x4t', 'x4p', 'x4m'):
         stage = 'd27' if extension in preflight.WIRES else 'census'
-        raw = preflight.load(extension, stage)[1]
+        if extension in ('x2i', 'x2v'):
+            raw = x2.load(extension)[1]
+            stage = 'd27'
+        else:
+            raw = preflight.load(extension, stage)[1]
         leads = [row for row in raw if sha(row['logic_file'].encode())[0] in DIGITS and fresh.fresh(row, excluded)]
         counts[extension] = dict(stage=stage, leads=len(leads), files=len({row['logic_file'] for row in leads}),
                                  components=len({aliases[str(uid_number(row['uid']))] for row in leads}),
@@ -98,7 +109,7 @@ def remaining(blocked, entries, aliases, chosen):
     return counts
 
 
-def draw(options, aliases, covered, seed):
+def draw(options, aliases, covered, seed, wire='x1'):
     def rank(value):
         return sha(compact([seed, value]))
 
@@ -123,7 +134,7 @@ def draw(options, aliases, covered, seed):
                     queue.append(key)
                 alias = aliases[str(uid_number(candidate['uid']))]
                 if alias not in used and candidate['problem'] not in shapes:
-                    selected.append(dict(candidate, stratum=key, wire='x1'))
+                    selected.append(dict(candidate, stratum=key, wire=wire))
                     totals[name] += 1
                     shapes.add(candidate['problem'])
                     used.add(alias)
@@ -142,17 +153,27 @@ def register(group, write):
     _, rows = preflight.load('x1', 'd27')
     leads = [row for row in rows if sha(row['logic_file'].encode())[0] in DIGITS and fresh.fresh(row, blocked)]
     aliases = screen.components(entries)
+    git('merge-base', '--is-ancestor', '090f9781387', proof['tips'][PEER])
+    proof['S4'] = git('rev-parse', '090f9781387')
     extra = []
     for extension in equality.WIRES:
         offer = equality.supply(extension)
         extra.extend(dict(row, stratum=cell(row), allocation=row['stratum']) for row in offer['rows']
-                     if sha(row['logic_file'].encode())[0] in DIGITS and fresh.fresh(row, blocked))
+                     if owns(row) and fresh.fresh(row, blocked))
     reserved = {key: values.copy() for key, values in blocked.items()}
     fresh.include(reserved, extra)
     fresh.close(reserved, entries)
-    selected = extra + draw([row for row in leads if fresh.fresh(row, reserved)], aliases, covered, seed)[:1400 if extra else LIMIT]
+    for extension in ('x2i', 'x2v', 'x3f'):
+        candidates = (x2.load(extension) if extension.startswith('x2') else preflight.load(extension, 'd27'))[1]
+        options = [row for row in candidates if owns(row) and fresh.fresh(row, reserved)]
+        additional = draw(options, aliases, covered, seed, extension)[:160]
+        extra.extend(additional)
+        fresh.include(reserved, additional)
+        fresh.close(reserved, entries)
+    limit = min(LIMIT - len(extra), 245 * (8 - len({row['wire'] for row in extra})))
+    selected = extra + draw([row for row in leads if fresh.fresh(row, reserved)], aliases, covered, seed)[:limit]
     if extra:
-        proof.update(binding=git('rev-parse', equality.COV), equality=len(extra), x1_cap=1400)
+        proof.update(binding=git('rev-parse', equality.COV), by_wire=Counter(row['wire'] for row in selected), x1_cap=limit)
     print(group, len(leads), 'leads;', len(selected), 'selected;', len({row['logic_file'] for row in selected}), 'files', flush=True)
     require(len(selected) >= 8, 'not enough supply for eight lanes')
     proof.update(coverage=sha(base), cap=CAP, limit=LIMIT, eligible=len(leads),

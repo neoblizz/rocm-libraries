@@ -64,7 +64,7 @@ def project(group, row, item, job):
     full = item['delta_pct']
     result = {name: full[name] for name in ('F0', 'F2+GA3', 'zero')}
     if pool.sweep(group):
-        require(row['wire'] in ('x1', 'x4e', 'x4p'), 'unregistered sweep binding')
+        require(row['wire'] in ('x1', 'x2v', 'x2i', 'x3f', 'x4e', 'x4p'), 'unregistered sweep binding')
         prices = dict(P1=item['predicted_delta'], F0=full['F0'], zero=full['zero'])
         if int(group[1:]) >= 3 and row['wire'] == 'x1' and (row['ga'], row['natural'], row['parts']) == (3, 1, 2):
             require(item['long_ga3'] is (item['cycles']['S']['F0'] >= 262144), 'D19 cut drift')
@@ -159,6 +159,8 @@ def contract(group):
     if pool.sweep(group) and int(group[1:]) >= 3:
         extra['D19_s_f0_cycles'] = {case: data['rows'][case]['cycles']['S']['F0']
                                     for case, prices in rows.items() if 'F2+GA3' in prices}
+        if int(group[1:]) >= 7:
+            paths['P1'] = 'M2 default on serialized arms: X1/X2v GA3 Fp8; X2i GA3 Fp; X3f GA2 1->2 F2+GA3; other GA2 F0'
     return dict(schema='eval12/release/1', panel=group, decision='released', witnesses=witnesses, **extra,
                 inputs={str(file.relative_to(ROOT)): sha(file.read_bytes()) for file in inputs(group)},
                 plan_sha256=config['plan_sha256'], packets_sha256=config['packets_sha256'],

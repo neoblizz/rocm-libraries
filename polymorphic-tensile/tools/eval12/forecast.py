@@ -160,6 +160,10 @@ def check_price(row, item, job, screen, *, expected_method=None):
     delta = {name: 100 * (costs['T'][name] / value - 1) for name, value in costs['S'].items()}
     delta['zero'] = 0.
     method = expected_method or ('Fp8' if row['ga'] == 3 else 'F0')
+    if expected_method is None and row.get('wire') == 'x2i' and row['ga'] == 3:
+        method = 'Fp'
+    if expected_method is None and row.get('wire') == 'x3f':
+        method = 'F2+GA3'
     require(item['delta_pct'] == delta and all(isfinite(value) and value > -100 for value in delta.values()) and
             item['default'] == method and item['predicted_delta'] == delta[method] and item['path'],
             'non-reproducing delta or abstention, not zero')
