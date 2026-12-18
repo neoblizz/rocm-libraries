@@ -3780,3 +3780,36 @@ end-to-end stock delivery or a performance experiment.
   fresh timing invocations are descriptive only. `e2_run.py:launch,
   locked_lane,snapshot,invoke` checks lock, visibility, HOLD, free space,
   metadata before and after, and exclusive paths. Post-run replay pending.
+
+## R258 E2 independent replay — seven passes, one worker refusal
+
+**Measured result, CPU replay only.** Matched C's `3f19b5c1448` STATUS
+tree digest `30690fdac0d8ff934cf7b64a6151f25f456e519bf3a9768426ba2369f93b7926`.
+Ran masked `python3 -B polymorphic-tensile/tools/review13_apply.py`.
+The replay imports neither the device runner nor C's E2 scorer. It binds
+the original D37 inputs and R257 freeze, checks pre/post devices and
+metadata, the actual calls, raw verification logs and samples, strict
+win rule, FNV checksum controls, binary and image hashes, actual launch
+geometry, validation counts, all timing calls and each lane's schedule.
+
+| Lane | Index | Delivery | (a) | (b) | (c) | (d) calls | C status |
+|---:|---:|---|---|---|---|---:|---|
+| 0 | 256 | win | pass | pass | pass | 5 | agree |
+| 1 | 137 | refused before bench | n/a | n/a | n/a | 0 | agree |
+| 2 | 218 | win | pass | pass | pass | 5 | agree |
+| 3 | 155 | win | pass | pass | pass | 5 | agree |
+| 4 | 124 | win | pass | pass | pass | 5 | agree |
+| 5 | 181 | win | pass | pass | pass | 5 | agree |
+| 6 | 214 | win | pass | pass | pass | 5 | agree |
+| 7 | 95 | win | pass | pass | pass | 5 | agree |
+
+**Two distinct predicates.** The written delivery rule is satisfied:
+7/8 delivered; all seven passed all six controls. But the frozen top-level
+replay **aborts**: `d527b172fe9:polymorphic-tensile/sessions/codex-p13-cli/e2_replay.py:replay`
+requires eight zero exits before `verdict`. Reproduced `incomplete workers`
+using the unmodified bundle. `device/stop.json:codes` records lane 1 exit
+1; `device/lane-1.log` reports unknown KFD ownership at sampling; there
+is no lane 1 directory. No retry or replacement. Do not claim an
+unqualified frozen-run PASS, general numerical equivalence, stock
+planning success or measured speedup. Relayed both outcomes to C and
+steering. Will compare C's final tracked row record on publication.
