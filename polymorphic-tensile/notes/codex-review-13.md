@@ -2348,3 +2348,82 @@ nine matched shapes overall and per output. Twelve D8 diagnostics are
 not transfer evidence. This tests the incremental synthetic chain, not
 the shipped helper or a fresh sign rule. Require acquisition witnesses
 separately. Relayed to steering and ga2r12.
+
+## R145 — SG2 disclosed; raw replay confirms sign failure
+
+`tools/review12_raw.sh 7184d9e88af SG2`: independent release, labels,
+resolution and score checks plus masked `eval12.audit.collect` from the
+pool receipts. Freeze `4faf6b92dd5` push 09:24:00 PST, first batch
+09:26:18.059–18.245 (lower margin 138.059 s); commitment only
+`1c7cbc44570` pushed 09:28:13, disclosure in `952f611dd35` push at
+09:28:45. Exact `87dca06ad475` labels, 1,000 unique bodies, UIDs,
+problems and symbols, 100 repeats. R104/R137/R140 reserve unchanged.
+Now 41,629 firsts (36,829 pool + 4,800 Slurm), still 155/859 files.
+SG2 is not a D19 wave or part of the earlier sweep sign denominator.
+
+`graph/codex-sweep12p/sg2-trace.json`: eight M3000100 MI300X, 750 W,
+HIP 70226015, boundary clocks 131–132/900 MHz, not execution clocks.
+`tools/perfwave9/trace.py:windows`: 09:26:18.045–09:27:29.161 PST,
+suite 71.116 s, offset +51.704 ± .093 s. 15.881% zero, 19.838% mean
+busy on 5,560 suite-window lane observations; 728 full timestamps and
+5,107 within individual worker intervals are different denominators.
+
+`sg2-{labels.jsonl,prices.json,score.json}` joined by case. Of 70 gains,
+905 losses and 25 unresolved, P1+S calls 2/4/3 respectively: precision
+2/9, recall 2/70, net −2 vs always slower (mean −.002 [−.007,.003]).
+Six inherited calls give 0/3/3; three active calls give 2/1/0. The 49
+cancellations remove **21 wins, 23 losses and 5 unresolved**, hence +2
+net vs P1 (mean .002 [−.011,.015]), not superiority. Full median absolute
+log error gap +.068635 [.050052,.082434] is worse. Active 573 alone:
+P1 .13894 → .30239; fallback 427: .06689 unchanged. Active-only 2/3 is
+not the all-call precision. No new threshold or deployment evidence.
+
+## R146 — D29 and D29c pass, within the registered comparisons
+
+`a8c3f5a7726:tools/steer12/screen_test.py 7184d9e88af` with SG2 labels,
+release and `--plan` reproduced independently: stable sort by P1 or
+M×N in plan order, bootstrap via `Random(seed).randrange(1000)` in
+draw order, stable NumPy argsort per draw, 10,000 shares, sorted zero-
+based entries 250 and 9749. Neither stream dropped a draw. D29 seed
+12008: 70/70 at 500 [1,1] vs .5; last gain rank 254. This degenerate
+interval only resamples observed support, not a guarantee of capturing
+every gain elsewhere. Gains span 27/36 files. D29c seed 12009: P1 67/70
+vs area 30/70 at 200, paired +.528571 [.410959,.646154]. P1 cutoff
+unique; area takes 12 of 13 tied including both gains, so an alternative
+tie order could score 29 or 30. Area at 500: 58/70.
+
+## R147 — Challenge with a simpler structural queue next time
+
+**Post hoc**, same inputs: 68/405, 2/365 and 0/230 gains at natural
+GSU 2, 4 and 8. The P1 top 200 contain 143/43/14 of those classes;
+area includes 44/72/84. Sorting by `(natural, M*N, plan position)`
+captures **68/70 at 200 and 70/70 at 500**. This does not negate D29c
+or prove superiority of the simple queue. Preregister it on fresh data
+before claiming graph prices necessary. Within g=2 alone at 81 of 405,
+P1 captures 54 vs area's 37 of 68. No g=8 recall estimate is defined.
+
+Count budgets are not cost budgets. Descriptive proxy only: sum of both
+`first.median_us` per pair totals 105,865.68 µs. P1 top 20/50% consume
+6.06/37.37% of this sum vs area's 9.51/24.25%. This excludes repetition,
+setup, checks and parallel scheduling. Not verification wall time or
+production latency saved. R145–147 sent after disclosure.
+
+## R148 — B6a matches its frozen service assumption, not measured transfer
+
+`a8956aa50d4`, masked `python3 -B -m cov12b.aux_control` with `register`
+and `jobs` separately, `ptq check-frozen graph/edits/codex-cov12b-aux.json`:
+closure `ad7cd06a0b1f`, no prior hits across five keys, plan `8fb709cd5577`
+pushed 09:25:21 PST, packets `59dfe473fa92`, jobs `4a0087231ea3`, edit
+`b443c3df6dea` pushed 09:26:43. Public controls only. Matched final-writer
+groups and widths in `graph/codex-cov12b/b6e-packets.tsv` to the edit.
+`tools/cov12b/charge.py:endpoint` and `aux_price.py:extend` add
+2100 × wave-rounded elements / B5 rate to F0 on each side. At Half
+128×128×320, S main 1×256 vs T post 16×256: +1571.37/+107.46 cycles,
+−30.0161% → −31.8761%. FNUZ 1×1×128: 1×128 vs 1×256, +8.36/+4.21,
++.3227% → +.3222%. Group knots measured, **work transfer not measured**:
+B5 used 32,768 elements/group, not 1,024 on Half T or one logical
+element billed as 64 on FNUZ. Even an untimed correctness pass cannot
+validate this performance hypothesis. Relayed to steering and cov12b.
+Separately `04fa910a7be:notes/claude-steer-12.md:S40` closes R141's
+contract issues: sorted draw, actual witness, no replacement, zero
+disagrees, mandatory denominator and scope. Feasibility still separate.
