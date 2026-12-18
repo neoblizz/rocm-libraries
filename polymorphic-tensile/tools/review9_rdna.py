@@ -46,14 +46,18 @@ def close(aliases, blocked):
                 blocked.update(group)
 
 
-def main(commit, directory=Path.home() / 'pt-build/gfx1201/release/Tensile/library/gfx1201'):
+def inspect(commit, directory, phase=9):
     directory = Path(directory)
-    registered = blob(commit, 'graph/gfx1201-9/panel.jsonl')
+    registered = blob(commit, f'graph/gfx1201-{phase}/panel.jsonl')
     rows = list(map(json.loads, registered.splitlines()))
     for field in ('id', 'uid', 'solution_index', 'body', 'code', 'symbol'):
         require(len({row[field] for row in rows}) == len(rows), field)
     axis = (ROOT / 'orchestration/libsample/gfx1201/predictions.jsonl').read_bytes()
     previous = {row['solution_index']: row['uid'] for row in map(json.loads, axis.splitlines())}
+    if phase == 10:
+        prior = blob('117f0c31d76', 'graph/gfx1201-9/panel.jsonl')
+        previous.update({row['solution_index']: row['uid'] for row in map(json.loads, prior.splitlines())})
+        require(len(previous) == 1564, 'axis and previous draw')
     blocked = set(previous) | set(previous.values())
     for phase in (5, 6, 7):
         for keys in json.loads((ROOT / f'graph/steer{phase}/exposure-ledger.json').read_bytes())['keys'].values():
@@ -108,6 +112,11 @@ def main(commit, directory=Path.home() / 'pt-build/gfx1201/release/Tensile/libra
     print(digest(registered), len(rows), 'prior text groups', len(prior_codes), 'overlap', hits)
     print(Counter(row['cohort'] for row in rows), Counter(row['layout'] for row in rows))
     require(not hits, 'exposure')
+    return aliases, rows
+
+
+def main(commit, directory=Path.home() / 'pt-build/gfx1201/release/Tensile/library/gfx1201'):
+    aliases, rows = inspect(commit, directory)
     if commit != 'daafdb1f540':
         screened(commit, aliases, rows)
 

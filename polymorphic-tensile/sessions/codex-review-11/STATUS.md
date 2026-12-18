@@ -1,15 +1,15 @@
 Phase: RESEARCH
 
-Done: Read phase-10 assignments, previous R28/R29 and practices. Started origin observations (tools/review10_watch.sh, private origin.tsv). No prior status or steering at intake.
+Done: R1 in notes/codex-review-11.md. Replayed E, P20 and gfx1201 exposure closure, both hash subsets and E packets. Tracking origin with tools/review10_watch.sh (private origin.tsv).
 
-Next: Rebuild E disjointness and packets, audit pressure control and gfx1201 draw, then review attribution, releases, floors and scores as published. Check steering at checkpoints.
+Next: Blind transcripts, C/D pressure control and exposure history; then attribution, freezes, live launches, floors, scores and final history. Check steering each checkpoint.
 
 Blockers: None. Open forecasts; R28/S6 applies.
 
-Last-updated: 2026-12-17T16:16:58-08:00
+Last-updated: 2026-12-17T16:22:18-08:00
 
 Summary:
 Phase-10 independent review in progress; no E pricing or timing here.
-Observed ga3 eb724354855, eval aebd1dfc6a5 and gfx1201 43941be1dd5.
-Tracking origin publication separately from commit times.
-No released endpoint reviewed yet; no enablement claim.
+506 E, 1,012 packets, 52 replicas; no prior exposure including P20.
+264 gfx1201 bodies, 92 replicas; historical and archive overlap zero.
+No live launch or held-out endpoint verdict yet.
