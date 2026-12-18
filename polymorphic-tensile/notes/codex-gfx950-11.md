@@ -557,3 +557,51 @@ source-modeled eligibility, refusals and deduplication, not release or
 packet admission. No prices on prospective panel rows, no draws,
 seeds or outcomes. `python3 -B -m gfx950_11.supply --write --ledger`
 with P0 environment. Account for the two whole-file exclusions.
+
+### P6.1 Strict transport screen (CPU, no draw)
+
+`graph/gfx950-11/supply.json:by_directory` (`2a0f70cea6d5…`),
+`tools/gfx950_11/supply.py:split,obstacle,guard,simple,describe`. Keep
+the P1b.1 ordinary static path, regenerated kernels with universal args
+**and a writable stagger field**. Assume OFF, zero SM target, no debug
+overrides, 256 CU, full synchronizer and 256 MiB available → zero. L is
+the problem ABI, not the gfx942 schedule contract. Recompute tile count
+and K steps as in `projects/hipblaslt/tensilelite/src/ContractionProblem.cpp:830–861,927–937`;
+no MX, K granule one (`projects/hipblaslt/tensilelite/include/Tensile/ContractionSolution.hpp:1202`).
+For eligible non-clustered, generated static or Hybrid kernels, the
+per-tile capability is re-derived, not a YAML default
+(`TL/SolutionStructs/Solution.py:595–604,3283–3292`). Require the actual
+bit and row-uniform proof on release. OS:646–678,732–735,758–807 and
+CS:7783–7852,7904–7917 include flag and division bounds
+(`shared/origami/include/origami/streamk.hpp:112,116`,
+`projects/hipblaslt/tensilelite/include/Tensile/StreamK.hpp:786–803`).
+Only p>1 is screened; this is not a full-grid model for long problems.
+
+| L Equality | GA4 keys | Small grid | Model p>1 tree / parallel | After exposure | Guarded | Simple |
+|---|---:|---:|---:|---:|---:|---:|
+| id75a3 | 5,797 | 1,578 | 758 / 466 | 749 / 457 | 321 / 149 | 17 / 25 |
+| default | 5,660 | 1,517 | 599 / 440 | 588 / 432 | 218 / 146 | 9 / 24 |
+| id75a8 | 532 | 394 | 1 / 0 | 1 / 0 | 0 / 0 | 0 / 0 |
+
+**These are conservative subsets, not the runtime limits.** Guarded
+requires even K ≤65,536, 640 MiB estimated allocations, 128 MiB logical
+partials, input-address bound, no local split or adaptive schedule,
+explicit compatible traversal and 128/256 threads
+(`tools/eval10/strata.py:24–26,60–78`, `tools/perfwave9/panel_c.py:LIMITS`).
+Simple additionally requires FP16/BF16, MI 16×16×32 or 32×32×16,
+no subtile/alternate fixup, p≤8 and zero A/B hints
+(`shared/origami/include/origami/hardware.hpp:519–529`). Among id75a3
+simple rows, only 17/22 are singleton in both UID and problem across
+the two strata and they come from just 3/6 files. Do not pool defaults
+or 75a8 (same geometry for comparison, not attested on 75a8).
+
+**P6.2 refinement, before the expanded count.** `missing_control_word`
+above includes 354 id75a3 keys lacking `SupportCustomStaggerU`. This is
+*not* a USO failure. Generated kernels with this flag off leave the
+field at zero; others get the USO clamp (CS:1769–1774,2149–2168,7431–7453).
+Retain universal args, reject handwritten kernels, include both zero
+paths and keep the actual A/B hints: the F0 adapter carries them
+(`tools/graph_origami/backend.py:cache_hint,arguments`). Count the
+otherwise-simple, hint-inclusive frame with a per-file cap **before**
+any release draw. Same CPU-only contract: `python3 -B -m gfx950_11.supply
+--native --write --ledger --materialize`. No change to P1 or to prices.
