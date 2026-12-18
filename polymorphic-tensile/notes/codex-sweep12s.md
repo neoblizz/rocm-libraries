@@ -731,3 +731,24 @@ accounting row CANCELLED, Start None, end 09:53:09, elapsed zero,
 no worker markers. No gate, launch, timing, disclosure or count.
 R166–167 ACK: `account.submissions` now requires both S08/09 timing
 IDs explicitly, not merely by discovery.
+
+## S34 — S08 and S09 disclosures, inv05 only
+
+S08 624166 09:54:21–09:54:56, S09 624167 09:54:57–09:55:27 PST,
+both completed 0:0 on `ae9e5ea847de…` M3000108, 1002:74a1:00.
+S26 fetches; masked `sweep12s.replay SNN seal --write` commitments
+`5cdd3256b11a…`, `0f3d7337ad2a…` published `34dc7776240` at 09:56:22
+before S10 reveal and score commands. `sweep12s.edit SNN --write`.
+`s08-score.json` and `s09-score.json`, respectively:
+
+| Batch / seed | n | P1 − zero, 95% | F0 − zero | P1 gain wins/calls; recall | Eval12 + Slurm / files |
+|---|---:|---|---:|---|---|
+| S08 / 12208 | 160 | −.41781 [−.60970,−.28033] pass | −.28462 | 1/6; 1/2 | 26,229 / 146 |
+| S09 / 12209 | 42 | −.44444 [−.69358,−.25821] pass | −.25090 | 0/3; undefined | 26,271 / 146 |
+
+No D19 or D28 rows. D28b batch-descriptive: S08 n160 −.01772
+[−.02462,+.00056], S09 n42 +.00364 [−.01937,+.01631]. Neither
+interval rules out zero. No combined calculation before 15:00.
+Sample windows PST: 09:54:29.486–55.137, 416 device samples, 22.85%
+busy / 51.20% idle; 09:55:10.509–27.104, 272, 11.25% / 63.24%.
+No duty extrapolation across the gap. No speedup policy established.
