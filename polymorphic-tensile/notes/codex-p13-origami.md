@@ -1,5 +1,22 @@
 # Phase 13 B: score one incumbent, twice
 
+**Current policy (97627207f3e, supersedes earlier zero scores).** Stock
+grid estimation does not read explicit GSU (`shared/origami/src/origami/gemm.cpp:606,681,3573`)
+and reads a fixed WGM only with gfx1250 and TensileLite parameters
+(`gemm.cpp:358,381,392`). The optional per-backend capability check in
+`shared/origami/edit_delta/edit_delta.cpp:analytical_limit` refuses unmodeled
+edits. On all three CLI profiles this means **unsupported**, null times
+and delta, and `accuracy_ref` **not applicable**. Prior stock zeros below
+are historical diagnostics only. A measured tie is not implied, nor does
+a model returning the same value twice in itself cause a refusal.
+
+**CPU measurements after B-1.** On the first masked Release run of
+`shared/origami/tests/test_edit_delta.cpp:[edit_delta][latency]` after the
+change, median per supported pair after warm-up (101 calls): 0.000811 ms
+analytical on gfx1250 WGM 4 → 1, 0.012919 ms Formocast on gfx942 GSU 4 → 1.
+BF16 2048×512×1024, 128×128×32 tile. 260/260 masked CTests passed. The BBS
+fixture now reports four stock refusals and four OK simulation predictions.
+
 ## Verified in source
 
 Paths prefixed `O/` are under `shared/origami/`. The opt-in API is

@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: BUILD
 
 Done
 - Track B on pt/p13-origami, from bc8f6349532. Read the contract and component guidance. Baseline: standalone Origami Release, masked CTest 253/253 passed.
@@ -13,19 +13,20 @@ Done
 - ACK 11:43: the pre-push pull replayed unpublished merged commits. Left duplicates intact and merged 85552ad114e at 7848f6d366c with its exact contract. Verified ancestry; only B differs. From here: direct fast-forward pushes, no rebase. Fresh default-off masked CTest 253/253, no header, CLI or exports.
 - ACK R193/R194/R196 + 11:48: merged c5ebfcae325 at 932a2b5b108 and pushed directly. Integrated A/B/C real BBS mock report a65ed3fd5a60 matched review across two seeds. Static 233/233, UBSan ten CLI tests plus 17,422 scores passed.
 - Secondary CPU probes: both backends on two shipped list-format gfx1201 slots. The prior adapter mistook fused GemmA2A for ordinary GEMM; now all four gfx950 fused probe scores are unsupported. Release 259/259.
+- ACK 11:51 independent review and R200–202. B-1 fixed: unsupported (null numbers, field-specific reason) for stock GSU and non-gfx1250 WGM. Accuracy not applicable. New supported-pair medians and 260/260 masked CTests. All earlier stock OK zeros superseded.
 
 Next
-- Merge candidate 2e982b6d1e6: adapter-only support for list-format logic and fail-closed handling of fused all-to-all and non-GEMM descriptors, with regressions. Review vs c5ebfcae325.
+- Merge candidate 97627207f3e: B-1 capability guard in the native registry and JSON, positive gfx1250 WGM test, new CPU medians. Includes list-format logic and fused A2A guard.
 - Track C: configure shared/origami with -DORIGAMI_BUILD_EDIT_DELTA_CLI=ON, run <build>/origami-score [--backend all|origami-analytical|formocast] [--repo-root DIR], JSON stdin -> stdout. Requires Python development headers, nanobind and PyYAML.
-- Recheck integrated CLI after any review fixes. Track C owns R189/R192; no real bench work in Track B.
+- Address B-3–6: refuse unmodeled reduction closures without guessing, add provenance and input/fallback regressions. Recheck end-to-end after integration.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-18T11:51:21-08:00
+Last-updated: 2026-12-18T11:54:59-08:00
 
 Summary:
-Merge candidate 2e982b6d1e6: list-format logic and fused A2A refusal. Release 259/259.
-ACK 11:48 + R193/R194/R196. Integrated c5ebfcae325 report matched a65ed3fd5a60.
-4 candidates, 8 scores, 3 mock previews, zero emitted rows. No GPU work.
-No blockers. Next: review delta, final validation and history check.
+B-1 blocker fix 97627207f3e READY FOR REVIEW. ACK 11:51 and R200–202.
+Real A BBS: 4 stock unsupported (not zero), 4 simulation OK. 260/260 masked CTests.
+Stock fixed WGM supported only on gfx1250. Accuracy not applicable.
+Next B-3–6: closure guard, provenance and test coverage. CPU only.
