@@ -1,6 +1,9 @@
-Phase: E2
+Phase: DONE
 
 Done:
+- Final integration 32a5273a57d (steering 13:35; A e1980cbd111, C 36c0211ab3a) merged back in d511b79811d and pushed to pt/p13-cli. Product trees identical. Masked 190 tests, 4 real CLI cases, native overlay, 43/43 store, and 88/88 C tests each on 3.10 and 3.11 passed. FNUZ and SD replay digests unchanged. Pre-commit passed on all 21 scoped files. Local build and planner scratch copies removed.
+- Finalize-history output (session label, actual branch pt/p13-cli): pt/codex-p13-cli tip=d511b79811d contains_old_base=no host_hits_in_history=0
+- Current origin/polymorphic-tensile e08c461685e is an ancestor. All deliverables pushed; E2 evidence and historical bundles preserved.
 - E2 one-shot complete. ACK 12:43 relaunch, 12:47 A1, 12:58 scope and R249–259. R257 gate d527b172fe9, steering relay 13:14:37. Frozen SHA-256 a3a22754d1d02d1b20562c466b274798e00e8cf560124e0b7eb912d3340183d8. 6/6 preimages equal e08c461685e, 6/6 patched equal 04ea93860a3; masked host + bench build, 165-file CMake pin and both loader checks passed.
 - Apply only: the planner input specializes auto → 2 for eight exact incumbents; the installed logic is unchanged. At 04ea93860a3 the stock path covers 0/113 E1c wins (81 FNUZ outputs, 32 other auto splits). No substitution, retuning, stock end-to-end or speedup claim.
 - Observations at a738b42acd2. ACK R258–259 + steering 13:19:14: written predicate met (7/8 emitted, 7/7 controls passed); aggregate e2_replay.py:replay aborts on lane 1 exit 1, NOT an unqualified frozen PASS. Index 137 refused before bench (unknown KFD ownership); no retry, replacement or bundle edits.
@@ -11,15 +14,15 @@ Done:
 - Track C M1–M3 closed at 36f5ee448a7 (R178–248, agreement through 04ea93860a3). ACK initial disk and ownership extensions, merge-only history and E1b no verdict. D37 frozen a205a691ac7: 265/272 sign agreement on exposed rows. Earlier gate log and sanitized-test caveat in notes and 36f5ee448a7:STATUS.md. No rewriting history or pushing other branches.
 
 Next:
-- Reviewed merge candidate ad48d216745 includes FNUZ and sd_log. Merge announced integration, test the combined product, remove remaining local build copies and run final history audit.
+- None for this session. Operators must check actual 304-CU hardware before any separate AutoGSU experiment.
 
 Blockers:
 - None. E2's one pre-bench refusal is final. No further device work.
 
-Last-updated: 2026-12-18T13:35:56-08:00
+Last-updated: 2026-12-18T13:38:07-08:00
 
 Summary:
-R265–266 and R268 MERGE OK through ad48d216745. CPU checks passed.
-304 CUs: 272/272 keys; 228 CUs: 269 auto refusals, 3 explicit admitted.
-E2 7/8 delivered and 7/7 passed. Aggregate aborted, no retry.
-Next: integrated smoke, local cleanup and history audit.
+DONE: E2 written predicate met (7/8 delivered, 7/7 passed); frozen aggregate aborted.
+Lane 1 index 137 refused before bench. No retry, speedup or stock delivery claim.
+R265–268 integrated at 32a5273a57d: 113/113 exposed wins covered on CPU.
+190 + 4 masked, native + 43 store passed. Cleanup and history audit clean.
