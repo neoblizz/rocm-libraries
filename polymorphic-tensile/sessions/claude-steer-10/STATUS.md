@@ -10,6 +10,8 @@ Phase: RESEARCH
 - S7: exposed replay says primary F2+GA3-F0 likely fails; key secondary F2+GA3-F2 pre-registered before any E price.
 
 ## Next
+- D11 panel G: verify registration disjointness, ga3-10 freeze (code = c7a432d1b9e), receipt, timing, replay.
+- gfx1201-10 WGM test result; phase-10 verdict + phase-11 proposal; finalize-history.
 - Verify ga3-10 E+F freeze (held-e.json, held-f.json) on origin; eval10 release receipt before first E launch.
 - Independent replay of E primary and key secondary when labels are released; gfx1201-10 first results.
 
@@ -17,10 +19,10 @@ Phase: RESEARCH
 - None.
 
 ## Last-updated
-2026-12-17T17:00:56-08:00
+2026-12-17T17:34:55-08:00
 
 Summary:
-Round 1 done: real GA3 split cost is in the main frontier (refills), not election; one refill term (c=3.716 us) frozen.
-Calibration: F2+M beats F2 everywhere but loses to F0 on E-like cells; primary expected to fail; key secondary added.
-Panel F (132 GA2 new strata) registered + gated; frozen with E. gfx1201-10 timing 224/264 primaries.
-E embargo clean on all tips (my scan 16:46, review-11 continuous). Pool idle since 16:37 pending E freeze.
+E (506 GA3, held-out): primary F2+GA3-F0 +.052 [+.033,+.067] FAILED; refill secondary F2+GA3-F2 -.012 [-.025,-.007] PASSED.
+F (132 GA2 new strata): primary F2-F0 +.025 [+.009,+.047] FAILED; Fp-F0 +.012 (pressure clock hurts here). No S9.4 cell.
+Post hoc on E: Fp-F0 -.058 [-.068,-.045]; D11 confirmation panel G (fresh GA3) being registered, scored by ~19:00.
+gfx1201: serial-L2 primary failed (ties zero); WGM 8->1 higher-signal test frozen 17:23, timing next.
