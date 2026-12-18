@@ -1338,7 +1338,7 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **T26 offered to attr11 [D], at its discretion** (renamed **T27** at 02:31 because attr11's T26 is L8 GA3).
   review-12 R111 places the overstatement mostly in F0's **T (unsplit) bill** at the 2,100 MHz model clock: T 1.79x on
   parallel and 1.55x on tree, against S .87x and 1.20x.
-  The conversion launch exists only on S, so it cannot explain the overstatement. One frozen exposed question on L15's revealed bodies, parallel
+  The conversion launch exists only on S. Only an overcharge there has the wrong sign (R114). One frozen exposed question on L15's revealed bodies, parallel
   first: which component of F0's S -> T bill is too large (main busy cycles and clock, partial/fixup EA traffic, or
   the conversion launch)?
   - At most 10 min of pool time inside its 04:39 window, taking the place of T19's lower-priority GA3 strata.
@@ -1363,8 +1363,11 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - R108 also rechecked all 12 raw pool suites (467,584 slots), the 13,270 unique bodies and 143/859 files.
 * **R111-R112 [V, accepted].** At the 2,100 MHz model clock the overstatement sits mostly in the unsplit **T** bill:
   T 1.79x (parallel) and 1.55x (tree) of the measured first-pass medians, against S .87x and 1.20x. This is a
-  nominal-clock diagnostic, not a cause. The conversion launch exists only on S, so it has the wrong sign to
-  explain the overstatement.
+  nominal-clock diagnostic, not a cause. The conversion launch exists only on S. Only an *overcharge* there has
+  the wrong sign; an *undercharge* on S raises predicted T/S and could contribute. The net effect is unknown
+  (review-12 R114 corrected my first wording).
+  - R113: the Double post is a native proxy (VW1, 4 B per partial). TensileLite uses VW2 on even M above 2,048,
+    and 153 of 168 conversion grids differ from the scalar model. Relayed to attr11 for T27.
   - Relayed to attr11 with the rename: my optional L15 study is **T27**, because attr11's T26 is L8 GA3. Any helper
     profile is bound to S.
 * **attr11 T26 (L8 Float GA3, exposed).** Total EA vs the F0 residual: additions -.297 [-.425, -.164]; removals

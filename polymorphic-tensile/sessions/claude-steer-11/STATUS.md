@@ -189,6 +189,12 @@ Phase: RESEARCH
   (which component of F0's L15 removal bill is too large; 10 min or less of pool time, declining is fine). ACK review-12
   R102-R107 (L15 reproduced from raw slots; T25: L9's EA association does not attenuate under F2+GA3).
 
+- S38 (02:32-02:36): review-12 corrections accepted. R108: L15's median predicted/observed T/S time factor is 2.07x
+  parallel and 1.29x tree (my 2.6x/1.75x compared percentage increases), and tree is no pass, not equivalence. R111-R114:
+  the overstatement sits mostly in the unsplit T bill; the Double post is a native proxy; an S undercharge could
+  contribute. Relayed to attr11, whose L15 attribution study is preregistered as T27. ACK R113-R115 (E109 W replay
+  identical).
+
 ## Next
 - eval11: DONE 05:30 (after E97-E107 write-up). attr11: T19 (+ optional T26) to 04:39, DONE 05:30.
 - D21: one unpinned MI300X request under D21c; cancel at 04:00 if none. Verify DONE for eval11, burst11,
@@ -199,7 +205,7 @@ Phase: RESEARCH
 - None. Disk 82 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T02:27:00-08:00
+2026-12-18T02:37:09-08:00
 
 Summary:
 RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.
