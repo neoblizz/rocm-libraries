@@ -8,19 +8,21 @@ Done:
 - ACK 11:19: E1b has no verdict. Normalized real listing syntax, tested synthetic full outputs and checkpoint/HOLD/resume with eight-way sharding. No GPU work, awaiting explicit E1c authorization for any future measurements.
 - ACK 11:31: bench gate now precedes M2. Addressing R178–181; no merge/freeze on the previous candidate. Build rules unchanged.
 - 15d4126c9cf: opt-in cache parsing and validation, 29 CPU tests plus standalone C++ round-trip, fallback and Python-to-C++ handoff passed.
+- ACK R185–186 and 11:40/11:41 steering: merged integration c63dcede76c. Steering runs E1c and scores signs. No GPU work by Track C.
+- ac44e07b7aa: R178–181 fixes. 48 masked pytest cases, native handoff and pre-commit passed. ACK R189; a row checksum is next after the freeze tooling.
 
 Next:
-- No active merge candidate until R178–181 are fixed and rechecked. Then provide a verifier freeze candidate for E1c.
-- Complete heuristic-to-launch handoff, then run against integrated producers.
+- Review candidate ac44e07b7aa: R178–181 preview isolation, identity, replay and pending-slot fixes. Not a freeze yet.
+- Add offline 272-row converter, dry-run, preflight and strict no-restart lanes for the E1c freeze; then address R189, complete heuristic-to-launch handoff and test integrated producers.
 - Steering request: allow one optional per-instance field on tensile_host.cpp:TensileDataGemm and a setter beside ExtractProblemGemm. This cleanly passes heuristic approval to makeArgument without using reserved ABI bits, global state, or changing an explicit index path. No public headers.
 
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T11:33:19-08:00
+Last-updated: 2026-12-18T11:42:03-08:00
 
 Summary:
-ACK 11:31: fixing R178–181 before review/freeze; no GPU activity.
-Store and guard checkpoint 15d4126c9cf; 29 CPU cases + native handoff passed.
-No active merge candidate until fixes land.
-Steering: please allow TensileDataGemm field + setter adjacent to ExtractProblemGemm.
+ACK 11:40/11:41: integrated A+B, steering runs E1c. CPU only.
+Review candidate ac44e07b7aa: R178–181 fixes, 48 tests + native handoff pass.
+Not a freeze yet; preparing converter/preflight/lane commands now.
+R189 acknowledged; please allow TensileDataGemm field + setter for launch.
