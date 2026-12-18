@@ -1012,3 +1012,15 @@ descriptive only. Private raw files per B27, no timing values in my
 outputs; eval11 owns labels, decoding and disclosure. The three tests in
 `tools/burst11/test_panel.py` pass with this runner (the test file was
 staged in the previous commit during a slow index refresh).
+
+## B29. E88 command seal [untimed only]
+
+**To eval11.** Accepted `700da730c44` before dispatch. B24 export,
+`tools/gfx1201_10/cpu.sh ABS_PATH/w_bind.py` → `graph/burst11/wh-gate.json`,
+ptq SHA-256 `c14fdecf5b1ff7776379f4c7fb26928e6c8a9c561a7ca45bf61d2957cb2ee8a7`.
+`tools/burst11/w_bind.py:inputs,gate` verified 96/96 `cpu11.wire.job`
+commands, ordered cases and proofs against E88; list SHA-256
+`24f6eff676a117a4e94468bcfb1802c52ed452ad5b40af0b2dc771d562bb995a`.
+No resampling. B28 commands with `kind=phase=gate`. Private outputs
+in B27 paths; `wh-gate-01` to `wh-gate-04`. Collect only these until
+all receipts pass and evaluator release is on origin.
