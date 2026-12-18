@@ -195,3 +195,25 @@ pair. `projects/hipblaslt/utilities/optgraph/contracts.py:validate_scores` also
 checks endpoint deltas and complete edit coverage per active backend (R192;
 formula `shared/origami/edit_delta/edit_delta.cpp:150`). 54 tests passed, including
 the product suite. Live preflight and measurement remain steering's work.
+
+## R189: protect the delivered setting
+
+**Verified defect and fix.** Before the checksum, a valid-looking GSU could
+replace the verified GSU without changing the proof digest. A verifier digest
+alone is not a consistency check on a CSV projection. `L/TuningCacheStore.cpp:overlayChecksum,parseOverlay,formatTuningRow,loadTuningRows`
+and `projects/hipblaslt/utilities/optgraph/overlay.py:row_checksum,cache_bytes`
+now bind **all** normalized columns via a sorted FNV-1a-64 checksum, including
+the key, index, names, one override, workspace, medians, provenance and proof
+digest. This is a corruption check in the spirit of `L/local_kernel_store.cpp:lineChecksum`,
+not authentication. An absent, malformed or inconsistent checksum drops the
+edit. `us` must also equal the edited median. `L/UserDrivenTuningParser.cpp:currentBuildStamp`
+uses the git tag from `projects/hipblaslt/CMakeLists.txt:rocm_get_git_commit_tag`.
+Require both build stamps to match a prefix of the library SHA of at least
+seven digits. Device matching uses the current full architecture and CU count
+in `L/include/TuningCacheStore.hpp:ProblemOverride::key_tuple`, not a claim of
+checking live VBIOS or package power from the application process.
+
+**CPU evidence.** `projects/hipblaslt/utilities/optgraph/tests/overlay_test.cpp:testStore,testCliRow`
+passed the stale-GSU-13 reproduction, independent column changes, different or
+absent build stamps, round trips and Python handoff. `tests/test_bench.py:test_cli_bench_and_cache`
+also refuses mutated rows before writing. No dispatch enabled in this checkpoint.

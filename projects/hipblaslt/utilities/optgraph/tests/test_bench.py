@@ -481,6 +481,8 @@ def test_cli_bench_and_cache(tmp_path, monkeypatch):
     assert report["emitted"][0]["solution_name"] == "incumbent with spaces"
     assert report["emitted"][0]["verify_sha256"] == sha256(encode(report["verification"][0]))
     assert cache_bytes(report["emitted"]) == overlay.read_bytes()
+    with pytest.raises(SchemaError, match="changed cache row"):
+        cache_bytes([dict(report["emitted"][0], gsu=13)])
     replay = tmp_path / "again.csv"
     assert main(["emit", "--report", str(report_path), "--overlay", str(replay)]) == 0
     assert replay.read_bytes() == overlay.read_bytes()

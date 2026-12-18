@@ -120,8 +120,16 @@ edits from different checks. Existing files are not overwritten.
 of the canonical `optgraph.verify/1` record, verifier, both medians, noise floor,
 bitwise result (`1` or `null`) and all seven provenance fields. `schema_version=1`
 describes the full cache key without inventing a tuning search. The two schema
-numbers are independent. Keep the report with the cache: a digest identifies
-the record, not its authenticity. Load only trusted, device-matched files.
+numbers are independent. `overlay_checksum` binds every other trimmed CSV
+column, including the full key, settings and `verify_sha256`. Iterate in column
+name order over the UTF-8 bytes `name NUL value NUL`, including empty values.
+The checksum is FNV-1a-64, 16 lowercase hex digits. The reader also requires
+`us == t_median_us`, and both the row and running build stamps must match the
+library git SHA (at least seven hex digits). A failed check drops only the edit.
+Keep the report with the cache: these are corruption checks, not authentication.
+Load only trusted, device-matched files. The lookup key checks architecture,
+features and CU count; the operator is responsible for checking the other device
+metadata against the deployment target.
 
 The edit reader is off unless `HIPBLASLT_TUNING_MODE=cache`,
 `HIPBLASLT_TUNING_CACHE_PATH` names a file and `HIPBLASLT_TUNING_OVERLAY=1`.
