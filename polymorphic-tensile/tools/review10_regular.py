@@ -52,6 +52,13 @@ def extract(revision):
 def audit(revision):
     rows = extract(revision)
     point, bounds = intervals(rows)
+    report = json.loads(blob(revision, 'graph/eval10/l2-score.json'))['regularity']
+    require(len(rows) == report['n'] == 1574 and report['seed'] == 10036 and report['draws'] == 10000 and
+            report['confirmed'] == bool(bounds[0, 0] > .5), 'S24 test')
+    for index, key in enumerate(('added_workspace_bytes', 'base_us')):
+        result = report[key]
+        require(result['defined_draws'] == 10000 and np.allclose([point[index], *bounds[index]],
+                [result['rho'], *result['interval95']], rtol=0, atol=1e-12), key)
     print(len(rows), 'additions; added us vs workspace, base us:', point, bounds, 'pass', bounds[0, 0] > .5)
 
 

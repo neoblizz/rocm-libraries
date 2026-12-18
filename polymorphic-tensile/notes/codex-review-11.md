@@ -753,3 +753,38 @@ device, all eight 750 W caps, clock and SKU records, 16,000 checks.
 No launch drift, failed checks, missing workers or timed slots. Same-arm
 only. S2 smoke exit 0: 30 suites, 751 tests in 126 seconds. L timed
 regression after extending the reviewer to split manifests passed.
+
+## R35 — L2 timing and primary replay
+
+December 17 PST tracking reflogs: `8d626dcf891` 19:11:59, `d2cd32de53a`
+19:14:34, first batch corrected bracket 19:16:32.294–32.499 (rounded),
+`e34b4db03e0` 19:21:20. S24/E33, builder and reviewer descriptive
+contracts (R30–31 and `831ed863968`) all precede timing. Verified ptq
+forecast SHA-256 `f968832a12b828641625e00bbd7d1591240aed975756acd795e07701d0868c70`.
+Same adapter, wrapper, graph and constants as L; `tools/ga3_10/replicate.py`
+handles the split registration and calls the same composition. All
+2,000 priced with nine methods, two native fallbacks, zero drops.
+
+`python3 -B tools/review10_held.py L L2` reproduced both scores from
+frozen vectors and archived slots. L2: 129 batches, eight devices,
+70,464 slots, 202 hash repeats after 103 ms barrier gap, no fingerprint
+drift; direct 179.198 s, 13.29% idle. Median between-run drift .820%,
+0/12 small effects resolved. `graph/eval10/l2-score.json:inference,cells,strata`:
+10,000 paired draws, seed 10036, **Fp − F0 −.022524 [−.027265,−.016489]**.
+All 24 marginal groups checked; small/midK and small/longK empty. Fp
+signs 1,953/1,986 vs 1,969 always slower. Gain precision **5/28** (1/18
+GA3 additions, 4/10 GA3 removals), 5/24 above two floors. No cell or
+method qualifies. M helps F2 (−.032084) but hurts Fp (+.017287).
+
+## R36 — S24 descriptive result, not an edge price
+
+`python3 -B tools/review10_regular.py e34b4db03e0` rebuilt first-pass
+arm medians from the 32 raw slots per body and padded allocations from
+R33's verified shapes, not reported percentages. All 1,574 additions,
+no resolution filter. Both rank estimates and all interval endpoints
+match `graph/eval10/l2-score.json:regularity` within 1e−12. Reranking
+each paired sample gives **ρ(Δµs, Δworkspace) .901886 [.891266,.911225]**
+and **ρ(Δµs, S µs) .600357 [.567943,.632542]**. Lower workspace bound
+exceeds .5. This is required space, not measured traffic. Output size,
+padding, grid and reduction work can confound the association. Do not
+derive a cost per byte from this evaluation set.

@@ -50,7 +50,7 @@ def trace_slots(folder, panel, trace, rows, jobs):
 
 
 def forecast(panel, rows, trace, revision=RESULT):
-    pin = {'G': '31ce5fd7317', 'L': 'f2f2d1aa58b'}.get(panel, JOINT)
+    pin = {'G': '31ce5fd7317', 'L': 'f2f2d1aa58b', 'L2': '8d626dcf891'}.get(panel, JOINT)
     lane = panel.lower()
     path = 'graph/eval10/' + lane + '-'
     receipt = json.loads(blob(revision, path + 'release.json'))
@@ -69,6 +69,14 @@ def forecast(panel, rows, trace, revision=RESULT):
         require(frozen[field] == parent[field], field)
     for name, digest in parent['adapter'].items():
         require(sha(blob(pin, 'tools/ga3_10/' + name)) == digest, name)
+    if panel == 'L2':
+        prior = json.loads(blob('f2f2d1aa58b', 'graph/ga3-10/held-l.json'))
+        for field in ('methods', 'native', 'decoder', 'graph_paths', 'ops', 'rate', 'wrapper', 'library_wrapper'):
+            require(frozen[field] == prior[field], field)
+        for field in ('wrapper', 'library_wrapper', 'replication_wrapper'):
+            for name, digest in frozen[field].items():
+                require(sha(blob(pin, 'tools/ga3_10/' + name)) == digest, name)
+        require(frozen['kernels_sha256'] == sha(blob(revision, path + 'kernels.json')), 'manifest')
     plan = unpack_plan(blob(revision, 'graph/perfwave9/e-plan.json' if panel == 'E' else path + 'plan.json'),
                        blob(revision, path + 'kernels.json') if panel == 'L2' else None)
     methods = frozen['methods']

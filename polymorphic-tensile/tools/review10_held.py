@@ -60,7 +60,10 @@ def marginals(rows, results, costs, report, seed):
     axes = ('dtype', 'input_output', 'layout', 'macro_class', 'size_class')
     require(report['strata'].keys() == set(axes), 'marginal axes')
     for axis in axes:
-        groups = {'small/longK': []} if axis == 'size_class' else {}
+        groups = {}
+        if axis == 'size_class':
+            groups = {f'{size}/{depth}K': [] for size in ('small', 'medium', 'large')
+                      for depth in ('short', 'mid', 'long')}
         for case, row in rows.items():
             fields = dict(row, dtype=row['cell']['dtype'], input_output=row['cell']['dtype'] + '/' + row['out'])
             groups.setdefault(fields[axis], []).append(case)
@@ -73,7 +76,7 @@ def marginals(rows, results, costs, report, seed):
 
 
 def run(panel):
-    revision = {'L': 'ed5c4b14b41', 'L2': 'origin/pt/codex-eval10'}.get(panel, RESULT)
+    revision = {'L': 'ed5c4b14b41', 'L2': 'e34b4db03e0'}.get(panel, RESULT)
     rows, trace, costs = check(panel, revision)
     prefix = 'graph/eval10/' + panel.lower() + '-'
     report = json.loads(blob(revision, prefix + 'score.json'))
