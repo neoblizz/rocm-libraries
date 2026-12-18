@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... EQ@REV [X1F@REV]] | PANEL ...]."""
+"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... EQ@REV [B0@REV]] | PANEL ...]."""
 
 from collections import Counter, defaultdict, deque
 import json
@@ -147,6 +147,52 @@ def digits(group):
     if 7 <= number <= 10:
         return '0123456789abcdef'
     return '01234567'
+
+
+def slurm_draw(frame, ledger, links, covered, source):
+    group, prior = frame['cohort'], frame['history']
+    require(prior['handback'].startswith('2bf65682cc2') and prior['cap'] == 80 and prior['limit'] == 1200,
+            'wrong handback or cap')
+    subprocess.run(['git', 'merge-base', '--is-ancestor', prior['handback'], prior['tips']['origin/pt/codex-sweep12p']],
+                   check=True)
+
+    def rank(value):
+        return sha(compact([frame['primary']['seed'], value]))
+
+    buckets = defaultdict(lambda: defaultdict(list))
+    for row in source:
+        if sha(row['logic_file'].encode())[0] not in digits(group):
+            continue
+        if any(value in ledger[key] for key, value in identities(row).items()):
+            continue
+        key = '/'.join((row['noise_cell'], row['cell']['dtype'], row['cell']['dtypeB'], row['out']))
+        buckets[row['logic_file']][key].append(dict(row, wire='x1', stratum=key))
+    require(sum(len(rows) for cells in buckets.values() for rows in cells.values()) == prior['eligible'], 'X1 leads')
+    queues = {name: deque(deque(sorted(cells[key], key=lambda row: rank(row['id'])))
+                          for key in sorted(cells, key=rank)) for name, cells in buckets.items()}
+    used, selected, counts = set(), [], Counter()
+    for already_covered in (False, True):
+        files = deque(sorted((name for name in queues if (name in covered) == already_covered), key=rank))
+        while files and len(selected) < prior['limit']:
+            name = files.popleft()
+            cells = queues[name]
+            while cells:
+                queue = cells.popleft()
+                row = queue.popleft()
+                if queue:
+                    cells.append(queue)
+                tokens = set(identities(row).values())
+                close(tokens, links)
+                if used.isdisjoint(tokens):
+                    selected.append(row)
+                    used.update(tokens)
+                    counts[name] += 1
+                    break
+            if cells and counts[name] < prior['cap']:
+                files.append(name)
+    require(selected == frame['rows'] and sha(compact([row['id'] for row in selected])) == prior['ordered_ids'],
+            'X1 draw')
+    print(group, 'X1 exact draw', prior['eligible'], '->', len(selected), 'files', len(counts))
 
 
 def partition(frame, jobs):
@@ -301,17 +347,24 @@ def audit(revision, *panels):
             rows = json.loads(raw)
             require(sha(raw) == plan['sha256'] and len(rows) == plan['n'] == 1000 and
                     sha(compact([row['id'] for row in rows])) == plan['ordered_ids'], 'SG2 reservation')
-            source = (data / 'x1-eligible.json').read_bytes()
-            require(sha(source) == artifact('eval12/x1-d27', plan['d27'])['eligible_sha256'], 'SG2 input')
+            x1_source = (data / 'x1-eligible.json').read_bytes()
+            require(sha(x1_source) == artifact('eval12/x1-d27', plan['d27'])['eligible_sha256'], 'SG2 input')
             wanted = {row['id']: row for row in rows}
-            fresh = [row for row in json.loads(source) if row['ga'] == 3 and row['natural'] > 1
+            fresh = [row for row in json.loads(x1_source) if row['ga'] == 3 and row['natural'] > 1
                      and all(value not in ledger[key] for key, value in identities(row).items())]
             require(len(fresh) == plan['leads'] and len({row['body'] for row in fresh}) == plan['lead_bodies']
                     and {row['id']: row for row in fresh if row['id'] in wanted} == wanted, 'SG2 support')
             strata = Counter((row['natural'], row['cell']['MT0'], row['cell']['MT1'], row['out']) for row in rows)
             print('SG2 source', len(fresh), 'strata by output type', len(strata))
-        elif panel.startswith('EQ@'):
-            rows, added, receipt = controls(panel.split('@')[1])
+        elif panel.startswith(('EQ@', 'B0@')):
+            pin = panel.split('@')[1]
+            if panel.startswith('EQ@'):
+                rows, added, receipt = controls(pin)
+            else:
+                raw = blob(pin, 'graph/codex-cov12/b0-aliases.json')
+                added = json.loads(raw)
+                require(len(added) == 651 and f"CATALOG = '{sha(raw)}'".encode() in
+                        blob('a20155978a4', 'tools/cov12b/directory.py'), 'B0 catalog')
             previous = set(links)
             shared = previous.intersection(set().union(*added))
             components = {token: {token} for token in shared}
@@ -323,7 +376,10 @@ def audit(revision, *panels):
                 updated = {token}
                 close(updated, links)
                 require(updated & previous == members, 'new alias joins prior components; recheck history')
-            print('control catalog shared tokens', len(shared), 'no new bridges')
+            print(panel, 'catalog shared tokens', len(shared), 'no new bridges')
+            if panel.startswith('B0@'):
+                print('post B0', expand(), 'catalog only')
+                continue
             require(expand() == receipt['closed'] and {key: len(values) for key, values in ledger.items()} ==
                     receipt['counts'], 'before controls')
         elif panel.startswith('X1F@'):
@@ -347,6 +403,10 @@ def audit(revision, *panels):
             partition(current, jobs)
             if any(row.get('allocation') == 'X1-F' for row in rows) or 'C9' in current['history']:
                 physical_draw(current, jobs, artifact('eval12/mi300x-coverage')['files'], ledger)
+            elif group.startswith('S') and int(group[1:]) >= 3 and current['extensions'] == ['x1']:
+                require(expand() == current['history']['after'], 'pre-draw closure')
+                coverage = artifact('eval12/mi300x-coverage', current['history']['coverage'])
+                slurm_draw(current, ledger, links, coverage['files'], json.loads(x1_source))
         else:
             frame = artifact('eval12/' + panel.lower() + '-plan')
             rows = frame['rows']

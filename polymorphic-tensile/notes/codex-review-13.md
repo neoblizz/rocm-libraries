@@ -1350,3 +1350,122 @@ cut, not extra observations or tests. No timing claim.
 | P13 | `9fb738c144b` | 08:23:58 | `15fede2654c4` | 160 / 16 | 0 / 0 |
 | P14 | `aed338d1ff1` | 08:24:05 | `ead02f77ade0` | 81 / 9 | 0 / 0 |
 | S02 | `fca4c11e810` | 08:24:12 | `e75c6fca9717` | 1,200 / 123 | 194 / 274 |
+
+## R90 — counter groups not independent on failure
+
+**Reproduced before capture.** Masked `dae2aa9e306`, `python3 -B -m sign12.f1 plan`,
+`orchestration/bin/ptq check-frozen graph/edits/codex-sign12-counters.json`,
+`pytest -q tools/sign12`: `31ad61867609`, four passes. `tools/sign12/f1.py:proposal`
+selects all 42+42 exposed SG g2/g4 cases at LSU4 and four trips using
+serialized packets. No new label, SG2 input or performance constant.
+
+`notes/codex-sign12.md:G1a` separates C (ticket) and R (traffic).
+`tools/sign12/counters.py:raw_receipts,telemetry,measure` couples them:
+injecting an exception in the first `counters.audit` aborts after C/0;
+giving `measure` the first C case with plan-matching waves and packet
+but absent R raises `KeyError ('R', 'pw12-da4edd8bd297a1a3')` before
+any second case. This is a synthetic failure, not a failed capture.
+Relayed to steering and sign12: test both missing-group directions,
+retain only individually complete audited groups, no H1 without C,
+no partial scores or retries. Keep thresholds and sample fixed.
+
+## R91 — Slurm publication boundary fixed
+
+Masked `17780f0082a`, `python3 -B -m pytest -q tools/sweep12s` six
+passes. In `tools/sweep12s/replication.py:published_at` route the
+reflog query to the real shared repo rather than snapshot refs, then
+call `panels` on each returned pin. At 08:18:55 PST get `59bb3600300`
+and no panels. At 08:18:56 get `25fb2b15c6e` and only S01. This closes
+R79's remaining cutoff defect. No early decision; verify published
+receipt and node-specific draws separately at the actual 15:00 cut.
+
+## R92 — S03 X1 independent redraw and joint closure
+
+Append `S03@a15e17e9c4d B0@69a7fcfa22e` to R86. `tools/review12_exposure.py:slurm_draw,audit`
+reconstructs the 8–f handback, exact X1 D27 source, prior `729cb97f73d4`,
+seed 12203 file/stratum rotation and all ordered rows. 4,867 leads →
+1,200 in 45 files (766 GA2 and 434 GA3, all g1). **19,041** sweep
+registrations, not measurements. Post `acc433f5cec0`. B0 aliases from
+masked R88 `compact(catalog()[1])` byte-match `69a7fcfa22e:graph/codex-cov12/b0-aliases.json`.
+Five shared tokens, no prior components joined. Post B0 `f20800aeb11f`.
+Thus S03 omitted no conflicting registration, but the digest changes:
+reclose both directories for subsequent admissions, including SG2.
+
+Masked `69a7fcfa22e`, `python3 -B -m cov12.joint` confirms zero bridges
+jointly (27 tokens), seven distinct controls with no prior hits after
+self-subtraction. Do not compare that live pre-control hash with the
+post-control hash. `tools/cov12/joint.py:close,recheck` distinguishes them.
+
+## R93 — X3 jobs sealed; remaining indexed supply empty
+
+Masked `9d474b0f6ad`, `python3 -B -m cov12.eqgate jobs TAG` then
+`orchestration/bin/ptq check-frozen graph/codex-cov12/TAG-jobs.json`
+for eqf and eqs reproduces `019d9c0af493` / `e8021c9493cc` from
+the R86 packets. Use the CLI: `tools/cov12/eqgate.py:__main__` sets
+`gate.OUT`; a bare function import looks under eval10. No GPU credit.
+Masked `b4d8724dc43`, `python3 -B -m cov12.indexed` exactly reproduces
+`94cac8e6f0d7`, 622 keys in 18 files after C3. 51+50 L and 13+1 F
+identity/problem exclusions, zero fresh. Neither these files nor the
+seven C3 files are new coverage (`tools/cov12/indexed.py:population,build`).
+
+## R94 — P11 and P12 pass magnitude, not gain prediction
+
+`tools/review12_raw.sh REV PANEL` reconstructs every public label and
+the paired draws. Times from shared push reflogs, timings from first
+batch bracket and `graph/codex-sweep12p/pNN-score.json:windows`.
+
+| Panel / REV | Seal → public push PST | Firsts + repeats | Labels | Margin s | P1 − zero [95%] | F0 − zero [95%] |
+|---|---|---:|---|---:|---|---|
+| P11 `822eb88d203` | 08:28:21 → 08:28:46 | 755 + 78 | `58f8c7a66167` | 92.455 | −.018588 [−.027649,−.009520] | −.014778 [−.024455,−.006377] |
+| P12 `7cb1f4b231f` | 08:30:33 → 08:30:59 | 298 + 31 | `8929a163364a` | 309.525 | −.332769 [−.401484,−.264633] | −.262737 [−.323019,−.192727] |
+
+`96fe27509f7` → `99b274fce7f` and `1265c940203` → `4bc94f6fc73`
+are the actual pushed tips. P1 gain calls 0/18 then 0/24; strict
+hits 625 vs 634 then 273 vs 297. P11 D19 descriptive n=214, −.035720
+[−.052097,−.027973]; P12 n=0, no estimate. Active windows only:
+P11 08:25:18 PST +173.399 s, 10.08% sampled zeros and 64.11% mean
+busy; P12 08:29:01 +76.952 s, **74.58%** zeros and **10.02%** busy.
+Do not carry P11 utilization forward. Through P12/S01: 36,771 firsts
+(20,371 prior + 15,200 pool sweep + 1,200 Slurm), counts only.
+
+## R95 — alternate S02 verified, eight unresolved calls stay in denominator
+
+R78 command at `9dfbdec32c6` with `timed S02`, then `python3 -B
+tools/review12_score.py 9dfbdec32c6 S02`. Job 624104, all eight
+PCI/revision witnesses match the admission, timed pin `66a86ccc025`
+before start by 85.369 s. 241 batches, 544 clock samples, seal
+`d26f98fd317` pushed 08:31:26 before reveal 08:32:13 PST. Exact
+`e15df4a01927`, 1,200 firsts + 123 repeats, P1 − zero −.045088
+[−.053680,−.037254], F0 − zero −.043837 [−.051737,−.035889].
+P1 **0/39** (31 wrong, eight unresolved), 1,029 vs 1,060 strict hits.
+D19 n=194, −.044000 [−.065798,−.027903] descriptive, not a decision.
+`graph/codex-sweep12s/s02-trace.json:utilization`: 63.79% mean busy,
+9.61% sampled zeros, 4,360 samples 08:26:22–08:30:56 PST only.
+
+## R96 — pool P13 independent replay
+
+`tools/review12_raw.sh e437fa88935 P13` matches `3d2d9f97c5bc`, 160
+firsts + 16 repeats. 439.868 s margin; `8a74fc87def` → `7eca05822c0`
+pushed 08:31:43 → 08:32:03 PST. P1 − zero −.179200 [−.209424,−.139858],
+F0 − zero −.051728 [−.086605,−.009383]. P1 0/28, 132 vs 159 strict
+hits. No D19. `graph/codex-sweep12p/p13-score.json:windows` shows
+39.78% mean busy and 40.36% sampled zeros only over the 14.338 s
+active window beginning 08:31:17 PST.
+
+## R97 — P14 verified; S03 is a gate, not 1,200 more firsts
+
+`tools/review12_raw.sh c80ae6e80bb P14`: `32272bed8862`, 81 + 9
+repeats, 499.922 s margin. Seal `7ad540892b2` at 08:32:49, public
+push `c80ae6e80bb` at 08:33:08 PST. P1 − zero −.230696
+[−.469556,−.187274], F0 − zero −.095628 [−.283339,−.053667].
+0/7 gain calls, 74 vs 81 strict hits, no D19. `graph/codex-sweep12p/p14-score.json:windows`:
+26.53% mean busy, 46.01% sampled zeros, 11.873 s from 08:32:24 PST.
+
+R78 at `b4593e72105`, `gate S03` verifies `a7a95d99df63`, job 624105,
+1,200 pairs, 155 batches, 140 clock samples, all eight PCI/revision
+witnesses, start 153.080 s after publication. Untimed. Reclose with
+C19 before timing. Union of `graph/codex-sweep12{p,s}/coverage.json:files`
+at `c80ae6e80bb` and `9dfbdec32c6` is **150/859**. Count only:
+20,371 prior + 15,441 pool + 2,400 Slurm = **38,212** distinct firsts.
+D19 descriptive counts 779 pool and 210 Slurm, separate. R95–97
+relayed to steering and sweeps.
