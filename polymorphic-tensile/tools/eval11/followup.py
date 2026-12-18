@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval11.followup REVISION x3f|x4t|x3s|x4e [--preview | --write]  # hidden device."""
+"""Usage: PYTHONPATH=tools python3 -B -m eval11.followup REVISION x3f|x4t|x3s|x4e|x4m [--preview | --write]  # hidden device."""
 
 import argparse
 from functools import lru_cache
@@ -20,28 +20,28 @@ from perfwave9.panel import compact
 
 
 XCOV, TCOV = 'codex-xcov11', 'codex-tcov11'
-PANELS = {'x3f': 'L8', 'x3s': 'L9', 'x4t': 'L11', 'x4e': 'L12'}
+PANELS = {'x3f': 'L8', 'x3s': 'L9', 'x4t': 'L11', 'x4e': 'L12', 'x4m': 'L13'}
 DENSE = {'x4e', 'x4v', 'x4m'}
 PUBLISHERS = {'x3f': XCOV, 'x3s': XCOV, 'x4t': TCOV, **dict.fromkeys(DENSE, TCOV)}
-ABI = {'L8': 'abi3f', 'L9': 'abi3s', 'L11': 'abi1', 'L12': 'abi4m'}
+ABI = {'L8': 'abi3f', 'L9': 'abi3s', 'L11': 'abi1', 'L12': 'abi4m', 'L13': 'abi4m'}
 FLOAT = 'b8f23a3e4153cc1f2498685944c410fe5d373c2e'
 EXPLICIT = 'cb2a40d867c52d103ecc35e9afff287667842dfc'
 SWIZZLE = '43385b99a053c0e9f1c13c03601c793737ab3251'
 FNUZ = 'b66e8d87ce24a2bd7adad31d806cebc576930670'
 JOINT = 'fc8b425a77e5e7af1281e03a4e924dbd5870121e'
 PLAIN = ('f46f5153dcbfe6b9277d5f16aa7baa1334a26952', TCOV)
-PINS = {'x3f': FLOAT, 'x4t': EXPLICIT, 'x3s': SWIZZLE, 'x4e': JOINT}
+PINS = {'x3f': FLOAT, 'x4t': EXPLICIT, 'x3s': SWIZZLE, 'x4e': JOINT, 'x4m': JOINT}
 PACKED_A = ('d829640ce1fb1637dd7fff72440be490a04223fb', 'xcov11')
 MIXED = ('74a16e03344ad7cd4e9bc134114acea61ae01337', TCOV)
 EQUALITY = ('96884882354e33bce17dcd40ef191727790b7a32', TCOV)
 PENDING = {'x4ma': MIXED, 'x4ea': EQUALITY, 'x4va': EQUALITY}
-EXPOSED = {'x3f': {'x3sa': PACKED_A}, 'x4t': PENDING, 'x3s': PENDING, 'x4e': {'x4pa': PLAIN}}
+EXPOSED = {'x3f': {'x3sa': PACKED_A}, 'x4t': PENDING, 'x3s': PENDING, 'x4e': {'x4pa': PLAIN}, 'x4m': {'x4pa': PLAIN}}
 
 
 def sources(target):
     if target == 'x3f':
         return {'x3f': FLOAT, 'x4t': EXPLICIT}
-    if target == 'x4e':
+    if target in ('x4e', 'x4m'):
         return {'x3f': SWIZZLE, 'x3s': SWIZZLE, 'x4t': JOINT, 'x4e': JOINT, 'x4v': JOINT, 'x4m': JOINT}
     return {'x3f': SWIZZLE, 'x3s': SWIZZLE, 'x4t': EXPLICIT}
 
@@ -171,9 +171,13 @@ def closure(interfaces, sets, predecessors, exposed):
     previous = {}
     for group in predecessors:
         frame, plan_digest = registry.plan(group)
-        gate = verified(registry.path(group, 'gate.json'), 'HEAD')
-        require(set(parse(gate)['rows']) == {row['id'] for row in frame['rows']}, 'ungated predecessor')
-        previous[group] = dict(plan=plan_digest, gate=sha(gate))
+        if group in registry.REFUSED:
+            record = registry.withdrawal(group, plan_digest)
+            previous[group] = dict(plan=plan_digest, refusal=record['refusal'])
+        else:
+            gate = verified(registry.path(group, 'gate.json'), 'HEAD')
+            require(set(parse(gate)['rows']) == {row['id'] for row in frame['rows']}, 'ungated predecessor')
+            previous[group] = dict(plan=plan_digest, gate=sha(gate))
         earlier = frame['history']
         require(signatures[frame.get('extension', 'x1')] == earlier['proof_ledger_sha256']
                 and all(signatures[name] == value for name, value in earlier.get('proof_ledgers', {}).items()),
@@ -276,6 +280,18 @@ def draw(revision, extension):
         frame['primary'] = dict(seed=11012, draws=10000, GA2=['F2+GA3', 'F0'])
         frame['secondary'] = ['GA2 1->2: F2+GA3 minus Fp8', 'GA2 1->2: F0 minus zero', 'all methods vs zero',
                               'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class']
+    if group == 'L13':
+        from eval11 import multiples
+
+        require('L12' in history['predecessors'] and all(row['extension'] == 'x4m'
+                and (row['ga'], row['natural'], row['parts']) == (2, 1, 2)
+                and kernels[row['uid']]['compute_inputs'] == ['Half', 'Half']
+                and kernels[row['uid']]['recipe']['size']['matrixInstruction'] == [16, 16, 16, 1]
+                for row in rows), 'D26: not mixed Half MAC GA2 additions')
+        require(not multiples.scan(frame, interface)['refused'], 'D27: dimension multiple violation')
+        frame['primary'] = dict(seed=11013, draws=10000, GA2=['F2+GA3', 'F0'])
+        frame['secondary'] = ['GA2 1->2: F2+GA3 minus zero', 'GA2 1->2: F2+GA3 minus Fp', 'GA2 1->2: F0 minus zero',
+                              'all methods vs zero', 'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class']
     return frame, kernels, screen
 
 

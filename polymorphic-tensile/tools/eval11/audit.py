@@ -84,6 +84,9 @@ def witness_all():
         frame = parse(verified(file, 'HEAD'))
         group = frame['cohort']
         require(file == path(group, 'plan.json') and group not in result, 'duplicate or misnamed plan')
+        if group in registry.REFUSED:
+            result[group] = registry.withdrawal(group, sha(file.read_bytes()))
+            continue
         record_path = path(group, 'release.json')
         require(record_path.exists(), f'P7: open peer on {group}')
         record = parse(verified(record_path, 'HEAD'))

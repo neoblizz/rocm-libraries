@@ -320,6 +320,15 @@ def test_any_open_registration_blocks_all_reveals(monkeypatch, tmp_path):
         audit.witness_all()
 
 
+def test_d27_does_not_waive_a_different_panel_or_change_the_refusal(monkeypatch):
+    with pytest.raises(ValueError, match='no steering'):
+        registry.withdrawal('L13', 'unpriced')
+    monkeypatch.setattr(registry, 'verified', lambda *args: release.canonical(dict(
+        panel='L12', plan_sha256=registry.REFUSED['L12']['plan'], timed_slots=1, rejections=['bad'])))
+    with pytest.raises(ValueError, match='different refusal'):
+        registry.withdrawal('L12', registry.REFUSED['L12']['plan'])
+
+
 def test_receipt_must_postdate_the_last_verified_peer():
     def at(second):
         stamp = f'2026-12-17T21:35:{second:02d}-08:00'

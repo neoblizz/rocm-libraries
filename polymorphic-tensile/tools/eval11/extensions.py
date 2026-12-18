@@ -212,7 +212,9 @@ def scan_file(interface, job, release, blocked, population, seed):
     counts, eligible, cells = defaultdict(Counter), Counter(), defaultdict(dict)
     for shape, index in choices:
         height, width, _, depth = shape
-        cell = macros[index] + '/' + size_class(height, width, depth)
+        macro = (interface.index.source_macro(shape, items[index]) if hasattr(interface.index, 'source_macro')
+                 else macros[index])
+        cell = macro + '/' + size_class(height, width, depth)
         reason = reasons[index]
         if reason:
             counts[cell][reason] += 1
@@ -220,7 +222,7 @@ def scan_file(interface, job, release, blocked, population, seed):
         reason, row = interface.index.candidate(shape, items[index], blocked)
         counts[cell][reason] += 1
         if row is not None:
-            row.update(logic_file=file, macro_class=macros[index], stratum=cell,
+            row.update(logic_file=file, macro_class=macro, stratum=cell,
                        id='pw11-' + sha(compact([seed, row['uid'], row['problem']]))[:16])
             row['noise_cell'] = panel.category(row)
             eligible[cell + '/' + row['noise_cell']] += 1

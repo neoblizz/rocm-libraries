@@ -8,7 +8,7 @@ from pathlib import Path
 
 from detaxis.registry import expand
 from eval10 import library, panel
-from graph_origami.evidence import ROOT, encode, parse, require, sha, verified
+from graph_origami.evidence import ROOT, encode, git, parse, require, sha, verified
 from perfwave9.panel import IDENTITY, compact, save
 from perfwave9.panel_d import token
 
@@ -19,6 +19,42 @@ REGISTRY = OUT / 'history.json'
 HISTORY_SHA256 = 'c5ca8bf2ddae8acd1c26e46321e298862b2a8b90177fd2e36c2c689f625ef940'
 BASE = '268675db651c93441d66d8cce1babe4f32e12e74'
 FIELDS = (*IDENTITY, 'macro')
+REFUSED = {'L12': dict(plan='f4ab7b41f5b8d9984d6f58fb58ea76e688a95c920ea945cefed34d5a988702de',
+                       refusal='43499303acc54c33321b6178d81ee32efdb562a291f0b9a451c73c71cf9df88f',
+                       owner='codex-tcov11', request='d805c051ebf4fb7b5f6d4cb2688490bddb0fd50a',
+                       steering='536f2a0273c6f0b76cfdd2ea5d3f96afb2f9521e')}
+
+
+def withdrawal(group, plan_digest):
+    """Only a pinned, whole-panel pre-timing refusal can close an unpriced plan."""
+    require(group in REFUSED, 'no steering withdrawal')
+    record = REFUSED[group]
+    raw = verified(path(group, 'refusal.json'), 'HEAD')
+    evidence = parse(raw)
+    require(group == evidence['panel'] and plan_digest == record['plan'] == evidence['plan_sha256']
+            and sha(raw) == record['refusal'] and evidence['timed_slots'] == 0 and evidence['rejections'],
+            'different refusal or registration')
+    witness = path(group, 'terminal.json')
+    key = witness.relative_to(ROOT.parent).as_posix()
+    pins = git('log', '--diff-filter=A', '--format=%H', '--', key).splitlines()
+    require(len(pins) == 1, 'missing or ambiguous withdrawal')
+    git('merge-base', '--is-ancestor', pins[0], 'origin/pt/codex-eval11')
+    terminal = verified(witness, pins[0])
+    frozen = parse(verified(ROOT / 'orchestration/ledger/frozen.json', 'HEAD'))
+    data = parse(terminal)
+    require(sha(terminal) == frozen[key]['sha256'] and terminal == verified(witness, 'HEAD')
+            and all(data[field] == value for field, value in record.items()) and data['panel'] == group
+            and data['status'] == 'refused_before_timing' and data['timed_slots'] == 0 and data['scored'] is False
+            and data['registered'] == len(evidence['rejections']) + data['completed_untimed'] + data['unvisited']
+            and data['multiples'] == sha(verified(path(group, 'multiples.json'), 'HEAD')), 'unbound terminal witness')
+    require(not any(path(group, suffix).exists() for suffix in ('gate.json', 'release.json', 'commitment.json',
+                'trace.json', 'labels.jsonl', 'reveal.json', 'score.json')), 'withdrawal conflicts with acquisition')
+    owner = 'origin/pt/' + record['owner']
+    git('merge-base', '--is-ancestor', record['request'], owner)
+    git('merge-base', '--is-ancestor', record['steering'], 'origin/pt/claude-steer-11')
+    forecast = f"polymorphic-tensile/graph/{record['owner']}/held-{group.lower()}.json"
+    require(not git('log', '-1', '--format=%H', owner, '--', forecast), 'forecast on withdrawn panel')
+    return dict(record, status=data['status'], timed_slots=0, terminal_sha256=sha(terminal), revision=pins[0])
 
 
 def include(blocked, rows):

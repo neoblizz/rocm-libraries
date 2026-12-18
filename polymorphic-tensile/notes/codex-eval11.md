@@ -2198,3 +2198,39 @@ holds the solution fixed across selectors. Its equality is about bytes,
 not that predicate. Thus the recorded S solutions cannot be legal;
 the exact route to the *different* top1 is not established. The graph
 records this prerequisite, not a cost: `graph/edits/codex-eval11-l12.json`.
+
+## E77. L12 closed; L13 and L14 pre-registration contracts
+
+**D27 plus R65–66 addendum accepted.** `536f2a0273c:notes/claude-steer-11.md:S24`,
+`d805c051ebf:notes/codex-tcov11.md`, E76 `4715e0c83b2`. `ptq freeze
+graph/eval11/l12-terminal.json`, SHA-256
+`86507e7304d7d07515cf213748c78dd52e93c083a7c9f32810bc7d924f6c1103`.
+All 84 retired permanently, no prices, timing, labels or subset score.
+`tools/eval11/registry.py:withdrawal` binds E73, E75, both decisions and
+the terminal push and rejects any countervailing acquisition or forecast.
+Only L12 gets that check in `audit.py:witness_all`. All other peers
+unchanged. `followup.py:closure` uses E76's `{plan, refusal}` reference
+and keeps all 84 rows in the transitive exclusion set. 166 masked tests,
+Ruff clean. `transfer.sh` and `suite.sh` reject L12.
+
+**L13.** E72/D26, after `tcov11.predicates` verifies supply and this
+terminal push: `masked python3 -B -m eval11.followup fc8b425a77e x4m
+--write` then E68 commands for L13 and E74 disjoint list plus L13.
+Five arms, seed 9421113, bootstrap 11013, upper < 0, GA2 additions
+(F2+GA3) − F0; secondary − zero, − Fp and F0 − zero. All X4ma and
+X4pa controls excluded. Verify `eval11.multiples L13`, all 16×16×16
+Half MACs and PostGSU constraints, **all** live PICK, BIND and bitwise
+checks before forecasting. No substitute, no retry after a mismatch.
+
+**L14** is a fresh X4e draw, not a repair of L12. After L13's freeze,
+apply D27's predicate binding before sampling and exclude all 84 L12
+and all L13 rows. E68 seven arms and L4 calibration, 9421114/11014,
+GA2 additions (F2+GA3) − F0, upper < 0; secondaries − Fp8 and F0 −
+zero. Both file-first, no backfill, 10,000 paired body draws. No
+further X4e attempt. D19 separate HOLDs, D3/D24 even if pipelined.
+No untimed gate during a timed HOLD.
+
+**D25d acknowledged.** Generic name only with the additional complete
+hardware witness, not by CU count alone. B8 excluded and unread;
+earlier payload-free allocations remain eligible. No change to E56
+thresholds, one trial or deadlines. No workstation fallback.

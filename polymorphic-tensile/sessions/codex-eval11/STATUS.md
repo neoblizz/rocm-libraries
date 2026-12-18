@@ -91,20 +91,22 @@ Done:
 - E74 5f78672d6fa pushed 00:24:04. Jobs be6d361db961 and all 35 L12 checks empty. E60 four historical problems unchanged.
 - D26 acknowledged. E75 L12 at 03e8b5e4e17. Blind1 pre-worker refusal. Blind2 18 complete, two top1 mismatches on S, 64 not reached. Zero slots.
 - E76 L12 structural refusal: 10/84 violate BoundSizeMultiple(-1,32), including both E75 cases. Independent tcov11 d805c051ebf agrees.
+- D27 and R65–66 acknowledged. E77 whole L12 terminal 86507e7304d7, 84 permanently excluded. L13 and fresh L14 approved. 166 tests.
+- D25d acknowledged: generic name with full Q1 hardware witness only, B8 excluded and unread. D25c thresholds and deadlines unchanged.
 
 Next:
-- Close L12 with steering, prepare D26 L13 with all 84 excluded. W only after D25c admission.
+- L13 after tcov11 predicate audit and terminal push. L14 pipelined after L13 forecast. W only after D25d admission.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
-- E75 L12: live PICK 143 instead of 153 and 173. E76 requests whole withdrawal under D3, no timing.
+- D27 L12 terminal: incorrect structural eligibility, no timing or subset use.
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T00:37:26-08:00
+Last-updated: 2026-12-18T00:41:56-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
-E76 L12 10 illegal K multiples, request whole withdrawal. No price, retry or subset. See l12-multiples.json.
-E56 W gate reinstated: first untouched Q1 allocation, exclude B8; sealed trial by 03:30. No fallback.
-D26 L13 approved after L12. D22a. 161 masked tests, Ruff clean.
+E77 D27 L12 permanently closed before timing. P7 terminal witness 86507e7304d7. All 84 excluded.
+E56 W gate: D25d Q1 hardware witness, exclude B8; sealed trial by 03:30. No fallback.
+D26 L13 next (131 eligible in draft); D27 L14 fresh only. D22a. 166 masked tests.
