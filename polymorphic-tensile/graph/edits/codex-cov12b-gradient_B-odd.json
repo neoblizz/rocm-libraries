@@ -1,0 +1,142 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:EPILOGUE->TIME"
+  ],
+  "evidence": {
+    "closure": "0eeba599cb56fc8e24a8c740377a06e96e2521c027a63d4673f0a1ae72973cfe",
+    "counts": {
+      "files": 6,
+      "files_by_owner": {
+        "codex-sweep12s": 1
+      },
+      "keys": 24,
+      "pairs": 1,
+      "reasons": {
+        "fresh": 1,
+        "prior_exposure": 17,
+        "public_control": 1,
+        "same_problem_as_control": 3,
+        "same_problem_as_offer": 2
+      },
+      "unlocked": 1
+    },
+    "handoff": {
+      "digit": "b",
+      "from_owner": "codex-sweep12s",
+      "owner_at_offer": "codex-sweep12p",
+      "pin": "b737ffd12883f8bdd3d95e5eada05a408fcab831"
+    },
+    "inputs": {
+      "builder": "b15be1243d91b40c1c5b40487ef9ff1f18e83a67",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "modules": {
+        "aux_control.py": "9720fc614aba0cdd7dca91c5e6392c68be2f844008509d6f94fd806dc51503b4",
+        "aux_link.py": "6327a16016b1ba32b20e383c235bbf5abc165788c84fae7f314648e4336f38f0",
+        "census.py": "c935cde17b3d976879f95fdacbcc8f8d7e051b35ebcdd22898c6bfe8bd2827ed",
+        "checks.py": "59656cd31b8f293ddcb760b0f6424c4d4002e798e74118a0ecc46858a9a203f0",
+        "directory.py": "a6ae46a676a4d915ac4a38cfdfea09f22b3e774733fb49eefb0c6a95270f49ff",
+        "odd-selector.patch": "7f0c35fbadbce9973a85235ab8cb61a40b1dd75313f1664dc8e38a7c14d8d87c",
+        "odd.patch": "b8910ef4945eb9941e515f4e73dd96f2342ddf551e922b2a126cc8bf861f1a55",
+        "odd.py": "ca9bd1816a25b8efdec3b882a74f6273edc7aa195c96179751647b3c056f4046",
+        "odd.sh": "05d571891df1b568dbbc6c9c57a0895bc7207155a644b46a0cc50042438df79c",
+        "odd_price.py": "8b3641d0110965dc4d4f49eeafbf1e67a71f7c20ed8e1f5a8f3c91e0707cd252",
+        "odd_scan.py": "a13c55847ce7c1a51b43a1725431edb4b4682cb0092f109ae42a919c94068866",
+        "odd_service.py": "d755b6a3d2b05c601db87aeb8ade15c47329523e749614f3e6a1432f15aed5de",
+        "outputs.py": "858cdfc6d6b64d5e37935a390ceb726f98ebb4335ef74d8fae9ca64b18490a0d",
+        "route.py": "e44a6c8e3a2f33080e2a49ab88dd23c0bf28739cc7e56f268fb37518dc55f76b"
+      },
+      "original": {
+        "pin": "71957c733316910d054c3b554c0feeab27cc2da0",
+        "refusal": "2416a1ad56dff02b07c0fbf10b81b56de40912a358d166217b7528e5ddee7729",
+        "report": "ac90830bf06c20d64162952852b835e52e018bce4ae0a6742a4befd91f921983"
+      },
+      "policy": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "price": "8b3641d0110965dc4d4f49eeafbf1e67a71f7c20ed8e1f5a8f3c91e0707cd252",
+      "profile": {
+        "cus": 304,
+        "fraction_per_wg": 0.015,
+        "lanes": 16,
+        "lds_bytes_per_clock": 128,
+        "mem3_bytes_per_clock": 2857.142857142857,
+        "native": "596d61bbfae63276bbd7527735adaa2a9805e1f5",
+        "sector_bytes": 128,
+        "simds": 4,
+        "wave": 64
+      },
+      "proofs": {
+        "admitted": 8,
+        "archive": {
+          "inputs": [
+            "d91906f18ecfdf2f5c1d4a2c853956d33278d6c4460099d1c8d4fe66dbd63579",
+            "789b168f795ccef632bcf67fbdfaec27a4a99257e9a707ec4da34ce59f87d65b",
+            "b9dc3c475555d7199c90e0f804ebd0fc207a24bdf9a5c10f31191bd361d1a6fa"
+          ],
+          "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+          "output_sha256": "dacb743a87b060f2a598730718a01ffd543f87ebe0ffca3a06135cb2a9e3fdd8",
+          "overlay": [
+            "tools/cov12b/odd.py",
+            "tools/cov12b/odd_price.py"
+          ],
+          "pin": "ed29bd021eafedf052070ce0259de204a207fc9c"
+        },
+        "captures": "28e16ab4e3c5cc5751361b3cb0bbf1b79abe2f868aeee3449b91c305d20bfaff",
+        "gate": "d738f587b60e8759f4d50911c65947ac626a0304e140679ac52f227f0410f7a5",
+        "jobs": "a8bfa0d1cae7a5c931ae17cf94fd7fd87ed813b06f1b2a1cd8fb4a59419b5db0",
+        "registration": "75b3ff4e1dc856721b515b48ee8a16f24e29d37967e5eff20611ad0999a9d1ad",
+        "replay": "2f44867901f5c4ba5b9baaa6949b7e66f196d190b63973a04da28a05865057e2",
+        "seal": "f87a7e25c81fb59b8fbbe14c86a0cd1bca84b976",
+        "verifier": {
+          "aux_probe.py": "babff3fb1578ed02144ac64b0ce8f1193a7df344997d0dddc2d9af1eb3b4c91c",
+          "aux_veto.py": "60450babf17d3ba2580a3356a36593e1c1c23a5198b33c1d4c958a73e6c94d33",
+          "odd-live.patch": "95482725f799e557fa350ec3a4d2ceaca02a8a7dd455481ce879ef2354c891c5",
+          "odd-live.sh": "b7d69619f19d5b042528d5181988d9560f4cefd24c5e4299186b4abdb6ade48b",
+          "odd_gate.py": "e64597129f96c48848693894911f63563206750f97965c1b5013fc2f92aad845",
+          "odd_live.py": "1861117a4c216283613e21e83e96a9050dce8275267f1f1fa9b6ae243da15d95"
+        }
+      },
+      "screen": "4945a4d2caada34cc226c8a45b7662a2ae19dbd4cfe5ee0ee0d783fa01ad1557",
+      "service": "ed29bd021eafedf052070ce0259de204a207fc9c",
+      "service_edit": "872691c91c8586065bf1dad0e125e6e431487f6e7571445437612a83279f2c12",
+      "source": "c79bbf6510d4f24dc615e77637096d8e4c271fc6204d3282380e91468e1c86e5",
+      "sweep_inputs": "identity plans only"
+    },
+    "sha256": "e3dccbb978f6c4335a27b85ce26609d7838f00b90f66c023d5cca6282cee2d9e",
+    "supply": "graph/codex-cov12b/supply-gradient_B-odd.json"
+  },
+  "graph_path": "incumbent -> D18 + packet + D27 + service gates -> GlobalSplitU -> longest K -> dot2 + LDS -> bias writer + PostGSU -> EPILOGUE -> TIME",
+  "id": "codex-cov12b-gradient_B-odd",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "EPILOGUE",
+    "TIME"
+  ],
+  "ops": [
+    "bind B9 odd Half B gradient",
+    "USO1 both arms",
+    "same GA2 GSU 1->2",
+    "add perf:EPILOGUE->TIME"
+  ],
+  "predicted_delta": {
+    "comparator": [
+      "F0",
+      "zero"
+    ],
+    "delta": "(Origami F0(T) + B(T)) - (Origami F0(S) + B(S))",
+    "graph_path": "GlobalSplitU -> longest K -> dot2 + LDS -> bias writer + PostGSU -> EPILOGUE -> TIME",
+    "method": "F0+B",
+    "numeric": "sweep only after successful live admission, freeze before timing",
+    "percent": "100 * ((F0(T) + B(T)) / (F0(S) + B(S)) - 1)"
+  },
+  "regime": "MI300X gfx942 304 CU 750 W batch=1, NN 512x256x1023",
+  "schema": "cov12b/binding/1",
+  "structural_changes": []
+}

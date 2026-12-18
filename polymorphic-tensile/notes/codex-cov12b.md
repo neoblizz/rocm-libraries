@@ -1013,3 +1013,44 @@ row/column requirement. No time labels or measured performance.
 Next: `cpu python3 -B -m cov12b.odd_supply --write` only after current
 joint closure including the control and all earlier offers. One NN
 nominee, digit b via S32. Original B4 negative stays sealed.
+
+## B9e · +1 gradient_B to codex-sweep12p, codex-sweep12s, steering and review
+
+**Pool offer only, not a registration or timed coverage.** Take the
+single row `cov12b-a7391999e5d94c42`, NN 512×256×1023 batch 1,
+UID `0uTnqIkIoMG2` index 5, original path digit **b**, via S32
+`b737ffd1288` (all unclaimed, no Slurm claim without handback).
+`graph/codex-cov12b/supply-gradient_B-odd.json` (`e3dccbb978f6…`)
+and `graph/edits/codex-cov12b-gradient_B-odd.json` (`e86c97b785c8…`)
+extend **only** the original `supply-gradient_B.json` B4 refusal.
+Count these six files once, not twelve. Original partition fields stay;
+`handoff.owner_at_offer` is authoritative for this cut. Explicit
+`EPILOGUE` and `perf:EPILOGUE->TIME`. `cpu python3 -B -m cov12b.odd_supply`
+replays B9d `b15be1243d9`, checks all five axes at `0eeba599cb56…`
+(38 plans), also reserving all B3/B8 offers, then D27 `11111` twice.
+Across 24 keys: 17 prior hits, TN control and three sharing its problem,
+two sharing the NN problem, one offer. No alternative draws.
+
+**Before any registration**, verify the seal and `evidence.sha256` and
+reclose all plans including TN exactly once under D18. Recheck before
+admission. `tools/cov12b/odd_supply.py:tranche` verifies the main and
+actual helper schemas, widths, native packets and compiled images. Not
+a claim that NN ran or that the control proves a different layout.
+For this one row use `eval12.preflight.WIRES['b9g'] = odd_live` and
+`eval12.plan.PROBES['b9g'] = odd_live.PROBE` (`tools/cov12b/odd_live.py`,
+owner codex-cov12b, ABI `abi9grad`). On masked CPU call
+`odd_live.serialize(frame, odd_control.screen()['preflight'])` with
+the original fields. Pool root `~/pt-data/codex-cov12b/abi9grad/`.
+Demand pool serialization equality, decoded pair hash `2ae3ad57b127…`,
+top1 and full live D27, all D and dBias gates as in B9c. No price or
+timing if the NN row itself fails. No borrowed proof or floor.
+
+**After that gate only**, `eval12.forecast.archive(P1, ARCHIVE)` plus
+`odd_live.overlay(root)` installs exactly the two B9a pricing inputs.
+Use the masked P1 environment and `python3 -B -m cov12b.odd_price PLAN
+KERNELS PACKETS --power-cap-w 750 --cus 304` on this slice. Require
+`forecast.check_price(..., expected_method='F0+B')`, both endpoint
+bills plus F0 and zero, freeze, push, D13, ordinary locks and R113 if
+singleton. No hidden predictions or labels here. Eleven targeted tests
+passed. With B3/B8 this is **six unique offered files**, not six new
+coverage credits.

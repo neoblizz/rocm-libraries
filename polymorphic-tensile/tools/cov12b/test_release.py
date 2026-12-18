@@ -6,6 +6,7 @@ from copy import deepcopy
 import pytest
 
 from cov12b import aux_control as control, aux_link, aux_price, aux_supply, aux_veto, aux_wire, census, checks, oracle, side
+from cov12b import odd, odd_supply
 from graph_origami.evidence import ROOT, git, parse, sha
 from perfwave9.panel import compact
 
@@ -19,10 +20,12 @@ def test_complete_frozen_cut():
     assert len(parents) == 23 and all(original[key] == registry[key] for key in parents)
     assert {path.relative_to(ROOT.parent).as_posix() for path in edits} == parents | {
         'polymorphic-tensile/graph/edits/codex-cov12b-b9-service.json',
-        'polymorphic-tensile/graph/edits/codex-cov12b-b9g.json'}
+        'polymorphic-tensile/graph/edits/codex-cov12b-b9g.json',
+        'polymorphic-tensile/graph/edits/codex-cov12b-gradient_B-odd.json'}
     for path in edits:
         assert registry[path.relative_to(ROOT.parent).as_posix()]['sha256'] == sha(path.read_bytes())
     supplies = {path.stem.removeprefix('supply-'): path for path in census.OUT.glob('supply-*.json')}
+    assert supplies.pop('gradient_B-odd') == odd_supply.OUT
     assert len(supplies) == 15 and supplies.keys() == source['classes'].keys()
     files, rows = set(), []
     counts = Counter()
@@ -50,6 +53,36 @@ def test_complete_frozen_cut():
     assert files == source['files'].keys() and counts == dict(files=145, keys=860, unlocked=5, pairs=5)
     for key in ('id', 'uid', 'symbol', 'body', 'code', 'problem', 'logic_file'):
         assert len({row[key] for row in rows}) == 5
+    extension = parse(odd_supply.OUT.read_bytes())
+    assert extension['files'].keys() == parse(odd_supply.PRIOR.read_bytes())['files'].keys()
+    assert extension['counts'] == checks.summary(extension['files'])
+    assert extension['counts']['keys'] == 24 and extension['counts']['unlocked'] == extension['counts']['pairs'] == 1
+    assert extension['rows'][0]['uid'] == odd.OFFER
+    rows.extend(extension['rows'])
+    assert len(rows) == 6
+    for key in ('id', 'uid', 'symbol', 'body', 'code', 'problem', 'logic_file'):
+        assert len({row[key] for row in rows}) == 6
+
+
+def test_new_odd_offer_does_not_replace_b4_or_reuse_control():
+    document = parse(odd_supply.OUT.read_bytes())
+    edit = parse(odd_supply.EDIT.read_bytes())
+    assert edit == odd_supply.edit(document) and edit['evidence']['sha256'] == sha(odd_supply.OUT.read_bytes())
+    assert not document['registration'] and edit['measured_delta'] is None
+    assert edit['predicted_delta']['method'] == 'F0+B' and 'EPILOGUE' in edit['nodes'] and 'perf:EPILOGUE->TIME' in edit['edges']
+    offer, = document['rows']
+    assert document['proof_case'] != offer['id'] and offer['cell']['K'] == 1023 and offer['layout'] == 'NN'
+    assert document['handoff']['owner_at_offer'] == 'codex-sweep12p'
+    original = parse(odd_supply.PRIOR.read_bytes())
+    assert original['rows'] == [] and document['inputs']['original']['refusal'] == sha(odd_supply.PRIOR.read_bytes())
+    assert document['selector']['flags'] == {'11111': 2} and not any(document['closure']['joint']['hits'].values())
+    assert document['proof_case'] == 'cov12b-97bd4a8561144462'
+    assert document['counts']['reasons'] == dict(prior_exposure=17, public_control=1, same_problem_as_control=3,
+                                                 same_problem_as_offer=2, fresh=1)
+    for name, record in document['files'].items():
+        assert record['fresh'] == ([offer['id']] if name == offer['logic_file'] else [])
+        for updated, previous in zip(record['decisions'], original['files'][name]['decisions'], strict=True):
+            assert updated['b4_reason'] == previous['reason'] and updated['key'] == previous['key']
 
 
 def test_combined_pool_e_offer_and_exact_probe():
