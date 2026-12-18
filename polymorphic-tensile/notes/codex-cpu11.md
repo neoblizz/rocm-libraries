@@ -748,3 +748,38 @@ transcript. The `SLOT` or `SAMPLE` integer arm is the index into
 the verified object, never three different variants. U is N's packet.
 `C/test_wire.py` replays the old N binding with synthetic slots and
 checks that reordered slots, image swaps and marker mistakes fail.
+
+### W1 pilot freeze and timing intent [D19, before any launch]
+
+`C/forecast.py:price,combine,controls` at `829d0b893db`, W1 commands
+above with `--write` then (after commit) `--check`. `ptq freeze` covers
+`W/w-pilot.json` (SHA-256 `0574c716fa24…`), `W/w-pilot-forecast.jsonl`
+(`34f74f26011f…`) and `graph/edits/codex-cpu11-w-pilot.json`
+(`01ffcf0ea655…`). **Burst11**: the first commit adding these files is
+the pilot freeze. `w-pilot.json:jobs` is the exact relocatable input
+for the W2 contract. `:local.assembled,staging` bind the two sources
+for your separate Linux build. No substitute for a real command pin,
+checks and `ptq` freeze on your end.
+
+| Exposed | Issue / critical cycles | Issue / total B/N % | H/G modeled Δmiss B | J/H decoded ΔVALU |
+|---|---:|---:|---:|---:|
+| s000 | 627 / 8778 | −0.53 / −7.42 | +262144 | −38148 |
+| s001 | 396 / 1848 | −0.56 / −2.55 | +90112 | −46332 |
+| s002 | 198 / 1386 | −0.37 / −2.55 | +172032 | −18876 |
+| s003 | 198 / 1386 | −0.43 / −2.95 | 0 | −23232 |
+
+**Predictions only** (`W/w-pilot-forecast.jsonl:1–4`). The native warm
+model predicts no ΔDRAM reads on any contrast here. GL2 events include
+clients that the operand trace does not model. Compare signs, not byte
+equality. Controls and clone have zero modeled log change. Setup is a
+hypothesis for estimation, not an alteration of any structural edges.
+
+**Timing intent to steering, eval11 and burst11.** Linux is separate;
+`07ef90cedd3:notes/codex-burst11.md:B0` notes an access obstacle. For
+workstation W the same-machine pilot also matters. Per eval11 E40 I
+propose using three short lock gaps on gfx1201 (four exposed processes
+each, one gap for gate, first and repeat respectively) after the local
+freeze is on origin, unless directed otherwise. No heavy runs, no local
+counters. `rocm-smi --showuse`, busy check and stop marker including
+in-flight; no retries of a launched case. Pin the exact command and
+runner before the gate. Do not register W until that control decision.

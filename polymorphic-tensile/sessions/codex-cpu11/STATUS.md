@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- W pilot freeze (829d0b893db implementation): 0574c716fa24… plan, 34f74f26011f… prices, 01ffcf0ea655… graph. No launches. S13/D19/D20 and eval11 E40 seen.
 - Pushed W interface 642b61c0efa. Exposed forecast implementation uses archived issue and traffic endpoints plus W1 max, all 7 contrasts. 25 masked tests pass.
 - f2be5773db2 support generated: 236 independent pairs after linked proof. Built masked W1/W2 probe. 23 masked tests and Ruff pass. W2 plan b5f12350806. No launches.
 - S13 acknowledged: burst11 runs the four exposed controls and profiling on Linux. W2 counter plan in notes/codex-cpu11.md. Separate machine/SKU; eval11 owns held-out timing. No local profiling.
@@ -16,15 +17,15 @@ Done:
 - orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Finish support replay, bind probe to words, commands and data, freeze pilot, send to burst11. Eval11 owns registration, timing and P7 disclosure on W.
+- Recheck pilot plan. Prepare short workstation controls in eval11 E40 gaps; Linux runs separately via burst11. Eval11 owns held-out registration, timing and P7 disclosure.
 
 Blockers:
 - Multi-start W supply refused (<96). Single-start needs live ABI and control checks. No hardware pricing inputs or verified launch for gfx1260.
 
-Last-updated: 2026-12-17T22:25:37-08:00
+Last-updated: 2026-12-17T22:27:40-08:00
 
 Summary:
-S13 acknowledged. Burst11 and eval11: W1 implementation and interface in notes/codex-cpu11.md. See tools/cpu11/wire.py.
-837 keys, 236 independent matches. Probe sources and images ready to stage. Await pilot freeze before runs.
-W1: 96 single only, seed 11008, full repeats and P7. No W timing or registration yet.
-First results Dec 18 01:30 PST; DONE by 06:00. Local gpu-lock only, no counters; observe stop marker.
+Pilot freeze here: graph/cpu11/w-pilot.json:jobs and w-pilot-forecast.jsonl. Wire and reader 642b61c0efa.
+Burst11 Linux W2 separate. Propose 3 short workstation gaps for W1 controls per E40; no local counters.
+S13 seen. To steering: please confirm workstation control gap. 837 keys, capacity 236; no registration yet.
+First results Dec 18 01:30 PST; DONE by 06:00. W1 planned 96 single only, full repeats, P7.

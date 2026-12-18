@@ -1,0 +1,646 @@
+{
+  "cases": [
+    {
+      "K": 64,
+      "M": 1088,
+      "N": 2112,
+      "body": "f912cf0bc7a1fc5a6a30dff7f3fa384c2d296dc08b99c18ebfb607c91800693e",
+      "code": "d0dfa48d797084e8bbfb52a67628975a942f6f40312a0580cff3d88e47143b4f",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 1156,
+      "id": "s000",
+      "layout": "NN",
+      "logic_index": 41,
+      "mt": [
+        16,
+        128,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "447e986f31cd86917e11e85fa0219c35617b44995895abdc48197f585c87675c",
+      "solution_index": 11719,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "d0ab663a3ebfabbe6b07b2791ce7de706cb73f413d61720222519196690e92cb",
+      "threads": 32,
+      "uid": "0uR2wM9IbfDg",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1728,
+      "N": 1664,
+      "body": "f6f80ffd588f0bd84e4d412e975be072a2e3246e9a17aed7269f6372b88535b5",
+      "code": "59db32bb68deddb8b4b6d802269f038d75e4985a8d6aea8b52d09609e54ba125",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 351,
+      "id": "s001",
+      "layout": "NT",
+      "logic_index": 402,
+      "mt": [
+        64,
+        128,
+        16
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "82c1b492b5c05bf2aa4da23efd581e0f08ec5c1998cdf17379d454aef6410a58",
+      "solution_index": 5097,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "7122065a993a7a7daa8ea57aadd40a994013f1435a9d586aa2316b15b7946304",
+      "threads": 128,
+      "uid": "0uR2wLHi7mFs",
+      "words": [
+        589299713,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1408,
+      "N": 1600,
+      "body": "9e579005491157ca7c96ce6ec612d27aaefdd9fc8427d3817468c8e5c4a918c8",
+      "code": "e6b2e5c967ce432744825dee8b049b70e9945588595d6f75a950d44f84186ae2",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 143,
+      "id": "s002",
+      "layout": "TT",
+      "logic_index": 165,
+      "mt": [
+        128,
+        128,
+        16
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "68a28170296d7b2c2e5a9ce0834f5f7e88facc1b625d091921259b29a9425a0b",
+      "solution_index": 10967,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "0e5faca1558af34b7223abd1afc36c9379ff5e03da695621a0f03a4cee118ce6",
+      "threads": 128,
+      "uid": "0uR2wMSLywEM",
+      "words": [
+        52428801,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1408,
+      "N": 2048,
+      "body": "c8256514e3acc25631d945a0d1e33e18db3a4686c2f8d6b52bb5249ad59ef6c4",
+      "code": "770b21cfb81bb65d6c39f6ec67a178f80f74a8b19904db71d3a2a54bf52cfcbd",
+      "cohort": "single",
+      "dest": "bf16",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 176,
+      "id": "s003",
+      "layout": "TT",
+      "logic_index": 287,
+      "mt": [
+        128,
+        128,
+        16
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "e335ba705f45af71fa2a3ae47303f6c713647bef1c53db0cf4f9f3dce918833c",
+      "solution_index": 3381,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "20f15886632d77db9c830d5d0b7dcba0e98553eb580e66bbf7858f526b35b79c",
+      "threads": 128,
+      "uid": "0uR2wMJLWeYp",
+      "words": [
+        52428801,
+        1
+      ]
+    }
+  ],
+  "images": {
+    "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 30484728,
+      "native": "73fa48ec55fb9707d7eac972ef280a244b518285bc3c8f83afdcc3e6319d044a",
+      "shadow": "3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23",
+      "sites": 1
+    },
+    "gfx1201_Cijk_Ailk_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 32427344,
+      "native": "34161dae14d93c665195e5f00ba7f0ece93df516a5d55940f802c9c7abe91127",
+      "shadow": "558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b",
+      "sites": 1
+    },
+    "gfx1201_Cijk_Alik_Bjlk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 26502992,
+      "native": "c572f4a91e55fdd89adb049075e333ebe0ec8bfdb1bcc4dff6cb23124e6d2f71",
+      "shadow": "b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f",
+      "sites": 1
+    },
+    "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 22684672,
+      "native": "ad783a141638a27f78216898ce273a40050e6592d50b23a8a55ee78e9798d46f",
+      "shadow": "2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816",
+      "sites": 1
+    }
+  },
+  "jobs": [
+    {
+      "argv": [
+        "f32",
+        "1088",
+        "2112",
+        "64",
+        "NN",
+        "f16",
+        "11719",
+        "366143528732774732",
+        "d0ab663a3ebfabbe6b07b2791ce7de706cb73f413d61720222519196690e92cb",
+        "1156",
+        "32",
+        "572522497",
+        "1"
+      ],
+      "id": "s000",
+      "image": "558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b",
+      "order": {
+        "counter_first": [
+          4,
+          0,
+          3,
+          1,
+          2,
+          5
+        ],
+        "counter_repeat": [
+          5,
+          0,
+          2,
+          1,
+          4,
+          3
+        ],
+        "first": [
+          4,
+          0,
+          3,
+          1,
+          2,
+          5
+        ],
+        "gate": [
+          0,
+          3,
+          2,
+          1,
+          5,
+          4
+        ],
+        "repeat": [
+          5,
+          0,
+          2,
+          1,
+          4,
+          3
+        ]
+      },
+      "stdin": {
+        "counter_first": "5 134283272 0 16 32\nN 572522497 3 - -\nB 572522497 3 - -\nG 572522497 3 558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b.hsaco 558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b\nH 572522497 3 - -\nJ 572522497 3 - -\n4 0 3 1 2 5\n",
+        "counter_repeat": "5 134283272 0 16 32\nN 572522497 3 - -\nB 572522497 3 - -\nG 572522497 3 558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b.hsaco 558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b\nH 572522497 3 - -\nJ 572522497 3 - -\n5 0 2 1 4 3\n",
+        "first": "5 134283272 1 16 32\nN 572522497 3 - -\nB 572522497 3 - -\nG 572522497 3 558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b.hsaco 558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b\nH 572522497 3 - -\nJ 572522497 3 - -\n4 0 3 1 2 5\n",
+        "gate": "5 134283272 0 16 32\nN 572522497 3 - -\nB 572522497 3 - -\nG 572522497 3 558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b.hsaco 558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b\nH 572522497 3 - -\nJ 572522497 3 - -\n0 3 2 1 5 4\n",
+        "repeat": "5 134283272 1 16 32\nN 572522497 3 - -\nB 572522497 3 - -\nG 572522497 3 558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b.hsaco 558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b\nH 572522497 3 - -\nJ 572522497 3 - -\n5 0 2 1 4 3\n"
+      }
+    },
+    {
+      "argv": [
+        "f32",
+        "1728",
+        "1664",
+        "64",
+        "NT",
+        "bf16",
+        "5097",
+        "366143479638663744",
+        "7122065a993a7a7daa8ea57aadd40a994013f1435a9d586aa2316b15b7946304",
+        "351",
+        "128",
+        "589299713",
+        "1"
+      ],
+      "id": "s001",
+      "image": "3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23",
+      "order": {
+        "counter_first": [
+          5,
+          1,
+          4,
+          3,
+          0,
+          2
+        ],
+        "counter_repeat": [
+          4,
+          0,
+          1,
+          3,
+          5,
+          2
+        ],
+        "first": [
+          5,
+          1,
+          4,
+          3,
+          0,
+          2
+        ],
+        "gate": [
+          1,
+          3,
+          0,
+          5,
+          2,
+          4
+        ],
+        "repeat": [
+          4,
+          0,
+          1,
+          3,
+          5,
+          2
+        ]
+      },
+      "stdin": {
+        "counter_first": "5 134283272 0 64 16\nN 589299713 3 - -\nB 589299713 3 - -\nG 589299713 3 3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23.hsaco 3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23\nH 589299713 3 - -\nJ 589299713 3 - -\n5 1 4 3 0 2\n",
+        "counter_repeat": "5 134283272 0 64 16\nN 589299713 3 - -\nB 589299713 3 - -\nG 589299713 3 3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23.hsaco 3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23\nH 589299713 3 - -\nJ 589299713 3 - -\n4 0 1 3 5 2\n",
+        "first": "5 134283272 1 64 16\nN 589299713 3 - -\nB 589299713 3 - -\nG 589299713 3 3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23.hsaco 3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23\nH 589299713 3 - -\nJ 589299713 3 - -\n5 1 4 3 0 2\n",
+        "gate": "5 134283272 0 64 16\nN 589299713 3 - -\nB 589299713 3 - -\nG 589299713 3 3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23.hsaco 3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23\nH 589299713 3 - -\nJ 589299713 3 - -\n1 3 0 5 2 4\n",
+        "repeat": "5 134283272 1 64 16\nN 589299713 3 - -\nB 589299713 3 - -\nG 589299713 3 3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23.hsaco 3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23\nH 589299713 3 - -\nJ 589299713 3 - -\n4 0 1 3 5 2\n"
+      }
+    },
+    {
+      "argv": [
+        "f32",
+        "1408",
+        "1600",
+        "64",
+        "TT",
+        "f16",
+        "10967",
+        "366143546189174482",
+        "0e5faca1558af34b7223abd1afc36c9379ff5e03da695621a0f03a4cee118ce6",
+        "143",
+        "128",
+        "52428801",
+        "1"
+      ],
+      "id": "s002",
+      "image": "2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816",
+      "order": {
+        "counter_first": [
+          4,
+          3,
+          1,
+          0,
+          5,
+          2
+        ],
+        "counter_repeat": [
+          3,
+          0,
+          2,
+          1,
+          5,
+          4
+        ],
+        "first": [
+          4,
+          3,
+          1,
+          0,
+          5,
+          2
+        ],
+        "gate": [
+          2,
+          0,
+          3,
+          4,
+          5,
+          1
+        ],
+        "repeat": [
+          3,
+          0,
+          2,
+          1,
+          5,
+          4
+        ]
+      },
+      "stdin": {
+        "counter_first": "5 134283272 0 128 16\nN 52428801 3 - -\nB 52428801 3 - -\nG 52428801 3 2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816.hsaco 2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816\nH 52428801 3 - -\nJ 52428801 3 - -\n4 3 1 0 5 2\n",
+        "counter_repeat": "5 134283272 0 128 16\nN 52428801 3 - -\nB 52428801 3 - -\nG 52428801 3 2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816.hsaco 2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816\nH 52428801 3 - -\nJ 52428801 3 - -\n3 0 2 1 5 4\n",
+        "first": "5 134283272 1 128 16\nN 52428801 3 - -\nB 52428801 3 - -\nG 52428801 3 2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816.hsaco 2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816\nH 52428801 3 - -\nJ 52428801 3 - -\n4 3 1 0 5 2\n",
+        "gate": "5 134283272 0 128 16\nN 52428801 3 - -\nB 52428801 3 - -\nG 52428801 3 2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816.hsaco 2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816\nH 52428801 3 - -\nJ 52428801 3 - -\n2 0 3 4 5 1\n",
+        "repeat": "5 134283272 1 128 16\nN 52428801 3 - -\nB 52428801 3 - -\nG 52428801 3 2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816.hsaco 2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816\nH 52428801 3 - -\nJ 52428801 3 - -\n3 0 2 1 5 4\n"
+      }
+    },
+    {
+      "argv": [
+        "bf16",
+        "1408",
+        "2048",
+        "64",
+        "TT",
+        "bf16",
+        "3381",
+        "366143537937237887",
+        "20f15886632d77db9c830d5d0b7dcba0e98553eb580e66bbf7858f526b35b79c",
+        "176",
+        "128",
+        "52428801",
+        "1"
+      ],
+      "id": "s003",
+      "image": "b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f",
+      "order": {
+        "counter_first": [
+          2,
+          3,
+          5,
+          4,
+          0,
+          1
+        ],
+        "counter_repeat": [
+          2,
+          4,
+          1,
+          3,
+          0,
+          5
+        ],
+        "first": [
+          2,
+          3,
+          5,
+          4,
+          0,
+          1
+        ],
+        "gate": [
+          0,
+          1,
+          4,
+          3,
+          2,
+          5
+        ],
+        "repeat": [
+          2,
+          4,
+          1,
+          3,
+          0,
+          5
+        ]
+      },
+      "stdin": {
+        "counter_first": "5 134283272 0 128 16\nN 52428801 3 - -\nB 52428801 3 - -\nG 52428801 3 b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f.hsaco b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f\nH 52428801 3 - -\nJ 52428801 3 - -\n2 3 5 4 0 1\n",
+        "counter_repeat": "5 134283272 0 128 16\nN 52428801 3 - -\nB 52428801 3 - -\nG 52428801 3 b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f.hsaco b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f\nH 52428801 3 - -\nJ 52428801 3 - -\n2 4 1 3 0 5\n",
+        "first": "5 134283272 1 128 16\nN 52428801 3 - -\nB 52428801 3 - -\nG 52428801 3 b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f.hsaco b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f\nH 52428801 3 - -\nJ 52428801 3 - -\n2 3 5 4 0 1\n",
+        "gate": "5 134283272 0 128 16\nN 52428801 3 - -\nB 52428801 3 - -\nG 52428801 3 b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f.hsaco b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f\nH 52428801 3 - -\nJ 52428801 3 - -\n0 1 4 3 2 5\n",
+        "repeat": "5 134283272 1 128 16\nN 52428801 3 - -\nB 52428801 3 - -\nG 52428801 3 b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f.hsaco b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f\nH 52428801 3 - -\nJ 52428801 3 - -\n2 4 1 3 0 5\n"
+      }
+    }
+  ],
+  "linux": "Require same sources, body, digest-checked private module, gate and order. Pin 7.1 build separately.",
+  "local": {
+    "assembled": "ac55e4cfc375c57255f43252ab9ca651a2f1970c8cc1908d638e0af8ce8e19a7",
+    "baseline": "9adc6cf75025dfc31a29d9a20cd549ba87c15ea9",
+    "binary": "72b5c85b272390482cf196b17d71a38e718de68c4e06032833f2170f03ea6aeb",
+    "device_files": 309,
+    "device_manifest": "c30e641b2e9153815f7b4da7d9eed5748afe89da429b2068afc131af72fed34e",
+    "host": {
+      "library/libhipblaslt.so": "f6710f9044e502b846c8d9061785e512b24d100dd4e8c957cf36ebe63f2730df",
+      "tensilelite/libtensilelite-host.so": "83b9879ee66a53d831866deb9bd9e7e8417e0e985dfb1ccf68e6b9bb75c4afed"
+    },
+    "sources": {
+      "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+      "tools/cpu11/build.sh": "8eddde7cf518bf51392c815c55b9e6d09bdc2125578ad055f77ea4ced0d9c013",
+      "tools/cpu11/instrument.py": "ba1145ba97448888ea1794c1438ec12468d309bd078ca0a9aa7aecede7a34d4f",
+      "tools/cpu11/shadow.patch": "a0062da4d907c73fe3c0c8ffba95909ff4fb74ebad77666d1f921f6608ac3ee2",
+      "tools/cpu11/support.py": "0634ac99210a67ca1dbf8fa3720d6b83ddb256375a936950e999e22b41c2eab6",
+      "tools/cpu11/wire.py": "79f1182b56a0241757808872cf02978bfc93c83fabcb125c8790f1daf585e583",
+      "tools/detaxis/assemble.sh": "e7f02a56df20b90a439651a1b6d9424b41c162d438c69958b55a45a7df33bc1b",
+      "tools/detaxis/axis.py": "06b8b3962933187c3c016a91d6b24ab33722272061768a6cccbc0a7480c6c606",
+      "tools/detaxis/frame.cpp": "7fdbc603a7ed5a8da1e336b11fb2451d034694c7f0513d4999e3a48be1b51ae3",
+      "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+      "tools/gfx1201_10/checked.patch": "f39679099017b1d020b60239302462bac7a9bf8c238a591af64c865f8882e201",
+      "tools/gfx1201_10/wgm.patch": "cd6c85a49404f4883870368bb06ae2d229257eff5666311805d09c7aeb8be436",
+      "tools/gfx1201_10/wgm_build.sh": "74f95ac60f29bac5377adf56ffa8a30c23d3d8e85bbb19ed990060e671450418",
+      "tools/gfx1201_9/build.sh": "a1bf0d4b44374f09a65da09d22770c550c5be32a3c3481e1eb1b51dc6091845f",
+      "tools/gfx1201_9/events.patch": "1186f8b0e01f7a12d58e51bb3b0b7f4abc2832ccc6d5bb7f379a4c5a98e7a1ee",
+      "tools/gfx1201_9/receipt.py": "e21bcc273a0713e6d272362740cc75b83bd8d9bd3a0f78bd39637cd3aaf1d1b3",
+      "tools/gfx1201_9/staging.hpp": "f3220e1cc117f9b399f71ebe1f0da87c680718be3be7b075ac575c2f7751e3b7",
+      "tools/gfx1201_9/worker.py": "07e725b0779bf7efd44a833572ad5c1cea6c6cd8c133a7e8b5ad79de3bcef002",
+      "tools/gfx1201_axis/build.sh": "d5a6f39725d6f576b99f31e36263aef52dc2a3734965a12f68dd0eb5b810f9ea",
+      "tools/gfx1201_axis/frame.py": "906de5966cbf5b771118d30b11c4db06a6d8ee7098fb717ff5ddb1bf8e340804",
+      "tools/gfx1201_axis/local.patch": "01d91b043559e039bef2b71a78066db47f5a44b96eafe70ff4ae8b606833d87f",
+      "tools/gfx1201_axis/worker.py": "2ed3a8a3e8c3c836dfb6d2f23e7e8e5117ebc78343e547059fbd7b09bef1b32e",
+      "tools/graph_core.py": "91fcff8eeb0d4950598a49c3b6f232a212a91d91e123c864d2057bed872a56b9",
+      "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+      "tools/graph_origami/fresh.py": "19e5bd02d07c8923663e6a757ae7cb0802a15ab6dcf0ae8a6bcf7a9cc86dbbe7",
+      "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+      "tools/graph_origami/panel.py": "a1f2e9bd61352ba3b36bf3799b4b526511bc4072bdd19033a0508be54f1f1a06"
+    },
+    "staging": "f0c53d2cfa005fc9047c9b51d3e88041e38e432cfc001d1a44789c74880c0f66"
+  },
+  "phases": [
+    "gate",
+    "first",
+    "repeat",
+    "counter_first",
+    "counter_repeat"
+  ],
+  "proofs": {
+    "3381": {
+      "address": 8768768,
+      "code": "770b21cfb81bb65d6c39f6ec67a178f80f74a8b19904db71d3a2a54bf52cfcbd",
+      "deaths": [
+        3852,
+        6052,
+        6060
+      ],
+      "decode": 3068,
+      "image": "b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f",
+      "instrumented": "c64522a9f3e3ae98172b10371f80875a5dbf4595e2022ae62bbaf58fd6923ec7",
+      "join": 3796,
+      "length": 149504,
+      "offset": 8764672,
+      "uses": [
+        16,
+        180,
+        192,
+        3056
+      ],
+      "valu_slots": 33,
+      "window": "5a635471deab10598fe755ff4c93c64551297aa85b4f604e4fd13bcaee6b9caa"
+    },
+    "5097": {
+      "address": 21179904,
+      "code": "59db32bb68deddb8b4b6d802269f038d75e4985a8d6aea8b52d09609e54ba125",
+      "deaths": [
+        3788,
+        6068,
+        6076
+      ],
+      "decode": 2996,
+      "image": "3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23",
+      "instrumented": "80ad469a53197b9f30b7713235e4d5601f4b251c8cd5d5d985acbd45b121c059",
+      "join": 3724,
+      "length": 54784,
+      "offset": 21175808,
+      "uses": [
+        16,
+        180,
+        192,
+        2984
+      ],
+      "valu_slots": 33,
+      "window": "5a635471deab10598fe755ff4c93c64551297aa85b4f604e4fd13bcaee6b9caa"
+    },
+    "10967": {
+      "address": 10637056,
+      "code": "e6b2e5c967ce432744825dee8b049b70e9945588595d6f75a950d44f84186ae2",
+      "deaths": [
+        3828,
+        6020,
+        6028
+      ],
+      "decode": 3044,
+      "image": "2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816",
+      "instrumented": "264cff08f67683291decee97562900538a116b8478c67bde365b35088cd05e31",
+      "join": 3772,
+      "length": 93440,
+      "offset": 10632960,
+      "uses": [
+        16,
+        172,
+        184,
+        3032
+      ],
+      "valu_slots": 33,
+      "window": "5a635471deab10598fe755ff4c93c64551297aa85b4f604e4fd13bcaee6b9caa"
+    },
+    "11719": {
+      "address": 13206272,
+      "code": "d0dfa48d797084e8bbfb52a67628975a942f6f40312a0580cff3d88e47143b4f",
+      "deaths": [
+        3480,
+        6248,
+        6256
+      ],
+      "decode": 2740,
+      "image": "558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b",
+      "instrumented": "ee136b6271fcc582d811911345efe4419227ea6641e6a4ee8855eec7816e4654",
+      "join": 3468,
+      "length": 51712,
+      "offset": 13202176,
+      "uses": [
+        16,
+        180,
+        192,
+        2728
+      ],
+      "valu_slots": 33,
+      "window": "5a635471deab10598fe755ff4c93c64551297aa85b4f604e4fd13bcaee6b9caa"
+    }
+  },
+  "protocol": {
+    "arms": "N native 8, B native 1, G guarded 8, H guarded 8 work 1 order, J guarded 1, U N clone",
+    "between": "per contrast max(.035, median absolute first-repeat gap excluding this body)",
+    "blocks": "12 rotated mirrors; 4 checked warmups + 1 checked event in each of 144 slots",
+    "controls": "refuse if G/N or J/B clears both floors twice with same sign on a body or panel medians both exceed .035 in absolute value with same sign; no equivalence inference",
+    "dispatch": false,
+    "gate": "exact, rows, columns, mixed, two poisons, bitwise D; same bytes except traversal at offset 8",
+    "log": "median of paired differences of mirror-mean logarithms; after minus before",
+    "repeat": "all gate, all first, all repeat, fresh processes; no substitutions",
+    "resolution": "S9.3; for changes under 3% also require the same resolved direction on the repeat",
+    "secondaries": "all contrasts, clone, controls, repeats, sign, rank, S9.3/S9.4, K and work margins",
+    "within": "max of U/N SD and median absolute block difference, median absolute mirror gap on each arm"
+  },
+  "schema": "cpu11/W1/pilot",
+  "wire": "642b61c0efad62dd36332b87ec6eaf4a5894719f"
+}
