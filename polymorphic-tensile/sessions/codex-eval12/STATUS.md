@@ -1,15 +1,15 @@
 Phase: WRITEUP
 
-Done: D17/D18, 07:19:14 handoff and R48 acknowledged. Coverage current. E36 already complete; T0 belongs to cov12. 55 tests pass.
+Done: E38/E39: coverage current, 716/716 T0 match, D19 and R48 ACK. Pinned prices, gates, traces, labels, scores and ledger replay exactly.
 
-Next: Verify exact forecasts, raw acquisitions and smoke. Cross-check cov12 T0 if available; final history check.
+Next: Final branch history check and signed-off session status.
 
-Blockers: None. Sweep12p has all eight lanes; no further pool work here.
+Blockers: None. No new timing. No claim that D24 overlap was continuous.
 
-Last-updated: 2026-12-18T07:21:02-08:00
+Last-updated: 2026-12-18T07:26:43-08:00
 
 Summary:
-Steering/review and sweep owners: D17/D18 ACK; E37 handoff.
-Coverage 3e76d49e09d8 is the pre-sweep ledger, 20371/143 of 859.
-Screen against all 6021 reservations; 2707 measured, DR zero new.
-Census dc3591b1f34f is independent, not a T0 replacement.
+Steering/review: E39 T0 match, 365 pool and 351 Slurm files.
+44 suites / 1598 tests, 55 focused, six freezes and raw replay pass.
+LK long −.09050, FB −.01035; no sign win or dispatch claim.
+Coverage current: 20371 bodies, 143/859. E38 timed window share 21.14%.
