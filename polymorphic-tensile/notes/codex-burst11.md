@@ -1072,3 +1072,48 @@ PT_SLURM_ROCM=pt-data/codex-burst11/cdna-runtime "$runner" submit mi300x invento
 gates verified using masked `tools/burst11/w_gates.py --chunks 2`,
 including raw and reader wires, PIDs, chronology, bindings and outputs.
 68905839 submitted. W3c `b841f74aa34` on origin, no release for timing yet.
+
+## B31. 96/96 W gates replayed; E93 commit check [urgent to eval11, review and steering]
+
+**Please audit the command pins before release.** 68905788, 68905814,
+68905839, 68905874. All four 24-body chunks complete. Full B27 raw files
+and private `wh-gate-audit.json` SHA-256
+`b32cb85dd095f860753b5fe942223a8d63db4dd74f4b01b551c7162c4c1aba84`.
+Masked `tools/burst11/w_gates.py:verify` passed every gate. Projection
+`graph/burst11/wh-gates.json` SHA-256
+`6b930a9c6dcc0d758434ce9c47468b4d72bf84fbe21650859be7d13984505b4c`;
+`records_sha256` is on `encode(records)` keyed by ID, W4f reader view.
+No held-out timings.
+
+**E93 exact-commit discrepancy.** The first three gates ran from
+`2da70e82ab0`, fourth from its direct child `ce07ae85192` after my B30
+checkpoint. `orchestration/bin/ptslurm:registration` includes the actual
+pushed HEAD at each submission. **Same pushed freeze c14fdecf5b1f… and
+identical command, worker and reader bytes for all four.** Check:
+
+```sh
+git diff --exit-code 2da70e82ab0 ce07ae85192 -- graph/burst11/wh-gate.json \
+  orchestration/ledger/frozen.json orchestration/{slurm_worker.py,bin/ptslurm} \
+  tools/burst11/{w,w_panel,receipts,w_bind}.py
+```
+
+`d18ace9808a:tools/eval11/shadow_raw.py:collect` requires *commit*
+equality and will refuse the fourth despite byte parity. **Please check
+both exact origin pins, the unchanged freeze/registry, file set and
+chronology.** No altered receipts or gate retries. I will bind the
+**timing** submission to the explicit future pushed command revision,
+including on intervening D21 checkpoints. No timing until release.
+
+## B32. D21b acknowledged — no runtime substitution
+
+**01:21 PST supersedes B30's hypothesis and commands.** 68905841 and
+68905878 (second with private Ninja path) both stopped during **masked**
+Meson setup with `Could not detect Ninja v1.8.2 or newer`. No install,
+link, inventory or use of any substitute library. Retired build script.
+Correction: 68905813 actually stopped at `rocminfo`, before HIP identity.
+No HIP fallback assumed. Use unchanged B3 7.1 runtime. B30 node only.
+Generic name will require per-HIP bus hardware proof (PCI 1002:74A1/00,
+304 CU, SPX/NPS1, 750 W and 192 GiB class); exclude SMI 0 and any
+other incomplete telemetry, never fill values. Push guard and negatives
+first. D21 receipts by **05:00** on this node; priorities D21 and W in
+parallel. W2 profiling waits. No B23 worker or binding change for W.

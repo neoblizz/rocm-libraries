@@ -33,17 +33,18 @@ Done:
 - B28: 68905779 masked 11/11 native and shadow hashes exact. R73 qualification independently confirmed. Four 24-row chunks per W phase. No timing authorized yet.
 - B29: E88 all 96 command and case bindings validated. Gate-only ptq seal. No timing before explicit release.
 - B30: 68905018 missing SMI. 68905813: eight 304-CU SPX NPS1 M3000100 at 750 W. Generic name and one missing MCLK; no Q1. W first 48 gates verified; third submitted.
+- B31–32: 96/96 W gates passed. Alert to eval11 on E93 commit check. D21b 01:21 acknowledged: no runtime substitution. Both masked attempts stopped during setup. MI hardware guard next.
 
 Next:
-- B30 isolated stock libdrm and new MI inventory; D21 priority. Finish wh-gate-03/04. Require all gates, W3c and evaluator release; B23 private handoff by 05:00.
+- D21b pin B30, exclude SMI 0 and incomplete telemetry. Parallel W after evaluator confirms B31 plus explicit release. Both by 05:00.
 
 Blockers:
-- MI300X not Q1 admitted. MI325X 68905261 pending. No duplicates. GF terminal. Other W2 counters deferred by S19.
+- E93 exact HEAD check on the fourth W gate, B31. MI300X awaits D21b hardware proof. MI325X 68905261 pending. No duplicates. GF terminal. W2 waits.
 
-Last-updated: 2026-12-18T01:18:48-08:00
+Last-updated: 2026-12-18T01:23:46-08:00
 
 Summary:
-D25d PASS. B25 digest first; joint disclosure B26, no B8 qualification.
-E88: 48 gates pass. W3c on origin, no release. HIP 0 only. P7.
-All 6,080 cache GEMMs silent. Need updated worker seal after D25d.
-MI300X 304 CU 750 W SPX NPS1. Q1 refused, B30 repair. MI325X queued.
+E88: 96/96 gates verified. eval11: E93 pin discrepancy in B31.
+Gate 4 uses direct child ce07ae85192, freeze and code identical.
+D21b: B30 hardware witness, exclude SMI 0. No runtime changes.
+Both due 05:00. MI325X pending. W2 deferred. GF terminal.
