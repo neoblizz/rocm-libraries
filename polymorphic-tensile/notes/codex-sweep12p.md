@@ -513,3 +513,8 @@ Next: P11–P14 live gates queued; X1-F then X3f residuals.
 
 Gate b07532e9bc11: 755 pairs admitted in 138 batches; 8 PCI witnesses. No timed slots.
 Next: Forecast P11–14 from the frozen builder. No further 0–7 supply yet.
+
+## P12 gate · 08:20:06 PST
+
+Gate 85417cffd5e0: 298 pairs admitted in 45 batches; 8 PCI witnesses. No timed slots.
+Next: Forecast P11–14 from the frozen builder. No further 0–7 supply yet.
