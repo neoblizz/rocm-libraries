@@ -829,3 +829,13 @@ filtering. `graph/burst12/equality-prices.json` SHA-256
 `graph/edits/codex-burst12-equality.json`. F0 static fixup only,
 `tools/burst12/rates95.py:hardware,endpoint` at exact final grid and
 unchanged recipe; parallel conversion bound separately. No deployment.
+
+## C41. Packet-based forecast verification [before gate]
+
+**Verified.** `8b8e105916c` on origin, `python3 -B -m burst12.transfer
+verify` under C32's mask. `graph/burst12/equality-verified.json`
+SHA-256 `903c0ac7b9ea…`. Three runs agreed. 116 endpoints matched
+input hashes, static fixup and stock cycles, packet digests, traffic,
+final grids and registered differences. Second adapter from wire,
+same backend; not a second model or an external review. Original
+budgets, 24+34, zero and F0 only. No timing. Separate GPU plan next.

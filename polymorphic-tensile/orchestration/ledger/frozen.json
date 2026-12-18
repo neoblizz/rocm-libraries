@@ -131,6 +131,10 @@
     "sha256": "52ec610f5e5b02f0cd98d4e89af08b40c09af79e2ba44b86746106a987e245c1",
     "time": "2026-12-18T07:26:30.959476-08:00"
   },
+  "polymorphic-tensile/graph/burst12/equality-verified.json": {
+    "sha256": "903c0ac7b9ea9319c50f0fc25552b246af0cde143ec61ff7035e213e75c93c7d",
+    "time": "2026-12-18T07:27:24.269523-08:00"
+  },
   "polymorphic-tensile/graph/burst12/m12-profile.json": {
     "sha256": "1671f5e4e326e0568779afddd1f2d28ab2f07ac2c285a5dd46ad544146e622e3",
     "time": "2026-12-18T06:41:14.093570-08:00"

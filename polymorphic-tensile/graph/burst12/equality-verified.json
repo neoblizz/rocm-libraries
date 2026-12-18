@@ -1,0 +1,33 @@
+{
+  "cases": 58,
+  "draw": "4c926a070df951040956d611df56647a7146f62765f6363c2937ba2ed5d1054f",
+  "hardware": {
+    "constants": "fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8",
+    "method": "fixup",
+    "model_clock_ghz": 2.4,
+    "pci": "0x75a3",
+    "ratios": {
+      "0x75a0": [
+        7083.333333333333,
+        3554.6910546910553,
+        3750.0000000000005
+      ],
+      "0x75a3": [
+        7083.333333333333,
+        3554.6910546910553,
+        3750.0000000000005
+      ]
+    },
+    "revision": "aae621c0749115cd162dd157a619ea5cc441b9c3",
+    "service_cycles": 0
+  },
+  "jobs": "a027a62cb5daa7322b996cb7a8680308afb120cdbe6d3214ffa4beed4bb64658",
+  "methods": [
+    "F0",
+    "zero"
+  ],
+  "pairs": 73,
+  "prices": "52ec610f5e5b02f0cd98d4e89af08b40c09af79e2ba44b86746106a987e245c1",
+  "source": "5bfec5159a8cbb92faea6e8749b832dc2b15faeaaa1fe0e1f400dd71eeb0c89d",
+  "verifier": "e0ede420f005bc45f6d26f23f8719785adc7881730788452b76fa198359ed2ba"
+}
