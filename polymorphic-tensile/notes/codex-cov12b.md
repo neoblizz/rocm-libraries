@@ -449,3 +449,40 @@ including negative preactivations so E cannot accidentally equal D.
 No arbitrary-input equivalence claim from a scalar control. Further
 commands before registration. If there is no rate or the proof fails,
 withhold the corresponding ABI.
+
+## B5 · Independent calibration contract before any writer measurement
+
+**B4 `71957c73331` checked.** No E panel or exposure registration yet.
+`tools/cov12b/auxpool.sh build` compiled under `ptpool.sh nogpu`, then
+`freeze` publishes `graph/edits/codex-cov12b-ewriter.json`. Only a
+register-generated stream, no GEMM, labels, problem sizes or library
+objects. `tools/cov12b/aux_probe.py:design,isa` pins the program, ABI,
+all inputs and commands. Checked unspilled ISA: one D-width store vs
+same store plus one FP32→Half conversion, one Half store, one ReLU.
+**Traffic-only prediction** +100% for Half D, +200% for FNUZ D per
+element at fixed bandwidth. This is a diagnostic, not a tuning gate.
+The rate is a measured cost for the extra service, not that null.
+
+**Command after push:** `tools/cov12b/auxpool.sh stage`, `run`,
+`fetch`. Primary MI300X lane 7, 750 W, 260 s cap through `ptq timed`
+and `ptpool.sh`, D13 ≥60 s, metadata and samples before and after,
+HOLD, disk, occupancy and pending primary sweep veto. Retain the full
+ledger. `tools/cov12b/aux_probe.cpp:writer,verify,main` checks every
+bit including untouched poison in the D-only arm, before and after
+timing. Per D byte width / threads `(1,128)`, `(1,256)`, `(2,256)`:
+1/16/128/256/304 workgroups of 32,768 outputs, 15 visits rotating
+cell order with alternating ABBA/BAAB, 8 warm and 32 timed launches
+per position. A writes D; B writes Half E before ReLU and D. No bias,
+scales, or product arithmetic in either. The base F0 remains intact.
+
+**Freeze before E proof.** `tools/cov12b/charge.py:summarize,endpoint`
+uses mirror means and the median paired **signed** B−A increment,
+records SD and MAD; require ≥12/15 positive, median positive and MAD
+≤half the median for each rate used. Linear interpolation of service
+(outputs/µs) at the actual final writer's `min(groups,304)`; no
+interpolation across a failed neighbor. Charge once per endpoint at
+the S main or T PostGSU, `2100 × round_up(MN,64) / rate` reference
+cycles. Keep P1 GA2-other F0 and zero alongside the extended difference.
+Serial marginal cost, one group/CU saturation and sub-wave rounding
+are hypotheses; no vectorization, cache or overlap correction fitted
+to the evaluation set. Unsupported rate means refusal, no new draw.
