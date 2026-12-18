@@ -48,6 +48,7 @@ Done:
 - E35 L7 blind1 7f7172310e19 at 225d9c24a56, 3,072 compound checks. GF bill verifier.
 - E36 GF evaluator receipt 707459253c2c at 26ffaf9b256. Peer 81712203437 and ST map verified.
 - S13 D19 acknowledged. E37 L7 timing intent. Separate suites; expect xcov11 L8/L9 and tcov11 L10/L11.
+- E38 L7 evaluator receipt 8af639341fb0. Cover11 f38d63da96c pushed at 22:19:59 PST.
 
 Next:
 - L7 timing as soon as frozen. GF E27 on workstation. Prepare W, L8–11 peer protocols as available.
@@ -56,10 +57,10 @@ Next:
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T22:18:59-08:00
+Last-updated: 2026-12-17T22:20:46-08:00
 
 Summary:
-S13 D19. TIMING INTENT L7 now after receipt: fillers drain within 5 min of freeze. No joint HOLD.
-P7 OPEN L7 cover11 at ce86141e3d6 until 22:59:05 PST. Gate 7f7172310e19 at 26ffaf9b256.
+S13 D19. L7 HOLD now for L7 only, timed1. P7 digest before any disclosure.
+L7 receipt 8af639341fb0 on this push after cover11 f38d63da96c. Both L7 and GF forecasts verified.
 GF receipt 707459253c2c on origin at 478ec00a243. No local counters; short locks and stop marker.
 GF and L7 under P7. W, L8/L9, L10/L11 prospective only. No second-cluster timing.

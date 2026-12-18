@@ -1252,3 +1252,13 @@ including L8–L11. E27 GF remains local only. S13 acknowledged: no
 second-cluster timings requested, retain separate regimes and floors.
 The new extension requests use file-first sampling, the +45 min rule
 and P7 across all builders. No registration from unproved inputs.
+
+## E38. L7 evaluator receipt [before timing]
+
+E9 `eval11.release L7 --issue codex-cover11=f38d63da96c` at
+`f5e125b6165`. Peer pushed at 22:19:59 PST, 5 min 54 s after E34.
+`graph/eval11/l7-release.json:peers,registration,rows` SHA-256
+`8af639341fb0a3b817f10f470ab14ffcd8635bd1de598a1947f4115595c4231d`.
+All 384 five-method vectors reproduce the endpoint ratios and packet
+hash map. E37 command and E9 seal at this push. GF measurement follows
+under local lock only, not the MI300X HOLD.
