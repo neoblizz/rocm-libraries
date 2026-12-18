@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from eval11 import g1, local_run, recovery
-from graph_origami.evidence import sha
+from eval11 import final_repeat, g1, local_run, recovery
+from graph_origami.evidence import parse, sha
 from perfwave9.panel import compact
 
 
@@ -90,6 +90,22 @@ def test_gf_stops_in_flight_and_keeps_the_attempt(tmp_path, monkeypatch, reason)
     with pytest.raises(ValueError, match='no replacement'):
         local_run.dispatch('gate', 'gate', 'case', {'command': 'sample'}, None, None)
     assert (tmp_path / 'raw/gate-case').read_bytes().startswith(b'interrupted')
+    assert parse((tmp_path / 'nonzero.json').read_bytes())['rc'] == -9
+
+
+def test_final_prefix_never_reads_unsealed_tail(tmp_path):
+    file = tmp_path / 'receipts'
+    file.write_bytes(b'one\ntwo\nquarantine')
+    assert final_repeat.prefix_bytes(file, 2) == b'one\ntwo\n'
+    with pytest.raises(ValueError, match='truncated'):
+        final_repeat.prefix_bytes(file, 3)
+
+
+def test_final_continuation_is_one_use_and_outside_quarantine(tmp_path, monkeypatch):
+    assert local_run.folder('measure') != final_repeat.OLD
+    monkeypatch.setattr(final_repeat, 'RESUME', tmp_path / 'resolution.json')
+    with pytest.raises(ValueError, match='already consumed'):
+        final_repeat.prepare({}, {})
 
 
 @pytest.mark.parametrize('tag', ['PACK', 'GATE', 'PAIR', 'SLOT', 'CALLS', 'END'])

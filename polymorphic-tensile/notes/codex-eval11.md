@@ -1640,3 +1640,28 @@ any reveal. S18 D24 acknowledged: next registration after reveal or
 while no timed panel waits. L11 first, X13 L9 accepted at `43385b99a05`,
 L12 conditional. Extend the exclusions to the full X3s ledger and
 X4ea/X4va plans (`96884882354`) before any new draw.
+
+## E51. D23 as amended by R46 [frozen before resumption]
+
+L8 E50 `2e15407097a` pushed by 23:24:59 PST. GF: steering 23:24:35
+confirms E49 arithmetic and exception. `masked python3 -B -m
+eval11.final_repeat --write` and byte replay, `graph/eval11/gf-resolution.json`
+SHA-256 `df525d63a399bc2e64ecfac27f238e8fd89a998d4d9754c375aff62f30a39e1c`.
+`tools/eval11/final_repeat.py:prefix_bytes,package,boundary`: first
+289 receipts `5c2c1b21ac02c59ab3fcb6afee006c0cd298bb553f26aa543824df9884162b42`
+match R46 exactly, 25 locks `8626403f1784…` on disk, `3d5b28d5dc5c…`
+canonical. Read receipt lines unbuffered, stopping at 289; use only
+their raw files, not the next 11 or the failure. The whole original
+directory stays untouched. The new one is created once, exclusively.
+
+**Timing intent** at this push: E27/E30/E41, `PYTHONPATH=tools python3
+-B -m eval11.local_run measure`, then masked `python3 -B -m
+eval11.local_score seal` only after complete sealing. Same lock, D22,
+prices, jobs, gates, process order. `local_run.py:dispatch,locked,verify`
+retains each exit code and validates all three publication boundaries.
+15 masked controller tests, Ruff clean. Exactly 169 fresh repeat
+processes: **replace** all 11 unsealed timings, run 301 and the 157
+after it. This is an outcome-blind **exception**, not an uninterrupted
+repeat. Interruption- or duration-dependent missingness could affect
+resolution. No change to any of the 229 first passes or primary. No
+further attempt; on new failure GF is descriptive and unscored.

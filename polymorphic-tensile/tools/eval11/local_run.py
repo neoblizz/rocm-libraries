@@ -31,7 +31,7 @@ def steering():
 
 
 def folder(mode):
-    return registry.DATA / ('gf-' + mode)
+    return registry.DATA / ('gf-final' if mode == 'measure' else 'gf-' + mode)
 
 
 def order(config, mode):
@@ -71,13 +71,11 @@ def previous(mode, config):
 
 
 def preflight(mode):
-    from eval11 import recovery
+    from eval11 import final_repeat
 
     require(not STOP.exists() and not gf.path('commitment.json').exists(), 'stopped or already timed')
     directory = folder(mode)
-    resume = mode == 'measure' and recovery.RECORD.exists()
-    pin = parse(recovery.CONTINUATION.read_bytes())['commit'] if resume and recovery.CONTINUATION.exists() else git(
-        'rev-parse', 'HEAD')
+    pin = git('rev-parse', 'HEAD')
     publication = release.push(gf.PUBLISHER, pin)
     config_raw = verified(gf.path('jobs.json'), pin)
     config = parse(config_raw)
@@ -88,7 +86,7 @@ def preflight(mode):
     if mode == 'measure':
         from eval11 import local_release
 
-        receipt = local_release.check(parse((directory / 'start.json').read_bytes())['commit'] if resume else None)
+        receipt = local_release.check(parse((final_repeat.OLD / 'start.json').read_bytes())['commit'])
         timed.order(receipt, publication)
         for owner, witness in receipt['peers'].items():
             fresh = release.observe(owner, 'GF', witness['revision'])
@@ -102,8 +100,8 @@ def preflight(mode):
                 probe=signatures['probe'], ptq=sha(verified(PTQ, pin)), driver=sha(verified(Path(__file__), pin)),
                 lock=sha(verified(LOCK, pin)), device=GPU)
     start = directory / 'start.json'
-    if resume:
-        recovery.prepare(parse(start.read_bytes()), meta, config)
+    if mode == 'measure':
+        final_repeat.prepare(meta, config)
         return
     if start.exists():
         prior = parse(start.read_bytes())
@@ -142,6 +140,10 @@ def dispatch(mode, phase, case, job, freeze, gates):
         ended = time.time_ns()
         raw = stdout + b'\nSTDERR\n' + stderr
         stream.write(raw)
+    if proc.returncode != 0:
+        failure = dict(phase=phase, case=case, start_ns=started, end_ns=ended, command_sha256=sha(command),
+                       raw_sha256=sha(raw), rc=proc.returncode)
+        save(folder(mode) / 'nonzero.json', compact(failure), True)
     require(proc.returncode == 0, 'G1 probe exit; no replacement')
     result = g1.receive(job, raw, mode == 'measure')
     if gates:
@@ -151,7 +153,7 @@ def dispatch(mode, phase, case, job, freeze, gates):
 
 
 def locked(mode, expected):
-    from eval11 import recovery
+    from eval11 import final_repeat, recovery
 
     begin = time.monotonic()
     descriptors = [int(entry.name) for entry in Path('/proc/self/fd').iterdir()
@@ -162,11 +164,12 @@ def locked(mode, expected):
     start = parse((directory / 'start.json').read_bytes())
     pin = git('rev-parse', 'HEAD')
     original = start
-    if mode == 'measure' and recovery.CONTINUATION.exists():
-        start = parse(recovery.CONTINUATION.read_bytes())
+    if mode == 'measure':
+        start = parse(final_repeat.RESUME.read_bytes())
         git('merge-base', '--is-ancestor', start['commit'], pin)
         pin = start['commit']
         verified(Path(recovery.__file__), pin)
+        verified(Path(final_repeat.__file__), pin)
     private = directory / 'bin/ptq'
     require(pin == start['commit'] and start['mode'] == mode and start['probe'] == sha(g1.PROBE.read_bytes())
             and start['driver'] == sha(verified(Path(__file__), pin)) and start['lock'] == sha(verified(LOCK, pin))
@@ -177,7 +180,7 @@ def locked(mode, expected):
     config = parse(config_raw)
     prior, ledger, pending = previous(mode, config)
     if start is not original:
-        recovery.validate(original, start, config, prior, ledger)
+        final_repeat.validate(original, parse(recovery.CONTINUATION.read_bytes()), start, config, prior, ledger)
         require(sha(recovery.FAILED.read_bytes()) == parse(verified(recovery.RECORD, pin))['failed_raw'], 'failed raw drift')
     recovery.headroom()
     gates = None
@@ -234,10 +237,19 @@ def verify(mode, evidence, config, gates=None):
         require(mode == 'measure', 'no S15 exception for gate')
         resumed = evidence['continuation']
         restart = recovery.validate(start, resumed, config, records, chunks)
+    if 'resolution' in evidence:
+        from eval11 import final_repeat
+
+        require('continuation' in evidence, 'D23 requires both earlier runs')
+        final = evidence['resolution']
+        resolved = final_repeat.validate(start, resumed, final, config, records, chunks)
     for chunk in chunks:
         if 'continuation' in evidence and chunk['offset'] == recovery.OFFSET:
             require(previous_end < restart, 'recovery chronology')
             previous_end, pin = restart, resumed['commit']
+        if 'resolution' in evidence and chunk['offset'] == final_repeat.SEALED:
+            require(previous_end < resolved, 'D23 chronology')
+            previous_end, pin = resolved, final['commit']
         for key in ('before_gap', 'initial', 'final'):
             snapshot(chunk[key])
         require(chunk['kind'] == 'eval11_gf_' + chunk['phase'] and chunk['commit'] == pin and
@@ -270,6 +282,8 @@ def collect(mode):
     evidence = dict(schema='eval11/gf-run/1', start=start, chunks=chunks, records=records)
     if (directory / 'continuation.json').exists():
         evidence['continuation'] = parse((directory / 'continuation.json').read_bytes())
+    if (directory / 'resolution.json').exists():
+        evidence['resolution'] = parse((directory / 'resolution.json').read_bytes())
     gates = None
     if mode == 'measure':
         gates = {item['case']: item['gates'] for item in parse(verified(gf.path('gate.json'), pin))['records']}
