@@ -734,3 +734,57 @@ and repeat labels, per-cell gains, signs, error and paired intervals
 match the evaluator. `tools/ga3_10/released.py:confirmation,composition,observations`,
 `score.py:populations,confirm_score`. No repricing. E/F/G no-write
 replays reproduced all six files. 36 focused tests and Ruff passed.
+
+## 15. S17/D12: independent clock check [contract before counters]
+
+**Graph hypothesis.** On the same GA3 incumbent, the warm L2 miss
+pressure and grid inputs to Fp predict dispatch-average GHz better
+than holding the reference **2.100 GHz** fixed. Test the clock, not
+latency or kernel choice. No new price. Freeze both ST endpoints,
+including the unchanged F0 rate as a diagnostic, before any profiling.
+`tools/busyrate9/reduction.py:pressure`, `neighbors.py:rates`,
+`graph/ga3-10/g-components.jsonl:arms.*.f2.clock`. Use **exposed G**
+only, never L. In each G intervention × input dtype take the first up
+to 12 by SHA-256 of `ga3-clock:` + UID among bodies with both exposed
+median times ≥150 µs (`0aa4ac59026:graph/ga3-10/g-observed.jsonl`).
+Duration screen raises the yield above the R2 instrument floor; it
+limits inference to longer cases. No replacement by outcome.
+
+**Instrument.** Primary MI300X pool, 750 W, locked `ptq timed` workers
+outside L timing. Use rocprofv3 on the original kernels and one counter
+pass. For each dispatch, C = profiler end − start (ns); G and B =
+`GRBM_COUNT` and `GRBM_GUI_ACTIVE` **per XCD** (select each of eight,
+sum within die); Q and W = `SQ_BUSY_CU_CYCLES` and `SQ_WAVES` summed
+over all engines and dies. GHz = **mean over eight dies of (G − H)
+divided by C**, not sum/C, B/C, Q/C or an event time. Q divided by
+304 × mean(G − H) is a duty diagnostic. Report raw mean(G)/C too.
+Revalidate the CLI collection window independently on each GPU with
+the R1–R2 controls (`tools/busyrate9/clock.cpp:matrix`, `meter.py:ladder`).
+H per GPU and XCD = median(G − C × stamped GHz) on 16 and 64 loops,
+never on a GEMM. Seven samples per fill (76,152,228,304); require
+positive corrected counts and median relative clock error ≤5% against
+independent device stamps plus median absolute duty error ≤.05 on
+1,024 loops, per fill. Report unsupported devices; no GEMM fit.
+
+**Identity and estimand.** Bind the exact G packets and verify all four
+bitwise gates. Six paired blocks alternating ST and TS, 32 warm launches
+then one profiled dispatch of interest per visit. Require correct waves,
+0 ≤ B ≤ G, positive corrected counts, mean ≥262,144 cycles, 1.05–2.31
+GHz and duty in [0,1.05] (`tools/busyrate9/gemm.py:classify`). Report
+all refusals. Take each endpoint's median over complete valid paired
+blocks, ≥4 of 6, with all-six sensitivity. In G plan order, resample
+**bodies**, keeping both endpoints together. Difference of median
+endpoint |ln(assumed / measured)|, Fp minus nominal, 10,000 paired
+draws, seed 10035, percentile 95%, pass iff upper < 0. Also report F0,
+split vs unsplit and relative changes. If both endpoint populations
+measure nominal (median absolute relative error ≤5% each), call Fp's
+gain a fitted correction rather than evidence for a physical clock.
+Profiler durations do not replace held-out latency measurements.
+
+**L, separately.** D12 (`notes/claude-steer-10.md:S17` on the steering
+branch) fixes the primary Fp minus F0 on all priced L rows, paired
+body draws as above, seed 10034. Same nine arms, same G composition,
+no weight or pricing change. Expect lower error on GA3 and GA2
+removals; no improvement on GA2 adds and possible harm in F-like
+strata. Keep the census of refusals by reason and stratum. No L
+pricing before registration/admission or timing before publication.

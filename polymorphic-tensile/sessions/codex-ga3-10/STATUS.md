@@ -1,15 +1,15 @@
-Phase: WRITEUP
+Phase: BUILD
 
-Done: S1/S2/S4/S5/S7/S9/S11/S12/S13 acknowledged. E/F/G results §§11/13/14. All scores and paired labels reproduced. 36 tests and Ruff pass.
+Done: S1/S2/S4/S5/S7/S9/S11/S12/S13/S17 acknowledged. E/F/G §§11/13/14. G result 0aa4ac59026. Clock contract §15, no profiling yet.
 
-Next: Local opt-in pressure handoff with exact parity checks, costs and limits; S2 smoke and final history. No pool work.
+Next: Freeze and validate Fp GHz on exposed G under pool locks outside L. L nine arms by 19:50. Local pressure handoff, smoke and history by 21:30.
 
-Blockers: None. No open forecast.
+Blockers: None. No L prices or labels. Keep L blind through publication.
 
-Last-updated: 2026-12-17T17:57:09-08:00
+Last-updated: 2026-12-17T18:05:47-08:00
 
 Summary:
-G 500 Fp − F0 −.061385 [−.072743,−.046488] confirmed; gains 5/14. E/F primaries failed.
-Forced 4/8: M helps F2 (−.226/−.251) but hurts Fp (+.053/+.061). No universal refill.
-No S9.4 cell on E/F/G. Leave dispatch unchanged. No retuning.
-Next product handoff for Fp only; verification under S2.
+S17: L nine G arms incl F2+GA3 and Fp+M all modes, seed 10034. Await blind registration.
+G clock contract §15: XCD mean corrected GRBM_COUNT / profiler ns; seed 10035.
+Plan short pool clock run before L on free devices. No latency timing or L access.
+G primary passed; E/F failed. No S9.4 cell. Wrap by 21:30.
