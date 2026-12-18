@@ -915,3 +915,25 @@ EA requests on top of it. These are probe associations, not saved time.
 ranges, 864.085 s total. The first W range started before noticing the
 sk11 K3a/b claim; yielding all eight lanes at that boundary for both
 probes. No concurrent measurements or overflow requested.
+
+**The byte check agrees.** 1,508 usable W pairs, 1,456 with both
+widths; 112/112 successful-range lane calibrations passed across R/W.
+On these joint pairs the change in total EA bytes ranks the F0 residual
+at +.661 and the F2+GA3 residual at +.281. Main write change alone
+gives +.675 against F0, post write +.658, post read +.667, main read
+−.062 (each on its own width support). Main TCC hit fraction falls by
+.0098 at the median, ρ −.354 against F0. The calibrated ordering does
+not require assuming a common request width.
+
+No active pressure clock for Float. The *implied* input versus measured
+main read intensity gives ρ +.285/+.282/+.367 at S/T/change. Among
+1,510 R-valid pairs, S has 471 predicted-zero endpoints and T has 473;
+all have positive reads, medians 8.066 and 8.795 bytes per 512 padded
+FLOPs. See `graph/attr11/t19/l8a-{r,w}.jsonl:1–1567`,
+`tools/attr11/traffic.py:read,write,summary`, `tools/busyrate9/reduction.py:pressure`.
+
+**Pool.** K3a had already completed between chunks. Paused again after
+W 512–768 for the pushed K3b freeze, resumed at the first unmeasured
+case. `graph/attr11/t19/runs.jsonl:1–14`: 13,841 successful lane-seconds,
+3.69% mean use, 37.95% zero-use lane samples. All 1,214 PTQ events
+reconciled including T20. `tools/attr11/accounting.py:utilization,ledger`.
