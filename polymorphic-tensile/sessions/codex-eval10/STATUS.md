@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
 - Read session contract on base 117f0c31d76. No prior local status, remote session branch or steering file at setup.
@@ -40,17 +40,18 @@ Done:
 - E28: L score, price census and deadline guards tested. 102 passed, Ruff clean; E–G releases and reports replayed. Clock counter check complete per builder 8c1892d16f4.
 - E29: Peer f2f2d1aa58b on origin 18:41:35 PST, reverified 18:43:49. Coverage and receipt frozen before timing; all 1,000 priced incl. 12 native fallbacks. 103 focused tests; E28 smoke 796 passed.
 - L receipt fbc9545d2b8 on origin 18:44:36 PST. Preflight all eight GPUs available, l-run1 detached; eight locked ready markers. Peer coverage matches all 417 file × stratum × direction cells.
+- E30: L audited and scored. 1,000+101, 8,808 successful checks, no fingerprint drift. 81.794 s / 14.10% direct idle. Primary and refill vs F2 passed; refill vs Fp worse. No S9.4 pass. All eight locks released.
 
 Next:
-- Fetch l-run1 when complete. Audit, score, publish and finalize. Do not relaunch measured jobs.
+- Seal L, complete decision and strata tables, replay evidence, smoke, history, finalize. No relaunches.
 
 Blockers:
-- None. S17 current; L only after pushed receipt and pool availability.
+- None. S17 complete before cutoff.
 
-Last-updated: 2026-12-17T18:45:55-08:00
+Last-updated: 2026-12-17T18:48:24-08:00
 
 Summary:
-L RELEASE: peer f2f2d1aa58b pushed 18:41:35 PST before cutoff. Verified b5dca6bdab45… . Receipt 8596b7d55392… .
-1,000/1,000 priced, 26 files (20 GridBased, 6 Equality), all 8,000 blind checks passed. Zero stock or other refusals.
-L launched on fbc9545d2b8 after origin push and clear eight-GPU check. 101 replicas. No result yet.
-E/F/G: 1,394 kernels, 20 files, 15.90% direct idle. E/F failed, G passed. No S9.4 cell.
+L PASS Fp−F0 −.036442 [−.045701,−.026725] on all 1,000. GA3 add/remove pass, GA2 add tie. No GA2 removal.
+Fp signs 950/983 vs always slower 963, gains 8/37. M helps F2, hurts Fp. No S9.4 cell; keep incumbent.
+L: 26 files, zero unpriced. 101 repeats. 81.794 s / 14.10% idle. All eight locks released before 18:47 PST.
+E/F failed, G/L passed. 2,394 held-out kernels across 26 files, 264.307 s / 15.34% direct idle. Final checks next.

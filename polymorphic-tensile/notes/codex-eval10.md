@@ -1026,3 +1026,49 @@ endpoints and fallback reasons. Fp differs from F0 for 11/57 GA2 adds,
 in-profile GA2 and all 943 GA3; M changes 37/437/0 prices respectively.
 Stock and zero both predict zero throughout. These are forecast facts,
 not labels (`tools/eval10/test_library.py:test_public_l_coverage_binds_all_quotes_and_native_service_reasons`).
+
+## E30. Panel L [measured; primary passed, no enablement]
+
+`tools/eval10/transfer.sh fetch L 1`, then E22 masked `python3 -B -m
+eval10.audit L "$data/l-run1" --write` and `python3 -B -m eval10.report L
+--write`. Both replayed identically without `--write`. All eight MI300X
+gfx942, M3000100, 304 CUs, 750 W; HIP runtime/driver 70226015;
+`graph/eval10/l-trace.json:start.before,end.after,ledger` for clocks,
+SKU and power readings. First batch **18:45:10.900–11.108 PST**, after
+the E29 receipt. Finished **18:46:32.585–32.793**, well before 20:30.
+Pool offset +53.300 ± .104 s to workstation. 87 batches, **1,000**
+incumbents plus **101** same-device repeats after the primary barrier,
+8,808 successful pattern checks, zero changed fingerprints, all codes
+zero, all locks released. No dropped bodies or fallback exclusions.
+
+**Fp minus F0** median absolute log error, E1 seed 10034: **.149111 vs
+.185553**, difference **−.036442 [−.045701, −.026725]** on all 1,000.
+`graph/eval10/l-score.json:inference,cells,summaries.all`. GA2 additions
+tie at the median, 0 [−.006990, 0], no GA2 removal supply. GA3 additions
+−.015053 [−.027702, −.004184]; GA3 removals −.058134 [−.077691, −.043480].
+Fp sign hits **950/983** vs always-slower 963/983. Predicted gains **8/37**
+(21 losses and eight unresolved), **7/29** above twice the drift floor.
+All eight hits on removals. **No arm qualifies in any S9.4 cell.**
+Keep the original split. An error reduction is not a kernel speedup.
+
+**Secondary:** adding M to F2 helps, −.027094 [−.037302, −.018215],
+while adding the same cost to Fp hurts, +.021282 [+.010399, +.029343].
+On 474 changed prices only: −.120963 [−.147363, −.084538] and +.038284
+[+.023272, +.056641] respectively. Automatic removals do not exercise
+the term. `l-score.json:key_secondary,composition_secondary,restricted`.
+
+**Noise and cost.** `l-score.json:noise,timing`, `l-trace.json:windows`.
+Median / p90 repeat drift 1.101% / 3.599%; median within-run SD 3.194 pp.
+987 mirror-resolved → 984 over the drift floor → 983 final. None of 15
+under 3% resolved. Direct busy readings zero before and after. **81.794 s**,
+**901/6,392 zero (14.10% idle)**; 85.380 s / 17.00% including acquisition.
+The coarser ptq bracket (83.61 s / 7.73% idle) missed 22 probes with the
+E21 ownership diagnostic; use the direct stream. E/F/G/L total resource
+use **264.307 s**, 3,167/20,648 zero (**15.34% idle**); no pooling labels.
+
+| Artifact | SHA-256 |
+|---|---|
+| `graph/eval10/l-trace.json` | `dae820d071936be5989a773e88c7cf675d3a5021dca18a32474aff8f7c65fbc4` |
+| `graph/eval10/l-labels.jsonl` | `abb2c235c5f2603e7880e91722199dba3edf755b3bb2a3bc6b2046cf9f88858e` |
+| `graph/eval10/l-score.json` | `ee7b151ec39f98d2ad9521801db3dbe903b58c690818df22a1596789f5472009` |
+| `graph/edits/codex-eval10-l.json` | `e58b0575208d150d68a3955eec37f547624a3fb2103d5cb9587b376887c4493a` |
