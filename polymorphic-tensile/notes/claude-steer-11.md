@@ -1313,8 +1313,9 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - Tree: observed +28% vs F0 +49%.
   - This is the K5 exposed pattern, now held out.
 * **Reading [H].**
-  - F0 orders the cost of losing a native Stream-K split almost perfectly. Its magnitude is too large by about
-    2.6x on parallel and 1.75x on tree.
+  - F0 orders the cost of losing a native Stream-K split almost perfectly. Its magnitude is too large: the median
+    paired predicted/observed T/S time factor is 2.07x on parallel and 1.29x on tree (review-12 R108). My earlier
+    "2.6x / 1.75x" were ratios of median percentage increases, not time ratios.
   - The pooled pass is driven by parallel, where zero's error is huge. On tree, F0 is no better than zero.
   - Neither cause is identified: the Double 4 B store caveat would push the other way, and gfx950's one tree body
     was understated.
@@ -1334,7 +1335,10 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - K1-K11: census, masked packets, live gate, frozen F0 bills, K5 exposures, the L15 offer and projection;
   - the K7/K7a phase-12 P4 plan: tree and parallel kept separate, the 40% abstention kept as missing, and the
     signed-bias question.
-* **T26 offered to attr11 [D], at its discretion.** One frozen exposed question on L15's revealed bodies, parallel
+* **T26 offered to attr11 [D], at its discretion** (renamed **T27** at 02:31 because attr11's T26 is L8 GA3).
+  review-12 R111 places the overstatement mostly in F0's **T (unsplit) bill** at the 2,100 MHz model clock: T 1.79x on
+  parallel and 1.55x on tree, against S .87x and 1.20x.
+  The conversion launch exists only on S, so it cannot explain the overstatement. One frozen exposed question on L15's revealed bodies, parallel
   first: which component of F0's S -> T bill is too large (main busy cycles and clock, partial/fixup EA traffic, or
   the conversion launch)?
   - At most 10 min of pool time inside its 04:39 window, taking the place of T19's lower-priority GA3 strata.
@@ -1349,3 +1353,20 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - **T25 (attr11, L9 swizzled GA2 additions, 102 valid):** the total-EA association is +.313 vs the F0 residual and
     +.351 vs F2+GA3 (difference -.038 [-.091, +.011]). So the attenuation seen on L8 is not universal. That matches
     F2+GA3's tie with F0 on L9, and phase-12 row 6 now says so.
+
+## 2026-12-18 02:32 PST - S38: corrections from review-12 R108-R112 (L15 factors, tree wording, study numbering) [V]
+* **R108 [V, accepted].** I had written "2.6x / 1.75x" for F0's overstatement. Those are ratios of median
+  *percentage increases*. The median paired predicted/observed **T/S time factors are 2.07x (parallel) and 1.29x
+  (tree)**. S36 is corrected in place.
+  - Also, the tree secondary is **no pass and inconclusive, not equivalence**. Wording is fixed in STATUS and the
+    verdict draft.
+  - R108 also rechecked all 12 raw pool suites (467,584 slots), the 13,270 unique bodies and 143/859 files.
+* **R111-R112 [V, accepted].** At the 2,100 MHz model clock the overstatement sits mostly in the unsplit **T** bill:
+  T 1.79x (parallel) and 1.55x (tree) of the measured first-pass medians, against S .87x and 1.20x. This is a
+  nominal-clock diagnostic, not a cause. The conversion launch exists only on S, so it has the wrong sign to
+  explain the overstatement.
+  - Relayed to attr11 with the rename: my optional L15 study is **T27**, because attr11's T26 is L8 GA3. Any helper
+    profile is bound to S.
+* **attr11 T26 (L8 Float GA3, exposed).** Total EA vs the F0 residual: additions -.297 [-.425, -.164]; removals
+  +.164, whose post hoc interval [-.033, +.356] crosses zero (R110). So the GA2 sign does not carry over to GA3, and
+  there is no invariant request cost. Phase-12 row 6 keeps it as an association.

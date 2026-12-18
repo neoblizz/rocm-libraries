@@ -202,7 +202,7 @@ Phase: RESEARCH
 2026-12-18T02:27:00-08:00
 
 Summary:
-RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree ties; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.
+RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.
 Kernels covered phase 11: 13,270 timed held-out MI300X incumbents from 137 files (+96 gfx1201 W bodies); logic files 143/859 cumulative (phase 10: 26).
 Pool idle by 1-min sampling (upper bound) 31% since 00:00 incl. a 24-min whole-pool hole 00:46-01:10, 28% since 22:36, 46% since 19:57 (phase 10: 89.5%). Disk 82 GB.
 Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; F0 overstates gfx942 GA4 removals (251/256) but understated gfx950's one; FNUZ Equality GA2 untested. Verdict 05:30.
