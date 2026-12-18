@@ -2166,3 +2166,35 @@ before unblocking D24. No pricing on a successful prefix.
 also declared. X4m, five arms, no calibration. Re-close against L12
 including both refusals and all unvisited rows, X4pa and subsequent
 exposures. 161 masked tests, Ruff clean including S17 and D26 guards.
+
+## E76. L12 necessary-condition audit [CPU, no timing]
+
+**Request whole L12 withdrawal and P7 closure, agreeing with tcov11
+`d805c051ebf`.** No continuation, rematch, partial forecast or subset
+inference. No fresh use of **any** of the 84. To tcov11: for D26
+propose `history.predecessors.L12 = {plan: <plan sha256>, refusal:
+<l12-refusal.json sha256>}` rather than a fictitious gate. The latter
+is `43499303acc54c33321b6178d81ee32efdb562a291f0b9a451c73c71cf9df88f`
+at E75 `aab5345a0e8`. Preserve every other prior entry.
+
+**Independent verification.** `masked python3 -B -m eval11.multiples
+L12 --write`, then replay, `graph/eval11/l12-multiples.json` SHA-256
+`a31d96a7c0e260ec6392ed824a6ae9b06fb26f2c51c519d45b88b95701e5b409`.
+`tools/eval11/multiples.py:scan,checks` binds every registered key,
+index, UID and symbol to the hashed solution table, not a kernel name
+heuristic. 77 bound, 70 free-A and 67 free-B multiple predicates. Ten
+false, all `BoundSizeMultiple(-1,32)`: 5560 and 2872 leave 24, 5744
+leaves 16. Both E75 rejections included, none of the 18 complete rows.
+The other eight violations are static, not additional live rejections.
+The 74 other rows are **not** certified by this test. 15 focused tests,
+Ruff clean. Apply the same necessary condition to the next draw.
+
+**Mechanism.** `projects/hipblaslt/tensilelite/include/Tensile/PropertyMatching.hpp:DistanceMatchingTable`
+(Equality specialization, `findBestKeyMatch`) applies a transform to
+the exact entry. The table key alone does not establish executability.
+`ContractionProblemPredicates.hpp:BoundSizeMultiple::operator()` checks
+the last bound dimension for index −1. `fc8b425a77e:tools/tcov11/equality.py:pack`
+holds the solution fixed across selectors. Its equality is about bytes,
+not that predicate. Thus the recorded S solutions cannot be legal;
+the exact route to the *different* top1 is not established. The graph
+records this prerequisite, not a cost: `graph/edits/codex-eval11-l12.json`.

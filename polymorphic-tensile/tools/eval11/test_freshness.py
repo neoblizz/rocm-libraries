@@ -2,7 +2,7 @@
 
 import pytest
 
-from eval11 import extensions, extent, followup, local_history, shadow
+from eval11 import extensions, extent, followup, local_history, multiples, shadow
 
 
 def test_exposed_packed_proofs_advance_without_altering_the_native_registration():
@@ -24,6 +24,21 @@ def test_equality_requires_scalar_vector_and_mixed_closure_and_plain_exposure():
     assert extensions.logic_file(header) == header['path']
     with pytest.raises(ValueError, match='family'):
         extensions.logic_file(dict(header, family='GridBased'))
+
+
+@pytest.mark.parametrize('depth,remainder', [(5560, 24), (2872, 24), (5744, 16), (8192, 0)])
+def test_k_predicate_is_a_launch_prerequisite_not_a_packet_property(depth, remainder):
+    uid = '0uR2vpinVUuq'
+    row = dict(cell=dict(M=2048, N=2048, K=depth), index=153, uid=uid, symbol=multiples.sha(b'kernel'))
+    predicate = dict(type='BoundSizeMultiple', index=-1, value=32)
+    solution = dict(index=153, solutionUid=multiples.uid_number(uid), kernelName='kernel',
+                    problemPredicate=dict(type='And', value=[predicate]))
+    assert multiples.checks(row, solution)['BoundSizeMultiple']['remainder'] == remainder
+    with pytest.raises(ValueError, match='wrong solution'):
+        multiples.checks(row, dict(solution, index=143))
+    predicate['value'] = 0
+    with pytest.raises(ValueError, match='unsupported multiple'):
+        multiples.checks(row, solution)
 
 
 def test_extent_closure_blocks_all_padding_variants_but_not_a_distinct_code():
