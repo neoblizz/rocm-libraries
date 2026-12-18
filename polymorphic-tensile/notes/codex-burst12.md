@@ -784,3 +784,33 @@ driver and exact B17 files. Same C27 gate command, unmodified release,
 inventory or alternate submission. Local free space fell from 83 to
 62 GiB in seven minutes (own campaign below 1 GiB); keep the 50 GiB
 headroom gate and alert steering.
+
+## C39. P5 draw [before forecast release and live gate]
+
+07:24:29 PST C32 ACK and R47 received. C36–38 cutoff, D21b witness and
+C35/37 ceilings independently checked by review. The A gate is awaiting
+the remaining B17 file transfer; no reservation for a payload yet.
+W and V accepted for gfx1201 only. Disk 57 GiB free; 50 GiB gate active.
+
+`python3 -B -m burst12.transfer draw` twice under the C32 mask gave
+`graph/burst12/equality-draw.json` SHA-256 `4c926a070df9…`, commands
+`a027a62cb5da…` (canonical `tools/perfwave9/panel.py:compact`). C32
+seeds. File-limited exhaustion: **24 tree with 6 repeats, 34 parallel
+with 9 repeats**, all 58 bodies distinct; first `m12-749b31ddce4b711b`.
+No further draw. `tools/burst12/transfer.py:ordered,selection,command`
+and `graph/burst12/equality-{screen,availability}.json:rows`. Searching
+the local graph plan files for `gfx950` found only `graph/gfx950-11/noise-plan.json`,
+covered by the two prior manifests. No current runtime gate assumed.
+
+`tools/burst12/verify95.py:replay` independently reconstructs dimensions,
+split, budget, WGM, packet hashes, reduction and inputs for the second
+F0 check. `transfer_gpu.py:sequence` uses `tools/perfwave9/worker.py:batch`
+one process per case, with strict stop on refusal and in-suite fingerprints.
+`transfer_audit.py:replay,seal` verifies timing barriers and complete
+packets via `tools/perfwave9/trace.py:validate`. `score95.py:labels,score`
+uses the registered within-stratum resolution and paired tests. Each
+masked command outputs the file named after the action; `ptq freeze`
+the draw, prices, independent verification, each phase plan, receipt
+and final label commitment before advancing. 47 focused masked tests
+passed (`tools/burst12`, `tools/burst11/test_d21.py`, `orchestration/tests/test_slurm.py`),
+including the C36 board refusal, packet and null negatives.

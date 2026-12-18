@@ -1,11 +1,13 @@
-"""Usage: masked python3 -B -m burst12.transfer screen (C32 id75a3 Equality, no device)."""
+"""Usage: masked python3 -B -m burst12.transfer screen|availability|draw|prices|verify (C32, no device)."""
 
 from collections import Counter
 import sys
 
+from burst11.receipts import git
 from burst12 import equality, profile
 from burst12.equality import IDENTITY, KIT, PUBLIC, hashes
 from graph_origami.evidence import encode, parse, require, sha, unique
+from perfwave9 import schedule, trace
 from perfwave9.panel import compact
 from sk11.packets import ARMS, UINT, check_call, decode, magic
 
@@ -13,6 +15,8 @@ from sk11.packets import ARMS, UINT, check_call, decode, magic
 STRATA = ('tree', 'parallel')
 AXES = (*IDENTITY, 'problem')
 CU = 256
+SEEDS = dict(draw=1209501, order=1209502, repeat=1209503, tree=1209504, parallel=1209505)
+BRANCH = 'origin/pt/codex-burst12'
 
 
 def check_pair(row, arms, objects):
@@ -193,6 +197,92 @@ def availability():
     return ready, dict(screen=sha(checked), hardware=hardware, rows=results, summary=summary)
 
 
+def command(row):
+    rows, cols, batch, depth = row['shape']
+    dtype, right, output = row['dtype'].split('/')
+    require(dtype == right and batch == 1, 'unsupported command')
+    case = dict(row, cell=dict(M=rows, N=cols, K=depth, batch=batch, dtype=dtype), out=output)
+    ends = {}
+    for arm in ARMS:
+        item = row['arms'][arm]
+        main, *post = item['launches']
+        ends[arm] = dict(mode=1, force=0, wgm=0, mask=3, launches=[dict(main, space=item['workspace']), *post])
+    result = schedule.command(case, ends, ['ST'])
+    name, parsed, pairs = trace.decode(result)
+    require(name == row['id'] and list(parsed) == list(ARMS) and pairs == ['ST'], 'unregistered comparison')
+    for arm, (identity, space, launches, mask) in parsed.items():
+        item = row['arms'][arm]
+        require(mask == 3 and int(space) == item['workspace'] and identity.split() == [
+            arm, str(row['index']), row['numeric_uid'], row['symbol']]
+            and launches == ['PACK ' + ' '.join(map(str, [arm, index, call['symbol'], call['sha'], call['groups'], call['width']]))
+                             for index, call in enumerate(item['launches'])], 'incorrect command or packets')
+    return result
+
+
+def ordered(values, method, group):
+    return sorted(values, key=lambda value: sha(f'{SEEDS[method]}|{group}|{value}'.encode()))
+
+
+def selection(ready):
+    firsts, repeats, detail = [], [], {}
+    for kind in STRATA:
+        cases = {key: row['file'] for key, row in ready.items() if row['reduction'] == kind}
+        order = ordered({'file:' + path for path in cases.values()}, 'draw', kind)
+        files = {value[5:]: ordered([key for key, path in cases.items() if value == 'file:' + path], 'draw', kind)
+                 for value in order}
+        chosen = [bucket[index] for index in range(12) for bucket in files.values() if len(bucket) > index][:48]
+        repeat = ordered(chosen, 'repeat', kind)[:(len(chosen) + 3) // 4]
+        firsts.extend(chosen)
+        repeats.extend(repeat)
+        counts = Counter(cases[key] for key in chosen)
+        detail[kind] = dict(files=counts, file_order=list(files), available=len(cases), count=len(chosen),
+                            repeat=len(repeat), descriptive_only=len(chosen) < 32 or len(counts) < 5)
+    require(all(len({ready[key][name] for key in firsts}) == len(firsts) for name in AXES), 'reused case')
+    return ordered(firsts, 'order', 'all'), ordered(repeats, 'repeat', 'all'), detail
+
+
+def frozen(name):
+    path = 'polymorphic-tensile/graph/burst12/' + name
+    raw = (PUBLIC / name).read_bytes()
+    registry = parse(git('show', BRANCH + ':polymorphic-tensile/orchestration/ledger/frozen.json'))
+    require(git('show', BRANCH + ':' + path) == raw and registry[path]['sha256'] == sha(raw), 'release not pushed')
+    return parse(raw), sha(raw)
+
+
+def draw():
+    ready, report = availability()
+    raw = (PUBLIC / 'equality-availability.json').read_bytes()
+    require(raw == encode(report), 'availability changed')
+    first, repeat, detail = selection(ready)
+    rows = {key: ready[key] for key in first}
+    jobs = {key: dict(release=row['file'], command=command(row)) for key, row in rows.items()}
+    return dict(schema='burst12/transfer/1', binding=profile.binding(), seeds=SEEDS, first=first, repeat=repeat,
+                summary=detail, rows=rows, jobs=jobs, jobs_sha256=sha(compact(jobs)), availability=sha(raw),
+                primary='C32 per native S reduction; F0 minus zero; no pooled rescue; descriptive below 32 or five files',
+                blocks=8, warm=4, hot=48, flags=dict(uso=1, gsu=0, queue=False, sm_target=0))
+
+
+def prices():
+    from burst12 import rates95
+
+    plan, digest = frozen('equality-draw.json')
+    require(plan == draw(), 'different release or draw')
+    bills = {key: rates95.pair(row) for key, row in plan['rows'].items()}
+    require(all(price['F0'] is not None for price in bills.values()), 'registered abstention: stop')
+    return dict(schema='burst12/transfer-f0/1', draw=digest, jobs=plan['jobs_sha256'], hardware=rates95.hardware(),
+                rows=bills, predicted='Origami fixup(T) - fixup(S); signed percentage 100(T/S - 1); zero baseline')
+
+
+def main(action):
+    if action in ('screen', 'availability'):
+        return {'screen': screen, 'availability': availability}[action]()[1]
+    if action == 'verify':
+        from burst12.verify95 import verify
+
+        return verify()
+    require(action in ('draw', 'prices'), __doc__)
+    return {'draw': draw, 'prices': prices}[action]()
+
+
 if __name__ == '__main__':
-    require(sys.argv[1:] in (['screen'], ['availability']), __doc__)
-    sys.stdout.buffer.write(encode({'screen': screen, 'availability': availability}[sys.argv[1]]()[1]))
+    sys.stdout.buffer.write(encode(main(*sys.argv[1:])))
