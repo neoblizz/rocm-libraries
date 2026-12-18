@@ -48,7 +48,7 @@ def replicas(rows):
 def jobs(frame, text):
     require(sha(compact(frame)) == PLAN, 'wrong registration')
     packets = bind(frame, text, resolve=strict)
-    images = {key: value['images'] for key, value in frame['releases'].items()}
+    images = {row['release']: frame['releases'][row['release']]['images'] for row in frame['rows']}
     build = receipt('', text, images)
     build['input_sha256'] = sha(pack_input(frame))
     tasks = {}

@@ -17,6 +17,7 @@ def test_frame_and_replicas():
     assert panel.replicas(frame['rows'][::-1]) == selected
     assert len(set(selected)) == 52
     assert {row['id'] for row in frame['rows']} == data['jobs'].keys()
+    assert set(data['build']['releases']) == {job['release'] for job in data['jobs'].values()}
     assert panel.sha(panel.PACKETS.read_bytes()) == data['build']['packets_sha256']
     assert panel.sha(panel.pack_input(frame)) == data['build']['input_sha256']
     bound = panel.bind(frame, panel.PACKETS.read_text(), resolve=panel.strict)

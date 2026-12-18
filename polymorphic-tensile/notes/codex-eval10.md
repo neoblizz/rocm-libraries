@@ -94,3 +94,10 @@ no telemetry stream or phase timestamps. `transcripts` requires a complete
 match to the planned calls (`tools/perfwave9/trace.py:validate`) and no
 extra output. `tools/perfwave9/worker.py:runtime,batch` and `stage.py:snapshot`
 factor out the shared execution and staging checks, not new model code.
+
+**Preflight correction.** At 66b328c6b04 the link/image check stopped before GPU
+acquisition. The plan includes Equality and GridBF as historical exclusions,
+not dispatch inputs. Limit the build image manifest to the actual releases
+in the 506 rows (`tools/eval10/panel.py:jobs`). New jobs SHA-256
+a54e0dedbfa9f60ebf6b8c978f6d027315e6c13bea77180b70909c42a6ece885. After dropping those two unused image
+entries from the old manifest, the objects compare equal. No packet change.

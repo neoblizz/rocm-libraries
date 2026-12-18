@@ -17,7 +17,7 @@ from perfwave9.worker import POOL, ROOT, committed, digest, distinct, output, pa
 WORK = Path.home() / 'pt-data/codex-eval10'
 OUT = ROOT / 'graph/eval10'
 JOBS = OUT / 'e-jobs.json'
-HASH = '26ac659b192993b21da70fa59ae4785bd19d1600fdff278381d7a45549520087'
+HASH = 'a54e0dedbfa9f60ebf6b8c978f6d027315e6c13bea77180b70909c42a6ece885'
 GATE = OUT / 'e-gate.json'
 GPUS = list(range(8))
 FILES = [POOL, JOBS, Path(worker.__file__).resolve(), Path(__file__).resolve()]
