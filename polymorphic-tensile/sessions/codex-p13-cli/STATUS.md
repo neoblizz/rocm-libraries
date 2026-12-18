@@ -13,17 +13,20 @@ Done:
 
 - ACK 12:30: steering D37 PASS 265/272, required 255, no refusals. See f449f43dc71:polymorphic-tensile/graph/claude-steer-12/e1c-result.json:6625 and notes/codex-p13-cli.md. Exposed sign reproduction only. Bimodal cases reinforce retaining the dispersion gate.
 
+- ACK R234–236. Final integration 04ea93860a3 includes c3cec637697 and the new default logical IDs. Product trees match exactly. R235 verified all 2,720 echoes; R236 correction: 25 loss, 70 unresolved, no disagreement classified as a win. No thresholds changed.
+- Final combined CPU suite 136 passed, real integration 4 passed, native handoff and existing 43/43 cache tests passed. Removed own build trees.
+
 Next:
-- Merge candidate c3cec637697: checksum receipt on every state change and test both ID modes (R233 MERGE OK; includes R231 echo guards).
-- Pick up any final integration, remove own build trees and audit history.
+- Merge candidate c3cec637697: integrated by steering via 32740984a21 (R233). No product changes pending.
+- Final history audit and status.
 
 Blockers:
 - None. GPU deployment validation remains a separate nightly item, outside today's scope.
 
-Last-updated: 2026-12-18T12:31:00-08:00
+Last-updated: 2026-12-18T12:32:50-08:00
 
 Summary:
-ACK R231–233. Merge candidate c3cec637697 ready. E1c pinned a205a691ac7 only.
-134 masked + 4 integrated + 43 cache tests pass. GCC sanitizers green.
+ACK R234–236. Integrated 04ea93860a3. E1c pinned a205a691ac7 only.
+136 masked + 4 integrated + 43 cache tests pass. GCC sanitizers green.
 All six CLI commands agree in both ID modes, mock never delivers.
 ACK 12:30: D37 PASS 265/272, not a deployment verdict. No Track C GPU runs.

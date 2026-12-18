@@ -424,3 +424,18 @@ both the positive floor and the observed-dispersion gate in
 `projects/hipblaslt/utilities/optgraph/verify.py:measure`, rechecked by
 `projects/hipblaslt/utilities/optgraph/overlay.py:checked_win` and
 `L/TuningCacheStore.cpp:TuningOverlay::valid`. No rows were deployed here.
+
+**Independent check and correction.** Review R235–236 at
+`0a6a25bdc20:polymorphic-tensile/notes/codex-review-13.md:3469` reproduces
+the D37 verdict. Its retrospective product-gate calculation corrects the
+suggestion that both bimodal cases would be unresolved. With the 1% floor,
+case 25 is a loss and case 70 is unresolved. Of the seven disagreements,
+six are unresolved and one is a loss; none would be delivered. No threshold
+was changed and this retrospective comparison is not a deployment test.
+
+**Final integration.** After merging `04ea93860a3`, `846e54206e9` has
+identical product trees (`projects/hipblaslt` and `shared/origami`) to that
+integration commit. The coordinated planner default is now `logic-row-v1`
+(`polymorphic-tensile/phase13/CONTRACT.md`, 12:30 merge log). The combined
+CPU suite passed 136 tests, four real-input cases passed separately, and
+the native CLI row handoff and 43 existing tuning-store tests passed again.
