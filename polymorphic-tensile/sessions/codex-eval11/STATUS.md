@@ -86,19 +86,20 @@ Done:
 - E69 485902289c6 pushed 00:11:02. Merged 18690473d08 per D22a: 1,667 ledger rows, 88 freeze keys, exact unions verified.
 - E70 acdcf0486c7 merge checked, 157 masked tests. L9 xcov11 430f4fb55be pushed 00:14:02, receipt 0c1b0633f887.
 - E71 L9 timed1 at 926c51c0da2. All eight workers exited; HOLD released, commitment 3cee3c2a7c42.
+- E72 L9 disclosure after 6cbd2a63295. Ten plans checked, 12,919 disjoint MI300X bodies in 122 files. E68 X4m and X4pa added.
 
 Next:
-- L9 D3 verification and D24 disclosure. W only after D25c admission. L12 proof closure.
+- L12 after this push. L13 proposed. W only after D25c admission.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T00:18:42-08:00
+Last-updated: 2026-12-18T00:21:56-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
-E71 L9 timed; publishing hash only, D3 then D24.
+E72 L9 disclosed, ten forecasts checked. L12 joint draft: 84 bodies, 252 packets.
 E56 W gate reinstated: first untouched Q1 allocation, exclude B8; sealed trial by 03:30. No fallback.
-E68 L12 after L9. D22a headroom observed, base 18690473d08 merged.
+E68 L12 revised export fc8b425a77e plus f46f5153dcb. D22a headroom observed.

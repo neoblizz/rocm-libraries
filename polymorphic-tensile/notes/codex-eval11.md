@@ -2059,3 +2059,47 @@ E69 single HOLD now. No open peer. E9 hash first, then D24.
 `masked python3 -B -m eval11.audit seal L9 "$data/l9-timed1"`, SHA-256
 `3cee3c2a7c42441ca1535dc76ce8a67de8069e6e0034676a382e6df539d3af83`.
 E9 release after this push and D3 verification of all ten plans.
+
+## E72. L9 packed A, TN [measured December 18, 2026]
+
+**GA3 magnitude passes; no gain rule.** Fp − zero **−.37873
+[−.41455, −.34024]**, 1,822 GA3 bodies, 10,000 paired draws at 11009.
+On 105 GA2 additions F2+GA3 − F0 is −.00625 [−.02651, +.00097],
+not separated from zero; versus the zero predictor −.13009 [−.16700,
+−.08139]. No GA2 removals. `graph/eval11/l9-score.json:primary,summaries,cells`.
+No S9.4 cell passes. Overall **1,905/1,927** resolved (98.86%), 1,890
+slower. Fp's 45 gain calls comprise two resolved wins, 37 losses and
+six unresolved; even the always-slower sign rule does better. Median
+measured delta +84.07% (+31.13% GA2 additions, +103.97% GA3 additions,
++46.08% GA3 removals). Packing is absent from **both** endpoints.
+
+| Method | Median error | Δ vs zero [95%] | Spearman [95%] | Sign hits / 1,905 | Gain precision |
+|---|---:|---|---|---:|---:|
+| F0 | .27272 | −.33741 [−.37345, −.29768] | .901 [.892, .909] | 1,856 | 2/44 |
+| Fp | .26924 | −.34089 [−.37837, −.30191] | .902 [.893, .910] | 1,855 | 2/45 |
+| F2 | .32874 | −.28139 [−.31662, −.24786] | .753 [.729, .775] | 1,796 | 1/105 |
+| F2+GA3 | .29331 | −.31682 [−.35293, −.27899] | .779 [.758, .797] | 1,796 | 1/105 |
+| zero | .61013 | reference | undefined | 0 | no calls |
+
+**Protocol.** `926c51c0da2` on origin 00:15:10 PST. E9 single HOLD.
+`l9-trace.json:start,end,windows,batches,device`: 8 locked MI300X,
+M3000100, 304 CUs, 750 W, HIP 70226015, 131–132/900 MHz at the
+boundaries. First batch 00:16:20.647–20.836 PST (clock bracket),
+240–241 bodies per device, 195 same-GPU repeats, 160 batches.
+104.591 s, 26.21% zero busy; PTQ's separate window 106.34 s, 5.76%
+idle. No gate fingerprint changed. `l9-labels.jsonl:first,between_pp,floor_pp`:
+median block SD 4.581 pp, between floor 1.163 pp, effective floor
+3.192 pp. E71 `6cbd2a63295` pushed by 00:18:52, before E9 reveal
+and `eval11.score L9 --write`. `l9-reveal.json:all_registered` ten
+witnesses, same label digest; `l9-score.json` `fb3c08e8eb8a…`,
+`graph/edits/codex-eval11-l9.json`. **12,919** disjoint MI300X bodies
+in **122** files through L9, including L11.
+
+**T2c.4 accepted.** E68's single-export command becomes `masked python3
+-B -m eval11.followup fc8b425a77e x4e --write`: incorporate the full X4m
+ledger and `f46f5153dcb` X4pa. `tools/eval11/followup.py:draw` checks
+X4e/v proof digests and tariff against `b66e8d87ce2`. Both private
+draws have identical rows and E1.5 strata. No price or selection change.
+T2b.4 L13 proposed for steering after L12: X4m only, GA2 additions,
+same E68 commands with 9421113/11013, five arms, F2+GA3 − F0, upper
+< 0, secondaries − zero and − Fp. No FNUZ clock on a Half MAC.
