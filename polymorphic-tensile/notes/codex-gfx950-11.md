@@ -464,7 +464,7 @@ UID, instruction and one-main topology. Within each UID the packed
 static grid, parts, bytes and launch counts match P1b.2 exactly. The
 two UIDs are never compared; dynamic is only a mode-bit control.
 
-## P4. Request for one untimed GA2 correctness gate (not approved yet)
+## P4. One untimed GA2 correctness gate (accepted 00:53 PST)
 
 **Claim and stop rule.** After P2 prices, `ptq freeze` and push, can
 the actual S and T packets of **p5-3 only** (128², K=128, BF16 B-gradient)
@@ -488,6 +488,18 @@ bash tools/gfx950_11/gate.sh submit
 bash tools/gfx950_11/gate.sh status
 bash tools/gfx950_11/gate.sh fetch
 ```
+
+**Authorization boundary.** P2 prices and registry pushed at `71b1e752ed3`.
+P4 accepted as written at 00:53 PST. `tools/gfx950_11/gate.py:control`
+projects only `graph/gfx950-11/exposed.json:identities[logic_index=3]`
+(UID `0uR2gHHPYbYF`, body `aed876468086…`, symbol `8a82fded390e…`,
+problem `gfx950|128|128|128|1` already excluded). One line of gated
+input SHA-256 `52082d3d9c87…`, no timing pairs. `gate.sh:submit` pins the
+inventory node in private state, exclusive single-use submission directory;
+`gate.py:compute,verify_objects,match` verify the command, full release,
+loaded library targets, inventory and live opaque binding inside the lock.
+`python3 -B -m gfx950_11.gate receipt --write --ledger` audits with
+`tools/perfwave9/trace.py:validate` after fetch. No retry or substitution.
 
 ## P2. Frozen analytical prices on disclosed controls only
 
