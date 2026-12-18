@@ -153,3 +153,70 @@ rejected ordinal 63 (unsupported, not a tie). No actual gain or loss is
 inferred. Release 259/259 masked CTests passed, including duplicate labels,
 stale IDs, conflicting ordinals and UIDs. The earlier four-edit mock report
 was byte-identical after the change.
+
+## Review fixes and live-plan rehearsal (cb4209010c7)
+
+**Verified.** R183: `O/edit_delta/bindings.cpp:make_config` rejects partial
+waves before division. `O/edit_delta/edit_delta.cpp:validate` rejects wave32
+on CDNA and a wave count different from `MIWaveGroup[0] × MIWaveGroup[1] ×
+LocalSplitU`. Compare `O/include/origami/hardware.hpp:get_wavefront_size`
+and `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1524,1564,1568`.
+WaveSplitK is not represented, so the CLI refuses it. R184:
+`O/edit_delta/score.py.in:unique_keys,scores` rejects duplicate JSON keys
+at every level and checks the source even with no edits. The malformed
+cases are in `O/tests/test_edit_delta_cli.py:ScoreContract`. Release 259/259
+masked CTests passed. Pre-commit reported no applicable hooks; C++ and
+Python formatting and `git diff --check` passed separately.
+
+**Pre-merge CPU rehearsal, not the integration branch.** Used an existing
+CPU rocisa module, archived A `9bcf85fa511` (detached source revision),
+B `8608a3ec478`, archived C `8339d7a3cb0`. On the two-row BBS YAML above,
+`python3 -B -m optgraph run --logic <file> --scorer <build>/origami-score
+--dry-run --json` ran the actual planner, both models and mock verifier.
+Exit 0; four candidates, three queued, eight OK scores at the same deltas
+as the hand plan. Two runs with `PYTHONHASHSEED=17,82` produced identical
+report bytes (SHA-256 `79643f943e03743919b61ea21a4b24f89b23378541a4fdfe8d9b5a001c72826a`).
+
+**Coverage, not accuracy.** A's `tensilelite/OptGraph/enumerate.py:enumerate_edits`
+emitted 8,711 edits over the 72 files in the same gfx942 Equality directory.
+The CLI emitted all 17,422 rows with no errors. Stock returned 5,255 OK
+(231/442 removals), all zero deltas. Formocast returned 5,542 OK (251/442
+removals), 4,985 nonzero. The rest were unsupported, not predicted ties.
+All 3,929 solution descriptors met the new wave invariant, including 265
+with local splits. Replaying all 72 plans after R183/R184 gave the exact
+same score bytes. First-pass limitations include runtime-auto split,
+unrepresented MI, missing stored kernel names and launch refusals. No
+device times, empirical accuracy estimates or activation decisions here.
+
+## Integration and descriptor coverage (5d63aa6b6e4)
+
+**Verified.** Merged `c63dcede76c` as `bbd953f03d1` after the first
+integration announcement. `polymorphic-tensile/phase13/CONTRACT.md:Merge log`
+records the review of B through `cb4209010c7` and A through `c0443443c4b`.
+The bench-path result is **no verdict** for E1b; E1c replaces it
+(`CONTRACT.md:What phase 12 established`). This track uses no bench data.
+
+**Mapping.** In `projects/hipblaslt/tensilelite/tensilelite/`, compare
+`LibraryIO.py:normalizeLogicProblemType,getRealDataTypeA,getRealDataTypeB`,
+`SolutionStructs/Problem.py:1051` and `Contractions.py:1073` with
+`O/edit_delta/bindings.cpp:dtype,make_problem` and `O/edit_delta/score.py.in:ACCUMULATION`.
+An FP8/BF8 pair is two operands; MAC input A, not the pair enum, drives
+the instruction lookup. PartialsBuffer is code 4; this does not enable
+Stream-K. A returns a generated name for a missing `KernelNameMin`
+(`OptGraph/enumerate.py:enumerate_edits`). Five files omitted it for 400
+edits, including the file with duplicate labels (example lines 238–239).
+Without that field the adapter requires a matching **stored** UID and
+solution name in addition to a hash-checked source, exact ordinal, shape,
+slot and starting value. `detail` explicitly disclaims name verification.
+An available kernel name still has to match. This is descriptor scoring,
+not authority to apply any override.
+
+**CPU replay.** On the same 72 A plans, no previously OK prediction changed.
+The extra 400 stock and 390 simulation scores raise coverage to 5,655 and
+5,932 OK respectively (311 and 326 of 442 removals). Nonzero: zero stock,
+5,250 simulation. Independent runs with merged A on the BBS and duplicate-
+label YAMLs returned 8/8 and 246/252 OK; the other six are explicit
+simulator refusals. Masked Release 259/259 passed. Of the remaining
+unsupported rows, 861 per model request XF32 16×16×8. The gfx942 table
+key is 16×16×32 despite its 16×16×8 comment (`O/include/origami/hardware.hpp:501`).
+No table changes, guessed latency or substitute instruction here.
