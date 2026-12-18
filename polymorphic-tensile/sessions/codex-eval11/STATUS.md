@@ -40,6 +40,7 @@ Done:
 - L5 commitment on origin at a49009750c2. L6 label commitment 4dfbe68697b8. HOLD released.
 - E29 L6 commitment e184173cf31. All hashes published before all reveals, five registrations checked. 8,203 MI300X bodies from 108 files.
 - All three second-wave GA3 primaries pass. GA2 pressure helps removals but hurts additions. No S9.4 cell qualifies.
+- E29 pushed b05982c6137. E30 GF command, adapter checks and per-chunk ledger. 95 masked tests and Ruff clean.
 
 Next:
 - Register GF and gate locally under gpu-lock, then P7 release and A/A. L7 and W conditional.
@@ -48,10 +49,10 @@ Next:
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T21:54:53-08:00
+Last-updated: 2026-12-17T21:59:00-08:00
 
 Summary:
 S10.1 acknowledged. E29 revealed after e184173cf31. L4 GA3 Fp8−F0 −.03537 [−.04489,−.02605].
 D16 GA3 Fp8−reuse −.00816; GA2 vs F0 add +.01986, remove −.15022. L5/L6 GA3 Fp−zero −.25964/−.24428.
 8,064/8,203 MI300X resolved; no S9.4 cell. Joint suites 326.35 s, 14.13% zero busy, HOLD released.
-E27 GF after this disclosure. Pilot verified, gpu-lock only. L7 conditional. No open forecast.
+E30 GF registration next. Pilot verified, gpu-lock only. C39 L7 awaits steering. No open forecast.

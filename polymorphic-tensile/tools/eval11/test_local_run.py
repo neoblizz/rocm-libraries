@@ -1,0 +1,55 @@
+"""Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/eval11/test_local_run.py"""
+
+import pytest
+
+from eval11 import g1, local_run
+from graph_origami.evidence import sha
+from perfwave9.panel import compact
+
+
+def test_gf_repeats_all_and_only_after_first_pass():
+    config = dict(jobs={'beta': {}, 'alpha': {}}, replicate=['alpha', 'beta'])
+    order = [('first', 'alpha'), ('first', 'beta'), ('repeat', 'alpha'), ('repeat', 'beta')]
+    assert local_run.order(config, 'measure') == order
+    assert local_run.order(config, 'gate') == [('gate', 'alpha'), ('gate', 'beta')]
+    records = [dict(phase='first', case='alpha')]
+    chunk = dict(phase='first', count=1, offset=0, receipts_sha256=sha(compact(records[0])))
+    assert local_run.prefix(config, 'measure', records, [chunk]) == order[1:]
+    with pytest.raises(ValueError, match='unlogged'):
+        local_run.prefix(config, 'measure', records, [])
+    with pytest.raises(ValueError, match='non-prefix'):
+        local_run.prefix(config, 'measure', records + [dict(phase='repeat', case='alpha')], [chunk])
+    with pytest.raises(ValueError, match='unsealed'):
+        local_run.prefix(config, 'measure', records, [dict(chunk, receipts_sha256='wrong')])
+    with pytest.raises(ValueError, match='every replica'):
+        local_run.order(dict(config, replicate=['alpha']), 'measure')
+
+
+def test_gf_clone_and_exact_must_match_even_if_individual_gates_pass(monkeypatch):
+    gates = {arm: [[8, number] for number in range(4)] for arm in 'STU'}
+    result = dict(gates=gates, failed=[], pairs={})
+    monkeypatch.setattr(g1.trace, 'validate', lambda *args: result)
+    raw = ('DEVICE ' + ' '.join(g1.DEVICE) + '\nSTDERR\n').encode()
+    gates['T'][3][1] += 1
+    assert g1.receive({}, raw, False)['gates'] == gates
+    for arm, slot in [('T', 0), ('U', 3)]:
+        gates[arm][slot][1] += 1
+        with pytest.raises(ValueError, match='invalid exact'):
+            g1.receive({}, raw, False)
+        gates[arm][slot][1] -= 1
+    with pytest.raises(ValueError, match='workstation'):
+        g1.receive({}, raw.replace(b' 32 ', b' 64 '), False)
+    with pytest.raises(ValueError, match='invalid exact'):
+        g1.receive({}, raw, True)
+
+
+def test_gf_stop_marker_blocks_before_lock_or_gpu(tmp_path, monkeypatch):
+    monkeypatch.setattr(local_run, 'STOP', tmp_path)
+    with pytest.raises(ValueError, match='stopped'):
+        local_run.main('measure')
+
+
+def test_gf_no_dispatch_without_lock(monkeypatch):
+    monkeypatch.setattr(local_run.Path, 'iterdir', lambda directory: [])
+    with pytest.raises(ValueError, match='GPU lock'):
+        local_run.locked('gate', local_run.steering())

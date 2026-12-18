@@ -1078,3 +1078,30 @@ Wave two: 5,806/5,893 resolved, 326.35 s summed suites, 14.13%
 suite-duration-weighted zero busy. E18 + E29: 8,064/8,203 resolved,
 108 distinct logic files across the five scorecards' `files` keys.
 No extrapolation to arbitrary library traffic or changes in dispatch.
+
+## E30. GF launch agreement [before workstation registration]
+
+E29 disclosed at `b05982c6137`. E27 registration, derivative jobs and
+untimed `gate` commands at this revision. `tools/eval11/gf.py:register,ready`
+now uses only `f7406fbec81:graph/add11/g1-supply.jsonl` for the candidate
+set. Rechecked the later exposure boundary and all pilot controls. Match
+only after transitive reclosure. Independent of forecast values.
+`dabb0177945:tools/add11/g1_gf.py:binding,material` expects the ID → ST
+digest **map** in `jobs.bound_arms_sha256`, so `bound_map_sha256` is
+the digest of that map. `jobs.jobs[case].command` includes the diagnostic
+U, but neither digest prices it. Tested command construction for all
+12 G1 controls in memory, not on GPU. `tools/eval11/release.py:project`
+accepts F0 and zero only on automatic gfx1201 GA2, still rejects partial
+forecasts and requires exact endpoint ratios. 95 masked evaluator tests.
+
+`tools/eval11/local_run.py:main,locked,dispatch,verify` limits each
+`gpu-lock.sh` acquisition to 12 single-case processes and <300 seconds,
+checking the inherited flock, stop marker, active users and steering.
+The private acquisition ledger uses an exact hash-checked copy of
+`orchestration/bin/ptq` for `ledger-add`; the public evidence contains
+those entries after the gate or P7 reveal. No unlogged retry. Check
+`rocm-smi --showuse` before launch as well. No workstation counters.
+
+**L7 still conditional.** `c9ac5a9fdf8:notes/codex-cover11.md:C39`
+reports the required two-buffer proofs. E25's separate proposal awaits
+steering; no registration, no forecast window on that panel yet.

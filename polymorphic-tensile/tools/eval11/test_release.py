@@ -37,6 +37,35 @@ def test_two_peer_projection_preserves_scopes_and_nulls():
         release.project(frame, 'plan', 'stream', documents, BINDING)
 
 
+@pytest.mark.parametrize('change', ['method', 'precision', 'stored', 'packet', 'delta', 'missing'])
+def test_gf_only_accepts_two_methods_on_every_auto_incumbent(change):
+    frame, examples = sample()
+    frame.update(cohort='GF', forecasts={release.ADD: 'all'}, primary={'GA2': ['F0', 'zero']})
+    document = examples[release.COVER]
+    document.update(cohort='GF', methods=['F0', 'zero'])
+    documents = {release.ADD: document}
+    for row in frame['rows']:
+        row.update(ga=2, stored=-1, cell=dict(arch='gfx1201', dtype='bf16'))
+        item = document['rows'][row['id']]
+        item.update(ga=2, cycles=dict(S=[100], T=[102]), delta_pct=dict(gsu_strict=dict(edit=[100 * (1.02 - 1), 0.])))
+    result = release.project(frame, 'plan', 'stream', documents, BINDING)
+    assert result['a'] == result['b'] == {'F0': pytest.approx(2.), 'zero': 0.}
+    if change == 'method':
+        document['methods'][0] = 'PA'
+    elif change == 'precision':
+        frame['rows'][1]['cell']['dtype'] = 'fp8'
+    elif change == 'stored':
+        frame['rows'][1]['stored'] = 1
+    elif change == 'packet':
+        document['rows']['b']['packets_sha256'] = 'clone'
+    elif change == 'delta':
+        document['rows']['b']['cycles']['T'][0] += 1
+    else:
+        del document['rows']['b']
+    with pytest.raises(ValueError):
+        release.project(frame, 'plan', 'stream', documents, BINDING)
+
+
 @pytest.mark.parametrize(('group', 'dtype'), [('L5', 'fp8'), ('L6', 'i8')])
 def test_x2_no_transferred_pressure(group, dtype):
     frame, documents = sample()

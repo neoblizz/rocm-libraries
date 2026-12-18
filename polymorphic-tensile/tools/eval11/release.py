@@ -113,7 +113,12 @@ def project(frame, plan_sha, packets_sha, documents, binding):
     require(len(cases) == len(frame['rows']) and documents.keys() == frame['forecasts'].keys(), 'incomplete panel')
     prices = {case: {} for case in cases}
     packets, endpoints = {}, {}
-    baseline = set(BASELINE)
+    local = frame['cohort'] == 'GF'
+    baseline = {'F0', 'zero'} if local else set(BASELINE)
+    if local:
+        require(frame['forecasts'] == {ADD: 'all'} and frame['primary']['GA2'] == ['F0', 'zero']
+                and all(row['ga'] == 2 and row['stored'] == -1 and row['cell']['arch'] == 'gfx1201'
+                        and row['cell']['dtype'] in ('f16', 'bf16') for row in cases.values()), 'wrong GF contract')
     if frame.get('cohort') == 'L4':
         require(frame['primary']['GA3'] == ['Fp8', 'F0'], 'D16: wrong L4 primary')
         baseline.update(('Fp-reuse', 'Fp8'))
@@ -123,10 +128,12 @@ def project(frame, plan_sha, packets_sha, documents, binding):
                 and document['packets_sha256'] == packets_sha,
                 'different forecast inputs')
         methods = document['methods']
+        if local:
+            require(methods == ['F0', 'zero'], 'GF accepts only native F0 and zero')
         if frame['cohort'] in ('L5', 'L6'):
             require(owner == COVER and set(methods) == set(BASELINE), 'no pressure transfer or PA on X2')
         required = baseline.copy() if scope == 'all' else set()
-        if owner == ADD:
+        if owner == ADD and not local:
             required.add('PA')
         require(scope in ('additions', 'all') and (scope != 'additions' or methods == ['PA', 'zero'])
                 and len(set(methods)) == len(methods)
