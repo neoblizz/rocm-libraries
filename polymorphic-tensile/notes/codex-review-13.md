@@ -3306,3 +3306,22 @@ input digest (matched independently), hardware, logic and source hashes,
 planner SHA and requested backends. Closes R202 for the standalone adapter.
 Check preservation and validation at C's report boundary. Relayed both
 verdicts to steering and affected tracks.
+
+## R220–221 — provenance failures and global lane delivery
+
+**R220 A `48535b15f1e` MERGE OK.** 44 masked tests. The initial snapshot
+omitted the updated `SolutionStructs/Solution.py` and the metadata shim
+overrode the outside-Git negative. Re-extracted that file, supplied clean
+status for archived files and delegated explicit GIT_DIR to real Git.
+Under `projects/hipblaslt/tensilelite/tensilelite/OptGraph`,
+`enumerate.py:_source` records dirty state and raises an input error if
+metadata is unavailable; `tests/test_oracle.py` covers unpickling and
+discarding obsolete depth retries. Closes R205. R204 still needs coordination.
+
+**R221 C `5df662a8265` MERGE OK.** 59 masked product tests and native CSV
+handoff passed. Under `projects/hipblaslt/utilities/optgraph`, `verify.py:measure`
+checks the fixed floor and measured scatter for product decisions.
+`overlay.py:verified_wins,overlay_rows` recheck per-lane evidence before
+global ranked deduplication and `__main__.py:execute` restricts delivery
+to complete sets. Closes R211–212 for a single run. E1c stays pinned
+separately at `a205a691ac7`. Both verdicts relayed to steering and owners.
