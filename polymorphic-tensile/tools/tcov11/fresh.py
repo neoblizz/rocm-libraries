@@ -82,7 +82,8 @@ def recount(target, cut):
     directory = list(serial.directory(target))
     padded, joint = augment(directory, blocked, codes, pool)
     results = census_rows(directory, blocked)
-    return dict(schema='tcov11/serialized-screen/1', target=target, cut=cut, prior=prior,
+    return dict(schema='tcov11/serialized-screen/2', target=target, cut=cut, prior=prior,
+                leading_dimensions=['D', 'C', 'A', 'B'],
                 pending={tag: sha(raw) for tag, raw in pending.items()}, padded=padded, joint=joint,
                 mapping_sha256=sha(compact(codes)), alias_entries=len(pool), **results,
                 units='Necessary serialized schedule, shape, FP32 workspace and closure checks only. '
@@ -95,14 +96,14 @@ def main():
     parser.add_argument('--write', action='store_true')
     parser.add_argument('--ledger', action='store_true')
     args = parser.parse_args()
-    path = census.OUT / (args.target + '-serialized.json')
+    path = census.OUT / (args.target + '-dense.json')
     cut = {name: git('rev-parse', 'origin/pt/codex-' + name) for name in ('eval11', 'xcov11')} if args.write else (
         parse(path.read_bytes())['cut'])
     result = recount(args.target, cut)
     save(path, compact(result), args.write)
     print(sha(compact(result)), result['totals'], result['modes'], result['distinct'])
     if args.ledger:
-        census.ledger(args.target + '-serialized', path, result['units'], cut=cut, closure=result['joint']['sha256'],
+        census.ledger(args.target + '-dense', path, result['units'], cut=cut, closure=result['joint']['sha256'],
                       totals=result['totals'], modes=result['modes'], distinct=result['distinct'])
 
 

@@ -46,7 +46,7 @@ def bind(raw, matcher, records, family, layout):
         reason = None
         if multiplicity[pick[0]] != 1:
             reason = 'ambiguous_logic_index'
-        if strides and strides != [depth if layout[0] == 'T' else rows, cols if layout[1] == 'T' else depth, rows, rows]:
+        if strides and strides != [rows, rows, depth if layout[0] == 'T' else rows, cols if layout[1] == 'T' else depth]:
             reason = 'non_dense_stride'
         choices.append((shape, index, reason))
     require(seen == picks.keys(), 'unplanned serialized key')

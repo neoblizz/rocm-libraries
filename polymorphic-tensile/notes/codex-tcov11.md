@@ -317,3 +317,86 @@ the two ABI bindings (188 and 136 byte mains), one exposed case per
 covered file before any further draw, real storage and both compute
 widths, positive/negative gate. E0 identity also applies to mixed
 Equality. No GSU timing by this session.
+
+## E0. FNUZ Equality: selector control and supply before proofs
+
+**Verified on exposed kernels.** Under D22, run `python3 -B -m
+tcov11.tables equality`, `python3 -B -m tcov11.equality`, then
+`python3 -B -m tcov11.fresh equality` (last two: `--write --ledger`
+for first publication). `tools/tcov11/equality.py:change_selector,pack,audit`
+checks all 28 Equality predicates and property signatures, then changes
+**only** the predicate and distance of two public GridBased witnesses
+in scratch. Same ExactLogic choice, serialized solution, index, UID,
+symbol, ELF and size mapping. Both controls loaded via the unmodified
+C48 packer. All five invocations, every argument byte, helper, GSU,
+grid and workspace matched the originals and C48 packets. On the
+32×32×2048 GA2 and GA3 witnesses: four groups at S=1, eight at T=2,
+0 → 8,192 workspace bytes, four additional PostGSU groups on GA2.
+`graph/codex-tcov11/e0.json:cases` SHA-256 `b633222cce9c…`;
+`graph/edits/codex-tcov11-selector.json` predicts **zero change at
+fixed split**. This is not an equality of two independently selected
+kernels or an observed GSU delta. Require reciprocal control on any
+Equality proof before dispatch.
+
+**Stride correction.** `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:ExactList.convertLeadingDims`
+orders explicit LDs **D,C,A,B**. `SolutionLibrary.py:MatchingLibrary.FromOriginalState`
+drops them from these table keys. `tools/tcov11/serial.py:bind` now
+checks that order against the **source** rather than adopting
+`tools/perfwave9/inventory.py:dense_equality`'s A,B,C,D convention.
+This supersedes `*-serialized.json` with `*-dense.json` for all further
+work. The incorrect filter had rejected 122 mixed and 22 Equality
+keys as non-dense; **none** survive the other checks. `tcov11.fresh
+mixed` SHA-256 `244f678f5cc1…`: same six files and 156 witnesses.
+
+**To steering and eval11.** `graph/codex-tcov11/equality-dense.json:files,cut,joint`
+SHA-256 `a4361cf62485…`, E47 through L8, six ledgers plus X3sa,
+joint closure `0209ea544264…`: **10/28 files**, 190/1,542 keys,
+183 UIDs / 154 symbols / 134 padded and 134 unpadded bodies / 104
+problems. 1,393 entries. 189 GA2 additions and **one** GA3 removal;
+102 keys in matching ABI files, 88 in others. Pre-wire and **not**
+mutually independent or priced. The following identifies each file
+by layout and full suffix between `B[jl][lj]k_` and `_UserArgs.yaml`.
+
+| Layout | Suffix | Exact | Fresh |
+|---|---|---:|---:|
+| NT | F8B8NHS_BH_Bias_HAS_SAV | 3 | 0 |
+| NT | F8NBS_BH | 7 | 0 |
+| NT | F8NF8NS_BH_BiasSH_HAS_SAB_SCD_SAV | 216 | 5 |
+| NT | F8NF8NS_BH | 7 | 0 |
+| NT | F8NHS_BH | 7 | 0 |
+| NN | F8B8NHS_BH_Bias_HAS_SAV | 4 | 0 |
+| NN | F8NBS_BH | 7 | 0 |
+| NN | F8NF8NS_BH_BiasSH_HAS_SAB_SCD_SAV | 216 | 10 |
+| NN | F8NF8NS_BH | 9 | 0 |
+| NN | F8NHS_BH | 7 | 0 |
+| TN | B8F8NBS_BH_BiasSB_HAS_SAB_SAV | 1 | 0 |
+| TN | B8F8NSS_BH_SAB | 11 | 0 |
+| TN | F8B8NBS_BH_BiasSB_HAS_SAB_SAV | 143 | 5 |
+| TN | F8B8NBS_BH_Bias_HAS_SAV | 4 | 0 |
+| TN | F8B8NBS_BH_SAB | 2 | 0 |
+| TN | F8B8NBS_BH | 8 | 0 |
+| TN | F8B8NHS_BH_Bias_HAS_SAV | 8 | 0 |
+| TN | F8B8NSS_BH_SAB | 11 | 0 |
+| TN | F8NBS_BH_BiasSB_HAS_SABV_SAV | 8 | 1 |
+| TN | F8NBS_BH_BiasSB_HAS_SAB_SAV | 281 | 71 |
+| TN | F8NBS_BH_SAB | 231 | 75 |
+| TN | F8NBS_BH | 56 | 12 |
+| TN | F8NF8NS_BH_BiasSH_HAS_SAB_SCD_SAV | 246 | 7 |
+| TN | F8NF8NS_BH | 7 | 0 |
+| TN | F8NHS_BH_Bias_HAS_SAV | 22 | 3 |
+| TN | F8NHS_BH | 4 | 0 |
+| TN | F8NSS_BH_BiasSHB_SAB | 5 | 1 |
+| TN | F8NSS_BH_SAB | 11 | 0 |
+
+**Conditional E1 contract.** At exactly S15's ten-file threshold,
+test the reciprocal control and actual epilogues after X4m. Reuse
+`tcov11.mixed` with `equality` for the packet stage, E0 and the same
+two-poison gate, exposed one per admitted file/ABI. For L12 (11012)
+the only prospective GA3 cell cannot support inference. Suggest GA2
+additions F2+GA3 − F0, − zero and − Fp as secondaries, full L4 ladder
+on scalar FNUZ, L5 vector ladder otherwise. No request or proof yet.
+Re-close before any draw. E45–46 L11 protocol accepted: after gate
+`python3 -B -m tcov11.admit GATE_REV --write --ledger`, push receipt,
+`python3 -B -m tcov11.forecast --write`, freeze held and graph documents
+and publish. No panel labels during open forecasts. Nine masked unit
+tests pass; Ruff clean (`tools/tcov11`).

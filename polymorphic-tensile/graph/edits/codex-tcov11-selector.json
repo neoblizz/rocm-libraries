@@ -1,0 +1,37 @@
+{
+  "edges": [
+    "req:ExactLogic->Launch",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "cases": [
+      "proof11-12a96838a4b242e9",
+      "proof11-1145bea4b72be237"
+    ],
+    "path": "graph/codex-tcov11/e0.json",
+    "sha256": "b633222cce9cb5ec98cc382c164035b783600b64765423a5c12fb1076495aa06"
+  },
+  "graph_path": "Fixed index and UID -> same arguments and grid -> identical endpoint bill",
+  "id": "codex-tcov11-selector",
+  "measured_delta": null,
+  "nodes": [
+    "Matching",
+    "GlobalSplitU",
+    "USO",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "op": "change lookup predicate and distance to Equality, hold incumbent and split fixed"
+    }
+  ],
+  "predicted_delta": {
+    "same_endpoint_pct": 0
+  },
+  "regime": "Controlled change of predicate and distance only, same exposed ExactLogic choice, same code. No claim that independent selectors choose the same kernel. No new dispatch or calibration.",
+  "schema": "cover11/guard/1",
+  "status": "CPU launch equivalence only",
+  "structural_changes": []
+}
