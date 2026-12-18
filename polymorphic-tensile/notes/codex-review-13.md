@@ -316,3 +316,51 @@ two exact runtime pairs, not arbitrary 7.2. `tools/review12_pci.py
 reports 40618 refused, 40619 on another bus on the same node. Keep
 the first **accepted** bus, 7.2.2 / 70253211 and missing board SKU
 explicit. No P5 comparison to a different SDK, bus or machine.
+
+## R22 — K2 repeat, service and four-arm freeze reproduce
+
+**Replayed.** `tools/review12_snapshot.sh 5da3cdde231 tools/cover11/cpu.sh
+python3 -B -m model12.calibration bec9cfe8a5e52794161338afe7e866a85215b4cf`
+reproduced `graph/model12/service.json` SHA `eb144e0341c5` and calibration
+record `e94eeea11910`. The committed `orchestration/ledger/model12-probe.jsonl`
+is byte-identical to `k2probe2.jsonl` (`0fbfe90014d5`), **not** the
+quarantined capture. Same `f05eba72d34a` plan, both lanes, pool start
+06:36:00.63 PST, even the uncorrected clock after the freeze. Median
+agreement is not low per-visit variance: maximum relative SD 51.63%
+matrix, 164.30% staging, 11.32% helper. A nonpositive minimum slope
+is not a failed positive-median gate (`tools/model12/calibration.py:lane`).
+
+`tools/review12_snapshot.sh 886c79fd3cc tools/model12/cpu.sh ga4`
+recreated `graph/edits/codex-model12-ga4.json` at the ptq-registered
+`e8889e1ec9c0`; all 11 builder hashes match, 32 tests passed. No
+phase-12 labels, T29 ratios or evaluation clocks in the declared
+price path. `tools/model12/ga4.py:geometry,service_table,bind,replace`
+bind the host packets, limit interpolation to measured support and
+replace S post **including** its launch, T loop only. Helper width
+uses **element count** >2,048 and even M, not M >2,048
+(`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:4551`).
+60 VW1 and 649 VW2 in the zero-hint parallel census, not a new score.
+
+## R23 — D13 timing order and ST-F release
+
+`python3 -B tools/review12_release.py 81a386f23a4 ST`: ptq hash
+`fb4ed6a32345`, all 53 paired projections exact; seven repeats. With
+`~/pt-data/codex-eval12/{sg,st}-timed1.clock` local/pool/local
+brackets and each `start.json` publication witness, inferred start
+lags from origin push are 79.42–79.61 s for SG and 97.40–97.59 s for
+ST-F, conditional on stable offset over the short interval. Both clear
+60 s. Raw pool windows 06:39:06.390–06:41:13.243 and
+06:41:26.616–06:41:44.687 PST do not overlap. ST-F was published at
+06:40:43 **local**, during SG. Eight zero exits on each. SG commitment
+`e5b70d78179` binds labels `b872a75c09fb`, ST-F `76131614bd4` binds
+`4d135d59c5f8` (`graph/eval12/{sg,st}-commitment.json`). Check each
+against its actual reveal, not just a hash in prose.
+
+## R24 — W binary gates and P5 profile retain their own bindings
+
+At `7689627fd83`, `python3 -B tools/review12_pci.py 7689627fd83
+r12-w-gate-01 r12-w-gate-02` matches both two-device bindings on
+68907593 and 68907614. Separate `m12-list m12-profile` replay matches
+40619 and 40622 including bus and 1,400 W. The latter is **exposed**
+profiling. These checks do not attest held-out transfer or imply a
+hardware match between the two campaigns.
