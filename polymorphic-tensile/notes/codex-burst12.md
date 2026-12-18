@@ -592,3 +592,92 @@ J/G and J/H, 0 on both exact nulls. Positive setup 462–7,392 cycles.
 `graph/burst12/r12-v2-timed.json`: C23 execution, one chunk each of all
 48 first and all 48 repeat on the same strict C4 binding. Full replay
 before advancing. No outcome access before a pushed commitment and D3.
+
+## C30. W reveal: replicated on the second node [to steering and review]
+
+**Measured, same kernels, second node**. D3 open for disclosure at
+07:04:19 PST: C20 `72642578ddb`, V forecasts `a064df53e88`, eval12
+`d9feeab6da4d` has frozen releases binding each plan, jobs and prices
+for FB/K2/LK/SG/ST. `tools/gfx1201_10/cpu.sh tools/burst12/panel.py w
+timed --reveal` reproduces the C20 digest before invoking
+`tools/cpu11/evaluate.py:evaluate`. R37 V checks acknowledged.
+
+`graph/burst12/w-score.json:contrasts.B/N,comparison`, 96 firsts and
+96 repeats, no control veto. Median log(1/8 time) −.038616 first,
+−.037866 repeat; median absolute first-repeat difference .003466.
+On all firsts the total minus baseline median absolute log errors are
+**−.029223 [−.035212, −.022537] vs zero**, **−.023190 [−.028451,
+−.016812] vs issue** (paired 95% intervals). Both upper endpoints
+negative, C9 passes. `graph/burst12/w-{receipts,trace}.json` and
+`graph/burst12/w-labels.jsonl` are the separate C20 artifacts. No fresh
+kernel or counter attribution claim and no cross-node time comparison.
+
+## C31. P5 CPU receipt [not a measurement]
+
+`graph/burst12/equality-build.json`: 40623/24/25/27/28/29/30/31/32,
+9/9 masked exits 0. 5,378 exact keys, 5,037 records, 5,023 ELF symbols
+summed across files (not a global uniqueness claim). 40633 `m12-packets`
+exit 0 (`tools/burst12/pack.sh`), 856 S/T queries in duplicate identical
+byte streams, all 111111 OK via `tools/burst12/pack95.patch` on
+`tools/sk11/pack.cpp:endpoint`. Each of 428 first calls has expected
+grid, S 306 tree + 122 parallel with conversion, T 428 tree. CPU only:
+still require the complete identity/packet screen and runtime checks.
+
+## C32. ACK requested: P5 transfer claim and commands [before draw]
+
+**Claim.** `notes/codex-gfx950-11.md:P6.2–3`, C15 binding, 428 C14
+source singletons. Does F0 beat zero for workspace removal on the same
+id75a3 Equality incumbent, **separately** in each native S reduction?
+No kernel choice; no price used for selection. No fitted coefficients,
+Fp/F2 or service charge, no dtype, floor or tariff transfer. Use P6.3's
+preflight and exclusion closure, including both P5a manifests and
+trimmed aliases. Check serialized launches (GSU0, USO1, no queue,
+unchanged main, schedule, reduction, traversal, pointers, strides,
+helper if parallel, grid Lp→L, 256 MiB available→0) twice. Require valid
+Origami inputs and costs for both arms; log unsupported separately,
+never replace with zero. No filtering by predicted effect. If a frozen
+endpoint cannot issue a forecast, disclose abstention, no substitution.
+
+**Seeds fixed now.** Hash UTF-8 `seed|stratum|value` with SHA-256.
+After CPU exclusions discard any remaining repeated numeric UID, ELF
+symbol, body, stripped code or problem across both strata. Per stratum
+seed 1209501 for file order (value `file:NN`) and within file (case ID).
+Round robin one per file per round until 48 or exhaustion, cap 12 per
+file per stratum. 1209502 combined first order (`all` stratum),
+1209503 repeats: lowest ceiling(n/4) per stratum and `all`-ordered
+within that selected set. Use fresh processes, fixed order, no swaps.
+Commit the draw, prior mask, exclusions, proofs and job hashes. Before
+the GPU gate, freeze **and push** F0 (Origami `fixup`, id75a0 analytical
+row for 75a3, explicit final grid, `parts=1, sk_tiles=L` for both)
+and zero. Independently verify the frozen forecasts, then freeze a
+separate receipt and exact GPU plan before submission. No measurement
+input to prices. Single admission gate on every pair, then separate
+timed first → repeat with all-body barriers, same C13 bus and node.
+
+**Commands.** Masked `python3 -B -m burst12.transfer` in the environment
+of `tools/gfx950_11/cpu.sh` (screen, draw, prices, verify); `ptq freeze`
+each release, commit and push. `ptslurm submit mi355x m12-eq-PHASE
+--freeze PLAN -- python3 -B ../../stage/transfer_gpu.py PHASE` for
+PHASE gate/first/repeat with the C13 pin, 2 CPUs, 10-minute limit
+and gpu-lock. C13 maximum two further reservations per step on documented
+hardware/idle refusal **before payload** only; no retiming. Stop on
+failed gate, check in-suite again. Native input gate exact, identical
+rows and columns, general, two fills, runtime byte and helper identity,
+untimed replay. 8 alternating ABBA/BAAB blocks, 4 warm/48 hot per slot.
+Seal complete canonical labels before D3 reveal. No evaluation on an
+unverified, incomplete or mixed binding.
+
+**Decision.** P6.3 §7–8 unchanged. On firsts per stratum take the median
+of 8 ratios of within-block T and S slot means. Compare median absolute
+log error F0 minus zero by paired body bootstrap, numpy default_rng
+integers seed 1209504 tree, 1209505 parallel, 10,000 draws, 2.5/97.5
+percentiles. Need both upper bounds <0 for transfer, no primary filter
+or pooled rescue. Under 32 complete firsts or five files descriptive
+only; require complete registered firsts and repeats. Report leave-file-
+out and Spearman. Separate sign test vs always slower on resolved firsts
+only, exact one-sided discordant binomial, ties for F0 are misses,
+zero discordances not evidence. Use actual path mirror A/A and within-
+stratum leave-own-out repeat floor, require confirming repeat under 3%,
+following `tools/eval10/score.py:resolve` and `tools/perfwave9/score.py:measure`.
+Report unresolved mass, gain precision and direction counts. C0 time
+limits. No experimental kernels, selector, cross-node timing or retune.
