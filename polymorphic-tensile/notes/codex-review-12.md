@@ -1749,3 +1749,37 @@ from this comparison of residuals on exposed cases.
 
 `d47164134b0:notes/codex-burst11.md:B43`: both local queue snapshots
 hash to `07d9816129ac…`. Pending estimates are not failures or timing.
+
+## R111 — S37: check the unsplit endpoint as well as the conversion
+
+**Post hoc, not a new price.** Masked R105 command at `dc89bcfcc41`
+with `tools/review11_score.py:endpoint_errors`. Recovered first-pass
+S and T medians separately from the eight alternating blocks, matching
+`graph/eval11/l15-labels.jsonl:first.median_us` on every case. Divided
+`64281460328:graph/sk11/held-l15.json:rows.*.cycles` by 2,100 cycles/µs
+(`tools/sk11/price.py:pair`, checked against `delta_ns_at_model_clock`)
+and then by the measured endpoint medians. These are model-clock
+levels, **not** actual clocks or the registered within-block ratio.
+
+| Reduction | Median model/measured S | S high | Median model/measured T | T high |
+|---|---:|---:|---:|---:|
+| parallel | .868 | 37/168 | 1.786 | 168/168 |
+| tree | 1.195 | 79/88 | 1.553 | 86/88 |
+
+The smallest parallel T factor is 1.355. A large predicted T/S need
+not mean every component costs too much. The parallel conversion is
+on **S** only (`graph/eval11/l15-packets.json`, R105). Holding T fixed,
+overcharging that conversion would *decrease* the predicted ratio;
+an undercharge would increase it. Any S37 diagnostic must count the S
+helper, not reuse a GA2-addition T-helper assumption. Inspect unsplit
+T separately. No component or hardware cause identified, no refit.
+
+## R112 — E108 masked QA before final pin
+
+At `dc89bcfcc41`, overlaid archived `tools`, `graph/eval11`,
+`graph/edits` and `orchestration/ledger` read-only on the reviewer
+base in a private mount namespace with the device masked. `PYTHONPATH=tools
+python3 -B -m pytest -q -p no:cacheprovider tools/eval11`: 203 passed.
+History broad counts at E108/T26/B43/S36 and reviewer `1a880145922`:
+10/10/13/10/10, no old base (`tools/review9_history.sh`, R101). E108
+now includes the base matches. Not a DONE claim or final history check.

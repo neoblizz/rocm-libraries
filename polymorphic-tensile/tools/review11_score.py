@@ -283,6 +283,8 @@ def audit(revision, panel, archive=None):
         first, repeats = pool(blueprint=frame, blind=blind, trace=trace, prices=prices)
         resolved = resolutions(first, repeats)
     check_labels(panel, revision, prefix, frame, labels, resolved, first, repeats, start, prices)
+    if panel == 'L15':
+        endpoint_errors(trace, labels)
     if archive:
         transcripts(revision, panel, prefix, Path(archive).expanduser())
 
@@ -314,6 +316,26 @@ def stream_rows(start, prefix, frame, labels):
                 and label['kind'] == row['noise_cell'] == row['kind'] and label['cell'] == 'GA4/' + row['kind']
                 and label['direction'] == 'GA4/workspace-removal', 'L15 edit')
         yield dict(row, ga=4, natural=row['parts'], parts=1, noise_cell=label['cell'])
+
+
+def endpoint_errors(trace, labels):
+    """Post hoc model-clock levels, not the registered median of within-block ratios."""
+    held = json.loads(blob('64281460328', 'graph/sk11/held-l15.json'))['rows']
+    groups = defaultdict(list)
+    for label in labels:
+        case = label['case']
+        blocks = np.reshape(trace['rows'][case]['pairs']['ST'][0], (8, 4))
+        paired = np.column_stack((blocks[:, 0] + blocks[:, 3], blocks[:, 1] + blocks[:, 2])) / 2
+        paired[1::2] = paired[1::2, ::-1].copy()
+        levels = np.median(paired, axis=0)
+        require(np.allclose(levels, label['first']['median_us'], atol=1e-10, rtol=0), 'endpoint median')
+        model = np.array([held[case]['cycles'][arm][0] for arm in 'ST']) / 2100
+        require(close(model[1] - model[0], held[case]['F0']['delta_ns_at_model_clock'] / 1000), 'model clock')
+        groups[label['kind']].append(model / levels)
+    for kind, values in groups.items():
+        ratios = np.asarray(values)
+        print('L15 model / measured S,T', kind, len(values), np.median(ratios, axis=0),
+              'over', np.sum(ratios > 1, axis=0), 'minimum', ratios.min(axis=0))
 
 
 def stream_bias(cases, resolved, prices, stats, seed, errors):
