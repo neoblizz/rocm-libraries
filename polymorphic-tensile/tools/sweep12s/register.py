@@ -81,7 +81,7 @@ def closure(group, check):
     return blocked, entries, manifests, proof
 
 
-def draw(options, aliases, covered, seed):
+def draw(options, aliases, covered, seed, wire='x1'):
     def rank(value):
         return sha(compact([seed, value]))
 
@@ -107,7 +107,7 @@ def draw(options, aliases, covered, seed):
                     queue.append(key)
                 alias = aliases[str(uid_number(candidate['uid']))]
                 if alias not in used and candidate['problem'] not in shapes:
-                    selected.append(dict(candidate, stratum=key, wire='x1'))
+                    selected.append(dict(candidate, stratum=key, wire=wire))
                     totals[name] += 1
                     shapes.add(candidate['problem'])
                     used.add(alias)
@@ -119,7 +119,9 @@ def draw(options, aliases, covered, seed):
 
 def register(group, write, check):
     target = path(group, 'plan.json')
-    seed = 12200 + int(group[1:])
+    number = int(group[1:])
+    seed = 12200 + number
+    wire = 'x3f' if number >= 7 else 'x1'
     blocked, entries, manifests, proof = closure(group, check)
     if check:
         rows = parse(verified(target, proof['tips'][OWN]))['rows']
@@ -142,13 +144,18 @@ def register(group, write, check):
         require(int(group[1:]) >= 3, 'expected post-handback panel')
         proof['handback'] = git('rev-parse', '2bf65682cc2')
         git('merge-base', '--is-ancestor', proof['handback'], proof['tips'][PEER])
-        _, rows = preflight.load('x1', 'd27')
+        _, rows = preflight.load(wire, 'd27')
     leads = [row for row in rows if sha(row['logic_file'].encode())[0] in '89abcdef' and fresh.fresh(row, blocked)]
     if group == 'S05':
         require(len(leads) == 12 and len({row['logic_file'] for row in leads}) == 3, 'C20 conflict; withhold')
         selected = leads
     else:
-        selected = draw(leads, screen.components(entries), covered, seed)
+        selected = draw(leads, screen.components(entries), covered, seed, wire)
+    if wire == 'x3f':
+        require(all(row['release'] == 'Single' and (row['ga'], row['natural'], row['parts']) == (2, 1, 2)
+                    and row['cell']['dtype'] == row['cell']['dtypeB'] == row['out'] == 'f32'
+                    for row in selected), 'non-FB regime; review separately')
+        proof.update(D28b=git('rev-parse', '44482ee7eec'), optional_fabric=plan.FABRIC)
     if group == 'S02':
         proof.update(C9=git('rev-parse', physical.PIN), physical_manifest=manifest, allocation='X1-F',
                      physical_eligible=len(leads), withheld=len(shard) - len(leads))
@@ -162,6 +169,9 @@ def register(group, write, check):
     plan.EXTENSIONS[group] = list(dict.fromkeys(row['wire'] for row in selected))
     plan.CONTRACTS[group] = (dict(CONTRACT, price='C20 X3 Equality, GA2 1->2, P1 F0 vs zero')
                              if group == 'S05' else CONTRACT)
+    if wire == 'x3f':
+        plan.CONTRACTS[group] = dict(CONTRACT, price='GridBased Single f32 GA2 1->2, P1 F2+GA3 vs zero',
+                                     D28b='optional frozen F2+GA3+fabric minus F2+GA3, seed 12296 at D19 cut')
     screen.SEEDS[group] = seed
     result = plan.register(group, [], False, (blocked, entries, manifests, proof, selected))
     if group == 'S02':
