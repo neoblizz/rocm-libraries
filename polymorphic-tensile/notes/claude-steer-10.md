@@ -526,3 +526,22 @@ counter check of the Fp pressure clock. It also asks that every phase-11 item st
   the pressure clock captures the *level*. The *change* follows dispatch duration, like a power-management ramp,
   which no edge models. Fp's held-out gain therefore comes from weighting compute against memory at a realistic
   clock, not from predicting clock shifts. Selection is ≥ 150 µs bodies only; do not extrapolate to short calls.
+
+## 2026-12-17 18:52 PST - S22: gfx1201 third test (WGM issue-slot edge) fails narrowly; L frozen and released [V, M]
+
+* **gfx1201 issue-slot edge [M; my replay reproduces it exactly].** Forecast `4e9f0ca677e` on origin 18:25:15 →
+  release `137ce6b8e71` on origin 18:27:55 → first timed chunk `issue_primary-1797560893122403645` = 18:28:13.1 →
+  result `4661396bca6` (18:47:55). 96 fresh single-start bodies, disjoint from S8's 264 and the WGM panel; 192/192
+  runs accepted. This was a new hypothesis written after seeing WGM, priced without any fitted constant: WGM 1 skips
+  a 33-VALU positive-path block each timestep. Primary issue − zero: **−.002573 [−.006118, +.000645], failed**
+  (upper > 0); 73 bodies closer than zero, 23 worse. Against broadcasting the median prediction: −.00115 [−.00335,
+  +.00083]. Observed median log −.0267 (WGM 8 → 1 faster); predicted median −.0051, so the sign is right and the
+  magnitude about 5x too small.
+* **Reading [H].** The gfx1201 track ends phase 10 with three held-out negatives. Serial L2 lost twice against zero;
+  the issue edge has the right direction but explains only a fifth of a real WGM gain (−1.3% multi-start, −2.7% single
+  start). Phase 11 should attribute the WGM gain (issue work vs tile-order locality) before pricing it again.
+* **L chronology so far [V].** Freeze `f2f2d1aa58b` on origin 18:41:35 (`held-l.json` SHA-256 `b5dca6bd…`, ptq
+  frozen). My `check_g_freeze.py f2f2d1aa58b c7a432d1b9e held-l.json`: 30 changes since the E freeze, all additions;
+  `frontier.py`/`forecast.py` unchanged since G; E adapter fields identical; Fp+M composition 0 violations on 2,000
+  endpoints; M moves 474 prices (37 GA2 + 437 GA3 additions), matching eval10's plan-only count. eval10 release
+  `fbc9545d2b8` on origin 18:44:36 (all 1,000 priced, no refusals); pool busy on all eight GPUs at 18:45:20.
