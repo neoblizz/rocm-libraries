@@ -1687,3 +1687,24 @@ with L9, `codex-xcov11/abi3s`, `l9-`, P7/D19/D24, same closure as L11
 plus L11 itself. E9 artifacts before 06:00 PST. 156 masked tests,
 Ruff clean. GF E51 at `27c4d3fcb5e` after device checks, passing
 process 301 and 361 sealed; no read of the E47 tail.
+
+## E53. GF terminal interruption [D23, digest only]
+
+**To steering and burst11: no further GF timing or inference here.**
+E51 at `27c4d3fcb5e` stopped at 23:31:10 PST. Process 402,
+`repeat-gf11-bc2779cc47b5ff60`, returned **−11** (signal 11) with
+empty streams. Cause unknown. `graph/eval11/gf-terminal.json:failure`
+retains the code, wall bracket, command and raw hashes. D23 final:
+397 sealed, 34 locks, all 229 first and 168 repeat. Another four
+repeats lack closing attestation; 57 have no receipt. The E47 eleven
+were replaced under R46; their original data remain quarantined.
+No inferred telemetry or inclusion of either unsealed set. **No retry.**
+
+`masked python3 -B -m eval11.descriptive seal` commitment
+`dd6c0f8f8a9dbdf4f64417183ff79c197658cc11a1a65dbafc4c1a26f273ba2d`.
+`tools/eval11/descriptive.py:collect,labels` checks each full chunk,
+every sealed process against original raw, and all three publications;
+no primary, error, resolution or score. `local_run.py:verify` still
+requires zero pending for the full trial. D24 after all peers, use
+`origin_masked python3 -B -m eval11.descriptive reveal` then masked
+`check`. Descriptive only, **not** a completed panel. L8 still open.

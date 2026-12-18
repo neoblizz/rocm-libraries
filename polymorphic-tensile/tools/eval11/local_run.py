@@ -223,8 +223,13 @@ def locked(mode, expected):
 
 
 def verify(mode, evidence, config, gates=None):
+    require(not verify_sealed(mode, evidence, config, gates), 'incomplete GF suite')
+
+
+def verify_sealed(mode, evidence, config, gates=None):
     records, chunks, start = evidence['records'], evidence['chunks'], evidence['start']
-    require(not prefix(config, mode, records, chunks) and mode == start['mode'] and start['device'] == GPU
+    pending = prefix(config, mode, records, chunks)
+    require(mode == start['mode'] and start['device'] == GPU
             and start['jobs_sha256'] == sha(compact(config)) and bool(gates) == bool(start['freeze']) == (mode == 'measure'),
             'incomplete GF suite')
     publication = start['publication']
@@ -266,6 +271,7 @@ def verify(mode, evidence, config, gates=None):
                     (not gates or gates[case] == fingerprints), 'GF fingerprint drift')
             previous_end = item['end_ns']
         require(previous_end <= datetime.fromisoformat(chunk['time']).timestamp() * 1e9, 'GF ledger chronology')
+    return pending
 
 
 def collect(mode):
