@@ -191,6 +191,24 @@ def test_pci_only_admission_even_when_named(device, key, runtime):
         assert updated != actual and updated['devices']['0']['pci'] == actual['devices']['0']['pci']
 
 
+def test_alternate_partition(monkeypatch):
+    monkeypatch.setenv('PT_SLURM_CAMPAIGN', 'codex-burst12')
+    options = runpy.run_path(str(ROOT / 'bin/ptslurm'))['options']
+    with pytest.raises(ValueError, match='alternate unpinned'):
+        options('mi300x', 'd12-alt-inventory')
+    monkeypatch.setenv('PT_SLURM_PARTITION', 'mi300x')
+    with pytest.raises(ValueError, match='first unpinned'):
+        options('mi300x', 'd12-inventory')
+    result = options('mi300x', 'd12-alt-inventory')
+    assert {'--gres=gpu:mi300:1', '--partition=mi300x', '--exclusive'} <= set(result)
+    monkeypatch.setenv('PT_SLURM_NODE', 'node')
+    with pytest.raises(ValueError, match='alternate unpinned'):
+        options('mi300x', 'd12-alt-inventory')
+    monkeypatch.setenv('PT_SLURM_PARTITION', 'other')
+    with pytest.raises(ValueError, match='unregistered'):
+        options('mi300x', 'd12-a-gate')
+
+
 def test_new_campaign(monkeypatch):
     monkeypatch.setenv('PT_SLURM_CAMPAIGN', 'codex-burst12')
     runner = runpy.run_path(str(ROOT / 'bin/ptslurm'))

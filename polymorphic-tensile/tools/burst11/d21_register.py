@@ -79,7 +79,8 @@ def catalog(panel, data, source, gpus):
 
 
 def inventory(tag):
-    folder = DATA / 'jobs' / tag / 'out'
+    current = tag in ('d12-inventory', 'd12-inventory2', 'd12-alt-inventory')
+    folder = (DATA.with_name('codex-burst12') if current else DATA) / 'jobs' / tag / 'out'
     record = read(folder / 'receipt.json')
     require(record['idle'] and record['matches'] and not record['cpu_only'] and 'command_sha256' not in record
             and record['id'] == (folder / 'id').read_text().strip() == (folder / 'started').read_text().strip()
@@ -87,10 +88,12 @@ def inventory(tag):
             and record['node_sha256'] == record['binding']['node_sha256'] == sha((folder / 'node').read_bytes().strip())
             and record['worker'] == sha((folder / 'worker.py').read_bytes()), 'unverified inventory')
     binding = record['binding']
-    require(record.get('d21c') and tag in ('inventory-300c', 'inventory-300c2') and binding.get('d21b')
+    require(record.get('d21c') and (current or tag in ('inventory-300c', 'inventory-300c2')) and binding.get('d21b')
             and binding['node_sha256'] == binding['d21b']['node_sha256']
             and set(record['gpus'].split(',')) == set(binding['devices']) | set(binding['excluded'])
-            and all('product_witness' in card for card in binding['devices'].values()), 'not a D21c allocation')
+            and bool(record.get('pci_only')) == current
+            and all(('pci' if current else 'product_witness') in card for card in binding['devices'].values()),
+            'not a D21c allocation')
     ordinals = sorted(binding['devices'], key=int)
     d21.bus_map(dict(binding=binding, ordinals=ordinals), folder)
     return dict(binding=binding, ordinals=ordinals, idle_clocks=record['cards'], inventory=tag,
@@ -127,8 +130,9 @@ def build_files(args, data, hardware=None):
     return files
 
 
-def tag(panel, action):
-    return f'd21-{panel.lower()}-{action}'
+def tag(panel, action, inventory=''):
+    prefix = 'd12' if inventory.startswith('d12-') else 'd21'
+    return f'{prefix}-{panel.lower()}-{action}'
 
 
 def register(args, data, source):
@@ -137,16 +141,20 @@ def register(args, data, source):
     panel, action = args.panel, args.action
     hardware = inventory(args.inventory)
     plan = catalog(panel, data, source, list(map(int, hardware['ordinals'])))
+    destination = 'burst11'
+    if args.inventory.startswith('d12-'):
+        destination = 'burst12'
+        plan.update(schema='burst12/d21/1', deadline='2026-12-18T15:00:00-08:00')
     files = build_files(args, data, hardware)
     plan.update(hardware, action=action, kind='gate' if action == 'gate' else 'timed', files=files,
-                commands={tag(panel, action): ['python3', '-B', '../../stage/d21.py', panel, action]},
+                commands={tag(panel, action, args.inventory): ['python3', '-B', '../../stage/d21.py', panel, action]},
                 worker_sha256=sha((ROOT / 'orchestration/slurm_worker.py').read_bytes()),
                 readers={name: sha(Path(__file__).with_name(name).read_bytes())
                          for name in ('receipts.py', 'd21_register.py', 'd21_read.py')})
     for prior in STEPS[:STEPS.index(action)]:
-        name = tag(panel, prior)
+        name = tag(panel, prior, args.inventory)
         folder, previous, proof = checked_job(name)
-        require(previous == read(ROOT / f'graph/burst11/{name}.json') and previous['files'] == files
+        require(previous == read(ROOT / f'graph/{destination}/{name}.json') and previous['files'] == files
                 and all(plan[key] == previous[key] for key in plan if key not in ('commands', 'action', 'kind')),
                 'prior or regime drift')
         report = replay(previous, folder, proof, data)
@@ -161,13 +169,18 @@ def main(args):
     if args.action == 'catalog':
         return catalog(args.panel, data, source, list(range(8)))
     plan = register(args, data, source)
-    if not args.check:
+    if not args.check and not args.seal:
         return plan
     from d21_read import replay
 
-    folder, frozen, evidence = checked_job(tag(args.panel, args.action))
+    folder, frozen, evidence = checked_job(tag(args.panel, args.action, args.inventory))
     require(frozen == plan, 'job does not reproduce')
-    return replay(plan, folder, evidence, data, frame, release)
+    require(not args.seal or args.action == 'st', 'only seal complete S/T')
+    if args.inventory.startswith('d12-') and args.action == 'st' and not args.seal:
+        path = f'polymorphic-tensile/graph/burst12/d12-{args.panel.lower()}-commitment.json'
+        require(parse(git('show', 'origin/pt/codex-burst12:' + path)) ==
+                replay(plan, folder, evidence, data, frame, release, seal=True), 'unpublished or different seal')
+    return replay(plan, folder, evidence, data, frame, release, seal=args.seal)
 
 
 if __name__ == '__main__':
@@ -178,4 +191,5 @@ if __name__ == '__main__':
     parser.add_argument('--pack')
     parser.add_argument('--inventory', default='inventory-cdna')
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--seal', action='store_true')
     print(json.dumps(main(parser.parse_args()), indent=2, sort_keys=True, allow_nan=False))

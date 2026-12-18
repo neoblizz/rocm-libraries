@@ -84,7 +84,7 @@ def clock_readings(folder, gpus):
     return result
 
 
-def replay(plan, folder, proof, jobs, frame=None, release=None):
+def replay(plan, folder, proof, jobs, frame=None, release=None, seal=False):
     from eval10 import gate, report
 
     action = plan['action']
@@ -111,7 +111,7 @@ def replay(plan, folder, proof, jobs, frame=None, release=None):
         admission = plan['gate_receipt']
         previous = admission if key == 'aa' else plan['aa_receipt']
         require(stamp(previous['proof']['end']) < stamp(proof['start']), 'missing acquisition barrier')
-        gate_dir = DATA / 'jobs' / admission['proof']['tag'] / 'out' / key
+        gate_dir = folder.parents[1] / admission['proof']['tag'] / 'out' / key
         blind, _ = gate.transcripts(gate_dir, data['jobs'], gpus=gpus)
         require(digest(blind) == admission['groups'][key]['transcripts_sha256'], 'different gate transcript')
         evidence['gate_fingerprint_changes'] = []
@@ -119,11 +119,11 @@ def replay(plan, folder, proof, jobs, frame=None, release=None):
         if key == 'aa':
             result['floors'] = floors(evidence, plan['controls'])
         else:
-            result.update(analyze(frame, release, data, evidence, previous['floors']))
+            result.update(analyze(frame, release, data, evidence, previous['floors'], folder.parents[2], seal))
     return result
 
 
-def analyze(frame, release, jobs, evidence, limits):
+def analyze(frame, release, jobs, evidence, limits, directory=DATA, seal=False):
     require(evidence['rows'].keys() == jobs['jobs'].keys() == release['rows'].keys()
             and sorted(evidence['replicates']) == frame['replicate'] == jobs['replicate']
             and frame['primary'] == release['primary'], 'incomplete replication; descriptive only')
@@ -132,15 +132,17 @@ def analyze(frame, release, jobs, evidence, limits):
     raw = audit.labels(frame, evidence, jobs['jobs'])
     labels = list(map(parse, raw.splitlines()))
     require(len(labels) == len(jobs['jobs']), 'incomplete S/T')
-    for label in labels:
-        case = label['case']
-        label.update(predicted_pct=release['rows'][case], post_fallback=jobs['post_fallback_reasons'].get(case))
-    result = score.evaluate(frame, labels)
-    output = DATA / ('d21-' + frame['cohort'].lower() + '-labels.jsonl')
+    output = directory / ('d21-' + frame['cohort'].lower() + '-labels.jsonl')
     if output.exists():
         require(output.read_bytes() == raw, 'changed replication labels')
     else:
         with output.open('xb') as stream:
             stream.write(raw)
+    if seal:
+        return dict(labels_sha256=sha(raw))
+    for label in labels:
+        case = label['case']
+        label.update(predicted_pct=release['rows'][case], post_fallback=jobs['post_fallback_reasons'].get(case))
+    result = score.evaluate(frame, labels)
     return dict(labels_sha256=sha(raw), scores=result, original_resolved=sum(row['resolved'] for row in labels),
                 conservative_resolved=sum(conservative(row, limits) for row in labels))

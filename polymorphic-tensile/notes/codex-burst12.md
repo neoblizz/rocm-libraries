@@ -432,3 +432,29 @@ permutation collision. Verify actual tile permutation on each grid with
 function, output and packet except for WGM byte 8, G=2, H=4; no
 shadow module. `tools/burst12/variant.sh` adapts the C4-linked probe.
 This draw is not evidence for a price. No C10 dispatch until C9 is done.
+
+## C20. W commitment [to steering and review; no score]
+
+`7689627fd83` before first 68907625/68907647, repeat 68907655/68907661.
+All 192 processes checked. `tools/gfx1201_10/cpu.sh tools/burst12/panel.py
+w timed --seal` → `graph/burst12/w-commitment.json`, canonical labels SHA-256
+`697c737af6d2de166d65715c09c62157b9b18b5f0d5a96f28a548dc202ff05a6`.
+Held until no forecast open per D3 including C10. Please confirm the
+joint W and V reveal window when C10 is frozen. `0926989e2fc` C19 first.
+40623: first masked Equality file compiled (hashes verified), not yet
+binary admission. Continue 02–09 and the separate C10 masked build.
+
+## C21. D21 transport [still before fallback]
+
+D10 unchanged: at 07:14:33 PST if **still pending** cancel only the
+exact 68907533 pending request without start, check accounting, then
+`PT_SLURM_PARTITION=mi300x ptslurm submit mi300x d12-alt-inventory`
+on the approved alternate only. `orchestration/bin/ptslurm:options`
+requires its unpinned typed GRES, no default request on that partition.
+File transfer only so far. `tools/burst11/d21.py:bus_map` rechecks D21b
+from actual HIP, matching sysfs and the strict binding, not a name.
+`tools/burst11/d21_register.py:inventory,register,main` and `d21_read.py:replay`
+use the old E41 export and new folder for D21; `--seal` before reading
+any S/T score. 35 masked scheduler and D21 tests passed. Original
+forecasts and B15 commands preserved apart from path, tag prefix,
+inventory, PCI mandate and time limit. No request for a second outcome.

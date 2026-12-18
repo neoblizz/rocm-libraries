@@ -52,8 +52,15 @@ def options(device, tag):
     gpus = int(os.environ.get('PT_SLURM_GPUS', '1'))
     cpus = int(os.environ.get('PT_SLURM_CPUS', '1'))
     check(1 <= gpus <= 8 and 1 <= cpus <= 64, 'invalid allocation size')
+    resource = TYPES[device]
     if PCI_ONLY:
         check(tag.startswith(PREFIX[device]), 'campaign tag/device mismatch')
+        if device == 'mi300x' and os.getenv('PT_SLURM_PARTITION'):
+            check(os.environ['PT_SLURM_PARTITION'] == 'mi300x', 'unregistered D21 partition')
+            resource = 'mi300'
+        if tag == 'd12-alt-inventory':
+            check(resource == 'mi300' and gpus == 1 and not os.getenv('PT_SLURM_NODE')
+                  and not os.getenv('PT_SLURM_EXCLUDE'), 'alternate unpinned MI300X request required')
         if tag in ('d12-inventory', 'd12-inventory2'):
             check(gpus == 1 and not any(os.getenv('PT_SLURM_' + key) for key in ('NODE', 'EXCLUDE', 'PARTITION')),
                   'first unpinned MI300X request required')
@@ -66,7 +73,7 @@ def options(device, tag):
         allocation = ['--mem=56G' if cpus > 2 else '--mem=6G']
     flags = ['sbatch', '--parsable', *allocation, '--nodes=1', '--ntasks=1', '--no-requeue',
              '--time=00:10:00', '--output=job.log', f'--job-name=pt-{tag}',
-             f'--cpus-per-task={cpus}', f'--gres=gpu:{TYPES[device]}:{gpus}']
+             f'--cpus-per-task={cpus}', f'--gres=gpu:{resource}:{gpus}']
     check(not (os.getenv('PT_SLURM_NODE') and os.getenv('PT_SLURM_EXCLUDE')), 'pin or exclude, not both')
     for name, flag in [('PARTITION', 'partition'), ('NODE', 'nodelist'), ('EXCLUDE', 'exclude')]:
         value = os.environ.get('PT_SLURM_' + name)

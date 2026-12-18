@@ -1,11 +1,14 @@
-"""Usage: tools/gfx1201_10/cpu.sh -m burst12.variant roster|jobs. See C10 for forecast."""
+"""Usage: tools/gfx1201_10/cpu.sh -m burst12.variant roster|jobs; masked -m burst12.variant forecast (C10)."""
 
 from collections import Counter
-from math import ceil
+from math import ceil, log
+from statistics import median, stdev
 import sys
 
+import numpy as np
+
 from burst12 import controls
-from cpu11 import wire
+from cpu11 import contrast, evaluate, resolution, wire
 from eval11 import local_history as history, shadow
 from graph_core import wgm_tile
 from graph_origami.evidence import ROOT, encode, parse, require, sha
@@ -141,11 +144,121 @@ def receive(case, phase, stdout, stderr):
                 header=header.decode(), transcript=sha(stdout + b'\nSTDERR\n' + stderr), **verdict)
 
 
+def prices():
+    from burst12 import panel
+    from cpu11 import forecast as model
+    from gfx1201_10.predict import endpoint
+    from graph_core import correctness
+
+    frame, cases, proofs, jobs = inputs()
+    gates, records = panel.replay('v', 'gate')
+    require(encode(gates) == (PUBLIC / 'v-gates.json').read_bytes() and frame == parse(encode(draw())), 'unverified V draw')
+    basis = model.forecasts(list(cases.values()), proofs)
+    graph = parse(model.verified(model.GRAPH, model.supply.BASE))
+    tables = parse(model.verified(model.support.SINGLE / 'inventory.json', model.supply.BASE))['tables']
+    solutions = {}
+    for name in sorted({case['file'] for case in cases.values()}):
+        solutions.update(model.unique((item['index'], item) for item in model.read(model.LIB / tables[name]['release'])['solutions']))
+    rows = {}
+    for (key, case), original, command in zip(cases.items(), basis, jobs, strict=True):
+        solution = solutions[case['index']]
+        kernel = model.local_kernel(solution)
+        require(key == original['id'] and original['dependent_cycles'] == 462 * ceil(case['grid'] / original['resident'])
+                and original['setup_cycles'] == max(original['issue_cycles'], original['dependent_cycles']), 'W1 setup')
+        paths = frame['permutations'][key]
+        require(original['dispatch_sha256'] == [paths['8'], paths['1']], 'W1 permutation')
+        arms = {tag: original['arms'][tag] for tag in ('N', 'B', 'U', 'J')}
+        traces = {'1': original['graph_trace']}
+        for tag in ('G', 'H'):
+            value = WGM[tag]
+            before, after, _, trace = model.backend.close(kernel, model.regime(case), '', f'set(WorkGroupMapping={value})',
+                                                         graph, revision=model.NATIVE)
+            require(before['WGM'] == 8 and after['WGM'] == value and model.backend.resolved_stagger(after) == 0
+                    and all(before[field] == after[field] for field in ('MT0', 'MT1', 'DU', 'PGR', 'GA', 'GSU', 'SU',
+                                                                      'shift', 'mapping', 'occupancy')),
+                    'not just WGM')
+            verdict = correctness(after)
+            require(verdict['ROW_UNIFORM'] and verdict['COL_UNIFORM'] and verdict['ACCUMULATION'] == 'single', 'not USO')
+            priced = endpoint(kernel, after)
+            spec = model.backend.arguments(kernel, after)
+            api = model.backend.binding(model.NATIVE)
+            args = model.backend.native(spec, revision=model.NATIVE)
+            launch, flags = model.extensions.resolved_launch(after, kernel)
+            options = model.extensions.options(api, launch, 'traffic')
+            traffic = api.estimate_with_mechanisms(*args, options)
+            observations = model.extensions.observations(traffic, after, 'traffic', launch)
+            require(not flags and priced['grid'] == case['grid'] and launch['mapping']['wgm'] == value
+                    and observations['resident_workers'] == original['resident']
+                    and observations['l2_read_bytes'] == sum(original['requested'])
+                    and priced['cycles']['stock'] == arms['N']['cycles']['stock'], 'changed live grid or work')
+            cycles = dict(stock=priced['cycles']['stock'], traffic=priced['cycles']['traffic'],
+                          issue=priced['cycles']['stock'] + original['issue_cycles'],
+                          total=priced['cycles']['traffic'] + original['setup_cycles'])
+            arms[tag] = dict(traversal=0x08010000 | value, word=case['words'][0], axes=['rows', 'cols'], order=value,
+                             positive=True, cycles=cycles, valu_slots=33, traffic=priced['traffic'],
+                             input_sha256=priced['input_sha256'])
+            traces[str(value)] = [edge for edge, _ in trace]
+        predictions = {pair: model.transition(arms, pair, model.METHODS) for pair in wire.PAIRS}
+        for prediction in predictions.values():
+            prediction['delta_cycles']['zero'] = 0
+        require(all(not any(predictions[pair]['log_ratio'].values()) for pair in ('U/N', 'J/B'))
+                and predictions['B/N']['log_ratio'] == original['contrasts']['B/N']['log_ratio'], 'not the W1 baseline')
+        rows[key] = dict(id=key, index=case['index'], uid=case['uid'], code=case['code'], arms=arms, contrasts=predictions,
+                         command_sha256=sha(encode(command)), packets=records['gate'][key]['packets'], traces=traces,
+                         resident=original['resident'], issue=original['issue_cycles'], dependent=original['dependent_cycles'],
+                         positive_setup=original['setup_cycles'], dispatch_sha256=paths)
+    return dict(rows=rows, method='W1 on native orders, positive iff WGM > 1', primary=PRIMARY,
+                roster=sha(encode(frame)), gates=sha(encode(gates)))
+
+
+def null(logs, noise):
+    absolute = [median(map(abs, values)) for values in logs]
+    paired = median(abs(left - right) for left, right in zip(*logs, strict=True))
+    signed = abs(median(logs[0]) - median(logs[1]))
+    limits = resolution.LIMITS
+    passed = (max(absolute) <= limits['median_absolute_log_per_pass_at_most']
+              and paired <= limits['median_absolute_paired_log_gap_at_most']
+              and signed <= limits['absolute_gap_of_signed_panel_medians_at_most']
+              and max(noise) <= limits['median_within_body_block_sample_sd_per_pass_at_most'])
+    return dict(median_abs_log=absolute, median_abs_paired_gap=paired, signed_median_gap=signed,
+                median_block_sample_sd=noise, passed=passed)
+
+
+def score(cases, predictions, records, passes):
+    count = len(cases)
+    require(count and all(sample.keys() == cases.keys() for sample in passes) and predictions.keys() == cases.keys(),
+            'incomplete V passes')
+    draws = np.random.default_rng(PRIMARY['seed']).integers(count, size=(PRIMARY['draws'], count))
+    controls, scores = {}, {}
+    for pair in wire.PAIRS:
+        logs = [[sample[key]['deltas'][pair]['log_ratio'] for key in cases] for sample in passes]
+        if pair in PRIMARY['controls']:
+            noise = [median(stdev(contrast.mirrors(case, phase, map(log, records[phase][key]['event_us']))[2][pair])
+                            for key, case in cases.items()) for phase in wire.EVENTS]
+            controls[pair] = null(logs, noise)
+        observed = np.array(logs[0])
+        forecasts = {method: [predictions[key]['contrasts'][pair]['log_ratio'][method] for key in cases]
+                     for method in ('zero', 'issue', 'total')}
+        statistics = dict(median_log=[median(values) for values in logs],
+                          median_predicted_log={name: median(values) for name, values in forecasts.items()},
+                          median_abs_log_error={name: median(abs(observed - values)).item()
+                                                for name, values in forecasts.items()})
+        if pair in PAIRS:
+            statistics['tests'] = {name: evaluate.paired_gap(observed, forecasts['total'], forecasts[name], draws)
+                                   for name in PRIMARY['references']}
+        scores[pair] = statistics
+    eligible = count >= PRIMARY['minimum'] and all(report['passed'] for report in controls.values())
+    passed = eligible and all(test['passed'] for pair in PAIRS for test in scores[pair]['tests'].values())
+    return dict(n=count, decision=PRIMARY, nulls=controls, scores=scores, eligible=eligible, joint_transfer=passed)
+
+
 if __name__ == '__main__':
     action = sys.argv[1]
     if action == 'roster':
         sys.stdout.buffer.write(encode(draw()))
     elif action == 'jobs':
         sys.stdout.buffer.write(compact(inputs()[-1]))
+    elif action == 'forecast':
+        sys.stdout.buffer.write(encode(prices()))
     else:
         raise ValueError(action)
