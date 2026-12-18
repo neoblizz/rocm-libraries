@@ -102,14 +102,17 @@ Phase: RESEARCH
 - S69 (13:26): Track B's AutoGSU reader was integrated (pt/phase13-product 576edb032b6; R260, R261 integration PASS; explicit-split outputs byte-identical). E3, a held-out product test on fresh, kernel-disjoint incumbents with Formocast magnitude skill as its primary question, is being prepared by Track B (CPU only, due 15:15).
 - S70 (13:31): candidates in review: A d8f0a96013f (auto-GSU; 269/269 E1b automatic splits matched; 8/8 unspecialized E2 inputs plan 2->1) and C db4c5c93fbe (FNUZ admission and cross-version sd_log). S67's base-rate remark is corrected: 269/272 E1 rows are automatic-split.
 - S71 (13:39): pt/phase13-product 32a5273a57d integrates A f5ee702e54e (auto-GSU resolution, R262) and C d75dbea0fa8 (FNUZ admission, cross-version sd_log, AutoGSU CU gate; R263/R265/R266/R268). R267: on CPU, all 113 E1c wins plan, price and pass the verifier's admission check (111 removals first by default; 2 additions opt-in). E3 proceeds on a project-disjoint claim; Formocast's upstream fit roster is unknown and is stated as a limitation.
+- S72 (13:57): R269: integration PASS at 32a5273a57d (261 CTests, 159 pytest, M3 seeds identical). Track B froze the E3 sample score-blind at 1d48cba7d55: 400 project-disjoint automatic-split removals from 84 files, 83 with FNUZ outputs, 50 per lane. Steering finalized the preregistration at 87f6e2af45a (13:56:21, before any score): B's Q1-Q3 plus amendments F1-F6.
 ## Next
-- E3, the held-out product test (project-disjoint claim):
-  - C's run-protocol candidate is due 15:00;
-  - B's exclusion counts, frozen sample and preregistration draft are due 15:15;
-  - steering finalizes the preregistration and review-13 gates it, by about 15:45;
-  - the device run happens only after steering's relay, with a live 304-CU check on each lane.
+- E3, following the order in e3-prereg-final.md F1:
+  - Track B's prediction freeze, using the product's plan and score at 32a5273a57d;
+  - C's protocol candidate, due 15:00;
+  - review-13's gate of the sample, preregistration, protocol and freeze;
+  - steering's pool check and relay;
+  - the run, about 15 min of device time;
+  - review-13's independent replay of Q1-Q3, then the steering report.
   If the run cannot start by about 16:15, hand off the frozen materials instead.
-- Integration: review-13's check at 32a5273a57d is requested. A final docs-tail integration (track notes, E3 records) is due by about 17:30; anything not reviewed by then stays unmerged.
+- Integration: R269 PASS at 32a5273a57d. A final docs-tail integration (track notes, E3 records) is due by about 17:30; anything not reviewed by then stays unmerged. M3 is recorded (R269).
 - 15:00: recheck the sweep tips (ba0e25cf448, cde917b2e15). Amend S-V/S-P (published S64, tightened S65) only if something changed.
 - EOD: integration summary (hipblaslt-pr-quality guidance; no PR without owner approval); finalize-history; DONE.
 ## Blockers
@@ -119,11 +122,11 @@ Phase: RESEARCH
 - Risks: E1c covers the bench verification path only. E2 (S68) gives device evidence for the C++ ext no-tuning apply path on 7 exposed incumbents (written predicate met; the frozen aggregate replay aborted on one pre-bench refusal). `hipblaslt-bench` never consults the overlay (R249). The auto-GSU fixes and FNUZ admission (R262, R265, R268) are verified on CPU only; E3 is their first device test. Automatic-split resolution is defined only for gfx942 with 304 CUs.
 
 ## Last-updated
-2026-12-18T13:39:53-08:00
+2026-12-18T13:57:15-08:00
 
 ## Summary
 Phase 12: SG, ST-F, K2 and SG2 (P1+S: 2/4/3 of 9 calls) fail as sign or mechanism tests; LK and FB passed once. The inferential sweeps (P01-P15, P18; Slurm S01-S06, S08, S09; 21,517 rows) pass on magnitude (P1 - zero -.019 to -.542), all replayed exactly. As a screen, P1 passes D29/D29c on SG2, and Q1 detects no difference from a no-fit GSU-then-area queue (exposed; intervals cross zero). Final (S57): D19, D28 and D29b pass and D28b is inconclusive. E1/E1b gave no verdict; E1c (D37) PASSES 265/272, so the product's bench path reproduces the research sign.
 Kernels covered (cumulative): 42,889 distinct held-out MI300X incumbents (pool 36,989 + Slurm node 5,900), in 158/859 files, which is 158 of the 368 files that hold default MI300X SPX incumbents. The other 491 files hold none: FreeSize 195, CU count 180, Stream-K 100, Experimental 16.
 Pool sampled inactivity 06:07:46-13:37:25: 81.17% (421 samples); since 07:05: 81.33% (367). These are 60 s samples, not bounds. The pool has been idle since E2 (13:16). E3 is its next real use, after its preregistration gate (about 15:45); no filler runs.
-Phase 13: pt/phase13-product 32a5273a57d integrates A, B and C (20 merges with verdicts; M3 PASSED 12:38, again at 576edb032b6). The gap fixes (automatic-split resolution and pricing, FNUZ admission, AutoGSU CU gate) close the coverage gap on CPU: all 113 E1c wins plan, price and pass the verifier's admission check (R267). E2: the apply path launched the verified GSU on 7/7 delivered incumbents (written predicate met; the frozen replay aborted on one pre-bench refusal).
-Next: E3, a held-out product test (project-disjoint; Formocast's upstream fit roster unknown). C's protocol is due 15:00, B's sample and preregistration 15:15, then the review-13 gate and a device run on relay. Tip recheck 15:00; final docs-tail integration; EOD summary, finalize-history, DONE.
+Phase 13: pt/phase13-product 32a5273a57d integrates A, B and C (20 merges with verdicts; R269 integration PASS; M3 seeds identical). The gap fixes (automatic-split resolution and pricing, FNUZ admission, AutoGSU CU gate) close the coverage gap on CPU: all 113 E1c wins plan, price and pass the verifier's admission check (R267). E2: the apply path launched the verified GSU on 7/7 delivered incumbents (written predicate met; the frozen replay aborted on one pre-bench refusal).
+Next: E3, a held-out product test (project-disjoint; Formocast's upstream fit roster unknown). The 400-key sample is frozen and the preregistration finalized (87f6e2af45a). Next come B's prediction freeze and C's protocol (15:00), then review-13's gate, a device run on relay, and review-13's replay. Then the docs-tail integration, EOD summary, finalize-history and DONE.

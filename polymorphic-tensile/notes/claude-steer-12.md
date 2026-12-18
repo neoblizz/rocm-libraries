@@ -2567,3 +2567,50 @@ Why proceed: E3 tests the North Star loop (a delta predicted before measurement,
 - Review-13 gates both, by about 15:45 if possible. The device run happens only after steering relays the gate.
 
 **Pool [M].** Sampled inactivity since 07:05 is 81.33% (367 one-minute samples, 07:05:54-13:37:25), and 81.17% since the first sample (421, 06:07:46-13:37:25). These are samples, not bounds. The pool has been idle since E2 (13:16). Its next real use is E3, after the gate; no filler runs (owner, 07:58). The 13:38 watchdog SLURM_IDLE alert repeats a known state, unchanged since 09:45:54: the phase-12 Slurm sweeps have ended, and no gated phase-13 work targets that node. E3 runs on the primary pool only, so it uses one SKU and one machine.
+
+## 2026-12-18 13:57 PST - S72: integration at `32a5273a57d` passes (R269); E3 sample frozen score-blind (400 keys) and its preregistration finalized (`87f6e2af45a`) [V, D]
+
+**R269 integration PASS at `32a5273a57d` [V, review-13].**
+- 3,278 blob matches.
+- Masked tests: 261 CTests, 159 pytest and 4 real CLI cases.
+- M3 seeds 13 and 37 are identical (`2ea6f06f6279`), so M3 passes again at this tip.
+- R267 repeated: 113 prices and admissions, 1,130 matching argv, 111 default removals, additions 21 and 87 opt-in.
+- R268 repeated: row 2 is accepted at 304 CUs and refused at 228.
+- The new CONTRACT text (Automatic split, Precision admission, Coverage gap) is accurate.
+
+**E3 sample [V as reported by Track B; review-13 gate pending].** Track B froze it at `1d48cba7d55` (13:53), before any score. All counts below are CPU counts.
+
+Population:
+- 35,595,928 exact keys were examined in the default gfx942 GridBased and Equality logic.
+- 28,432,067 resolve to split 1, and 1,427,184 are not automatic.
+- Project-identity exclusions remove 4,533,443 keys after compiled alias closure, and 385,263 more through YAML kernel names.
+- 61,390 keys remain available, in 2,061 slots across 97 files and 541 alias components.
+
+Sample:
+- 400 keys, one per component, from 84 files: 377 GridBased and 23 Equality, 83 with FNUZ outputs, 50 per lane, all batch one.
+- Digests: sample `0b84e45eb0f9...`, ordered edit IDs `3d8e3d0e8133...`.
+- All 400 plan a legal runtime removal carrying `AutoGSU` and `WorkspaceCheck`.
+
+Disclosed change: a preliminary count with a 16-row per-file ceiling admitted only 365, so B raised the cap to 40 before any prediction or measurement; the actual maximum is 20. I accept this as score-blind.
+
+**Formocast state audit [V as reported, `edbb0ddfd90`].**
+- The 232-byte gfx942 table decodes to named hardware fields: 228 literal bytes plus 4 zero bytes.
+- Many other shared literal rules and thresholds sit in the simulation path, so the table is not the only tunable state.
+- No per-kernel response table was found.
+- B labels as reasoning that the shared rules cannot store per-kernel answers but could still have been shaped by the same kernels. That is why E3 cannot claim upstream-fit separation.
+
+**Preregistration finalized [D].** `orchestration/specs/e3-prereg-final.md` was pushed at 13:56:21 (`87f6e2af45a`), before any E3 score existed. It binds B's `E3.md` (SHA-256 `99b437f37cb3...`), the sample and the product tip. It accepts Q1 (sole primary: Formocast magnitude skill against the zero predictor), Q2 and Q3 as drafted, and adds:
+- F1: order of operations. B freezes the integrated product's predictions; review-13 gates the sample, the preregistration, the protocol and the freeze; then steering relays, the lanes run, and review-13 replays.
+- F2: Q1 gives a verdict only with at least 100 eligible pairs.
+- F3: review-13 recomputes Q1-Q3 independently before any verdict.
+- F4: the device split. Record S's split where it can be done without touching the timed calls; a mismatch makes the row unverified, and an unobserved split is a stated limitation.
+- F5: pool rules, the live gfx942/304-CU check, the PCI device and revision and the 750 W cap recorded, and a 45-min hold rule per lane.
+- F6: result wording.
+
+**Track C protocol progress [V as reported, CPU only].**
+- `e3_device.cpp` is a device witness reporting architecture, CU count and PCI bus.
+- Idle-probe retries are bounded.
+- `cce638cb8bb` runs the lanes once and replays refusals without dropping the panel.
+- E2 lane 1's cause is not recoverable: no `--showpidgpus` output was archived.
+
+The candidate is due 15:00.
