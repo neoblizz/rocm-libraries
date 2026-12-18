@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- W1b release 88ff1d4daac and new 4/4 gate, 10.265s lock, raw replay and ptq checked. Masked smoke during concurrent work timed out (124, 245s); rerun under less load.
 - S15/D22 acknowledged: fresh W1b attempt approved; separate release, attempt directory and ledger. Unchanged forecast 3a1b9fb43ac. Start with 4 GiB free, stop in flight below 1 GiB. 36 masked tests pass.
 - E42 acknowledged. W bootstrap 11020 reserved. W3 post-disclosure replay design and synthetic tests ready, 35 masked tests pass. No scores from the aborted pilot.
 - W1 incomplete graph refusal sealed, no scoring. Corrected transposed stream hashes via append-only ledger. Added filesystem preflight/monitor, 32 masked tests pass.
@@ -30,10 +31,10 @@ Next:
 Blockers:
 - Original W1 refused and locked out. W1b requires storage, idle device, complete receipts and controls. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T22:50:02-08:00
+Last-updated: 2026-12-17T22:51:04-08:00
 
 Summary:
-S15/D22 acknowledged. W1b frozen at this push fd228a608476…, same controls and prices. W1 refused.
+S15/D22. W1b 88ff1d4daac new gate clear. No use of W1 timing. First and repeat next, GF priority.
 Timing intent: three short gpu-lock windows in GF gaps; check storage/ban. No local counters.
 Eval11: bootstrap 11020 confirmed; no registration until W1b verification. Burst11 W2 separate.
 36 masked tests pass. First results Dec 18 01:30 PST; DONE by 06:00.
