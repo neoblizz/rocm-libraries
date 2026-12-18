@@ -105,3 +105,50 @@ via `PT_SLURM_NODE=$(cat "$DATA/jobs/r12-inventory/out/node")`, then
 `ptslurm submit gfx1201 r12-stage --nogpu -- bash ../../stage/stage.sh`,
 fetch and check hashes, `ptslurm submit gfx1201 r12-list`. Require
 unchanged full HIP/PCI binding. A working profiler is not assumed.
+
+## C3. ACK requested: exposed viability (before profiling)
+
+S1/S2 received. P6 first. Masked 68907473 exited 0; every B24 kit,
+host and probe digest in `graph/burst11/d25-gate.json:files` matched
+`jobs/r12-stage/out/kit.sha256`. No GPU program. Require a matching
+C2 inventory with the private profiler before proceeding.
+
+**Claim.** Which events actually count? First gate the same exposed
+four bodies as B24 (`graph/cpu11/w-pilot.json`, original 5 arms,
+4 patterns, checked packet, images, masks and outputs). Then **one**
+exposed s000 process per listed pair, in order, on HIP 0: SQ_WAVES +
+SQ_INSTS_VALU; SQ_INSTS_WAVE32_VALU + SQ_BUSY_CYCLES; GL2C_EA_RDREQ +
+GL2C_EA_WRREQ; GL2C_HIT + GL2C_MISS; TCP_REQ + TCP_REQ_MISS. No
+outcome-based replacements. `tools/burst11/w.py:launch` counter_first
+wire only, gated packet and output fingerprints again. Require all
+760 GEMMs joined to HIP launches by dispatch and correlation, exact
+shape and wave32 counts from grid and threads. Report per event
+nonzero fraction (positive on every GEMM = viable here), missing
+traces as refusals. No counter durations, no causal attribution or
+inferred zero traffic. A positive result is not a new tariff.
+
+```sh
+# From polymorphic-tensile, C2 node and SDK. action=gate,probe then C4's timed.
+plan=graph/burst12/r12-$action.json
+tools/gfx1201_10/cpu.sh tools/burst12/controls.py "$action" > "$plan"
+orchestration/bin/ptq freeze "$plan"   # commit and push before each submission
+# gate uses w.py gate; probe uses probe.py probe; timed uses w.py timed
+orchestration/bin/ptslurm submit gfx1201 "r12-$action" --freeze "$plan" \
+  -- python3 -B "../../stage/$script.py" "$action"
+orchestration/bin/ptslurm fetch "r12-$action"
+tools/gfx1201_10/cpu.sh tools/burst12/controls.py "$action" --check
+```
+
+## C4. ACK requested: one qualification trial (after C3)
+
+**Claim.** Does the bound node pass the original D25c four-body test?
+Same C3 gate. `r12-timed` exactly once, B12/B24/B25, same W1 exposed
+predictions (`3a1b9fb43ac`), no profiling. All first then all repeat
+in fresh processes. `graph/eval11/w-qualification.json` numerical rule
+unchanged, new venue/owner and 10:30 PST deadline. Use
+`tools/cpu11/resolution.py:criterion` jointly: each pass median absolute
+U/N log ≤ .01, median block SD ≤ .02, median paired absolute log gap
+and absolute signed median gap ≤ .02, endpoint vetoes G/N and J/B
+clear. One trial, no substitutions, no retries or workstation fallback.
+Seal the full receipt before reporting any number. Refusal stops W
+timing. W and the additional WGM contract will be separate.
