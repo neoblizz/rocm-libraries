@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval11.followup REVISION x3f|x4t|x3s [--preview | --write]  # hidden device."""
+"""Usage: PYTHONPATH=tools python3 -B -m eval11.followup REVISION x3f|x4t|x3s|x4e [--preview | --write]  # hidden device."""
 
 import argparse
 from functools import lru_cache
@@ -20,23 +20,29 @@ from perfwave9.panel import compact
 
 
 XCOV, TCOV = 'codex-xcov11', 'codex-tcov11'
-PANELS = {'x3f': 'L8', 'x3s': 'L9', 'x4t': 'L11'}
-PUBLISHERS = {'x3f': XCOV, 'x3s': XCOV, 'x4t': TCOV}
-ABI = {'L8': 'abi3f', 'L9': 'abi3s', 'L11': 'abi1'}
+PANELS = {'x3f': 'L8', 'x3s': 'L9', 'x4t': 'L11', 'x4e': 'L12'}
+DENSE = {'x4e', 'x4v', 'x4m'}
+PUBLISHERS = {'x3f': XCOV, 'x3s': XCOV, 'x4t': TCOV, **dict.fromkeys(DENSE, TCOV)}
+ABI = {'L8': 'abi3f', 'L9': 'abi3s', 'L11': 'abi1', 'L12': 'abi4m'}
 FLOAT = 'b8f23a3e4153cc1f2498685944c410fe5d373c2e'
 EXPLICIT = 'cb2a40d867c52d103ecc35e9afff287667842dfc'
 SWIZZLE = '43385b99a053c0e9f1c13c03601c793737ab3251'
-PINS = {'x3f': FLOAT, 'x4t': EXPLICIT, 'x3s': SWIZZLE}
+FNUZ = 'b66e8d87ce24a2bd7adad31d806cebc576930670'
+JOINT = 'fc8b425a77e5e7af1281e03a4e924dbd5870121e'
+PLAIN = ('f46f5153dcbfe6b9277d5f16aa7baa1334a26952', TCOV)
+PINS = {'x3f': FLOAT, 'x4t': EXPLICIT, 'x3s': SWIZZLE, 'x4e': JOINT}
 PACKED_A = ('d829640ce1fb1637dd7fff72440be490a04223fb', 'xcov11')
 MIXED = ('74a16e03344ad7cd4e9bc134114acea61ae01337', TCOV)
 EQUALITY = ('96884882354e33bce17dcd40ef191727790b7a32', TCOV)
 PENDING = {'x4ma': MIXED, 'x4ea': EQUALITY, 'x4va': EQUALITY}
-EXPOSED = {'x3f': {'x3sa': PACKED_A}, 'x4t': PENDING, 'x3s': PENDING}
+EXPOSED = {'x3f': {'x3sa': PACKED_A}, 'x4t': PENDING, 'x3s': PENDING, 'x4e': {'x4pa': PLAIN}}
 
 
 def sources(target):
     if target == 'x3f':
         return {'x3f': FLOAT, 'x4t': EXPLICIT}
+    if target == 'x4e':
+        return {'x3f': SWIZZLE, 'x3s': SWIZZLE, 'x4t': JOINT, 'x4e': JOINT, 'x4v': JOINT, 'x4m': JOINT}
     return {'x3f': SWIZZLE, 'x3s': SWIZZLE, 'x4t': EXPLICIT}
 
 
@@ -72,6 +78,18 @@ def api(owner, revision):
                            wire=wire, package=package)
 
 
+def interface_for(name, revision):
+    interface = api(PUBLISHERS[name], revision)
+    if name not in DENSE:
+        return interface
+    directory = Path(interface.source.name)
+    dense, mixed = (import_module('tcov11.' + suffix) for suffix in ('dense', 'mixed'))
+    require(all(Path(module.__file__).parent == directory / 'tools/tcov11' for module in (dense, mixed))
+            and mixed.typed is original.api(original.GRADIENT).wire, 'unbound dense serializer')
+    mixed.ROOT = directory
+    return SimpleNamespace(**{**vars(interface), 'index': dense, 'releases': dense, 'wire': mixed})
+
+
 def boundary(target):
     """Use all earlier pool registrations, not a guessed numeric range or unexposed draft."""
     names = git('ls-tree', '-r', '--name-only', 'HEAD', '--', 'polymorphic-tensile/graph/eval11').splitlines()
@@ -103,7 +121,7 @@ def verified_tables(interface, name, proofs, extents):
         group, folder, prefix = job
         header, items, _ = interface.index.load(job)
         require(header == proofs.manifests[group]['tables'][prefix], 'changed extension universe')
-        if name in PANELS:
+        if name in PUBLISHERS:
             entries = extent.inspect((folder / (prefix + '.co'), header['image'], header['bodies']))
             mapping = dict(entries)
             for item in items.values():
@@ -111,7 +129,7 @@ def verified_tables(interface, name, proofs, extents):
                 require(mapping[abi['body']] == abi['code'], 'cached unpadded code mismatch')
             local.update(mapping)
         kernels.extend(original.aliases(items))
-    if name in PANELS:
+    if name in PUBLISHERS:
         ledger = parse((interface.census.OUT / (name + '-exclusions.json')).read_bytes())
         check_trimmed(ledger, local)
         for body, code in local.items():
@@ -197,7 +215,7 @@ def material(revision, target):
     interfaces = dict.fromkeys(original.EXTENSIONS, parent)
     sets = original.proof_sets(parent, original.EXTENSIONS, False)
     for name, pin in sources(target).items():
-        interface = api(PUBLISHERS[name], pin)
+        interface = interface_for(name, pin)
         interfaces[name] = interface
         sets.update(original.proof_sets(interface, [name], False))
     new = interfaces[target]
@@ -222,8 +240,10 @@ def draw(revision, extension):
     frame, kernels, screen = original.select(interface, sets, target, blocked, history, group, 9421100 + number)
     rows = frame['rows']
     history['trimmed'].update(trimmed_scan(rows, codes))
-    require(interface.wire.abi(frame) == ABI[group] and any(row['ga'] == 3 for row in rows), 'missing ABI or primary')
-    definition = f'polymorphic-tensile/tools/{interface.package}/price.py'
+    require(interface.wire.abi(frame) == ABI[group] and rows and
+            (extension in DENSE or any(row['ga'] == 3 for row in rows)), 'missing ABI or primary')
+    module = 'tariff' if extension in DENSE else 'price'
+    definition = f'polymorphic-tensile/tools/{interface.package}/{module}.py'
     frame.update(extension=extension, abi=ABI[group], forecasts={PUBLISHERS[extension]: 'all'},
                  prerequisite=dict(price_definition=revision, price_sha256=sha(blob(revision, definition))),
                  primary=dict(seed=11000 + number, draws=10000, GA3=['Fp', 'zero']),
@@ -238,13 +258,24 @@ def draw(revision, extension):
         require('L11' in history['predecessors'] and len(target.ready) == len(target.rows) == len(screen['files']) == 8
                 and all(row['layout'] == 'TN' and row['swizzle'] == 'A' and row['cell']['dtype'] == row['cell']['dtypeB']
                         and row['cell']['dtype'] in ('bf16', 'f16', 'fp8') for row in rows), 'not X12 packed A')
+    if group in ('L11', 'L12'):
+        frame['calibration'] = parse(verified(registry.path('L4', 'plan.json'), '21be7868633'))['calibration']
     if group == 'L11':
         require('L8' in history['predecessors'] and target.ready == {'TypeTNExplicit'} and len(target.rows) == 1
                 and len(screen['files']) == 1 and all((row['cell']['dtype'], row['cell']['dtypeB'], row['out'],
                     row['layout']) == ('fp8', 'bf8', 'bf16', 'TN') for row in rows), 'not T2a.2 explicit TN')
-        frame['calibration'] = parse(verified(registry.path('L4', 'plan.json'), '21be7868633'))['calibration']
         frame['primary']['GA3'] = ['Fp8', 'zero']
         frame['secondary'].extend(['GA2 split->1: Fp8 minus F0', 'GA2 1->2: F2+GA3 minus Fp8'])
+    if group == 'L12':
+        require(blob(revision, definition) == blob(FNUZ, definition) and all(sets[name].signature == sha(blob(
+                FNUZ, history['proof_sources'][name]['path'])) for name in ('x4e', 'x4v')), 'changed E1.5 contract')
+        require({'L9', 'L11'} <= history['predecessors'].keys() and len(target.rows) == 10
+                and len(sets['x4v'].rows) == 1 and all(row['logic_file'].startswith('gfx942/Equality/')
+                and row['extension'] == 'x4e' and row['epilogue'] in ('full', 'ab', 'bias', 'plain')
+                and (row['ga'], row['natural'], row['parts']) == (2, 1, 2) for row in rows), 'not S17 Equality')
+        frame['primary'] = dict(seed=11012, draws=10000, GA2=['F2+GA3', 'F0'])
+        frame['secondary'] = ['GA2 1->2: F2+GA3 minus Fp8', 'GA2 1->2: F0 minus zero', 'all methods vs zero',
+                              'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class']
     return frame, kernels, screen
 
 

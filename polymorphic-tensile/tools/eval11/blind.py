@@ -15,8 +15,8 @@ OWN = 'origin/pt/codex-eval11'
 HOLD = Path.home() / 'pt-locks/pool/HOLD'
 OUT = ROOT / 'graph/eval11'
 PROBES = {'L3': 'abi1', 'L4': 'abi1', 'L5': 'abi2v', 'L6': 'abi2i', 'L7': 'abi2g', 'L8': 'abi3f', 'L9': 'abi3s',
-          'L11': 'abi1'}
-BUILDERS = {'L8': 'codex-xcov11', 'L9': 'codex-xcov11', 'L11': 'codex-tcov11'}
+          'L11': 'abi1', 'L12': 'abi4m'}
+BUILDERS = {'L8': 'codex-xcov11', 'L9': 'codex-xcov11', 'L11': 'codex-tcov11', 'L12': 'codex-tcov11'}
 
 
 def path(group, artifact):

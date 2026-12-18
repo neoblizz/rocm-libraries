@@ -25,7 +25,7 @@ def typed(frame):
         owner = blind.BUILDERS[group]
         require(frame['forecasts'] == {owner: 'all'} and followup.PANELS[frame['extension']] == group,
                 'unexpected wire owner')
-        return followup.api(owner, frame['cover_revision']).wire
+        return followup.interface_for(frame['extension'], frame['cover_revision']).wire
     from eval11.extensions import api
     return api(frame['cover_revision']).wire
 

@@ -87,19 +87,20 @@ Done:
 - E70 acdcf0486c7 merge checked, 157 masked tests. L9 xcov11 430f4fb55be pushed 00:14:02, receipt 0c1b0633f887.
 - E71 L9 timed1 at 926c51c0da2. All eight workers exited; HOLD released, commitment 3cee3c2a7c42.
 - E72 L9 disclosure after 6cbd2a63295. Ten plans checked, 12,919 disjoint MI300X bodies in 122 files. E68 X4m and X4pa added.
+- E72 639ea7559c5 pushed. E73 L12 registered from fc8b425a77e plus X4pa, 84 GA2 1→2, 8 files, 9 repeats, 252 packets.
 
 Next:
-- L12 after this push. L13 proposed. W only after D25c admission.
+- L12 jobs, disjoint certificate, blind gate. L13 proposed. W only after D25c admission.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T00:21:56-08:00
+Last-updated: 2026-12-18T00:23:38-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
-E72 L9 disclosed, ten forecasts checked. L12 joint draft: 84 bodies, 252 packets.
+E73 L12 opens. S17, tcov11 all arms, E72 already disclosed.
 E56 W gate reinstated: first untouched Q1 allocation, exclude B8; sealed trial by 03:30. No fallback.
-E68 L12 revised export fc8b425a77e plus f46f5153dcb. D22a headroom observed.
+E73 L12 unpadded and other identity checks empty, 176 proof exclusions. D22a.

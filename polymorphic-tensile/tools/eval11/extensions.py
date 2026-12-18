@@ -193,10 +193,17 @@ def closure(interface, sets, predecessors=()):
     return blocked, history
 
 
+def logic_file(header):
+    family = header.get('family', 'GridBased')
+    path = f"gfx942/{family}/{header['file']}"
+    require(family in ('GridBased', 'Equality') and header.get('path', path) == path, 'unexpected logic family')
+    return path
+
+
 def scan_file(interface, job, release, blocked, population, seed):
     name, _, prefix = job
     header, items, choices = interface.index.load(job)
-    file = 'gfx942/GridBased/' + header['file']
+    file = logic_file(header)
     meta = population[file]
     require(header == release['tables'][prefix] and header['keys'] == meta['keys'] == len(choices)
             and header['kernels'] == meta['solutions'] == len(items), 'source/release mismatch')
@@ -343,7 +350,7 @@ def select(interface, sets, target, blocked, history, group, seed):
     kernels = {}
     for job in interface.index.tables(sorted(target.ready)):
         header, items, _ = interface.index.load(job)
-        file = 'gfx942/GridBased/' + header['file']
+        file = logic_file(header)
         files[file]['selected'] = selected[file]
         kernels.update({uid: items[index] for index, uid in needed[file].items()})
     for row in rows:

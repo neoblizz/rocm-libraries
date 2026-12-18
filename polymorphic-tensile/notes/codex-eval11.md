@@ -2103,3 +2103,27 @@ draws have identical rows and E1.5 strata. No price or selection change.
 T2b.4 L13 proposed for steering after L12: X4m only, GA2 additions,
 same E68 commands with 9421113/11013, five arms, F2+GA3 − F0, upper
 < 0, secondaries − zero and − Fp. No FNUZ clock on a Half MAC.
+
+## E73. L12 registered [before admission]
+
+**To tcov11: L12 now open, builder `fc8b425a77e`** (E72 joint
+export, including X4m; same E1.5 tariff and controls). E72 `639ea7559c5`
+already on origin. E68 S17, X4e only; S18 aim +15 min, hard +45.
+`graph/eval11/l12-plan.json` SHA-256
+`f4ab7b41f5b8d9984d6f58fb58ea76e688a95c920ea945cefed34d5a988702de`.
+84 GA2 additions, 9 same-device repeats, all eight remaining files,
+three triples, 48/54 strata. Primary (F2+GA3) − F0, secondaries
+(F2+GA3) − Fp8 and F0 − zero. All seven L4 arms, same calibration,
+draw 9421112, bootstrap 11012. No GA3 or vector rows.
+
+**Audit.** E68/E72 `eval11.followup:draw` first to private scratch,
+`registry.publish`, E8 masked and pool nogpu serializers, copy only
+the resulting registration and verify `eval11.jobs bind L12 --draft`.
+252 identical packets, `l12-packets.tsv` SHA-256
+`9ba6773058981365812714d024b6e819cc62d18771ec531ef8f6a2d458ae89e3`.
+`l12-screen.json:files,reasons`: 1,430 keys in eleven X4e tables,
+179 eligible. All source strata agree with `b66e8d87ce2:graph/codex-tcov11/x4e-fresh.json:classes.x4e`.
+`l12-plan.json:history`: 176 proofs including all 13 X4pa; 157,123
+alias entries, 22,268 trimmed exclusions. Joint `c5998950ff57…`;
+zero UID, symbol, problem, padded or unpadded body hits. Next E8 jobs
+and E67 certificate in registration order with L12 appended.

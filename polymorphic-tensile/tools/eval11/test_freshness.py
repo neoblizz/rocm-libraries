@@ -2,7 +2,7 @@
 
 import pytest
 
-from eval11 import extent, followup, local_history, shadow
+from eval11 import extensions, extent, followup, local_history, shadow
 
 
 def test_exposed_packed_proofs_advance_without_altering_the_native_registration():
@@ -13,6 +13,17 @@ def test_exposed_packed_proofs_advance_without_altering_the_native_registration(
         pins = followup.sources(target)
         assert pins['x3s'] == pins['x3f'] == followup.SWIZZLE
         assert pins[target] == followup.PINS[target]
+
+
+def test_equality_requires_scalar_vector_and_mixed_closure_and_plain_exposure():
+    sources = followup.sources('x4e')
+    assert {key for key in sources if sources[key] == followup.JOINT} == {'x4e', 'x4v', 'x4m', 'x4t'}
+    assert followup.EXPOSED['x4e'] == {'x4pa': followup.PLAIN}
+    assert extensions.logic_file({'file': 'old'}) == 'gfx942/GridBased/old'
+    header = dict(family='Equality', path='gfx942/Equality/new', file='new')
+    assert extensions.logic_file(header) == header['path']
+    with pytest.raises(ValueError, match='family'):
+        extensions.logic_file(dict(header, family='GridBased'))
 
 
 def test_extent_closure_blocks_all_padding_variants_but_not_a_distinct_code():
