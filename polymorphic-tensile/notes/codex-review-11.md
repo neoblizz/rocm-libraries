@@ -32,3 +32,38 @@ on publication, not server push times. Commit dates alone do not prove order.
   before archive filtering. `43941be1dd5:shared/origami/src/origami/gemm.cpp:memory_latency_impl`
   changes max to L2 + max(MALL, DRAM) only on opt-in; `gemm_extensions.cpp:estimate_with_serial_l2`
   guards static single-part gfx1201. No constant change in that diff.
+
+## R2 — embargo and launch evidence (S1)
+
+`python3 -B tools/review10_gate.py` independently parsed both archived blind
+attempts. `d41367a66ca`: 35 batches, 381 cases, 3,048 gate checks; two
+nonzero shard exits, discarded. `76482539b31`: 46 batches, 506 cases, 4,048
+checks, all eight devices, eight 750 W caps and clock/SKU snapshots. Every
+PICK/BIND, workspace, PACK, pattern status and repeated checksum matches;
+eight calls per arm, no helper, no SLOT or PAIR, no batch time fields.
+All batch hashes and all reconstructed gates match `749d0a976ef:graph/eval10/e-gate.json`.
+These checks test repeatability within each arm, **not** identical S and T
+outputs. No performance result follows from them.
+
+`python3 -B tools/review10_embargo.py` scanned changed files and commit
+messages since `117f0c31d76` at evaluator `749d0a976ef`, builder `eb724354855`,
+gfx1201 `b6b46a7f728`, reviewer `d8a643f8053` and steering `2b858d0005d`.
+2,024 E identifiers; only evaluator matched. Input exceptions are exact
+contents of `graph/eval10/e-jobs.json` at `aebd1dfc6a5` and `d41367a66ca`
+and `graph/eval10/e-packets.tsv` at `aebd1dfc6a5`. No price, time or label.
+The subsequent gate receipt is checked separately by exact digest after the
+transcript replay, not a wildcard exception. This does not detect untracked
+work or summaries stripped of identifiers.
+
+At 16:24:05 PST, three independent primary pool `orchestration/ptpool.sh
+nogpu date +%s.%N` checks, local midpoint minus pool: +52.581, +52.574,
++52.540 s (RTTs .325, .316, .321 s). Recheck near release; don't infer a
+constant offset over the run. `orchestration/bin/ptgate smoke`: 30 suites,
+751 tests passed, exit 0 in 115 s.
+
+`tools/review10_rdna.py:forecast` at `d19955a9e48` verified both ptq seals,
+graph/constants unchanged, panel order and 1,428 contrast cycle deltas and
+log ratios (55 strict gains, stock and previous traffic flat). Prediction
+SHA-256 `949c38322a4c894262bcc019a5c3735b64215c7fc95777161150d88bc88e18a9`.
+Commit 16:20:44, origin tracking reflog 16:20:53, independent fork observation
+16:21:14 PST. Full packet freeze and timing chronology still to check.
