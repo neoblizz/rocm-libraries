@@ -296,6 +296,28 @@ leave waves and rounded LDS unchanged and reduce the distinct initial K
 iterations from five to one (`tools/graph_core.py:effective_su,stagger_j`).
 Require all resource-negative inputs and device pricing to refuse.
 
+**Verified CPU results at `c1797e7f932`.** Two clean, masked, host-only
+builds passed **255/255** Origami tests each (two new cases, 31 assertions).
+Same mock digest `a3227aaed10d` on write and check. The source in
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/`
+plus `W/gfx1260-mock.json:fixture.source` supplies the UID, index, LDS
+and workgroup (`:168,259,279–284,338–341` of that YAML). Source slot 0
+has 128 threads = four default waves and 229376 B = 112 allocation units.
+The 1020 VGPR count is from the **borrowed-capability** header in
+`G/closure.json:fixtures.grouped.edits.base.proposed.header_vgpr_count`,
+not an allocation observation or evidence that the target will compile.
+The old scheduler rejection remains (`G/closure.json:capabilities.scheduler`).
+
+`tools/cpu11/mock.cpp:main`, linked to patched Origami, rejects the fake
+device, checks the resource request and calls `O/gemm.cpp:wgm_to_grid`.
+`tools/cpu11/gfx1260.py:decode,phases` checked all 55 coordinates and
+the graph's five starts → one. Wave 0/64, partial waves, over-limit LDS,
+over-limit VGPRs and a nonfixture XCC map all failed this **mock's**
+guard (`W/gfx1260-mock.json:fixture.refused_mutations`). No assertion
+that those are the device's rejection modes. Same-body time delta remains
+unset: `graph/edits/codex-cpu11-gfx1260.json`. The [handoff](../handoff/origami-gfx1260.md)
+lists the three local product commits, portable series, tests and costs.
+
 ## C. Pattern contract — recovery evidence, not a selector
 
 **CLAIM.** Can an edit consumer distinguish a one-axis alternative to
