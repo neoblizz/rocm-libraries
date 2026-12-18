@@ -1544,3 +1544,38 @@ weights. The broken measurement is not evidence that WGM leaves traffic
 unchanged. Cause unknown. `graph/edits/codex-burst11-w.json:measured_delta.B8_counters`
 records the four null contrasts separately. This ends W2. No further
 gfx1201 jobs; only the D21c MI300X inventory is pending.
+
+## B48. Phase-12 planning: measured scheduling and command costs
+
+**Scope.** At `d8e51062dae`, B44 recheck: all 20 registrations,
+**21** ledgered jobs, 42 start/exit lines (same prefix rule), SHA-256
+`08bddf5a02b8be1c3794f013fccb8f731d190c56307eccf9b383cf996c2001dc`.
+Every pair matches `tools/burst11/receipts.py:checked_job`. Absent
+command tags are exactly D25 admissions 1–8 (B13–22) and the EA idle
+refusal (B42); no dispatched jobs hidden as failures. `20649574ff1:notes/codex-review-12.md:R129`
+also verifies W2. These are **operations** statistics, not kernel times.
+
+**Measured seconds.** `sacct -XnP` restricted to our owner, those 21
+IDs and names, `JobID,JobName,State,ExitCode,ElapsedRaw,Submit,Start,End`,
+private `accounting-b47` SHA-256
+`ac70c58242496de749203e85eaaaf43cefb440ef695abbabf2ea2e68e6470eb4`.
+21 exact COMPLETED 0:0 matches. Queue = start minus submit, allocated =
+elapsed seconds, command = ptq exit time minus start time. Grouped by
+kind, with the two exposed timed jobs separate from the eight W waves.
+
+| Linux gfx1201 jobs | Count | Queue sum | Median wait | Max wait | Allocated sum | Longest allocation | Command sum |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gate including one admission | 7 | 479 | 2 | 303 | 359 | 78 | 248.152 |
+| Exposed controls | 2 | 7 | 3.5 | 4 | 196 | 137 | 137.843 |
+| W transport | 8 | 26 | 4 | 5 | 664 | 101 | 461.064 |
+| Exposed profiling | 4 | 1,742 | 4 | 1,733 | 364 | 160 | 304.175 |
+| All ledgered | 21 | 2,254 | 4 | 1,733 | 1,583 | 160 | 1,151.235 |
+
+Independent rounding. The long queue tail matters even with these short
+jobs. Do not treat the sums as wall time or extrapolate to availability
+on MI300X: non-admissions, inventory, builds and pending requests are
+excluded. SMI `use` read 0% on **42/42** card snapshots before the
+ledgered commands; `use-after` read 0% on 10/42, range 0–12% across all
+42. These are point samples on **both** devices, not an idle fraction
+over the job or proof about a specific process. The sole pending request
+at 03:16 PST is 68905992, still under the 04:00 stop.
