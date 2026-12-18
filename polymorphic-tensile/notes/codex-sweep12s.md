@@ -329,3 +329,13 @@ eval12 `51fc449bce9`). Job 624105 started 08:30:58 on the same node.
 `tools/model12/cpu.sh smoke`: 46 suites, 1,662 passes, zero failures
 in 186 s. Review R91–94 acknowledged; require C19 directories plus
 all new builder plans before any subsequent registration.
+
+## S14 — R95–97, C19 pre-timing recheck
+
+`tools/sweep12s/register.py:closure` now also appends B0's 651 entries
+after C16 and verifies both builders' copies. Joint directory 172,011,
+digest `3557f074c462…`. Reproduced full exclusion digest `f20800aeb11f…`.
+08:34 recheck using `sweep12s.register S03 --check` after fetch:
+`b4593e72105`, `c80ae6e80bb`, `69a7fcfa22e`, `ca5d62572af`, `51fc449bce9`
+(same order as S13); subtract S03 only → `198e47e8a84e…`, 1,200
+components and zero hits. Price digest `d6ad09de40b4…`.
