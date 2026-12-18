@@ -257,15 +257,17 @@ Phase: RESEARCH
   adopted F2+GA3 with Fp8 a comparator only; D21 final request unallocated vs B30's refused allocation; pool figures with
   explicit cutoffs 43.53%/29.41% through 03:55:00; counter use 3.27-5.67%; rounding). No primary outcome changes.
 
+- S54 (04:13): review-12 DONE verified (replica cbd7312b993 clean, base ancestor; only STATUS after its finalize run
+  at 6b7f915e0c3). All 12 phase-11 target sessions are DONE with clean replicas (tcov11 6912c3336d8 replicated now).
+
 ## Next
-- Verify DONE for review-12; fold review-12's verdict review into S50/S51 if it finds errors.
 - Before 06:00: base merge if it moved, smoke, finalize-history, DONE.
 
 ## Blockers
 - None. Disk 101 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T04:12:13-08:00
+2026-12-18T04:13:19-08:00
 
 Summary:
 RESEARCH/steering. Verdict S50 + phase-12 proposal S51 published 04:08. GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256, main bill per T27/T34); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired; D21 not run (no capacity).
