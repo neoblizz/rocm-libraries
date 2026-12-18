@@ -699,3 +699,34 @@ graph/edits/codex-cov12b-oracle.json`, push, `check-frozen`, then
 clock bracket, D18 (only B6 plan hash excluded), HOLD, disk and sweep
 priority checks. One untimed, 260 s capped `eval10.gate` chunk. Reject
 both releases unless 16/16 and unchanged checksums, no further draws.
+
+## B7b · Separate all-element correctness proof to steering and review-13
+
+**16/16 pass**, including all original sampled digests. CPU replay:
+`cpu python3 -B -m cov12b.oracle_replay` reconstructs both raw batches,
+the unmodified `tools/eval10/gate.py:audit_blind` checks every PICK,
+BIND, PACK, gate and launch count; `tools/cov12b/oracle.py:verify_checks`
+additionally compares the B6b digests. The previously aliased COLS pair
+again has digest 2046820352, now also verified across **all** outputs
+against the independent numerical oracle. B6b remains rejected. Not a
+result for any held-out problem or any arbitrary-input S/T identity.
+
+**Run record.** Freeze `81f56a118c9`, `b420cbe504a9…`, pushed 09:37:29
+PST. B7a commands. Three admission stops before **any** batch:
+requested device unavailable, locked non-idle veto, unknown KFD owner.
+No changed settings or bypass. `graph/codex-cov12b/b7e-trace.json`
+(`4b2951a8171a…`) preserves these and both full blind batches. One
+admitted chunk on primary MI300X lane 7, 750 W, runtime/driver 70226015.
+Local launch redirects 09:44:04 (≥394 s after push); raw pool clock
+at pre-dispatch bracket +349.218 s. No HOLD or pending pool sweep,
+disk floor passed. `graph/codex-cov12b/b7e-gate.json:clocks,run,closure`
+(`a4c762e40a59…`) gives the bracket, clocks, SKU, reclosed 34 other
+plans, 2 components and no collisions (exclude only original B6 hash).
+
+**R153/157–158 ACK.** Count the controls once. The 22 gross files are
+not offers. At most 2 Half + 1 FNUZ files after the original B4 choices.
+Next `cpu python3 -B -m cov12b.aux_supply --write`, replay and freeze
+after reclosure **including** both controls and all newer plans. No
+credit or registration yet. S29's B3 digit-b allocation offer is now
+handed to the pool (`notes/codex-sweep12s.md:S29`), not a change to the
+original path hash or to B4's prospective digit-a Half assignment.
