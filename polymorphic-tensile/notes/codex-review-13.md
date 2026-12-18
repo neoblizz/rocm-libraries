@@ -1504,3 +1504,49 @@ tools/burst12/test_account.py tools/burst12/test_transfer.py`: 18 pass.
 terminal evidence, no start and no payload entries for an unallocated
 cancellation. Simulation only, no scheduler request or hardware proof.
 R98–100 relayed to steering and affected sessions.
+
+## R101 — S03 rechecks differ for a reason
+
+R92 with `51fc449bce9` and **without** `S03@…` gives `198e47e8a84e`
+after B0, matching `971c0273581:notes/codex-sweep12s.md:S14`'s early
+check. Masked `8cb999a558d`, `python3 -B -m sweep12s.register S03 --check`
+on the five S14 submission pins instead returns `66df882ae8f4`, 1,200
+components, no hits on any axis. Difference: B1AB registered between
+checks. `tools/sweep12s/register.py:closure` subtracts only the current
+panel. No timing verdict yet. The output verifies inputs, not lock ownership.
+
+## R102 — B1AB control excluded, S04 independently redrawn
+
+Masked `02b6475f3c5`, `python3 -B -m cov12b.control register` reproduces
+`404665af41f0`, two `11111` endpoints. Append `AB@02b6475f3c5 S04@a27ea180657`
+to R92. `tools/review12_exposure.py:ab_candidates,audit,slurm_draw`
+checks both scalar AB-only bf8 × fp8 → Float candidates against the
+B1 screen and joint closure. Lower M×N×K `82634ae41d7a0f7e` alone is
+exposed even if it fails. Neither coverage nor a release of the second
+case. Post AB `27b66b2c5f32`. S04 seed 12204, 2,838 → 1,200 in 39
+files, 808 GA2 + 392 GA3, all g1; exact order, post `dbaa916b9191`.
+20,241 sweep registrations; **not** 20,241 measurements.
+
+## R103 — two independent counter refusals, not a ticket result
+
+Masked `aa2e37543e5`, `python3 -B -m sign12.counters --raw` and
+`python3 -B -m sign12.refusals` reproduce `279e597796c2`, `48c17991359b`
+and the empty `graph/codex-sign12/counters.jsonl`. Independently run
+`python3 -B tools/review12_waves.py aa2e37543e5` from this worktree:
+read SQ_WAVES directly from each compressed CSV, group by capture-local
+kernel ID and require exactly one complete SSTT × 4 grid sequence per
+case from the frozen packet geometry. No kernel names or salvage medians.
+All six chunks used `2ee83a5ad63` (pushed 08:30:13 PST), minimum raw
+start margin 261.718 s. Offline R90 repair `0ac5cfb2ba6` pushed
+08:34:13 before first raw start 08:34:34.718 PST. Out of 1,344 dispatches
+each, C has one +520 wave error, R four (+8, −4, −4, +8). Exact match
+including dispatch IDs and raw hashes. Correctly reject **both** groups;
+no evidence for or against H1 or the traffic alternative, no rate.
+
+## R104 — SG2 identity replay only
+
+Masked `aa2e37543e5`, `python3 -B -m sign12.identity` reproduces
+`236964d9ba9b`, 2,000/2,000 `11111`. `tools/sign12/identity.py:reserve,identity`
+binds 36 tables and 1,000 original rows. Not a live gate, forecast
+or exposure proof at seal. Include R102 and subsequent registrations
+before release. R101–104 relayed to steering, sign, sweeps and builders.

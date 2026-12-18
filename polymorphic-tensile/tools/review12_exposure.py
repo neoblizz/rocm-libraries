@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... EQ@REV [B0@REV]] | PANEL ...]."""
+"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... EQ@REV B0@REV AB@REV] | PANEL ...]."""
 
 from collections import Counter, defaultdict, deque
 import json
+from math import prod
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +15,25 @@ from review11_sk import FIELDS, compact, uid_number
 
 def identities(row):
     return dict(uid=str(uid_number(row['uid'])), **{field: row[field] for field in FIELDS[1:] if field in row})
+
+
+def ab_candidates(pin, prior):
+    plan = json.loads(blob(pin, 'graph/codex-cov12b/b1ab-plan.json'))
+    inputs = plan['inputs']
+    name = 'graph/codex-cov12b/unreleased.json'
+    raw = blob('ca5d62572af', name)
+    require(raw == blob(pin, name) and sha(raw) == inputs['screen'] and plan['closure']['closed'] == prior,
+            'AB screen or exclusion drift')
+    for module, digest in inputs['modules'].items():
+        require(sha(blob(pin, 'tools/cov12b/' + module)) == digest, 'AB module drift')
+    frame = json.loads(raw)['diagnostic']
+    rows = [row for row in frame['rows'] if (row['scale_ab'], row['scale_cd'], row['out'], row['cell']['dtype'],
+            row['cell']['dtypeB']) == ('Scalar', False, 'f32', 'bf8', 'fp8')]
+    rows.sort(key=lambda row: (prod(row['cell'][key] for key in 'MNK'), row['id']))
+    require(len(rows) == 2 and plan['rows'] == rows[:1] and plan['cohort'] == 'B1AB' and
+            plan['selector']['flags'] == {'11111': 2} and not plan['selector']['refusals'] and
+            plan['kernels'] == {rows[0]['uid']: frame['kernels'][rows[0]['uid']]}, 'AB control selection')
+    return rows
 
 
 def controls(pin):
@@ -382,6 +402,8 @@ def audit(revision, *panels):
                 continue
             require(expand() == receipt['closed'] and {key: len(values) for key, values in ledger.items()} ==
                     receipt['counts'], 'before controls')
+        elif panel.startswith('AB@'):
+            rows = ab_candidates(panel.split('@')[1], expand())
         elif panel.startswith('X1F@'):
             require(panels[:2] == ('--reserved', '--sg2') and panels[-1] == panel and panels.count(panel) == 1,
                     'test supply last, never register it')
@@ -422,6 +444,9 @@ def audit(revision, *panels):
         if panel.startswith('X1F@'):
             print(panel, len(rows), 'supply only, disjoint; no new files or registrations')
             continue
+        if panel.startswith('AB@'):
+            print(panel, 'exclude', rows[0]['id'], 'unregistered', rows[1]['id'])
+            rows = rows[:1]
         expose(rows)
         digest = expand()
         if panel.startswith('EQ@'):
