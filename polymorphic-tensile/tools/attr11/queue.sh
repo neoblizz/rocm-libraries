@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: PT_POOL_HOST=... [ATTR11_SERIES=t19] bash tools/attr11/queue.sh [stage|pilot|all|fetch RUN]
+# Usage: PT_POOL_HOST=... [ATTR11_SERIES=t19|t27] bash tools/attr11/queue.sh [stage|pilot|all|fetch RUN]
 set -euo pipefail
 : "${PT_POOL_HOST:?set primary pool privately}"
 remote=pt-data/codex-attr11
@@ -8,6 +8,7 @@ freeze=graph/edits/codex-attr11-forecast.json
 predictions=graph/attr11
 program=attr11.run
 panels=(L4 A L5 L6 L3)
+kinds=(R W C)
 batch=56
 case ${ATTR11_SERIES:-t1} in
     t1) ;;
@@ -19,6 +20,15 @@ case ${ATTR11_SERIES:-t1} in
         panels=(L8A L7A L9A L8G L9G L11G)
         batch=32
         cutoff=$(date -d '2026-12-18T04:39:00-08:00' +%s) ;;
+    t27)
+        remote+=/t27
+        freeze=graph/edits/codex-attr11-t27-forecast.json
+        predictions+=/t27
+        program=attr11.run27
+        panels=(L15P L15T)
+        kinds=(C R W)
+        batch=21
+        cutoff=$(date -d '2026-12-18T04:33:00-08:00' +%s) ;;
     *) exit 2 ;;
 esac
 data="$HOME/$remote"
@@ -30,7 +40,7 @@ if [[ ${ATTR11_WATCHED:-} != yes ]]; then
 fi
 if [[ ${1:-} == stage ]]; then
     PYTHONPATH="$data/v1/peer:tools" python3 -B -m "$program" stage "$data/stage2"
-    if [[ $program == attr11.run19 ]]; then
+    if [[ $program != attr11.run ]]; then
         rsync -az -e 'ssh -o BatchMode=yes' "$data/v1/peer/" "$PT_POOL_HOST:$remote/v1/peer/"
     fi
     rsync -az -e 'ssh -o BatchMode=yes' "$data/stage2" "$data"/*-jobs.json "$PT_POOL_HOST:$remote/"
@@ -40,6 +50,11 @@ fi
 mkdir -p "$data/runs"
 exec 8>"$data/queue.lock"
 flock -n 8 || exit 75
+if [[ $program == attr11.run27 ]]; then
+    [[ ${1:-all} != pilot ]]
+    exec 9>"$HOME/pt-data/codex-attr11/t19/queue.lock"
+    flock -n 9 || exit 75
+fi
 fetch() {
     local name=$1 state
     [[ $name =~ ^[[:alnum:]]+-[RWC]-[0-9]+-[0-9]+-[0-9]+$ && " ${panels[*]} " == *" ${name%%-*} "* ]]
@@ -95,6 +110,7 @@ admit() {
             if test -e ~/pt-locks/pool/HOLD; then echo HOLD; exit; fi
             if lanes=$(bash orchestration/ptpool.sh gpus | paste -sd, -); then echo "$lanes"; fi')
         if [[ $idle =~ ^[0-7](,[0-7])*$ ]]; then
+            if [[ $program == attr11.run27 && $idle != 0,1,2,3,4,5,6,7 ]]; then exit 75; fi
             if [[ -n ${PT_REFUSED_GPU:-} ]]; then
                 [[ $PT_REFUSED_GPU =~ ^[0-7](,[0-7])*$ ]] || exit 75
                 idle=$(tr ',' '\n' <<<"$idle" | awk -v skip="$PT_REFUSED_GPU" '!index(skip,$1)' | paste -sd, -)
@@ -143,7 +159,7 @@ REMOTE
 }
 for panel in "${panels[@]}"; do
     total=$(wc -l <"$predictions/${panel,,}-predicted.jsonl")
-    for kind in R W C; do
+    for kind in "${kinds[@]}"; do
         if [[ $panel == L3 && $kind != C ]]; then continue; fi
         begin=$(awk -F'[-\t]' -v panel="$panel" -v kind="$kind" '$1==panel && $2==kind {if (last+0 != $3+0) exit 2; last=$4} END {print last+0}' "$data/complete.tsv")
         if [[ ${1:-} == pilot ]]; then total=8; fi

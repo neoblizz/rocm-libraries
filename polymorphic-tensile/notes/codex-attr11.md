@@ -1170,3 +1170,18 @@ tools/attr11/cpu.sh python3 -B -m attr11.read27 --write --ledger
 tools/attr11/cpu.sh python3 -B -m attr11.accounting --t27 --raw --write
 tools/attr11/cpu.sh python3 -B -m attr11.score27 --write
 ```
+
+**02:36 PST steering, before freeze.** Acknowledge R114. The post gap
+compares the profile to a **native proxy**, not to an exact helper bill.
+F0 reads 4 B partials, models VW1 for Double and pays a launch cost
+(`aae621c0749:shared/origami/src/origami/gemm.cpp:3364–3410`,
+`shared/origami/include/origami/heuristics.hpp:52–54,69`). Compare
+the actual serialized S-only helper grid to that proxy, and count changes
+to ceil(groups/304) without calling them measured rounds. For these shapes
+the host uses VW2 on even M above 2,048 elements, otherwise VW1
+(`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:4536–4562,4580–4584`;
+`64281460328:tools/sk11/packets.py:check_pair`). An S undercharge raises
+predicted T/S; an overcharge lowers it. No separate prediction of the
+post-gap sign. No modification to F0. The controller reserves a full
+300 s for the next chunk even if shorter ones are expected; it checks
+prior receipts and requires all eight lanes (`tools/attr11/run27.py:budget,execute`).
