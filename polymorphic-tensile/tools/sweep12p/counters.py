@@ -10,6 +10,7 @@ from graph_origami.evidence import parse, require, sha, verified
 from perfwave9 import trace
 from perfwave9.panel import compact
 from perfwave9.worker import digest
+from sweep12p.dispatch import attribute
 from sweep12p.filler import FREEZE
 
 
@@ -48,7 +49,8 @@ def audit(panel, group, offset):
         _, arms, _ = trace.decode(job['command'])
         expected = [(arm, post, tuple(map(int, packet.split()[5:]))) for pattern in range(4)
                     for arm in ('S', 'T') for trial in range(2) for post, packet in enumerate(arms[arm][2])]
-        result[case] = dict(receipt=receipt, dispatches=rows, expected=expected)
+        result[case] = dict(receipt=receipt, dispatches=rows, expected=expected,
+                            medians=attribute(rows, expected, metrics))
     return dict(cases=result, window=dict(start=start['started'], end=end['ended'], seconds=trace.stamp(end['ended']) -
                                          trace.stamp(start['started'])), metrics=metrics, capture=digest(folder / 'start.json'))
 
