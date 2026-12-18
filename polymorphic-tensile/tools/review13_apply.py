@@ -8,6 +8,7 @@ from pathlib import Path
 from statistics import median, stdev
 
 from review13_e2 import E2, build, digest, gate, margin, parse, pinned, require, selection, sha
+from review9_clock import blob
 
 
 def read(path):
@@ -98,21 +99,32 @@ def replay():
     selected = selection()
     frozen = gate(selected)
     root = E2 / 'device'
+    published = json.loads(blob('a738b42acd2', 'sessions/codex-p13-cli/e2-observations.json'))
+    summaries = json.loads(pinned(E2 / 'delivered-only.json', published['delivered_only_sha256']))
+    reported = {item['lane']: item for item in summaries}
+    require(len(summaries) == len(reported) == 7 and published['frozen_aggregate_replay'] == 'incomplete workers'
+            and published['device_evidence_sha256'] == tree(root), 'published aggregate')
     before = read(root / 'before.json')
     require(before == read(root / 'after.json') and tree(root) == '30690fdac0d8ff934cf7b64a6151f25f456e519bf3a9768426ba2369f93b7926'
             and before['freeze_sha256'] == sha((E2 / 'e2-freeze.json').read_bytes())
             and digest(before['library_manifest']) == frozen['libraries']['e1c_manifest_sha256'], 'device evidence')
     require(read(root / 'stop.json')['codes'] == {str(lane): int(lane == 1) for lane in range(8)}, 'worker exits')
     for phase in ('before', 'after'):
+        pinned(root / (phase + '.meta'), published['metadata_' + phase + '_sha256'])
+        pinned(root / (phase + '.json'), published['preflight_and_postflight_sha256'])
         meta = read(root / (phase + '.meta'))
         require(meta['power_cap_w'] == [750] * 8 and meta['skus'] == ['M3000100'] * 8 and meta['clocks'],
                 'device metadata')
     delivered = passed = 0
     for row, pins in zip(selected, frozen['rows'], strict=True):
         lane = row['lane']
+        observation = published['lanes'][lane]
+        require(observation['index'] == row['index'] and observation['lane'] == lane, 'published row')
         directory = root / str(lane)
         require(before['devices'][lane] == row['provenance'], 'lane evidence')
         if lane == 1:
+            pinned(root / 'lane-1.log', observation['log_sha256'])
+            require(lane not in reported and observation['outcome'].startswith('refused before verify'), 'refusal')
             require(row['index'] == 137 and not directory.exists() and
                     'unknown KFD ownership' in (root / 'lane-1.log').read_text(), 'safety refusal')
             print(lane, row['index'], 'refused before bench; no delivery')
@@ -121,6 +133,10 @@ def replay():
         verify = read(directory / 'verify.json')
         emit = read(directory / 'emit.json')
         record, = verify['verification']
+        report = reported[lane]
+        require(report['verify_sha256'] == digest(record) and report['index'] == row['index']
+                and observation['tree_sha256'] == tree(directory) == report['evidence_sha256']
+                and observation['outcome'] == 'delivered: all checks passed' and report['delivered'], 'lane verdict')
         require(record['edit_id'] == pins['edit_id']
                 and record['argv'] == row['argv'] and digest(record['key']) == pins['key_sha256']
                 and record['provenance'] == manifest['provenance'] == dict(row['provenance'], git_sha=frozen['product'])
@@ -174,13 +190,18 @@ def replay():
                 checks[mode] = True
         if len(times) == 5:
             value = median(times)
-            print('timing digest', digest(dict(median_us=value, sd_us=stdev(times),
-                  ratio_to_e1c_s=value / row['s_median_us'], ratio_to_e1c_t=value / row['t_median_us']))[:12])
+            expected = dict(median_us=value, sd_us=stdev(times), ratio_to_e1c_s=value / row['s_median_us'],
+                            ratio_to_e1c_t=value / row['t_median_us'])
+            require(report['timing'] == expected, 'descriptive timing mismatch')
             require(digest(calls) == pins['calls_sha256'], 'schedule')
         success = all(checks[mode] for mode in modes)
+        require(len(checks) == 11 and checks == {key: value == 'pass' for key, value in report['checks'].items()},
+                'published control disagreement')
         passed += success
         print(lane, row['index'], 'delivered', success, 'times', len(times))
     verdict = 'PASS' if passed == delivered >= 6 else 'FAIL'
+    require(passed == published['passed_all_controls'] == published['delivered'] == delivered
+            and published['dispatches_checked'] == 7 * (6 + 5 * 52), 'published counts')
     print('delivery rule', verdict, delivered, passed, 'worker gate ABORT', tree(root))
 
 

@@ -3813,3 +3813,26 @@ is no lane 1 directory. No retry or replacement. Do not claim an
 unqualified frozen-run PASS, general numerical equivalence, stock
 planning success or measured speedup. Relayed both outcomes to C and
 steering. Will compare C's final tracked row record on publication.
+
+**R259 Final E2 record AGREE `a738b42acd2`.** Reran
+`tools/review13_apply.py:replay` against `sessions/codex-p13-cli/e2-observations.json`
+and its pinned `delivered-only.json`. R258's table agrees row by row.
+Matched every lane digest, seven report digests, 70 slot listings, seven
+receipts, seven emitted caches and 14 altered controls. All 77 consumer
+calls match (42 × 1 + 35 × 52 = 1,862 dispatches). The seven timing
+summaries match exactly, including medians, sample SD and both ratios.
+Worker abort stands. This replay independently calculates the decision;
+it does not assume bitwise equality across Python versions of every
+intermediate statistic. Steering requests a separate portability gate.
+
+**R260 B `4539530d2a8` MERGE OK WITH FOLLOW-UPS.** In
+`shared/origami/edit_delta/score.py.in:check_derived_changes,incumbent`,
+the reader validates the two-integer marker against `from`, requires
+the original split to be −1, validates the workspace transition, then
+sets the split on a private copy. A mismatched marker, boolean split or
+extra derivation stays unsupported; no guessing or shared mutation.
+`shared/origami/tests/test_edit_delta_cli.py:test_auto_gsu_matches_explicit_split,test_inconsistent_auto_gsu_is_unsupported`
+exercise positive and negative paths. Default build behavior unchanged.
+Rebuilt B in R248's archive, GPU masked: 261 CTests, 129 pytest plus
+four separate real CLI tests passed. Follow-up: check eight unspecialized
+E2 inputs with A when ready. R259–260 relayed to steering and tracks.
