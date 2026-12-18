@@ -11,7 +11,7 @@ from sweep12s.register import OUT, OWN, path
 from sweep12s.score import d28, d28b, joined, registration, secondary
 
 
-CUT = datetime.fromisoformat('2026-12-18T15:00:00-08:00')
+CUT = datetime.fromisoformat('2026-12-18T10:55:46-08:00')
 RECEIPT = OUT / 'd19-cut.json'
 RESULT = OUT / 'd19.json'
 

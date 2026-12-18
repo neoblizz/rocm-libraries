@@ -804,3 +804,13 @@ matches `p18-commitment.json:labels_sha256` `cd25c573c7a4…` and all
 credited only on the pool. `coverage.json:files` union of that tip and
 this branch has 158 files; S07 absent from our coverage panels. No
 pool observations enter the Slurm replications. D30 complete here.
+
+## S39 — owner-directed closing publication replaces the 15:00 wait
+
+10:54 PST steering, received 10:55:46, directs immediate close after
+the owner launched phase 13. S11's publication rule now uses this
+closing cut, no more Slurm rows. Last confirmed push `ed38b6ea9a8`
+10:35:20 PST; masked `sweep12s.replication --pin` → `d19-cut.json`
+before any decision. Only the cutoff changes, not the batch set,
+node, prices, eligibility, tests, order or seeds. Steering retains
+its own 15:00 replay. S07 never ran; the 160 P18 transfers stay out.

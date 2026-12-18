@@ -7,14 +7,15 @@ import pytest
 from sweep12s import replication
 
 
-def test_last_push_not_commit_or_fetch(monkeypatch):
-    history = '''later ref@{2026-12-18T15:00:01-08:00} update by push
-fetched ref@{2026-12-18T15:00:00-08:00} fetch
-seal ref@{2026-12-18T15:00:00-08:00} update by push'''
+@pytest.mark.parametrize('cut', [replication.CUT, replication.datetime.fromisoformat('2026-12-18T15:00:00-08:00')])
+def test_last_push_not_commit_or_fetch(monkeypatch, cut):
+    history = (f'later ref@{{{(cut + timedelta(seconds=1)).isoformat()}}} update by push\n'
+               f'fetched ref@{{{cut.isoformat()}}} fetch\n'
+               f'seal ref@{{{cut.isoformat()}}} update by push')
     monkeypatch.setattr(replication, 'git', lambda *args: history)
-    assert replication.published_at(replication.CUT) == ('seal', replication.CUT.isoformat())
+    assert replication.published_at(cut) == ('seal', cut.isoformat())
     with pytest.raises(ValueError, match='no confirmed publication'):
-        replication.published_at(replication.CUT - timedelta(seconds=1))
+        replication.published_at(cut - timedelta(seconds=1))
 
 
 def test_numeric_order_only_published_labels(monkeypatch):
