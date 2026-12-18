@@ -15,11 +15,20 @@ from ..Toolchain.Validators import ToolchainDefaults, validateToolchain
 
 def load_logic(logic_file: str | Path) -> LibraryIO.LibraryLogic:
     """Use TensileLite's library creation path, including per-library defaults."""
+    filename = str(logic_file)
+    data = LibraryIO.read(filename, customizedLoader=True)
+    if isinstance(data, list):
+        data = LibraryIO.parseLibraryLogicList(data, filename)
+    if data["ArchitectureName"] != "gfx942":
+        raise ValueError("OptGraph expects gfx942 library logic")
+    if data.get("ExactLogic") and data.get("IndexOrder") != [2, 3, 0, 1]:
+        raise ValueError("Expected M, N, batch, K exact logic (IndexOrder [2, 3, 0, 1])")
     compiler = validateToolchain(ToolchainDefaults.CXX_COMPILER)
     assembler = Assembler(Path(compiler), globalParameters["CodeObjectVersion"])
     capabilities = makeIsaInfoMap([gfxToIsa("gfx942")], compiler)
-    return LibraryIO.parseLibraryLogicFile(
-        str(logic_file),
+    return LibraryIO.parseLibraryLogicData(
+        data,
+        filename,
         assembler,
         splitGSU=False,
         printSolutionRejectionReason=False,

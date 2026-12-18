@@ -1,0 +1,103 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+import hashlib
+import json
+import re
+from copy import deepcopy
+from pathlib import Path
+
+import pytest
+
+from .. import Fingerprint, dumps, enumerate_edits, equivalence_groups
+from ..enumerate import _candidates
+
+
+def test_exact_edits_contract(logic_file, incumbents):
+    plan = enumerate_edits(logic_file)
+    encoded = dumps(plan).encode()
+    assert encoded == dumps(enumerate_edits(logic_file)).encode()
+    assert encoded == (json.dumps(plan, sort_keys=True, indent=2) + "\n").encode()
+    assert plan["schema"] == "optgraph.edits/1" and plan["arch"] == "gfx942"
+    assert not plan["unresolved"]
+    source = plan["source"]
+    root = Path(__file__).resolve().parents[6]
+    assert source["logic_file"] == logic_file.relative_to(root).as_posix()
+    assert source["logic_sha256"] == hashlib.sha256(logic_file.read_bytes()).hexdigest()
+    assert re.fullmatch("[0-9a-f]{40}", source["tensilelite_git"])
+    edits = plan["edits"]
+    assert len({row["id"] for row in edits}) == 4
+    assert [(row["param"], row["from"], row["to"], row["direction"]) for row in edits] == [
+        ("GlobalSplitU", 2, 1, "removal"),
+        ("WorkGroupMapping", 8, 1, "change"),
+        ("GlobalSplitU", 1, 2, "addition"),
+        ("WorkGroupMapping", 8, 1, "change"),
+    ]
+    for ordinal, row in enumerate(edits):
+        index = ordinal // 2
+        assert row["solution_index"] == row["exact_index"] == index
+        assert row["solution_name"] == incumbents[index]["SolutionNameMin"]
+        assert row["kernel_name"] == incumbents[index]["KernelNameMin"]
+        assert row["solution_id"] == incumbents[index]["SolutionUID"]
+        assert row["problem"] == dict(
+            m=[4096, 6144][index], n=1024, batch=1, k=[16384, 24576][index]
+        )
+        assert row["runtime_expressible"] is True and row["legal"] is True
+        assert row["reject_reasons"] == []
+        assert isinstance(row["derived_changes"], dict)
+        assert row["code_object_sha256"] is None and row["code_object_reason"]
+        assert re.fullmatch("[0-9a-f]{64}", row["active_signature"])
+        canonical = dumps({key: value for key, value in row.items() if key != "id"})
+        assert row["id"] == hashlib.sha256(canonical.encode()).hexdigest()
+    assert edits[0]["active_signature"] == edits[1]["active_signature"]
+    assert all(group["level"] == "active_signature" for group in plan["equivalence"])
+
+
+def test_auto_gsu_is_not_an_addition(logic_file):
+    auto = logic_file.with_name("aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_UserArgs.yaml")
+    plan = enumerate_edits(auto)
+    assert [row["solution_index"] for row in plan["unresolved"]] == [0, 2, 1]
+    for entry in plan["unresolved"]:
+        assert "calculateAutoGSU" in entry["reasons"]["GlobalSplitU"]
+    assert [row["param"] for row in plan["edits"]] == ["WorkGroupMapping"] * 3
+
+
+def test_runtime_support_and_mapping_policy(incumbents, logic_file):
+    solution = deepcopy(incumbents[0])
+    support = solution["InternalSupportParams"]
+    support.update(SupportUserGSU=False, SupportCustomWGM=False)
+    requests, _ = _candidates(solution, None)
+    assert len(requests) == 1 and requests[0]["runtime_expressible"] is False
+    support.update(SupportUserGSU=True, SupportCustomWGM=True)
+    solution["ProblemType"]["GroupedGemm"] = True
+    requests, _ = _candidates(solution, 4)
+    assert not requests[0]["runtime_expressible"]
+    assert requests[1]["to"] == 4 and requests[1]["runtime_expressible"]
+    assert len(_candidates(solution, 8)[0]) == 1
+    with pytest.raises(ValueError, match="WGM override"):
+        enumerate_edits(logic_file, wgm=0)
+
+
+def test_code_object_grouping(logic_file, tmp_path):
+    binary = tmp_path / "fixture.co"
+    binary.write_bytes(b"shared object fixture")
+    plan = enumerate_edits(logic_file, code_objects={0: binary, 1: binary})
+    expected = hashlib.sha256(binary.read_bytes()).hexdigest()
+    assert {row["code_object_sha256"] for row in plan["edits"]} == {expected}
+    members = sorted({row["solution_id"] for row in plan["edits"]})
+    assert {"level": "code_object", "members": members} in plan["equivalence"]
+
+
+def test_equivalence_order_and_optional_dominance():
+    rows = [
+        Fingerprint("b", "one", None),
+        Fingerprint("a", "one", None),
+        Fingerprint("c", "two", None),
+    ]
+    expected = [
+        {"level": "active_signature", "members": ["a", "b"]},
+        {"level": "active_signature", "members": ["c"]},
+    ]
+    assert equivalence_groups(rows) == equivalence_groups(reversed(rows)) == expected
+    groups = equivalence_groups(rows, lambda row: None if row.solution_id == "b" else "same")
+    assert groups == expected + [{"level": "dominance", "members": ["a", "c"]}]
