@@ -4292,3 +4292,13 @@ helper builds may change. Require masked pool relocation checks including
 the helper, normal bench and bench with the witness preload, inspect
 diagnostics as well as exit codes. No HIP execution for preflight; this
 supersedes the earlier `--link-only` suggestion. Relayed R285–287.
+
+**F9 delta guard.** `tools/review13_e3.py:check_protocol` restores only
+the original query and capture hashes and requires the result to hash
+to the entire R284 protocol. On a private reference copy, changing the
+query binary and rehashing its field passed the delta check; separately
+nulling the time limit, stagger, bench digest or prediction epoch and
+rehashing the protocol failed in all four cases. Attempt 1 replay still
+matched (independent report SHA-256 prefix `af287a7124d8`). Also confirmed
+`__isoc23_strtoul@GLIBC_2.38` via `readelf -Ws` on the R283 interposer;
+that is a dependency, not evidence of a second observed load failure.

@@ -23,6 +23,9 @@ FORECAST = 'e9fafa6d05f1a4d1c283aa5f12fb5988616397c0'
 MANIFEST = '08dd957c02e4c838f0d9d2a73d00ceda284ca606069f89274c7bbb89462684bc'
 SESSION = 'sessions/codex-p13-origami/'
 INSTALLED = 'ce0f124ab843c38506d52deb2e1ce5d0d2763dfa5f35b5024152a169f852ef96'
+FIRST_PROTOCOL = '644ed96d75eb07f491a715938720081aa4ee02fe638501b9580a78876e832022'
+FIRST_QUERY = 'b8d729439ec5a83d725f3dabb15679efc77586b9d80babdf54026f541bc91cbe'
+FIRST_CAPTURE = 'a81290e7da9f0d7e19234f57668628c99e5e5c9ba99076a18049b9df9c2a2b0e'
 ROOTS = dict(D37_ROOTS, e3='codex-p13-cli/e3/bundle/installed')
 
 
@@ -469,6 +472,8 @@ def lane_rows(run, pin, bench, frozen, worker, bounds):
 def check_protocol(directory, pin):
     panel = frozen_panel()
     frozen = pinned((directory / 'protocol.json').read_bytes(), pin)
+    restored = dict(frozen, query_sha256=FIRST_QUERY, capture_sha256=FIRST_CAPTURE)
+    require(digest(restored) == FIRST_PROTOCOL, 'F9 changed more than helper builds')
     bench = pinned((directory / 'bench.json').read_bytes(), frozen['bench_input_sha256'])
     installed = pinned((directory / 'installed.json').read_bytes(), INSTALLED)
     plans = pinned((directory / 'plans.json').read_bytes(), frozen['plans_sha256'])
