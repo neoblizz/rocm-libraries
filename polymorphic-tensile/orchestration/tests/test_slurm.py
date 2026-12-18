@@ -83,3 +83,32 @@ GPU[3] : mclk clock level: 1 (1300MHz)'''
     assert cards == {'3': dict(sku='123', power_cap_w=750, compute_mode='SPX', memory_mode='NPS1',
                                sclk_mhz=800, mclk_mhz=1300)}
     assert WORKER['devices']('', 'GPU[1] : read failed', '')[1]['1']['power_cap_w'] is None
+
+
+def test_admission():
+    product = 'AMD Instinct MI300X'
+    agent = dict(arch='gfx942', product=product, cu=304, max_mhz=2100)
+    card = dict(sku='123', power_cap_w=750, sclk_mhz=800, mclk_mhz=1300, compute_mode='SPX', memory_mode='NPS1')
+    record = dict(agents=[agent, agent], cards={'0': card, '1': card}, gpus='0,1', idle=True, matches=True,
+                  rocm='7.1.0', device='mi300x', node_sha256='a' * 64)
+    buses = 'GPU[0] : PCI Bus: 0000:10:00.0\nGPU[1] : PCI Bus: 0000:20:00.0\n'
+    driver = 'Driver version: 6.16.13'
+    identities = [dict(product=product, runtime=70125424, driver=70125424, bus=f'0000:{addr}:00.0')
+                  for addr in ('20', '10')]
+    bind = WORKER['binding']
+    pin = bind(record, buses, driver, identities)
+    assert pin['devices']['0']['smi'] == '1' and pin['devices']['1']['smi'] == '0'
+    assert bind(record, buses, driver, identities[::-1]) != pin
+    assert bind(dict(record, node_sha256='b' * 64), buses, driver, identities) != pin
+    for change in [dict(agents=[dict(agent, cu=38)] * 2), dict(cards={}), dict(gpus='1'), dict(rocm='7.2.0'),
+                   dict(idle=False), dict(cards={'0': card, '1': dict(card, power_cap_w=600)})]:
+        with pytest.raises(ValueError):
+            bind(dict(record, **change), buses, driver, identities)
+    for field in card:
+        broken = dict(card, **{field: None})
+        with pytest.raises(ValueError):
+            bind(dict(record, cards={'0': broken, '1': broken}), buses, driver, identities)
+    with pytest.raises(ValueError, match='PCI'):
+        bind(record, buses, driver, identities[:1] * 2)
+    with pytest.raises(ValueError, match='HIP'):
+        bind(record, buses, driver, [dict(row, runtime=71600000) for row in identities])

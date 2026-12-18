@@ -7,17 +7,18 @@ Done:
 - S15 D22 and 22:49 correction acknowledged. SDK archives predated steering; stopped bulk uploads and discarded local packages. Private 7.1 runtime verified; compiler fetched on compute. D21 E41 all 8,587 commands bound; W2a original freezes verified (B4).
 
 - B5: Linux job 68905131 exposed two 64-CU RX 9070 XT (304 W), 143 names including raw GL2C and SQ. ROCm 7.1.0 compiler job verified. Scheduler census only on gfx942.
+- B6: Q1 preflight implemented, six tests pass including mixed and absent cards. Verified all four W2 command bindings offline. P7 results hold noted.
 
 Next:
-- Build 7.1 hosts and pinned probes. W exposed controls first. CU audit; D21 A/L3–7 and later disclosed GF only with node and A/A guards.
+- Test the HIP–SMI bus map, finish both hosts and probes, then W gates and frozen controls. CU audit; D21 A/L3–7 and later disclosed GF only with node and A/A guards.
 
 Blockers:
-- MI300X 68905018 pending; no duplicate. Original Linux image mismatch resolved with the user-space SDK.
+- MI300X 68905018 pending (Priority); no duplicate. B5 configure corrections B6 in flight, 68905177.
 
-Last-updated: 2026-12-17T23:01:23-08:00
+Last-updated: 2026-12-17T23:09:25-08:00
 
 Summary:
 First Linux receipt: two 64-CU RX 9070 XT, 304 W, 143 names incl. GL2C/SQ.
-Direct download worked. Private 7.1.0 runtime + compiler verified (B5).
-W2a next; D21 CPU replay all 8,587 bindings. No device launches yet.
+Private 7.1.0 SDK. Marker SDK build correction; Q1 guard tests pass (B6).
+W2a all four commands verified. D21 replay all 8,587. No matmul yet.
 MI300X queued. D22 active, 295 MiB local. No duplicated jobs.

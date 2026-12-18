@@ -14,9 +14,9 @@ def utc():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
-def probe(name, *command):
+def probe(name, *command, env=None):
     try:
-        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45)
+        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45, env=env)
     except (OSError, subprocess.TimeoutExpired) as error:
         Path(name).write_text(type(error).__name__)
         return ''
@@ -58,6 +58,85 @@ def devices(info, smi, partitions):
         for clock in ('sclk', 'mclk'):
             cards[gpu][clock + '_mhz'] = field(smi, pattern + clock + r' clock level:.*?\(([\d.]+)MHz\)', float)
     return result, cards
+
+
+def hip_identity():
+    import ctypes
+
+    if os.getenv('PT_CPU_ONLY') != '0' or not os.environ.get('SLURM_JOB_NAME', '').startswith('pt-'):
+        sys.exit('HIP inquiry outside allocation')
+    library = ctypes.CDLL(os.environ['ROCM_PATH'] + '/lib/libamdhip64.so')
+
+    def read(method, text=False):
+        output = ctypes.create_string_buffer(256) if text else ctypes.c_int()
+        args = (output, len(output), 0) if text else (ctypes.byref(output),)
+        if getattr(library, method)(*args):
+            sys.exit('HIP inquiry failed: ' + method)
+        return output.value.decode().strip() if text else output.value
+
+    if read('hipGetDeviceCount') != 1:
+        sys.exit('expected one visible device')
+    print(json.dumps(dict(bus=read('hipDeviceGetPCIBusId', True).lower(), product=read('hipDeviceGetName', True),
+                          runtime=read('hipRuntimeGetVersion'), driver=read('hipDriverGetVersion'))))
+
+
+def binding(record, bus, driver, identities):
+    def require(condition, why):
+        if not condition:
+            raise ValueError('admission: ' + why)
+
+    rdna = record['device'] == 'gfx1201'
+    require(rdna or record['device'] == 'mi300x', 'inventory only')
+    require(record['idle'] and record['matches'] and record['rocm'] == '7.1.0', 'idle, device or ROCm')
+    cards, agents = record['cards'], record['agents']
+    assigned = record['gpus'].split(',')
+    require(assigned == list(map(str, range(len(assigned)))) and len(agents) == len(assigned) == len(identities)
+            and set(cards) == set(assigned), 'incomplete or noncontiguous allocation')
+    buses = re.findall(r'GPU\[(\d+)\]\s*:\s*PCI Bus:\s*([\da-f]{4}:[\da-f]{2}:[\da-f]{2}\.\d)\s*$', bus, re.I | re.M)
+    indices = {address.lower(): gpu for gpu, address in buses}
+    require(len(buses) == len(indices) == len(assigned) and set(indices.values()) == set(assigned)
+            and set(indices) == {identity['bus'] for identity in identities}, 'PCI mapping')
+    version = re.search(r'^Driver version:\s*(\S+)', driver, re.M)
+    require(version and re.fullmatch('[0-9][0-9a-zA-Z.+_-]+', version[1]), 'driver report')
+    maximum = agents[0]['max_mhz']
+    require(maximum and maximum > 0 and all(agent['max_mhz'] == maximum and agent['cu'] == (64 if rdna else 304)
+            and agent['arch'] == ('gfx1201' if rdna else 'gfx942') for agent in agents), 'arch, CU count or clock')
+    result = dict(node_sha256=record['node_sha256'], device=record['device'], rocm=record['rocm'],
+                  driver=version[1], cu=agents[0]['cu'], max_mhz=maximum, devices={})
+    require(re.fullmatch('[0-9a-f]{64}', result['node_sha256']), 'node')
+    previous = None
+    for logical, identity in enumerate(identities):
+        address = identity['bus']
+        physical = indices[address]
+        card = cards[physical]
+        require(identity['runtime'] // 100000 == 701 and identity['driver'] > 0, 'HIP version')
+        require(('9070 XT' if rdna else 'MI300X') in identity['product'] and
+                all(agent['product'] and agent['product'].strip() == identity['product'] for agent in agents), 'product')
+        require(card['sku'] and re.fullmatch(r'[A-Za-z0-9-]+', card['sku']) and
+                card['sku'].upper() not in ('UNKNOWN', 'NA', 'N-A', 'NOT', 'NONE') and
+                all((card[name] or 0) > 0 for name in ('power_cap_w', 'sclk_mhz', 'mclk_mhz')), 'SKU, cap or clocks')
+        require(rdna or (card['compute_mode'] == 'SPX' and card['memory_mode'] in ('NPS1', 'NPS2', 'NPS4', 'NPS8')),
+                'compute or memory partition')
+        fixed = {key: card[key] for key in ('sku', 'power_cap_w', 'compute_mode', 'memory_mode')}
+        fixed.update({key: identity[key] for key in ('product', 'runtime', 'driver')})
+        require(not logical or fixed == previous, 'mixed hardware')
+        previous = fixed.copy()
+        fixed.update(smi=physical, bus_sha256=hashlib.sha256(address.encode()).hexdigest())
+        result['devices'][str(logical)] = fixed
+    return result
+
+
+def admit(record):
+    identities = []
+    for index in range(len(record['agents'])):
+        raw = probe(f'hip{index}', sys.executable, '-B', __file__, '--hip',
+                    env=dict(os.environ, HIP_VISIBLE_DEVICES=str(index)))
+        if not raw:
+            raise ValueError('unverified HIP device')
+        identities.append(json.loads(raw))
+    record['binding'] = binding(record, Path('bus').read_text(), Path('driver').read_text(), identities)
+    with (Path(os.environ['ROCM_PATH']) / 'lib/libamdhip64.so').open('rb') as stream:
+        record['binding']['hip_sha256'] = hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def inventory(device):
@@ -106,6 +185,9 @@ def main(device, tag, *command):
             return 0 if names else 3
         os.environ['PT_JOB_DIR'] = os.getcwd()
         record['command_sha256'] = hashlib.sha256(json.dumps(command).encode()).hexdigest()
+        if not record['cpu_only']:
+            admit(record)
+        Path('preflight.json').write_text(json.dumps(record, sort_keys=True, indent=2) + '\n')
         record['returncode'] = subprocess.run(command).returncode
         return record['returncode']
     finally:
@@ -114,4 +196,6 @@ def main(device, tag, *command):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--hip']:
+        sys.exit(hip_identity())
     sys.exit(main(*sys.argv[1:]))

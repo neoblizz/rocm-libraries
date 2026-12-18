@@ -233,3 +233,38 @@ GPU GRES (all states). 34 MI300X nodes (3×1, 1×7, 30×8 GPUs), 8 MI325X
 or CU evidence. `git ls-files` under `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram`
 finds 32/21/20/70/7/30 files at 20/38/64/80/152/228 CU respectively.
 A 64-CU gfx1201 is not a match for gfx942. No native match verified yet.
+
+## B6. Compute-side SDK correction and Q1 binding check
+
+**Measured, masked builds.** The first configure (68905158) stopped at
+compiler detection. This package supplies `llvm/bin/amdclang{,++}`,
+not `bin/amdclang{,++}`. 68905167 identified all three compilers, then
+stopped at `9adc6cf7502:projects/hipblaslt/CMakeLists.txt:205`.
+The `roctracer` runtime provides a versioned shared object but not the
+development link or header. Keep marker support: 68905177 prepends
+`bash ../../bundle/sdk.sh markers` to B5 (`tools/burst11/sdk.sh:install_vendor`,
+separate SHA-256 pin for `roctracer-dev` from B3's index). The script
+now downloads missing vendor archives on compute **only**. The MI300X
+smoke's own pending reason at 23:06 PST was Priority; no duplicate.
+
+**Claim and commands.** The first ROCm agent has BDFID 33536, not
+4096 like SMI 0 (`jobs/inventory-zero/out/{info,bus}`). Test whether
+the private 7.1 HIP runtime can expose **one** GPU per process and bind
+each ordinal to an assigned SMI card by PCI address, not by list order.
+No matmul, profiler or timing. B3 SDK, same opaque node as B5:
+
+```sh
+PT_SLURM_NODE=$(cat "$DATA/jobs/inventory-zero/out/node") "$runner" submit gfx1201 binding-zero -- true
+"$runner" fetch binding-zero
+```
+
+**Done:** `orchestration/slurm_worker.py:admit,binding` before payload,
+SHA-256 of HIP runtime and node, one-to-one PCI bus hashes, supported
+product, complete cap/clock/SKU, runtime/driver, full 64-CU gfx1201 or
+304-CU SPX MI300X with known memory mode. Record live clocks at every
+admission, not part of the static equality predicate. Reject missing
+cards, mixed devices or partitioned MI300X for execution; inventory
+alone stays available. Offline: six passes including reversed order
+and the Q1 negatives (`orchestration/tests/test_slurm.py:test_admission`).
+`410a0f6dbe3:tools/cpu11/w2.py:inputs` also checked all four commands
+under the mask. P7: hold results privately during forecast windows.

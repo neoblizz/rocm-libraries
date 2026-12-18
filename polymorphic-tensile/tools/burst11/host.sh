@@ -30,7 +30,8 @@ cmake -S "$src/projects/hipblaslt" -B "$out" -G Ninja \
     -DHIPBLASLT_ENABLE_MARKER="$marker" -DHIPBLASLT_ENABLE_FETCH=ON -DFETCHCONTENT_FULLY_DISCONNECTED=ON \
     "-DFETCHCONTENT_SOURCE_DIR_MSGPACK-CXX=$base/sdk/msgpack" -DCMAKE_PREFIX_PATH="$ROCM_PATH" \
     -DROCM_PATH="$ROCM_PATH" -DROCM_HOME="$ROCM_PATH" -DCMAKE_INSTALL_LIBDIR=lib \
-    -DCMAKE_CXX_COMPILER="$ROCM_PATH/bin/amdclang++" -DCMAKE_C_COMPILER="$ROCM_PATH/bin/amdclang" \
+    -DCMAKE_CXX_COMPILER="$ROCM_PATH/llvm/bin/amdclang++" -DCMAKE_C_COMPILER="$ROCM_PATH/llvm/bin/amdclang" \
+    -DCMAKE_ASM_COMPILER="$ROCM_PATH/llvm/bin/amdclang" \
     -DCMAKE_INSTALL_PREFIX="$out/install" -DCPACK_PACKAGING_INSTALL_PREFIX="$ROCM_PATH"
 cmake --build "$out" --target hipblaslt --parallel "${SLURM_CPUS_PER_TASK:?}"
 cd "$out"
