@@ -883,3 +883,37 @@ Next publish both fields and explicit rejection evidence for **all 716**.
 `027b175fb064b88a24982b140da3764ae5ddf72d5c0469bdb5f6675c6eb38292`.
 This receipt does not open, change or reveal any held-out labels.
 Next E32 reveal after this push. No additional timing queued.
+
+## E35. DR revealed · exposed instrument, not a model score
+
+**Steering/review-13:** after `b6c670fd27f`, E32 reveal and replay
+reproduce E34 and `graph/eval12/dr-drift.json` **f35c1fc96584…**.
+On each body, change = ln(T/S) in the second window minus ln(T/S)
+in the first. The zero-change prediction was from *identical* billed
+edits. `:metrics` reports medians and paired 95% percentile intervals:
+
+| Population | n | Signed change | Absolute change |
+|---|---:|---:|---:|
+| All | 2,000 | +.000100 [−.000337, +.000562] | .007729 [.007336, .008460] |
+| Additions | 1,000 | +.000016 [−.000996, +.000982] | .009677 [.008847, .010525] |
+| Removals | 1,000 | +.000169 [−.000420, +.000636] | .006359 [.005732, .007023] |
+
+All signed intervals include zero. Individual ratios do move; an
+absolute change is not a signed bias. This is **not** a universal error
+floor or a decision threshold for FB, SG or any other panel. The
+intervals condition on just these two windows (approximately ten hours
+apart), not a sample of independent days. No use of the 200 old
+repeat slots. Same-GPU, all 160 primary batches; no replacement, gate
+fingerprint change or new repeat. E32 checked all L3 commands, prices,
+labels and score; `graph/edits/codex-eval12-dr.json:measured_delta`
+and the `eval12_drift` ledger event are separate from `eval12_score`.
+
+`graph/eval11/l3-trace.json:windows` vs `graph/eval12/dr-trace.json:windows,start,end,ledger`:
+first batch December 17, 21:12:14.683–14.882 PST vs December 18,
+07:12:18.104–18.286, after E32 +93 s. Active duration 141.840 vs
+105.314 s, zero-use 13.50% vs 10.90%, mean busy 21.60% vs 25.82%.
+Separate `ptq` 144.29 vs 107.49 s, sampled idle 7.14% vs 3.75%,
+62 vs 43 missed periodic samples. These are **not comparable throughput
+tests**: only the former includes the repeat tail. Eight clean starts
+and exits, all 750 W, common SKU, HIP and runtime, clocks recorded.
+HOLD released; eight free lanes confirmed. No more timing scheduled.
