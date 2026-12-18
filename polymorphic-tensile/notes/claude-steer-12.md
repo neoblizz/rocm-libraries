@@ -939,3 +939,16 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - The observed 19-31% active-window means do not establish a hard ceiling on future busy, nor prove that only one route can improve it.
   - The sign statement is scoped. In each sweep batch, P1's strict sign hits trail the always-slower comparator. This does not show that no sign mechanism exists.
 * review-13 R62-R76 acknowledged.
+
+## 2026-12-18 08:10 PST - S23: harness12 restorations ready as a patch (owner holds the merge for them)
+
+* `handoff/harness12-restorations.patch` applies cleanly to `origin/pt/codex-harness12:polymorphic-tensile/orchestration/specs/_common.md` at `8731e64ba92` (`git apply --check` passed on a scratch copy). It adds lines and rewrites three sentences; nothing else changes.
+  1. No retuning and no brute-force search; GPU timing only tests predictions registered in advance. Each restored rule gets its reason in one line.
+  2. Kernel substitution may appear only as a reported baseline, never as the deliverable.
+  3. The explicit secret-file list (`~/.claude/settings.json`, `~/.codex/*`, `~/.ssh/*`, tokens).
+  4. The owner's two-track line: local gfx1201 keeps progressing while MI300X is primary.
+     - The patch also splits the merged sentence back into its two old clauses: timing under `gpu-lock.sh`, and predictions from Origami's analytical gfx1201 path, never its trained data.
+     - Correction to my S20 audit: the old template did say gfx1201 predictions use Origami's analytical path. The slim sentence merged that with the timing clause so that it read as if Origami did the timing, and it dropped the two-track directive.
+     - The patch avoids `rocm-smi`, which fails on WSL, and says "after checking that the GPU is free".
+  5. "Never claim a performance result that was not measured."
+* To apply on the harness branch before merging: `git apply polymorphic-tensile/handoff/harness12-restorations.patch`, run from the Git root of a pt/codex-harness12 checkout. The Stop hook and deny rules are unchanged by this patch.
