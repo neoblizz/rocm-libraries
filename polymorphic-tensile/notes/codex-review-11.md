@@ -599,3 +599,27 @@ S20/D13 acknowledged (`5ce131e7b43:notes/claude-steer-10.md`). Frozen
 median criteria primary, report GPU 1 exclusion as a sensitivity. No
 control repair. `tools/review10_profiler.py` now counts failed visits
 and complete blocks separately and computes both paired estimates.
+
+## R26 — S20 closed: endpoint levels, not edit deltas
+
+`python3 -B tools/review10_profiler.py ghz1` versus
+`8c1892d16f4:graph/edits/codex-ga3-10-clock.json:measured_delta,tests,dispatch_refusals`
+and `notes/codex-ga3-10.md:§16`: all 162 block counts, accepted medians
+and both requested contrasts agree. All 32 control median checks pass
+with the R24 outlier retained. The outlier is not in the 16/64-loop
+offset fit. 271/1,944 target visits rejected (252 short, 18 wrong waves,
+one clock range). One raw busy-count violation overlaps another rejection;
+not 272 distinct visits. 260 paired blocks invalid. No replacement.
+
+Exposed G, paired endpoint median absolute log GHz error Fp minus
+nominal, 10,000 body draws (seed 10035), ≥4 pairs: **−.245628
+[−.273349,−.215235]**, 121 bodies. GPU 1 excluded post-R24: **−.248355
+[−.279287,−.213526]**, 106 bodies. All six: −.243031, 103 bodies;
+all six excluding GPU 1: −.245628, 91. The median T/S clock change
+is **predicted −.98% versus measured +15.80%**. The level test passes;
+this does not validate a mechanistic explanation for a latency delta.
+
+`tools/review10_issue.py` matched all 96 blind headers in six chunks
+and 192 jobs against `137ce6b8e71:graph/gfx1201-10/single/release.json`.
+First pilot 18:25:31.706; timed release tracking ref 18:27:55. No new
+score on an incomplete prefix.

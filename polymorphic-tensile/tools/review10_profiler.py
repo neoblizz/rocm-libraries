@@ -6,7 +6,7 @@ import csv
 import gzip
 from itertools import groupby
 import json
-from math import log
+from math import isclose, log
 from pathlib import Path
 from statistics import mean, median
 import sys
@@ -134,6 +134,25 @@ def inference(commands, forecasts, observations, minimum):
           np.percentile(samples, [2.5, 97.5]))
 
 
+def published(order, observations, predictions, refusals):
+    report = json.loads(blob('8c1892d16f4', 'graph/edits/codex-ga3-10-clock.json'))
+    measured, assumed = [], []
+    counts = report['dispatch_refusals']
+    require(sum(counts.values()) == refusals['visits'] and all(count == refusals[key] for key, count in
+            counts.items()), 'visit refusal counts')
+    for key, row in zip(order, report['measured_delta'], strict=True):
+        pairs = observations[key]
+        require(key == row['case'] and len(pairs) == row['valid_pairs'] and row['accepted'] == (len(pairs) >= 4), key)
+        if not row['accepted']:
+            require(row['measured'] is None, key)
+            continue
+        rates = {arm: median(pair[arm] for pair in pairs) for arm in 'ST'}
+        require(all(isclose(rates[arm], row['measured'][arm]['ghz'], rel_tol=1e-12) for arm in 'ST'), key)
+        measured.append(100*(rates['T']/rates['S']-1))
+        assumed.append(predictions[key]['delta_pct']['Fp'])
+    print('median predicted vs measured clock change', median(assumed), median(measured))
+
+
 def audit(campaign='ghzpilot2'):
     folder = Path.home() / 'pt-data/codex-ga3-10' / campaign
     commands, predictions = verify()
@@ -170,6 +189,7 @@ def audit(campaign='ghzpilot2'):
                 excluded[key] = [] if gpu == 1 else observations[key]
     if start['mode'] != 'pilot':
         require(observations.keys() == predictions.keys(), 'incomplete campaign')
+        published(commands['order'], observations, predictions, refusals)
         print('refusals (overlap)', refusals, 'invalid blocks', 6*len(observations)-sum(map(len, observations.values())))
         for label, readings in [('D13 primary', observations), ('sensitivity, GPU 1 out', excluded)]:
             print(label, Counter(map(len, readings.values())))

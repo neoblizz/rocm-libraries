@@ -54,7 +54,7 @@ def precision(predictions, wins, floor):
                 precision_gate=passes, s94_ids=strong if passes else [])
 
 
-def compare(keys, labels, prices, pair, between, report):
+def compare(keys, labels, prices, pair, between, report, additional=()):
     observed = {key: labels[key][pair]['log_ratio'] for key in keys}
     resolved = {key for key in keys if labels[key][pair]['resolved']}
     wins = {key for key in resolved if observed[key] < 0}
@@ -68,7 +68,7 @@ def compare(keys, labels, prices, pair, between, report):
             and report['median_abs_pct'] == median(map(abs, changes))
             and report['p90_abs_pct'] == np.percentile(np.abs(changes), 90), pair)
     errors = {}
-    for name in ('zero', 'stock', 'traffic', 'serial_l2'):
+    for name in ('zero', 'stock', 'traffic', 'serial_l2', *additional):
         values = {key: prices[key]['contrasts'][pair]['log_ratio'][name] for key in keys}
         errors[name] = np.array([abs(values[key] - observed[key]) for key in keys])
         moved = {key for key, value in values.items() if value != 0}
