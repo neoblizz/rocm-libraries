@@ -110,3 +110,25 @@ count: the MX auto fixture under Equality declares `GridBased` at line 759.
   `914fe53fbc70441850de6691598e0efa2272fb8733c1d029e4c9c403d3129746` at this HEAD).
 - 13 OptGraph tests passed and 76 already-existing tests passed with masked
   devices: `python -m pytest -q -m 'not gpu' tensilelite/Tests/unit/test_{LibraryIO,SolutionStructsUtilities,split_gsu_naming,adaptive_gsu_codegen}.py`.
+
+## Wider CPU controls (`9bcf85fa511`, `77ff5041a0b`)
+
+- `tensilelite/OptGraph/enumerate.py:solution_fingerprints` visits each solution,
+  including non-exact libraries, without generating per-size candidates. Pass
+  its outputs to `tensilelite/OptGraph/equivalence.py:equivalence_groups` across
+  files. Unknown signatures and unbound code objects are not equivalences.
+- Independently extracted the original `tensilelite/SolutionStructs/Solution.py`
+  with `git archive bc8f6349532`, imported under the same package with
+  `importlib.util.spec_from_file_location`. For each of 62 solutions in the BBS,
+  MX and duplicate-label fixtures above, replayed GSU 0, 1 and 2 through that
+  original `Solution.assignDerivedParameters`, the current disabled path and
+  the opt-in trace. Each input was deep-copied with both assignment flags false
+  and `SolutionIndex=-1` so that printing did not throw for an indexed rejection.
+  All 186 states, stdout and returns matched exactly (126 valid, 60 invalid).
+  This is a behavioral comparison, not an assembly or device measurement.
+- 18 OptGraph CPU tests passed, including the real `OutputAmaxD` rejection
+  (`tensilelite/OptGraph/tests/test_oracle.py:test_amax_rejection_depends_on_problem_and_split`),
+  command output and unsupported-control cases. Track C's `python -m optgraph plan
+  --logic ... --output ... --json` at `8339d7a3cb0` emitted a native plan identical
+  by `cmp` to `python -m tensilelite.OptGraph ...` on the BBS fixture at `77ff5041a0b`.
+  This used an archive of the published CLI, not an integration merge or verifier.
