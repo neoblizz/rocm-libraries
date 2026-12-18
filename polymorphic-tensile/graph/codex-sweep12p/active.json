@@ -1,0 +1,180 @@
+{
+  "idle_pct": 20.630092582313893,
+  "mean_busy_pct": 37.26038498257144,
+  "observations": 135123,
+  "panels": {
+    "P01": {
+      "busy_sum": 162683,
+      "dispatch": "2026-12-18T07:23:35.189-08:00",
+      "end": "2026-12-18T07:24:55.827-08:00",
+      "lanes": 8,
+      "observations": 6304,
+      "score": "1caf7784db35",
+      "use_sha256": "7bd40ebd9ad4a42d43ef95d31727a23569d14a49f21183a059352c0a2ee2b7a7",
+      "zeros": 541
+    },
+    "P02": {
+      "busy_sum": 165181,
+      "dispatch": "2026-12-18T07:25:18.802-08:00",
+      "end": "2026-12-18T07:26:43.638-08:00",
+      "lanes": 8,
+      "observations": 6632,
+      "score": "764278dbf52a",
+      "use_sha256": "ccc94867926f9ec2fe125f78ee05d3ce420725445472221138a7aeacef4fb14e",
+      "zeros": 888
+    },
+    "P03": {
+      "busy_sum": 161773,
+      "dispatch": "2026-12-18T07:30:55.958-08:00",
+      "end": "2026-12-18T07:32:16.604-08:00",
+      "lanes": 8,
+      "observations": 6304,
+      "score": "6c0ccb357fcc",
+      "use_sha256": "202a71e9c760c101f51807b13cdf561d799f577e72723132c9af83577610b1b6",
+      "zeros": 669
+    },
+    "P04": {
+      "busy_sum": 246098,
+      "dispatch": "2026-12-18T07:37:11.856-08:00",
+      "end": "2026-12-18T07:38:52.898-08:00",
+      "lanes": 8,
+      "observations": 7896,
+      "score": "fa3dd94eaa68",
+      "use_sha256": "8a6966942eb9d23efda356715b066f39b52c6183f5cc7ceb395af9b0abac8409",
+      "zeros": 667
+    },
+    "P05": {
+      "busy_sum": 177056,
+      "dispatch": "2026-12-18T07:43:55.082-08:00",
+      "end": "2026-12-18T07:45:53.389-08:00",
+      "lanes": 8,
+      "observations": 9248,
+      "score": "de2f311dea46",
+      "use_sha256": "1f8962f4058b1757726eb54f58eefc5a0ebaf1b4f6955a3695094539709cc60a",
+      "zeros": 1796
+    },
+    "P06": {
+      "busy_sum": 227444,
+      "dispatch": "2026-12-18T07:46:23.186-08:00",
+      "end": "2026-12-18T07:48:26.289-08:00",
+      "lanes": 8,
+      "observations": 9624,
+      "score": "e4838b7f1adf",
+      "use_sha256": "1000fa1fea41118857860941a9ea018d8f31ae19740b50edfa045958323fd16e",
+      "zeros": 1115
+    },
+    "P07": {
+      "busy_sum": 214195,
+      "dispatch": "2026-12-18T07:54:04.230-08:00",
+      "end": "2026-12-18T07:57:02.562-08:00",
+      "lanes": 8,
+      "observations": 13936,
+      "score": "e25099f7766e",
+      "use_sha256": "8eed7769f5a4630bce4ff61ed0c8fa3d8bc3fb23507f3967da25562f1a8f9aff",
+      "zeros": 6578
+    },
+    "P08": {
+      "busy_sum": 247976,
+      "dispatch": "2026-12-18T07:57:32.331-08:00",
+      "end": "2026-12-18T08:00:17.359-08:00",
+      "lanes": 8,
+      "observations": 12904,
+      "score": "9e8f2d82b9a2",
+      "use_sha256": "fb905bf43ab5e9667da3a67688982856bd9f6c73edce914fc8a8a99f8352e28b",
+      "zeros": 4605
+    },
+    "P09": {
+      "busy_sum": 1233333,
+      "dispatch": "2026-12-18T08:08:05.975-08:00",
+      "end": "2026-12-18T08:12:26.250-08:00",
+      "lanes": 8,
+      "observations": 20312,
+      "score": "876da9d7ab23",
+      "use_sha256": "c1973eed87fe2e51d684aad9d35ae907ebb79482e25c02df4c23e7e8a9349860",
+      "zeros": 2055
+    },
+    "P10": {
+      "busy_sum": 1199965,
+      "dispatch": "2026-12-18T08:12:52.482-08:00",
+      "end": "2026-12-18T08:17:11.109-08:00",
+      "lanes": 8,
+      "observations": 20184,
+      "score": "6da37ab2d7fa",
+      "use_sha256": "d34fab228b5ea73353752dbce5503d952496be7732f321502876f4e2650a6899",
+      "zeros": 2195
+    },
+    "P11": {
+      "busy_sum": 867290,
+      "dispatch": "2026-12-18T08:25:18.452-08:00",
+      "end": "2026-12-18T08:28:11.851-08:00",
+      "lanes": 8,
+      "observations": 13528,
+      "score": "a7e5cd5f7173",
+      "use_sha256": "1d8ba193f17dd2c2237b43d16ce8faf02141a5909d0a95823c8598928400f6dc",
+      "zeros": 1364
+    },
+    "P12": {
+      "busy_sum": 60269,
+      "dispatch": "2026-12-18T08:29:01.506-08:00",
+      "end": "2026-12-18T08:30:18.458-08:00",
+      "lanes": 8,
+      "observations": 6016,
+      "score": "453afec542ac",
+      "use_sha256": "d8abc767a804fb19a82f3bff2d1cb12a46ec428c3347337edb1f5ee93ad846ab",
+      "zeros": 4487
+    },
+    "P13": {
+      "busy_sum": 44556,
+      "dispatch": "2026-12-18T08:31:17.871-08:00",
+      "end": "2026-12-18T08:31:32.209-08:00",
+      "lanes": 8,
+      "observations": 1120,
+      "score": "25b08fd4e164",
+      "use_sha256": "b0cb2ca137a9d2fba8676ffe3ad1332060661c9c0bda1121f4940eaeb1239f47",
+      "zeros": 452
+    },
+    "P14": {
+      "busy_sum": 24622,
+      "dispatch": "2026-12-18T08:32:24.907-08:00",
+      "end": "2026-12-18T08:32:36.780-08:00",
+      "lanes": 8,
+      "observations": 928,
+      "score": "4cdd5167d9f4",
+      "use_sha256": "a0fb6d8e0d8f2e4bc5ec9255029f57af7627c22979e90a88df70f02a8f034148",
+      "zeros": 427
+    },
+    "P15": {
+      "busy_sum": 1699,
+      "dispatch": "2026-12-18T08:44:16.640-08:00",
+      "end": "2026-12-18T08:44:18.788-08:00",
+      "lanes": 8,
+      "observations": 168,
+      "score": "3a434ab54d9e",
+      "use_sha256": "175e5395cf44bc75477fee124814b6ab4e212bd407c5bbef1d0894ce33ef301b",
+      "zeros": 32
+    },
+    "P16": {
+      "busy_sum": 595,
+      "dispatch": "2026-12-18T08:57:17.096-08:00",
+      "end": "2026-12-18T08:57:19.012-08:00",
+      "lanes": 1,
+      "observations": 19,
+      "score": "0a0c0c871fd6",
+      "use_sha256": "c4e51e533a173e6d54d75942205d41fc023ddc3fb0303a715ab406f738ad7acf",
+      "zeros": 5
+    }
+  },
+  "scope": "Assigned lanes only, dispatch through controller end; excludes gaps. Signs exclude P16.",
+  "signs": {
+    "always_slower_hits": 14941,
+    "batches": 15,
+    "calls": 324,
+    "firsts": 15457,
+    "losses": 257,
+    "passes": 15,
+    "resolved_gains": 136,
+    "strict_hits": 14705,
+    "unresolved": 46,
+    "wins": 21
+  }
+}

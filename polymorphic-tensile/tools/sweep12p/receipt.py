@@ -2,8 +2,10 @@
 """Usage: python3 -B tools/sweep12p/receipt.py P02 reveal 'Next batch' (from project root)."""
 
 import argparse
+from collections import Counter
 import json
 from datetime import datetime
+from math import isclose
 from hashlib import sha256
 from pathlib import Path
 import subprocess
@@ -22,6 +24,49 @@ def digest(file):
     return sha256(file.read_bytes()).hexdigest()[:12]
 
 
+def active(report):
+    from perfwave9.trace import stamp, workstation
+    panel = report['panel'].lower()
+    trace_file = OUT / f'{panel}-trace.json'
+    assert sha256(trace_file.read_bytes()).hexdigest() == report['source']['trace_sha256']
+    trace = read(trace_file)
+    window = report['windows']
+    assert window == trace['windows']
+    data = Path.home() / 'pt-data/codex-sweep12p'
+    source, = [file for file in data.glob(f'{panel}-timed[0-9]*/use.jsonl')
+               if sha256(file.read_bytes()).hexdigest() == window['use_sha256']]
+    start = stamp(read(source.parent / 'release.json')['started'])
+    end = stamp(trace['end']['ended'])
+    assert isclose(end - start, window['suite_s'])
+    values = [value for row in map(json.loads, source.read_bytes().splitlines())
+              if start <= stamp(row[0]) <= end for value in row[1:]]
+    assert isclose(sum(values) / len(values), window['mean_busy_pct'])
+    assert isclose(100 * values.count(0) / len(values), window['idle_pct'])
+    return dict(dispatch=window['dispatch'], end=workstation(end + window['offset_s']),
+                lanes=len(trace['start']['gpus']), observations=len(values), zeros=values.count(0),
+                busy_sum=sum(values), use_sha256=window['use_sha256'], score=digest(OUT / f'{panel}-score.json'))
+
+
+def summarize():
+    panels, signs = {}, Counter()
+    for file in sorted(OUT.glob('p*-score.json')):
+        report = read(file)
+        panel = report['panel']
+        panels[panel] = active(report)
+        if report['primary']['passed'] is None:
+            assert panel == 'P16' and report['overall']['resolved'] is None
+            continue
+        calls = report['overall']['methods']['P1']['signs']
+        signs.update({key: calls[key] for key in ('strict_hits', 'always_slower_hits', 'wins', 'losses',
+                                                   'unresolved', 'calls', 'resolved_gains')})
+        signs.update(firsts=report['bodies'], passes=int(report['primary']['passed']), batches=1)
+    total = sum(item['observations'] for item in panels.values())
+    return dict(scope='Assigned lanes only, dispatch through controller end; excludes gaps. Signs exclude P16.',
+                panels=panels, signs=signs, observations=total,
+                idle_pct=100 * sum(item['zeros'] for item in panels.values()) / total,
+                mean_busy_pct=sum(item['busy_sum'] for item in panels.values()) / total)
+
+
 def checkpoint(panel, step, queue):
     def file(suffix):
         return OUT / (panel.lower() + '-' + suffix + '.json')
@@ -32,10 +77,10 @@ def checkpoint(panel, step, queue):
     latest = published[-1]
     report = read(OUT / (latest.lower() + '-score.json'))
     window = report['windows']
-    start = window['first_batch_bracket'][0][11:19]
-    end = max(item['end'] for item in window['per_gpu'].values())[11:19]
+    samples = active(report)
+    start, end = (samples[key][11:23] for key in ('dispatch', 'end'))
     utilization = (f"{latest} {start}–{end} PST: idle {window['idle_pct']:.2f}%, "
-                   f"mean busy {window['mean_busy_pct']:.2f}% (active window, {window['samples']} samples).")
+                   f"mean busy {window['mean_busy_pct']:.2f}% ({samples['observations']} active lane samples).")
     from sweep12p.exposed import shares
     share = shares()
     low, high = [value[11:19] for value in share['pool_utc']]
@@ -94,8 +139,13 @@ def checkpoint(panel, step, queue):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('panel')
-    parser.add_argument('step', choices=['register', 'gate', 'freeze', 'seal', 'reveal'])
-    parser.add_argument('queue')
+    parser.add_argument('panel', help='panel or summary')
+    parser.add_argument('step', nargs='?', choices=['register', 'gate', 'freeze', 'seal', 'reveal'])
+    parser.add_argument('queue', nargs='?')
     args = parser.parse_args()
-    checkpoint(args.panel, args.step, args.queue)
+    if args.panel == 'summary':
+        print(json.dumps(summarize(), indent=2, sort_keys=True))
+    elif args.step and args.queue:
+        checkpoint(args.panel, args.step, args.queue)
+    else:
+        parser.error('expected summary or panel step queue')

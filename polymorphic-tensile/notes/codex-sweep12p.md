@@ -154,7 +154,7 @@ in batch then plan order, seed 12199, descriptive below 32. P03 onward.
 
 ## P02 reveal · 07:28:34 PST
 
-Score 764278dbf52a, 1200 first passes, 122 repeats. P1 − zero -0.33513 [-0.35787, -0.31511] (improved); F0 − zero -0.31633. Strict hits 1132, precision 7/32, recall 7/37. D19: {'status': 'not computed: F2+GA3 not in frozen release'}. 2 revealed batches, 2,400 fresh kernels; union 22,771 in 143/859 files. P02 07:25:18–07:26:43 PST: idle 13.39%, mean busy 24.91% (active window, 860 samples).
+Score 764278dbf52a, 1200 first passes, 122 repeats. P1 − zero -0.33513 [-0.35787, -0.31511] (improved); F0 − zero -0.31633. Strict hits 1132, precision 7/32, recall 7/37. D19: {'status': 'not computed: F2+GA3 not in frozen release'}. 2 revealed batches, 2,400 fresh kernels; union 22,771 in 143/859 files. P02 07:25:18.802–07:26:43.638 PST: idle 13.39%, mean busy 24.91% (6632 active lane samples).
 Next: P03 admission; P04 queued for D18 draw.
 
 ## P03 gate · 07:28:34 PST
@@ -194,7 +194,7 @@ Next: P04 live gate queued; P05 takes new X4e/p bindings first. F1 acknowledged.
 
 ## P03 reveal · 07:33:11 PST
 
-Score 6c0ccb357fcc, 1200 first passes, 123 repeats. P1 − zero -0.40338 [-0.43141, -0.37306] (improved); F0 − zero -0.38342. Strict hits 1178, precision 1/14, recall 1/4. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.10199169755545227, 'interval95': [-0.14449303412282835, -0.03346166180564754]}, 'n': 25, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 3 revealed batches, 3,600 fresh kernels; union 23,971 in 143/859 files. P03 07:30:55–07:32:16 PST: idle 10.61%, mean busy 25.66% (active window, 820 samples).
+Score 6c0ccb357fcc, 1200 first passes, 123 repeats. P1 − zero -0.40338 [-0.43141, -0.37306] (improved); F0 − zero -0.38342. Strict hits 1178, precision 1/14, recall 1/4. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.10199169755545227, 'interval95': [-0.14449303412282835, -0.03346166180564754]}, 'n': 25, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 3 revealed batches, 3,600 fresh kernels; union 23,971 in 143/859 files. P03 07:30:55.958–07:32:16.604 PST: idle 10.61%, mean busy 25.66% (6304 active lane samples).
 Next: P04 gate then freeze; P05 D18 draw with cov12 Equality.
 
 ## P04 gate · 07:33:48 PST
@@ -246,7 +246,7 @@ Next: P05 mixed gate, then P06 blind; P07 preview pending.
 
 ## P04 reveal · 07:39:38 PST
 
-Score fa3dd94eaa68, 2050 first passes, 205 repeats. P1 − zero -0.38051 [-0.39950, -0.36195] (improved); F0 − zero -0.36007. Strict hits 2027, precision 0/16, recall 0/2. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.09383894602834997, 'interval95': [-0.12495333653644153, -0.04387062541858731]}, 'n': 41, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 4 revealed batches, 5,650 fresh kernels; union 26,021 in 143/859 files. P04 07:37:11–07:38:52 PST: idle 8.45%, mean busy 31.17% (active window, 1022 samples).
+Score fa3dd94eaa68, 2050 first passes, 205 repeats. P1 − zero -0.38051 [-0.39950, -0.36195] (improved); F0 − zero -0.36007. Strict hits 2027, precision 0/16, recall 0/2. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.09383894602834997, 'interval95': [-0.12495333653644153, -0.04387062541858731]}, 'n': 41, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 4 revealed batches, 5,650 fresh kernels; union 26,021 in 143/859 files. P04 07:37:11.856–07:38:52.898 PST: idle 8.45%, mean busy 31.17% (7896 active lane samples).
 Next: P05 mixed forecast next; P06 blind queued.
 
 ## P05 gate · 07:40:33 PST
@@ -318,7 +318,7 @@ Next: P06 timed, P07 blind queued next. F1 staged.
 
 ## P05 reveal · 07:46:22 PST
 
-Score de2f311dea46, 1412 first passes, 144 repeats. P1 − zero -0.34814 [-0.36871, -0.32682] (improved); F0 − zero -0.33443. Strict hits 1369, precision 2/20, recall 2/15. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.09463450995504327, 'interval95': [-0.1399206158384033, -0.00408711060836435]}, 'n': 25, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 5 revealed batches, 7,062 fresh kernels; union 27,433 in 149/859 files. P05 07:43:55–07:45:53 PST: idle 19.42%, mean busy 19.15% (active window, 1191 samples).
+Score de2f311dea46, 1412 first passes, 144 repeats. P1 − zero -0.34814 [-0.36871, -0.32682] (improved); F0 − zero -0.33443. Strict hits 1369, precision 2/20, recall 2/15. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.09463450995504327, 'interval95': [-0.1399206158384033, -0.00408711060836435]}, 'n': 25, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 5 revealed batches, 7,062 fresh kernels; union 27,433 in 149/859 files. P05 07:43:55.082–07:45:53.389 PST: idle 19.42%, mean busy 19.15% (9248 active lane samples).
 Next: P06 timed, P07 blind queued; F1 pilot at next gap.
 
 ## P08 register · 07:47:41 PST
@@ -333,7 +333,7 @@ Next: F1 pilot then P07 blind and P08 blind.
 
 ## P06 reveal · 07:48:58 PST
 
-Score e4838b7f1adf, 2050 first passes, 207 repeats. P1 − zero -0.37438 [-0.39501, -0.35795] (improved); F0 − zero -0.35993. Strict hits 2021, precision 0/21, recall 0/3. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.07954694242309292, 'interval95': [-0.12041898354619864, 0.04283386758596418]}, 'n': 14, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 6 revealed batches, 9,112 fresh kernels; union 29,483 in 149/859 files. P06 07:46:23–07:48:26 PST: idle 11.59%, mean busy 23.63% (active window, 1238 samples).
+Score e4838b7f1adf, 2050 first passes, 207 repeats. P1 − zero -0.37438 [-0.39501, -0.35795] (improved); F0 − zero -0.35993. Strict hits 2021, precision 0/21, recall 0/3. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.07954694242309292, 'interval95': [-0.12041898354619864, 0.04283386758596418]}, 'n': 14, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 6 revealed batches, 9,112 fresh kernels; union 29,483 in 149/859 files. P06 07:46:23.186–07:48:26.289 PST: idle 11.59%, mean busy 23.63% (9624 active lane samples).
 Next: P07 blind and P08 blind; F1 preemptible filler.
 
 ## P07 gate · 07:51:01 PST
@@ -386,7 +386,7 @@ Next: P08 timing. P09 and P10 X1-F live gates next, F1 queued.
 
 ## P07 reveal · 07:58:02 PST
 
-Score e25099f7766e, 1304 first passes, 133 repeats. P1 − zero -0.34896 [-0.37136, -0.32258] (improved); F0 − zero -0.31577. Strict hits 1248, precision 1/39, recall 1/16. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.08993351688440261, 'interval95': [-0.14066529675653688, -0.04417946047225621]}, 'n': 13, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 7 revealed batches, 10,416 fresh kernels; union 30,787 in 150/859 files. P07 07:54:04–07:57:02 PST: idle 47.20%, mean busy 15.37% (active window, 1775 samples).
+Score e25099f7766e, 1304 first passes, 133 repeats. P1 − zero -0.34896 [-0.37136, -0.32258] (improved); F0 − zero -0.31577. Strict hits 1248, precision 1/39, recall 1/16. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.08993351688440261, 'interval95': [-0.14066529675653688, -0.04417946047225621]}, 'n': 13, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 7 revealed batches, 10,416 fresh kernels; union 30,787 in 150/859 files. P07 07:54:04.230–07:57:02.562 PST: idle 47.20%, mean busy 15.37% (13936 active lane samples).
 Next: P08 timing. P09 and P10 X1-F live gates next; F1 staged.
 
 ## 07:55 SLA and R66 ACK · first exposed receipts
@@ -416,7 +416,7 @@ Next: R66 ACK. F1 yields to P09/P10 gates; then C9 freezes.
 
 ## P08 reveal · 08:00:50 PST
 
-Score 9e8f2d82b9a2, 1683 first passes, 171 repeats. P1 − zero -0.36441 [-0.38557, -0.34204] (improved); F0 − zero -0.33848. Strict hits 1654, precision 0/23, recall 0/3. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.07490172411327976, 'interval95': [-0.12594247834308084, -0.01051408980537405]}, 'n': 28, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 8 revealed batches, 12,099 fresh kernels; union 32,470 in 150/859 files. P08 07:57:32–08:00:17 PST: idle 35.69%, mean busy 19.22% (active window, 1648 samples). 15:22:39–15:59:24 pool UTC: timing 43.75%, F1 1.08% wall.
+Score 9e8f2d82b9a2, 1683 first passes, 171 repeats. P1 − zero -0.36441 [-0.38557, -0.34204] (improved); F0 − zero -0.33848. Strict hits 1654, precision 0/23, recall 0/3. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.07490172411327976, 'interval95': [-0.12594247834308084, -0.01051408980537405]}, 'n': 28, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 8 revealed batches, 12,099 fresh kernels; union 32,470 in 150/859 files. P08 07:57:32.331–08:00:17.359 PST: idle 35.69%, mean busy 19.22% (12904 active lane samples). 15:22:39–15:59:24 pool UTC: timing 43.75%, F1 1.08% wall.
 Next: P09/P10 C9 gate and freeze, F1 during D13.
 
 ## P09 gate · 08:02:00 PST
@@ -496,7 +496,7 @@ Next: P10 frozen behind P09, P11–14 registered under D18.
 
 ## P09 reveal · 08:13:09 PST
 
-Score 876da9d7ab23, 1024 first passes, 103 repeats. P1 − zero -0.09377 [-0.11218, -0.07351] (improved); F0 − zero -0.08200. Strict hits 931, precision 0/19, recall 0/6. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.0571039672406128, 'interval95': [-0.07873760892103983, -0.032816444064658945]}, 'n': 176, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 9 revealed batches, 13,123 fresh kernels; union 33,494 in 150/859 files. P09 08:08:05–08:12:26 PST: idle 10.12%, mean busy 60.72% (active window, 2573 samples). 15:22:39–16:11:32 pool UTC: timing 41.91%, F1 0.81% wall.
+Score 876da9d7ab23, 1024 first passes, 103 repeats. P1 − zero -0.09377 [-0.11218, -0.07351] (improved); F0 − zero -0.08200. Strict hits 931, precision 0/19, recall 0/6. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.0571039672406128, 'interval95': [-0.07873760892103983, -0.032816444064658945]}, 'n': 176, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 9 revealed batches, 13,123 fresh kernels; union 33,494 in 150/859 files. P09 08:08:05.975–08:12:26.250 PST: idle 10.12%, mean busy 60.72% (20312 active lane samples). 15:22:39–16:11:32 pool UTC: timing 41.91%, F1 0.81% wall.
 Next: P10 next; P11–14 gate queue. Fresh supply exhausted.
 
 ## P10 seal · 08:17:19 PST
@@ -506,7 +506,7 @@ Next: P11–P14 live gates queued, no filler.
 
 ## P10 reveal · 08:17:48 PST
 
-Score 6da37ab2d7fa, 1024 first passes, 104 repeats. P1 − zero -0.04580 [-0.06207, -0.03369] (improved); F0 − zero -0.04162. Strict hits 905, precision 0/30, recall 0/1. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.04094435485502884, 'interval95': [-0.058352630393728636, -0.029834172139616248]}, 'n': 243, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 10 revealed batches, 14,147 fresh kernels; union 34,518 in 150/859 files. P10 08:12:52–08:17:11 PST: idle 10.87%, mean busy 59.45% (active window, 2556 samples). 15:22:39–16:16:18 pool UTC: timing 46.35%, F1 0.74% wall.
+Score 6da37ab2d7fa, 1024 first passes, 104 repeats. P1 − zero -0.04580 [-0.06207, -0.03369] (improved); F0 − zero -0.04162. Strict hits 905, precision 0/30, recall 0/1. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.04094435485502884, 'interval95': [-0.058352630393728636, -0.029834172139616248]}, 'n': 243, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 10 revealed batches, 14,147 fresh kernels; union 34,518 in 150/859 files. P10 08:12:52.482–08:17:11.109 PST: idle 10.87%, mean busy 59.45% (20184 active lane samples). 15:22:39–16:16:18 pool UTC: timing 46.35%, F1 0.74% wall.
 Next: P11–P14 live gates queued; X1-F then X3f residuals.
 
 ## P11 gate · 08:19:11 PST
@@ -556,7 +556,7 @@ Next: Canonical hash first; P11–14 in order.
 
 ## P11 reveal · 08:28:39 PST
 
-Score a7e5cd5f7173, 755 first passes, 78 repeats. P1 − zero -0.01859 [-0.02765, -0.00952] (improved); F0 − zero -0.01478. Strict hits 625, precision 0/18, recall 0/1. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.03572011494751925, 'interval95': [-0.052097256736548664, -0.027972605685950207]}, 'n': 214, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 11 revealed batches, 14,902 fresh kernels; union 35,273 in 150/859 files. P11 08:25:18–08:28:11 PST: idle 10.08%, mean busy 64.11% (active window, 1724 samples). 15:22:39–16:27:17 pool UTC: timing 43.05%, F1 0.61% wall.
+Score a7e5cd5f7173, 755 first passes, 78 repeats. P1 − zero -0.01859 [-0.02765, -0.00952] (improved); F0 − zero -0.01478. Strict hits 625, precision 0/18, recall 0/1. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.03572011494751925, 'interval95': [-0.052097256736548664, -0.027972605685950207]}, 'n': 214, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 11 revealed batches, 14,902 fresh kernels; union 35,273 in 150/859 files. P11 08:25:18.452–08:28:11.851 PST: idle 10.08%, mean busy 64.11% (13528 active lane samples). 15:22:39–16:27:17 pool UTC: timing 43.05%, F1 0.61% wall.
 Next: Drain P11–14 and check cov12/cov12b for new frozen bindings.
 
 ## P01–P14 checkpoint · 08:34 PST · R77–94 ACK
@@ -589,7 +589,7 @@ Next: Canonical hash first; P11–14 in order.
 
 ## P12 reveal · 08:30:50 PST
 
-Score 453afec542ac, 298 first passes, 31 repeats. P1 − zero -0.33277 [-0.40148, -0.26463] (improved); F0 − zero -0.26274. Strict hits 273, precision 0/24, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 12 revealed batches, 15,200 fresh kernels; union 35,571 in 150/859 files. P12 08:29:01–08:30:18 PST: idle 74.58%, mean busy 10.02% (active window, 782 samples). 15:22:39–16:29:25 pool UTC: timing 43.69%, F1 0.59% wall.
+Score 453afec542ac, 298 first passes, 31 repeats. P1 − zero -0.33277 [-0.40148, -0.26463] (improved); F0 − zero -0.26274. Strict hits 273, precision 0/24, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 12 revealed batches, 15,200 fresh kernels; union 35,571 in 150/859 files. P12 08:29:01.506–08:30:18.458 PST: idle 74.58%, mean busy 10.02% (6016 active lane samples). 15:22:39–16:29:25 pool UTC: timing 43.69%, F1 0.59% wall.
 Next: Drain P11–14 and check cov12/cov12b for new frozen bindings.
 
 ## P13 seal · 08:31:38 PST
@@ -599,7 +599,7 @@ Next: Canonical hash first; P11–14 in order.
 
 ## P13 reveal · 08:31:56 PST
 
-Score 25b08fd4e164, 160 first passes, 16 repeats. P1 − zero -0.17920 [-0.20942, -0.13986] (improved); F0 − zero -0.05173. Strict hits 132, precision 0/28, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 13 revealed batches, 15,360 fresh kernels; union 35,731 in 150/859 files. P13 08:31:17–08:31:32 PST: idle 40.36%, mean busy 39.78% (active window, 170 samples). 15:22:39–16:30:38 pool UTC: timing 43.35%, F1 0.58% wall.
+Score 25b08fd4e164, 160 first passes, 16 repeats. P1 − zero -0.17920 [-0.20942, -0.13986] (improved); F0 − zero -0.05173. Strict hits 132, precision 0/28, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 13 revealed batches, 15,360 fresh kernels; union 35,731 in 150/859 files. P13 08:31:17.871–08:31:32.209 PST: idle 40.36%, mean busy 39.78% (1120 active lane samples). 15:22:39–16:30:38 pool UTC: timing 43.35%, F1 0.58% wall.
 Next: Drain P11–14 and check cov12/cov12b for new frozen bindings.
 
 ## P14 seal · 08:32:44 PST
@@ -609,7 +609,7 @@ Next: Canonical hash first; P11–14 in order.
 
 ## P14 reveal · 08:33:02 PST
 
-Score 4cdd5167d9f4, 81 first passes, 9 repeats. P1 − zero -0.23070 [-0.46956, -0.18727] (improved); F0 − zero -0.09563. Strict hits 74, precision 0/7, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 14 revealed batches, 15,441 fresh kernels; union 35,812 in 150/859 files. P14 08:32:24–08:32:36 PST: idle 46.01%, mean busy 26.53% (active window, 144 samples). 15:22:39–16:31:43 pool UTC: timing 43.05%, F1 0.57% wall.
+Score 4cdd5167d9f4, 81 first passes, 9 repeats. P1 − zero -0.23070 [-0.46956, -0.18727] (improved); F0 − zero -0.09563. Strict hits 74, precision 0/7, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 14 revealed batches, 15,441 fresh kernels; union 35,812 in 150/859 files. P14 08:32:24.907–08:32:36.780 PST: idle 46.01%, mean busy 26.53% (928 active lane samples). 15:22:39–16:31:43 pool UTC: timing 43.05%, F1 0.57% wall.
 Next: Drain P11–14 and check cov12/cov12b for new frozen bindings.
 
 ## Post-merge verification · 2026-12-18T08:39:32-08:00 · R95–97 ACK
@@ -657,7 +657,7 @@ Next: P15 timing committed; C20 score and coverage next.
 
 ## P15 reveal · 08:44:50 PST
 
-Score 3a434ab54d9e, 16 first passes, 2 repeats. P1 − zero -0.08543 [-0.23775, -0.02479] (improved); F0 − zero -0.08543. Strict hits 13, precision 0/3, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 15 revealed batches, 15,457 fresh kernels; union 35,828 in 154/859 files. P15 08:44:16–08:44:18 PST: idle 19.05%, mean busy 10.11% (active window, 48 samples). 15:22:39–16:43:26 pool UTC: timing 36.91%, F1 0.49% wall.
+Score 3a434ab54d9e, 16 first passes, 2 repeats. P1 − zero -0.08543 [-0.23775, -0.02479] (improved); F0 − zero -0.08543. Strict hits 13, precision 0/3, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 15 revealed batches, 15,457 fresh kernels; union 35,828 in 154/859 files. P15 08:44:16.640–08:44:18.788 PST: idle 19.05%, mean busy 10.11% (168 active lane samples). 15:22:39–16:43:26 pool UTC: timing 36.91%, F1 0.49% wall.
 Next: P16 conditional on new supply; no filler. D19 at 15:00 PST.
 
 ## 08:42 steering and R95–110 ACK · 2026-12-18T08:48:13-08:00
@@ -718,5 +718,33 @@ Next: Commit singleton label hash before disclosure.
 
 ## P16 reveal · 08:58:29 PST
 
-Score 0a0c0c871fd6, 1 first pass, 1 repeat. P1 = F0; difference vs zero -0.08768 (descriptive point only). Sign, independent floor, rank, interval and pass unavailable. 16 revealed batches, 15,458 fresh kernels; union 35,829 in 155/859 files. P16 08:57:17–08:57:18 PST: idle 26.32%, mean busy 31.32% (active window, 47 samples). 15:22:39–16:56:25 pool UTC: timing 31.90%, F1 0.42% wall.
+Score 0a0c0c871fd6, 1 first pass, 1 repeat. P1 = F0; difference vs zero -0.08768 (descriptive point only). Sign, independent floor, rank, interval and pass unavailable. 16 revealed batches, 15,458 fresh kernels; union 35,829 in 155/859 files. P16 08:57:17.096–08:57:19.012 PST: idle 26.32%, mean busy 31.32% (19 active lane samples). 15:22:39–16:56:25 pool UTC: timing 31.90%, F1 0.42% wall.
 Next: P17 only on new frozen supply. No filler. D19 at 15:00 PST.
+
+## Pool audit through P16 · R120–125 ACK
+
+**Measured.** `graph/codex-sweep12p/active.json:signs` (P01–15 only):
+15/15 batch magnitude passes, but 14,705 strict hits vs 14,941 for
+always slower. Only 21 wins in 324 gain calls (257 losses, 46 unresolved),
+21/136 resolved gains recovered. Magnitude success is not a deployment
+rule. P16 contributes one first pass to coverage, no sign denominator or
+pass. Its label was committed before disclosure. The first full inventory
+attempt raised on summing a missing resolution; `tools/eval12/coverage.py:resolution_count`
+now requires exactly one P16 null with repeat and returns null. No replay
+of measurement, price change or replacement of the score. Masked replay:
+60 tests in `tools/sweep12p` and `tools/eval12`, coverage 9c8928fc030c,
+score 0a0c0c871fd6, `orchestration/bin/ptgate smoke` 47 suites / 1,702
+passed, zero failed (139 s).
+
+**Correction.** Earlier receipts mislabeled full sensor tick counts as
+active, and supplied batch rather than controller boundaries. Updated in
+place from `tools/cover11/cpu.sh python3 -B tools/sweep12p/receipt.py summary`
+(`tools/sweep12p/receipt.py:active,summarize`): hash-check `use.jsonl`,
+take dispatch through controller end inclusive, count one observation per
+assigned lane per tick as in `tools/perfwave9/trace.py:windows`. P16: 19
+active of 47 total ticks on lane 0, five zeros. The independent ptq lock
+summary reports 100% idle with two missed samples on this short run.
+No percentages, labels or scores changed. P01–16 combined on 135,123
+active lane observations: idle 20.63%, mean busy 37.26%. Neither target
+met even before gaps; no estimate for unobserved intervals. Elapsed
+controller shares are separate, not GPU utilization. No generic filler.
