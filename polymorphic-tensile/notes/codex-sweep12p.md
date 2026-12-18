@@ -373,3 +373,8 @@ timing. `tools/sweep12p/gap.sh Pnn` yields exposed F1 to the named freeze;
 
 D18 plan ebd43547b089, seed 12109, 1024 in 79 files. Screen d374b89eb74b: 1024 components, no collisions. Remaining component upper bounds: x1 3853 (d27), x1f 2987 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 781 (d27), x3s 0 (d27), x4m 0 (d27), x4p 1 (census), x4t 0 (census).
 Next: R62–63 ACK. P08 timing next; P09 C9 live gate; P10 X1-F.
+
+## P10 register · 07:57:33 PST
+
+D18 plan e1eb14409a9f, seed 12110, 1024 in 79 files. Screen 69914d899ee0: 1024 components, no collisions. Remaining component upper bounds: x1 3853 (d27), x1f 1963 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 781 (d27), x3s 0 (d27), x4m 0 (d27), x4p 1 (census), x4t 0 (census).
+Next: 07:55 SLA ACK. P09 already locked across both C9 shards; F1 queued at P08 exit. P09 then P10 live gates.
