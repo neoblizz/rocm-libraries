@@ -378,3 +378,8 @@ Next: R62–63 ACK. P08 timing next; P09 C9 live gate; P10 X1-F.
 
 D18 plan e1eb14409a9f, seed 12110, 1024 in 79 files. Screen 69914d899ee0: 1024 components, no collisions. Remaining component upper bounds: x1 3853 (d27), x1f 1963 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 781 (d27), x3s 0 (d27), x4m 0 (d27), x4p 1 (census), x4t 0 (census).
 Next: 07:55 SLA ACK. P09 already locked across both C9 shards; F1 queued at P08 exit. P09 then P10 live gates.
+
+## P07 seal · 07:57:40 PST
+
+Timing d9ffc0b7c2dd, canonical label SHA-256 3557525a838edebda552dee5a962a494ca21e22bb5c7e5a08f34f83525d11ede. No disclosure.
+Next: P08 timing. P09 and P10 X1-F live gates next, F1 queued.
