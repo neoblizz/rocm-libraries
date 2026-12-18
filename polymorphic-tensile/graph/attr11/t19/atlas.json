@@ -1,0 +1,2185 @@
+{
+  "counts": {
+    "bodies": 4716,
+    "both_bytes": 4436,
+    "clock_S": 997,
+    "clock_T": 1273,
+    "clock_pair": 994,
+    "clock_six": 900,
+    "profile": 4714,
+    "profile_six": 4609,
+    "read_bytes": 4565,
+    "requests": 4565,
+    "resolved": 4582,
+    "split": 994,
+    "wins": 29,
+    "with_width_passes": 4716,
+    "write_bytes": 4567
+  },
+  "forecast": "c77c1ba486d73ac635ae37bcb220202256644a0ead43af5bd304fccae7c7e306",
+  "lines": "1-based in aligned traffic, clocks and mechanisms JSONL",
+  "schema": "attr11/t19/atlas/1",
+  "scope": "Revealed only. Non-overlap with T1 checked by body and ID.",
+  "sign_counts": {
+    "GA2/add": {
+      "loss": {
+        "better_service": 1293,
+        "ea_pairs": 1887,
+        "faster_main": 506,
+        "fewer_requests": 10,
+        "less_work": 281,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 1947,
+        "post_saved": 0,
+        "profile": 1945,
+        "profile_gains": 58,
+        "same_sign": 1887
+      },
+      "unresolved": {
+        "better_service": 73,
+        "ea_pairs": 84,
+        "faster_main": 79,
+        "fewer_requests": 1,
+        "less_work": 25,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 98,
+        "post_saved": 0,
+        "profile": 98,
+        "profile_gains": 25,
+        "same_sign": 75
+      },
+      "win": {
+        "better_service": 5,
+        "both_better": 2,
+        "confirmed_better_duty": 4,
+        "confirmed_faster_clock": 0,
+        "confirmed_less_ea": 0,
+        "confirmed_r": 7,
+        "confirmed_split": 5,
+        "discordant": 4,
+        "ea_pairs": 11,
+        "faster_main": 11,
+        "fewer_requests": 0,
+        "less_work": 9,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 11,
+        "needs_post": 0,
+        "no_profile": 0,
+        "post_saved": 0,
+        "profile": 11,
+        "profile_gains": 7,
+        "same_sign": 7,
+        "service_only": 1,
+        "work_only": 4
+      }
+    },
+    "GA3/add": {
+      "loss": {
+        "better_service": 1502,
+        "ea_pairs": 2113,
+        "faster_main": 6,
+        "fewer_requests": 4,
+        "less_work": 4,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 2149,
+        "post_saved": 0,
+        "profile": 2149,
+        "profile_gains": 6,
+        "same_sign": 2143
+      },
+      "unresolved": {
+        "better_service": 15,
+        "ea_pairs": 26,
+        "faster_main": 1,
+        "fewer_requests": 1,
+        "less_work": 3,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 30,
+        "post_saved": 0,
+        "profile": 30,
+        "profile_gains": 1,
+        "same_sign": 23
+      },
+      "win": {
+        "better_service": 2,
+        "both_better": 0,
+        "confirmed_better_duty": 0,
+        "confirmed_faster_clock": 0,
+        "confirmed_less_ea": 0,
+        "confirmed_r": 1,
+        "confirmed_split": 0,
+        "discordant": 1,
+        "ea_pairs": 2,
+        "faster_main": 1,
+        "fewer_requests": 0,
+        "less_work": 0,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 2,
+        "needs_post": 0,
+        "no_profile": 0,
+        "post_saved": 0,
+        "profile": 2,
+        "profile_gains": 1,
+        "same_sign": 1,
+        "service_only": 1,
+        "work_only": 0
+      }
+    },
+    "GA3/remove": {
+      "loss": {
+        "better_service": 0,
+        "ea_pairs": 422,
+        "faster_main": 0,
+        "fewer_requests": 59,
+        "less_work": 455,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 457,
+        "post_saved": 0,
+        "profile": 457,
+        "profile_gains": 0,
+        "same_sign": 457
+      },
+      "unresolved": {
+        "better_service": 0,
+        "ea_pairs": 6,
+        "faster_main": 3,
+        "fewer_requests": 3,
+        "less_work": 6,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 6,
+        "post_saved": 0,
+        "profile": 6,
+        "profile_gains": 3,
+        "same_sign": 1
+      },
+      "win": {
+        "better_service": 0,
+        "both_better": 0,
+        "confirmed_better_duty": 0,
+        "confirmed_faster_clock": 0,
+        "confirmed_less_ea": 7,
+        "confirmed_r": 13,
+        "confirmed_split": 0,
+        "discordant": 1,
+        "ea_pairs": 14,
+        "faster_main": 15,
+        "fewer_requests": 7,
+        "less_work": 16,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 16,
+        "needs_post": 0,
+        "no_profile": 0,
+        "post_saved": 0,
+        "profile": 16,
+        "profile_gains": 15,
+        "same_sign": 15,
+        "service_only": 0,
+        "work_only": 15
+      }
+    }
+  },
+  "strata": {
+    "L11G": {
+      "cells": {
+        "GA3/add": {
+          "clocks": {
+            "F0": {
+              "S": 1.894002011468,
+              "T": 1.857129206192,
+              "change": -0.019660198917,
+              "change_error": 0.061188119087,
+              "level_error": 0.316998004105,
+              "rho_change": 0.257032839744
+            },
+            "Fp-reuse": {
+              "S": 1.362112606751,
+              "T": 1.298723914639,
+              "change": -0.053362282197,
+              "change_error": 0.088396251477,
+              "level_error": 0.043556287629,
+              "rho_change": 0.345717234262
+            },
+            "Fp8": {
+              "S": 1.087839702785,
+              "T": 1.028489696486,
+              "change": -0.07702016582,
+              "change_error": 0.095309638085,
+              "level_error": 0.255001658091,
+              "rho_change": 0.254901960784
+            },
+            "nominal": {
+              "S": 2.1,
+              "T": 2.1,
+              "change": 0.0,
+              "change_error": 0.033929758149,
+              "level_error": 0.423507302179,
+              "rho_change": null
+            }
+          },
+          "counts": {
+            "bodies": 373,
+            "both_bytes": 347,
+            "clock_S": 18,
+            "clock_T": 43,
+            "clock_pair": 18,
+            "clock_six": 16,
+            "profile": 373,
+            "profile_six": 364,
+            "read_bytes": 360,
+            "requests": 360,
+            "resolved": 373,
+            "split": 18,
+            "wins": 0,
+            "with_width_passes": 373,
+            "write_bytes": 360
+          },
+          "ea": {
+            "median": 23.761620143546,
+            "n": 360,
+            "negative": 1,
+            "positive": 359,
+            "rho": {
+              "F0": -0.342714321355,
+              "F2+GA3": 0.622789527697,
+              "Fp": -0.342714321355,
+              "Fp-reuse": -0.381615084479,
+              "Fp8": -0.355099962191
+            }
+          },
+          "lines": {
+            "all": 1,
+            "fp8/bf8/bf16": 3
+          },
+          "measured_ghz": {
+            "S": 1.359960552919,
+            "T": 1.42437099112,
+            "change": 0.033929758149
+          },
+          "median_abs_log_error": {
+            "F0": 0.264796211655,
+            "F2+GA3": 0.20154469341,
+            "Fp": 0.264796211655,
+            "Fp-reuse": 0.201161495285,
+            "Fp8": 0.159529984518
+          },
+          "median_observed_log": 0.604638864556,
+          "pressure_active": 373,
+          "profile_mean": {
+            "full": 0.540413341022,
+            "main": 0.540413341022,
+            "post": 0.0,
+            "service": -0.066682862647,
+            "work": 0.607096203669
+          },
+          "rho_input_main": {
+            "S": 0.256645295097,
+            "T": -0.043560685772,
+            "change": -0.268413358758
+          },
+          "signs": {
+            "loss": {
+              "counts": {
+                "better_service": 272,
+                "ea_pairs": 360,
+                "faster_main": 1,
+                "fewer_requests": 1,
+                "less_work": 0,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 373,
+                "post_saved": 0,
+                "profile": 373,
+                "profile_gains": 1,
+                "same_sign": 372
+              },
+              "ea_median": 23.761620143546,
+              "median": {
+                "full": 0.501042626072,
+                "main": 0.501042626072,
+                "post": 0.0,
+                "service": -0.047484000657,
+                "work": 0.537440075807
+              }
+            },
+            "unresolved": {
+              "counts": {
+                "better_service": 0,
+                "ea_pairs": 0,
+                "faster_main": 0,
+                "fewer_requests": 0,
+                "less_work": 0,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 0,
+                "post_saved": 0,
+                "profile": 0,
+                "profile_gains": 0,
+                "same_sign": 0
+              },
+              "ea_median": null,
+              "median": {
+                "full": null,
+                "main": null,
+                "post": null,
+                "service": null,
+                "work": null
+              }
+            },
+            "win": {
+              "counts": {
+                "better_service": 0,
+                "both_better": 0,
+                "confirmed_better_duty": 0,
+                "confirmed_faster_clock": 0,
+                "confirmed_less_ea": 0,
+                "confirmed_r": 0,
+                "confirmed_split": 0,
+                "discordant": 0,
+                "ea_pairs": 0,
+                "faster_main": 0,
+                "fewer_requests": 0,
+                "less_work": 0,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 0,
+                "needs_post": 0,
+                "no_profile": 0,
+                "post_saved": 0,
+                "profile": 0,
+                "profile_gains": 0,
+                "same_sign": 0,
+                "service_only": 0,
+                "work_only": 0
+              },
+              "ea_median": null,
+              "median": {
+                "full": null,
+                "main": null,
+                "post": null,
+                "service": null,
+                "work": null
+              }
+            }
+          },
+          "winners": {}
+        },
+        "GA3/remove": {
+          "clocks": {
+            "F0": {
+              "S": null,
+              "T": null,
+              "change": null,
+              "change_error": null,
+              "level_error": null,
+              "rho_change": null
+            },
+            "Fp-reuse": {
+              "S": null,
+              "T": null,
+              "change": null,
+              "change_error": null,
+              "level_error": null,
+              "rho_change": null
+            },
+            "Fp8": {
+              "S": null,
+              "T": null,
+              "change": null,
+              "change_error": null,
+              "level_error": null,
+              "rho_change": null
+            },
+            "nominal": {
+              "S": null,
+              "T": null,
+              "change": null,
+              "change_error": null,
+              "level_error": null,
+              "rho_change": null
+            }
+          },
+          "counts": {
+            "bodies": 32,
+            "both_bytes": 30,
+            "clock_S": 0,
+            "clock_T": 9,
+            "clock_pair": 0,
+            "clock_six": 0,
+            "profile": 32,
+            "profile_six": 32,
+            "read_bytes": 31,
+            "requests": 31,
+            "resolved": 30,
+            "split": 0,
+            "wins": 5,
+            "with_width_passes": 32,
+            "write_bytes": 31
+          },
+          "ea": {
+            "median": 11.005354601712,
+            "n": 31,
+            "negative": 0,
+            "positive": 31,
+            "rho": {
+              "F0": -0.096370967742,
+              "F2+GA3": -0.096370967742,
+              "Fp": -0.096370967742,
+              "Fp-reuse": -0.1875,
+              "Fp8": -0.146370967742
+            }
+          },
+          "lines": {
+            "all": 2,
+            "fp8/bf8/bf16": 4
+          },
+          "measured_ghz": {
+            "S": null,
+            "T": null,
+            "change": null
+          },
+          "median_abs_log_error": {
+            "F0": 0.242938896675,
+            "F2+GA3": 0.324952507154,
+            "Fp": 0.242938896675,
+            "Fp-reuse": 0.20301464707,
+            "Fp8": 0.176874754058
+          },
+          "median_observed_log": 0.390618669781,
+          "pressure_active": 32,
+          "profile_mean": {
+            "full": 0.328378118335,
+            "main": 0.328378118335,
+            "post": 0.0,
+            "service": 0.656297018992,
+            "work": -0.327918900657
+          },
+          "rho_input_main": {
+            "S": 0.113273167993,
+            "T": 0.394539650659,
+            "change": 0.608602702145
+          },
+          "signs": {
+            "loss": {
+              "counts": {
+                "better_service": 0,
+                "ea_pairs": 25,
+                "faster_main": 0,
+                "fewer_requests": 0,
+                "less_work": 25,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 25,
+                "post_saved": 0,
+                "profile": 25,
+                "profile_gains": 0,
+                "same_sign": 25
+              },
+              "ea_median": 12.70418787109,
+              "median": {
+                "full": 0.392686679014,
+                "main": 0.392686679014,
+                "post": 0.0,
+                "service": 0.497372665188,
+                "work": -0.163667118268
+              }
+            },
+            "unresolved": {
+              "counts": {
+                "better_service": 0,
+                "ea_pairs": 2,
+                "faster_main": 0,
+                "fewer_requests": 0,
+                "less_work": 2,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 2,
+                "post_saved": 0,
+                "profile": 2,
+                "profile_gains": 0,
+                "same_sign": 1
+              },
+              "ea_median": 5.216007271121,
+              "median": {
+                "full": 0.058249137903,
+                "main": 0.058249137903,
+                "post": 0.0,
+                "service": 0.604866862026,
+                "work": -0.546617724122
+              }
+            },
+            "win": {
+              "counts": {
+                "better_service": 0,
+                "both_better": 0,
+                "confirmed_better_duty": 0,
+                "confirmed_faster_clock": 0,
+                "confirmed_less_ea": 0,
+                "confirmed_r": 3,
+                "confirmed_split": 0,
+                "discordant": 1,
+                "ea_pairs": 4,
+                "faster_main": 4,
+                "fewer_requests": 0,
+                "less_work": 5,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 5,
+                "needs_post": 0,
+                "no_profile": 0,
+                "post_saved": 0,
+                "profile": 5,
+                "profile_gains": 4,
+                "same_sign": 4,
+                "service_only": 0,
+                "work_only": 4
+              },
+              "ea_median": 5.37693110946,
+              "median": {
+                "full": -0.092895343572,
+                "main": -0.092895343572,
+                "post": 0.0,
+                "service": 0.585885790796,
+                "work": -0.672132541561
+              }
+            }
+          },
+          "winners": {
+            "fp8/bf8/bf16": {
+              "better_service": 0,
+              "both_better": 0,
+              "confirmed_better_duty": 0,
+              "confirmed_faster_clock": 0,
+              "confirmed_less_ea": 0,
+              "confirmed_r": 3,
+              "confirmed_split": 0,
+              "discordant": 1,
+              "ea_pairs": 4,
+              "faster_main": 4,
+              "fewer_requests": 0,
+              "less_work": 5,
+              "main_not_faster_on_profile_gain": 0,
+              "n": 5,
+              "needs_post": 0,
+              "no_profile": 0,
+              "post_saved": 0,
+              "profile": 5,
+              "profile_gains": 4,
+              "same_sign": 4,
+              "service_only": 0,
+              "work_only": 4
+            }
+          }
+        }
+      },
+      "counts": {
+        "bodies": 405,
+        "both_bytes": 377,
+        "clock_S": 18,
+        "clock_T": 52,
+        "clock_pair": 18,
+        "clock_six": 16,
+        "profile": 405,
+        "profile_six": 396,
+        "read_bytes": 391,
+        "requests": 391,
+        "resolved": 403,
+        "split": 18,
+        "wins": 5,
+        "with_width_passes": 405,
+        "write_bytes": 391
+      },
+      "method": "Fp8",
+      "panel": "L11",
+      "scorecard": {
+        "L11/GA3/add": {
+          "bodies": 373,
+          "gain_losses": 0,
+          "gain_unresolved": 0,
+          "gain_wins": 0,
+          "losses": 373,
+          "predicted_gains": 0,
+          "resolved": 373,
+          "sign_hits": 373,
+          "wins": 0
+        },
+        "L11/GA3/remove": {
+          "bodies": 32,
+          "gain_losses": 0,
+          "gain_unresolved": 0,
+          "gain_wins": 0,
+          "losses": 25,
+          "predicted_gains": 0,
+          "resolved": 30,
+          "sign_hits": 25,
+          "wins": 5
+        }
+      }
+    },
+    "L7A": {
+      "cells": {
+        "GA2/add": {
+          "clocks": {
+            "F0": {
+              "S": 1.91359068927,
+              "T": 1.857129206192,
+              "change": -0.029949380044,
+              "change_error": 0.037205263535,
+              "level_error": 0.254152694983,
+              "rho_change": 0.137783791564
+            },
+            "Fp": {
+              "S": 1.285955452177,
+              "T": 1.180582592709,
+              "change": -0.084341434399,
+              "change_error": 0.09066899663,
+              "level_error": 0.180805742998,
+              "rho_change": 0.134636728421
+            },
+            "nominal": {
+              "S": 2.1,
+              "T": 2.1,
+              "change": 0.0,
+              "change_error": 0.022338828214,
+              "level_error": 0.357912821325,
+              "rho_change": null
+            }
+          },
+          "counts": {
+            "bodies": 384,
+            "both_bytes": 362,
+            "clock_S": 53,
+            "clock_T": 53,
+            "clock_pair": 52,
+            "clock_six": 47,
+            "profile": 384,
+            "profile_six": 379,
+            "read_bytes": 370,
+            "requests": 370,
+            "resolved": 380,
+            "split": 52,
+            "wins": 1,
+            "with_width_passes": 384,
+            "write_bytes": 375
+          },
+          "ea": {
+            "median": 112.567963067491,
+            "n": 370,
+            "negative": 1,
+            "positive": 369,
+            "rho": {
+              "F0": 0.576757218727,
+              "F2+GA3": 0.451934558976,
+              "Fp": 0.553681220501
+            }
+          },
+          "lines": {
+            "all": 1,
+            "bf16/bf16/bf16": 2
+          },
+          "measured_ghz": {
+            "S": 1.469882464964,
+            "T": 1.466514117524,
+            "change": 0.001230950889
+          },
+          "median_abs_log_error": {
+            "F0": 0.204401771293,
+            "F2+GA3": 0.160775608444,
+            "Fp": 0.22889265313
+          },
+          "median_observed_log": 0.635954821824,
+          "pressure_active": 384,
+          "profile_mean": {
+            "full": 0.652565501929,
+            "main": 0.2543437965,
+            "post": 0.398221705429,
+            "service": -0.104410580987,
+            "work": 0.358754377487
+          },
+          "rho_input_main": {
+            "S": -0.114367202434,
+            "T": 0.023064994497,
+            "change": 0.523462793289
+          },
+          "signs": {
+            "loss": {
+              "counts": {
+                "better_service": 294,
+                "ea_pairs": 365,
+                "faster_main": 37,
+                "fewer_requests": 1,
+                "less_work": 22,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 379,
+                "post_saved": 0,
+                "profile": 379,
+                "profile_gains": 0,
+                "same_sign": 379
+              },
+              "ea_median": 113.614997663698,
+              "median": {
+                "full": 0.602639911284,
+                "main": 0.225564335428,
+                "post": 0.378464980936,
+                "service": -0.085413497816,
+                "work": 0.345793790096
+              }
+            },
+            "unresolved": {
+              "counts": {
+                "better_service": 0,
+                "ea_pairs": 4,
+                "faster_main": 4,
+                "fewer_requests": 0,
+                "less_work": 4,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 4,
+                "post_saved": 0,
+                "profile": 4,
+                "profile_gains": 2,
+                "same_sign": 0
+              },
+              "ea_median": 22.500239105688,
+              "median": {
+                "full": 0.003750236968,
+                "main": -0.078333214511,
+                "post": 0.081217312517,
+                "service": 0.116357123171,
+                "work": -0.196733725562
+              }
+            },
+            "win": {
+              "counts": {
+                "better_service": 0,
+                "both_better": 0,
+                "confirmed_better_duty": 0,
+                "confirmed_faster_clock": 0,
+                "confirmed_less_ea": 0,
+                "confirmed_r": 0,
+                "confirmed_split": 0,
+                "discordant": 1,
+                "ea_pairs": 1,
+                "faster_main": 1,
+                "fewer_requests": 0,
+                "less_work": 1,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 1,
+                "needs_post": 0,
+                "no_profile": 0,
+                "post_saved": 0,
+                "profile": 1,
+                "profile_gains": 0,
+                "same_sign": 0,
+                "service_only": 0,
+                "work_only": 0
+              },
+              "ea_median": 17.310650843494,
+              "median": {
+                "full": 0.060406308445,
+                "main": -0.067899997068,
+                "post": 0.128306305514,
+                "service": 0.032311290882,
+                "work": -0.10021128795
+              }
+            }
+          },
+          "winners": {
+            "bf16/bf16/bf16": {
+              "better_service": 0,
+              "both_better": 0,
+              "confirmed_better_duty": 0,
+              "confirmed_faster_clock": 0,
+              "confirmed_less_ea": 0,
+              "confirmed_r": 0,
+              "confirmed_split": 0,
+              "discordant": 1,
+              "ea_pairs": 1,
+              "faster_main": 1,
+              "fewer_requests": 0,
+              "less_work": 1,
+              "main_not_faster_on_profile_gain": 0,
+              "n": 1,
+              "needs_post": 0,
+              "no_profile": 0,
+              "post_saved": 0,
+              "profile": 1,
+              "profile_gains": 0,
+              "same_sign": 0,
+              "service_only": 0,
+              "work_only": 0
+            }
+          }
+        }
+      },
+      "counts": {
+        "bodies": 384,
+        "both_bytes": 362,
+        "clock_S": 53,
+        "clock_T": 53,
+        "clock_pair": 52,
+        "clock_six": 47,
+        "profile": 384,
+        "profile_six": 379,
+        "read_bytes": 370,
+        "requests": 370,
+        "resolved": 380,
+        "split": 52,
+        "wins": 1,
+        "with_width_passes": 384,
+        "write_bytes": 375
+      },
+      "method": "F2+GA3",
+      "panel": "L7",
+      "scorecard": {
+        "L7/GA2/add": {
+          "bodies": 384,
+          "gain_losses": 8,
+          "gain_unresolved": 4,
+          "gain_wins": 1,
+          "losses": 379,
+          "predicted_gains": 13,
+          "resolved": 380,
+          "sign_hits": 372,
+          "wins": 1
+        }
+      }
+    },
+    "L8A": {
+      "cells": {
+        "GA2/add": {
+          "clocks": {
+            "F0": {
+              "S": 1.8732610585,
+              "T": 1.857129206192,
+              "change": -0.008648935754,
+              "change_error": 0.026867555629,
+              "level_error": 0.097212038412,
+              "rho_change": 0.106201047734
+            },
+            "Fp": {
+              "S": 1.8732610585,
+              "T": 1.857129206192,
+              "change": -0.008648935754,
+              "change_error": 0.026867555629,
+              "level_error": 0.097212038412,
+              "rho_change": 0.106201047734
+            },
+            "nominal": {
+              "S": 2.1,
+              "T": 2.1,
+              "change": 0.0,
+              "change_error": 0.019318075998,
+              "level_error": 0.211413432098,
+              "rho_change": null
+            }
+          },
+          "counts": {
+            "bodies": 1567,
+            "both_bytes": 1456,
+            "clock_S": 613,
+            "clock_T": 632,
+            "clock_pair": 611,
+            "clock_six": 555,
+            "profile": 1565,
+            "profile_six": 1510,
+            "read_bytes": 1510,
+            "requests": 1510,
+            "resolved": 1476,
+            "split": 611,
+            "wins": 7,
+            "with_width_passes": 1567,
+            "write_bytes": 1508
+          },
+          "ea": {
+            "median": 72.488330659412,
+            "n": 1510,
+            "negative": 10,
+            "positive": 1500,
+            "rho": {
+              "F0": 0.676799209738,
+              "F2+GA3": 0.305326228297,
+              "Fp": 0.676799209738
+            }
+          },
+          "lines": {
+            "all": 1,
+            "f32/f32/f32": 2
+          },
+          "measured_ghz": {
+            "S": 1.686430384322,
+            "T": 1.711725053026,
+            "change": 0.008719366484
+          },
+          "median_abs_log_error": {
+            "F0": 0.218384396802,
+            "F2+GA3": 0.091113845109,
+            "Fp": 0.218384396802
+          },
+          "median_observed_log": 0.2223838397,
+          "pressure_active": 0,
+          "profile_mean": {
+            "full": 0.298270890915,
+            "main": 0.059394443163,
+            "post": 0.238876447752,
+            "service": -0.038858943855,
+            "work": 0.098253387019
+          },
+          "rho_input_main": {
+            "S": 0.2852651832,
+            "T": 0.282032118022,
+            "change": 0.367125856602
+          },
+          "signs": {
+            "loss": {
+              "counts": {
+                "better_service": 950,
+                "ea_pairs": 1426,
+                "faster_main": 451,
+                "fewer_requests": 9,
+                "less_work": 236,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 1469,
+                "post_saved": 0,
+                "profile": 1467,
+                "profile_gains": 58,
+                "same_sign": 1409
+              },
+              "ea_median": 86.852382183377,
+              "median": {
+                "full": 0.24833319727,
+                "main": 0.034070689359,
+                "post": 0.188726242216,
+                "service": -0.015242262324,
+                "work": 0.045801638436
+              }
+            },
+            "unresolved": {
+              "counts": {
+                "better_service": 73,
+                "ea_pairs": 77,
+                "faster_main": 72,
+                "fewer_requests": 1,
+                "less_work": 18,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 91,
+                "post_saved": 0,
+                "profile": 91,
+                "profile_gains": 23,
+                "same_sign": 73
+              },
+              "ea_median": 6.666489416498,
+              "median": {
+                "full": 0.010598434579,
+                "main": -0.00707610021,
+                "post": 0.017052696044,
+                "service": -0.010180898168,
+                "work": 0.003877007711
+              }
+            },
+            "win": {
+              "counts": {
+                "better_service": 3,
+                "both_better": 2,
+                "confirmed_better_duty": 4,
+                "confirmed_faster_clock": 0,
+                "confirmed_less_ea": 0,
+                "confirmed_r": 6,
+                "confirmed_split": 5,
+                "discordant": 1,
+                "ea_pairs": 7,
+                "faster_main": 7,
+                "fewer_requests": 0,
+                "less_work": 6,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 7,
+                "needs_post": 0,
+                "no_profile": 0,
+                "post_saved": 0,
+                "profile": 7,
+                "profile_gains": 6,
+                "same_sign": 6,
+                "service_only": 0,
+                "work_only": 4
+              },
+              "ea_median": 25.707472871234,
+              "median": {
+                "full": -0.059663317612,
+                "main": -0.126800296553,
+                "post": 0.05280893018,
+                "service": 0.001096147483,
+                "work": -0.066634758611
+              }
+            }
+          },
+          "winners": {
+            "f32/f32/f32": {
+              "better_service": 3,
+              "both_better": 2,
+              "confirmed_better_duty": 4,
+              "confirmed_faster_clock": 0,
+              "confirmed_less_ea": 0,
+              "confirmed_r": 6,
+              "confirmed_split": 5,
+              "discordant": 1,
+              "ea_pairs": 7,
+              "faster_main": 7,
+              "fewer_requests": 0,
+              "less_work": 6,
+              "main_not_faster_on_profile_gain": 0,
+              "n": 7,
+              "needs_post": 0,
+              "no_profile": 0,
+              "post_saved": 0,
+              "profile": 7,
+              "profile_gains": 6,
+              "same_sign": 6,
+              "service_only": 0,
+              "work_only": 4
+            }
+          }
+        }
+      },
+      "counts": {
+        "bodies": 1567,
+        "both_bytes": 1456,
+        "clock_S": 613,
+        "clock_T": 632,
+        "clock_pair": 611,
+        "clock_six": 555,
+        "profile": 1565,
+        "profile_six": 1510,
+        "read_bytes": 1510,
+        "requests": 1510,
+        "resolved": 1476,
+        "split": 611,
+        "wins": 7,
+        "with_width_passes": 1567,
+        "write_bytes": 1508
+      },
+      "method": "F2+GA3",
+      "panel": "L8",
+      "scorecard": {
+        "L8/GA2/add": {
+          "bodies": 1567,
+          "gain_losses": 224,
+          "gain_unresolved": 9,
+          "gain_wins": 2,
+          "losses": 1469,
+          "predicted_gains": 235,
+          "resolved": 1476,
+          "sign_hits": 1247,
+          "wins": 7
+        }
+      }
+    },
+    "L8G": {
+      "cells": {
+        "GA3/add": {
+          "clocks": {
+            "F0": {
+              "S": 1.885936085313,
+              "T": 1.857129206192,
+              "change": -0.015392250103,
+              "change_error": 0.025623568875,
+              "level_error": 0.081699895744,
+              "rho_change": 0.040020542499
+            },
+            "Fp": {
+              "S": 1.885936085313,
+              "T": 1.857129206192,
+              "change": -0.015392250103,
+              "change_error": 0.025623568875,
+              "level_error": 0.081699895744,
+              "rho_change": 0.040020542499
+            },
+            "nominal": {
+              "S": 2.1,
+              "T": 2.1,
+              "change": 0.0,
+              "change_error": 0.013667599908,
+              "level_error": 0.195872722113,
+              "rho_change": null
+            }
+          },
+          "counts": {
+            "bodies": 267,
+            "both_bytes": 239,
+            "clock_S": 90,
+            "clock_T": 110,
+            "clock_pair": 90,
+            "clock_six": 86,
+            "profile": 267,
+            "profile_six": 264,
+            "read_bytes": 256,
+            "requests": 256,
+            "resolved": 252,
+            "split": 90,
+            "wins": 0,
+            "with_width_passes": 267,
+            "write_bytes": 247
+          },
+          "ea": {
+            "median": 92.833073108227,
+            "n": 256,
+            "negative": 2,
+            "positive": 254,
+            "rho": {
+              "F0": -0.296994449531,
+              "F2+GA3": 0.633237010758,
+              "Fp": -0.296994449531
+            }
+          },
+          "lines": {
+            "all": 1,
+            "f32/f32/f32": 3
+          },
+          "measured_ghz": {
+            "S": 1.7256827884,
+            "T": 1.726446815352,
+            "change": 0.001055952325
+          },
+          "median_abs_log_error": {
+            "F0": 0.159572600126,
+            "F2+GA3": 0.170629167114,
+            "Fp": 0.159572600126
+          },
+          "median_observed_log": 0.244183638878,
+          "pressure_active": 0,
+          "profile_mean": {
+            "full": 0.316200602838,
+            "main": 0.316200602838,
+            "post": 0.0,
+            "service": -0.029712767379,
+            "work": 0.345913370217
+          },
+          "rho_input_main": {
+            "S": 0.214890657013,
+            "T": -0.275716347595,
+            "change": -0.404262076263
+          },
+          "signs": {
+            "loss": {
+              "counts": {
+                "better_service": 140,
+                "ea_pairs": 245,
+                "faster_main": 0,
+                "fewer_requests": 1,
+                "less_work": 0,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 252,
+                "post_saved": 0,
+                "profile": 252,
+                "profile_gains": 0,
+                "same_sign": 252
+              },
+              "ea_median": 93.429287274679,
+              "median": {
+                "full": 0.273582143742,
+                "main": 0.273582143742,
+                "post": 0.0,
+                "service": -0.00762754657,
+                "work": 0.287098111066
+              }
+            },
+            "unresolved": {
+              "counts": {
+                "better_service": 7,
+                "ea_pairs": 11,
+                "faster_main": 1,
+                "fewer_requests": 1,
+                "less_work": 0,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 15,
+                "post_saved": 0,
+                "profile": 15,
+                "profile_gains": 1,
+                "same_sign": 14
+              },
+              "ea_median": 7.553678801936,
+              "median": {
+                "full": 0.017986970351,
+                "main": 0.017986970351,
+                "post": 0.0,
+                "service": 0.000612787894,
+                "work": 0.022967554397
+              }
+            },
+            "win": {
+              "counts": {
+                "better_service": 0,
+                "both_better": 0,
+                "confirmed_better_duty": 0,
+                "confirmed_faster_clock": 0,
+                "confirmed_less_ea": 0,
+                "confirmed_r": 0,
+                "confirmed_split": 0,
+                "discordant": 0,
+                "ea_pairs": 0,
+                "faster_main": 0,
+                "fewer_requests": 0,
+                "less_work": 0,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 0,
+                "needs_post": 0,
+                "no_profile": 0,
+                "post_saved": 0,
+                "profile": 0,
+                "profile_gains": 0,
+                "same_sign": 0,
+                "service_only": 0,
+                "work_only": 0
+              },
+              "ea_median": null,
+              "median": {
+                "full": null,
+                "main": null,
+                "post": null,
+                "service": null,
+                "work": null
+              }
+            }
+          },
+          "winners": {}
+        },
+        "GA3/remove": {
+          "clocks": {
+            "F0": {
+              "S": 1.877870159159,
+              "T": 2.065445255519,
+              "change": 0.096098504935,
+              "change_error": 0.118841230997,
+              "level_error": 0.077558596918,
+              "rho_change": 0.328790393279
+            },
+            "Fp": {
+              "S": 1.877870159159,
+              "T": 2.065445255519,
+              "change": 0.096098504935,
+              "change_error": 0.118841230997,
+              "level_error": 0.077558596918,
+              "rho_change": 0.328790393279
+            },
+            "nominal": {
+              "S": 2.1,
+              "T": 2.1,
+              "change": 0.0,
+              "change_error": 0.218981352562,
+              "level_error": 0.126445518971,
+              "rho_change": null
+            }
+          },
+          "counts": {
+            "bodies": 166,
+            "both_bytes": 118,
+            "clock_S": 112,
+            "clock_T": 134,
+            "clock_pair": 112,
+            "clock_six": 89,
+            "profile": 166,
+            "profile_six": 141,
+            "read_bytes": 136,
+            "requests": 136,
+            "resolved": 166,
+            "split": 112,
+            "wins": 1,
+            "with_width_passes": 166,
+            "write_bytes": 138
+          },
+          "ea": {
+            "median": 11.840342564866,
+            "n": 136,
+            "negative": 37,
+            "positive": 99,
+            "rho": {
+              "F0": 0.164448261056,
+              "F2+GA3": -0.056213921092,
+              "Fp": 0.164448261056
+            }
+          },
+          "lines": {
+            "all": 2,
+            "f32/f32/f32": 4
+          },
+          "measured_ghz": {
+            "S": 1.613136493549,
+            "T": 2.024587235462,
+            "change": 0.218981352562
+          },
+          "median_abs_log_error": {
+            "F0": 0.15856112421,
+            "F2+GA3": 0.193218955007,
+            "Fp": 0.15856112421
+          },
+          "median_observed_log": 0.4343114701,
+          "pressure_active": 0,
+          "profile_mean": {
+            "full": 0.524815325041,
+            "main": 0.524815325041,
+            "post": 0.0,
+            "service": 0.631336088625,
+            "work": -0.106520763584
+          },
+          "rho_input_main": {
+            "S": 0.697051252489,
+            "T": 0.781333604369,
+            "change": 0.752226850756
+          },
+          "signs": {
+            "loss": {
+              "counts": {
+                "better_service": 0,
+                "ea_pairs": 135,
+                "faster_main": 0,
+                "fewer_requests": 36,
+                "less_work": 165,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 165,
+                "post_saved": 0,
+                "profile": 165,
+                "profile_gains": 0,
+                "same_sign": 165
+              },
+              "ea_median": 11.959954582412,
+              "median": {
+                "full": 0.43843093165,
+                "main": 0.43843093165,
+                "post": 0.0,
+                "service": 0.477658235202,
+                "work": -0.03503951596
+              }
+            },
+            "unresolved": {
+              "counts": {
+                "better_service": 0,
+                "ea_pairs": 0,
+                "faster_main": 0,
+                "fewer_requests": 0,
+                "less_work": 0,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 0,
+                "post_saved": 0,
+                "profile": 0,
+                "profile_gains": 0,
+                "same_sign": 0
+              },
+              "ea_median": null,
+              "median": {
+                "full": null,
+                "main": null,
+                "post": null,
+                "service": null,
+                "work": null
+              }
+            },
+            "win": {
+              "counts": {
+                "better_service": 0,
+                "both_better": 0,
+                "confirmed_better_duty": 0,
+                "confirmed_faster_clock": 0,
+                "confirmed_less_ea": 1,
+                "confirmed_r": 1,
+                "confirmed_split": 0,
+                "discordant": 0,
+                "ea_pairs": 1,
+                "faster_main": 1,
+                "fewer_requests": 1,
+                "less_work": 1,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 1,
+                "needs_post": 0,
+                "no_profile": 0,
+                "post_saved": 0,
+                "profile": 1,
+                "profile_gains": 1,
+                "same_sign": 1,
+                "service_only": 0,
+                "work_only": 1
+              },
+              "ea_median": -36.369670521129,
+              "median": {
+                "full": -0.059750487144,
+                "main": -0.059750487144,
+                "post": 0.0,
+                "service": 0.602339621244,
+                "work": -0.662090108388
+              }
+            }
+          },
+          "winners": {
+            "f32/f32/f32": {
+              "better_service": 0,
+              "both_better": 0,
+              "confirmed_better_duty": 0,
+              "confirmed_faster_clock": 0,
+              "confirmed_less_ea": 1,
+              "confirmed_r": 1,
+              "confirmed_split": 0,
+              "discordant": 0,
+              "ea_pairs": 1,
+              "faster_main": 1,
+              "fewer_requests": 1,
+              "less_work": 1,
+              "main_not_faster_on_profile_gain": 0,
+              "n": 1,
+              "needs_post": 0,
+              "no_profile": 0,
+              "post_saved": 0,
+              "profile": 1,
+              "profile_gains": 1,
+              "same_sign": 1,
+              "service_only": 0,
+              "work_only": 1
+            }
+          }
+        }
+      },
+      "counts": {
+        "bodies": 433,
+        "both_bytes": 357,
+        "clock_S": 202,
+        "clock_T": 244,
+        "clock_pair": 202,
+        "clock_six": 175,
+        "profile": 433,
+        "profile_six": 405,
+        "read_bytes": 392,
+        "requests": 392,
+        "resolved": 418,
+        "split": 202,
+        "wins": 1,
+        "with_width_passes": 433,
+        "write_bytes": 385
+      },
+      "method": "Fp",
+      "panel": "L8",
+      "scorecard": {
+        "L8/GA3/add": {
+          "bodies": 267,
+          "gain_losses": 16,
+          "gain_unresolved": 1,
+          "gain_wins": 0,
+          "losses": 252,
+          "predicted_gains": 17,
+          "resolved": 252,
+          "sign_hits": 236,
+          "wins": 0
+        },
+        "L8/GA3/remove": {
+          "bodies": 166,
+          "gain_losses": 1,
+          "gain_unresolved": 0,
+          "gain_wins": 1,
+          "losses": 165,
+          "predicted_gains": 2,
+          "resolved": 166,
+          "sign_hits": 165,
+          "wins": 1
+        }
+      }
+    },
+    "L9A": {
+      "cells": {
+        "GA2/add": {
+          "clocks": {
+            "F0": {
+              "S": 1.894002011468,
+              "T": 1.857129206192,
+              "change": -0.019660198917,
+              "change_error": 0.033690079707,
+              "level_error": 0.332095747816,
+              "rho_change": 0.160197458354
+            },
+            "Fp": {
+              "S": 1.894002011468,
+              "T": 1.857129206192,
+              "change": -0.019660198917,
+              "change_error": 0.035589312712,
+              "level_error": 0.320672679087,
+              "rho_change": 0.128417795173
+            },
+            "nominal": {
+              "S": 2.1,
+              "T": 2.1,
+              "change": 0.0,
+              "change_error": 0.018263246094,
+              "level_error": 0.449849644418,
+              "rho_change": null
+            }
+          },
+          "counts": {
+            "bodies": 105,
+            "both_bytes": 99,
+            "clock_S": 14,
+            "clock_T": 20,
+            "clock_pair": 14,
+            "clock_six": 11,
+            "profile": 105,
+            "profile_six": 102,
+            "read_bytes": 102,
+            "requests": 102,
+            "resolved": 102,
+            "split": 14,
+            "wins": 3,
+            "with_width_passes": 105,
+            "write_bytes": 102
+          },
+          "ea": {
+            "median": 24.218798042889,
+            "n": 102,
+            "negative": 0,
+            "positive": 102,
+            "rho": {
+              "F0": 0.313422033237,
+              "F2+GA3": 0.350922528004,
+              "Fp": 0.349316656394
+            }
+          },
+          "lines": {
+            "all": 1,
+            "f16/f16/f16": 2,
+            "fp8/fp8/f16": 3
+          },
+          "measured_ghz": {
+            "S": 1.339221080857,
+            "T": 1.345588518434,
+            "change": 0.006212164165
+          },
+          "median_abs_log_error": {
+            "F0": 0.147179017603,
+            "F2+GA3": 0.140933795732,
+            "Fp": 0.16007194882
+          },
+          "median_observed_log": 0.271027255416,
+          "pressure_active": 49,
+          "profile_mean": {
+            "full": 0.26407649586,
+            "main": 0.064571711269,
+            "post": 0.19950478459,
+            "service": -0.002235370769,
+            "work": 0.066807082038
+          },
+          "rho_input_main": {
+            "S": 0.998874752631,
+            "T": 0.988473315036,
+            "change": 0.835936351736
+          },
+          "signs": {
+            "loss": {
+              "counts": {
+                "better_service": 49,
+                "ea_pairs": 96,
+                "faster_main": 18,
+                "fewer_requests": 0,
+                "less_work": 23,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 99,
+                "post_saved": 0,
+                "profile": 99,
+                "profile_gains": 0,
+                "same_sign": 99
+              },
+              "ea_median": 25.991590938183,
+              "median": {
+                "full": 0.253417840119,
+                "main": 0.05431620183,
+                "post": 0.193305488459,
+                "service": 0.000908694482,
+                "work": 0.081990304847
+              }
+            },
+            "unresolved": {
+              "counts": {
+                "better_service": 0,
+                "ea_pairs": 3,
+                "faster_main": 3,
+                "fewer_requests": 0,
+                "less_work": 3,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 3,
+                "post_saved": 0,
+                "profile": 3,
+                "profile_gains": 0,
+                "same_sign": 2
+              },
+              "ea_median": 21.4041210711,
+              "median": {
+                "full": 0.109581050575,
+                "main": -0.111182547869,
+                "post": 0.220763598444,
+                "service": 0.094858790245,
+                "work": -0.23502705825
+              }
+            },
+            "win": {
+              "counts": {
+                "better_service": 2,
+                "both_better": 0,
+                "confirmed_better_duty": 0,
+                "confirmed_faster_clock": 0,
+                "confirmed_less_ea": 0,
+                "confirmed_r": 1,
+                "confirmed_split": 0,
+                "discordant": 2,
+                "ea_pairs": 3,
+                "faster_main": 3,
+                "fewer_requests": 0,
+                "less_work": 2,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 3,
+                "needs_post": 0,
+                "no_profile": 0,
+                "post_saved": 0,
+                "profile": 3,
+                "profile_gains": 1,
+                "same_sign": 1,
+                "service_only": 1,
+                "work_only": 0
+              },
+              "ea_median": 9.601702913642,
+              "median": {
+                "full": 0.018565654883,
+                "main": -0.132869381062,
+                "post": 0.168001702383,
+                "service": -0.022899657288,
+                "work": -0.109969723774
+              }
+            }
+          },
+          "winners": {
+            "fp8/fp8/f16": {
+              "better_service": 2,
+              "both_better": 0,
+              "confirmed_better_duty": 0,
+              "confirmed_faster_clock": 0,
+              "confirmed_less_ea": 0,
+              "confirmed_r": 1,
+              "confirmed_split": 0,
+              "discordant": 2,
+              "ea_pairs": 3,
+              "faster_main": 3,
+              "fewer_requests": 0,
+              "less_work": 2,
+              "main_not_faster_on_profile_gain": 0,
+              "n": 3,
+              "needs_post": 0,
+              "no_profile": 0,
+              "post_saved": 0,
+              "profile": 3,
+              "profile_gains": 1,
+              "same_sign": 1,
+              "service_only": 1,
+              "work_only": 0
+            }
+          }
+        }
+      },
+      "counts": {
+        "bodies": 105,
+        "both_bytes": 99,
+        "clock_S": 14,
+        "clock_T": 20,
+        "clock_pair": 14,
+        "clock_six": 11,
+        "profile": 105,
+        "profile_six": 102,
+        "read_bytes": 102,
+        "requests": 102,
+        "resolved": 102,
+        "split": 14,
+        "wins": 3,
+        "with_width_passes": 105,
+        "write_bytes": 102
+      },
+      "method": "F2+GA3",
+      "panel": "L9",
+      "scorecard": {
+        "L9/GA2/add": {
+          "bodies": 105,
+          "gain_losses": 23,
+          "gain_unresolved": 0,
+          "gain_wins": 1,
+          "losses": 99,
+          "predicted_gains": 24,
+          "resolved": 102,
+          "sign_hits": 77,
+          "wins": 3
+        }
+      }
+    },
+    "L9G": {
+      "cells": {
+        "GA3/add": {
+          "clocks": {
+            "F0": {
+              "S": 1.894002011468,
+              "T": 1.857129206192,
+              "change": -0.019660198917,
+              "change_error": 0.058767921864,
+              "level_error": 0.322977820651,
+              "rho_change": -0.011015164985
+            },
+            "Fp": {
+              "S": 1.894002011468,
+              "T": 1.857129206192,
+              "change": -0.019660198917,
+              "change_error": 0.060647710043,
+              "level_error": 0.314189898199,
+              "rho_change": 0.068702485913
+            },
+            "nominal": {
+              "S": 2.1,
+              "T": 2.1,
+              "change": 0.0,
+              "change_error": 0.035395326061,
+              "level_error": 0.432279761789,
+              "rho_change": null
+            }
+          },
+          "counts": {
+            "bodies": 1541,
+            "both_bytes": 1516,
+            "clock_S": 82,
+            "clock_T": 152,
+            "clock_pair": 82,
+            "clock_six": 82,
+            "profile": 1541,
+            "profile_six": 1539,
+            "read_bytes": 1525,
+            "requests": 1525,
+            "resolved": 1526,
+            "split": 82,
+            "wins": 2,
+            "with_width_passes": 1541,
+            "write_bytes": 1532
+          },
+          "ea": {
+            "median": 60.714010534615,
+            "n": 1525,
+            "negative": 2,
+            "positive": 1523,
+            "rho": {
+              "F0": -0.190798829497,
+              "F2+GA3": 0.613807311535,
+              "Fp": -0.190149381801
+            }
+          },
+          "lines": {
+            "all": 1,
+            "bf16/bf16/bf16": 3,
+            "fp8/fp8/bf16": 4
+          },
+          "measured_ghz": {
+            "S": 1.334269582026,
+            "T": 1.381295424953,
+            "change": 0.035395326061
+          },
+          "median_abs_log_error": {
+            "F0": 0.339154508102,
+            "F2+GA3": 0.298977291452,
+            "Fp": 0.32923453217
+          },
+          "median_observed_log": 0.712817537624,
+          "pressure_active": 213,
+          "profile_mean": {
+            "full": 0.655429815598,
+            "main": 0.655429815598,
+            "post": 0.0,
+            "service": -0.081508945243,
+            "work": 0.736938760842
+          },
+          "rho_input_main": {
+            "S": 0.09229514492,
+            "T": -0.243388550532,
+            "change": -0.294337655579
+          },
+          "signs": {
+            "loss": {
+              "counts": {
+                "better_service": 1090,
+                "ea_pairs": 1508,
+                "faster_main": 5,
+                "fewer_requests": 2,
+                "less_work": 4,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 1524,
+                "post_saved": 0,
+                "profile": 1524,
+                "profile_gains": 5,
+                "same_sign": 1519
+              },
+              "ea_median": 61.264220401222,
+              "median": {
+                "full": 0.594889765894,
+                "main": 0.594889765894,
+                "post": 0.0,
+                "service": -0.063333224638,
+                "work": 0.717122457141
+              }
+            },
+            "unresolved": {
+              "counts": {
+                "better_service": 8,
+                "ea_pairs": 15,
+                "faster_main": 0,
+                "fewer_requests": 0,
+                "less_work": 3,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 15,
+                "post_saved": 0,
+                "profile": 15,
+                "profile_gains": 0,
+                "same_sign": 9
+              },
+              "ea_median": 9.796818097432,
+              "median": {
+                "full": 0.074001267328,
+                "main": 0.074001267328,
+                "post": 0.0,
+                "service": -0.004454161634,
+                "work": 0.05903626168
+              }
+            },
+            "win": {
+              "counts": {
+                "better_service": 2,
+                "both_better": 0,
+                "confirmed_better_duty": 0,
+                "confirmed_faster_clock": 0,
+                "confirmed_less_ea": 0,
+                "confirmed_r": 1,
+                "confirmed_split": 0,
+                "discordant": 1,
+                "ea_pairs": 2,
+                "faster_main": 1,
+                "fewer_requests": 0,
+                "less_work": 0,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 2,
+                "needs_post": 0,
+                "no_profile": 0,
+                "post_saved": 0,
+                "profile": 2,
+                "profile_gains": 1,
+                "same_sign": 1,
+                "service_only": 1,
+                "work_only": 0
+              },
+              "ea_median": 7.157117943279,
+              "median": {
+                "full": -0.001029648201,
+                "main": -0.001029648201,
+                "post": 0.0,
+                "service": -0.369544967523,
+                "work": 0.368515319322
+              }
+            }
+          },
+          "winners": {
+            "bf16/bf16/bf16": {
+              "better_service": 1,
+              "both_better": 0,
+              "confirmed_better_duty": 0,
+              "confirmed_faster_clock": 0,
+              "confirmed_less_ea": 0,
+              "confirmed_r": 1,
+              "confirmed_split": 0,
+              "discordant": 0,
+              "ea_pairs": 1,
+              "faster_main": 1,
+              "fewer_requests": 0,
+              "less_work": 0,
+              "main_not_faster_on_profile_gain": 0,
+              "n": 1,
+              "needs_post": 0,
+              "no_profile": 0,
+              "post_saved": 0,
+              "profile": 1,
+              "profile_gains": 1,
+              "same_sign": 1,
+              "service_only": 1,
+              "work_only": 0
+            },
+            "fp8/fp8/bf16": {
+              "better_service": 1,
+              "both_better": 0,
+              "confirmed_better_duty": 0,
+              "confirmed_faster_clock": 0,
+              "confirmed_less_ea": 0,
+              "confirmed_r": 0,
+              "confirmed_split": 0,
+              "discordant": 1,
+              "ea_pairs": 1,
+              "faster_main": 0,
+              "fewer_requests": 0,
+              "less_work": 0,
+              "main_not_faster_on_profile_gain": 0,
+              "n": 1,
+              "needs_post": 0,
+              "no_profile": 0,
+              "post_saved": 0,
+              "profile": 1,
+              "profile_gains": 0,
+              "same_sign": 0,
+              "service_only": 0,
+              "work_only": 0
+            }
+          }
+        },
+        "GA3/remove": {
+          "clocks": {
+            "F0": {
+              "S": 1.894002011468,
+              "T": 2.066001214406,
+              "change": 0.086922901718,
+              "change_error": 0.139455369948,
+              "level_error": 0.285781830112,
+              "rho_change": 0.010890745105
+            },
+            "Fp": {
+              "S": 1.894002011468,
+              "T": 2.066001214406,
+              "change": 0.086922901718,
+              "change_error": 0.139455369948,
+              "level_error": 0.285781830112,
+              "rho_change": 0.010890745105
+            },
+            "nominal": {
+              "S": 2.1,
+              "T": 2.1,
+              "change": 0.0,
+              "change_error": 0.230147302062,
+              "level_error": 0.345788044339,
+              "rho_change": null
+            }
+          },
+          "counts": {
+            "bodies": 281,
+            "both_bytes": 269,
+            "clock_S": 15,
+            "clock_T": 120,
+            "clock_pair": 15,
+            "clock_six": 14,
+            "profile": 281,
+            "profile_six": 278,
+            "read_bytes": 275,
+            "requests": 275,
+            "resolved": 277,
+            "split": 15,
+            "wins": 10,
+            "with_width_passes": 281,
+            "write_bytes": 274
+          },
+          "ea": {
+            "median": 6.704531610012,
+            "n": 275,
+            "negative": 32,
+            "positive": 243,
+            "rho": {
+              "F0": -0.028347710683,
+              "F2+GA3": -0.261788753931,
+              "Fp": -0.017058942327
+            }
+          },
+          "lines": {
+            "all": 2,
+            "bf16/bf16/bf16": 5,
+            "fp8/fp8/bf16": 6
+          },
+          "measured_ghz": {
+            "S": 1.33732849558,
+            "T": 1.678863713783,
+            "change": 0.230147302062
+          },
+          "median_abs_log_error": {
+            "F0": 0.207999683549,
+            "F2+GA3": 0.305314746158,
+            "Fp": 0.206815929746
+          },
+          "median_observed_log": 0.378997668847,
+          "pressure_active": 17,
+          "profile_mean": {
+            "full": 0.479737650103,
+            "main": 0.479737650103,
+            "post": 0.0,
+            "service": 0.695662443894,
+            "work": -0.215924793791
+          },
+          "rho_input_main": {
+            "S": 0.613791804553,
+            "T": 0.734573803465,
+            "change": 0.890814429056
+          },
+          "signs": {
+            "loss": {
+              "counts": {
+                "better_service": 0,
+                "ea_pairs": 262,
+                "faster_main": 0,
+                "fewer_requests": 23,
+                "less_work": 265,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 267,
+                "post_saved": 0,
+                "profile": 267,
+                "profile_gains": 0,
+                "same_sign": 267
+              },
+              "ea_median": 6.777132380554,
+              "median": {
+                "full": 0.349217841675,
+                "main": 0.349217841675,
+                "post": 0.0,
+                "service": 0.449097700659,
+                "work": -0.125847754321
+              }
+            },
+            "unresolved": {
+              "counts": {
+                "better_service": 0,
+                "ea_pairs": 4,
+                "faster_main": 3,
+                "fewer_requests": 3,
+                "less_work": 4,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 4,
+                "post_saved": 0,
+                "profile": 4,
+                "profile_gains": 3,
+                "same_sign": 0
+              },
+              "ea_median": -11.763778393683,
+              "median": {
+                "full": -0.06008668154,
+                "main": -0.06008668154,
+                "post": 0.0,
+                "service": 0.649558535403,
+                "work": -0.717728897199
+              }
+            },
+            "win": {
+              "counts": {
+                "better_service": 0,
+                "both_better": 0,
+                "confirmed_better_duty": 0,
+                "confirmed_faster_clock": 0,
+                "confirmed_less_ea": 6,
+                "confirmed_r": 9,
+                "confirmed_split": 0,
+                "discordant": 0,
+                "ea_pairs": 9,
+                "faster_main": 10,
+                "fewer_requests": 6,
+                "less_work": 10,
+                "main_not_faster_on_profile_gain": 0,
+                "n": 10,
+                "needs_post": 0,
+                "no_profile": 0,
+                "post_saved": 0,
+                "profile": 10,
+                "profile_gains": 10,
+                "same_sign": 10,
+                "service_only": 0,
+                "work_only": 10
+              },
+              "ea_median": -11.3220885396,
+              "median": {
+                "full": -0.116126528257,
+                "main": -0.116126528257,
+                "post": 0.0,
+                "service": 0.600258812021,
+                "work": -0.706872364621
+              }
+            }
+          },
+          "winners": {
+            "bf16/bf16/bf16": {
+              "better_service": 0,
+              "both_better": 0,
+              "confirmed_better_duty": 0,
+              "confirmed_faster_clock": 0,
+              "confirmed_less_ea": 1,
+              "confirmed_r": 1,
+              "confirmed_split": 0,
+              "discordant": 0,
+              "ea_pairs": 1,
+              "faster_main": 1,
+              "fewer_requests": 1,
+              "less_work": 1,
+              "main_not_faster_on_profile_gain": 0,
+              "n": 1,
+              "needs_post": 0,
+              "no_profile": 0,
+              "post_saved": 0,
+              "profile": 1,
+              "profile_gains": 1,
+              "same_sign": 1,
+              "service_only": 0,
+              "work_only": 1
+            },
+            "fp8/fp8/bf16": {
+              "better_service": 0,
+              "both_better": 0,
+              "confirmed_better_duty": 0,
+              "confirmed_faster_clock": 0,
+              "confirmed_less_ea": 5,
+              "confirmed_r": 8,
+              "confirmed_split": 0,
+              "discordant": 0,
+              "ea_pairs": 8,
+              "faster_main": 9,
+              "fewer_requests": 5,
+              "less_work": 9,
+              "main_not_faster_on_profile_gain": 0,
+              "n": 9,
+              "needs_post": 0,
+              "no_profile": 0,
+              "post_saved": 0,
+              "profile": 9,
+              "profile_gains": 9,
+              "same_sign": 9,
+              "service_only": 0,
+              "work_only": 9
+            }
+          }
+        }
+      },
+      "counts": {
+        "bodies": 1822,
+        "both_bytes": 1785,
+        "clock_S": 97,
+        "clock_T": 272,
+        "clock_pair": 97,
+        "clock_six": 96,
+        "profile": 1822,
+        "profile_six": 1817,
+        "read_bytes": 1800,
+        "requests": 1800,
+        "resolved": 1803,
+        "split": 97,
+        "wins": 12,
+        "with_width_passes": 1822,
+        "write_bytes": 1806
+      },
+      "method": "Fp",
+      "panel": "L9",
+      "scorecard": {
+        "L9/GA3/add": {
+          "bodies": 1541,
+          "gain_losses": 14,
+          "gain_unresolved": 6,
+          "gain_wins": 0,
+          "losses": 1524,
+          "predicted_gains": 20,
+          "resolved": 1526,
+          "sign_hits": 1510,
+          "wins": 2
+        },
+        "L9/GA3/remove": {
+          "bodies": 281,
+          "gain_losses": 0,
+          "gain_unresolved": 0,
+          "gain_wins": 1,
+          "losses": 267,
+          "predicted_gains": 1,
+          "resolved": 277,
+          "sign_hits": 268,
+          "wins": 10
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,384 @@
+{
+  "by_pass": {
+    "L11G-C": {
+      "chunks": 2,
+      "control_sets": 16,
+      "ended": "2026-12-18T11:33:55.243+00:00",
+      "final_zero": 16,
+      "jobs": 405,
+      "lane_samples": 8952,
+      "lane_seconds": 926.719999313354,
+      "lanes": {
+        "8": 2
+      },
+      "max_seconds": 71.947999954224,
+      "mean_use_pct": 4.747542448615,
+      "preflight_zero": 16,
+      "refused_sets": 0,
+      "seconds": 115.839999914169,
+      "started": "2026-12-18T11:31:48.935+00:00",
+      "zero_use_fraction": 0.175156389634
+    },
+    "L11G-R": {
+      "chunks": 2,
+      "control_sets": 16,
+      "ended": "2026-12-18T11:29:32.971+00:00",
+      "final_zero": 16,
+      "jobs": 405,
+      "lane_samples": 9160,
+      "lane_seconds": 948.376001358032,
+      "lanes": {
+        "8": 2
+      },
+      "max_seconds": 73.083000183105,
+      "mean_use_pct": 5.598253275109,
+      "preflight_zero": 16,
+      "refused_sets": 0,
+      "seconds": 118.547000169754,
+      "started": "2026-12-18T11:27:27.324+00:00",
+      "zero_use_fraction": 0.181441048035
+    },
+    "L11G-W": {
+      "chunks": 2,
+      "control_sets": 16,
+      "ended": "2026-12-18T11:31:41.974+00:00",
+      "final_zero": 16,
+      "jobs": 405,
+      "lane_samples": 8984,
+      "lane_seconds": 926.184000015259,
+      "lanes": {
+        "8": 2
+      },
+      "max_seconds": 71.733999967575,
+      "mean_use_pct": 5.745881567231,
+      "preflight_zero": 16,
+      "refused_sets": 0,
+      "seconds": 115.773000001907,
+      "started": "2026-12-18T11:29:39.515+00:00",
+      "zero_use_fraction": 0.138802315227
+    },
+    "L7A-C": {
+      "chunks": 2,
+      "control_sets": 14,
+      "ended": "2026-12-18T10:11:50.582+00:00",
+      "final_zero": 14,
+      "jobs": 384,
+      "lane_samples": 11998,
+      "lane_seconds": 1231.987999916077,
+      "lanes": {
+        "6": 1,
+        "8": 1
+      },
+      "max_seconds": 100.901999950409,
+      "mean_use_pct": 3.509084847475,
+      "preflight_zero": 14,
+      "refused_sets": 0,
+      "seconds": 179.223999977112,
+      "started": "2026-12-18T10:08:38.290+00:00",
+      "zero_use_fraction": 0.392482080347
+    },
+    "L7A-R": {
+      "chunks": 2,
+      "control_sets": 16,
+      "ended": "2026-12-18T10:05:31.414+00:00",
+      "final_zero": 16,
+      "jobs": 384,
+      "lane_samples": 12544,
+      "lane_seconds": 1291.560001373291,
+      "lanes": {
+        "8": 2
+      },
+      "max_seconds": 106.539000034332,
+      "mean_use_pct": 4.694834183673,
+      "preflight_zero": 16,
+      "refused_sets": 0,
+      "seconds": 161.445000171661,
+      "started": "2026-12-18T10:02:38.112+00:00",
+      "zero_use_fraction": 0.329241071429
+    },
+    "L7A-W": {
+      "chunks": 2,
+      "control_sets": 16,
+      "ended": "2026-12-18T10:08:29.287+00:00",
+      "final_zero": 16,
+      "jobs": 384,
+      "lane_samples": 12584,
+      "lane_seconds": 1296.840000152588,
+      "lanes": {
+        "8": 2
+      },
+      "max_seconds": 105.979000091553,
+      "mean_use_pct": 4.688095994914,
+      "preflight_zero": 16,
+      "refused_sets": 0,
+      "seconds": 162.105000019073,
+      "started": "2026-12-18T10:05:39.794+00:00",
+      "zero_use_fraction": 0.311983471074
+    },
+    "L8A-C": {
+      "chunks": 7,
+      "control_sets": 56,
+      "ended": "2026-12-18T10:02:26.143+00:00",
+      "final_zero": 56,
+      "jobs": 1567,
+      "lane_samples": 66896,
+      "lane_seconds": 6870.087999343872,
+      "lanes": {
+        "8": 7
+      },
+      "max_seconds": 140.530999898911,
+      "mean_use_pct": 3.025248146376,
+      "preflight_zero": 56,
+      "refused_sets": 0,
+      "seconds": 858.760999917984,
+      "started": "2026-12-18T09:46:49.066+00:00",
+      "zero_use_fraction": 0.413358048314
+    },
+    "L8A-R": {
+      "chunks": 7,
+      "control_sets": 56,
+      "ended": "2026-12-18T09:29:16.207+00:00",
+      "final_zero": 56,
+      "jobs": 1567,
+      "lane_samples": 67216,
+      "lane_seconds": 6912.680000305176,
+      "lanes": {
+        "8": 7
+      },
+      "max_seconds": 140.732000112534,
+      "mean_use_pct": 3.690520114259,
+      "preflight_zero": 56,
+      "refused_sets": 0,
+      "seconds": 864.085000038147,
+      "started": "2026-12-18T09:13:36.245+00:00",
+      "zero_use_fraction": 0.37186086646
+    },
+    "L8A-W": {
+      "chunks": 7,
+      "control_sets": 56,
+      "ended": "2026-12-18T09:46:42.364+00:00",
+      "final_zero": 56,
+      "jobs": 1567,
+      "lane_samples": 67368,
+      "lane_seconds": 6928.728000640869,
+      "lanes": {
+        "8": 7
+      },
+      "max_seconds": 141.87700009346,
+      "mean_use_pct": 3.696621541385,
+      "preflight_zero": 56,
+      "refused_sets": 0,
+      "seconds": 866.091000080109,
+      "started": "2026-12-18T09:29:25.129+00:00",
+      "zero_use_fraction": 0.387112575704
+    },
+    "L8G-C": {
+      "chunks": 2,
+      "control_sets": 16,
+      "ended": "2026-12-18T10:22:16.850+00:00",
+      "final_zero": 16,
+      "jobs": 433,
+      "lane_samples": 10256,
+      "lane_seconds": 1057.624000549316,
+      "lanes": {
+        "8": 2
+      },
+      "max_seconds": 76.232000112534,
+      "mean_use_pct": 5.775936037441,
+      "preflight_zero": 16,
+      "refused_sets": 0,
+      "seconds": 132.203000068665,
+      "started": "2026-12-18T10:19:52.998+00:00",
+      "zero_use_fraction": 0.17492199688
+    },
+    "L8G-R": {
+      "chunks": 2,
+      "control_sets": 16,
+      "ended": "2026-12-18T10:16:27.557+00:00",
+      "final_zero": 16,
+      "jobs": 433,
+      "lane_samples": 10272,
+      "lane_seconds": 1061.648000717163,
+      "lanes": {
+        "8": 2
+      },
+      "max_seconds": 76.212000131607,
+      "mean_use_pct": 6.715050623053,
+      "preflight_zero": 16,
+      "refused_sets": 0,
+      "seconds": 132.706000089645,
+      "started": "2026-12-18T10:14:07.224+00:00",
+      "zero_use_fraction": 0.178446261682
+    },
+    "L8G-W": {
+      "chunks": 2,
+      "control_sets": 16,
+      "ended": "2026-12-18T10:19:46.962+00:00",
+      "final_zero": 16,
+      "jobs": 433,
+      "lane_samples": 10360,
+      "lane_seconds": 1070.847999572754,
+      "lanes": {
+        "8": 2
+      },
+      "max_seconds": 78.021000146866,
+      "mean_use_pct": 6.614189189189,
+      "preflight_zero": 16,
+      "refused_sets": 0,
+      "seconds": 133.855999946594,
+      "started": "2026-12-18T10:17:26.044+00:00",
+      "zero_use_fraction": 0.189189189189
+    },
+    "L9A-C": {
+      "chunks": 1,
+      "control_sets": 8,
+      "ended": "2026-12-18T10:13:54.866+00:00",
+      "final_zero": 8,
+      "jobs": 105,
+      "lane_samples": 1856,
+      "lane_seconds": 193.799999237061,
+      "lanes": {
+        "8": 1
+      },
+      "max_seconds": 24.224999904633,
+      "mean_use_pct": 7.318426724138,
+      "preflight_zero": 8,
+      "refused_sets": 0,
+      "seconds": 24.224999904633,
+      "started": "2026-12-18T10:13:30.641+00:00",
+      "zero_use_fraction": 0.20150862069
+    },
+    "L9A-R": {
+      "chunks": 1,
+      "control_sets": 8,
+      "ended": "2026-12-18T10:12:50.029+00:00",
+      "final_zero": 8,
+      "jobs": 105,
+      "lane_samples": 1832,
+      "lane_seconds": 193.559999465942,
+      "lanes": {
+        "8": 1
+      },
+      "max_seconds": 24.194999933243,
+      "mean_use_pct": 8.48635371179,
+      "preflight_zero": 8,
+      "refused_sets": 0,
+      "seconds": 24.194999933243,
+      "started": "2026-12-18T10:12:25.834+00:00",
+      "zero_use_fraction": 0.180676855895
+    },
+    "L9A-W": {
+      "chunks": 1,
+      "control_sets": 8,
+      "ended": "2026-12-18T10:13:22.054+00:00",
+      "final_zero": 8,
+      "jobs": 105,
+      "lane_samples": 1856,
+      "lane_seconds": 194.368000030518,
+      "lanes": {
+        "8": 1
+      },
+      "max_seconds": 24.296000003815,
+      "mean_use_pct": 8.120150862069,
+      "preflight_zero": 8,
+      "refused_sets": 0,
+      "seconds": 24.296000003815,
+      "started": "2026-12-18T10:12:57.758+00:00",
+      "zero_use_fraction": 0.211206896552
+    },
+    "L9G-C": {
+      "chunks": 8,
+      "control_sets": 64,
+      "ended": "2026-12-18T11:27:20.046+00:00",
+      "final_zero": 64,
+      "jobs": 1822,
+      "lane_samples": 85224,
+      "lane_seconds": 8753.159999847412,
+      "lanes": {
+        "8": 8
+      },
+      "max_seconds": 161.338000059128,
+      "mean_use_pct": 2.357023843049,
+      "preflight_zero": 64,
+      "refused_sets": 0,
+      "seconds": 1094.144999980927,
+      "started": "2026-12-18T11:07:54.590+00:00",
+      "zero_use_fraction": 0.430594668169
+    },
+    "L9G-R": {
+      "chunks": 8,
+      "control_sets": 64,
+      "ended": "2026-12-18T10:42:33.257+00:00",
+      "final_zero": 64,
+      "jobs": 1822,
+      "lane_samples": 85936,
+      "lane_seconds": 8833.98399925232,
+      "lanes": {
+        "8": 8
+      },
+      "max_seconds": 162.142999887466,
+      "mean_use_pct": 2.849934835226,
+      "preflight_zero": 64,
+      "refused_sets": 0,
+      "seconds": 1104.24799990654,
+      "started": "2026-12-18T10:22:25.837+00:00",
+      "zero_use_fraction": 0.406255818283
+    },
+    "L9G-W": {
+      "chunks": 8,
+      "control_sets": 64,
+      "ended": "2026-12-18T11:07:47.160+00:00",
+      "final_zero": 64,
+      "jobs": 1822,
+      "lane_samples": 85984,
+      "lane_seconds": 8829.984001159668,
+      "lanes": {
+        "8": 8
+      },
+      "max_seconds": 162.373000144958,
+      "mean_use_pct": 2.835748511351,
+      "preflight_zero": 64,
+      "refused_sets": 0,
+      "seconds": 1103.748000144958,
+      "started": "2026-12-18T10:42:40.731+00:00",
+      "zero_use_fraction": 0.415588946781
+    }
+  },
+  "cutoff_attempts": 1,
+  "cutoff_lane_seconds": 1890.079999923706,
+  "power_cap_w": 750,
+  "pre_release_attempts": 0,
+  "ptq": {
+    "completed_lane_exits": 526,
+    "kinds": {
+      "pool-sample": 3695,
+      "timed-exit": 534,
+      "timed-start": 534
+    },
+    "rows": 4763,
+    "sorted_compact_sha256": "534b7c469882f1cb9de6e4d6f7f513487c8e60ff9d3847feda0f53b25d30d43e"
+  },
+  "rocm": "7.2.0",
+  "scope": "Successful ranges only for utilization; PTQ also includes refusals and the failed release.",
+  "sku": "M3000100",
+  "total": {
+    "chunks": 66,
+    "control_sets": 526,
+    "ended": "2026-12-18T11:33:55.243+00:00",
+    "final_zero": 526,
+    "jobs": 14148,
+    "lane_samples": 559278,
+    "lane_seconds": 57522.14000225067,
+    "lanes": {
+      "6": 1,
+      "8": 65
+    },
+    "max_seconds": 162.373000144958,
+    "mean_use_pct": 3.460565228741,
+    "preflight_zero": 526,
+    "refused_sets": 0,
+    "seconds": 7215.493000268936,
+    "started": "2026-12-18T09:13:36.245+00:00",
+    "zero_use_fraction": 0.375475166196
+  }
+}

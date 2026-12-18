@@ -1,8 +1,8 @@
 Phase: BENCH
-Done: T19 finished 03:34:54 (14,148 jobs, 66 ranges), uncached audit running. Smoke 1,191 passed after R140. T27 parallel published, original tree omission preserved. Accepted separate T34 per 03:35 steering.
+Done: T19 uncached replay complete: 14,148 jobs, 4,763 events, 4,716 bodies. T34 accepted 03:37 (separate budget). R150 noted: only L14 eligible for optional T35; no L3 reuse.
 Next: Seal T34 before dispatch, then L15 tree C/R/W only. Finish T19 write-up. Check T35 eligibility only after T34. Acquisition by 04:39, DONE by 05:30 PST.
 Blockers: None.
-Last-updated: 2026-12-18T03:36:49-08:00
+Last-updated: 2026-12-18T03:39:01-08:00
 
 Summary:
 L11 adds: EA ρ −.343 F0 to +.667 F2, −.355 Fp8.

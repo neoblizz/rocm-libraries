@@ -1,0 +1,945 @@
+{
+  "caveat": "Revealed, not held out. EA requests before MALL are not DRAM traffic. No causal claim or new timing labels. Separate traffic, profile and long-clock support.",
+  "deployment": false,
+  "edges": [
+    "perf:GRID_FILL->CLOCK",
+    "perf:L2_MISS_BYTES->CLOCK",
+    "perf:CLOCK->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "diagnostic:GRID_FILL->BUSY"
+  ],
+  "evidence": {
+    "artifact_sha256": {
+      "graph/attr11/t19/accounting.json": "e5b256762be4fc62bdfbf266267349888b0854d844a92faffc58ee0be738a437",
+      "graph/attr11/t19/atlas.json": "f41a19c59bb489bc195b984eacd7c884a013f1a6c3aad949c39e1e2ee7e88517",
+      "graph/attr11/t19/attempts.jsonl": "5c82b21540b77214e6cfff74a745a2c4445d2ec5ecef6ba9f5a8d25c8244664e",
+      "graph/attr11/t19/l11g-c.jsonl": "db38b49fa1d1d063f7cbc54c949ef598275857021f125a95595930c89fa8f653",
+      "graph/attr11/t19/l11g-clocks.jsonl": "7a3484b6dc2611319b0f6df87bbd460108b9ff3a50401b677c52b61c928aa93d",
+      "graph/attr11/t19/l11g-mechanisms.jsonl": "937d6c69629a3da688d8524398f60481db222331b224ad78f109e010f2092319",
+      "graph/attr11/t19/l11g-predicted.jsonl": "0359626b73d35fd1b70a60bb4ad4b903de9d1ea3c77916a89f113949ea5c48c2",
+      "graph/attr11/t19/l11g-r.jsonl": "86806004a51ce33455bb371242df36017d6f5230ef4efd3deed3abe089a6dca6",
+      "graph/attr11/t19/l11g-steps.jsonl": "46aaa0342038b789fafdcf79a34ec54a156f8580009a98c6a2476c60bfe0074b",
+      "graph/attr11/t19/l11g-traffic.jsonl": "eae95cffaae0a6e78403156a1e603aa49ea9f4da6416accc3240d188eda0d501",
+      "graph/attr11/t19/l11g-w.jsonl": "e6afd9fadd2eac2b6fb780c88d1c12b6d06706f6eede9363285d58e5420f66b9",
+      "graph/attr11/t19/l7a-c.jsonl": "adb35c8f4524f1b21ff55bdaed64d35381d2bd603eccb504ea92c9811059b47c",
+      "graph/attr11/t19/l7a-clocks.jsonl": "239fab30c04478425a0aeaf823c6b36dfb7cfb34a8ad009be8e36d8dc4dfdd40",
+      "graph/attr11/t19/l7a-mechanisms.jsonl": "8acf0dbcbc7100b6554d9fc19983b4e5ca07cb1f767b0037cf8d04763ff6b9a1",
+      "graph/attr11/t19/l7a-predicted.jsonl": "88a2fcb1c754a6a55b67c7474e2a95a3e56a260cce71d54d8ef381cf740bd300",
+      "graph/attr11/t19/l7a-r.jsonl": "c9908181591f362e66cb002ae9b4c3bd82d6fdee6e21f48c8c0ef1c6fdc20a35",
+      "graph/attr11/t19/l7a-ranks.json": "de902bcd25744f473ee0ed54850b39cfe17ae1a9392a2a1bd8679a7c1c09a8bc",
+      "graph/attr11/t19/l7a-traffic.jsonl": "c9ded879884f298aa69538ac9af3d9032c5198ed6c1771f8fc014feb683ec07d",
+      "graph/attr11/t19/l7a-w.jsonl": "3c12d7645ea030b7b83637b4bb27c6efb9d1e485a9b7aa4f0c902c7b2c544b0f",
+      "graph/attr11/t19/l8a-c.jsonl": "218321973874bb93ebfdbf730a924571526133856df1ce3ac4fc4157dc601880",
+      "graph/attr11/t19/l8a-clocks.jsonl": "bd9094b3fa5a44055edb724d4e642e596082375339021c51b77562f8ae9f1d1a",
+      "graph/attr11/t19/l8a-mechanisms.jsonl": "daf27c74ce91fccb99da08ac6e4b86a7924ffab21533878052a92b293b139ea9",
+      "graph/attr11/t19/l8a-predicted.jsonl": "e049562e88759af1afa7607e582de9f1cb61921e45df168f689ec00f9cedaf98",
+      "graph/attr11/t19/l8a-r.jsonl": "cfc0954fb93c14635554cea0000d3d37cb74f7774644f48f7ed8bbe1f2e299ca",
+      "graph/attr11/t19/l8a-ranks.json": "920472bab6a39721a42054a4b78b73c869777a7013af3c5c085284daa1d4e4a8",
+      "graph/attr11/t19/l8a-traffic.jsonl": "640f9b65cb74f837d538e5b4e695e73b0432572f9bb7a1e6b31789560006505c",
+      "graph/attr11/t19/l8a-w.jsonl": "62b6bfaad15c41a03f2ad75db985ca68a39483e2930062bb427a244647ea732f",
+      "graph/attr11/t19/l8g-c.jsonl": "fbd710b3c5b270a8491de86bf76aa3f6b4868cf69b9c81a3e42a6953a0d56cea",
+      "graph/attr11/t19/l8g-clocks.jsonl": "a748437ceb76c700fb11f94c0c679d559ef88c35a2b8e16db3c8a2bbd99673ca",
+      "graph/attr11/t19/l8g-mechanisms.jsonl": "14b20b0f2f96c6586c909c8c09d0835da764b50fa522b2abddbde5d0c48f6c54",
+      "graph/attr11/t19/l8g-predicted.jsonl": "1dc0df36f2d4f9ad6150c9e3b9f5bb6d1421af84ebbc682da866a08f6b661cf5",
+      "graph/attr11/t19/l8g-r.jsonl": "062b27f6ba1bbd9610b7d20a64aa77891e54969eb860e765e9e351cdd28475d9",
+      "graph/attr11/t19/l8g-steps.jsonl": "cff5447ef862bc4ff2abc998dfa4c93f7048cfb8afc47ce1b07852784a29fa3a",
+      "graph/attr11/t19/l8g-traffic.jsonl": "a35055673f4ae513f5e40c005e02567612e0d4bb0fef56dcd9a8d3763d93e99f",
+      "graph/attr11/t19/l8g-w.jsonl": "d43172186f574803955aa8f0bac781c852a8669bdbc756730521d069f5a6dbe9",
+      "graph/attr11/t19/l9a-c.jsonl": "91fdaff25a378d94f62109c1a8e548ab2a988b78ad4d353530fabb8359a1ba23",
+      "graph/attr11/t19/l9a-clocks.jsonl": "482b925c07021ceb02cd6785057afc0f69d3d88ad23f7239e0d9244fd6470a3e",
+      "graph/attr11/t19/l9a-mechanisms.jsonl": "4e49aa4e008665ffdefa364c2d50ccfd1426edad414481da09ecd89386cdd34d",
+      "graph/attr11/t19/l9a-predicted.jsonl": "37ef0f20354fca2d9501b29ee8e18640568292842ddf0931d27ca14395d3c90e",
+      "graph/attr11/t19/l9a-r.jsonl": "79a17bc010e896e1dcd54aa9b0e840cd121a30791dbad2e11dc68baf87a70830",
+      "graph/attr11/t19/l9a-ranks.json": "a6b34bb136c74ff414371bc80a9745e4cb346f04212b71105b2277e245acd56b",
+      "graph/attr11/t19/l9a-traffic.jsonl": "b9f85f624f65f298930d78f3ffbe1d111dc0146aa06623602733d3a96706244a",
+      "graph/attr11/t19/l9a-w.jsonl": "7a35b81f227fd38dc3c5c46944d48e55169db5865c80211c9e4f255b6baea1fc",
+      "graph/attr11/t19/l9g-c.jsonl": "8b9d8393b82268b64ed596860bc06c3b1b5087b13a52e0255b8432995e89e54f",
+      "graph/attr11/t19/l9g-clocks.jsonl": "83f1dc12fbd80e437929f819a07b8af3410fdfab1d724bbb87183c14a66f36fa",
+      "graph/attr11/t19/l9g-mechanisms.jsonl": "8efb15db2e462c571edaea5506defa8facd1bcda93b3ccd1f5d287c97d06a9e1",
+      "graph/attr11/t19/l9g-predicted.jsonl": "2315a6dacea4d1782355e1567315c132ccba01c4a6888aab277ebefc4edd895c",
+      "graph/attr11/t19/l9g-r.jsonl": "104fa70369d7e538d3fe1fc4dbc5d0c369f7d4fd2b5f839078133a1b2b7d504b",
+      "graph/attr11/t19/l9g-steps.jsonl": "4f1ff79f8c1401352afc7d5a5f4f7743514e93e1afc4c1207ca8ff9e032e81f9",
+      "graph/attr11/t19/l9g-traffic.jsonl": "fdf9a965ad94985f92796728379cfe3ab6a11f9e13cf4996726881629fdc24ec",
+      "graph/attr11/t19/l9g-w.jsonl": "e8be60f65212212a86d5c741d33be1eddee74f3dadc8ed6fa63565f24de65683",
+      "graph/attr11/t19/runs.jsonl": "28af72ef9ae2836a2e615eba9785c5b9205adc45de2aeaccfc0f5015d9158923"
+    },
+    "contract": {
+      "bodies": 4716,
+      "caveat": "L9 ties do not imply no ordering. No HBM, causality, deployment, or held-out inference.",
+      "cuts": "T1: six paired last-of-five, no replacement; clock floor 262144 and >=4/6",
+      "draws": 10000,
+      "jobs": 14148,
+      "max_seconds": 300,
+      "primary": "GA2 additions by panel: positive rank of EA change vs F0 residual; compare main reads and refill",
+      "priority": [
+        "L8A",
+        "L7A",
+        "L9A",
+        "L8G",
+        "L9G",
+        "L11G"
+      ],
+      "revision": "41008baf7f0aba6624e6619c48ee7d5a71a785f1",
+      "section": "notes/codex-attr11.md:T19",
+      "seed": 11114
+    },
+    "guide": "graph/attr11/t19/README.md",
+    "notes": "notes/codex-attr11.md:T19\u201326,T30 onward",
+    "prior": "graph/edits/codex-attr11-observed.json",
+    "replay": "tools/attr11/{accounting,score19,record19}.py",
+    "steps": "Post hoc GA3 comparison of released prices on fixed request pairs; not a primary."
+  },
+  "measured_delta": {
+    "cells": {
+      "L11/GA3/add": {
+        "measured_ghz": {
+          "S": 1.359960552919,
+          "T": 1.42437099112,
+          "change": 0.033929758149
+        },
+        "median_log_time": 0.604638864556,
+        "method": "Fp8",
+        "profile_mean": {
+          "full": 0.540413341022,
+          "main": 0.540413341022,
+          "post": 0.0,
+          "service": -0.066682862647,
+          "work": 0.607096203669
+        },
+        "rho_ea_residual": {
+          "F0": -0.342714321355,
+          "F2+GA3": 0.622789527697,
+          "Fp": -0.342714321355,
+          "Fp-reuse": -0.381615084479,
+          "Fp8": -0.355099962191
+        },
+        "rho_input_main": {
+          "S": 0.256645295097,
+          "T": -0.043560685772,
+          "change": -0.268413358758
+        },
+        "sign_score": {
+          "bodies": 373,
+          "gain_losses": 0,
+          "gain_unresolved": 0,
+          "gain_wins": 0,
+          "losses": 373,
+          "predicted_gains": 0,
+          "resolved": 373,
+          "sign_hits": 373,
+          "wins": 0
+        },
+        "support": {
+          "bodies": 373,
+          "both_bytes": 347,
+          "clock_S": 18,
+          "clock_T": 43,
+          "clock_pair": 18,
+          "clock_six": 16,
+          "profile": 373,
+          "profile_six": 364,
+          "read_bytes": 360,
+          "requests": 360,
+          "resolved": 373,
+          "split": 18,
+          "wins": 0,
+          "with_width_passes": 373,
+          "write_bytes": 360
+        }
+      },
+      "L11/GA3/remove": {
+        "measured_ghz": {
+          "S": null,
+          "T": null,
+          "change": null
+        },
+        "median_log_time": 0.390618669781,
+        "method": "Fp8",
+        "profile_mean": {
+          "full": 0.328378118335,
+          "main": 0.328378118335,
+          "post": 0.0,
+          "service": 0.656297018992,
+          "work": -0.327918900657
+        },
+        "rho_ea_residual": {
+          "F0": -0.096370967742,
+          "F2+GA3": -0.096370967742,
+          "Fp": -0.096370967742,
+          "Fp-reuse": -0.1875,
+          "Fp8": -0.146370967742
+        },
+        "rho_input_main": {
+          "S": 0.113273167993,
+          "T": 0.394539650659,
+          "change": 0.608602702145
+        },
+        "sign_score": {
+          "bodies": 32,
+          "gain_losses": 0,
+          "gain_unresolved": 0,
+          "gain_wins": 0,
+          "losses": 25,
+          "predicted_gains": 0,
+          "resolved": 30,
+          "sign_hits": 25,
+          "wins": 5
+        },
+        "support": {
+          "bodies": 32,
+          "both_bytes": 30,
+          "clock_S": 0,
+          "clock_T": 9,
+          "clock_pair": 0,
+          "clock_six": 0,
+          "profile": 32,
+          "profile_six": 32,
+          "read_bytes": 31,
+          "requests": 31,
+          "resolved": 30,
+          "split": 0,
+          "wins": 5,
+          "with_width_passes": 32,
+          "write_bytes": 31
+        }
+      },
+      "L7/GA2/add": {
+        "measured_ghz": {
+          "S": 1.469882464964,
+          "T": 1.466514117524,
+          "change": 0.001230950889
+        },
+        "median_log_time": 0.635954821824,
+        "method": "F2+GA3",
+        "profile_mean": {
+          "full": 0.652565501929,
+          "main": 0.2543437965,
+          "post": 0.398221705429,
+          "service": -0.104410580987,
+          "work": 0.358754377487
+        },
+        "rho_ea_residual": {
+          "F0": 0.576757218727,
+          "F2+GA3": 0.451934558976,
+          "Fp": 0.553681220501
+        },
+        "rho_input_main": {
+          "S": -0.114367202434,
+          "T": 0.023064994497,
+          "change": 0.523462793289
+        },
+        "sign_score": {
+          "bodies": 384,
+          "gain_losses": 8,
+          "gain_unresolved": 4,
+          "gain_wins": 1,
+          "losses": 379,
+          "predicted_gains": 13,
+          "resolved": 380,
+          "sign_hits": 372,
+          "wins": 1
+        },
+        "support": {
+          "bodies": 384,
+          "both_bytes": 362,
+          "clock_S": 53,
+          "clock_T": 53,
+          "clock_pair": 52,
+          "clock_six": 47,
+          "profile": 384,
+          "profile_six": 379,
+          "read_bytes": 370,
+          "requests": 370,
+          "resolved": 380,
+          "split": 52,
+          "wins": 1,
+          "with_width_passes": 384,
+          "write_bytes": 375
+        }
+      },
+      "L8/GA2/add": {
+        "measured_ghz": {
+          "S": 1.686430384322,
+          "T": 1.711725053026,
+          "change": 0.008719366484
+        },
+        "median_log_time": 0.2223838397,
+        "method": "F2+GA3",
+        "profile_mean": {
+          "full": 0.298270890915,
+          "main": 0.059394443163,
+          "post": 0.238876447752,
+          "service": -0.038858943855,
+          "work": 0.098253387019
+        },
+        "rho_ea_residual": {
+          "F0": 0.676799209738,
+          "F2+GA3": 0.305326228297,
+          "Fp": 0.676799209738
+        },
+        "rho_input_main": {
+          "S": 0.2852651832,
+          "T": 0.282032118022,
+          "change": 0.367125856602
+        },
+        "sign_score": {
+          "bodies": 1567,
+          "gain_losses": 224,
+          "gain_unresolved": 9,
+          "gain_wins": 2,
+          "losses": 1469,
+          "predicted_gains": 235,
+          "resolved": 1476,
+          "sign_hits": 1247,
+          "wins": 7
+        },
+        "support": {
+          "bodies": 1567,
+          "both_bytes": 1456,
+          "clock_S": 613,
+          "clock_T": 632,
+          "clock_pair": 611,
+          "clock_six": 555,
+          "profile": 1565,
+          "profile_six": 1510,
+          "read_bytes": 1510,
+          "requests": 1510,
+          "resolved": 1476,
+          "split": 611,
+          "wins": 7,
+          "with_width_passes": 1567,
+          "write_bytes": 1508
+        }
+      },
+      "L8/GA3/add": {
+        "measured_ghz": {
+          "S": 1.7256827884,
+          "T": 1.726446815352,
+          "change": 0.001055952325
+        },
+        "median_log_time": 0.244183638878,
+        "method": "Fp",
+        "profile_mean": {
+          "full": 0.316200602838,
+          "main": 0.316200602838,
+          "post": 0.0,
+          "service": -0.029712767379,
+          "work": 0.345913370217
+        },
+        "rho_ea_residual": {
+          "F0": -0.296994449531,
+          "F2+GA3": 0.633237010758,
+          "Fp": -0.296994449531
+        },
+        "rho_input_main": {
+          "S": 0.214890657013,
+          "T": -0.275716347595,
+          "change": -0.404262076263
+        },
+        "sign_score": {
+          "bodies": 267,
+          "gain_losses": 16,
+          "gain_unresolved": 1,
+          "gain_wins": 0,
+          "losses": 252,
+          "predicted_gains": 17,
+          "resolved": 252,
+          "sign_hits": 236,
+          "wins": 0
+        },
+        "support": {
+          "bodies": 267,
+          "both_bytes": 239,
+          "clock_S": 90,
+          "clock_T": 110,
+          "clock_pair": 90,
+          "clock_six": 86,
+          "profile": 267,
+          "profile_six": 264,
+          "read_bytes": 256,
+          "requests": 256,
+          "resolved": 252,
+          "split": 90,
+          "wins": 0,
+          "with_width_passes": 267,
+          "write_bytes": 247
+        }
+      },
+      "L8/GA3/remove": {
+        "measured_ghz": {
+          "S": 1.613136493549,
+          "T": 2.024587235462,
+          "change": 0.218981352562
+        },
+        "median_log_time": 0.4343114701,
+        "method": "Fp",
+        "profile_mean": {
+          "full": 0.524815325041,
+          "main": 0.524815325041,
+          "post": 0.0,
+          "service": 0.631336088625,
+          "work": -0.106520763584
+        },
+        "rho_ea_residual": {
+          "F0": 0.164448261056,
+          "F2+GA3": -0.056213921092,
+          "Fp": 0.164448261056
+        },
+        "rho_input_main": {
+          "S": 0.697051252489,
+          "T": 0.781333604369,
+          "change": 0.752226850756
+        },
+        "sign_score": {
+          "bodies": 166,
+          "gain_losses": 1,
+          "gain_unresolved": 0,
+          "gain_wins": 1,
+          "losses": 165,
+          "predicted_gains": 2,
+          "resolved": 166,
+          "sign_hits": 165,
+          "wins": 1
+        },
+        "support": {
+          "bodies": 166,
+          "both_bytes": 118,
+          "clock_S": 112,
+          "clock_T": 134,
+          "clock_pair": 112,
+          "clock_six": 89,
+          "profile": 166,
+          "profile_six": 141,
+          "read_bytes": 136,
+          "requests": 136,
+          "resolved": 166,
+          "split": 112,
+          "wins": 1,
+          "with_width_passes": 166,
+          "write_bytes": 138
+        }
+      },
+      "L9/GA2/add": {
+        "measured_ghz": {
+          "S": 1.339221080857,
+          "T": 1.345588518434,
+          "change": 0.006212164165
+        },
+        "median_log_time": 0.271027255416,
+        "method": "F2+GA3",
+        "profile_mean": {
+          "full": 0.26407649586,
+          "main": 0.064571711269,
+          "post": 0.19950478459,
+          "service": -0.002235370769,
+          "work": 0.066807082038
+        },
+        "rho_ea_residual": {
+          "F0": 0.313422033237,
+          "F2+GA3": 0.350922528004,
+          "Fp": 0.349316656394
+        },
+        "rho_input_main": {
+          "S": 0.998874752631,
+          "T": 0.988473315036,
+          "change": 0.835936351736
+        },
+        "sign_score": {
+          "bodies": 105,
+          "gain_losses": 23,
+          "gain_unresolved": 0,
+          "gain_wins": 1,
+          "losses": 99,
+          "predicted_gains": 24,
+          "resolved": 102,
+          "sign_hits": 77,
+          "wins": 3
+        },
+        "support": {
+          "bodies": 105,
+          "both_bytes": 99,
+          "clock_S": 14,
+          "clock_T": 20,
+          "clock_pair": 14,
+          "clock_six": 11,
+          "profile": 105,
+          "profile_six": 102,
+          "read_bytes": 102,
+          "requests": 102,
+          "resolved": 102,
+          "split": 14,
+          "wins": 3,
+          "with_width_passes": 105,
+          "write_bytes": 102
+        }
+      },
+      "L9/GA3/add": {
+        "measured_ghz": {
+          "S": 1.334269582026,
+          "T": 1.381295424953,
+          "change": 0.035395326061
+        },
+        "median_log_time": 0.712817537624,
+        "method": "Fp",
+        "profile_mean": {
+          "full": 0.655429815598,
+          "main": 0.655429815598,
+          "post": 0.0,
+          "service": -0.081508945243,
+          "work": 0.736938760842
+        },
+        "rho_ea_residual": {
+          "F0": -0.190798829497,
+          "F2+GA3": 0.613807311535,
+          "Fp": -0.190149381801
+        },
+        "rho_input_main": {
+          "S": 0.09229514492,
+          "T": -0.243388550532,
+          "change": -0.294337655579
+        },
+        "sign_score": {
+          "bodies": 1541,
+          "gain_losses": 14,
+          "gain_unresolved": 6,
+          "gain_wins": 0,
+          "losses": 1524,
+          "predicted_gains": 20,
+          "resolved": 1526,
+          "sign_hits": 1510,
+          "wins": 2
+        },
+        "support": {
+          "bodies": 1541,
+          "both_bytes": 1516,
+          "clock_S": 82,
+          "clock_T": 152,
+          "clock_pair": 82,
+          "clock_six": 82,
+          "profile": 1541,
+          "profile_six": 1539,
+          "read_bytes": 1525,
+          "requests": 1525,
+          "resolved": 1526,
+          "split": 82,
+          "wins": 2,
+          "with_width_passes": 1541,
+          "write_bytes": 1532
+        }
+      },
+      "L9/GA3/remove": {
+        "measured_ghz": {
+          "S": 1.33732849558,
+          "T": 1.678863713783,
+          "change": 0.230147302062
+        },
+        "median_log_time": 0.378997668847,
+        "method": "Fp",
+        "profile_mean": {
+          "full": 0.479737650103,
+          "main": 0.479737650103,
+          "post": 0.0,
+          "service": 0.695662443894,
+          "work": -0.215924793791
+        },
+        "rho_ea_residual": {
+          "F0": -0.028347710683,
+          "F2+GA3": -0.261788753931,
+          "Fp": -0.017058942327
+        },
+        "rho_input_main": {
+          "S": 0.613791804553,
+          "T": 0.734573803465,
+          "change": 0.890814429056
+        },
+        "sign_score": {
+          "bodies": 281,
+          "gain_losses": 0,
+          "gain_unresolved": 0,
+          "gain_wins": 1,
+          "losses": 267,
+          "predicted_gains": 1,
+          "resolved": 277,
+          "sign_hits": 268,
+          "wins": 10
+        },
+        "support": {
+          "bodies": 281,
+          "both_bytes": 269,
+          "clock_S": 15,
+          "clock_T": 120,
+          "clock_pair": 15,
+          "clock_six": 14,
+          "profile": 281,
+          "profile_six": 278,
+          "read_bytes": 275,
+          "requests": 275,
+          "resolved": 277,
+          "split": 15,
+          "wins": 10,
+          "with_width_passes": 281,
+          "write_bytes": 274
+        }
+      }
+    },
+    "confirmed_win_partition": {
+      "GA2/add": {
+        "better_service": 5,
+        "both_better": 2,
+        "confirmed_better_duty": 4,
+        "confirmed_faster_clock": 0,
+        "confirmed_less_ea": 0,
+        "confirmed_r": 7,
+        "confirmed_split": 5,
+        "discordant": 4,
+        "ea_pairs": 11,
+        "faster_main": 11,
+        "fewer_requests": 0,
+        "less_work": 9,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 11,
+        "needs_post": 0,
+        "no_profile": 0,
+        "post_saved": 0,
+        "profile": 11,
+        "profile_gains": 7,
+        "same_sign": 7,
+        "service_only": 1,
+        "work_only": 4
+      },
+      "GA3/add": {
+        "better_service": 2,
+        "both_better": 0,
+        "confirmed_better_duty": 0,
+        "confirmed_faster_clock": 0,
+        "confirmed_less_ea": 0,
+        "confirmed_r": 1,
+        "confirmed_split": 0,
+        "discordant": 1,
+        "ea_pairs": 2,
+        "faster_main": 1,
+        "fewer_requests": 0,
+        "less_work": 0,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 2,
+        "needs_post": 0,
+        "no_profile": 0,
+        "post_saved": 0,
+        "profile": 2,
+        "profile_gains": 1,
+        "same_sign": 1,
+        "service_only": 1,
+        "work_only": 0
+      },
+      "GA3/remove": {
+        "better_service": 0,
+        "both_better": 0,
+        "confirmed_better_duty": 0,
+        "confirmed_faster_clock": 0,
+        "confirmed_less_ea": 7,
+        "confirmed_r": 13,
+        "confirmed_split": 0,
+        "discordant": 1,
+        "ea_pairs": 14,
+        "faster_main": 15,
+        "fewer_requests": 7,
+        "less_work": 16,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 16,
+        "needs_post": 0,
+        "no_profile": 0,
+        "post_saved": 0,
+        "profile": 16,
+        "profile_gains": 15,
+        "same_sign": 15,
+        "service_only": 0,
+        "work_only": 15
+      }
+    },
+    "counts": {
+      "bodies": 4716,
+      "both_bytes": 4436,
+      "clock_S": 997,
+      "clock_T": 1273,
+      "clock_pair": 994,
+      "clock_six": 900,
+      "profile": 4714,
+      "profile_six": 4609,
+      "read_bytes": 4565,
+      "requests": 4565,
+      "resolved": 4582,
+      "split": 994,
+      "wins": 29,
+      "with_width_passes": 4716,
+      "write_bytes": 4567
+    },
+    "labels": {
+      "L11": {
+        "commit": "afd090066782276f2629b78a2e5d2972470a78a0",
+        "path": "graph/eval11/l11-labels.jsonl",
+        "sha256": "34fb528efc771e2e266c5489c7fd1fed62547bb5c9d855fa1d4071241f8bc648"
+      },
+      "L7": {
+        "commit": "a427478d19fc4f93625cc54e24522e896817bcfd",
+        "path": "graph/eval11/l7-labels.jsonl",
+        "sha256": "ac4b32adb3838b1ed8dc9c35092e4a6df3e043343259455814aea56ef02756bf"
+      },
+      "L8": {
+        "commit": "c295f7eb0b5a5c08079b80705c5208cfdefe4359",
+        "path": "graph/eval11/l8-labels.jsonl",
+        "sha256": "c6394eb2e00c7347a25f65519507f759637e50d15716c71be7446b79a07a3ec5"
+      },
+      "L9": {
+        "commit": "639ea7559c5751f32890aa9bbaa44c7d3f919a05",
+        "path": "graph/eval11/l9-labels.jsonl",
+        "sha256": "3cee3c2a7c42441ca1535dc76ce8a67de8069e6e0034676a382e6df539d3af83"
+      }
+    },
+    "primary": {
+      "L7": {
+        "bodies": 384,
+        "cases_sha256": "6466505d67baa46772ca21c04c2061680eba5fde08d3b421f2ba9420a7c74ad6",
+        "draws": 10000,
+        "measures": {
+          "F0_minus_F2+GA3": {
+            "draws": 10000,
+            "estimate": 0.124822659751,
+            "interval95": [
+              0.078963450221,
+              0.171400607327
+            ],
+            "positive": true,
+            "undefined": 0
+          },
+          "main_read_F0": {
+            "draws": 10000,
+            "estimate": -0.089714235964,
+            "interval95": [
+              -0.185705871207,
+              0.009359139091
+            ],
+            "positive": false,
+            "undefined": 0
+          },
+          "total_F0": {
+            "draws": 10000,
+            "estimate": 0.576757218727,
+            "interval95": [
+              0.494106944712,
+              0.648760465839
+            ],
+            "positive": true,
+            "undefined": 0
+          },
+          "total_F2+GA3": {
+            "draws": 10000,
+            "estimate": 0.451934558976,
+            "interval95": [
+              0.357604391915,
+              0.536339131097
+            ],
+            "positive": true,
+            "undefined": 0
+          },
+          "total_minus_main": {
+            "draws": 10000,
+            "estimate": 0.666471454691,
+            "interval95": [
+              0.542950346306,
+              0.786825883566
+            ],
+            "positive": true,
+            "undefined": 0
+          }
+        },
+        "n": 370,
+        "seed": 11114
+      },
+      "L8": {
+        "bodies": 1567,
+        "cases_sha256": "2e75196736ea0373666dd852f85d098a79c61244260580d68078a7e50be49a47",
+        "draws": 10000,
+        "measures": {
+          "F0_minus_F2+GA3": {
+            "draws": 10000,
+            "estimate": 0.371472981441,
+            "interval95": [
+              0.338724487791,
+              0.404690679606
+            ],
+            "positive": true,
+            "undefined": 0
+          },
+          "main_read_F0": {
+            "draws": 10000,
+            "estimate": -0.056149888752,
+            "interval95": [
+              -0.104767679794,
+              -0.007912542691
+            ],
+            "positive": false,
+            "undefined": 0
+          },
+          "total_F0": {
+            "draws": 10000,
+            "estimate": 0.676799209738,
+            "interval95": [
+              0.643836641044,
+              0.706932650328
+            ],
+            "positive": true,
+            "undefined": 0
+          },
+          "total_F2+GA3": {
+            "draws": 10000,
+            "estimate": 0.305326228297,
+            "interval95": [
+              0.253788378625,
+              0.355994099825
+            ],
+            "positive": true,
+            "undefined": 0
+          },
+          "total_minus_main": {
+            "draws": 10000,
+            "estimate": 0.73294909849,
+            "interval95": [
+              0.671662679419,
+              0.792200159476
+            ],
+            "positive": true,
+            "undefined": 0
+          }
+        },
+        "n": 1510,
+        "seed": 11114
+      },
+      "L9": {
+        "bodies": 105,
+        "cases_sha256": "95373571b7db93f839ca0cfbba4842eed09c14bf892483e3012082051434339f",
+        "draws": 10000,
+        "measures": {
+          "F0_minus_F2+GA3": {
+            "draws": 10000,
+            "estimate": -0.037500494767,
+            "interval95": [
+              -0.090631082846,
+              0.011382085744
+            ],
+            "positive": false,
+            "undefined": 0
+          },
+          "main_read_F0": {
+            "draws": 10000,
+            "estimate": 0.043081464057,
+            "interval95": [
+              -0.153910557954,
+              0.239656092855
+            ],
+            "positive": false,
+            "undefined": 0
+          },
+          "total_F0": {
+            "draws": 10000,
+            "estimate": 0.313422033237,
+            "interval95": [
+              0.123486880027,
+              0.4916612766
+            ],
+            "positive": true,
+            "undefined": 0
+          },
+          "total_F2+GA3": {
+            "draws": 10000,
+            "estimate": 0.350922528004,
+            "interval95": [
+              0.17067143633,
+              0.515578752688
+            ],
+            "positive": true,
+            "undefined": 0
+          },
+          "total_minus_main": {
+            "draws": 10000,
+            "estimate": 0.27034056918,
+            "interval95": [
+              0.04598590558,
+              0.490003437745
+            ],
+            "positive": true,
+            "undefined": 0
+          }
+        },
+        "n": 102,
+        "seed": 11114
+      }
+    },
+    "sign_score": {
+      "bodies": 4716,
+      "gain_losses": 286,
+      "gain_unresolved": 20,
+      "gain_wins": 6,
+      "losses": 4553,
+      "predicted_gains": 312,
+      "resolved": 4582,
+      "sign_hits": 4273,
+      "wins": 29
+    }
+  },
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "L2_MISS_BYTES",
+    "CLOCK",
+    "BUSY",
+    "TIME"
+  ],
+  "ops": [
+    "keep S USO=1, set T GlobalSplitU to 2 if S=1 else 1"
+  ],
+  "path": "same incumbent GSU -> grid, padded pressure, reduction -> Origami T/S; no new price",
+  "predicted_delta": {
+    "commit": "fa274607159dfac29f04edc81ed998c5da9b5ba6",
+    "field": "delta_pct by case and method; no new price",
+    "path": "graph/edits/codex-attr11-t19-forecast.json",
+    "sha256": "c77c1ba486d73ac635ae37bcb220202256644a0ead43af5bd304fccae7c7e306",
+    "tables": {
+      "L11G": {
+        "bodies": 405,
+        "path": "graph/attr11/t19/l11g-predicted.jsonl",
+        "sha256": "0359626b73d35fd1b70a60bb4ad4b903de9d1ea3c77916a89f113949ea5c48c2"
+      },
+      "L7A": {
+        "bodies": 384,
+        "path": "graph/attr11/t19/l7a-predicted.jsonl",
+        "sha256": "88a2fcb1c754a6a55b67c7474e2a95a3e56a260cce71d54d8ef381cf740bd300"
+      },
+      "L8A": {
+        "bodies": 1567,
+        "path": "graph/attr11/t19/l8a-predicted.jsonl",
+        "sha256": "e049562e88759af1afa7607e582de9f1cb61921e45df168f689ec00f9cedaf98"
+      },
+      "L8G": {
+        "bodies": 433,
+        "path": "graph/attr11/t19/l8g-predicted.jsonl",
+        "sha256": "1dc0df36f2d4f9ad6150c9e3b9f5bb6d1421af84ebbc682da866a08f6b661cf5"
+      },
+      "L9A": {
+        "bodies": 105,
+        "path": "graph/attr11/t19/l9a-predicted.jsonl",
+        "sha256": "37ef0f20354fca2d9501b29ee8e18640568292842ddf0931d27ca14395d3c90e"
+      },
+      "L9G": {
+        "bodies": 1822,
+        "path": "graph/attr11/t19/l9g-predicted.jsonl",
+        "sha256": "2315a6dacea4d1782355e1567315c132ccba01c4a6888aab277ebefc4edd895c"
+      }
+    }
+  },
+  "price_changes": [],
+  "regime": "gfx942 304 CU 750 W warm protected static split, revealed only",
+  "schema": "attr11/t19/observed/1",
+  "structural_changes": [],
+  "units": "delta_pct and prior observed: 100*(T/S-1); costs and frequency changes: ln(T/S)."
+}
