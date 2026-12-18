@@ -1,0 +1,47 @@
+{
+  "agents": [
+    {
+      "arch": "gfx1201",
+      "cu": 64,
+      "max_mhz": 2400,
+      "product": "AMD Radeon RX 9070 XT              "
+    },
+    {
+      "arch": "gfx1201",
+      "cu": 64,
+      "max_mhz": 2400,
+      "product": "AMD Radeon RX 9070 XT              "
+    }
+  ],
+  "cards": {
+    "0": {
+      "compute_mode": null,
+      "mclk_mhz": 96.0,
+      "memory_mode": null,
+      "power_cap_w": 304.0,
+      "sclk_mhz": 14.0,
+      "sku": "G2950200"
+    },
+    "1": {
+      "compute_mode": null,
+      "mclk_mhz": 96.0,
+      "memory_mode": null,
+      "power_cap_w": 304.0,
+      "sclk_mhz": 18.0,
+      "sku": "G2950200"
+    }
+  },
+  "counters": 143,
+  "cpu_only": false,
+  "device": "gfx1201",
+  "end": "2026-12-18T06:56:19.068323+00:00",
+  "gpus": "0,1",
+  "id": "68905131",
+  "idle": true,
+  "inventory_sha256": "66a95fa9afc4de7e2bb89ecdb3234d4bd4ca409a98c3407a154e4ab5d79a5b59",
+  "matches": true,
+  "node_sha256": "54930d96ba86f10de80deaaf7ff52cb31f11c2ea070153bd84211defa8d80771",
+  "rocm": "7.1.0",
+  "start": "2026-12-18T06:55:57.289098+00:00",
+  "worker": "f0bc97696bbabc75980b0bf867e1cd3cd437454ffcace135ee6233b3ce8f01d7"
+}

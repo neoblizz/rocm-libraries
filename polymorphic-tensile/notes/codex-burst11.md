@@ -176,3 +176,60 @@ registered `outside_profile` fallback. These are **original** packet
 checks, not 7.1 packer parity, launch admission or device measurements.
 The interrupted W1 workstation attempt (`eaadb0c85d6:notes/codex-cpu11.md:W1 incident`)
 is not a Linux result. The independent W2 gate is still required.
+
+## B5. First Linux receipt and host contract
+
+**Measured December 17, 2026, 22:55:57–22:56:19 PST** at `397765d13ce`.
+B4 command, exclusive `pt-inventory-zero`, 68905131. See
+`graph/burst11/gfx1201-inventory.json:agents,cards,node_sha256` and
+`graph/burst11/gfx1201-counters.txt` (143 distinct listed names,
+including derived names). Both cards: AMD Radeon RX 9070 XT, SKU
+G2950200, gfx1201, **64 CUs**, 304 W cap, maximum clock property
+2,400 MHz, idle SCLK 14/18 MHz and MCLK 96/96 MHz. SMI reports
+partition and memory modes unsupported; driver 6.16.13. Private
+`jobs/inventory-zero/out/{mode,driver,bus,available}`. This is **not**
+the workstation; no load clocks or measured event counts yet.
+`available` lists GL2C_HIT, GL2C_MISS, GL2C_EA_RDREQ (also 32B/64B/128B),
+GL2C_EA_WRREQ with 32 instances, SQ_WAVES and SQ_INSTS_VALU with
+4 WGP × 2 arrays × 4 shader engines. No need to infer these from TCC.
+
+**Measured build setup.** Direct compute download, digest check and
+unpack worked (68905103, 22:52:28–22:56:19 PST; `jobs/sdk-compiler-remote/out/receipt.json`
+`5d4fd2756099a25aea8908d4b0df3d533f4ecfa719bdebd5e787bb035e27ea24`).
+HIP 7.1.25424, AMD clang 20.0.0git. No workstation archive retained.
+
+**Build claim and command.** Compile both pinned host implementations
+under the private 7.1.0 SDK, check `ldd -r` and hash the artifacts.
+`tools/burst11/host.sh` adapts `tools/detaxis/build.sh:host` and
+`notes/baseline-gfx1201.md` to relocatable dependencies. W2a and E41
+require the **existing** device library, not a regenerated substitute.
+For this reason this step is host-only (`HIPBLASLT_ENABLE_DEVICE=OFF`,
+no YAMLs or device generation; a logic filter would not run). W uses
+the complete index-preserving W2a bundle. D21 uses only the files named
+in `jobs.build.releases`. A new device build is not a packet witness.
+The two host sources differ: `9adc6cf7502` for W/G1, `5ecc792883c`
+for MI300X (`tools/detaxis/registry.py:HOST`). The latter can be
+cross-compiled on a CPU-only gfx1201 allocation while MI300X queues.
+
+```sh
+# Stream each archive directly from the repo root to the private stage
+# directory as $arch.tar.xz. Transport only, no local staging or build.
+git archive "$tip" CMakeLists.txt CMakePresets.json cmake shared/{origami,mxdatagenerator} \
+  projects/hipblas-common projects/hipblaslt ':!shared/origami/data' \
+  ':!projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic' \
+  ':!projects/hipblaslt/tensilelite/tensilelite/CustomKernels' \
+  ':!projects/hipblaslt/tensilelite/tensilelite/Tests' ':!projects/hipblaslt/tensilelite/tests' \
+  ':!projects/hipblaslt/tensilelite/docs' ':!projects/hipblaslt/docs' ':!projects/hipblaslt/clients' | xz -2 -T1
+# With the B3 runner and prefix, host.sh also staged. One build at a time.
+PT_SLURM_CPUS=12 "$runner" submit gfx1201 host-rdna --nogpu -- bash ../../stage/host.sh gfx1201
+PT_SLURM_CPUS=12 "$runner" submit gfx1201 host-cdna --nogpu -- bash ../../stage/host.sh gfx942
+```
+
+**Scheduler census only.** 22:33 PST private `resources2` digest
+`b5d4a8d22d1d6ac08518b96c6a8b84fda276bca9500362f9885bcc84acd63e46`,
+`sinfo -Nh -o '%P|%T|%G|%f|%c|%m|%l|%a|%N'`, deduplicate by node and
+GPU GRES (all states). 34 MI300X nodes (3×1, 1×7, 30×8 GPUs), 8 MI325X
+(1×6, 7×8), 21 gfx1201 (1×1, 13×2, 1×3, 6×4). **Not** availability
+or CU evidence. `git ls-files` under `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram`
+finds 32/21/20/70/7/30 files at 20/38/64/80/152/228 CU respectively.
+A 64-CU gfx1201 is not a match for gfx942. No native match verified yet.
