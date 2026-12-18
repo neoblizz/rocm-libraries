@@ -4608,4 +4608,28 @@ logs, no incomplete rows. No backfill.
   0.029094420550785358], 334 losses, 11 unresolved. All 12 intervals
   sum to 6,753.784638699 lane-s or 1,688.44615967475 per win. The
   failed launch's 12.536829566 s remains separate. Neither primary
-  changes; 51 positions still have no timed observation.
+changes; 51 positions still have no timed observation.
+
+## R301–302 — post-replication merge gates
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**R301 MERGE OK C `8ed9cad9581`.** All 24 changes from `60fb4ce7879`
+belong to C's notes and session. No product delta. Diff check and
+private-path scan clean. R299 covers tests. Compared the committed
+`sessions/codex-p13-cli/e3r-observations.json` to R300, including the
+analysis, start, barrier and stop digests. The three returned analyses
+are byte-identical, as are the three replays. Index 292 ranks 6 and 11
+in the restricted queues; index 31 ranks 56 and 69. Device evidence:
+46 two-stage and 103 one-stage S launches, 24 FNUZ outputs and 12
+bias-off cases. First witness 161,837,397 ns after release. Lane 6's
+probe overlapped lane 4's device query by 339,915,048 ns, not proof
+of causation. In `f117d96005a:projects/hipblaslt/clients/common/include/`
+`testing_matmul.hpp:6173–6179,6261–6280`, line 6280 on index 31 implies
+nonempty index lookup but an empty result after attempted selection;
+it does not identify which condition failed. C's notes agree.
+
+**R302 MERGE OK A `a12130a6ee1`.** Only `sessions/codex-p13-tensile/STATUS.md`
+changed (+3/−2) vs `60fb4ce7879`. The referenced R278 merge is present,
+`git diff --check` clean and both product trees identical to `32a5273a57d`.
+Relayed both verdicts. Final status tails and CONTRACT remain separate.
