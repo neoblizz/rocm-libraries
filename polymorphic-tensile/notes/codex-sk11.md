@@ -281,3 +281,33 @@ a strict majority of absolute T/S estimates must exceed their own GPU's
 floor. No filtering in the scores. No scoring before all 64 pass the
 untimed gate, freeze and timing. No change to model or subsequent draw
 based on signs, sizes or errors.
+
+### K3a receipt [measured live, untimed, 01:29 PST]
+
+**64/64 passed.** `pool.sh gate`, pin `5c7d9bca6cf`; replay `tools/sk11/cpu.sh
+audit gate 5c7d9bca6cf`. `graph/sk11/gate.json` `c0594a3abbd3…`:
+32 batches, all eight exits 0, 192 picks and supported bindings,
+256 unique-per-arm normalized launch checks (including the A controls),
+no timed slots. Same main and UID on S, T and A. Both API workspace
+queries, all pointer roles, sizes, grid, USO bits, symbols, helper count
+and packet hashes agreed with K2a. Clocks and 750 W caps in `start.before`
+and `end.after`; `device` gfx942 304, runtime and driver 70226015,
+nominal 2,100,000 kHz. All on the same MI300X pool.
+
+`tools/sk11/audit.py:traces,verify` replays `perfwave9.trace.validate`.
+All 768 arm × pattern checks passed (two fills of output/workspace per
+check). All tested matrix outputs finite, exact for the dyadic pattern,
+bitwise repeatable within an arm and equal down identical rows / across
+identical columns as applicable. **Not** bitwise equality of S and T on
+arbitrary values: the sampled general-input output digests actually
+differ on all 64. Changing p changes the summation order. USO here
+means equivalence within each launch, not invariance to workspace.
+
+Contemporaneous activity: attr11 T19 active on the node between chunks
+(`675dc20261f`, session STATUS); attribution of individual pre-window
+SMI misses unknown. First attempt `f254b91fa7c` failed before locks on
+unknown KFD ownership. No dispatch. Retry counted three more unknowns
+as unavailable, then three all-free samples, then locked KFD and 0% use
+checks. All eight locks held at the barrier, no other pool work observed
+in-window. 15.142 s controller span (pool clock), 43.8% of active-window
+100 ms GPU sensors read zero; includes startup, **not** GEMM timing.
