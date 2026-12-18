@@ -1,15 +1,18 @@
 # Phase 10(c): does exposing lower-level traffic improve held-out deltas?
 
-**Neither held-out test demonstrated improvement over zero.** Keep the serial-L2 composition
+**None of the three held-out tests demonstrated improvement over zero.** Keep the serial-L2 composition
 opt-in. On two disjoint gfx1201 panels of 240 multi-start bodies each, its median absolute log
 error changed by −.000378 for strict USO and +.000444 for WGM 8 → 1. Both paired 95% intervals
-include zero. Only 0/55 and 1/69 predicted gains, respectively, were resolved wins. No edit
-passes S9.4. The separate gfx1260 CPU checks identified structural exceptions, not a price or
-a hardware result. No retuning, substitution or automatic enablement.
+include zero. Only 0/55 and 1/69 predicted gains, respectively, were resolved wins. A separate
+setup-issue hypothesis on 96 more single-start bodies also fell short (−.002573, upper limit
++.000645; 3/96 gains). No edit passes S9.4. The gfx1260 CPU checks used borrowed capabilities
+and a gfx1250 host mock. No architecture entry in Origami, target pricing or hardware result.
+No retuning, substitution or automatic enablement.
 
 Graph records: [USO and recovery](../graph/edits/codex-gfx1201-10-measured.json),
 [confirmation](../graph/edits/codex-gfx1201-10-confirm.json),
 [traversal](../graph/edits/codex-gfx1201-10-wgm-measured.json),
+[setup issue](../graph/edits/codex-gfx1201-10-single-measured.json),
 [structural refusals](../graph/edits/codex-gfx1201-10-gfx1260.json).
 Product series and host costs: [Origami handoff](../handoff/origami-serial-l2.md).
 
@@ -284,6 +287,31 @@ Maximum absolute discrepancy in log labels, floors, gap and limits <1.1×10⁻¹
 
 ## Third test — skipped traversal arithmetic (S18)
 
+**M. Failed against zero; no demonstrated advantage over a flat gain either.** The issue estimate
+was closer than zero for 73/96, but the prespecified statistic was the *difference of median
+errors*, not a vote. The gap was **−.002573 [−.006118, +.000645]** vs zero and
+−.001150 [−.003350, +.000829] vs the flat control. `G/single/scores.json:primary,vs_flat,single`,
+result `4661396bca6`. Error and rank use all 96 first-pass labels, not the repeats.
+
+| Forecast | Median absolute log error | Signs | ρ | Resolved predicted gains |
+|---|---:|---:|---:|---:|
+| Issue | .032895 | 3/5 | .200 | 3/96 |
+| Flat issue | .034045 | 3/5 | — | 3/96 |
+| Serial L2 | .034429 | 2/5 | .110 | 1/33 |
+| Zero = stock = traffic | .035468 | 0/5 | — | — |
+
+**M.** Median log change −.026668 (−2.632% median latency change), median absolute change
+3.494%, p90 9.269%. WGM 1 was faster on 73 first runs and 83 repeats, 69 in both, **before**
+noise checks. The 32-pair between term was .017529 log (p90 .088054); the diagnostic all-pair
+term was .013587. Median combined floor .220938, only 5/96 floors ≤.03. Six first and 17 repeat
+labels cleared their floors; of 36 first changes below 3%, just one cleared and it did not confirm.
+Five S9.3 resolutions (three faster, two slower); only `s062` (faster) and `s074` (slower) clear
+twice. No forecast exceeded twice the between term. A common negative sign is insufficient to
+identify a reliable per-body gain. `G/single/measurements.jsonl:deltas,replica`,
+`G/single/scores.json:between,confirmation`, `T/issue_score.py:comparison,score`.
+
+### Independent design and limits
+
 **H/D.** S8's WGM finding suggested a different, testable setup-cost edge. This is a new
 hypothesis after observing S8, **not** a revision of either primary, another shot at serial L2,
 or a claim about what caused S8. Is bypassing the positive WGM path worth the vector issue work
@@ -324,6 +352,23 @@ just as good. Also stock, traffic and serial L2. Repeat the full panel in UID-ha
 the primary barrier. Use the first 32 hash-ordered pairs for the between term and all 96 for
 confirmation. No pooling, substitution, retries or promotion. Same S9.3/S9.4 rules and three-cycle
 protocol, including identical D and the clone. `T/issue_predict.py:freeze`, `T/issue_run.py:inputs`.
+
+**V. Scope.** `G/single/panel.jsonl` and `G/single/predictions.jsonl:ends.on.issue`. K was 64 on
+92 bodies, 16 on three, 32 on one. 65 TT, 15 NT, 10 NN, six TN; 49 BF16 and 47 F16 inputs.
+87 four-wave and nine one-wave bodies, two SIMDs per CU and one generic vector cycle in the
+model, 2–48 timesteps. Predicted skipped cost 132–3,168 cycles, median 396. Narrow short-K
+support and noisy single-dispatch timings preclude transferring this estimate to other regimes.
+
+**M/V.** `G/single/{probe,release}.json`, `gates/receipts.jsonl:1,96`, `timed/receipts.jsonl:1,96,97,192`
+and `timed/chunks.jsonl:1–16` under `G/single/`. Forecast `4e9f0ca677e` pushed by 18:25:15 PST,
+untimed gates 18:25:31–18:27:28. Release `137ce6b8e71` pushed by 18:27:55, initial audit 0/192.
+Primaries 18:28:15–18:37:29; repeats 18:37:36–18:46:16. Same RX 9070 XT and HIP properties,
+no holder exceptions, same warning. 1,080.517 s wall span; sum of worker windows 1,032.478 s wall
+vs 1,012.549 s monotonic. Median primary clone SD .220938 log; median enqueue/event .311. No
+queue-time subtraction. No changed output across 384 untimed and 768 timed fill pairs. All 20,736
+event slots and four warmups per slot checked (103,680 replays). Verified 288 raw transcripts and
+66 snapshots, independently reconstructed the issue log ratios, paired labels, floors, repeat order,
+classifications, rank and both 10,000-draw intervals. Absolute differences on log quantities <6.4×10⁻¹⁶.
 
 ## Before timing — gfx1201
 
@@ -501,6 +546,13 @@ SKU or these timings. This is S9.6 step 1 only; no rank, magnitude or hardware c
 
 ## Replay and provenance
 
+**V. Final checks at `4661396bca6`.** `orchestration/bin/ptgate smoke` passed 780 tests in 31
+suites (110 s, zero failed). The focused command below passed 29 tests. The Origami checks in the
+[handoff](../handoff/origami-serial-l2.md) and 14 targeted `P/Tests/unit/test_TDMFuse.py` cases
+also passed. These counts are not additive. All eight `graph/edits/codex-gfx1201-10-*.json` records
+and 150 session rows in `orchestration/ledger/ledger.jsonl` are present. The four sets of timed
+receipts contain 356 original, 264 confirmation, 353 traversal and 192 setup-issue jobs.
+
 From `polymorphic-tensile/`, with the session commits available. The following are **CPU** commands.
 They compare regenerated records to the registered bytes, without `--write` or `--ledger`. The packet
 audits reconstruct transcripts, including output digests and event rows, from committed receipts.
@@ -515,7 +567,11 @@ for module in release audit score record; do "$cpu" -m "gfx1201_10.$module" || e
 "$cpu" -m gfx1201_10.traversal_gate audit
 "$cpu" -m gfx1201_10.traversal_run audit
 "$cpu" -m gfx1201_10.traversal_score
-"$cpu" -m unittest gfx1201_10.test_{audit,score,slices,traversal,followup}
+"$cpu" -m gfx1201_10.issue_gate audit
+"$cpu" -m gfx1201_10.issue_run audit
+"$cpu" -m gfx1201_10.issue_score
+"$cpu" -m unittest gfx1201_10.test_{audit,score,slices,traversal,followup,issue}
+unshare -rm bash -ec 'mount --bind /dev/null /dev/dxg; exec orchestration/bin/ptgate smoke'
 ```
 
 **V. Additional local dependencies.** `T/cpu.sh` hides the WSL device. `T/host.sh --build` builds
@@ -527,12 +583,15 @@ the build line to reuse a verified one. Run HIP-linked CPU tools with `/dev/dxg`
 ```sh
 "$cpu" -m gfx1201_10.panel
 "$cpu" -m gfx1201_10.traversal
+"$cpu" -m gfx1201_10.single
+"$cpu" -m gfx1201_10.issue_decode
 export native=$HOME/pt-data/codex-gfx1201-10/native HIP_VISIBLE_DEVICES=-1
 unshare -rm bash -ec 'mount --bind /dev/null /dev/dxg
     tools/graph_origami/build.sh "$native" "$(git rev-parse 43941be1dd5)"
     export PYTHONPATH=tools:tools/demand:$native/py
     python3 -B -m gfx1201_10.predict
     python3 -B -m gfx1201_10.traversal_predict'
+tools/gfx1201_10/issue.sh --build
 ```
 
 **D. Collection provenance, not instructions to repeat a measured launch.** Assembly A/B:
@@ -541,6 +600,7 @@ unshare -rm bash -ec 'mount --bind /dev/null /dev/dxg
 With `PYTHONPATH=tools:tools/demand`, `python3 -B -m gfx1201_10.<module>` invoked the original
 `worker pilot`, `gates`, `release --write`, `worker run` (12-job target batches), and after the first
 result `confirm run --batch 12`, `traversal_gate run --batch 16`, `traversal_run seal` and, after push,
-`traversal_run run --batch 12`. Use the recorded chunk boundaries,
-not a presumed fixed size. The workers themselves take `orchestration/gpu-lock.sh`. The two releases
-require distinct prior pushes of the forecasts. Never regenerate over a sealed data directory.
+`traversal_run run --batch 12`. S18 reused that binary via `issue_gate run --batch 16`, `issue_run seal`,
+push, then `issue_run run --batch 12`. Use the recorded chunk boundaries, not a presumed fixed size.
+The workers themselves take `orchestration/gpu-lock.sh`. Each timing release requires a distinct prior
+push of its forecasts. Never regenerate over a sealed data directory.

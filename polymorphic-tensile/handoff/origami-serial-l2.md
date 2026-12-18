@@ -2,8 +2,8 @@
 
 **Keep stock behavior.** This is a test of a latency model, not a product kernel change.
 It did not demonstrate lower held-out error than a zero edit cost for strict USO or a
-WGM traversal change. Do not
-select kernels, deploy recoveries or extrapolate to gfx1260 with this estimate.
+WGM traversal change. Do not select kernels, deploy recoveries or extrapolate to
+gfx1260 with this estimate.
 
 ## Patch series
 
@@ -62,3 +62,6 @@ OLC on, NN, fetching and tests off). On `liborigami.so.1.0`, `size -A -d`: `.tex
   produced identical output in all 1,412 timed fill pairs. The bitwise tests concern
   the **measured edits**; the estimator itself neither emits nor executes GEMM. See
   [experiment, limitations and replay](../notes/codex-gfx1201-10.md).
+- A third test on disjoint single-start bodies used an **offline** setup-issue estimator,
+  not a change to these patches. Its gap against zero was −.002573 [−.006118, +.000645]
+  (`graph/gfx1201-10/single/scores.json:primary`). Do not add a traversal discount.
