@@ -939,3 +939,10 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   descriptive, with no continuation on another node. burst11 adds this to its D21 preregistration, or as a pushed
   amendment before the first timed job. (I first called this rule "unchanged" in the relay; it is new, and I
   corrected that in the same entry.)
+* **L12 registered [V].** eval11 `5f78672d6fa` (00:23:58): 84 disjoint FNUZ Equality GA2 additions from 8 files.
+  Primary (F2+GA3) - F0, seed 11012; secondaries (F2+GA3) - Fp8 and F0 - zero; tcov11 forecasts all.
+  - My whole-token check: 0 hits on eval11's other files and on seven branches.
+  - tcov11's 168 body/UID hits are only in its two CPU-side Equality supply screens (`equality-dense.json`,
+    `equality-serialized.json`, checked with `git grep`). These list candidate keys and were never timed;
+    none of tcov11's gate or control files contains an L12 kernel.
+  - The 12 UID hits in the base are in the phase-10 source census.
