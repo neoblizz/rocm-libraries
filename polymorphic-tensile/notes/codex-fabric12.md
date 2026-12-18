@@ -79,3 +79,46 @@ primary, X1 separate descriptive transfer if available (`0276921fb1e:notes/codex
 Only eval12 freezes predictions for fresh FB (12004) and tests paired
 median absolute log error, new minus F2+GA3, upper 95% endpoint < 0,
 F0 and zero as controls. No adoption, selection or kernel change here.
+
+## F1. Premise check [measured, exposed only]
+
+ACK S5 at `035c6419226`, 06:25:53 PST, **before** the raw replay. FB is now
+X3f native Float only (S4 D8), not X1. The two L8 lower bounds clear
+zero. All **1,982/1,982** accepted R bodies increase outside-main-read
+requests, **1,917/1,917** joint bodies increase outside bytes. No new GPU
+work. The table gives Q per million padded operations and Spearman ρ vs
+the signed F2+GA3 residual. The last three columns are point controls on
+the same R support. Intervals are descriptive, not independent replications.
+
+| Panel | R / planned | Median Q [95%] | ρ Q [95%] | Main reads | Main writes | Post R+W |
+|---|---:|---:|---:|---:|---:|---:|
+| L8 | 1510/1567 | 80.51 [52.29,88.42] | .308 [.257,.359] | .006 | .313 | .277 |
+| L7 | 370/384 | 100.79 [96.34,331.26] | .481 [.387,.565] | −.133 | .450 | .504 |
+| L9 | 102/105 | 23.18 [22.13,24.42] | .254 [.071,.427] | .141 | .282 | .163 |
+| L9 f16 | 49/49 | 25.42 | .133 [−.182,.425] | .188 | .189 | −.110 |
+| L9 fp8 | 53/56 | 12.82 | .147 [−.157,.428] | −.197 | .159 | .135 |
+
+**Interpretation.** On L8 the main writes alone order the residual at
+least as strongly in point estimate as Q. Neither L9 type alone resolves.
+A positive rank orders errors; it does not identify a causal marginal
+latency, nor imply every edit slows down. Joint byte ρ is .286/.471/.231
+on L8/L7/L9 (1,456/362/99); it combines the separate calibrated R and W
+stage medians and is not the simultaneous request contrast. No L13 counter
+in T19. `graph/fabric12/sign.json:panels`, `graph/fabric12/*-visits.jsonl`
+(six [S read/write, T read/write, post read/write] vectors per accepted
+case), `tools/fabric12/sign.py:packets,measured,distribution,audit` and
+`tools/review11_attr.py:raw_visits`. Each original total-ρ and support
+hash matches `graph/attr11/t19/*a-ranks.json:primary` at `972265e34ed`.
+
+**Width rule fixed before calibration.** On the independent 2²⁴ control
+only, if median paired Q differs at all from Qhat, replace **both** widths
+by effective sizes: `8N / median(W_T − W_S + W_post)` for writes and
+`8N / median(R_post)` for reads, N = synthetic element count. These are
+effective widths including any caching, not physical transaction widths.
+The rate denominator stays the median of the paired sums, not the sum of
+the medians. Nonpositive controls fail closed. 2²² cannot affect either
+width or rate. No change after exposed L7/L8 replay.
+
+**Queue, ACK 06:26:41.** Lanes 2–3 only. First available lane for 2²⁴,
+then the same lane for 2²², correctness before timing and counters in each
+chunk. Next after 2²²: release the lane, no further approved acquisition.
