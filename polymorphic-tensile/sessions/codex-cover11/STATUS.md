@@ -1,15 +1,15 @@
-Phase: BUILD
+Phase: RESEARCH
 
-Done: S1–S3.2, S6, S7–7.2 and S9/D15/S9.1 acknowledged. L3 frozen 7ba41fb4d25, probe 4fc318fa855. C25 X2v and X2i blind gates, census and alias exclusions complete. Masked smoke 933 passed.
+Done: S1–S3.2, S6, S7–7.2, S9/D15/S9.1 and S10/D16–17 acknowledged. C25 X2v/i gates and exclusions, C26 L3 P7 replay. Masked smoke 933 passed. Local permitted under lock; CPU replay masked.
 
-Next: Eval11 L4/5/6 registrations after P7; independent admission, freeze within +45 min. X2g bias-output proof in development. Local permitted under lock; CPU replay masked.
+Next: C27 joint L4/5/6 admission and freeze within +45 min, then S10 unkeyed selector census. Resume GradB from private x2g-wip.patch after the mandatory work.
 
 Blockers: None.
 
-Last-updated: 2026-12-17T21:17:31-08:00
+Last-updated: 2026-12-17T21:23:31-08:00
 
 Summary:
-READY L5 and L6: graph/cover11/x2v-exclusions.json cd0ee4621edf…, x2i-exclusions.json 08e62d1571c9…
-120/120 new blind checks. C25 combined 118 files, 117,185 solutions, 31,751,732 keys before guards.
-E13 sole calibration 4fc318fa855 (1c4fc138dbae…). L3 frozen 7ba41fb4d25, no outcomes read.
-E16 accepted, L5/6 price pin e5dd3c8d664; no PA or pressure transfer there.
+L3 7ba41fb4d25 replayed against E18 (5ec85535795); graph observation cb11d0c8cf30…
+READY L4–6. C25 combined 118 files, 117,185 solutions, 31,751,732 keys before guards.
+D16 all seven L4 arms incl. F2. Fp8 profile 4fc318fa855 only; no L3 refit.
+E16 L5/6 pin e5dd3c8d664. No optional i8 probe, PA or pressure transfer there.

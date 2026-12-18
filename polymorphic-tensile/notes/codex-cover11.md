@@ -916,3 +916,52 @@ timing coverage. Individual exclusions to merge with history and re-close:
 * `graph/cover11/x2i-exclusions.json` SHA-256
   `08e62d1571c9a20b35a6388170ae55c1fe8bb4680e4b02e27e2d9cc3de27b98b`:
   13 UIDs, 7 texts, 7 symbols, 5 problems. These sets need not be disjoint.
+
+## C26. L3 disclosed [measured, no refit]
+
+`tools/cover11/cpu.sh python3 -B -m cover11.results L3 5ec85535795`
+reproduces `graph/edits/codex-cover11-l3-observed.json:measured_delta`
+(`cb11d0c8cf30…`; ledger `cover11-l3-observed`). It binds all 2,000
+first passes to C22, release `e45d7ea9a16`, commitment `1135430426a`,
+and public labels `7e1348a78f2d…`. E18 (`5ec85535795:notes/codex-eval11.md`)
+records the later, clock-corrected 21:12:14.683–14.882 PST first batch,
+141.84 s suite, 13.50% zero-busy samples and the 200 noise repeats on
+the eight 750 W MI300X devices. No repeat pooling or dropping unresolved
+cases from the error or rank calculation.
+
+| Mode, method | Bodies | Median absolute log error | Difference vs zero [paired 95%] | Spearman | Resolved signs correct | Predicted gains won |
+|---|---:|---:|---|---:|---:|---:|
+| GA3 Fp (= F0) | 1,000 | .16464 | −.18053 [−.20011, −.16613] | .8565 | 887/975 | 23/45 |
+| GA2 F2+GA3 | 1,000 | .22697 | −.08544 [−.09676, −.06959] | .5869 | 873/973 | 4/10 |
+
+**GA3 passes against zero.** This tests a split price, not the value
+of pressure: Fp is F0 exactly. Secondary GA3 Fp-reuse − F0 was −.02410
+[−.03294, −.01544]. GA2 F2+GA3 − F0 was −.02228 [−.02776, −.01477].
+These are differences of medians, not percent improvements in latency.
+No S9.4 cell passed (`5ec85535795:graph/eval11/l3-score.json:cells`).
+Keep the incumbent. C22's forecast and graph record are unchanged.
+
+## C27. S10/D16–17: second-wave contract [before registration]
+
+**Claim.** C14/C17 and C20 stand. For L4 expose the already-computed
+F2 on **every** endpoint in addition to all C17 arms. Read it directly
+from `tools/ga3_10/factorial.py:factorial`'s `bill.f2.total`, not by
+subtracting a rounded increment. Check F2 plus the same endpoint's
+refill cycles equals F2+GA3 exactly. Preserve all six C17 projections,
+their order relative to one another and the pinned `d711bbb93e6`
+`tools/cover11/price.py`. D12 primary GA3 Fp8 − F0, GA3 secondaries
+Fp-reuse − F0 and Fp8 − Fp-reuse, GA2 by direction Fp8 − F0 and
+Fp-reuse − F0. L5 and L6 use `e5dd3c8d664:tools/cover11/secondary.py`
+unaltered, GA3 Fp − zero primary. Skip the optional i8 probe: building,
+verifying and publishing a new calibrated arm would compete with the
+joint registration window. No PA, no redefinition of a price from L3.
+
+**Command / done.** C17, C19 commands for L4, L5, L6 in order (substitute
+lowercase stems in artifact paths). Use the pushed joint plumbing commit
+and subsequent admission pin. Independently check all panels, including
+predecessor and exposed aliases, exact key, launch, blind and repetition
+checks. Commit and push the three freezes within one 45-minute window.
+No outcome access before P7. After the freeze, size the unkeyed selectors
+on CPU, including the separate experimental directory (S10). X2g is
+not in this draw; the partial gradient pack experiment is kept separately
+in the session data directory until the side-output contract is complete.
