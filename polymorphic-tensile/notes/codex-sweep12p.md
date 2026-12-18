@@ -340,3 +340,8 @@ Next: P07 blind and P08 blind; F1 preemptible filler.
 
 Gate 0de9cdc653eb: 1304 pairs admitted in 120 batches; 8 PCI witnesses. No timed slots.
 Next: R60–61 ACK. X2 excluded from D19. P07 forecast then P08 gate.
+
+## P07 freeze · 07:52:26 PST
+
+P1 freeze 64eb818aaa33, prices eb52594b7123; 39 gain calls, 343 GA3 addition bills. Not yet timed.
+Next: P07 timed next after D13; P08 gate; P09 C9 intake.
