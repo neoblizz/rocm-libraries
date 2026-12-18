@@ -3524,3 +3524,53 @@ cases passed. `python3 -m optgraph run --logic aquavanjaram_Cijk_Ailk_Bljk_BBS_B
 (logic under `asm_full/aquavanjaram/gfx942/Equality`) produced four
 candidates, three mock previews, exit 0, no verification or emission.
 No integrated regression observed. R228's device caveat stands. Relayed to all.
+
+## R240–245 — S-V and S-P adversarial review
+
+Line numbers refer to `0dd1a05b6a2:polymorphic-tensile/notes/claude-steer-12.md`.
+Reported to steering and affected tracks. These correct evidence scope,
+not the D37 verdict or the recommendation to verify before delivery.
+
+**R240 S-V:2086,2162,2175,2193; S-P:2233 — distinguish coverage from tests.**
+`graph/codex-sweep12p/coverage.json` at `ba0e25cf448` and the `s` counterpart
+at `cde917b2e15` (`panels`, `cumulative`) give 42,889 cumulative firsts:
+20,371 prior + 1,000 SG2 + 15,618 P + 5,900 S. This is not 42,889 new
+P1 sweep tests. P17 never ran; `p16-score.json:primary` is descriptive
+only (n=1, −.087684 point difference, null interval and pass). Inferential
+batches: P01–15, P18, S01–06, S08–09. Replayed `tools/review12_signs.py:count`
+on each listed panel plus P16, which it correctly excludes. Of 21,517 rows
+with sign data, 20,978 resolved; 458 calls = 38 wins, 361 losses, 59
+unresolved; additions 4/376. The `internal.gsu` survey of 20,258 (S38:1282)
+ends at P16/S04, not all 21,518 closing P/S rows. W and V were WGM edits,
+not GSU (S-V:2159). Do not extrapolate a flag census beyond its sample.
+
+**R241 S-V:2134–41,2166 — Q1 did not establish equivalence.** S50:1565
+calls an interval crossing zero no detected difference. All three do.
+S51:1574 even shows a pool point lead for P1 at 10% (53 gains vs 52).
+Using the structural queue by default is reasonable; a claim that P1
+never beats it, or cannot add value, exceeds exposed descriptive evidence.
+
+**R242 S-V:2118 — 113 is a timing count, not deliveries.** On R235's
+five-pair records, `projects/hipblaslt/utilities/optgraph/verify.py:measure`
+at `c3cec637697` gives the exact S64 cross-tab. Of the 113 wins, 80 are
+remove2, 31 remove3, one add2 and one add3. `ranking.py:rank` excludes
+additions by default. At most 111 remain before manifest, identity,
+legality and per-key checks; this replay delivers none.
+
+**R243 S-P:2222,2275 — planner scope.** At `04ea93860a3`, under
+`projects/hipblaslt/tensilelite/tensilelite/OptGraph`, `logic.py:28` rejects
+every architecture except gfx942. gfx1260 legality screening is future work.
+`equivalence.py:equivalence_groups` also groups by external object digest
+or dominance, independently of active signature. `tests/test_enumerate.py:test_code_object_grouping`
+demonstrates shared-file grouping. R218 is not proof that every group has
+one kernel; `README.md:108` explicitly disclaims machine-code identity.
+
+**R244 S-P:2225 — stdout retention.** At the same tip, under
+`projects/hipblaslt/utilities/optgraph`, `bench.py:BenchVerifier.verify`
+does not supply `log_dir` to `run_pair`; `bench.py:469` retains stdout only
+when supplied, as in E1c. Do not promise raw logs for ordinary CLI runs.
+
+**R245 S-P:2250–52 vs 2262–64 — survey vs implementation.** The optional
+mechanisms series is not the integrated backend. `ranking.py:rank` reports
+estimates but its queue tuples use direction, natural GSU for removals,
+area and ID, never price. Replacing a forecast cannot reorder this queue.
