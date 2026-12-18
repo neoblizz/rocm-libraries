@@ -1,0 +1,188 @@
+{
+  "P1_pin": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+  "calibration": {
+    "gates": {
+      "0": {
+        "contrasts": {
+          "4": {
+            "median_us": -2.2539687218750006,
+            "n": 40,
+            "negative": 40
+          },
+          "8": {
+            "median_us": -5.467562310937497,
+            "n": 30,
+            "negative": 30
+          }
+        },
+        "min_us": 0.5235625124999999,
+        "nonpositive": 0,
+        "passed": true
+      },
+      "1": {
+        "contrasts": {
+          "4": {
+            "median_us": -2.1977813150000016,
+            "n": 40,
+            "negative": 40
+          },
+          "8": {
+            "median_us": -5.723124907500001,
+            "n": 30,
+            "negative": 30
+          }
+        },
+        "min_us": 0.5059999843750003,
+        "nonpositive": 0,
+        "passed": true
+      }
+    },
+    "interpolation": "at fixed g,D linear in u then n; no extrapolation",
+    "ledger": "2d41804058d6df7f7f3a0e3b5f2e87c564a6e331f594fbd4035a5b4d09df559a",
+    "physical_scope": "synthetic complete J minus W",
+    "pin": "cd6d26852a410436b16c175ea4bc6682c473838d",
+    "plan": "2a8409265ccb2ac44bb9a4674c2a236015a1cbdfb0e6c6a607cbb8e66153beb9",
+    "rates": "21fdad3a2ea975ec2229aea01a90a96f57e13edb87de64eed69f676a55949539",
+    "source": "graph/codex-sign12/join-rates.json",
+    "units": "us per dispatch"
+  },
+  "control": "P1",
+  "decision": {
+    "compare_exact": [
+      "73/144",
+      "73/448"
+    ],
+    "draws": 10000,
+    "paired": "body in reserve order; first pass; percentile 95%",
+    "primary": "all-row mean of +1 resolved win/-1 resolved loss on negative calls, 0 otherwise; lower 2.5% >0 AND all-call precision >.51 AND recall >.16; undefined fails",
+    "required": "raw integer P1+S net minus P1 net and paired interval",
+    "secondary": "median absolute natural-log ratio error P1+S minus P1",
+    "seed": 12006,
+    "strata": [
+      "g",
+      "file"
+    ]
+  },
+  "deployment": false,
+  "edges": [
+    "fixed: packet -> split, grid, width, incumbent, K",
+    "fixed: split -> workspace, reduction role",
+    "perf: split, grid, width, output bytes, padded tile -> JOIN_PREMIUM",
+    "perf: JOIN_PREMIUM replaces only incremental INLINE_REDUCTION -> Origami Fp8 endpoint time"
+  ],
+  "edit_ops": [
+    "same kernel: packed GlobalSplitU g -> 1 with strict USO",
+    "rewire performance edge only: native inline tree increment -> whole join premium"
+  ],
+  "evidence": [
+    "notes/codex-sign12.md:G\u22121,G0,G1a,G1b,G2a",
+    "graph/codex-sign12/diagnosis.json",
+    "graph/codex-sign12/sweeps.json",
+    "graph/codex-sign12/integrity.json (both rejected)",
+    "graph/edits/codex-sign12-join.json",
+    "graph/codex-sign12/d27.json",
+    "graph/codex-sign12/disjoint.json"
+  ],
+  "holdout": {
+    "D27": "236964d9ba9bb7f93eeac2c511f10b669d2f0ec825d9588bf16edc7c27d00146",
+    "by_peer": {
+      "codex-cov12": 2,
+      "codex-cov12b": 1,
+      "codex-sweep12p": 16,
+      "codex-sweep12s": 7,
+      "eval12": 5
+    },
+    "cohort": "SG2",
+    "design_hits": {
+      "body": 0,
+      "code": 0,
+      "problem": 0,
+      "symbol": 0,
+      "uid": 0
+    },
+    "design_n": 33945,
+    "disjoint": "ae188b25848c1e8bad5eae6721738615218a627be208cd6d4773aba88469e0d6",
+    "full_hits": {
+      "body": 0,
+      "code": 0,
+      "problem": 0,
+      "symbol": 0,
+      "uid": 0
+    },
+    "kernels": "648f0667e06040f71b8a2389793eb04e1e9507e5a06cecd2d481ef379401eacc",
+    "n": 1000,
+    "ordered_ids": "0dda644f70fe74cfc52eeeb5eda0f0b6e648e6b17d99e73bd834560e2acbb1ae",
+    "plans": 31,
+    "reserve": "3208e0d27d24c2f5f0f8605e7d192f6a2f86fc406bb3ecbf33d7ea28fa9a7b73"
+  },
+  "measured_delta": null,
+  "method": "P1+S",
+  "nodes": [
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "LocalSplitU",
+    "DepthU",
+    "SERIALIZED_GRID",
+    "MT0",
+    "MT1",
+    "WORKSPACE",
+    "INLINE_REDUCTION",
+    "JOIN_PREMIUM",
+    "Fp8",
+    "TIME"
+  ],
+  "outcome": "graph/codex-sign12/outcome.json",
+  "predicted_delta": {
+    "S": "P1_S - R + 2100*H",
+    "T": "P1_T",
+    "direction": "T/S increases iff 2100*H<R on a firing edge. Missed gains may persist.",
+    "path": [
+      "serialized packet -> bound incumbent pair -> P1 Fp8 with original clocks",
+      "S tree minus no-tree R, including occupancy and store exposure, removed once",
+      "one measured whole-join premium H per dispatch; no further scaling",
+      "same-kernel endpoints -> T minus S reference cycles and ratio"
+    ],
+    "units": "100*(T/S-1), negative faster",
+    "vector": "Independent evaluator computes the vector on every bound row before any timing."
+  },
+  "regime": {
+    "abi": "abi1",
+    "abstain": "Valid out-of-support pairs keep both P1 bills and unrounded delta. Binding error stops.",
+    "arch": "gfx942",
+    "cus": 304,
+    "firing": "LSU4; wave64 x4; one round g*n<=304; integer u=MT0*MT1/256 in [1,16]; D=2 or 4 B; K%(g*DepthU)==0; include partial M/N tiles at full scheduled size",
+    "g": [
+      2,
+      4,
+      8
+    ],
+    "global_accumulation": 3,
+    "mbsk": 0,
+    "power_cap_w": 750,
+    "scalar_FNUZ": true,
+    "sku": "M3000100",
+    "static": true,
+    "target": 1,
+    "wire": "x1"
+  },
+  "schema": "sign12/whole-join-edit/1",
+  "selection": false,
+  "sources": {
+    "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+    "tools/busyrate9/reduction.cpp": "1c039b28714133dc519647831ba21def9457591d502e3181ee7de7d7bc5c1024",
+    "tools/busyrate9/reduction.py": "1e938661b9cc78a227f2c8a4568c2bc0a986ad4ab2d0cee8fac19399fd0957d2",
+    "tools/cover11/price.py": "df3a423e72aca0975beeecc129f135933940204bd599d21ec819e9c05a14a307",
+    "tools/cover11/wire.py": "566ca2c40bd69592968b5508041747e98433b8dbed0625b90734bbd21f52a68e",
+    "tools/eval10/score.py": "ff920916c0a6b3ffe340fb171856a7909a595817554160f8a7bdf29392590f59",
+    "tools/eval12/score.py": "d8d7fbbed011a478d253fde5e8017e1806eaaa007677f8a3bdbec7ab795e09d3",
+    "tools/model12/ga4.py": "bf5b8b24d33accde04eb70530a8446a3cc8f544f78296be461a32dd5bdb36653",
+    "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57",
+    "tools/model12/work.py": "c3adeecee4ba74924622ba928d139000891f0d7bb844e6441b6e16f4e537fb2c",
+    "tools/sign12/cpu.sh": "e71f3e6c8fbde00a4bdee590be5e1f09102762b67e9b3314edc8337e3e279d64",
+    "tools/sign12/join.py": "63a751e08f5a7ffab2fadd1282c0b20a858188facc1ba18034ac9261a2fd65de",
+    "tools/sign12/pricing.py": "10f620c8e1a89545468b9dad68b35aa5d44f7f974ab45a029c0b7838f99ad608",
+    "tools/sign12/rates.py": "c8f909b99690568abe645ddb862af5163a4290b76dea150fb6c629db84122b3f",
+    "tools/sign12/score.py": "adb441e4029f5514625ca4f4b23e2db0ef45726d12d2618c151bd6e1d205003a"
+  },
+  "structural_changes": []
+}

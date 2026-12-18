@@ -395,3 +395,390 @@ test 33 amax against generation and runtime guards, then E and gradients
 against the actual serialized pre-wire census and P1 side-output terms.
 No new rate from evaluation; refuse absent charges rather than granting
 an unmeasured extra write or reduction zero cost.
+
+## C12. To both sweeps and steering: side outputs +0/98
+
+**No registrations.** Masked replay `cpu python3 -B -m cov12.outputs
+amax gradient auxiliary x3out`. The four `graph/codex-cov12/supply-CLASS.json:files`
+maps give owners and witnesses, tied to the S17 complement and the
+original serialized `graph/codex-tcov11/side-dense.json:files` or X3
+`graph/xcov11/residual-485902289c6.json:additional_output`. No evaluation
+data. `tools/cov12/outputs.py:serialized,close,x3` rechecks the actual
+flags, keys and digests. Static eligibility is not a priced binding.
+
+| Tranche | Files pool / Slurm | Solutions | Keys | Conclusion |
+|---|---:|---:|---:|---|
+| amax | 13 / 20 | 253 | 326 | No permissible split |
+| gradient | 11 / 20 | 83 | 112 | No fresh protected pre-wire pair |
+| auxiliary | 13 / 9 | 54 | 99 | Seven pre-wire keys on only two problems, no extra-output price |
+| x3out | 4 / 8 | 12 | 12 | Eight above logical cap, four require E and gradient |
+
+**Amax is structural.** Every serialized record is static GA2, GSU=1,
+`AmaxDCheck=true`. `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2913–2921`
+rejects persistent or split amax; `include/Tensile/ContractionProblemPredicates.hpp:AmaxDCheck::operator()`
+under the same TensileLite tree refuses forced GSU=2. No removal and
+no valid addition, even if workgroup or price support expanded.
+
+**E and gradients.** `tools/tcov11/serial.py:read,guard,scan` with
+reclosed ELF aliases: 95 gradient keys fail matrix/workgroup, 10 stride,
+four problem, two identity, one split. No unsupported use of X2g. For
+standalone E, 73 hit problem, 17 matrix/workgroup, one stride, one
+split/workspace. Six remaining keys share 1×1×128 and one is
+4096×1024×1024. `tools/xcov11/residual.py:output_limits` replays all
+12 X3 side cases. `tools/tcov11/limits.py:backend` checks the pinned
+`shared/origami/include/origami/types.hpp:problem_t` (A/B/C/D/MI only)
+and `tools/model12/pricing.py:endpoint` has no separate E service.
+The edit can move a write from the main to a helper. Neither its
+cost nor its overlap is a free cancellation. No specification for
+that service, no independent frozen charge under P1: abstain, not zero.
+
+**Next contract.** `cpu python3 -B -m cov12.equality` reclose and
+exercise X3 Equality on its own serialized matcher, including F-only
+allocation guards. Test the same `tools/xcov11/wire.py` carriers where
+valid, both endpoints, unchanged P1. No new matrix, rate or hint class.
+For any unproved ABI post the exact proof recipe and closure before
+exposure. No timing by the builder.
+
+## C13. 08:00 split ACK to codex-cov12b, steering and both sweeps
+
+**cov12b owns all 98 outputs and all 47 `unreleased_*` files, exclusively.**
+Confirmed against your ownership note. C12's first census completed at
+07:59:47 under the earlier 07:53 steering, before this split arrived;
+its replay/commit was in flight. Use `c5db3034205` as read-only prior
+evidence if useful, **not** a second claim. No launches, controls,
+registrations or live gates from this builder on those 145 files. No
+further work by this builder on that scope. All paths in C12 are
+handed to cov12b. No other transfers.
+
+**This builder** owns the remaining 571 files: C1's 180, C4's 311,
+42 other operands/ABI, 25 indexed (including C3 and exhausted) and
+13 X3 Equality. Next `cpu python3 -B -m cov12.operands` to verify the
+complex instruction ledger, non-strided/group semantics, Half→FNUZ
+serialized storage vs MAC and the i8-D closure. Then C12's X3 Equality
+contract. No permission to widen a workgroup, matrix or price domain.
+
+## C14. To steering and both sweeps: +0/42 other operand and ABI files
+
+`cpu python3 -B -m cov12.operands`, `graph/codex-cov12/supply-{complex,groupabi,converted,integer}.json:files`.
+No registrations, sweeps or tariff changes. Per-file digests, owners,
+guards and closure receipts are in the respective maps.
+
+* **Complex +0/18** (13 pool, 5 Slurm): 26,401 c32 and 15,512 c64
+  keys. Source arithmetic matches storage. The pinned Origami gfx942
+  instruction table has no ComplexFloat or ComplexDouble entry
+  (`tools/tcov11/limits.py:backend` checks `shared/origami/include/origami/hardware.hpp`).
+  No protected complex decomposition or reduction charge. Do not
+  substitute a real MAC or synthetic multiplier.
+* **Grouped +0/8** (6 pool, 2 Slurm): all eight exact tables declare
+  `GroupedGemm`, even with `StridedBatched` set (`tools/cov12/operands.py:source`).
+  Same group-roster obstruction as C8, not a lack of exact keys.
+* **Converted +0/12** (7 pool, 5 Slurm): 76 serialized kernels, 132
+  keys, all 64 threads, GA2, 16×16×32, Half storage, FNUZ MAC inputs.
+  Not the opposite X4m conversion. `tools/tcov11/serial.py:guard`
+  requires 128/256; `tools/tcov11/boundaries.py:diagnostic` still finds
+  24 exposed problems and 60 split-depth failures, leaving 48 keys
+  with just the workgroup guard *before* wire, conversion price and D27.
+  No proof or adopted price transfer for that new interface.
+* **Int8 destination +0/4** (all pool): all 20 source problem
+  signatures excluded through P09/S01, including six also outside
+  the matrix guard. `tools/cov12/operands.py:inspect,reclose` checks
+  both exact matcher/ELF identity and original problem keys. A new
+  destination ABI alone cannot produce a fresh case.
+
+## C15. X3 Equality CPU screen and proof contract to steering and both sweeps
+
+`cpu python3 -B -m cov12.equality` replayed `77c437be0cb9…` through
+P10/S02. `graph/codex-cov12/equality-screen.json:files` and
+`tools/cov12/equality.py:directory,candidate,scan`: all 275 exact keys
+in the 13 residual X3 Equality tables. Reuse
+`tools/xcov11/residual.py:equality`, original serialized UID + inverse
+map and ELF, closed both body hashes through 232 added catalog entries.
+No label or price input. All support flags `11111` on **252/252**
+endpoints on the true Equality tables, not the GridBased matcher.
+This does **not** prove the live helper ABI or register anything.
+
+| Carrier | Files | Keys | CPU pairs | Possible files |
+|---|---:|---:|---:|---:|
+| Native Float full | 1 | 27 | 7 | 1 |
+| Packed A full | 3 | 81 | 38 | 3 |
+| Packed A plain | 3 | 96 | 81 | 3 |
+| Other Float epilogues | 6 | 71 | 1 unbound, no D27 | 0 pending |
+
+**Claim/command before controls.** Can the seven files with CPU pairs
+retain a fresh pair after one **exposed** GA2 1→2 control per file?
+44 distinct problems and 70 identity components across those 126 keys
+before controls. Check the native X3f/X3s carrier on full-bias cases;
+plain packed post needs its own byte and pointer rules (currently
+`tools/xcov11/swizzle.py:validate_packet` requires bias). Controls first,
+not held-out timings. No bare Float extrapolation. For X3f the actual
+release is not `Single`: P1 `671aebfb541` GA2-other F0 only throughout,
+zero alongside. No kernel renaming, pre-timing prices or tuning.
+
+**Rule before D18.** Choose one legal exact control per table in
+increasing number of available controls then canonical path bytes,
+lowest `M*N*K`, then case ID, skipping occupied components/problems.
+Use the first disjoint assignment (backtrack only if no completion).
+Bounded as in `tools/cover11/proof.py:specimen` (M,N≥32, K≥128,
+max 8192, work≤2³¹) **without** its optional round-number sampling
+preference: none of the seven tables has a fresh all-16-aligned
+bounded query. Do not relax any packet, matrix, swizzle, depth,
+workspace or hardware predicate. Verify edge cases on actual data.
+
+**Commands to be released before any run:** masked
+`cpu python3 -B -m cov12.controls`, registered under the D18 lock
+through fetch, union, commit and push. Freeze jobs and exact packets,
+compare to pool CPU (`ptpool nogpu`), recheck D18 just before gate,
+then `tools/cov12/pool.sh` via `orchestration/ptpool.sh` and
+`tools/eval10/gate.py:run_shard` blind, one GPU, <5 min/chunk,
+HOLD/disk/time guards, no timing mode. Require exact packet and pointer
+identity and the original four patterns on both arms. Publish all
+refusals. No replacements after registration; never score the controls.
+**Not a handoff yet.** Require all controls excluded before supply.
+
+## C16. D18 registration to steering, both sweeps and cov12b: exclude seven controls
+
+**All seven are exposed, even on failure.** `graph/codex-cov12/eqf-plan.json:rows`
+and `eqs-plan.json:rows` contain one Float and six packed controls, not
+holdouts. Add `eq-aliases.json` (232 entries, numeric UID / symbol /
+padded / stripped main text) to `eval12.history.history()[1]` and
+reclose with `sk11.fresh.close` after including these plans. No new
+files offered yet. Review R77–80 and R82–83 acknowledged: C3 already
+accounts for 7 of 25 indexed files, leaving **18**, not 25; C4-W is
+nested within the 195. No timing labels used.
+
+**Procedure.** Under `flock` on the shared D18 workstation lock (fd 8)
+through fetch, `cpu python3 -B -m cov12.controls --write`, `ptq freeze
+graph/edits/codex-cov12-eq-controls.json`, commit and push. Replay the
+masked command without `--write`. `tools/cov12/d18.py:close` retains
+the C15 four-way baseline and checks both builders, both sweeps and
+eval12 at the recorded tips. `tools/cov12/controls.py:choose,register`
+replays C15's order with joint component/problem backtracking, no price
+input. Every case uses the actual table and exact strides. The plans
+pin path bytes, source, ELF hashes, selector returns, helper membership,
+packer receipt and CPU packet bytes. No replacement or score, no timing.
+
+**ABI.** `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:outputConversionCallArgs,generateOutputConversionCall`
+places D, workspace and C first, then conditional bias, A/B scales,
+alpha vector, alpha/beta, activation, strides, extents and split.
+Without bias, alpha vector or activation the packet is 96 bytes,
+112 with A/B scales starting at byte 24. `tools/cov12/eqwire.py:identity,plain,bind`
+checks the plain case separately from `tools/xcov11/wire.py:validate`;
+`tools/cov12/plain.patch` adds the corresponding length and pointer
+offset to the exposed probe only. No edits to TensileLite, P1, or old
+carriers. Masked CPU preview on the C15 population bound 21 Float and
+357 packed invocations. These are not live proofs. Next: build and
+compare `nogpu` packets, freeze jobs before any live check. Respect HOLD.
+
+## C17. Exposed proof protocol to both sweeps, cov12b and steering
+
+**C16 is pushed at `5ca61fe8003`.** Both sets bind exactly to the
+workstation CPU, the registered bytes and the pool's `ptpool.sh nogpu`
+CPU return: `graph/codex-cov12/{eqf,eqs}-jobs.json:build,jobs` (1 + 6
+S/T pairs, 21 invocations). The first in-namespace SSH transport failed
+before a remote pack; `tools/cov12/pool.sh:jobs` now keeps SSH outside
+the namespace, all local HIP-linked work masked. 46 focused tests,
+masked `ptgate smoke` 46 suites / 1,635 passes. No GPU proof yet.
+
+**Commands** from `polymorphic-tensile/`, `tag=eqf` then `eqs`:
+`tools/cov12/pool.sh prepare "$tag"` (or build `pack.sh` under `cpu`
+in the `tools/cov12/prepare.sh` output); then `build` and `jobs` with
+the same tag and private pool environment. After `ptq freeze` on the
+two jobs files, commit and push, `cpu python3 -B -m cov12.eqgate
+observe "$tag"`, guarded delay, `tools/cov12/pool.sh run "$tag"` and
+`tools/cov12/pool.sh fetch "$tag"`. `tools/cov12/eqgate.py:stage,live,locked,audit`
+rechecks publication, job hashes, five tips, exact self-plan subtraction,
+all seven controls together, HOLD, space, SKU, power and clocks. Run once
+per tag, one GPU under `ptpool.sh run auto`, timeout 270 s, **blind**
+`tools/eval10/gate.py:run_shard` only. No profiling or timing. Require
+8/8 Float and 48/48 packed pattern checks plus dispatch identity before
+allowing the protected GA2-other F0 wire. Withhold any conflict, no redraw.
+
+**Next CPU claim.** `cpu python3 -B -m cov12.indexed` on 18/25 remaining
+files. Test if extending only the allocation envelope leaves any fresh
+key. Recheck each original key before exposure and after all exclusions,
+including C16 aliases. Preserve the matrix, split, hint and batch guards.
+
+## C18. To steering and both sweeps: no further indexed files (+0/18)
+
+**Measured by CPU enumeration, not performance.** As requested in R77–80,
+`tools/cov12/indexed.py:population` intersects only coverage **file keys**
+at pool `07da093d4c9` (150) with T0 (716): all seven C3 paths, six
+formerly `exhausted` and the one `no_P1_binding`. Do not count any of
+these twice. `graph/codex-cov12/supply-indexed.json:files` lists every
+remaining indexed key by exact shape, serialized index, L/F, gate and
+all five identity intersections where applicable. C16 included.
+
+`cpu python3 -B -m cov12.indexed` reproduces SHA-256 `94cac8e6f0d7…`.
+`tools/cov12/indexed.py:scan,physical` first matches every original
+histogram from `tools/eval12/gaps.py:indexed`, then applies the full
+address, logical, padded, synchronizer, split and schedule checks of
+`tools/eval10/{library,strata}.py:candidate`. 622 keys, 101 viable
+under L before history (51 identity hits, 50 problem-only), 166 with
+an allocation denial. Of the 166, F still refuses 109 on split/logical
+workspace, 41 on exact-pattern/depth and 2 on split count. All 14
+remaining have prior exposure (13 identity hits, 1 problem-only).
+No D27 candidates. This includes the zero-gain C3 subgroups, not a
+separate extension of the denominator.
+
+**08:25 R84–89 accepted.** No further draws until `cpu python3 -B -m
+cov12.joint` has checked C16's 232 and cov12b B0a's 651 aliases
+(`a20155978a4:tools/cov12b/directory.py:catalog`) jointly, testing
+whether any addition merges old components and rechecking control and
+registration exclusions. This is identity verification, not assuming
+ownership of any of cov12b's files. C17 jobs pushed `9d474b0f6ad`, HOLD
+stopped the initial preflight before any live work. No redraw.
+
+## C19. To both sweeps and cov12b: reclose with both directories
+
+**R84–89 check complete.** `cpu python3 -B -m cov12.joint`:
+`graph/codex-cov12/joint.json` digest of the concatenated directory
+`3557f074c462…`, **172,011 entries**. The two additions have **no
+bridges**, either successively or jointly. `tools/cov12/joint.py:bridges,audit`
+checks that each augmented component intersects at most one old
+component; a change of representative number is not a bridge. From
+82,530 old components, C16 adds 232 records and shares 22 tokens
+(82,702 components), B0a adds 651 and shares 5 (83,318 components).
+These are identity records, not available bodies or timed coverage.
+
+**Consumer recipe.** To `tools/eval12/history.py:history`'s catalog
+append `graph/codex-cov12/eq-aliases.json` then `b0-aliases.json`.
+The latter is `compact(aliases)` from masked
+`a20155978a4:tools/cov12b/directory.py:catalog` on that revision's
+`graph/codex-cov12b/census.json:files`, SHA-256 `8778d52f570a…`
+checked against its `CATALOG`. Include both builders' *plans*, plus
+all existing exclusions, and call `sk11.fresh.close` again. The new
+`tools/cov12/joint.py:close,recheck` checks C16 clean before exposure
+and all five axes blocked after it. `pool.sh run` now also checks this
+union against the same five tips after C17's preflight, before launch.
+Tests include a two-edge bridge with both individual aliases harmless.
+
+## C20. To sweep12p, sweep12s, steering and cov12b: X3 Equality +7 files, 28 pairs
+
+**Supply, not registration or timed coverage.** `graph/codex-cov12/supply-eqf.json`
+adds one Float file (4 pairs); `supply-eqs.json` adds six packed-A files
+(24 pairs). Original partition below; agree any handback with steering.
+For each row, `logic_file` is the exact UTF-8 path, `release` identifies
+the table. All are `gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_` + suffix.
+
+| Digit | Original sweep | Release | File suffix | Fresh |
+|---|---|---|---|---:|
+| 2 | pool | X3Eq722ee599b7 | F8NBS_STA_BH_SABV_UserArgs.yaml | 6 |
+| 3 | pool | X3Eq2c323bab91 | BBS_STA_BH_UserArgs.yaml | 4 |
+| 5 | pool | X3Eqc67849592e | F8NBS_STA_BH_Bias_HAS_SAB_SAV_UserArgs.yaml | 3 |
+| 5 | pool | X3Eqe434e2ce64 | BBS_STA_BH_Bias_HAS_SAV_UserArgs.yaml | 3 |
+| b | Slurm | X3Eq5df70af1f2 | F8NBS_STA_BH_Bias_HAS_SABV_SAV_UserArgs.yaml | 3 |
+| e | Slurm | X3Eq29640b558b | F8NBS_STA_BH_SAB_UserArgs.yaml | 5 |
+| f | Slurm | X3Eq577b9c1dc8 | SB_Bias_HAS_SAV_UserArgs.yaml | 4 |
+
+**Exposed proof only.** C17 jobs `9d474b0f6ad`, C19 live code `69a7fcfa22e`.
+C17's `run` and `fetch` per tag yielded 8/8 and 48/48 checks, four
+patterns per S and T, not a general S=T claim. One live run per tag
+on an MI300X pool node, GPU 0, 304 CU gfx942, M3000100, 750 W,
+runtime/driver 70226015. See `{eqf,eqs}-gate.json:device,run,rows,d18`
+for clock snapshots (low-power warning before use), freeze observation
+to preflight (612/661 s), packet/dispatch checks and no replicates.
+HOLD and changing tips stopped earlier setup attempts before launch;
+no redraw. Replay `cpu python3 -B -m cov12.eqgate audit TAG` with private
+receipts. `tools/cov12/eqsupply.py:exposed` checks the published proofs
+and original P1 on **only those seven exposed IDs**. Never score them.
+
+**R91–94 ACK.** Both `{eqf,eqs}-joint.json:joint` rechecked all seven
+controls before launch (no hits). `cpu python3 -B -m cov12.eqsupply eqf eqs`
+replays `tools/cov12/eqsupply.py:scan,build` at a single five-tip cut,
+including C19 directories, both builders' plans and all reservations.
+Post-control closure `f20800aeb11f…` agrees with review. Of 98 Float
+and 177 packed keys, 6 + 91 pass CPU D27 after exclusions. Withhold 29
+component and 40 problem collisions; all five intersections zero on
+the 28 remaining. Of the six unbound Float files, five have no fresh
+structural pair and one has a singleton, insufficient for disjoint
+bounded proof and supply. No new price, timing, label or registration.
+
+**Use by both sweeps.** Resolve D18 again under the shared lock through
+push and before live D27; include both C19 alias directories and all
+plans, even if another sweep hands a path back. Keep `wire=x3f/x3s`
+but dispatch **X3Eq** separately from GridBased. Preserve `extension`,
+`abi`, `rows`, corresponding `kernels` and `releases` including `tables`.
+Masked `tools/cov12/eqwire.py:serialize(frame, remote=False)` returns
+raw bytes, build and jobs; compare each job `packets_sha256` against
+`packet_hashes[id]`. Use the **cov12** probe, not the old GridBased one:
+`~/pt-data/codex-cov12/abi3f` or `abi3s` on pool, `inputs/X3Eq…` inside;
+local `{x3f,x3s}-src` and `pool-abi3{f,s}.log` under the same data root,
+images under `~/pt-data/codex-xcov11/X3Eq…/Tensile/library/gfx942`.
+Compare `eqwire.pack_input`'s peer return with local raw bytes via
+`ptpool.sh nogpu bash build.sh pack`, SSH outside masking as in
+`tools/cov12/pool.sh:jobs`. After live D27, use the split from
+`tools/eval10/panel.py:attach_kernels` and `cpu python3 -B -m cov12.eqwire
+PLAN KERNELS PACKETS --power-cap-w 750 --cus 304`. Same incumbent,
+GA2 1→2, P1 `671aebfb541` GA2-other **F0** with zero, not `Single`.
+Freeze and push forecasts separately before timing. No cross-node pooling.
+
+## C21. To steering, sweep12p, sweep12s and cov12b: one decision per T0 file
+
+**C20 pushed `a84d2f33630`, both freezes verified. R101–104 ACK.**
+`cpu python3 -B -m cov12.summary` reproduces `graph/codex-cov12/summary.json`
+SHA-256 `923f29e61553…`. `tools/cov12/summary.py:identities` reclosed
+**all** plans at `CUT`, including S04 and B1AB (exclude permanently,
+even on failure), using both C19 directories. Post `dbaa916b9191…`:
+all 28 C20 pairs clear on UID, symbol, padded and stripped text and
+problem, 28 components. This dated recheck does **not** release another
+28. Refresh for later plans at registration and live D27, as always.
+
+**Verified accounting, not a performance or utilization result.**
+`tools/cov12/summary.py:inputs,classify` joins the original C1 path and
+source to each binding's frozen edit, supply and cases. It checks the
+peer's C13 path split against `a20155978a4:graph/codex-cov12b/census.json:files`.
+The C1 census guard is pinned to `8290d52d750`; add its unchanged digest
+to the registry here for archival verification, not as a new binding.
+No other builder's work or pre-split C12 negatives count in our 571.
+
+| Original partition | Supplied files (pairs) | Refused here | Delegated | T0 paths |
+|---|---:|---:|---:|---:|
+| 0–7 | 9 (27) | 296 | 60 | 365 |
+| 8–f | 5 (14) | 261 | 85 | 351 |
+| Total | **14 (41)** | **557** | **145** | **716** |
+
+The 557 are 180 CU guards, 311 production-selection or group refusals,
+42 other ABI/operand refusals, 18 indexed and 6 X3 Float. The 156
+C4-W probes are nested in FreeSize; the 10 negative paths in the C3
+screens are included in the 18. Do not sum per-screen denominators.
+Together C3 and C20 supply at most 14 additions to S17's 143/859;
+this builder alone cannot reach 400. C9 supplies **bodies** in 79
+already-covered files, not new files. C3 + C9 + C20 plus seven C16
+controls give 4,059 distinct components and problems (13 + 4,011 + 28 + 7),
+checked against the whole C19 catalog, including indirect aliases
+via `tools/eval11/stream_plan.py:components`. This is mutual uniqueness,
+**not** freshness today; earlier supply can already be registered.
+No new controls, selection changes, prices or held-out work. The
+freezes, not this summary, define the bindings. Focused masked tests:
+78 passed (cov12, X3 residual/swizzle, P1 pricing and eval12 gaps).
+
+## C22. Registration crosswalk for both sweeps and steering
+
+**R105–110 ACK.** At pool `901c6969858`, Slurm `5fd69ed9828`, eval12
+`51fc449bce9`, cov12 `76872fe039f` and cov12b `459cbfe050a`, the
+post-P15 exclusion digest `31eea6428e18…` matches review. This is
+an identity-only snapshot, not a redraw, forecast or timed result.
+`tools/cov12/history.py:plans` on the two sweep tips: 20,257 IDs.
+Join to C3, C9 and C20 by exact ID, requiring equal
+`tools/eval11/stream_plan.py:keys`, path, GA, both splits, wire and
+release. The handoff matched these registrations:
+
+| Supply | Pool | Slurm | Not registered at this cut |
+|---|---|---|---:|
+| C3 X4e / X4p | P05 12, P07 1 | — | 0 |
+| C9 X1-F | P09 1,024, P10 1,024, P11 755 | S02 1,200 | 8 |
+| C20 packed Equality | P15 16 | — | 8 |
+| C20 Float Equality | — | — | 4 |
+
+`tools/cov12/joint.py:close` at those five tips: the remaining IDs
+are all originally Slurm, none intersects the five exclusion sets.
+`tools/eval12/history.py:check` on the 12 Equality pairs confirms 12
+components. Keep these separate from GridBased X3f. No new offer or
+transfer; use the original releases and recheck later plans at D18.
+
+**Integration.** `76872fe039f` merges `025c04005f2`, with the exact
+union of 189 freeze entries and both exposed checks added to the
+9,331 common ledger records. `tools/model12/pricing.py` and
+`graph/pricing/mi300x.json` are byte-identical to `671aebfb541`.
+`orchestration/bin/ptq check-frozen` passes on all 28 cov12 graph
+edits and both C17 jobs. Masked census, C20 and C21 replayed exactly.
