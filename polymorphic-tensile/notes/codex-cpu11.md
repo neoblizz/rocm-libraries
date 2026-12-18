@@ -1409,3 +1409,33 @@ a positive unit count, not a device query (`projects/hipblaslt/tensilelite/
 include/Tensile/ContractionProblemPredicates.hpp:WorkgroupMappingXCCCheck`).
 Report reproducible counts, evidence and limits by 01:30 PST. Does not
 replace the live HIP top1 PICK, BIND or bitwise gates; D25d first.
+
+### W5a. No static contradiction on the W1 mock [CPU, December 18]
+
+`W/w-predicates.json:roster,controls` digest `2491b9684fda…` reproduces
+with the W5 commands. All 12 table hashes checked. 837 roster keys in
+11 tables plus the four controls: 32,748 + 157 serialized problem terms.
+32,064 native predicate invocations, including all 105 + 1 bound
+multiples. No free-size multiple term here. Also 841 `[1,-1]` XCC
+terms checked by deduction: the divisor is 1 even on fallback, so
+every **positive** device count is divisible by it. No device capture.
+No disagreement on a multiple, false term or mock hardware/task
+contradiction. The `conflicts` maps are keyed by ID, not a filter.
+
+`C/predicates.py:replay,inspect,report` joins each exact shape to the
+actual indexed solution and checks the loaded index, UID, symbol hash,
+ordered term names and counts. It hashes the full parsed problem,
+hardware and task trees, input and native output. Release host
+`83b9879ee66a…` as in `W/w-pilot.json:local.host`. `C/predicates.cpp:
+makeProblem,main` uses the W probe's layout, striding, F32 bias and
+accumulation, 128 MiB workspace, batch 1, USO off and mock gfx1201
+with 32 logical units. Sources: `W/w-pilot.json:local.assembled`
+(`events.cpp:245–323` under W1), `projects/hipblaslt/library/src/
+amd_detail/rocblaslt/src/tensile_host.cpp:2300–2354,2496–2501`, and
+`projects/hipblaslt/tensilelite/include/Tensile/{Predicates.hpp:And,
+SolutionLibrary.hpp:selectionPredicate,ContractionProblemPredicates.hpp:
+BoundSizeMultiple,WorkgroupMappingXCCCheck}`. `C/test_predicates.py:
+PredicatesTest` retains a synthetic K=5560 modulo 32 contradiction and
+checks wrong identity, missing terms and XCC drift. No call to the
+selector, runtime, device or Origami, no claim that a live top1 must
+agree, and no change to the graph price, supply, controls or draw.
