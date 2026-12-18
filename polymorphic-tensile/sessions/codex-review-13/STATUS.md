@@ -1,10 +1,10 @@
 Phase: E2
-Done: ACK through 13:22:04. R249–261 relayed. E2 final record a738b42acd2 agrees. B integration 576edb032b6 passes.
-Next: Gate A auto-GSU, C FNUZ/portability, check each integration including eight unspecialized plans.
-Blockers: No reruns. Frozen top-level replay rejects the nonzero worker exit; written delivery predicate satisfied separately.
-Last-updated: 2026-12-18T13:23:52-08:00
+Done: ACK through 13:27:38 incl. E3 planning. R249–264 relayed. A and C gated; R260 follow-up closed.
+Next: Check merged tree and any CU follow-up, gate E3 when posted. Final history audit before closure.
+Blockers: None for CPU work. No E2 retries. No E3 device clearance.
+Last-updated: 2026-12-18T13:30:20-08:00
 Summary:
-R258 evidence 30690fdac0d8 matched; 7/8 delivered, 42 controls pass, 35 descriptive timing calls.
-137 refused before bench (unknown KFD ownership). Frozen scorer aborts. No unqualified PASS.
-E2 tests apply only with auto→2 planner input and unchanged installed kernels.
-R259 all 1,862 dispatches matched. R260–261 integrated B passed 261 CTests, 129 + 4 pytest. A/C pending.
+E2 apply only (specialized planner): 7/8 delivered, 7/7 pass; 137 refused before bench, aggregate aborted.
+R262 A d8f0a96013f MERGE OK; 272 witnesses and 8 unspecialized plans match at 304 CUs.
+R263 C db4c5c93fbe MERGE OK WITH FOLLOW-UPS; 1,580 listings, 272 D37, 7 E2 replayed.
+R264 row 2 auto split 2 at 304 but 1 at 228; check_key accepts both. Require 304 for E3.

@@ -3844,3 +3844,53 @@ matched on B (`cbc21e7b03b4`) and integration (`42e814694efd`). B's
 explicit M3 candidate bytes including scores agree with `04ea93860a3`;
 only `source`, `score_provenance`, `inputs` and `proof_sha256` differ
 in full reports. Relayed to steering and B. A integration still pending.
+
+## R262–264 — the planner, verifier and hardware boundary
+
+**R262 A `d8f0a96013f` MERGE OK for gfx942, 304 CUs.** Compared
+`projects/hipblaslt/tensilelite/tensilelite/OptGraph/auto_gsu.py:AutoGSU`
+with `tensilelite/src/ContractionSolution.cpp:1430,1815` and
+`tensilelite/src/ContractionProblem.cpp:830` under `projects/hipblaslt/`.
+For the supported nonpersistent mappings, the CU bound counts batch once
+and swaps free axes for transposeC01. The MBSK and grid bounds use unswapped
+tiles, again counting batch once. The K bound rounds the first division to
+float before dividing by 3. Unsupported mappings and conflicting CU bindings
+stay unresolved. `OptGraph/enumerate.py:_plan,enumerate_edits,_logical_id`
+cache per slot and effective split, not per slot alone. `AutoGSU` is only
+on the GSU edit. Ordinal and logic digest remain in identity; rewriting
+the logic to a fixed split is **not** ID-preserving.
+
+Masked R248 tests: 261 CTests, 152 pytest plus four real CLI tests. M3
+seeds agreed (`869aad1dcf01`), four explicit candidates identical to
+`576edb032b6`. Reran `sessions/codex-p13-tensile/replay_autogsu.py` with
+the integrated B scorer and archive revision shim after reading real Git
+fixtures at `ba0e25cf448`. Launch-ratio checks matched 269 automatic splits
+(11 × 1, 233 × 2, 18 × 4, 7 × 8) and three explicit controls. All eight
+unspecialized E2 removals ranked first; each matched the specialized edit
+except for ID, signature and marker. Scores agreed modulo IDs: Formocast
+OK, stock abstained. R260 follow-up closed; E2 itself is still specialized.
+
+**R263 C `db4c5c93fbe` MERGE OK WITH FOLLOW-UPS.** Product changes are
+confined to the opt-in Python path. `projects/hipblaslt/utilities/optgraph/bench.py:check_key,default_bias`
+distinguish FNUZ aux (1000/1001) from compute inputs (11/12), require two
+FNUZ inputs for these outputs on gfx942, and agree with
+`clients/common/src/hipblaslt_arguments.cpp:355` on the unset bias.
+`optgraph/verify.py:_log_stdev` rounds the exact variance of binary log
+samples to float before sqrt; `tests/test_bench.py:test_cli_bench_and_cache`
+still rejects a one-ULP SD change with recomputed proof. No new tolerance.
+Masked native `overlay_test.cpp` and 86 verifier tests passed. Reran
+`sessions/codex-p13-cli/{fnuz_replay,sd_replay}.py` with the private E1c
+and E2 archives read-only on Python 3.12. Matched all 1,580 listings (65
+F8 and 93 BF8 rows), including 81 previously refused rule-wins. Replayed
+272 D37 results and seven E2 records including exact cache bytes. At 1%:
+113 wins, 130 losses, 29 unresolved. No new verification or device result.
+
+**R264 Cross-track CU mismatch.** `bench.py:65` accepts any positive
+signed-32-bit CU count, but `auto_gsu.py:_CU_COUNTS` binds 304. Reproduced
+with `e2_prepare.py:full_key` on E1c row 2: change only CUs to 228 and
+`check_key` still accepts an auto 2→1 edit. At M=8, N=11264, B=1, K=16384,
+MT=16×80 and DU=512, `AutoGSU.resolve` gives 141 WGs and split 2 at 304
+but **1 at 228**. The verifier could time a no-op as a removal. Require
+the matching profile on auto keys and check actual CUs before E3. This
+is a CPU counterexample, not an observed misdelivery. R262–264 relayed to
+steering and all three tracks.
