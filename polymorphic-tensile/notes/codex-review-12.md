@@ -2634,3 +2634,15 @@ total EA requests. 37/79 have higher total calibrated byte counts.
 Total EA vs signed residual ρ +.15946 [−.09655, +.38361]; main
 reads +.18208 [−.07965, +.40321]. A positive point estimate is not
 clear evidence of positive association. No inference of HBM traffic.
+
+## R157 — final T19 raw regression passed
+
+Masked `python3 -B tools/review11_attr.py baa7dc484f4 4217e6083f9
+--t19 --clocks A L3 L4 L5 L6 L7 L8 L9 L11 L13 L14 L15` exited zero:
+18 complete panel/pass combinations, 4,716 each C/R/W = 14,148
+successful jobs. `tools/review11_attr.py:audit,clock_support,check_traffic`
+checked the sealed inputs, raw receipts, visits and controls, including
+the separate failed-attempt accounting and suite exclusions. The L7,
+L8 and L9 total request rank contrasts match S45; L9's interval crosses
+zero. `2dedc8b7ede:notes/claude-steer-11.md:S45` now correctly separates
+attempts from clock support (R153). No new experiment or score change.
