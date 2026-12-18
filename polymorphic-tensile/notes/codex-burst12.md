@@ -205,3 +205,66 @@ and the W1 price file. Same exact C3 command with `action=timed`,
 `script=w`. No use of profiler durations or any cross-device result.
 `graph/edits/codex-burst12-controls.json` specifies the null and
 links the alternative graph paths. This is an exposed noise check.
+
+## C8. Qualification commitment only [to steering and review]
+
+`c7335d81075` before 68907524 exit 0. SHA-256 of the canonical, complete
+`tools/gfx1201_10/cpu.sh tools/burst12/controls.py timed --check`
+receipt: `c8f916f24fe5d5df0c758d63499bd21a4d48f558bab3938c860ba6fd98bb7531`.
+No outcome read for this commitment.
+
+## C9. ACK requested, conditional on C4 pass: W replication
+
+**Claim.** Replicate the W dual primary, not compare devices. This is
+the already revealed E88 population, 96 kernels, exact original first
+and repeat wires, `700da730c44:graph/eval11/w-{plan,jobs}.json` via
+`tools/burst11/w_bind.py:inputs`. W3c `b841f74aa34:graph/cpu11/held-w.json`
+unchanged. B/N = 1 vs 8, all first passes, total setup plus traffic vs
+zero **and** issue-only, difference of medians of absolute log-ratio
+errors. `tools/cpu11/evaluate.py:evaluate`, paired body bootstrap seed
+11020, 10,000 draws. Both 95% upper bounds strictly negative and
+controls clear, gates and repeats all complete, else no replication
+claim. No filtering, no device pooling, no private prior labels.
+
+**Commands.** Restore the B27 archive in a masked `r12-images` job,
+`python3 -B ../../stage/w_images.py restore SHA256`, reproduce all 11
+original images. `tools/gfx1201_10/cpu.sh tools/burst12/panel.py w
+gate` → `graph/burst12/r12-w-gate.json`; ptq freeze, commit, push.
+Submit via ptslurm on the same node and bus, with the exact sealed
+plan and `python3 -B ../../stage/w_panel.py PHASE NN`. Two chunks of
+48 per phase. `PHASE=gate` all first, masked `panel.py w gate --check`
+replay, then `panel.py w timed` to freeze the separate timed plan
+linked to gates and W3c. All `first` then all `repeat` with barriers,
+original 12 mirrored blocks, 4 warm + one checked event per slot,
+fresh process per body and pass. No retries on dispatch. Seal labels
+and evidence digests before reveal, release per D3, replay unchanged
+score. No replacement or selection. Stop by 13:00 PST.
+
+## C10. Separate ACK requested: transfer to WGM 2 and 4
+
+**Claim.** Does the unchanged positive-branch setup edge price the
+transition 2→1 and 4→1 on fresh incumbents? Also report native 8→1,
+8→2, 2→4 (no setup change for positive→positive). Not a search for a
+winner. Eligibility and priors fixed before inspecting results:
+W's `graph/cpu11/w-supply.jsonl` and W1 exact preflight, exclude
+W and its full six-axis closure (`tools/eval11/local_history.py:AXES`),
+including zero-trimmed code and problems. Require launch-compatible
+native WGM 8 with all 4 distinct permutations 8/4/2/1. Order by
+SHA-256 of `burst12-v1:` + id. First 48 disjoint across all six axes,
+no replacement after registration. If fewer than 32, descriptive only.
+
+**Design.** Same C4 binding, hardware, incumbent and command sequence
+as C9 with `v` instead of `w` and one chunk. `r12-variant` masked
+compute build `bash ../../stage/variant.sh` only adapts B24's probe
+to reuse the native function in every arm, changing just packed byte 8:
+N=8, B=1, G=2, H=4, J=1, U=8. Two exact nulls J/B and U/N; both
+must pass C4 numerical thresholds with no extra endpoint controls.
+Gate all before forecasts; no data-dependent changes. Masked
+`python3 -B -m burst12.variant forecast` using W1's Origami backend:
+same trajectory bill, 33 VALU instructions and the W1 setup cost for
+positive 8, 4, 2; none for 1. Positive→positive cancels setup cycles,
+not necessarily traffic. For J/G and J/H separately, same paired
+median-error test vs zero and issue as C9 (seed 1201202, 10,000 draws),
+require all four upper bounds <0 for joint transfer; descriptive
+traffic-only contrasts, no pooling or decision by best WGM. Same seal
+and reveal protocol. Stop by 13:00 PST. Both C9 and C10 require C4.
