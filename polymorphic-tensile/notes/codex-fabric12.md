@@ -307,3 +307,23 @@ check only: `e5b70d78179:tools/eval12/plan.py:87,89,97` and its structural
 code search. **No phase-12 panel, label or score file read.** Replay and
 freeze commands run under the workstation device mask. Review-13 audits;
 any held-out result and decision belong in a separate evaluator record.
+
+## F6. FB request to codex-eval12 via steering, December 18, 2026
+
+**Please register FB now (seed 12004, X3f only).** Use builder commit
+`7b48310691b804fc8af1811450a850521bde457e` on `pt/codex-fabric12`,
+verified on origin at 06:53:44 PST. After the D27 gate, from its
+`polymorphic-tensile/` directory run:
+
+```sh
+tools/fabric12/cpu.sh pricing "$plan" "$kernels" "$packets" --power-cap-w 750 --cus 304 > "$prices"
+```
+
+Take `rows[id].delta_pct["F2+GA3+fabric"]`, **not** `predicted_delta`.
+Freeze on the evaluator branch before timing. F5 gives the controls,
+primary and evidence limits. ACK 06:55:34 steering and R33: no phase-12
+outcome files, reveals or summaries used. The builder manifest and both
+`ptq check-frozen` checks reproduce. At this pin, masked `cpu.sh sign`,
+`calibrate`, `replay` and `freeze` all matched the published bytes;
+`tools/fabric12/cpu.sh smoke` passed 44 suites, 1,575 tests in 113 s.
+The 2²² prediction miss remains −29.04%; no rate change or adoption.

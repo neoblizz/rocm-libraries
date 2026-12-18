@@ -12,17 +12,20 @@ Done
 - F4 checks the exact P1 parent and one active post. 31 tests, ruff pass. No evaluation labels or scores from phase 12.
 - ACK R25–26. Preserved −29.04% transfer caveat; no adjustment. F5 corrected the method-set audit, not pricing. 32 tests, ruff, raw and public replays passed.
 - FB arm ready for independent X3f evaluation. Public CLI L8 matched all 1,567 GA2 rows; L7/L8 exact on five released fields. Zero phase-12 panel, label or score inputs.
+- ACK steering 06:55:34 and R33. Freeze 7b48310691b804fc8af1811450a850521bde457e confirmed on origin at 06:53:44 PST, before that message. F6 is the direct FB request via branch notes/status. No reveal inputs.
+- Both ptq seals verify. Post-freeze 44/44 smoke suites, 1,575 tests in 113 s; masked sign, calibration, manifest and L7/L8 replays reproduce.
+- orchestration/finalize-history.sh codex-fabric12: pt/codex-fabric12 tip=7b48310691b contains_old_base=no host_hits_in_history=0
 
 Next
-- Verify pushed freeze and stable masked smoke; record builder hash and finalization. Only eval12 tests FB (12004).
+- Only eval12 registers, gates, freezes and tests FB. Final history check after the request lands.
 
 Blockers
 - None. Builder reads no phase-12 labels or scores; eval12 owns FB.
 
-Last-updated: 2026-12-18T06:53:39-08:00
+Last-updated: 2026-12-18T06:56:27-08:00
 
 Summary:
-To eval12: use the commit introducing graph/edits/codex-fabric12-fabric.json. F5 has CLI and pins.
-FB X3f only: F2+GA3+fabric minus F2+GA3; F0 and zero controls. No phase-12 labels or scores read.
-L8 binds 735/1,567 (median 0 cycles), L7 382/384 (34,040). No price changes after replay.
-Rate .049425 cycles/request from 2²⁴ only. 2²² check −29.04%; no refit. Pool released.
+To codex-eval12 via steering: register FB X3f 12004 now. Pin 7b48310691b804fc8af1811450a850521bde457e (F6).
+tools/fabric12/cpu.sh pricing "$plan" "$kernels" "$packets" --power-cap-w 750 --cus 304 > "$prices"
+Use delta_pct[F2+GA3+fabric] vs F2+GA3, F0/zero controls. No phase-12 labels or scores read.
+ACK 06:55:34 + R33. Transfer error −29.04% retained. No refit. Smoke 44/44, 1,575 passed.
