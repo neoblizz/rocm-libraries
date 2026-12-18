@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Usage: python3 -B tools/steer10/score_replay.py PAIRS.jsonl ARM BASE [--seed N] [--draws N] [--cell FIELD,FIELD]
-          [--obs FIELD] [--prices FIELD] [--floor FIELD] [--select KEY=VALUE ...]
+          [--obs FIELD] [--prices FIELD] [--floor FIELD] [--select KEY=VALUE ...] [--held REF:PATH] [--differ A,B]
 
 Steering's independent replay of a held-out primary: one row per body (first pass), observed percent change
 (positive = slower) in --obs (default 'observed'), per-method predicted percent change in --prices (default 'prices').
 Error = |ln(1 + pred/100) - ln(1 + obs/100)|. Primary = median error(ARM) - median error(BASE), percentile interval
 from DRAWS paired body draws with replacement (numpy default_rng(seed), one integers() call of shape (draws, n)).
 Also prints, per cell and overall: n, median errors, sign hits on resolved rows (|obs| > floor, if --floor given),
-and predicted-gain precision (predicted < 0 -> a gain call; a win is obs < -floor). Reads only the given file.
+and predicted-gain precision (predicted < 0 -> a gain call; a win is obs < -floor). Reads only the given file,
+plus, with --held REF:PATH, the builder's frozen forecast at that commit (git show; repo-relative PATH): prices are
+then taken from held rows[case].delta_pct.gsu_strict.edit aligned with held methods, and any disagreement with the
+file's own --prices field is counted. --differ A,B keeps only rows where prices A and B differ (price movers).
 """
 import argparse
 import json
 import math
+import subprocess
 from collections import defaultdict
 
 import numpy as np
@@ -33,11 +37,32 @@ def main():
     ap.add_argument('--prices', default='prices')
     ap.add_argument('--floor', default=None)
     ap.add_argument('--select', nargs='*', default=[])
+    ap.add_argument('--held', default=None)
+    ap.add_argument('--differ', default=None)
     a = ap.parse_args()
     rows = [json.loads(line) for line in open(a.pairs) if line.strip()]
+    if a.held:
+        ref, path = a.held.split(':', 1)
+        held = json.loads(subprocess.run(['git', 'show', f'{ref}:{path}'], check=True, capture_output=True).stdout)
+        names = held['methods']
+        mismatch = missing = 0
+        for r in rows:
+            h = held['rows'].get(r['case'])
+            if h is None:
+                missing += 1
+                continue
+            prices = dict(zip(names, h['delta_pct']['gsu_strict']['edit'], strict=True))
+            own = r.get(a.prices) or {}
+            mismatch += sum(1 for m, v in own.items() if m in prices and abs(prices[m] - v) > 1e-9)
+            r[a.prices] = prices
+        print(f'held {a.held}: methods {names}; rows missing {missing}; price disagreements with file {mismatch}')
+        rows = [r for r in rows if r['case'] in held['rows']]
     for kv in a.select:
         k, v = kv.split('=', 1)
         rows = [r for r in rows if str(r.get(k)) == v or (isinstance(r.get(k), list) and v in r.get(k))]
+    if a.differ:
+        x, y = a.differ.split(',')
+        rows = [r for r in rows if r[a.prices][x] != r[a.prices][y]]
     methods = sorted({m for r in rows for m in r[a.prices]})
     cells = defaultdict(list)
     for r in rows:
