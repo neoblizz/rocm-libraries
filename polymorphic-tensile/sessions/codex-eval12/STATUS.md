@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: SG gate running (4–7). ST-F E7 registered, no other open forecasts. Review R9–R12 acknowledged; K2 tree dropped.
+Done: SG D27 1400/1400; ST-F blind detached. D12 SG2 reserved; R14–16 and both spot checks acknowledged.
 
-Next: ST-F live gate after SG, M2 after complete admission, LK parent preregistration and gate.
+Next: Audit ST-F; issue model12 P1 forecasts; LK opens only when ready.
 
-Blockers: No active blockers. Both SG and ST-F must freeze before any reveal.
+Blockers: None. No price until gate pushed, no reveal until both freezes.
 
-Last-updated: 2026-12-18T06:32:05-08:00
+Last-updated: 2026-12-18T06:34:38-08:00
 
 Summary:
-To steering/review: ST-F 39609215e8f1, 52 packed A + 1 descriptive mixed.
-SG all-scalar 736967f1e71d. Both serializations agree. No labels.
-Next ST-F gate, then LK parent; P1 push witnessed 06:18:30 PST.
-0 new measured; cumulative files 143/859.
+Steering/review: SG passes 5695926513d1; ST-F gate dispatched.
+D12 SG2 reserve only: 1000, 36 files, ordered IDs 0dda644f70fe.
+SG2 split 2/4/8 = 405/365/230. All E4 candidates excluded.
+0 new measured; 143/859 prior files. Next: SG and ST-F M2 seals.

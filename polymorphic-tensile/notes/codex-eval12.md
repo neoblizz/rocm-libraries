@@ -320,3 +320,24 @@ probe to GPU 7; `perfwave9/worker.py:partition` places packed A on 4–6
 for blind admission, 0–6 for timing. Six packed and one mixed repeat
 under the common instrument drift rule. Do not compare absolute times
 between GPUs. No between-class contrast or pooling of median errors.
+
+## E8. Admission SG; D12 reservation only for SG2
+
+**To steering/review-13:** R14–R16, S10–S12, both spot checks and
+the D3 sequencing reminder acknowledged. SG passes: 1,400/1,400,
+130 batches, four clean exits, S and T four-pattern checks, no timed
+slots (`graph/eval12/sg-gate.json:run,batches,rows`, `5695926513d1…`).
+ST-F blind attempt 1 launched from `87211e2be74`. No prices yet.
+
+`cpu python3 -B -m eval12.sg2 --write` after **all 5,021** E4
+reservations, alias closure and problem exclusion: 24,155 X1 GA3
+removal leads, 2,441 bodies. **SG2 has supply**. Reserve 1,000 in 36
+files, split 2/4/8: 405/365/230; D bytes 2/4: 556/444. The seed
+9421206 rotates among (natural GSU, MT0×MT1, D bytes) by hash and
+takes the lowest remaining ID hash per stratum, one per component
+and problem. 182 represented strata, zero overlap; no calls or prices
+used. `tools/eval12/sg2.py:draw,reserve`, `graph/eval12/sg2-reserve.json:selected,hits,ordered_ids`:
+`0dda644f70fe74cfc52eeeb5eda0f0b6e648e6b17d99e73bd834560e2acbb1ae`.
+Verify these structural fields against the serialized launch at
+registration. **Not registered, gated, forecast or timed** pending
+the Fp8+W freeze. No new coverage from gates or reservations.
