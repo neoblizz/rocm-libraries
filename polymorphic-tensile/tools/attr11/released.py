@@ -14,6 +14,7 @@ FORECAST = ROOT / 'graph/edits/codex-attr11-forecast.json'
 PIN = 'c5c4bde745e03a788bec5b0c776e41e34a05fb21'
 T19_PIN = 'fa274607159dfac29f04edc81ed998c5da9b5ba6'
 T27_RUNNER = 'e3cd11acb7acd123c3ea7c90eeb1a09b9df4a78b'
+T34_RUNNER = '5da92c0d2e7ea0089b777b172a33328fd4676c21'
 L3_COUNTERS = '8e3d962cbb245e726032b60e8b8ef02791051794'
 PASSES = {'A': 'RWC', 'L3': 'C', 'L4': 'RWC', 'L5': 'RWC', 'L6': 'RWC'}
 PAIR = ['ea_total', 'ea_read', 'ea_write', 'ea_main_read', 'tcp_read', 'tcp_write']
@@ -113,12 +114,15 @@ def check_add11(results, peer):
 
 
 def counters(panel, kind, forecast):
+    from attr11 import budget34
     from attr11.suite19 import PANELS, OUT as SECOND
     from attr11.suite27 import PANELS as STREAM, OUT as THIRD
 
     require(len(kind) == 1 and ((panel in PANELS or panel in STREAM) and kind in 'RWC'
             or kind in PASSES.get(panel, '')), 'unregistered pass')
     out = THIRD if panel in STREAM else SECOND if panel in PANELS else OUT
+    if panel == budget34.GROUP:
+        out = budget34.OUT
     path = out / f'{panel.lower()}-{kind.lower()}.jsonl'
     rows = keyed(path.read_bytes(), len(forecast))
     require(rows.keys() == forecast.keys(), 'wrong cases')

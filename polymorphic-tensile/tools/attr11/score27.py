@@ -17,24 +17,24 @@ from perfwave9.panel import compact
 from perfwave9.score import log_ratio
 
 
-def inputs(plan):
+def prior_file(plan, name):
+    raw = released.read_at(REVEAL, 'graph/eval11/l15-' + name)
+    require(sha(raw) == plan['evidence']['hashes'][name], 'E107 drift')
+    return raw
+
+
+def observations(plan):
     require(plan['evidence']['reveal'] == REVEAL and plan['contract']['draws'] == stats.DRAWS
             and plan['contract']['seed'] == stats.SEED, 'T27 protocol drift')
 
-    def load(name):
-        raw = released.read_at(REVEAL, 'graph/eval11/l15-' + name)
-        require(sha(raw) == plan['evidence']['hashes'][name], 'E107 drift')
-        return raw
-
-    labels = released.keyed(load('labels.jsonl'), 256)
-    releases = parse(load('release.json'))['rows']
-    packets = parse(load('packets.json'))
+    labels = released.keyed(prior_file(plan, 'labels.jsonl'), 256)
+    releases = parse(prior_file(plan, 'release.json'))['rows']
+    packets = parse(prior_file(plan, 'packets.json'))
     require(labels.keys() == packets.keys() == releases.keys(), 'case drift')
-    return labels, releases, packets, parse(load('score.json'))['cells']
+    return labels, releases, packets
 
 
-def prior(key, plan, evidence):
-    labels, releases, packets, score = evidence
+def endpoints(key, plan, labels, releases, packets):
     kind, size = PANELS[key]
     table = plan['predicted_delta'][key]
     raw = verified(table['path'], budget27.FORECAST_PIN)
@@ -57,6 +57,13 @@ def prior(key, plan, evidence):
         rows.append(dict(case=case, panel='L15', kind=kind, padded=item['padded'], arms=arms, **endpoints,
                          predicted=predicted, observed=observed, residual={'F0': observed - predicted},
                          resolved=label['resolved']))
+    return rows, forecast
+
+
+def prior(key, plan, evidence):
+    labels, releases, packets, score = evidence
+    rows, forecast = endpoints(key, plan, labels, releases, packets)
+    kind, size = PANELS[key]
     history = score['GA4/' + kind]
     audit = audit_method([dict(labels[case], predicted_pct=releases[case]) for case in forecast], 'F0', True)
     require(history['n'] == size and all(audit[field] == history['methods']['F0'][field] for field in
@@ -160,7 +167,7 @@ def fabric(rows, samples):
     return result
 
 
-def analyze(key, rows, forecast, write):
+def analyze(key, rows, forecast, write, out=OUT):
     samples = {kind: released.counters(key, kind, forecast) for kind in PASSES}
     for row in rows:
         profile27.inspect(row, samples['C'][row['case']])
@@ -174,7 +181,7 @@ def analyze(key, rows, forecast, write):
     require(gaps['n'] == result['support']['valid']['n'] and result['T_work']['n'] == result['support']['busy_T']['n']
             and result['T_clock']['n'] == result['support']['T']['n'] and result['paired_split']['n'] ==
             result['support']['both']['n'], 'support mismatch')
-    atlas.save(key.lower() + '-components.jsonl', rows, write, OUT)
+    atlas.save(key.lower() + '-components.jsonl', rows, write, out)
     print(key, 'profiles', gaps['n'], 'T GHz', result['T_clock']['n'], 'primary', result['primary_negative'])
     return result
 
@@ -182,7 +189,7 @@ def analyze(key, rows, forecast, write):
 def build(write):
     raw = verified(FROZEN, budget27.FORECAST_PIN)
     plan = parse(raw)
-    evidence = inputs(plan)
+    evidence = (*observations(plan), parse(prior_file(plan, 'score.json'))['cells'])
     receipt = parse((OUT / 'accounting.json').read_bytes())
     omitted = receipt['omitted']
     groups = {}

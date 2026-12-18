@@ -28,13 +28,15 @@ predictions, prior timing labels, diagnostics and ranked hypotheses.
 This is **exposed attribution**, not a new held-out result. T1 is the
 original contract; T18 gives accounting and replay.
 
-**Separate extensions.** T19–T26 check four more revealed panels
+**Separate extensions.** T19–T26 and T30–T33 check four more revealed panels
 (`graph/attr11/t19/README.md`). On GA2 additions the total-EA ordering
 survives even the packed-A price tie. Float GA3 removals reverse the
 earlier sign. T27–T29 address **workspace removal, not GSU**, on L15
 Double SK3 (`graph/attr11/t27/README.md`). On 167 parallel profiles the
 main gap is larger than the relative conversion gap. Work falls, service
-worsens and total EA usually rises. No tree counters or new timing labels.
+worsens and total EA usually rises. The later **T34** tree-only budget
+finds a negative main gap with no conversion and mixed traffic signs
+(`graph/attr11/t34/README.md`). No new timing labels.
 
 ## T1. Claim and command for S13, before acquisition (December 17, 2026 PST)
 
@@ -1509,3 +1511,82 @@ tools/attr11/cpu.sh python3 -B -m attr11.read34 --write --ledger
 tools/attr11/cpu.sh python3 -B -m attr11.accounting --t34 --raw --write
 tools/attr11/cpu.sh python3 -B -m attr11.score34 --write
 ```
+
+### T34 receipts [verified]
+
+03:37 approval of `12d1d27b330`. Runner `5da92c0d2e7`, PTQ budget
+`a20d4ceb1961…`, original forecast `6b3436531849…`, checked locally
+and on the pool before dispatch. December 18, pool UTC; all three used
+GPUs 0–7 on the primary 750 W MI300X, M3000100, ROCm 7.2.0.
+
+| Tree | Start | End | Elapsed s | Prior s | Overlap | Cumulative s |
+|---|---|---|---:|---:|---|---:|
+| C | 11:38:20.741 | 11:39:10.636 | 49.895 | 0 | none | 49.895 |
+| R | 11:39:20.036 | 11:40:09.265 | 49.229 | 49.895 | none | 99.124 |
+| W | 11:40:16.094 | 11:41:05.803 | 49.709 | 99.124 | none | 148.833 |
+
+No failed attempt. All 24 controls passed, 130 PTQ events reconciled,
+1,190.66 allocated lane-seconds, 11,464 lane samples (3.27% mean use,
+40.35% zero). Controller finished 03:42:05 PST. `graph/attr11/t34/accounting.json:intervals,total,ptq`,
+`runs.jsonl:1–3`, `tools/attr11/budget34.py:reserve`, `tools/attr11/accounting.py:window`.
+
+**Clock provenance.** C's pool start appears **40.259 s earlier** than
+the runner commit if local and pool clocks are treated as identical.
+The unchanged `068b9378bfc:tools/add11/reader.py:freeze_order` admits
+only add11's own offset witness. `tools/attr11/read34.py:tree_order`
+retains its ancestry and forecast guards; only that specific clock-lead
+error can go to `tools/attr11/clock34.py:prove`. Before using C, require
+the exact tree start and pin and two independent checks:
+
+1. Lower bounds on workstation minus pool time from three earlier and
+   three near-run intervals are 52.206 s and 53.943 s, both above the
+   apparent lead (`graph/add11/pool-clock.tsv`, `graph/attr11/t34/clock.tsv`).
+2. On the pool clock itself, the published snapshot's budget, forecast,
+   PTQ registry and new scripts match the pinned Git blobs and predate
+   C by **at least 4.741 s**, even at the upper edge of their recorded
+   change second (`receipt.tsv:1–6`). `tools/attr11/run34.py:stage`
+   verifies the remote branch tip before exporting that snapshot.
+
+Raw and public audits both check the proof. `tools/attr11/test_clock34.py`
+rejects a changed start, mode, experiment or late forecast. No raw
+timestamp, measurement, forecast, sampling rule or support cut changed.
+
+### T34 tree decomposition [measured, exposed]
+
+**The main gap is negative without any conversion.** All 88 profiles
+pass all six blocks. Every body saves busy cycles and loses service.
+Mean **−.52271 work + .76294 service = +.24022** profiled main cost
+before rounding; F0 bills +.46845. Both separate post terms are exactly
+zero. The original minus profile term is small on average. T34 is a
+secondary, not a second parallel test.
+
+| Log T/S contribution, same 88 | Mean | Descriptive 95% interval for mean | Median | Negative |
+|---|---:|---:|---:|---:|
+| Main gap | −.22823 | [−.25777,−.19741] | −.22227 | 79 |
+| Relative post gap | 0 | [0,0] | 0 | 0 |
+| Original − full profile | +.00196 | [−.01531,+.02058] | −.01942 | 51 |
+| Original − F0 | −.22627 | [−.25037,−.20116] | −.25739 | 83 |
+
+**T alone.** No T wave mismatch. Median 96 groups, 384 waves, M/U
+3.261 (not GHz). The 88 T levels have mean log gap +.45643 = +.13281
+launch + .58639 tile/work − .31311 normalized service + .05034 profile.
+Tile/work interval [+.51688,+.66421]. On the **29 T clocks** (29 all-six)
+median 1.746 GHz, mean tile/work +.58122 and normalized service −.20259
+(−.18658 GHz term, −.01601 duty/grid). **25 S clocks, 25 pairs**, 24
+all-six pairs. Paired GHz 1.422→1.757; mean costs −.04797 work, −.21869
+clock and +.66044 duty. The paired subset saves much less work than the
+whole stratum. Do not infer a frequency explanation from its mean.
+
+**Traffic.** All 84 R pairs save writes; 43 increase reads. Median total
+change **−23.23 requests per million padded FLOPs**, but just 46/84 fall.
+ρ vs signed residual +.159 [−.097,+.384]; main reads +.182 [−.080,+.403];
+paired difference −.023 [−.094,+.042]. All 10,000 draws defined. The
+expected positive ordering is **inconclusive**. 83 W pairs, 79 joint.
+Total bytes fall on 42/79; median −1,542,272 B vs logical −7,077,888 B
+(ρ +.025), or −1.011 vs −8.000 B per 512 padded FLOPs (ρ −.041).
+Removing logical partials does not imply a commensurate fabric saving.
+
+`graph/attr11/t34/atlas.json:levels,counters`, `l15t-{components,c,r,w}.jsonl:1–88`,
+`tools/attr11/score34.py:build`, `tools/attr11/score27.py:endpoints,analyze,fabric`,
+`tools/attr11/profile27.py:inspect,relative`. Original T27 public replay
+still matches byte for byte. No pooling or new timing score.

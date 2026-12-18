@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/attr11/cpu.sh python3 -B -m attr11.accounting [--t19 | --t27] [--raw] [--write | --partial]."""
+"""Usage: tools/attr11/cpu.sh python3 -B -m attr11.accounting [--t19 | --t27 | --t34] [--raw] [--write | --partial]."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -84,16 +84,19 @@ def coverage(runs, plan, complete):
     return {key: utilization(items) for key, items in groups.items()}
 
 
-def window(runs, attempts):
+def window(runs, attempts, *, tree=False):
     from datetime import datetime
 
-    from attr11 import budget27
+    from attr11 import budget27, budget34
     from attr11.suite27 import PANELS, PASSES
 
     verified(budget27.SEAL, released.T27_RUNNER)
     schedule = [f'{group}-{kind}-0000-{size:04}' for group, (_, size) in PANELS.items() for kind in PASSES]
+    if tree:
+        verified(budget34.SEAL, released.T34_RUNNER)
+        schedule = budget34.MODES
     require(all(run['metadata']['start']['gpus'] == list(range(8)) for run in runs)
-            and [run['run'].rsplit('-', 1)[0] for run in runs] == schedule[:len(runs)], 'T27 order or lanes')
+            and [run['run'].rsplit('-', 1)[0] for run in runs] == schedule[:len(runs)], 'wrong order or lanes')
     times = []
     for run in runs + attempts:
         info = run.get('metadata', run)
@@ -104,12 +107,17 @@ def window(runs, attempts):
         times.append((start, end, run['run'], info.get('elapsed_s')))
     intervals, table = [], []
     for start, end, name, observed in sorted(times, key=lambda row: datetime.fromisoformat(row[0])):
+        if tree:
+            require(datetime.fromisoformat(start) < budget34.CUTOFF and datetime.fromisoformat(end) <= budget34.STOP,
+                    'late T34 receipt')
         before = budget27.spent(intervals, datetime.fromisoformat(start))
         elapsed = budget27.spent([(start, end)])
         require(observed is None or abs(elapsed - observed) < 1e-6, 'T27 interval differs from receipt')
         intervals.append((start, end))
         table.append(dict(run=name, started=start, ended=end, prior_s=before, elapsed_s=elapsed,
                           cumulative_s=budget27.spent(intervals)))
+    require([item['run'] for item in table if item['run'] in {run['run'] for run in runs}]
+            == [run['run'] for run in runs], 'nonchronological pass order')
     return dict(budget_seconds_used=budget27.spent(intervals), intervals=table)
 
 
@@ -126,7 +134,14 @@ def tree_reserve(runs, attempts):
 
 
 def audit(args):
-    if args.t27:
+    if args.t34:
+        from attr11 import budget34, clock34, suite27
+        from attr11.budget27 import FORECAST_PIN
+        from attr11.budget34 import TAG
+
+        out, forecast, pin = budget34.OUT, suite27.FROZEN, FORECAST_PIN
+        source = dict(tag=TAG, folder=budget34.DATA / 'runs')
+    elif args.t27:
         from attr11.budget27 import FORECAST_PIN
         from attr11.suite27 import DATA, FROZEN, OUT, TAG
 
@@ -149,8 +164,11 @@ def audit(args):
     require(len({row['run'] for row in runs + attempts}) == len(runs) + len(attempts), 'attempts')
     frozen = verified(forecast, pin)
     plan = parse(frozen)['predicted_delta']
-    if args.t19 or args.t27:
-        runner = released.T27_RUNNER if args.t27 else pin
+    if args.t34:
+        budget34.sources(parse(frozen))
+        plan = {budget34.GROUP: plan[budget34.GROUP]}
+    if args.t19 or args.t27 or args.t34:
+        runner = released.T34_RUNNER if args.t34 else released.T27_RUNNER if args.t27 else pin
         require(all(run['metadata']['start']['experiment'] == TAG and run['metadata']['start']['commit'] == runner
                     and run['metadata']['start']['freeze'] == sha(frozen) for run in runs), 'acquisition pin')
     if args.t19:
@@ -170,6 +188,8 @@ def audit(args):
     if args.t27:
         require(parse(frozen)['contract']['cumulative_seconds'] == 600, 'T27 budget')
         result.update(window(runs, attempts), omitted=omitted)
+    if args.t34:
+        result.update(window(runs, attempts, tree=True), clock_proof=clock34.prove(runs[0]['metadata']['start']))
     if cutoffs:
         result.update(scope='Successful ranges only for utilization; PTQ also includes refusals and the failed release.',
                       cutoff_attempts=len(cutoffs), cutoff_lane_seconds=sum(row['lane_seconds'] for row in cutoffs))
@@ -183,6 +203,7 @@ if __name__ == '__main__':
     tranche = parser.add_mutually_exclusive_group()
     tranche.add_argument('--t19', action='store_true', help='audit only the separate T19 tranches')
     tranche.add_argument('--t27', action='store_true', help='audit only the separate T27 tranches')
+    tranche.add_argument('--t34', action='store_true', help='audit only the separate T34 tree tranches')
     parser.add_argument('--raw', action='store_true', help='also compare the complete private event multiset')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--write', action='store_true')

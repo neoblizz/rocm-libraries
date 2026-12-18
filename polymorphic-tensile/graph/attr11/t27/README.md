@@ -4,7 +4,9 @@
 interpretation. **No new latency measurements, price or selection.**
 `graph/edits/codex-attr11-t27-observed.json` binds this directory to
 the K10 projections and E107 labels. Both original reduction strata
-have first-pass levels; **only the 168 parallel cases have counters**.
+have first-pass levels; **only the 168 parallel cases have counters
+under this budget**. See [T34](../t34/README.md) for the later, separate
+tree acquisition. The original T27 record is unchanged.
 Tree `counters: null` is not a zero or a score. `accounting.json:omitted`
 explains the optional-stratum decision under the 300 s reserve. The
 unchanged forecast `6f68f2f94d0` and stricter runner `e3cd11acb7a`

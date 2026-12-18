@@ -10,10 +10,12 @@ to their dtype partitions. `tools/attr11/report.py:by_panel` checks that
 the partitions sum to each metric's own denominator. Null is undefined,
 not zero. All paths below are relative to `polymorphic-tensile/`.
 
-Two **separate** exposed follow-ups do not change the original 8,203:
+The **separate** exposed follow-ups do not change the original 8,203:
 [T19](t19/README.md) tests GA2 additions and GA3 directions on four
 more panels; [T27](t27/README.md) decomposes Double SK3 workspace
-removal, with the conversion on S. Do not pool them with this census.
+removal, with the conversion on S in the parallel stratum. The same
+forecast's tree stratum has its own [T34](t34/README.md) budget and
+record. Do not pool their results with each other or with this census.
 
 ## What is measured
 
