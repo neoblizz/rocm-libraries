@@ -24,6 +24,44 @@ supported. `ORIGAMI_BUILD_TESTING` defaults to `OFF`, and
 `ORIGAMI_ENABLE_FETCH` controls dependency fetching. The native build has no
 Python options and installs no Python package.
 
+### Optional incumbent edit scores
+
+`-DORIGAMI_ENABLE_EDIT_DELTA=ON` adds `origami/edit_delta.hpp` to the C++
+library and its installed headers. The scorer compares two endpoints of one
+dense TensileLite grid kernel, not a list of candidate kernels. For example,
+given an existing `problem_t`, `hardware_t` and grid `config_t`:
+
+```cpp
+#include <origami/edit_delta.hpp>
+
+auto edited = incumbent;
+edited.tensile().global_split_u = 1;
+auto result = origami::edit_delta::score(problem, hardware, incumbent, edited, "formocast");
+```
+
+`result.status` must be `status_t::ok` before using `base_us`, `edit_us` or
+`predicted_delta_pct` (`100 * (edit_us - base_us) / base_us`; negative is
+faster). `unsupported` includes invalid inputs, rejected launches, changes
+to any other kernel field and requests for an unknown model. `error`
+indicates an evaluation failure. `detail` describes refusals and model limits.
+
+Use a resolved `stream_k = 0` config. Change **only**
+`config_t::tensile().global_split_u` or `config_t::workgroup_mapping`.
+`origami-analytical` (default) reports unmodified estimation cycles converted
+at `hardware.compute_clock_ghz`. On gfx942 it derives its own grid and
+mapping, so a zero delta for these edits is a model limitation, not evidence
+of equal GPU times. `formocast` uses the existing simulation pass-through
+and returns microseconds directly. Neither result certifies a win.
+
+`origami::edit_delta::backends()` returns the read-only registry. Each entry
+has a kind, CPU milliseconds per **pair**, an accuracy reference and a
+single-endpoint evaluator returning microseconds. Copy the registry to add
+a local evaluator and pass the copy as the last argument to `score`. The
+latencies are frozen CPU reference medians, not run-time measurements or
+GPU predictions. To measure locally, run `origami-tests '[edit_delta][latency]'`
+in a Release test build (101 calls after warm-up, gfx942 BF16 2048×512×1024,
+128×128×32 tile, GSU 4 to 1).
+
 ## API example
 
 NN mode, `rank_options_t`, and the model loader are C++ only for now; the Python `rank_configs` takes only the analytical `model` argument.
