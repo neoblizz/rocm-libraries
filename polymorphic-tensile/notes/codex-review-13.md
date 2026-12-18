@@ -3836,3 +3836,11 @@ exercise positive and negative paths. Default build behavior unchanged.
 Rebuilt B in R248's archive, GPU masked: 261 CTests, 129 pytest plus
 four separate real CLI tests passed. Follow-up: check eight unspecialized
 E2 inputs with A when ready. R259–260 relayed to steering and tracks.
+
+**R261 Integrated B `576edb032b6` PASS.** Product trees equal
+`4539530d2a8`. Masked archive with the R248 commands: 261 CTests,
+129 pytest and four additional real CLI cases passed. Seeds 13 and 37
+matched on B (`cbc21e7b03b4`) and integration (`42e814694efd`). B's
+explicit M3 candidate bytes including scores agree with `04ea93860a3`;
+only `source`, `score_provenance`, `inputs` and `proof_sha256` differ
+in full reports. Relayed to steering and B. A integration still pending.
