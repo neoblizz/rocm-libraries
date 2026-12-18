@@ -84,11 +84,12 @@ void validate(const problem_t& problem, const hardware_t& hardware, const config
   const auto params = config.has_tensile_params() ? config.tensile() : tensile_params_t{};
   const auto wave   = params.wavefront_size ? static_cast<size_t>(params.wavefront_size)
                                             : hardware.wavefront_size();
-  if ((wave != 32 && wave != 64) || !params.wave_num || params.wave_num > 1024 / wave ||
-      params.wave_group_m <= 0 || params.wave_group_m > 32 || params.wave_group_n <= 0 ||
-      params.wave_group_n > 32 || params.local_split_u <= 0 || params.local_split_u > 32 ||
-      static_cast<size_t>(params.wave_group_m * params.wave_group_n * params.local_split_u) >
-          1024 / wave)
+  if ((wave != 32 && wave != 64) || wave < hardware.wavefront_size() || !params.wave_num ||
+      params.wave_num > 1024 / wave || params.wave_group_m <= 0 || params.wave_group_m > 32 ||
+      params.wave_group_n <= 0 || params.wave_group_n > 32 || params.local_split_u <= 0 ||
+      params.local_split_u > 32 ||
+      static_cast<size_t>(params.wave_group_m * params.wave_group_n * params.local_split_u) !=
+          params.wave_num)
     throw std::invalid_argument("invalid wave geometry");
   if ((params.depth_u && params.depth_u != config.mt.k) || params.num_loads_coalesced_a <= 0 ||
       params.num_loads_coalesced_a > 1024 || params.num_loads_coalesced_b <= 0 ||

@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 
@@ -57,10 +58,10 @@ class ScoreContract(unittest.TestCase):
             "equivalence": [],
         }
 
-    def invoke(self, *args, expected=0):
+    def invoke(self, *args, expected=0, root=FIXTURES, data=None):
         completed = subprocess.run(
-            [self.scorer, "--repo-root", FIXTURES, *args],
-            input=encoded(self.document),
+            [self.scorer, "--repo-root", root, *args],
+            input=encoded(self.document) if data is None else data,
             capture_output=True,
             timeout=15,
         )
@@ -148,6 +149,44 @@ class ScoreContract(unittest.TestCase):
         self.invoke(expected=2)
         self.document["edits"][0] = self.document["edits"][1]
         self.invoke(expected=2)
+
+    def test_ambiguous_json(self):
+        original = encoded(self.document)
+        for field in (b'"arch": "gfx942"', b'"to": 1'):
+            data = original.replace(field, field + b", " + field, 1)
+            self.assertNotEqual(original, data)
+            self.invoke(expected=2, data=data)
+
+    def test_empty_plan_still_validates_source(self):
+        self.document["edits"] = []
+        result = json.loads(self.invoke())
+        self.assertEqual(result["scores"], [])
+        self.assertTrue(result["backends"])
+        self.document["source"]["logic_sha256"] = "a" * 64
+        self.invoke(expected=2)
+        del self.document["source"]
+        self.invoke(expected=2)
+
+    def test_inconsistent_launch_geometry(self):
+        source = self.document["source"]
+        original = (FIXTURES / source["logic_file"]).read_bytes()
+        with tempfile.TemporaryDirectory() as root:
+            for old, new in (
+                (b"NumThreads: 256", b"NumThreads: 257"),
+                (b"MIWaveGroup: [2, 2]", b"MIWaveGroup: [1, 1]"),
+                (b"WavefrontSize: 64", b"WavefrontSize: 32"),
+                (b"StreamK: 0", b"WaveSplitK: true"),
+                (b"StreamK: 0", b"CUCount: 20"),
+            ):
+                with self.subTest(new=new):
+                    data = original.replace(old, new)
+                    (Path(root) / source["logic_file"]).write_bytes(data)
+                    source["logic_sha256"] = hashlib.sha256(data).hexdigest()
+                    scores = json.loads(self.invoke(root=root))["scores"]
+                    self.assertEqual(len(scores), 4)
+                    for row in scores:
+                        self.assertEqual(row["status"], "unsupported", row)
+                        self.assertIsNone(row["base_us"])
 
     def test_bad_provenance_and_schema(self):
         self.document["source"]["logic_sha256"] = "a" * 64
