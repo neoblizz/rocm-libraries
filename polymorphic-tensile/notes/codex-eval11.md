@@ -158,7 +158,7 @@ all bodies, so cardinality comes first. UID/symbol/body/problem hits:
 independent additions: there is overlap with the single-batch pool.
 No timing, labels, or peer prices enter the draw.
 
-## E5. Final A eligibility and gate contract [CPU, before registration]
+## E5. A eligibility and gate contract [CPU draft, before registration]
 
 **S3.2 / R6–7.** Of the E2 registry's 10,922 problem strings, 9,584
 begin `gfx942|` (`graph/eval11/history.json:keys.problem`). GA2 batch
@@ -171,7 +171,8 @@ the original synchronizer bound and all other L predicates. The 127
 multi-batch bodies overlap **106** of the 309 single-batch bodies.
 Maximize total matching cardinality, then retain the maximum batch-one
 population, then apply E4's tie-breaks (`tools/eval11/additions.py:match`).
-This gives 287 GA3 single + **17** GA3 A-batch + 7 GA2 = **311**. The
+This joint-matching draft gave 287 GA3 single + **17** GA3 A-batch + 7
+GA2 = **311**. **Superseded by S4 / E6 before registration.** The
 separate batch stratum is not a second use of any kernel. The GA3 primary
 uses all GA3; report the two strata separately as restricted secondaries.
 Repetitions 29 + 2 + 2, same GPU, never new observations. `a-screen.json`
@@ -205,3 +206,33 @@ labels (`tools/perfwave9/trace.py:validate`). A technical failure has
 a new run number; a failed arm is not silently discarded. A cleared
 blind gate is not permission to time. P7 still requires the peer's
 origin freeze and a second origin push for the evaluator receipt.
+
+## E6. A registration [S4, before the untimed gate]
+
+**310 independent cases.** S4 requires batch-one **membership** to be
+fixed first, not only its count. The E5 joint optimization could change
+one selected single-batch body to make space for another multi-batch body.
+Instead `tools/eval11/additions.py:sequential` reproduces E4 first, then
+excludes its UID, symbol, body and problem from the multi-batch pool and
+matches again. E3 and E5 commands at this registration; E5's joint draft
+was neither registered nor dispatched. No replacement. A-batch is a
+separate stratum, not a separate forecast, and contributes to GA3.
+
+| Population | Eligible keys | Bodies | Problems | Registered | Repeat |
+|---|---:|---:|---:|---:|---:|
+| GA2, batch 1 | 15 | 15 | 7 | 7 | 2 |
+| GA3, batch 1 | 5,119 | 309 | 4,077 | 287 | 29 |
+| GA3, batch > 1 before exclusions | 762 | 127 | 665 | — | — |
+| GA3, A-batch residual | 161 | 21 | 142 | 16 | 2 |
+
+`graph/eval11/a-screen.json:supply,batch_residual,hits` accounts for
+the draw. UID, symbol, body, problem hits against E3: **0, 0, 0, 0**;
+within A: **0, 0, 0, 0**. All batch-one IDs equal the E4 draft. Plan
+`graph/eval11/a-plan.json` SHA-256
+`f702986ac7c1205d57e185281543be81524d7882e963f7a2cf0476b982a9d5c3`
+binds `a-kernels.json` and `a-screen.json`. `a-packets.tsv`: **627**
+serialized launches, SHA-256
+`940806d81c4b768568eaa6ef139887eb1ae2a33e76e86e3de5fcc25502e4aa8a`.
+`tools/eval11/jobs.py:bind` found one out-of-profile GA2 PostGSU; six
+remain in the restricted in-profile comparison. The main GA2 analysis
+uses all seven. **P7 opens** for `codex-add11` on A at this push.

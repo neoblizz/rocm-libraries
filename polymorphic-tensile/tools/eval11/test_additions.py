@@ -23,10 +23,18 @@ def test_matching_uses_augmenting_path_and_prefers_scarce_cell():
     assert result == additions.match(list(reversed(options)))
     assert {row['problem'] for row in result} == {'shared', 'other', 'third'}
     assert len({row['body'] for row in result}) == 3
-    options[3]['panel_stratum'] = 'A-batch'
-    assert {row['problem'] for row in additions.match(options)} == {'shared', 'other', 'fourth'}
-    options[1]['panel_stratum'] = 'A-batch'
-    assert len(additions.match(options)) == 3
+
+
+def test_batch_never_changes_the_single_draw_or_reuses_an_alias():
+    def edge(number):
+        return dict(id=f'case{number:04x}', stratum='one', uid=f'0u{number}', symbol=str(number),
+                    problem=f'problem{number}', body=f'body{number}', macro='macro')
+
+    primary = edge(1)
+    batch = [edge(2)] + [dict(edge(index + 3), **{key: primary[key]})
+                         for index, key in enumerate(registry.IDENTITY)]
+    rows, remaining = additions.sequential([primary], batch)
+    assert remaining == [edge(2)] and rows == [primary, edge(2)]
 
 
 def test_replica_coverage_is_deterministic_and_preserves_small_strata():

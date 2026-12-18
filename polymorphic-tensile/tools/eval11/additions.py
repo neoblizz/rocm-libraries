@@ -16,6 +16,7 @@ from graph_origami.evidence import parse, require, sha, verified
 from perfwave9 import inline, inventory
 from perfwave9.panel import compact
 from perfwave9.panel_c import LIMITS
+from perfwave9.panel_d import token
 
 
 SEED = 9421101
@@ -112,7 +113,7 @@ def scan(blocked, releases):
 
 
 def match(options):
-    """Maximize cardinality, then single-batch count, then scarce strata with seeded tie-breaks."""
+    """Maximize cardinality, then prefer scarce strata with seeded tie-breaks."""
     bodies = {value: index for index, value in enumerate(sorted({row['body'] for row in options}))}
     problems = {value: index for index, value in enumerate(sorted({row['problem'] for row in options}))}
     support = defaultdict(set)
@@ -120,14 +121,12 @@ def match(options):
         support[row['stratum']].add(row['body'])
     count = len(bodies)
     require(count <= 1000, 'unexpected additions supply')
-    single = (count + 1)**2 * 65536
-    benefit = (count + 1) * single
+    benefit = (count + 1)**2 * 65536
     scores = np.zeros((count, len(problems)), dtype=np.int64)
     edges = {}
     for row in sorted(options, key=lambda item: item['id']):
         edge = bodies[row['body']], problems[row['problem']]
-        bonus = single if row['panel_stratum'] == 'A' else 0
-        value = benefit + bonus + (count - len(support[row['stratum']])) * 65536 + int(row['id'][-4:], 16)
+        value = benefit + (count - len(support[row['stratum']])) * 65536 + int(row['id'][-4:], 16)
         if value > scores[edge]:
             scores[edge], edges[edge] = value, row
     assignment = zip(*linear_sum_assignment(scores, maximize=True))
@@ -154,24 +153,34 @@ def supply(options, rows):
             for key, pool in pools.items()}
 
 
+def sequential(single, batch):
+    first = match(single)
+    taken = {key: set() for key in registry.FIELDS}
+    registry.include(taken, first)
+    remaining = [row for row in batch if all(token(row, key) not in taken[key] for key in registry.IDENTITY)]
+    second = match(remaining)
+    registry.crosscheck(taken, second)
+    return first + second, remaining
+
+
 def draw():
     blocked, digest = registry.history()
     releases = panel.plan('L2')['releases']
     options, kernels, screen = scan(blocked, releases)
-    rows = match(options)
+    single = [row for row in options if row['panel_stratum'] == 'A']
+    batch = [row for row in options if row['panel_stratum'] == 'A-batch']
+    rows, remaining = sequential(single, batch)
     hits = registry.crosscheck(blocked, rows)
     chosen = {row['uid']: kernels[row['release'], row['index']] for row in rows}
     require(all(chosen[row['uid']]['recipe']['uid'] == row['uid'] and chosen[row['uid']]['abi']['body'] == row['body']
                 for row in rows), 'invalid UID or body mapping')
-    single = [row for row in options if row['panel_stratum'] == 'A']
-    batch = [row for row in options if row['panel_stratum'] == 'A-batch']
     shared = len({row['body'] for row in single} & {row['body'] for row in batch})
-    require(sum(row['panel_stratum'] == 'A' for row in rows) == len(match(single)) == 294,
-            'single-batch support changed')
+    require(sum(row['panel_stratum'] == 'A' for row in rows) == 294, 'single-batch support changed')
     require(not any(row['ga'] == 2 and (row['cell']['batch'] > 1 or max(row['cell'][key] for key in 'MNK') > 65536)
                     for row in options), 'unexpected GA2 supply')
     screen.update(schema='eval11/addition-screen/1', supply=supply(options, rows), hits=hits,
                   batch_overlap_bodies=shared, batch_only_maximum=len(match(batch)),
+                  batch_residual=supply(remaining, rows[294:])['all'],
                   untested_no_supply=['GA2 batch > 1', 'GA2 max(M,N,K) > 65536'])
     frame = dict(schema='eval11/incumbents/1', cohort='A', seed=SEED, history=dict(registry_sha256=digest, hits=hits),
                  releases=releases, census_sha256=library.CENSUS, edit='gsu_strict',
@@ -183,7 +192,7 @@ def draw():
                              ga3_batch='single and A-batch', cache_hints_ab=[0, 0]),
                  sampling=dict(time_us_upper=TIME_US, workspace_mib_upper=WORK_MIB,
                                proxy='max(dense FLOP/peak by input storage type, (A+B+D bytes)/HBM bandwidth)',
-                               assignment='max cardinality, then max single-batch, then scarce strata and seeded hash'),
+                               assignment='single then residual batch; maximize cardinality then scarce strata and seeded hash'),
                  rows=rows)
     return frame, chosen, screen
 
