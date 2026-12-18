@@ -35,7 +35,9 @@ umask 077
 cd "$HOME/pt-data/codex-eval11/$3-stage/polymorphic-tensile"
 setsid -f bash -c '
     data="$HOME/pt-data/codex-eval11"
-    PYTHONPATH=tools python3 -B -m "eval11.$1" run "$2" "$data/$3"
+    guard=()
+    if [[ $1 == blind ]]; then guard=(timeout -k 15s 560s); fi
+    PYTHONPATH=tools "${guard[@]}" python3 -B -m "eval11.$1" run "$2" "$data/$3"
     echo "$?" >"$data/$3.exit"
 ' worker "$1" "$2" "$3" >"../../$3.log" 2>&1 </dev/null
 REMOTE
