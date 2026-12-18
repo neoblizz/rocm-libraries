@@ -488,3 +488,72 @@ bash tools/gfx950_11/gate.sh submit
 bash tools/gfx950_11/gate.sh status
 bash tools/gfx950_11/gate.sh fetch
 ```
+
+## P2. Frozen analytical prices on disclosed controls only
+
+**Model predictions, not measured deltas.** `graph/gfx950-11/prices.json:rows`
+(`99098cee97ea…`) and `graph/edits/codex-gfx950-11-price.json`. Positive
+means slower; Δcycles = after − before, % = 100 × Δcycles / before.
+Zero predicts 0% in every cell. Counterfactual id75a8 changes **only**
+the low PCI ID input, not the device, CU count, clock, packet, SKU
+library or kernel. Shift = alternate minus attested percentage points.
+
+| Exposed control | Edit | id75a0 Δcycles | id75a0 % | id75a8 % | Shift pp |
+|---|---|---:|---:|---:|---:|
+| p5-3 | protected GA2 1→2 | +2747.57 | +22.22 | +16.99 | −5.23 |
+| p5-1 | protected GA2 1→2 | +2910.04 | +24.24 | +20.50 | −3.74 |
+| p5-0 | protected GA2 1→2 | +2536.96 | +19.92 | +17.89 | −2.03 |
+| ga4-37 | static workspace cut 1→1 | 0.00 | 0.00 | 0.00 | 0.00 |
+| ga4-49 | static workspace cut 4→1 | +33881.52 | +76.31 | +114.04 | +37.73 |
+
+`tools/gfx950_11/price.py:ga2,ga4,f0,compare` uses G1's pinned
+`aae621c0749` analytical binding (`tools/add11/g1_price.py:endpoint`,
+`tools/graph_origami/backend.py:binding,arguments,native`, `gsu.py:PRODUCT`).
+Mask HIP, ROCR and the WSL device, require the manifest and source trees,
+then `compute_total_latency` and the native `fixup` switch, no demand,
+pressure, learned weights, chooser or substitution. Hold the supplied
+256 MiB budget fixed on both GA2 arms. `perfwave9/forecast.py:graph_input`
+checks the graph closure against the packed launch. **Raw stock alone
+is flat on all three GA2 additions:** its T grid stays at S. F0 is the
+*resolved* G1 bill (GE:451–476), including a model of native post work,
+not a claim to model B-gradient side traffic. Compare p5-3's T allocation
+132,096 B with modeled partial read + write traffic 262,144 B.
+
+The GA4 adapter consumes the actual slots, `GSU=0`, effective static
+assignment, region, reduction, per-tile capability and endpoint-specific
+budget. It passes the packet closure to the same backend directly:
+`tools/graph_origami/backend.py:bind` otherwise requires positive GSU.
+No relabeling as split-K. `ga4-49` goes from 12 modeled peer reads + 12
+writes (393,216 B) to none while losing K parallelism. That is a F0
+prediction, **not** evidence of a slowdown. Dynamic excluded. The five
+observations here are paired *within UID*; no comparisons between UIDs.
+
+**Unsupported methods are null, not zero.** No gfx950 pressure curve
+from an independent calibration in this stack (`GE:479–501` requires
+gfx942/304 CU; `tools/graph_origami/gsu.py:PROFILE,REGIME`). Thus **Fp
+unavailable**. F2 would require eligible clock and service profiles
+(`tools/busyrate9/reduction.py:profiles,inputs,price`); even X2g's
+`different_helper` projection ties it to **Fp**, not F0
+(`tools/cover11/gradient.py:project,prices`). F2+GA3 additionally requires
+a refill tariff (`tools/ga3_10/frontier.py:17–38,87–97` uses 304 CU,
+2100 cycles/µs and a measured MI300X calibration). Neither a peak clock
+nor id75a8 bandwidth is such a tariff. No extrapolation or fit.
+
+```sh
+# --write --ledger only on first creation; replay is byte-exact.
+bash tools/gfx950_11/cpu.sh price
+bash tools/gfx950_11/cpu.sh test
+orchestration/bin/ptq freeze graph/gfx950-11/prices.json
+# Commit and push prices, edit and registry, then:
+orchestration/bin/ptq check-frozen graph/gfx950-11/prices.json
+```
+
+## P6. Source screen contract (CPU, before inspecting the output)
+
+**Claim.** Can ordinary id75a3 Equality keys resolve a native static
+split after USO, capability and address constraints? Count **tree and
+parallel separately**, id75a3 first, no pooling variants. Report
+source-modeled eligibility, refusals and deduplication, not release or
+packet admission. No prices on prospective panel rows, no draws,
+seeds or outcomes. `python3 -B -m gfx950_11.supply --write --ledger`
+with P0 environment. Account for the two whole-file exclusions.
