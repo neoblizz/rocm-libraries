@@ -266,3 +266,60 @@ proofs only. Retain `tools/ga3_10/forecast.py:model,references,protected`,
 symbol hash, not estimated vector width). Assert no FP8 pressure and exact
 Fp = F0 in each arm and delta. No new profile or mechanism. L3 publication
 binds the evaluator's plan independently; these proofs never enter L3.
+
+## C7. Price transfer [verified CPU, not a result on L3]
+
+`tools/cover11/cpu.sh python3 -m cover11.price x1a x1b` at the first
+commit containing `tools/cover11/price.py` reproduces forecast-row SHA-256
+`e91b42e58ab4…` and `4b8357e0883a…`. 78/78 exposed endpoints priced;
+Fp and F0 were identical. Of 24 GA2 pairs, 12 had a different helper
+symbol for a profiled output and 12 had no profile for their output;
+no service extrapolation in either case. `price.py:fallback,check_cell,costs`
+checks both operand enums, D width, FP32 scratch width, serialized matrix
+instruction and absence of pressure. `tools/graph_origami/backend.py:bind,arguments`
+resolves both input types independently. `tools/perfwave9/forecast.py:graph_input,delta`
+verifies closure against launch bits and computes 100 × (T − S) / S.
+`tools/ga3_10/frontier.py:price` adds the frozen incremental residency
+refill to F2 **only** for the F2+GA3 vector element. 18 tests passed.
+
+S6 accepted: cover11 freezes within 45 minutes of L3 registration, even
+if PA is still open. No timing labels until every open forecast is closed.
+The order is `F0, Fp, F2, F2+GA3, zero`. No Fp8 arm: that would require a
+new native guard and an independent calibration, not a coverage transfer.
+
+## C8. FreeSize and Stream-K: incumbent witness first [design]
+
+**Verified.** These populations are not missing dtype aliases. C2 gives
+195 FreeSize files (39,033 solutions) and 100 StreamK files (35,373
+solutions), zero exact keys in both. In `projects/hipblaslt/tensilelite/`:
+
+* `include/Tensile/FreeSizeLibrary.hpp:79,89,141` has no direct best
+  result or top-k ranking; enumeration returns candidates, not evidence
+  for any one incumbent. `tensilelite/SolutionLibrary.py:540` attaches
+  `FreeSizeMatching`. A candidate list is not a shape → UID mapping.
+* `include/Tensile/ExactLogicLibrary.hpp:84,88,294,309` explicitly gates
+  `ExperimentalStreamK`. The existing experimental tables are **not** the
+  enabled side of a static-incumbent edit. `src/ContractionSolution.cpp:588,622,715`
+  distinguishes Stream-K launch arguments, resolved work assignment and
+  the ordinary split path. Zero GSU in a file does not authorize GSU=2.
+
+**Admission design.** For FreeSize require an independently supplied
+*actual incumbent dispatch* from the unchanged shipped stack: artifact
+digest, unmodified problem and strides, selected UID/index and serialized
+main/helper launch, workspace, device and root-to-table provenance.
+Rebind to the exact image and check the actual row resolves to FreeSize,
+not an exact hit or other fallback. Do not rank candidates, synthesize
+problem labels from the pool, or invoke Origami to select. If static and
+otherwise eligible, apply the same protected S→T GSU edit to that UID;
+otherwise refuse with cause. The witness binds a problem, not all shapes
+of that kernel. No such trace accompanied this census.
+
+**Different edit for Stream-K.** Start from the active static incumbent,
+never an experimental entry. Add the feature, rewire work assignment,
+hold tile/DepthU/MFMA/layout fixed and require the derived code image,
+GSU interaction, flags/workspace, queue and fix-up launch on the same
+parent. Require a separate model and gate for that edit; the L3 static
+split contrast does not estimate it. For an incumbent already using
+Stream-K, a queue-policy change is a further distinct contrast requiring
+a non-experimental dispatch witness. Without those inputs the predicted
+delta is **unidentified, not zero**. No held-out rows claimed here.
