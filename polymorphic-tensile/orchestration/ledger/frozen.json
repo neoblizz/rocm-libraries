@@ -235,9 +235,17 @@
     "sha256": "70295f47b54201db071eee3005ca7ab87905a8ddc6786917696905a756c5a3e1",
     "time": "2026-12-18T08:58:07.763620-08:00"
   },
+  "polymorphic-tensile/graph/codex-sweep12s/s05-prices.json": {
+    "sha256": "307a33762701b07718f0f6bab33229d8da956ca8cca409218bb3a7608df00292",
+    "time": "2026-12-18T09:09:38.304317-08:00"
+  },
   "polymorphic-tensile/graph/codex-sweep12s/s06-gate-freeze.json": {
     "sha256": "f0078e38e96f2909eaa95a44eb23cd54b763cf443b963c4a299b8315c8a35e75",
     "time": "2026-12-18T08:54:40.281824-08:00"
+  },
+  "polymorphic-tensile/graph/codex-sweep12s/s06-prices.json": {
+    "sha256": "c4446407e8030e25012577bfa07efb23cc87e8843c849842f1ea54db8c1b7ab7",
+    "time": "2026-12-18T09:10:05.589435-08:00"
   },
   "polymorphic-tensile/graph/codex-sweep12s/s07-gate-freeze.json": {
     "sha256": "fc39ae27c98f2683c9a47fd7f93c98ae707fe0452429e8f36abf75e43f648766",
