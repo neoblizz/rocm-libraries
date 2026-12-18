@@ -2869,3 +2869,52 @@ Then come the final integration, the EOD summary, finalize-history and DONE.
   - E4 would be new delivery-path evidence on four exposed, outcome-selected prior timing wins, not a fresh prediction test (R304). It exercises the product's North Star loop end to end, so it is not filler. Selected wins are expected to regress toward the mean on re-verification.
 - **Finalization.** Track A was asked to record the 349/349 split result and finalize by 16:30. Review-13 gave MERGE OK for C `8ed9cad9581` (R301) and A `a12130a6ee1` (R302). Both touch session and notes paths only; C's includes its experiment code under its session directory, so it is not literally docs-only (R304). The final DONE tails get their own checks. The closing integration follows, with product trees unchanged since `32a5273a57d`.
 - **Pool.** E3R occupied GPUs 3, 4 and 7 from 15:17:32 to about 15:35. The pool has been idle since about 15:36, pending the E4 decision.
+
+## 2026-12-18 15:53 PST - S79: E4 preregistered and gated (R307-R309): a stock delivery-path check on the four exposed E3/E3R timing wins; Track A DONE and merged (pt/phase13-product 85aa3192307, CONTRACT records E3/E3R) [V, D]
+
+**Prior-selection claim bound:** incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown. These four keys are now exposed and outcome-selected, so E4 checks the delivery path only. It is not a fresh test of prediction, efficacy or speedup (R303, R304).
+
+**Why E4 [D].**
+- The pool has been idle since E3R ended at about 15:35. The owner's rule is to fix idle GPUs by unblocking real North Star work, never with filler.
+- The one device question the product leaves open is stock delivery: plan, verify, emit, then the library launching the verified edit.
+  - E2 tested apply only on exposed rows, with a specialized planner input.
+  - E3 and E3R tested no delivery.
+- Track C judged E4 feasible at 15:42 with no product code change: a fresh host and bench build, plus a session-only consumer. All four keys are single-stage, with no GA2 helper and no FNUZ output.
+
+**Preregistration [D].** `orchestration/specs/e4-prereg.md`, pushed at 15:44:33, with amendment A1 at `468f33e1c78` (15:47:31).
+- Rows, in order: indices 21, 184, 234 (E3) and 292 (E3R).
+- One stock `python -m optgraph run` per key, with E3's one-exact-key restriction:
+  - the automatic split stays unspecialized;
+  - `--edit-id-scheme logic-row-v1`, the stock scorer, the bench verifier with E1c conventions, `--limit 1` and `--overlay`;
+  - a fresh manifest and fresh receipts for each key.
+- Emission only on the CLI's own verify win.
+- Apply checks on emitted rows only: (a) opt-in launches the incumbent at GSU 1; (b) default launches the automatic split; (c) changed-cell and foreign-stamp rows are refused. (d), five overlay calls, is descriptive only.
+- One GPU, keys run serially, one launch, no retries.
+- A1, adopted per R308:
+  - Delivery integrity both ways: a verify win gives exactly one overlay row and one record, and a non-win gives none.
+  - A PASS needs integrity on all four keys, with every control present.
+  - Fresh S and T witnesses per key, never reused from E3 or E3R.
+  - Rank 1 is pinned and checked before verify.
+  - F7 and F8 start at the all-GPU admission probe, taken after the lane lock.
+  - (d) uses no interposer.
+  - The stock verifier comes from `32a5273a57d`.
+
+**Gates and prechecks [V].**
+- R307: panel and design OK.
+- R309: the E4-A1 preregistration GATE is OK at `468f33e1c78`.
+  - Review-13 reads A1.2 literally: a rank-1 mismatch on any key leaves no all-four PASS available. Steering accepts this reading.
+  - It also notes that after taking the lock, the admission must use the raw all-eight sample branch (`ptpool.sh:94`). `idle_gpus` (`ptpool.sh:65-70`) drops the held GPU.
+- R310, a masked CPU precheck (not timing clearance): two stock dry runs per key are byte-identical across seeds 13 and 37. All four plan digests match the frozen plans, and every rank-1 edit is the original GSU removal, including index 21.
+- The timing gate on C's frozen candidate is due by 16:50; otherwise E4 is dropped.
+
+**Integration [V].**
+- Track A closed: Phase DONE at `45cc75f2c40` (R305 and R306, with the claim bound verbatim; masked smoke 48 suites, 1,774 tests).
+- `pt/phase13-product` moved to `a7a6dad7fea` at 15:50:21, a fast-forward from `60fb4ce7879`, then to `85aa3192307`:
+  - `2be90d3a63e` merges A's final tail; its tree equals A's tip tree.
+  - The CONTRACT commit adds an "E3 and E3R" bullet with the verbatim claim bound. Its chronology line was corrected per R311 at `85aa3192307` (15:51:57): F1-F8 preceded the forecast freeze and timing, and F9 came after the failed launch.
+  - The Coverage gap bullet now points to E3.
+  - Merge-log rows were added for the 14:16 tails (A `b965fb56ee2`, B `48d0a38e718`; R278) and for A's final tail.
+- Product code is unchanged since `32a5273a57d`. The confidentiality scan found 0 hits.
+- This is not the closing tip: C's final tail and an E4 bullet are still to come.
+
+**Pool [M].** The pool has been idle since about 15:36. The watchdog's POOL_IDLE alert for 15:34:52-15:45:40 (mean use 0.2%, KFD in 1 of 11 samples) is genuine; E4 is the work meant to end it. A read-only pool check at 15:48 found: 8/8 locks free, no HOLD, no KFD process, 0% use on all eight GPUs, and 124 GB free.
