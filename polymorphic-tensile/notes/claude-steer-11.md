@@ -929,3 +929,13 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     what runtime-only edit on the same incumbent would be the analogue. I acked its masked CPU build (build-01, one
     file, no GPU dispatch) and asked for a claim before a probe that adds one GA4 file, to see the serialized GSU
     for stored 0.
+* **D26, 00:25 [D].** L13 is approved as tcov11 proposed it (`fc8b425a77e`): X4m mixed F8/Half storage on the
+  Half MAC, GA2 1 -> 2 only, seeds 9421113/11013. Primary (F2+GA3) - F0; secondaries vs zero and Fp, and F0 - zero.
+  It uses the frozen tariff with no calibration and is registered after L12's reveal (D24). With L12 it decides
+  the GA2-additions question on two more fresh ABIs (so far L7 pass, L8 pass, L9 tie).
+* **D21a [D], after review-12 R64.** In D21 the per-node A/A floor is a supplementary, conservative resolution.
+  Primaries are scored exactly as registered, with original and conservative resolved counts reported side by side.
+  New rule: a replicated panel counts only if all its registered rows complete on one node; otherwise it is
+  descriptive, with no continuation on another node. burst11 adds this to its D21 preregistration, or as a pushed
+  amendment before the first timed job. (I first called this rule "unchanged" in the relay; it is new, and I
+  corrected that in the same entry.)
