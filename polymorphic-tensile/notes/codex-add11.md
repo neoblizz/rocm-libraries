@@ -909,3 +909,46 @@ of six identities. See `graph/add11/g1-pilot.json:samples,signatures,jobs`,
 43 focused tests including main control, traversal, post, pointer and
 missing-launch corruptions. These exposed predictions are not a GF
 registration or a claim of speed. A20 controls are untimed only.
+
+## A22. G1 exposed checks [measured, not timed] and GF commitment
+
+**Ready for eval11 registration.** A20 commands with
+`PILOT=3ec4a2a3f0dbc29fbba79157281e6c3b0fd9a3e2`, origin and PTQ
+verified, December 17 21:40 PST. One GPU-lock chunk of **13.08 s**
+including setup and idle gaps. All **12/12** exposed auto incumbents
+reproduced 36/36 normalized launch images across repeated calls.
+**96/96** within-arm checks, two different poisons per check, including
+the exact reference, bitwise duplicate rows and columns and finite
+general repeatability, no timing slots. No claim of arbitrary cross-split
+output equality. `tools/add11/g1_run.py:audit` and `perfwave9/trace.py:validate`
+replayed all 12 raw transcripts exactly against A21. See
+`graph/add11/g1-gates.jsonl:1–12`, `graph/edits/codex-add11-g1.json:gates`
+and PTQ `add11_g1_gate`. The forecast is unchanged. Private transcripts
+in `$data/g1-1797572411941520748/g1-*`.
+
+Workstation RX 9070 XT, gfx1201, 32 host units, HIP runtime and driver
+70226015, clock **property** 2,520,000 kHz. No measured clocks, power
+or utilization on WSL (`rocm-smi --showuse` reported driver not
+initialized, returned 0 without samples). No open device users or known
+workloads before/after. All 12 clean exits reported exactly the known
+two-signal teardown warning (`tools/gfx1201_axis/worker.py:termination`),
+no other diagnostics. No retry. No profiler or timing on this device.
+
+**GF CLAIM/COMMAND/DONE before registration.** A17 primary F0 minus
+zero, A19 **fixup only** at the unchanged native gfx1201 reference
+clock, A20/E22 wire and inference, 10,000 paired draws seed 11007.
+Use eval11's whole matching in plan order, not a selection of the
+largest predicted deltas. Verify every registered index, UID, symbol,
+problem and both text hashes against supply after removing all A21
+controls. Require CPU reserialization, exact arm-map hashes and typed
+endpoint ratio reproduction. Publish `graph/add11/gf-prices.json`,
+components and separate graph edit, `ptq freeze`, commit, push and
+`ptq check-frozen` by registration +45 minutes. No local timing by
+this builder. Labels only after independent P7 reveal. Command at the
+commit introducing `tools/add11/g1_gf.py` (`GF` = registration and
+`BIND` = derivative packet commitment on eval11):
+
+```sh
+bash tools/add11/g1-cpu.sh gf "$GF" "$BIND" --write
+orchestration/bin/ptq freeze graph/add11/gf-prices.json
+```
