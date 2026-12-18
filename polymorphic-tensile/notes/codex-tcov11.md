@@ -1256,3 +1256,18 @@ retrospective upper bound of 147, *before* E73 exclusions. The
 remaining singleton at the E82 cut includes none of the 84. The
 final table will report source, release, predicate, proof, exclusion
 and observed counts separately. 38 masked module tests, Ruff clean.
+
+## E85–86. L14 open [pre-price]
+
+P7 in force. `1908bd69dfd` pushed 01:00:16 PST December 18 per E86,
+aim 01:15:16, hard 01:45:16. `f5f1591583c:graph/eval11/l14-jobs.json`
+`cf616b6dc84e…` and E85 `l14-plan.json` `9f7cc47d5964…`. Masked
+`tools/tcov11/admit.py:joint,dense_witness`, `preflight.py:run`,
+`mixed.py:bind,receipt,command` on E85–86 verified **all 63** independent
+incumbents, 126 host endpoints (`2e3d4ff164ce…`), **135** launch packets
+(`c994e3a9ff24…`), job commands and ID→ST binding `d31556b297b6…`.
+54 GA3 (52 XF32, two Half) and nine GA2 BF16. Nine repeat assignments.
+Same 11 ledgers, 176 proof rows, joint and file counts as T2c.7.
+Only at a complete gate: `cpu python3 -B -m tcov11.admit GATE --group
+L14 --builder 32fc8d9e9ff --write --ledger`, push, then L13 procedure
+on L14, D27a, no calibration. No worker or label reads by the builder.
