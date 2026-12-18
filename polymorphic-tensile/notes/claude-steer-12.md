@@ -968,3 +968,23 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - R81 to sign12: compute the paired net vs P1 by integer subtraction with its own interval, add a unit test of R81's synthetic case, and state the zero-forecast convention.
 * **Coverage [V].** Kernels: 33,494 distinct held-out MI300X first passes (sweep union after P09). Files: 150/859.
 * **Pool [V].** Sampled inactivity 06:07:46-08:13:56 is 65.17% (118 samples). Since 07:05 it is 52.40% (64 samples, 07:05:54-08:13:56). These are 60 s samples, not bounds.
+
+## 2026-12-18 08:22 PST - S25: P10 and the first Slurm stratum (S01, M3000108 node) replayed; D19 at 581 descriptive rows
+
+* **P10 [V].** 1,024 X1-F bodies.
+  - P1 - zero: -.04580 [-.06207, -.03369]. It matches sweep12p exactly.
+  - D19 batch: n = 243, F2+GA3 - Fp8 -.04094 [-.05835, -.02983].
+  - Active window: 10.87% idle, 59.45% mean busy.
+  - On these large problems P1's margin over zero narrows, because the observed deltas are small (zero's median error is .129).
+* **S01 [V].** The first Slurm result: one M3000108 node on the alternate cluster, its own stratum, seed 12201.
+  - 1,200 first passes. P1 - zero: -.28066 [-.30501, -.25249]. It matches sweep12s exactly.
+  - D19 batch: n = 16, -.04121 [-.09082, +.04674].
+  - `tools/steer12/panel_replay.py --prices` reads sweep12s's layout: prices from `rows[case].delta_pct`, P1 = `predicted_delta`, and `--sf0-min` applied to `cycles.S.F0`. P1 = `predicted_delta` was checked against the P1 rule (GA2 -> F0 values; GA3 fp8 -> Fp8).
+  - Separate-machine result: P1 beats zero on a different MI300X SKU, and it is never pooled with the pool's results.
+* **D19 [V].** Eligible rows so far (descriptive, plan-row filter):
+  - pool: P03 25, P04 41, P05 25, P06 14, P07 13, P08 28, P09 176, P10 243 = 565;
+  - Slurm node: S01 16.
+  - Every pool batch point estimate favors F2+GA3. The decisive test is still the single one at the last confirmed publication at or before 15:00: seed 12199 for the pool and 12299 per Slurm node, never merged.
+* **Coverage [V].** Kernels: 34,518 distinct held-out MI300X first passes (pool union after P10). S01 adds 1,200 Slurm first passes, and its kernels are disjoint from the pool's under D18. Files: 150/859.
+* cov12 registered seven exposed X3 Equality controls under D18 (`5ca61fe8003`) to test the 7 possible files. sign12 added a test that separates raw paired wins from the primary and strict sign hits (`1dfe663cde0`; R81).
+* **Pool [V].** Sampled inactivity since 07:05: 51.25% (71 samples, 07:05:54-08:21:37). Whole phase: 63.78% (125 samples). These are 60 s samples, not bounds.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Usage: python3 -B tools/steer12/panel_replay.py REF DIR PANEL ARM BASE --seed N [--select KEY=VALUE ...] [--need]
-       [--release-min KEY=VALUE] [--plan-select KEY=VALUE ...]
+       [--release-min KEY=VALUE] [--plan-select KEY=VALUE ...] [--prices [--sf0-min CYCLES]]
 
 Steering's independent replay of a revealed panel's magnitude primary (eval12-style files): reads, at git REF,
 DIR/PANEL-plan.json (row order = plan order), DIR/PANEL-release.json (rows[case] = {method: percent}) and
@@ -9,7 +9,9 @@ temporary JSONL and runs tools/steer10/score_replay.py ARM BASE with the given s
 percentile interval). DIR is relative to polymorphic-tensile/ (e.g. graph/codex-sweep12p). --need keeps only rows
 whose release carries both ARM and BASE (for partial arms such as D19's F2+GA3 and Fp8). --release-min KEY=VALUE keeps
 only rows with release[KEY][case] >= VALUE (e.g. D19_s_f0_cycles=262144). --plan-select KEY=VALUE keeps only rows whose
-plan row has str(row[KEY]) == VALUE (e.g. scale_ab=Scalar, an independent D19 eligibility check). Read-only.
+plan row has str(row[KEY]) == VALUE (e.g. scale_ab=Scalar, an independent D19 eligibility check). --prices reads
+DIR/PANEL-prices.json instead of a release (sweep12s layout: rows[case].delta_pct plus P1 = rows[case].predicted_delta);
+--sf0-min then keeps rows with rows[case].cycles.S.F0 >= CYCLES. Read-only.
 """
 import argparse
 import json
@@ -38,12 +40,21 @@ def main():
     ap.add_argument('--need', action='store_true')
     ap.add_argument('--release-min', default=None)
     ap.add_argument('--plan-select', nargs='*', default=[])
+    ap.add_argument('--prices', action='store_true')
+    ap.add_argument('--sf0-min', type=float, default=None)
     a = ap.parse_args()
     psel = [kv.split('=', 1) for kv in a.plan_select]
     stem = f'{a.dir}/{a.panel}'
     plan = json.loads(show(a.ref, f'{stem}-plan.json'))['rows']
-    release = json.loads(show(a.ref, f'{stem}-release.json'))
-    rel = release['rows']
+    sf0 = {}
+    if a.prices:
+        prow = json.loads(show(a.ref, f'{stem}-prices.json'))['rows']
+        release = {}
+        rel = {k: {**r['delta_pct'], 'P1': r['predicted_delta']} for k, r in prow.items()}
+        sf0 = {k: r['cycles']['S']['F0'] for k, r in prow.items()}
+    else:
+        release = json.loads(show(a.ref, f'{stem}-release.json'))
+        rel = release['rows']
     gate = None
     if a.release_min:
         key, floor = a.release_min.split('=', 1)
@@ -64,6 +75,8 @@ def main():
         if gate and not (case in gate[0] and gate[0][case] >= gate[1]):
             continue
         if any(str(row.get(k)) != v for k, v in psel):
+            continue
+        if a.sf0_min is not None and not sf0.get(case, -1) >= a.sf0_min:
             continue
         lab = labels[case]
         rows.append({'case': case, 'natural': lab.get('natural'), 'parts': lab.get('parts'), 'ga': lab.get('ga'),
