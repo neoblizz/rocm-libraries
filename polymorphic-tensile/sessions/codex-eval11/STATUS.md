@@ -30,6 +30,7 @@ Done:
 - 21be7868633 joint registration. E11 through L6: 90 roster checks, 0 intersections. Jobs ready for 4–5, no timing authorized.
 - Jobs 92290cb5484; L4 blind1 started. E22 pre-G1 workstation registry: 6,237 blocked indices, 2,647 problems. 76 focused checks, 961 smoke.
 - E23 L4 blind1 1ae0d8a83bb3, 16,000 checks, zero slots. 191 checks incl. eval10 and perfwave9. E22/G1 exposure hashes agree.
+- E24 GF pre-pilot maximum 229 body/problems from 2,775 exact keys. G1 pins agree. 80 masked tests incl. calibration and peer admission guards.
 
 Next:
 - L5–6 blind gates on 4–5. GF after G1; W if relaunched.
@@ -38,10 +39,10 @@ Next:
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T21:33:00-08:00
+Last-updated: 2026-12-17T21:36:45-08:00
 
 Summary:
 S10.1 acknowledged. P7 OPEN L4/5/6 at 21be7868633: 2,000 / 2,000 / 1,893 cases. Cover11 by 22:12:16 PST.
 L4 GA3 Fp8−F0; D16 GA3 reuse and profile contrasts, GA2 by direction; L5/L6 GA3 Fp−zero.
 E23 L4 gate 1ae0d8a83bb3 at run 92290cb5484. No timed slots. E23 gives all three serialized arm hashes.
-E22 GF protocol proposal to add11. GF after exposed pilot. W conditional. Local gpu-lock only; no local counters.
+GF pre-pilot bound 229, not registered. Pilot next by add11. W conditional. Local gpu-lock only, no counters.

@@ -81,6 +81,29 @@ def test_l4_requires_all_seven_methods(missing):
         release.project(frame, 'plan', 'stream', documents, BINDING)
 
 
+@pytest.mark.parametrize('group', ['L4', 'L5', 'L6'])
+def test_wave_peer_must_share_calibration_and_exposure(group, monkeypatch):
+    monkeypatch.setattr(release, 'digest', lambda filename: filename.name[3:])
+    names = ['plan.json', 'kernels.json', 'screen.json', 'packets.tsv', 'jobs.json', 'gate.json']
+    registration = dict(revision='registration', secondary_sha256='secondary')
+    shared = dict(proof_ledgers={'x1': 'original'}, predecessors={'L3': 'plan'})
+    frame = dict(cohort=group, history=dict(closure_sha256='joint', **shared), rows=[{}, {}], primary={'seed': 7},
+                 prerequisite=dict(price_sha256='price'))
+    document = dict(registration='registration', peer_sha256={name: name for name in names},
+                    coverage=dict(joint_sha256='joint', hits={'uid': 0}, bodies=2, **shared), primary={'seed': 7},
+                    wrapper={'price.py': 'price', 'secondary.py': 'secondary'})
+    if group == 'L4':
+        frame['calibration'] = document['calibration'] = dict(sha256='profile')
+    release.wave_evidence(frame, document, registration)
+    with pytest.raises(ValueError, match='calibration'):
+        release.wave_evidence(frame, dict(document, calibration={'sha256': 'foreign'}), registration)
+    with pytest.raises(ValueError, match='alias closure'):
+        release.wave_evidence(frame, dict(document, coverage=dict(document['coverage'], proof_ledgers={})), registration)
+    del document['peer_sha256']['gate.json']
+    with pytest.raises(ValueError, match='different gates'):
+        release.wave_evidence(frame, document, registration)
+
+
 @pytest.mark.parametrize('change', ['wrong_body', 'extra', 'different_pressure', 'same_delta', 'nonzero_null', 'nan', 'minus100'])
 def test_reject_missing_or_untrusted_prices(change):
     frame, documents = sample()

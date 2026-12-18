@@ -162,6 +162,24 @@ def staged(group, pin=None):
             for file in inputs(group)}
 
 
+def wave_evidence(frame, document, registration):
+    group = frame['cohort']
+    directory = ('plan.json', 'kernels.json', 'screen.json', 'packets.tsv', 'jobs.json', 'gate.json')
+    require(document['registration'] == registration['revision'] and document['peer_sha256'] ==
+            {name: digest(path(group, name)) for name in directory}, 'peer admitted different gates or inputs')
+    coverage, history = document['coverage'], frame['history']
+    require(coverage['joint_sha256'] == history['closure_sha256'] and not any(coverage['hits'].values())
+            and coverage['proof_ledgers'] == history['proof_ledgers'] and coverage['predecessors'] == history['predecessors']
+            and coverage['bodies'] == len(frame['rows']), 'different independent alias closure')
+    require(document['wrapper']['price.py'] == frame['prerequisite']['price_sha256'] and
+            all(document['primary'][key] == value for key, value in frame['primary'].items()), 'changed price or primary')
+    if group == 'L4':
+        require(document.get('calibration') == frame['calibration'], 'different FP8 calibration')
+    else:
+        require('calibration' not in document and document['wrapper']['secondary.py'] == registration['secondary_sha256'],
+                'changed secondary model or transferred calibration')
+
+
 def contract(group, peers, registration, pin=None):
     frame = gate.read(path(group, 'plan.json'))
     jobs = gate.read(path(group, 'jobs.json'))
@@ -182,6 +200,8 @@ def contract(group, peers, registration, pin=None):
     registered = chronology(registration)[1]
     require(peers and all(registered <= chronology(peer)[1] for peer in peers.values()), 'forecast before registration')
     documents = {owner: frozen(owner, group, peer) for owner, peer in peers.items()}
+    if group in ('L4', 'L5', 'L6'):
+        wave_evidence(frame, documents[COVER], registration)
     prices = project(frame, plan_sha, packet_sha, documents, registration['bound_arms_sha256'])
     methods = [name for name in METHODS if any(name in values for values in prices.values())]
     return dict(schema='eval11/release/1', panel=group, decision='released', registration=registration, peers=peers,
@@ -255,6 +275,13 @@ def issue(group, pairs):
         control = gate.read(path(group, 'plan.json'))['calibration']
         registration['calibration_witness'] = calibration.check_at_issue(control, registration)
     peers = {owner: observe(owner, group, revision) for owner, revision in roles.items()}
+    if group in ('L5', 'L6'):
+        from eval11.extensions import SECONDARY
+
+        definition = 'polymorphic-tensile/tools/cover11/secondary.py'
+        expected = blob(SECONDARY, definition)
+        require(blob(peers[COVER]['revision'], definition) == expected, 'X2 implementation changed')
+        registration['secondary_sha256'] = sha(expected)
     if group == 'L3':
         from eval11 import calibration
 

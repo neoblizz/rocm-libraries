@@ -847,3 +847,33 @@ the registered case → arm hashes and expected primaries per GPU are:
 
 `tools/perfwave9/worker.py:partition` over `l{4,5,6}-jobs.json`;
 counts are assignments, not observations. E9 embargo in force.
+
+## E24. GF capacity ceiling and second-wave preflight [CPU only]
+
+`masked python3 -B -m eval11.gf` with the hash-bound candidate stream
+from `007d9fce854:tools/add11/g1.py:census`. E22's indices SHA-256
+`6ead71babe1a…`, M/N/K digest `07dbb6cd12b1…` and release identity
+`9cfac29ea3…` equal all three G1 declarations. No stored-one cases.
+`tools/eval11/gf.py:material,candidate,historical_bindings` found all
+2,775 automatic GA2 candidates in released exact tables, reproduced
+the GSU pair and grid, and verified 2,594 historical traversal words
+with host count 32 (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1815–1890,2086–2111`).
+This is the **host** interpretation; it does not replace the 64-CU
+analytical geometry. Require confirmation from the new packets too.
+
+**Before pilot exclusion**, there are 341 texts and 1,313 shapes but
+at most **229** simultaneous pairs. `tools/eval11/gf.py:match` verifies
+that a symbol, UID, index or unpadded text identifies at most one padded
+body here. Then E4 matching, direction strata and seeded case IDs from
+`[11007, base62 UID, gfx1201|M|N|K|1]` give 193 additions and 36
+removals, ten files, six identity intersections of zero. Independent
+unweighted maximum bipartite matching by **unpadded** text and shape
+also gives 229. This is not a new panel or price. Reapply after G1's
+exposed pilot and any independently declared ABI restrictions. Keep
+every matched case up to that bound, require ≥96 after exclusions.
+
+**P7 preflight.** `08870794d77:graph/cover11/l4-admission.json` agrees
+with all six input digests, all three proof ledgers, predecessors and
+joint closure. In addition to E13 and S10.1, require the peer's
+forecast to bind the same checks, primary and registered model or
+calibration before timing (`tools/eval11/release.py:wave_evidence,issue`).

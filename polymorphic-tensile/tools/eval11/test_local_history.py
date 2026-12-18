@@ -4,7 +4,7 @@ from collections import defaultdict
 
 import pytest
 
-from eval11 import local_history as history
+from eval11 import gf, local_history as history
 
 
 def example(number):
@@ -45,3 +45,18 @@ def test_shape_is_mnk_batch_and_must_be_bound_to_release():
         history.identity(dict(row(1), problem='gfx1201|32|32|129|1'), {1: example(1)})
     with pytest.raises(ValueError, match='release'):
         history.identity(dict(row(1), uid='0u2'), {1: example(1)})
+
+
+def test_gf_matching_avoids_pilot_and_reuses_neither_text_nor_shape():
+    directory = {number: example(number) for number in range(1, 5)}
+    blocked = defaultdict(set, index={4})
+    history.prior.expand(blocked, directory)
+    options = []
+    for rank, (index, width) in enumerate([(1, 1), (1, 2), (2, 1), (3, 3), (4, 4)]):
+        item = dict(row(index), N=width, id=f'gf11-{rank:016x}', stratum='add', file='table')
+        options.append(dict(item, problem=history.problem(item)))
+    selected, stats = gf.match(options, directory, blocked)
+    assert stats['matched'] == 3 and stats['eligible'] == 4
+    assert [item['N'] for item in selected] == [2, 1, 3]
+    assert [item['index'] for item in selected] == [1, 2, 3]
+    assert gf.match(list(reversed(options)), directory, blocked) == (selected, stats)
