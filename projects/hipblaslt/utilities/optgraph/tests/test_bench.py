@@ -14,7 +14,7 @@ from ..__main__ import main
 from ..bench import KEY_COLUMNS, BenchVerifier, bench_argv, check_case, parse_timing
 from ..checkpoint import Paused
 from ..contracts import SchemaError, decode, encode, sha256
-from ..overlay import cache_bytes
+from ..overlay import cache_bytes, context_digest, overlay_rows, proof_digest
 from ..verify import result
 from .test_cli import canonical, documents, edit, inputs, logical_documents
 
@@ -747,6 +747,12 @@ def test_cli_bench_and_cache(tmp_path, monkeypatch):
     replay.unlink()
     assert main(["emit", "--dry-run", "--report", str(report_path), "--overlay", str(replay)]) == 0
     assert not replay.exists()
+    changed = deepcopy(report)
+    deviations = changed["verification"][0]["sd_log"]
+    deviations["T"] = math.nextafter(deviations["T"], math.inf)
+    changed["proof_sha256"] = proof_digest(changed, context_digest(changed))
+    with pytest.raises(SchemaError, match="inconsistent verification result"):
+        overlay_rows(changed)
     for path, value in (
         (("candidates", 0, "edit", "kernel_name"), "different"),
         (("source", "logic_file"), "different.yaml"),

@@ -157,6 +157,14 @@ indexed timing alone leaves `bitwise_ok` null, not true. `--overlay NEW.csv` on
 `run` or `emit` writes only verified bench wins, one per full key, never combining
 edits from different checks. Existing files are not overwritten.
 
+Replay checks `sd_log` exactly. `verify.py:_log_stdev` treats each of the five
+`math.log` results as an exact rational, computes the sample variance (divisor
+four), rounds that variance to a float and then calls `math.sqrt`. This pins
+the rounding order of CPython 3.10 (`Lib/statistics.py:variance,stdev`).
+CPython 3.12 `stdev` takes the square root of the fraction directly, which can
+change the last bit. Use the original environment to replay older reports
+with different rounding; do not edit them to pass the check.
+
 ## Cache format and opt-in
 
 `TuningCacheStore` reads the existing full problem key and solution identity.

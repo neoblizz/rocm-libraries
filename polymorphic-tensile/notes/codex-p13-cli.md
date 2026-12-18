@@ -760,3 +760,69 @@ both native cache keys with the same identity, retaining the edit only with
 opt-in. Masked results: 164 session + A/C tests, 4 real CLI integration tests,
 native overlay including CLI CSV and all 43 existing tuning-store tests passed.
 No library C++ change or new device work. The D37 and E2 bundles stay frozen.
+
+## Product follow-up: portable verification arithmetic (13:19 steering)
+
+**Cause and fix.** On this platform the CPython 3.10.12 and 3.10.20
+`Lib/statistics.py` files match (SHA-256 `88678d0406c9b3a1acff23d36eb35db88a2c6ca379c3a665226cea8d56c223ca`).
+`_ss:697`, `variance:725`, `stdev:816` compute the variance exactly for
+float inputs, then round it to float before `math.sqrt`. CPython 3.12.3
+(`b9ef01a757de37e9fbf13d32beeb9530c8271582cabec4998226dcb7e0613cd0`)
+instead calls `_float_sqrt_of_frac:425` on the rational variance in
+`stdev:959`. `projects/hipblaslt/utilities/optgraph/verify.py:_log_stdev`
+now specifies the first algorithm explicitly for five binary64 log samples
+per arm. It adds no dependency outside the standard library. No threshold,
+`math.log`, `math.hypot`, or equality check in `overlay.py:checked_win`
+changed. This addresses interpreter variation, not arbitrary differences
+between system math libraries. Old reports with other rounding still fail
+closed and should be checked in the original environment.
+
+**Regression.** Before the change, synthetic
+`tests/test_cli.py:test_log_sd_rounds_variance_before_sqrt` passed on 3.10
+and failed on 3.12. Both sample SDs differed by one ULP; their hypotenuse
+by two. On the real seven E2 reports only 3.10 could re-emit all seven
+exactly; 3.11 and 3.12 rejected 256. Now the same synthetic fixture agrees
+on 3.10.12 (isolated masked CPU check), 3.10.20, 3.11.15 and 3.12.3.
+`tests/test_bench.py:test_cli_bench_and_cache` also refuses a one-ULP change
+even with the report proof recomputed.
+
+**Read-only replay.** With `HIP_VISIBLE_DEVICES=-1` and the product on
+`PYTHONPATH`, run `python -B $session/sd_replay.py $E1C $evidence`.
+`sd_replay.py:main,rederive` bind D37 journals and the E2 device tree to
+the published hashes. On all three local interpreters (3.10.20, 3.11.15,
+3.12.3), all stored verification decisions, medians, ratios, SDs and
+dispersions agree exactly. D37 did **not** store `dispersion_log`; the
+reference is `hypot` of its recorded SDs. All seven `load_report` →
+`overlay_rows` → `cache_bytes` outputs match the original files byte for
+byte; no replacement for lane 1. The aggregate E2 guard is unchanged.
+
+| Series | Wins / losses / unresolved | SHA-256 of indexed recomputed fields |
+|---|---|---|
+| D37 (floor 0, sign only) | 131 / 141 / 0 | `8fa355387f9a53d12e6838ef18861b4da458304ec76c2b161377333288c772f0` |
+| D37 retrospective (1% and dispersion) | 113 / 130 / 29 | `8fd5ea8e42bb01a3baa1cae443d3ab71a68acd82ac9813f1bd10541048a09ff8` |
+| E2 delivered (1% and dispersion) | 7 / 0 / 0 | `4b9604e13d82fcd618f0fcc8dd7e2a25f407fec21f103652cefc8947a60bcff5` |
+
+**Last-bit accounting.** Versus recomputation with *old 3.11/3.12*
+`statistics.stdev`, not versus the original 3.10 journals, the new result
+changes by exactly one ULP at the following D37 indices. No decision flips.
+`sd_replay.py:report_changes` prints each old and new float in hex to
+stderr (3.12 diagnostics digest `e0ad1ae8175250ad28905b9e6726fc20534e400ea4cf945d5a179b592c9ce748`).
+
+| Field | +1 ULP | −1 ULP |
+|---|---|---|
+| S SD | 11 56 113 125 132 152 158 185 189 219 227 232 254 262 | 6 7 22 29 50 71 126 136 147 153 165 177 181 201 206 225 236 249 270 271 |
+| T SD | 2 7 15 22 25 36 44 71 75 83 95 105 107 121 122 136 159 165 172 178 203 209 212 222 224 253 261 | 55 56 96 144 152 180 205 219 231 233 234 264 265 |
+| Dispersion | 11 15 25 75 105 107 132 158 178 185 189 203 209 212 222 224 227 232 262 | 6 50 126 136 152 165 177 201 205 206 219 236 249 270 271 |
+
+E2 verification: **256 T +1 ULP** (last hex digit 7 → 8), restoring
+the recorded value; no dispersion change. The separate A1 *planning*
+sidecars were produced on 3.12. Recomputing their D37 inputs changes
+181 S by −1 ULP and 95 T by +1 ULP, with **no** difference to the eight
+selected dispersions. Subtraction in the margin calculation also changes
+four **unselected** margins: 185 −4, 206 +1, 224 −2, 227 −1 ULPs. The
+113 winners and eight A1 maxima are identical. No sidecar rewritten.
+
+After integrating `576edb032b6` (B's AutoGSU reader), the masked 3.12
+suite passed 165 session + A/C tests, 4 real CLI paths, native cache
+handoff and 43 existing tuning-store cases. Product pytest passed 86/86
+on both 3.10 and 3.11; the 1,580 FNUZ listing replay digest is unchanged.

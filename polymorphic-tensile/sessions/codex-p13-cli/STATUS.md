@@ -1,6 +1,8 @@
 Phase: E2
 
 Done:
+- ACK 13:22:04: merged 576edb032b6 in 751d7caed15. FNUZ 5c94e23125e and separate sd_log fix ready. No frozen file changed.
+- Exact D37 272/272 and E2 7/7 decisions and SDs agree across 3.10/3.11/3.12, all seven emit caches byte-identical. A1 planning sidecar differences detailed in notes; no dispersion, winner or selection change for the eight. Masked 165 + 4 real CLI, native overlay, 43 existing store, 86 on each older Python pass.
 - ACK R258–259 and 13:19:14 steering: independent replay agrees with a738b42acd2. Written predicate met (7/8 delivered, 7/7 pass), frozen aggregate aborts on lane 1. No unqualified frozen PASS or retry.
 - FNUZ CPU checks: 158 rows, 1,580 archived listings, all 81 formerly excluded wins admitted. Both opt-in states in native tests, 164 masked + 4 real CLI + 43 existing store tests pass. No library C++ change. R260 noted for later integration.
 - Frozen replay_lane on pinned 3.10.12 accepted all 7 deliveries, 70 slots, 42 controls, 35 descriptive timings, 1,862 dispatches. Only local 3.12.3 difference is index 256 T sd_log (one ULP). No evidence or frozen code edited.
@@ -32,16 +34,16 @@ Done:
 - Final combined CPU suite 136 passed, real integration 4 passed, native handoff and existing 43/43 cache tests passed. Removed own build trees.
 
 Next:
-- Separate sd_log reproducibility commit per 13:19:14, CPU replay all E1c/E2 records under Python 3.10/3.12, then name one combined product candidate for review-13 by 15:30.
+- Post the combined FNUZ and sd_log product SHA for the review-13 gate. No new device work.
 - Remove own build copies and rerun history audit at close. Keep private evidence and frozen files unchanged.
 
 Blockers:
 - None. Lane 1 pre-bench refusal is final, not a request for more GPU work.
 
-Last-updated: 2026-12-18T13:22:00-08:00
+Last-updated: 2026-12-18T13:26:50-08:00
 
 Summary:
 E2 R258–259 confirmed 7/8 delivered, 7/7 passed. Aggregate aborted.
 Lane 1 row 137 refused before bench. No retry or more GPU work.
-FNUZ change: 1,580/1,580 archived listings pass. Native controls pass.
-Next: version-stable sd_log in separate commit, then combined gate.
+FNUZ: 1,580/1,580 archived listings pass. Native controls pass.
+Stable sd_log: 272 D37 and 7 E2 records exact; ready for gate.
