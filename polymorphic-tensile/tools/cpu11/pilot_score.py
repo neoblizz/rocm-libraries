@@ -8,8 +8,8 @@ from graph_origami.evidence import encode, parse, publish, require, sha, verifie
 from perfwave9.panel import compact
 
 
-FILES = {phase: supply.OUT / ('w-pilot-' + phase + '.json') for phase in pilot.PHASES}
-RESULTS = supply.OUT / 'w-pilot-score.json'
+FILES = {phase: supply.OUT / ('w1b-' + phase + '.json') for phase in pilot.PHASES}
+RESULTS = supply.OUT / 'w1b-score.json'
 DECISION = forecast.EDIT_PATH.with_name('codex-cpu11-w-controls.json')
 
 
@@ -32,6 +32,7 @@ def outputs(entries):
 
 
 def audit(phases, write):
+    pilot.release()
     plan, cases, proofs = w2.inputs()
     if write:
         entries, _ = pilot.history(plan, cases, proofs, phases)
@@ -56,7 +57,7 @@ def score(write):
     edit['measured_delta'] = dict(controls_clear=results['controls_clear'], failures=results['failures'],
                                   summary=results['summary'], device=results['device'],
                                   scope='Exposed controls only. No tuning, pricing evidence or enablement.')
-    for path in [*FILES.values(), RESULTS]:
+    for path in [pilot.RELEASE, *FILES.values(), RESULTS]:
         edit['evidence'][str(path.relative_to(forecast.ROOT))] = sha(path.read_bytes())
     publish(DECISION, encode(edit), write)
     print('W1 controls:', results['controls_clear'], results['failures'])

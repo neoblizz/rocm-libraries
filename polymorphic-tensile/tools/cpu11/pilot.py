@@ -11,22 +11,24 @@ import subprocess
 import sys
 import time
 
-from cpu11 import forecast, support, w2, wire
+from cpu11 import forecast, incident, supply, support, w2, wire
 from gfx1201_9.panel import json_lines
 from gfx1201_9.worker import device_check
 from gfx1201_10.audit import snapshot
 from gfx1201_10.worker import checked
 from gfx1201_axis.worker import ENV, LOCK, PTQ
-from graph_origami.evidence import ROOT, encode, git, parse, require, sha, verified
+from graph_origami.evidence import ROOT, encode, git, parse, publish, require, sha, verified
 from perfwave9.panel import compact
 
 
 BRANCH = 'pt/codex-cpu11'
 STEERING = ROOT / 'sessions/codex-cpu11/ORCHESTRATOR.md'
 STOP = Path.home() / 'pt-local/no-local-gpu'
-LOCAL = support.DATA / 'local'
+ATTEMPT = 'W1b'
+LOCAL = support.DATA / ATTEMPT
 PHASES = ('gate', *wire.EVENTS)
-KIND = 'cpu11_w_pilot_chunk'
+KIND = 'cpu11_w1b_chunk'
+RELEASE = supply.OUT / 'w1b-release.json'
 
 
 def storage():
@@ -38,7 +40,38 @@ def permit(expected):
     require(storage() >= 2 << 30, 'insufficient disk headroom for W')
 
 
+def preflight(expected):
+    listing = subprocess.check_output(['df', '-B1G', '--output=avail', '/'], text=True)
+    available = storage()
+    require(int(listing.splitlines()[-1]) >= 4 and available >= 4 << 30, 'D22: need 4 GiB to start')
+    permit(expected)
+    return available
+
+
+def release(write=False):
+    old = verified(incident.REFUSAL, 'eaadb0c85d6')
+    require(parse(old)['acquisition']['eligible_for_any_score'] is False, 'W1 must stay refused')
+    sources = [Path(__file__), Path(__file__).with_name('pilot_score.py'), Path(w2.__file__),
+               Path(wire.__file__), Path(w2.contrast.__file__), PTQ, LOCK]
+    program = {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in sources}
+    inputs = {str(path.relative_to(ROOT)): sha(verified(path, w2.FREEZE))
+              for path in (forecast.PILOT, forecast.PRICES, forecast.EDIT_PATH)}
+    record = dict(attempt=ATTEMPT, failed_attempt_sha256=sha(old), forecast=w2.FREEZE, inputs=inputs,
+                  source=program, phases=list(PHASES), storage_min_gib=4, abort_under_gib=1,
+                  command='python3 -B -m cpu11.pilot run PHASE REVIEWED_STEERING_SHA',
+                  scope='S15, all four exposed gates and two full passes; no first-attempt data, no substitution')
+    if write:
+        require(not LOCAL.exists(), 'no resealing after gate')
+        publish(RELEASE, encode(record), True)
+        subprocess.run([PTQ, 'freeze', RELEASE], check=True)
+    else:
+        checked(RELEASE)
+        require(parse(RELEASE.read_bytes()) == record, 'W1b program, protocol or inputs changed')
+    return sha(encode(record))
+
+
 def verify():
+    release()
     for path in (forecast.PILOT, forecast.PRICES, forecast.EDIT_PATH):
         checked(path)
         verified(path, w2.FREEZE)
@@ -58,7 +91,7 @@ def wait(proc, payload, deadline):
             return proc.communicate(payload, timeout=.1)
         except subprocess.TimeoutExpired:
             payload = None
-            if STOP.exists() or time.monotonic() > deadline or storage() < 512 << 20:
+            if STOP.exists() or time.monotonic() > deadline or storage() < 1 << 30:
                 proc.terminate()
                 try:
                     return proc.communicate(timeout=2)
@@ -73,7 +106,7 @@ def launch(directory, job, phase, deadline, expected):
     if phase in wire.EVENTS:
         environment['PT9_EVENTS'] = '1'
     command = [forecast.PROBE / 'pt9events', *job['argv']]
-    permit(expected)
+    available = preflight(expected)
     start = time.time_ns()
     with subprocess.Popen(command, env=environment, cwd=support.MODULES, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
@@ -84,28 +117,33 @@ def launch(directory, job, phase, deadline, expected):
             output.write(data)
     permit(expected)
     require(proc.returncode == 0 and time.monotonic() <= deadline, 'pilot stopped; inspect private attempt, no retry')
-    return stdout, stderr, dict(start_ns=start, end_ns=finish, rc=proc.returncode, command_sha256=sha(encode(job)))
+    return stdout, stderr, dict(start_ns=start, end_ns=finish, rc=proc.returncode, command_sha256=sha(encode(job)),
+                                start_free_bytes=available)
 
 
 def validate(plan, entries, cases, proofs, phases):
     require([row['phase'] for row in entries] == list(phases), 'not a complete phase prefix')
-    previous = int(git('show', '-s', '--format=%ct', w2.FREEZE)) * 10**9
+    pin = git('log', '-1', '--format=%H', '--', str(RELEASE))
+    signature = sha(verified(RELEASE, pin))
+    previous = int(git('show', '-s', '--format=%ct', pin)) * 10**9
     gate = {}
     for item in entries:
         phase = item['phase']
         meta, records = item['meta'], item['records']
-        require(meta['phase'] == phase and meta['forecast_commit'] == w2.FREEZE and
+        require(meta['phase'] == phase and meta['forecast_commit'] == w2.FREEZE and meta['kind'] == KIND and
+                meta['release_sha256'] == signature and meta['start_free_bytes'] >= 4 << 30 and
                 0 < meta['lock_s'] < 300 and meta['sha256'] == sha(json_lines(records)) and
                 [row['id'] for row in records] == list(cases), 'unsealed chunk')
         snapshot(meta['before_gap'])
         snapshot(meta['initial'])
         snapshot(meta['final'])
-        git('merge-base', '--is-ancestor', w2.FREEZE, meta['revision'])
+        git('merge-base', '--is-ancestor', pin, meta['revision'])
         git('merge-base', '--is-ancestor', meta['revision'], 'HEAD')
         for job, row in zip(plan['jobs'], records, strict=True):
             name = row['id']
             require(row['phase'] == phase and row['rc'] == 0 and row['command_sha256'] == sha(encode(job)) and
-                    previous < row['start_ns'] < row['end_ns'], 'chronology or command')
+                    row['start_free_bytes'] >= 4 << 30 and previous < row['start_ns'] < row['end_ns'],
+                    'chronology, storage or command')
             previous = row['end_ns']
             wire.replay(cases[name], proofs[name], row)
             if phase == 'gate':
@@ -131,7 +169,7 @@ def locked(phase, expected, revision):
                    if path.resolve() == Path.home() / 'pt-locks/gpu-local.lock']
     require(len(descriptors) == 1 and revision == git('rev-parse', 'HEAD'), 'inherited lock or revision missing')
     fcntl.flock(descriptors[0], fcntl.LOCK_EX | fcntl.LOCK_NB)
-    permit(expected)
+    available = preflight(expected)
     plan, cases, proofs = verify()
     earlier, gate = history(plan, cases, proofs, PHASES[:PHASES.index(phase)])
     directory = LOCAL / phase
@@ -158,9 +196,10 @@ def locked(phase, expected, revision):
     final = device_check(label + '-end', support.DATA)
     snapshot(final)
     meta = dict(session='codex-cpu11', kind=KIND, phase=phase, revision=revision, forecast_commit=w2.FREEZE,
+                release_sha256=sha(RELEASE.read_bytes()), start_free_bytes=available,
                 lock_s=round(time.monotonic() - started, 3), steering=expected, sha256=sha(json_lines(records)),
                 before_gap=before, initial=initial, final=final, power_cap_w=None, measured_clocks=None,
-                summary='W pilot ' + phase + ', four exposed processes',
+                summary=ATTEMPT + ' ' + phase + ', four exposed processes',
                 **{field: records[0][field] for field in w2.DEVICE})
     entry = dict(phase=phase, records=records, meta=meta)
     validate(plan, [*earlier, entry], cases, proofs, PHASES[:len(earlier) + 1])
@@ -171,12 +210,13 @@ def locked(phase, expected, revision):
 
 
 def run(phase, expected):
-    permit(expected)
+    preflight(expected)
     revision = git('rev-parse', 'HEAD')
     require(git('branch', '--show-current') == BRANCH and revision ==
             git('ls-remote', '--heads', 'origin', BRANCH).split()[0], 'push the release before acquisition')
     git('merge-base', '--is-ancestor', w2.FREEZE, revision)
-    git('diff', '--exit-code', 'HEAD', '--', 'polymorphic-tensile/tools', 'polymorphic-tensile/orchestration/bin')
+    git('diff', '--exit-code', 'HEAD', '--', 'polymorphic-tensile/tools', 'polymorphic-tensile/orchestration/bin',
+        'polymorphic-tensile/orchestration/gpu-lock.sh')
     subprocess.run([LOCK, '-w', '90', sys.executable, '-B', '-m', 'cpu11.pilot', '_locked', phase, expected,
                     revision], cwd=ROOT, check=True)
 

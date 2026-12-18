@@ -21,6 +21,11 @@ class PilotTest(unittest.TestCase):
             steering.write_bytes(b'initial')
             with patch.object(pilot, 'STOP', stop), patch.object(pilot, 'STEERING', steering):
                 pilot.permit(sha(b'initial'))
+                with patch.object(subprocess, 'check_output', return_value='Avail\n4\n'):
+                    self.assertEqual(pilot.preflight(sha(b'initial')), 4 << 30)
+                    space.return_value = (4 << 30) - 1
+                    with self.assertRaises(ValueError):
+                        pilot.preflight(sha(b'initial'))
                 space.return_value = 100 << 20
                 with self.assertRaises(ValueError):
                     pilot.permit(sha(b'initial'))
@@ -35,6 +40,15 @@ class PilotTest(unittest.TestCase):
                 self.assertEqual(pilot.wait(proc, b'input', float('inf')), (b'', b'stopped'))
                 proc.terminate.assert_called_once()
                 proc.kill.assert_not_called()
+
+    def test_isolated_attempt_and_d22_guard(self):
+        self.assertNotEqual(pilot.LOCAL, pilot.support.DATA / 'local')
+        self.assertNotEqual(pilot.KIND, 'cpu11_w_pilot_chunk')
+        with patch.object(pilot, 'storage', return_value=(1 << 30) - 1):
+            proc = Mock()
+            proc.communicate.side_effect = [subprocess.TimeoutExpired('probe', .1), (b'', b'stopped')]
+            pilot.wait(proc, b'input', float('inf'))
+            proc.terminate.assert_called_once()
 
     def test_early_storage_refusal_only(self):
         output = b'DEVICE gfx1201\nPICK 5097 ...\n'

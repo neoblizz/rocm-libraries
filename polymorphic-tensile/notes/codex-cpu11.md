@@ -971,3 +971,25 @@ test per body, after the 20-call/80% precision gate of
 `notes/claude-steer-9.md:S9.3–4`. All such counts are diagnostics only,
 including small cells. No enablement. Pin the exact CLI against the
 registered file format, if authorized. First results by 01:30 PST.
+
+### W1b — S15 new exposed attempt, not a resumed prefix
+
+**Permission and scope.** S15 at 22:46:45 PST explicitly accepted a
+new all-four, both-pass attempt ID after storage recovery. W1 stays
+refused. Do not read, mix or reuse its timing values. `C/pilot.py`
+now uses **only** `W1b` in a separate private directory and a separate
+`cpu11_w1b_chunk` ledger kind. Entries must precede the next phase,
+match the pinned release, have intact headers and pass pre/post checks.
+`C/pilot_score.py` writes `W/w1b-*`, not the original pilot records.
+No changes to the controls, commands, probe, source, order or forecasts
+at `3a1b9fb43ac`. **Timing intent**: original `gate`, `first`, `repeat`
+commands in that order, once per lock in GF gaps. Before each, the
+additional S15/D22 `df -B1G --output=avail /` and exact-byte checks:
+at least 4 GiB free before a lock/launch, stop active call below 1 GiB.
+This supersedes the earlier storage thresholds. No full local builds.
+
+**New freeze.** `tools/gfx1201_10/cpu.sh -c 'from cpu11.pilot import
+release; print(release(True))'`, then `release()` for a check. `ptq`
+SHA-256 `fd228a6084769a70e4a95f1f6126ad9d38d9f66e8c30469e91cd2483eaf12431`
+is `W/w1b-release.json`. Same reader commands as W1, `gate` after the
+new gate, `events` only after both new passes. Publication subject to P7.

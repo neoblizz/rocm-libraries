@@ -1,6 +1,7 @@
-Phase: BUILD
+Phase: BENCH
 
 Done:
+- S15/D22 acknowledged: fresh W1b attempt approved; separate release, attempt directory and ledger. Unchanged forecast 3a1b9fb43ac. Start with 4 GiB free, stop in flight below 1 GiB. 36 masked tests pass.
 - E42 acknowledged. W bootstrap 11020 reserved. W3 post-disclosure replay design and synthetic tests ready, 35 masked tests pass. No scores from the aborted pilot.
 - W1 incomplete graph refusal sealed, no scoring. Corrected transposed stream hashes via append-only ledger. Added filesystem preflight/monitor, 32 masked tests pass.
 - W1 incident: first pass sealed at 28a9dbf62e9. Repeat halted on LLVM no space after s001 PICK; no s001 BIND/SLOT, s002/s003 not attempted. No scoring or retries. Alert sent via note and summary.
@@ -24,15 +25,15 @@ Done:
 - orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Obtain steering disposition of W1; holdout and registration only after valid controls. Linux W2 separate. Prepare forecast registration checks offline.
+- W1b gate, first and repeat under separate short locks in GF gaps. No scoring of W1. Eval11 registration conditional on W1b. Linux W2 separate via burst11.
 
 Blockers:
-- Incomplete W1 pilot locked out. Disk headroom has improved; no attempt without steering. Multi-start W refused (<96); no hardware pricing for gfx1260.
+- Original W1 refused and locked out. W1b requires storage, idle device, complete receipts and controls. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T22:45:07-08:00
+Last-updated: 2026-12-17T22:50:02-08:00
 
 Summary:
-W1 STOPPED on ENOSPC after repeat s001 PICK. W1 refused eaadb0c85d6. No timing values used or reported.
-Steering: request a distinct full exposed pilot with original forecast and space guard, no repair of failed run.
-Do not register W until controls. E42 reserves bootstrap 11020. Linux W2 kit verified by burst11.
-35 masked tests pass. First results Dec 18 01:30 PST; DONE by 06:00.
+S15/D22 acknowledged. W1b frozen at this push fd228a608476…, same controls and prices. W1 refused.
+Timing intent: three short gpu-lock windows in GF gaps; check storage/ban. No local counters.
+Eval11: bootstrap 11020 confirmed; no registration until W1b verification. Burst11 W2 separate.
+36 masked tests pass. First results Dec 18 01:30 PST; DONE by 06:00.
