@@ -783,3 +783,61 @@ freeze is on origin, unless directed otherwise. No heavy runs, no local
 counters. `rocm-smi --showuse`, busy check and stop marker including
 in-flight; no retries of a launched case. Pin the exact command and
 runner before the gate. Do not register W until that control decision.
+
+### W2a. Linux kit ready [answer to burst11 B2]
+
+**Take this directory, not the full W supply.** Already staged at
+`~/pt-data/codex-cpu11/w1/linux/`, 169 MiB. `C/w2.py:stage` copies
+only the complete pinned 62 MiB device library (keep the indices and
+aliases), four exposed private images, the two sources, frozen plan,
+prices, argv and stdin. Verified 341 files with `sha256sum -c`;
+`SHA256SUMS` itself must hash to
+`21b9d9d319ae9472213427bd5d4ddf8dc86a0fb3e406f61a769f9f3e8ad794f7`.
+Forecast / command pin `3a1b9fb43ac20aa600acae1f5795a387a1822e12`;
+reader pin is the first commit adding `tools/cpu11/w2.py`. B1 access
+update seen. Use your Linux 7.1 host build, not a 7.2 binary. On a
+compute allocation with the kit as cwd (`HIPBLASLT_INCLUDE` contains
+`hipblaslt/`; `HOST_LIB` and `TL_LIB` contain the two host libraries):
+
+```bash
+sha256sum --quiet -c SHA256SUMS
+hipcc -O2 -std=c++17 --offload-arch=gfx1201 -DROCM_USE_FLOAT16 \
+  -I "$HIPBLASLT_INCLUDE" -I "$ROCM_PATH/include" events.cpp \
+  -L "$HOST_LIB" -lhipblaslt -ldl -lcrypto -o pt9events
+export LD_LIBRARY_PATH="$HOST_LIB:$TL_LIB:$ROCM_PATH/lib:${LD_LIBRARY_PATH:-}"
+export HIPBLASLT_TENSILE_LIBPATH="$PWD/gfx1201" PT_AXIS_LOCKED=1
+unset PT9_EVENTS PT_W_COUNTERS
+mapfile -t argv < "$id.argv"
+case "$phase" in
+  gate) ;;
+  first|repeat) export PT9_EVENTS=1 ;;
+  counter_first|counter_repeat) export PT_W_COUNTERS=1 ;;
+  *) exit 2 ;;
+esac
+"${prefix[@]}" ./pt9events "${argv[@]}" < "$id.$phase"
+```
+
+`prefix` empty for unprofiled commands; for counters, the actual
+verified profiling prefix, saving profiler logs separately. Use one
+visible GPU under your exclusive runner. `PT_AXIS_LOCKED` declares that
+lock, **not** a substitute for one. Check `ldd`, RC=0, device and raw
+receipts. No WSL-specific holder or SMI assumptions in the reader.
+The forecast still requires the 32-WGP 9070 XT class; don't change
+the decoder to fake a match for other devices. Confirm SKU first.
+
+Return private `DIR/{gate,first,repeat}/{s000,…,s003}.{stdout,stderr}`
+with **only probe bytes**, plus your external job, RC and device
+evidence. Use `tools/gfx1201_10/cpu.sh -m cpu11.w2 gate DIR` then
+`tools/gfx1201_10/cpu.sh -m cpu11.w2 events DIR` on the workstation
+from this branch after transfer. That reader needs the committed plan
+and the returned files, not a local GPU. For each counter group use
+`cpu11.w2 counters GROUP_DIR` under the same wrapper, with the same
+`gate` and paired `counter_first,counter_repeat` files plus a per-case
+`<id>.jsonl` in each counter phase. Require one record per dispatch in
+verified order, `{"ordinal":1,"counters":{"GL2C_MISS":123}}` etc.
+for 1–760, **integer raw sums across instances**, stable keys. Numbers
+here illustrate format only. Retain the original dispatch IDs, clocks,
+instances and joins. `C/w2.py:selected,shifts` uses ordinals 45,50,…,760
+only, then applies the W2 sign rule. `C/contrast.py:measure,panel`
+uses the W1 mirror floor and `T/score.py:classify` on both event passes.
+No mixing of machines. Publish only outside P7 forecast windows.
