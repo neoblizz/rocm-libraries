@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m add11.ea_run amend FILE | stage DIR | ea01..ea10 GPUS [locked]."""
+"""Usage: PYTHONPATH=tools python3 -B -m add11.ea_run allocate FILE | stage DIR | ea04..ea10 GPUS [locked]."""
 
 import argparse
 from datetime import datetime
@@ -23,6 +23,9 @@ METRICS = capture.METRICS + capture.EA
 SEAL = '71a64edee4639c528bde82e332cc225dfeefa6e6'
 RUNNER = 'tools/add11/ea_run.py'
 AMENDMENT = capture.OUT / 'ea-staging.json'
+STAGING = 'f3749ca60bc68d2c2734439f0a2c1a22728449cd'
+ALLOCATION = capture.OUT / 'ea-allocation.json'
+LIMIT = 270
 
 
 def sources(historical=True):
@@ -35,16 +38,18 @@ def sources(historical=True):
     return hashes
 
 
-def amendment(record):
+def allocation(record):
     actual = sources(historical=False)
     require(actual == {**record['staged'], RUNNER: actual[RUNNER]}, 'non-runner change')
     return dict(seal=SEAL, forecast_sha256=digest(FROZEN), jobs_sha256=digest(JOBS), staged=actual,
-                modes=MODES[1:], reason='A28: provide missing plan_sha256 to the final worker.pool summary')
+                staging_sha256=digest(AMENDMENT), modes=MODES[4:], limit_s=LIMIT,
+                reason='S13: all available pool lanes, HOLD before each chunk; always below 5 min')
 
 
 def check(record):
     output(PTQ, 'check-frozen', AMENDMENT)
-    require(parse(AMENDMENT.read_bytes()) == amendment(record), 'unsealed reporting change')
+    output(PTQ, 'check-frozen', ALLOCATION)
+    require(parse(ALLOCATION.read_bytes()) == allocation(record), 'unsealed capacity change')
 
 
 def batches(predictions):
@@ -67,7 +72,7 @@ def stage(target):
     record = parse(verified(FROZEN, pin))
     check(record)
     require(record['staged'] == sources() and record['jobs_sha256'] == digest(JOBS), 'changed A24 inputs')
-    snapshot(target, pin, [FROZEN, JOBS, AMENDMENT, LEDGER.with_name('frozen.json'),
+    snapshot(target, pin, [FROZEN, JOBS, AMENDMENT, ALLOCATION, LEDGER.with_name('frozen.json'),
                            *(ROOT / name for name in record['staged'])])
     print('snapshot', pin, digest(FROZEN), flush=True)
 
@@ -76,7 +81,7 @@ def inputs(mode):
     output(PTQ, 'check-frozen', FROZEN)
     record = parse(FROZEN.read_bytes())
     check(record)
-    require(mode in MODES[1:] and record['metrics'] == METRICS and record['jobs_sha256'] == digest(JOBS),
+    require(mode in MODES[4:] and record['metrics'] == METRICS and record['jobs_sha256'] == digest(JOBS),
             'different A24 runner, jobs or counters')
     for path in [JOBS, *(ROOT / name for name in record['staged'])]:
         worker.committed(path)
@@ -92,7 +97,8 @@ def inputs(mode):
 
 
 def unlocked(gpus, cutoff):
-    require(gpus == [0, 1, 2, 3] and not capture.HOLD.exists() and time.time() + 150 < cutoff,
+    require(gpus == sorted(set(gpus)) and 2 <= len(gpus) <= 8 and set(gpus) <= set(range(8)) and
+            not capture.HOLD.exists() and time.time() + 150 < cutoff,
             'assigned lanes, HOLD or cutoff')
 
 
@@ -104,7 +110,7 @@ def locked(mode, gpus):
     require(gpu in gpus and os.environ['HIP_VISIBLE_DEVICES'] == str(gpu) and len(starts) == 1 and
             starts[0]['commit'] == git('rev-parse', 'HEAD') and starts[0]['sha256'] == digest(FROZEN), 'ptq guard')
     folder = capture.RESULT
-    cutoff = min(cutoff, datetime.fromisoformat(parse((folder / 'start.json').read_bytes())['started']).timestamp() + 550)
+    cutoff = min(cutoff, datetime.fromisoformat(parse((folder / 'start.json').read_bytes())['started']).timestamp() + LIMIT)
     env, _ = worker.runtime(data['build'], PROGRAM)
     env.update(PT_GPU=str(gpu), HIP_VISIBLE_DEVICES=str(gpu), PT_PERFWAVE_BUS=worker.buses()[gpu],
                PT_PERFWAVE_FROZEN=digest(FROZEN))
@@ -140,13 +146,13 @@ def run(mode, gpus):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=['stage', 'amend', *MODES[1:]])
+    parser.add_argument('mode', choices=['stage', 'allocate', *MODES[4:]])
     parser.add_argument('target')
     parser.add_argument('locked', nargs='?', choices=['locked'])
     args = parser.parse_args()
-    if args.mode == 'amend':
-        require(Path(args.target).resolve() == AMENDMENT, 'not the staging receipt')
-        publish(AMENDMENT, encode(amendment(parse(verified(FROZEN, SEAL)))), True)
+    if args.mode == 'allocate':
+        require(Path(args.target).resolve() == ALLOCATION and verified(AMENDMENT, STAGING), 'not the allocation receipt')
+        publish(ALLOCATION, encode(allocation(parse(verified(FROZEN, SEAL)))), True)
     elif args.mode == 'stage':
         stage(Path(args.target))
     elif args.locked:

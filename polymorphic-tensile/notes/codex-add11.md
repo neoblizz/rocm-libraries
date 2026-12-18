@@ -1196,3 +1196,29 @@ refusals in these two chunks. `ea03-1` stopped at owner validation
 or case receipt. Imported the 11 failure ledger rows too (SHA-256
 `09036f72583e…`). A fresh idle check before `ea03-2`; no repeated
 capture or skipped guard. L7 has priority before each new chunk.
+
+## A30. S13 / D19 capacity amendment [before ea04–10]
+
+`ea03-2` completed 200 unique cases in 100.64 s at `f3749ca60bc`;
+the 60 PTQ entries were imported. Through ea03 all 604 receipts valid.
+S13 arrived during that chunk; stopped the four-lane queue at its end.
+Use **all currently free** primary pool devices for the remaining
+1,396, checking HOLD and `ptpool.sh gpus` before each chunk and locks
+under PTQ. Always use the shorter D19 limit: cutoff 270 s and 55 s
+per-call margin. Need at least two lanes for a 200-case chunk to fit.
+No change to A24/A25 inputs, jobs, counters, reporting or attribution.
+`tools/add11/ea_run.py:allocation,inputs,unlocked` restrict this third
+seal to the seven unattempted chunks. Reuse A27 transport with the
+lane-list-only amendment. Five focused tests. No work on attr11's
+panels or on the second cluster. For attr11: P3 controls and reader
+at `71a64edee46:tools/add11/{reader,attribution,capture}.py`,
+`graph/edits/codex-add11-traffic-forecast.json:binaries`; read-only
+control in the session's `counter-v1` pool directory. L3 stays here.
+
+```sh
+patch --batch --fuzz=0 -o "$data/ea-all.sh" "$data/ea-send.sh" <tools/add11/ea-allocation.patch
+masked python3 -B -m add11.ea_run allocate graph/add11/ea-allocation.json
+orchestration/bin/ptq freeze graph/add11/ea-allocation.json
+# After push and check-frozen; GPUS = fresh comma-separated free list.
+bash "$data/ea-all.sh" "$mode" "$run" "$GPUS"
+```

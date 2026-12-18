@@ -37,6 +37,7 @@ Done:
 - A27: GF 81712203437 on origin, check-frozen verified at 22:02:59. Metadata-only transport amended before profile; per-GPU worker unchanged.
 - A28: ea00-2 4/4 workers exited 0 and evidence verified; controller print error after end records. No repeat. New summary-only seal for ea01–10. 53 tests and 13 subtests passed.
 - A29: verified all 229 E33 GF blind checks and 12 repeated untimed records; 57 focused tests, smoke 950/950. 404 L3 captures through ea02. ea03-1 stopped at owner check before release; no calls.
+- S13/D19 acknowledged: 604 L3 through ea03; 1,396 on all free lanes subject to HOLD, 270 s cutoff. A30 allocation amendment. No duplicate attr11 or burst11 work.
 
 Next:
 - A24 disjoint chunks subject to HOLD. GF independent replay on P7 disclosure only. Final gate.
@@ -44,10 +45,10 @@ Next:
 Blockers:
 - No internal blocker. Evaluation is independent; P7 applies.
 
-Last-updated: 2026-12-17T22:16:50-08:00
+Last-updated: 2026-12-17T22:20:01-08:00
 
 Summary:
-S12 current. GF FORECAST graph/add11/gf-prices.json SHA-256 10dabac92f69…
+S13 current. GF 81712203437, evaluator release 478ec00a243, P7 remains.
 229/229 A20 F0/zero, 687 serialized launches. E30 map 46d095358bab…
 GF evaluator only. No local dispatch by builder. P7 includes L7.
-A24 71a64edee46, A28 f3749ca60bc. Through ea02 verified. L7 HOLD first.
+A24 604/2000. All free lanes D19 after HOLD. attr11 reuse reader/controls A30.

@@ -52,17 +52,23 @@ def chunk(name, jobs, forecast, pin):
     mode = parse((directory / 'start.json').read_bytes())['mode']
     cases = ea_run.batches(forecast)[mode]
     meta, devices = reader.audit(directory, ea_run.FROZEN, jobs, mode, cases, 'add11-' + mode, pin)
-    require(meta['start']['gpus'] == [0, 1, 2, 3] and meta['elapsed_s'] <= 550, 'different lanes or overrun')
     log = (directory.parent / 'worker.log').read_bytes()
     commit = meta['start']['commit']
+    lanes = meta['start']['gpus']
+    if mode in ea_run.MODES[:4]:
+        require(lanes == [0, 1, 2, 3] and meta['elapsed_s'] <= 550, 'different original lanes or overrun')
+    else:
+        require(lanes == sorted(set(lanes)) and len(lanes) >= 2 and set(lanes) <= set(range(8)) and
+                meta['elapsed_s'] <= ea_run.LIMIT and parse(verified(ea_run.ALLOCATION, commit)) ==
+                ea_run.allocation(parse(ea_run.FROZEN.read_bytes())), 'missing S13 receipt or overrun')
     if mode == 'ea00':
         require(commit == 'a17353b827968cb3bfd7b7bb1ff8b90f2355b50d' and
                 log.rstrip().endswith(b"KeyError: 'plan_sha256'"), 'not the A28 pilot')
         meta['controller'] = 'post-ledger print error; all four worker exits independently checked'
     else:
-        require(parse(verified(ea_run.AMENDMENT, commit)) == ea_run.amendment(parse(ea_run.FROZEN.read_bytes())),
+        require(verified(ea_run.AMENDMENT, commit) == verified(ea_run.AMENDMENT, ea_run.STAGING),
                 'missing controller receipt')
-        expected = f"finished {mode} {sha(ea_run.JOBS.read_bytes())[:12]} {len(cases)} [0, 0, 0, 0]"
+        expected = f"finished {mode} {sha(ea_run.JOBS.read_bytes())[:12]} {len(cases)} {[0] * len(lanes)}"
         require(expected.encode() in log.splitlines(), 'missing controller summary')
         meta['controller'] = 'ok'
     meta['worker_log_sha256'] = sha(log)

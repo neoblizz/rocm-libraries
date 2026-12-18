@@ -3,6 +3,10 @@
     "sha256": "c78586b83fe799190bcaeadb8700b52c82e1b438cdb3775082e630144be23c21",
     "time": "2026-12-17T20:55:06.881774-08:00"
   },
+  "polymorphic-tensile/graph/add11/ea-allocation.json": {
+    "sha256": "0a35ad75a65cc205e1c84e1a4e73c9b82d105bf92543652bd00c8e9d4c8b4b16",
+    "time": "2026-12-17T22:18:55.984110-08:00"
+  },
   "polymorphic-tensile/graph/add11/ea-staging.json": {
     "sha256": "4c1765853ca3dc94f8da3665b7b4d5c0754fc66f756fae4b59817197ad2e79ad",
     "time": "2026-12-17T22:07:49.643048-08:00"
