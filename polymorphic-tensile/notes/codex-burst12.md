@@ -1074,3 +1074,20 @@ Both gate requests still pending at 08:58:25 PST. No other submissions.
   not a new job. At the 09:20 PST check, both 68907975 and 40651
   were PENDING. No D21 A/A floor, S/T or performance estimate. C49
   limits unchanged. No off-pin or parallel substitute request.
+
+## C53. Product implication for steering S34 [recommendation]
+
+Use the graph to **price a proposed edit, not to enable it**. For the
+tested native-Linux gfx1201 single-start incumbents, include statically
+decoded per-workgroup setup in the analytical WGM→1 cost: it improved
+both comparisons on the 96-body 8→1 replication and on 2→1 and 4→1
+for 48 new bodies (C30/C34). That supports a screen, not a guarantee
+for an individual kernel. Require a short same-device launch-identity,
+correctness and paired performance check before changing a shipped
+entry; retain the incumbent if verification fails. Keep **unsupported**
+distinct from **predicted zero**: only 152/424 unique gfx950 Equality
+pairs had two stock prices (C37), and every capped forecast predicts
+slower (C40). The exposed clocks cannot fill that gap. Neither the
+pending D21 gate nor P5 supplies a timing comparison yet. Do not carry
+these weights, a silent counter interpretation or a deployment decision
+to gfx1260 without its own hardware and held-out evidence.
