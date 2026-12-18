@@ -41,18 +41,19 @@ Done:
 - E29 L6 commitment e184173cf31. All hashes published before all reveals, five registrations checked. 8,203 MI300X bodies from 108 files.
 - E29 pushed b05982c6137. E30 GF command, adapter checks and per-chunk ledger. 95 masked tests and Ruff clean.
 - E31 GF registration prepared at b85c83d091a. 229 bodies, 10 files, 687 invocations. Both six-identity scans empty.
+- S12 acknowledged, including E29 verification, D18 L7 approval and local stop condition. E32 GF 2c607a49e9f and BIND.
 
 Next:
-- Bind GF jobs and gate locally under gpu-lock, then P7 release and A/A. L7 and W conditional.
+- Gate GF under gpu-lock. Prepare L7 X2g with all four proof ledgers. P7 on both. W conditional.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T22:00:09-08:00
+Last-updated: 2026-12-17T22:01:32-08:00
 
 Summary:
-S10.1 acknowledged. E29 disclosure b05982c6137. E31 P7 OPEN GF add11, +45 min from this push.
-GF plan 1d3a4b2c45a2. Seed 11007, 193 additions, 36 removals. F0 vs zero. Jobs next.
-Untimed STU gate before two passes with SU clone, workstation gpu-lock only; no counters.
-MI300X pool released. C39/C40 L7 awaits steering, W conditional. No GF timing yet.
+S12 acknowledged. P7 OPEN GF add11 at 2c607a49e9f, by 22:45:13 PST. This is BIND.
+GF ST map 46d095358bab, jobs f85423475312. F0 vs zero. STU gate, short local locks, stop marker monitored.
+D18 L7 approved. GA2 BF16 GradB additions, draw 9421107, bootstrap 11017. F2+GA3 vs Fp.
+No GF timing yet. No L7 registration yet. Both forecasts required before disclosure if overlapping.

@@ -1,5 +1,7 @@
 """Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/eval11/test_local_run.py"""
 
+import subprocess
+
 import pytest
 
 from eval11 import g1, local_run
@@ -53,3 +55,33 @@ def test_gf_no_dispatch_without_lock(monkeypatch):
     monkeypatch.setattr(local_run.Path, 'iterdir', lambda directory: [])
     with pytest.raises(ValueError, match='GPU lock'):
         local_run.locked('gate', local_run.steering())
+
+
+def test_gf_stops_in_flight_and_keeps_the_attempt(tmp_path, monkeypatch):
+    marker = tmp_path / 'stop'
+    monkeypatch.setattr(local_run, 'STOP', marker)
+    monkeypatch.setattr(local_run, 'folder', lambda mode: tmp_path)
+    (tmp_path / 'raw').mkdir()
+
+    class Probe:
+        returncode = None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            assert self.returncode == -9
+
+        def communicate(self, payload=None, timeout=None):
+            if timeout:
+                marker.touch()
+                raise subprocess.TimeoutExpired('probe', timeout)
+            return b'interrupted', b''
+
+        def kill(self):
+            self.returncode = -9
+
+    monkeypatch.setattr(subprocess, 'Popen', lambda *args, **kwargs: Probe())
+    with pytest.raises(ValueError, match='no replacement'):
+        local_run.dispatch('gate', 'gate', 'case', {'command': 'sample'}, None, None)
+    assert (tmp_path / 'raw/gate-case').read_bytes().startswith(b'interrupted')

@@ -114,11 +114,25 @@ def dispatch(mode, phase, case, job, freeze, gates):
         require(freeze and gates, 'missing GF freeze or gate')
         environment['PT_PERFWAVE_FROZEN'] = freeze
     command = job['command'].encode()
+    require(not STOP.exists(), 'local GPU stopped')
     with target.open('xb') as stream:
         started = time.time_ns()
-        proc = subprocess.run([g1.PROBE, mode], input=command + b'\n', env=environment, capture_output=True, timeout=60)
+        deadline = time.monotonic() + 60
+        with subprocess.Popen([g1.PROBE, mode], env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE) as proc:
+            payload = command + b'\n'
+            while True:
+                try:
+                    stdout, stderr = proc.communicate(payload, timeout=.1)
+                    break
+                except subprocess.TimeoutExpired:
+                    payload = None
+                    if STOP.exists() or time.monotonic() >= deadline:
+                        proc.kill()
+                        stdout, stderr = proc.communicate()
+                        break
         ended = time.time_ns()
-        raw = proc.stdout + b'\nSTDERR\n' + proc.stderr
+        raw = stdout + b'\nSTDERR\n' + stderr
         stream.write(raw)
     require(proc.returncode == 0, 'G1 probe exit; no replacement')
     result = g1.receive(job, raw, mode == 'measure')

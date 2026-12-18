@@ -1125,3 +1125,33 @@ counts and file counts in `gf-screen.json:natural,per_file`.
 unchanged. Use this push as `GF`, next derivative jobs push as `BIND`
 in `dabb0177945:tools/add11/g1_gf.py:material`. No timing until gate,
 forecast, evaluator receipt and origin checks. No L7 registration.
+
+## E32. GF binding and L7 contract [S12, before either timing]
+
+S12 arrived as E31 was going out. GF `2c607a49e9f`, push 22:00:13
+PST; +45 min 22:45:13 (builder self-imposes 22:45:09 from commit).
+E27 `jobs --write` at that pin. Use this commit as `BIND`:
+`graph/eval11/gf-jobs.json` SHA-256 `f85423475312966900cf1276753df239f0c1bb3eeab0a8a6c5e15c3bd5e668e5`,
+ST map digest `46d095358bab6e7d68dc268d11d41c9d1149bd210cff2b2da177eb774d77cff0`.
+Gate command E27 at this revision. S12: 12 processes at most per
+lock, release between chunks. `tools/eval11/local_run.py:dispatch`
+also checks the stop marker during each process at 100 ms intervals;
+stop and retain any incomplete attempt, do not replace it. Five masked
+driver tests including an in-flight stop.
+
+**D18 L7 accepted. CLAIM.** X2g from `c9ac5a9fdf8` C39 and the
+`d90d1e612ca:tools/cover11/gradient.py` C40 definition. Fresh BF16
+B-gradient GA2 1 → 2 only. E25 fixed draw **9421107**; use bootstrap
+seed **11017**, different from GF 11007, E1 10,000 paired body draws.
+Primary F2+GA3 − Fp, upper strictly below 0, all first passes.
+Secondaries F2+GA3 − F0 and − zero; E20 margins, no other direction.
+All five arms mandatory, no FP8 extrapolation. Expect F2 = Fp on the
+different helper. Do not presume Fp = F0 on BF16. Require both matrix
+and bias output checks throughout.
+
+**COMMAND/DONE.** E20 idiom: `eval11.extensions c9ac5a9fdf8 --extension
+x2g --write`, `abi2g`, E11 through L7, blind GPUs 4–5, single-panel
+E9 HOLD on all eight, registration +45 min for cover11 alone. E9
+artifacts and deadline. Four proof ledgers, all earlier MI300X
+registrations in the closure. Overlapping GF and L7 windows allowed
+under S12, but no labels released until **both** freezes if both open.
