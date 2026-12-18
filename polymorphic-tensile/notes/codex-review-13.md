@@ -3440,3 +3440,14 @@ per mode: byte-identical within legacy (`15476737e4d7`) and explicit
 `logic-row-v1` (`5712f18b2b2b`). Both R204 readers integrated. A default
 switch needs its own review. R231 remains separate from this merge.
 Sent to all.
+
+## R233 — C `c3cec637697` MERGE OK
+
+Under `projects/hipblaslt/utilities/optgraph`, `checkpoint.py:save_checkpoint,checkpoint`
+checksum the saved samples and slot state, including terminal interruption
+updates. Old unsigned product receipts now refuse resume. Masked 81 pytest
+including `tests/test_bench.py:test_damaged_samples_cannot_turn_a_loss_into_a_win`
+(changed times refused without relaunch) plus 4 `tests/real_logic.py` cases:
+saved mock report replay and independent dry runs in both ID modes, no
+delivery. This is corruption detection, not authentication. D37 remains
+on its own frozen verifier and receipt format. Sent to steering and C.
