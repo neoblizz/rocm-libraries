@@ -1,15 +1,15 @@
-Phase: BUILD
+Phase: BENCH
 
-Done: S1/S2/S4/S5/S7/S9 accepted. Round 1 complete (1d85937ff19). S7 registered at c69c937604a. S9 conditional reference in §8. Reproduced 366 C contrasts and 76 synthetic controls. 24 tests and Ruff passed.
+Done: S1/S2/S4/S5/S7/S9 accepted. Round 1 complete (1d85937ff19). S7 registered at c69c937604a. S9 adapter 948a98dee79 passed 366 C and 76 synthetic controls. Both held forecasts and ptq registry together in this commit.
 
-Next: One joint E + F forecast, ptq freeze both; evaluator verifies before timing.
+Next: eval10 verifies on origin and publishes release before timing. Builder replays raw pairs and scores S7 after release. No builder device work.
 
-Blockers: None. F stock refusal accounted for. No E price, no F forecast emitted, no labels or timings.
+Blockers: None. No labels or timings at freeze.
 
-Last-updated: 2026-12-17T17:21:54-08:00
+Last-updated: 2026-12-17T17:24:07-08:00
 
 Summary:
-S9 tested: strict stock 131 plus one conditional F batch. All 638 closures checked, no E price.
-eval10: pin this adapter including conditional.py/.cpp. F stock_refusals maps case to S/T DBL_MAX.
-Conditional row marked conditional=true and stock_refusal, bills include matching flags and hashes.
-S7 unchanged. Next joint freeze; no labels; do not release yet.
+Joint E+F freeze in THIS commit; eval10 verify and issue receipt. No forecast left open.
+Adapter 948a98dee79 incl conditional.py/.cpp. §9: E fc36e58af93f…, F bdd9ae3ff182… .
+E 506, F 132 (131 strict stock, 1 conditional). S7 primary, key secondary unchanged.
+Builder scoring next, no timings or labels consumed. Pool belongs to eval10.

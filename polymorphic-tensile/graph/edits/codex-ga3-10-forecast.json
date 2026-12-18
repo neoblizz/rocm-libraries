@@ -1,0 +1,230 @@
+{
+  "calibration_expectation": {
+    "E": "Expect primary failure unless E differs from P20: worse than F0 in all four analogues. Expect improvement vs F2 on 4/8; no extra resident refill on P20 natural-split 2.",
+    "F": "GA2, only g=2 vs 1. Transfer of the same refill price is unvalidated; no GA2 service extrapolation.",
+    "P20": {
+      "GA3/g1": {
+        "F0": 0.0949858550692495,
+        "F2": 0.2195697095732223,
+        "F2+GA3": 0.1488649249461863
+      },
+      "GA3/g2": {
+        "F0": 0.1342131755768549,
+        "F2": 0.15163094393961624,
+        "F2+GA3": 0.15163094393961624
+      },
+      "GA3/g4": {
+        "F0": 0.10452824207544446,
+        "F2": 0.3119621863877263,
+        "F2+GA3": 0.2905831784223202
+      },
+      "GA3/g8": {
+        "F0": 0.28950920020931337,
+        "F2": 0.46895554333823436,
+        "F2+GA3": 0.3620504600331177
+      }
+    },
+    "interpretation": "Calibration is g/1; natural split pools all natural counts. Absolute log error is invariant to reciprocating both ratios. These are analogues, not forecasts of error.",
+    "origin": "graph/edits/codex-ga3-10-frontier.json:measured_delta"
+  },
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:POSTGSU->TIME",
+    "perf:GlobalAccumulation->PARTIAL_BYTES",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:L2_MISS_BYTES->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": {
+    "admission": "ce93d2790489fec90e0401745b0d945c5c5ac66cb79263f387f006ce8a64b6ca",
+    "decoder": "71433c1df17133552f36e294c486d9479435c26b",
+    "gate": "02b0700c7d60faed5555230f90cc4bafda2f63d6",
+    "refill": "bc5a91cf3b9e395e2d3ec261ad99033610fd35ab56744ecdcc032b92c40f32c1",
+    "term": "1d85937ff1912bcf0a80bd3648a16380bcdbb20c"
+  },
+  "gate": "Sign hits over resolved; resolved wins over all predicted gains. Exact cell precision >= .8 on >=20 calls and saving strictly above 200*expm1(d) pp. Unresolved gains miss.",
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "POSTGSU",
+    "L2_MISS_BYTES",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "costs": "four independent probe inputs; no device, packing or workspace change",
+      "formula": "price_tile(compute * reference / interpolated clock, memory) then existing reduction",
+      "mechanism": "main compute clock in GHz at clamped resolved grid / 304",
+      "op": "rewire performance weight only",
+      "source": "GRID_FILL",
+      "structural_changes": [],
+      "target": "TIME"
+    },
+    {
+      "GA2": "credit the native post; add fresh synthetic PostGSU; impose independent write floor on paid epilogue",
+      "GA3": "credit only inline tree; add one handoff, finalist partial reads/adds and final D if not in base",
+      "name": "F1",
+      "op": "replace performance weights",
+      "structural_changes": []
+    },
+    {
+      "cost": "four profiles, no kernel or workspace changes; interpolate GHz in pressure then grid fill",
+      "intensity": "512 * warm L2 miss bytes / padded matrix FLOPs; f16 or bf16 only, f32 retains F1",
+      "name": "F2",
+      "op": "rewire clock input",
+      "structural_changes": []
+    },
+    {
+      "name": "Fp",
+      "op": "cross clock and service inputs",
+      "structural_changes": []
+    },
+    {
+      "cost": "constant host arithmetic per endpoint, one scalar; no kernel, workspace or packing change",
+      "edge": "perf:GRID_FILL->TIME",
+      "op": "reweight",
+      "reason": "Later admission dominates real 4->8 main frontier growth. Median same-key handoff growth zero. Do not change the election, partial-store, read/add or output price.",
+      "rule": "F2 + 2100 * refill_us * (ceil(grid / (304 * occupancy)) - ceil(tiles / (304 * occupancy)))",
+      "structural_changes": [],
+      "support": "static gfx942, strict, serialized g=1/2/4/8, 750 W; occupancy from incumbent, not measured"
+    }
+  ],
+  "panels": {
+    "E": {
+      "bodies": 506,
+      "components_sha256": "4cef9ac914c2e38c51c97583c2f4339b1a8d4557af5bf0a73eac06dd7fafab3a",
+      "fallback": "Unsupported R17 helper identity/size or batch>1 retains native post (F1=F0, F2=Fp). No f32 pressure (Fp=F0, F2=F1). No substitutions or drops. For stock_refusals only, all nonzero methods including the stock slot are conditional on the recorded dispatch, after the NT ranking filter with unchanged hints. Report strict stock separately.",
+      "forecast_sha256": "fc36e58af93fede2b73b8591dcad06e1275f7bf752769162d97530fc8c960d49",
+      "graph_paths": {
+        "F0": "GRID_FILL -> compute_clock_ghz -> compute -> overlap -> TIME",
+        "F1": "F0 + GA and GSU -> partial store / reducer topology -> service replacement -> TIME",
+        "F2": "F1 with L2_MISS_BYTES per padded MFMA FLOP -> clock profile -> compute -> overlap -> TIME",
+        "F2+GA3": "F2 + GlobalSplitU -> GRID_FILL -> resident cohorts -> main completion frontier -> TIME",
+        "Fp": "F0 with L2_MISS_BYTES per padded MFMA FLOP -> clock -> compute -> overlap -> TIME; native post",
+        "gsu_strict": "USO1;GlobalSplitU->grid+split K loops+partials+reduction->TIME"
+      },
+      "key_secondary": {
+        "arms": "ST",
+        "cells": "also report per exact registered cell; empty cells cannot pass",
+        "comparator": "F2",
+        "contrast": "edit",
+        "edit": "gsu_strict",
+        "inference": {
+          "draws": 10000,
+          "seed": 10030
+        },
+        "method": "F2+GA3",
+        "metric": "median absolute log-ratio error",
+        "population": "all E first passes in plan order, one per body; no filtering, no repeat pooling",
+        "rule": "paired body percentile 95% CI upper(F2+GA3 minus F2) < 0"
+      },
+      "measured_delta": null,
+      "methods": [
+        "stock",
+        "ext",
+        "F0",
+        "Fp",
+        "F1",
+        "F2",
+        "F2+GA3",
+        "zero"
+      ],
+      "packets_sha256": "6106666b9d78a84b1258364dc90de291ac64bbf63898ea134996f98cd6ac8bf9",
+      "plan_sha256": "c70dd922bd589a06d4fa94303a17cffb2283715837ce602fe11ebce1cbe15cdc",
+      "predicted_delta": "graph/ga3-10/held-e.json:rows[case].delta_pct.gsu_strict.edit",
+      "primary": {
+        "arms": "ST",
+        "cells": "also report per exact registered cell; empty cells cannot pass",
+        "comparator": "F0",
+        "contrast": "edit",
+        "edit": "gsu_strict",
+        "inference": {
+          "draws": 10000,
+          "seed": 10030
+        },
+        "method": "F2+GA3",
+        "metric": "median absolute log-ratio error",
+        "population": "all E first passes in plan order, one per body; no filtering, no repeat pooling",
+        "rule": "paired body percentile 95% CI upper(F2+GA3 minus F0) < 0"
+      },
+      "stock_refusals": {},
+      "strict_stock_bodies": 506
+    },
+    "F": {
+      "bodies": 132,
+      "components_sha256": "0ff476c9d4d8a67ae742cb89c5fd85133245f2957954a9091e50959372545fcc",
+      "fallback": "Unsupported R17 helper identity/size or batch>1 retains native post (F1=F0, F2=Fp). No f32 pressure (Fp=F0, F2=F1). No substitutions or drops. For stock_refusals only, all nonzero methods including the stock slot are conditional on the recorded dispatch, after the NT ranking filter with unchanged hints. Report strict stock separately.",
+      "forecast_sha256": "bdd9ae3ff1827d43412f96bfb82a16b69b23302b5021fd15c6c15add08e1dc1e",
+      "graph_paths": {
+        "F0": "GRID_FILL -> compute_clock_ghz -> compute -> overlap -> TIME",
+        "F1": "F0 + GA and GSU -> partial store / reducer topology -> service replacement -> TIME",
+        "F2": "F1 with L2_MISS_BYTES per padded MFMA FLOP -> clock profile -> compute -> overlap -> TIME",
+        "F2+M": "F2 + GlobalSplitU -> GRID_FILL -> resident cohorts -> main completion frontier -> TIME",
+        "Fp": "F0 with L2_MISS_BYTES per padded MFMA FLOP -> clock -> compute -> overlap -> TIME; native post",
+        "gsu_strict": "USO1;GlobalSplitU->grid+split K loops+partials+reduction->TIME"
+      },
+      "key_secondary": {
+        "arms": "ST",
+        "cells": "also report per exact registered cell; empty cells cannot pass",
+        "comparator": "F2",
+        "contrast": "edit",
+        "edit": "gsu_strict",
+        "inference": {
+          "draws": 10000,
+          "seed": 10031
+        },
+        "method": "F2+M",
+        "metric": "median absolute log-ratio error",
+        "population": "all F first passes in plan order, one per body; no filtering, no repeat pooling",
+        "rule": "paired body percentile 95% CI upper(F2+M minus F2) < 0"
+      },
+      "measured_delta": null,
+      "methods": [
+        "stock",
+        "ext",
+        "F0",
+        "Fp",
+        "F1",
+        "F2",
+        "F2+M",
+        "zero"
+      ],
+      "packets_sha256": "62df7d7405d817612b1cb5a022e8941ed6363b319d5bed6ac83c9d779126bf99",
+      "plan_sha256": "4d77ad449ad4261c356f0c9d05ceec95fb43efda1676af2f53f10810edb2a33c",
+      "predicted_delta": "graph/ga3-10/held-f.json:rows[case].delta_pct.gsu_strict.edit",
+      "primary": {
+        "arms": "ST",
+        "cells": "also report per exact registered cell; empty cells cannot pass",
+        "comparator": "F0",
+        "contrast": "edit",
+        "edit": "gsu_strict",
+        "inference": {
+          "draws": 10000,
+          "seed": 10031
+        },
+        "method": "F2",
+        "metric": "median absolute log-ratio error",
+        "population": "all F first passes in plan order, one per body; no filtering, no repeat pooling",
+        "rule": "paired body percentile 95% CI upper(F2 minus F0) < 0"
+      },
+      "stock_refusals": {
+        "pw10-8098acbaa57f1c63": {
+          "S": "DBL_MAX",
+          "T": "DBL_MAX"
+        }
+      },
+      "strict_stock_bodies": 131
+    }
+  },
+  "primary": "Difference of medians of absolute natural log ratio errors in each paired draw. NumPy default_rng, registration order, 10000 draws, 95% percentile, upper < 0. Same procedure and seed restarted for key secondary and per cell. No pooling.",
+  "regime": "MI300X gfx942, 750 W, static GA3 E / GA2 F, protected S -> T",
+  "schema": "ga3-10/forecast/1",
+  "sensitivity": "Leave-one-UID-out median absolute log-ratio drift d on hash replicas. Require |observed| > max(mirror,(100+observed)*expm1(d)); below 3% require same sign twice.",
+  "status": "prospective joint E/F price freeze; no timings or labels; no enablement",
+  "structural_changes": []
+}

@@ -432,3 +432,19 @@ batch 3). At both clock settings, they reproduced all ordinary native
 prices exactly at B hint 0. With B hint 4 they returned finite
 conditional prices alongside sentinel refusals. These CPU checks
 do not evaluate either held-out panel. 24 tests and Ruff passed.
+
+## 9. Joint freeze [before any label release]
+
+Adapter `948a98dee79`, `bash tools/ga3_10/blind.sh forecast --write`
+17:22:31–17:23:25 PST, one completed forecast, then
+`orchestration/bin/ptq freeze` for each file. No timing by the builder.
+`graph/edits/codex-ga3-10-forecast.json:panels` binds both registrations,
+streams, paths, tests, and endpoint bills. Full ST deltas for eight
+methods per body, 506 + 132 distinct bodies, all 1,276 endpoint vectors
+positive and finite. Strict stock coverage E 506, F 131 (§8). All
+forecasts closed together. No change after publication.
+
+|File in `graph/ga3-10/`|SHA-256|
+|---|---|
+|`held-e.json`|`fc36e58af93fede2b73b8591dcad06e1275f7bf752769162d97530fc8c960d49`|
+|`held-f.json`|`bdd9ae3ff1827d43412f96bfb82a16b69b23302b5021fd15c6c15add08e1dc1e`|
