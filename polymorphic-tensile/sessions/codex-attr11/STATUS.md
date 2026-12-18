@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T1–18 uncached replay passed. T19 through 49 audited ranges (10,569 jobs, 3,624 events); T30 historical GA3 steps. T27 parallel published, tree declined per 02:53 steering. 38 focused tests pass.
-Next: Finish L9 W/C and L11 R/W/C, publish T19 atlas and record. Recheck gates, base and history before 05:30 PST.
+Done: T1 and T27 uncached replays, four seals and 38 focused tests passed. No tree per 02:53 steering. T19 through 52 audited ranges (11,111 jobs, 3,843 events); T30–31 GA3 price steps and L9 traffic.
+Next: Finish L9 C and L11 R/W/C, publish T19 atlas and record. Recheck gates, base and history before 05:30 PST.
 Blockers: None.
-Last-updated: 2026-12-18T03:04:12-08:00
+Last-updated: 2026-12-18T03:09:57-08:00
 
 Summary:
-T30: GA3 addition EA rank flips before refill.
-Fp to F2: L8 −.297→+.683, L9 −.190→+.678.
-Post hoc, same R pairs; no fitted cost or new price.
-T27 parallel complete. T19 L9 W running, then C and L11.
+T31: L9 GA3 removals cut EA writes on 275/275.
+Yet total requests rise on 243/275, bytes on 250/269.
+Pressure change ρ +.891 removal vs −.294 addition.
+T19 L9 clocks running. L11 next; no new price.

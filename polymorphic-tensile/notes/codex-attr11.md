@@ -1378,3 +1378,31 @@ does not establish a missing per-request tax.
 checked before restricting to R). For the inline credit and price order:
 `430f4fb55be:tools/xcov11/price.py:endpoint`, `tools/ga3_10/factorial.py:factorial`,
 `tools/busyrate9/reduction.py:price`, `tools/ga3_10/frontier.py:price`.
+
+## T31. Packed-A GA3: fewer writes need not mean less traffic [measured, exposed]
+
+On L9 **removals**, EA write requests fall on all 275 R pairs but main
+reads rise on 266. Total EA requests **rise on 243/275**, and total
+bytes on 250/269 joint pairs. The main TCC hit fraction falls on 259/274
+W pairs (median −.0795). The fall in writes alone ranks the F0 residual
+at −.221 using signed T−S changes; the total is close to unordered.
+These are separate cohorts of incumbents, not the inverse experiment
+on the additions. No HBM inference.
+
+| L9 GA3 | R / W / joint | Total requests ↑ | Total bytes ↑ | ρ bytes vs F0 / F2+GA3 | ρ modeled vs main read S / T / Δ |
+|---|---|---:|---:|---|---|
+| Add | 1,525 / 1,532 / 1,516 | 1,523 | 1,513 | −.196 / +.624 | +.092 / −.243 / −.294 |
+| Remove | 275 / 274 / 269 | 243 | 250 | −.006 / −.284 | +.614 / +.735 / +.891 |
+
+The byte evidence agrees with the T30 request signs for both prices.
+On additions the hit fraction drops on 1,513/1,532 W pairs (median
+−.310). The modeled pressure change tracks main reads much better on
+removals. Fp is active only on BF16: there the alignment of changes is
+−.349 (212 additions) and +.934 (17 removals), and the 92 S and 93 T
+modeled-zero addition endpoints all have positive reads. On fp8→BF16
+the change correlations are −.292 and +.883, **implied inputs only**.
+
+`graph/attr11/t19/l9g-traffic.jsonl:1–6`, `l9g-{r,w}.jsonl:1–1822`,
+`runs.jsonl:37–52`, `tools/attr11/traffic.py:bind,summary,pressure`,
+`tools/attr11/diagnostics.py:bind,groups,movement`. Same R case hashes
+and signed request ranks as T30 on all six rows.
