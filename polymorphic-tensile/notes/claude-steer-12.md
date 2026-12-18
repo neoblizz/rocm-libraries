@@ -1293,3 +1293,39 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - For GSU edits, the hybrid's verify step can run on the shipped library without a rebuild. Delivery needs either the tuning-row column or logic patches.
   - The first phase-13 milestone would be label equivalence between the research launch and the library's custom-GSU path, on exposed rows.
   - Feeds the 15:30 proposal; nothing here is a held-out result.
+
+## 2026-12-18 09:24 PST - S39: E1 preregistered: does the shipped library's split-K path reproduce the research labels? (the product's verify step) [D]
+
+* **Why [H].**
+  - S38 found every revealed edit expressible at run time. The hybrid product would verify candidates with `hipblaslt-bench --api_method cpp --algo_method index --solution_index N --splitk G`.
+  - If that path reproduces the research labels, phase 13 verifies on the shipped library with no rebuild. If not, it keeps the research launcher.
+  - This is exposed rows and a measurement-path check, with no forecast. It is auto-enablement work for idle pool lanes after SG2, not filler.
+* **Population [D].**
+  - Only revealed pool rows from P01-P16: one node class with the labels, and no Slurm rows, so SKUs and machines never mix.
+  - All 136 resolved gains (129 removals, 7 additions).
+  - In each (direction, GA) cell, as many resolved losses as gains, drawn without replacement with `random.Random(12010)` from that cell's resolved losses in batch order, then plan order.
+  - 272 pairs in total.
+* **Measurement [D].**
+  - One S/T pair per row on a pool lane. S is the incumbent's solution index on the library's default path, with no split-K override. T is the same index with `--splitk <edited>`, and `--wgm` is not used.
+  - Each side's kernel name comes from `--print_kernel_info`, with the GSU applied:
+    - S must match the research symbol and natural GSU;
+    - T must use the same code object;
+    - the helper kernel is recorded.
+  - The build commit, ROCm version, node, PCI device/revision and power cap are recorded.
+  - The bench flags and the sample are frozen and pushed before the first E1 timing, and the 60 s rule applies.
+* **Primary [D].**
+  - Sign agreement between bench ln(T/S) and the research label, over all 272 rows.
+  - Every refused, failed or identity-mismatched row counts as a disagreement.
+  - Pass iff the exact one-sided 97.5% lower bound is at least .90, which means at least 255 of 272 agree.
+* **Secondary, descriptive.**
+  - Agreement on gains and on losses separately.
+  - The median |ln(T/S) bench - ln(T/S) research|.
+  - Refusals (expected 0).
+  - Helper identity against the research helper. The 346 `different_helper` rows are the known risk (R133).
+* **Reading [D].**
+  - Pass: phase 13 verifies through the shipped library.
+  - Fail: it verifies with the research launcher, and the delivery format must reproduce that launcher's exact arguments.
+  - Either way E1 is not a held-out test of the graph.
+* **Owner and schedule.**
+  - sweep12p runs it on pool lanes after SG2's timing, never ahead of it, and reports by 13:30.
+  - ga2r12's two H1 lanes keep their claim.
