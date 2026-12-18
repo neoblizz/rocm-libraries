@@ -20,7 +20,7 @@ TIMING = ["-j", "4", "-i", "48", "--use_gpu_timer"]
 TYPES = ("a_type", "b_type", "c_type", "d_type", "compute_type")
 SCALES = ("scaleA", "scaleB", "scaleC", "scaleD")
 COMPUTE_INPUT = {"f32_r": 0, "f16_r": 4, "bf16_r": 7, "f8_fnuz_r": 11, "bf8_fnuz_r": 12}
-HIP_TYPE = {"f32_r": 0, "f16_r": 2, "bf16_r": 14}
+HIP_TYPE = {"f32_r": 0, "f16_r": 2, "bf16_r": 14, "f8_fnuz_r": 1000, "bf8_fnuz_r": 1001}
 FNUZ = {"f8_fnuz_r", "bf8_fnuz_r"}
 
 KEY_COLUMNS = """transA transB m n k batch_count a_type b_type c_type d_type compute_type
@@ -28,6 +28,25 @@ compute_input_type_a compute_input_type_b lda ldb ldc ldd stride_a stride_b stri
 lde stride_e batch_mode epilogue gradient bias_type bias_stride bias_vector aux_type scaleA_format
 scaleB_format scaleA scaleB scaleC scaleD scaleE scaleAlphaVec amaxD peerD swizzle_a swizzle_b
 streamk_tile_scheduling sm_count_target uniform_summation_order gcnArchName CUs""".split()
+
+
+def dense_layout(rows, cols, depth, trans_a, trans_b):
+    return dict(
+        lda=rows if trans_a == "N" else depth,
+        ldb=depth if trans_b == "N" else cols,
+        ldc=rows,
+        ldd=rows,
+        stride_a=rows * depth,
+        stride_b=depth * cols,
+        stride_c=rows * cols,
+        stride_d=rows * cols,
+    )
+
+
+def default_bias(input_type, output_type):
+    if input_type in FNUZ:
+        return "bf16_r" if output_type in ("f32_r", "bf16_r") else "f16_r"
+    return output_type
 
 
 def check_key(key, arch, edit):
@@ -46,31 +65,28 @@ def check_key(key, arch, edit):
         and 0 < key["CUs"] < 2**31,
         "device mismatch",
     )
+    if "AutoGSU" in edit.get("derived_changes", {}):
+        require(arch == "gfx942" and key["CUs"] == 304, "AutoGSU requires gfx942 with 304 CUs")
     require(
         all(key[name] == shape[name] for name in ("m", "n", "k"))
         and key["batch_count"] == shape["batch"],
         "shape mismatch",
     )
     require(key["transA"] in ("N", "T") and key["transB"] in ("N", "T"), "unsupported transpose")
-    rows, cols, depth = key["m"], key["n"], key["k"]
-    leading = (
-        rows if key["transA"] == "N" else depth,
-        depth if key["transB"] == "N" else cols,
-        rows,
-        rows,
-    )
-    strides = (
-        (rows * depth, depth * cols, rows * cols, rows * cols) if shape["batch"] > 1 else (0,) * 4
-    )
-    for tensor, ld, stride in zip("abcd", leading, strides):
-        require(
-            key["ld" + tensor] == ld and key["stride_" + tensor] == stride, "unsupported layout"
-        )
+    layout = dense_layout(key["m"], key["n"], key["k"], key["transA"], key["transB"])
+    for name, value in layout.items():
+        if shape["batch"] == 1 and name.startswith("stride_"):
+            value = 0
+        require(key[name] == value, "unsupported layout")
     require(
         all(isinstance(key[name], str) and key[name] in COMPUTE_INPUT for name in TYPES)
         and (key["a_type"] == key["b_type"] or {key["a_type"], key["b_type"]} == FNUZ)
         and key["c_type"] == key["d_type"]
         and key["d_type"] in HIP_TYPE
+        and (
+            key["d_type"] not in FNUZ
+            or (arch == "gfx942" and key["a_type"] in FNUZ and key["b_type"] in FNUZ)
+        )
         and key["compute_type"] == "f32_r",
         "unsupported precision",
     )
@@ -81,7 +97,7 @@ def check_key(key, arch, edit):
         )
     output = HIP_TYPE[key["d_type"]]
     require(key["aux_type"] == output, "unsupported aux type")
-    bias = HIP_TYPE["bf16_r"] if key["a_type"] in FNUZ and key["d_type"] == "f32_r" else output
+    bias = HIP_TYPE[default_bias(key["a_type"], key["d_type"])]
     require(key["uniform_summation_order"] in (0, 1, 2), "invalid summation order")
     require(all(key[name] in (0, 1) for name in SCALES), "unsupported scale")
     scalar = int(bool(key["scaleA"] or key["scaleB"]))
@@ -109,10 +125,10 @@ def check_key(key, arch, edit):
         require(key[name] == 0, f"unsupported {name}")
 
 
-def check_case(case, arch, edit):
+def check_case(case, arch, edit, source=None):
     """A loaded identity is not the file-local solution index or a guessed symbol."""
     fields(case, "key solution_uid solution_index kernel_name solution_name")
-    require(edit["id"] == edit_id(edit), "noncanonical edit")
+    require(edit["id"] == edit_id(edit, source), "noncanonical edit")
     require(valid_uid(case["solution_uid"]), "invalid loaded solution UID")
     index = case["solution_index"]
     require(type(index) is int and 0 <= index < 2**31, "invalid loaded solution index")
@@ -188,26 +204,31 @@ def bench_argv(edit, key, *, solution_index=None):
     return [base + TIMING, base + override + TIMING]
 
 
-def valid_uid(uid):
+def uid_number(uid):
     if not isinstance(uid, str) or not re.fullmatch(r"0u[1-9A-Za-z][0-9A-Za-z]{0,10}", uid):
-        return False
+        return 0
     alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
     number = 0
     for digit in uid[2:]:
         number = number * 62 + alphabet.index(digit)
-    return number < 2**64
+    return number if number < 2**64 else 0
+
+
+def valid_uid(uid):
+    return uid_number(uid) != 0
 
 
 def solution_identity(listing, splitk, wgm):
     """Remove only getSolutionNameFromData's terminal, argument-consistent annotation."""
     name, marker, suffix = listing.partition(" (Custom tuning: ")
+    expected = []
+    if splitk != "0":
+        expected.append(f"GSU: {splitk}")
+    if wgm != "0":
+        expected.append(f"WGM: {wgm}")
+    require(bool(marker) == bool(expected), "missing or unexpected custom tuning")
     if marker:
-        expected = []
-        if splitk != "0":
-            expected.append(f"GSU: {splitk}")
-        if wgm != "0":
-            expected.append(f"WGM: {wgm}")
-        require(expected and suffix == ", ".join(expected) + ")", "custom tuning mismatch")
+        require(suffix == ", ".join(expected) + ")", "custom tuning mismatch")
     require(name.strip() and "Custom tuning:" not in name, "invalid solution name")
     return name.strip()
 
@@ -273,8 +294,27 @@ def parse_timing(output, command, kernel_name, uid, *, solution_name="", stage_d
         require(name == solution_name, "solution name mismatch")
     expected = {name: option("--" + name) for name in ("transA", "transB", "batch_count", *TYPES)}
     expected.update({name: option("-" + name) for name in ("m", "n", "k")})
+    layout = dense_layout(
+        int(expected["m"]),
+        int(expected["n"]),
+        int(expected["k"]),
+        expected["transA"],
+        expected["transB"],
+    )
+    expected.update({name: str(value) for name, value in layout.items()})
+    expected.update({name: option("--" + name, "0") for name in SCALES})
     expected.update(
-        grouped_gemm="0", activation_type="none", use_gpu_timer="1", rotating_buffer="0", flush="0"
+        grouped_gemm="0",
+        activation_type="none",
+        use_gpu_timer="1",
+        rotating_buffer="0",
+        flush="0",
+        bias_vector="1" if "--bias_vector" in command else "0",
+        bias_type=option("--bias_type", default_bias(expected["a_type"], expected["d_type"])),
+        aux_type=expected["d_type"],
+        amaxD="0",
+        swizzle_a="0",
+        swizzle_b="0",
     )
     require(
         all(row.get(name) == value for name, value in expected.items()), "bench problem mismatch"
@@ -302,6 +342,30 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
+def capture_slot(argv, env, directory, evidence):
+    """Keep exact stdout only for a private fixed-pair audit, never in a public record."""
+    path = directory / f"{evidence['slot']}-{evidence['arm']}.log"
+    with path.open("xb") as stream:
+        try:
+            process = subprocess.run(
+                argv, env=env, timeout=10, stdout=stream, stderr=subprocess.PIPE
+            )
+            evidence["code"] = process.returncode
+        finally:
+            stream.flush()
+            os.fsync(stream.fileno())
+            raw = path.read_bytes()
+            evidence["sha256"] = sha256(raw)
+    require(process.returncode == 0, "bench call failed")
+    require(
+        not re.search(
+            rb"\b(error|failed|exception|abort|unsupported|invalid)\b", process.stderr, re.I
+        ),
+        "bench stderr failure",
+    )
+    return raw.decode("utf-8")
+
+
 class BenchVerifier:
     def __init__(
         self,
@@ -310,6 +374,7 @@ class BenchVerifier:
         executable="hipblaslt-bench",
         *,
         arch=None,
+        source=None,
         context_sha256=None,
         checkpoint_dir=None,
         hold_file=None,
@@ -322,6 +387,7 @@ class BenchVerifier:
         self.cases = manifest["cases"]
         require(isinstance(self.cases, dict), "invalid bench cases")
         self.arch = arch
+        self.source = source
         self.context_sha256 = context_sha256
         self.manifest_sha256 = sha256(encode(manifest))
         self.floor = noise_floor_pct
@@ -339,7 +405,7 @@ class BenchVerifier:
             fields(case, "key")
             fields(case["key"], "gcnArchName")
             arch = self.arch or str(case["key"]["gcnArchName"]).partition(":")[0]
-            check_case(case, arch, edit)
+            check_case(case, arch, edit, self.source)
         return case
 
     def verify(self, edit):
@@ -374,13 +440,17 @@ class BenchVerifier:
         stage_digests=None,
         lane=None,
         environment=None,
+        log_dir=None,
     ):
         """Run a fixed pair, optionally checking every symbol against untimed launch witnesses."""
         require(
             len(commands) == 2 and valid_uid(record["solution_uid"]), "invalid paired benchmark"
         )
         require(kernel_name or stage_digests, "missing launch identity")
+        if not os.access(self.executable, os.X_OK):
+            raise FileNotFoundError("missing bench executable")
         if stage_digests is not None:
+            require(self.checkpoint_dir is not None, "frozen pairs require a checkpoint directory")
             require(type(lane) is int and lane >= 0, "missing witness lane")
             fields(stage_digests, "S T")
             for arm in "ST":
@@ -404,32 +474,52 @@ class BenchVerifier:
             kernel_name=kernel_name,
             solution_name=solution_name,
             stages=stage_digests,
+            retain_stdout=log_dir is not None,
         )
         env = {
             name: value
             for name, value in (os.environ if environment is None else environment).items()
             if not name.startswith("HIPBLASLT_TUNING_")
         }
-        with checkpoint(self.checkpoint_dir, record["edit_id"], binding) as (state, save):
+        whole_pair = stage_digests is not None
+        with checkpoint(self.checkpoint_dir, record["edit_id"], binding, whole_pair=whole_pair) as (
+            state,
+            save,
+        ):
             samples = state["samples"]
+            if log_dir is not None:
+                require(whole_pair, "private audit logs require a launch witness")
+                log_dir.mkdir(parents=True, exist_ok=True)
+                record["slots"] = state.setdefault("slots", [])
             for slot in range(len(samples), 2 * REPEATS):
                 if state["failure"]:
                     break
-                if self.hold_file is not None and self.hold_file.exists():
+                if (
+                    (not whole_pair or slot == 0)
+                    and self.hold_file is not None
+                    and self.hold_file.exists()
+                ):
                     raise Paused("benchmark on hold")
                 command = commands[slot % 2]
-                state["pending"] = slot
+                argv = [self.executable, *command[1:]]
+                if log_dir is not None:
+                    evidence = dict(slot=slot, arm="ST"[slot % 2], code=None, sha256=None, us=None)
+                    record["slots"].append(evidence)
+                state.update(pending=slot, attempted=slot + 1)
                 save()
                 try:
-                    output = subprocess.run(
-                        [self.executable, *command[1:]],
-                        env=env,
-                        check=True,
-                        timeout=10,
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.STDOUT,
-                        text=True,
-                    ).stdout
+                    if log_dir is not None:
+                        output = capture_slot(argv, env, log_dir, evidence)
+                    else:
+                        output = subprocess.run(
+                            argv,
+                            env=env,
+                            check=True,
+                            timeout=10,
+                            stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT,
+                            text=True,
+                        ).stdout
                     samples.append(
                         parse_timing(
                             output,
@@ -442,6 +532,8 @@ class BenchVerifier:
                             ),
                         )
                     )
+                    if log_dir is not None:
+                        evidence["us"] = samples[-1]
                 except (
                     OSError,
                     subprocess.SubprocessError,
@@ -454,10 +546,9 @@ class BenchVerifier:
                     )
                 state["pending"] = None
                 save()
-            attempted = len(samples) + int(bool(state["failure"]))
-            record = dict(record, argv=(commands * REPEATS)[:attempted])
+            record = dict(record, argv=(commands * REPEATS)[: state["attempted"]])
             if state["failure"]:
-                return dict(record, detail=state["failure"])
+                return dict(record, detail=state["failure"], completed_us=samples)
             return measure(
                 record,
                 [dict(S=base, T=edited) for base, edited in zip(samples[::2], samples[1::2])],

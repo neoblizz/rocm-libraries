@@ -7,6 +7,7 @@
 #include "tensile_type_map.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstring>
 #include <fstream>
@@ -79,28 +80,50 @@ namespace TensileLite
         const auto text = [](const std::string& value) {
             return !value.empty() && value.find_first_of(",\r\n") == std::string::npos;
         };
-        return (gsu != 0) != (wgm != 0) && gsu <= 255 && wgm >= 0 && wgm <= 255
+        return solutionUid && (gsu != 0) != (wgm != 0) && gsu <= 255 && wgm >= 0 && wgm <= 255
                && hex(verifySha256, 64) && hex(gitSha, 40) && text(gpuSku) && text(vbios)
                && text(rocmVersion) && pciDevice.rfind("0x", 0) == 0 && hex(pciDevice.substr(2), 4)
                && pciRevision.rfind("0x", 0) == 0 && hex(pciRevision.substr(2), 2)
                && std::isfinite(powerCapW) && powerCapW > 0 && bitwiseOk.value_or(true)
                && std::isfinite(baselineUs) && baselineUs > 0 && std::isfinite(editedUs)
-               && editedUs > 0 && noiseFloorPct >= 0 && noiseFloorPct < 100
+               && editedUs > 0 && noiseFloorPct > 0 && noiseFloorPct < 100
+               && std::isfinite(dispersionLog) && dispersionLog >= 0 && editedUs / baselineUs > 0
+               && -std::log(editedUs / baselineUs) > dispersionLog
                && 100 * (baselineUs - editedUs) > noiseFloorPct * baselineUs;
+    }
+
+    bool ValidatedOverlay::set(const ProblemOverride& key,
+                               const TunedEntry&      entry,
+                               uint64_t               resolvedUid,
+                               size_t                 requiredWorkspace,
+                               size_t                 workspaceLimit)
+    {
+        reset();
+        if(!entry.overlay || entry.schemaVersion == TuningSchemaVersion::Legacy || !entry.kernelName
+           || entry.kernelName->empty() || entry.solutionIndex < 0 || !entry.overlay->valid()
+           || entry.overlay->solutionUid != resolvedUid || requiredWorkspace > workspaceLimit)
+            return false;
+        m_binding = std::make_shared<Binding>(Binding{key, entry, requiredWorkspace});
+        return true;
     }
 
     const TuningOverlay* ValidatedOverlay::forLaunch(const ProblemOverride& current,
                                                      int32_t                index,
                                                      const std::string&     kernel,
+                                                     uint64_t               algoUid,
+                                                     uint64_t               resolvedUid,
                                                      bool                   supportsGsu,
                                                      bool                   supportsWgm,
                                                      size_t                 workspace) const
     {
+        if(!m_binding)
+            return nullptr;
+        const auto& entry = m_binding->entry;
         const auto* edit = entry.overlay.get();
-        if(!edit || entry.schemaVersion == TuningSchemaVersion::Legacy || !entry.kernelName
-           || kernel.empty() || *entry.kernelName != kernel || entry.solutionIndex != index
-           || key.key_tuple() != current.key_tuple() || requiredWorkspace > workspace
-           || (edit->gsu && !supportsGsu) || (edit->wgm && !supportsWgm) || !edit->valid())
+        if(algoUid != edit->solutionUid || resolvedUid != algoUid || *entry.kernelName != kernel
+           || entry.solutionIndex != index || m_binding->key.key_tuple() != current.key_tuple()
+           || m_binding->requiredWorkspace > workspace || (edit->gsu && !supportsGsu)
+           || (edit->wgm && !supportsWgm))
             return nullptr;
         return edit;
     }
@@ -292,11 +315,38 @@ namespace TensileLite
                    && *value <= std::numeric_limits<int32_t>::max();
         }
 
+        std::string overlayChecksum(const std::map<std::string, std::string>& row)
+        {
+            uint64_t   checksum = 0xcbf29ce484222325ULL;
+            const auto feed     = [&](const std::string& cell) {
+                for(unsigned char byte : cell)
+                    checksum = (checksum ^ byte) * 0x100000001b3ULL;
+                checksum *= 0x100000001b3ULL;
+            };
+            for(const auto& [name, value] : row)
+                if(name != "overlay_checksum")
+                {
+                    feed(name);
+                    feed(value);
+                }
+            std::ostringstream text;
+            text.imbue(std::locale::classic());
+            text << std::hex << std::setfill('0') << std::setw(16) << checksum;
+            return text.str();
+        }
+
+        bool sameOverlayBuild(const std::string& gitSha, const std::string& stamp)
+        {
+            return stamp.size() >= 7 && gitSha.compare(0, stamp.size(), stamp) == 0;
+        }
+
         std::shared_ptr<const TuningOverlay>
             parseOverlay(const std::map<std::string, std::string>& row)
         {
             if(exactNum(row, "overlay_schema") != TuningOverlay::schema
-               || str(row, "verifier") != "bench")
+               || str(row, "verifier") != "bench"
+               || str(row, "overlay_checksum") != overlayChecksum(row)
+               || !sameOverlayBuild(str(row, "git_sha"), str(row, "git_version")))
                 return {};
 
             const auto setting = [&](const char* name) {
@@ -314,12 +364,18 @@ namespace TensileLite
                 return input >> value && input.eof() ? value : -1.0;
             };
             auto edit           = std::make_shared<TuningOverlay>();
+            const auto uid            = str(row, "solution_uid");
+            const auto parsed
+                = std::from_chars(uid.data(), uid.data() + uid.size(), edit->solutionUid);
+            if(parsed.ec != std::errc{} || parsed.ptr != uid.data() + uid.size())
+                return {};
             edit->gsu           = static_cast<uint16_t>(gsu);
             edit->wgm           = static_cast<int16_t>(wgm);
             edit->verifySha256  = str(row, "verify_sha256");
             edit->baselineUs    = number("s_median_us");
             edit->editedUs      = number("t_median_us");
             edit->noiseFloorPct = number("noise_floor_pct");
+            edit->dispersionLog = number("dispersion_log");
             if(str(row, "bitwise_ok") == "1")
                 edit->bitwiseOk = true;
             else if(str(row, "bitwise_ok") != "null")
@@ -331,7 +387,7 @@ namespace TensileLite
             edit->powerCapW   = number("power_cap_w");
             edit->vbios       = str(row, "vbios");
             edit->rocmVersion = str(row, "rocm_version");
-            return edit->valid() ? edit : nullptr;
+            return edit->valid() && number("us") == edit->editedUs ? edit : nullptr;
         }
 
         bool isTransposeCell(const std::string& value)
@@ -716,7 +772,9 @@ namespace TensileLite
         column("kernel_name", entry.kernelName.value_or(std::string{}));
         column("solution_name", entry.solutionName.value_or(std::string{}));
         column("required_workspace", entry.requiredWorkspaceBytes);
-        column("us", entry.winnerTimeUs);
+        if(edit)
+            values << std::setprecision(std::numeric_limits<double>::max_digits10);
+        column("us", edit ? edit->editedUs : entry.winnerTimeUs);
 
         column("complete", entry.complete ? 1 : 0);
         column("budget_ms", entry.budgetMs);
@@ -733,8 +791,8 @@ namespace TensileLite
 
         if(edit)
         {
-            values << std::setprecision(std::numeric_limits<double>::max_digits10);
             column("overlay_schema", TuningOverlay::schema);
+            column("solution_uid", edit->solutionUid);
             column("gsu", edit->gsu ? std::to_string(edit->gsu) : "");
             column("wgm", edit->wgm ? std::to_string(edit->wgm) : "");
             column("verify_sha256", edit->verifySha256);
@@ -742,6 +800,7 @@ namespace TensileLite
             column("s_median_us", edit->baselineUs);
             column("t_median_us", edit->editedUs);
             column("noise_floor_pct", edit->noiseFloorPct);
+            column("dispersion_log", edit->dispersionLog);
             column("bitwise_ok", edit->bitwiseOk ? "1" : "null");
             column("git_sha", edit->gitSha);
             column("gpu_sku", edit->gpuSku);
@@ -750,6 +809,8 @@ namespace TensileLite
             column("power_cap_w", edit->powerCapW);
             column("vbios", edit->vbios);
             column("rocm_version", edit->rocmVersion);
+            column("overlay_checksum",
+                   overlayChecksum(zipRow(splitCsv(names.str()), splitCsv(values.str()))));
         }
 
         return "    " + names.str() + "\n" + values.str() + "\n";
@@ -857,7 +918,8 @@ namespace TensileLite
             if(names.size() != values.size())
                 continue;
 
-            auto parsed = problemFromEntries(zipRow(names, values), readOverlays);
+            const auto row    = zipRow(names, values);
+            auto       parsed = problemFromEntries(row, readOverlays && row.size() == names.size());
             if(!parsed)
                 continue;
 
@@ -865,6 +927,9 @@ namespace TensileLite
 
             if(entry.buildStamp.empty())
                 entry.buildStamp = fileBuildStamp;
+
+            if(entry.overlay && !sameOverlayBuild(entry.overlay->gitSha, currentBuildStamp))
+                entry.overlay.reset();
 
             // A row that records a name is checked at replay, where its index is
             // resolved in the running library and the name must still match. A

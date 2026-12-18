@@ -47,20 +47,28 @@ indicates an evaluation failure. `detail` describes refusals and model limits.
 
 Use a resolved `stream_k = 0` config. Change **only**
 `config_t::tensile().global_split_u` or `config_t::workgroup_mapping`.
-`origami-analytical` (default) reports unmodified estimation cycles converted
-at `hardware.compute_clock_ghz`. On gfx942 it derives its own grid and
-mapping, so a zero delta for these edits is a model limitation, not evidence
-of equal GPU times. `formocast` uses the existing simulation pass-through
-and returns microseconds directly. Neither result certifies a win.
+`origami-analytical` (native default) converts estimation cycles at
+`hardware.compute_clock_ghz`. It returns **unsupported**, not a zero delta,
+for explicit grid GSU edits and for WGM edits except on fixed-mapping
+gfx1250 TensileLite configs. Its estimator does not read these overrides on
+gfx942, gfx950 or gfx1201. The phase-12 P1 evidence in
+`polymorphic-tensile/phase13/CONTRACT.md` is for a different forecaster;
+stock accuracy here is not applicable. `formocast` uses the existing
+simulation pass-through and returns microseconds directly. Neither result
+certifies a win.
 
 `origami::edit_delta::backends()` returns the read-only registry. Each entry
 has a kind, CPU milliseconds per **pair**, an accuracy reference and a
-single-endpoint evaluator returning microseconds. Copy the registry to add
+single-endpoint evaluator returning microseconds. An optional
+`unsupported_reason` callback returns a reason or `nullptr` for the pair.
+Copy the registry to add
 a local evaluator and pass the copy as the last argument to `score`. The
-latencies are frozen CPU reference medians, not run-time measurements or
+`eval_ms_median` values are frozen CPU fixture medians per supported pair,
+not run-time measurements or
 GPU predictions. To measure locally, run `origami-tests '[edit_delta][latency]'`
-in a Release test build (101 calls after warm-up, gfx942 BF16 2048×512×1024,
-128×128×32 tile, GSU 4 to 1).
+in a Release test build (101 calls after warm-up, BF16 2048×512×1024,
+128×128×32 tile; gfx1250 WGM 4 to 1 for estimation, gfx942 GSU 4 to 1 for
+simulation). JSON parsing and interpreter startup are not included.
 
 #### JSON adapter
 
@@ -81,28 +89,65 @@ The CLI implies `ORIGAMI_ENABLE_EDIT_DELTA`. It reads `optgraph.edits/1`
 and writes `optgraph.scores/1`. Use `--input FILE` / `--output FILE` instead
 of redirection, or `--backend formocast` / `--backend origami-analytical`
 to request one model instead of both. It reports backend metadata even for
-an empty edit list, after checking its source. Duplicate JSON keys are
+an empty edit list, after checking its source. Duplicate JSON keys,
+nonfinite numbers and `ANALYTICAL_GEMM_*` environment overrides are
 invalid. Output rows follow input order, then backend name.
+
+The top-level `provenance` object binds every row to `input_sha256` (the
+exact edit document bytes), the checked logic digest, the supplied TensileLite
+revision and the requested backends. `origami_source_hash` is the native
+latency-model source stamp, also computed in CLI builds without OLC.
+`scorer_source_hash` separately covers the edit API, adapter and binding.
+`hardware` records the offline profile, including CU count, clock in GHz
+and byte capacities, and the simulator's own constants under `formocast`.
+No local paths, execution timestamps or device discovery enter these fields.
 
 The edit document is not a kernel recipe. `source.logic_file` must point
 inside `--repo-root` (default: current directory) to the hash-matched
-TensileLite YAML. Edit IDs are SHA-256 of the sorted, two-space-indented
-UTF-8 edit without `id`, including the final LF. The adapter resolves
+TensileLite YAML. Edit IDs use SHA-256 of sorted, two-space-indented UTF-8
+JSON including the final LF. With no `source.edit_id_scheme`, hash the edit
+without `id`. With `logic-row-v1`, hash only `logic_sha256` from the source
+and `exact_index`, `solution_index`, `param`, `from`, `to` from the edit as
+one object. Other markers are invalid. The logical ID survives evidence
+changes; it does **not** replace `provenance.input_sha256`, which binds the
+complete request. Never reuse a score solely by logical ID.
+
+The adapter resolves
 `ExactLogic` by **position in `Solutions`**, not by potentially duplicated
 `SolutionIndex` labels. It checks the shape, names, original value and,
 when supplied, `solution_id` and `exact_index`. Some older files omit
 `KernelNameMin`; these require a matching stored solution UID, solution
 name and exact row. The scorer reports this in `detail` rather than
-claiming to verify a generated kernel name. It supports dictionary-format
-dense grid logic and offline gfx942, gfx950 and gfx1201 profiles. Mixed
+claiming to verify a generated kernel name. It reads dictionary or list
+logic for dense grid GEMMs, using only stored launch fields and file
+defaults. Sparse, grouped and fused all-to-all problems are unsupported.
+Offline profiles cover gfx942, gfx950 and gfx1201. Mixed
 FP8/BF8 types are split into operand types before scoring. Unknown
 occupancy uses the host's floor of one. For YAML without assembly-derived
 loop clocks, the simulator input uses `gemm::compute_mt_compute_latency`;
-`detail` records this approximation. Unresolved automatic GSU or WGM and
+`detail` records both approximations when used. Unresolved automatic GSU or WGM and
 logic for a different CU count are unsupported.
 For non-`ok` rows the three numeric fields are `null`, never a predicted tie.
 Exit 2 denotes invalid input or source, 5 a schema mismatch. No score or
 status authorizes applying an edit.
+
+For an exact key with `GlobalSplitU: -1`, TensileLite's planner owns the
+runtime split (`ContractionSolution::calculateAutoGSU`). The adapter checks
+consistency, **not** the calculation. It accepts `derived_changes.AutoGSU`
+only on a `GlobalSplitU` edit, as `[-1, from]` with a positive integer
+`from`. The accompanying `WorkspaceCheck` must change only its split
+multiplier (`from` → `to`). Each backend receives a private copy of the
+incumbent with `GlobalSplitU = from`, never the sentinel. Missing or
+inconsistent evidence is `unsupported`. Stock estimation still abstains;
+Formocast estimates are unvalidated.
+
+Formocast prices split reductions only for `MultipleBuffer` and
+`MultipleBufferSingleKernel`. A split above one with another or null
+`_GlobalAccumulation` is unsupported. Never infer a reduction algorithm.
+For explicit splits, the adapter accepts an empty `derived_changes` or a
+`WorkspaceCheck` whose only change is the split multiplier. Other derived
+changes, including changing the accumulation method, require a different
+launch descriptor and are refused rather than ignored.
 
 The scorer bounds descriptors before entering either model. It accepts
 positive byte-addressable operands, known matrix instructions, unit clusters,

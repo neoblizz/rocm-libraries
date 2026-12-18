@@ -101,3 +101,768 @@ per-field report changes and win-only delivery (`tests/test_bench.py`,
 synthetic CSV using the corrected compute-input, auxiliary and scalar formats.
 Reviewer R186 relayed a positive format-only check on all 1,840 archived slots
 with the prior parser. That is not an accuracy result or a freeze approval.
+
+## E1c operator handoff (S59, CPU reproduction)
+
+**Scope.** Steering alone freezes, runs and independently scores E1c. This is
+an exposed sign-reproduction check, not a holdout, a win claim or approval to
+deploy. No GPU work by Track C. Use the *same committed files* for build,
+preflight and execution. `sessions/codex-p13-cli/e1c.py` is the thin protocol
+CLI around the product `optgraph.bench.BenchVerifier.run_pair`; it does not
+implement a second timing parser, statistic or delivery path. It cannot emit a
+cache. Its fixed-pair profile of `optgraph.bench/1` uses a frozen launch witness
+instead of estimating a full delivery key from a shape.
+
+**Offline (no network).** From the repository root, select the actual frozen
+40-digit commit as `VERIFIER` and an empty private directory as `WORK`. The
+only inputs from `pt/codex-sweep12p` are at `ba0e25cf448`.
+
+```sh
+export PYTHONPATH="$PWD/projects/hipblaslt/utilities"
+driver=polymorphic-tensile/sessions/codex-p13-cli/e1c.py
+src=ba0e25cf448:polymorphic-tensile/graph/codex-sweep12p
+git show "$src/e1b-freeze.json" > "$WORK/e1b-freeze.json"
+git show "$src/e1-sample.json" > "$WORK/e1-sample.json"
+python3 -B "$driver" build --verifier-sha "$VERIFIER" --freeze "$WORK/e1b-freeze.json" \
+  --sample "$WORK/e1-sample.json" --output "$WORK/bench.json"
+python3 -B "$driver" verify --dry-run --freeze "$WORK/e1b-freeze.json" \
+  --bench-input "$WORK/bench.json" > "$WORK/argv.jsonl"
+```
+
+`e1c.py:build,commands,load_roster` pin the freeze, reconstruct both commands
+with `optgraph/bench.py:bench_argv`, check exact equality, bind each ordinal to
+its lane modulo eight and include all ten argv. The pinned sample supplies only
+the case, UID, wire, release and image identities absent from E1b's row. The
+label source is recorded by digest only. No labels, strata, PCI addresses or
+local paths in `bench.json`. Do **not** stage the sample on the measurement
+node. Order is `order[]`, not sorted dictionary order. Each dry-run line is one
+JSON argv array. VBIOS and the actual library-manifest digest remain null offline;
+execution requires a separate, pinned preflight to supply both.
+
+**Untimed preflight on the reserved installation (steering).** Stage `driver`,
+the `optgraph` package, `bench.json` and the pinned E1b freeze. Set `PYTHONPATH`,
+`driver` and `WORK` to the staged locations. Run in an empty private output
+directory with no preloads. `--data-root` defaults to the established pool data
+tree. Keep raw metadata outside git.
+
+```sh
+pool="$HOME/pt-pool/ptpool.sh"
+"$pool" meta > "$WORK/before.json"
+"$pool" nogpu python3 -B "$driver" preflight --freeze "$WORK/e1b-freeze.json" \
+  --bench-input "$WORK/bench.json" --meta "$WORK/before.json" --output "$WORK/preflight.json"
+```
+
+`e1c.py:preflight,inventory,linked,environment` check the frozen three binaries,
+actual loader resolution of both library targets, every E1b witness image and
+helper, PCI IDs, ROCm, SKU and cap. The inventory hashes every file-backed
+startup mapping reported by the loader (`ldd`, excluding the non-file vDSO) and
+all `.co`, `.hsaco`, `.so*`, `.dat` and YAML files in the 22 release directories.
+This is an untimed loader and on-disk inventory, **not** observation of later
+runtime `dlopen` activity. E1b did not pin unrelated system dependencies;
+the first inventory pins them for E1c. Record the printed preflight SHA-256
+and bench input digest in the external freeze, along with the verifier commit.
+Pool paths and environment match `tools/sweep12p/e1_pool.py:EXPECTED,environment,links`
+and `tools/eval12/pool.py:BINARIES` at `ba0e25cf448`. The device checks follow
+`tools/sweep12p/e1_time.py:inputs` and `orchestration/ptpool.sh:probe`.
+
+**After authorization and all external pool and publication gates only.** For
+each physical `LANE` from 0 to 7, with the same frozen `PREFLIGHT_SHA` and
+persistent `CHECKPOINT` directory across invocations:
+
+```sh
+"$pool" run "$LANE" python3 -B "$driver" verify --lane "$LANE/8" \
+  --freeze "$WORK/e1b-freeze.json" --bench-input "$WORK/bench.json" \
+  --meta "$WORK/before.json" --preflight "$WORK/preflight.json" \
+  --preflight-sha256 "$PREFLIGHT_SHA" --hold-file "$HOME/pt-locks/pool/HOLD" \
+  --checkpoint-dir "$CHECKPOINT"
+```
+
+`e1c.py:run_lane,record_row` check the inherited lock and recheck the inventory.
+`records/000.json` through `records/271.json` are atomic `optgraph.verify/1`
+row journals. A pending row is saved before the first slot. A resumed pending
+row is a refusal even if interrupted between slots. Completed and refused rows
+are never launched again. Never delete, replace or shard a checkpoint tree on
+resume. `slots/` holds each attempted slot count and observed timings. HOLD
+stops **between rows** (exit 75); exit 4 means at least one terminal refusal,
+2 or 5 means input or consistency failure. Use the saved five `pairs_us` for
+each successful row, not the decision. A zero sign or any refusal disagrees.
+No retries, replacement, sign gate or runtime edits outside the frozen roster.
+
+**11:53 amendment (R197/R199).** Only the fixed-pair driver requests exact
+private stdout capture. `projects/hipblaslt/utilities/optgraph/bench.py:capture_slot`
+opens `slots/000/0-S.log`, `slots/000/1-T.log`, …, `slots/271/9-T.log` exclusively,
+without text conversion or merging stderr. `records/NNN.json` contains `slots[]`
+in order, with `slot`, `arm`, `code` (process exit), `sha256` (those exact
+bytes) and `us` (parsed sample). Unknown exits or missing samples are null and
+cannot pass. The separate `slots/<edit_id>.json` binds the ten samples and
+evidence, and `receipt_sha256` hashes that file. `e1c.py:check_logs,record_row`
+check the logs on resume, refusing changed bytes. A successful independent
+parse cannot override a pending or refused verifier result. Keep raw outputs
+private, outside git. `test_e1c.py:test_outer_journal_no_retry_or_midrow_hold`
+checks exact CRLF preservation, a nonzero exit, simulated interruption and a
+changed log that must not be overwritten. 55 CPU tests passed with the amendment.
+
+**11:55 amendment (C-S1/S3/S7).** In `L/tensile_host.cpp:getSolutionNameFromData`,
+the runtime adds a custom-tuning suffix for each nonzero setting different
+from natural. `optgraph/bench.py:solution_identity` now **requires** the exact
+suffix for every changed GSU or WGM, even if the symbol is unchanged. The
+test is `tests/test_bench.py:test_complete_listing_normalizes_suffix_but_not_a_different_symbol`.
+`e1c.py:environment,launch_environment,record_row` set the E1b paths and one
+OMP thread, reject preloads and audit interposers, and journal these settings
+with portable root placeholders. No HOLD is passed into the row; a test creates
+HOLD during S and observes all ten calls before the next boundary. Missing or
+changed executables are checked before the pending row. Ordinary product
+verification can still pause between slots; this is not the frozen protocol.
+
+**CPU evidence.** `sessions/codex-p13-cli/test_e1c.py` checks exact equality of
+all 2,720 argv arrays against `e1b-freeze.json`, eight 34-row lanes, synthetic
+startup mappings and file drift, HOLD and interruptions before and during a
+pair. `projects/hipblaslt/utilities/optgraph/contracts.py:validate_scores` also
+checks endpoint deltas and complete edit coverage per active backend (R192;
+formula `shared/origami/edit_delta/edit_delta.cpp:150`). 54 tests passed, including
+the product suite. Live preflight and measurement remain steering's work.
+
+## R189: protect the delivered setting
+
+**Verified defect and fix.** Before the checksum, a valid-looking GSU could
+replace the verified GSU without changing the proof digest. A verifier digest
+alone is not a consistency check on a CSV projection. `L/TuningCacheStore.cpp:overlayChecksum,parseOverlay,formatTuningRow,loadTuningRows`
+and `projects/hipblaslt/utilities/optgraph/overlay.py:row_checksum,cache_bytes`
+now bind **all** normalized columns via a sorted FNV-1a-64 checksum, including
+the key, index, names, one override, workspace, medians, provenance and proof
+digest. This is a corruption check in the spirit of `L/local_kernel_store.cpp:lineChecksum`,
+not authentication. An absent, malformed or inconsistent checksum drops the
+edit. `us` must also equal the edited median. `L/UserDrivenTuningParser.cpp:currentBuildStamp`
+uses the git tag from `projects/hipblaslt/CMakeLists.txt:rocm_get_git_commit_tag`.
+Require both build stamps to match a prefix of the library SHA of at least
+seven digits. Device matching uses the current full architecture and CU count
+in `L/include/TuningCacheStore.hpp:ProblemOverride::key_tuple`, not a claim of
+checking live VBIOS or package power from the application process.
+
+**CPU evidence.** `projects/hipblaslt/utilities/optgraph/tests/overlay_test.cpp:testStore,testCliRow`
+passed the stale-GSU-13 reproduction, independent column changes, different or
+absent build stamps, round trips and Python handoff. `tests/test_bench.py:test_cli_bench_and_cache`
+also refuses mutated rows before writing. No dispatch enabled in this checkpoint.
+
+## First M1 integration replay and scoring corrections
+
+**Verified on CPU.** The integrated planner and scorer at `c5ebfcae325` gave
+four candidates on `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml`.
+Stock analytical showed four zeros; Formocast responded. These are model
+outputs, **not** timings. Under `projects/hipblaslt/utilities/optgraph/`,
+`ranking.py:rank` selects no kernel, does not gate or sort by the score, and
+labels expected values by backend and as unvalidated. Analytical zeros are
+not expected values. An unsupported backend leaves the structural queue intact.
+`__main__.py:plan_edits,verify` maps planner exits and exceptions to input
+error 2 and binds an installed manifest to the entire canonical plan including
+optional inputs. Equivalence is reported, never used to share work. The new
+`tests/real_logic.py` ran the real producers with two hash seeds (13 and 37):
+byte-identical JSON, three previews, no delivery. Both bad-input cases also
+passed. The test command is in `README.md` under CPU tests.
+
+## Product delivery guards (after the E1c pin)
+
+**Policy, not a measured accuracy claim.** E1c uses the pinned verifier
+`a205a691ac77e394029e62d8a9ee1f0b69e5e0e5` and the sign of the raw log ratio.
+For deployment `projects/hipblaslt/utilities/optgraph/__main__.py:verify`
+requires a strictly positive floor. `verify.py:measure` additionally requires
+the absolute log change to clear the root sum of squared sample SDs of log
+latency. This rejects a median gain with unstable samples, not a formal
+confidence test. `overlay.py:checked_win,overlay_rows` recompute this before
+emission and bind the policy to the verification. `L/TuningCacheStore.cpp:TuningOverlay::valid`
+checks both margins on load. `tests/test_bench.py:test_only_measured_winners_ship`
+rejects S=10 and T=[9.8,30,2,9.8,9.8] on CPU; `tests/overlay_test.cpp:testStore`
+rejects zero floors and excessive dispersion. These are synthetic tests.
+
+**Multi-lane delivery.** In `projects/hipblaslt/utilities/optgraph/`,
+`__main__.py:execute,verify` do not deploy partial workers. `overlay.py:merge_reports,verified_wins,overlay_rows`
+requires every lane once with matching scored context, replays each proof,
+and applies one global full-key exclusion in queue order. No combined GSU+WGM
+edit is inferred. `overlay.py:write_overlay` uses a flushed sibling temporary
+file and an exclusive hard link to publish a complete file without replacing
+an existing cache. `tests/test_bench.py:test_complete_lane_delivery_and_replay,test_atomic_cache_failure_leaves_no_destination`
+exercise two synthetic winning edits to one key on different lanes, an empty
+lane, reversed order and merged replay, missing/repeated lanes, changed inputs
+and a failed flush. The structural queue's first win survived, not the faster
+of two independently measured edits. No device measurement is implied.
+
+## C++ delivery boundary
+
+**Source facts.** `L/rocblaslt_auxiliary.cpp:rocblaslt_algo_get_heuristic_cpp,problem_override_from_file_cpp`
+clear the instance's previous approval and pass only a naturally supported
+matched incumbent to `L/tensile_host.cpp:setGemmTuningOverlay`. That setter
+checks `getSolutionUidFromAlgoIndex` against the delivered unsigned 64-bit
+UID (`projects/hipblaslt/utilities/optgraph/bench.py:uid_number` inverts
+`projects/hipblaslt/clients/common/include/argument_model.hpp:format_solution_uid`).
+It checks host float alpha=1, beta=0 and C=D directly. In particular
+`projects/hipblaslt/tensilelite/include/Tensile/ScalarValueTypes.hpp:ScalarValue`
+has no distinct Zero member. `L/tensile_host.cpp:isSolutionSupported` on a
+private probe checks requested `RocTuningV2` and workspace; report the larger
+of the two requirements. See `projects/hipblaslt/library/src/amd_detail/hipblaslt-ext.cpp:GemmInstance::initialize`
+for the null/explicit handoff and `projects/hipblaslt/library/include/hipblaslt/hipblaslt-ext.hpp:GemmTuning`
+for the public setters. No public ABI change.
+
+**Binding and costs.** `L/include/rocblaslt_algo_fields.hpp:setUid,uid,setSolution`
+carry the genuine resolved UID on the approved result. In contrast,
+`L/tensile_host.cpp:getSolutionsFromIndex` alone calls `setSolution` without
+a UID. `L/TuningCacheStore.cpp:ValidatedOverlay::set,forLaunch` bind one
+immutable record to the instance. `L/tensile_host.cpp:makeArgument` requires
+null explicit tuning and rechecks the key, profile, both UIDs, kernel, index,
+support and workspace. One extra support probe per accepted heuristic, one
+private problem copy for an edited solve, no shared solution changes or new
+code object. Using a copy matters: `projects/hipblaslt/tensilelite/include/Tensile/ContractionProblem.hpp:ContractionProblemParameters::resetInternalArgs`
+clears GSU, **not** WGM. `L/tensile_host.cpp:getSolutionNameFromData` therefore
+does not expose this temporary edit: do not use that string as launch proof.
+
+**CPU evidence only.** The three consumer objects compiled. The standalone
+`projects/hipblaslt/utilities/optgraph/tests/overlay_test.cpp:testStore,testCliRow`
+passed with a high-bit UID round trip, foreign or absent UID, supported and
+unsupported GSU/WGM, unset and reset, short workspace, key, profile and kernel
+mismatches and a synthetic CLI row. This is not an execution, numerical or
+performance verdict. A later GPU integration test must inspect packed arguments
+or launch stages on the heuristic path; E1c tests explicit indexed tuning only.
+
+## Producer binding (R219, R222)
+
+**Verified with synthetic CPU inputs.** The consumer follows
+`projects/hipblaslt/tensilelite/tensilelite/OptGraph/enumerate.py:_logical_id`
+at `e9f0d7c6602` and `shared/origami/edit_delta/score.py.in:scores` at
+`4440d551631` plus the logical marker. In `projects/hipblaslt/utilities/optgraph/`,
+`contracts.py:edit_id,validate_score_context` reject unknown schemes and
+require complete input binding for logical IDs, including requested backends.
+`__main__.py:score_edits,load_report` retain scorer provenance and reconstruct
+the full plan on replay. `tests/test_cli.py:test_logical_ids_and_score_binding`
+and `tests/test_bench.py:test_logical_id_cannot_reuse_proof_after_evidence_change`
+hold the logical ID fixed but invalidate stale scores, manifests, reports and
+receipts. `0862701f84d` still uses the legacy scheme; its actual integrated
+dry run passed. See the integrated replay below for the opt-in producer pair.
+
+## Echoed layout and epilogue (R225, product only)
+
+**Verified on CPU.** `projects/hipblaslt/utilities/optgraph/bench.py:parse_timing,dense_layout,default_bias`
+now check each echoed LD, stride, scale, bias presence and type, aux type,
+amax and swizzle against the indexed command. The echo columns are from
+`projects/hipblaslt/clients/common/include/testing_matmul.hpp:argument_param`;
+the bias and aux defaults follow `projects/hipblaslt/clients/common/src/hipblaslt_arguments.cpp:derive_unset_bias_type`
+and `projects/hipblaslt/clients/bench/src/client.cpp:1225`. The echoed
+physical strides for batch one are **not** the zero cache-key strides; see
+`polymorphic-tensile/tools/fixtures/fe3_cell11_gfx942.log:11` for a dense
+example. `tests/test_bench.py:test_wrong_echo_rejected_even_with_correct_identity_and_stages,test_transposed_dense_echo_without_bias`
+cover independent corruption in 18 fields on both arms and a positive
+transposed case. The real integration with `30d00df08cd` also checked B's
+scorer input hash, architecture and planner revision. This did not access
+the pool or change the frozen D37 verifier. Its preflight's loader inventory
+is newly pinned, not evidence of identity to an entire earlier loader set.
+
+## Integrated scorer and cache regressions
+
+**Verified on CPU after merging `2593c1b45b4`.** The actual planner and
+rebuilt scorer now both support the stable IDs. The four cases in
+`projects/hipblaslt/utilities/optgraph/tests/real_logic.py` passed: planner
+default and explicit `logic-row-v1` on the real gfx942 file, plus two bad
+inputs. Each valid case required byte-identical outputs across hash seeds and
+`emit --dry-run` replay, four candidates, three previews and zero deliveries.
+All 43 existing CPU tests in `projects/hipblaslt/clients/tests/src/tuning_store_test.cpp`
+passed against the same targeted tuning-store archive, using a private
+`de_DE.UTF-8` locale under the build directory for the comma-decimal test.
+
+**Additional CPU regression.** `projects/hipblaslt/utilities/optgraph/tests/test_bench.py:test_damaged_samples_cannot_turn_a_loss_into_a_win`
+initially failed on `b6f7ad3d42e`: changing the five stored T samples from
+11 to 9 with S=10 did not invalidate the product checkpoint. The input hash
+did not cover those samples. `checkpoint.py:save_checkpoint,checkpoint` now
+hash and verify the full saved state before resuming. Missing or mismatched
+checksums fail closed without executing any more slots. The synthetic test
+then passed. This is consistency checking, not adversarial authentication,
+and does not change D37's pinned code or results.
+
+## End-to-end handoff
+
+**CPU evidence, `470af8190b9`, including integration `ed8b45d3883`.** Ran
+`projects/hipblaslt/utilities/optgraph/README.md`'s staged plan, score,
+rank, verify and emit commands on the real gfx942 BBS file above and compared
+the saved dry-run verification, dry-run delivery and direct `run --logic`
+reports with `cmp`. All three matched within each mode. SHA-256:
+
+- Planner default (then legacy): `a7d45f256c2881ec585da2801859df549122daa8046291b6047b8303682f4848`.
+- Explicit `--edit-id-scheme logic-row-v1`: `3d9d64a64b9e3171f7838c404af8ee2af5f657cf523f60057fdb24d4effb6484`.
+
+These are per-revision hashes, not cross-revision golden files: the planner
+records its revision in `projects/hipblaslt/tensilelite/tensilelite/OptGraph/enumerate.py:_source`.
+With only `--backend origami-analytical`, the same file still queued the GSU
+2→1 removal and two WGM 8→1 changes, despite four unavailable forecasts. The
+1→2 addition stayed excluded. Mock previews are not verification or evidence
+of benefit. The combined planner, product and fixed-roster CPU suite passed
+134 tests; four real-input cases ran separately. Pre-commit passed across
+all 25 owned files. Review R232 also replayed both modes at integration
+`faac5aef2ff`; R231 and R233 accepted the subsequent parser and receipt fixes.
+
+**Supplemental native CPU checks.** With `-O1 -fsanitize=address,undefined`
+and no disabled sanitizer checks, the new standalone overlay test and the
+Python CSV handoff passed with both GCC and AMD Clang. All 43 existing
+`projects/hipblaslt/clients/tests/src/tuning_store_test.cpp` tests passed
+under GCC's sanitizers. The extra AMD Clang ASan build of that existing
+suite aborted before tests on an alignment/ODR diagnostic for `.str.3`
+at `tuning_store_test.cpp:32`. Rebuilding the unmodified store and test from
+`e08c461685e` under the same flags reproduced the same pre-test diagnostic.
+Cause not established; no suppressions used. Normal AMD Clang tests and all
+three targeted consumer object builds succeeded.
+
+## D37 outcome: indexed bench sign reproduction, not a deployment verdict
+
+**Reported measurement by steering, 2026-12-18.** At `f449f43dc71`, see
+`polymorphic-tensile/graph/claude-steer-12/e1c-result.json:6625` (`summary`)
+and `polymorphic-tensile/notes/claude-steer-12.md:2025` (S63). The frozen
+`a205a691ac77e394029e62d8a9ee1f0b69e5e0e5` verifier passed the preregistered
+check: **265/272** signs agreed, threshold 255; 130/136 gain signs and
+135/136 loss signs, no refusals. This is reproduction on exposed cases,
+not held-out forecast accuracy, a speedup estimate, or validation of the
+heuristic overlay. Track C did not run GPUs or access private live data.
+
+**Policy unchanged.** S63 reports bimodal timings for two sign flips. Raw
+sign is the D37 statistic, not authorization to ship. The product retains
+both the positive floor and the observed-dispersion gate in
+`projects/hipblaslt/utilities/optgraph/verify.py:measure`, rechecked by
+`projects/hipblaslt/utilities/optgraph/overlay.py:checked_win` and
+`L/TuningCacheStore.cpp:TuningOverlay::valid`. No rows were deployed here.
+
+**Independent check and correction.** Review R235–236 at
+`0a6a25bdc20:polymorphic-tensile/notes/codex-review-13.md:3469` reproduces
+the D37 verdict. Its retrospective product-gate calculation corrects the
+suggestion that both bimodal cases would be unresolved. With the 1% floor,
+case 25 is a loss and case 70 is unresolved. Of the seven disagreements,
+six are unresolved and one is a loss; none would be delivered. No threshold
+was changed and this retrospective comparison is not a deployment test.
+
+**Final integration.** After merging `04ea93860a3`, `846e54206e9` has
+identical product trees (`projects/hipblaslt` and `shared/origami`) to that
+integration commit. The coordinated planner default is now `logic-row-v1`
+(`polymorphic-tensile/phase13/CONTRACT.md`, 12:30 merge log). The combined
+CPU suite passed 136 tests, four real-input cases passed separately, and
+the native CLI row handoff and 43 existing tuning-store tests passed again.
+
+## E2: device application, not prediction accuracy (December 18, 2026)
+
+**CPU evidence, before any device access.** Copied the E1c host source
+archive tree to private storage. Under `ptpool.sh nogpu`, compared each
+file below to `git show e08c461685e:<path>` by SHA-256, required all six
+matches, applied just `git diff --binary e08c461685e 04ea93860a3 --
+projects/hipblaslt/library`, then repeated the check against the product.
+All paths below are relative to `projects/hipblaslt/library/src/amd_detail/rocblaslt/src`.
+
+| File | E1c source = base | After = product |
+|---|---|---|
+| `TuningCacheStore.cpp` | `1059c1b494f79eec3b0243de9acfaec924214b59f5ad6daaa453ab6154efd9ed` | `28ab07dd8fe3097f4272f35586ebb1393ffecc0302b8372a7447c403951b8b60` |
+| `UserDrivenTuningParser.cpp` | `cbeda2cc62c57d55d7d734e292c1866e910aaf164deaa98ed616609d3420316a` | `c637f259c897d41392f5c7e9eb30951e20ec6edadb5352827461833846ae1b8a` |
+| `include/TuningCacheStore.hpp` | `a59d47a5bacdfcc86212d2c277199cba14828d1ac6baf39bdaa9d950eda5805a` | `3738f60af0b09f863078b4f7f77da75029848ad8b218a866035f7f9494f07905` |
+| `include/UserDrivenTuningParser.hpp` | `3509840628744cb81728cf80e2fc432e2853420acd6c2d2878ea5ddb45c63050` | `5f5eb5f8c2876fa13bd9d4673e76b4018d9128bd81cfbd6cc772f936d8e90a0c` |
+| `rocblaslt_auxiliary.cpp` | `25beb43c369921c883766fb14aef59d31ec76a3e5a9e61144d665f989a83120c` | `de3ac822434d4bb80786d05596d632fbafb254183887403cb0f91a467800801e` |
+| `tensile_host.cpp` | `b32ced22cf2bf9b7ce9811e9280ca86b7c8849afb7eaab98864a91c8fda2ea3c` | `5e3d30df42e00439a4e035a8cc8de4e2c5c38f6deae8becd4fa8bea01da20d83` |
+
+Fresh Ninja Release configure with the E1c cache's compilers, gfx942,
+client on, generator off, private install prefix and private copy of the
+same ROCm CMake source. `cmake --build build --target hipblaslt
+hipblaslt-bench --parallel 32` passed. Private `evidence/configure.json`
+contains the complete argv, `CMakeCache.txt` SHA-256
+`f9a0dca6066ff917e01d482c9c062566fe5d0265343dd050365e19ac26576b78`.
+Set `PROJECT_VERSION_TWEAK:STRING=04ea93860a35e57605fb60f92697ee9f7d7e639f`
+and checked the generated `hipblaslt-version.h` for that full value.
+This is the patch identity, not a claim that the entire archive is a Git
+checkout. Both cache fields `git_sha` and `git_version` must carry it
+(`projects/hipblaslt/CMakeLists.txt:43`, `UserDrivenTuningParser.cpp:currentBuildStamp`,
+`TuningCacheStore.cpp:sameOverlayBuild`, `optgraph/overlay.py:overlay_rows`).
+No new assembly: test dispatch against E1c's original code objects, not
+assembly A/B. Harness database unset; pattern check skipped.
+
+**Steering amendment A1.** Before any E2 launch, restrict the exposed
+E1c winners to keys accepted by unmodified `04ea93860a3`'s
+`optgraph/bench.py:check_key`. It does not support FNUZ outputs. Use the
+public C++ `GemmInstance::initialize` overload without `GemmTuning`
+(`library/src/amd_detail/hipblaslt-ext.cpp:959`); the stock client passes
+a tuning object even at defaults (`clients/common/include/testing_matmul.hpp:6744`),
+which takes priority at `tensile_host.cpp:7865`. The C `hipblasLtMatmul`
+path lacks that approval: `rocblaslt_auxiliary.cpp:problem_override_from_file`
+does not call `setGemmTuningOverlay`, unlike `rocblaslt_algo_get_heuristic_cpp`.
+The selected cases need real launch geometry in addition to identity:
+both arms can have the same single symbol. Evidence anchor:
+`ba0e25cf448:polymorphic-tensile/graph/codex-sweep12p/e1b-freeze.json`,
+`rows[i].witness[arm].stages[].launch`. No device verdict yet.
+
+### A1 eligibility and auto-split specialization [CPU]
+
+`sessions/codex-p13-cli/e2_prepare.py:select,replay,full_key` rechecked
+272 E1c receipts and 2,720 raw listings against the pinned commands,
+device manifest, identities, ordinals, ordered symbol digests and sample
+values. `optgraph/verify.py:measure` at the positive 1% floor finds 113
+wins. Of those, `optgraph/bench.py:check_key` rejects 81 FNUZ outputs.
+The eight lanes admit 4, 5, 3, 3, 3, 6, 4, 4 wins. Maximizing
+`-ln(T/S) - max(-ln(.99), dispersion_log)` within each lane gives unique
+zero-based rows **256, 137, 218, 155, 124, 181, 214, 95**. Selection file
+SHA-256: `7bbfbb83d72d5ef9fd12130462701055fb48d899807687e9fbeab5df990b9c22`.
+
+**Limitation.** All eight exact rows use automatic GlobalSplitU (GSU),
+the number of independent partitions of the reduction dimension. The
+stock planner deliberately does not propose a GSU edit from `-1`
+(`tensilelite/OptGraph/enumerate.py:_candidates`). On the first restricted
+file the unmodified value yielded only a mapping edit. That is not E2's
+request. Do not deliver it or use a different incumbent.
+
+`e2_prepare.py:restrict,specialize` retains the source header, solution
+and exact size, rebasing only the exact reference to slot zero and
+specializing **one input field**: auto → 2. On these single-GEMM keys,
+`tiles = ceil(M/MT0) ceil(N/MT1)` and
+`max(1, min(304 // tiles, K // (3 DepthU)))` is 2. Require both frozen
+dispatches to confirm no later clamp changed it: S and T have global X
+`256 × tiles × {2,1}`, local X 256. See `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:calculateAutoGSU`
+and the E1b witnesses above. The shipped UID, installed index and both
+argv must round-trip. In particular the second lane's original YAML slot
+is 99, **not** its installed index 1140. The installed kernels, cache,
+product source and product outputs receive no such specialization.
+
+`e2_prepare.py:plan` invokes the actual CLI on each input. All eight
+rank a legal, runtime-expressible GSU 2 → 1 first. The planner rederives
+`WorkspaceCheck` from `[4,0,2]` to `[4,0,1]`. Stock analytical scoring
+abstains; the Origami Formocast adapter provides unvalidated costs.
+Never use them to choose or replace a row. Separate logic files and
+installed libraries require eight complete single-key plans, one per
+physical lane, not a splice of partial reports from different plans.
+
+### Stock coverage of the 113 E1c wins [CPU, not an E2 verdict]
+
+**0/113** can follow the stock plan and verify path for the *measured
+GSU edit*. This is a coverage count on exposed wins, not a prediction
+score. `e2_prepare.py:select` finds 81 unsupported FNUZ outputs (80
+removals, one addition). `sessions/codex-p13-cli/e2_coverage.py:examine`
+reran `tensilelite/OptGraph/enumerate.py:enumerate_edits` on the 32
+admitted exact rows from 15 GridBased files. Each input retains its
+original solution byte for byte (`e2_prepare.py:restrict(stock=True)`);
+the only reindexing is the reduced exact table's reference. All 31
+admitted removals and the one admitted addition have `GlobalSplitU: -1`.
+All 32 plans report `calculateAutoGSU` unresolved, with no GSU edit.
+Specifically row 21 is the TypeH UID `0uR2vzoQlxfR`, installed index
+1127, targeting 2. Including additions in ranking cannot create this
+missing request (`enumerate.py:_candidates`). Private `coverage.json`
+SHA-256 `9fdfde8b7c6a5bb75985bab165a5e1120bd08f19d67cea6d71f4dfb0c0ac91cc`.
+The eight A1 specialized inputs rechecked byte-identical after adding
+the stock branch. No specialized YAML goes into a device library.
+
+### Consumer [CPU link check only]
+
+`sessions/codex-p13-cli/e2_apply.cpp:run` uses the public C++
+`Gemm::setProblem`, one heuristic result and the no-tuning overload.
+After synchronization it reads the initialized names and UID. The
+solution suffix reports the original problem, not the transient edited
+copy (`tensile_host.cpp:getSolutionNameFromData,makeArgument`); it is
+not evidence of which split ran. The executable forwards the three HIP
+entry points unchanged and records successful loads, function lookups
+and submitted dimensions (`tensilelite/include/Tensile/hip/HipSolutionAdapter.hpp:ModuleApi`,
+`tensilelite/src/hip/HipSolutionAdapter.cpp:1452`). `LD_BIND_NOW=1
+LD_DEBUG=bindings` with `--link-only` under `ptpool.sh nogpu` confirmed
+all three bindings to this executable in **both** loader configurations.
+This proves neither dispatch nor overlay application. The harness database
+is unset; no assembly or library code changed in this step.
+
+### E2 preregistration A1 · December 18, 2026 · before any device use
+
+**Claim:** apply path on device; the overlay rows come from a planner
+input specialized auto → 2 (pinned by digest), because the stock planner
+never infers auto GSU (`tensilelite/OptGraph/enumerate.py:_candidates`).
+Not an evaluation of stock planning or fresh accuracy. No performance
+acceptance threshold on the consumer. **Pass iff at least 6/8 deliver and
+(a), (b), (c) hold for every delivery.** No replacement, retry, tuning
+search, kernel substitution, changed threshold or retroactive re-selection.
+All original, control and positive paths use **only** the installed E1c
+libraries for device code. The specialized YAMLs stay on the workstation.
+
+Everything below is pinned by `sessions/codex-p13-cli/e2-freeze.json`
+SHA-256 `a3a22754d1d02d1b20562c466b274798e00e8cf560124e0b7eb912d3340183d8`.
+The following filenames are relative to this session. `e2_freeze.py:freeze`
+binds the exact source bytes, loader sets, commands, per-key inputs, UID,
+index, image, stage symbol and dimensions. `build` includes both CMake
+cache hashes and the two identical 165-file ROCm CMake inventories.
+`libraries.artifacts` includes the patched bench, both DSOs and the single
+consumer linked to either host build. `libraries.e1c_manifest_sha256`
+binds all 108 original files in 22 families, 21 mapped ELF hashes and three
+original binaries (`e1c.py:inventory`). Each selected family is also
+listed explicitly. `git_sha` and `git_version` must both be the full
+`04ea93860a3` product SHA. The separate FNUZ admission work is **excluded**.
+
+| Lane | E1c index | Installed index | S global X | T global X | Predicted time Δ % |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 256 | 1017 | 47104 | 23552 | -3.1475 |
+| 1 | 137 | 1140 | 73728 | 36864 | -8.9596 |
+| 2 | 218 | 918 | 77824 | 38912 | -14.6145 |
+| 3 | 155 | 889 | 73728 | 36864 | -10.9603 |
+| 4 | 124 | 151 | 52224 | 26112 | -4.5551 |
+| 5 | 181 | 857 | 77824 | 38912 | -11.8836 |
+| 6 | 214 | 830 | 59392 | 29696 | -8.8995 |
+| 7 | 95 | 830 | 53248 | 26624 | -7.0917 |
+
+Predictions: `e2-freeze.json:graph,rows[].predicted_delta_pct`, unvalidated
+Origami Formocast time change, **not** a gate or a choice. The only edit
+is GSU 2 → 1 with the same UID. Source of the eight ranked plans:
+`1a093848b6d:e2_prepare.py:plan` with `--scorer` on the masked workstation;
+the original `04ea93860a3` product tree matches that commit. No specialized
+logic reaches either library. A single full ranked plan per installed key
+and lane, `--limit 1 --lane 0/1`; eight independent physical workers.
+
+**Protocol.** `e2_protocol.py:schedule` specifies every argument and the
+entire environment for every call with a portable home root. Its normalized
+bytes are pinned per lane (`calls_sha256`), as are all ten bench argvs,
+effective manifests, full keys and exact E1c journal digests. No preload
+or audit, one OMP thread, one visible GPU, one library search path per
+arm. The E1c incumbent data path is common to both hosts. In a new lane
+directory run `e2_capture.py verify --verifier bench` (the unchanged
+`optgraph.__main__` via `runpy`; a Python return observer copies completed
+subprocess text pipes and argv, not a replacement bench). S,T × 5, fresh
+processes, 4 warm/48 hot per call. The product's `verify.py:measure`
+requires both >1% gain and log margin beyond the measured dispersion.
+Then `python3 -B -m optgraph emit --report verify.json --overlay cache.csv`
+with report and JSON flags as scheduled. No hand-edited report or cache
+is a delivery. Record every loss, unresolved decision or error and reason;
+do not run the consumer on undelivered keys.
+
+**Checks.** `e2_run.py:run_lane,inspect_launch` and
+`e2_replay.py:verification,check_consumer,verdict` enforce these rules:
+
+1. (b) One synchronized public C++ run per process: original and patched
+   with neither setting must agree, including UID, names, workspace,
+   dispatch and validated output. Both must be S. The patched host with
+   `HIPBLASLT_TUNING_MODE=cache` and the emitted path, **without**
+   `HIPBLASLT_TUNING_OVERLAY`, must also be S.
+2. (c) Two new negative-control files with opt-in on the patched host:
+   `power_cap_w` spelled `750.00` with the original checksum (only the
+   spelling changes), then a foreign full base SHA in both stamp fields
+   with the **recomputed valid** checksum (`e2_protocol.py:controls`).
+   Both must be S. The original cache is left untouched.
+3. (a) With that original cache and `HIPBLASLT_TUNING_OVERLAY=1`, require T.
+   All checks include the live PCI bus, 304 CU architecture, actual loaded
+   DSOs, UID, installed index, names, image, ordered symbol and **every
+   dispatch dimension**, not a suffix or time. S and T both have exactly
+   one stage and identical symbols. S is runtime GSU 2, T is GSU 1, local
+   X 256; global X as above. Validate every output for a simple constant
+   witness (FNUZ ones, scale 1, FP32 bias 32, beta 0, expected 2080).
+   This is a smoke check, not a general bitwise equivalence claim.
+4. (d) Descriptive only after passing controls: five fresh invocations of
+   the same opt-in consumer, each with a checked first call, three more
+   warmups and 48 event-timed calls. Check all 52 launches. Retain the
+   median and sample SD of five per-call values and ratios to that GPU's
+   E1c S and T medians privately. Different processes, observation overhead
+   and measurement windows preclude a performance claim.
+
+**Execution guard.** On the primary MI300X pool only, run the masked
+`e2_run.py audit <digest>` first. Only **after** a written steering relay
+of review-13 GATE OK, `python3 -B evidence/bundle/e2_run.py launch <digest>
+--steering-relayed-gate-ok` starts one `ptpool.sh run N` worker per GPU.
+Require all idle, per-GPU lock, no HOLD and ≥50 GiB free. Check tracked
+`ptpool.sh meta` before and after plus SKU, clocks, 750 W cap, PCI IDs,
+revision, VBIOS, ROCm and manifest (`e2_run.py:snapshot`). The device
+directory is exclusive and never reused. Incomplete or mismatched evidence
+cannot establish a pass. Copy privately, replay on CPU using the frozen
+bundle and request independent review. No raw logs published.
+
+**Pre-device checks:** masked `audit` matched. Session pytest: 31 passed
+including identical-symbol, wrong-geometry negatives. A separate temporary
+CPU fixture supplied the 80 archived listings as text instead of running
+HIP; all eight CLI/capture/checkpoint/emit/control-byte replays reproduced
+the original samples. Its files were discarded. No GPU result yet.
+
+### E2 observations · December 18, 2026 · one attempt, no retries
+
+**Apply path on device; the overlay rows come from a planner input
+specialized auto → 2 (pinned by digest), because the stock planner never
+infers auto GSU (`enumerate.py:_candidates`).** The seven delivered rows
+all passed (a)–(c); one safety refusal occurred before any bench call on
+that lane. This meets the numerical rule, but the frozen aggregate replay
+**did not issue a verdict**. Keep these statements separate.
+
+After review-13 R257 and the 13:14:37 PST steering relay, ran the exact
+preregistered `d527b172fe9` command above on the primary MI300X pool.
+All eight locks were free at both snapshots. Same gfx942 SKU, PCI IDs,
+revisions, VBIOS, 750 W caps, ROCm 7.2.0, D37 code objects and loader
+inventory before and after; clocks recorded. `sessions/codex-p13-cli/e2-observations.json`
+pins the private counts and receipts. The private tree hash is identical
+on the pool and the workstation (`e2_replay.py:digest_tree`). No further
+device use.
+
+* Lane 1, index 137: `orchestration/ptpool.sh:probe` reported unknown
+  KFD ownership during `e2_run.py:run_lane`'s guarded idle check. Exit 1
+  **before directory creation**, no slot, verification or cache. This is
+  not evidence the GPU was busy, only that idleness could not be proven.
+  No reassignment. `e2_run.py:launch` recorded postflight and then failed;
+  `e2_replay.py:replay` rejects any nonzero worker exit (`incomplete workers`).
+  The check, code and evidence are unchanged. Independent review requested.
+* The other seven lanes: `e2_replay.py:replay_lane` against the frozen
+  bundle, under masked pinned Python 3.10.12, verified every one of the
+  70 slot texts, seven receipts, CLI reports and emitted caches, 14 altered
+  controls and all 77 consumer invocations. The 42 control/positive and
+  35 descriptive invocations witnessed 1,862 successful dispatches. Every
+  opt-in applied GSU 1 on the same installed UID; every negative or bare
+  control ran auto at GSU 2, including both original and patched no-cache
+  processes. All output witnesses passed. Medians, SDs and E1c comparisons
+  are retained privately in `delivered-only.json`; no speedup claim.
+* Replay portability finding: on the workstation Python 3.12.3, only
+  row 256's T `sd_log` differs by one unit in the last place on recomputing
+  the seven records (`optgraph/verify.py:measure`). All seven decisions and
+  dispersions match, but `overlay.py:checked_win` rejects any inequality.
+  Use the frozen interpreter for exact replay. No tolerance introduced.
+
+**Independent closeout.** R258 reproduced the seven deliveries, every
+control and the pre-bench refusal; R259 confirmed `a738b42acd2` including
+the private descriptive summaries and the aggregate abort. Steering
+acknowledged both findings at 13:19 PST. Written predicate met (7/8,
+7/7); no unqualified frozen PASS, no retry and no stock planning claim.
+
+## Product follow-up: FNUZ outputs (R250, R256, separate from E2)
+
+**Source check.** Paths below are relative to `projects/hipblaslt`, with
+`L = library/src/amd_detail/rocblaslt/src`. `utilities/optgraph/bench.py:check_key`
+now admits equal `f8_fnuz_r` or `bf8_fnuz_r` C/D only on gfx942 with
+two FNUZ inputs, under the same dense FP32-compute profile. It does not
+enable OCP formats. The relevant cache fields have different encodings:
+
+* `L/UserDrivenTuningParser.cpp:tuningDataTypeToString` supplies the type
+  names. `L/TuningCacheStore.cpp:formatTuningRow` writes C/D as strings
+  but bias, aux and compute inputs as integers from the problem key.
+  `L/tensile_host.cpp:RocblasltContractionProblem2ProblemOverride` takes
+  `auxType` directly from HIP, and `roc2TensileComputeInputTypeA/B` supply
+  rocisa values. Compiled static assertions against ROCm 7.2
+  `hip/library_types.h:hipDataType` and `tensilelite/rocisa/rocisa/include/enum.hpp:DataType`
+  checked E4M3/E5M2 FNUZ = **1000/1001** vs **11/12**, respectively.
+* `clients/common/src/hipblaslt_arguments.cpp:derive_unset_bias_type`,
+  `clients/common/include/testing_matmul.hpp:derive_unset_aux_type,extMatrixScale,5739-5784`
+  and `L/tensile_host.cpp:290-296,defaultBiasType` agree: aux defaults to D;
+  with neither bias nor E the bias type for FNUZ D is FP16 (2), not D.
+  With a bias vector the verifier explicitly requests FP32 (0). For the
+  supported scalar profile, either scale pointer makes both A/B formats
+  scalar (1); neither makes both zero. C/D presence is independent. See
+  `L/../include/rocblaslt-types.h:ScalingFormat` and `L/tensile_host.cpp:4241-4263`.
+
+**CPU evidence.** With `HIP_VISIBLE_DEVICES=-1`, `PYTHONPATH` including
+`projects/hipblaslt/utilities`, run `python3 -B $session/fnuz_replay.py
+$E1C $evidence/inputs/selection.json`. `fnuz_replay.py:main` checks both
+frozen inventories, then `e2_prepare.py:replay` checks the exact case,
+receipt, slot digests, live listing echoes, UID, ordered stages and parsed
+times. All 93 BF8 and 65 F8 output rows, **1,580/1,580** archived slots,
+passed. The new key check and regenerated commands matched all 158 cases,
+including exactly the previously rejected 81 rule-wins. Ordered digest of
+index, journal, key and command hashes:
+`1010bef0097a602b80725d3d8c5cb4adcbd1e58a2f1798b3951ecaf0c718cf80`.
+Admission alone does not prove planning, delivery or dispatch. Per R256,
+80 removals still need auto-GSU support; addition 87 needs the explicit
+addition flag (`tensilelite/OptGraph/enumerate.py:_candidates`,
+`utilities/optgraph/ranking.py:rank`).
+
+`tests/test_bench.py:test_fnuz_output_key_and_listing` under `utilities/optgraph`
+failed all four positive cases at the old precision check. Both formats now
+pass with and without scaled bias; wrong codes, echo fields, flags and
+out-of-profile formats fail. `tests/overlay_test.cpp:testFnuzOutput` loads
+both native cache keys with the same identity, retaining the edit only with
+opt-in. Masked results: 164 session + A/C tests, 4 real CLI integration tests,
+native overlay including CLI CSV and all 43 existing tuning-store tests passed.
+No library C++ change or new device work. The D37 and E2 bundles stay frozen.
+
+## Product follow-up: portable verification arithmetic (13:19 steering)
+
+**Cause and fix.** On this platform the CPython 3.10.12 and 3.10.20
+`Lib/statistics.py` files match (SHA-256 `88678d0406c9b3a1acff23d36eb35db88a2c6ca379c3a665226cea8d56c223ca`).
+`_ss:697`, `variance:725`, `stdev:816` compute the variance exactly for
+float inputs, then round it to float before `math.sqrt`. CPython 3.12.3
+(`b9ef01a757de37e9fbf13d32beeb9530c8271582cabec4998226dcb7e0613cd0`)
+instead calls `_float_sqrt_of_frac:425` on the rational variance in
+`stdev:959`. `projects/hipblaslt/utilities/optgraph/verify.py:_log_stdev`
+now specifies the first algorithm explicitly for five binary64 log samples
+per arm. It adds no dependency outside the standard library. No threshold,
+`math.log`, `math.hypot`, or equality check in `overlay.py:checked_win`
+changed. This addresses interpreter variation, not arbitrary differences
+between system math libraries. Old reports with other rounding still fail
+closed and should be checked in the original environment.
+
+**Regression.** Before the change, synthetic
+`tests/test_cli.py:test_log_sd_rounds_variance_before_sqrt` passed on 3.10
+and failed on 3.12. Both sample SDs differed by one ULP; their hypotenuse
+by two. On the real seven E2 reports only 3.10 could re-emit all seven
+exactly; 3.11 and 3.12 rejected 256. Now the same synthetic fixture agrees
+on 3.10.12 (isolated masked CPU check), 3.10.20, 3.11.15 and 3.12.3.
+`tests/test_bench.py:test_cli_bench_and_cache` also refuses a one-ULP change
+even with the report proof recomputed.
+
+**Read-only replay.** With `HIP_VISIBLE_DEVICES=-1` and the product on
+`PYTHONPATH`, run `python -B $session/sd_replay.py $E1C $evidence`.
+`sd_replay.py:main,rederive` bind D37 journals and the E2 device tree to
+the published hashes. On all three local interpreters (3.10.20, 3.11.15,
+3.12.3), all stored verification decisions, medians, ratios, SDs and
+dispersions agree exactly. D37 did **not** store `dispersion_log`; the
+reference is `hypot` of its recorded SDs. All seven `load_report` →
+`overlay_rows` → `cache_bytes` outputs match the original files byte for
+byte; no replacement for lane 1. The aggregate E2 guard is unchanged.
+
+| Series | Wins / losses / unresolved | SHA-256 of indexed recomputed fields |
+|---|---|---|
+| D37 (floor 0, sign only) | 131 / 141 / 0 | `8fa355387f9a53d12e6838ef18861b4da458304ec76c2b161377333288c772f0` |
+| D37 retrospective (1% and dispersion) | 113 / 130 / 29 | `8fd5ea8e42bb01a3baa1cae443d3ab71a68acd82ac9813f1bd10541048a09ff8` |
+| E2 delivered (1% and dispersion) | 7 / 0 / 0 | `4b9604e13d82fcd618f0fcc8dd7e2a25f407fec21f103652cefc8947a60bcff5` |
+
+**Last-bit accounting.** Versus recomputation with *old 3.11/3.12*
+`statistics.stdev`, not versus the original 3.10 journals, the new result
+changes by exactly one ULP at the following D37 indices. No decision flips.
+`sd_replay.py:report_changes` prints each old and new float in hex to
+stderr (3.12 diagnostics digest `e0ad1ae8175250ad28905b9e6726fc20534e400ea4cf945d5a179b592c9ce748`).
+
+| Field | +1 ULP | −1 ULP |
+|---|---|---|
+| S SD | 11 56 113 125 132 152 158 185 189 219 227 232 254 262 | 6 7 22 29 50 71 126 136 147 153 165 177 181 201 206 225 236 249 270 271 |
+| T SD | 2 7 15 22 25 36 44 71 75 83 95 105 107 121 122 136 159 165 172 178 203 209 212 222 224 253 261 | 55 56 96 144 152 180 205 219 231 233 234 264 265 |
+| Dispersion | 11 15 25 75 105 107 132 158 178 185 189 203 209 212 222 224 227 232 262 | 6 50 126 136 152 165 177 201 205 206 219 236 249 270 271 |
+
+E2 verification: **256 T +1 ULP** (last hex digit 7 → 8), restoring
+the recorded value; no dispersion change. The separate A1 *planning*
+sidecars were produced on 3.12. Recomputing their D37 inputs changes
+181 S by −1 ULP and 95 T by +1 ULP, with **no** difference to the eight
+selected dispersions. Subtraction in the margin calculation also changes
+four **unselected** margins: 185 −4, 206 +1, 224 −2, 227 −1 ULPs. The
+113 winners and eight A1 maxima are identical. No sidecar rewritten.
+
+After integrating `576edb032b6` (B's AutoGSU reader), the masked 3.12
+suite passed 165 session + A/C tests, 4 real CLI paths, native cache
+handoff and 43 existing tuning-store cases. Product pytest passed 86/86
+on both 3.10 and 3.11; the 1,580 FNUZ listing replay digest is unchanged.
+
+R263, R265 and R266 independently confirmed the FNUZ and rounding fixes,
+including the cross-version replay and exact cache bytes. After verifying
+all 737 pool evidence files against the workstation copy, removed the
+session's pool source and build copies only. Both evidence trees remain.
+
+### Stock addition 87 [CPU check, no device inference]
+
+At `298b1136ed6` (`db4c5c93fbe` product), ran `python3 -B -m optgraph run
+--logic FILE --scorer SCORER --dry-run --json --overlay NEW` with and
+without `--include-additions`, seed 13. No input reduction or modification:
+`L/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bjlk_F8NF8NS_BH_BiasSH_HAS_SAB_SCD_SAV_UserArgs.yaml:3671,32278-32279`.
+Logic digest `7bb6546ce66a9323781b6bc4532d779b38083396536f6a9f54d41a4084bea0c2`.
+One GSU 1 → 2 edit matches D37 row 87's original UID and exact shape.
+`bench.py:check_case,bench_argv` accepted its loaded FNUZ key, with all
+ten commands equal to the archive. Of 432 candidates, 216 enter the default
+queue, excluding this addition. All 432 enter the opt-in queue. Formocast
+reports an unvalidated −0.6841% for the addition; stock analytical abstains.
+These are **post hoc** scores on exposed inputs. Both runs produced only
+mock previews, no verification or cache. Report digests (default, opt-in):
+`bb24dcfcb9dbe511b02f721faff18295acbf3c92fc96aceff367660afda14349`,
+`fbdcf8ca571e898f96bdcfcb04ff2cafcc25a23104bd40ac53bbd222572243a0`.
+
+### R264: match automatic GSU to the planning profile [CPU]
+
+Track A `d8f0a96013f:projects/hipblaslt/tensilelite/tensilelite/OptGraph/auto_gsu.py:AutoGSU.bind,resolve`
+resolves the natural split from a **gfx942, 304 CU** profile. With 141
+workgroups, a CU-limited split of 2 can become 1 on a 228-CU device, so
+the supposed 2 → 1 comparison can be a no-op. For `AutoGSU` edits only,
+`utilities/optgraph/bench.py:check_key` now requires that profile, preserving
+architecture feature suffixes. The same check runs before the queue launches
+(`__main__.py:verify`, `BenchVerifier.check`) and on emit (`overlay.py:checked_win`).
+This is a manifest check: live device validation is still the operator's
+responsibility. No change for explicit splits.
+
+`tests/test_bench.py:test_auto_gsu_requires_the_planner_device_profile`
+reproduced both erroneous admissions (gfx942/228, gfx950/304) before the
+fix, then passed with a gfx942/304 positive and explicit-split controls.
+Masked results on the `576edb032b6` integration base: 167 + 4 real CLI,
+native CSV test passed; FNUZ and numerical replay digests unchanged.

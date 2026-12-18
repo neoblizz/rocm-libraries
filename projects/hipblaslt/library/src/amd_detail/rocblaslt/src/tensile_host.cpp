@@ -3948,6 +3948,7 @@ struct TensileDataGemm
     // by the same builder the C API uses, so both APIs look up the same key.
     // Only set while a tuning file is in play.
     TensileLite::ProblemOverride tuningKey;
+    TensileLite::ValidatedOverlay tuningOverlay;
 
     // The uniform summation order mode the problem and the tuning key had when this object was
     // last created or set: the matmul descriptor's mode, else the handle's. An explicit C++
@@ -4286,6 +4287,47 @@ TensileLite::ContractionProblemGemm* ExtractProblemGemm(std::shared_ptr<void> ge
     std::shared_ptr<TensileDataGemm> data = std::static_pointer_cast<TensileDataGemm>(gemmData);
 
     return &data->problem;
+}
+
+void setGemmTuningOverlay(rocblaslt_handle                   handle,
+                          const std::shared_ptr<void>&       gemmData,
+                          const TensileLite::TunedEntry*     entry,
+                          rocblaslt_matmul_heuristic_result* selected)
+{
+    if(!gemmData)
+        return;
+    auto& data = *static_cast<TensileDataGemm*>(gemmData.get());
+    data.tuningOverlay.reset();
+    if(!entry || !entry->overlay || !selected
+       || rocblaslt::algo::buildIndex(selected->algo) != entry->solutionIndex
+       || !TensileLite::ValidatedOverlay::matchesProfile(
+           std::get_if<float>(&data.inputs.alpha),
+           std::get_if<float>(&data.inputs.beta),
+           data.problem.getParams().deviceScalarAlpha(),
+           data.problem.cEqualsD()))
+        return;
+
+    const auto uid = getSolutionUidFromAlgoIndex(handle, selected->algo);
+    if(!uid || uid != entry->overlay->solutionUid)
+        return;
+    auto                         probe = std::make_shared<TensileDataGemm>(data);
+    auto                         algo  = selected->algo;
+    const rocblaslt::RocTuningV2 tuning{entry->overlay->gsu, entry->overlay->wgm};
+    size_t                       editedBytes = 0;
+    if(isSolutionSupported(
+           handle, rocblaslt::RocGemmType::ROCBLASLT_GEMM, probe, algo, &tuning, editedBytes)
+       != rocblaslt_status_success)
+        return;
+    const auto required = std::max(editedBytes, selected->workspaceSize);
+    if(data.tuningOverlay.set(data.tuningKey,
+                              *entry,
+                              uid,
+                              required,
+                              rocblaslt::algo::maxWorkspaceBytes(selected->algo)))
+    {
+        rocblaslt::algo::setUid(selected->algo, uid);
+        selected->workspaceSize = required;
+    }
 }
 
 // Whether the tuning cache can key on this problem: a grouped GEMM has no single
@@ -7819,7 +7861,35 @@ rocblaslt_status makeArgument(rocblaslt_handle             handle,
                 return s;
             }
 
-            data->kernels = solution->solve(data->problem, data->inputs, *hardware);
+            std::unique_ptr<TensileLite::ContractionProblemGemm> edited;
+            if(!tuning && data->tuningOverlay
+               && TensileLite::ValidatedOverlay::matchesProfile(
+                   std::get_if<float>(&data->inputs.alpha),
+                   std::get_if<float>(&data->inputs.beta),
+                   data->problem.getParams().deviceScalarAlpha(),
+                   data->problem.cEqualsD()))
+            {
+                const auto* edit = data->tuningOverlay.forLaunch(data->tuningKey,
+                                                                 solutionIndex,
+                                                                 solution->kernelName,
+                                                                 rocblaslt::algo::uid(algo),
+                                                                 solution->solutionUid,
+                                                                 solution->internalArgsSupport.gsu,
+                                                                 solution->internalArgsSupport.wgm,
+                                                                 workspaceSizeInBytes);
+                if(edit)
+                {
+                    edited = std::make_unique<TensileLite::ContractionProblemGemm>(data->problem);
+                    edited->setParams().setGSU(edit->gsu);
+                    edited->setParams().setWgm(edit->wgm);
+                    if(solution->requiredWorkspaceSize(*edited, *hardware) > workspaceSizeInBytes
+                       || checkHandwrittenKernelPredicates(__func__, *edited, *solution)
+                              != rocblaslt_status_success)
+                        edited.reset();
+                }
+            }
+            data->kernels
+                = solution->solve(edited ? *edited : data->problem, data->inputs, *hardware);
         }
         else if(gemmType == rocblaslt::RocGemmType::ROCBLASLT_GROUPED_GEMM)
         {

@@ -5,7 +5,9 @@
 
 import hashlib
 import subprocess
+from collections import defaultdict
 from collections.abc import Iterator, Mapping
+from copy import deepcopy
 from pathlib import Path
 
 from ..Common.GlobalParameters import defaultSolution
@@ -13,9 +15,12 @@ from ..Contractions import InternalArgsSupport
 from ..LibraryIO import LibraryLogic
 from ..SolutionStructs.Naming import getKernelNameMin, getSolutionNameMin
 from ..SolutionStructs.Solution import Solution
+from .auto_gsu import AutoGSU
 from .equivalence import Dominance, Fingerprint, equivalence_groups
-from .logic import load_logic
+from .logic import _load_with_type, load_logic
 from .oracle import Oracle, UnsupportedIncumbent, digest
+
+_LOGICAL_ID_SCHEME = "logic-row-v1"
 
 
 def _sha256(path: Path) -> str:
@@ -27,20 +32,54 @@ def _sha256(path: Path) -> str:
 
 
 def _source(path: Path) -> dict:
-    root, revision = subprocess.check_output(
-        ["git", "rev-parse", "--show-toplevel", "HEAD"], cwd=Path(__file__).parent, text=True
-    ).splitlines()
+    try:
+        root, revision = subprocess.check_output(
+            ["git", "rev-parse", "--show-toplevel", "HEAD"],
+            cwd=Path(__file__).parent,
+            text=True,
+            stderr=subprocess.PIPE,
+        ).splitlines()
+        status = subprocess.check_output(
+            ["git", "--no-optional-locks", "status", "--porcelain", "--untracked-files=normal"],
+            cwd=root,
+            stderr=subprocess.PIPE,
+        )
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise ValueError("OptGraph requires a Git checkout with a committed HEAD") from error
+    if not path.is_relative_to(root):
+        raise ValueError("Logic file must be inside the TensileLite Git checkout")
     return {
         "logic_file": path.relative_to(root).as_posix(),
         "logic_sha256": _sha256(path),
         "tensilelite_git": revision,
+        "tensilelite_dirty": bool(status),
+        "legality_scope": "generator_only",
     }
 
 
-def _candidates(solution: Solution, wgm: int | None) -> tuple[list[dict], dict[str, str]]:
-    """Bounded policy: at most one GSU and one WGM edit. Never infer an auto value."""
+def _logical_id(logic_sha256: str, row: dict) -> str:
+    """Identify an edit of one exact-table incumbent, independently of its evidence."""
+    fields = ("exact_index", "solution_index", "param", "from", "to")
+    return digest({"logic_sha256": logic_sha256, **{field: row[field] for field in fields}})
+
+
+def _names(solution: Solution) -> tuple[str, str]:
+    """Preserve labels, filling gaps as MasterSolutionLibrary.applyNaming does."""
+    name = solution.get("SolutionNameMin")
+    symbol = solution.get("KernelNameMin")
+    if not name or not symbol:
+        kernel = deepcopy(solution).getKernels()[0]
+        name = name or getSolutionNameMin(kernel, solution.splitGSU)
+        symbol = symbol or getKernelNameMin(kernel, solution.splitGSU)
+    return name, symbol
+
+
+def _candidates(
+    solution: Solution, wgm: int | None, resolved_gsu: int | None = None
+) -> tuple[list[dict], dict[str, str]]:
+    """Bounded policy: at most one GSU and one WGM edit."""
     support = InternalArgsSupport.FromOriginalState(solution)
-    split = solution["GlobalSplitU"]
+    split = solution["GlobalSplitU"] if resolved_gsu is None else resolved_gsu
     mapping = solution["WorkGroupMapping"]
     requests = []
     unresolved = {}
@@ -80,14 +119,24 @@ def _candidates(solution: Solution, wgm: int | None) -> tuple[list[dict], dict[s
     return requests, unresolved
 
 
-def _plan(oracle: Oracle, wgm: int | None) -> tuple[list[dict], dict[str, str]]:
-    requests, unresolved = _candidates(oracle.base, wgm)
+def _plan(
+    oracle: Oracle, wgm: int | None, resolved_gsu: int | None
+) -> tuple[list[dict], dict[str, str]]:
+    """Use the effective split in WorkspaceCheck, as ContractionTaskPredicates.hpp:150-153 does."""
+    requests, unresolved = _candidates(oracle.base, wgm, resolved_gsu)
     for request in requests:
         verdict = oracle.evaluate(request["param"], request["to"])
+        changes = verdict.derived_changes
+        if resolved_gsu is not None and request["param"] == "GlobalSplitU":
+            changes["AutoGSU"] = [-1, resolved_gsu]
+            if "WorkspaceCheck" in changes:
+                before, after = changes["WorkspaceCheck"]
+                if before[2] == -1:
+                    changes["WorkspaceCheck"] = [[*before[:2], resolved_gsu], after]
         request.update(
             legal=verdict.legal,
             reject_reasons=verdict.reject_reasons,
-            derived_changes=verdict.derived_changes,
+            derived_changes=changes,
         )
     return requests, unresolved
 
@@ -127,52 +176,74 @@ def enumerate_edits(
     wgm: int | None = None,
     code_objects: Mapping[int, str | Path] | None = None,
     dominance: Dominance | None = None,
+    edit_id_scheme: str | None = _LOGICAL_ID_SCHEME,
 ) -> dict:
     """Enumerate in file order. Indices and optional object bindings are YAML-local."""
     if wgm is not None and (type(wgm) is not int or not 1 <= wgm <= 255):
         raise ValueError("A bench WGM override must be in 1..255")
     path = Path(logic_file).resolve()
     source = _source(path)
-    logic = load_logic(path)
-    plans = {}
+    if edit_id_scheme is not None:
+        if edit_id_scheme != _LOGICAL_ID_SCHEME:
+            raise ValueError("Unknown edit ID scheme")
+        source["edit_id_scheme"] = edit_id_scheme
+    logic, source["library_type"] = _load_with_type(path)
+    exact = logic.exactLogic or []
+    by_slot = defaultdict(list)
+    for ordinal, (_, selection) in enumerate(exact):
+        by_slot[selection[0]].append(ordinal)
+    plans = [None] * len(exact)
     fingerprints = []
-    selected = {selection[0] for _, selection in logic.exactLogic or []}
     records = _inspect(logic, source["logic_sha256"], code_objects)
     for index, (fingerprint, oracle) in enumerate(records):
         fingerprints.append(fingerprint)
-        if index not in selected:
+        if index not in by_slot:
             continue
         solution = logic.solutions[index]
-        if oracle is None:
-            requests, unresolved = [], {"incumbent": fingerprint.unsupported_reason}
-        else:
-            requests, unresolved = _plan(oracle, wgm)
+        name, symbol = _names(solution)
         identity = {
             "solution_id": fingerprint.solution_id,
             "solution_index": index,
-            "solution_name": solution.get("SolutionNameMin") or getSolutionNameMin(solution, False),
-            "kernel_name": solution.get("KernelNameMin") or getKernelNameMin(solution, False),
+            "solution_name": name,
+            "kernel_name": symbol,
             "active_signature": fingerprint.active_signature,
             "code_object_sha256": fingerprint.code_object_sha256,
         }
         if fingerprint.code_object_reason:
             identity["code_object_reason"] = fingerprint.code_object_reason
-        plans[index] = identity, requests, unresolved
+        auto = None
+        if oracle and source["library_type"] in ("Equality", "GridBased", "MeshBased"):
+            auto = AutoGSU.bind(oracle.base, logic.architecture)
+        variants = {}
+        for ordinal in by_slot[index]:
+            split = auto.resolve(*exact[ordinal][0][:4]) if auto else None
+            if split not in variants:
+                if oracle is None:
+                    requests, unresolved = [], {"incumbent": fingerprint.unsupported_reason}
+                else:
+                    requests, unresolved = _plan(oracle, wgm, split)
+                variants[split] = identity, requests, unresolved
+            plans[ordinal] = variants[split]
 
     edits = []
     gaps = []
-    for ordinal, (sizes, selection) in enumerate(logic.exactLogic or []):
-        index = selection[0]
-        if index not in plans:
-            raise ValueError(f"ExactLogic[{ordinal}] references missing SolutionIndex {index}")
-        identity, requests, unresolved = plans[index]
+    for ordinal, (sizes, selection) in enumerate(exact):
+        if plans[ordinal] is None:
+            raise ValueError(
+                f"ExactLogic[{ordinal}] references missing SolutionIndex {selection[0]}"
+            )
+        identity, requests, unresolved = plans[ordinal]
         problem = dict(zip(("m", "n", "batch", "k"), sizes[:4], strict=True))
         entry = dict(identity, exact_index=ordinal, problem=problem)
+        if min(problem.values()) <= 0:
+            requests = []
+            unresolved = dict(unresolved, problem="Problem dimensions must be positive")
         if unresolved:
             gaps.append(dict(entry, reasons=unresolved))
         for request in requests:
             row = {**entry, **request}
-            edits.append({"id": digest(row), **row})
+            edit_id = _logical_id(source["logic_sha256"], row) if edit_id_scheme else digest(row)
+            edits.append({"id": edit_id, **row})
 
     return {
         "schema": "optgraph.edits/1",

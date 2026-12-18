@@ -51,8 +51,18 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def edit_id(edit):
-    """Match TensileLite OptGraph's digest of the complete edit before adding its id."""
+def edit_id(edit, source=None):
+    """Match TensileLite's explicitly marked logical ID or the legacy full-edit ID."""
+    if source is not None and "edit_id_scheme" in source:
+        require(source["edit_id_scheme"] == "logic-row-v1", "unknown edit ID scheme")
+        names = "exact_index solution_index param from to"
+        fields(edit, names)
+        fields(source, "logic_sha256")
+        require(
+            type(edit["exact_index"]) is int and edit["exact_index"] >= 0, "invalid exact_index"
+        )
+        identity = {name: edit[name] for name in names.split()}
+        return sha256(encode(dict(identity, logic_sha256=source["logic_sha256"])))
     return sha256(encode({key: value for key, value in edit.items() if key != "id"}))
 
 
@@ -82,6 +92,10 @@ def validate_edits(plan):
     require(isinstance(plan["arch"], str) and plan["arch"], "missing architecture")
     source = plan["source"]
     fields(source, "logic_file logic_sha256 tensilelite_git")
+    if "edit_id_scheme" in source:
+        require(source["edit_id_scheme"] == "logic-row-v1", "unknown edit ID scheme")
+    if "tensilelite_dirty" in source:
+        require(type(source["tensilelite_dirty"]) is bool, "invalid planner dirty flag")
     path = source["logic_file"]
     require(
         isinstance(path, str)
@@ -103,7 +117,7 @@ def validate_edits(plan):
             "reject_reasons derived_changes runtime_expressible code_object_sha256 active_signature",
         )
         require(is_hex(edit["id"]) and edit["id"] not in seen, "invalid or duplicate edit id")
-        require(edit["id"] == edit_id(edit), "edit id does not match canonical edit")
+        require(edit["id"] == edit_id(edit, source), "edit id does not match canonical edit")
         seen.add(edit["id"])
         index = edit["solution_index"]
         require(type(index) is int and 0 <= index < 2**31, "invalid solution_index")
@@ -188,3 +202,64 @@ def validate_scores(result, edit_ids):
                 )
             else:
                 require(value is None or finite(value), f"invalid score {name}")
+        if score["status"] == "ok":
+            expected = 100 * ((score["edit_us"] - score["base_us"]) / score["base_us"])
+            require(
+                math.isclose(expected, score["predicted_delta_pct"], rel_tol=1e-10, abs_tol=1e-10),
+                "score delta does not match endpoints",
+            )
+    present = {backend for _, backend in seen}
+    require(
+        not edit_ids or (present and len(seen) == len(edit_ids) * len(present)),
+        "incomplete score coverage",
+    )
+
+
+def validate_score_context(result, plan, hashes):
+    """A logical edit can have multiple evidence variants, never interchangeable scores."""
+    source = plan["source"]
+    if "provenance" not in result:
+        require("edit_id_scheme" not in source, "logical IDs require scorer provenance")
+        return
+    provenance = result["provenance"]
+    fields(
+        provenance,
+        "input_sha256 logic_sha256 tensilelite_git origami_source_hash "
+        "scorer_source_hash hardware requested_backends",
+    )
+    fields(hashes, "plan edits")
+    require(
+        provenance["input_sha256"] in (hashes["plan"], hashes["edits"]),
+        "scores belong to another plan",
+    )
+    require(
+        provenance["logic_sha256"] == source["logic_sha256"]
+        and provenance["tensilelite_git"] == source["tensilelite_git"],
+        "different scorer logic or planner revision",
+    )
+    require(
+        ("edit_id_scheme" in provenance) == ("edit_id_scheme" in source)
+        and provenance.get("edit_id_scheme") == source.get("edit_id_scheme"),
+        "different scorer edit ID scheme",
+    )
+    for name in ("origami_source_hash", "scorer_source_hash"):
+        stamp = provenance[name]
+        require(
+            isinstance(stamp, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", stamp),
+            "invalid scorer source stamp",
+        )
+    hardware = provenance["hardware"]
+    fields(hardware, "arch")
+    require(hardware["arch"] == plan["arch"], "different scorer architecture")
+    requested = provenance["requested_backends"]
+    require(
+        isinstance(requested, list)
+        and requested
+        and all(isinstance(name, str) and name in result["backends"] for name in requested)
+        and len(requested) == len(set(requested)),
+        "invalid requested backends",
+    )
+    require(
+        not plan["edits"] or set(requested) == {score["backend"] for score in result["scores"]},
+        "incomplete requested backend coverage",
+    )

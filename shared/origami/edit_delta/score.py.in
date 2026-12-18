@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 
 import yaml
@@ -27,6 +28,15 @@ def encode(document):
     return (text + "\n").encode("utf-8")
 
 
+def edit_digest(edit, source):
+    if "edit_id_scheme" in source:
+        fields = ("exact_index", "solution_index", "param", "from", "to")
+        payload = {"logic_sha256": source["logic_sha256"], **{key: edit[key] for key in fields}}
+    else:
+        payload = {key: value for key, value in edit.items() if key != "id"}
+    return hashlib.sha256(encode(payload)).hexdigest()
+
+
 def unique_keys(pairs):
     obj = dict(pairs)
     if len(obj) != len(pairs):
@@ -34,7 +44,31 @@ def unique_keys(pairs):
     return obj
 
 
+def reject_nonfinite(value):
+    raise ValueError(f"non-finite JSON number: {value}")
+
+
+def parse_logic(data):
+    logic = yaml.load(data, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    if not isinstance(logic, list):
+        return logic
+    if len(logic) < 9:
+        raise ValueError("incomplete list-format logic")
+    target = logic[2] if isinstance(logic[2], dict) else {"Architecture": logic[2]}
+    return {
+        "ArchitectureName": target["Architecture"],
+        "CUCount": target.get("CUCount"),
+        "ProblemType": logic[4],
+        "Solutions": logic[5],
+        "IndexOrder": logic[6],
+        "ExactLogic": logic[7],
+        "DefaultSolution": logic[12] if len(logic) > 12 and logic[12] else {},
+    }
+
+
 def load_logic(source, root, arch):
+    if not re.fullmatch(r"[0-9a-f]{40}", source["tensilelite_git"]):
+        raise ValueError("invalid tensilelite_git")
     relative = Path(source["logic_file"])
     path = (root / relative).resolve()
     if (
@@ -47,7 +81,7 @@ def load_logic(source, root, arch):
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != source["logic_sha256"]:
         raise ValueError("logic_sha256 mismatch")
-    logic = yaml.load(data, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    logic = parse_logic(data)
     if logic["ArchitectureName"].split(":")[0] != arch:
         raise ValueError("architecture mismatch")
     rows = logic.get("ExactLogic") or []
@@ -65,6 +99,38 @@ def load_logic(source, root, arch):
     return logic["ProblemType"], solutions, exact, source["logic_sha256"]
 
 
+def check_derived_changes(edit):
+    changes = edit["derived_changes"]
+    if not isinstance(changes, dict):
+        raise ValueError("expected a derived_changes object")
+    if not changes:
+        return
+    if "_GlobalAccumulation" in changes:
+        raise ValueError("changing _GlobalAccumulation requires a different reduction descriptor")
+    if edit["param"] != "GlobalSplitU" or set(changes) not in (
+        {"WorkspaceCheck"},
+        {"WorkspaceCheck", "AutoGSU"},
+    ):
+        raise ValueError("unsupported derived launch changes")
+    before, after = changes["WorkspaceCheck"]
+    if (
+        not all(isinstance(row, list) and len(row) == 3 for row in (before, after))
+        or not all(type(value) is int for value in before + after)
+        or before[:2] != after[:2]
+        or (before[2], after[2]) != (edit["from"], edit["to"])
+    ):
+        raise ValueError("WorkspaceCheck must change only the requested split")
+    if "AutoGSU" in changes:
+        marker = changes["AutoGSU"]
+        if (
+            marker != [-1, edit["from"]]
+            or not all(type(value) is int for value in marker)
+            or edit["from"] <= 0
+            or edit["to"] <= 0
+        ):
+            raise ValueError("AutoGSU must resolve -1 to the positive incumbent split")
+
+
 def incumbent(edit, logic):
     problem_type, solutions, exact, digest = logic
     if edit["legal"] is not True or edit["reject_reasons"] != []:
@@ -72,6 +138,7 @@ def incumbent(edit, logic):
     param = edit["param"]
     if param not in ("GlobalSplitU", "WorkGroupMapping"):
         raise ValueError("unsupported parameter")
+    check_derived_changes(edit)
     index = edit["solution_index"]
     shape = tuple(edit["problem"][axis] for axis in ("m", "n", "batch", "k"))
     if not all(type(value) is int for value in (*shape, index, edit["from"], edit["to"])):
@@ -83,10 +150,14 @@ def incumbent(edit, logic):
         type(edit["exact_index"]) is not int or edit["exact_index"] not in ordinals
     ):
         raise ValueError("exact row mismatch")
-    solution = solutions[index]
+    solution = solutions[index].copy()
     expected_id = str(solution.get("SolutionUID") or f"{digest}:{index}")
     if "solution_id" in edit and edit["solution_id"] != expected_id:
         raise ValueError("solution id mismatch")
+    if "AutoGSU" in edit["derived_changes"]:
+        if type(solution[param]) is not int or solution[param] != -1:
+            raise ValueError("AutoGSU requires an incumbent GlobalSplitU of -1")
+        solution[param] = edit["from"]
     if edit["from"] != solution[param] or edit["to"] == edit["from"]:
         raise ValueError("edit does not start at the incumbent value")
     if param == "WorkGroupMapping" and not 1 <= edit["to"] <= 255:
@@ -104,30 +175,49 @@ def incumbent(edit, logic):
     ):
         raise ValueError("missing kernel name and insufficient incumbent identity")
     if (
-        problem_type.get("Sparse")
+        problem_type.get("OperationType", "GEMM") != "GEMM"
+        or problem_type.get("FusedA2A", "Disabled") != "Disabled"
+        or problem_type.get("Sparse")
         or problem_type.get("GroupedGemm")
         or solution.get("WaveSplitK")
         or solution.get("SpaceFillingAlgo")
         or solution.get("ClusterDim", [1, 1]) != [1, 1]
     ):
         raise ValueError("expected a dense unclustered grid kernel")
-    accumulation = ACCUMULATION[solution["_GlobalAccumulation"]]
-    return {**solution, "_GlobalAccumulation": accumulation}
+    solution["_GlobalAccumulation"] = ACCUMULATION[solution["_GlobalAccumulation"]]
+    return solution
 
 
-def scores(document, root, backend):
+def scores(document, root, backend, input_sha256):
     arch = document["arch"]
     edits = document["edits"]
-    if not isinstance(edits, list) or not isinstance(arch, str):
+    source = document["source"]
+    if not isinstance(edits, list) or not isinstance(arch, str) or not isinstance(source, dict):
         raise ValueError("invalid edits document")
+    if "edit_id_scheme" in source and source["edit_id_scheme"] != "logic-row-v1":
+        raise ValueError("unknown edit ID scheme")
     metadata = native.backends()
     names = sorted(metadata) if backend == "all" else [backend]
-    logic = load_logic(document["source"], root, arch)
+    logic = load_logic(source, root, arch)
+    try:
+        hardware = native.hardware_profile(arch)
+    except ValueError:
+        hardware = {"arch": arch, "supported": False}
+    provenance = {
+        "input_sha256": input_sha256,
+        "logic_sha256": source["logic_sha256"],
+        "tensilelite_git": source["tensilelite_git"],
+        "origami_source_hash": "@ORIGAMI_SOURCE_HASH@",
+        "scorer_source_hash": "sha256:@_edit_delta_hash@",
+        "hardware": hardware,
+        "requested_backends": names,
+    }
+    if "edit_id_scheme" in source:
+        provenance["edit_id_scheme"] = source["edit_id_scheme"]
     results, seen = [], set()
     for edit in edits:
         identity = edit["id"]
-        payload = {key: value for key, value in edit.items() if key != "id"}
-        if identity != hashlib.sha256(encode(payload)).hexdigest() or identity in seen:
+        if identity != edit_digest(edit, source) or identity in seen:
             raise ValueError("invalid or duplicate edit id")
         seen.add(identity)
         for name in names:
@@ -158,7 +248,12 @@ def scores(document, root, backend):
                     predicted_delta_pct=None,
                 )
             results.append(dict(edit_id=identity, backend=name, **result))
-    return {"schema": "optgraph.scores/1", "backends": metadata, "scores": results}
+    return {
+        "schema": "optgraph.scores/1",
+        "backends": metadata,
+        "provenance": provenance,
+        "scores": results,
+    }
 
 
 def main():
@@ -172,13 +267,17 @@ def main():
     args = parser.parse_args()
     try:
         data = args.input.read_bytes() if args.input else sys.stdin.buffer.read()
-        document = json.loads(data.decode("utf-8"), object_pairs_hook=unique_keys)
+        document = json.loads(
+            data.decode("utf-8"), object_pairs_hook=unique_keys, parse_constant=reject_nonfinite
+        )
         if not isinstance(document, dict) or document.get("schema") != "optgraph.edits/1":
             print("expected optgraph.edits/1", file=sys.stderr)
             return 5
         if any(key.startswith("ANALYTICAL_GEMM_") for key in os.environ):
             raise ValueError("remove ANALYTICAL_GEMM_* overrides before scoring")
-        result = scores(document, args.repo_root.resolve(), args.backend)
+        result = scores(
+            document, args.repo_root.resolve(), args.backend, hashlib.sha256(data).hexdigest()
+        )
         output = encode(result)
         if args.output:
             args.output.write_bytes(output)

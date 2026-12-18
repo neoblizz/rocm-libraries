@@ -3,11 +3,14 @@
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+
+import yaml
 
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -58,10 +61,11 @@ class ScoreContract(unittest.TestCase):
             "equivalence": [],
         }
 
-    def invoke(self, *args, expected=0, root=FIXTURES, data=None):
+    def invoke(self, *args, expected=0, root=FIXTURES, data=None, env=None):
         completed = subprocess.run(
             [self.scorer, "--repo-root", root, *args],
             input=encoded(self.document) if data is None else data,
+            env=env,
             capture_output=True,
             timeout=15,
         )
@@ -84,6 +88,8 @@ class ScoreContract(unittest.TestCase):
         self.assertEqual(first, encoded(result))
         self.assertEqual(result["schema"], "optgraph.scores/1")
         self.assertEqual(set(result["backends"]), {"origami-analytical", "formocast"})
+        self.assertEqual(result["backends"]["origami-analytical"]["accuracy_ref"], "not applicable")
+        self.assertEqual(result["backends"]["formocast"]["accuracy_ref"], "unmeasured in phase 12")
         for info in result["backends"].values():
             self.assertGreater(info["eval_ms_median"], 0)
             self.assertTrue(info["accuracy_ref"])
@@ -96,6 +102,13 @@ class ScoreContract(unittest.TestCase):
             ],
         )
         for row in result["scores"]:
+            if row["backend"] == "origami-analytical":
+                edit = next(item for item in self.document["edits"] if item["id"] == row["edit_id"])
+                self.assertEqual(row["status"], "unsupported", row)
+                self.assertIn(edit["param"], row["detail"])
+                for field in ("base_us", "edit_us", "predicted_delta_pct"):
+                    self.assertIsNone(row[field])
+                continue
             self.assertEqual(row["status"], "ok", row)
             self.assertGreater(row["base_us"], 0)
             self.assertGreater(row["edit_us"], 0)
@@ -125,8 +138,31 @@ class ScoreContract(unittest.TestCase):
                 **{"from": 1, "to": 2},
             )
         ]
-        for row in json.loads(self.invoke())["scores"]:
+        for row in json.loads(self.invoke("--backend", "formocast"))["scores"]:
             self.assertEqual(row["status"], "ok", row)
+
+    def test_provenance_pins_the_request_and_models(self):
+        data = encoded(self.document)
+        result = json.loads(self.invoke("--backend", "formocast", data=data))
+        provenance = result["provenance"]
+        self.assertEqual(provenance["input_sha256"], hashlib.sha256(data).hexdigest())
+        self.assertEqual(provenance["requested_backends"], ["formocast"])
+        for key in ("logic_sha256", "tensilelite_git"):
+            self.assertEqual(provenance[key], self.document["source"][key])
+        for key in ("origami_source_hash", "scorer_source_hash"):
+            self.assertRegex(provenance[key], r"^sha256:[0-9a-f]{64}$")
+        profile = provenance["hardware"]
+        self.assertEqual(profile["arch"], "gfx942")
+        self.assertEqual(profile["N_CU"], 304)
+        self.assertEqual(profile["NUM_XCD"], 8)
+        self.assertEqual(profile["compute_clock_ghz"], 2.1)
+        self.assertEqual(profile["lds_capacity"], 65536)
+        self.assertEqual(profile["L2_capacity"], 4194304)
+        self.assertEqual(profile["rf_capacity"], 524288)
+        self.assertEqual(profile["formocast"]["NumCUs"], 304)
+        self.assertGreater(profile["formocast"]["math_frequency"], 0)
+        self.document["source"]["tensilelite_git"] = "not-a-commit"
+        self.invoke(expected=2)
 
     def test_refusals_are_per_edit(self):
         for invalid in (
@@ -157,12 +193,179 @@ class ScoreContract(unittest.TestCase):
         self.document["edits"][0] = self.document["edits"][1]
         self.invoke(expected=2)
 
+    def test_logical_id_is_not_evidence(self):
+        source = self.document["source"]
+        source["edit_id_scheme"] = "logic-row-v1"
+        row = self.document["edits"][0]
+        self.document["edits"] = [row]
+        self.invoke(expected=2)
+        identity = {
+            "logic_sha256": source["logic_sha256"],
+            "exact_index": 0,
+            "solution_index": 0,
+            "param": "GlobalSplitU",
+            "from": 4,
+            "to": 1,
+        }
+        row["id"] = hashlib.sha256(encoded(identity)).hexdigest()
+        before = json.loads(self.invoke("--backend", "formocast"))
+        self.assertEqual(before["provenance"]["edit_id_scheme"], "logic-row-v1")
+        self.assertEqual(before["scores"][0]["status"], "ok")
+        row["code_object_sha256"] = "c" * 64
+        after = json.loads(self.invoke("--backend", "formocast"))
+        self.assertEqual(before["scores"], after["scores"])
+        digest = hashlib.sha256(encoded(self.document)).hexdigest()
+        self.assertEqual(after["provenance"]["input_sha256"], digest)
+        self.assertNotEqual(before["provenance"]["input_sha256"], digest)
+        self.document["edits"].append(dict(row, code_object_sha256=None))
+        self.invoke(expected=2)
+        self.document["edits"].pop()
+        row["problem"]["m"] = 1024
+        refused = json.loads(self.invoke("--backend", "formocast"))["scores"][0]
+        self.assertEqual(refused["status"], "unsupported")
+        self.assertIsNone(refused["predicted_delta_pct"])
+        row["exact_index"] = 1
+        self.invoke(expected=2)
+        row["exact_index"] = 0
+        del source["edit_id_scheme"]
+        self.invoke(expected=2)
+
+    def test_unknown_id_scheme_is_not_legacy(self):
+        for marker in (None, "", "logic-row-v2"):
+            self.document["source"]["edit_id_scheme"] = marker
+            self.invoke(expected=2)
+        self.document["edits"] = []
+        self.invoke(expected=2)
+
+    def test_derived_changes(self):
+        self.document["edits"] = [
+            edit("GlobalSplitU", "removal", derived_changes=changes)
+            for changes in (
+                {"WorkspaceCheck": [[4, 0, 4], [4, 0, 1]]},
+                {"WorkspaceCheck": [[4, 0, 4], [4, 0, 2]]},
+                {"_GlobalAccumulation": ["MultipleBufferSingleKernel", None]},
+                {"DepthU": [32, 64]},
+            )
+        ]
+        rows = json.loads(self.invoke("--backend", "formocast"))["scores"]
+        self.assertEqual([row["status"] for row in rows], ["ok"] + ["unsupported"] * 3)
+        self.assertIn("_GlobalAccumulation", rows[2]["detail"])
+
+    def test_auto_gsu_matches_explicit_split(self):
+        logic = yaml.safe_load((FIXTURES / "edit_delta.yaml").read_bytes())
+        for split, target, direction in ((2, 1, "removal"), (1, 2, "addition")):
+            with self.subTest(split=split):
+                values = {"from": split, "to": target}
+                changes = {"WorkspaceCheck": [[4, 0, split], [4, 0, target]]}
+                self.document["edits"] = [
+                    edit("GlobalSplitU", direction, derived_changes=changes, **values)
+                ]
+                logic["Solutions"][0]["GlobalSplitU"] = split
+                explicit = self.score_logic(encoded(logic))
+
+                resolved = {**changes, "AutoGSU": [-1, split]}
+                self.document["edits"] = [
+                    edit("GlobalSplitU", direction, derived_changes=resolved, **values)
+                ]
+                logic["Solutions"][0]["GlobalSplitU"] = -1
+                automatic = self.score_logic(encoded(logic))
+                simulated, stock = automatic
+                self.assertEqual(simulated["status"], "ok", simulated)
+                self.assertTrue(math.isfinite(simulated["predicted_delta_pct"]))
+                self.assertEqual(stock["status"], "unsupported", stock)
+                self.assertIn("does not read GlobalSplitU", stock["detail"])
+                for actual, expected in zip(automatic, explicit):
+                    self.assertEqual(dict(actual, edit_id=expected["edit_id"]), expected)
+
+    def test_inconsistent_auto_gsu_is_unsupported(self):
+        logic = yaml.safe_load((FIXTURES / "edit_delta.yaml").read_bytes())
+        workspace = {"WorkspaceCheck": [[4, 0, 4], [4, 0, 1]]}
+        marker = {"AutoGSU": [-1, 4]}
+        changes = {**workspace, **marker}
+
+        def check_refusals(raw, edits):
+            logic["Solutions"][0]["GlobalSplitU"] = raw
+            self.document["edits"] = edits
+            rows = self.score_logic(encoded(logic))
+            self.assertEqual(len(rows), 2 * len(edits))
+            for row in rows:
+                self.assertEqual(row["status"], "unsupported", row)
+                self.assertTrue(row["detail"])
+                for field in ("base_us", "edit_us", "predicted_delta_pct"):
+                    self.assertIsNone(row[field])
+
+        request = edit("GlobalSplitU", "removal", derived_changes=changes)
+        for raw in (4, 2, -1.0):
+            check_refusals(raw, [request])
+        logic["Solutions"][0]["WorkGroupMapping"] = -1
+        check_refusals(4, [edit("WorkGroupMapping", "change", derived_changes=changes)])
+        del logic["Solutions"][0]["WorkGroupMapping"]
+        invalid = [
+            {},
+            workspace,
+            marker,
+            {**changes, "DepthU": [32, 64]},
+            {**changes, "_GlobalAccumulation": [None, "MultipleBuffer"]},
+            {**marker, "WorkspaceCheck": [[4, 0, -1], [4, 0, 1]]},
+            {**marker, "WorkspaceCheck": [[4, 0, 4], [4, 0, 2]]},
+            {**marker, "WorkspaceCheck": [[4, 0, 4], [8, 0, 1]]},
+        ]
+        for pair in (None, [-1], [-1, 4, 1], [0, 4], [-1, 2], [-1.0, 4], [-1, 4.0]):
+            invalid.append({**workspace, "AutoGSU": pair})
+        edits = [edit("GlobalSplitU", "removal", derived_changes=item) for item in invalid]
+        for split, target in ((0, 1), (-1, 1), (4, 0), (4, 4), (4, 33), (4, True)):
+            derived = {"AutoGSU": [-1, split], "WorkspaceCheck": [[4, 0, split], [4, 0, target]]}
+            values = {"from": split, "to": target}
+            edits.append(edit("GlobalSplitU", "removal", derived_changes=derived, **values))
+        derived = {"AutoGSU": [-1, True], "WorkspaceCheck": [[4, 0, 1], [4, 0, 2]]}
+        edits.append(
+            edit("GlobalSplitU", "addition", derived_changes=derived, **{"from": 1, "to": 2})
+        )
+        check_refusals(-1, edits)
+
+    def test_unmodeled_reductions(self):
+        original = (FIXTURES / "edit_delta.yaml").read_bytes()
+        original = original.replace(b"GlobalSplitU: 4", b"GlobalSplitU: 1")
+        self.document["edits"] = [edit("GlobalSplitU", "addition", **{"from": 1, "to": 2})]
+        for method in (b"null", b"SingleBuffer", b"PartialsBuffer"):
+            with self.subTest(method=method):
+                scores = self.score_logic(original.replace(b"MultipleBufferSingleKernel", method))
+                row = next(item for item in scores if item["backend"] == "formocast")
+                self.assertEqual(row["status"], "unsupported", row)
+                self.assertIsNone(row["predicted_delta_pct"])
+                reason = "PartialsBuffer" if method == b"PartialsBuffer" else "_GlobalAccumulation"
+                self.assertIn(reason, row["detail"])
+
     def test_ambiguous_json(self):
         original = encoded(self.document)
         for field in (b'"arch": "gfx942"', b'"to": 1'):
             data = original.replace(field, field + b", " + field, 1)
             self.assertNotEqual(original, data)
             self.invoke(expected=2, data=data)
+        for token in (b"NaN", b"Infinity", b"-Infinity"):
+            self.invoke(
+                expected=2,
+                data=original.replace(b'"equivalence": []', b'"equivalence": [' + token + b"]"),
+            )
+
+    def test_input_output_and_environment(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "edits.json"
+            output = Path(temp) / "scores.json"
+            source.write_bytes(encoded(self.document))
+            self.assertEqual(self.invoke("--input", source, "--output", output, data=b""), b"")
+            self.assertEqual(output.read_bytes(), self.invoke())
+        self.invoke(expected=2, env={**os.environ, "ANALYTICAL_GEMM_DEBUG": "0"})
+
+    def test_source_stays_under_root(self):
+        self.document["source"]["logic_file"] = str(FIXTURES / "edit_delta.yaml")
+        self.invoke(expected=2)
+        self.document["source"]["logic_file"] = "../fixtures/edit_delta.yaml"
+        self.invoke(expected=2)
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / "link.yaml").symlink_to(FIXTURES / "edit_delta.yaml")
+            self.document["source"]["logic_file"] = "link.yaml"
+            self.invoke(expected=2, root=root)
 
     def test_empty_plan_still_validates_source(self):
         self.document["edits"] = []
@@ -182,6 +385,8 @@ class ScoreContract(unittest.TestCase):
             (b"WavefrontSize: 64", b"WavefrontSize: 32"),
             (b"StreamK: 0", b"WaveSplitK: true"),
             (b"StreamK: 0", b"CUCount: 20"),
+            (b"ProblemType:", b"ProblemType:\n  FusedA2A: GemmA2A"),
+            (b"ProblemType:", b"ProblemType:\n  OperationType: ConvolutionForward"),
         ):
             with self.subTest(new=new):
                 scores = self.score_logic(original.replace(old, new))
@@ -190,10 +395,36 @@ class ScoreContract(unittest.TestCase):
                     self.assertEqual(row["status"], "unsupported", row)
                     self.assertIsNone(row["base_us"])
 
+    def test_list_logic_matches_dictionary(self):
+        logic = yaml.safe_load((FIXTURES / "edit_delta.yaml").read_bytes())
+        reference = json.loads(self.invoke())["scores"]
+        legacy = [
+            {"MinimumRequiredVersion": "5.0.0"},
+            "fixture",
+            {"Architecture": "gfx942", "CUCount": 304},
+            [],
+            logic["ProblemType"],
+            logic["Solutions"],
+            logic["IndexOrder"],
+            logic["ExactLogic"],
+            None,
+            None,
+            None,
+            "Equality",
+            logic["DefaultSolution"],
+        ]
+        self.assertEqual(self.score_logic(encoded(legacy)), reference)
+        legacy[2] = "gfx942"
+        legacy[5] = [{**legacy[12], **solution} for solution in legacy[5]]
+        self.assertEqual(self.score_logic(encoded(legacy[:9])), reference)
+
     def test_generated_kernel_name_needs_independent_identity(self):
         original = (FIXTURES / "edit_delta.yaml").read_bytes()
         data = original.replace(b"    KernelNameMin: fixture-kernel\n", b"")
         for row in self.score_logic(data):
+            if row["backend"] == "origami-analytical":
+                self.assertEqual(row["status"], "unsupported", row)
+                continue
             self.assertEqual(row["status"], "ok", row)
             self.assertIn("No stored kernel name", row["detail"])
         self.document["edits"] = [
@@ -207,7 +438,8 @@ class ScoreContract(unittest.TestCase):
     def test_mixed_fp8_and_missing_loop_clocks(self):
         data = (FIXTURES / "edit_delta.yaml").read_bytes()
         data = data.replace(b"[32, 32, 8, 1]", b"[32, 32, 16, 1]")
-        data = data.replace(b"MathClocksUnrolledLoop: 2048", b"MathClocksUnrolledLoop: 0")
+        data = data.replace(b"  MathClocksUnrolledLoop: 2048\n", b"")
+        data = data.replace(b"  CUOccupancy: 2\n", b"")
         for pair, left, right in ((13, 11, 12), (14, 12, 11)):
             packed = f"DataType: {pair}\n  DataTypeA: {pair}\n  DataTypeB: {pair}"
             split = f"DataType: {left}\n  DataTypeA: {left}\n  DataTypeB: {right}\n  MacDataTypeB: {right}"
@@ -216,9 +448,12 @@ class ScoreContract(unittest.TestCase):
                 scores, self.score_logic(data.replace(b"DataType: 7", split.encode(), 1))
             )
             for row in scores:
-                self.assertEqual(row["status"], "ok", row)
                 if row["backend"] == "formocast":
+                    self.assertEqual(row["status"], "ok", row)
                     self.assertIn("Missing loop clocks", row["detail"])
+                    self.assertIn("CUOccupancy: using 1", row["detail"])
+                else:
+                    self.assertEqual(row["status"], "unsupported", row)
 
     def test_bad_provenance_and_schema(self):
         self.document["source"]["logic_sha256"] = "a" * 64

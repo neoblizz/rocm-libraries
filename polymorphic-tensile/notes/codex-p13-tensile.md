@@ -1,5 +1,13 @@
 # Phase 13 A: live TensileLite graph edits
 
+**Correction, 11:52 review; fixed at `6d573c3dcfd`.** Do not use any pre-A-1 signature count below
+for deduplication, kernel identity, launch selection or reuse of predictions.
+At `c0443443c4b`, `tensilelite/OptGraph/oracle.py:_signature` intersected
+reads with the parameter registry. That drops read geometry like `MIWaveTile`
+and unseen codegen parameters. The 3,769 Equality buckets and 273,764 corpus
+buckets are historical counts of this lossy projection, not equivalence classes.
+File, UID, row and independent legality counts do not depend on this projection.
+
 ## Source checks, December 18, 2026
 
 Baseline `bc8f6349532`. Paths below are relative to `projects/hipblaslt/tensilelite/`
@@ -98,7 +106,7 @@ the solution or file default. Check unique IDs, non-noops and exact-row coverage
 (edits union unresolved). All 72 files passed after the fix. This is a directory
 count: the MX auto fixture under Equality declares `GridBased` at line 759.
 
-- 3,929 solutions, 3,769 within-file active groups, 5,297 exact rows.
+- 3,929 solutions, 3,769 **unsafe pre-A-1 buckets**, 5,297 exact rows.
 - 8,711 edits (442 removals, 2,974 additions, 5,295 WGM). No failed generator
   verdicts on emitted rows in this subset. This is **not** device verification.
 - 1,881 rows with unresolved fields: 1,877 auto and two zero splits plus two
@@ -132,3 +140,617 @@ count: the MX auto fixture under Equality declares `GridBased` at line 759.
   --logic ... --output ... --json` at `8339d7a3cb0` emitted a native plan identical
   by `cmp` to `python -m tensilelite.OptGraph ...` on the BBS fixture at `77ff5041a0b`.
   This used an archive of the published CLI, not an integration merge or verifier.
+
+## Cross-track CPU preflight and packed mapping
+
+**Preflight only.** With A `240275a7029`, B `8608a3ec478` and C `8339d7a3cb0`,
+ran `python -m optgraph run --logic "$logic" --scorer "$scorer" --dry-run --json`
+on the two-row BBS fixture. B and C came from archives of the published tracks.
+Built only `_origami_edit_delta` with the CLI option in `shared/origami/README.md`
+and copied the original YAML into C's archive at its repository-relative path.
+Devices were masked. This does not substitute for M3 on the integration branch.
+
+- The two reports (`PYTHONHASHSEED=145,307`) were byte-identical, SHA-256
+  `7608223651fc5f5473aae536f3171fb66d8bdd6ef9a82e98270617a51862b23b`.
+  Four edits, eight OK scores, three mock records, addition excluded. No cache
+  was installed. The mock wins are fixture values, **not** device evidence.
+- In edit order (split, mapping for each row), stock predicted zero and Formocast
+  predicted +68.6331%, +9.9830%, +26.9448%, +10.8513% latency. These are model
+  outputs, not measurements. See `shared/origami/edit_delta/score.py.in:scores`
+  and `projects/hipblaslt/utilities/optgraph/__main__.py:score_edits,verify`.
+- With `--include-additions --backend formocast`, the duplicate-label fixture
+  retained slot 53 for both exact rows (ordinal 59 OK, 63 unsupported). The
+  MX auto fixture returned three unsupported mapping scores, no queued tests
+  and exit 3. The BBS fixture queued four.
+
+**Packed mapping guard (`c0443443c4b`).** `tensilelite/Contractions.py:1214-1231`
+and `src/msgpack/SolutionState.cpp:1759-1779` treat nonempty `SpaceFillingAlgo`
+as packed workgroup mapping even if `UseSFC` is false. A constructed control
+with `[1]` and that false flag exposed an unsafe scalar proposal. The new
+`tensilelite/OptGraph/tests/test_enumerate.py:test_packed_wgm_is_not_a_scalar_override`
+failed before the change. `tensilelite/OptGraph/enumerate.py:_candidates` now
+calls `InternalArgsSupport.FromOriginalState` directly. Both flag cases and all
+20 OptGraph tests pass. This does not change fingerprinting or generator code.
+
+## Shipped-library fingerprint census (CPU, pre-A-1; unsafe for deduplication)
+
+**Measured coverage, not dispatch or performance.** Ran
+`tensilelite/OptGraph/enumerate.py:solution_fingerprints` for the 679 YAMLs in
+`../library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942`
+at `9bcf85fa511` and for the 180 `gfx942_*cu` siblings at `c0443443c4b`.
+The fingerprint path was unchanged. Verified every returned UID against the
+stored `SolutionUID` column in file order. No file failed to load. The 31 files
+with loader warnings all declare `MinimumRequiredVersion: 4.33.0` rather than
+5.0.0 (`tensilelite/LibraryIO.py:parseLibraryLogicData`).
+
+| Directory | Files | Distinct stored UIDs | Unsupported | Lossy buckets |
+| --- | ---: | ---: | ---: | ---: |
+| gfx942 | 679 | 268,395 | 82 | 208,238 |
+| gfx942_20cu | 32 | 16,092 | 0 | 10,973 |
+| gfx942_38cu | 21 | 15,841 | 0 | 10,944 |
+| gfx942_64cu | 20 | 342 | 0 | 309 |
+| gfx942_80cu | 70 | 45,534 | 0 | 24,928 |
+| gfx942_152cu | 7 | 1,961 | 0 | 1,736 |
+| gfx942_228cu | 30 | 30,511 | 0 | 28,768 |
+| Union | 859 | 378,676 | 82 | 273,764 |
+
+The 82 exclusions are 53 `NoReject` and another 29 handwritten controls, in
+that check order (`tensilelite/OptGraph/oracle.py:Oracle.__init__`). In `gfx942`
+alone 30,276 non-singleton groups contain 90,351 solutions. In the union 55,425
+contain 160,255. **12,101 groups span CU directories.** Equal observed parameters
+do not override a hardware predicate. These counts include FreeSize, StreamK,
+Experimental and CU-specific data, not just default MI300X incumbents.
+
+Reproduce by streaming all files in the table into
+`tensilelite/OptGraph/equivalence.py:equivalence_groups` as in `OptGraph/README.md`.
+No binary bindings or dominance hook. Grouping the 378,676 fingerprints in
+reverse order gave exactly the same array. Its SHA-256, using
+`tensilelite/OptGraph/oracle.py:dumps` on the array alone, is
+`dbdca09478bb3b79af8d675500172ebed40aef0b441bdd2a38a06e623dff610a`.
+
+## Integration and nonpositive exact rows (`54f11f019e3`)
+
+**Reproduced.** In the census tree, both `gfx942/GridBased/` and
+`gfx942_228cu/GridBased/` have an `aquavanjaram_Cijk_Ailk_Bjlk_D_B_UserArgs.yaml`
+beginning its table with `[0, 0, 1, 32]` (lines 715317–715318 and 505509–505510,
+respectively). Passing these through as editable sizes invalidates the entire
+plan for `projects/hipblaslt/utilities/optgraph/contracts.py:validate_edits`
+(C `8339d7a3cb0`). `tensilelite/OptGraph/enumerate.py:enumerate_edits` now keeps
+the exact ordinal, shape, incumbent and explanation in `unresolved` only. Both
+real plans passed the C validator: 3,931 rows, 3,841 edits (slot 989 at row 0)
+and 2,808 rows, 2,756 edits (slot 991 at row 0), all ordinals accounted for.
+Separately, a boolean slot `True` silently picked solution 1 in a constructed
+row. `tensilelite/OptGraph/logic.py:load_logic` checks slot type and bounds and
+the four dimensions before the matching library indexes its list.
+
+**Checks.** All four initial new regression cases failed before the change;
+27 tests passed after it, including three malformed-dimension cases. The first
+integration merge (`c63dcede76c`) also passed 76 adjacent tests. With B
+`cb4209010c7`, seeds 3 and 52 gave byte-identical BBS plans and eight OK scores
+for the same four edit IDs (score SHA-256
+`ae94bad706b63d6ef5d551d140554b59a28c6284ba7f08b402ecf1a61c94d68b`).
+This is A+B, not M3. The contract now records **no verdict** for E1b; E1c
+is separate from the CPU planner (`polymorphic-tensile/phase13/CONTRACT.md`,
+“What phase 12 established”).
+
+## M3: integrated dry run, 11:49 PST
+
+**Verified.** `pt/phase13-product` commit `c5ebfcae325` contains A `c0443443c4b`,
+B `7848f6d366c` and C `ac44e07b7aa` (`polymorphic-tensile/phase13/CONTRACT.md`,
+merge log). Tested that exact Git commit in a detached sparse checkout with
+masked devices. From its root, with the in-tree TensileLite, rocisa and
+`projects/hipblaslt/utilities` on the Python path, ran the command twice with
+`PYTHONHASHSEED=13` and `37`. The scorer was the Release `origami-score` rebuilt
+from the integrated `shared/origami` with `ORIGAMI_BUILD_EDIT_DELTA_CLI=ON`.
+
+```sh
+logic=projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml
+python -m optgraph run --logic "$logic" --scorer "$scorer" --dry-run --json
+```
+
+Both exited 0. Reports matched by `cmp` and independently matched R196:
+`a65ed3fd5a609333e5f724cf14b2e2288eec738c5bea7c5a359a1233a27efda6`.
+Checked the Git and YAML identities, canonical plan digest and exact candidate
+contents against `enumerate_edits`. All eight scores bound to the four original
+edit IDs. Removal first, addition excluded. Three mock previews in queue order,
+**zero verification records and zero emitted rows**. Unlike the earlier C
+preflight, `projects/hipblaslt/utilities/optgraph/__main__.py:verify,execute`
+separates previews from decisions. There was no bench launch or performance claim.
+
+**Additional controls.** On the Track A merge `8f02e6dd035`, including the
+R195 row guard, 75 tests passed jointly in `tensilelite/OptGraph/tests` (27)
+and `../utilities/optgraph/tests` (48); B's `shared/origami/tests/test_edit_delta_cli.py`
+passed 10. On `6290fb4307d` the six existing unit files (the four at M2 plus
+`test_matching_table.py` and `test_wgmxcc_kernel_name.py`) and selected
+`tensilelite/Tests/unit/characterization/{Solution*,LibraryIO,Component,Contractions,Naming}`
+passed 840, including 298 snapshots. The one existing expected failure is
+`SolutionValidity/test_r4_tdmsplit_pap_mx_char.py:92` under that directory.
+No snapshot updates, new skips or flags on normal solution creation.
+
+## A-1: conservative parameter grouping (`6d573c3dcfd`)
+
+**Defect reproduced.** With the old hash, UIDs `0uR2vpf1G00T` and
+`0uR2vpf1cqXB` in `gfx942/Equality/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_UserArgs.yaml`
+shared `563127f7bbbe…` despite `MIWaveTile` `[8,4]` versus `[4,4]` and
+`MacroTile0` 128 versus 64. Read-but-unregistered parameters and registered
+inputs not read during derivation were both lost. All nine new controls failed
+on `2b48acd7ec2`; changing only the index, UID and an unused key still passed
+(`tensilelite/OptGraph/tests/test_oracle.py:test_signature_*`).
+
+**Implementation.** `tensilelite/OptGraph/oracle.py:_signature` now takes the
+union of observed reads, solution defaults and both native parameter sets
+(`tensilelite/Common/RequiredParameters.py:getRequiredParametersFull,getRequiredParametersMin`).
+It includes the problem and internal support records, CU count, device names,
+code object version, stored `KernelNameMin` and the regenerated compile key
+(`tensilelite/SolutionStructs/Naming.py:getKernelCompileKey`). It excludes
+solution labels, indices, UIDs and the two assignment flags. Rejected partial
+states are not named. This can split equivalent programs: a matching hash is
+not permission to share a code object, select a kernel or reuse a prediction.
+
+**CPU checks.** Masked A+C: 84 passed. For all 72 files in the Equality
+directory, joined `tensilelite/OptGraph/enumerate.py:_inspect` by position to
+the loaded solutions. Of 3,929 records, 3,927 supported controls yield 3,924
+groups, three non-singletons. **Zero** groups mixed stored kernel names,
+regenerated kernel names or stored solution names. The named pair now hashes
+to `27b0f6117398…` and `def964f60fa3…`. Reversing the record stream preserved
+the groups (canonical group array SHA-256
+`82b76dc519559250a78682575bacc6160e2742b5e9c69775e7462049185c9cb2`).
+
+**Installed identity limit.** A read-only check of 555 installed gfx942 `.dat`
+files via `tensilelite/Utilities/BinaryLibraryIO.py:iterSolutionRecords` found
+309,219 distinct solution indices with `kernelName` but no UID fields or
+`codeObjectFile` bindings. No installed index was inferred from a YAML slot.
+Object hashes remain opt-in with an explicit trusted per-slot binding.
+
+## Generator closure at scale (CPU, `54f11f019e3`)
+
+**Method.** Before A-1, ran `tensilelite/OptGraph/logic.py:load_logic` and
+`tensilelite/OptGraph/enumerate.py:_inspect,_plan` on every YAML in the
+default `gfx942/{GridBased,Equality}` directories (296 and 72 respectively).
+Counted positive-size occurrences of each referenced table slot and applied
+the live oracle once per slot and edit, weighting results by those occurrences.
+This avoids generating tens of millions of JSON rows. The verdict comes from
+each replay, not from reuse of a signature. No grouping results from this run
+are used. The paths are directory labels, not a dispatch census.
+
+**Measured counts.** In 368 files: 190,477 solutions; 186,897 referenced
+slots, two `NoReject`; 35,595,928 rows, one nonpositive and two unchecked;
+225,938 slot-level verdicts; 36,987,442 row-level proposals. No loader or
+audit failures. Breakdown by generator legality and argument support:
+
+| Edit | Legal + runtime flag | Legal without runtime flag | Rejected with runtime flag |
+| --- | ---: | ---: | ---: |
+| WGM | 35,594,733 | 0 | 0 |
+| GSU removal | 223,042 | 0 | 0 |
+| GSU addition | 1,169,190 | 151 | 326 |
+
+The only observed derived change was `WorkspaceCheck` (1,392,383 occurrences).
+All 326 rejections were `OutputAmaxD` requiring split 1
+(`tensilelite/SolutionStructs/Solution.py:2958`), despite argument support.
+Unresolved field counts overlap: 34,168,744 auto GSU, 34,472 without a
+positive grid split, 1,192 auto/packed mappings and two `NoReject` controls.
+No hardware predicates were evaluated, no performance measured, and no entry
+was enabled. A table match does not imply actual dispatch.
+
+## A-4 and A-5: provenance and scope (`6f18ac3f1ac`, `48535b15f1e`)
+
+- `tensilelite/OptGraph/enumerate.py:_source` records Git HEAD and checkout
+  dirtiness, not the uncommitted file list. Seven tests failed before adding
+  provenance and matching mode. Checked real clean and dirty checkouts and
+  `python -m tensilelite.OptGraph` without a Git directory (exit 2, concise
+  diagnostic on stderr, no JSON or traceback). `source.legality_scope` is
+  `generator_only`, separate from runtime predicates or verification.
+- `tensilelite/OptGraph/logic.py:_load_with_type` preserves the declared mode
+  before dict-format normalization. The BBS row is Equality but the MX auto
+  fixture in the same directory is GridBased. Also loaded the legacy list
+  `gfx942_228cu/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_ZB_UserArgs.yaml`
+  (1,610 solutions, 1,660 rows) as GridBased via `LibraryIO.py:parseLibraryLogicList`.
+- `tensilelite/OptGraph/tracking.py:track,Trace.terminal_reject_reasons` and
+  `tensilelite/SolutionStructs/Solution.py:_TrackedState` keep setup failures,
+  exceptions and serialization from leaking a proxy. Only rejections since
+  the most recent `Valid=True` appear on the verdict. A BBS control with auto
+  depth retried rejected attempts, then succeeded at depth 64; a test injected
+  a final rejection there. The trace preserved the attempts but the verdict
+  contained only that final reason. All three new tests failed before the fix
+  (`tensilelite/OptGraph/tests/test_oracle.py:test_retried_depths_do_not_explain_terminal_rejection`
+  and the two preceding tests).
+- 93 masked A+C tests passed against product `f4280703f7c` plus these changes.
+  Rebuilt the targeted Release scorer under the disk limit and passed all 11
+  adapter tests at B `e4c01872005`. No GPU work.
+
+## A-2: ID migration fixture (`e9f0d7c6602`)
+
+**Reader handoff.** `tensilelite/OptGraph/enumerate.py:enumerate_edits` can
+emit `source.edit_id_scheme = "logic-row-v1"` via the Python keyword
+`edit_id_scheme="logic-row-v1"`. `_logical_id` uses just the six keys below.
+`from` and `to` are integers. Hash the UTF-8 serialization including one final
+LF (`tensilelite/OptGraph/oracle.py:dumps`). Example for the first BBS removal:
+
+```json
+{
+  "exact_index": 0,
+  "from": 2,
+  "logic_sha256": "7c9511b772c597c93ce898323c75e6fdaada046003b3d2cf8eb395ba290f77eb",
+  "param": "GlobalSplitU",
+  "solution_index": 0,
+  "to": 1
+}
+```
+
+Expected ID `27a7ad49a04bc99de5d7344765eb90de58cb028b4159a2b702af264386a41e5a`.
+The logic hash binds the **whole file**; the ordinals bind its exact row and
+local slot despite duplicate labels. Logical equality is not integrity or proof
+of eligibility: consumers must separately bind the complete plan, check the
+incumbent and reject unknown schemes. With no marker the legacy convention is
+the entire row excluding `id`.
+
+**Transition check.** Supplying two file bindings changes 4/4 legacy IDs but
+0/4 logical IDs; both complete plan digests change. Each identity field has a
+negative control (`tensilelite/OptGraph/tests/test_enumerate.py:test_logical_*`).
+At product `0862701f84d` the legacy plan passed both consumers. With the new
+marker `shared/origami/edit_delta/score.py.in:scores` returned exit 2 and
+`projects/hipblaslt/utilities/optgraph/contracts.py:validate_edits` refused the
+ID. Keep legacy default until both validators have migrated.
+
+**Integration and regression checks.** At `0862701f84d`, repeated the M3
+command in a detached checkout using B `81fe074dc1c` and C `06b47244107`.
+Seeds 13/37 produced identical report SHA-256
+`72a440e670ed56d03a93826102bae32b8a6465a62ef646ba5cdcc09d880aabff`.
+Four Formocast scores OK, four stock analytical abstentions (not a zero
+prediction), three mock previews, no verification or emission. B adapter:
+15 passed. A+C with the A-2 opt-in: 100 passed. After the proxy fix the
+same adjacent suite passed 840 plus one expected failure, 298 snapshots;
+the untouched/off/on comparison still matched for all 186 replays.
+
+**R218 count reconciliation.** Replayed all 3,927 supported Equality-directory
+states at `48535b15f1e`; all matched their loaded states. There are two pairs
+within files (slots 48/51 and 49/52 in
+`gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_HF8N_HHS_BH_UserArgs.yaml`).
+The third pair is cross-file: UIDs `0uR2vpiGaQLr` and `0uR2vpiL9DEM`, in the
+same directory under `aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml`
+and `aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_Bias_HAS_SAV_UserArgs.yaml`.
+No group mixed kernel names; the combined array digest still matches A-1.
+
+## Corrected gfx942 census (A-1, `6d573c3dcfd`)
+
+**Measured.** Replayed all 859 YAMLs, checking each UID against a separate
+extraction in file order. The table replaces the old lossy counts. The
+378,676 UIDs are distinct; the same 82 unsupported controls have no signature.
+The file set includes experiments and non-exact tables. No GPU was involved.
+
+| Directory | Supported controls | Groups | Non-singletons | Members in non-singletons |
+| --- | ---: | ---: | ---: | ---: |
+| gfx942 | 268,313 | 266,134 | 1,247 | 3,426 |
+| gfx942_20cu | 16,092 | 16,092 | 0 | 0 |
+| gfx942_38cu | 15,841 | 15,841 | 0 | 0 |
+| gfx942_64cu | 342 | 341 | 1 | 2 |
+| gfx942_80cu | 45,534 | 44,919 | 429 | 1,044 |
+| gfx942_152cu | 1,961 | 1,961 | 0 | 0 |
+| gfx942_228cu | 30,511 | 29,882 | 411 | 1,040 |
+| Union | 378,594 | 375,170 | 2,088 | 5,512 |
+
+Zero groups mixed stored kernel names, regenerated names on the replayed
+solutions, or CU counts. Fourteen groups span files, none span CU directories.
+The largest has 12 members. Stored **solution** labels can differ: 1,600
+groups have multiple labels. These are not the kernel names. Of supported
+records, 7,748 lack a stored kernel name. Both forward and reversed streams
+gave group array SHA-256
+`cd55428146b88aec5fe46e1616cb7d3bca71fd24d472c278289922655471360d`
+via `tensilelite/OptGraph/equivalence.py:equivalence_groups` and
+`tensilelite/OptGraph/oracle.py:digest`, without dominance or object bindings.
+
+## Isolated code object checks (CPU only, `e9f0d7c6602`)
+
+**Method.** Used one input file at a time in a scratch `gfx942/Equality`
+tree. With devices masked, helper cache disabled and a single job, invoked:
+
+```sh
+python -m tensilelite.create_library --architecture=gfx942 --no-enumerate \
+  --jobs=1 --no-lazy-library-loading --no-compress --library-format=yaml \
+  --keep-build-tmp --logic-filter='gfx942/Equality/*' "$logic_root" "$out" HIP
+```
+
+Matched generated `solutionUid` to the YAML via
+`tensilelite/SolutionIdGen.py:encode_solution_uid`, and the generated kernel
+name to the ELF symbols from `llvm-readelf -sW`. This is a binding for these
+isolated builds only, **not** an installed library or bench index.
+
+- BBS: built two incumbents together from unchanged YAML. Compared against
+  `bc8f6349532` under the same compiler and arguments: both `.s` files, the
+  generated `TensileLibrary_gfx942.yaml` and main `TensileLibrary_gfx942.co`
+  matched byte for byte. Main `.co` SHA-256
+  `3acf62923dbf2d8f43349972f32d1db859d35a6f0d17bdc48956d73fe3442430`.
+  Binding both slots gave one file group but two parameter signatures, with
+  all four `logic-row-v1` IDs unchanged. The separately compiled helper
+  `.hsaco` files were **not** byte-identical. `.text` matched; section data
+  differed only in `.note.gnu.build-id`, `.gnu.hash`, `.hash`, `.dynstr` and
+  `.strtab`, with a differing `__hip_cuid_` symbol. No broader binary identity
+  claim is made.
+- Three Equality pairs above: compiled all six **separately** to avoid
+  within-build generator deduplication. Kept each original solution and its
+  matching row in a temporary copy, changing just the row reference to slot 0.
+  Reloaded and required identical full solution attributes and signature
+  before compilation. Each pair had identical `.s` and main `.co` bytes.
+  Main `.co` SHA-256 prefixes were `c2b4d3da9b67` (48/51), `eab9ab22071b`
+  (49/52) and `efb77081e00d` (cross-file). This is a check of those three
+  pairs only, not an equivalence proof for other groups or other toolchains.
+- For the HF8N pairs the actual generated symbol has a `K1` token absent
+  from the bare solution's regenerated name. `tensilelite/SolutionLibrary.py:MasterSolutionLibrary.applyNaming`
+  first obtains `getKernels()[0]` and `tensilelite/SolutionStructs/Solution.py:Solution.getKernels`
+  adds `Kernel=True` in place. The pre-build signature is a conservative
+  grouping of replayed states; it is not the launch symbol.
+
+## Prepared symbol fallback (`397909412f6`)
+
+**Defect and fix.** For all 7,748 supported controls missing a stored kernel
+name, bare solution naming differed from the kernel-prepared name. These
+controls span 60 files and 10,635 exact-table references. The live example in
+`gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_SB_Bias_BiasSrcD_Grad_HA_SAV_UserArgs.yaml:246,374,380`
+is UID `0uR2vv94XskB`. Its raw name is 906 characters rather than 909.
+`tensilelite/OptGraph/enumerate.py:_names` now uses the same `getKernels()[0]`
+preparation as `tensilelite/SolutionLibrary.py:MasterSolutionLibrary.applyNaming`
+on a **private copy**, keeping any stored labels unchanged. The regression in
+`tensilelite/OptGraph/tests/test_enumerate.py:test_missing_kernel_symbol_uses_library_naming`
+failed before this change. The fix does not change signatures.
+
+**CPU check.** Rejoined the new fallback names to `applyNaming(False)` by
+`tensilelite/SolutionIdGen.py:encode_solution_uid` on all 60 files. All 7,748
+matched; no `Kernel` marker leaked to a loaded incumbent. Masked A+C: 106
+tests passed. Before the fix, M3 on exact product `30d00df08cd` (R226 code)
+was reproducible for seeds 13/37, report SHA-256
+`53faa06c747ee390fd908bcdbe5d5d7a208ca1a037558576499d7e534162d754`.
+Four Formocast scores, four stock abstentions, three previews, zero verification
+and zero emitted rows. B at `fc5450de7f2` passed all 16 adapter tests.
+
+**Additional scope check.** Replayed all 5,512 members of the 2,088 non-singleton
+groups. No group mixed **prepared** kernel or solution names. Full-state
+comparisons after excluding just `SolutionIndex`, `SolutionUID` and
+`SolutionNameMin` found 1,151 groups with other differences: 1,113 only
+`BaseName`, 37 only missing versus false `tailLoopOpt`, one with `MACInstruction`
+and four legacy keys. This is why identical active signatures are not a
+guarantee of identical records or a substitute for checking the actual objects.
+
+**Targeted follow-up builds.** Repeated the single-incumbent CPU build above,
+with matching table references reindexed only in the scratch copies, for one
+pair per residual difference class. All three pairs matched in both source
+assembly and main ELF bytes. The files and slots under `aquavanjaram` were:
+
+| Difference | YAML / slots | Main `.co` SHA-256 prefix |
+| --- | --- | --- |
+| `BaseName` | `gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml` 0/842 | `98534c9ac536` |
+| `tailLoopOpt` | `gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_F8NHS_STA_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml` 27/39 | `1c2c2fbad0ec` |
+| `MACInstruction` etc. | `gfx942_64cu/Equality/aquavanjaram_Cijk_Alik_Bljk_SB_Bias_HA_SAV.yaml` 3/20 | `6f5f93517291` |
+
+Also built the unchanged one-row `0uR2vv94XskB` file above. The fixed name
+matched the generated metadata and ELF symbol (main `.co` SHA-256 prefix
+`e493dcdee2f8`). These are controls, not an exhaustive proof of equivalence.
+
+## A-2 default switch after reader integration (`3787888eb58`)
+
+**Current behavior.** Supersedes the transition default at `e9f0d7c6602`.
+`tensilelite/OptGraph/enumerate.py:enumerate_edits` now emits `logic-row-v1`
+by default. Explicit `edit_id_scheme=None` still emits unmarked whole-row
+digests. Both CLI entry points use the new default on fresh logic.
+`tensilelite/OptGraph/tests/test_enumerate.py:test_exact_edits_contract,test_logical_ids_survive_object_binding`
+failed on the old default, while `test_legacy_plan_uses_unmarked_whole_row_digests`
+passed in both modes of the implementation.
+
+**Gate before switching.** Confirmed B `21701486f69` and C `1bd15bf702e`
+ancestors of product `ed8b45d3883`. On that exact checkout, passed
+`--edit-id-scheme logic-row-v1` to the M3 BBS command. Seeds 13 and 37 gave
+identical report SHA-256
+`c35122f0420ae55ad4f5fac29c2751f2bae03a05145d5492f58daf2241912455`.
+With and without the built two-kernel `.co`, all IDs matched; the first was
+`27a7ad49a04b…`. The scorer's full-input hashes `c55dfe2ce7af…` and
+`a7a0435399f7…` matched independent hashes of the two requests. Supplying the
+bound plan with its own scores exited 0; supplying **the same bound plan**
+with unbound scores exited 5. Unknown markers exited 2 at the scorer.
+See `shared/origami/edit_delta/score.py.in:scores` and
+`projects/hipblaslt/utilities/optgraph/__main__.py:plan_edits,score_edits`.
+
+**Default check.** On clean candidate `3787888eb58` the BBS command without
+the option produced the same logical IDs, with byte-identical reports across
+13/37 (SHA-256 `558f436f88c6a5f75421f15bde721c1ef0e3177dd2725087c2abd33ccd584759`).
+An explicit legacy plan passed `--edits` as well. Both modes: four edits,
+three previews, no verification or delivery. Masked A+C passed 109, the
+separately invoked `../utilities/optgraph/tests/real_logic.py` passed three,
+and the rebuilt B adapter passed 18. No measurement or launch occurred.
+
+## R234: all Equality-directory plans through both readers (`9aa970db186`)
+
+**Measured on CPU.** Read all 72 gfx942 Equality-directory files through
+`projects/hipblaslt/utilities/optgraph/__main__.py:plan_edits,score_edits`
+with the new default, both backends and no verification. Used the reviewed
+Track B scorer from `21701486f69`. Checked the complete request hash against
+`tensilelite/OptGraph/oracle.py:dumps` independently of the scorer and
+required unique logical IDs across files. All 72 passed, including the
+duplicate-index and runtime-auto fixtures. Totals: 8,711 edits, 1,881 rows
+with unresolved fields, 17,422 score records. Stock abstained on all 8,711;
+Formocast scored 5,735 and abstained on 2,976. No score errors. Coverage is
+not prediction accuracy; no verification decisions came out of this check.
+
+**Unit checks.** `python -m coverage run --branch --source=tensilelite.OptGraph
+--omit='*/OptGraph/tests/*' -m pytest -q -m 'not gpu' tensilelite/OptGraph/tests`
+from `projects/hipblaslt/tensilelite`: 48 passed, 96.01% combined statement and
+branch coverage in the package (not the proxy in `SolutionStructs/Solution.py`).
+Black (line length 100), Pyflakes and pre-commit passed. Independent R234
+cleared `3787888eb58`, including the default switch and naming regression.
+
+## Final integration: `04ea93860a3` (R237–R239)
+
+**Plan reproducibility.** At `c9b9e87fe21`, generated all 72 gfx942 Equality
+plans in two separate processes: `PYTHONHASHSEED=13` with relative paths and
+`37` with absolute paths. Every plan matched in length and SHA-256 (19,291,131
+bytes total). Independently recomputed all 8,711 IDs from the six fields in
+`tensilelite/OptGraph/enumerate.py:_logical_id`. The sorted manifest of
+`[source.logic_file, byte_length, plan_sha256]` triples, serialized with
+`tensilelite/OptGraph/oracle.py:dumps`, had SHA-256
+`33568d82abb2ebe434563f422f99cbaaa330e924176d21abacc5bee034fa85b9`
+in both processes.
+
+**M3 on the integrated default.** Steering merged A `c9b9e87fe21` in
+`2adc28632ff` (R234 code `3787888eb58`; see the repository's
+`polymorphic-tensile/phase13/CONTRACT.md:176-178`). On clean product
+`04ea93860a3` the masked BBS dry run above produced byte-identical reports
+for seeds 13/37, SHA-256
+`0183be0c4b3fbc22ac5cacf3b1b982729adbaab5e44b705660778ac9a2f29074`.
+Four candidates, four Formocast scores, four analytical abstentions, three
+mock previews, no verification records or emitted rows. The combined A+C
+suite passed 129 tests and the separate
+`projects/hipblaslt/utilities/optgraph/tests/real_logic.py` passed four.
+Independent R238 cleared the A merge; the integrated review reproduced the
+report digest and test counts.
+
+**Evidence binding.** Adding the real BBS `.co` left all four logical IDs
+unchanged but changed the full input hash from `7f6f40eed2a3…` to
+`351e28ae7510…`. The bound plan passed with its own scores (exit 0) and
+failed with scores from the unbound plan (exit 5). A matching legacy plan
+and scores still passed (exit 0). See
+`projects/hipblaslt/utilities/optgraph/__main__.py:plan_edits,score_edits`
+and `shared/origami/edit_delta/score.py.in:scores`.
+
+**Steering's E1c result, not a Track A measurement.** D37 passed with
+verifier `a205a691ac7`. Recounting the published signs gave 265 agreements
+in 272 exposed rows. See `polymorphic-tensile/phase13/CONTRACT.md:28` and,
+at `f449f43dc71`, `polymorphic-tensile/notes/claude-steer-12.md:2025` (S63)
+and `polymorphic-tensile/graph/claude-steer-12/e1c-result.json:rows`.
+Rows 25 and 70 flipped with bimodal per-call times; retain C's dispersion
+gate. This checks bench sign agreement, not held-out prediction accuracy,
+overlay speedup or the C++ apply path. All Track A checks were CPU-only.
+
+## Automatic split on an exact incumbent (`d8f0a96013f`, R262)
+
+**Behavior change.** This supersedes the old unresolved-auto counts above.
+The planner now follows `exact key + serialized size mapping + profile →
+natural split → same-kernel GSU edit`. The numerical delta still comes from
+the separate scorer, not from the split calculation. This does not change
+the library, select a kernel, time a launch or authorize an overlay.
+
+**Source audit.** Relative to `projects/hipblaslt/tensilelite/` at `04ea93860a3`:
+
+- `tensilelite/SolutionLibrary.py:MatchingLibrary.FromOriginalState` binds
+  `[2,3,0,1]` to the two free sizes, batch and K for Equality, GridBased and
+  MeshBased. `tensilelite/LibraryIO.py:985-986,1019,1348` loads the file's CU
+  restriction. A null restriction does **not** identify the device. The
+  offline profile supplies 304 CUs (`shared/origami/edit_delta/bindings.cpp:17-18,159-161`
+  from repo root). Conflicting restrictions, unbound mappings, grouped GEMM,
+  persistent policies including Stream-K, and fused all-to-all do not resolve.
+- `src/ContractionSolution.cpp:1430-1462,1815-1843` uses the workgroup count
+  after the optional C-axis swap (`src/ContractionProblem.cpp:1122-1129`).
+  Zero groups gives 1. Otherwise intersect the CU budget with the floored
+  float K/DepthU ratio divided by 3.0, each at least 1. Preserve float32
+  rounding, then the `16777216` workgroup cap and the ceiling K bound
+  (`src/ContractionSolution.cpp:1845-1854`).
+- For multiple-buffer single-kernel reduction (accumulation 3), use the
+  serializer's actual `synchronizerSizePerWG` and zero `packBatchDims`
+  (`tensilelite/Contractions.py:1073-1085,1153,1164` and
+  `src/msgpack/SolutionState.cpp:1616-1643,1687,1711`). Static
+  `getNumTiles(mapping, 1)` excludes Z and does not swap the axes
+  (`src/ContractionProblem.cpp:830-860`). Multiply by batch once and compare
+  with `409600 × 16` elements (`include/Tensile/ContractionSolution.hpp:106,113`).
+  Finally bound by `(UINT32_MAX / threads) / tiles` and clamp to at least 1
+  (`src/ContractionSolution.cpp:1862-1886`; `include/Tensile/Utils.hpp:125-128`).
+- `tensilelite/OptGraph/auto_gsu.py:AutoGSU` resolves each key.
+  `tensilelite/OptGraph/enumerate.py:enumerate_edits,_plan` caches verdicts
+  by slot **and** split, preserving exact row order. `optgraph.edits/1`
+  keeps the resolved positive `from`, `derived_changes.AutoGSU = [-1, from]`
+  and the effective workspace split (`tensilelite/SolutionStructs/Solution.py:3518`,
+  `include/Tensile/ContractionTaskPredicates.hpp:149-153`). No new ID scheme.
+  The source digest, UID and signature still bind the actual automatic kernel.
+  The `legal` field remains generator-only; verification still gates delivery.
+
+**Frozen CPU fixtures.** `polymorphic-tensile/sessions/codex-p13-tensile/replay_autogsu.py:fixtures,restrict`
+joins `ba0e25cf448:polymorphic-tensile/graph/codex-sweep12p/e1b-freeze.json`
+to its hash-checked `e1-sample.json` by case, then to the shipped solution
+UID, exact dimensions and slot. It keeps one unmodified solution and one
+rebased table reference per input. The paired first stages match on image,
+symbol and non-X launch dimensions. Natural GSU is `S.globalX × T.splitk /
+T.globalX` with no remainder. Do not use the output-conversion stage.
+Run from repo root with devices masked and the same module paths as M3:
+
+```sh
+python polymorphic-tensile/sessions/codex-p13-tensile/replay_autogsu.py --scorer "$scorer"
+```
+
+Before the fix the first replayed case (169) lacked a GSU edit; both new
+per-row planner tests failed. After the fix, **269/269 automatic** splits
+matched: GA2 188 removals and 3 additions, GA3 70 removals and 8 additions.
+The removals were 233 from 2, 18 from 4 and 7 from 8. All three explicit
+addition controls also matched. These are exposed fixtures, not new evidence
+for accuracy or performance.
+
+**Integrated CLI.** `replay_autogsu.py:compare_e2` uses rows 256, 137, 218,
+155, 124, 181, 214 and 95 from `1a093848b6d:polymorphic-tensile/notes/codex-p13-cli.md:A1`.
+All eight unmodified inputs rank a legal runtime 2 → 1 first. The canonical
+edit bytes match the specialized controls apart from `AutoGSU` and two
+mandatory provenance differences: `id` hashes different YAML bytes and
+`active_signature` hashes different incumbent states. No hash is copied.
+The original B reader accepted the documents but abstained on both backends.
+With `4539530d2a8` in `576edb032b6`, both backend records match the controls
+except `edit_id`: eight Formocast OK and eight stock abstentions. See
+`shared/origami/edit_delta/score.py.in:check_derived_changes,incumbent`.
+
+**Explicit-split regression.** Ran the M3 BBS command on clean `d8f0a96013f`
+with seeds 13 and 37. Also loaded only `04ea93860a3`'s archived OptGraph
+package from an ignored directory in the same checkout so HEAD, dirty flag,
+logic and B/C were identical. `cmp` matched all four complete reports,
+SHA-256 `869aad1dcf0165f48ac05e8e2a419f4aafdef249f50bc64756c5bfe220c1e902`.
+Candidate data also matched the original `04ea93860a3` report. Across actual
+commits HEAD and evidence digests necessarily change. Four candidates, three
+previews, no verification or emission. 71 masked A tests, 152 combined A+C,
+four separate `real_logic.py` with `OPTGRAPH_SCORER` set and 20 B adapter
+tests passed. Independent R262 cleared the change for the 304-CU profile.
+
+**All 72 gfx942 Equality-directory files (`f5ee702e54e`).** Used the same
+archived planner comparison, `optgraph/contracts.py:validate_edits`,
+`optgraph/__main__.py:score_edits` and `optgraph/ranking.py:rank` under
+`projects/hipblaslt/utilities`. All 8,711 existing edit bytes and all groups
+matched. 57 entire plans were unchanged. The 1,877 new edits (267 removals,
+1,610 additions) were all generator-legal and runtime-expressible; 267 enter
+the default queue. Four unresolved entries remain. Of 10,588 distinct edits,
+Formocast scored 7,043, including 1,308 new ones; stock abstained on all.
+The 569 new Formocast abstentions were 307 unsupported matrix instructions,
+171 rejected launches, 87 invalid splits for K/DepthU and four XCC-group
+restrictions. All plan digests reproduced across seeds 13/37 and relative
+versus absolute paths. SHA-256 of `dumps({source.logic_file: plan_sha256})`:
+`79d6df77ae32271c1f12f3f8c4f1a760ea0852762b98dbec9c7b8928cd63ffff`.
+
+**Native CPU cross-check.** Compiled the unmodified `src/ContractionSolution.cpp`,
+`src/ContractionProblem.cpp` and `src/KernelArguments.cpp` from `f5ee702e54e`
+with `amdclang++ -O1 -std=gnu++20 -x hip --offload-host-only --offload-arch=gfx942`
+and function/data sections. Linked the retained sections with the existing
+TensileLite host library and local Origami build. `nm -C` confirmed both
+`calculateAutoGSU` and `getNumTiles` defined in the test executable. Built
+problems with `GEMM_Strides` as in `tests/ContractionSolutionCoverage_test.cpp:makeProblem`,
+passing the serialized macro tile, depth, workgroup product, accumulation,
+sync use and `globalSplitU=-1`. Native results matched Python for all 1,877
+automatic Equality-directory rows, all 269 automatic E1b rows, and 14 branch
+controls including zero workgroups, float rounding, batch, capacity and grid
+limits. This checks the arithmetic, not dispatch or a different installed ABI.
+
+**Profile boundary (R264).** Native and Python both give 2 for E1b row 2 on
+304 CUs and 1 for a synthetic 228-CU input (8 × 11264, K 16384, batch 1,
+tile 16 × 80, depth 512). The latter is not a supported planner profile.
+At `576edb032b6`, `projects/hipblaslt/utilities/optgraph/bench.py:check_key`
+did not enforce that match. Bind verification to the actual 304-CU device;
+never infer its CU count from `gfx942` alone. No GPU work in this track.
+
+**Merged profile and contract (`32a5273a57d`).** Section 1 matches the
+supported GSU path (`polymorphic-tensile/phase13/CONTRACT.md:85,183-184`).
+`OptGraph/enumerate.py:_plan` marks only the GSU edit, not WGM. It replaces
+the old `-1` in a derived `WorkspaceCheck` with `from`; it does not invent a
+workspace change for a rejected edit (`OptGraph/oracle.py:Oracle.evaluate`).
+B requires both fields before scoring an automatic split. C now checks the
+declared gfx942/304 key (`projects/hipblaslt/utilities/optgraph/bench.py:68-69`,
+R268 closes R264). This is not live device attestation. R267's 113/113 is
+CPU coverage of exposed cases, not newly verified wins. Additions remain
+opt-in.
+
+On that clean product commit, the M3 BBS reports with seeds 13 and 37
+matched byte for byte, SHA-256
+`2ea6f06f6279120bc35bb0b0f42a92e6948d22c6b1b221790052ea7f0245071d`.
+All four candidates matched `04ea93860a3`; three previews, no verification
+or emission. 159 A+C tests and four separate real CLI tests passed. Repeating
+the fixture replay reproduced all 272 splits and all eight E2 comparisons.
+The adjacent CPU suite on the same A code passed 840 tests and 298 snapshots
+with one existing expected failure.

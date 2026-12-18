@@ -1,11 +1,11 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/string.h>
 
-#include <algorithm>
 #include <limits>
 
 #include "origami/edit_delta.hpp"
 #include "origami/gemm.hpp"
+#include "origami/simulator/tensilelite/formocast_simulator.hpp"
 
 namespace nb = nanobind;
 
@@ -21,6 +21,29 @@ hardware_t profile(const std::string& name) {
   if (name == "gfx1201")
     return hardware_t::get_hardware_for_arch(arch::gfx1201, 64, 131072, 524288, 8388608, 2970000);
   throw nb::value_error("unsupported hardware profile");
+}
+
+nb::dict hardware_profile(const std::string& arch) {
+  const auto hardware  = profile(arch);
+  const auto constants = Formocast{}.getHardwareConstants(hardware.arch);
+  nb::dict simulator;
+  simulator["NumCUs"]          = constants.NumCUs;
+  simulator["NumXCDs"]         = constants.NumXCDs;
+  simulator["L2CacheCapacity"] = constants.L2CacheCapacity;
+  simulator["boost_frequency"] = constants.boost_frequency;
+  simulator["math_frequency"]  = constants.math_frequency;
+  simulator["mem_frequency"]   = constants.mem_frequency;
+  nb::dict result;
+  result["arch"]              = arch;
+  result["N_CU"]              = hardware.N_CU;
+  result["NUM_XCD"]           = hardware.NUM_XCD;
+  result["compute_clock_ghz"] = hardware.compute_clock_ghz;
+  result["lds_capacity"]      = hardware.lds_capacity;
+  result["rf_capacity"]       = hardware.rf_capacity;
+  result["L2_capacity"]       = hardware.L2_capacity;
+  result["wavefront_size"]    = hardware.wavefront_size();
+  result["formocast"]         = simulator;
+  return result;
 }
 
 int field(const nb::dict& source, const char* name, int fallback = 0) {
@@ -77,7 +100,7 @@ config_t make_config(const nb::dict& solution, const nb::dict& type) {
   if (config.mi == dim3_t{0, 0, 0}) config.mi = {1, 1, 64};
   config.stream_k                       = field(solution, "StreamK");
   config.grid_selection                 = grid_selection_t::data_parallel;
-  config.occupancy                      = std::max(1, field(solution, "CUOccupancy"));
+  config.occupancy                      = field(solution, "CUOccupancy");
   config.workgroup_mapping              = nb::cast<int>(solution["WorkGroupMapping"]);
   config.workspace_size                 = std::numeric_limits<size_t>::max();
   config.workspace_size_per_elem_c      = field(solution, "_WorkspaceSizePerElemC");
@@ -136,8 +159,10 @@ nb::dict score_edit(const std::string& name,
   const auto hardware = profile(arch);
   if (!solution["CUCount"].is_none() && nb::cast<size_t>(solution["CUCount"]) != hardware.N_CU)
     throw nb::value_error("logic CU count does not match the hardware profile");
-  const auto problem      = make_problem(nb::cast<nb::dict>(edit["problem"]), type);
-  auto base               = make_config(solution, type);
+  const auto problem         = make_problem(nb::cast<nb::dict>(edit["problem"]), type);
+  auto base                  = make_config(solution, type);
+  const bool floor_occupancy = base.occupancy < 1;
+  if (floor_occupancy) base.occupancy = 1;
   const bool infer_clocks = name == "formocast" && !base.tensile().math_clocks_unrolled_loop;
   if (infer_clocks) {
     const auto clocks = gemm::compute_mt_compute_latency(problem, hardware, base);
@@ -156,6 +181,10 @@ nb::dict score_edit(const std::string& name,
   const bool ok = result.status == edit_delta::status_t::ok;
   if (ok && infer_clocks)
     result.detail = "Missing loop clocks: estimated with compute_mt_compute_latency.";
+  if (ok && floor_occupancy) {
+    if (!result.detail.empty()) result.detail += " ";
+    result.detail += "Missing or nonpositive CUOccupancy: using 1.";
+  }
   const char* status = ok                                                   ? "ok"
                        : result.status == edit_delta::status_t::unsupported ? "unsupported"
                                                                             : "error";
@@ -172,6 +201,7 @@ nb::dict score_edit(const std::string& name,
 
 NB_MODULE(_origami_edit_delta, module) {
   module.def("score", &score_edit);
+  module.def("hardware_profile", &hardware_profile);
   module.def("backends", [] {
     nb::dict result;
     for (const auto& [name, backend] : origami::edit_delta::backends()) {

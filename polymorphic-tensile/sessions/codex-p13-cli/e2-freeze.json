@@ -1,0 +1,590 @@
+{
+  "admitted": 32,
+  "base": "e08c461685eb8e25ddf893994ca225fd072077bc",
+  "build": {
+    "04ea93860a3.sha256": "409de42111c1e44e265ae73eac960e2ce9aeff35c5ae16f2f2f49f6bd8c01357",
+    "CMakeCache.txt": "f9a0dca6066ff917e01d482c9c062566fe5d0265343dd050365e19ac26576b78",
+    "configure.json": "2c5a1479b7d3e30d1e33d58784f2e6d94440d306388339069b88015ec57f33fe",
+    "e08c461685e.sha256": "4eb970dcf5772015dfb25c0b43d18504282586312583214b562acf1971b3ab71",
+    "e2_apply.cpp": "b4ab64ba16338546c2be5fe755d2b8afac598d9c25c037e75faec514888a0cd2",
+    "hipblaslt-version.h": "41f83e31d3de6a769fba58079fa83af0c9e8a1d6989fdebc95411ad922248bd2",
+    "library.diff": "315fd574adf576f6448b6e9a97727ec7b3081433a7c976e3eec7096da29d6452",
+    "original-CMakeCache.txt": "64c47933d63b86e079cd49124be9f8b243d1f059e4e44ec2b923c65571a2af5c",
+    "rocm-cmake-copy.json": "0403c1068f23d25aa11c0728e318137b1fb0e1afdf9c1cceb353bfbafc331318",
+    "rocm-cmake-source.json": "0403c1068f23d25aa11c0728e318137b1fb0e1afdf9c1cceb353bfbafc331318",
+    "unmodified.sha256": "4eb970dcf5772015dfb25c0b43d18504282586312583214b562acf1971b3ab71"
+  },
+  "excluded": 81,
+  "graph": {
+    "forecast": "unvalidated, not selection; stock Origami abstains",
+    "measured_delta_pct": null,
+    "nodes": [
+      "GlobalSplitU",
+      "WorkspaceCheck",
+      "launch.globalX"
+    ],
+    "op": "GlobalSplitU: 2 -> 1",
+    "path": "same UID -> split removal -> workspace and workgroup count -> Formocast after minus before",
+    "regime": "gfx942 304 CU; MBSK, one batch, fixed full keys; exposed E1c wins"
+  },
+  "libraries": {
+    "artifacts": {
+      "mapped": {
+        "original": {
+          "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7",
+          "libamdhip64.so.7": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+          "libdrm.so.2": "a62a569bb500ea968652aa2540cb0ef75b22968357d9cd61cd3127e89528ab68",
+          "libdrm_amdgpu.so.1": "92dd2bdf54696a00cd8ccdc099cc58c23384e9d3aca3345dd39d1d33dea05015",
+          "libelf.so.1": "5f3e97757ff258c6c66fe3037604503aa9169811bd8e973bc45922f6b3d7ee30",
+          "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+          "libhipblaslt.so.1": "1d7e95282c5f766d8d5491594f7683902d4d73bb428496ef4730de174a16e78b",
+          "libhsa-runtime64.so.1": "c534feb1ca81db4e4363aa3de20c7aa0f9a0717609c7ba8b4e12dbf13feec964",
+          "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+          "libnuma.so.1": "3582bce922d99959ee3eb6b7d686c0b99e14c2135616ad4d9d608b2118a7e78c",
+          "librocprofiler-register.so.0": "8faae1b02f834857d75b1f318bf826d371ff9eb30b3af5b2d26a279f4525a953",
+          "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+          "libtensilelite-host.so.1": "8ce886660e7b4cb59f33392a1fde9107cbcb6fbd785c6ade2157d0afd0925d99",
+          "libz.so.1": "64c206f0146cc58bbddc4f22054436f4ff278f5a554aa3ce6921ddf7e9133370"
+        },
+        "patched": {
+          "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7",
+          "libamdhip64.so.7": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+          "libdrm.so.2": "a62a569bb500ea968652aa2540cb0ef75b22968357d9cd61cd3127e89528ab68",
+          "libdrm_amdgpu.so.1": "92dd2bdf54696a00cd8ccdc099cc58c23384e9d3aca3345dd39d1d33dea05015",
+          "libelf.so.1": "5f3e97757ff258c6c66fe3037604503aa9169811bd8e973bc45922f6b3d7ee30",
+          "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+          "libhipblaslt.so.1": "ebeb82811b378d4ca5abd30d7a830528dfb052c47473716c8fdf8afc4956ed26",
+          "libhsa-runtime64.so.1": "c534feb1ca81db4e4363aa3de20c7aa0f9a0717609c7ba8b4e12dbf13feec964",
+          "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+          "libnuma.so.1": "3582bce922d99959ee3eb6b7d686c0b99e14c2135616ad4d9d608b2118a7e78c",
+          "librocprofiler-register.so.0": "8faae1b02f834857d75b1f318bf826d371ff9eb30b3af5b2d26a279f4525a953",
+          "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+          "libtensilelite-host.so.1": "9713ccc8e99d27bf0594bc74fbe4eb8d705ac6a1a968083ae486a49bed067bf2",
+          "libz.so.1": "64c206f0146cc58bbddc4f22054436f4ff278f5a554aa3ce6921ddf7e9133370"
+        },
+        "verify": {
+          "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7",
+          "libamd_smi.so.26": "9cad365cdcaee800cadb58619d7b92d2f2cc164fb7a048a418a57e2d5df86693",
+          "libamdhip64.so.7": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+          "libblas.so.3": "bd8a282c845e100cbb28dd31f9cf19757d508bf7a07a7f62bbe8c04cafb81646",
+          "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+          "libdrm.so.2": "a62a569bb500ea968652aa2540cb0ef75b22968357d9cd61cd3127e89528ab68",
+          "libdrm_amdgpu.so.1": "92dd2bdf54696a00cd8ccdc099cc58c23384e9d3aca3345dd39d1d33dea05015",
+          "libelf.so.1": "5f3e97757ff258c6c66fe3037604503aa9169811bd8e973bc45922f6b3d7ee30",
+          "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+          "libgfortran.so.5": "f7379c9331de9d66c03b439a070e8056b7419fc4213320d647952b998d026b30",
+          "libhipblaslt.so.1": "ebeb82811b378d4ca5abd30d7a830528dfb052c47473716c8fdf8afc4956ed26",
+          "libhsa-runtime64.so.1": "c534feb1ca81db4e4363aa3de20c7aa0f9a0717609c7ba8b4e12dbf13feec964",
+          "liblapack.so.3": "86b2c20720e2aafb6b84d20d252cd39c5b22a6f7452f8bb920a06d8c8439124c",
+          "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+          "libnuma.so.1": "3582bce922d99959ee3eb6b7d686c0b99e14c2135616ad4d9d608b2118a7e78c",
+          "libomp.so": "b1a9f67ae61ddfeca39c09c9ed2cd3ca1165f3f39bd7e24d13049097c5d52e15",
+          "libquadmath.so.0": "a962d0383ce4c2a39a81017ffd9e5b51f32fd314e411c09ddd6da21593079a8c",
+          "librocprofiler-register.so.0": "8faae1b02f834857d75b1f318bf826d371ff9eb30b3af5b2d26a279f4525a953",
+          "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+          "libtensilelite-host.so.1": "9713ccc8e99d27bf0594bc74fbe4eb8d705ac6a1a968083ae486a49bed067bf2",
+          "libz.so.1": "64c206f0146cc58bbddc4f22054436f4ff278f5a554aa3ce6921ddf7e9133370"
+        }
+      },
+      "patched": {
+        "e2-apply": "40c85bc68ede27326af9104ba50f69daf46f98176793358977a213a369edbeb1",
+        "hipblaslt-bench": "c6d8ef4060dd39545825d416b08fbac9e2d86d995acbd81724467c7f70a6fcbf",
+        "libhipblaslt.so": "ebeb82811b378d4ca5abd30d7a830528dfb052c47473716c8fdf8afc4956ed26",
+        "libtensilelite-host.so": "9713ccc8e99d27bf0594bc74fbe4eb8d705ac6a1a968083ae486a49bed067bf2"
+      },
+      "python": "badbe6a9bedb0a7c3ac0effa50119a7b55c20437fb921c67f871052f5d6467b9"
+    },
+    "e1c_manifest_sha256": "e6bcf699ab279ed6c986ab3b231d7bd822ca3b2f5ed3a44ca63aa88d01c559bc"
+  },
+  "library_sha256": "e263eb9316010f1ae2c4b3a03c8899b22094d6a5de9fceb925064bc2800686be",
+  "original": {
+    "hipblaslt-bench": "e1e9e2de3d699477ebfa947088b7e94cfbe57130fe0550a2413514ef7a76ff16",
+    "libhipblaslt.so": "1d7e95282c5f766d8d5491594f7683902d4d73bb428496ef4730de174a16e78b",
+    "libtensilelite-host.so": "8ce886660e7b4cb59f33392a1fde9107cbcb6fbd785c6ade2157d0afd0925d99"
+  },
+  "product": "04ea93860a35e57605fb60f92697ee9f7d7e639f",
+  "roster": "fe5e70356a0ddb2265400043fe3a2db4bc9d19614df1e2d3f26b158a2999444e",
+  "rows": [
+    {
+      "bench_argv_sha256": "f81dac7652603ac6d19f10140a5bd8b6960dd82972c5f2c4bf70d6a18d7cc773",
+      "bench_manifest_sha256": "d5a4d4473e85b2420f58d75a13bac8fd4108a8ddfd3a1b4ab25b8fdbe21b697c",
+      "binding": {
+        "exact_index": 298841,
+        "exact_sha256": "573d9f0c260c058ddbf30c94cd575cc3be1e5226901e9ac767aa6ba37bc50178",
+        "restricted_sha256": "d324f6b501658ea36b60b009295a662850ae801ff53344f8e0901524ba350027",
+        "slot": 1017,
+        "solution_sha256": "f73715df627126f5aeac3f8a91bd84c660818a33414dfc45f2bacf3eba872fbe",
+        "source": "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml",
+        "source_sha256": "415dc9c9734057ca846080266a1205fcdbf5882c50de507d0ea9d5157a931a54",
+        "specialized_sha256": "572c3904c9afc77e89c572d59cb6c1c6514d9b534cb9cdaa6a231e5858137bd0"
+      },
+      "calls_sha256": "facb428d2ee479616db62859d9200b6073de74b74ca75b196c371783f512141b",
+      "edit_id": "ea58e1fc8df6cefb2d5d226dc68e9c38ffc4cccf4ebbad382c5e06447c411ec3",
+      "identity_sha256": "15161aed5d37ac6ffa36cd04903ecf42270af9a563aed561d8dd8687b733a66c",
+      "index": 256,
+      "inputs": {
+        "plan.json": "8b676ef253fb702bd7932d4a1dba00782fe2b33017331a367c733e2109bb1e65",
+        "rank.json": "32ed69d3eb2128ac06cf1403f095dba8eb8be8dbde45148cb81e453173becf27",
+        "restriction.json": "3da8e93773d4e240dd722d948cfc0ce01ba6fbcb32404bd94ec4ba2de266f160",
+        "row.json": "7d3203542835ffd8815ea33c7e1714b303949448390866bdb4015d6472ab4737",
+        "scores.json": "368f835fdac27f862db8d851fd2c8fc07b8c43b60f3f2c67b8fec2b9a632d25a"
+      },
+      "installed_files": {
+        "Kernels.so-000-gfx942.hsaco": "cfe6c3bd276c84a7c869c5dad94a24c42466dfe98c8ea84c5779713dc3b6e8c7",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "2512c95c17456f0e9c1b34a553695681706f43efe15dfbb75cbdf9d72d9a384f",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "e5bc4692aac2af85cbc10614edca1e4485d388edf5692f6b366051e0a1ffcf02",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "9d75ec2ab34d6e4e92bf649e2e539228960332c7a98d05e0a104cab89883b379",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "b4339b44c1300f67a4ef903559e108c0cb0874964ae543635764cf1787e20a0a"
+      },
+      "installed_index": 1017,
+      "journal_sha256": "c9afbd14c1bf7ff74b5cee5763702633f5a9ceb47e1c344cb8f9364b5de559cc",
+      "key_sha256": "21d91a7ddc4653e6d88c805bd705e87d7cbb1ad0bfbdb259577dec493707b9d0",
+      "lane": 0,
+      "predicted_delta_pct": -3.1474579926745174,
+      "solution_uid": "0uR2vs2qCssR",
+      "stages": {
+        "S": [
+          {
+            "image": "2512c95c17456f0e9c1b34a553695681706f43efe15dfbb75cbdf9d72d9a384f",
+            "launch": "47104 1 1 256 1 1 0 0",
+            "symbol": "f2a2f9f5fe65b8c3bb6a51d4ec6ef6711333664fcb6e1fc7131ca3cfed7c5637"
+          }
+        ],
+        "T": [
+          {
+            "image": "2512c95c17456f0e9c1b34a553695681706f43efe15dfbb75cbdf9d72d9a384f",
+            "launch": "23552 1 1 256 1 1 0 0",
+            "symbol": "f2a2f9f5fe65b8c3bb6a51d4ec6ef6711333664fcb6e1fc7131ca3cfed7c5637"
+          }
+        ]
+      }
+    },
+    {
+      "bench_argv_sha256": "f765d3eddc6f0190f79b319fe77aee9efb89603758c5e59fef01707bf81d0812",
+      "bench_manifest_sha256": "670182b2399bca430c739910ed855223113d8197ce0e5b1eec6db2b601ed0272",
+      "binding": {
+        "exact_index": 28670,
+        "exact_sha256": "6db07578ad924295d4a110e95cfd948a7ffe5d61bcccca4f567c4ba903a73258",
+        "restricted_sha256": "e5e06e22f76c85ba9aba13030ab1c49959b47c72ac33c5e4d805b27f8d77e358",
+        "slot": 99,
+        "solution_sha256": "6d72cd6b474fb2440781966e05cc9a8a57da478f879806c276c433cbe92d5636",
+        "source": "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml",
+        "source_sha256": "24e6f48c8de1675b0d49afbc9953a15164132c5b610ee00a4df16b00473e99fd",
+        "specialized_sha256": "1bab0c105aad12910a3ad4456e759d4eae01366ab6f8bcac50f9019a6bbeef45"
+      },
+      "calls_sha256": "33ec44a41e3108fccee44613b374bc7faba006c0ec2d457cf9e543c101eb7b41",
+      "edit_id": "6c3d363d500cd7b7915868be9a23059243c26f5b41ee396ccec6f9c0823f2683",
+      "identity_sha256": "f88784abad0a98ad4bfcccbbf34726770d7c01e8c91f3b8d8f30749f61c7fe1b",
+      "index": 137,
+      "inputs": {
+        "plan.json": "19c895cdabc8ec09d25dbd6f8e5e12ca90bba41afde2250126efe30cee3218bf",
+        "rank.json": "4231222f9bdc37df5cb09b2bef16105c6e9a456c3aaa4a980463298a95ec83b6",
+        "restriction.json": "dd92d4da710db25e11ba715f1e840d6bb3865e50153ccca1ba23820901de2b99",
+        "row.json": "5c1ad7489a0342fc9b04ed8af1541d05844a2b4d38ab8cee49a702e01f090126",
+        "scores.json": "3f9a779b654ea0fb589745f1a95d122334e8f9e46c9a20b1af58e7c226bd8e9a"
+      },
+      "installed_files": {
+        "Kernels.so-000-gfx942.hsaco": "cfe6c3bd276c84a7c869c5dad94a24c42466dfe98c8ea84c5779713dc3b6e8c7",
+        "TensileLibrary_B8NF8N_BB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "37c3a2f65520e0660df88a56fede4330a5c1547e09f32fda7b48839f6d5a5d0b",
+        "TensileLibrary_B8NF8N_BB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "7fc5c95f66d5733ed2a7bf45b7384904c871d0c62e1ba9792e12d2fba1d14036",
+        "TensileLibrary_B8NF8N_BB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "d90e51f87659dbfa4234e9b70d6487872ea380a233009c98dcc5dbc1b8a819b8",
+        "TensileLibrary_B8NF8N_BB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "bb68c38e8d370b58489b8649a3da6d698c9f3a4b5bd628b3cd95fa93abf99254"
+      },
+      "installed_index": 1140,
+      "journal_sha256": "6097352e21c5487683e067ae18ae6f93434d479e4a2cd42693e7b3a9e449cda3",
+      "key_sha256": "7db409a55744ef6b2bd6e686145a21e8354412e6f54c92af4557684bac6ffa12",
+      "lane": 1,
+      "predicted_delta_pct": -8.959606313362457,
+      "solution_uid": "0uR2vwbYTnnI",
+      "stages": {
+        "S": [
+          {
+            "image": "7fc5c95f66d5733ed2a7bf45b7384904c871d0c62e1ba9792e12d2fba1d14036",
+            "launch": "73728 1 1 256 1 1 0 0",
+            "symbol": "5e21962365ac65adf6d2e69fde5c47178ed78cdf5b21dc7eb243e8c12ab0598e"
+          }
+        ],
+        "T": [
+          {
+            "image": "7fc5c95f66d5733ed2a7bf45b7384904c871d0c62e1ba9792e12d2fba1d14036",
+            "launch": "36864 1 1 256 1 1 0 0",
+            "symbol": "5e21962365ac65adf6d2e69fde5c47178ed78cdf5b21dc7eb243e8c12ab0598e"
+          }
+        ]
+      }
+    },
+    {
+      "bench_argv_sha256": "fe82cd6610bb4d5cc972777d1cf049fbd7727480f77f7197bbecd4bffa24668b",
+      "bench_manifest_sha256": "ec1259ef5268cc659929b67cd1db923bceb84c20d612fc72445cc15414659783",
+      "binding": {
+        "exact_index": 286429,
+        "exact_sha256": "8f231e8141d5ece4eafc5471d256ed6a774884f385898a7f3933506d692e1da8",
+        "restricted_sha256": "b3f40395ba7b5dc690f6cb923f248dbca1295e793bda41dba4af05dfdb9c4239",
+        "slot": 918,
+        "solution_sha256": "91f2dddb34fa008d879c5ea0807c74cb07e6530818329ae8681f6062cf998d7f",
+        "source": "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml",
+        "source_sha256": "f13b6dab3a8b0856343845d8c5644a1638740960b72fe84fbb316f1227e752ad",
+        "specialized_sha256": "594567e9516dba5c80abe4d87ea8c22d14f2a92d140293d547518f40ba05cdd6"
+      },
+      "calls_sha256": "5d1993901bace3a82f57b3e4d914d8585950c6b9387e0f60f327809bd9d6bb40",
+      "edit_id": "621a2e95b16001e25a33b213f0433ce86d34c104807a8524ca25f88b0e0d948b",
+      "identity_sha256": "aacd07acb5cec47de562cf98e9f3e27554e4ee31c910b7acffde9d1beb221c44",
+      "index": 218,
+      "inputs": {
+        "plan.json": "e6a0307b12495477eaf63d50f4d965ef0010a2f1ac4543923aac92b5c3e11c29",
+        "rank.json": "8fc6c33acc4f6ed0ad1ef060b316ee639ce44f644f0d3db554b4cb9054d690e4",
+        "restriction.json": "784ce0d61105922ef518e4a82d85595f4a15ef27cdc707696ee61ca100ebc02f",
+        "row.json": "8bfcc3f3332e1dd976ae49533bbb7dac0e0c1c6047648d2873782e36be66262d",
+        "scores.json": "ec8c1c0d15029699f00b797f456d5d61e6f9dc4ee97c10cfb0f9c5cd06324d43"
+      },
+      "installed_files": {
+        "Kernels.so-000-gfx942.hsaco": "258a41a8d1ba0971924b16b4a34bb0bdd375e478f924717f3cd0333ed150dd4e",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "71f31dce9fe3ebd780369a31a7de8765a3d60403ed08c2c7194499d70afd63d2",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "126092e4c3ca803e4daae49548d468984a25ac7f3ad7761c0f0f68081251613c",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "0a17e8de82a75cff0503caea6dc391a7fac72781e19275c1bd45e27c471375da",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "dbcd90540509acceb7c333c99c365e6ebb9942184b362c3e917bd53f4b27d67f"
+      },
+      "installed_index": 918,
+      "journal_sha256": "fd2e3d1e31fd03d44e46c61a25aae8c827e84786768e5367ce9220c9d83b047e",
+      "key_sha256": "dca078074c2a715b758e5632273196894e226eeb1a0cf22c9be66116d84d57fe",
+      "lane": 2,
+      "predicted_delta_pct": -14.614517532380864,
+      "solution_uid": "0uR2vsUp7OtQ",
+      "stages": {
+        "S": [
+          {
+            "image": "71f31dce9fe3ebd780369a31a7de8765a3d60403ed08c2c7194499d70afd63d2",
+            "launch": "77824 1 1 256 1 1 0 0",
+            "symbol": "cecedfad4943f2848977794c2a264c3397e4b2ee21d187eeb3384eb9b3efe7af"
+          }
+        ],
+        "T": [
+          {
+            "image": "71f31dce9fe3ebd780369a31a7de8765a3d60403ed08c2c7194499d70afd63d2",
+            "launch": "38912 1 1 256 1 1 0 0",
+            "symbol": "cecedfad4943f2848977794c2a264c3397e4b2ee21d187eeb3384eb9b3efe7af"
+          }
+        ]
+      }
+    },
+    {
+      "bench_argv_sha256": "da200db8494255826f107fb71e7902f907e778476e53a421ae489c5f6035cc66",
+      "bench_manifest_sha256": "3f3640c43601635c64d914af1e087b6ed547a85abd4c8cb6161b0214db8badaf",
+      "binding": {
+        "exact_index": 283157,
+        "exact_sha256": "e4f97e21545daa2a4d0ff003176a3f2f9e571e67055dd3dde6112be068eb79bd",
+        "restricted_sha256": "839cb6b7efa9789319fd0419c8deaf4e95bcb61b67c40aadac009831828e7cd6",
+        "slot": 889,
+        "solution_sha256": "489d40e52c9fbace738db16287112359aad4e41db8e50720fb490824b7a24f8f",
+        "source": "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml",
+        "source_sha256": "f13b6dab3a8b0856343845d8c5644a1638740960b72fe84fbb316f1227e752ad",
+        "specialized_sha256": "da562cb368bab8b3507e4bef1bb3aa777979673f2ae470dc6e0afcfacce28a36"
+      },
+      "calls_sha256": "a3f3089722632998298caa0c21e03525f5ca6d0c3e51faef8f7d0ecbed0aad41",
+      "edit_id": "24e8718903f52eb837777bc72885ddf50339e90592504294472d784f2033dfa8",
+      "identity_sha256": "73087bab10f78a460df2acbce30c665cfabd2f5ea421b16ee128a2a714f64323",
+      "index": 155,
+      "inputs": {
+        "plan.json": "f0ccb91a55e2e742f09631e09da76e38a8d5b76c9b9cd37a0a00ef9a6d465199",
+        "rank.json": "1349ea16b66492ff51ccff3fd5b95455e6342de37105e7d93925f0f8e186f654",
+        "restriction.json": "5e8576da33a7dc94352b8d09938e290111074ba2425bdd5a4cd59f4663f3a7d4",
+        "row.json": "62757e21a1bb58b57da164e576c29968b7ab43f3bbbc9ce1e47dab6a704069c1",
+        "scores.json": "6a08095665c6e5a0b93df32e6cf16f5ea4205fa852d9baa33e49c604432095ef"
+      },
+      "installed_files": {
+        "Kernels.so-000-gfx942.hsaco": "258a41a8d1ba0971924b16b4a34bb0bdd375e478f924717f3cd0333ed150dd4e",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "71f31dce9fe3ebd780369a31a7de8765a3d60403ed08c2c7194499d70afd63d2",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "126092e4c3ca803e4daae49548d468984a25ac7f3ad7761c0f0f68081251613c",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "0a17e8de82a75cff0503caea6dc391a7fac72781e19275c1bd45e27c471375da",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "dbcd90540509acceb7c333c99c365e6ebb9942184b362c3e917bd53f4b27d67f"
+      },
+      "installed_index": 889,
+      "journal_sha256": "9f6d9b1776a7142f8e3a364e969347d3398b2d2e295a8abc821c4dfaf51f5d2b",
+      "key_sha256": "5186e00e7302cc472c169578023e673c2c9aa4a6270c45be6d11185ce43b0eae",
+      "lane": 3,
+      "predicted_delta_pct": -10.96026875358571,
+      "solution_uid": "0uR2vsUs5fUN",
+      "stages": {
+        "S": [
+          {
+            "image": "71f31dce9fe3ebd780369a31a7de8765a3d60403ed08c2c7194499d70afd63d2",
+            "launch": "73728 1 1 256 1 1 0 0",
+            "symbol": "1819631b4183b0ce68c18eeca79a4432746508fdab2ab21f417ad5a986ddf007"
+          }
+        ],
+        "T": [
+          {
+            "image": "71f31dce9fe3ebd780369a31a7de8765a3d60403ed08c2c7194499d70afd63d2",
+            "launch": "36864 1 1 256 1 1 0 0",
+            "symbol": "1819631b4183b0ce68c18eeca79a4432746508fdab2ab21f417ad5a986ddf007"
+          }
+        ]
+      }
+    },
+    {
+      "bench_argv_sha256": "1ce130f4353eb9a40aa0478b878ff95e10bc7ac834a8cb6234ade4ce4a394145",
+      "bench_manifest_sha256": "f60e658bd22c777058eb786cee96c08786dce321466a549ee096fc731d51ba93",
+      "binding": {
+        "exact_index": 3715,
+        "exact_sha256": "558be26ca374d9be3fe26d5711ffbff59d7389914aa05f9214d265e72fd32e9e",
+        "restricted_sha256": "fd5effee195971a14ce64d859df080a0182cd068c09b37fd607040ed502a60fb",
+        "slot": 151,
+        "solution_sha256": "9b1014ddf5829a69d33e892397b4288f68b579bdb09d438757033ad358b1244e",
+        "source": "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml",
+        "source_sha256": "415dc9c9734057ca846080266a1205fcdbf5882c50de507d0ea9d5157a931a54",
+        "specialized_sha256": "b38e48565e1027249d52b74698ac7ee69de7020d1b4b9ffccc6f27bae086bd3b"
+      },
+      "calls_sha256": "ab7d68f7afcc858feb45ff51e78606a96a24a2faee126a02e9a5712795bbec42",
+      "edit_id": "99535f15e5a8992ee354456a4dcbf5846b1d702b5b69b2a73b4f96c8412eefaa",
+      "identity_sha256": "d309f86520f64df38569d2dba0b613b92d6715f4f3d30ff5a2fa36f3a57cb1e4",
+      "index": 124,
+      "inputs": {
+        "plan.json": "aeb40df104fd348c88c6af58e139cccd06572c9c8b9a6cbabbbd83c9d92c5012",
+        "rank.json": "211bb8181bfa7c24c660db1611dde258f89408d1fb276c5d1f774732cab289d1",
+        "restriction.json": "c3fc2f0c5bfde026b8a47bb2a06033a254dddd8200df1f1099220583d2a5f63e",
+        "row.json": "a52ddbc8ba63424defaa0753469a4705a3a07adc0504b7c8e467c8cb65a05066",
+        "scores.json": "91cdf11e266d621e01343cf47f884145a6c8cdca808a5c5eb7f64f1532affc28"
+      },
+      "installed_files": {
+        "Kernels.so-000-gfx942.hsaco": "cfe6c3bd276c84a7c869c5dad94a24c42466dfe98c8ea84c5779713dc3b6e8c7",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "2512c95c17456f0e9c1b34a553695681706f43efe15dfbb75cbdf9d72d9a384f",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "e5bc4692aac2af85cbc10614edca1e4485d388edf5692f6b366051e0a1ffcf02",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "9d75ec2ab34d6e4e92bf649e2e539228960332c7a98d05e0a104cab89883b379",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "b4339b44c1300f67a4ef903559e108c0cb0874964ae543635764cf1787e20a0a"
+      },
+      "installed_index": 151,
+      "journal_sha256": "5f4c09f8fd9841eb9ed361fce9f06191952e84a47d20f7b79e6259124002d0cc",
+      "key_sha256": "44b8d374502fb2506787f058953c32ad4af6a2733bfceaf93ce9df7f302cbd47",
+      "lane": 4,
+      "predicted_delta_pct": -4.555131307361998,
+      "solution_uid": "0uR2vs4R68bH",
+      "stages": {
+        "S": [
+          {
+            "image": "2512c95c17456f0e9c1b34a553695681706f43efe15dfbb75cbdf9d72d9a384f",
+            "launch": "52224 1 1 256 1 1 0 0",
+            "symbol": "d1da8555366780729e4e4fb8436a25edb4ebb362538231d09b025730c4451ac9"
+          }
+        ],
+        "T": [
+          {
+            "image": "2512c95c17456f0e9c1b34a553695681706f43efe15dfbb75cbdf9d72d9a384f",
+            "launch": "26112 1 1 256 1 1 0 0",
+            "symbol": "d1da8555366780729e4e4fb8436a25edb4ebb362538231d09b025730c4451ac9"
+          }
+        ]
+      }
+    },
+    {
+      "bench_argv_sha256": "880ed79fb79d2e506ae999c31114f54551a99ee63f021f477148a9524b205b0b",
+      "bench_manifest_sha256": "0b83767972fc1ae8dd7f378aab45e95b95bb90a8ec2f8ca1a7c4c0ecf9b85b0f",
+      "binding": {
+        "exact_index": 280029,
+        "exact_sha256": "f4f2441139067299abdb1fc4cf5f766d5375cf12f0e99a7f6df3e6c675f18ea9",
+        "restricted_sha256": "458a0e2f53935902bb0078d938ab5d36696b9d369afab2cf65f88da32f01e840",
+        "slot": 857,
+        "solution_sha256": "7f7cd01d739abdf0df8e5ebbeebeed98bcfe2771ac053802b45853c6fb5c8036",
+        "source": "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml",
+        "source_sha256": "7baa23c6729468618b78550375aff9264bbc3316bac19596b438d0e7c6399df5",
+        "specialized_sha256": "b07e010d3235ae357903f3f51a45d07e57b6d1e50b45476af4acafbc1899f6e8"
+      },
+      "calls_sha256": "7c50920ecaf70d7053a990210950535ff573aac295759097be6af073fd952462",
+      "edit_id": "cc822a05e2be41c2590337c4531b37b6f913bb245b1209e2ae8940706365744d",
+      "identity_sha256": "ac031bd32b8cbcd0fa013d30a43a56e5a99bb5b9668c427ff0f18505077e4016",
+      "index": 181,
+      "inputs": {
+        "plan.json": "c80ce441685dcdc4cae4eceaa7d60938ebec7908d043629f99bb9856071a5215",
+        "rank.json": "074ac82e1e738b6c9bc910952ad8472866dd6e3aa8562d40b53d6e4e37381215",
+        "restriction.json": "31cb4c8c04751d032133ee064d48f6a34222169c5c8b6f98081d060b94ed5b73",
+        "row.json": "11434d9b12fffe2e2703e4310db9e6b03bcecbc1c9d62643e94228698135d8f0",
+        "scores.json": "6e1abec3069d1ffc8efef0c305e3d1de90dd8968b9caf9347fa9208f49d29e9a"
+      },
+      "installed_files": {
+        "Kernels.so-000-gfx942.hsaco": "cfe6c3bd276c84a7c869c5dad94a24c42466dfe98c8ea84c5779713dc3b6e8c7",
+        "TensileLibrary_F8NF8N_BF8N_HA_Bias_SAB_SAV_UA_Type_F8NB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "8f320d9117e89912887d37243a42355c2632e7cf59c8184e7960366eca4f1907",
+        "TensileLibrary_F8NF8N_BF8N_HA_Bias_SAB_SAV_UA_Type_F8NB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "e973a9f2690ade77b5f57877645a0b425d86a51cdc7406b9e03e342c9b84a728",
+        "TensileLibrary_F8NF8N_BF8N_HA_Bias_SAB_SAV_UA_Type_F8NB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "c879d9a1ea6145968ecea7e35dc4f041df9a285ac193239888fa25588fc86e86",
+        "TensileLibrary_F8NF8N_BF8N_HA_Bias_SAB_SAV_UA_Type_F8NB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "e76b3435447b4a94ebb0d1f8c345026e57c7af80846d59c7bc61f85f80a72fe7"
+      },
+      "installed_index": 857,
+      "journal_sha256": "eec41f9800298b80be7d8307b9b98fea24c907bfb857e0dbb11a3b054c5c79d6",
+      "key_sha256": "b6a29963f3926b8dc41e8c1ee76dc79d71a21d3e81c686dabca5635a94d7f7a0",
+      "lane": 5,
+      "predicted_delta_pct": -11.883648281707378,
+      "solution_uid": "0uR2vuBdtNup",
+      "stages": {
+        "S": [
+          {
+            "image": "8f320d9117e89912887d37243a42355c2632e7cf59c8184e7960366eca4f1907",
+            "launch": "77824 1 1 256 1 1 0 0",
+            "symbol": "99b22c150017398a21a358711e847deea00ec865ef065054333779b98132b26f"
+          }
+        ],
+        "T": [
+          {
+            "image": "8f320d9117e89912887d37243a42355c2632e7cf59c8184e7960366eca4f1907",
+            "launch": "38912 1 1 256 1 1 0 0",
+            "symbol": "99b22c150017398a21a358711e847deea00ec865ef065054333779b98132b26f"
+          }
+        ]
+      }
+    },
+    {
+      "bench_argv_sha256": "d194da1bbb126ba5c960654ed6d15b93c1dedcb6f94d8cf18ade6f1aa59ccff9",
+      "bench_manifest_sha256": "3ae50c14e128c731191db5e7ee3745e6c328915a4d23b8b9d5f25ab8111d84a3",
+      "binding": {
+        "exact_index": 276845,
+        "exact_sha256": "889fc9ae4f9633bf2c293b80859e1819f7c42ecfe837a9a62645f9b9ffdb576c",
+        "restricted_sha256": "564fad972792756c700cd7806b8a2ab95f51f1b18a8f8d67390dbbce50627ed5",
+        "slot": 830,
+        "solution_sha256": "028cd4c460382fb782e7409e64cb003a32beddc84f3713b1d84b136a3af8ed81",
+        "source": "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml",
+        "source_sha256": "415dc9c9734057ca846080266a1205fcdbf5882c50de507d0ea9d5157a931a54",
+        "specialized_sha256": "eedbba603caba50009fbee4b05553111e78d9e0bcc212f352870d904a2b6175d"
+      },
+      "calls_sha256": "4d42058c318a336015c5f16b0e5870dbcfff04c2c87c0370cce689c270a71f7c",
+      "edit_id": "4c615b5e6c924cb95510db73c2f1cfceaec535df3f3892c70bd5b87b2366b1bb",
+      "identity_sha256": "ba8672203fe6bbcc4dfff8f3765fd4a3eb3670a41c16e915ee5b5df1ff9e9463",
+      "index": 214,
+      "inputs": {
+        "plan.json": "530aa2b2aa3d23ecd444e80a265c69551cf5c0f99314f220c927369ed765f115",
+        "rank.json": "bee96c549e47eed1fad07077a0acf22fa615d306f6b357a2f13e44c9d1abb331",
+        "restriction.json": "e37cf1c8a20a0127848cfd2614184d77e0c522f3d5c507b59dac32eb210a5b68",
+        "row.json": "e56f0fcd1f7c6f89a6516c7a0b8020f2c0ce0d5cbcaa6531a9747bebfea09352",
+        "scores.json": "f665db9eb4aa25458ad3bb1edd74f14cdde68b75892d004758aa57bb5715fc78"
+      },
+      "installed_files": {
+        "Kernels.so-000-gfx942.hsaco": "cfe6c3bd276c84a7c869c5dad94a24c42466dfe98c8ea84c5779713dc3b6e8c7",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "2512c95c17456f0e9c1b34a553695681706f43efe15dfbb75cbdf9d72d9a384f",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "e5bc4692aac2af85cbc10614edca1e4485d388edf5692f6b366051e0a1ffcf02",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "9d75ec2ab34d6e4e92bf649e2e539228960332c7a98d05e0a104cab89883b379",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "b4339b44c1300f67a4ef903559e108c0cb0874964ae543635764cf1787e20a0a"
+      },
+      "installed_index": 830,
+      "journal_sha256": "2cc316cb0a4a01217402b474a2ea1f91bb201a42ffa462d97ea97b5b60cbe347",
+      "key_sha256": "a3df6b6b2c0e95e2c8ae85c73a977e3b6cbb9d9daf0c0f272097a28f4d7320df",
+      "lane": 6,
+      "predicted_delta_pct": -8.899507627844521,
+      "solution_uid": "0uR2vs39hH7r",
+      "stages": {
+        "S": [
+          {
+            "image": "2512c95c17456f0e9c1b34a553695681706f43efe15dfbb75cbdf9d72d9a384f",
+            "launch": "59392 1 1 256 1 1 0 0",
+            "symbol": "f01c8eda67da72a11242f1fedfc943d8a30ec50d25c6ed66e366ad9fb1c8831d"
+          }
+        ],
+        "T": [
+          {
+            "image": "2512c95c17456f0e9c1b34a553695681706f43efe15dfbb75cbdf9d72d9a384f",
+            "launch": "29696 1 1 256 1 1 0 0",
+            "symbol": "f01c8eda67da72a11242f1fedfc943d8a30ec50d25c6ed66e366ad9fb1c8831d"
+          }
+        ]
+      }
+    },
+    {
+      "bench_argv_sha256": "f83a40b16939e8b11a742c07dfc71e7f07607cd1591abe735a601f9f0fced59c",
+      "bench_manifest_sha256": "5d15544d1ae501bbcbd4799e97c0fe59628a85aa206736568826dc59c0b01009",
+      "binding": {
+        "exact_index": 276821,
+        "exact_sha256": "7c6fcb923edef26b3f9c81c45afaf12194789815c1d500e291089356782ccdf1",
+        "restricted_sha256": "325f3c7e8cf15ef1b0601d6b96f0d2b3088262c9c2c74ffa768f713678923bfa",
+        "slot": 830,
+        "solution_sha256": "e1229c6c8261ba930587e60bce0266349d75688dec926c6a5abe8f3e08e086d4",
+        "source": "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml",
+        "source_sha256": "f13b6dab3a8b0856343845d8c5644a1638740960b72fe84fbb316f1227e752ad",
+        "specialized_sha256": "d200941258bb3b16847f987c1088e28c51f234d3349f6ce644c2d0c1428a176c"
+      },
+      "calls_sha256": "46080f97ab7e43da9dbab975c46af4c3bb91dd5f1435a0a86d49f34dd22f1cd1",
+      "edit_id": "5d9d575a11b47732276f38da6898f27c17d7a30b3d231c3d9b02ff99a3f02153",
+      "identity_sha256": "05f40eaca707e7e2c74c4701eb7a6bd26b5a7e80e30c220033b56355b50b115d",
+      "index": 95,
+      "inputs": {
+        "plan.json": "04fb323f0722c963a35121428322a8a7746ddf959fa0ecc97de616ed406ae76b",
+        "rank.json": "2cd567aa613fb47978f72b0fde29484a718a5cd5c0dcbbc1edb9531638e34742",
+        "restriction.json": "bfd5f8516bbda173dd26d13df0f2f5e371eff020ffc454b88a78ee46d28f2cde",
+        "row.json": "ef58b9c8040d4f76314029c6263ec79fbcf9e5abf75bca9c74a6b6e3b7b57731",
+        "scores.json": "90399d4d5adbf4036e5ea75c4bccf0b4a9a0f361b32ebecbb2b700af8899a958"
+      },
+      "installed_files": {
+        "Kernels.so-000-gfx942.hsaco": "258a41a8d1ba0971924b16b4a34bb0bdd375e478f924717f3cd0333ed150dd4e",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "71f31dce9fe3ebd780369a31a7de8765a3d60403ed08c2c7194499d70afd63d2",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "126092e4c3ca803e4daae49548d468984a25ac7f3ad7761c0f0f68081251613c",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "0a17e8de82a75cff0503caea6dc391a7fac72781e19275c1bd45e27c471375da",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "dbcd90540509acceb7c333c99c365e6ebb9942184b362c3e917bd53f4b27d67f"
+      },
+      "installed_index": 830,
+      "journal_sha256": "2bf0659698f468fe319b8b970fd7457132861ef9571c5e5d68b2828287d0a276",
+      "key_sha256": "42d7b1c7738a51c627fb189d49cc99f3d7f2933371f7a7063be02e7aa6e0589d",
+      "lane": 7,
+      "predicted_delta_pct": -7.091661790087987,
+      "solution_uid": "0uR2vsUxm6PI",
+      "stages": {
+        "S": [
+          {
+            "image": "71f31dce9fe3ebd780369a31a7de8765a3d60403ed08c2c7194499d70afd63d2",
+            "launch": "53248 1 1 256 1 1 0 0",
+            "symbol": "ba0f311d8af9b78f37011a3425747a3fb1d2ac3d97de8544bd5979d0651717dc"
+          }
+        ],
+        "T": [
+          {
+            "image": "71f31dce9fe3ebd780369a31a7de8765a3d60403ed08c2c7194499d70afd63d2",
+            "launch": "26624 1 1 256 1 1 0 0",
+            "symbol": "ba0f311d8af9b78f37011a3425747a3fb1d2ac3d97de8544bd5979d0651717dc"
+          }
+        ]
+      }
+    }
+  ],
+  "rule": {
+    "controls": {
+      "apply": "T",
+      "cell": "S",
+      "foreign": "S",
+      "off": "S",
+      "original": "S",
+      "patched": "S"
+    },
+    "descriptive_only": "five fresh invocations, four warm and 48 timed each; median per call vs E1c",
+    "floor_pct": 1.0,
+    "minimum_delivered": 6,
+    "repeats": 5,
+    "replacements": 0,
+    "require_every_delivered": true,
+    "retries": 0,
+    "time_calls": [
+      "time0",
+      "time1",
+      "time2",
+      "time3",
+      "time4"
+    ]
+  },
+  "schema": "e2.apply/1",
+  "scope": "Apply path on device; planner inputs only specialize auto -> 2. Stock _candidates never infers auto GSU.",
+  "selection": "7bbfbb83d72d5ef9fd12130462701055fb48d899807687e9fbeab5df990b9c22",
+  "sources": {
+    "e1c.py": "9b28f09d9b0f96306cb8788b1d8d98f7086edf92d0b6d42ea081472e1be599ee",
+    "e2_capture.py": "4a36ecd6dda1d781c9f7243663ed42e8a2f72a99fa2d9027da6dfeb1accfe92f",
+    "e2_coverage.py": "52ae6c33b3bf65c5ab08aa9a96e870466481fb5ebad7951f19b3cc2aca5c36c9",
+    "e2_freeze.py": "79cb65e06ff74fed50983545dca4f440ef2fdac67ca057634cd9156f02a6d7d5",
+    "e2_prepare.py": "e0eae395b71f71b0eff079f0b9e31ac2f1eb5e0f9f732f9a81fd422c8fb0864e",
+    "e2_protocol.py": "d473ff119bf0e050b5ddea029a8da982686e1b0855d9e8905a5727ac2d3a90a1",
+    "e2_replay.py": "8cd9cf0cd9451afaee8a1f87c140c0a9cf33ff1bbe059cb9df83d3adc65b2e40",
+    "e2_run.py": "e34b60a14c47e12c63c7957dfdcc51f5bc0235686abb96cf349edd2100561a77",
+    "optgraph/__init__.py": "921c5b5ffff5464eeb7feafe4ee1b3048ea5d22aec70040583f2c963f637ee98",
+    "optgraph/__main__.py": "4e3e7550149b7341c2f2ac0e97b5f764ebdfc519c7446223476540ea84f9046c",
+    "optgraph/bench.py": "902312752da5a9cc92d56632c8815d54d583404c123ef30aec626d6257756e78",
+    "optgraph/checkpoint.py": "ec5e7be837c9cab97128ffe2f982abfcad299fc31fa24c544a6a0d645a4b3d88",
+    "optgraph/contracts.py": "5280f9af86acff87e600702984ce936d49a4bb1b76987878ad201dbc3ffe179a",
+    "optgraph/overlay.py": "9590161b50c49ae0516224304b86e317fb40256eec3c7187da7a668bc1ff3215",
+    "optgraph/ranking.py": "4a9858dd073d49ddbfb382b1b38338805a6cf5b3a33ae916a32095a63d2af823",
+    "optgraph/verify.py": "9b0d20ba8226bdc1dd8093bc36733ade9d168ffce981746453361505ab746636",
+    "ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5"
+  },
+  "witnesses": "5a4023d3e994ab6e321b895ed6e994237e86f41995c1503fdd382c711b3b1e56"
+}

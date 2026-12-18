@@ -1,222 +1,301 @@
 # Phase 13 B: score one incumbent, twice
 
-## Verified in source
+**Handoff, December 18, 2026.** Use `-DORIGAMI_BUILD_EDIT_DELTA_CLI=ON`
+and `<build>/origami-score --repo-root . < edits.json > scores.json`.
+For C++ alone use `-DORIGAMI_ENABLE_EDIT_DELTA=ON`. Both switches default
+off. See `shared/origami/README.md:Optional incumbent edit scores` for the
+build, JSON and API examples. The scorer does not select a kernel, apply an
+override, or establish a verified win.
 
-Paths prefixed `O/` are under `shared/origami/`. The opt-in API is
-`O/edit_delta/include/origami/edit_delta.hpp:score,backends`. A local
-registry can supply another endpoint evaluator. No edit is a candidate
-search. The same problem, device and solution enter both evaluations;
-`O/edit_delta/edit_delta.cpp:same_incumbent` rejects substitution or a
-second knob. It checks occupancy, index, workspace, grid policy and
-non-temporal availability separately because `O/include/origami/types.hpp:config_t::operator==`
-does not compare those fields. The CMake switch defaults off and the new
-sources are outside the existing OLC source stamp (`O/CMakeLists.txt:ORIGAMI_ENABLE_EDIT_DELTA,_origami_stamp_files`).
+Paths below use `O/` for `shared/origami/`, `T/` for
+`projects/hipblaslt/tensilelite/`, `C/` for
+`projects/hipblaslt/utilities/optgraph/`, and `L/` for
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/`.
 
-The two graph paths are `GlobalSplitU → tensile_params_t::global_split_u →
-split grid, K iterations, reduction` and `WorkGroupMapping →
-config_t::workgroup_mapping → workgroup order → cache reuse`
-(`O/include/origami/types.hpp:tensile_params_t,config_t`). Both feed
-`100 × (edit_us − base_us) / base_us`; negative means faster, **not** a
-decision to ship. There is no GPU measurement or change to code generation.
+## Model contract and limits (verified in source)
 
-- **Stock analytical**: `O/src/origami/gemm.cpp:compute_total_latency`
-  uses cycles for `prediction_modes_t::estimation`; divide by
-  `1000 × hardware.compute_clock_ghz` (`O/src/origami/origami.cpp:compute_perf_gflops`).
-  On gfx942 `compute_launch_parameters` starts a non-Stream-K grid at one
-  workgroup per output tile. `predict_workgroup_mapping` derives its own
-  mapping. These two edits therefore predict **zero** in stock estimation
-  on this path. The detail field flags this projection. Phase 12's P1
-  magnitude result is for a graph forecaster, not a measured accuracy
-  for this stock call or a sign gate (`polymorphic-tensile/phase13/CONTRACT.md:What phase 12 established`).
-- **Formocast**: `O/src/origami/gemm.cpp:3456,3573,3591,3611` dispatches
-  simulation, forwards both knobs and returns microseconds directly. No
-  separate simulator scorer is needed. `O/include/origami/simulator/tensilelite/formocast_simulator.hpp:SizeMapping,PredictedPerformance`
-  defines the fields. `O/src/simulator/tensilelite/formocast_simulator.cpp:predictedPerformance`
-  prices rounds and GSU overhead. `O/include/origami/simulator/tensilelite/formocast.hpp:computeL2CacheHitRate`
-  and `O/src/simulator/tensilelite/formocast.cpp:511` describe the cache path.
-  The pass-through does not forward GRVW or GWVW; the simulator's mapping
-  defaults these to one. Accuracy: **unmeasured in phase 12**.
-- **Refusals**: check each side before subtraction, including maximum
-  double (`O/src/origami/gemm.cpp:compute_total_latency`) and 9999999.9
-  (`O/src/simulator/tensilelite/formocast_simulator.cpp:predictedPerformance`).
-  Validate XCC divisibility before the assertion at
-  `O/src/simulator/tensilelite/formocast.cpp:451`. The evaluator checks the
-  instruction table rather than taking the default slow latency in
-  `O/src/origami/hardware.cpp:hardware_t::get_mi_latency`.
+`O/edit_delta/include/origami/edit_delta.hpp:score,backends` exposes a
+read-only registry. Copy it to add a pair capability check and a local
+endpoint evaluator. `O/edit_delta/edit_delta.cpp:same_incumbent,score`
+keeps problem, device and solution fixed. It checks index, occupancy,
+workspace, grid policy and non-temporal availability separately because
+`O/include/origami/types.hpp:config_t::operator==` omits them. The graph
+paths (`O/include/origami/types.hpp:tensile_params_t,config_t`) are:
 
-## CPU observations, December 18, 2026
+- `GlobalSplitU → tensile().global_split_u → split grid → K iterations + reduction`.
+- `WorkGroupMapping → workgroup_mapping → workgroup order → cache reuse`.
 
-Started from `bc8f6349532`. Standalone Release, ROCm compiler, GPU visibility
-masked. Stock baseline 253/253 CTests passed. No GPU, counters, model fitting
-or kernel sweep. `O/tests/test_edit_delta.cpp:incumbent` adapts the gfx942
-BF16 example in `O/tests/test_formocast.cpp:140` (2048×512×1024),
-GSU 4 → 1 and WGM 4 → 1 on a 128×128×32 tile. Both edits distinguished
-Formocast endpoints and projected to zero in stock estimation. Both
-matched their native endpoint calls in the units above.
+The edge weight is `100 × (edit_us − base_us) / base_us`, negative for
+faster. A refused endpoint yields `unsupported` with a reason and null JSON
+numbers, not a tie. Backend exceptions other than invalid arguments yield
+`error`. Neither code generation nor kernel selection is part of scoring.
 
-The first Release `[edit_delta][latency]` test (one warm-up, median of
-101 `score` calls for that GSU pair, no JSON) measured **0.001193 ms**
-for analytical and **0.017728 ms** for simulation. References are frozen
-in `O/edit_delta/edit_delta.cpp:backends`, not sampled into hashed output.
-They measure CPU evaluation cost on one fixture, not GPU execution or
-a guarantee on other shapes.
+**Stock estimation.** Convert cycles to microseconds by dividing by
+`1000 × hardware.compute_clock_ghz` (`O/src/origami/gemm.cpp:compute_total_latency`,
+`O/src/origami/origami.cpp:compute_perf_gflops`). But the grid path does
+not read explicit GSU (`gemm.cpp:606,681,3573`); only gfx1250 with explicit
+TensileLite parameters honors fixed WGM (`gemm.cpp:358,381,392`). B-1
+(`97627207f3e`, R207) added `O/edit_delta/edit_delta.cpp:analytical_limit`:
+**all three CLI profiles abstain for these edits**. This supersedes the
+early zero scores. The refusal is about the missing dependency, not the
+value of a computed delta. Accuracy: **not applicable**. Phase 12's P1
+magnitude result over 42,889 MI300X incumbents is for a different graph
+forecaster, not this estimator or a sign gate
+(`polymorphic-tensile/phase13/CONTRACT.md:What phase 12 established`).
 
-## Adapter and replay
+**Formocast simulation.** `O/src/origami/gemm.cpp:3456,3573,3591,3611`
+dispatches `prediction_modes_t::simulation`, forwards both knobs and
+returns microseconds directly. No second simulator bridge is needed.
+`O/include/origami/simulator/tensilelite/formocast_simulator.hpp:SizeMapping,PredictedPerformance`
+defines the pass-through fields. GRVW and GWVW stay at simulator defaults
+of one. See `O/include/origami/simulator/tensilelite/formocast.hpp:computeL2CacheHitRate`,
+`O/src/simulator/tensilelite/formocast.cpp:511` for remapping, and
+`O/src/simulator/tensilelite/formocast_simulator.cpp:predictedPerformance`
+for rounds, K loops and overhead. Accuracy: **unmeasured in phase 12**.
 
-Use the command in `O/README.md:JSON adapter` with all three device
-visibility masks (`HIP_VISIBLE_DEVICES`, `ROCR_VISIBLE_DEVICES`,
-`CUDA_VISIBLE_DEVICES`) set to `-1`. The C++ option alone has no Python
-dependency. `O/edit_delta/cli.cmake` builds a small nanobind module and a
-Python command, beside each other in the build tree. JSON uses the standard
-library. The adapter reads the source YAML with a safe PyYAML loader; it
-does not run kernel-generation or selection code.
+**Conservative closure.** Only accumulation methods 2 and 3 are priced for
+GSU > 1 (`formocast_simulator.cpp:209,220`). B-3 (`6cd15ff6f78`, R216)
+refuses any other split method on either side. A null `_GlobalAccumulation`
+does not license guessing a reduction (`T/tensilelite/SolutionStructs/Solution.py:3092,3106,3515`).
+For explicit splits `O/edit_delta/score.py.in:check_derived_changes` accepts
+no derived change or just a `WorkspaceCheck` split multiplier change. An accumulation
+transition or other derived field requires a different descriptor.
 
-**Verified mapping.** `O/edit_delta/score.py.in:load_logic,incumbent`
-checks the file digest before parsing, merges `DefaultSolution` with the
-indexed entry and verifies the exact `(M,N,batch,K,index)` binding, names
-and starting value. No guessed shapes from kernel name fragments.
-`O/edit_delta/bindings.cpp:profile,make_problem,make_config,score_edit`
-uses the offline profiles in `polymorphic-tensile/graph/origami/constants.json:profiles`.
-The YAML numeric data types are **not** Origami enum ordinals. References
-under `projects/hipblaslt/tensilelite/`:
+**Safety.** `O/edit_delta/edit_delta.cpp:validate,simulation` checks the
+instruction table rather than relying on `O/src/origami/hardware.cpp:hardware_t::get_mi_latency`'s
+slow fallback. It bounds grid scratch and XCC divisibility before
+`O/src/simulator/tensilelite/formocast.cpp:443,451`, rejects partial
+devices for simulation (`formocast_simulator.cpp:623`), and filters both
+finite refusal sentinels (maximum double and 9999999.9). A malformed
+`MIWaveGroup` probe originally stalled in `O/src/origami/gemm.cpp:2577`.
+`03e20fb8396` and `cb4209010c7` guard vector and wave bounds, whole waves,
+architecture and `wave_num == MIWaveGroup[0] × MIWaveGroup[1] × LocalSplitU`
+before model evaluation. Compare `T/tensilelite/SolutionStructs/Solution.py:1524,1564,1568`.
 
-- `rocisa/rocisa/include/enum.hpp:DataType`,
-  `include/Tensile/PredictionLibrary.hpp:323` (MI input A, XF32 override),
-  `tensilelite/Contractions.py:SizeMapping.FromOriginalState` (GA codes,
-  wave count and split metadata), `include/Tensile/UtilsOrigami.hpp:makeOrigamiConfig`
-  (MT, MI, vector widths, occupancy floor and mapping).
-- Missing loop clocks are not hardware measurements. `tensilelite/SolutionStructs/Solution.py:2618`
-  initializes zero; `tensilelite/create_library/run.py:548` assigns
-  assembly-pass results. `O/src/simulator/tensilelite/formocast_simulator.cpp:566,702`
-  takes zero literally. For that input only, the CLI explicitly supplies
-  `O/src/origami/gemm.cpp:compute_mt_compute_latency` for **both** simulation
-  endpoints. Native callers' explicit configs are passed through unchanged.
+## Descriptor and provenance (verified in source)
 
-**CPU test.** 259/259 masked Release CTests passed with the CLI (253
-unchanged, five native cases, one JSON suite). `O/tests/test_edit_delta_cli.py:ScoreContract`
-checks exact bytes across processes, backend filtering, retained edit IDs,
-both nonzero simulation deltas, per-edit unsupported status, overflow,
-name and source failures. `O/tests/fixtures/edit_delta.yaml` is synthetic.
+- `O/edit_delta/score.py.in:load_logic,incumbent,scores` checks containment,
+  YAML digest, architecture, canonical edit ID, legal status, exact shape,
+  positional slot and original parameter. See `T/tensilelite/OptGraph/oracle.py:digest`
+  and `T/tensilelite/SolutionLibrary.py:145`. Label `SolutionIndex` can be
+  duplicated: exact rows at `L/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_F8NH_HHS_BH_Bias_HAS_SAB_SAV_UserArgs.yaml:7652,7660`
+  refer to slot 53, not the duplicate label at line 7261. Where a stored
+  kernel name is absent, require a stored solution UID, name and exact
+  ordinal match, and disclose the limitation. This is not loaded identity.
+- `O/edit_delta/score.py.in:parse_logic` accepts dictionary or legacy list
+  layouts (`T/tensilelite/LibraryIO.py:1112`). Reject sparse, grouped,
+  fused all-to-all and WaveSplitK inputs rather than silently scoring
+  dense GEMM. See `T/tensilelite/SolutionStructs/Problem.py:isFusedA2A`.
+- `O/edit_delta/bindings.cpp:profile,make_problem,make_config` uses the
+  offline profiles in `polymorphic-tensile/graph/origami/constants.json:profiles`.
+  Split mixed FP8/BF8 into ordered operands; MI uses MAC input A or XF32.
+  See `T/rocisa/rocisa/include/enum.hpp:DataType`, `T/tensilelite/SolutionStructs/Problem.py:419`,
+  `T/include/Tensile/PredictionLibrary.hpp:323`, `T/tensilelite/Contractions.py:SizeMapping.FromOriginalState`
+  and `T/include/Tensile/UtilsOrigami.hpp:makeOrigamiConfig`.
+- `O/edit_delta/bindings.cpp:score_edit` discloses the occupancy floor of
+  one and, if loop clocks are zero or missing, uses the same
+  `O/src/origami/gemm.cpp:compute_mt_compute_latency` estimate for both
+  simulation endpoints. The simulator takes zero literally
+  (`formocast_simulator.cpp:566,702`); assembly normally supplies the field
+  later (`T/tensilelite/SolutionStructs/Solution.py:2618`,
+  `T/tensilelite/create_library/run.py:548`). These are approximations.
+- B-4 (`4440d551631`, R219) binds `optgraph.scores/1` to exact input
+  bytes and checked YAML by SHA-256. The supplied planner revision is
+  syntax-checked, not attested. `O/edit_delta/score.py.in:scores,main`
+  also records requested models and separate latency and scorer source
+  stamps (`O/CMakeLists.txt:ORIGAMI_SOURCE_HASH`, `O/edit_delta/cli.cmake:_edit_delta_hash`).
+  `O/edit_delta/bindings.cpp:hardware_profile` reports the offline device
+  and simulator constants separately (e.g. gfx942 reference 2.1 GHz vs
+  simulator boost 2200). No measured clocks, paths or wall-clock stamps.
 
-**Predictions, not timings.** Also replayed a hand-constructed contract
-input against `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml:544`.
-For solution 0 (4096×1024×16384, batch 1), GSU 2 → 1 and WGM 8 → 1
-gave +68.6331% and +9.9830% in Formocast. Solution 1
-(6144×1024×24576) GSU 1 → 2 and WGM 8 → 1 gave +26.9448% and
-+10.8513%. Stock projected all four to zero. Two separate CLI processes
-produced identical bytes. No legality, runtime or measured sign claim:
-this checks the B adapter, not A's live oracle or C's verifier.
+## CPU evidence, December 18, 2026
 
-## Boundary checks
+All tests were CPU-only with `HIP_VISIBLE_DEVICES`, `ROCR_VISIBLE_DEVICES`
+and `CUDA_VISIBLE_DEVICES` set to `-1`. Only Origami was built. No GPU
+timings, counters, kernel sweep, fitted constants or verification here.
 
-- A negative descriptor test with MIWaveGroup [2147483647, 2] exposed an
-  unbounded walk through the epilogue loops (`O/src/origami/gemm.cpp:2577`).
-  I stopped that probe. In 03e20fb8396, O/edit_delta/edit_delta.cpp:validate
-  rejects nonsensical wave geometry, vectors, and loop fields before calling
-  either model. The grid bound also limits the split-by-axis scratch arrays
-  (O/src/simulator/tensilelite/formocast.cpp:443). Formocast uses its
-  own NumCUs, not a caller's partial budget (formocast_simulator.cpp:623).
-  The same bad wave group now returns unsupported; an 18-input malformed
-  launch check finished under UBSan without a diagnostic. These checks
-  exercise input safety, not optimization effects.
-- CPU Release shared 259/259; Debug static (OLC off) 233/233; identical
-  adapter JSON on the two-row replay. Staged install included the C++ header.
-  Separately, the CLI fixture suite passed with undefined-behavior checks.
-- Cross-track CPU plumbing: an archive of C at 3da94347cfc,
-  projects/hipblaslt/utilities/optgraph/__main__.py:score_edits and
-  ranking.py:rank, accepted B's stdin/stdout using --repo-root and --backend
-  all. Two mock dry runs on the hand-constructed four-edit plan were byte
-  identical (exit 0, four candidates, three queued). This is not the full
-  A → B → C integration run. At that pin C prefers the first OK stock
-  prediction. On gfx942 that is a projection to zero. For the actual
-  simulated GSU/WGM delta, request --backend formocast explicitly.
+**Fixture medians.** `O/tests/test_edit_delta.cpp:[edit_delta][latency]`
+uses BF16 2048×512×1024, 128×128×32 tile, adapted from
+`O/tests/test_formocast.cpp:140`. One warm-up, 101 supported pair calls in
+Release, excluding JSON and startup. First post-B-1 medians frozen in
+`O/edit_delta/edit_delta.cpp:backends`: 0.000811 ms analytical (gfx1250
+WGM 4 → 1), 0.012919 ms Formocast (gfx942 GSU 4 → 1). These are CPU costs,
+not GPU predictions. Do not compare accuracy from two different fixtures.
 
-## Exact row identity (8608a3ec478)
+**Build checks.** Release shared with CLI 261/261 CTests; Debug static
+with CLI and OLC off 235/235. At B-4 all 72 plans below gave byte-identical
+outputs across these builds and two hash seeds, with
+`sha256:16be37745d7b…` stock stamp and `sha256:e40310944f5a…` edit stamp.
+Default-off Release passed 253/253 both before and after, with no new
+installed header, command or exported scorer. C++ only (Release, OLC and
+Python discovery off) passed 234/234; a standalone consumer linked the
+installed API and called both registry and scorer. UBSan passed all 16 B-4 cases in
+`O/tests/test_edit_delta_cli.py:ScoreContract` and the full replay below.
 
-**Verified.** Track A identified duplicate `SolutionIndex` labels. The
-actual lookup is positional (`projects/hipblaslt/tensilelite/tensilelite/SolutionLibrary.py:145`).
-`O/edit_delta/score.py.in:load_logic,incumbent` now uses that slot and
-checks optional UID and ordinal, not a dictionary keyed by a label.
-`O/edit_delta/score.py.in:encode,scores` verifies each ID against Track A's
-`tensilelite/OptGraph/oracle.py:digest` at 9bcf85fa511. The WGM override
-range follows `tensilelite/OptGraph/enumerate.py:enumerate_edits`; bounds
-for existing WGM, GSU, XCC, group and prefetch follow
-`tensilelite/Common/ValidParameters.py:319,449,821,826,838`. A fixed negative
-incumbent WGM is distinct from runtime-auto zero. Partial CU logic is not
-silently evaluated as the full device (`O/edit_delta/bindings.cpp:score_edit`).
+**Coverage, not accuracy.** Replayed the 72 `L/aquavanjaram/gfx942/Equality/`
+plans emitted by `T/tensilelite/OptGraph/enumerate.py:enumerate_edits` at
+`9bcf85fa511`. 8,711 edits, 17,422 score rows, no errors. All stock rows
+unsupported. Formocast: 5,735 OK (326 removals, 2,383 additions, 3,026 WGM),
+5,053 nonzero, 2,976 unsupported. All OK simulation rows disclosed the
+occupancy floor. One limitation: XF32 16×16×8 is absent from the gfx942
+table despite its comment (`O/include/origami/hardware.hpp:501`). No
+instruction or kernel was substituted.
 
-**CPU observation.** On two hand-constructed GSU 16 → 1 edits for
-`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_F8NH_HHS_BH_Bias_HAS_SAB_SAV_UserArgs.yaml:7652,7660`,
-both bound to slot 53, not the duplicate label at line 7261. Stock projected
-both to zero. Formocast predicted +261.8511% for exact ordinal 59 and
-rejected ordinal 63 (unsupported, not a tie). No actual gain or loss is
-inferred. Release 259/259 masked CTests passed, including duplicate labels,
-stale IDs, conflicting ordinals and UIDs. The earlier four-edit mock report
-was byte-identical after the change.
+**B-3 census.** All 3,416 GSU edits changed only the workspace multiplier.
+The review's 175 null-accumulation slots across ten files are confirmed.
+173 slots contributed 197 exact-row additions. Two had no exact rows:
+slots 39 and 43 of `L/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_HF8N_HHS_BH_UserArgs.yaml:5106,5662,8414`.
+The 197 additions are now refused, independently of the two PartialsBuffer
+rows. The distinction is solution slots versus edits, not a disagreement
+about accumulation semantics.
 
-## Review fixes and live-plan rehearsal (cb4209010c7)
+**End-to-end predictions, not timings.** The M1 integration at
+`c5ebfcae325` matched independent review R196. After merging `0862701f84d`
+at `b243a33cbce` with B-4 on this branch, 81 A/C pytest cases passed,
+including `C/tests/real_logic.py`. Two `PYTHONHASHSEED` values (17 and 82)
+gave the same report SHA-256 `6e45acf36bde0da855fe823c0d3db1efebe31d009e454e00993612fb78ae146c`
+for `python3 -B -m optgraph run --logic <file> --scorer <build>/origami-score --dry-run --json`.
+Input: `L/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml:544`, batch 1.
 
-**Verified.** R183: `O/edit_delta/bindings.cpp:make_config` rejects partial
-waves before division. `O/edit_delta/edit_delta.cpp:validate` rejects wave32
-on CDNA and a wave count different from `MIWaveGroup[0] × MIWaveGroup[1] ×
-LocalSplitU`. Compare `O/include/origami/hardware.hpp:get_wavefront_size`
-and `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1524,1564,1568`.
-WaveSplitK is not represented, so the CLI refuses it. R184:
-`O/edit_delta/score.py.in:unique_keys,scores` rejects duplicate JSON keys
-at every level and checks the source even with no edits. The malformed
-cases are in `O/tests/test_edit_delta_cli.py:ScoreContract`. Release 259/259
-masked CTests passed. Pre-commit reported no applicable hooks; C++ and
-Python formatting and `git diff --check` passed separately.
+| M × N × K | GSU edit | Formocast | WGM edit | Formocast |
+|---|---|---:|---|---:|
+| 4096 × 1024 × 16384 | 2 → 1 | +68.6331% | 8 → 1 | +9.9830% |
+| 6144 × 1024 × 24576 | 1 → 2 | +26.9448% | 8 → 1 | +10.8513% |
 
-**Pre-merge CPU rehearsal, not the integration branch.** Used an existing
-CPU rocisa module, archived A `9bcf85fa511` (detached source revision),
-B `8608a3ec478`, archived C `8339d7a3cb0`. On the two-row BBS YAML above,
-`python3 -B -m optgraph run --logic <file> --scorer <build>/origami-score
---dry-run --json` ran the actual planner, both models and mock verifier.
-Exit 0; four candidates, three queued, eight OK scores at the same deltas
-as the hand plan. Two runs with `PYTHONHASHSEED=17,82` produced identical
-report bytes (SHA-256 `79643f943e03743919b61ea21a4b24f89b23378541a4fdfe8d9b5a001c72826a`).
+Exit 0; four unsupported stock scores, four unvalidated simulation
+predictions, three previews, no verifications or emitted rows
+(`C/ranking.py:rank`, `C/__main__.py:verify`). E1b gave no verdict;
+E1c replaces it (`polymorphic-tensile/phase13/CONTRACT.md:What phase 12 established`).
 
-**Coverage, not accuracy.** A's `tensilelite/OptGraph/enumerate.py:enumerate_edits`
-emitted 8,711 edits over the 72 files in the same gfx942 Equality directory.
-The CLI emitted all 17,422 rows with no errors. Stock returned 5,255 OK
-(231/442 removals), all zero deltas. Formocast returned 5,542 OK (251/442
-removals), 4,985 nonzero. The rest were unsupported, not predicted ties.
-All 3,929 solution descriptors met the new wave invariant, including 265
-with local splits. Replaying all 72 plans after R183/R184 gave the exact
-same score bytes. First-pass limitations include runtime-auto split,
-unrepresented MI, missing stored kernel names and launch refusals. No
-device times, empirical accuracy estimates or activation decisions here.
+## Stable edit IDs (21701486f69, R222)
 
-## Integration and descriptor coverage (5d63aa6b6e4)
+**Verified.** With `source.edit_id_scheme=logic-row-v1`,
+`O/edit_delta/score.py.in:edit_digest,scores` hashes the same six fields as
+`T/tensilelite/OptGraph/enumerate.py:_logical_id` at `e9f0d7c6602`: source
+logic digest, exact ordinal, solution slot, parameter, old value, new value.
+Absent marker means the entire legacy edit except `id`; unknown markers
+are errors even on empty plans. A logical ID is not proof. The adapter
+still checks the exact incumbent and hashes the **complete input bytes**
+into `provenance.input_sha256`. No cache or score reuse by logical ID.
 
-**Verified.** Merged `c63dcede76c` as `bbd953f03d1` after the first
-integration announcement. `polymorphic-tensile/phase13/CONTRACT.md:Merge log`
-records the review of B through `cb4209010c7` and A through `c0443443c4b`.
-The bench-path result is **no verdict** for E1b; E1c replaces it
-(`CONTRACT.md:What phase 12 established`). This track uses no bench data.
+**CPU check.** Ran the BBS planner at `e9f0d7c6602` with and without
+synthetic file bindings under each scheme. First stable removal ID
+`27a7ad49a04bc99de5d7344765eb90de58cb028b4159a2b702af264386a41e5a`
+matches `polymorphic-tensile/notes/codex-p13-tensile.md:A-2` at `9f5a0c346e7`.
+The binding changed all four legacy IDs and no stable IDs; both complete
+input hashes changed. Four plans, 32 scores, identical model results.
+Release 261/261 and static 235/235, byte-identical on all four inputs;
+18 CLI tests passed under UBSan. Independent review R227 accepted the
+reader. This tests A → B, not C's proof validation. No GPU or claim
+about actual code objects.
 
-**Mapping.** In `projects/hipblaslt/tensilelite/tensilelite/`, compare
-`LibraryIO.py:normalizeLogicProblemType,getRealDataTypeA,getRealDataTypeB`,
-`SolutionStructs/Problem.py:1051` and `Contractions.py:1073` with
-`O/edit_delta/bindings.cpp:dtype,make_problem` and `O/edit_delta/score.py.in:ACCUMULATION`.
-An FP8/BF8 pair is two operands; MAC input A, not the pair enum, drives
-the instruction lookup. PartialsBuffer is code 4; this does not enable
-Stream-K. A returns a generated name for a missing `KernelNameMin`
-(`OptGraph/enumerate.py:enumerate_edits`). Five files omitted it for 400
-edits, including the file with duplicate labels (example lines 238–239).
-Without that field the adapter requires a matching **stored** UID and
-solution name in addition to a hash-checked source, exact ordinal, shape,
-slot and starting value. `detail` explicitly disclaims name verification.
-An available kernel name still has to match. This is descriptor scoring,
-not authority to apply any override.
+**Full stable-ID replay.** Regenerated all 72 plans from a clean
+`aa287fee75c` checkout with `edit_id_scheme="logic-row-v1"`. All 8,711 IDs
+were distinct, each joined to the expected two scores. The input digest
+matched every complete request. The status and direction counts above
+were unchanged. SHA-256 of the concatenated score documents in sorted
+filename order: `a742cb4741a691e96bdb7ead34f1a021124af8f45df0af0ae2492d6dadea797c`.
 
-**CPU replay.** On the same 72 A plans, no previously OK prediction changed.
-The extra 400 stock and 390 simulation scores raise coverage to 5,655 and
-5,932 OK respectively (311 and 326 of 442 removals). Nonzero: zero stock,
-5,250 simulation. Independent runs with merged A on the BBS and duplicate-
-label YAMLs returned 8/8 and 246/252 OK; the other six are explicit
-simulator refusals. Masked Release 259/259 passed. Of the remaining
-unsupported rows, 861 per model request XF32 16×16×8. The gfx942 table
-key is 16×16×32 despite its 16×16×8 comment (`O/include/origami/hardware.hpp:501`).
-No table changes, guessed latency or substitute instruction here.
+## Integrated CPU dry run (M3)
+
+`30d00df08cd` on `pt/phase13-product` includes B-4 (`polymorphic-tensile/phase13/CONTRACT.md:Merge log`).
+A fresh Release build of that exact Origami tree passed 261/261 masked
+CTests. Two real BBS CLI processes in the clean source archive (same
+command and seeds above, planner revision `30d00df08cd`) returned identical
+report bytes, SHA-256 `53faa06c747ee390fd908bcdbe5d5d7a208ca1a037558576499d7e534162d754`.
+Both exited 0 with four unvalidated simulation estimates, four analytical
+refusals, three previews and zero verified or emitted rows.
+
+Merged that integration at `aa287fee75c` on the B branch with the dual
+reader. All 105 masked A/C tests passed. The two legacy-mode dry runs
+matched per revision (`9465b303da2e2f949ab7a40a05ede14b029035169ae01157b9e1c1119fc19707`),
+with identical candidate contents and queue order to `30d00df08cd`.
+These are preview checks only, independent of the E1c device experiment.
+
+**Integrated dual reader.** At `2593c1b45b4` the product includes the
+reviewed B source (`21701486f69`, R227/R230). 261/261 masked CTests and
+105 A/C pytest cases passed. The two runs on this clean product revision
+produced SHA-256 `b74c81a871e6ba7b92cf3e9d33883b359d1c025efb728f3a5f61af7be52fbc1b`.
+All candidates and the queue matched the B-4 run at `30d00df08cd`.
+
+**Cross-track check, not a merge claim.** With `C/__main__.py:score_edits`
+and `C/contracts.py:validate_score_context` at `1bd15bf702e`, all four BBS
+plans in the ID check above gave byte-identical live and supplied-score
+reports, preserving B's provenance. Supplying scores from the other
+binding variant in either direction, with identical logical IDs, returned
+exit 5 (`scores belong to another plan`). The verifier in steering's
+separate E1c experiment is frozen at `a205a691ac7` (D37, S62 in
+`polymorphic-tensile/notes/claude-steer-12.md` at `56fa9f74a38`).
+
+**Both readers integrated.** Repeated the two-seed dry run with the
+clean product archive at `ed8b45d3883`, both without a marker and with
+`--edit-id-scheme logic-row-v1` (`C/__main__.py:plan_edits,score_edits`).
+Each pair matched byte for byte. For both schemes the scorer input hash
+equaled the complete plan and edit hashes in the report. Each run had four
+unvalidated Formocast predictions and three previews, no verification or
+emission. The legacy report SHA-256 was
+`2e838a6db1d275a16ad43692e3f9a22bafac9688973b7c1e279ac99b2e1461a2`;
+the logical-ID report was
+`c35122f0420ae55ad4f5fac29c2751f2bae03a05145d5492f58daf2241912455`.
+The merged B branch at `aa264bae0a8` passed all 107 A/C tests including
+the real-logic handoff. The Origami tree was unchanged from `21701486f69`.
+
+**Scope.** No optional third model. The mechanisms require launch assumptions
+beyond the contract, including resident workers and reduction
+(`O/include/origami/gemm_extensions.hpp:mechanisms_t`). The recommendation
+in `polymorphic-tensile/handoff/origami-mechanisms.md:Recommendation` is
+to keep stock defaults.
+
+## Automatic split reader (4539530d2a8, R260)
+
+**Verified in source.** For a `GlobalSplitU` edit on a raw `-1` incumbent,
+`O/edit_delta/score.py.in:check_derived_changes,incumbent` requires exactly
+`AutoGSU: [-1, from]` and `WorkspaceCheck: [[a,b,from],[a,b,to]]` with
+integer evidence and positive, distinct endpoints. The planner owns
+`T/src/ContractionSolution.cpp:calculateAutoGSU`; the reader does not
+recompute it. It writes `from` into a private solution copy, never into
+the shared logic table. `O/edit_delta/bindings.cpp:make_config,score_edit`
+then follows the existing `GlobalSplitU → split grid → K loops + reduction`
+graph path. No other solution, workspace coefficients or reduction method
+change. Stock estimation still abstains. `C/ranking.py:rank` labels the
+Formocast time delta **unvalidated**.
+
+**Masked CPU regression.** The new `O/tests/test_edit_delta_cli.py:ScoreContract`
+removal and addition cases failed as `unsupported` on the original reader
+at `04ea93860a3`. With `4539530d2a8` both matched the equivalent explicit
+scores, except for IDs. Inconsistent closures returned two unsupported
+rows with null numbers per request. Release 261/261 CTests, 129 A/C pytest
+cases and four `C/tests/real_logic.py` cases passed. No assembly or device
+changes. Replaying 72 saved Equality plans produced 17,422 byte-identical
+score rows, including all prior refusals.
+
+**Explicit M3 comparison.** Repeated the BBS command above at clean
+`4539530d2a8`, seeds 13 and 37. Full reports matched within each build.
+The new report SHA-256 was
+`cbc21e7b03b4f6959daa15ec94a46935c8c03b15b2176b12fb9df9a4fb577bdc`.
+The canonical `candidates` array had identical SHA-256
+`67192784be37c1876fe08b7c20fe7d12ff2b129b708828985e4e2e49859e3adb`
+with either reader. **Cross-build** reports differed only in the required
+`scorer_source_hash` and its dependent `inputs.scores` and `proof_sha256`
+(`O/edit_delta/cli.cmake:_edit_delta_hash`, `C/__main__.py:score_edits,verify`).
+Both reports passed `C/__main__.py:load_report`. No provenance was frozen
+to make different source trees appear identical.
+
+**R260 follow-up, masked CPU.** From `d527b172fe9:polymorphic-tensile/sessions/codex-p13-cli/e2-freeze.json:rows`
+and `e2_prepare.py:restrict(stock=True)` reconstructed the eight one-key
+inputs. Checked the original file, slot, exact row and solution hashes.
+Only the exact reference was rebased to slot zero. Each retained its
+original `GlobalSplitU: -1`. The old planner at `6e120910c26` reported
+eight unresolved splits. On a clean detached snapshot of `d8f0a96013f`
+(`T/tensilelite/OptGraph/enumerate.py:_plan,enumerate_edits`), the live
+CLI and a separate plan → score → saved-input replay agreed byte for
+byte on each key, including seeds 13/37. All eight led with a legal GSU
+2 → 1 removal, `AutoGSU: [-1,2]`, `WorkspaceCheck: [[4,0,2],[4,0,1]]`.
+The original reader priced none of those requests. The new reader priced
+all eight. Each Formocast delta equaled its frozen E2 control exactly;
+in lane order, rounded percentages were −3.1475, −8.9596, −14.6145,
+−10.9603, −4.5551, −11.8836, −8.8995, −7.0917. All stock estimates
+abstained. Concatenated report SHA-256 in lane order:
+`85d60598bdf1531e6328579e1accc52d91e1ca9633f84a54de42b1e5c1032d75`.
+These are exposed fixture predictions, not timings or held-out evidence.
+No verification or delivery occurred.

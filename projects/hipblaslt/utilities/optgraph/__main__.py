@@ -22,9 +22,10 @@ from .contracts import (
     require,
     sha256,
     validate_edits,
+    validate_score_context,
     validate_scores,
 )
-from .overlay import cache_bytes, context_digest, overlay_rows, proof_digest
+from .overlay import context_digest, merge_reports, overlay_rows, proof_digest, write_overlay
 from .ranking import rank
 from .verify import CompileBenchVerifier, MockVerifier
 
@@ -56,12 +57,21 @@ def arguments(argv):
             )
         if name == "emit":
             stage.add_argument(
-                "--report", required=True, type=Path, help="report from verify or run"
+                "--report",
+                required=True,
+                action="append",
+                type=Path,
+                help="report from verify or run; repeat once per lane",
             )
             continue
         source = stage.add_mutually_exclusive_group(required=True)
         source.add_argument("--logic", type=Path, help="enumerate a logic file with TensileLite")
         source.add_argument("--edits", type=Path, help="read an optgraph.edits/1 plan")
+        stage.add_argument(
+            "--edit-id-scheme",
+            choices=("logic-row-v1",),
+            help="request logical row IDs from a compatible --logic planner",
+        )
         if name == "plan":
             continue
         scoring = stage.add_mutually_exclusive_group()
@@ -107,14 +117,21 @@ def read_input(path, hashes, name):
 
 def plan_edits(args, hashes):
     if args.edits:
+        if args.edit_id_scheme:
+            raise ValueError("--edit-id-scheme is only valid with --logic")
         plan = read_input(args.edits, hashes, "edits")
     else:
-        with contextlib.redirect_stdout(sys.stderr):
-            from tensilelite.OptGraph import enumerate_edits
+        try:
+            with contextlib.redirect_stdout(sys.stderr):
+                from tensilelite.OptGraph import enumerate_edits
 
-            plan = enumerate_edits(args.logic)
+                options = dict(edit_id_scheme=args.edit_id_scheme) if args.edit_id_scheme else {}
+                plan = enumerate_edits(args.logic, **options)
+        except (SystemExit, Exception) as error:
+            raise ValueError(f"logic adapter failure: {type(error).__name__}") from None
         hashes["edits"] = sha256(encode(plan))
     validate_edits(plan)
+    hashes["plan"] = sha256(encode(plan))
     hashes["logic"] = plan["source"]["logic_sha256"]
     if args.logic:
         require(sha256(args.logic.read_bytes()) == hashes["logic"], "logic hash mismatch")
@@ -131,14 +148,15 @@ def score_edits(args, hashes, plan):
         hashes["scores"] = sha256(raw)
         scores = decode(raw)
     validate_scores(scores, {edit["id"] for edit in plan["edits"]})
+    validate_score_context(scores, plan, hashes)
     return scores
 
 
 def verify(args, report):
     if args.limit is not None and args.limit < 1:
         raise ValueError("--limit must be positive")
-    if not finite(args.noise_floor_pct) or not 0 <= args.noise_floor_pct < 100:
-        raise ValueError("--noise-floor-pct must be in [0, 100)")
+    if not finite(args.noise_floor_pct) or not 0 < args.noise_floor_pct < 100:
+        raise ValueError("--noise-floor-pct must be in (0, 100)")
     if args.dry_run and args.verifier not in (None, "mock"):
         raise ValueError("--dry-run requires the mock verifier")
     edits = {row["edit"]["id"]: row["edit"] for row in report["candidates"]}
@@ -148,22 +166,33 @@ def verify(args, report):
             raise ValueError
     except ValueError:
         raise ValueError("--lane must be a zero-based index/count") from None
+    if count != 1 and getattr(args, "overlay", None):
+        raise ValueError("use emit with all lane reports to write an overlay")
     report["lane"] = dict(index=lane, count=count)
     report["limit"] = args.limit
+    report["noise_floor_pct"] = args.noise_floor_pct
+    report["verifier"] = args.verifier or "mock"
     queued = [edits[identifier] for identifier in report["ranking"][: args.limit][lane::count]]
     if args.verifier == "bench":
         if not args.bench_input or not args.checkpoint_dir:
             raise ValueError("bench requires --bench-input and --checkpoint-dir")
         manifest = read_input(args.bench_input, report["inputs"], "bench")
+        document(manifest, "bench", "plan_sha256")
+        require(
+            manifest["plan_sha256"] == report["inputs"]["plan"],
+            "bench manifest belongs to another plan",
+        )
         verifier = BenchVerifier(
             manifest,
             args.noise_floor_pct,
             args.bench,
             arch=report["arch"],
+            source=report["source"],
             checkpoint_dir=args.checkpoint_dir,
             hold_file=args.hold_file,
         )
         report["inputs"].update(
+            device=sha256(encode(verifier.device)),
             bench_binary=verifier.binary_sha256,
             manifest=verifier.manifest_sha256,
             library_manifest=verifier.library_sha256,
@@ -183,15 +212,19 @@ def verify(args, report):
     report["proof_sha256"] = proof_digest(report, context_digest(report))
 
 
-def load_report(args):
-    report = decode(args.report.read_bytes())
+def load_report(path):
+    report = decode(path.read_bytes())
     document(
         report,
         "report",
-        "inputs arch source equivalence backends candidates ranking include_additions verification exit_code",
+        "inputs arch source equivalence backends candidates ranking include_additions verification previews lane proof_sha256 exit_code",
     )
+    fields(report["lane"], "count")
     require(
-        type(report["include_additions"]) is bool and isinstance(report["candidates"], list),
+        type(report["include_additions"]) is bool
+        and isinstance(report["candidates"], list)
+        and isinstance(report["verification"], list)
+        and isinstance(report["previews"], list),
         "invalid report",
     )
     edits, scores = [], []
@@ -200,18 +233,23 @@ def load_report(args):
         require(isinstance(candidate["scores"], list), "invalid candidate scores")
         edits.append(candidate["edit"])
         scores.extend(candidate["scores"])
-    ids = validate_edits(
-        dict(
-            schema="optgraph.edits/1",
-            edits=edits,
-            arch=report["arch"],
-            source=report["source"],
-            equivalence=report["equivalence"],
-        )
+    plan = dict(
+        schema="optgraph.edits/1",
+        edits=edits,
+        arch=report["arch"],
+        source=report["source"],
+        equivalence=report["equivalence"],
     )
-    validate_scores(
-        dict(schema="optgraph.scores/1", scores=scores, backends=report["backends"]), ids
-    )
+    if "unresolved" in report:
+        plan["unresolved"] = report["unresolved"]
+    ids = validate_edits(plan)
+    fields(report["inputs"], "plan")
+    require(sha256(encode(plan)) == report["inputs"]["plan"], "report plan changed")
+    scored = dict(schema="optgraph.scores/1", scores=scores, backends=report["backends"])
+    if "score_provenance" in report:
+        scored["provenance"] = report["score_provenance"]
+    validate_scores(scored, ids)
+    validate_score_context(scored, plan, report["inputs"])
     candidates, ranking = rank(edits, scores, report["include_additions"])
     require(
         candidates == report["candidates"] and ranking == report["ranking"], "inconsistent ranking"
@@ -220,8 +258,14 @@ def load_report(args):
 
 
 def execute(args):
+    if (
+        getattr(args, "overlay", None)
+        and args.output
+        and args.overlay.resolve() == args.output.resolve()
+    ):
+        raise ValueError("report and overlay must have different destinations")
     if args.command == "emit":
-        report = load_report(args)
+        report = merge_reports([load_report(path) for path in args.report])
     else:
         hashes = {}
         plan = plan_edits(args, hashes)
@@ -237,15 +281,18 @@ def execute(args):
             verification=[],
             previews=[],
             emitted=[],
-            unresolved=plan.get("unresolved", []),
             exit_code=0,
             include_additions=getattr(args, "include_additions", False),
         )
+        if "unresolved" in plan:
+            report["unresolved"] = plan["unresolved"]
         if args.command == "plan":
             report["candidates"] = [dict(edit=edit, scores=[]) for edit in plan["edits"]]
             return report, plan
         scores = score_edits(args, hashes, plan)
         report["backends"] = scores["backends"]
+        if "provenance" in scores:
+            report["score_provenance"] = scores["provenance"]
         report["candidates"], report["ranking"] = rank(
             plan["edits"], scores["scores"], report["include_additions"]
         )
@@ -260,12 +307,11 @@ def execute(args):
     success = winners or (args.dry_run and report["previews"])
     report["exit_code"] = 4 if failures else (0 if success else 3)
     report["emitted"] = []
-    if not failures and not args.dry_run and args.command in ("run", "emit"):
+    complete = report["lane"]["count"] == 1 or "proofs" in report["lane"]
+    if complete and not failures and not args.dry_run and args.command in ("run", "emit"):
         report["emitted"] = winners
         if args.overlay and winners:
-            data = cache_bytes(winners)
-            with args.overlay.open("xb") as output:
-                output.write(data)
+            write_overlay(args.overlay, winners)
     return report, report
 
 
@@ -289,7 +335,12 @@ def display(report, explain):
         for candidate in report["candidates"]:
             edit = candidate["edit"]
             reason = candidate.get("excluded") or decisions.get(edit["id"], "not verified")
-            print(f"{edit['id']} {edit['param']} {edit['from']} -> {edit['to']}: {reason}")
+            forecast = "no forecast"
+            if candidate.get("expected_backend"):
+                forecast = f"{candidate['expected_delta_pct']:+.4g}% from {candidate['expected_backend']} (unvalidated)"
+            print(
+                f"{edit['id']} {edit['param']} {edit['from']} -> {edit['to']}: {reason}; {forecast}"
+            )
 
 
 def main(argv=None):

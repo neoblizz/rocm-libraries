@@ -14,6 +14,21 @@ namespace {
 
 bool usable(double value) { return value > 0 && value < std::numeric_limits<double>::max(); }
 
+const char* analytical_limit(const hardware_t& hardware,
+                             const config_t& base,
+                             const config_t& edited) {
+  auto split = [](const config_t& config) {
+    return config.has_tensile_params() ? config.tensile().global_split_u : 1;
+  };
+  if (split(base) != split(edited))
+    return "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.";
+  if (base.workgroup_mapping != edited.workgroup_mapping &&
+      (!hardware.is_cdna5() || !base.has_tensile_params() || !edited.has_tensile_params()))
+    return "Stock estimation does not read WorkGroupMapping here; fixed mapping requires gfx1250 "
+           "and TensileLite parameters.";
+  return nullptr;
+}
+
 double analytical(const problem_t& problem, const hardware_t& hardware, config_t config) {
   config.prediction_mode = prediction_modes_t::estimation;
   const double cycles    = gemm::compute_total_latency(problem, hardware, config);
@@ -27,7 +42,11 @@ double simulation(const problem_t& problem, const hardware_t& hardware, config_t
     throw std::invalid_argument("unsupported Formocast architecture");
   const auto constants = Formocast{}.getHardwareConstants(hardware.arch);
   const auto& params   = config.tensile();
-  const int group      = params.workgroup_mapping_xcc_group;
+  if (params.global_split_u > 1 && params.global_accumulation != 2 &&
+      params.global_accumulation != 3)
+    throw std::invalid_argument("Formocast models GlobalSplitU > 1 only with _GlobalAccumulation "
+                                "MultipleBuffer or MultipleBufferSingleKernel");
+  const int group = params.workgroup_mapping_xcc_group;
   if ((group > 0 ? group : static_cast<int>(constants.NumCUs)) %
       std::max(params.workgroup_mapping_xcc, 1))
     throw std::invalid_argument("Formocast requires XCC to divide the XCC group");
@@ -68,6 +87,8 @@ void validate(const problem_t& problem, const hardware_t& hardware, const config
   for (auto layout : {problem.a_transpose, problem.b_transpose})
     if (layout != transpose_t::N && layout != transpose_t::T)
       throw std::invalid_argument("invalid operand layout");
+  if (config.has_tensile_params() && config.tensile().global_accumulation == 4)
+    throw std::invalid_argument("PartialsBuffer is a Stream-K reduction, not a grid edit");
   if (!config.is_valid() || config.target != target_t::tensilelite || config.stream_k ||
       config.cluster_dim != dim3_t{1, 1, 1} || config.mt.m > 1024 || config.mt.n > 1024 ||
       config.mt.k > 1024 || config.occupancy > 64)
@@ -116,13 +137,8 @@ void validate(const problem_t& problem, const hardware_t& hardware, const config
 const registry_t& backends() {
   static const registry_t registry{
       {"origami-analytical",
-       {"analytical",
-        0.001193,
-        "polymorphic-tensile/phase13/CONTRACT.md: What phase 12 established (P1 graph magnitude, "
-        "not stock sign accuracy)",
-        analytical,
-        "Stock estimation derives grid and mapping; explicit DP GSU/WGM may project to zero."}},
-      {"formocast", {"simulation", 0.017728, "unmeasured in phase 12", simulation, ""}}};
+       {"analytical", 0.000811, "not applicable", analytical, analytical_limit}},
+      {"formocast", {"simulation", 0.012919, "unmeasured in phase 12", simulation}}};
   return registry;
 }
 
@@ -139,6 +155,10 @@ result_t score(const problem_t& problem,
   if (!same_incumbent(base, edited))
     return {status_t::unsupported, "expected only a GSU or WGM edit on one incumbent"};
   try {
+    if (model.unsupported_reason) {
+      if (const auto* reason = model.unsupported_reason(hardware, base, edited))
+        return {status_t::unsupported, reason};
+    }
     auto evaluate = [&](config_t config) {
       validate(problem, hardware, config);
       const double us = model.evaluate_us(problem, hardware, config);
@@ -149,7 +169,7 @@ result_t score(const problem_t& problem,
     const double edit_us = evaluate(edited);
     const double delta   = 100.0 * ((edit_us - base_us) / base_us);
     if (!std::isfinite(delta)) return {status_t::error, "non-finite delta"};
-    return {status_t::ok, model.detail, base_us, edit_us, delta};
+    return {status_t::ok, "", base_us, edit_us, delta};
   } catch (const std::invalid_argument& error) {
     return {status_t::unsupported, error.what()};
   } catch (const std::exception& error) { return {status_t::error, error.what()}; } catch (...) {
