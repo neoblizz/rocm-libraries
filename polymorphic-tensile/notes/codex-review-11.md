@@ -478,3 +478,30 @@ prefix. Smoke in S2 namespace: 751 tests passed in 185 s, exit 0.
 S17 contract `001c4966256:notes/codex-ga3-10.md` reached the tracking
 ref at 18:05:52. Verify actual counter chronology separately. L test
 rule `5c4a78f7f1c:notes/codex-eval10.md:E23` before registration.
+
+## R20 — gfx1260 boundary, S17 clock population and L denominator
+
+`348a018da33:graph/gfx1201-10/closure.json:host` matches the archived
+library SHA-256 and stdout of `host/check` with the library path and
+TENSILE_DB from `tools/gfx1201_10/closure.py:host_checks`, run with
+`/dev/dxg` hidden. This is a **gfx1250 host mock**.
+In `closure.json:fixtures`, matched 14/16 successful reference/target
+assembly digests to archived `*-[56].s` after `slices.py:assembly_id`
+label normalization (some base and edit digests coincide). No separate
+archived double Stream-K pair found; those two not independently replayed.
+Both equality fixtures refuse target scheduler 4. No native target enum
+in `shared/origami/include/origami/hardware.hpp:architecture_t` at
+`117f0c31d76`; `tools/graph_core.py:arch_of` rejects unfilled constants.
+No hardware, ABI, forward progress or launch-safety inference.
+
+`python3 -B tools/review10_clock.py` recomputed both G endpoint medians
+from the R17 events (median of eight mirrored means). S17 §15 duration
+screen leaves 288 eligible, 18 occupied intervention × dtype groups,
+162 bodies after hash cap. G-order newline-joined case ID SHA-256
+`a753d8a294f0e93621ebd2722ed09010338130320a8b22e3da4b3d26efb046d2`.
+This is a selection of **exposed** controls for physical validation only.
+
+`git ls-files` at `117f0c31d76` under `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/`:
+859 YAML files. 679 unsuffixed (296 GridBased, 72 Equality, 195 FreeSize,
+100 StreamK, 16 Experimental); 180 CU variants (20/38/64/80/152/228:
+32/21/20/70/7/30). A file census is **not** timed library coverage.

@@ -5,11 +5,14 @@ from argparse import ArgumentParser
 from collections import defaultdict
 import json
 from math import isclose, log
+from statistics import median
 from struct import unpack_from
 
 from review9_panel import encoded
 from review9_rdna import close, inspect
 from review10_follow import BASE, blob, chunks, lines, require, sha
+from review10_local_score import classify, compare, reconstruct
+from review10_score import primary_interval
 from review10_timed import ROOT, schedule
 
 
@@ -111,7 +114,32 @@ def audit(revision, prefix=False):
                     ('run', 'id', 'identity', 'packets', 'uid', 'index')), key)
             verify(row, *items[key], True)
     print('WGM no substitution, no gate change:', len(rows))
-    return items, rows
+    if not prefix:
+        score(revision, items, rows)
+
+
+def score(revision, items, rows):
+    pair = 'wgm1/on'
+    report = json.loads(blob(revision, WGM + 'scores.json'))
+    prices = {key: entry[1] for key, entry in items.items()}
+    first, repeats = [{row['id']: reconstruct(prices[row['id']], row['event_us'])[0][pair]
+                       for row in subset} for subset in (rows[:264], rows[264:])]
+    multi = [key for key in items if items[key][0]['cohort'] == 'multi']
+    gaps = [abs(first[key][0] - repeats[key][0]) for key in multi if key in repeats]
+    between = median(gaps)
+    require(report['between']['floor'] == between and len(gaps) == 80 and len(multi) == 240, 'between')
+    labels = {key: {pair: classify(data, repeats.get(key), between)} for key, data in first.items()}
+    for key, data in zip(first, lines(revision, 'wgm/measurements'), strict=True):
+        require(key == data['id'] and labels[key] == data['deltas'], key)
+    for group in ('multi', 'single', 'all'):
+        keys = [key for key, item in items.items() if group == 'all' or item[0]['cohort'] == group]
+        errors = compare(keys, labels, prices, pair, between, report[group])
+        if group == 'multi':
+            point, low, high, passed = primary_interval(errors, 'serial_l2', 'zero', 1217)
+            primary = report['primary']
+            require(primary['difference_of_medians'] == point and primary['paired_gap_ci95'] == [low, high] and
+                    primary['passed'] == passed and primary['n'] == 240 and primary['contrast'] == pair, 'primary')
+            print(primary, report[group]['methods']['serial_l2']['gain'])
 
 
 if __name__ == '__main__':

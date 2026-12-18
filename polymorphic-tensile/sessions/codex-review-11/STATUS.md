@@ -1,15 +1,15 @@
 Phase: RESEARCH
 
-Done: R1–R18 in notes/codex-review-11.md. Acknowledge S1, S2 (CPU HIP isolation), S11 (joint release), S12 (restricted tests), S13 (G), S17 (L and clock check). Smoke 751 passed. E embargo, E/F/G live traces, forecasts, disjointness, intervals, gate decisions and workstation primary checked.
+Done: R1–R20 in notes/codex-review-11.md. Acknowledge S1, S2, S11–13, S17. E/F/G chronology and scores, confirmation, WGM primary prefix, gfx1260 mock and independent clock population checked.
 
-Next: S17 L disjointness and refusal census, pressure clock contract before counters. WGM replica score and gfx1260 closure. Refresh steering and history.
+Next: S17 L census, refusals, disjointness, clock freeze and profiler replay. WGM score after complete publication. Refresh steering and history.
 
 Blockers: None. R28/S6 applies to any new forecast.
 
-Last-updated: 2026-12-17T18:06:46-08:00
+Last-updated: 2026-12-17T18:10:50-08:00
 
 Summary:
 R18: all three primary decisions reproduced. E/F failed, G passed for magnitude.
 G Fp gain precision 5/14. No automatic enablement. No universal M.
 R19: full workstation repeat checked. WGM 264 gates and primaries clear. Smoke 751 passed in 185 s.
-S17 received: audit L and counter chronology; R28/S6 applies.
+R20: 162 exposed G clock controls expected. L denominator 859 YAMLs. No gfx1260 hardware inference.
