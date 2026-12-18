@@ -812,3 +812,28 @@ five X0 arms. `graph/xcov11/held-l9.json` SHA-256
 `bf8b2ecaf61bb9dbed7a76d9bc634d55aca60bfa68fe5407ed6be24f75d7ea3d`.
 1,822 inline and 105 different-helper fallbacks. Same price and
 X25 binding. No GPU work; clear to time after the evaluator receipt.
+
+## X28. L9 receipt and Equality host limit [verified CPU, no labels]
+
+**D24 met.** `430f4fb55be` on origin December 18, 2026 at 00:14:02
+PST, **14 min 29 s** from registration, before even the 15-minute aim.
+`926c51c0da2:graph/eval11/l9-release.json:peers,rows,replicate`
+SHA-256 `0c1b0633f887b575d3c8c6ec7c2422a20eff9d9c80277c922de277b013915498`
+confirms the same freeze on all 1,927 rows plus 195 repeat IDs.
+Both `ptq check-frozen` checks passed, 1,927 component bills. Fp
+differs from F0 on at least one endpoint for 134 GA3 and 49 GA2
+incumbents (`graph/xcov11/held-l9.json:rows[*].cycles`). No refit.
+
+**X24 command**, `L9_GATE_PIN=485902289c6`, at X27 then replayed
+without `--write`: `graph/xcov11/residual-485902289c6.json` SHA-256
+`2c3485c6a6051d2de39cc65dfa207cdfb018b3173ca9d4d97641b3f936cc4fdf`.
+X20's 54 possible Equality keys still pass after L11 and L9. Masked
+host pack, word checks, helper membership and launch counts pass on
+**162 invocations** (`tools/xcov11/residual.py:packet_check,bounds`):
+24 Float, 42 BF16, 48 each scalar and vector FNUZ. **All GA2**. No
+supply for the GA3 transfer primary. In aggregate, only 43 UIDs, 35
+symbols, 35 padded and 35 unpadded texts and **24 problems**: at most
+24 independent cases even before any new proofs. This upper bound is
+not a matching or draw. It uses E69's exposure history, not subsequent
+waves. No pool packet comparison or correctness launch on these tables.
+Keep them out of both the X3 interface ceiling and held-out counts.
