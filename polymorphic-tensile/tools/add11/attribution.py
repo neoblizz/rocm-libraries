@@ -79,6 +79,7 @@ def read_row(directory, gpu, case, job, forecast, calibration):
     delta = list(map(median, zip(*difference, strict=True)))
     post = forecast['delta']['post']
     require(bool(post) == ('Tp' in endpoints), 'post attribution')
+
     def requests(visit, diff):
         return [visit['Tp'][READ], visit['T'][WRITE]] if post else [diff[READ], diff[WRITE]]
 
@@ -87,11 +88,15 @@ def read_row(directory, gpu, case, job, forecast, calibration):
     scales, stable = calibration['scale'], calibration['stable']
     equivalent = [value * factor if ok and not refused else None
                   for value, factor, ok in zip(movement, scales, stable, strict=True)]
+    fabric = None
     if calibration['metrics'] == capture.METRICS:
         for vector in [*endpoints.values(), delta]:
             vector[-1:-1] = [None, None]
+    else:
+        fabric = [median(diff[index] + (visit['Tp'][index] if post else 0)
+                         for visit, diff in zip(visits, difference, strict=True)) for index in (-3, -2)]
     return dict(case=case, gpu=gpu, receipt=digest, invalid=refused, endpoints=endpoints, main_delta=delta,
-                partial_requests=pairs, partial_bytes=equivalent, post=post)
+                partial_requests=pairs, partial_bytes=equivalent, post=post, fabric_requests=fabric)
 
 
 def aggregate(keys, rows, predictions):
@@ -103,11 +108,15 @@ def aggregate(keys, rows, predictions):
         allocated = {key: predictions[key]['arms']['T']['workspace'] for key in measured}
         ratios = [value / estimates[key] for key, value in measured.items()]
         rival = [value / allocated[key] for key, value in measured.items()]
+        fabric = {key: rows[key]['fabric_requests'][column] for key in keep if rows[key]['fabric_requests'] is not None}
         result[name] = dict(n=len(measured), negative=sum(value < 0 for value in measured.values()),
                             requests=summary([median(pair[column] for pair in rows[key]['partial_requests']) for key in keep]),
                             logical=summary(ratios), reserved=summary(rival),
                             within10=sum(abs(value - 1) <= .1 for value in ratios),
-                            absolute_error=summary([abs(value - 1) for value in ratios]))
+                            absolute_error=summary([abs(value - 1) for value in ratios]),
+                            ea_n=len(fabric), ea_positive=sum(value > 0 for value in fabric.values()),
+                            ea_per_64B=summary([64 * value / predictions[key]['delta']['write_main']
+                                                for key, value in fabric.items()]))
     post = [rows[key] for key in keep if rows[key]['post']]
     result['post_ns'] = summary([row['endpoints']['Tp'][-1] for row in post])
     result['post_to_s_writes'] = summary([row['endpoints']['Tp'][WRITE] / row['endpoints']['S'][WRITE]
@@ -129,7 +138,7 @@ def run(names, write=False):
         directory = capture.DATA / name / 'result'
         mode = parse((directory / 'start.json').read_bytes())['mode']
         require(mode in parts and mode not in chunks, 'duplicate run')
-        info, devices = reader.audit(directory, capture.FROZEN, jobs, mode, parts[mode], 'add11-' + mode)
+        info, devices = reader.audit(directory, capture.FROZEN, jobs, mode, parts[mode], 'add11-' + mode, PIN)
         if mode == 'pilot':
             require(info['start']['commit'] == PIN, 'different pilot')
             metrics = capture.METRICS
@@ -151,7 +160,8 @@ def run(names, write=False):
     populations = defaultdict(list)
     for key, item in predictions.items():
         fields = item['stratum'].split('/')
-        for group in ('all', fields[1], '/'.join(fields[1:3]), '/'.join(fields[:2]), item['stratum']):
+        for group in ('all', fields[1], '/'.join(fields[1:3]), '/'.join(fields[:2]), item['stratum'],
+                      fields[1] + '/' + fields[3], fields[1] + '/' + fields[4]):
             populations[group].append(key)
     groups = {group: aggregate(keys, rows, predictions) for group, keys in sorted(populations.items())}
     launch = [median(item['launch_us']) for chunk in chunks.values() for item in chunk['controls'].values()]
@@ -161,7 +171,8 @@ def run(names, write=False):
                   record=capture.FROZEN.name), measured_delta=dict(launch_us=summary(launch), groups=groups),
                   evidence=dict(rows=CASES.relative_to(ROOT).as_posix(), sha256=sha(data), runs=chunks, columns=FIELDS,
                                 method='tools/add11/reader.py:visits; tools/add11/attribution.py:control,read_row,aggregate'),
-                  units='p10/median/p90; equivalent TCP→TCC bytes, read then write. Not address-filtered or HBM.',
+                  units='p10/median/p90; equivalent TCP→TCC bytes, read then write. EA requests per 64 live bytes, '
+                        'T (including post) minus S. Not address-filtered or HBM.',
                   caveat='GA3 signed main read difference includes input movement. Reject pair if a sampled wave count fails.')
     publish(CASES, data, write)
     publish(REPORT, compact(record), write)

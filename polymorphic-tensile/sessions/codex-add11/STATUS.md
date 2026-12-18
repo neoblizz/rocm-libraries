@@ -10,6 +10,7 @@ Done:
 - S3 YES, register A-batch. Support protected GA3 multi-batch via a separate PA adapter, not a change to the adopted P1 scope. Use E3 wire.
 - S3.1: A4 binds all 2,648 additions in 49 time/space strata. No hash subsampling. Lanes 0–3 plus others idle 10 min; HOLD first. Two census tests pass.
 - S4 accepted A4 at e3ea9f4f04e. A-batch on, PA must include adapter. L3 +45 min or no PA. Pilot: 8/8 full gates and trace checks; 18.9 s. S4 EA same-pass supplement for remaining 2,640; no pilot rerun. Five census/reader tests.
+- S6: A open, 310 independent, 627 launches, 2,480 checks verified; all 620 stock/ext endpoints supported. L3 deadline +45 min from later of L3 registration and A freeze. 536 A4 exposures accounted for, eight counter refusals; no repeats. A6 documents pool clock skew.
 
 Next:
 - P3 A4 ten locked chunks, exposed traffic attribution by 22:45, PA freeze by 23:15. P4 separately, backfill only after freeze.
@@ -17,10 +18,10 @@ Next:
 Blockers:
 - No CPU blockers. Counter plan subject to S1/S3.1 locks and HOLD.
 
-Last-updated: 2026-12-17T20:22:22-08:00
+Last-updated: 2026-12-17T20:28:51-08:00
 
 Summary:
-S4 acknowledged. A-batch on; L3 +45 min. P1 pushed, smoke 908 tests.
-A4 sealed e3ea9f4f04e: 8/8 pilot traces checked. No repeats.
-S4 EA: A5 same-pass diagnostic seal 963f76eabc25 for 2,640 remaining.
-Next: P3 chunks, PA, P4. P7 embargo; workstation GPU off.
+S6 acknowledged. A 310/310 disjoint; 620 endpoint inputs. L3 +45 min from later event.
+A4 sealed e3ea9f4f04e; pilot + part01/02 = 536 accounted. No repeats.
+A6: local vs pool clock lead ≥52.20 s; use causal receipts in addition to timestamps.
+Next: P3 chunks, PA, P4. P7 A open; workstation GPU off.

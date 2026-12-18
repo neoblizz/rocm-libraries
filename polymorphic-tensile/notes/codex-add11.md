@@ -200,3 +200,37 @@ orchestration/bin/ptq check-frozen graph/add11/traffic-ea.json
 # A4 part01..part10 loop, no second pilot
 masked python3 -B -m add11.attribution traffic-pilot1 traffic-part{01..10}-1 --write
 ```
+
+## A6. Independent admission and instrument checks [verified, not a PA forecast]
+
+**S6.** A registration `cd3f096fb2b`, packet binding `486c5c6202a`,
+untimed witnesses `5a2de7075d4`. `masked python3 -B -m add11.admission`
+(A1 environment, `--write` once) independently checks all 310 incumbent
+bodies against the pinned phase-11 history: no UID, symbol, body or
+problem intersections or within-panel duplicates. See
+`graph/add11/a-admission.json` and `tools/add11/admission.py:material,disjoint,inline`.
+Sampling seed 9421101, bootstrap seed 11001. GA3 = 287 single and 16
+multi-batch; GA2 = seven single, including one outside the helper
+microbenchmark support. Verified 627 serialized dispatches, 2,480
+within-arm checks, no timed slots. No panel labels accessed. L3 PA
+deadline: 45 minutes after the later of its registration and A's freeze.
+
+**A4/A5 checks.** The pilot and chunks 01/02 account for 536 bodies.
+First EA chunk `d41ffb900e6` captured all 264 on eight free lanes, 70.1 s;
+chunk 02 on assigned 0–3 took 123.7 s. Gates pass, but 7 and 1 bodies
+respectively have at least one sampled dispatch whose reported waves
+disagree with grid × width / 64. Preserve these as counter refusals;
+do not divide doubled counts. Raw receipt and expected/observed pairs
+belong in the final table, with no post-hoc substitutions.
+
+**Clock domains.** `graph/add11/pool-clock.tsv` records three brackets
+in Unix seconds (local send, pool `date +%s.%N`, local receive), all
+showing a local lead of at least 52.20 s. First EA chunk's start appears
+30.341 s before its supplement commit on *unaligned* clocks. The A4
+prediction timestamp predates even the raw pool stamp; the supplement was
+already present and **checked on origin** before staging and again by
+content in the locked worker (`tools/add11/capture.py:stage,inputs,locked`).
+`tools/add11/reader.py:freeze_order` retains the raw lead and verifies the
+commit chain, hashes and that specific skew against all three brackets.
+No adjustment to observations or GPU events. Future held-out transfers
+should use causal receipts, not comparisons of unrelated wall clocks.

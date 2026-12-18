@@ -8,7 +8,7 @@ from itertools import groupby
 from statistics import mean
 
 from busyrate9 import meter
-from graph_origami.evidence import git, parse, require, sha, unique, verified
+from graph_origami.evidence import ROOT, git, parse, require, sha, unique, verified
 from perfwave9 import trace, worker
 
 
@@ -117,15 +117,28 @@ def stamps(name):
     return datetime.fromisoformat(name).timestamp()
 
 
-def audit(directory, frozen, jobs, mode, cases, label):
+def freeze_order(start, forecast_pin):
+    pin = start['commit']
+    git('merge-base', '--is-ancestor', forecast_pin, pin)
+    require(stamps(git('log', '-1', '--format=%cI', forecast_pin)) <= stamps(start['started']), 'late forecast')
+    lead = stamps(start['committed']) - stamps(start['started'])
+    if lead > 0:
+        clocks = (ROOT / 'graph/add11/pool-clock.tsv').read_text().splitlines()
+        lower_bounds = [float(local) - float(pool) for local, pool, _ in (line.split() for line in clocks)]
+        require(start['mode'] == 'part01' and pin == 'd41ffb900e666f01e58eff119f0e2282d853fa84'
+                and len(lower_bounds) == 3 and lead < min(lower_bounds), 'unexplained clock lead')
+    return lead
+
+
+def audit(directory, frozen, jobs, mode, cases, label, forecast_pin):
     start = parse((directory / 'start.json').read_bytes())
     end = parse((directory / 'end.json').read_bytes())
     pin, gpus = start['commit'], start['gpus']
     require(start['freeze'] == sha(verified(frozen, pin)) and start['lane'] == 'add11' and start['mode'] == mode
             and start['initial'] == end['codes'] == [0] * len(gpus) and not start['hold']
             and len(gpus) == len(set(gpus)) and start['committed'] == git('log', '-1', '--format=%cI', pin)
-            and start['jobs'] == len(cases) and datetime.fromisoformat(start['committed']) <=
-            datetime.fromisoformat(start['started']), 'missing locked snapshot or freeze')
+            and start['jobs'] == len(cases), 'missing locked snapshot or freeze')
+    lead = freeze_order(start, forecast_pin)
     trace.metadata([start['before'], end['after']])
     records = trace.ledger(directory, start, frozen, label)
     release = parse((directory / 'release.json').read_bytes())['started']
@@ -142,6 +155,7 @@ def audit(directory, frozen, jobs, mode, cases, label):
             and all(stamps(left[0]) < stamps(right[0]) for left, right in zip(samples, samples[1:])), 'usage')
     assignment = worker.partition({case: jobs[case] for case in cases}, gpus)
     metadata = dict(start=start, end=end, release=release, elapsed_s=duration, usage_samples=len(samples),
+                    local_commit_minus_pool_start_s=lead,
                     zero_use_fraction=mean(value == 0 for row in samples for value in row[1:]),
                     mean_use_pct=mean(value for row in samples for value in row[1:]),
                     ledger_sha256=worker.digest(directory / 'ledger.jsonl'), ledger_rows=len(records))
