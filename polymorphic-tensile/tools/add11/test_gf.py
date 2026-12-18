@@ -54,9 +54,10 @@ class IdentityTest(TestCase):
             ends = bound[row['id']]
             commands[row['id']] = dict(command=schedule.command(row, dict(ends, U=ends['S']), ['SU', 'ST']))
         digests = {case: gf.sha(compact(ends)) for case, ends in bound.items()}
-        jobs = dict(jobs=commands, bound_arms_sha256=digests.copy())
+        jobs = dict(jobs=commands, bound_arms_sha256=gf.sha(compact(digests)))
         self.assertEqual(gf.binding(frame, bound, jobs), digests)
-        jobs['bound_arms_sha256']['g1-00'] = gf.sha(compact(dict(bound['g1-00'], U=bound['g1-00']['S'])))
+        digests['g1-00'] = gf.sha(compact(dict(bound['g1-00'], U=bound['g1-00']['S'])))
+        jobs['bound_arms_sha256'] = gf.sha(compact(digests))
         with self.assertRaisesRegex(ValueError, 'ST map'):
             gf.binding(frame, bound, jobs)
         commands['g1-00']['command'] = commands['g1-00']['command'].replace(' U ', ' T ')

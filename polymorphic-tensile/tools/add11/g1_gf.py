@@ -92,7 +92,7 @@ def binding(frame, bound, jobs):
         command = schedule.command(row, dict(ends, U=ends['S']), ['ST', 'SU'])
         require(jobs['jobs'][case]['command'] == command, 'different serialized dispatch')
         digests[case] = sha(compact(ends))
-    require(digests == jobs['bound_arms_sha256'], 'different ST map')
+    require(sha(compact(digests)) == jobs['bound_arms_sha256'], 'different ST map')
     return digests
 
 

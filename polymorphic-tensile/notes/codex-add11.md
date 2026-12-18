@@ -1053,3 +1053,33 @@ orchestration/bin/ptq freeze graph/edits/codex-add11-ea-forecast.json
 bash tools/add11/ea-transfer.sh "$mode" "$run" 0,1,2,3
 masked python3 -B -m add11.ea_score "$EA_PIN" "${runs[@]}" --write
 ```
+
+## A25. Exposed L3 census seal [before dispatch]
+
+A24 at `dabb0177945`. The scalar FNUZ source after `eb6dd5f09ef:tools/cover11/scalar.patch`
+had exactly the `l3-jobs.json:build.probe_source` digest `252c49c64889…`.
+`tools/add11/ea-build.sh:prepare` then applied the six P3 loop hunks
+at offset +38 with zero fuzz. The `nogpu` build yielded source
+`bffe5ab0f1f2…` and probe `11c5093dff88…`; the control, runtime and
+counter SDK hashes are identical to P3's. No GPU dispatch.
+
+`tools/add11/ea_plan.py:inputs,prediction` rejoined all 2,000 commands,
+eight gates per body, endpoint-derived vectors and strict ST packet
+digests to the A18 disclosure. Four cells of 500, including 81 4→1
+and 51 8→1 GA3 removals. The logical GA3 payload extrapolates the
+fixed-last rule to `g−1` planes for those removals; it does not predict
+off-chip bytes. Pre-registered order `tools/add11/ea_run.py:batches`:
+`ea00` four cases, `ea01`–`ea06` 200 each, `ea07`–`ea10` 199 each.
+`graph/add11/ea-jobs.json` SHA-256 `ceace704088d…` and
+`graph/edits/codex-add11-ea-forecast.json` `daf6da6f3615…` replay
+exactly. Detached controller uses the existing per-device pool and
+PTQ guards, not an extra outer GPU lock. Lint, 50 masked tests and
+13 subtests passed. No change to either price.
+
+GF preflight after E27: six pilot/historical alias sets close over
+6,237 indices, 6,237 UIDs, 5,631 symbols, 4,542 padded, 4,541
+unpadded and **2,652** problem keys (`tools/add11/g1_gf.py:aliases`).
+E23 binds a digest of the ID → ST-digest map, not the map itself
+(`tools/eval11/release.py:packet_binding` on eval11 at `b05982c6137`).
+The synthetic cloned-control check uses the same nesting. No GF data
+or dispatch at this checkpoint.

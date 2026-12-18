@@ -32,17 +32,18 @@ Done:
 - A22: G1 exposed gate at 3ec4a2a3f0d complete. 12 bodies, 36 serialized launches, 96/96 checks, 13.08 s locked. No timing. All raw transcripts checked. GF contract published before registration.
 - S10 current. A23: CPU-only component audit of A18, 1,310 additions replayed. 44 focused tests, lint, masked smoke 34 suites / 936 tests, 118 s, exit 0.
 - A24 proposed: S10 exposed L3 fabric attribution below GF. No profile yet. GF preflight closes 6,237 indices and 2,652 problems after pilot; 48 focused tests.
+- A25: A24 exposed census and 2,000 exact original vectors bound. Pool nogpu build; 50 masked tests and 13 subtests. No dispatch yet. E23 digest nesting verified.
 
 Next:
-- GF price freeze on registration, E27 wire. Prepare A24 instrument without GPU. Profile only after separate freeze, approval and idle-lane checks.
+- GF first on E27 registration. A24 pilot subject to origin, steering, HOLD and assignment checks. Finish both replays and final gate.
 
 Blockers:
 - No internal blocker. Evaluation is independent; P7 applies.
 
-Last-updated: 2026-12-17T21:52:43-08:00
+Last-updated: 2026-12-17T21:58:37-08:00
 
 Summary:
 S10 current. G1 READY for eval11: 12/12 gated at 3ec4a2a3f0d, no timing.
 Pilot excluded on all six identities. A20 wire f7406fbec81; A22 GF contract.
 GF F0 (native resolved parallel schedule) and zero, freeze by registration +45 min.
-P7 applies. A23 complete. Proposing A24 exposed L3 EA census under S10.
+P7 applies. S10/A24 exposed L3 EA census sealed, no dispatch as of seal.
