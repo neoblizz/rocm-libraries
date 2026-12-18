@@ -659,6 +659,21 @@ source rows, not a panel. Match `candidates_sha256`, then restrict by
 directory and `frame=true`. Same hardware geometry throughout; do not
 combine PCI variants. No other device, release or price is assumed.
 
+**Reproducible pre-draw input.** The same command now also writes
+`supply/source-frame.jsonl` under the session data directory
+(`tools/gfx950_11/supply.py:population`, SHA-256
+`70e7b8ec5492474153c2b468d222b5733cb77d2b4ffa78a9b48c05535e5cf49e`).
+These are all 428 id75a3 joint singletons before any draw, 428 distinct
+numeric UIDs and problems over nine files. Each row includes the exact
+source digest, suffix-free one-file `logic_filter` for the `asm_full`
+root (`TL/create_library/run.py:1910–1922`), logic index and static
+model inputs. Do **not** use the YAML index as a runtime index. Split
+the 301 Hybrid + 5 StaticGrid tree and 99 + 23 parallel rows by
+actual packet assignment; a Hybrid label alone is not an admission.
+Sorted file counts: tree 1,6,7,11,22,25,234 and parallel 3,3,3,8,8,17,30,50.
+The 12/file cap therefore leaves at most 13 spare cases per stratum
+over the target. Losing two high-supply files can make 48 impossible.
+
 | L Equality | Modeled native p>1 tree / parallel | After P5a UID and problem cuts | Guarded | Frame | Singleton both | Cap 12/file/stratum |
 |---|---:|---:|---:|---:|---:|---:|
 | **id75a3** | **863 / 715** | **852 / 690** | **334 / 190** | **325 / 143** | **306 / 122** | **61 / 61** |

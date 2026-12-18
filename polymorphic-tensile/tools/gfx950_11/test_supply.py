@@ -3,7 +3,8 @@
 import unittest
 
 from gfx950_11 import sk_packets, supply
-from graph_origami.evidence import parse
+from graph_origami.evidence import parse, sha
+from perfwave9.panel import compact
 
 
 class Removal(unittest.TestCase):
@@ -62,3 +63,19 @@ class Removal(unittest.TestCase):
                                  group['singleton_capped'])
                 if directory == 'gfx950_id75a3':
                     self.assertEqual(group['singleton_capped'], 61)
+
+    def test_population_before_draw(self):
+        directory = 'gfx950_id75a3'
+        source = directory + '/Equality/test.yaml'
+        row = dict(source=source, problem='one', uid='0u1', reduction='tree', frame=True)
+        other = dict(row, problem='two', uid='0u2', reduction='parallel')
+        keep = dict(row, problem='three', uid='0uA')
+        raw = b''.join(map(compact, [row, other, dict(other, problem='one'), keep, dict(keep, frame=False),
+                                     dict(keep, source='gfx950/Equality/test.yaml')]))
+        summary = dict(files={source: dict(source='digest')},
+                       frame=dict(tree=dict(singleton_files={source: 1}), parallel=dict(singleton_files={})))
+        result = dict(candidates_sha256=sha(raw), by_directory={directory: summary})
+        self.assertEqual(parse(supply.population(result, raw)), dict(keep, numeric_uid='10', source_sha256='digest',
+                         logic_filter='gfx950/gfx950_id75a3/Equality/test'))
+        with self.assertRaisesRegex(ValueError, 'changed native'):
+            supply.population(result, raw + b'\n')

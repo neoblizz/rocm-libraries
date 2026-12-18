@@ -6,7 +6,7 @@ from collections import Counter
 from math import prod
 
 from eval10 import strata
-from gfx950_11 import census, ga4, release, sk_packets
+from gfx950_11 import census, ga4, pack, release, sk_packets
 from graph_origami.evidence import parse, require, sha
 from graph_origami.panel import validate_uid
 from perfwave9.panel import compact, save
@@ -205,6 +205,29 @@ def describe(candidates, *, frame=False):
     return groups
 
 
+def population(result, raw):
+    """Emit the full P6.3 source frame before release cuts, file caps or any seeded draw."""
+    require(sha(raw) == result['candidates_sha256'], 'changed native source rows')
+    directory = 'gfx950_id75a3'
+    summary = result['by_directory'][directory]
+    frame = [row for row in map(parse, raw.splitlines()) if row['frame'] and
+             row['source'].startswith(directory + '/Equality/')]
+    uids = Counter(validate_uid(row['uid']) for row in frame)
+    problems = Counter(row['problem'] for row in frame)
+    selected = []
+    for row in frame:
+        if uids[row['uid']] == problems[row['problem']] == 1:
+            source = row['source']
+            require(row['reduction'] in REDUCTIONS and source.endswith('.yaml'), 'invalid source stratum')
+            selected.append(dict(row, numeric_uid=str(pack.numeric(row['uid'])),
+                                 logic_filter='gfx950/' + source.removesuffix('.yaml'),
+                                 source_sha256=summary['files'][source]['source']))
+    for reduction in REDUCTIONS:
+        actual = Counter(row['source'] for row in selected if row['reduction'] == reduction)
+        require(dict(actual) == summary['frame'][reduction]['singleton_files'], 'changed singleton files')
+    return b''.join(map(compact, selected))
+
+
 def screen(*, native=False):
     source = parse(census.OUTPUT.read_bytes())
     ga4_source = parse(ga4.OUTPUT.read_bytes())
@@ -263,6 +286,11 @@ def main():
         directory.mkdir(parents=True, exist_ok=True)
         target = directory / ('native.jsonl' if args.native else 'guarded.jsonl')
         save(target, data, not target.exists())
+        if args.native:
+            frame = population(result, data)
+            target = directory / 'source-frame.jsonl'
+            save(target, frame, not target.exists())
+            print(sha(frame), len(frame.splitlines()), 'P6.3 source rows before binary gates and caps')
     print(sha(output.read_bytes()), result['count'], 'source candidates, variants not pooled')
     if args.ledger:
         kind = 'native' if args.native else 'removals'

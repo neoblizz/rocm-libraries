@@ -35,6 +35,11 @@
   },
   "design": {
     "native_sha256": "5ae45c2724935520a3274320dd82a04e396f15b73d85c1acf4463958792e4821",
+    "source_frame": {
+      "replay": "PYTHONPATH=tools:tools/demand python3 -B -m gfx950_11.supply --native --materialize",
+      "artifact": "supply/source-frame.jsonl", "sha256": "70e7b8ec5492474153c2b468d222b5733cb77d2b4ffa78a9b48c05535e5cf49e",
+      "unique_uids": 428, "unique_problems": 428, "files": 9, "drawn": false
+    },
     "excluded": ["graph/gfx950-11/exposed.json", "graph/gfx950-11/ga4-exposed.json"],
     "additional_exclusions": "all history and controls, fixed-point UID/body/symbol aliases and every blocked problem",
     "seeds": null, "file_cap_per_stratum": 12, "target_per_stratum": 48,
