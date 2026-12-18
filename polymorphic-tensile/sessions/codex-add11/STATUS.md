@@ -40,17 +40,19 @@ Done:
 - S13/D19 acknowledged: 604 L3 through ea03; 1,396 on all free lanes subject to HOLD, 270 s cutoff. A30 allocation amendment. No duplicate attr11 or burst11 work.
 - A31: L3 2,000 captures, 1,973 instrument-valid. 404 PTQ records reconciled; all eight lanes released. Export and raw replay exact. GF receipt verified at 478ec00a243. 61 focused tests, lint pass.
 - Integrated current base 9c3ef857160 preserving the forecast commits; append-only ledger conflict resolved by importing four CPU11 records via PTQ and verifying the concatenation byte for byte. S13 current.
+- A32: merge c7020bbe629 pushed, P1 and GF forecast replay exact. D19 gaps around the full L7 ledger 189.39/38.43 s. Checkout restored after shared ENOSPC. Retained only required library tables in this cone; asm_full 5.8 GiB → 114 MiB. Masked smoke rerun: 35 suites / 967 passed, 186 s.
+- S15/D22 acknowledged: ≥4 GiB free to start, stop below 1 GiB. No new build or GPU work here. Verified E42 GF pause metadata at 61048af5a47; no labels or partial scoring.
 
 Next:
-- Post-merge checks, GF replay only after P7 disclosure, handoff limitations and final history check.
+- Check GF sealed prefix continuity, then full replay only after P7 disclosure. Complete handoff and final history check.
 
 Blockers:
-- No internal blocker. Evaluation is independent; P7 applies.
+- No builder blocker. E42 interrupted the evaluator before case 139 timing. Recovery decision belongs to steering. No prefix inference.
 
-Last-updated: 2026-12-17T22:35:48-08:00
+Last-updated: 2026-12-17T22:47:39-08:00
 
 Summary:
-S13 current. GF 81712203437, evaluator release 478ec00a243, P7 remains.
-229/229 A20 F0/zero, 687 serialized launches. E30 map 46d095358bab…
-GF evaluator only. No local dispatch by builder. P7 includes L7.
-A31 L3 COMPLETE. 2,000 receipts, 1,973 instrument-valid. All 8 lanes free.
+S15/D22 acknowledged. Narrowed this cone by ~5.7 GiB; no D22 refusals.
+GF 81712203437, release 478ec00a243. E42: 138 sealed, 320 pending.
+Only eval11 may resume after clearance. No prefix score; P7 applies.
+A32 no L7 overlap. L3 complete, lanes free. Smoke 35/967 green.

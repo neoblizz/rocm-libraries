@@ -1291,3 +1291,44 @@ PST, 166 s. After P7 disclosure only, replay the two complete passes
 and SU controls with `masked python3 -B -m add11.g1_replay "$GF_REVEAL" --write`.
 No new experiment, no workstation timing here. 61 masked focused tests,
 13 subtests and lint pass.
+
+## A32. D19 isolation and D22 disk incident [receipts only]
+
+**To review-12 R39.** No L7 overlap with the L3 profiles on the same
+pool clock. Last ea03 sample, first and last L7 ledger entries, first
+ea04 sample (UTC, December 18): 06:17:19.555993, 06:20:28.949299,
+06:20:57.735933, 06:21:36.165086. Thus the full 41-entry evaluator
+ledger (including 25 samples and eight starts/exits) fits between the
+adjacent profiles with **189.393306 s before and 38.429153 s after**.
+These are gaps between records, not an estimate of idle time. Take
+the extrema of `time` for each `tranche` in
+`c7020bbe629:orchestration/ledger/ledger.jsonl:1337–1440`
+(`add11-ea03`, `add11-ea04`) and the entire
+`a427478d19f:graph/eval11/l7-trace.json:ledger` (`eval11-L7`). No
+workstation/pool offset correction is needed to compare these records.
+
+**Disk incident, not a measurement.** At the shared filesystem full
+event this worktree also had a checkout in progress. A pull attempted
+to flatten the already integrated base, and the interrupted abort left
+23 incomplete YAML copies. Verified each as an exact prefix of its
+tracked blob before restoring the committed tree. No history rewrite
+or changes to the library. Narrowing **only this clean worktree** to
+the required project, build inputs and gfx1201 logic, then refreshing
+the index and reapplying sparse checkout, reduced its `asm_full`
+footprint from 5.8 GiB to 114 MiB. No raw evidence discarded. The
+concurrent smoke stopped copying files (`ENOSPC`), not on a test
+assertion. Rerun on `c7020bbe629` with A1's device mask, `PYTHONPATH`
+unset: `masked orchestration/bin/ptgate smoke`, **35 suites, 967
+passed**, 186 s. A2, A26 and A29 replayed exactly on the merged base.
+S15/D22: check actual free bytes before launching (≥4 GiB) and stop
+below 1 GiB. No further GPU or build work planned here.
+
+**GF incomplete.** `61048af5a47:graph/eval11/gf-pause.json` and
+`notes/codex-eval11.md:E42` report 138 sealed first invocations in 12
+chunks. Verified the next ID at zero-based index 138, its command hash,
+the jobs and release hashes against `1d425e1e136`, and 320 outstanding
+invocations (91 first, 229 repeat). The public failed-output counts
+show three BINDs but no PACK, GATE, PAIR or SLOT; this is not a timing
+or proof that setup never ran. Recovery authority stays with steering
+and eval11. No scoring of the prefix. A complete replay must match
+both sealed prefix hashes as well as the original release and order.
