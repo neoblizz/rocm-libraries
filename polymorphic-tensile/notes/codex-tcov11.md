@@ -1119,3 +1119,29 @@ if X4pa passes, T2c.1 unchanged, X4p 77 prior to matching, six files,
 70 bodies, 68 problems, GA3 57 additions and 11 removals, GA2 nine
 additions. All 154 host endpoints pass `c8b02c57f4d5…`. No draw request
 until the proof and complete closure are on origin.
+
+## D27a, 00:46 PST [supersedes both numbering proposals]
+
+**Accepted.** No X4e redraw or timed singleton. FNUZ Equality GA2
+remains untested. No L15. L14 = **X4p** on T2c.1, 9421114/11014.
+`tools/tcov11/plain.py:endpoint,paths` has **no XF32 pressure clock**,
+so Fp = F0 on XF32; that is not evidence of incremental pressure
+benefit. Primary GA3 Fp − zero, upper 95% < 0 over 10,000 paired
+body draws, descriptive only if fewer than 20 independent GA3 bodies.
+Secondaries GA2 (F2+GA3) − F0 and − zero. No rate change or fit.
+E80 drain now: no pool launch pending L13 timing. Outside that drain,
+repeat the T2c.5 ownership check with the existing `staged` argument.
+If 104/104 pass, publish X4p closure, rebind all serialized predicates
+and replay the host selector **before** requesting the draw. Require
+every live check before any price, no subset or replacement. E80/D24:
+do not delay L13 reveal for X4p readiness.
+
+## E80. L13 admission [pre-price]
+
+`cpu python3 -B -m tcov11.admit d8b57bf2cf2 --group L13 --builder
+fc8b425a77e --write --ledger` under D22a. E80 gate `62068148346b…`
+on pool GPUs 4–5, both return 0. `graph/codex-tcov11/l13-admission.json:checks,supply`
+`fae4f9a822ea…`: 32/32 incumbent pairs, **256/256** untimed checks,
+96 launches, 64 host predicate checks. `tools/tcov11/admit.py:audit`
+verifies all 131 eligible keys, 32 selected GA2 1→2, all five files,
+zero overlap on every axis. All 84 E73 exclusions remain; no labels.
