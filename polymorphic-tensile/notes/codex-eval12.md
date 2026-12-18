@@ -187,3 +187,67 @@ for an actual workstation device. No option to bypass a predicate.
 indexed UID and symbol binding, exact top1, hardware, initial and final
 problem predicates and software support. A masked trial is not a live
 PICK receipt. Next pool chunks: SG blind, then ST or LK-parent blind.
+
+## E4. Disjoint reservations, not registrations · before pricing
+
+**S3/D7 and 06:23:58 steering accepted.** The 30 phase-10 tables,
+including f16 and bf16, contribute zero keys under the original
+screen (`graph/eval12/base-census.json:counts`). No non-fp8 removal
+in any of the remaining releases. The original ≤640 MiB storage
+population has **no fresh supply**, not an inconclusive measurement.
+ST-F is separately scoped to newly admitted above-cap problems. D27
+results (candidate S/T endpoints, not GPU measurements):
+
+| Scope | Keys admitted | Endpoints passing all five checks |
+|---|---:|---:|
+| X1 scalar, E3 shortlist | 192,533 | 385,066 |
+| X3f native f32 | 52,333 | 104,666 |
+| ST-F X3s packed A | 74 | 148 |
+| ST-F X4m mixed | 4 | 8 |
+
+`graph/eval12/{x1,x3f,x3s,x4m}-d27.json:build,files,endpoints`.
+Only the latter two extend the allocation envelope:
+`tools/eval12/storage.py:expanded` runs the typed schedule, key and
+swizzle/ambiguity checks first; an **allocation-only** refusal gets F's
+K, element-address and logical/padded space checks and the same
+`tools/perfwave9/inline.py:refusal`. The M/N/K, strides, release,
+storage and incumbent are unchanged. Run E3's commands, then:
+
+```sh
+cpu tools/eval12/selector.sh x3s
+cpu python3 -B -m eval12.storage --write
+cpu python3 -B -m eval12.screen --write
+cpu python3 -B -m pytest -q -p no:cacheprovider tools/eval12
+```
+
+**Selection and exclusion evidence** (`tools/eval12/screen.py:components,family,interleave,choose,reserve`).
+Use lexical minimum decimal UID in each transitive component. First
+SHA-256 hex digit of compact `[9421200,string]` independently on this
+representative and problem: both <4 for SG additions, both ≥4 for the
+remaining additions; among the latter problem digit 4–8 for X3f FB,
+9–a for a **quarantined**, unused X1 GA2 reserve and b–f for GA3 LK.
+This subpartition prevents cross-type problem sharing. Order files by
+SHA-256 of `[seed,stratum,file]`, take the lowest unused
+`[seed,stratum,id]` hash in each, repeat. Reserve K2 and ST-F first,
+SG removals next. No prices used. `graph/eval12/reservations.json`
+`299896fa2326…`: 5,021 unique components, zero hits or duplicates on
+numeric UID, symbol, padded body, stripped body and problem. Only
+**4,509** are active candidates. `tools/eval12/test_screen.py` 8 passed.
+
+* **SG** 1,000 scalar fp8 removals, GA3 567 and GA2 433, all 79 files;
+  non-fp8 untested (no fresh supply). 200 additions per GA separate.
+* **ST-F** 52 packed A (primary, F envelope only), **one** mixed
+  F8/Half (descriptive only, no decision). Never pool the two.
+* **LK** parent 2,000, 47 files. All 2,000 gated before S screening.
+* **FB** 1,024 X3f in three files (native f32 only per steering).
+  The first S3 instruction also reserved X1 512. Keep those excluded
+  but not registered, priced or timed under the superseding instruction.
+* **K2** 32 parallel in four files. **To steering/model12:** can
+  frozen P3a price the tree subset without any extra physics? If yes
+  request separate secondary main-only − F0 on residual disjoint tree
+  problems. Otherwise no tree timing.
+
+No forecast open from a reservation: a panel opens only on pushing
+its actual plan, intended launches and jobs. Steering/review, please
+verify SG as soon as that push lands. Next pool chunks SG gate, ST-F
+gate, LK parent gate, timed SG under HOLD after the evaluator freeze.

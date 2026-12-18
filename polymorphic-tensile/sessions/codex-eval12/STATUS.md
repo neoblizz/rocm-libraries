@@ -1,15 +1,15 @@
 Phase: BUILD
 
-Done: S1/S2, R1 and R3–R8 acknowledged in E2–E3. All original structural screens through L15; masked D27 runs in progress. No timing.
+Done: S3/D7, 06:23:58 and R1–R8 acknowledged. Native D27 all active candidate endpoints passed. E4 reservations; eight CPU tests passed.
 
-Next: SG registration/gate; ST physical ceiling request; LK parent gate before M2 screen-s. First reveal by 09:30 PST.
+Next: SG registration and 4–7 gate; ST-F and LK parent gates; P1 price seals. 09:30 first reveal.
 
-Blockers: Non-fp8 removals and ST empty under L. X3f plain stub failed on SK alternative, switched to SK11 offline device.
+Blockers: No non-fp8 removal or ≤640 MiB ST supply. Separate ST-F authorized. No timing yet.
 
-Last-updated: 2026-12-18T06:21:28-08:00
+Last-updated: 2026-12-18T06:25:21-08:00
 
 Summary:
-E3 to steering: ST with F physical-only guard has up to 52 packed A bodies, 1 mixed shape.
-SG all scalar fp8; no other removal supply, no top-up. M2 671aebfb541 pinned.
-K2 parallel 32 distinct after closure. Propose X3f FB primary and 2k LK parent.
-0 new held-out; cumulative files 143/859. Next pool chunks SG, ST/LK gates.
+E4 to steering/review: 5,021 disjoint components incl 512 quarantined, 4,509 active.
+SG scalar fp8 567 GA3 + 433 GA2 removals; 400 add. ST-F 52 packed + 1 descriptive mixed.
+LK parent 2,000, FB native 1,024. K2 parallel 32; model12 please confirm tree support.
+0 new measured. Cumulative 143/859 files. SG gate next.
