@@ -89,6 +89,7 @@ class ScoreContract(unittest.TestCase):
         self.assertEqual(result["schema"], "optgraph.scores/1")
         self.assertEqual(set(result["backends"]), {"origami-analytical", "formocast"})
         self.assertEqual(result["backends"]["origami-analytical"]["accuracy_ref"], "not applicable")
+        self.assertEqual(result["backends"]["formocast"]["accuracy_ref"], "unmeasured in phase 12")
         for info in result["backends"].values():
             self.assertGreater(info["eval_ms_median"], 0)
             self.assertTrue(info["accuracy_ref"])
@@ -249,6 +250,78 @@ class ScoreContract(unittest.TestCase):
         rows = json.loads(self.invoke("--backend", "formocast"))["scores"]
         self.assertEqual([row["status"] for row in rows], ["ok"] + ["unsupported"] * 3)
         self.assertIn("_GlobalAccumulation", rows[2]["detail"])
+
+    def test_auto_gsu_matches_explicit_split(self):
+        logic = yaml.safe_load((FIXTURES / "edit_delta.yaml").read_bytes())
+        for split, target, direction in ((2, 1, "removal"), (1, 2, "addition")):
+            with self.subTest(split=split):
+                values = {"from": split, "to": target}
+                changes = {"WorkspaceCheck": [[4, 0, split], [4, 0, target]]}
+                self.document["edits"] = [
+                    edit("GlobalSplitU", direction, derived_changes=changes, **values)
+                ]
+                logic["Solutions"][0]["GlobalSplitU"] = split
+                explicit = self.score_logic(encoded(logic))
+
+                resolved = {**changes, "AutoGSU": [-1, split]}
+                self.document["edits"] = [
+                    edit("GlobalSplitU", direction, derived_changes=resolved, **values)
+                ]
+                logic["Solutions"][0]["GlobalSplitU"] = -1
+                automatic = self.score_logic(encoded(logic))
+                simulated, stock = automatic
+                self.assertEqual(simulated["status"], "ok", simulated)
+                self.assertTrue(math.isfinite(simulated["predicted_delta_pct"]))
+                self.assertEqual(stock["status"], "unsupported", stock)
+                self.assertIn("does not read GlobalSplitU", stock["detail"])
+                for actual, expected in zip(automatic, explicit):
+                    self.assertEqual(dict(actual, edit_id=expected["edit_id"]), expected)
+
+    def test_inconsistent_auto_gsu_is_unsupported(self):
+        logic = yaml.safe_load((FIXTURES / "edit_delta.yaml").read_bytes())
+        workspace = {"WorkspaceCheck": [[4, 0, 4], [4, 0, 1]]}
+        marker = {"AutoGSU": [-1, 4]}
+        changes = {**workspace, **marker}
+
+        def check_refusals(raw, edits):
+            logic["Solutions"][0]["GlobalSplitU"] = raw
+            self.document["edits"] = edits
+            rows = self.score_logic(encoded(logic))
+            self.assertEqual(len(rows), 2 * len(edits))
+            for row in rows:
+                self.assertEqual(row["status"], "unsupported", row)
+                self.assertTrue(row["detail"])
+                for field in ("base_us", "edit_us", "predicted_delta_pct"):
+                    self.assertIsNone(row[field])
+
+        request = edit("GlobalSplitU", "removal", derived_changes=changes)
+        for raw in (4, 2, -1.0):
+            check_refusals(raw, [request])
+        logic["Solutions"][0]["WorkGroupMapping"] = -1
+        check_refusals(4, [edit("WorkGroupMapping", "change", derived_changes=changes)])
+        del logic["Solutions"][0]["WorkGroupMapping"]
+        invalid = [
+            {},
+            workspace,
+            marker,
+            {**changes, "DepthU": [32, 64]},
+            {**changes, "_GlobalAccumulation": [None, "MultipleBuffer"]},
+            {**marker, "WorkspaceCheck": [[4, 0, -1], [4, 0, 1]]},
+            {**marker, "WorkspaceCheck": [[4, 0, 4], [4, 0, 2]]},
+            {**marker, "WorkspaceCheck": [[4, 0, 4], [8, 0, 1]]},
+        ]
+        for pair in (None, [-1], [-1, 4, 1], [0, 4], [-1, 2], [-1.0, 4], [-1, 4.0]):
+            invalid.append({**workspace, "AutoGSU": pair})
+        edits = [edit("GlobalSplitU", "removal", derived_changes=item) for item in invalid]
+        for split, target in ((0, 1), (-1, 1), (4, 0), (4, 4), (4, 33), (4, True)):
+            derived = {"AutoGSU": [-1, split], "WorkspaceCheck": [[4, 0, split], [4, 0, target]]}
+            values = {"from": split, "to": target}
+            edits.append(edit("GlobalSplitU", "removal", derived_changes=derived, **values))
+        derived = {"AutoGSU": [-1, True], "WorkspaceCheck": [[4, 0, 1], [4, 0, 2]]}
+        edits.append(
+            edit("GlobalSplitU", "addition", derived_changes=derived, **{"from": 1, "to": 2})
+        )
+        check_refusals(-1, edits)
 
     def test_unmodeled_reductions(self):
         original = (FIXTURES / "edit_delta.yaml").read_bytes()

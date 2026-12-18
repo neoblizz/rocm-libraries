@@ -131,13 +131,23 @@ For non-`ok` rows the three numeric fields are `null`, never a predicted tie.
 Exit 2 denotes invalid input or source, 5 a schema mismatch. No score or
 status authorizes applying an edit.
 
+For an exact key with `GlobalSplitU: -1`, TensileLite's planner owns the
+runtime split (`ContractionSolution::calculateAutoGSU`). The adapter checks
+consistency, **not** the calculation. It accepts `derived_changes.AutoGSU`
+only on a `GlobalSplitU` edit, as `[-1, from]` with a positive integer
+`from`. The accompanying `WorkspaceCheck` must change only its split
+multiplier (`from` → `to`). Each backend receives a private copy of the
+incumbent with `GlobalSplitU = from`, never the sentinel. Missing or
+inconsistent evidence is `unsupported`. Stock estimation still abstains;
+Formocast estimates are unvalidated.
+
 Formocast prices split reductions only for `MultipleBuffer` and
 `MultipleBufferSingleKernel`. A split above one with another or null
 `_GlobalAccumulation` is unsupported. Never infer a reduction algorithm.
-The adapter accepts an empty `derived_changes` or a `WorkspaceCheck` whose
-only change is the split multiplier. Other derived changes, including
-changing the accumulation method, require a different launch descriptor
-and are refused rather than ignored.
+For explicit splits, the adapter accepts an empty `derived_changes` or a
+`WorkspaceCheck` whose only change is the split multiplier. Other derived
+changes, including changing the accumulation method, require a different
+launch descriptor and are refused rather than ignored.
 
 The scorer bounds descriptors before entering either model. It accepts
 positive byte-addressable operands, known matrix instructions, unit clusters,

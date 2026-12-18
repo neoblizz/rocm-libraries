@@ -107,7 +107,10 @@ def check_derived_changes(edit):
         return
     if "_GlobalAccumulation" in changes:
         raise ValueError("changing _GlobalAccumulation requires a different reduction descriptor")
-    if edit["param"] != "GlobalSplitU" or set(changes) != {"WorkspaceCheck"}:
+    if edit["param"] != "GlobalSplitU" or set(changes) not in (
+        {"WorkspaceCheck"},
+        {"WorkspaceCheck", "AutoGSU"},
+    ):
         raise ValueError("unsupported derived launch changes")
     before, after = changes["WorkspaceCheck"]
     if (
@@ -117,6 +120,15 @@ def check_derived_changes(edit):
         or (before[2], after[2]) != (edit["from"], edit["to"])
     ):
         raise ValueError("WorkspaceCheck must change only the requested split")
+    if "AutoGSU" in changes:
+        marker = changes["AutoGSU"]
+        if (
+            marker != [-1, edit["from"]]
+            or not all(type(value) is int for value in marker)
+            or edit["from"] <= 0
+            or edit["to"] <= 0
+        ):
+            raise ValueError("AutoGSU must resolve -1 to the positive incumbent split")
 
 
 def incumbent(edit, logic):
@@ -138,10 +150,14 @@ def incumbent(edit, logic):
         type(edit["exact_index"]) is not int or edit["exact_index"] not in ordinals
     ):
         raise ValueError("exact row mismatch")
-    solution = solutions[index]
+    solution = solutions[index].copy()
     expected_id = str(solution.get("SolutionUID") or f"{digest}:{index}")
     if "solution_id" in edit and edit["solution_id"] != expected_id:
         raise ValueError("solution id mismatch")
+    if "AutoGSU" in edit["derived_changes"]:
+        if type(solution[param]) is not int or solution[param] != -1:
+            raise ValueError("AutoGSU requires an incumbent GlobalSplitU of -1")
+        solution[param] = edit["from"]
     if edit["from"] != solution[param] or edit["to"] == edit["from"]:
         raise ValueError("edit does not start at the incumbent value")
     if param == "WorkGroupMapping" and not 1 <= edit["to"] <= 255:
@@ -168,8 +184,8 @@ def incumbent(edit, logic):
         or solution.get("ClusterDim", [1, 1]) != [1, 1]
     ):
         raise ValueError("expected a dense unclustered grid kernel")
-    accumulation = ACCUMULATION[solution["_GlobalAccumulation"]]
-    return {**solution, "_GlobalAccumulation": accumulation}
+    solution["_GlobalAccumulation"] = ACCUMULATION[solution["_GlobalAccumulation"]]
+    return solution
 
 
 def scores(document, root, backend, input_sha256):
