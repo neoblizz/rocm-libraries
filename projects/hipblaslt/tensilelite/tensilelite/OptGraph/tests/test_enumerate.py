@@ -110,6 +110,16 @@ def test_runtime_support_and_mapping_policy(incumbents, logic_file):
         enumerate_edits(logic_file, wgm=0)
 
 
+@pytest.mark.parametrize("flag, order", [(True, []), (False, [1])])
+def test_packed_wgm_is_not_a_scalar_override(incumbents, flag, order):
+    solution = deepcopy(incumbents[0])
+    solution["InternalSupportParams"]["UseSFC"] = flag
+    solution["SpaceFillingAlgo"] = order
+    requests, unresolved = _candidates(solution, 4)
+    assert [request["param"] for request in requests] == ["GlobalSplitU"]
+    assert "packed" in unresolved["WorkGroupMapping"]
+
+
 def test_code_object_grouping(logic_file, tmp_path):
     binary = tmp_path / "fixture.co"
     binary.write_bytes(b"shared object fixture")
