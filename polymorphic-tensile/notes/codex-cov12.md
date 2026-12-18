@@ -744,10 +744,41 @@ screens are included in the 18. Do not sum per-screen denominators.
 Together C3 and C20 supply at most 14 additions to S17's 143/859;
 this builder alone cannot reach 400. C9 supplies **bodies** in 79
 already-covered files, not new files. C3 + C9 + C20 plus seven C16
-controls give 4,059 distinct components and problems (13 + 4,011 + 28
-+ 7), checked against the whole C19 catalog, including indirect aliases
+controls give 4,059 distinct components and problems (13 + 4,011 + 28 + 7),
+checked against the whole C19 catalog, including indirect aliases
 via `tools/eval11/stream_plan.py:components`. This is mutual uniqueness,
 **not** freshness today; earlier supply can already be registered.
 No new controls, selection changes, prices or held-out work. The
 freezes, not this summary, define the bindings. Focused masked tests:
 78 passed (cov12, X3 residual/swizzle, P1 pricing and eval12 gaps).
+
+## C22. Registration crosswalk for both sweeps and steering
+
+**R105–110 ACK.** At pool `901c6969858`, Slurm `5fd69ed9828`, eval12
+`51fc449bce9`, cov12 `76872fe039f` and cov12b `459cbfe050a`, the
+post-P15 exclusion digest `31eea6428e18…` matches review. This is
+an identity-only snapshot, not a redraw, forecast or timed result.
+`tools/cov12/history.py:plans` on the two sweep tips: 20,257 IDs.
+Join to C3, C9 and C20 by exact ID, requiring equal
+`tools/eval11/stream_plan.py:keys`, path, GA, both splits, wire and
+release. The handoff matched these registrations:
+
+| Supply | Pool | Slurm | Not registered at this cut |
+|---|---|---|---:|
+| C3 X4e / X4p | P05 12, P07 1 | — | 0 |
+| C9 X1-F | P09 1,024, P10 1,024, P11 755 | S02 1,200 | 8 |
+| C20 packed Equality | P15 16 | — | 8 |
+| C20 Float Equality | — | — | 4 |
+
+`tools/cov12/joint.py:close` at those five tips: the remaining IDs
+are all originally Slurm, none intersects the five exclusion sets.
+`tools/eval12/history.py:check` on the 12 Equality pairs confirms 12
+components. Keep these separate from GridBased X3f. No new offer or
+transfer; use the original releases and recheck later plans at D18.
+
+**Integration.** `76872fe039f` merges `025c04005f2`, with the exact
+union of 189 freeze entries and both exposed checks added to the
+9,331 common ledger records. `tools/model12/pricing.py` and
+`graph/pricing/mi300x.json` are byte-identical to `671aebfb541`.
+`orchestration/bin/ptq check-frozen` passes on all 28 cov12 graph
+edits and both C17 jobs. Masked census, C20 and C21 replayed exactly.
