@@ -1,0 +1,98 @@
+{
+  "correctness": {
+    "distinct_texts": 4,
+    "exposed_cases": 4,
+    "failed": 0,
+    "files": 4,
+    "passed": 32
+  },
+  "counts": {
+    "added_source_and_serialized": {
+      "exact_keys": 1633353,
+      "files": 4,
+      "solutions": 23074
+    },
+    "admitted_schedules": {
+      "exact_keys": 1436087,
+      "files": 4,
+      "solutions": 5882
+    },
+    "combined_source": {
+      "exact_keys": 33528749,
+      "files": 123,
+      "solutions": 144937
+    },
+    "previous": {
+      "exact_keys": 31895396,
+      "files": 119,
+      "solutions": 121863
+    },
+    "units": "YAML entries, not unique texts. Mapped keys before per-problem guards."
+  },
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:POSTGSU->TIME",
+    "perf:GlobalAccumulation->PARTIAL_BYTES",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:L2_MISS_BYTES->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": {
+    "exclusions": {
+      "body": 4,
+      "problem": 1,
+      "symbol": 4,
+      "uid": 6
+    },
+    "path": "graph/xcov11/x3f-exclusions.json",
+    "receipts": {
+      "x3fa": {
+        "gate": "adbba488feb24943b9178324983ba4f764c8da455f77385e35ade963f1cbb7db",
+        "jobs": "5b02453c7b1c3f2f1b7273f593ab30ad6447743b07e178c71d236d93f5b4d874",
+        "packets": "e5e0c91add15a63e8109523b098e4bdebcca9cfbae5fb5a796db01cd4a20e949",
+        "plan": "0664aa8cd14085f5dd616b13120dc8f6bc8fb5c10c6007ffa88563471e1c62e7"
+      }
+    },
+    "sha256": "d3cdeec8d328b63a0b63986dea01cdc55cf54785d30adeaa35c429716166f274",
+    "source_sha256": "47396e4cc5b985638a27fcc7967d0b9b2807c9c5721bd4f88de9938c31549505",
+    "unpadded_exclusions": 4,
+    "unpadded_file": "graph/xcov11/x3f-texts.json",
+    "unpadded_sha256": "7aaf88bd63aec118ad88cc51f63b670df30939d478ad36d9c999eeb080eeadbf"
+  },
+  "graph_path": "Exact key -> UID -> serialized USO1 split and helper -> GA -> GRID_FILL, POSTGSU -> TIME",
+  "id": "codex-xcov11-x3f-interface",
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "POSTGSU",
+    "L2_MISS_BYTES",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "extension": "x3f",
+      "op": "bind serialized operand, output and epilogue fields"
+    },
+    {
+      "op": "reject unresolved launch or unsupported schedule"
+    },
+    {
+      "op": "cut eligibility on exposure closure; do not substitute"
+    }
+  ],
+  "predicted_delta": {
+    "edit": "gsu_strict prices require a separate, prospective evaluator-bound vector.",
+    "rule": "Same config and packet minus itself. Not a price for a previously refused key.",
+    "unchanged_packet_identity_pct": 0.0
+  },
+  "regime": "MI300X 304 CU; protected ST, same serialized static GA2/GA3 incumbent; native FP32",
+  "schema": "cover11/guard/1",
+  "status": "admission only; correctness measured, no performance labels",
+  "structural_changes": []
+}

@@ -157,3 +157,48 @@ outer-vector scales and the bias or plain epilogue. Preparation is outside
 both endpoints. All 7 masked tests passed, including the independent
 six-axis loop comparison in `tools/xcov11/test_swizzle.py`. CPU packer
 and nogpu pool build complete, not evidence of device correctness.
+
+## X4. X3f release and price pin [measured correctness; no timing]
+
+**Measured.** X1 commands at `6ad8200305e`, primary pool GPUs 6–7,
+untimed. `graph/xcov11/x3fa-gate.json:run,device,batches,rows` SHA-256
+`adbba488feb24943b9178324983ba4f764c8da455f77385e35ade963f1cbb7db`:
+MI300X, M3000100, gfx942 304 CU, 750 W caps, 2,100,000 kHz device
+field, runtime/driver 70226015. The receipt includes before/after clock
+samples. **32/32** ST checks passed, two distinct initializations per
+check. This is one proof per layout, not a general accuracy bound.
+
+**Verified.** `graph/xcov11/x3f-exclusions.json` SHA-256
+`d3cdeec8d328b63a0b63986dea01cdc55cf54785d30adeaa35c429716166f274`:
+four direct proofs close to 6 UIDs, 4 symbols, 4 padded bodies, 4
+unpadded codes, 1 problem. Across the 123 tables no padding collision
+touches X3f (`graph/xcov11/x3f-texts.json:multiple_extents_touching_X3`).
+Source + serialized ceiling **119 → 123 / 859 files**, **31,895,396 →
+33,528,749 keys**, **121,863 → 144,937 entries**. First schedule gate
+5,882 entries, 1,436,087 keys, excluding e.g. fixed split counts outside
+the frozen `{-1,1}` source guard. No claim of held-out eligibility yet.
+`graph/edits/codex-xcov11-x3f-interface.json:counts`, ledger
+`cover11-x3f-coverage`; by file (`x3f-exclusions.json:releases.Single.tables`):
+
+| Full FP32 GridBased layout | Source/serialized keys | Schedule keys | GA | Exposed cases |
+|---|---:|---:|---:|---:|
+| NT | 374,016 | 310,240 | 2 | 1 |
+| NN | 404,719 | 342,564 | 2 | 1 |
+| TT | 413,920 | 407,076 | 3 | 1 |
+| TN | 440,698 | 376,207 | 2 | 1 |
+
+**Forecast definition before registration.** This commit's
+`tools/xcov11/price.py:prices,endpoint` checks the registered controls,
+closes the same incumbent with `tools/perfwave9/forecast.py:graph_input`,
+and calls `tools/busyrate9/reduction.py:price` directly to admit the
+Float 16×16×4 opcode (the old `tools/busyrate9/forecast_c.py:endpoint`
+validates the **XFloat32** 16×16×8 opcode). Uses the unmodified
+`tools/ga3_10/factorial.py:factorial` and `tools/ga3_10/frontier.py:price`.
+Same registered helper and in-profile counts only for profiled GA2 service;
+otherwise `tools/ga3_10/forecast.py:native_post`. Fp = F0 on native
+Float and FP8, frozen pressure on half/bfloat, no new coefficient.
+`tools/cover11/cpu.sh python3 -B -m xcov11.price x3fa`: 8/8 exposed
+endpoints, three different helpers and one inline, row digest
+`dd0ca9930cdfc86e94fe222b905974dcd37235c8e5dee6d414d68005c2cd2b20`,
+components `9aab48e43e81a74133b0dc1713b3e737da1107115602de08d0e5fdf9ae72e039`.
+These are rehearsal prices, not validation labels.

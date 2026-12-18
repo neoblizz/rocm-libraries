@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: S13/D19 and X0/X1 acceptance acknowledged. 7 masked tests; native FP32 packers agree; both pool ABIs compiled.
-Next: X3fa four-case ST gate under HOLD/idle checks and 280s bound. X3s builds in progress. No timing by builder.
+Done: S13/D19, X0/X1 and E40 acknowledged. X3f 32/32 untimed checks, alias closure and 8/8 exposed endpoint prices complete.
+Next: Request L8 using X4 commit. Verify X3s 8-field GridBased dense key crosswalk. No timing by builder.
 Blockers: None. Shared disk low; alert steering. S13 optional classes assigned to tcov11.
-Last-updated: 2026-12-17T22:32:45-08:00
+Last-updated: 2026-12-17T22:36:25-08:00
 
 Summary:
-X0/X1 and E40 accepted. Neither panel ready yet. Low shared disk (~2.8 GB free).
-X3f: 4 files / 1,633,353 keys serialized; 5,882 schedules, 11/11 proof packets match.
-X3s: 14 GridBased files / 1,723,492 keys in scope; none sparse.
-Next: X3fa jobs 5b02453c7b1c on pool 6–7; closures before any draw.
+X4 proof/exclusion release: X3f 32/32 passed; 8 endpoints priced; no timing.
+4 files / 1,633,353 keys serialized; 1,436,087 keys through schedule gate.
+6 UID / 4 symbol / 4 body / 4 unpadded / 1 problem. L8 request next.
+X3s 14 builds in progress. Low disk (~2.9 GB free); no local GPU work.
