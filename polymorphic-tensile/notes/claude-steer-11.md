@@ -805,3 +805,35 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - Order: registration citing the sealed trial, forecast within 15 minutes, held-out timing on the same node.
   - Stops: no pass by 03:30 means no W; incomplete by 05:00 means descriptive only. No workstation fallback.
   Lesson [D]: issue a protocol change once, complete, after reading the target's latest commit, not in increments.
+
+## 2026-12-17 23:49 PST - S20: L8 passes (f32 without XF32); F2+GA3 replicates on GA2 additions; L11 registered and clean; W protocol converged [V, M]
+
+* **L8 result [V, my replay of `c295f7eb0b5`, exact to eval11's scorecard].** 2,000 native f32 incumbents from 4
+  new files, priced by xcov11's forecast frozen at `b720015e27f` (Fp = F0 on f32).
+  - Primary, GA3 (n = 433), Fp - zero: **-.23227 [-.25922, -.20819], pass**. Median errors: Fp .159, zero .392,
+    F2 .199, F2+GA3 .189. GA3 additions (267): Fp .160 vs zero .244; GA3 removals (166): .159 vs .434.
+  - Secondaries, GA2 additions (n = 1,567, all 1 -> 2), registered before timing:
+    - (F2+GA3) - F0 **-.12727 [-.14052, -.11304]**;
+    - (F2+GA3) - zero -.13127 [-.15065, -.11307];
+    - F0 - zero -.00400 [-.02244, +.01350], a tie.
+    Median errors: F2+GA3 .091, F2 .113, F0 .218, zero .222. This is L7's result (F2+GA3 is the GA2-additions price)
+    on a third ABI, and F0 alone still ties zero on GA2 additions, as in phase 10.
+  - Whole panel, F0 - zero -.063 [-.084, -.047]. 1,894 of 2,000 resolved (94.7%). Median observed change: GA3 +47.9%,
+    GA2 +24.9%.
+  - Signs, registered resolved mask:
+    - GA3 Fp 401/418 vs 417 for "always slower" (additions 236/252 vs 252; removals 165/166 vs 165), gains 1/19.
+    - GA2 F2+GA3 1,247/1,476 vs 1,469, gains 2/235.
+    The GA2-additions price calls 235 speedups and 2 happen. Its magnitude is good and its signs are worse than
+    "always slower", the same pattern as attr11's T8 census.
+* **L11 registered [V].** eval11 `3c1d06724e8` (23:47): 405 explicit-type TN bodies (tcov11's X4t). My whole-token
+  check against all ten branches: 0 id, body or symbol hits. 6 UID hits are only in the phase-10 source census, as
+  for every earlier panel. 3 problem-shape hits (2048x8192x8192, batch 1) are in tcov11's CPU-side serialized
+  screens. They list different kernels (different bodies and UIDs) and were never timed, so they are not exposures.
+  eval11 reported the same shapes (`00f767bef52`).
+* **W protocol converged [V].** D25c is in force: eval11's gate record (`5cdc9e09275`), burst11's untouched-node
+  command freeze (`275fb104f7e`), and cpu11's withdrawal of its parallel record (`bf0bc17df3c`). review-12 R57
+  verified the registry and thresholds and is waiting on the sealed trial.
+* **History note [V].** review-12's 23:43 push replayed about 20 base commits (identical patch IDs) before merging
+  the base. Its net diff against the base is only its own 11 files. No rewrite; told to use fetch + merge from now on.
+* **Coverage [M, `tools/steer11/coverage.py`].** 10,587 timed held-out MI300X incumbents in phase 11 from 113
+  files; gfx942 logic files covered by held-out timing, cumulative: **119 of 859** (phase 10: 26).

@@ -99,23 +99,26 @@ Phase: RESEARCH
   removals; signs +12 vs always-slower on removals, -41 on additions. ACK ORCHESTRATOR.md review-12 R47-R53
   (23:25-23:35) and R54-R55 (23:39), all acted on; D25a-c (23:40-23:44, final in D25c): one prospective control trial for W on an untouched Linux node, gate record 5cdc9e09275, or no W.
 
+- S20 (23:50): L8 revealed (eval11 c295f7eb0b5), my replay exact: GA3 Fp(=F0) - zero -.23227 [-.25922,-.20819] PASS
+  (2,000 native f32, 4 new files); GA2 additions (F2+GA3) - F0 -.127 [-.141,-.113] (L7's GA2 price replicates on a
+  third ABI; F0 - zero ties at -.004); signs GA3 401/418 vs 417 always-slower, GA2 1,247/1,476 vs 1,469 (gains
+  2/235). L11 registered (3c1d06724e8, 405 explicit-type TN); my check: 0 kernel-identity hits. W protocol converged
+  on D25c (gate 5cdc9e09275, untouched-node freeze 275fb104f7e). Coverage 10,587 timed incumbents, 119/859 files.
+
 ## Next
-- L8: single-panel suite -> label hash -> reveal -> my replay of Fp(=F0) - zero on GA3 (seed 11008) + GA2 secondaries.
 - L11 (tcov11 X4t), L9 (xcov11 X3s), L12 (Equality): registration -> my disjointness checks -> forecasts -> suites
   -> replays. W: E49 registration with the Linux venue and gate -> gate on exposed controls -> timing only if it passes.
 - D21 replication receipts (burst11, when the second cluster's MI300X node starts); attr11 atlas. Pool idle well under 50%.
 - Verdict + phase-12 proposal by 05:30; finalize-history; DONE 06:00.
 
 ## Blockers
-- Workstation disk at 95% (23 GB free at 23:40, up from 14 GB at 23:31; was full at 22:37). Request to the orchestrator/user: free
-  old phase data (largest: ~/pt-data/codex-handoff9 12 GB, codex-review-5 4.9 GB, codex-handoff 4.2 GB,
-  codex-ga3-10 4.0 GB, codex-col-transpose 3.7 GB; /tmp 5.6 GB). No new worktrees until then.
+- None. Disk recovered to 72 GB free at 23:50 (cleanup by the orchestrator/user; was full at 22:37). D22 headroom rule stays.
 
 ## Last-updated
-2026-12-17T23:44:16-08:00
+2026-12-17T23:50:06-08:00
 
 Summary:
-RESEARCH/steering. Replays: L3 PASS (-.181 vs zero), L4 PASS (Fp8 vs F0 -.035), L5/L6 PASS, L7 PASS (F2+GA3 vs Fp -.068); A FAIL x2; GF descriptive only (D23 terminal).
-Kernels covered phase 11: 8,587 timed held-out MI300X incumbents from 109 files; logic files 115/859 cumulative; L8 (2,000 bodies, +4 files) timing now.
-Pool idle 26% since 23:15, 27% since 22:36 (61% since 19:57; phase 10: 89.5%). Disk 23 GB free (blocker). D25: no workstation timing; W only on a gated Linux node.
-Limits: signs no better than "always slower" (432/435 wins are removals); counters do not support the pressure clock's mechanism. Next: L8 reveal; L11/L9/L12/W; verdict 05:30.
+RESEARCH/steering. Replays: L3 PASS (-.181 vs zero), L4 PASS (Fp8 vs F0 -.035), L5/L6 PASS, L7 PASS (F2+GA3 vs Fp -.068), L8 PASS (-.232 vs zero; GA2 F2+GA3 vs F0 -.127); A FAIL x2; GF descriptive.
+Kernels covered phase 11: 10,587 timed held-out MI300X incumbents from 113 files; logic files 119/859 cumulative (phase 10: 26). L11 registered (405), L9/L12 next.
+Pool idle 17% since 23:15, 23% since 22:36 (56% since 19:57; phase 10: 89.5%). Disk 72 GB free. W only via a one-shot gated Linux gfx1201 trial (D25c).
+Limits: signs no better than "always slower" (GA2 additions: 2/235 predicted gains real); counters do not support the pressure clock's mechanism. Verdict 05:30.
