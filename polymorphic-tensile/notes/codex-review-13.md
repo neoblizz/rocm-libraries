@@ -4247,3 +4247,48 @@ now also validates idle and retry evidence during independent replay;
 `--self-test` rejects truncated retries, retries of definitive answers
 and insufficient backoff. An unexpected device refusal requires manual
 review. No run outcome or application-speed claim.
+
+## R285–287 — F3 attempt 1: failed launch, no measurements
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**R285 independent replay, no verdict.** Steering relayed at 14:33:38
+PST. In C `113e45b5fea`'s private evidence, `bundle/run/start.json:time`
+plus F5's 52 seconds gives 14:34:05.983701 PST (admission, not the
+shell launch). Verified `evidence.sha256` (`cc88e1537992`) against the
+entire returned tree except the manifest itself: 386 paths, no extras,
+duplicates or mismatches. Ran `tools/review13_e3.py --run BUNDLE PIN`
+on that evidence with R284's pin, after adding the explicit failed-loader
+case in `device_check`. All eight workers passed their first idle check
+and reached the helper invocation. Each helper exited 1 before its HIP
+query. No geometry, journals or timed slots. Each worker ended with
+`prebench_refusal`, code 4. Compared with C's `replay.json` (`509fc9dd8819`):
+all 400 statuses (unattempted, HIP query failed) and all eight intervals
+match exactly. No launches by this reviewer.
+
+- Q1: zero eligible; no median, interval or verdict. No outcomes paired
+  to any of the 384 numerical forecasts or 16 abstentions.
+- Q2: zero wins / zero verified, not a 0% yield; no Wilson interval or
+  cost per win. F7 lane nanoseconds 0–7: 1703204471, 1612220652,
+  1514749460, 1639119254, 1673701692, 1530375361, 1455413540,
+  1408045136. Total 12.536829566 s, not benchmark time.
+- Q3: both queues have 0 wins and 40/40 and 80/80 missing at the two
+  cuts. Capture fractions undefined.
+
+**R286 missed loader dependency.** R284 checked the bench startup maps
+and helper hashes, not the helper loader on the pool. That was insufficient.
+`readelf -Ws` on the exact `e3-device` binary shows the undefined symbol
+`_ZSt21ios_base_library_initv@GLIBCXX_3.4.32`. The device guard stderr
+in all eight `lane-N/guard.json` files reports the missing symbol version
+in libstdc++. `sessions/codex-p13-cli/e3_device.cpp:main` uses iostream;
+this failure predates the check of architecture, CU count or PCI bus.
+
+**R287 F9 amendment OK, not timing clearance.** `c06508768e0` adds F9
+after this failure, not before it. R285 establishes that no outcome or
+device observation could have informed a retry. Accept one separately
+gated relaunch only. Preserve attempt 1 and report its overhead separately.
+Keep R284's sample, scores, commands, library, analysis and sources; only
+helper builds may change. Require masked pool relocation checks including
+the helper, normal bench and bench with the witness preload, inspect
+diagnostics as well as exit codes. No HIP execution for preflight; this
+supersedes the earlier `--link-only` suggestion. Relayed R285–287.

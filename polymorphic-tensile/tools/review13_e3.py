@@ -381,10 +381,17 @@ def device_check(lane, device, guard, status):
     pci, expected = device['pci'], device['provenance']
     require(guard['lane'] == pci['gpu'] == lane and 'halt' not in guard, 'wrong physical lane')
     probe = guard['device']
-    arch, units, bus = probe['stdout'].strip().split('\t')
-    require(probe['code'] == 0 and arch == device['arch'] == 'gfx942:sramecc+:xnack-' and
-            units == '304' and bus.lower() == pci['bus'], 'wrong live target')
-    for observation in (guard['before'], status['after']):
+    if status['state'] == 'prebench_refusal':
+        require(status['reason'] == 'HIP query failed' and probe['code'] == 1 and not probe['stdout'] and
+                'libstdc++.so.6' in probe['stderr'] and 'GLIBCXX_3.4.32' in probe['stderr'] and
+                'not found' in probe['stderr'] and 'e3-device' in probe['stderr'], 'inspect device refusal')
+        observations = [guard['before']]
+    else:
+        arch, units, bus = probe['stdout'].strip().split('\t')
+        require(probe['code'] == 0 and arch == device['arch'] == 'gfx942:sramecc+:xnack-' and
+                units == '304' and bus.lower() == pci['bus'], 'wrong live target')
+        observations = [guard['before'], status['after']]
+    for observation in observations:
         meta = observation['meta']
         values = json.loads(meta['stdout'])
         require(meta['code'] == 0 and observation['bus'] == pci['bus'] and
@@ -411,6 +418,9 @@ def lane_rows(run, pin, bench, frozen, worker, bounds):
     device = frozen['devices'][lane]
     refusal = check_probes(lane, guard)
     if status['state'] == 'prebench_refusal':
+        if refusal is None:
+            device_check(lane, device, guard, status)
+            refusal = 'HIP query failed'
         require(not spans and 'after' not in status and refusal and status['reason'] == refusal,
                 'inspect non-idle-check refusal or reason mismatch')
     else:
