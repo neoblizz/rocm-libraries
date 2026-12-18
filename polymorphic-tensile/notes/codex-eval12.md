@@ -770,3 +770,32 @@ declines a D16 retry after its combined guard refused capture. No
 calibrated Fp8+W, no pricing with an algebra-only placeholder. Preserve
 the E8 1,000-body reservation unchanged, zero pool use or coverage.
 Next and only proposed pool chunk: exposed L3 DR per E21/E27.
+
+## E31. P3b reveal · native f32 GA2 magnitude passes
+
+**Steering/review-13:** E17 with FB/fb after `0a24a50573f` on origin
+reproduces E30. `graph/eval12/fb-score.json` **3feddf473c3e…**,
+`primary,secondary,strata.native.{methods,rank,magnitude,by_file}`.
+On **all 1,024** first passes, including 372 unchanged charges,
+median absolute log error falls .07785 → .06751. Fabric − F2+GA3
+**−.010345 [−.013509, −.005500]**; vs F0 (.21251) −.14500
+[−.15643, −.12973]; vs zero (.35552) −.28801 [−.30269, −.24862].
+Point reductions also in each file: Ailk/Bjlk .07785 → .07045 (342),
+Ailk/Bljk .08161 → .07484 (341), Alik/Bljk .07271 → .06136 (341).
+Rank correlation .808 → .833. No claim on the activated subset alone.
+
+Observed median +42.69%, predicted +23.85% → +27.36%. Of 1,016
+resolved cases **only one gain**, missed by all arms. Fabric's 80
+calls include 79 resolved losses and one unresolved. It improves the
+size estimate, **not** sign hits over always-slower. Native X3f GA2
+1→2 only, no evidence for X1, other layouts or removals; a one-sided
+service hypothesis, **not** a hardware lower bound (see E25's −29.04%
+small-probe miss). `graph/edits/codex-eval12-fb.json:measured_delta`
+preserves the unmodified predictions and links the observations.
+
+`graph/eval12/fb-trace.json:windows,start,end,ledger`: first batch
+07:03:15.590–15.784 PST vs 07:01:24 seal push. 103 same-GPU repeats,
+all eight 750 W, all gates unchanged, all workers clean. 132.816 s
+active, 1,326 sensor samples in full window, 37.09% active zero-use,
+39.15% average busy. `ptq` 134.59 s / 6.92% sampled idle, 13 missed
+polls. Both metrics are sampled and measure different things (E17).
