@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: S13/D19, E40, Q2/Q4 and S15/D22 acknowledged. X5 L8 requested. X7 packed BF16 A 16/16 passed.
-Next: X3s serial builds, inventory and further exposed proofs. L8 independent admission and five-arm freeze within 45 min of registration.
-Blockers: None. D22 headroom checks active. Prior scratch worker gone; continued the same recipe with bounded tmpfs.
-Last-updated: 2026-12-17T22:49:39-08:00
+Done: S13/D19, E40/E45, Q2/Q4 and S15/D22 acknowledged. X8 L8 contract, registered ST map, eligibility. C48 merged.
+Next: L8 blind admission, push, five-arm forecast and ptq freeze by 23:41:08 PST. X3s serial bounded builds. Retry smoke after timeout.
+Blockers: None. D22 checks active. No labels while P7 open.
+Last-updated: 2026-12-17T22:58:44-08:00
 
 Summary:
-L8 request X5: use X4 b8f23a3e415. X3f 32/32 passed and double-checked.
-X3sa masked CPU + pool receipts match, 16/16 untimed checks on 6–7.
-No legal split on the five B-swizzled BF16 keys. No guard relaxation.
-D22 acknowledged. No builder timing or local GPU. Not ready for L9 yet.
+E45 L8 120009d86b3: 2,000 Float incumbents. P7 OPEN; push by 23:41:08 PST.
+X8 verifies 483,844 eligible keys and the 5,567-packet map. No GA2 removals.
+X3f 32/32, X3sa 16/16 untimed checks. No legal split on the five packed-B BF16 keys.
+12 masked tests passed, smoke timed out during merge. D22 active. L9 not ready.

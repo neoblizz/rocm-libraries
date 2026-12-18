@@ -281,3 +281,51 @@ retain only manifests and release images. Check root headroom before
 each build or chunk, stop under 1 GiB. The five-key B tables and any
 other table with no legal split must remain visible as untested; do
 not count a serialized but unproved release as L9-ready.
+
+## X8. E45 L8 registered [blind; before held-out prices]
+
+**Verified CPU.** `120009d86b3:graph/eval11/l8-{plan,screen}.json`,
+`tools/cover11/footprint.py:summarize`, `tools/xcov11/admit.py:contract`
+and `tools/xcov11/wire.py:bind`. Registration 22:56:08 PST, use
+**23:41:08** as the conservative freeze deadline. P7 open. Of 1,633,353
+exact keys, 483,844 survive the evaluator's closures and problem guards;
+all 82 eligible file × macro × size cells represented by 2,000 bodies.
+5,567 invocations, ID → SHA256(ST) map digest
+`d77c6a06c23c69d139f0a23df1efc34eedcb7214de474ffbd35e399148cae33e`.
+GA2 has 1,567 additions and **no removals**. GA3 has 267 additions
+and 132/28/6 removals of 2/4/8. 201 repeats, not additional bodies.
+
+| Full FP32 layout | Eligible keys | Registered bodies |
+|---|---:|---:|
+| NT | 100,873 | 532 |
+| NN | 117,136 | 525 |
+| TT | 138,210 | 433 |
+| TN | 127,625 | 510 |
+
+**Inputs and commands.** E43 draft superseded by E45. Use C39's four
+ledgers, X4's native Float, X4t `cb2a40d867c` and X6's additional
+exposure. `tools/xcov11/admit.py:tables,peer_table,code_map` reproduced
+the staged boundaries and the joint 67,113-entry ELF map including X3sa.
+Require the full independent keyed witness and fixed point as well as
+the blind gate before pricing. Five arms exactly as X4, unchanged
+`tools/xcov11/price.py:prices`. Keep the per-case graph record separate
+from later observations. No labels or scores in the admission or price
+process. For L9 use its own pin and substitute L9/l9 throughout.
+
+```sh
+tools/cover11/cpu.sh python3 -B -m xcov11.admit L8 GATE_COMMIT --write --ledger
+# Commit and push admission, footprint and ledger.
+tools/cover11/cpu.sh python3 -B -m xcov11.forecast L8 --write
+orchestration/bin/ptq freeze graph/xcov11/held-l8.json
+# Commit and push the registry, forecast, graph record and any small bills.
+orchestration/bin/ptq check-frozen graph/xcov11/held-l8.json
+```
+
+**Checks.** `tools/cover11/cpu.sh python3 -B -m pytest -q tools/xcov11`:
+12 passed; Ruff clean. The inherited L2 model check passed. An initial
+`tools/cover11/cpu.sh orchestration/bin/ptgate smoke` timed out (124)
+under load during the C48 integration, not a green gate. Rerun on the
+stable tree. Merge `663f46098c5` preserves the four C48 ledger appends
+and the separate X4 append (488 lines). Aborted a pull that attempted
+to replay an already merged parent; verified both ancestors, then
+fast-forward pushed the merge. No history rewrite.
