@@ -227,13 +227,9 @@ def clock_support(data, panel, rows, jobs, runs):
     print(panel, 'clock support', len(rows), dict(counts), flush=True)
 
 
-def ga3_traffic(data, row, job, kind, calibrated):
-    """Check rejection reasons before using any of the six paired visits."""
-    errors = []
-    visits = list(raw_visits(data, row, job, errors))
+def traffic_sizes(visits, kind, errors, calibrated):
     sizes = defaultdict(list)
     for block, visit in enumerate(visits):
-        require(set(visit) == {'S', 'T'}, 'GA3 post')
         for arm, item in visit.items():
             if kind == 'R':
                 total, wide, narrow = (item[key] for key in ('TCC_EA0_RDREQ_sum', 'TCC_BUBBLE_sum',
@@ -245,19 +241,38 @@ def ga3_traffic(data, row, job, kind, calibrated):
             if wide + narrow > total:
                 errors.append([block, arm, 'size'])
             sizes[arm].append(volume)
+    if calibrated and not errors:
+        return {arm: median(values) for arm, values in sizes.items()}
+
+
+def ga3_traffic(data, row, job, kind, calibrated):
+    """Check rejection reasons before using any of the six paired visits."""
+    errors = []
+    visits = list(raw_visits(data, row, job, errors))
+    require(all(set(visit) == {'S', 'T'} for visit in visits), 'GA3 post')
+    levels = traffic_sizes(visits, kind, errors, calibrated)
     require(errors == row['invalid'], 'GA3 refusal: ' + row['case'])
     if errors:
         require(not {'change', 'counts', 'sizes'}.intersection(row), 'GA3 refused metrics')
         return None
-    levels = {arm: median(values) for arm, values in sizes.items()} if calibrated else None
     require(levels == row['sizes'], 'GA3 bytes: ' + row['case'])
     return visits
+
+
+def correlate(values):
+    import numpy as np
+    from scipy.stats import rankdata
+
+    ranks = rankdata(values, axis=-2)
+    ranks -= ranks.mean(axis=-2, keepdims=True)
+    ranks /= np.linalg.norm(ranks, axis=-2, keepdims=True)
+    return np.sum(ranks[..., :1] * ranks[..., 1:], axis=-2)
 
 
 def ga3_ranks(data, revision, panel, plan, rows, runs):
     """Replay no-helper request changes; intervals are reviewer sensitivities, not new primaries."""
     import numpy as np
-    from scipy.stats import rankdata, spearmanr
+    from scipy.stats import spearmanr
 
     forecast = blob(revision, plan['path'])
     require(sha(forecast) == plan['sha256'], 'GA3 forecast digest')
@@ -296,12 +311,6 @@ def ga3_ranks(data, revision, panel, plan, rows, runs):
             volume = sum((record['sizes']['T'] * 512 / prediction['padded'] -
                           record['sizes']['S'] * 512 / prediction['padded']) for record in (row, write))
             joint[cell].append([volume, *cells[cell][-1]])
-
-    def correlate(values):
-        ranks = rankdata(values, axis=-2)
-        ranks -= ranks.mean(axis=-2, keepdims=True)
-        ranks /= np.linalg.norm(ranks, axis=-2, keepdims=True)
-        return np.sum(ranks[..., :1] * ranks[..., 1:], axis=-2)
 
     reports = {row['cell']: row for row in map(json.loads, blob(revision, path + '-traffic.jsonl').splitlines())
                if row['dtype'] == 'all'}
@@ -414,15 +423,90 @@ def t27_intervals(costs):
         print(group, len(bodies), fields, 'means, 95%', bodies.mean(axis=0), np.quantile(draws, [.025, .975], axis=0))
 
 
+def t27_controls(result, metrics, kind):
+    from add11.attribution import control
+
+    controls = {}
+    for gpu in range(8):
+        lane = control(result, gpu, metrics)
+        ratios = []
+        for sample in lane['copy_controls']:
+            item = dict(zip(metrics[1:], sample['counts'], strict=True))
+            sizes = traffic_sizes([{'copy': item}], kind, [], True)
+            require(sizes is not None, 'invalid copy counters')
+            ratios.append(sizes['copy'] / sample['size'])
+        controls[str(gpu)] = dict(lane, bytes_over_copy=ratios, bytes_ok=all(abs(value - 1) <= .05 for value in ratios))
+    widths(controls, kind)
+    return controls
+
+
+def t27_traffic(visits, kind, metrics, errors, calibrated):
+    sizes = traffic_sizes(visits, kind, errors, calibrated)
+    if errors:
+        return {'invalid': errors}
+    counts = {stage: [median(visit[stage][key] for visit in visits) for key in metrics[1:]] for stage in visits[0]}
+    result = dict(invalid=[], sizes=sizes, counts=counts)
+    if kind == 'R':
+        changes = []
+        for visit in visits:
+            def difference(key):
+                return visit['T'][key] - visit['S'][key] - visit.get('Sp', {}).get(key, 0)
+
+            reads = difference('TCC_EA0_RDREQ_sum')
+            writes = difference('TCC_EA0_WRREQ_sum')
+            main = visit['T']['TCC_EA0_RDREQ_sum'] - visit['S']['TCC_EA0_RDREQ_sum']
+            changes.append((reads + writes, reads, writes, main, difference('TCP_TCC_READ_REQ_sum'),
+                            difference('TCP_TCC_WRITE_REQ_sum')))
+        result['change'] = list(map(median, zip(*changes, strict=True)))
+    return result
+
+
+def t27_ranks(reads, writes, prices, labels):
+    import numpy as np
+
+    require(reads.keys() == writes.keys() == prices.keys(), 'incomplete T27 traffic stratum')
+    requests, volumes, hits = [], [], []
+    for case in sorted(reads):
+        read, write, price = reads[case], writes[case], prices[case]
+        if not write['invalid']:
+            before, after = [write['counts'][key][4:6] for key in 'ST']
+            hits.append(after[0] / sum(after) - before[0] / sum(before))
+        if read['invalid']:
+            continue
+        residual = log1p(labels[case]['observed'] / 100) - log1p(price['delta_pct']['F0'] / 100)
+        requests.append([residual, *(read['change'][index] * 1e6 / price['padded'] for index in (0, 3, 1, 2))])
+        if read['sizes'] and not write['invalid'] and write['sizes']:
+            target = read['sizes']['T'] + write['sizes']['T']
+            change = target - sum(level['S'] + level.get('Sp', 0) for level in (read['sizes'], write['sizes']))
+            logical = -price['arms']['S']['partial_bytes']
+            scale = 512 / price['padded']
+            volumes.append([change, logical, change * scale, logical * scale, target * scale])
+
+    values = np.asarray(requests)
+    rng = np.random.default_rng(11114)
+    draws = np.concatenate([correlate(values[rng.integers(len(values), size=(100, len(values))), :3])
+                            for _ in range(100)])
+    require(np.isfinite(draws).all(), 'undefined T27 draw')
+    print('EA total, main reads, reads, writes', len(values), 'positive', (values[:, 1:] > 0).sum(axis=0),
+          'negative', (values[:, 1:] < 0).sum(axis=0), 'median total', median(values[:, 1]))
+    print('total, main rho', correlate(values[:, :3]), '95%', np.quantile(draws, [.025, .975], axis=0),
+          'difference 95%', np.quantile(draws[:, 0] - draws[:, 1], [.025, .975]))
+    print('hit fraction', len(hits), 'negative', sum(value < 0 for value in hits), 'median', median(hits))
+    if volumes:
+        sample = np.asarray(volumes)
+        print('joint bytes', len(sample), 'positive', sum(sample[:, 0] > 0), 'medians', np.median(sample, axis=0),
+              'rho raw, normalized', correlate(sample[:, :2]), correlate(sample[:, 2:4]))
+
+
 def t27_published(revision, data, runs):
     """Verify the committed prefix separately from any later private captures."""
     prefix = 'graph/attr11/t27/'
     if not git('ls-tree', revision, 'polymorphic-tensile/' + prefix + 'runs.jsonl', '--full-tree'):
-        return {}
+        return {}, {}
     records = list(map(json.loads, blob(revision, prefix + 'runs.jsonl').splitlines()))
     require([item['run'] for item in records] == [folder.name for _, folder, _ in runs[:len(records)]]
             and not blob(revision, prefix + 'attempts.jsonl'), 'inspect T27 attempts or order')
-    published, ledger = {}, []
+    published, calibration, ledger = {}, {}, []
     for item in records:
         name = item['run']
         panel, kind, *_ = name.split('-')
@@ -444,13 +528,13 @@ def t27_published(revision, data, runs):
         if kind == 'C':
             clock_support(data, panel, rows, jobs['jobs'], records)
         else:
-            widths(item['controls'], kind)
+            calibration[name] = item['controls']
         published[name] = {row['case']: row for row in rows}
     events = map(json.loads, blob(revision, 'orchestration/ledger/ledger.jsonl').splitlines())
     require(ledger == [event for event in events if str(event.get('tranche', '')).startswith('attr11t27-')],
             'T27 ledger mismatch')
     print('T27 published passes', len(records), 'events', len(ledger))
-    return published
+    return published, calibration
 
 
 def t27_runs(data, revision, plan, digest, evaluator):
@@ -477,7 +561,8 @@ def t27_runs(data, revision, plan, digest, evaluator):
         runs.append((datetime.fromisoformat(start['started']), folder, start))
     require(0 < len(runs) <= len(schedule), 'T27 run count')
     runs.sort(key=lambda entry: entry[0])
-    published = t27_published(revision, data, runs)
+    published, calibration = t27_published(revision, data, runs)
+    traffic = {}
     for mode, (begin, folder, start) in zip(schedule, runs):
         result = folder / 'result'
         panel, kind, *_ = mode.split('-')
@@ -506,7 +591,14 @@ def t27_runs(data, revision, plan, digest, evaluator):
                 require(event['sha256'] == digest and event['commit'] == start['commit'] and
                         event['tranche'] == 'attr11t27-' + mode and (begin <= stamp <= release if edge == 'timed-start'
                         else release <= stamp <= finish and event['returncode'] == 0), edge)
-        controls = {gpu: calibrate(result, gpu) for gpu in start['gpus']} if kind == 'C' else {}
+        metrics = plan['metrics'][kind]
+        if kind == 'C':
+            controls = {gpu: calibrate(result, gpu) for gpu in start['gpus']}
+        else:
+            controls = t27_controls(result, metrics, kind)
+            if folder.name in published:
+                require(calibration[folder.name] == controls, 'T27 traffic controls')
+            traffic[panel, kind] = {}
         prices = {row['case']: row for row in map(json.loads, blob(revision, spec['path']).splitlines())}
         costs = {}
         counts, seen = Counter(), set()
@@ -524,13 +616,17 @@ def t27_runs(data, revision, plan, digest, evaluator):
             errors = []
             visits = list(raw_visits(data, record, jobs[case], errors))
             counts['wave_flagged'] += bool(errors)
+            if kind != 'C':
+                computed = t27_traffic(visits, kind, metrics, errors, controls[str(gpu)]['bytes_ok'])
+                traffic[panel, kind][case] = computed
+                counts['size_flagged'] += any(error[-1] == 'size' for error in errors)
+                counts['accepted'] += not errors
+                counts['calibrated'] += computed.get('sizes') is not None
             if folder.name in published:
                 row = published[folder.name][case]
                 require(row['gpu'] == gpu and row['receipt'] == record['receipt'], 'T27 lane or digest')
-                if kind == 'R' and not row['invalid']:
-                    changes = [sum((1 if stage == 'T' else -1) * (item['TCC_EA0_RDREQ_sum'] + item['TCC_EA0_WRREQ_sum'])
-                                   for stage, item in visit.items()) for visit in visits]
-                    require(not errors and median(changes) == row['change'][0], 'T27 total EA')
+                if kind != 'C':
+                    require(row == record | computed, 'T27 traffic: ' + case)
             if kind == 'C':
                 costs[case] = t27_costs(visits, controls[gpu], prices[case], labels[case])
                 support = Counter()
@@ -545,6 +641,8 @@ def t27_runs(data, revision, plan, digest, evaluator):
               len(seen), dict(counts), flush=True)
         if costs:
             t27_intervals(costs)
+        if kind == 'W':
+            t27_ranks(traffic[panel, 'R'], traffic[panel, 'W'], prices, labels)
     print('T27 completed passes', len(runs), 'of', len(schedule))
 
 

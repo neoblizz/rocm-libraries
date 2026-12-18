@@ -2072,3 +2072,61 @@ Masked reviewer smoke: 39 suites, 1,152 passed in 138 s. Broad
 `tools/review9_history.sh` counts at `b647cf666f6`, `eb3c13afbdf`,
 `1564e816dbf`, `3aec39d5803`: 10, 10, 13, 10; no old base. This
 is not the final exact host scan.
+
+## R127 — T27 exposure and budget closed, no tree attempt
+
+Masked `python3 -B tools/review11_attr.py e9c59145ce0 4217e6083f9
+--t27 --runs` verified all 504 parallel jobs, 183 published ledger
+events, both seals and three nonoverlapping intervals (255.266 s).
+`graph/attr11/t27/accounting.json:omitted` is a decision not to start
+tree, **not** a measured limit violation or a failed tree experiment.
+No mirrored tree dispatch or published attempt. The 44.734 s in R124
+is room before the last reservation, not the remaining 600 s budget.
+The R123 main and post gaps, paired contrast and T tile/work interval
+reproduced on their separate masks. Both primary contrasts clear zero
+on these exposed parallel profiles only. No correction to the held-out
+score, no attribution to clocks on unsupported visits.
+
+Checked `5fd703c47f6:graph/edits/codex-attr11-t27-observed.json`:
+all 11 artifact hashes, forecast, runner seal, original evaluator labels,
+structural fields, parallel statistics and null tree counter branch
+match the pinned sources and `graph/attr11/t27/atlas.json:groups`.
+The sparse-grid versus helper experiment in `notes/codex-attr11.md:T29`
+is a proposal, not a tested replacement. Keep the abstentions.
+
+## R128 — fewer writes, usually more total requests
+
+Same command, `tools/review11_attr.py:t27_controls,t27_traffic,t27_ranks`.
+Replayed all 16 traffic control sets via `tools/add11/attribution.py:control`.
+From raw fifth calls matched all stages including Sp, every wave/size
+refusal and all 336 published rows at `e9c59145ce0:graph/attr11/t27/l15p-{r,w}.jsonl`.
+R: five wave flags, 163 accepted. W: twelve wave flags and one separate
+size failure, 155 accepted. Joint 151; no replacement.
+
+All 163 R bodies reduce EA writes but 153 increase main reads and 119
+increase reads including the disappearing helper. Total requests rise
+on 100, median +96.106 per million padded FLOPs. Spearman vs original
+minus F0 log residual +.54348 [.40552,.66584]; main reads alone +.58924
+[.46438,.69579]. The paired difference spans zero [−.12630,+.02933]
+(10,000 draws, seed 11114). Hit fraction falls on 150/155. Joint bytes
+increase on 105/151, median +7,091,200 B vs −16,777,216 B logical partials.
+Correlation +.031 raw, −.144 normalized. **Do not equate removing the
+partial stream with saving total traffic**, or EA with HBM. This is not
+an operand identification. Masked `--t19 L14 L15` regression at the
+same pins also passed through L9G R; no new T19 verdict.
+
+## R129 — W2 closed: wave geometry alone survives
+
+`python3 -B tools/review11_w2.py d8e51062dae w-cache w-ea2 w-sq w-size`
+independently matched the four `graph/burst11/w-*-audit.json` records
+and ledger pairs. Matched the process and stream hashes, API calls and
+dispatch order, trace and counter IDs, launch geometry and timestamps.
+32 processes, 48,736 dispatches including 24,320 GEMMs. All 6,080 SQ
+GEMMs match 1,156/1,404/572/704 waves by case, derived from the grids
+and thread counts in `3a1b9fb43ac:graph/cpu11/w-pilot.json:cases`.
+All eight other metrics are silent throughout their respective GEMMs,
+including VALU and each size. Independently matched the four job IDs,
+digests, null contrasts and counts in `graph/edits/codex-burst11-w.json:measured_delta.B8_counters`;
+the four `run.end − run.start` windows sum to 304.1752 s. B46–47
+refusals are correct. No test of the predicted VALU shift, traffic or
+miss direction; no change to the separately scored W timing.
