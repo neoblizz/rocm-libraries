@@ -374,3 +374,9 @@ through S03: 23,971, 143/859. 08:37:22–08:39:13 PST active window:
 S04 gate `971c0273581` rechecked under lock after fetch, same other
 tips as S14's last recheck. 1,200 components and no hits, digest
 `27b66b2c5f32…`. 624114 started 08:39:16, one second after S03.
+
+624114 completed 0:0 at 08:40:33 PST. Masked replay admitted all
+1,200 (`s04-gate.json`, `ca90fd8b2e3e…`). R101–104 acknowledged:
+`02b6475f3c5:graph/codex-cov12b/b1ab-plan.json` stays excluded
+even on failure. Reclose under lock against the latest plans before
+timing. No blind key claim based on an exposed control.
