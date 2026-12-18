@@ -574,3 +574,22 @@ repeat IDs on the resulting two strata with `tools/eval11/registry.py:replicas`.
 All parents remain excluded forever. Long F2+GA3 − Fp8 primary, same
 contrast on short secondary; seed 12005. No T price for selection.
 Next chunk LK blind, then LK timed only after full forecast seal.
+
+## E20. Coverage ledger · through SG/ST-F
+
+**Verified** `cpu python3 -B -m eval12.coverage --write`, replay without
+`--write`. `graph/eval12/mi300x-coverage.json:phases,cumulative,files,panels`
+(`64e449f23d7b…` at this push): phase 10 4,394 bodies / 26 files, 11
+13,270 / 137, 12 **1,453 / 82 disclosed**. Union **19,117** first-pass
+incumbents and **143/859** files (127 GridBased and 16 Equality), no
+new files. `tools/eval12/coverage.py:prior_frame,measured,counts,inventory`
+checks distinct cases, numeric UID, main symbol hashes, bodies and
+problems globally against the plans and labels; the denominator is
+`graph/eval10/l-census.json:files`. Excludes K2 until D3 disclosure,
+LK candidates, calibration, other venues, repeats and exposed controls.
+Separate per-panel hardware and utilization windows, not monthly or
+daily idle or pooled effects. R25–26 acknowledged: for FB preserve
+the independent 2²² check's −29.04% miss, no adjustment. LK gate from
+`006887bff4a` running, next LK timed after full forecast, then FB once
+its builder publishes. `tools/eval12/long.py:select,draw` implements E19;
+no S call until that entire gate passes and is on origin.
