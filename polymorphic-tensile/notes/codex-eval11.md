@@ -2254,3 +2254,20 @@ packets, `l13-packets.tsv` SHA-256
 E77 preflight before any forecast. D26 five arms from tariff
 `6652e0d9e0f3…`, no FNUZ calibration; GA2 (F2+GA3) − F0, 11013.
 No X4p worker added. S18 aim +15, hard +45.
+
+## E79. L13 checks [before admission]
+
+`927b0ae0449` on origin 00:43:59 PST, aim 00:58:59, hard 01:28:59.
+`graph/eval11/l13-jobs.json` SHA-256
+`1f763b5e39da5440b256bebd83873a73e2ab541ae9c61f670f6705d2f3407a06`.
+E77 commands: `l13-multiples.json` `7b7ecb0e69c3…`, 32 rows, all
+15 serialized divisibility conditions checked; `l13-disjoint.json`
+`684b21851976…`, **36/36** prospective checks empty, 391 empty in total
+plus E74's five retrospective comparisons. E68 `stage blind L13 1`,
+wait for free 4–5 and no HOLD, E68 run command on L13, fetch and audit.
+Any identity refusal ends the panel. No timing on a subset.
+
+**L14 supply alert.** `1bc3d120c74:notes/codex-tcov11.md` reports
+only **one** remaining X4e key before L13. Recheck after L13. One
+would not support paired body inference, a rank or an eight-lane
+suite. Recommend closing for insufficient supply if confirmed.
