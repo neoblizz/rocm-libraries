@@ -1296,3 +1296,29 @@ public `w_read.py:audit` envelope and per-pass floors, and applies
 Label-free checks `C/qualification.py:commands` through `c4352337187`
 cover the five admission seals, including four prior pre-payload
 guard receipts. L11 freeze `08f1a4d15bf` before this counter note.
+
+### W4c. What a quiet clone could and could not establish
+
+**Deduction from the locked four predictions, not an outcome or a
+new test.** Even with noiseless acquisition, W1's **individual**
+resolution floor is at least .035 log (−3.439%, +3.562%). E56's
+.01 and .02 clone limits do not lower it. At their predicted values
+only `s000`'s total B/N, J/G and J/H would clear that minimum. Total
+B/N logs are −.07705, −.02585, −.02587, −.02992 in control order;
+none of the four issue-only changes exceeds .00560 in magnitude.
+H/G has **zero predicted time change** even on the three bodies
+where the model changes its miss count. The total and issue models
+each put all the predicted B/N change here on J/H. Neither a quiet
+clone nor a small H/G measurement would establish zero locality cost.
+This is not a filter: the conditional W primary uses every first-pass
+label, resolved or not.
+
+Sources: `3a1b9fb43ac:graph/cpu11/w-pilot-forecast.jsonl:1–4`
+(`contrasts.*.log_ratio,delta_work`), `C/forecast.py:combine`,
+`C/contrast.py:BETWEEN,panel`, `T/score.py:classify`. Replay:
+`tools/gfx1201_10/cpu.sh -c 'from cpu11.exposure import scale; print(scale())'`.
+`C/test_exposure.py:ExposureTest` checks the full 7 × 5 matrix.
+No B8 timing data used. D25c still requires the separate prospective
+receipt. B14 at `9bb679f4a4e` records a scheduler refusal before
+batch startup at index 5; unlike product checks, that receipt cannot
+establish anything about the allocated hardware.

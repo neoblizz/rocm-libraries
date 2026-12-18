@@ -43,6 +43,16 @@ def packet(prospective=True):
 
 @patch.object(exposure, 'git', return_value='0')
 class ExposureTest(unittest.TestCase):
+    def test_frozen_pilot_scale_is_not_the_clone_gate(self, _git):
+        scale = exposure.scale()
+        self.assertEqual(scale['minimum_between_log'], .035)
+        above = scale['above']
+        self.assertEqual(set(above), set(wire.PAIRS))
+        for pair, methods in above.items():
+            for name, ids in methods.items():
+                expected = ['s000'] if name == 'total' and pair in ('B/N', 'J/G', 'J/H') else []
+                self.assertEqual(ids, expected)
+
     def test_only_prospective_receipt_gets_a_decision(self, _git):
         trial, commands = packet()
         self.assertTrue(exposure.audit(trial, commands)['decision']['numerical_gate'])

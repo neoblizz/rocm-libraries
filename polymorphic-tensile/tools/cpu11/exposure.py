@@ -2,12 +2,25 @@
 
 import math
 
-from cpu11 import contrast, qualification, resolution, supply, w2, w2_replay, wire
+from cpu11 import contrast, forecast, qualification, resolution, supply, w2, w2_replay, wire
 from cpu11.qualification import digest, stamp
-from graph_origami.evidence import encode, git, parse, require, sha
+from graph_origami.evidence import encode, git, parse, require, sha, verified
 
 
 B7 = 'b88b63c2650478102e841c4e3697d560cac404bc'
+
+
+def scale():
+    """Compare predictions alone to W1's minimum observable shift, not to the qualification criteria."""
+    prices = list(map(parse, verified(forecast.PRICES, w2.FREEZE).splitlines()))
+    require([row['id'] for row in prices] == list(resolution.IDS), 'not the exposed forecast')
+    above = {}
+    for pair in wire.PAIRS:
+        above[pair] = {method: [row['id'] for row in prices
+                                if abs(row['contrasts'][pair]['log_ratio'][method]) > contrast.BETWEEN]
+                       for method in ('zero', *forecast.METHODS)}
+    return dict(minimum_between_log=contrast.BETWEEN, above=above,
+                interpretation='If measured exactly as predicted. Not a resolution count, filter or E56 condition.')
 
 
 def ledger(pin, tag, prior, binding, kind):
