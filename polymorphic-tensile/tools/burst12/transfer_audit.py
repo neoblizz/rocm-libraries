@@ -72,17 +72,37 @@ def manifest(phase):
                 retries='C32: only for documented hardware or idle refusal before payload; no retiming')
 
 
+def prior_refusal(folder, registered):
+    refused = receipts.read(folder / 'receipt.json')
+    require((folder / 'result').read_text() != '0\n' and not (folder / 'batches').exists()
+            and not (folder / 'orchestration/ledger/ledger.jsonl').exists() and 'returncode' not in refused
+            and (folder / 'freeze.json').read_bytes() == encode(registered)
+            and refused['worker'] == registered['worker_sha256'] == profile.sha(folder / 'worker.py')
+            and refused['id'] == (folder / 'started').read_text().strip() == (folder.parent / 'id').read_text().strip(),
+            'payload or different reservation')
+    if 'binding' in refused:
+        actual = refused['binding']
+        preflight = receipts.read(folder / 'preflight.json')
+        expected = parse(encode(registered['binding']))
+        bus = sha(receipts.read(folder / 'hip0')['bus'].encode())
+        require(bus != expected['devices']['0']['bus_sha256'], 'not a different bus')
+        expected['devices']['0']['bus_sha256'] = bus
+        require(preflight == {key: value for key, value in refused.items() if key != 'end'} and actual == expected
+                and dict(receipts.read(folder / 'pci0.json'), global_pool_kib=301973504) == actual['devices']['0']['pci']
+                and 'ValueError: not the registered measurement' in (folder / 'job.log').read_text(), 'not bus refusal')
+    else:
+        require('command_sha256' not in refused and not (folder / 'preflight.json').exists()
+                and (not refused['idle'] or not refused['matches']), 'not hardware or idle refusal')
+    return dict(job=refused['id'], receipt=profile.sha(folder / 'receipt.json'),
+                reason='different_bus' if 'binding' in refused else 'idle_or_device')
+
+
 def capture(phase):
     attempts = [name for name in tags(phase) if (DATA / 'jobs' / name).exists()]
     require(attempts and attempts == tags(phase)[:len(attempts)], 'unknown job or gap')
-    for name in attempts[:-1]:
-        folder = DATA / 'jobs' / name / 'out'
-        refused = receipts.read(folder / 'receipt.json')
-        require('command_sha256' not in refused and 'binding' not in refused and (folder / 'result').read_text() != '0\n'
-                and not (folder / 'preflight.json').exists() and not (folder / 'orchestration/ledger/ledger.jsonl').exists()
-                and not (folder / 'batches').exists(), 'prior payload or unsupported refusal')
     folder, plan, proof = receipts.checked_job(attempts[-1])
     registered, digest = transfer.frozen(tag(phase) + '.json')
+    proof['refusals'] = [prior_refusal(DATA / 'jobs' / name / 'out', registered) for name in attempts[:-1]]
     require(plan == registered == manifest(phase) and proof['prior']['sha256'] == digest
             and all(receipts.stamp(prev['end']) < receipts.stamp(proof['start']) for prev in plan['prior'].values()),
             'different run or acquisition order')

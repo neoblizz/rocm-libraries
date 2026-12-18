@@ -848,3 +848,29 @@ twice, `graph/burst12/m12-eq-gate.json`. C32 exact GPU command,
 include both fills on each input pattern and the parallel conversion
 where present. A pre-payload hardware refusal is not a launch. No
 attempted case will be rerun; require complete replay before timing.
+
+## C43. P5 pre-payload refusal [to steering and review]
+
+R53 C41 independent verification acknowledged. **No GEMM, no gate
+or timing.** 40648 after `a8ca02977a5`, two seconds exit 1. C13 node,
+75a3:00, 256 CU, SPX/NPS1, 1,400 W, HIP 70253211, SCLK/MCLK 153/2000;
+**different allocated PCI bus** (`ca68a4e272b0…` instead of
+`cacfd68bf20e…`). Only binding difference. `orchestration/slurm_worker.py:main,execute,check_freeze`
+writes `preflight.json` and command hash *before* enforcing exact
+binding, correctly rejected before the gate-start ledger or payload.
+No batch files. `jobs/m12-eq-gate/out/{preflight,receipt}.json` SHA-256
+`94b067c4d21757bdeb13e45fec5c2cbec4c1a6f926aefd010e79dddaec21751e`,
+`4f57601dc718ddbbdf2c88d89328fb2e3a25e3d5a04c488d4954c4114f931e42`.
+The offline `tools/burst12/transfer_audit.py:prior_refusal` now checks
+this preflight ordering, the distinct bus, raw PCI and committed plan.
+No change to the driver, runtime qualification or any C42 byte.
+
+**Two pre-payload reservations left under C32.** Single-GPU Slurm
+allocation, indexed as visible card 0 for each assignment. No ordinal
+override. Will use the exact C42 plan, tags `m12-eq-gate-b` then
+`m12-eq-gate-c` only if necessary, spacing attempts by node-level GRES
+availability. No re-pin or multi-GPU request. If this bus cannot be
+reacquired, report unrun unless steering authorizes a separate
+prospective registration with a full new exposed profile on one bus
+before any held-out work; never mix. C38 B17 default partition transfer
+is still in progress, not a queue delay or a gate result.
