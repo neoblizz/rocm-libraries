@@ -473,3 +473,8 @@ Next: R69–76 ACK. 8–f returned, P09 timing, P10 forecast, P11 C9 next.
 
 D18 plan 96bcb786c34c, seed 12112, 298 in 8 files. Screen 0fd734e86ac6: 298 components, no collisions. Remaining component upper bounds: x1 0 (d27), x1f 0 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 241 (d27), x3s 0 (d27), x4m 0 (d27), x4p 0 (census), x4t 0 (census).
 Next: P09 timing, P10 forecast, P11 next gate. Supply warning: last X1 and one X3f file only.
+
+## P13 register · 08:10:37 PST
+
+D18 plan 87f3616fbd86, seed 12113, 160 in 1 files. Screen aaf041a94a8d: 160 components, no collisions. Remaining component upper bounds: x1 0 (d27), x1f 0 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 81 (d27), x3s 0 (d27), x4m 0 (d27), x4p 0 (census), x4t 0 (census).
+Next: P11/P12 gates queued after P10. Last standalone X3f tranche P14.
