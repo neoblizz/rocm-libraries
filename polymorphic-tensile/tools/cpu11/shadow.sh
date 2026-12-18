@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: tools/cpu11/shadow.sh support --write|--check (from polymorphic-tensile; CPU only).
+# Usage: tools/cpu11/shadow.sh support|controls --write|--check (from polymorphic-tensile; CPU only).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 if [[ -e /dev/dxg && ! /dev/dxg -ef /dev/null ]]; then
@@ -11,5 +11,6 @@ export HIP_VISIBLE_DEVICES=-1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 O
 export PYTHONPATH="tools:tools/demand:$data/native/py:$data/issue"
 case "${1:-}" in
     support) shift; exec python3 -B -m cpu11.support "$@" ;;
-    *) echo 'usage: tools/cpu11/shadow.sh support --write|--check' >&2; exit 2 ;;
+    controls) shift; exec python3 -B -m cpu11.forecast "$@" ;;
+    *) echo 'usage: tools/cpu11/shadow.sh support|controls --write|--check' >&2; exit 2 ;;
 esac

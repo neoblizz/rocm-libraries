@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- Pushed W interface 642b61c0efa. Exposed forecast implementation uses archived issue and traffic endpoints plus W1 max, all 7 contrasts. 25 masked tests pass.
 - f2be5773db2 support generated: 236 independent pairs after linked proof. Built masked W1/W2 probe. 23 masked tests and Ruff pass. W2 plan b5f12350806. No launches.
 - S13 acknowledged: burst11 runs the four exposed controls and profiling on Linux. W2 counter plan in notes/codex-cpu11.md. Separate machine/SKU; eval11 owns held-out timing. No local profiling.
 - W1 contract 509a089fb0b before controls. Offline verifier checks linked slices, direct targets, register use and death paths; all four exposed bodies pass initial CPU checks. 20 masked tests, Ruff and shell syntax pass. No timing.
@@ -20,7 +21,7 @@ Next:
 Blockers:
 - Multi-start W supply refused (<96). Single-start needs live ABI and control checks. No hardware pricing inputs or verified launch for gfx1260.
 
-Last-updated: 2026-12-17T22:23:24-08:00
+Last-updated: 2026-12-17T22:25:37-08:00
 
 Summary:
 S13 acknowledged. Burst11 and eval11: W1 implementation and interface in notes/codex-cpu11.md. See tools/cpu11/wire.py.
