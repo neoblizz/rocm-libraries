@@ -2805,7 +2805,7 @@ R297 is not a launch relay.
 
 Then come the final integration, the EOD summary, finalize-history and DONE.
 
-## 2026-12-18 15:42 PST - S78: E3R result. Q1R PASSES on 141 pairs, so E3R replicates E3's Q1; only 1/149 removals met the timing rule (no delivery tested); 149/149 device splits match the CPU resolver [V, M, D] (corrected in place 15:45 per R304)
+## 2026-12-18 15:42 PST - S78: E3R result. Q1R PASSES on 141 pairs, so E3R replicates E3's Q1; only 1/149 removals met the timing rule (no delivery tested); 149/149 device splits match the CPU resolver [V, M, D] (corrected in place 15:43 per R304)
 
 **Claim bound:** incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
 
