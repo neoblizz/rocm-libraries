@@ -62,6 +62,20 @@ def test_auto_gsu_is_not_an_addition(logic_file):
     assert [row["param"] for row in plan["edits"]] == ["WorkGroupMapping"] * 3
 
 
+def test_duplicate_declared_index_preserves_exact_table_slot(logic_file):
+    path = logic_file.with_name(
+        "aquavanjaram_Cijk_Ailk_Bljk_F8NH_HHS_BH_Bias_HAS_SAB_SAV_UserArgs.yaml"
+    )
+    rows = enumerate_edits(path)["edits"]
+    matched = [
+        row for row in rows if row["solution_index"] == 53 and row["param"] == "GlobalSplitU"
+    ]
+    assert [(row["exact_index"], row["solution_id"], row["from"]) for row in matched] == [
+        (59, "0uR2vpftg41Y", 16),
+        (63, "0uR2vpftg41Y", 16),
+    ]
+
+
 def test_runtime_support_and_mapping_policy(incumbents, logic_file):
     solution = deepcopy(incumbents[0])
     support = solution["InternalSupportParams"]
