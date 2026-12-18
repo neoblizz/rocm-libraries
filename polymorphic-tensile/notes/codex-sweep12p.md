@@ -1068,3 +1068,22 @@ tools/eval10/gate.py:run_shard). Two later read-only checks failed
 on GPU use and ownership respectively. No relaxed checks, no redraw.
 Next attempt blind3 only after clean preflight; defer if needed. D32
 controller active, 28 records synced. Do not relaunch it.
+
+### D32 physical metadata guard · 2026-12-18T10:20:15-08:00
+
+E1b 36/272 synced, controller active; no S/T parsing. After an exit
+receipt confirming 272 and code 0 only, use
+`tools/cover11/cpu.sh python3 -B -m sweep12p.d32 --write`.
+`tools/sweep12p/d32.py:windows,score` verifies the 16-record prefix,
+scorer manifest, and **all 66 physical windows** separately (all
+timestamps, device metadata and five-minute limit). It passes read-only
+links to the original logs and outer brackets to the unmodified scorer,
+which additionally requires 34 eight-pair brackets, and retains all
+physical windows separately. No synthetic timestamps, changed scoring
+rules or skipped inner checks. Any missing bracket or failed validation
+halts replay. For an early stop do not use this route or claim a verdict.
+
+Masked sweep12p/eval12 66 passed including synthetic missing-window
+and wrong-boundary cases; masked ptgate smoke 47 suites, 1,707 passed
+(180 s). P17 still pending a clean preflight. Six further read-only
+checks failed on KFD reporting or nonidle use; no blind3 dispatch yet.
