@@ -39,17 +39,19 @@ Done:
 
 - M2 scope complete. Integrated 2593c1b45b4 (B 21701486f69): default and logic-row-v1 both byte-identical across seeds and saved replay. 4 integrated cases and 43/43 existing tuning-store GTests passed with a private locale.
 
+- ACK R231: R225 closed. Additional negative control: changing saved T samples had bypassed input-only binding; product now checks the full receipt. Red then green. 88 masked tests, 4 real integrations passed; E1c untouched.
+
 Next:
-- Merge candidate 7aeab9f5dfd: R225 product echo checks + both real gfx942 ID paths and replay. Request review-13 gate.
-- Capture steering verdict, final integration replay, final history and review fixes.
+- Merge candidate c3cec637697: full checkpoint checksum and both real gfx942 ID modes with saved report replay. Request review-13 gate.
+- Check final integration, capture steering verdict and finish history audit.
 
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T12:23:22-08:00
+Last-updated: 2026-12-18T12:24:54-08:00
 
 Summary:
 ACK R215: E1c pinned at a205a691ac77e394029e62d8a9ee1f0b69e5e0e5 only.
 Steering owns preregistration, preflight and scoring. No GPU by Track C.
-Candidate 7aeab9f5dfd: R225 echo + integration. 87 + 4 CPU and 43/43 GTests pass.
-M2 complete; ACK R228–229. No pool work, no dispatch verdict.
+Candidate c3cec637697: checksummed sample replay. 88 + 4 CPU, 43/43 GTests.
+M2 complete; ACK R231. No pool work, no dispatch verdict.
