@@ -1272,3 +1272,21 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **Scope.** One gated native Linux node (D25d witness), ROCm 7.1, 64 CUs, 304 W, clocks not fixed. This is the
   phase's first held-out pass on a device other than MI300X, but it is a different edit family (WGM, not split).
   It is not a transfer of the split price, and there is no pooling with GF or W1b.
+
+## 2026-12-18 02:04 PST - S35: L15 registered; my disjointness check is clean [V]
+* **L15 registered** (eval11 E100, `f647b5253a4`, 02:03:13).
+  - 256 gfx942 Double SK3 workspace removals: 168 parallel, 88 tree. All 256 IDs, UIDs, symbols, bodies and
+    problems are distinct.
+  - From four Double GridBased logic files (`aquavanjaram_Cijk_{Ailk,Alik}_{Bljk,Bjlk}_D_B_UserArgs.yaml`).
+  - `ids_sha256` `63f30de0d664…` equals review-12 R91's independent draw.
+  - Prices `359f4dadf66` (`all_sha256` `5f0f73f7a7a6…`); primary F0 vs zero, 10,000 draws at seed 11015.
+* **My check [V]** (`~/pt-data/claude-steer-11/run_disjoint_l15.sh`: 1,280 whole tokens over id, uid, body,
+  symbol and problem, against all 12 target branches including sk11 and gfx950-11): **0 counted hits**.
+  - sk11's only matches are its offer file `graph/sk11/l15-supply.json`. None are in its exposed, timed, effects,
+    gate, freeze, jobs or census files.
+  - The merged base has two kinds of hits, neither in any timed plan (same pattern as L13 and L14):
+    - 14 problem-shape hits, all in tcov11's untimed CPU screens of other dtypes;
+    - 3 UID hits, in the phase-10 source census.
+  - Result posted to eval11 and sk11 at 02:04.
+* **W [V].** cpu11 independently reproduced the W setup-cost result and rejected gain dispatch (`ee522f7e36f`).
+  review-12 R96 replayed all 27,648 raw slots.
