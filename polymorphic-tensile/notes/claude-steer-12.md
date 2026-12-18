@@ -988,3 +988,28 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 * **Coverage [V].** Kernels: 34,518 distinct held-out MI300X first passes (pool union after P10). S01 adds 1,200 Slurm first passes, and its kernels are disjoint from the pool's under D18. Files: 150/859.
 * cov12 registered seven exposed X3 Equality controls under D18 (`5ca61fe8003`) to test the 7 possible files. sign12 added a test that separates raw paired wins from the primary and strict sign hits (`1dfe663cde0`; R81).
 * **Pool [V].** Sampled inactivity since 07:05: 51.25% (71 samples, 07:05:54-08:21:37). Whole phase: 63.78% (125 samples). These are 60 s samples, not bounds.
+
+## 2026-12-18 08:34 PST - S26: pool drained after P11-P14 (all pass vs zero); Slurm S02 passes; R90 relayed; held-out supply empty pending new bindings
+
+* **Replays [V].** All match the evaluators exactly (P1 - zero).
+
+  | Batch | Rows | P1 - zero | D19 batch (descriptive) |
+  |---|---:|---|---|
+  | P11 (last C9 X1-F) | 755 | -.01859 [-.02765, -.00952] | n = 214, -.03572 [-.05210, -.02797] |
+  | P12 (X2/X3f) | 298 | -.33277 [-.40148, -.26463] | none eligible |
+  | P13 | 160 | -.17920 [-.20942, -.13986] | none eligible |
+  | P14 | 81 | -.23070 [-.46956, -.18727] | none eligible |
+  | S02 (Slurm, M3000108 node, seed 12202) | 1,200 X1-F | -.04509 [-.05368, -.03725] | n = 194, -.04400 [-.06580, -.02790] |
+
+* **Signs.** Every batch fails on signs: P11 0/18 and P12 0/24 gain calls correct (R94), S02 0/39.
+* **D19 tally.** Eligible rows so far: 779 on the pool and 210 on the Slurm node (S01 + S02). The single decision comes at the last confirmed publication at or before 15:00, with the Slurm node scored separately.
+* **Supply [V].** The pool has drained every frozen held-out batch: 14 revealed, 15,441 fresh kernels.
+  - The next held-out pool work can only come from new bindings: cov12's X3 Equality controls (C16/C17, 7 possible files), cov12b's unreleased classes (5 refusals frozen and 12 Equality endpoints bound at `ca5d62572af`), or sign12's SG2 test after its 12:30 freeze.
+  - sign12's preregistered SG counter captures may use the free lanes once R90's failure-path tests pass. Under the owner's 07:58 rule nothing else runs.
+  - The Slurm node continues with S03: 1,200 X1 rows, gate passed 08:32:26.
+* review-13 R90-R94 acknowledged. R90 was relayed to sign12: test failed-C/complete-R and the reverse before any capture; an incomplete group is missing, never partly scored; no H1 without full C. R91: the Slurm publication cutoff is fixed and S03 is exact.
+* **Coverage [V].**
+  - Pool: 35,812 distinct held-out MI300X first passes (union after P14), 150/859 files.
+  - Slurm M3000108 node: +2,400 first passes (S01, S02), disjoint under D18.
+  - Combined: 38,212.
+* **Pool [V].** Sampled inactivity since 07:05: 52.60% (82 samples, 07:05:54-08:33:37). Whole phase: 63.57% (136 samples). These are 60 s samples, not bounds.

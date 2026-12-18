@@ -54,6 +54,8 @@ Phase: RESEARCH
 
 - S25 (08:22): P10 replayed exactly (-.046, 1,024 X1-F); S01, the first Slurm stratum (an M3000108 node on the alternate cluster), replayed exactly (P1 - zero -.281, 1,200); D19 eligible rows 565 pool + 16 Slurm, descriptive until 15:00; panel_replay reads sweep12s's prices layout.
 
+- S26 (08:34): P11-P14 and Slurm S02 replayed exactly (all pass vs zero; gain calls 0/18, 0/24, 0/39); D19 eligible rows 779 pool + 210 Slurm node (descriptive); the pool has drained all frozen held-out batches and waits for new bindings (cov12 X3 Equality, cov12b unreleased, sign12 SG2), with no filler; review-13 R90 relayed to sign12, R90-R94 acknowledged.
+
 ## Next
 - Sweeps: replay each reveal (P09+ seed 12100+n; S01/S02 per node, seeds 12201/12202); D18 on every registration; D19 decisive once at the last published ref <= 15:00 (seed 12199).
 - cov12: X3 Equality (7 possible files), indexed remainder. cov12b: B0 plan by 08:45 (unreleased first; side-output pricing only from specs/microbenchmarks).
@@ -67,11 +69,11 @@ Phase: RESEARCH
 - Risks: supply limits the pool; disk 71 GB (floor 50); Slurm queue latency on the first cluster.
 
 ## Last-updated
-2026-12-18T08:22:40-08:00
+2026-12-18T08:34:07-08:00
 
 ## Summary
-Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01-P10 and Slurm S01 pass (P1 - zero -.046 to -.403), all replayed exactly; P1 gain calls rarely win. D19 descriptive (565 pool + 16 Slurm rows) until 15:00.
-Kernels covered: 34,518 pool + 1,200 Slurm (S01) distinct held-out MI300X first passes; files 150/859. Ceiling 222 under current rules and tools (320 with output prices).
-Pool sampled inactivity 06:07:46-08:21:37: 63.78% (125 samples); since 07:05: 51.25% (71 samples). 60 s samples, not bounds. P09/P10 windows about 60% busy.
-Owner directives acted on: sweeps (pool + Slurm M3000108 node), coverage builders cov12/cov12b, sign builder sign12 (SG2 test), no filler, harness restorations patch ready.
-Next: P11-P14 and S02 replays; cov12 X3 controls; cov12b B1; sign12 G0 09:15, freeze 12:30, SG2 14:30; D19 at 15:00; verdict 15:30; DONE 16:00.
+Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01-P14 and Slurm S01-S02 pass on magnitude (P1 - zero -.019 to -.403), all replayed exactly; P1 gain calls rarely win. D19 descriptive (779 pool + 210 Slurm rows) until 15:00.
+Kernels covered: 35,812 pool + 2,400 Slurm = 38,212 distinct held-out MI300X first passes; files 150/859. Ceiling 222 under current rules and tools (320 with output prices).
+Pool sampled inactivity 06:07:46-08:33:37: 63.57% (136 samples); since 07:05: 52.60% (82 samples). 60 s samples, not bounds. Held-out pool supply drained at 08:33; no filler.
+Owner directives acted on: sweeps (pool + Slurm M3000108 node, S03 running), coverage builders cov12/cov12b, sign builder sign12 (SG2 test), harness restorations patch ready.
+Next: cov12/cov12b tranches -> sweeps; sign12 captures, freeze 12:30, SG2 14:30; D19 at 15:00; verdict 15:30; DONE 16:00.
